@@ -1,0 +1,1321 @@
+<!DOCTYPE html>
+
+<html lang="en"><head><meta charset="utf-8"/><meta content="width=device-width, initial-scale=1.0" name="viewport"/><meta content="web_dashboard" name="shell-type"/><link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:opsz,wght,FILL,GRAD@20..48,100..700,0..1,-50..200" rel="stylesheet"/><link href="https://fonts.googleapis.com" rel="preconnect"/><link crossorigin="" href="https://fonts.gstatic.com" rel="preconnect"/><link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;family=Plus+Jakarta+Sans:wght@600;700&amp;display=swap" rel="stylesheet"/><link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/><style>@layer base{html,body{margin:0;padding:0;}body{overscroll-behavior:none;}main>:first-child{margin-top:0!important;}main>:last-child{margin-bottom:0!important;}}::-webkit-scrollbar{display:none;}</style><script src="https://cdn.tailwindcss.com"></script><script id="tailwind-config">tailwind.config = {
+    darkMode: "class",
+    theme: {
+      extend: {
+        "colors": {
+          "surface-container-high": "#e1e8fd",
+          "secondary-fixed": "#ffddb8",
+          "tertiary-container": "#c43038",
+          "secondary-fixed-dim": "#ffb95f",
+          "primary-container": "#0f766e",
+          "tertiary-fixed": "#ffdad8",
+          "surface": "#f9f9ff",
+          "surface-tint": "#006a63",
+          "outline-variant": "#bdc9c6",
+          "primary": "#005c55",
+          "on-secondary-fixed": "#2a1700",
+          "primary-fixed-dim": "#80d5cb",
+          "on-tertiary-container": "#ffe4e2",
+          "on-error-container": "#93000a",
+          "on-secondary-container": "#684000",
+          "on-background": "#141b2b",
+          "error": "#ba1a1a",
+          "secondary": "#855300",
+          "on-tertiary-fixed": "#410006",
+          "secondary-container": "#fea619",
+          "on-error": "#ffffff",
+          "on-tertiary": "#ffffff",
+          "tertiary": "#a11323",
+          "on-primary-fixed": "#00201d",
+          "on-surface": "#141b2b",
+          "on-primary": "#ffffff",
+          "on-surface-variant": "#3e4947",
+          "tertiary-fixed-dim": "#ffb3b0",
+          "surface-container-highest": "#dce2f7",
+          "inverse-surface": "#293040",
+          "inverse-primary": "#80d5cb",
+          "primary-fixed": "#9cf2e8",
+          "surface-variant": "#dce2f7",
+          "background": "#f9f9ff",
+          "on-primary-container": "#a3faef",
+          "on-secondary-fixed-variant": "#653e00",
+          "inverse-on-surface": "#edf0ff",
+          "surface-container-lowest": "#ffffff",
+          "surface-container-low": "#f1f3ff",
+          "on-secondary": "#ffffff",
+          "surface-bright": "#f9f9ff",
+          "on-primary-fixed-variant": "#00504a",
+          "surface-container": "#e9edff",
+          "outline": "#6e7977",
+          "on-tertiary-fixed-variant": "#92011a",
+          "surface-dim": "#d3daef",
+          "error-container": "#ffdad6"
+        },
+        "borderRadius": {
+          "DEFAULT": "0.25rem",
+          "lg": "0.5rem",
+          "xl": "0.75rem",
+          "full": "9999px"
+        },
+        "spacing": {
+          "space-xl": "1.5rem",
+          "space-md": "0.75rem",
+          "margin": "1.5rem",
+          "space-xs": "0.25rem",
+          "space-lg": "1rem",
+          "gutter": "1rem",
+          "space-sm": "0.5rem"
+        },
+        "fontFamily": {
+          "headline-md": [
+            "Plus Jakarta Sans"
+          ],
+          "body-sm-medium": [
+            "Inter"
+          ],
+          "headline-xl": [
+            "Plus Jakarta Sans"
+          ],
+          "label-md": [
+            "Inter"
+          ],
+          "headline-lg": [
+            "Plus Jakarta Sans"
+          ],
+          "headline-sm": [
+            "Plus Jakarta Sans"
+          ],
+          "body-lg": [
+            "Inter"
+          ],
+          "tabular-data": [
+            "Inter"
+          ],
+          "metric-kpi": [
+            "Plus Jakarta Sans"
+          ],
+          "label-xs": [
+            "Inter"
+          ],
+          "body-md": [
+            "Inter"
+          ],
+          "body-sm": [
+            "Inter"
+          ],
+          "kbd-shortcut": [
+            "Inter"
+          ],
+          "body-md-medium": [
+            "Inter"
+          ]
+        },
+        "fontSize": {
+          "headline-md": [
+            "1.25rem",
+            {
+              "lineHeight": "1.75rem",
+              "letterSpacing": "-0.01em",
+              "fontWeight": "600"
+            }
+          ],
+          "body-sm-medium": [
+            "0.75rem",
+            {
+              "lineHeight": "1rem",
+              "letterSpacing": "0em",
+              "fontWeight": "500"
+            }
+          ],
+          "headline-xl": [
+            "2rem",
+            {
+              "lineHeight": "2.5rem",
+              "letterSpacing": "-0.02em",
+              "fontWeight": "700"
+            }
+          ],
+          "label-md": [
+            "0.75rem",
+            {
+              "lineHeight": "1rem",
+              "letterSpacing": "0.02em",
+              "fontWeight": "600"
+            }
+          ],
+          "headline-lg": [
+            "1.5rem",
+            {
+              "lineHeight": "2rem",
+              "letterSpacing": "-0.02em",
+              "fontWeight": "700"
+            }
+          ],
+          "headline-sm": [
+            "1.125rem",
+            {
+              "lineHeight": "1.5rem",
+              "letterSpacing": "-0.01em",
+              "fontWeight": "600"
+            }
+          ],
+          "body-lg": [
+            "1rem",
+            {
+              "lineHeight": "1.5rem",
+              "letterSpacing": "0em",
+              "fontWeight": "400"
+            }
+          ],
+          "tabular-data": [
+            "0.875rem",
+            {
+              "lineHeight": "1.25rem",
+              "letterSpacing": "0em",
+              "fontWeight": "500"
+            }
+          ],
+          "metric-kpi": [
+            "1.75rem",
+            {
+              "lineHeight": "2.25rem",
+              "letterSpacing": "-0.02em",
+              "fontWeight": "700"
+            }
+          ],
+          "label-xs": [
+            "0.6875rem",
+            {
+              "lineHeight": "0.875rem",
+              "letterSpacing": "0.04em",
+              "fontWeight": "600"
+            }
+          ],
+          "body-md": [
+            "0.875rem",
+            {
+              "lineHeight": "1.25rem",
+              "letterSpacing": "0em",
+              "fontWeight": "400"
+            }
+          ],
+          "body-sm": [
+            "0.75rem",
+            {
+              "lineHeight": "1rem",
+              "letterSpacing": "0em",
+              "fontWeight": "400"
+            }
+          ],
+          "kbd-shortcut": [
+            "0.6875rem",
+            {
+              "lineHeight": "0.875rem",
+              "letterSpacing": "0.02em",
+              "fontWeight": "500"
+            }
+          ],
+          "body-md-medium": [
+            "0.875rem",
+            {
+              "lineHeight": "1.25rem",
+              "letterSpacing": "0em",
+              "fontWeight": "500"
+            }
+          ]
+        }
+      },
+    },
+  }</script></head><body class="bg-surface font-body-md text-on-surface antialiased"><aside class="fixed left-0 top-0 h-full w-[248px] bg-surface-container-lowest z-50 flex flex-col shadow-[0_1px_8px_rgba(0,0,0,0.04)] overflow-y-auto"><div class="h-14 px-space-lg flex items-center justify-between shrink-0"><div class="flex items-center gap-space-sm"><div class="w-7 h-7 rounded-lg bg-primary flex items-center justify-center text-on-primary font-headline-md text-headline-md">K</div><span class="font-headline-md text-headline-md tracking-tight text-on-surface">KLYRO</span></div><span class="font-label-xs text-label-xs px-space-xs py-0.5 rounded bg-surface-container-high text-primary uppercase">PRO</span></div><div class="px-space-md py-space-xs shrink-0"><div class="bg-surface-container-low rounded-lg p-space-sm flex items-center justify-between"><div class="flex flex-col truncate"><span class="font-label-xs text-label-xs text-on-surface-variant uppercase">Active Context</span><span class="font-body-sm-medium text-body-sm-medium text-on-surface truncate">Puri Multi-Unit</span></div><span class="material-symbols-outlined text-outline text-[18px]">store</span></div></div><nav class="flex-1 px-space-sm py-space-sm space-y-0.5" data-active-classes="bg-primary-container text-on-primary font-body-md-medium"><a class="flex items-center px-space-md py-2 rounded-lg text-on-surface-variant hover:bg-surface-container-high hover:text-on-surface transition-colors font-body-md text-body-md" data-path="dashboard" href="#">Dashboard</a><a class="flex items-center px-space-md py-2 rounded-lg text-on-surface-variant hover:bg-surface-container-high hover:text-on-surface transition-colors font-body-md text-body-md" data-path="billing-pos" href="#">Billing / POS</a><a class="flex items-center px-space-md py-2 rounded-lg text-on-surface-variant hover:bg-surface-container-high hover:text-on-surface transition-colors font-body-md text-body-md" data-path="live-orders-kitchen" href="#">Live Orders &amp; Kitchen</a><div class="pt-space-xs"><div class="flex items-center justify-between px-space-md py-2 rounded-lg text-on-surface bg-surface-container-low font-body-md-medium text-body-md-medium"><span class="font-body-md-medium text-body-md-medium text-on-surface">Hotel Front Desk</span><span class="material-symbols-outlined text-[16px] text-outline">expand_more</span></div><div class="mt-1 ml-3 pl-2 space-y-0.5"><a class="flex items-center px-space-md py-2 rounded-lg text-on-surface-variant hover:bg-surface-container-high hover:text-on-surface transition-colors font-body-md text-body-md" data-path="front-desk-overview" href="#">Front Desk Overview</a><a class="flex items-center px-space-md py-1.5 rounded-lg text-on-surface-variant hover:bg-surface-container-high hover:text-on-surface transition-colors font-body-sm text-body-sm" data-path="room-assignment-tape-chart" href="#">Room Assignment / Tape Chart</a><a class="flex items-center px-space-md py-1.5 rounded-lg bg-primary-container text-on-primary font-body-sm-medium text-body-sm-medium" data-path="rates-availability" href="#">Rates &amp; Availability</a><a class="flex items-center px-space-md py-1.5 rounded-lg text-on-surface-variant hover:bg-surface-container-high hover:text-on-surface transition-colors font-body-sm text-body-sm" data-path="housekeeping" href="#">Housekeeping</a></div></div><a class="flex items-center px-space-md py-2 rounded-lg text-on-surface-variant hover:bg-surface-container-high hover:text-on-surface transition-colors font-body-md text-body-md" data-path="stock-levels" href="#">Stock Levels</a><a class="flex items-center px-space-md py-2 rounded-lg text-on-surface-variant hover:bg-surface-container-high hover:text-on-surface transition-colors font-body-md text-body-md" data-path="purchase-orders" href="#">Purchase Orders</a><a class="flex items-center px-space-md py-2 rounded-lg text-on-surface-variant hover:bg-surface-container-high hover:text-on-surface transition-colors font-body-md text-body-md" data-path="customers-loyalty" href="#">Customers &amp; Loyalty</a><a class="flex items-center px-space-md py-2 rounded-lg text-on-surface-variant hover:bg-surface-container-high hover:text-on-surface transition-colors font-body-md text-body-md" data-path="reports" href="#">Reports</a><a class="flex items-center px-space-md py-2 rounded-lg text-on-surface-variant hover:bg-surface-container-high hover:text-on-surface transition-colors font-body-md text-body-md" data-path="settings" href="#">Settings</a></nav><div class="p-space-md shrink-0 bg-surface-container-low rounded-t-lg mx-space-sm mb-space-sm"><div class="flex items-center justify-between text-on-surface-variant font-label-xs text-label-xs"><span>SYNC STATUS</span><span class="flex items-center gap-1 text-primary"><span class="w-2 h-2 rounded-full bg-primary animate-pulse"></span>Online</span></div><div class="mt-1 font-body-sm text-body-sm text-on-surface truncate">All 3 Terminals Connected</div></div></aside><div class="pl-[248px]"><header class="fixed top-0 left-[248px] right-0 h-14 bg-surface/90 backdrop-blur-xl z-40 shadow-[0_1px_8px_rgba(0,0,0,0.04)] flex items-center justify-between px-margin"><div class="flex items-center gap-space-lg"><div class="flex items-center gap-space-sm bg-surface-container-low px-space-md py-1.5 rounded-lg cursor-pointer hover:bg-surface-container-high transition-colors"><span class="material-symbols-outlined text-primary text-[18px]">domain</span><span class="font-body-md-medium text-body-md-medium text-on-surface max-w-[280px] truncate">Kalinga Residency - Puri &amp; Sanjeevani</span><span class="material-symbols-outlined text-outline text-[16px]">unfold_more</span></div><div class="h-4 w-px bg-outline-variant"></div><nav class="flex items-center gap-space-xs text-on-surface-variant font-body-sm text-body-sm" data-active-classes="text-primary font-body-sm-medium"><a class="hover:text-on-surface transition-colors" data-path="dashboard" href="#">KLYRO</a><span class="material-symbols-outlined text-[14px] text-outline">chevron_right</span><a class="hover:text-on-surface transition-colors" data-path="front-desk-overview" href="#">Hotel</a><span class="material-symbols-outlined text-[14px] text-outline">chevron_right</span><span class="text-primary font-body-sm-medium">Rates &amp; Availability</span></nav></div><div class="flex items-center gap-space-lg"><div class="relative flex items-center w-72 h-9 bg-surface-container-low rounded-lg px-space-md"><span class="material-symbols-outlined text-outline text-[18px] mr-space-sm">search</span><input class="w-full bg-transparent text-on-surface placeholder:text-outline font-body-sm text-body-sm focus:outline-none" placeholder="Search guests, rooms, bookings..." type="text"/><kbd class="px-1.5 py-0.5 rounded bg-surface-container-highest text-on-surface-variant font-kbd-shortcut text-kbd-shortcut shrink-0">Ctrl K</kbd></div><div class="flex items-center gap-space-xs font-body-sm text-body-sm text-on-surface-variant"><span class="material-symbols-outlined text-[18px] text-outline">schedule</span><span class="font-tabular-data text-tabular-data">14 Oct • 19:42 IST</span></div><button class="relative p-1.5 rounded-lg text-on-surface-variant hover:bg-surface-container-high hover:text-on-surface transition-colors"><span class="material-symbols-outlined text-[20px]">notifications</span><span class="absolute top-1 right-1 w-2 h-2 rounded-full bg-tertiary-container"></span></button><div class="flex items-center gap-space-sm pl-space-xs"><div class="w-8 h-8 rounded-full bg-primary flex items-center justify-center"><span class="material-symbols-outlined text-on-primary text-[18px]">person</span></div><div class="flex flex-col text-left"><span class="font-body-sm-medium text-body-sm-medium text-on-surface leading-tight">Rakesh</span><span class="font-label-xs text-label-xs text-on-surface-variant leading-tight">Proprietor</span></div></div></div></header><main class="relative w-full pt-14 px-margin bg-surface"><div class="flex flex-col w-full pb-16">
+<!-- Top Control & Action Bar -->
+<section class="bg-surface-container-lowest p-space-lg rounded-xl shadow-sm mb-space-md">
+<div class="flex flex-wrap items-center justify-between gap-space-md pb-space-md">
+<!-- Title & Live Sync Badge -->
+<div class="flex items-center gap-space-md">
+<div class="w-10 h-10 rounded-lg bg-surface-container-high flex items-center justify-center text-primary">
+<span class="material-symbols-outlined text-[24px]">calendar_view_week</span>
+</div>
+<div>
+<div class="flex items-center gap-space-sm">
+<h1 class="font-headline-md text-headline-md text-on-surface">Rates &amp; Availability Matrix</h1>
+<span class="font-label-xs text-label-xs px-2 py-0.5 rounded-full bg-surface-container-low text-primary flex items-center gap-1 font-semibold">
+<span class="w-1.5 h-1.5 rounded-full bg-primary animate-pulse"></span>
+              Channel Manager Live
+            </span>
+</div>
+<p class="font-body-sm text-body-sm text-on-surface-variant flex items-center gap-1 mt-0.5">
+<span>Connected: MakeMyTrip, Booking.com, Agoda, Goibibo</span>
+<span class="text-outline mx-1">•</span>
+<span class="text-primary font-medium">Synced 2m ago</span>
+</p>
+</div>
+</div>
+<!-- Action Cluster -->
+<div class="flex items-center gap-space-sm">
+<button class="flex items-center gap-1.5 h-9 px-space-md rounded-lg bg-surface-container-low text-on-surface hover:bg-surface-container-high transition-colors font-body-sm-medium text-body-sm-medium" id="undo-btn" title="Revert last price tweak">
+<span class="material-symbols-outlined text-[16px] text-outline">undo</span>
+<span>Undo</span>
+<kbd class="px-1 py-0.2 rounded bg-surface-container-highest text-on-surface-variant font-kbd-shortcut text-kbd-shortcut ml-0.5">Ctrl+Z</kbd>
+</button>
+<button class="flex items-center gap-1.5 h-9 px-space-md rounded-lg bg-primary-container text-on-primary hover:opacity-95 transition-all shadow-sm font-body-sm-medium text-body-sm-medium" id="bulk-update-trigger">
+<span class="material-symbols-outlined text-[18px]">tune</span>
+<span>Bulk Update</span>
+<kbd class="px-1.5 py-0.2 rounded bg-primary text-on-primary-container font-kbd-shortcut text-kbd-shortcut ml-0.5">B</kbd>
+</button>
+<button class="flex items-center gap-1.5 h-9 px-space-md rounded-lg bg-surface text-primary hover:bg-surface-container-low transition-colors font-body-sm-medium text-body-sm-medium" id="sync-ota-btn">
+<span class="material-symbols-outlined text-[18px] text-primary" id="sync-icon">sync</span>
+<span id="sync-label">Sync to OTAs</span>
+<span class="w-2 h-2 rounded-full bg-primary ml-1"></span>
+</button>
+</div>
+</div>
+<!-- Filters, Preset Timeline & Range Selector -->
+<div class="pt-space-md flex flex-wrap items-center justify-between gap-space-md">
+<!-- Date Range Controls -->
+<div class="flex items-center gap-space-sm">
+<div class="flex items-center bg-surface-container-low rounded-lg p-0.5">
+<button class="w-8 h-8 rounded flex items-center justify-center text-on-surface hover:bg-surface-container-high transition-colors" title="Previous 21 days">
+<span class="material-symbols-outlined text-[18px]">chevron_left</span>
+</button>
+<span class="px-space-md font-tabular-data text-tabular-data text-on-surface font-semibold flex items-center gap-1.5">
+<span class="material-symbols-outlined text-[16px] text-primary">date_range</span>
+            14 Oct 2026 – 03 Nov 2026
+            <span class="font-label-xs text-label-xs text-on-surface-variant font-normal">(21 Days)</span>
+</span>
+<button class="w-8 h-8 rounded flex items-center justify-center text-on-surface hover:bg-surface-container-high transition-colors" title="Next 21 days">
+<span class="material-symbols-outlined text-[18px]">chevron_right</span>
+</button>
+</div>
+<button class="h-8 px-space-md rounded-lg bg-surface-container-high text-primary hover:bg-surface-container-highest transition-colors font-body-sm-medium text-body-sm-medium">
+          Today
+        </button>
+<div class="h-4 w-px bg-surface-container-highest"></div>
+<!-- Presets -->
+<div class="flex items-center gap-1 bg-surface-container-low p-0.5 rounded-lg">
+<button class="px-2.5 py-1 rounded text-on-surface-variant hover:text-on-surface font-label-md text-label-md transition-colors">7D</button>
+<button class="px-2.5 py-1 rounded text-on-surface-variant hover:text-on-surface font-label-md text-label-md transition-colors">14D</button>
+<button class="px-2.5 py-1 rounded bg-surface-container-lowest text-primary font-label-md text-label-md font-bold shadow-sm">21D</button>
+<button class="px-2.5 py-1 rounded text-on-surface-variant hover:text-on-surface font-label-md text-label-md transition-colors">30D</button>
+</div>
+</div>
+<!-- Dimension Filters -->
+<div class="flex items-center gap-space-sm">
+<!-- Room Selector -->
+<div class="relative">
+<select class="appearance-none bg-surface-container-low text-on-surface pl-3 pr-8 py-1.5 rounded-lg font-body-sm-medium text-body-sm-medium focus:outline-none cursor-pointer">
+<option>All Room Types (3)</option>
+<option>Deluxe Rooms (10)</option>
+<option>Sea View Suites (8)</option>
+<option>Executive Presidential Suites (6)</option>
+</select>
+<span class="material-symbols-outlined text-outline text-[16px] absolute right-2.5 top-2 pointer-events-none">expand_more</span>
+</div>
+<!-- Rate Plan Selector -->
+<div class="relative">
+<select class="appearance-none bg-surface-container-low text-on-surface pl-3 pr-8 py-1.5 rounded-lg font-body-sm-medium text-body-sm-medium focus:outline-none cursor-pointer">
+<option>All Rate Plans (EP / CP / MAP)</option>
+<option>Standard Room Only (EP)</option>
+<option>Bed &amp; Breakfast (CP)</option>
+<option>Royal High Tea / MAP</option>
+</select>
+<span class="material-symbols-outlined text-outline text-[16px] absolute right-2.5 top-2 pointer-events-none">expand_more</span>
+</div>
+<!-- Currency Badge -->
+<div class="flex items-center gap-1 px-2.5 py-1.5 bg-surface-container-low rounded-lg text-on-surface-variant font-label-md text-label-md">
+<span class="font-bold text-primary">₹ INR</span>
+</div>
+</div>
+</div>
+</section>
+<!-- Extranet Interactive Grid Matrix -->
+<div class="bg-surface-container-lowest rounded-xl shadow-sm overflow-hidden flex flex-col">
+<!-- Horizontal Scrollable Container -->
+<div class="overflow-x-auto w-full" id="matrix-scroll-container">
+<div class="min-w-[1980px] select-none">
+<!-- ROW 0: Calendar Header Row -->
+<div class="flex items-stretch sticky top-0 z-30 bg-surface-container-low shadow-sm">
+<!-- Frozen Column Header -->
+<div class="w-[280px] shrink-0 px-space-md py-3 flex flex-col justify-center bg-surface-container-low sticky left-0 z-40 shadow-[2px_0_6px_rgba(0,0,0,0.03)]">
+<span class="font-label-xs text-label-xs uppercase tracking-wider text-on-surface-variant font-bold">Room Category &amp; Plan</span>
+<span class="font-body-sm text-body-sm text-outline">Puri Beachfront Unit</span>
+</div>
+<!-- 21 Day Columns -->
+<!-- 14 Wed (Today) -->
+<div class="w-[80px] shrink-0 p-1.5 text-center bg-surface-container-high/60 flex flex-col justify-between">
+<div class="flex items-center justify-center gap-1">
+<span class="font-label-xs text-label-xs font-bold text-primary uppercase">Wed</span>
+<span class="w-1.5 h-1.5 rounded-full bg-primary"></span>
+</div>
+<span class="font-headline-sm text-headline-sm font-bold text-primary">14</span>
+<span class="font-label-xs text-[10px] text-primary/80 font-medium">TODAY</span>
+</div>
+<!-- 15 Thu -->
+<div class="w-[80px] shrink-0 p-1.5 text-center flex flex-col justify-between bg-surface-container-low">
+<span class="font-label-xs text-label-xs text-on-surface-variant font-medium uppercase">Thu</span>
+<span class="font-headline-sm text-headline-sm font-bold text-on-surface">15</span>
+<span class="font-label-xs text-[10px] text-outline">Oct</span>
+</div>
+<!-- 16 Fri -->
+<div class="w-[80px] shrink-0 p-1.5 text-center flex flex-col justify-between bg-surface-container-low">
+<span class="font-label-xs text-label-xs text-on-surface-variant font-medium uppercase">Fri</span>
+<span class="font-headline-sm text-headline-sm font-bold text-on-surface">16</span>
+<span class="font-label-xs text-[10px] text-outline">Oct</span>
+</div>
+<!-- 17 Sat (Weekend) -->
+<div class="w-[80px] shrink-0 p-1.5 text-center flex flex-col justify-between bg-secondary-fixed/40">
+<span class="font-label-xs text-label-xs font-bold text-secondary uppercase">Sat</span>
+<span class="font-headline-sm text-headline-sm font-bold text-on-secondary-fixed">17</span>
+<span class="font-label-xs text-[10px] text-secondary font-bold">WEEKEND</span>
+</div>
+<!-- 18 Sun (Weekend) -->
+<div class="w-[80px] shrink-0 p-1.5 text-center flex flex-col justify-between bg-secondary-fixed/40">
+<span class="font-label-xs text-label-xs font-bold text-secondary uppercase">Sun</span>
+<span class="font-headline-sm text-headline-sm font-bold text-on-secondary-fixed">18</span>
+<span class="font-label-xs text-[10px] text-secondary font-bold">WEEKEND</span>
+</div>
+<!-- 19 Mon -->
+<div class="w-[80px] shrink-0 p-1.5 text-center flex flex-col justify-between bg-surface-container-low">
+<span class="font-label-xs text-label-xs text-on-surface-variant font-medium uppercase">Mon</span>
+<span class="font-headline-sm text-headline-sm font-bold text-on-surface">19</span>
+<span class="font-label-xs text-[10px] text-outline">Oct</span>
+</div>
+<!-- 20 Tue -->
+<div class="w-[80px] shrink-0 p-1.5 text-center flex flex-col justify-between bg-surface-container-low">
+<span class="font-label-xs text-label-xs text-on-surface-variant font-medium uppercase">Tue</span>
+<span class="font-headline-sm text-headline-sm font-bold text-on-surface">20</span>
+<span class="font-label-xs text-[10px] text-outline">Oct</span>
+</div>
+<!-- 21 Wed -->
+<div class="w-[80px] shrink-0 p-1.5 text-center flex flex-col justify-between bg-surface-container-low">
+<span class="font-label-xs text-label-xs text-on-surface-variant font-medium uppercase">Wed</span>
+<span class="font-headline-sm text-headline-sm font-bold text-on-surface">21</span>
+<span class="font-label-xs text-[10px] text-outline">Oct</span>
+</div>
+<!-- 22 Thu -->
+<div class="w-[80px] shrink-0 p-1.5 text-center flex flex-col justify-between bg-surface-container-low">
+<span class="font-label-xs text-label-xs text-on-surface-variant font-medium uppercase">Thu</span>
+<span class="font-headline-sm text-headline-sm font-bold text-on-surface">22</span>
+<span class="font-label-xs text-[10px] text-outline">Oct</span>
+</div>
+<!-- 23 Fri -->
+<div class="w-[80px] shrink-0 p-1.5 text-center flex flex-col justify-between bg-surface-container-low">
+<span class="font-label-xs text-label-xs text-on-surface-variant font-medium uppercase">Fri</span>
+<span class="font-headline-sm text-headline-sm font-bold text-on-surface">23</span>
+<span class="font-label-xs text-[10px] text-outline">Oct</span>
+</div>
+<!-- 24 Sat (Weekend) -->
+<div class="w-[80px] shrink-0 p-1.5 text-center flex flex-col justify-between bg-secondary-fixed/40">
+<span class="font-label-xs text-label-xs font-bold text-secondary uppercase">Sat</span>
+<span class="font-headline-sm text-headline-sm font-bold text-on-secondary-fixed">24</span>
+<span class="font-label-xs text-[10px] text-secondary font-bold">WEEKEND</span>
+</div>
+<!-- 25 Sun (Weekend) -->
+<div class="w-[80px] shrink-0 p-1.5 text-center flex flex-col justify-between bg-secondary-fixed/40">
+<span class="font-label-xs text-label-xs font-bold text-secondary uppercase">Sun</span>
+<span class="font-headline-sm text-headline-sm font-bold text-on-secondary-fixed">25</span>
+<span class="font-label-xs text-[10px] text-secondary font-bold">WEEKEND</span>
+</div>
+<!-- 26 Mon -->
+<div class="w-[80px] shrink-0 p-1.5 text-center flex flex-col justify-between bg-surface-container-low">
+<span class="font-label-xs text-label-xs text-on-surface-variant font-medium uppercase">Mon</span>
+<span class="font-headline-sm text-headline-sm font-bold text-on-surface">26</span>
+<span class="font-label-xs text-[10px] text-outline">Oct</span>
+</div>
+<!-- 27 Tue -->
+<div class="w-[80px] shrink-0 p-1.5 text-center flex flex-col justify-between bg-surface-container-low">
+<span class="font-label-xs text-label-xs text-on-surface-variant font-medium uppercase">Tue</span>
+<span class="font-headline-sm text-headline-sm font-bold text-on-surface">27</span>
+<span class="font-label-xs text-[10px] text-outline">Oct</span>
+</div>
+<!-- 28 Wed -->
+<div class="w-[80px] shrink-0 p-1.5 text-center flex flex-col justify-between bg-surface-container-low">
+<span class="font-label-xs text-label-xs text-on-surface-variant font-medium uppercase">Wed</span>
+<span class="font-headline-sm text-headline-sm font-bold text-on-surface">28</span>
+<span class="font-label-xs text-[10px] text-outline">Oct</span>
+</div>
+<!-- 29 Thu -->
+<div class="w-[80px] shrink-0 p-1.5 text-center flex flex-col justify-between bg-surface-container-low">
+<span class="font-label-xs text-label-xs text-on-surface-variant font-medium uppercase">Thu</span>
+<span class="font-headline-sm text-headline-sm font-bold text-on-surface">29</span>
+<span class="font-label-xs text-[10px] text-outline">Oct</span>
+</div>
+<!-- 30 Fri -->
+<div class="w-[80px] shrink-0 p-1.5 text-center flex flex-col justify-between bg-surface-container-low">
+<span class="font-label-xs text-label-xs text-on-surface-variant font-medium uppercase">Fri</span>
+<span class="font-headline-sm text-headline-sm font-bold text-on-surface">30</span>
+<span class="font-label-xs text-[10px] text-outline">Oct</span>
+</div>
+<!-- 31 Sat (Weekend) -->
+<div class="w-[80px] shrink-0 p-1.5 text-center flex flex-col justify-between bg-secondary-fixed/40">
+<span class="font-label-xs text-label-xs font-bold text-secondary uppercase">Sat</span>
+<span class="font-headline-sm text-headline-sm font-bold text-on-secondary-fixed">31</span>
+<span class="font-label-xs text-[10px] text-secondary font-bold">WEEKEND</span>
+</div>
+<!-- 01 Sun (Nov - Weekend) -->
+<div class="w-[80px] shrink-0 p-1.5 text-center flex flex-col justify-between bg-secondary-fixed/40">
+<span class="font-label-xs text-label-xs font-bold text-secondary uppercase">Sun</span>
+<span class="font-headline-sm text-headline-sm font-bold text-on-secondary-fixed">01</span>
+<span class="font-label-xs text-[10px] text-secondary font-bold">NOV</span>
+</div>
+<!-- 02 Mon -->
+<div class="w-[80px] shrink-0 p-1.5 text-center flex flex-col justify-between bg-surface-container-low">
+<span class="font-label-xs text-label-xs text-on-surface-variant font-medium uppercase">Mon</span>
+<span class="font-headline-sm text-headline-sm font-bold text-on-surface">02</span>
+<span class="font-label-xs text-[10px] text-outline">Nov</span>
+</div>
+<!-- 03 Tue -->
+<div class="w-[80px] shrink-0 p-1.5 text-center flex flex-col justify-between bg-surface-container-low">
+<span class="font-label-xs text-label-xs text-on-surface-variant font-medium uppercase">Tue</span>
+<span class="font-headline-sm text-headline-sm font-bold text-on-surface">03</span>
+<span class="font-label-xs text-[10px] text-outline">Nov</span>
+</div>
+</div>
+<!-- ROW 1: Sticky Metric Row: Overall Occupancy Heatmap -->
+<div class="flex items-center bg-surface-container text-on-surface py-2">
+<!-- Frozen Metric Header -->
+<div class="w-[280px] shrink-0 px-space-md flex items-center justify-between bg-surface-container sticky left-0 z-20 shadow-[2px_0_6px_rgba(0,0,0,0.03)]">
+<div class="flex flex-col">
+<span class="font-label-xs text-label-xs uppercase font-bold text-primary">DAILY OCCUPANCY %</span>
+<span class="font-body-sm text-body-sm text-on-surface-variant">Total 24 Inventory Units</span>
+</div>
+<span class="material-symbols-outlined text-primary text-[18px]">insights</span>
+</div>
+<!-- Heatmap Columns (21 items) -->
+<!-- 14 Wed -->
+<div class="w-[80px] shrink-0 text-center px-1">
+<span class="font-tabular-data text-tabular-data font-bold text-on-surface">83%</span>
+<div class="w-full bg-surface-container-highest rounded-full h-1 mt-1 overflow-hidden">
+<div class="bg-primary h-full" style="width: 83%"></div>
+</div>
+</div>
+<!-- 15 Thu -->
+<div class="w-[80px] shrink-0 text-center px-1">
+<span class="font-tabular-data text-tabular-data font-bold text-on-surface">88%</span>
+<div class="w-full bg-surface-container-highest rounded-full h-1 mt-1 overflow-hidden">
+<div class="bg-primary h-full" style="width: 88%"></div>
+</div>
+</div>
+<!-- 16 Fri -->
+<div class="w-[80px] shrink-0 text-center px-1">
+<span class="font-tabular-data text-tabular-data font-bold text-tertiary">96%</span>
+<div class="w-full bg-surface-container-highest rounded-full h-1 mt-1 overflow-hidden">
+<div class="bg-tertiary h-full" style="width: 96%"></div>
+</div>
+</div>
+<!-- 17 Sat (Peak 100%) -->
+<div class="w-[80px] shrink-0 text-center px-1 bg-tertiary-fixed/40 py-1 rounded">
+<span class="font-label-xs text-[11px] font-bold text-on-tertiary-fixed-variant block leading-tight">100%</span>
+<span class="font-label-xs text-[9px] bg-tertiary text-on-tertiary rounded px-1 uppercase font-bold">SOLD OUT</span>
+</div>
+<!-- 18 Sun -->
+<div class="w-[80px] shrink-0 text-center px-1 bg-secondary-fixed/30 py-1">
+<span class="font-tabular-data text-tabular-data font-bold text-secondary">92%</span>
+<div class="w-full bg-surface-container-highest rounded-full h-1 mt-1 overflow-hidden">
+<div class="bg-secondary-container h-full" style="width: 92%"></div>
+</div>
+</div>
+<!-- 19 Mon -->
+<div class="w-[80px] shrink-0 text-center px-1">
+<span class="font-tabular-data text-tabular-data font-bold text-on-surface">71%</span>
+<div class="w-full bg-surface-container-highest rounded-full h-1 mt-1 overflow-hidden">
+<div class="bg-primary h-full" style="width: 71%"></div>
+</div>
+</div>
+<!-- 20 Tue -->
+<div class="w-[80px] shrink-0 text-center px-1">
+<span class="font-tabular-data text-tabular-data font-bold text-on-surface">75%</span>
+<div class="w-full bg-surface-container-highest rounded-full h-1 mt-1 overflow-hidden">
+<div class="bg-primary h-full" style="width: 75%"></div>
+</div>
+</div>
+<!-- 21 Wed -->
+<div class="w-[80px] shrink-0 text-center px-1">
+<span class="font-tabular-data text-tabular-data font-bold text-on-surface">79%</span>
+<div class="w-full bg-surface-container-highest rounded-full h-1 mt-1 overflow-hidden">
+<div class="bg-primary h-full" style="width: 79%"></div>
+</div>
+</div>
+<!-- 22 Thu -->
+<div class="w-[80px] shrink-0 text-center px-1">
+<span class="font-tabular-data text-tabular-data font-bold text-on-surface">83%</span>
+<div class="w-full bg-surface-container-highest rounded-full h-1 mt-1 overflow-hidden">
+<div class="bg-primary h-full" style="width: 83%"></div>
+</div>
+</div>
+<!-- 23 Fri -->
+<div class="w-[80px] shrink-0 text-center px-1">
+<span class="font-tabular-data text-tabular-data font-bold text-tertiary">92%</span>
+<div class="w-full bg-surface-container-highest rounded-full h-1 mt-1 overflow-hidden">
+<div class="bg-tertiary h-full" style="width: 92%"></div>
+</div>
+</div>
+<!-- 24 Sat (Peak Sold Out) -->
+<div class="w-[80px] shrink-0 text-center px-1 bg-tertiary-fixed/40 py-1 rounded">
+<span class="font-label-xs text-[11px] font-bold text-on-tertiary-fixed-variant block leading-tight">100%</span>
+<span class="font-label-xs text-[9px] bg-tertiary text-on-tertiary rounded px-1 uppercase font-bold">SOLD OUT</span>
+</div>
+<!-- 25 Sun -->
+<div class="w-[80px] shrink-0 text-center px-1 bg-secondary-fixed/30 py-1">
+<span class="font-tabular-data text-tabular-data font-bold text-secondary">88%</span>
+<div class="w-full bg-surface-container-highest rounded-full h-1 mt-1 overflow-hidden">
+<div class="bg-secondary-container h-full" style="width: 88%"></div>
+</div>
+</div>
+<!-- 26 Mon -->
+<div class="w-[80px] shrink-0 text-center px-1">
+<span class="font-tabular-data text-tabular-data font-bold text-on-surface">67%</span>
+<div class="w-full bg-surface-container-highest rounded-full h-1 mt-1 overflow-hidden">
+<div class="bg-primary h-full" style="width: 67%"></div>
+</div>
+</div>
+<!-- 27 Tue -->
+<div class="w-[80px] shrink-0 text-center px-1">
+<span class="font-tabular-data text-tabular-data font-bold text-on-surface">62%</span>
+<div class="w-full bg-surface-container-highest rounded-full h-1 mt-1 overflow-hidden">
+<div class="bg-primary h-full" style="width: 62%"></div>
+</div>
+</div>
+<!-- 28 Wed -->
+<div class="w-[80px] shrink-0 text-center px-1">
+<span class="font-tabular-data text-tabular-data font-bold text-on-surface">71%</span>
+<div class="w-full bg-surface-container-highest rounded-full h-1 mt-1 overflow-hidden">
+<div class="bg-primary h-full" style="width: 71%"></div>
+</div>
+</div>
+<!-- 29 Thu -->
+<div class="w-[80px] shrink-0 text-center px-1">
+<span class="font-tabular-data text-tabular-data font-bold text-on-surface">79%</span>
+<div class="w-full bg-surface-container-highest rounded-full h-1 mt-1 overflow-hidden">
+<div class="bg-primary h-full" style="width: 79%"></div>
+</div>
+</div>
+<!-- 30 Fri -->
+<div class="w-[80px] shrink-0 text-center px-1">
+<span class="font-tabular-data text-tabular-data font-bold text-on-surface">88%</span>
+<div class="w-full bg-surface-container-highest rounded-full h-1 mt-1 overflow-hidden">
+<div class="bg-primary h-full" style="width: 88%"></div>
+</div>
+</div>
+<!-- 31 Sat -->
+<div class="w-[80px] shrink-0 text-center px-1 bg-secondary-fixed/40 py-1">
+<span class="font-tabular-data text-tabular-data font-bold text-secondary">96%</span>
+<div class="w-full bg-surface-container-highest rounded-full h-1 mt-1 overflow-hidden">
+<div class="bg-secondary-container h-full" style="width: 96%"></div>
+</div>
+</div>
+<!-- 01 Sun -->
+<div class="w-[80px] shrink-0 text-center px-1 bg-secondary-fixed/40 py-1">
+<span class="font-tabular-data text-tabular-data font-bold text-secondary">88%</span>
+<div class="w-full bg-surface-container-highest rounded-full h-1 mt-1 overflow-hidden">
+<div class="bg-secondary-container h-full" style="width: 88%"></div>
+</div>
+</div>
+<!-- 02 Mon -->
+<div class="w-[80px] shrink-0 text-center px-1">
+<span class="font-tabular-data text-tabular-data font-bold text-on-surface">62%</span>
+<div class="w-full bg-surface-container-highest rounded-full h-1 mt-1 overflow-hidden">
+<div class="bg-primary h-full" style="width: 62%"></div>
+</div>
+</div>
+<!-- 03 Tue -->
+<div class="w-[80px] shrink-0 text-center px-1">
+<span class="font-tabular-data text-tabular-data font-bold text-on-surface">58%</span>
+<div class="w-full bg-surface-container-highest rounded-full h-1 mt-1 overflow-hidden">
+<div class="bg-primary h-full" style="width: 58%"></div>
+</div>
+</div>
+</div>
+<!-- ========================================== -->
+<!-- ROOM ACCORDION 1: DELUXE ROOMS (10 UNITS)  -->
+<!-- ========================================== -->
+<div class="room-group">
+<!-- Room Header Bar -->
+<div class="flex items-center bg-surface-container-low px-space-md py-2.5 cursor-pointer hover:bg-surface-container-high transition-colors sticky left-0 z-20">
+<div class="flex items-center gap-space-sm w-[280px] shrink-0">
+<span class="material-symbols-outlined text-primary text-[20px] transition-transform" id="icon-deluxe">expand_more</span>
+<span class="font-headline-sm text-headline-sm text-on-surface font-bold">Deluxe Rooms</span>
+<span class="font-label-xs text-label-xs px-2 py-0.5 rounded-full bg-surface-container-highest text-on-surface font-medium">10 Units</span>
+</div>
+<div class="flex items-center gap-space-md text-on-surface-variant font-body-sm text-body-sm pl-4">
+<span>Standard Base Occupancy: 2 Adults</span>
+<span>•</span>
+<span class="text-primary font-medium">Auto-derived rate multipliers active</span>
+</div>
+</div>
+<!-- Section A1: Operational Inventory Rows -->
+<!-- 1. Rooms to Sell -->
+<div class="flex items-center h-10 hover:bg-surface-container-low/40 transition-colors">
+<div class="w-[280px] shrink-0 px-space-md font-body-sm text-body-sm text-on-surface-variant bg-surface-container-lowest sticky left-0 z-10 pl-8 flex items-center justify-between">
+<span>Rooms to Sell</span>
+<span class="font-label-xs text-label-xs text-outline">Fixed</span>
+</div>
+<!-- 21 cols: 10 each -->
+<div class="flex items-center">
+<div class="w-[80px] shrink-0 text-center font-tabular-data text-tabular-data text-outline">10</div>
+<div class="w-[80px] shrink-0 text-center font-tabular-data text-tabular-data text-outline">10</div>
+<div class="w-[80px] shrink-0 text-center font-tabular-data text-tabular-data text-outline">10</div>
+<div class="w-[80px] shrink-0 text-center font-tabular-data text-tabular-data text-outline bg-secondary-fixed/20">10</div>
+<div class="w-[80px] shrink-0 text-center font-tabular-data text-tabular-data text-outline bg-secondary-fixed/20">10</div>
+<div class="w-[80px] shrink-0 text-center font-tabular-data text-tabular-data text-outline">10</div>
+<div class="w-[80px] shrink-0 text-center font-tabular-data text-tabular-data text-outline">10</div>
+<div class="w-[80px] shrink-0 text-center font-tabular-data text-tabular-data text-outline">10</div>
+<div class="w-[80px] shrink-0 text-center font-tabular-data text-tabular-data text-outline">10</div>
+<div class="w-[80px] shrink-0 text-center font-tabular-data text-tabular-data text-outline">10</div>
+<div class="w-[80px] shrink-0 text-center font-tabular-data text-tabular-data text-outline bg-secondary-fixed/20">10</div>
+<div class="w-[80px] shrink-0 text-center font-tabular-data text-tabular-data text-outline bg-secondary-fixed/20">10</div>
+<div class="w-[80px] shrink-0 text-center font-tabular-data text-tabular-data text-outline">10</div>
+<div class="w-[80px] shrink-0 text-center font-tabular-data text-tabular-data text-outline">10</div>
+<div class="w-[80px] shrink-0 text-center font-tabular-data text-tabular-data text-outline">10</div>
+<div class="w-[80px] shrink-0 text-center font-tabular-data text-tabular-data text-outline">10</div>
+<div class="w-[80px] shrink-0 text-center font-tabular-data text-tabular-data text-outline">10</div>
+<div class="w-[80px] shrink-0 text-center font-tabular-data text-tabular-data text-outline bg-secondary-fixed/20">10</div>
+<div class="w-[80px] shrink-0 text-center font-tabular-data text-tabular-data text-outline bg-secondary-fixed/20">10</div>
+<div class="w-[80px] shrink-0 text-center font-tabular-data text-tabular-data text-outline">10</div>
+<div class="w-[80px] shrink-0 text-center font-tabular-data text-tabular-data text-outline">10</div>
+</div>
+</div>
+<!-- 2. Booked Row -->
+<div class="flex items-center h-10 hover:bg-surface-container-low/40 transition-colors">
+<div class="w-[280px] shrink-0 px-space-md font-body-sm text-body-sm text-on-surface-variant bg-surface-container-lowest sticky left-0 z-10 pl-8 flex items-center justify-between">
+<span>Booked Units</span>
+<span class="font-label-xs text-label-xs text-outline">Confirmed</span>
+</div>
+<div class="flex items-center">
+<div class="w-[80px] shrink-0 text-center font-tabular-data text-tabular-data text-on-surface">8</div>
+<div class="w-[80px] shrink-0 text-center font-tabular-data text-tabular-data text-on-surface">9</div>
+<div class="w-[80px] shrink-0 text-center font-tabular-data text-tabular-data text-on-surface">10</div>
+<div class="w-[80px] shrink-0 text-center font-tabular-data text-tabular-data text-on-surface font-bold bg-secondary-fixed/20">10</div>
+<div class="w-[80px] shrink-0 text-center font-tabular-data text-tabular-data text-on-surface bg-secondary-fixed/20">9</div>
+<div class="w-[80px] shrink-0 text-center font-tabular-data text-tabular-data text-on-surface">6</div>
+<div class="w-[80px] shrink-0 text-center font-tabular-data text-tabular-data text-on-surface">7</div>
+<div class="w-[80px] shrink-0 text-center font-tabular-data text-tabular-data text-on-surface">8</div>
+<div class="w-[80px] shrink-0 text-center font-tabular-data text-tabular-data text-on-surface">8</div>
+<div class="w-[80px] shrink-0 text-center font-tabular-data text-tabular-data text-on-surface">9</div>
+<div class="w-[80px] shrink-0 text-center font-tabular-data text-tabular-data text-on-surface font-bold bg-secondary-fixed/20">10</div>
+<div class="w-[80px] shrink-0 text-center font-tabular-data text-tabular-data text-on-surface bg-secondary-fixed/20">9</div>
+<div class="w-[80px] shrink-0 text-center font-tabular-data text-tabular-data text-on-surface">6</div>
+<div class="w-[80px] shrink-0 text-center font-tabular-data text-tabular-data text-on-surface">5</div>
+<div class="w-[80px] shrink-0 text-center font-tabular-data text-tabular-data text-on-surface">7</div>
+<div class="w-[80px] shrink-0 text-center font-tabular-data text-tabular-data text-on-surface">8</div>
+<div class="w-[80px] shrink-0 text-center font-tabular-data text-tabular-data text-on-surface">9</div>
+<div class="w-[80px] shrink-0 text-center font-tabular-data text-tabular-data text-on-surface bg-secondary-fixed/20">9</div>
+<div class="w-[80px] shrink-0 text-center font-tabular-data text-tabular-data text-on-surface bg-secondary-fixed/20">8</div>
+<div class="w-[80px] shrink-0 text-center font-tabular-data text-tabular-data text-on-surface">6</div>
+<div class="w-[80px] shrink-0 text-center font-tabular-data text-tabular-data text-on-surface">5</div>
+</div>
+</div>
+<!-- 3. Available Units (High emphasis: Red for 0, Amber for 1-2, emerald green/slate for normal) -->
+<div class="flex items-center h-11 bg-surface-container-low/30">
+<div class="w-[280px] shrink-0 px-space-md font-body-sm-medium text-body-sm-medium text-on-surface bg-surface-container-lowest sticky left-0 z-10 pl-8 flex items-center justify-between">
+<span class="flex items-center gap-1.5 font-bold">
+<span class="w-2 h-2 rounded-full bg-primary"></span>
+                Available to Sell
+              </span>
+<span class="font-label-xs text-label-xs text-primary font-bold">LIVE OTA</span>
+</div>
+<div class="flex items-center">
+<!-- 14: 2 left (amber) -->
+<div class="w-[80px] shrink-0 p-1 flex justify-center">
+<span class="px-2.5 py-1 rounded bg-secondary-fixed text-on-secondary-fixed font-tabular-data text-tabular-data font-bold">2 left</span>
+</div>
+<!-- 15: 1 left (amber) -->
+<div class="w-[80px] shrink-0 p-1 flex justify-center">
+<span class="px-2.5 py-1 rounded bg-secondary-fixed-dim text-on-secondary-fixed font-tabular-data text-tabular-data font-bold">1 left</span>
+</div>
+<!-- 16: 0 Sold Out (red) -->
+<div class="w-[80px] shrink-0 p-1 flex justify-center">
+<span class="px-1.5 py-1 rounded bg-tertiary-fixed text-on-tertiary-fixed font-tabular-data text-label-xs font-bold uppercase">0 Sold Out</span>
+</div>
+<!-- 17: 0 Sold Out (red weekend) -->
+<div class="w-[80px] shrink-0 p-1 flex justify-center bg-secondary-fixed/20">
+<span class="px-1.5 py-1 rounded bg-tertiary text-on-tertiary font-tabular-data text-label-xs font-bold uppercase">0 Sold Out</span>
+</div>
+<!-- 18: 1 left -->
+<div class="w-[80px] shrink-0 p-1 flex justify-center bg-secondary-fixed/20">
+<span class="px-2.5 py-1 rounded bg-secondary-fixed text-on-secondary-fixed font-tabular-data text-tabular-data font-bold">1 left</span>
+</div>
+<!-- 19: 4 left -->
+<div class="w-[80px] shrink-0 text-center font-tabular-data text-tabular-data font-bold text-primary">4</div>
+<!-- 20: 3 left -->
+<div class="w-[80px] shrink-0 text-center font-tabular-data text-tabular-data font-bold text-primary">3</div>
+<!-- 21: 2 left -->
+<div class="w-[80px] shrink-0 p-1 flex justify-center">
+<span class="px-2.5 py-1 rounded bg-secondary-fixed text-on-secondary-fixed font-tabular-data text-tabular-data font-bold">2 left</span>
+</div>
+<!-- 22: 2 left -->
+<div class="w-[80px] shrink-0 p-1 flex justify-center">
+<span class="px-2.5 py-1 rounded bg-secondary-fixed text-on-secondary-fixed font-tabular-data text-tabular-data font-bold">2 left</span>
+</div>
+<!-- 23: 1 left -->
+<div class="w-[80px] shrink-0 p-1 flex justify-center">
+<span class="px-2.5 py-1 rounded bg-secondary-fixed-dim text-on-secondary-fixed font-tabular-data text-tabular-data font-bold">1 left</span>
+</div>
+<!-- 24: 0 Sold Out -->
+<div class="w-[80px] shrink-0 p-1 flex justify-center bg-secondary-fixed/20">
+<span class="px-1.5 py-1 rounded bg-tertiary text-on-tertiary font-tabular-data text-label-xs font-bold uppercase">0 Sold Out</span>
+</div>
+<!-- 25: 1 left -->
+<div class="w-[80px] shrink-0 p-1 flex justify-center bg-secondary-fixed/20">
+<span class="px-2.5 py-1 rounded bg-secondary-fixed text-on-secondary-fixed font-tabular-data text-tabular-data font-bold">1 left</span>
+</div>
+<!-- 26: 4 -->
+<div class="w-[80px] shrink-0 text-center font-tabular-data text-tabular-data font-bold text-primary">4</div>
+<!-- 27: 5 -->
+<div class="w-[80px] shrink-0 text-center font-tabular-data text-tabular-data font-bold text-primary">5</div>
+<!-- 28: 3 -->
+<div class="w-[80px] shrink-0 text-center font-tabular-data text-tabular-data font-bold text-primary">3</div>
+<!-- 29: 2 -->
+<div class="w-[80px] shrink-0 p-1 flex justify-center">
+<span class="px-2.5 py-1 rounded bg-secondary-fixed text-on-secondary-fixed font-tabular-data text-tabular-data font-bold">2 left</span>
+</div>
+<!-- 30: 1 -->
+<div class="w-[80px] shrink-0 p-1 flex justify-center">
+<span class="px-2.5 py-1 rounded bg-secondary-fixed-dim text-on-secondary-fixed font-tabular-data text-tabular-data font-bold">1 left</span>
+</div>
+<!-- 31: 1 -->
+<div class="w-[80px] shrink-0 p-1 flex justify-center bg-secondary-fixed/20">
+<span class="px-2.5 py-1 rounded bg-secondary-fixed text-on-secondary-fixed font-tabular-data text-tabular-data font-bold">1 left</span>
+</div>
+<!-- 01: 2 -->
+<div class="w-[80px] shrink-0 p-1 flex justify-center bg-secondary-fixed/20">
+<span class="px-2.5 py-1 rounded bg-secondary-fixed text-on-secondary-fixed font-tabular-data text-tabular-data font-bold">2 left</span>
+</div>
+<!-- 02: 4 -->
+<div class="w-[80px] shrink-0 text-center font-tabular-data text-tabular-data font-bold text-primary">4</div>
+<!-- 03: 5 -->
+<div class="w-[80px] shrink-0 text-center font-tabular-data text-tabular-data font-bold text-primary">5</div>
+</div>
+</div>
+<!-- 4. Stop Sell (All Channels) Toggle Row -->
+<div class="flex items-center h-10 hover:bg-surface-container-low/40 transition-colors">
+<div class="w-[280px] shrink-0 px-space-md font-body-sm text-body-sm text-on-surface-variant bg-surface-container-lowest sticky left-0 z-10 pl-8 flex items-center justify-between">
+<span class="flex items-center gap-1.5">
+<span class="material-symbols-outlined text-[16px] text-tertiary">block</span>
+                Stop Sell (All Channels)
+              </span>
+<span class="font-label-xs text-label-xs text-outline">Master</span>
+</div>
+<div class="flex items-center">
+<!-- Stop Sell toggles (Sat 17 Oct & Sat 24 Oct ON in red, rest OFF) -->
+<div class="w-[80px] shrink-0 flex justify-center"><input class="accent-primary w-4 h-4 cursor-pointer" type="checkbox"/></div>
+<div class="w-[80px] shrink-0 flex justify-center"><input class="accent-primary w-4 h-4 cursor-pointer" type="checkbox"/></div>
+<div class="w-[80px] shrink-0 flex justify-center"><input class="accent-primary w-4 h-4 cursor-pointer" type="checkbox"/></div>
+<!-- 17 Sat (Active Stop Sell) -->
+<div class="w-[80px] shrink-0 flex justify-center bg-secondary-fixed/20">
+<span class="px-2 py-0.5 rounded bg-tertiary-container text-on-tertiary-container font-label-xs text-label-xs flex items-center gap-0.5 font-bold cursor-pointer" title="Stop sell forced">
+<span class="material-symbols-outlined text-[13px]">lock</span>
+                  STOP
+                </span>
+</div>
+<div class="w-[80px] shrink-0 flex justify-center bg-secondary-fixed/20"><input class="accent-primary w-4 h-4 cursor-pointer" type="checkbox"/></div>
+<div class="w-[80px] shrink-0 flex justify-center"><input class="accent-primary w-4 h-4 cursor-pointer" type="checkbox"/></div>
+<div class="w-[80px] shrink-0 flex justify-center"><input class="accent-primary w-4 h-4 cursor-pointer" type="checkbox"/></div>
+<div class="w-[80px] shrink-0 flex justify-center"><input class="accent-primary w-4 h-4 cursor-pointer" type="checkbox"/></div>
+<div class="w-[80px] shrink-0 flex justify-center"><input class="accent-primary w-4 h-4 cursor-pointer" type="checkbox"/></div>
+<div class="w-[80px] shrink-0 flex justify-center"><input class="accent-primary w-4 h-4 cursor-pointer" type="checkbox"/></div>
+<!-- 24 Sat (Active Stop Sell) -->
+<div class="w-[80px] shrink-0 flex justify-center bg-secondary-fixed/20">
+<span class="px-2 py-0.5 rounded bg-tertiary-container text-on-tertiary-container font-label-xs text-label-xs flex items-center gap-0.5 font-bold cursor-pointer" title="Stop sell forced">
+<span class="material-symbols-outlined text-[13px]">lock</span>
+                  STOP
+                </span>
+</div>
+<div class="w-[80px] shrink-0 flex justify-center bg-secondary-fixed/20"><input class="accent-primary w-4 h-4 cursor-pointer" type="checkbox"/></div>
+<div class="w-[80px] shrink-0 flex justify-center"><input class="accent-primary w-4 h-4 cursor-pointer" type="checkbox"/></div>
+<div class="w-[80px] shrink-0 flex justify-center"><input class="accent-primary w-4 h-4 cursor-pointer" type="checkbox"/></div>
+<div class="w-[80px] shrink-0 flex justify-center"><input class="accent-primary w-4 h-4 cursor-pointer" type="checkbox"/></div>
+<div class="w-[80px] shrink-0 flex justify-center"><input class="accent-primary w-4 h-4 cursor-pointer" type="checkbox"/></div>
+<div class="w-[80px] shrink-0 flex justify-center"><input class="accent-primary w-4 h-4 cursor-pointer" type="checkbox"/></div>
+<div class="w-[80px] shrink-0 flex justify-center bg-secondary-fixed/20"><input class="accent-primary w-4 h-4 cursor-pointer" type="checkbox"/></div>
+<div class="w-[80px] shrink-0 flex justify-center bg-secondary-fixed/20"><input class="accent-primary w-4 h-4 cursor-pointer" type="checkbox"/></div>
+<div class="w-[80px] shrink-0 flex justify-center"><input class="accent-primary w-4 h-4 cursor-pointer" type="checkbox"/></div>
+<div class="w-[80px] shrink-0 flex justify-center"><input class="accent-primary w-4 h-4 cursor-pointer" type="checkbox"/></div>
+</div>
+</div>
+<!-- 5. Minimum Stay (Min Stay Nights) -->
+<div class="flex items-center h-10 hover:bg-surface-container-low/40 transition-colors">
+<div class="w-[280px] shrink-0 px-space-md font-body-sm text-body-sm text-on-surface-variant bg-surface-container-lowest sticky left-0 z-10 pl-8 flex items-center justify-between">
+<span>Min Stay (Nights)</span>
+<span class="font-label-xs text-label-xs text-outline">Rule</span>
+</div>
+<div class="flex items-center">
+<div class="w-[80px] shrink-0 text-center font-tabular-data text-body-sm text-on-surface">1N</div>
+<div class="w-[80px] shrink-0 text-center font-tabular-data text-body-sm text-on-surface">1N</div>
+<div class="w-[80px] shrink-0 text-center font-tabular-data text-body-sm text-on-surface">2N</div>
+<!-- Weekend Min Stay (2N) -->
+<div class="w-[80px] shrink-0 text-center font-tabular-data text-body-sm font-bold text-secondary bg-secondary-fixed/20">2N</div>
+<div class="w-[80px] shrink-0 text-center font-tabular-data text-body-sm font-bold text-secondary bg-secondary-fixed/20">2N</div>
+<div class="w-[80px] shrink-0 text-center font-tabular-data text-body-sm text-on-surface">1N</div>
+<div class="w-[80px] shrink-0 text-center font-tabular-data text-body-sm text-on-surface">1N</div>
+<div class="w-[80px] shrink-0 text-center font-tabular-data text-body-sm text-on-surface">1N</div>
+<div class="w-[80px] shrink-0 text-center font-tabular-data text-body-sm text-on-surface">1N</div>
+<div class="w-[80px] shrink-0 text-center font-tabular-data text-body-sm text-on-surface">2N</div>
+<div class="w-[80px] shrink-0 text-center font-tabular-data text-body-sm font-bold text-secondary bg-secondary-fixed/20">2N</div>
+<div class="w-[80px] shrink-0 text-center font-tabular-data text-body-sm font-bold text-secondary bg-secondary-fixed/20">2N</div>
+<div class="w-[80px] shrink-0 text-center font-tabular-data text-body-sm text-on-surface">1N</div>
+<div class="w-[80px] shrink-0 text-center font-tabular-data text-body-sm text-on-surface">1N</div>
+<div class="w-[80px] shrink-0 text-center font-tabular-data text-body-sm text-on-surface">1N</div>
+<div class="w-[80px] shrink-0 text-center font-tabular-data text-body-sm text-on-surface">1N</div>
+<div class="w-[80px] shrink-0 text-center font-tabular-data text-body-sm text-on-surface">2N</div>
+<div class="w-[80px] shrink-0 text-center font-tabular-data text-body-sm font-bold text-secondary bg-secondary-fixed/20">2N</div>
+<div class="w-[80px] shrink-0 text-center font-tabular-data text-body-sm font-bold text-secondary bg-secondary-fixed/20">2N</div>
+<div class="w-[80px] shrink-0 text-center font-tabular-data text-body-sm text-on-surface">1N</div>
+<div class="w-[80px] shrink-0 text-center font-tabular-data text-body-sm text-on-surface">1N</div>
+</div>
+</div>
+<!-- Section A2: Nested Rate Plans -->
+<!-- Rate Plan 1: Standard Rate - Room Only (EP) -->
+<div class="flex items-center h-12 bg-surface-container-low/20 hover:bg-surface-container-high/40 transition-colors">
+<div class="w-[280px] shrink-0 px-space-md bg-surface-container-lowest sticky left-0 z-10 pl-12 flex items-center justify-between">
+<div class="flex flex-col">
+<span class="font-body-sm-medium text-body-sm-medium text-on-surface font-semibold">Standard Room Only (EP)</span>
+<span class="font-label-xs text-[10px] text-primary">BAR (Master Rate)</span>
+</div>
+<span class="material-symbols-outlined text-outline text-[16px]">edit</span>
+</div>
+<!-- Editable Price Cells -->
+<div class="flex items-center">
+<div class="w-[80px] shrink-0 p-1"><input class="w-full h-8 text-center bg-surface-container-low rounded font-tabular-data text-tabular-data text-on-surface font-medium focus:bg-surface-container-lowest focus:text-primary transition-all text-xs" type="text" value="₹3,200"/></div>
+<div class="w-[80px] shrink-0 p-1"><input class="w-full h-8 text-center bg-surface-container-low rounded font-tabular-data text-tabular-data text-on-surface font-medium focus:bg-surface-container-lowest focus:text-primary transition-all text-xs" type="text" value="₹3,200"/></div>
+<div class="w-[80px] shrink-0 p-1"><input class="w-full h-8 text-center bg-surface-container-low rounded font-tabular-data text-tabular-data text-on-surface font-medium focus:bg-surface-container-lowest focus:text-primary transition-all text-xs" type="text" value="₹3,800"/></div>
+<!-- Sat Peak -->
+<div class="w-[80px] shrink-0 p-1 bg-secondary-fixed/20"><input class="w-full h-8 text-center bg-surface-container-lowest rounded font-tabular-data text-tabular-data text-secondary font-bold focus:text-primary transition-all text-xs" type="text" value="₹4,200"/></div>
+<!-- Sun -->
+<div class="w-[80px] shrink-0 p-1 bg-secondary-fixed/20"><input class="w-full h-8 text-center bg-surface-container-lowest rounded font-tabular-data text-tabular-data text-secondary font-bold focus:text-primary transition-all text-xs" type="text" value="₹3,900"/></div>
+<div class="w-[80px] shrink-0 p-1"><input class="w-full h-8 text-center bg-surface-container-low rounded font-tabular-data text-tabular-data text-on-surface font-medium focus:bg-surface-container-lowest focus:text-primary transition-all text-xs" type="text" value="₹3,200"/></div>
+<div class="w-[80px] shrink-0 p-1"><input class="w-full h-8 text-center bg-surface-container-low rounded font-tabular-data text-tabular-data text-on-surface font-medium focus:bg-surface-container-lowest focus:text-primary transition-all text-xs" type="text" value="₹3,200"/></div>
+<div class="w-[80px] shrink-0 p-1"><input class="w-full h-8 text-center bg-surface-container-low rounded font-tabular-data text-tabular-data text-on-surface font-medium focus:bg-surface-container-lowest focus:text-primary transition-all text-xs" type="text" value="₹3,200"/></div>
+<div class="w-[80px] shrink-0 p-1"><input class="w-full h-8 text-center bg-surface-container-low rounded font-tabular-data text-tabular-data text-on-surface font-medium focus:bg-surface-container-lowest focus:text-primary transition-all text-xs" type="text" value="₹3,200"/></div>
+<div class="w-[80px] shrink-0 p-1"><input class="w-full h-8 text-center bg-surface-container-low rounded font-tabular-data text-tabular-data text-on-surface font-medium focus:bg-surface-container-lowest focus:text-primary transition-all text-xs" type="text" value="₹3,800"/></div>
+<div class="w-[80px] shrink-0 p-1 bg-secondary-fixed/20"><input class="w-full h-8 text-center bg-surface-container-lowest rounded font-tabular-data text-tabular-data text-secondary font-bold focus:text-primary transition-all text-xs" type="text" value="₹4,200"/></div>
+<div class="w-[80px] shrink-0 p-1 bg-secondary-fixed/20"><input class="w-full h-8 text-center bg-surface-container-lowest rounded font-tabular-data text-tabular-data text-secondary font-bold focus:text-primary transition-all text-xs" type="text" value="₹3,900"/></div>
+<div class="w-[80px] shrink-0 p-1"><input class="w-full h-8 text-center bg-surface-container-low rounded font-tabular-data text-tabular-data text-on-surface font-medium focus:bg-surface-container-lowest focus:text-primary transition-all text-xs" type="text" value="₹3,200"/></div>
+<div class="w-[80px] shrink-0 p-1"><input class="w-full h-8 text-center bg-surface-container-low rounded font-tabular-data text-tabular-data text-on-surface font-medium focus:bg-surface-container-lowest focus:text-primary transition-all text-xs" type="text" value="₹3,200"/></div>
+<div class="w-[80px] shrink-0 p-1"><input class="w-full h-8 text-center bg-surface-container-low rounded font-tabular-data text-tabular-data text-on-surface font-medium focus:bg-surface-container-lowest focus:text-primary transition-all text-xs" type="text" value="₹3,200"/></div>
+<div class="w-[80px] shrink-0 p-1"><input class="w-full h-8 text-center bg-surface-container-low rounded font-tabular-data text-tabular-data text-on-surface font-medium focus:bg-surface-container-lowest focus:text-primary transition-all text-xs" type="text" value="₹3,200"/></div>
+<div class="w-[80px] shrink-0 p-1"><input class="w-full h-8 text-center bg-surface-container-low rounded font-tabular-data text-tabular-data text-on-surface font-medium focus:bg-surface-container-lowest focus:text-primary transition-all text-xs" type="text" value="₹3,800"/></div>
+<div class="w-[80px] shrink-0 p-1 bg-secondary-fixed/20"><input class="w-full h-8 text-center bg-surface-container-lowest rounded font-tabular-data text-tabular-data text-secondary font-bold focus:text-primary transition-all text-xs" type="text" value="₹4,200"/></div>
+<div class="w-[80px] shrink-0 p-1 bg-secondary-fixed/20"><input class="w-full h-8 text-center bg-surface-container-lowest rounded font-tabular-data text-tabular-data text-secondary font-bold focus:text-primary transition-all text-xs" type="text" value="₹3,900"/></div>
+<div class="w-[80px] shrink-0 p-1"><input class="w-full h-8 text-center bg-surface-container-low rounded font-tabular-data text-tabular-data text-on-surface font-medium focus:bg-surface-container-lowest focus:text-primary transition-all text-xs" type="text" value="₹3,200"/></div>
+<div class="w-[80px] shrink-0 p-1"><input class="w-full h-8 text-center bg-surface-container-low rounded font-tabular-data text-tabular-data text-on-surface font-medium focus:bg-surface-container-lowest focus:text-primary transition-all text-xs" type="text" value="₹3,200"/></div>
+</div>
+</div>
+<!-- Rate Plan 2: Bed & Breakfast Plan (CP) -->
+<div class="flex items-center h-12 bg-surface-container-low/20 hover:bg-surface-container-high/40 transition-colors">
+<div class="w-[280px] shrink-0 px-space-md bg-surface-container-lowest sticky left-0 z-10 pl-12 flex items-center justify-between">
+<div class="flex flex-col">
+<span class="font-body-sm-medium text-body-sm-medium text-on-surface font-semibold">Bed &amp; Breakfast (CP)</span>
+<span class="font-label-xs text-[10px] text-outline">+₹650 Derived</span>
+</div>
+<span class="material-symbols-outlined text-outline text-[16px]">restaurant</span>
+</div>
+<!-- Values -->
+<div class="flex items-center">
+<div class="w-[80px] shrink-0 p-1"><input class="w-full h-8 text-center bg-surface-container-low rounded font-tabular-data text-tabular-data text-on-surface text-xs" type="text" value="₹3,850"/></div>
+<div class="w-[80px] shrink-0 p-1"><input class="w-full h-8 text-center bg-surface-container-low rounded font-tabular-data text-tabular-data text-on-surface text-xs" type="text" value="₹3,850"/></div>
+<div class="w-[80px] shrink-0 p-1"><input class="w-full h-8 text-center bg-surface-container-low rounded font-tabular-data text-tabular-data text-on-surface text-xs" type="text" value="₹4,500"/></div>
+<div class="w-[80px] shrink-0 p-1 bg-secondary-fixed/20"><input class="w-full h-8 text-center bg-surface-container-lowest rounded font-tabular-data text-tabular-data text-secondary font-bold text-xs" type="text" value="₹4,950"/></div>
+<div class="w-[80px] shrink-0 p-1 bg-secondary-fixed/20"><input class="w-full h-8 text-center bg-surface-container-lowest rounded font-tabular-data text-tabular-data text-secondary font-bold text-xs" type="text" value="₹4,600"/></div>
+<div class="w-[80px] shrink-0 p-1"><input class="w-full h-8 text-center bg-surface-container-low rounded font-tabular-data text-tabular-data text-on-surface text-xs" type="text" value="₹3,850"/></div>
+<div class="w-[80px] shrink-0 p-1"><input class="w-full h-8 text-center bg-surface-container-low rounded font-tabular-data text-tabular-data text-on-surface text-xs" type="text" value="₹3,850"/></div>
+<div class="w-[80px] shrink-0 p-1"><input class="w-full h-8 text-center bg-surface-container-low rounded font-tabular-data text-tabular-data text-on-surface text-xs" type="text" value="₹3,850"/></div>
+<div class="w-[80px] shrink-0 p-1"><input class="w-full h-8 text-center bg-surface-container-low rounded font-tabular-data text-tabular-data text-on-surface text-xs" type="text" value="₹3,850"/></div>
+<div class="w-[80px] shrink-0 p-1"><input class="w-full h-8 text-center bg-surface-container-low rounded font-tabular-data text-tabular-data text-on-surface text-xs" type="text" value="₹4,500"/></div>
+<div class="w-[80px] shrink-0 p-1 bg-secondary-fixed/20"><input class="w-full h-8 text-center bg-surface-container-lowest rounded font-tabular-data text-tabular-data text-secondary font-bold text-xs" type="text" value="₹4,950"/></div>
+<div class="w-[80px] shrink-0 p-1 bg-secondary-fixed/20"><input class="w-full h-8 text-center bg-surface-container-lowest rounded font-tabular-data text-tabular-data text-secondary font-bold text-xs" type="text" value="₹4,600"/></div>
+<div class="w-[80px] shrink-0 p-1"><input class="w-full h-8 text-center bg-surface-container-low rounded font-tabular-data text-tabular-data text-on-surface text-xs" type="text" value="₹3,850"/></div>
+<div class="w-[80px] shrink-0 p-1"><input class="w-full h-8 text-center bg-surface-container-low rounded font-tabular-data text-tabular-data text-on-surface text-xs" type="text" value="₹3,850"/></div>
+<div class="w-[80px] shrink-0 p-1"><input class="w-full h-8 text-center bg-surface-container-low rounded font-tabular-data text-tabular-data text-on-surface text-xs" type="text" value="₹3,850"/></div>
+<div class="w-[80px] shrink-0 p-1"><input class="w-full h-8 text-center bg-surface-container-low rounded font-tabular-data text-tabular-data text-on-surface text-xs" type="text" value="₹3,850"/></div>
+<div class="w-[80px] shrink-0 p-1"><input class="w-full h-8 text-center bg-surface-container-low rounded font-tabular-data text-tabular-data text-on-surface text-xs" type="text" value="₹4,500"/></div>
+<div class="w-[80px] shrink-0 p-1 bg-secondary-fixed/20"><input class="w-full h-8 text-center bg-surface-container-lowest rounded font-tabular-data text-tabular-data text-secondary font-bold text-xs" type="text" value="₹4,950"/></div>
+<div class="w-[80px] shrink-0 p-1 bg-secondary-fixed/20"><input class="w-full h-8 text-center bg-surface-container-lowest rounded font-tabular-data text-tabular-data text-secondary font-bold text-xs" type="text" value="₹4,600"/></div>
+<div class="w-[80px] shrink-0 p-1"><input class="w-full h-8 text-center bg-surface-container-low rounded font-tabular-data text-tabular-data text-on-surface text-xs" type="text" value="₹3,850"/></div>
+<div class="w-[80px] shrink-0 p-1"><input class="w-full h-8 text-center bg-surface-container-low rounded font-tabular-data text-tabular-data text-on-surface text-xs" type="text" value="₹3,850"/></div>
+</div>
+</div>
+<!-- Rate Plan 3: Non-Refundable Promo (-10%) -->
+<div class="flex items-center h-12 bg-surface-container-low/20 hover:bg-surface-container-high/40 transition-colors">
+<div class="w-[280px] shrink-0 px-space-md bg-surface-container-lowest sticky left-0 z-10 pl-12 flex items-center justify-between">
+<div class="flex flex-col">
+<span class="font-body-sm-medium text-body-sm-medium text-on-surface font-semibold">Non-Refundable Promo (-10%)</span>
+<span class="font-label-xs text-[10px] text-tertiary">Strict Cancellation</span>
+</div>
+<span class="material-symbols-outlined text-outline text-[16px]">verified</span>
+</div>
+<!-- Values -->
+<div class="flex items-center">
+<div class="w-[80px] shrink-0 p-1"><input class="w-full h-8 text-center bg-surface-container-low rounded font-tabular-data text-tabular-data text-on-surface text-xs" type="text" value="₹2,880"/></div>
+<div class="w-[80px] shrink-0 p-1"><input class="w-full h-8 text-center bg-surface-container-low rounded font-tabular-data text-tabular-data text-on-surface text-xs" type="text" value="₹2,880"/></div>
+<div class="w-[80px] shrink-0 p-1"><input class="w-full h-8 text-center bg-surface-container-low rounded font-tabular-data text-tabular-data text-on-surface text-xs" type="text" value="₹3,420"/></div>
+<div class="w-[80px] shrink-0 p-1 bg-secondary-fixed/20"><input class="w-full h-8 text-center bg-surface-container-lowest rounded font-tabular-data text-tabular-data text-secondary font-bold text-xs" type="text" value="₹3,780"/></div>
+<div class="w-[80px] shrink-0 p-1 bg-secondary-fixed/20"><input class="w-full h-8 text-center bg-surface-container-lowest rounded font-tabular-data text-tabular-data text-secondary font-bold text-xs" type="text" value="₹3,510"/></div>
+<div class="w-[80px] shrink-0 p-1"><input class="w-full h-8 text-center bg-surface-container-low rounded font-tabular-data text-tabular-data text-on-surface text-xs" type="text" value="₹2,880"/></div>
+<div class="w-[80px] shrink-0 p-1"><input class="w-full h-8 text-center bg-surface-container-low rounded font-tabular-data text-tabular-data text-on-surface text-xs" type="text" value="₹2,880"/></div>
+<div class="w-[80px] shrink-0 p-1"><input class="w-full h-8 text-center bg-surface-container-low rounded font-tabular-data text-tabular-data text-on-surface text-xs" type="text" value="₹2,880"/></div>
+<div class="w-[80px] shrink-0 p-1"><input class="w-full h-8 text-center bg-surface-container-low rounded font-tabular-data text-tabular-data text-on-surface text-xs" type="text" value="₹2,880"/></div>
+<div class="w-[80px] shrink-0 p-1"><input class="w-full h-8 text-center bg-surface-container-low rounded font-tabular-data text-tabular-data text-on-surface text-xs" type="text" value="₹3,420"/></div>
+<div class="w-[80px] shrink-0 p-1 bg-secondary-fixed/20"><input class="w-full h-8 text-center bg-surface-container-lowest rounded font-tabular-data text-tabular-data text-secondary font-bold text-xs" type="text" value="₹3,780"/></div>
+<div class="w-[80px] shrink-0 p-1 bg-secondary-fixed/20"><input class="w-full h-8 text-center bg-surface-container-lowest rounded font-tabular-data text-tabular-data text-secondary font-bold text-xs" type="text" value="₹3,510"/></div>
+<div class="w-[80px] shrink-0 p-1"><input class="w-full h-8 text-center bg-surface-container-low rounded font-tabular-data text-tabular-data text-on-surface text-xs" type="text" value="₹2,880"/></div>
+<div class="w-[80px] shrink-0 p-1"><input class="w-full h-8 text-center bg-surface-container-low rounded font-tabular-data text-tabular-data text-on-surface text-xs" type="text" value="₹2,880"/></div>
+<div class="w-[80px] shrink-0 p-1"><input class="w-full h-8 text-center bg-surface-container-low rounded font-tabular-data text-tabular-data text-on-surface text-xs" type="text" value="₹2,880"/></div>
+<div class="w-[80px] shrink-0 p-1"><input class="w-full h-8 text-center bg-surface-container-low rounded font-tabular-data text-tabular-data text-on-surface text-xs" type="text" value="₹2,880"/></div>
+<div class="w-[80px] shrink-0 p-1"><input class="w-full h-8 text-center bg-surface-container-low rounded font-tabular-data text-tabular-data text-on-surface text-xs" type="text" value="₹3,420"/></div>
+<div class="w-[80px] shrink-0 p-1 bg-secondary-fixed/20"><input class="w-full h-8 text-center bg-surface-container-lowest rounded font-tabular-data text-tabular-data text-secondary font-bold text-xs" type="text" value="₹3,780"/></div>
+<div class="w-[80px] shrink-0 p-1 bg-secondary-fixed/20"><input class="w-full h-8 text-center bg-surface-container-lowest rounded font-tabular-data text-secondary font-bold text-xs" type="text" value="₹3,510"/></div>
+<div class="w-[80px] shrink-0 p-1"><input class="w-full h-8 text-center bg-surface-container-low rounded font-tabular-data text-tabular-data text-on-surface text-xs" type="text" value="₹2,880"/></div>
+<div class="w-[80px] shrink-0 p-1"><input class="w-full h-8 text-center bg-surface-container-low rounded font-tabular-data text-tabular-data text-on-surface text-xs" type="text" value="₹2,880"/></div>
+</div>
+</div>
+</div>
+<!-- ============================================= -->
+<!-- ROOM ACCORDION 2: SEA VIEW SUITES (8 UNITS)   -->
+<!-- ============================================= -->
+<div class="room-group">
+<!-- Room Header Bar -->
+<div class="flex items-center bg-surface-container-low px-space-md py-2.5 cursor-pointer hover:bg-surface-container-high transition-colors sticky left-0 z-20">
+<div class="flex items-center gap-space-sm w-[280px] shrink-0">
+<span class="material-symbols-outlined text-primary text-[20px] transition-transform">expand_more</span>
+<span class="font-headline-sm text-headline-sm text-on-surface font-bold">Sea View Suites</span>
+<span class="font-label-xs text-label-xs px-2 py-0.5 rounded-full bg-surface-container-highest text-on-surface font-medium">8 Units Total</span>
+</div>
+<div class="flex items-center gap-space-md text-on-surface-variant font-body-sm text-body-sm pl-4">
+<span>Premium Bay Facing Balcony</span>
+<span>•</span>
+<span class="text-tertiary font-medium">High weekend occupancy velocity</span>
+</div>
+</div>
+<!-- Available Row for Suites -->
+<div class="flex items-center h-11 bg-surface-container-low/30">
+<div class="w-[280px] shrink-0 px-space-md font-body-sm-medium text-body-sm-medium text-on-surface bg-surface-container-lowest sticky left-0 z-10 pl-8 flex items-center justify-between">
+<span class="flex items-center gap-1.5 font-bold">
+<span class="w-2 h-2 rounded-full bg-primary"></span>
+                Available to Sell
+              </span>
+<span class="font-label-xs text-label-xs text-outline">8 Total</span>
+</div>
+<div class="flex items-center">
+<!-- 14: 1 left (amber) -->
+<div class="w-[80px] shrink-0 p-1 flex justify-center">
+<span class="px-2.5 py-1 rounded bg-secondary-fixed text-on-secondary-fixed font-tabular-data text-tabular-data font-bold">1 left</span>
+</div>
+<!-- 15: 1 left (amber) -->
+<div class="w-[80px] shrink-0 p-1 flex justify-center">
+<span class="px-2.5 py-1 rounded bg-secondary-fixed text-on-secondary-fixed font-tabular-data text-tabular-data font-bold">1 left</span>
+</div>
+<!-- 16: 0 Sold Out -->
+<div class="w-[80px] shrink-0 p-1 flex justify-center">
+<span class="px-1.5 py-1 rounded bg-tertiary-fixed text-on-tertiary-fixed font-tabular-data text-label-xs font-bold uppercase">0 Sold Out</span>
+</div>
+<!-- 17: 0 Sold Out (Weekend) -->
+<div class="w-[80px] shrink-0 p-1 flex justify-center bg-secondary-fixed/20">
+<span class="px-1.5 py-1 rounded bg-tertiary text-on-tertiary font-tabular-data text-label-xs font-bold uppercase">0 Sold Out</span>
+</div>
+<!-- 18: 0 Sold Out (Weekend) -->
+<div class="w-[80px] shrink-0 p-1 flex justify-center bg-secondary-fixed/20">
+<span class="px-1.5 py-1 rounded bg-tertiary text-on-tertiary font-tabular-data text-label-xs font-bold uppercase">0 Sold Out</span>
+</div>
+<!-- 19: 3 -->
+<div class="w-[80px] shrink-0 text-center font-tabular-data text-tabular-data font-bold text-primary">3</div>
+<!-- 20: 3 -->
+<div class="w-[80px] shrink-0 text-center font-tabular-data text-tabular-data font-bold text-primary">3</div>
+<!-- 21: 2 -->
+<div class="w-[80px] shrink-0 p-1 flex justify-center"><span class="px-2 py-0.5 rounded bg-secondary-fixed text-on-secondary-fixed font-tabular-data text-tabular-data font-bold">2 left</span></div>
+<!-- 22: 2 -->
+<div class="w-[80px] shrink-0 p-1 flex justify-center"><span class="px-2 py-0.5 rounded bg-secondary-fixed text-on-secondary-fixed font-tabular-data text-tabular-data font-bold">2 left</span></div>
+<!-- 23: 1 -->
+<div class="w-[80px] shrink-0 p-1 flex justify-center"><span class="px-2 py-0.5 rounded bg-secondary-fixed-dim text-on-secondary-fixed font-tabular-data text-tabular-data font-bold">1 left</span></div>
+<!-- 24: 0 Sold Out -->
+<div class="w-[80px] shrink-0 p-1 flex justify-center bg-secondary-fixed/20"><span class="px-1.5 py-1 rounded bg-tertiary text-on-tertiary font-tabular-data text-label-xs font-bold uppercase">0 Sold Out</span></div>
+<!-- 25: 1 left -->
+<div class="w-[80px] shrink-0 p-1 flex justify-center bg-secondary-fixed/20"><span class="px-2 py-0.5 rounded bg-secondary-fixed text-on-secondary-fixed font-tabular-data text-tabular-data font-bold">1 left</span></div>
+<!-- 26: 4 -->
+<div class="w-[80px] shrink-0 text-center font-tabular-data text-tabular-data font-bold text-primary">4</div>
+<!-- 27: 4 -->
+<div class="w-[80px] shrink-0 text-center font-tabular-data text-tabular-data font-bold text-primary">4</div>
+<!-- 28: 3 -->
+<div class="w-[80px] shrink-0 text-center font-tabular-data text-tabular-data font-bold text-primary">3</div>
+<!-- 29: 2 -->
+<div class="w-[80px] shrink-0 p-1 flex justify-center"><span class="px-2 py-0.5 rounded bg-secondary-fixed text-on-secondary-fixed font-tabular-data text-tabular-data font-bold">2 left</span></div>
+<!-- 30: 1 -->
+<div class="w-[80px] shrink-0 p-1 flex justify-center"><span class="px-2 py-0.5 rounded bg-secondary-fixed-dim text-on-secondary-fixed font-tabular-data text-tabular-data font-bold">1 left</span></div>
+<!-- 31: 0 -->
+<div class="w-[80px] shrink-0 p-1 flex justify-center bg-secondary-fixed/20"><span class="px-1.5 py-1 rounded bg-tertiary text-on-tertiary font-tabular-data text-label-xs font-bold uppercase">0 Sold Out</span></div>
+<!-- 01: 1 -->
+<div class="w-[80px] shrink-0 p-1 flex justify-center bg-secondary-fixed/20"><span class="px-2 py-0.5 rounded bg-secondary-fixed text-on-secondary-fixed font-tabular-data text-tabular-data font-bold">1 left</span></div>
+<!-- 02: 4 -->
+<div class="w-[80px] shrink-0 text-center font-tabular-data text-tabular-data font-bold text-primary">4</div>
+<!-- 03: 4 -->
+<div class="w-[80px] shrink-0 text-center font-tabular-data text-tabular-data font-bold text-primary">4</div>
+</div>
+</div>
+<!-- Nested Rate Plan 1: Suite Best Available Rate (BAR) -->
+<div class="flex items-center h-12 bg-surface-container-low/20 hover:bg-surface-container-high/40 transition-colors">
+<div class="w-[280px] shrink-0 px-space-md bg-surface-container-lowest sticky left-0 z-10 pl-12 flex items-center justify-between">
+<div class="flex flex-col">
+<span class="font-body-sm-medium text-body-sm-medium text-on-surface font-semibold">Suite Best Available Rate (Room Only)</span>
+<span class="font-label-xs text-[10px] text-primary">BAR Suite Tier</span>
+</div>
+<span class="material-symbols-outlined text-outline text-[16px]">hotel_class</span>
+</div>
+<!-- Prices ₹6,500 - ₹8,200 -->
+<div class="flex items-center">
+<div class="w-[80px] shrink-0 p-1"><input class="w-full h-8 text-center bg-surface-container-low rounded font-tabular-data text-tabular-data text-on-surface text-xs" type="text" value="₹6,500"/></div>
+<div class="w-[80px] shrink-0 p-1"><input class="w-full h-8 text-center bg-surface-container-low rounded font-tabular-data text-tabular-data text-on-surface text-xs" type="text" value="₹6,500"/></div>
+<div class="w-[80px] shrink-0 p-1"><input class="w-full h-8 text-center bg-surface-container-low rounded font-tabular-data text-tabular-data text-on-surface text-xs" type="text" value="₹7,600"/></div>
+<div class="w-[80px] shrink-0 p-1 bg-secondary-fixed/20"><input class="w-full h-8 text-center bg-surface-container-lowest rounded font-tabular-data text-tabular-data text-secondary font-bold text-xs" type="text" value="₹8,200"/></div>
+<div class="w-[80px] shrink-0 p-1 bg-secondary-fixed/20"><input class="w-full h-8 text-center bg-surface-container-lowest rounded font-tabular-data text-tabular-data text-secondary font-bold text-xs" type="text" value="₹7,800"/></div>
+<div class="w-[80px] shrink-0 p-1"><input class="w-full h-8 text-center bg-surface-container-low rounded font-tabular-data text-tabular-data text-on-surface text-xs" type="text" value="₹6,500"/></div>
+<div class="w-[80px] shrink-0 p-1"><input class="w-full h-8 text-center bg-surface-container-low rounded font-tabular-data text-tabular-data text-on-surface text-xs" type="text" value="₹6,500"/></div>
+<div class="w-[80px] shrink-0 p-1"><input class="w-full h-8 text-center bg-surface-container-low rounded font-tabular-data text-tabular-data text-on-surface text-xs" type="text" value="₹6,500"/></div>
+<div class="w-[80px] shrink-0 p-1"><input class="w-full h-8 text-center bg-surface-container-low rounded font-tabular-data text-tabular-data text-on-surface text-xs" type="text" value="₹6,500"/></div>
+<div class="w-[80px] shrink-0 p-1"><input class="w-full h-8 text-center bg-surface-container-low rounded font-tabular-data text-tabular-data text-on-surface text-xs" type="text" value="₹7,600"/></div>
+<div class="w-[80px] shrink-0 p-1 bg-secondary-fixed/20"><input class="w-full h-8 text-center bg-surface-container-lowest rounded font-tabular-data text-tabular-data text-secondary font-bold text-xs" type="text" value="₹8,200"/></div>
+<div class="w-[80px] shrink-0 p-1 bg-secondary-fixed/20"><input class="w-full h-8 text-center bg-surface-container-lowest rounded font-tabular-data text-tabular-data text-secondary font-bold text-xs" type="text" value="₹7,800"/></div>
+<div class="w-[80px] shrink-0 p-1"><input class="w-full h-8 text-center bg-surface-container-low rounded font-tabular-data text-tabular-data text-on-surface text-xs" type="text" value="₹6,500"/></div>
+<div class="w-[80px] shrink-0 p-1"><input class="w-full h-8 text-center bg-surface-container-low rounded font-tabular-data text-tabular-data text-on-surface text-xs" type="text" value="₹6,500"/></div>
+<div class="w-[80px] shrink-0 p-1"><input class="w-full h-8 text-center bg-surface-container-low rounded font-tabular-data text-tabular-data text-on-surface text-xs" type="text" value="₹6,500"/></div>
+<div class="w-[80px] shrink-0 p-1"><input class="w-full h-8 text-center bg-surface-container-low rounded font-tabular-data text-tabular-data text-on-surface text-xs" type="text" value="₹6,500"/></div>
+<div class="w-[80px] shrink-0 p-1"><input class="w-full h-8 text-center bg-surface-container-low rounded font-tabular-data text-tabular-data text-on-surface text-xs" type="text" value="₹7,600"/></div>
+<div class="w-[80px] shrink-0 p-1 bg-secondary-fixed/20"><input class="w-full h-8 text-center bg-surface-container-lowest rounded font-tabular-data text-tabular-data text-secondary font-bold text-xs" type="text" value="₹8,200"/></div>
+<div class="w-[80px] shrink-0 p-1 bg-secondary-fixed/20"><input class="w-full h-8 text-center bg-surface-container-lowest rounded font-tabular-data text-tabular-data text-secondary font-bold text-xs" type="text" value="₹7,800"/></div>
+<div class="w-[80px] shrink-0 p-1"><input class="w-full h-8 text-center bg-surface-container-low rounded font-tabular-data text-tabular-data text-on-surface text-xs" type="text" value="₹6,500"/></div>
+<div class="w-[80px] shrink-0 p-1"><input class="w-full h-8 text-center bg-surface-container-low rounded font-tabular-data text-tabular-data text-on-surface text-xs" type="text" value="₹6,500"/></div>
+</div>
+</div>
+<!-- Nested Rate Plan 2: Suite Royal Breakfast & High Tea (MAP) -->
+<div class="flex items-center h-12 bg-surface-container-low/20 hover:bg-surface-container-high/40 transition-colors">
+<div class="w-[280px] shrink-0 px-space-md bg-surface-container-lowest sticky left-0 z-10 pl-12 flex items-center justify-between">
+<div class="flex flex-col">
+<span class="font-body-sm-medium text-body-sm-medium text-on-surface font-semibold">Suite Royal Breakfast &amp; Tea (MAP)</span>
+<span class="font-label-xs text-[10px] text-outline">Gourmet Inclusions</span>
+</div>
+<span class="material-symbols-outlined text-outline text-[16px]">local_cafe</span>
+</div>
+<!-- Prices ₹7,800 - ₹9,600 -->
+<div class="flex items-center">
+<div class="w-[80px] shrink-0 p-1"><input class="w-full h-8 text-center bg-surface-container-low rounded font-tabular-data text-tabular-data text-on-surface text-xs" type="text" value="₹7,800"/></div>
+<div class="w-[80px] shrink-0 p-1"><input class="w-full h-8 text-center bg-surface-container-low rounded font-tabular-data text-tabular-data text-on-surface text-xs" type="text" value="₹7,800"/></div>
+<div class="w-[80px] shrink-0 p-1"><input class="w-full h-8 text-center bg-surface-container-low rounded font-tabular-data text-tabular-data text-on-surface text-xs" type="text" value="₹8,900"/></div>
+<div class="w-[80px] shrink-0 p-1 bg-secondary-fixed/20"><input class="w-full h-8 text-center bg-surface-container-lowest rounded font-tabular-data text-tabular-data text-secondary font-bold text-xs" type="text" value="₹9,600"/></div>
+<div class="w-[80px] shrink-0 p-1 bg-secondary-fixed/20"><input class="w-full h-8 text-center bg-surface-container-lowest rounded font-tabular-data text-tabular-data text-secondary font-bold text-xs" type="text" value="₹9,100"/></div>
+<div class="w-[80px] shrink-0 p-1"><input class="w-full h-8 text-center bg-surface-container-low rounded font-tabular-data text-tabular-data text-on-surface text-xs" type="text" value="₹7,800"/></div>
+<div class="w-[80px] shrink-0 p-1"><input class="w-full h-8 text-center bg-surface-container-low rounded font-tabular-data text-tabular-data text-on-surface text-xs" type="text" value="₹7,800"/></div>
+<div class="w-[80px] shrink-0 p-1"><input class="w-full h-8 text-center bg-surface-container-low rounded font-tabular-data text-tabular-data text-on-surface text-xs" type="text" value="₹7,800"/></div>
+<div class="w-[80px] shrink-0 p-1"><input class="w-full h-8 text-center bg-surface-container-low rounded font-tabular-data text-tabular-data text-on-surface text-xs" type="text" value="₹7,800"/></div>
+<div class="w-[80px] shrink-0 p-1"><input class="w-full h-8 text-center bg-surface-container-low rounded font-tabular-data text-tabular-data text-on-surface text-xs" type="text" value="₹8,900"/></div>
+<div class="w-[80px] shrink-0 p-1 bg-secondary-fixed/20"><input class="w-full h-8 text-center bg-surface-container-lowest rounded font-tabular-data text-tabular-data text-secondary font-bold text-xs" type="text" value="₹9,600"/></div>
+<div class="w-[80px] shrink-0 p-1 bg-secondary-fixed/20"><input class="w-full h-8 text-center bg-surface-container-lowest rounded font-tabular-data text-tabular-data text-secondary font-bold text-xs" type="text" value="₹9,100"/></div>
+<div class="w-[80px] shrink-0 p-1"><input class="w-full h-8 text-center bg-surface-container-low rounded font-tabular-data text-tabular-data text-on-surface text-xs" type="text" value="₹7,800"/></div>
+<div class="w-[80px] shrink-0 p-1"><input class="w-full h-8 text-center bg-surface-container-low rounded font-tabular-data text-tabular-data text-on-surface text-xs" type="text" value="₹7,800"/></div>
+<div class="w-[80px] shrink-0 p-1"><input class="w-full h-8 text-center bg-surface-container-low rounded font-tabular-data text-tabular-data text-on-surface text-xs" type="text" value="₹7,800"/></div>
+<div class="w-[80px] shrink-0 p-1"><input class="w-full h-8 text-center bg-surface-container-low rounded font-tabular-data text-tabular-data text-on-surface text-xs" type="text" value="₹7,800"/></div>
+<div class="w-[80px] shrink-0 p-1"><input class="w-full h-8 text-center bg-surface-container-low rounded font-tabular-data text-tabular-data text-on-surface text-xs" type="text" value="₹8,900"/></div>
+<div class="w-[80px] shrink-0 p-1 bg-secondary-fixed/20"><input class="w-full h-8 text-center bg-surface-container-lowest rounded font-tabular-data text-tabular-data text-secondary font-bold text-xs" type="text" value="₹9,600"/></div>
+<div class="w-[80px] shrink-0 p-1 bg-secondary-fixed/20"><input class="w-full h-8 text-center bg-surface-container-lowest rounded font-tabular-data text-tabular-data text-secondary font-bold text-xs" type="text" value="₹9,100"/></div>
+<div class="w-[80px] shrink-0 p-1"><input class="w-full h-8 text-center bg-surface-container-low rounded font-tabular-data text-tabular-data text-on-surface text-xs" type="text" value="₹7,800"/></div>
+<div class="w-[80px] shrink-0 p-1"><input class="w-full h-8 text-center bg-surface-container-low rounded font-tabular-data text-tabular-data text-on-surface text-xs" type="text" value="₹7,800"/></div>
+</div>
+</div>
+</div>
+<!-- ======================================================== -->
+<!-- ROOM ACCORDION 3: EXECUTIVE PRESIDENTIAL SUITES (6 UNITS) -->
+<!-- ======================================================== -->
+<div class="room-group">
+<!-- Room Header Bar (Collapsed State Display) -->
+<div class="flex items-center bg-surface-container-low px-space-md py-3 cursor-pointer hover:bg-surface-container-high transition-colors sticky left-0 z-20">
+<div class="flex items-center gap-space-sm w-[280px] shrink-0">
+<span class="material-symbols-outlined text-outline text-[20px] -rotate-90 transition-transform">expand_more</span>
+<span class="font-headline-sm text-headline-sm text-on-surface font-bold">Executive Presidential Suites</span>
+<span class="font-label-xs text-label-xs px-2 py-0.5 rounded-full bg-surface-container-highest text-on-surface font-medium">6 Units</span>
+</div>
+<div class="flex items-center gap-space-sm pl-4">
+<span class="px-2 py-0.5 rounded bg-surface-container-highest text-on-surface font-label-xs text-label-xs font-semibold">6 Units Inventory</span>
+<span class="px-2 py-0.5 rounded bg-tertiary-fixed text-on-tertiary-fixed font-label-xs text-label-xs font-bold">2 Sold Out Dates</span>
+<span class="font-body-sm text-body-sm text-outline ml-2">Click row to expand 4 sub-rate tiers...</span>
+</div>
+</div>
+</div>
+</div>
+</div>
+<!-- Grid Status & Floating Cell Indicator Bar -->
+<div class="p-space-md bg-surface-container-lowest flex flex-wrap items-center justify-between gap-space-md">
+<!-- Status Legend -->
+<div class="flex flex-wrap items-center gap-space-md">
+<div class="flex items-center gap-1.5 font-label-md text-label-md text-on-surface-variant">
+<span class="w-3 h-3 rounded bg-tertiary"></span>
+<span>Sold Out (0 Available)</span>
+</div>
+<div class="flex items-center gap-1.5 font-label-md text-label-md text-on-surface-variant">
+<span class="w-3 h-3 rounded bg-secondary-fixed-dim"></span>
+<span>Low Availability (1-2 Units)</span>
+</div>
+<div class="flex items-center gap-1.5 font-label-md text-label-md text-on-surface-variant">
+<span class="w-3 h-3 rounded bg-primary"></span>
+<span>Open Inventory (3+ Left)</span>
+</div>
+<div class="flex items-center gap-1.5 font-label-md text-label-md text-on-surface-variant">
+<span class="w-3 h-3 rounded bg-secondary-fixed"></span>
+<span>Weekend Surge Highlight</span>
+</div>
+<div class="flex items-center gap-1.5 font-label-md text-label-md text-on-surface-variant">
+<span class="material-symbols-outlined text-[15px] text-tertiary">lock</span>
+<span>Channel Stop Sell Active</span>
+</div>
+</div>
+<!-- Quick Operational Shortcuts -->
+<div class="flex items-center gap-space-md text-outline font-kbd-shortcut text-kbd-shortcut">
+<span class="flex items-center gap-1"><kbd class="px-1.5 py-0.5 rounded bg-surface-container-low text-on-surface">B</kbd> Bulk Update</span>
+<span class="flex items-center gap-1"><kbd class="px-1.5 py-0.5 rounded bg-surface-container-low text-on-surface">Ctrl+Z</kbd> Undo Edit</span>
+<span class="flex items-center gap-1"><kbd class="px-1.5 py-0.5 rounded bg-surface-container-low text-on-surface">Enter</kbd> Save &amp; Advance</span>
+</div>
+</div>
+</div>
+<!-- Operational Health Footer Banner -->
+<div class="mt-space-md bg-surface-container-low p-space-md rounded-xl flex flex-wrap items-center justify-between gap-space-md">
+<div class="flex items-center gap-space-md">
+<div class="w-8 h-8 rounded-full bg-surface-container-high flex items-center justify-center text-primary">
+<span class="material-symbols-outlined text-[18px]">cloud_done</span>
+</div>
+<div>
+<p class="font-body-sm-medium text-body-sm-medium text-on-surface">
+          Rate Engine: KLYRO Two-Way Push Channel Manager v4.2
+        </p>
+<p class="font-body-sm text-body-sm text-outline">
+          Rate changes automatically push ARI (Availability, Rates &amp; Inventory) payloads to OTA API queues within 90 seconds.
+        </p>
+</div>
+</div>
+<div class="flex items-center gap-space-sm">
+<span class="font-label-xs text-label-xs px-2 py-1 rounded bg-surface-container-highest text-on-surface-variant font-mono">
+        Staged Edits: 0
+      </span>
+<button class="h-8 px-space-md rounded-lg bg-surface-container-high text-primary hover:bg-surface-container-highest font-body-sm-medium text-body-sm-medium transition-colors">
+        View Transmission Audit Log
+      </button>
+</div>
+</div>
+<!-- Hidden Bulk Update Drawer / Modal Overlay -->
+<div class="fixed inset-0 z-50 bg-inverse-surface/40 backdrop-blur-sm hidden flex items-center justify-center p-4" id="bulk-modal">
+<div class="bg-surface-container-lowest rounded-xl max-w-lg w-full p-space-xl shadow-xl flex flex-col gap-space-md">
+<div class="flex items-center justify-between pb-space-sm">
+<div class="flex items-center gap-space-sm">
+<span class="material-symbols-outlined text-primary text-[24px]">tune</span>
+<h2 class="font-headline-md text-headline-md text-on-surface">Bulk Rate &amp; Restriction Update</h2>
+</div>
+<button class="w-8 h-8 rounded-lg flex items-center justify-center text-outline hover:text-on-surface hover:bg-surface-container-low" id="close-bulk-modal">
+<span class="material-symbols-outlined text-[20px]">close</span>
+</button>
+</div>
+<div class="space-y-space-md">
+<div>
+<label class="block font-label-xs text-label-xs uppercase font-bold text-on-surface-variant mb-1">Target Date Range</label>
+<div class="flex items-center gap-2">
+<input class="w-full h-9 px-3 rounded-lg bg-surface-container-low text-on-surface font-body-sm text-body-sm focus:outline-none" type="date" value="2026-10-17"/>
+<span class="text-outline">to</span>
+<input class="w-full h-9 px-3 rounded-lg bg-surface-container-low text-on-surface font-body-sm text-body-sm focus:outline-none" type="date" value="2026-10-25"/>
+</div>
+</div>
+<div>
+<label class="block font-label-xs text-label-xs uppercase font-bold text-on-surface-variant mb-1">Select Days of Week</label>
+<div class="flex items-center gap-1">
+<span class="w-8 h-8 rounded bg-surface-container-high text-primary font-bold text-xs flex items-center justify-center cursor-pointer">M</span>
+<span class="w-8 h-8 rounded bg-surface-container-high text-primary font-bold text-xs flex items-center justify-center cursor-pointer">T</span>
+<span class="w-8 h-8 rounded bg-surface-container-high text-primary font-bold text-xs flex items-center justify-center cursor-pointer">W</span>
+<span class="w-8 h-8 rounded bg-surface-container-high text-primary font-bold text-xs flex items-center justify-center cursor-pointer">T</span>
+<span class="w-8 h-8 rounded bg-primary text-on-primary font-bold text-xs flex items-center justify-center cursor-pointer">F</span>
+<span class="w-8 h-8 rounded bg-primary text-on-primary font-bold text-xs flex items-center justify-center cursor-pointer">S</span>
+<span class="w-8 h-8 rounded bg-primary text-on-primary font-bold text-xs flex items-center justify-center cursor-pointer">S</span>
+</div>
+</div>
+<div>
+<label class="block font-label-xs text-label-xs uppercase font-bold text-on-surface-variant mb-1">Rate Adjustment Method</label>
+<div class="grid grid-cols-2 gap-2">
+<select class="h-9 px-3 rounded-lg bg-surface-container-low text-on-surface font-body-sm text-body-sm focus:outline-none">
+<option>Increase Rate by %</option>
+<option>Decrease Rate by %</option>
+<option>Set Absolute Override (₹)</option>
+</select>
+<input class="h-9 px-3 rounded-lg bg-surface-container-low text-on-surface font-body-sm text-body-sm focus:outline-none" placeholder="e.g. 15%" type="text" value="+15%"/>
+</div>
+</div>
+<div class="p-space-sm bg-surface-container-low rounded-lg flex items-center justify-between">
+<span class="font-body-sm text-body-sm text-on-surface font-medium">Apply Minimum 2 Nights on Weekends</span>
+<input checked="" class="accent-primary w-4 h-4" type="checkbox"/>
+</div>
+</div>
+<div class="pt-space-md flex items-center justify-end gap-space-sm">
+<button class="h-9 px-space-md rounded-lg bg-surface-container-low text-on-surface hover:bg-surface-container-high font-body-sm-medium text-body-sm-medium" id="cancel-bulk">
+          Cancel
+        </button>
+<button class="h-9 px-space-md rounded-lg bg-primary-container text-on-primary font-body-sm-medium text-body-sm-medium" id="apply-bulk">
+          Apply to Selected OTAs
+        </button>
+</div>
+</div>
+</div>
+<script>
+    // Keyboard Shortcuts & Modal Micro-interactions
+    const bulkModal = document.getElementById('bulk-modal');
+    const bulkTrigger = document.getElementById('bulk-update-trigger');
+    const closeBulk = document.getElementById('close-bulk-modal');
+    const cancelBulk = document.getElementById('cancel-bulk');
+    const applyBulk = document.getElementById('apply-bulk');
+    const syncBtn = document.getElementById('sync-ota-btn');
+    const syncIcon = document.getElementById('sync-icon');
+    const syncLabel = document.getElementById('sync-label');
+
+    function toggleBulk(show) {
+      if (show) {
+        bulkModal.classList.remove('hidden');
+      } else {
+        bulkModal.classList.add('hidden');
+      }
+    }
+
+    bulkTrigger.addEventListener('click', () => toggleBulk(true));
+    closeBulk.addEventListener('click', () => toggleBulk(false));
+    cancelBulk.addEventListener('click', () => toggleBulk(false));
+    applyBulk.addEventListener('click', () => {
+      toggleBulk(false);
+      triggerSyncToast('Bulk updates staged and applied successfully');
+    });
+
+    // Shortcut listener for 'b' and 'ctrl+z'
+    window.addEventListener('keydown', (e) => {
+      if ((e.key === 'b' || e.key === 'B') && !['INPUT', 'SELECT', 'TEXTAREA'].includes(document.activeElement.tagName)) {
+        e.preventDefault();
+        toggleBulk(true);
+      }
+      if (e.key === 'Escape') {
+        toggleBulk(false);
+      }
+    });
+
+    // Sync button animation
+    syncBtn.addEventListener('click', () => {
+      syncIcon.classList.add('animate-spin');
+      syncLabel.textContent = 'Transmitting...';
+      setTimeout(() => {
+        syncIcon.classList.remove('animate-spin');
+        syncLabel.textContent = 'Synced Now';
+        setTimeout(() => {
+          syncLabel.textContent = 'Sync to OTAs';
+        }, 2500);
+      }, 1200);
+    });
+
+    function triggerSyncToast(msg) {
+      syncIcon.classList.add('animate-spin');
+      syncLabel.textContent = 'Updating...';
+      setTimeout(() => {
+        syncIcon.classList.remove('animate-spin');
+        syncLabel.textContent = 'Sync to OTAs';
+      }, 1000);
+    }
+  </script>
+</div></main></div></body></html>

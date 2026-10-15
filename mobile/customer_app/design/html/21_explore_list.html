@@ -1,0 +1,336 @@
+<!DOCTYPE html>
+
+<html lang="en"><head><meta charset="utf-8"/><meta content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" name="viewport"/><meta content="mobile_tab" name="shell-type"/><link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:opsz,wght,FILL,GRAD@20..48,100..700,0..1,-50..200" rel="stylesheet"/><link href="https://fonts.googleapis.com" rel="preconnect"/><link crossorigin="" href="https://fonts.gstatic.com" rel="preconnect"/><link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;family=Plus+Jakarta+Sans:wght@600;700&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/><script src="https://cdn.tailwindcss.com"></script><script id="tailwind-config">tailwind.config = { darkMode: "class", theme: { extend: { colors: { "on-surface-variant": "#3e4947", "on-tertiary-container": "#ffe4e2", "on-tertiary-fixed-variant": "#92011a", "surface-container-lowest": "#ffffff", "on-error": "#ffffff", "surface-tint": "#006a63", "tertiary-fixed-dim": "#ffb3b0", "on-error-container": "#93000a", "error": "#ba1a1a", "secondary-fixed-dim": "#ffb95f", "surface-container-high": "#e8e8e5", "outline": "#6e7977", "on-secondary-container": "#684000", "inverse-surface": "#2f312f", "surface-container": "#eeeeeb", "on-primary-fixed": "#00201d", "inverse-on-surface": "#f1f1ee", "inverse-primary": "#80d5cb", "on-primary": "#ffffff", "primary-container": "#0f766e", "secondary-container": "#fea619", "secondary-fixed": "#ffddb8", "secondary": "#855300", "surface-dim": "#dadad7", "on-primary-fixed-variant": "#00504a", "surface": "#f9f9f6", "tertiary-container": "#c43038", "on-surface": "#1a1c1b", "background": "#f9f9f6", "on-tertiary-fixed": "#410006", "on-secondary-fixed-variant": "#653e00", "outline-variant": "#bdc9c6", "primary-fixed": "#9cf2e8", "surface-container-highest": "#e2e3e0", "surface-variant": "#e2e3e0", "error-container": "#ffdad6", "on-background": "#1a1c1b", "surface-container-low": "#f4f4f1", "on-tertiary": "#ffffff", "on-secondary-fixed": "#2a1700", "tertiary": "#a11323", "surface-bright": "#f9f9f6", "on-primary-container": "#a3faef", "primary-fixed-dim": "#80d5cb", "on-secondary": "#ffffff", "primary": "#005c55", "tertiary-fixed": "#ffdad8" }, borderRadius: { "DEFAULT": "0.25rem", "lg": "0.5rem", "xl": "0.75rem", "full": "9999px" }, spacing: { "margin-expanded": "1.5rem", "space-xxs": "0.25rem", "space-lg": "1.5rem", "space-xs": "0.5rem", "gutter-compact": "0.75rem", "space-2xl": "3rem", "space-sm": "0.75rem", "margin": "1rem", "gutter": "1rem", "space-md": "1rem", "space-xl": "2rem" }, fontFamily: { "numeric-currency-lg": ["Inter"], "label-lg": ["Inter"], "body-sm": ["Inter"], "label-md": ["Inter"], "display-md": ["Plus Jakarta Sans"], "headline-md": ["Plus Jakarta Sans"], "body-lg": ["Inter"], "headline-sm": ["Plus Jakarta Sans"], "title-lg": ["Plus Jakarta Sans"], "body-md": ["Inter"], "display-lg": ["Plus Jakarta Sans"], "label-sm": ["Inter"], "numeric-currency-md": ["Inter"], "headline-lg": ["Plus Jakarta Sans"] }, fontSize: { "numeric-currency-lg": ["24px", {"lineHeight": "28px", "letterSpacing": "-0.01em", "fontWeight": "700"}], "label-lg": ["14px", {"lineHeight": "20px", "fontWeight": "600"}], "body-sm": ["12px", {"lineHeight": "16px", "fontWeight": "400"}], "label-md": ["12px", {"lineHeight": "16px", "letterSpacing": "0.02em", "fontWeight": "600"}], "display-md": ["28px", {"lineHeight": "36px", "letterSpacing": "-0.01em", "fontWeight": "700"}], "headline-md": ["20px", {"lineHeight": "28px", "fontWeight": "600"}], "body-lg": ["16px", {"lineHeight": "24px", "fontWeight": "400"}], "headline-sm": ["18px", {"lineHeight": "24px", "fontWeight": "600"}], "title-lg": ["16px", {"lineHeight": "22px", "fontWeight": "600"}], "body-md": ["14px", {"lineHeight": "20px", "fontWeight": "400"}], "display-lg": ["32px", {"lineHeight": "40px", "letterSpacing": "-0.02em", "fontWeight": "700"}], "label-sm": ["11px", {"lineHeight": "14px", "letterSpacing": "0.04em", "fontWeight": "600"}], "numeric-currency-md": ["16px", {"lineHeight": "20px", "fontWeight": "600"}], "headline-lg": ["24px", {"lineHeight": "32px", "letterSpacing": "-0.01em", "fontWeight": "700"}] } } } };</script><style>@layer base{html,body{width:100vw;margin:0;padding:0;}body{overscroll-behavior:none;}.pb-safe{padding-bottom:env(safe-area-inset-bottom,0px);}.pt-safe{padding-top:env(safe-area-inset-top,0px);}main>:first-child{margin-top:0!important;}main>:last-child{margin-bottom:0!important;}}::-webkit-scrollbar{display:none;}</style><style>body { min-height: max(884px, 100dvh); }</style><style>
+    body {
+      min-height: max(884px, 100dvh);
+    }
+  </style>
+  </head><body class="bg-surface font-body-md text-on-surface flex flex-col min-h-screen"><header class="fixed top-0 inset-x-0 z-50 bg-surface/85 backdrop-blur-xl pt-safe shadow-[0_1px_8px_rgba(0,0,0,0.04)]"><div class="h-16 px-margin flex items-center justify-between gap-space-xs"><div class="flex items-center gap-space-xs min-w-0"><div class="w-10 h-10 rounded-full bg-primary-container/20 flex items-center justify-center text-primary shrink-0"><span class="material-symbols-outlined text-[22px]">location_on</span></div><div class="min-w-0"><span class="block font-label-sm text-label-sm text-on-surface-variant uppercase tracking-wider truncate">Koramangala, Bengaluru</span><h1 class="font-headline-sm text-headline-sm text-on-surface font-bold leading-none truncate">Explore List</h1></div></div><div class="flex items-center gap-space-xxs shrink-0"><button aria-label="Search perks and cafés" class="w-11 h-11 flex items-center justify-center text-on-surface-variant hover:text-primary transition-colors rounded-full active:bg-surface-container"><span class="material-symbols-outlined text-[24px]">search</span></button><div class="w-8 h-8 rounded-full bg-primary flex items-center justify-center shrink-0"><span class="material-symbols-outlined text-on-primary text-[18px]">person</span></div></div></div></header><main class="flex flex-col relative w-full pt-16 pb-24 bg-surface min-h-screen"><div class="flex flex-col w-full">
+<!-- Search & Location Top Bar -->
+<section class="flex flex-col px-margin gap-space-xs pt-space-xs pb-space-sm bg-surface">
+<!-- Location Pill Selector -->
+<div class="flex items-center justify-between">
+<button aria-label="Change current city" class="flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-surface-container hover:bg-surface-container-high transition-colors text-on-surface">
+<span class="material-symbols-outlined text-[18px] text-primary" style="font-variation-settings: 'FILL' 1;">near_me</span>
+<span class="font-label-md text-label-md">Bhubaneswar</span>
+<span class="material-symbols-outlined text-[16px] text-on-surface-variant">keyboard_arrow_down</span>
+</button>
+<div class="flex items-center gap-1">
+<span class="w-2 h-2 rounded-full bg-primary animate-pulse"></span>
+<span class="font-label-sm text-label-sm text-primary tracking-wide uppercase font-semibold">Live Perks</span>
+</div>
+</div>
+<!-- Tactile Search Box -->
+<div class="relative flex items-center w-full h-14 bg-surface-container-lowest rounded-xl shadow-[0_1px_3px_rgba(17,24,39,0.06),0_1px_2px_rgba(17,24,39,0.04)] px-space-sm gap-space-xs focus-within:shadow-[0_4px_12px_rgba(15,118,110,0.12)] transition-shadow">
+<span class="material-symbols-outlined text-primary text-[22px] shrink-0">search</span>
+<input class="w-full bg-transparent font-body-md text-body-md text-on-surface placeholder:text-outline focus:outline-none" placeholder="Search cafés, dining, stores..." type="text"/>
+<button aria-label="Voice search" class="w-10 h-10 flex items-center justify-center text-on-surface-variant hover:text-primary transition-colors rounded-full active:bg-surface-container shrink-0">
+<span class="material-symbols-outlined text-[20px]">mic</span>
+</button>
+</div>
+</section>
+<!-- Horizontally Scrollable Category Chips -->
+<div class="w-full overflow-x-auto no-scrollbar py-space-xs px-margin bg-surface flex items-center gap-space-xs shrink-0">
+<button class="flex items-center gap-1 px-4 py-2 rounded-full bg-primary text-on-primary font-label-md text-label-md shrink-0 shadow-sm transition-transform active:scale-95">
+<span class="material-symbols-outlined text-[16px]" style="font-variation-settings: 'FILL' 1;">stars</span>
+<span>All</span>
+</button>
+<button class="flex items-center gap-1 px-4 py-2 rounded-full bg-surface-container text-on-surface-variant font-label-md text-label-md hover:bg-surface-container-high transition-colors shrink-0">
+<span class="material-symbols-outlined text-[16px]">local_cafe</span>
+<span>Cafés</span>
+</button>
+<button class="flex items-center gap-1 px-4 py-2 rounded-full bg-surface-container text-on-surface-variant font-label-md text-label-md hover:bg-surface-container-high transition-colors shrink-0">
+<span class="material-symbols-outlined text-[16px]">restaurant</span>
+<span>Restaurants</span>
+</button>
+<button class="flex items-center gap-1 px-4 py-2 rounded-full bg-surface-container text-on-surface-variant font-label-md text-label-md hover:bg-surface-container-high transition-colors shrink-0">
+<span class="material-symbols-outlined text-[16px]">storefront</span>
+<span>Kirana</span>
+</button>
+<button class="flex items-center gap-1 px-4 py-2 rounded-full bg-surface-container text-on-surface-variant font-label-md text-label-md hover:bg-surface-container-high transition-colors shrink-0">
+<span class="material-symbols-outlined text-[16px]">bakery_dining</span>
+<span>Bakeries</span>
+</button>
+<button class="flex items-center gap-1 px-4 py-2 rounded-full bg-surface-container text-on-surface-variant font-label-md text-label-md hover:bg-surface-container-high transition-colors shrink-0">
+<span class="material-symbols-outlined text-[16px]">spa</span>
+<span>Salons</span>
+</button>
+</div>
+<!-- Filter & View Switch Header -->
+<section class="flex items-center justify-between px-margin py-space-xs mt-space-xs">
+<div class="flex items-center gap-2">
+<span class="font-title-lg text-title-lg text-on-surface font-bold">24 places nearby</span>
+<span class="font-body-sm text-body-sm text-on-surface-variant">• Saheed Nagar</span>
+</div>
+<div class="flex items-center gap-space-xs">
+<!-- Sort Dropdown Chip -->
+<button aria-label="Sort by rating" class="flex items-center gap-1 px-3 py-1.5 rounded-full bg-surface-container text-on-surface font-label-sm text-label-sm active:scale-95 transition-transform">
+<span>Sort: Rating</span>
+<span class="material-symbols-outlined text-[14px] text-on-surface-variant">expand_more</span>
+</button>
+<!-- Map View Toggle Pill Button -->
+<button aria-label="Switch to map view" class="flex items-center gap-1.5 px-3.5 py-1.5 rounded-full bg-primary-fixed text-on-primary-fixed font-label-md text-label-md shadow-sm active:scale-95 transition-transform">
+<span class="material-symbols-outlined text-[18px]">map</span>
+<span>Map</span>
+</button>
+</div>
+</section>
+<!-- Business Cards Feed -->
+<section class="flex flex-col px-margin gap-space-md mt-space-sm mb-space-xl">
+<!-- CARD 1: Masala Brew Café -->
+<article class="flex flex-col bg-surface-container-lowest rounded-xl overflow-hidden shadow-[0_1px_3px_rgba(17,24,39,0.06),0_1px_2px_rgba(17,24,39,0.04)] active:scale-[0.99] transition-transform">
+<div class="relative w-full h-44 bg-surface-container">
+<img class="w-full h-full object-cover" data-alt="A sunlit, cozy artisanal Indian café interior in Bhubaneswar with handcrafted wooden tables, warm terracotta accents, a barista pulling specialty espresso, fresh almond croissants in a glass display, and soft ambient brass lighting." src="https://lh3.googleusercontent.com/aida-public/AB6AXuD9BiV8xs2TsEWfndpgpji91o2Okya24dBiF3-a2lY9K1NEofKVW5eUKvafXP69Ev9jY7_VSNj-IVD7VwL9D26UMUaB9eWNLOhmwpfSVWKRHyYHiveHMzzF5Vki5hhlg_rOnayrhWDHVhRHJeYuDbdtlXZ6j2qPeT5WLaZluAkh7FTMy_6yFTtPnpAhH7ZPrkMUfTX7tDKWeC9F8oiVjmIzTExIutKXsz-Rpe3SGQ9h49iLXxyyWaNNmg"/>
+<!-- Top Badges Overlay -->
+<div class="absolute top-3 left-3 flex flex-wrap gap-1.5">
+<span class="flex items-center gap-1 px-2.5 py-1 rounded-full bg-tertiary text-on-tertiary font-label-sm text-label-sm shadow-md backdrop-blur-sm">
+<span class="material-symbols-outlined text-[13px]" style="font-variation-settings: 'FILL' 1;">local_fire_department</span>
+<span>2 offers active</span>
+</span>
+<span class="flex items-center gap-1 px-2.5 py-1 rounded-full bg-secondary-container text-on-secondary-container font-label-sm text-label-sm font-bold shadow-md">
+<span class="material-symbols-outlined text-[13px]" style="font-variation-settings: 'FILL' 1;">military_tech</span>
+<span>Stamp Card (7/10)</span>
+</span>
+</div>
+<!-- Distance / Bookmark Action -->
+<button aria-label="Save Masala Brew Café" class="absolute top-3 right-3 w-9 h-9 rounded-full bg-surface-container-lowest/90 backdrop-blur-md flex items-center justify-center text-on-surface shadow-md active:scale-90 transition-transform">
+<span class="material-symbols-outlined text-[18px]">favorite</span>
+</button>
+</div>
+<div class="flex flex-col p-space-md gap-space-xs">
+<div class="flex items-center justify-between">
+<div class="flex items-center gap-1.5 min-w-0">
+<h2 class="font-title-lg text-title-lg text-on-surface font-bold truncate">Masala Brew Café</h2>
+<span class="material-symbols-outlined text-primary text-[18px] shrink-0" style="font-variation-settings: 'FILL' 1;" title="BharatPerks Verified">verified</span>
+</div>
+<div class="flex items-center gap-1 bg-surface-container px-2 py-0.5 rounded-full shrink-0">
+<span class="material-symbols-outlined text-secondary text-[14px]" style="font-variation-settings: 'FILL' 1;">star</span>
+<span class="font-label-sm text-label-sm font-bold text-on-surface">4.5</span>
+<span class="font-body-sm text-body-sm text-on-surface-variant">(120+)</span>
+</div>
+</div>
+<div class="flex items-center gap-1.5 font-body-sm text-body-sm text-on-surface-variant flex-wrap">
+<span>Café &amp; Bakery</span>
+<span>•</span>
+<span>0.8 km</span>
+<span>•</span>
+<span>Saheed Nagar</span>
+</div>
+<div class="flex items-center gap-1.5 font-label-sm text-label-sm">
+<span class="w-2 h-2 rounded-full bg-primary-container"></span>
+<span class="text-primary font-semibold">Open till 11 PM</span>
+</div>
+<!-- Stamp Progress Miniature Bar -->
+<div class="flex items-center gap-1.5 mt-0.5 bg-surface-container-low p-2 rounded-lg">
+<div class="flex items-center gap-1 flex-1">
+<div class="flex gap-1 flex-1">
+<span class="h-1.5 flex-1 rounded-full bg-secondary-container"></span>
+<span class="h-1.5 flex-1 rounded-full bg-secondary-container"></span>
+<span class="h-1.5 flex-1 rounded-full bg-secondary-container"></span>
+<span class="h-1.5 flex-1 rounded-full bg-secondary-container"></span>
+<span class="h-1.5 flex-1 rounded-full bg-secondary-container"></span>
+<span class="h-1.5 flex-1 rounded-full bg-secondary-container"></span>
+<span class="h-1.5 flex-1 rounded-full bg-secondary-container"></span>
+<span class="h-1.5 flex-1 rounded-full bg-surface-container-high"></span>
+<span class="h-1.5 flex-1 rounded-full bg-surface-container-high"></span>
+<span class="h-1.5 flex-1 rounded-full bg-surface-container-high"></span>
+</div>
+</div>
+<span class="font-label-sm text-label-sm text-secondary font-bold shrink-0">3 to FREE Latte</span>
+</div>
+<!-- Offer Preview Snippet -->
+<div class="flex items-center gap-2 mt-1 px-3 py-2 rounded-lg bg-tertiary-fixed text-on-tertiary-fixed">
+<span class="material-symbols-outlined text-tertiary text-[18px] shrink-0" style="font-variation-settings: 'FILL' 1;">percent</span>
+<p class="font-label-md text-label-md font-semibold truncate">20% OFF all coffees · Min ₹200</p>
+</div>
+</div>
+</article>
+<!-- CARD 2: Spice Route Kitchen -->
+<article class="flex flex-col bg-surface-container-lowest rounded-xl overflow-hidden shadow-[0_1px_3px_rgba(17,24,39,0.06),0_1px_2px_rgba(17,24,39,0.04)] active:scale-[0.99] transition-transform">
+<div class="relative w-full h-44 bg-surface-container">
+<img class="w-full h-full object-cover" data-alt="A lavish North Indian and coastal royal dining table spread featuring aromatic copper handi biryani, rich butter chicken curry, garlic naan in cane baskets, fresh mint chutney, and festive warm brass tableware." src="https://lh3.googleusercontent.com/aida-public/AB6AXuBkyMQnHz8MKy9Rme9SZIVfr4jeHwgNRDxwc1Z5Tw7Ai2GxS4PonkUZJGuL2vK9_bf5E4ZaoGprV-i31T0HnwBuY5ufAXikrigQgGX1UuNwFHGaInpop8X8wsvXodw06VtescEKMOJ-QTnc3NpI3JiDShl8nemE9_07xDlJrW1nVinFuv_oM4Qy1Lt71XuzPfftfOm9KtIxYZNUZFjOx21N4Qjbgdpfai8yhCii-Nld4FVOBf6j9zybQA"/>
+<div class="absolute top-3 left-3 flex flex-wrap gap-1.5">
+<span class="flex items-center gap-1 px-2.5 py-1 rounded-full bg-tertiary text-on-tertiary font-label-sm text-label-sm shadow-md">
+<span class="material-symbols-outlined text-[13px]">sell</span>
+<span>1 offer</span>
+</span>
+<span class="flex items-center gap-1 px-2.5 py-1 rounded-full bg-secondary-container text-on-secondary-container font-label-sm text-label-sm font-bold shadow-md">
+<span class="material-symbols-outlined text-[13px]" style="font-variation-settings: 'FILL' 1;">military_tech</span>
+<span>Stamp Card (4/5)</span>
+</span>
+</div>
+<button aria-label="Save Spice Route Kitchen" class="absolute top-3 right-3 w-9 h-9 rounded-full bg-surface-container-lowest/90 backdrop-blur-md flex items-center justify-center text-on-surface shadow-md active:scale-90 transition-transform">
+<span class="material-symbols-outlined text-[18px]">favorite</span>
+</button>
+</div>
+<div class="flex flex-col p-space-md gap-space-xs">
+<div class="flex items-center justify-between">
+<h2 class="font-title-lg text-title-lg text-on-surface font-bold truncate">Spice Route Kitchen</h2>
+<div class="flex items-center gap-1 bg-surface-container px-2 py-0.5 rounded-full shrink-0">
+<span class="material-symbols-outlined text-secondary text-[14px]" style="font-variation-settings: 'FILL' 1;">star</span>
+<span class="font-label-sm text-label-sm font-bold text-on-surface">4.3</span>
+<span class="font-body-sm text-body-sm text-on-surface-variant">(84)</span>
+</div>
+</div>
+<div class="flex items-center gap-1.5 font-body-sm text-body-sm text-on-surface-variant flex-wrap">
+<span>Casual Dining</span>
+<span>•</span>
+<span>1.2 km</span>
+<span>•</span>
+<span>Jaydev Vihar</span>
+</div>
+<div class="flex items-center gap-1.5 font-label-sm text-label-sm">
+<span class="w-2 h-2 rounded-full bg-primary-container"></span>
+<span class="text-primary font-semibold">Open till 11:30 PM</span>
+</div>
+<!-- Offer Preview Snippet -->
+<div class="flex items-center gap-2 mt-1 px-3 py-2 rounded-lg bg-tertiary-fixed text-on-tertiary-fixed">
+<span class="material-symbols-outlined text-tertiary text-[18px] shrink-0" style="font-variation-settings: 'FILL' 1;">loyalty</span>
+<p class="font-label-md text-label-md font-semibold truncate">Flat ₹150 OFF on dinner bill</p>
+</div>
+</div>
+</article>
+<!-- CARD 3: Fresh Basket Mart -->
+<article class="flex flex-col bg-surface-container-lowest rounded-xl overflow-hidden shadow-[0_1px_3px_rgba(17,24,39,0.06),0_1px_2px_rgba(17,24,39,0.04)] active:scale-[0.99] transition-transform">
+<div class="relative w-full h-44 bg-surface-container">
+<img class="w-full h-full object-cover" data-alt="A clean, vibrant upscale Indian gourmet neighborhood grocery mart aisle lined with colorful fresh organic produce, wooden crates of Alphonso mangoes, polished shelves of cold-pressed oils, and sparkling warm retail track lighting." src="https://lh3.googleusercontent.com/aida-public/AB6AXuBx8OwbehNX9b21ni_B1-9PpaBERyA2fUtVYbVTV7riQWsuOE2ZPT4dwOeamPpUipw9fU4SJe4UPV3HDI7-WSKJpYk7Ncte4tcEEYxw3SOAQBm__e0ZVdrjbZMLmMOpB2CCiu5-2sb7_4xhpTex6L2rjhFNcRUkLyvJjEj-8fazIintu8kYplFnOqRv-FlhLgfssH-2n9M5UmGkz3gjCimBA5WrQiVRxARVqmmY9fGUGx-U_RR60f78rw"/>
+<div class="absolute top-3 left-3 flex flex-wrap gap-1.5">
+<span class="flex items-center gap-1 px-2.5 py-1 rounded-full bg-tertiary text-on-tertiary font-label-sm text-label-sm shadow-md">
+<span class="material-symbols-outlined text-[13px]">sell</span>
+<span>1 offer</span>
+</span>
+<span class="flex items-center gap-1 px-2.5 py-1 rounded-full bg-secondary-container text-on-secondary-container font-label-sm text-label-sm font-bold shadow-md">
+<span class="material-symbols-outlined text-[13px]" style="font-variation-settings: 'FILL' 1;">military_tech</span>
+<span>Stamp Card (3/8)</span>
+</span>
+</div>
+<button aria-label="Save Fresh Basket Mart" class="absolute top-3 right-3 w-9 h-9 rounded-full bg-surface-container-lowest/90 backdrop-blur-md flex items-center justify-center text-on-surface shadow-md active:scale-90 transition-transform">
+<span class="material-symbols-outlined text-[18px]">favorite</span>
+</button>
+</div>
+<div class="flex flex-col p-space-md gap-space-xs">
+<div class="flex items-center justify-between">
+<div class="flex items-center gap-1.5 min-w-0">
+<h2 class="font-title-lg text-title-lg text-on-surface font-bold truncate">Fresh Basket Mart</h2>
+<span class="material-symbols-outlined text-primary text-[18px] shrink-0" style="font-variation-settings: 'FILL' 1;" title="Verified Kirana">verified</span>
+</div>
+<div class="flex items-center gap-1 bg-surface-container px-2 py-0.5 rounded-full shrink-0">
+<span class="material-symbols-outlined text-secondary text-[14px]" style="font-variation-settings: 'FILL' 1;">star</span>
+<span class="font-label-sm text-label-sm font-bold text-on-surface">4.8</span>
+<span class="font-body-sm text-body-sm text-on-surface-variant">(210)</span>
+</div>
+</div>
+<div class="flex items-center gap-1.5 font-body-sm text-body-sm text-on-surface-variant flex-wrap">
+<span>Supermarket &amp; Kirana</span>
+<span>•</span>
+<span>0.5 km</span>
+<span>•</span>
+<span>12th Main</span>
+</div>
+<div class="flex items-center gap-1.5 font-label-sm text-label-sm">
+<span class="w-2 h-2 rounded-full bg-primary-container"></span>
+<span class="text-primary font-semibold">Open till 10 PM</span>
+</div>
+<!-- Offer Preview Snippet -->
+<div class="flex items-center gap-2 mt-1 px-3 py-2 rounded-lg bg-tertiary-fixed text-on-tertiary-fixed">
+<span class="material-symbols-outlined text-tertiary text-[18px] shrink-0" style="font-variation-settings: 'FILL' 1;">redeem</span>
+<p class="font-label-md text-label-md font-semibold truncate">Free ₹50 voucher on ₹400 bill</p>
+</div>
+</div>
+</article>
+<!-- CARD 4: Glow Studio -->
+<article class="flex flex-col bg-surface-container-lowest rounded-xl overflow-hidden shadow-[0_1px_3px_rgba(17,24,39,0.06),0_1px_2px_rgba(17,24,39,0.04)] active:scale-[0.99] transition-transform">
+<div class="relative w-full h-44 bg-surface-container">
+<img class="w-full h-full object-cover" data-alt="A luxurious, minimalist aesthetic modern Indian hair and wellness studio interior in Patia, equipped with elegant leather salon chairs, ambient arched back-lit mirrors, indoor eucalyptus plants, and calm warm lighting." src="https://lh3.googleusercontent.com/aida-public/AB6AXuCvNxiuID8YFfwNp0zbFkRiSdYg282QwmHj6atofVvQm2qq5GDXNOsb-WUm-25Ow_ZeZutBelr42jX4l6kr9BHywaPd5WbLCkWoNUW61-8woYoTZCGrWu4S17Nc3EW1Z454tiEXnAIMvzxOB2IpBu3FkP_15zpOdvsR6IbJGQTqTITAeIgYU8wT4Lj8dRS75sUDGygrOyaH3hxWoXAIy8f4x8x9IgMti3cwIsqzkMyesQhfXBe151GbTA"/>
+<div class="absolute top-3 left-3 flex flex-wrap gap-1.5">
+<span class="flex items-center gap-1 px-2.5 py-1 rounded-full bg-tertiary text-on-tertiary font-label-sm text-label-sm shadow-md">
+<span class="material-symbols-outlined text-[13px]">sell</span>
+<span>1 offer</span>
+</span>
+<span class="flex items-center gap-1 px-2.5 py-1 rounded-full bg-secondary-container text-on-secondary-container font-label-sm text-label-sm font-bold shadow-md">
+<span class="material-symbols-outlined text-[13px]" style="font-variation-settings: 'FILL' 1;">military_tech</span>
+<span>Stamp Card (2/6)</span>
+</span>
+</div>
+<button aria-label="Save Glow Studio" class="absolute top-3 right-3 w-9 h-9 rounded-full bg-surface-container-lowest/90 backdrop-blur-md flex items-center justify-center text-on-surface shadow-md active:scale-90 transition-transform">
+<span class="material-symbols-outlined text-[18px]">favorite</span>
+</button>
+</div>
+<div class="flex flex-col p-space-md gap-space-xs">
+<div class="flex items-center justify-between">
+<h2 class="font-title-lg text-title-lg text-on-surface font-bold truncate">Glow Studio</h2>
+<div class="flex items-center gap-1 bg-surface-container px-2 py-0.5 rounded-full shrink-0">
+<span class="material-symbols-outlined text-secondary text-[14px]" style="font-variation-settings: 'FILL' 1;">star</span>
+<span class="font-label-sm text-label-sm font-bold text-on-surface">4.7</span>
+<span class="font-body-sm text-body-sm text-on-surface-variant">(65)</span>
+</div>
+</div>
+<div class="flex items-center gap-1.5 font-body-sm text-body-sm text-on-surface-variant flex-wrap">
+<span>Salon &amp; Spa</span>
+<span>•</span>
+<span>2.1 km</span>
+<span>•</span>
+<span>Patia</span>
+</div>
+<div class="flex items-center gap-1.5 font-label-sm text-label-sm">
+<span class="w-2 h-2 rounded-full bg-primary-container"></span>
+<span class="text-primary font-semibold">Open till 9 PM</span>
+</div>
+<!-- Offer Preview Snippet -->
+<div class="flex items-center gap-2 mt-1 px-3 py-2 rounded-lg bg-tertiary-fixed text-on-tertiary-fixed">
+<span class="material-symbols-outlined text-tertiary text-[18px] shrink-0" style="font-variation-settings: 'FILL' 1;">auto_fix_high</span>
+<p class="font-label-md text-label-md font-semibold truncate">Free hair spa on bill above ₹799</p>
+</div>
+</div>
+</article>
+<!-- CARD 5: Royal Biryani House -->
+<article class="flex flex-col bg-surface-container-lowest rounded-xl overflow-hidden shadow-[0_1px_3px_rgba(17,24,39,0.06),0_1px_2px_rgba(17,24,39,0.04)] active:scale-[0.99] transition-transform">
+<div class="relative w-full h-44 bg-surface-container">
+<img class="w-full h-full object-cover" data-alt="An authentic, smoking hot earthen clay handi biryani garnished with fried golden onions, fresh mint leaves, boiled eggs, and saffron-infused basmati rice, presented in a traditional Indian Mughlai restaurant setting." src="https://lh3.googleusercontent.com/aida-public/AB6AXuBUVGfGWYAhN3aytwb8TYYVcb3HYLxsFCK29gg4ZL-QHlteU9chfeNd5jyjTkHmelkvz6lfzBqLhm4G5eWlthe39ewpvu94tBdatQJaJPy3PNP_curFelO3nWuXY_8uXNVWwaih5VGE3ffqqUmiKDQibV_gCzF9c1II_SN7i9qm6M8IeJ0Avmh7EPLcEAfQOZlXyVqPgOyVluI-Q0frI61EUUgUYtcNqCgRzzNBQ6kFHq8gSGX30qyRBQ"/>
+<div class="absolute top-3 left-3 flex flex-wrap gap-1.5">
+<span class="flex items-center gap-1 px-2.5 py-1 rounded-full bg-tertiary text-on-tertiary font-label-sm text-label-sm shadow-md">
+<span class="material-symbols-outlined text-[13px]" style="font-variation-settings: 'FILL' 1;">local_fire_department</span>
+<span>🔥 3 offers</span>
+</span>
+</div>
+<button aria-label="Save Royal Biryani House" class="absolute top-3 right-3 w-9 h-9 rounded-full bg-surface-container-lowest/90 backdrop-blur-md flex items-center justify-center text-on-surface shadow-md active:scale-90 transition-transform">
+<span class="material-symbols-outlined text-[18px]">favorite</span>
+</button>
+</div>
+<div class="flex flex-col p-space-md gap-space-xs">
+<div class="flex items-center justify-between">
+<h2 class="font-title-lg text-title-lg text-on-surface font-bold truncate">Royal Biryani House</h2>
+<div class="flex items-center gap-1 bg-surface-container px-2 py-0.5 rounded-full shrink-0">
+<span class="material-symbols-outlined text-secondary text-[14px]" style="font-variation-settings: 'FILL' 1;">star</span>
+<span class="font-label-sm text-label-sm font-bold text-on-surface">4.4</span>
+<span class="font-body-sm text-body-sm text-on-surface-variant">(310)</span>
+</div>
+</div>
+<div class="flex items-center gap-1.5 font-body-sm text-body-sm text-on-surface-variant flex-wrap">
+<span>Mughlai &amp; Biryani</span>
+<span>•</span>
+<span>1.8 km</span>
+<span>•</span>
+<span>Master Canteen</span>
+</div>
+<div class="flex items-center gap-1.5 font-label-sm text-label-sm">
+<span class="w-2 h-2 rounded-full bg-primary-container"></span>
+<span class="text-primary font-semibold">Open till 11 PM</span>
+</div>
+<!-- Offer Preview Snippet -->
+<div class="flex items-center gap-2 mt-1 px-3 py-2 rounded-lg bg-tertiary-fixed text-on-tertiary-fixed">
+<span class="material-symbols-outlined text-tertiary text-[18px] shrink-0" style="font-variation-settings: 'FILL' 1;">cake</span>
+<p class="font-label-md text-label-md font-semibold truncate">Complimentary dessert with Family Thali</p>
+</div>
+</div>
+</article>
+</section>
+<!-- Interactive Filter Floating Pill Trigger -->
+<div class="fixed bottom-20 right-4 z-40">
+<button aria-label="Open granular filters" class="flex items-center gap-2 px-4 py-3 rounded-full bg-primary text-on-primary shadow-[0_10px_25px_-5px_rgba(15,118,110,0.4)] active:scale-95 transition-transform font-label-lg text-label-lg">
+<span class="material-symbols-outlined text-[20px]">tune</span>
+<span>Filters</span>
+</button>
+</div>
+</div></main><nav class="fixed bottom-0 inset-x-0 z-50 pb-safe bg-surface/90 backdrop-blur-xl shadow-[0_-4px_16px_rgba(0,0,0,0.05)]" data-active-classes="text-primary font-bold"><div class="relative flex justify-around items-center h-16 px-space-xs"><a class="flex flex-col items-center justify-center min-w-[56px] h-12 text-on-surface-variant hover:text-on-surface transition-colors" data-path="home" href="#"><span class="material-symbols-outlined text-[22px]">home</span><span class="font-label-sm text-label-sm mt-0.5">Home</span></a><a aria-current="page" class="flex flex-col items-center justify-center min-w-[56px] h-12 transition-colors text-primary font-bold" data-path="explore-list" href="#"><span class="material-symbols-outlined text-[22px]">explore</span><span class="font-label-sm text-label-sm mt-0.5">Explore</span></a><div class="flex flex-col items-center justify-center"><a aria-label="Scan BharatPerks QR Code" class="w-12 h-12 -mt-5 rounded-full bg-secondary-container text-on-secondary-container shadow-[0_4px_12px_rgba(254,166,25,0.35)] flex items-center justify-center active:scale-95 transition-transform" data-path="scan-qr" href="#"><span class="material-symbols-outlined text-[24px]">qr_code_scanner</span></a><span class="font-label-sm text-label-sm text-on-surface-variant mt-1">Scan</span></div><a class="flex flex-col items-center justify-center min-w-[56px] h-12 text-on-surface-variant hover:text-on-surface transition-colors" data-path="wallet-rewards" href="#"><span class="material-symbols-outlined text-[22px]">account_balance_wallet</span><span class="font-label-sm text-label-sm mt-0.5">Wallet</span></a><a class="flex flex-col items-center justify-center min-w-[56px] h-12 text-on-surface-variant hover:text-on-surface transition-colors" data-path="profile-settings" href="#"><span class="material-symbols-outlined text-[22px]">account_circle</span><span class="font-label-sm text-label-sm mt-0.5">Profile</span></a></div></nav></body></html>

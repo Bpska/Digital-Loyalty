@@ -6,11 +6,6 @@
     "auditLog": "logs\\.49b202d7261e069722adc668d699b2ef4b31b727-audit.json",
     "files": [
         {
-            "date": 1783714135622,
-            "name": "logs\\combined-2026-07-11.log",
-            "hash": "b2dd78928aff4fe58f140a65f65fcec926344c2455470aaa5c9fbe053d6b65e7"
-        },
-        {
             "date": 1783845665058,
             "name": "logs\\combined-2026-07-12.log",
             "hash": "490c17540b52731121984739de4cbdfa5247cb5817e2bec3599f4d307e7fe360"
@@ -54,6 +49,11 @@
             "date": 1784869550313,
             "name": "logs\\combined-2026-07-24.log",
             "hash": "61f830c5f28b7304c93a5f65738b3ae318d17515a9e9460a2459638d656a3b55"
+        },
+        {
+            "date": 1784960416304,
+            "name": "logs\\combined-2026-07-25.log",
+            "hash": "0ca7c18d98c17b6729885b0d2cef4789b336d175e3153b7c38869e56961b9b95"
         }
     ],
     "hashType": "sha256"

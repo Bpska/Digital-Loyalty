@@ -1,0 +1,18 @@
+{
+  "snapshotId": "phase8-validation-20261009",
+  "users": [
+    { "id": "legacy-user-1", "email": "phase8.validation@example.invalid", "name": "Phase 8 Validation", "personRole": "CUSTOMER" }
+  ],
+  "businesses": [
+    { "id": "legacy-business-1", "name": "Phase 8 Validation Business", "slug": "phase8-validation-business", "status": "ACTIVE" }
+  ],
+  "memberships": [
+    { "id": "legacy-membership-1", "businessId": "legacy-business-1", "userId": "legacy-user-1", "role": "OWNER" }
+  ],
+  "branches": [
+    { "id": "legacy-branch-1", "businessId": "legacy-business-1", "name": "Validation Branch", "code": "VAL" }
+  ],
+  "loyaltyBalances": [
+    { "id": "legacy-points-1", "businessId": "legacy-business-1", "customerId": "legacy-user-1", "points": 125 }
+  ]
+}

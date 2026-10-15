@@ -1,0 +1,78 @@
+import 'package:dio/dio.dart';
+import 'package:scanloyal_customer/core/api/api_client.dart';
+import 'package:scanloyal_customer/core/auth/secure_session_store.dart';
+import 'package:scanloyal_customer/features/auth/domain/auth_models.dart';
+import 'package:scanloyal_customer/features/auth/domain/auth_repository.dart';
+
+final class NestAuthRepository implements AuthRepository {
+  NestAuthRepository(this._api, this._sessionStore);
+
+  final ApiClient _api;
+  final SecureSessionStore _sessionStore;
+
+  @override
+  Future<AuthSession> register({
+    required String name,
+    required String email,
+    required String phone,
+    required String password,
+  }) async {
+    final deviceId = await _sessionStore.readOrCreateDeviceId();
+    final response = await _api.dio.post<Map<String, dynamic>>(
+      '/auth/register/customer',
+      data: {
+        'name': name.trim(),
+        'email': email.trim().toLowerCase(),
+        'phone': phone.trim(),
+        'password': password,
+        'deviceId': deviceId,
+        'platform': 'ANDROID',
+        'appVersion': '0.1.0',
+      },
+      options: Options(extra: {'skipAuth': true}),
+    );
+    final session = AuthSession.fromJson(response.data!);
+    await _api.setTokens(session.tokens);
+    return session;
+  }
+
+  @override
+  Future<AuthSession> login({
+    required String email,
+    required String password,
+  }) async {
+    final deviceId = await _sessionStore.readOrCreateDeviceId();
+    final response = await _api.dio.post<Map<String, dynamic>>(
+      '/auth/login',
+      data: {
+        'email': email.trim().toLowerCase(),
+        'password': password,
+        'deviceId': deviceId,
+        'platform': 'ANDROID',
+        'appVersion': '0.1.0',
+      },
+      options: Options(extra: {'skipAuth': true}),
+    );
+    final session = AuthSession.fromJson(response.data!);
+    await _api.setTokens(session.tokens);
+    return session;
+  }
+
+  @override
+  Future<TokenPair> refresh(String refreshToken) async {
+    final response = await _api.dio.post<Map<String, dynamic>>(
+      '/auth/refresh',
+      data: {'refreshToken': refreshToken},
+      options: Options(extra: {'skipAuth': true}),
+    );
+    final tokens = TokenPair.fromJson(response.data!);
+    await _api.setTokens(tokens);
+    return tokens;
+  }
+
+  @override
+  Future<void> logoutEverywhere() async {
+    await _api.dio.post<void>('/auth/logout-everywhere');
+    await _api.clearSession();
+  }
+}

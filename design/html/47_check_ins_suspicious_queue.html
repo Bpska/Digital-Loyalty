@@ -1,0 +1,1075 @@
+<!DOCTYPE html>
+
+<html lang="en"><head><meta charset="utf-8"/><meta content="width=device-width, initial-scale=1.0" name="viewport"/><meta content="web_dashboard" name="shell-type"/><link href="https://fonts.googleapis.com" rel="preconnect"/><link crossorigin="" href="https://fonts.gstatic.com" rel="preconnect"/><link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;family=Plus_Jakarta_Sans:wght@500;600;700;800&amp;display=swap" rel="stylesheet"/><link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:opsz,wght,FILL,GRAD@20..48,100..700,0..1,-50..200" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/><style>@layer base{html,body{margin:0;padding:0;}body{overscroll-behavior:none;}main>:first-child{margin-top:0!important;}main>:last-child{margin-bottom:0!important;}}::-webkit-scrollbar{display:none;}</style><script src="https://cdn.tailwindcss.com"></script><script id="tailwind-config">tailwind.config = {
+  darkMode: "class",
+  theme: {
+    extend: {
+      "colors": {
+        "on-secondary-fixed": "#2a1700",
+        "secondary-container": "#fea619",
+        "surface-dim": "#d3daef",
+        "primary": "#005c55",
+        "on-primary": "#ffffff",
+        "tertiary-container": "#c43038",
+        "surface-container-low": "#f1f3ff",
+        "on-primary-container": "#a3faef",
+        "error-container": "#ffdad6",
+        "on-surface-variant": "#3e4947",
+        "primary-container": "#0f766e",
+        "tertiary": "#a11323",
+        "on-primary-fixed-variant": "#00504a",
+        "surface-container-lowest": "#ffffff",
+        "secondary-fixed": "#ffddb8",
+        "on-tertiary-fixed": "#410006",
+        "inverse-on-surface": "#edf0ff",
+        "background": "#f9f9ff",
+        "on-secondary": "#ffffff",
+        "error": "#ba1a1a",
+        "surface-variant": "#dce2f7",
+        "on-secondary-container": "#684000",
+        "on-surface": "#141b2b",
+        "outline-variant": "#bdc9c6",
+        "primary-fixed": "#9cf2e8",
+        "surface": "#f9f9ff",
+        "surface-container": "#e9edff",
+        "on-error": "#ffffff",
+        "surface-container-highest": "#dce2f7",
+        "on-background": "#141b2b",
+        "on-tertiary-container": "#ffe4e2",
+        "surface-container-high": "#e1e8fd",
+        "surface-bright": "#f9f9ff",
+        "tertiary-fixed": "#ffdad8",
+        "inverse-primary": "#80d5cb",
+        "secondary-fixed-dim": "#ffb95f",
+        "on-error-container": "#93000a",
+        "tertiary-fixed-dim": "#ffb3b0",
+        "on-primary-fixed": "#00201d",
+        "outline": "#6e7977",
+        "surface-tint": "#006a63",
+        "on-secondary-fixed-variant": "#653e00",
+        "inverse-surface": "#293040",
+        "on-tertiary-fixed-variant": "#92011a",
+        "primary-fixed-dim": "#80d5cb",
+        "on-tertiary": "#ffffff",
+        "secondary": "#855300"
+      },
+      "borderRadius": {
+        "DEFAULT": "0.25rem",
+        "lg": "0.5rem",
+        "xl": "0.75rem",
+        "full": "9999px"
+      },
+      "spacing": {
+        "gutter": "1rem",
+        "space-md": "0.75rem",
+        "space-xl": "1.5rem",
+        "space-lg": "1rem",
+        "space-xs": "0.25rem",
+        "space-sm": "0.5rem",
+        "margin": "1.5rem"
+      },
+      "fontFamily": {
+        "body-md-medium": [
+          "Inter"
+        ],
+        "tabular-data": [
+          "Inter"
+        ],
+        "body-sm": [
+          "Inter"
+        ],
+        "body-md": [
+          "Inter"
+        ],
+        "metric-kpi": [
+          "Plus Jakarta Sans"
+        ],
+        "label-xs": [
+          "Inter"
+        ],
+        "headline-md": [
+          "Plus Jakarta Sans"
+        ],
+        "body-sm-medium": [
+          "Inter"
+        ],
+        "kbd-shortcut": [
+          "Inter"
+        ],
+        "headline-xl": [
+          "Plus Jakarta Sans"
+        ],
+        "label-md": [
+          "Inter"
+        ],
+        "body-lg": [
+          "Inter"
+        ],
+        "headline-sm": [
+          "Plus Jakarta Sans"
+        ],
+        "headline-lg": [
+          "Plus Jakarta Sans"
+        ]
+      },
+      "fontSize": {
+        "body-md-medium": [
+          "0.875rem",
+          {
+            "lineHeight": "1.25rem",
+            "letterSpacing": "0em",
+            "fontWeight": "500"
+          }
+        ],
+        "tabular-data": [
+          "0.875rem",
+          {
+            "lineHeight": "1.25rem",
+            "letterSpacing": "0em",
+            "fontWeight": "500"
+          }
+        ],
+        "body-sm": [
+          "0.75rem",
+          {
+            "lineHeight": "1rem",
+            "letterSpacing": "0em",
+            "fontWeight": "400"
+          }
+        ],
+        "body-md": [
+          "0.875rem",
+          {
+            "lineHeight": "1.25rem",
+            "letterSpacing": "0em",
+            "fontWeight": "400"
+          }
+        ],
+        "metric-kpi": [
+          "1.75rem",
+          {
+            "lineHeight": "2.25rem",
+            "letterSpacing": "-0.02em",
+            "fontWeight": "700"
+          }
+        ],
+        "label-xs": [
+          "0.6875rem",
+          {
+            "lineHeight": "0.875rem",
+            "letterSpacing": "0.04em",
+            "fontWeight": "600"
+          }
+        ],
+        "headline-md": [
+          "1.25rem",
+          {
+            "lineHeight": "1.75rem",
+            "letterSpacing": "-0.01em",
+            "fontWeight": "600"
+          }
+        ],
+        "body-sm-medium": [
+          "0.75rem",
+          {
+            "lineHeight": "1rem",
+            "letterSpacing": "0em",
+            "fontWeight": "500"
+          }
+        ],
+        "kbd-shortcut": [
+          "0.6875rem",
+          {
+            "lineHeight": "0.875rem",
+            "letterSpacing": "0.02em",
+            "fontWeight": "500"
+          }
+        ],
+        "headline-xl": [
+          "2rem",
+          {
+            "lineHeight": "2.5rem",
+            "letterSpacing": "-0.02em",
+            "fontWeight": "700"
+          }
+        ],
+        "label-md": [
+          "0.75rem",
+          {
+            "lineHeight": "1rem",
+            "letterSpacing": "0.02em",
+            "fontWeight": "600"
+          }
+        ],
+        "body-lg": [
+          "1rem",
+          {
+            "lineHeight": "1.5rem",
+            "letterSpacing": "0em",
+            "fontWeight": "400"
+          }
+        ],
+        "headline-sm": [
+          "1.125rem",
+          {
+            "lineHeight": "1.5rem",
+            "letterSpacing": "-0.01em",
+            "fontWeight": "600"
+          }
+        ],
+        "headline-lg": [
+          "1.5rem",
+          {
+            "lineHeight": "2rem",
+            "letterSpacing": "-0.02em",
+            "fontWeight": "700"
+          }
+        ]
+      }
+    }
+  }
+}</script></head><body class="bg-surface font-body-md text-on-surface antialiased"><aside class="fixed left-0 top-0 h-screen w-64 bg-surface-container-lowest shadow-[0_1px_8px_rgba(0,0,0,0.04)] z-50 flex flex-col justify-between overflow-y-auto"><div class="flex flex-col"><div class="h-14 px-space-md flex items-center justify-between bg-surface-container-lowest"><div class="flex items-center gap-space-xs"><div class="w-7 h-7 rounded-lg bg-primary-container flex items-center justify-center"><span class="material-symbols-outlined text-on-primary text-[18px]">storefront</span></div><div class="flex flex-col"><span class="font-headline-sm text-headline-sm tracking-tight text-on-surface font-bold leading-none">KLYRO<span class="text-primary-container ml-1 font-label-xs text-label-xs bg-primary-fixed text-on-primary-fixed px-1 py-0.5 rounded">PRO</span></span></div></div></div><div class="p-space-md"><div class="bg-surface-container-low p-space-sm rounded-lg flex items-center justify-between"><div class="flex items-center gap-space-xs"><span class="material-symbols-outlined text-primary text-[20px]">corporate_fare</span><div class="flex flex-col"><span class="font-body-sm-medium text-body-sm-medium text-on-surface leading-tight">Puri Multi-Unit</span><span class="font-body-sm text-body-sm text-on-surface-variant leading-tight">All 3 outlets connected</span></div></div><span class="material-symbols-outlined text-outline text-[16px]">unfold_more</span></div></div><nav class="px-space-md flex flex-col gap-space-xs pb-space-lg" data-active-classes="bg-primary-container text-on-primary font-body-md-medium rounded-lg"><a class="flex items-center px-space-sm py-space-xs text-on-surface-variant hover:bg-surface-container-high hover:text-on-surface rounded-lg transition-colors font-body-md text-body-md" data-path="dashboard" href="#">Dashboard</a><a class="flex items-center px-space-sm py-space-xs text-on-surface-variant hover:bg-surface-container-high hover:text-on-surface rounded-lg transition-colors font-body-md text-body-md" data-path="billing-pos" href="#">Billing / POS</a><a class="flex items-center px-space-sm py-space-xs text-on-surface-variant hover:bg-surface-container-high hover:text-on-surface rounded-lg transition-colors font-body-md text-body-md" data-path="live-orders-kitchen" href="#">Live Orders &amp; Kitchen</a><a class="flex items-center px-space-sm py-space-xs text-on-surface-variant hover:bg-surface-container-high hover:text-on-surface rounded-lg transition-colors font-body-md text-body-md" data-path="hotel-rooms" href="#">Hotel Rooms</a><a class="flex items-center px-space-sm py-space-xs text-on-surface-variant hover:bg-surface-container-high hover:text-on-surface rounded-lg transition-colors font-body-md text-body-md" data-path="stock-levels" href="#">Stock Levels</a><a class="flex items-center px-space-sm py-space-xs text-on-surface-variant hover:bg-surface-container-high hover:text-on-surface rounded-lg transition-colors font-body-md text-body-md" data-path="purchase-orders" href="#">Purchase Orders</a><div class="flex flex-col gap-space-xs pt-space-xs"><div class="flex items-center justify-between px-space-sm py-space-xs text-on-surface font-body-sm-medium text-body-sm-medium"><div class="flex items-center gap-space-sm"><span class="material-symbols-outlined text-[20px] text-primary">loyalty</span><span>Customers &amp; Loyalty</span></div><span class="material-symbols-outlined text-[16px] text-outline">expand_less</span></div><div class="pl-space-md flex flex-col gap-space-xs"><a class="px-space-sm py-space-xs text-on-surface-variant hover:bg-surface-container-high hover:text-on-surface rounded-lg font-body-sm text-body-sm transition-colors" data-path="customers" href="#">Customers</a><a aria-current="page" class="px-space-sm py-space-xs transition-colors bg-primary-container text-on-primary font-body-md-medium rounded-lg" data-path="check-ins" href="#">Check-ins</a><a class="px-space-sm py-space-xs text-on-surface-variant hover:bg-surface-container-high hover:text-on-surface rounded-lg font-body-sm text-body-sm transition-colors" data-path="qr-and-posters" href="#">QR &amp; Posters</a><a class="px-space-sm py-space-xs text-on-surface-variant hover:bg-surface-container-high hover:text-on-surface rounded-lg font-body-sm text-body-sm transition-colors" data-path="loyalty-settings" href="#">Loyalty Settings</a><a class="px-space-sm py-space-xs text-on-surface-variant hover:bg-surface-container-high hover:text-on-surface rounded-lg font-body-sm text-body-sm transition-colors flex items-center justify-between" data-path="approvals-queue" href="#"><span>Approvals Queue</span><span class="bg-secondary-fixed text-on-secondary-fixed font-label-xs text-label-xs px-1.5 py-0.5 rounded-full">3</span></a><a class="px-space-sm py-space-xs text-on-surface-variant hover:bg-surface-container-high hover:text-on-surface rounded-lg font-body-sm text-body-sm transition-colors" data-path="rewards-catalogue" href="#">Rewards Catalogue</a><a class="px-space-sm py-space-xs text-on-surface-variant hover:bg-surface-container-high hover:text-on-surface rounded-lg font-body-sm text-body-sm transition-colors" data-path="offers-coupons" href="#">Offers &amp; Coupons</a><a class="px-space-sm py-space-xs text-on-surface-variant hover:bg-surface-container-high hover:text-on-surface rounded-lg font-body-sm text-body-sm transition-colors" data-path="campaigns" href="#">Campaigns</a><a class="px-space-sm py-space-xs text-on-surface-variant hover:bg-surface-container-high hover:text-on-surface rounded-lg font-body-sm text-body-sm transition-colors" data-path="feedback-reviews" href="#">Feedback &amp; Reviews</a></div></div><div class="my-space-xs h-px bg-surface-container-high"></div><a class="flex items-center px-space-sm py-space-xs text-on-surface-variant hover:bg-surface-container-high hover:text-on-surface rounded-lg transition-colors font-body-md text-body-md" data-path="reports" href="#">Reports</a><a class="flex items-center px-space-sm py-space-xs text-on-surface-variant hover:bg-surface-container-high hover:text-on-surface rounded-lg transition-colors font-body-md text-body-md" data-path="settings" href="#">Settings</a></nav></div><div class="p-space-md bg-surface-container-lowest"><div class="p-space-sm bg-surface-container-low rounded-lg flex items-center gap-space-xs"><span class="w-2 h-2 rounded-full bg-primary animate-pulse"></span><div class="flex flex-col"><span class="font-label-xs text-label-xs text-primary font-bold">Online</span><span class="font-body-sm text-body-sm text-on-surface-variant leading-tight">All 3 Terminals Connected</span></div></div></div></aside><div class="pl-64"><header class="fixed top-0 left-64 right-0 h-14 bg-surface-container-lowest shadow-[0_1px_8px_rgba(0,0,0,0.04)] z-40 flex items-center justify-between px-space-md"><div class="flex items-center gap-space-md"><button class="flex items-center gap-space-xs bg-surface-container-low hover:bg-surface-container-high px-space-sm py-space-xs rounded-lg transition-colors" type="button"><span class="material-symbols-outlined text-primary text-[18px]">store</span><span class="font-body-sm-medium text-body-sm-medium text-on-surface">Kalinga Residency Puri &amp; Sanjeevani</span><span class="material-symbols-outlined text-on-surface-variant text-[16px]">arrow_drop_down</span></button><div class="flex items-center gap-space-xs text-on-surface-variant"><span class="material-symbols-outlined text-[16px]">hub</span><span class="font-body-sm text-body-sm">Multi-Unit POS</span><span class="text-outline-variant font-label-xs text-label-xs">/</span><span class="font-body-sm-medium text-body-sm-medium text-on-surface">Operations</span></div></div><div class="flex items-center gap-space-md"><div class="relative flex items-center"><span class="material-symbols-outlined text-on-surface-variant absolute left-2.5 text-[18px]">search</span><input class="w-80 h-9 pl-9 pr-14 bg-surface-container-low rounded-lg font-body-sm text-body-sm text-on-surface placeholder:text-outline focus:outline-none focus:bg-surface-container-lowest focus:ring-1 focus:ring-primary" placeholder="Search guests, bills, campaigns... (Ctrl+K)" type="text"/><kbd class="absolute right-2 font-kbd-shortcut text-kbd-shortcut bg-surface-container-highest text-on-surface-variant px-1.5 py-0.5 rounded shadow-sm">Ctrl+K</kbd></div><div class="flex items-center gap-space-xs px-space-sm py-space-xs bg-surface-container-low rounded-lg"><span class="material-symbols-outlined text-outline text-[16px]">schedule</span><span class="font-tabular-data text-tabular-data text-on-surface-variant">14 Oct • 19:42 IST</span></div><div class="relative"><button class="w-8 h-8 rounded-lg flex items-center justify-center hover:bg-surface-container-high text-on-surface-variant transition-colors" type="button"><span class="material-symbols-outlined text-[20px]">notifications</span><span class="absolute top-1.5 right-1.5 w-2 h-2 rounded-full bg-error"></span></button></div><div class="flex items-center gap-space-xs pl-space-xs"><div class="flex flex-col text-right"><span class="font-body-sm-medium text-body-sm-medium text-on-surface leading-tight">Rakesh Proprietor</span><span class="font-label-xs text-label-xs text-primary leading-tight font-semibold">Admin</span></div><div class="w-8 h-8 rounded-full bg-primary flex items-center justify-center"><span class="material-symbols-outlined text-on-primary text-[18px]">person</span></div></div></div></header><main class="relative pt-14 w-full bg-surface min-h-screen px-margin py-margin"><div class="flex flex-col w-full">
+<!-- Top Context Header Area -->
+<div class="flex flex-col gap-space-md mb-space-lg">
+<div class="flex flex-col md:flex-row md:items-center justify-between gap-space-md">
+<div class="flex flex-col">
+<div class="flex items-center gap-space-sm mb-1">
+<span class="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full bg-primary-fixed text-on-primary-fixed text-label-xs font-label-xs font-semibold tracking-wide uppercase">
+<span class="w-1.5 h-1.5 rounded-full bg-primary animate-pulse"></span>
+            Telemetry Engine v2.4
+          </span>
+<span class="text-outline-variant font-label-xs text-label-xs">•</span>
+<span class="text-on-surface-variant font-label-xs text-label-xs flex items-center gap-1">
+<span class="material-symbols-outlined text-[14px] text-primary">cloud_sync</span>
+            All 3 Puri Outlets Synced
+          </span>
+</div>
+<h1 class="text-headline-lg font-headline-lg text-on-surface tracking-tight">Check-ins &amp; Verification Log</h1>
+<p class="text-body-sm text-on-surface-variant max-w-2xl mt-0.5">
+          Live multi-unit customer presence telemetry, automated geofence auditing, and suspicious claim triage across hospitality and dining counters.
+        </p>
+</div>
+<!-- Action Group -->
+<div class="flex items-center gap-space-xs self-start md:self-auto">
+<button class="h-9 px-space-md bg-surface-container-lowest text-on-surface rounded-lg shadow-sm hover:bg-surface-container-high transition-colors flex items-center gap-1.5 text-body-sm-medium font-body-sm-medium">
+<span class="material-symbols-outlined text-[18px] text-on-surface-variant">download</span>
+<span>Export CSV</span>
+<kbd class="ml-1 bg-surface-container-highest text-on-surface-variant px-1.5 py-0.2 rounded font-kbd-shortcut text-kbd-shortcut">E</kbd>
+</button>
+<button class="h-9 px-space-md bg-surface-container-lowest text-on-surface rounded-lg shadow-sm hover:bg-surface-container-high transition-colors flex items-center gap-1.5 text-body-sm-medium font-body-sm-medium">
+<span class="material-symbols-outlined text-[18px] text-on-surface-variant">drive_file_stream</span>
+<span>Geofence Rules</span>
+</button>
+<button class="h-9 px-space-md bg-primary-container text-on-primary rounded-lg shadow-sm hover:bg-primary transition-colors flex items-center gap-1.5 text-body-sm-medium font-body-sm-medium">
+<span class="material-symbols-outlined text-[18px]">verified_user</span>
+<span>Auto-Audit Settings</span>
+</button>
+</div>
+</div>
+<!-- Executive KPI Strip -->
+<div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-space-md">
+<!-- KPI 1 -->
+<div class="bg-surface-container-lowest rounded-xl p-space-md shadow-sm flex flex-col justify-between relative overflow-hidden">
+<div class="flex items-center justify-between text-on-surface-variant mb-space-xs">
+<span class="text-label-md font-label-md font-medium uppercase tracking-wider">Total Check-ins Today</span>
+<div class="w-8 h-8 rounded-lg bg-surface-container-high flex items-center justify-center text-primary">
+<span class="material-symbols-outlined text-[18px]">how_to_reg</span>
+</div>
+</div>
+<div class="flex items-baseline gap-2">
+<span class="text-metric-kpi font-metric-kpi text-on-surface font-bold tracking-tight">184</span>
+<span class="inline-flex items-center text-label-xs font-label-xs text-primary font-bold bg-primary-fixed/50 px-1.5 py-0.5 rounded">
+<span class="material-symbols-outlined text-[12px] mr-0.5">trending_up</span>+14% vs ystd
+          </span>
+</div>
+<div class="w-full bg-surface-container-high h-1.5 rounded-full mt-3 overflow-hidden">
+<div class="bg-primary-container h-full rounded-full" style="width: 78%;"></div>
+</div>
+<div class="text-label-xs font-label-xs text-on-surface-variant mt-1.5 flex justify-between">
+<span>Target baseline: 220</span>
+<span>83.6% pace</span>
+</div>
+</div>
+<!-- KPI 2 -->
+<div class="bg-surface-container-lowest rounded-xl p-space-md shadow-sm flex flex-col justify-between relative overflow-hidden">
+<div class="flex items-center justify-between text-on-surface-variant mb-space-xs">
+<span class="text-label-md font-label-md font-medium uppercase tracking-wider">Verified &amp; Auto-Credited</span>
+<div class="w-8 h-8 rounded-lg bg-surface-container-high flex items-center justify-center text-primary-container">
+<span class="material-symbols-outlined text-[18px]">verified</span>
+</div>
+</div>
+<div class="flex items-baseline gap-2">
+<span class="text-metric-kpi font-metric-kpi text-on-surface font-bold tracking-tight">168</span>
+<span class="text-body-sm-medium font-body-sm-medium text-primary">91.3% auto-cleared</span>
+</div>
+<div class="w-full bg-surface-container-high h-1.5 rounded-full mt-3 overflow-hidden">
+<div class="bg-primary h-full rounded-full" style="width: 91.3%;"></div>
+</div>
+<div class="text-label-xs font-label-xs text-on-surface-variant mt-1.5 flex justify-between">
+<span>Stamps allocated: 194</span>
+<span>Avg latency: 1.2s</span>
+</div>
+</div>
+<!-- KPI 3 -->
+<div class="bg-surface-container-lowest rounded-xl p-space-md shadow-sm flex flex-col justify-between relative overflow-hidden">
+<div class="flex items-center justify-between text-on-surface-variant mb-space-xs">
+<span class="text-label-md font-label-md font-medium uppercase tracking-wider">Pending Staff Review</span>
+<div class="w-8 h-8 rounded-lg bg-secondary-fixed flex items-center justify-center text-secondary">
+<span class="material-symbols-outlined text-[18px]">pending_actions</span>
+</div>
+</div>
+<div class="flex items-baseline gap-2">
+<span class="text-metric-kpi font-metric-kpi text-on-surface font-bold tracking-tight">7</span>
+<span class="text-body-sm text-secondary font-medium">Claims held at desk</span>
+</div>
+<div class="w-full bg-surface-container-high h-1.5 rounded-full mt-3 overflow-hidden">
+<div class="bg-secondary-container h-full rounded-full" style="width: 25%;"></div>
+</div>
+<div class="text-label-xs font-label-xs text-on-surface-variant mt-1.5 flex justify-between">
+<span>First-time devices: 5</span>
+<span>Manual approvals: 2</span>
+</div>
+</div>
+<!-- KPI 4 -->
+<div class="bg-surface-container-lowest rounded-xl p-space-md shadow-sm flex flex-col justify-between relative overflow-hidden">
+<div class="flex items-center justify-between text-on-surface-variant mb-space-xs">
+<span class="text-label-md font-label-md font-medium uppercase tracking-wider text-tertiary">Suspicious / Flagged</span>
+<div class="w-8 h-8 rounded-lg bg-tertiary-fixed flex items-center justify-center text-tertiary">
+<span class="material-symbols-outlined text-[18px]">gshield</span>
+</div>
+</div>
+<div class="flex items-baseline gap-2">
+<span class="text-metric-kpi font-metric-kpi text-tertiary font-bold tracking-tight">9</span>
+<span class="inline-flex items-center text-label-xs font-label-xs text-tertiary font-bold bg-tertiary-fixed/60 px-1.5 py-0.5 rounded">
+<span class="material-symbols-outlined text-[12px] mr-0.5">warning</span>4 spoof attempts
+          </span>
+</div>
+<div class="w-full bg-surface-container-high h-1.5 rounded-full mt-3 overflow-hidden">
+<div class="bg-tertiary-container h-full rounded-full" style="width: 45%;"></div>
+</div>
+<div class="text-label-xs font-label-xs text-on-surface-variant mt-1.5 flex justify-between">
+<span>Geofence breach: 6</span>
+<span>Rapid retry: 3</span>
+</div>
+</div>
+</div>
+</div>
+<!-- Main View Container: Split Layout with Triage Drawer -->
+<div class="flex flex-col lg:flex-row gap-space-lg items-start w-full">
+<!-- Left / Primary Center Column: Table & Filters -->
+<div class="flex-1 w-full min-w-0 flex flex-col gap-space-md">
+<!-- Navigation Tabs & View Filters Container -->
+<div class="bg-surface-container-lowest rounded-xl shadow-sm p-space-md flex flex-col gap-space-md">
+<!-- Tab Bar -->
+<div class="flex flex-wrap items-center justify-between gap-space-sm pb-space-sm bg-surface-container-low/40 p-1.5 rounded-lg">
+<div class="flex items-center gap-1">
+<button class="px-space-md py-1.5 rounded-md bg-surface-container-lowest text-on-surface font-body-sm-medium text-body-sm-medium shadow-sm transition-all flex items-center gap-2">
+<span class="material-symbols-outlined text-[16px] text-primary">fact_check</span>
+<span>All Check-ins</span>
+<span class="px-1.5 py-0.2 rounded-full bg-surface-container-high text-on-surface-variant font-label-xs text-label-xs">184</span>
+</button>
+<button class="px-space-md py-1.5 rounded-md text-on-surface-variant hover:text-on-surface hover:bg-surface-container-high transition-all flex items-center gap-2 font-body-sm-medium text-body-sm-medium">
+<span class="material-symbols-outlined text-[16px] text-tertiary">notification_important</span>
+<span>Suspicious Queue</span>
+<span class="px-1.5 py-0.2 rounded-full bg-tertiary-container text-on-tertiary font-label-xs text-label-xs font-bold">9 Active</span>
+</button>
+<button class="px-space-md py-1.5 rounded-md text-on-surface-variant hover:text-on-surface hover:bg-surface-container-high transition-all flex items-center gap-2 font-body-sm-medium text-body-sm-medium">
+<span class="material-symbols-outlined text-[16px] text-outline">phonelink_erase</span>
+<span>Blocked Devices &amp; Blacklist</span>
+<span class="px-1.5 py-0.2 rounded-full bg-surface-container-high text-on-surface-variant font-label-xs text-label-xs">14</span>
+</button>
+</div>
+<div class="flex items-center gap-2 text-label-xs font-label-xs text-on-surface-variant px-2">
+<span class="w-2 h-2 rounded-full bg-primary animate-ping"></span>
+<span>Polling every 5s</span>
+</div>
+</div>
+<!-- Filter Controls Bar -->
+<div class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-12 gap-space-xs pt-1">
+<!-- Universal Search Input -->
+<div class="md:col-span-4 relative flex items-center">
+<span class="material-symbols-outlined text-outline text-[18px] absolute left-2.5">search</span>
+<input class="w-full h-9 pl-8 pr-12 rounded-lg bg-surface-container-low text-on-surface text-body-sm font-body-sm placeholder:text-outline focus:outline-none focus:bg-surface-container-lowest focus:ring-1 focus:ring-primary shadow-inner" placeholder="Search customer, mobile, device ID, branch..." type="text"/>
+<kbd class="absolute right-2 font-kbd-shortcut text-kbd-shortcut bg-surface-container-highest text-on-surface-variant px-1 rounded">Ctrl+K</kbd>
+</div>
+<!-- Branch Filter -->
+<div class="md:col-span-3">
+<div class="relative">
+<select class="w-full h-9 px-space-sm pr-8 rounded-lg bg-surface-container-low text-on-surface text-body-sm font-body-sm appearance-none focus:outline-none focus:bg-surface-container-lowest focus:ring-1 focus:ring-primary shadow-inner">
+<option selected="">All Outlets (3 Connected)</option>
+<option>Spice Route Restaurant (Puri Seafront)</option>
+<option>Hotel Kalinga Residency (Grand Road)</option>
+<option>Sanjeevani Wellness Cafe (VIP Road)</option>
+</select>
+<span class="material-symbols-outlined text-outline absolute right-2 top-2 pointer-events-none text-[18px]">expand_more</span>
+</div>
+</div>
+<!-- Check-in Method Filter -->
+<div class="md:col-span-2">
+<div class="relative">
+<select class="w-full h-9 px-space-sm pr-8 rounded-lg bg-surface-container-low text-on-surface text-body-sm font-body-sm appearance-none focus:outline-none focus:bg-surface-container-lowest focus:ring-1 focus:ring-primary shadow-inner">
+<option selected="">All Methods</option>
+<option>Rotating QR (30s Token)</option>
+<option>Static Poster QR</option>
+<option>Staff PIN Override</option>
+<option>NFC Room Key Tap</option>
+</select>
+<span class="material-symbols-outlined text-outline absolute right-2 top-2 pointer-events-none text-[18px]">expand_more</span>
+</div>
+</div>
+<!-- Status Filter -->
+<div class="md:col-span-2">
+<div class="relative">
+<select class="w-full h-9 px-space-sm pr-8 rounded-lg bg-surface-container-low text-on-surface text-body-sm font-body-sm appearance-none focus:outline-none focus:bg-surface-container-lowest focus:ring-1 focus:ring-primary shadow-inner">
+<option selected="">All Statuses</option>
+<option>Valid (Auto-Approved)</option>
+<option>Pending Nod</option>
+<option>Suspicious</option>
+<option>Rejected / Denied</option>
+</select>
+<span class="material-symbols-outlined text-outline absolute right-2 top-2 pointer-events-none text-[18px]">expand_more</span>
+</div>
+</div>
+<!-- Date Filter / Quick Refresh -->
+<div class="md:col-span-1 flex items-center justify-end">
+<button class="w-9 h-9 flex items-center justify-center rounded-lg bg-surface-container-low hover:bg-surface-container-high text-on-surface-variant transition-colors shadow-inner" title="Refresh Feed">
+<span class="material-symbols-outlined text-[18px]">refresh</span>
+</button>
+</div>
+</div>
+</div>
+<!-- Verification Telemetry Log Table Card -->
+<div class="bg-surface-container-lowest rounded-xl shadow-sm overflow-hidden flex flex-col">
+<div class="overflow-x-auto">
+<table class="w-full text-left border-collapse">
+<thead>
+<tr class="bg-surface-container-low text-on-surface-variant text-label-xs font-label-xs uppercase tracking-wider h-10 select-none">
+<th class="px-space-md font-semibold">Time &amp; Terminal</th>
+<th class="px-space-md font-semibold">Customer &amp; Loyalty Profile</th>
+<th class="px-space-md font-semibold">Verification Vector</th>
+<th class="px-space-md font-semibold">GPS Radius / Geofence</th>
+<th class="px-space-md font-semibold">Risk &amp; Status</th>
+<th class="px-space-md font-semibold text-right">Points / Reward</th>
+<th class="px-space-md font-semibold text-right">Actions</th>
+</tr>
+</thead>
+<tbody class="divide-y divide-surface-container-low text-body-sm font-body-sm text-on-surface">
+<!-- Row 1: Suspicious Active Highlighted (Linked to Right Triage) -->
+<tr class="bg-surface-container-high/40 hover:bg-surface-container-high transition-colors">
+<td class="px-space-md py-space-sm whitespace-nowrap">
+<div class="flex flex-col">
+<span class="font-tabular-data text-tabular-data font-semibold text-on-surface">14:28:11 IST</span>
+<span class="text-label-xs font-label-xs text-on-surface-variant flex items-center gap-1 mt-0.5">
+<span class="w-1.5 h-1.5 rounded-full bg-secondary-container"></span>
+                      Spice Route • T4 Dine-In
+                    </span>
+</div>
+</td>
+<td class="px-space-md py-space-sm">
+<div class="flex items-center gap-space-sm">
+<div class="w-8 h-8 rounded-full bg-surface-container-highest flex items-center justify-center font-bold text-on-surface text-label-md">
+                      AM
+                    </div>
+<div class="flex flex-col">
+<div class="flex items-center gap-1.5">
+<span class="font-body-md-medium text-body-md-medium font-semibold text-on-surface">Alok Mohanty</span>
+<span class="px-1.5 py-0.2 rounded text-label-xs font-label-xs bg-surface-container-highest text-on-surface-variant font-medium">Bronze</span>
+</div>
+<span class="text-body-sm text-on-surface-variant font-tabular-data">+91 97781 ••••2 • 2 visits</span>
+</div>
+</div>
+</td>
+<td class="px-space-md py-space-sm whitespace-nowrap">
+<div class="flex items-center gap-1.5">
+<span class="material-symbols-outlined text-[18px] text-tertiary">qr_code_scanner</span>
+<div class="flex flex-col">
+<span class="font-body-sm-medium text-body-sm-medium">Static Poster QR</span>
+<span class="text-label-xs font-label-xs text-outline">Table #08 tent scan</span>
+</div>
+</div>
+</td>
+<td class="px-space-md py-space-sm whitespace-nowrap">
+<div class="flex items-center gap-space-xs">
+<div class="w-10 h-7 rounded bg-surface-container-high overflow-hidden relative flex items-center justify-center">
+<div class="absolute inset-0 bg-cover bg-center opacity-60" data-location="Puri Beach, Odisha, India" style="background-image: url('https://lh3.googleusercontent.com/aida-public/AB6AXuCTmq4ML84z40315vnWujW1ikcrZO33Ygk2tZ-GHa-e71YhB_6CDBsZ9JKUy3FNEpijWD0Sv5hJR52LBebQqciu-NsGaZlzLxB9Lw-3-urpG6xiAnb7y5Rkw5UmGXD7t77ovYoEA6XrRDnjDV216X4OdnELmjoEFwTX2lNYN0eu_Yjqhwsf6xmkBoLMkbbSc3qhdv-Bp1zf4oIUJykOZ_HsR7sIvMSBMAjDZXDnLsb7yX7IgTNwS4bz')"></div>
+<span class="material-symbols-outlined text-[14px] text-tertiary relative z-10">wrong_location</span>
+</div>
+<div class="flex flex-col">
+<span class="text-label-xs font-label-xs font-bold text-tertiary">4.8 km Remote 🚨</span>
+<span class="text-label-xs font-label-xs text-outline font-tabular-data">19.7982° N, 85.8245° E</span>
+</div>
+</div>
+</td>
+<td class="px-space-md py-space-sm whitespace-nowrap">
+<div class="flex flex-col gap-0.5">
+<span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-tertiary-fixed text-on-tertiary-fixed font-label-xs text-label-xs font-bold w-max">
+<span class="material-symbols-outlined text-[12px]">security_update_warning</span>
+                      Suspicious Flag
+                    </span>
+<span class="text-label-xs font-label-xs text-tertiary font-medium">Mock GPS + Out of Radius</span>
+</div>
+</td>
+<td class="px-space-md py-space-sm whitespace-nowrap text-right">
+<span class="font-tabular-data text-tabular-data font-semibold text-tertiary">0 (On Hold)</span>
+<span class="block text-label-xs font-label-xs text-outline">+1 stamp halted</span>
+</td>
+<td class="px-space-md py-space-sm whitespace-nowrap text-right">
+<div class="flex items-center justify-end gap-1">
+<button class="px-2 py-1 rounded bg-tertiary-container text-on-tertiary hover:bg-tertiary transition-colors text-label-xs font-label-xs font-semibold">
+                      Triage Now
+                    </button>
+<button class="w-7 h-7 rounded flex items-center justify-center hover:bg-surface-container-highest text-on-surface-variant">
+<span class="material-symbols-outlined text-[16px]">more_vert</span>
+</button>
+</div>
+</td>
+</tr>
+<!-- Row 2: Valid Auto-Approved -->
+<tr class="hover:bg-surface-container-low transition-colors">
+<td class="px-space-md py-space-sm whitespace-nowrap">
+<div class="flex flex-col">
+<span class="font-tabular-data text-tabular-data font-semibold text-on-surface">14:26:40 IST</span>
+<span class="text-label-xs font-label-xs text-on-surface-variant flex items-center gap-1 mt-0.5">
+<span class="w-1.5 h-1.5 rounded-full bg-primary"></span>
+                      Hotel Front Desk Lobby
+                    </span>
+</div>
+</td>
+<td class="px-space-md py-space-sm">
+<div class="flex items-center gap-space-sm">
+<div class="w-8 h-8 rounded-full bg-primary-fixed text-on-primary-fixed flex items-center justify-center font-bold text-label-md">
+                      SP
+                    </div>
+<div class="flex flex-col">
+<div class="flex items-center gap-1.5">
+<span class="font-body-md-medium text-body-md-medium font-semibold text-on-surface">Smruti Panigrahi</span>
+<span class="px-1.5 py-0.2 rounded text-label-xs font-label-xs bg-secondary-fixed text-on-secondary-fixed font-bold">VIP Platinum</span>
+</div>
+<span class="text-body-sm text-on-surface-variant font-tabular-data">+91 94370 ••••4 • 28 visits</span>
+</div>
+</div>
+</td>
+<td class="px-space-md py-space-sm whitespace-nowrap">
+<div class="flex items-center gap-1.5">
+<span class="material-symbols-outlined text-[18px] text-primary">nfc</span>
+<div class="flex flex-col">
+<span class="font-body-sm-medium text-body-sm-medium">NFC Room Key</span>
+<span class="text-label-xs font-label-xs text-outline">Executive Suite #402</span>
+</div>
+</div>
+</td>
+<td class="px-space-md py-space-sm whitespace-nowrap">
+<div class="flex items-center gap-space-xs">
+<div class="w-10 h-7 rounded bg-surface-container-high overflow-hidden relative flex items-center justify-center">
+<div class="absolute inset-0 bg-cover bg-center opacity-60" data-location="Chakratirtha Road, Puri, Odisha" style="background-image: url('https://lh3.googleusercontent.com/aida-public/AB6AXuCvBfSQvwc0WlYOf3r4qKOJUHQosoYugbi6llNGZnYIFex6cfIEDVCrnWLqA5liSEzGOMfF7CDy0VGX_U83zhUgkvRy9ekimVG77FNSOndhJwrFe53jTf36j-Ak8bt6u2Rasdxag5sHMveUTTNYUCK5Liwm_v0RKt5Nfpz8kghEgpA0xydoGuC5opDczTkFLt8GL1YzrCTucX23p4rlJPj9Mc2-NFrYWoD6c5BrmLxcQd5QXHHGBOg6')"></div>
+<span class="material-symbols-outlined text-[14px] text-primary relative z-10">pin_drop</span>
+</div>
+<div class="flex flex-col">
+<span class="text-label-xs font-label-xs font-semibold text-primary">4m from Gateway ✓</span>
+<span class="text-label-xs font-label-xs text-outline font-tabular-data">19.8049° N, 85.8312° E</span>
+</div>
+</div>
+</td>
+<td class="px-space-md py-space-sm whitespace-nowrap">
+<span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-primary-fixed text-on-primary-fixed font-label-xs text-label-xs font-semibold">
+<span class="material-symbols-outlined text-[12px]">check_circle</span>
+                    Valid (Auto-Approved)
+                  </span>
+</td>
+<td class="px-space-md py-space-sm whitespace-nowrap text-right">
+<span class="font-tabular-data text-tabular-data font-bold text-primary">+1 Stamp &amp; +50 pts</span>
+<span class="block text-label-xs font-label-xs text-outline">Tier Bonus Applied</span>
+</td>
+<td class="px-space-md py-space-sm whitespace-nowrap text-right">
+<div class="flex items-center justify-end gap-1">
+<button class="px-2 py-1 rounded bg-surface-container-high hover:bg-surface-container-highest text-on-surface transition-colors text-label-xs font-label-xs">
+                      Inspect
+                    </button>
+<button class="w-7 h-7 rounded flex items-center justify-center hover:bg-surface-container-highest text-on-surface-variant">
+<span class="material-symbols-outlined text-[16px]">more_vert</span>
+</button>
+</div>
+</td>
+</tr>
+<!-- Row 3: Valid Rotating QR Scan -->
+<tr class="hover:bg-surface-container-low transition-colors">
+<td class="px-space-md py-space-sm whitespace-nowrap">
+<div class="flex flex-col">
+<span class="font-tabular-data text-tabular-data font-semibold text-on-surface">14:22:04 IST</span>
+<span class="text-label-xs font-label-xs text-on-surface-variant flex items-center gap-1 mt-0.5">
+<span class="w-1.5 h-1.5 rounded-full bg-primary"></span>
+                      Sanjeevani Cafe Counter
+                    </span>
+</div>
+</td>
+<td class="px-space-md py-space-sm">
+<div class="flex items-center gap-space-sm">
+<div class="w-8 h-8 rounded-full bg-surface-container-high text-on-surface flex items-center justify-center font-bold text-label-md">
+                      BD
+                    </div>
+<div class="flex flex-col">
+<div class="flex items-center gap-1.5">
+<span class="font-body-md-medium text-body-md-medium font-semibold text-on-surface">Bibhuti Das</span>
+<span class="px-1.5 py-0.2 rounded text-label-xs font-label-xs bg-surface-container-highest text-on-surface-variant font-medium">Silver</span>
+</div>
+<span class="text-body-sm text-on-surface-variant font-tabular-data">+91 70081 ••••9 • 9 visits</span>
+</div>
+</div>
+</td>
+<td class="px-space-md py-space-sm whitespace-nowrap">
+<div class="flex items-center gap-1.5">
+<span class="material-symbols-outlined text-[18px] text-primary-container">qr_code_2</span>
+<div class="flex flex-col">
+<span class="font-body-sm-medium text-body-sm-medium">Rotating QR (30s)</span>
+<span class="text-label-xs font-label-xs text-outline">Token #TK-8819 (valid)</span>
+</div>
+</div>
+</td>
+<td class="px-space-md py-space-sm whitespace-nowrap">
+<div class="flex items-center gap-space-xs">
+<div class="w-10 h-7 rounded bg-surface-container-high overflow-hidden relative flex items-center justify-center">
+<div class="absolute inset-0 bg-cover bg-center opacity-60" data-location="VIP Road, Puri, Odisha" style="background-image: url('https://lh3.googleusercontent.com/aida-public/AB6AXuApOghtfyUZq5cxpB-3eSz-R0lM_sj-PsBfzE8f3F6P4jaGUvQw1G2St2EHf6HCNRyyDeDbbpZqTQr3jmFClEFLoTIwp2Ob_gPgp2UZisT0B5pRuAOGNdwfj0e-W5gRmAkpUZrY-niULGXPBvohOtSjeHVQCUY3507j2GgfMdZQGowg0OLHQsU_y5ZPFSt1ARcLSgXSf24LhGeyFt165cvEkVcHcgfBhfvUXKDb2OoVg50_RlNNjHb2')"></div>
+<span class="material-symbols-outlined text-[14px] text-primary relative z-10">pin_drop</span>
+</div>
+<div class="flex flex-col">
+<span class="text-label-xs font-label-xs font-semibold text-primary">11m from POS ✓</span>
+<span class="text-label-xs font-label-xs text-outline font-tabular-data">19.8115° N, 85.8290° E</span>
+</div>
+</div>
+</td>
+<td class="px-space-md py-space-sm whitespace-nowrap">
+<span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-primary-fixed text-on-primary-fixed font-label-xs text-label-xs font-semibold">
+<span class="material-symbols-outlined text-[12px]">check_circle</span>
+                    Valid
+                  </span>
+</td>
+<td class="px-space-md py-space-sm whitespace-nowrap text-right">
+<span class="font-tabular-data text-tabular-data font-bold text-primary">+1 Stamp &amp; +24 pts</span>
+<span class="block text-label-xs font-label-xs text-outline">Automated Credit</span>
+</td>
+<td class="px-space-md py-space-sm whitespace-nowrap text-right">
+<div class="flex items-center justify-end gap-1">
+<button class="px-2 py-1 rounded bg-surface-container-high hover:bg-surface-container-highest text-on-surface transition-colors text-label-xs font-label-xs">
+                      Inspect
+                    </button>
+<button class="w-7 h-7 rounded flex items-center justify-center hover:bg-surface-container-highest text-on-surface-variant">
+<span class="material-symbols-outlined text-[16px]">more_vert</span>
+</button>
+</div>
+</td>
+</tr>
+<!-- Row 4: Pending First-Time Device Nod -->
+<tr class="hover:bg-surface-container-low transition-colors">
+<td class="px-space-md py-space-sm whitespace-nowrap">
+<div class="flex flex-col">
+<span class="font-tabular-data text-tabular-data font-semibold text-on-surface">14:19:12 IST</span>
+<span class="text-label-xs font-label-xs text-on-surface-variant flex items-center gap-1 mt-0.5">
+<span class="w-1.5 h-1.5 rounded-full bg-secondary"></span>
+                      Spice Route • Bar Counter
+                    </span>
+</div>
+</td>
+<td class="px-space-md py-space-sm">
+<div class="flex items-center gap-space-sm">
+<div class="w-8 h-8 rounded-full bg-surface-container-high text-on-surface flex items-center justify-center font-bold text-label-md">
+                      TJ
+                    </div>
+<div class="flex flex-col">
+<div class="flex items-center gap-1.5">
+<span class="font-body-md-medium text-body-md-medium font-semibold text-on-surface">Tanmay Jena</span>
+<span class="px-1.5 py-0.2 rounded text-label-xs font-label-xs bg-surface-container-highest text-on-surface-variant font-medium">New Guest</span>
+</div>
+<span class="text-body-sm text-on-surface-variant font-tabular-data">+91 99372 ••••1 • 1st visit</span>
+</div>
+</div>
+</td>
+<td class="px-space-md py-space-sm whitespace-nowrap">
+<div class="flex items-center gap-1.5">
+<span class="material-symbols-outlined text-[18px] text-on-surface-variant">qr_code_2</span>
+<div class="flex flex-col">
+<span class="font-body-sm-medium text-body-sm-medium">Rotating QR (30s)</span>
+<span class="text-label-xs font-label-xs text-outline">Token #TK-8790</span>
+</div>
+</div>
+</td>
+<td class="px-space-md py-space-sm whitespace-nowrap">
+<div class="flex items-center gap-space-xs">
+<div class="w-10 h-7 rounded bg-surface-container-high overflow-hidden relative flex items-center justify-center">
+<div class="absolute inset-0 bg-cover bg-center opacity-60" data-location="Puri Beach, Odisha, India" style="background-image: url('https://lh3.googleusercontent.com/aida-public/AB6AXuCTmq4ML84z40315vnWujW1ikcrZO33Ygk2tZ-GHa-e71YhB_6CDBsZ9JKUy3FNEpijWD0Sv5hJR52LBebQqciu-NsGaZlzLxB9Lw-3-urpG6xiAnb7y5Rkw5UmGXD7t77ovYoEA6XrRDnjDV216X4OdnELmjoEFwTX2lNYN0eu_Yjqhwsf6xmkBoLMkbbSc3qhdv-Bp1zf4oIUJykOZ_HsR7sIvMSBMAjDZXDnLsb7yX7IgTNwS4bz')"></div>
+<span class="material-symbols-outlined text-[14px] text-secondary relative z-10">explore</span>
+</div>
+<div class="flex flex-col">
+<span class="text-label-xs font-label-xs font-semibold text-secondary">19m from Terminal ✓</span>
+<span class="text-label-xs font-label-xs text-outline font-tabular-data">19.7990° N, 85.8239° E</span>
+</div>
+</div>
+</td>
+<td class="px-space-md py-space-sm whitespace-nowrap">
+<span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-secondary-fixed text-on-secondary-fixed font-label-xs text-label-xs font-semibold">
+<span class="material-symbols-outlined text-[12px]">schedule</span>
+                    Pending (First Device)
+                  </span>
+</td>
+<td class="px-space-md py-space-sm whitespace-nowrap text-right">
+<span class="font-tabular-data text-tabular-data font-medium text-on-surface-variant">+1 Stamp (Pending)</span>
+<span class="block text-label-xs font-label-xs text-outline">Awaiting Nod</span>
+</td>
+<td class="px-space-md py-space-sm whitespace-nowrap text-right">
+<div class="flex items-center justify-end gap-1">
+<button class="px-2 py-1 rounded bg-surface-container-high hover:bg-surface-container-highest text-primary font-body-sm-medium text-label-xs">
+                      Approve
+                    </button>
+<button class="w-7 h-7 rounded flex items-center justify-center hover:bg-surface-container-highest text-on-surface-variant">
+<span class="material-symbols-outlined text-[16px]">more_vert</span>
+</button>
+</div>
+</td>
+</tr>
+<!-- Row 5: Suspicious Rapid Retry / Duplicate -->
+<tr class="hover:bg-surface-container-low transition-colors">
+<td class="px-space-md py-space-sm whitespace-nowrap">
+<div class="flex flex-col">
+<span class="font-tabular-data text-tabular-data font-semibold text-on-surface">14:11:45 IST</span>
+<span class="text-label-xs font-label-xs text-on-surface-variant flex items-center gap-1 mt-0.5">
+<span class="w-1.5 h-1.5 rounded-full bg-tertiary"></span>
+                      Spice Route • T1 Dine-In
+                    </span>
+</div>
+</td>
+<td class="px-space-md py-space-sm">
+<div class="flex items-center gap-space-sm">
+<div class="w-8 h-8 rounded-full bg-surface-container-high text-on-surface flex items-center justify-center font-bold text-label-md">
+                      KM
+                    </div>
+<div class="flex flex-col">
+<div class="flex items-center gap-1.5">
+<span class="font-body-md-medium text-body-md-medium font-semibold text-on-surface">Kalyan Mishra</span>
+<span class="px-1.5 py-0.2 rounded text-label-xs font-label-xs bg-surface-container-highest text-on-surface-variant font-medium">Bronze</span>
+</div>
+<span class="text-body-sm text-on-surface-variant font-tabular-data">+91 98610 ••••7 • 4 visits</span>
+</div>
+</div>
+</td>
+<td class="px-space-md py-space-sm whitespace-nowrap">
+<div class="flex items-center gap-1.5">
+<span class="material-symbols-outlined text-[18px] text-tertiary">qr_code_scanner</span>
+<div class="flex flex-col">
+<span class="font-body-sm-medium text-body-sm-medium">Static Poster QR</span>
+<span class="text-label-xs font-label-xs text-outline">Table #02 tent scan</span>
+</div>
+</div>
+</td>
+<td class="px-space-md py-space-sm whitespace-nowrap">
+<div class="flex items-center gap-space-xs">
+<div class="w-10 h-7 rounded bg-surface-container-high overflow-hidden relative flex items-center justify-center">
+<div class="absolute inset-0 bg-cover bg-center opacity-60" data-location="Puri Sea Beach, Odisha" style="background-image: url('https://lh3.googleusercontent.com/aida-public/AB6AXuDgusYo4JYqFTThSpfV5zxjXr1-CnwR_6nn-plzinAKgFP60PjX0zdRwkEaFoACeWOcx_t7K17Uhm4E3qq3DJowtlJoe4eF2neqHhBHYGQoQ3mcmfw3B5syxr_OsMUwFABs0wFJL-lTrFe3047yunGuGTonyKgYsgtY1jntyNisneMpe79WgndkVnOadLr-5GqyfZEb2jq8opY-GxAAcJ3vqAMt_FftAbUZ39WNDF2_qqxQB7tLF7DN')"></div>
+<span class="material-symbols-outlined text-[14px] text-secondary relative z-10">near_me</span>
+</div>
+<div class="flex flex-col">
+<span class="text-label-xs font-label-xs font-semibold text-secondary">140m away ⚠️</span>
+<span class="text-label-xs font-label-xs text-outline font-tabular-data">19.7970° N, 85.8220° E</span>
+</div>
+</div>
+</td>
+<td class="px-space-md py-space-sm whitespace-nowrap">
+<div class="flex flex-col gap-0.5">
+<span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-secondary-fixed text-on-secondary-fixed font-label-xs text-label-xs font-bold w-max">
+<span class="material-symbols-outlined text-[12px]">repeat</span>
+                      Daily Limit Flag
+                    </span>
+<span class="text-label-xs font-label-xs text-on-secondary-fixed-variant font-medium">3rd attempt in 2 hours</span>
+</div>
+</td>
+<td class="px-space-md py-space-sm whitespace-nowrap text-right">
+<span class="font-tabular-data text-tabular-data font-semibold text-outline">0 (Blocked)</span>
+<span class="block text-label-xs font-label-xs text-outline">Max 1/meal cycle</span>
+</td>
+<td class="px-space-md py-space-sm whitespace-nowrap text-right">
+<div class="flex items-center justify-end gap-1">
+<button class="px-2 py-1 rounded bg-surface-container-high hover:bg-surface-container-highest text-on-surface text-label-xs font-label-xs">
+                      Inspect
+                    </button>
+<button class="w-7 h-7 rounded flex items-center justify-center hover:bg-surface-container-highest text-on-surface-variant">
+<span class="material-symbols-outlined text-[16px]">more_vert</span>
+</button>
+</div>
+</td>
+</tr>
+<!-- Row 6: Rejected / Blacklisted Device -->
+<tr class="hover:bg-surface-container-low transition-colors bg-surface-container-low/20">
+<td class="px-space-md py-space-sm whitespace-nowrap">
+<div class="flex flex-col">
+<span class="font-tabular-data text-tabular-data font-semibold text-on-surface">13:58:20 IST</span>
+<span class="text-label-xs font-label-xs text-on-surface-variant flex items-center gap-1 mt-0.5">
+<span class="w-1.5 h-1.5 rounded-full bg-tertiary"></span>
+                      Sanjeevani Cafe Counter
+                    </span>
+</div>
+</td>
+<td class="px-space-md py-space-sm">
+<div class="flex items-center gap-space-sm">
+<div class="w-8 h-8 rounded-full bg-tertiary-fixed text-on-tertiary-fixed flex items-center justify-center font-bold text-label-md">
+                      UK
+                    </div>
+<div class="flex flex-col">
+<div class="flex items-center gap-1.5">
+<span class="font-body-md-medium text-body-md-medium font-semibold text-on-surface">Unknown Profile</span>
+<span class="px-1.5 py-0.2 rounded text-label-xs font-label-xs bg-tertiary-container text-on-tertiary font-bold">Blacklisted</span>
+</div>
+<span class="text-body-sm text-tertiary font-tabular-data font-medium">Device: #DEV-BLACK-901</span>
+</div>
+</div>
+</td>
+<td class="px-space-md py-space-sm whitespace-nowrap">
+<div class="flex items-center gap-1.5">
+<span class="material-symbols-outlined text-[18px] text-tertiary">cancel</span>
+<div class="flex flex-col">
+<span class="font-body-sm-medium text-body-sm-medium text-tertiary">Injected Request</span>
+<span class="text-label-xs font-label-xs text-outline">API Webhook probe</span>
+</div>
+</div>
+</td>
+<td class="px-space-md py-space-sm whitespace-nowrap">
+<div class="flex items-center gap-space-xs">
+<div class="w-10 h-7 rounded bg-tertiary-container text-on-tertiary flex items-center justify-center">
+<span class="material-symbols-outlined text-[16px]">block</span>
+</div>
+<div class="flex flex-col">
+<span class="text-label-xs font-label-xs font-bold text-tertiary">No GPS Token</span>
+<span class="text-label-xs font-label-xs text-outline">Spoofed Proxy IP</span>
+</div>
+</div>
+</td>
+<td class="px-space-md py-space-sm whitespace-nowrap">
+<span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-tertiary-container text-on-tertiary font-label-xs text-label-xs font-bold">
+<span class="material-symbols-outlined text-[12px]">do_not_disturb_on</span>
+                    Rejected / Banned
+                  </span>
+</td>
+<td class="px-space-md py-space-sm whitespace-nowrap text-right">
+<span class="font-tabular-data text-tabular-data font-bold text-tertiary">0 pts (Denied)</span>
+<span class="block text-label-xs font-label-xs text-tertiary">IP auto-dropped</span>
+</td>
+<td class="px-space-md py-space-sm whitespace-nowrap text-right">
+<div class="flex items-center justify-end gap-1">
+<button class="px-2 py-1 rounded bg-surface-container-high hover:bg-surface-container-highest text-on-surface text-label-xs font-label-xs">
+                      Audit Log
+                    </button>
+<button class="w-7 h-7 rounded flex items-center justify-center hover:bg-surface-container-highest text-on-surface-variant">
+<span class="material-symbols-outlined text-[16px]">more_vert</span>
+</button>
+</div>
+</td>
+</tr>
+</tbody>
+</table>
+</div>
+<!-- Pagination Footer -->
+<div class="px-space-md py-space-sm bg-surface-container-low flex flex-col sm:flex-row items-center justify-between gap-space-sm border-t border-surface-container-high">
+<div class="flex items-center gap-space-sm text-body-sm text-on-surface-variant">
+<span>Showing <span class="font-semibold text-on-surface font-tabular-data">1–6</span> of <span class="font-semibold text-on-surface font-tabular-data">184</span> entries</span>
+<span class="text-outline-variant">•</span>
+<div class="flex items-center gap-1">
+<span>Rows per page:</span>
+<select class="bg-surface-container-lowest text-on-surface rounded px-1.5 py-0.5 text-label-xs font-label-xs font-tabular-data">
+<option>25</option>
+<option>50</option>
+<option>100</option>
+</select>
+</div>
+</div>
+<div class="flex items-center gap-1">
+<button class="w-8 h-8 rounded bg-surface-container-lowest text-outline flex items-center justify-center opacity-50 cursor-not-allowed" disabled="">
+<span class="material-symbols-outlined text-[18px]">chevron_left</span>
+</button>
+<button class="w-8 h-8 rounded bg-primary-container text-on-primary font-bold text-label-xs font-label-xs flex items-center justify-center">1</button>
+<button class="w-8 h-8 rounded bg-surface-container-lowest hover:bg-surface-container-high text-on-surface font-bold text-label-xs font-label-xs flex items-center justify-center">2</button>
+<button class="w-8 h-8 rounded bg-surface-container-lowest hover:bg-surface-container-high text-on-surface font-bold text-label-xs font-label-xs flex items-center justify-center">3</button>
+<span class="px-1 text-outline">...</span>
+<button class="w-8 h-8 rounded bg-surface-container-lowest hover:bg-surface-container-high text-on-surface font-bold text-label-xs font-label-xs flex items-center justify-center">8</button>
+<button class="w-8 h-8 rounded bg-surface-container-lowest hover:bg-surface-container-high text-on-surface flex items-center justify-center">
+<span class="material-symbols-outlined text-[18px]">chevron_right</span>
+</button>
+</div>
+</div>
+</div>
+</div>
+<!-- Right Column: Suspicious Queue Triage Console (Fixed Width / Inspection Drawer style) -->
+<div class="w-full lg:w-[440px] xl:w-[480px] shrink-0 flex flex-col gap-space-md">
+<!-- Primary Alert Banner -->
+<div class="bg-surface-container-lowest rounded-xl shadow-sm p-space-md flex flex-col gap-space-sm border-l-4 border-l-tertiary-container">
+<div class="flex items-center justify-between">
+<div class="flex items-center gap-2">
+<div class="w-7 h-7 rounded-lg bg-tertiary-fixed text-tertiary flex items-center justify-center">
+<span class="material-symbols-outlined text-[18px]">gavel</span>
+</div>
+<h2 class="text-headline-sm font-headline-sm text-on-surface font-bold">Suspicious Triage Console</h2>
+</div>
+<span class="px-2 py-0.5 rounded-full bg-tertiary-container text-on-tertiary font-label-xs text-label-xs font-bold">
+            9 in Queue
+          </span>
+</div>
+<p class="text-body-sm text-on-surface-variant">
+          Claims flagged by geofence algorithms, mock location probes, or hardware footprint collisions.
+        </p>
+<!-- Batch Action strip -->
+<div class="flex items-center justify-between pt-1 text-label-xs font-label-xs">
+<button class="text-tertiary font-bold hover:underline flex items-center gap-1">
+<span class="material-symbols-outlined text-[14px]">delete_sweep</span>
+            Bulk Reject All Remote Spoofs (4)
+          </button>
+<button class="text-on-surface-variant hover:text-on-surface font-medium flex items-center gap-1">
+<span class="material-symbols-outlined text-[14px]">file_upload</span>
+            Export Fraud Report
+          </button>
+</div>
+</div>
+<!-- High Priority Inspection Spotlight Card -->
+<div class="bg-surface-container-lowest rounded-xl shadow-sm p-space-md flex flex-col gap-space-md relative overflow-hidden">
+<!-- Header & Target ID -->
+<div class="flex items-start justify-between">
+<div class="flex flex-col">
+<div class="flex items-center gap-2">
+<span class="text-label-xs font-label-xs font-bold tracking-wider text-outline uppercase">Active Inspection</span>
+<span class="px-1.5 py-0.2 rounded bg-tertiary-fixed text-on-tertiary-fixed font-label-xs text-label-xs font-bold">HIGH RISK SCORE 94/100</span>
+</div>
+<h3 class="text-headline-sm font-headline-sm text-on-surface font-bold mt-1">Claim #CHK-9921</h3>
+</div>
+<div class="flex items-center gap-1">
+<button class="w-7 h-7 rounded bg-surface-container-high hover:bg-surface-container-highest text-on-surface flex items-center justify-center" title="Previous Claim">
+<span class="material-symbols-outlined text-[16px]">arrow_back</span>
+</button>
+<span class="text-label-xs font-label-xs text-on-surface-variant font-tabular-data">1 of 9</span>
+<button class="w-7 h-7 rounded bg-surface-container-high hover:bg-surface-container-highest text-on-surface flex items-center justify-center" title="Next Claim">
+<span class="material-symbols-outlined text-[16px]">arrow_forward</span>
+</button>
+</div>
+</div>
+<!-- Customer Identity Compact Card -->
+<div class="bg-surface-container-low p-space-sm rounded-lg flex items-center justify-between">
+<div class="flex items-center gap-space-sm">
+<div class="w-10 h-10 rounded-full bg-surface-container-highest flex items-center justify-center text-on-surface font-bold text-headline-sm">
+              AM
+            </div>
+<div class="flex flex-col">
+<div class="flex items-center gap-1.5">
+<span class="font-body-md-medium text-body-md-medium font-bold text-on-surface">Alok Mohanty</span>
+<span class="text-label-xs font-label-xs text-outline">• Bronze Tier</span>
+</div>
+<span class="text-body-sm text-on-surface-variant font-tabular-data">+91 97781 ••••2</span>
+</div>
+</div>
+<div class="text-right">
+<span class="text-label-xs font-label-xs text-outline block">Scan Method</span>
+<span class="text-body-sm-medium font-body-sm-medium text-on-surface">Static Poster (T8)</span>
+</div>
+</div>
+<!-- Reason Flags Checklist -->
+<div class="flex flex-col gap-1.5">
+<span class="text-label-xs font-label-xs font-semibold text-outline uppercase tracking-wider">Detection Triggers</span>
+<div class="p-2 rounded bg-tertiary-fixed/40 flex items-start gap-2">
+<span class="material-symbols-outlined text-tertiary text-[18px] mt-0.5">radar</span>
+<div class="flex flex-col">
+<span class="text-body-sm-medium font-body-sm-medium text-on-surface font-semibold">Outside Radius (4.8 km)</span>
+<span class="text-label-xs font-label-xs text-on-surface-variant">Spice Route anchor geofence allows max 50m radius. Scan originated in Puri Railway Colony.</span>
+</div>
+</div>
+<div class="p-2 rounded bg-tertiary-fixed/40 flex items-start gap-2">
+<span class="material-symbols-outlined text-tertiary text-[18px] mt-0.5">developer_mode</span>
+<div class="flex flex-col">
+<span class="text-body-sm-medium font-body-sm-medium text-on-surface font-semibold">Mock GPS Provider Flagged</span>
+<span class="text-label-xs font-label-xs text-on-surface-variant">`android.location.mock_location = 1` detected in Android payload headers.</span>
+</div>
+</div>
+</div>
+<!-- Telemetry Map Visual Box -->
+<div class="flex flex-col gap-1">
+<div class="flex items-center justify-between text-label-xs font-label-xs text-on-surface-variant">
+<span class="font-semibold uppercase tracking-wider">Geospatial Delta</span>
+<span class="text-tertiary font-bold">Delta: 4,812 meters</span>
+</div>
+<div class="h-44 w-full rounded-lg overflow-hidden relative shadow-inner bg-surface-container-high">
+<!-- Simulated Map Component with Data Location -->
+<div class="absolute inset-0 bg-cover bg-center" data-location="Puri Railway Station, Odisha, India" style="background-image: url('https://lh3.googleusercontent.com/aida-public/AB6AXuCpTVzT0GpdhEmoXPGTbNzT-lwm99yBUIcLOT6dwJsQrNfBut3LWEvL5qC25NvzGwXuqnxzQwPubEqolkV3JQ5QizX6MAGxOkSsNiHPRb-DX7plLlv7F1aIZQwbEJP5erMHaNSK9fDloDK4k7xIJelltJaeCCf-qfFDCdJOf_cClPgkojtpS20C43lub3L5UI3CzNXWopg4A2eEF411mUdvZOilBNiv4aVvKRp_GrPDi5hexW6oL9NI')"></div>
+<!-- Map Overlay Visualizations -->
+<div class="absolute inset-0 bg-on-surface/20 flex flex-col justify-between p-2 pointer-events-none">
+<!-- Outlet Origin Pin -->
+<div class="flex items-center gap-1.5 bg-surface-container-lowest/90 backdrop-blur px-2 py-1 rounded text-label-xs font-label-xs text-on-surface shadow-sm self-start">
+<span class="w-2 h-2 rounded-full bg-primary"></span>
+<span>Anchor: Spice Route Dine-In</span>
+</div>
+<!-- Distance connector graphic -->
+<div class="flex items-center justify-center">
+<div class="px-2 py-0.5 rounded-full bg-tertiary text-on-tertiary text-label-xs font-label-xs font-bold shadow-md flex items-center gap-1">
+<span class="material-symbols-outlined text-[14px]">warning</span>
+<span>4.8 km Breach (Radius 50m)</span>
+</div>
+</div>
+<!-- Culprit reported Pin -->
+<div class="flex items-center gap-1.5 bg-surface-container-lowest/90 backdrop-blur px-2 py-1 rounded text-label-xs font-label-xs text-tertiary shadow-sm self-end">
+<span class="w-2 h-2 rounded-full bg-tertiary animate-ping"></span>
+<span>Claim Device: Redmi Note 12</span>
+</div>
+</div>
+</div>
+</div>
+<!-- Hardware & Client Telemetry Meta -->
+<div class="grid grid-cols-2 gap-space-xs text-label-xs font-label-xs p-space-sm bg-surface-container-low rounded-lg">
+<div>
+<span class="text-outline block">Device Model:</span>
+<span class="font-medium text-on-surface">Xiaomi Redmi Note 12 (Android 14)</span>
+</div>
+<div>
+<span class="text-outline block">Public IP / ISP:</span>
+<span class="font-tabular-data text-on-surface">103.24.88.19 (RailWire India)</span>
+</div>
+<div>
+<span class="text-outline block">Device UUID Hash:</span>
+<span class="font-tabular-data text-on-surface font-semibold">#DEV-88219-F</span>
+</div>
+<div>
+<span class="text-outline block">Prior Flag History:</span>
+<span class="text-tertiary font-bold">1 Previous Spoof (Hotel Kalinga)</span>
+</div>
+</div>
+<!-- Quick Triage Action Buttons -->
+<div class="flex flex-col gap-2 pt-1">
+<div class="grid grid-cols-2 gap-2">
+<button class="h-9 px-3 rounded-lg bg-surface-container-high hover:bg-surface-container-highest text-on-surface text-body-sm-medium font-body-sm-medium flex items-center justify-center gap-1.5 transition-colors">
+<span class="material-symbols-outlined text-[16px] text-primary">done_all</span>
+<span>Approve &amp; Credit</span>
+<kbd class="font-kbd-shortcut text-kbd-shortcut text-outline bg-surface-container-lowest px-1 rounded">A</kbd>
+</button>
+<button class="h-9 px-3 rounded-lg bg-surface-container-high hover:bg-surface-container-highest text-tertiary text-body-sm-medium font-body-sm-medium flex items-center justify-center gap-1.5 transition-colors">
+<span class="material-symbols-outlined text-[16px]">close</span>
+<span>Reject Claim</span>
+<kbd class="font-kbd-shortcut text-kbd-shortcut text-outline bg-surface-container-lowest px-1 rounded">R</kbd>
+</button>
+</div>
+<!-- Primary Danger Action: Permaban Device -->
+<button class="h-9 w-full rounded-lg bg-tertiary-container hover:bg-tertiary text-on-tertiary text-body-sm-medium font-body-sm-medium flex items-center justify-center gap-2 transition-colors shadow-sm">
+<span class="material-symbols-outlined text-[18px]">phonelink_erase</span>
+<span>Block Device &amp; Blacklist UUID</span>
+<kbd class="font-kbd-shortcut text-kbd-shortcut text-on-tertiary bg-on-tertiary-container/30 px-1 rounded">B</kbd>
+</button>
+</div>
+</div>
+<!-- Quick Geofence Threshold Helper Widget -->
+<div class="bg-surface-container-lowest rounded-xl shadow-sm p-space-md flex items-center justify-between">
+<div class="flex items-center gap-space-sm">
+<div class="w-8 h-8 rounded-lg bg-primary-fixed text-primary flex items-center justify-center">
+<span class="material-symbols-outlined text-[18px]">tune</span>
+</div>
+<div class="flex flex-col">
+<span class="text-body-sm-medium font-body-sm-medium text-on-surface">Spice Route Geofence</span>
+<span class="text-label-xs font-label-xs text-outline">Current tolerance radius: 50 meters</span>
+</div>
+</div>
+<button class="text-label-xs font-label-xs font-semibold text-primary hover:underline">
+          Adjust (50m)
+        </button>
+</div>
+</div>
+</div>
+</div></main></div></body></html>

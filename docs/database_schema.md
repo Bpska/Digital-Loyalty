@@ -174,3 +174,41 @@ erDiagram
     CustomerLoyaltyWallet }|--|| Business : "at"
 
 ```
+1. ✅ Code Splitting — 
+
+App.jsx
+Problem: All 25 pages were eagerly imported at startup, creating one massive JS bundle downloaded on every first visit.
+
+Fix: Replaced every import with React.lazy(() => import(...)) wrapped in a <Suspense> boundary. The browser now downloads only the code for the current page. Pages like Business Analytics, Super Admin, etc. are never downloaded unless that user visits them.
+
+2. ✅ Build Optimization — 
+
+vite.config.js
+Problem: No build config — Vite used defaults with no chunk strategy.
+
+Fix: Added manualChunks to split heavy vendor libraries into separate cached files:
+
+react-core, react-router, tanstack, radix-ui, recharts, leaflet, qrcode, lucide
+After the first visit, the browser caches these vendor chunks permanently. Only small page-specific chunks re-download on updates.
+
+3. ✅ Nginx Gzip + Asset Caching — 
+
+nginx.conf
+Problem: No compression or caching headers — every user downloaded full-size files every visit.
+
+Fix:
+
+Gzip compression on all JS/CSS/fonts (reduces sizes by 60–80%)
+1-year immutable cache on all hashed static assets (chunk-ABC123.js) — repeat visitors load from browser cache instantly
+No-cache on index.html to ensure users always get the latest app shell
+4. ✅ Non-Blocking Fonts — 
+
+index.html
+ + 
+
+index.css
+Problem: @import url(...) in CSS is render-blocking — the browser stopped painting the page until fonts were fully downloaded.
+
+Fix: Removed the CSS @import, added preconnect + a media="print" onload="this.media='all'" trick in index.html. Fonts now load in the background without blocking anything. Also made the Razorpay script async defer.
+
+2:03 AM

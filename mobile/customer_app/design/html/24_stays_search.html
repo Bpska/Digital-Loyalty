@@ -1,0 +1,239 @@
+<!DOCTYPE html>
+
+<html lang="en"><head><meta charset="utf-8"/><meta content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" name="viewport"/><meta content="mobile_stack" name="shell-type"/><link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:opsz,wght,FILL,GRAD@20..48,100..700,0..1,-50..200" rel="stylesheet"/><link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&amp;family=Plus+Jakarta+Sans:wght@600;700&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/><script src="https://cdn.tailwindcss.com"></script><script id="tailwind-config">tailwind.config = { darkMode: "class", theme: { extend: { "colors": { "inverse-primary": "#80d5cb", "on-tertiary-fixed-variant": "#92011a", "primary-fixed-dim": "#80d5cb", "on-surface": "#1a1c1b", "on-secondary-fixed": "#2a1700", "on-primary": "#ffffff", "error-container": "#ffdad6", "secondary-fixed-dim": "#ffb95f", "surface-dim": "#dadad7", "on-primary-container": "#a3faef", "surface-tint": "#006a63", "tertiary-fixed-dim": "#ffb3b0", "surface-container-highest": "#e2e3e0", "surface-container-high": "#e8e8e5", "surface-bright": "#f9f9f6", "surface-container-low": "#f4f4f1", "surface": "#f9f9f6", "outline-variant": "#bdc9c6", "secondary-container": "#fea619", "outline": "#6e7977", "on-surface-variant": "#3e4947", "on-error-container": "#93000a", "background": "#f9f9f6", "on-primary-fixed": "#00201d", "on-background": "#1a1c1b", "primary-container": "#0f766e", "on-tertiary": "#ffffff", "on-tertiary-container": "#ffe4e2", "surface-container": "#eeeeeb", "on-secondary-container": "#684000", "secondary-fixed": "#ffddb8", "on-secondary": "#ffffff", "surface-container-lowest": "#ffffff", "secondary": "#855300", "inverse-on-surface": "#f1f1ee", "tertiary": "#a11323", "on-tertiary-fixed": "#410006", "on-primary-fixed-variant": "#00504a", "on-error": "#ffffff", "surface-variant": "#e2e3e0", "primary": "#005c55", "primary-fixed": "#9cf2e8", "on-secondary-fixed-variant": "#653e00", "inverse-surface": "#2f312f", "tertiary-container": "#c43038", "tertiary-fixed": "#ffdad8", "error": "#ba1a1a" }, "borderRadius": { "DEFAULT": "0.25rem", "lg": "0.5rem", "xl": "0.75rem", "full": "9999px" }, "spacing": { "gutter": "1rem", "margin": "1rem", "space-2xl": "3rem", "space-sm": "0.75rem", "space-xxs": "0.25rem", "margin-expanded": "1.5rem", "space-xs": "0.5rem", "gutter-compact": "0.75rem", "space-lg": "1.5rem", "space-md": "1rem", "space-xl": "2rem" }, "fontFamily": { "label-md": ["Inter"], "body-lg": ["Inter"], "numeric-currency-md": ["Inter"], "headline-md": ["Plus Jakarta Sans"], "headline-lg": ["Plus Jakarta Sans"], "body-md": ["Inter"], "display-lg": ["Plus Jakarta Sans"], "label-sm": ["Inter"], "title-lg": ["Plus Jakarta Sans"], "body-sm": ["Inter"], "display-md": ["Plus Jakarta Sans"], "headline-sm": ["Plus Jakarta Sans"], "label-lg": ["Inter"], "numeric-currency-lg": ["Inter"] }, "fontSize": { "label-md": ["12px", { "lineHeight": "16px", "letterSpacing": "0.02em", "fontWeight": "600" }], "body-lg": ["16px", { "lineHeight": "24px", "fontWeight": "400" }], "numeric-currency-md": ["16px", { "lineHeight": "20px", "fontWeight": "600" }], "headline-md": ["20px", { "lineHeight": "28px", "fontWeight": "600" }], "headline-lg": ["24px", { "lineHeight": "32px", "letterSpacing": "-0.01em", "fontWeight": "700" }], "body-md": ["14px", { "lineHeight": "20px", "fontWeight": "400" }], "display-lg": ["32px", { "lineHeight": "40px", "letterSpacing": "-0.02em", "fontWeight": "700" }], "label-sm": ["11px", { "lineHeight": "14px", "letterSpacing": "0.04em", "fontWeight": "600" }], "title-lg": ["16px", { "lineHeight": "22px", "fontWeight": "600" }], "body-sm": ["12px", { "lineHeight": "16px", "fontWeight": "400" }], "display-md": ["28px", { "lineHeight": "36px", "letterSpacing": "-0.01em", "fontWeight": "700" }], "headline-sm": ["18px", { "lineHeight": "24px", "fontWeight": "600" }], "label-lg": ["14px", { "lineHeight": "20px", "fontWeight": "600" }], "numeric-currency-lg": ["24px", { "lineHeight": "28px", "letterSpacing": "-0.01em", "fontWeight": "700" }] } } } }</script><style>@layer base{html,body{width:100%;margin:0;padding:0;}body{overscroll-behavior-y:none;-webkit-tap-highlight-color:transparent;}.pb-safe{padding-bottom:env(safe-area-inset-bottom,0px);}.pt-safe{padding-top:env(safe-area-inset-top,0px);}main>:first-child{margin-top:0!important;}main>:last-child{margin-bottom:0!important;}}::-webkit-scrollbar{display:none;}</style><style>
+    body {
+      min-height: max(884px, 100dvh);
+    }
+  </style>
+  </head><body class="bg-surface text-on-surface antialiased flex flex-col min-h-screen"><header class="fixed top-0 inset-x-0 z-50 bg-surface/80 backdrop-blur-xl shadow-[0_1px_8px_rgba(0,0,0,0.04)] pt-safe"><div class="h-16 px-gutter flex items-center justify-between"><div class="flex items-center gap-space-xs"><button aria-label="Back" class="w-12 h-12 flex items-center justify-center rounded-full text-on-surface hover:bg-surface-container active:bg-surface-container-high transition-colors" onclick="history.back()"><span class="material-symbols-outlined text-[22px]">arrow_back</span></button><h1 class="font-headline-sm text-headline-sm text-on-surface truncate">Stays Search</h1></div><div class="flex items-center gap-space-xs"><div class="flex items-center gap-1 px-space-xs py-1 rounded-full bg-secondary-fixed text-on-secondary-fixed"><span class="material-symbols-outlined text-secondary text-[16px]">stars</span><span class="font-label-sm text-label-sm">2,450 BP</span></div><div class="w-8 h-8 rounded-full bg-primary flex items-center justify-center"><span class="material-symbols-outlined text-on-primary text-[18px]">person</span></div></div></div></header><main class="flex-1 w-full bg-surface pt-16"><div class="flex flex-col w-full pb-10">
+<div class="px-gutter pt-space-xs pb-space-md">
+<div class="bg-surface-container-lowest rounded-xl p-space-md shadow-md flex flex-col gap-space-sm relative overflow-hidden">
+<div class="absolute -right-12 -top-12 w-32 h-32 rounded-full bg-secondary-fixed/30 pointer-events-none blur-2xl"></div>
+<div class="flex items-center gap-space-xs">
+<span class="material-symbols-outlined text-primary text-[20px]" style="font-variation-settings: 'FILL' 1;">travel_explore</span>
+<span class="font-headline-sm text-headline-sm text-on-surface">Find verified stays</span>
+</div>
+<div class="bg-surface-container-low rounded-xl p-space-xs flex items-center justify-between min-h-[52px]">
+<div class="flex items-center gap-space-xs flex-1 min-w-0 pr-space-xs">
+<div class="w-10 h-10 rounded-full bg-surface-container flex items-center justify-center shrink-0 text-primary">
+<span class="material-symbols-outlined text-[20px]" style="font-variation-settings: 'FILL' 1;">location_on</span>
+</div>
+<div class="flex flex-col min-w-0 flex-1">
+<span class="font-label-sm text-label-sm text-on-surface-variant leading-none">Where to?</span>
+<input class="bg-transparent font-title-lg text-title-lg text-on-surface focus:outline-none truncate w-full" id="destination-input" placeholder="Enter destination" type="text" value="Puri, Odisha"/>
+</div>
+</div>
+<button aria-label="Clear destination" class="w-12 h-12 flex items-center justify-center rounded-full text-on-surface-variant hover:bg-surface-container-high transition-colors shrink-0" id="clear-destination-btn">
+<span class="material-symbols-outlined text-[20px]">close</span>
+</button>
+</div>
+<div class="grid grid-cols-1 gap-space-xs">
+<button class="bg-surface-container-low hover:bg-surface-container rounded-xl p-space-xs flex items-center justify-between text-left transition-colors min-h-[52px]" type="button">
+<div class="flex items-center gap-space-xs min-w-0">
+<div class="w-10 h-10 rounded-full bg-surface-container flex items-center justify-center shrink-0 text-primary">
+<span class="material-symbols-outlined text-[20px]">calendar_month</span>
+</div>
+<div class="flex flex-col min-w-0">
+<span class="font-label-sm text-label-sm text-on-surface-variant leading-none">Dates</span>
+<span class="font-title-lg text-title-lg text-on-surface truncate">Sat 18 Oct – Mon 20 Oct</span>
+</div>
+</div>
+<div class="px-space-xs py-1 rounded-full bg-primary-fixed text-on-primary-fixed shrink-0">
+<span class="font-label-sm text-label-sm">2 nights</span>
+</div>
+</button>
+<button class="bg-surface-container-low hover:bg-surface-container rounded-xl p-space-xs flex items-center justify-between text-left transition-colors min-h-[52px]" type="button">
+<div class="flex items-center gap-space-xs min-w-0">
+<div class="w-10 h-10 rounded-full bg-surface-container flex items-center justify-center shrink-0 text-primary">
+<span class="material-symbols-outlined text-[20px]">group</span>
+</div>
+<div class="flex flex-col min-w-0">
+<span class="font-label-sm text-label-sm text-on-surface-variant leading-none">Guests &amp; Rooms</span>
+<span class="font-title-lg text-title-lg text-on-surface truncate">1 room · 2 adults</span>
+</div>
+</div>
+<div class="w-10 h-10 flex items-center justify-center text-on-surface-variant shrink-0">
+<span class="material-symbols-outlined text-[22px]">chevron_right</span>
+</div>
+</button>
+</div>
+<div class="bg-secondary-fixed/40 rounded-xl p-space-xs flex items-center gap-space-xs">
+<div class="w-8 h-8 rounded-full bg-secondary-container flex items-center justify-center text-on-secondary-container shrink-0 shadow-sm">
+<span class="material-symbols-outlined text-[18px]" style="font-variation-settings: 'FILL' 1;">monetization_on</span>
+</div>
+<p class="font-label-sm text-label-sm text-on-secondary-fixed flex-1 pr-1">
+          Earn <span class="font-title-lg text-title-lg text-secondary">150 BP coins</span> + 5% instant discount on verified member stays
+        </p>
+</div>
+<button class="w-full h-12 bg-primary hover:bg-primary-container active:scale-[0.99] text-on-primary rounded-full flex items-center justify-center gap-space-xs shadow-md transition-all" id="search-stays-btn" type="button">
+<span class="material-symbols-outlined text-[20px]">search</span>
+<span class="font-label-lg text-label-lg">Search stays</span>
+<span class="material-symbols-outlined text-[18px]">arrow_forward</span>
+</button>
+</div>
+</div>
+<div class="flex flex-col gap-space-xs px-gutter mb-space-lg">
+<div class="flex items-center justify-between">
+<div class="flex items-center gap-space-xxs">
+<span class="material-symbols-outlined text-on-surface-variant text-[18px]">history</span>
+<h2 class="font-headline-sm text-headline-sm text-on-surface">Recent Searches</h2>
+</div>
+<button class="font-label-sm text-label-sm text-primary px-space-xs py-1 rounded-full hover:bg-surface-container transition-colors">Clear all</button>
+</div>
+<div class="flex gap-space-xs overflow-x-auto pb-1 -mx-gutter px-gutter">
+<div class="bg-surface-container-lowest rounded-xl p-space-xs flex items-center gap-space-xs min-w-[260px] shadow-sm shrink-0 cursor-pointer hover:bg-surface-container transition-colors">
+<div class="w-10 h-10 rounded-full bg-surface-container-high flex items-center justify-center text-primary shrink-0">
+<span class="material-symbols-outlined text-[20px]">hotel</span>
+</div>
+<div class="flex flex-col min-w-0 flex-1">
+<span class="font-title-lg text-title-lg text-on-surface truncate">Puri · 2 Guests</span>
+<span class="font-body-sm text-body-sm text-on-surface-variant truncate">18–20 Oct · 1 room</span>
+</div>
+<span class="material-symbols-outlined text-secondary text-[20px] shrink-0" style="font-variation-settings: 'FILL' 1;">bolt</span>
+</div>
+<div class="bg-surface-container-lowest rounded-xl p-space-xs flex items-center gap-space-xs min-w-[260px] shadow-sm shrink-0 cursor-pointer hover:bg-surface-container transition-colors">
+<div class="w-10 h-10 rounded-full bg-surface-container-high flex items-center justify-center text-primary shrink-0">
+<span class="material-symbols-outlined text-[20px]">apartment</span>
+</div>
+<div class="flex flex-col min-w-0 flex-1">
+<span class="font-title-lg text-title-lg text-on-surface truncate">Bhubaneswar · 1 Adult</span>
+<span class="font-body-sm text-body-sm text-on-surface-variant truncate">24–25 Oct · Solo trip</span>
+</div>
+<span class="material-symbols-outlined text-secondary text-[20px] shrink-0" style="font-variation-settings: 'FILL' 1;">bolt</span>
+</div>
+</div>
+</div>
+<div class="flex flex-col gap-space-sm px-gutter">
+<div class="flex items-center justify-between">
+<div class="flex items-center gap-space-xxs">
+<span class="material-symbols-outlined text-secondary text-[20px]" style="font-variation-settings: 'FILL' 1;">local_fire_department</span>
+<h2 class="font-headline-sm text-headline-sm text-on-surface">Popular Destinations</h2>
+</div>
+<span class="font-label-sm text-label-sm text-on-surface-variant">Odisha Circuit</span>
+</div>
+<div class="grid grid-cols-2 gap-space-xs">
+<div class="bg-surface-container-lowest rounded-xl overflow-hidden shadow-sm flex flex-col group cursor-pointer active:scale-[0.98] transition-transform">
+<div class="relative h-32 w-full bg-surface-container">
+<img class="w-full h-full object-cover" data-alt="Vibrant tropical coastline in Puri Odisha with golden sands, crashing blue ocean waves under sunny morning light, with distant temple silhouettes in warm natural lighting." src="https://lh3.googleusercontent.com/aida-public/AB6AXuCHeZ1hbQChhqiuBkhC8Cy5uj6U-tcezRuxrISB3_1AB7X4fXhzwkIZNxGNe1GElt76QvJgmngotox_Uoq2sB-f2yXqxpu0sAj_zXjem8fyKrzqR9q_LrpDrqh61XMVvz0VrjPTLfj2oq9aiyAzh_AcwPNEn1HDrmX4Ch8MR1WnNsVIglDTHqg75ly5qOJkCMtVKjXa7-pIowW_3Blb2-oMgkcBdlKrIVdEZj00asLmwC3mWfWdx39jbg"/>
+<div class="absolute top-space-xs left-space-xs px-2 py-0.5 rounded-full bg-primary text-on-primary">
+<span class="font-label-sm text-label-sm">Beachside</span>
+</div>
+<div class="absolute bottom-space-xs right-space-xs px-2 py-0.5 rounded-full bg-surface-container-lowest/90 backdrop-blur-sm text-secondary flex items-center gap-0.5 shadow-sm">
+<span class="material-symbols-outlined text-[14px]" style="font-variation-settings: 'FILL' 1;">star</span>
+<span class="font-label-sm text-label-sm text-on-surface">4.8</span>
+</div>
+</div>
+<div class="p-space-xs flex flex-col flex-1 justify-between gap-1">
+<div>
+<h3 class="font-title-lg text-title-lg text-on-surface group-hover:text-primary transition-colors truncate">Puri</h3>
+<p class="font-body-sm text-body-sm text-on-surface-variant line-clamp-1">Golden Beach &amp; Jagannath Temple</p>
+</div>
+<div class="flex items-baseline justify-between pt-1">
+<span class="font-label-sm text-label-sm text-on-surface-variant">From</span>
+<span class="font-title-lg text-title-lg text-primary">₹1,899<span class="font-body-sm text-body-sm text-on-surface-variant">/nt</span></span>
+</div>
+</div>
+</div>
+<div class="bg-surface-container-lowest rounded-xl overflow-hidden shadow-sm flex flex-col group cursor-pointer active:scale-[0.98] transition-transform">
+<div class="relative h-32 w-full bg-surface-container">
+<img class="w-full h-full object-cover" data-alt="Majestic stone carved chariot wheels and architectural splendor of the Konark Sun Temple in Odisha bathed in warm late afternoon sunlight with lush green lawns." src="https://lh3.googleusercontent.com/aida-public/AB6AXuCLIzxwW2a1rVUeeiKwUhfgzwrZI1bGrvzSYm-OeNUCNNPRU8oeiQLgbeCbhWW4BPtp0XR8ZvBCts4qBzM1HVUmgyWTSFC1TLkXDVk9bCYjtm4klspniZz3qZ65-kFs24kRM8SbUzMs24UJRWMCEQjXovb0dm8c-vTxy6HtBSmfoDin8sRpRruMyX9qUzTQw86fFaN8MvWXH20QcLtK9XNvAE2fXji3Y64Cfk99dPUMi0pkKRDNYodHzQ"/>
+<div class="absolute top-space-xs left-space-xs px-2 py-0.5 rounded-full bg-tertiary-container text-on-tertiary-container">
+<span class="font-label-sm text-label-sm">Heritage</span>
+</div>
+<div class="absolute bottom-space-xs right-space-xs px-2 py-0.5 rounded-full bg-surface-container-lowest/90 backdrop-blur-sm text-secondary flex items-center gap-0.5 shadow-sm">
+<span class="material-symbols-outlined text-[14px]" style="font-variation-settings: 'FILL' 1;">star</span>
+<span class="font-label-sm text-label-sm text-on-surface">4.9</span>
+</div>
+</div>
+<div class="p-space-xs flex flex-col flex-1 justify-between gap-1">
+<div>
+<h3 class="font-title-lg text-title-lg text-on-surface group-hover:text-primary transition-colors truncate">Konark</h3>
+<p class="font-body-sm text-body-sm text-on-surface-variant line-clamp-1">Sun Temple &amp; Marine Drive</p>
+</div>
+<div class="flex items-baseline justify-between pt-1">
+<span class="font-label-sm text-label-sm text-on-surface-variant">From</span>
+<span class="font-title-lg text-title-lg text-primary">₹2,200<span class="font-body-sm text-body-sm text-on-surface-variant">/nt</span></span>
+</div>
+</div>
+</div>
+<div class="bg-surface-container-lowest rounded-xl overflow-hidden shadow-sm flex flex-col group cursor-pointer active:scale-[0.98] transition-transform">
+<div class="relative h-32 w-full bg-surface-container">
+<img class="w-full h-full object-cover" data-alt="Bhubaneswar city skyline combining ancient sandstone temple spires with clean modern urban avenues at sunset with deep golden teal lighting accents." src="https://lh3.googleusercontent.com/aida-public/AB6AXuCuYYKU97T0hTEeC3KbUPlpNRAu3Ahdqx8Ev7vIcdjOj7bFFcDn5pe8CtIUI5GW5PgP3a4mXoCm6RNYDp79aI8Rys3hwE2yzNQAjLKUoOnAb3pcUy9Aep7hSjU0XDPVlLVXsH2vKgUgSunrKJk4U-zQlvWCsuA9aT-YvRwfz_AltDVRUgFF6ZEVqrb3KgljnYmuhP5_0Tly8ZEBJ_FKu_ARoLNzDrAWe72rYg82cimLTmeMkWVCw0qVsA"/>
+<div class="absolute top-space-xs left-space-xs px-2 py-0.5 rounded-full bg-secondary-fixed text-on-secondary-fixed">
+<span class="font-label-sm text-label-sm">City Perks</span>
+</div>
+<div class="absolute bottom-space-xs right-space-xs px-2 py-0.5 rounded-full bg-surface-container-lowest/90 backdrop-blur-sm text-secondary flex items-center gap-0.5 shadow-sm">
+<span class="material-symbols-outlined text-[14px]" style="font-variation-settings: 'FILL' 1;">star</span>
+<span class="font-label-sm text-label-sm text-on-surface">4.7</span>
+</div>
+</div>
+<div class="p-space-xs flex flex-col flex-1 justify-between gap-1">
+<div>
+<h3 class="font-title-lg text-title-lg text-on-surface group-hover:text-primary transition-colors truncate">Bhubaneswar</h3>
+<p class="font-body-sm text-body-sm text-on-surface-variant line-clamp-1">Temple City &amp; Smart Hub</p>
+</div>
+<div class="flex items-baseline justify-between pt-1">
+<span class="font-label-sm text-label-sm text-on-surface-variant">From</span>
+<span class="font-title-lg text-title-lg text-primary">₹1,499<span class="font-body-sm text-body-sm text-on-surface-variant">/nt</span></span>
+</div>
+</div>
+</div>
+<div class="bg-surface-container-lowest rounded-xl overflow-hidden shadow-sm flex flex-col group cursor-pointer active:scale-[0.98] transition-transform">
+<div class="relative h-32 w-full bg-surface-container">
+<img class="w-full h-full object-cover" data-alt="Peaceful coastal scenery of Gopalpur on sea with a historic red and white lighthouse, serene palm trees, and calm sea tides during soft sunrise mist." src="https://lh3.googleusercontent.com/aida-public/AB6AXuAAiY4HA2MqQ5pQTsScAjKT8nQb2xauqzzqMH9D0phDq_aEvm_41WeI7q8x72qkjtrAMqGmDWToSMpkYCEQSlMaFNSuHLtnGuynQezOvFLiziv2rDKaaqydptF06Qygy5dnM92jNzt84ooFdccAjtnmQF6CltzYyAYZcPHHysr2gFlOCvCPvkBMrNSEvnDfof_sEFQ7iayDI6zZ1cMbQ8iqrEo79EX66HG07Y_ymDngOmgT_vBpQX9Rbg"/>
+<div class="absolute top-space-xs left-space-xs px-2 py-0.5 rounded-full bg-primary-fixed text-on-primary-fixed">
+<span class="font-label-sm text-label-sm">Getaway</span>
+</div>
+<div class="absolute bottom-space-xs right-space-xs px-2 py-0.5 rounded-full bg-surface-container-lowest/90 backdrop-blur-sm text-secondary flex items-center gap-0.5 shadow-sm">
+<span class="material-symbols-outlined text-[14px]" style="font-variation-settings: 'FILL' 1;">star</span>
+<span class="font-label-sm text-label-sm text-on-surface">4.6</span>
+</div>
+</div>
+<div class="p-space-xs flex flex-col flex-1 justify-between gap-1">
+<div>
+<h3 class="font-title-lg text-title-lg text-on-surface group-hover:text-primary transition-colors truncate">Gopalpur</h3>
+<p class="font-body-sm text-body-sm text-on-surface-variant line-clamp-1">Serene Coast &amp; Lighthouse</p>
+</div>
+<div class="flex items-baseline justify-between pt-1">
+<span class="font-label-sm text-label-sm text-on-surface-variant">From</span>
+<span class="font-title-lg text-title-lg text-primary">₹2,800<span class="font-body-sm text-body-sm text-on-surface-variant">/nt</span></span>
+</div>
+</div>
+</div>
+</div>
+</div>
+<div class="px-gutter mt-space-lg">
+<div class="bg-surface-container-low rounded-xl p-space-md flex items-center gap-space-sm">
+<div class="w-12 h-12 rounded-full bg-secondary-container flex items-center justify-center text-on-secondary-container shrink-0">
+<span class="material-symbols-outlined text-[24px]">verified_user</span>
+</div>
+<div class="flex flex-col min-w-0">
+<span class="font-title-lg text-title-lg text-on-surface">BharatPerks Stay Assurance</span>
+<span class="font-body-sm text-body-sm text-on-surface-variant">Zero hidden charges, direct UPI cashback, and verified local merchant hosts.</span>
+</div>
+</div>
+</div>
+</div>
+<script>
+  (function() {
+    const input = document.getElementById('destination-input');
+    const clearBtn = document.getElementById('clear-destination-btn');
+    const searchBtn = document.getElementById('search-stays-btn');
+
+    if (clearBtn && input) {
+      clearBtn.addEventListener('click', () => {
+        input.value = '';
+        input.focus();
+      });
+    }
+
+    if (searchBtn && input) {
+      searchBtn.addEventListener('click', () => {
+        const destination = input.value.trim() || 'Puri';
+        searchBtn.classList.add('opacity-90');
+        setTimeout(() => searchBtn.classList.remove('opacity-90'), 150);
+      });
+    }
+  })();
+</script></main></body></html>

@@ -1,0 +1,9 @@
+import 'package:scanloyal_customer/features/nearby/domain/nearby_models.dart';
+
+abstract interface class NearbyRepository {
+  Future<NearbySnapshot> load({
+    double? latitude,
+    double? longitude,
+    bool forceRefresh = false,
+  });
+}

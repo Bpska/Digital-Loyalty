@@ -1,0 +1,2 @@
+import { canRedeem,earnedPoints,redemptionValue } from './loyalty.rules';
+describe('Phase 7 loyalty rules',()=>{it('floors earned points deterministically',()=>expect(earnedPoints('99.99','1.5')).toBe(149));it('calculates paise-rounded redemption value',()=>expect(redemptionValue(125,'0.25').toFixed(2)).toBe('31.25'));it('enforces minimum and balance',()=>{expect(canRedeem(100,120,100)).toBe(true);expect(canRedeem(99,120,100)).toBe(false);expect(canRedeem(121,120,100)).toBe(false)})});

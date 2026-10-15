@@ -1,0 +1,13 @@
+.dart_tool/
+.flutter-plugins
+.flutter-plugins-dependencies
+.packages
+build/
+coverage/
+*.iml
+android/.gradle/
+android/local.properties
+android/key.properties
+**/*.g.dart
+**/*.freezed.dart
+lib/core/l10n/app_localizations*.dart

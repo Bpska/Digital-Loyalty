@@ -1,0 +1,661 @@
+<!DOCTYPE html>
+
+<html lang="en"><head><meta charset="utf-8"/><meta content="width=device-width, initial-scale=1.0" name="viewport"/><meta content="web_dashboard" name="shell-type"/><link href="https://fonts.googleapis.com" rel="preconnect"/><link crossorigin="" href="https://fonts.gstatic.com" rel="preconnect"/><link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;family=Plus+Jakarta+Sans:wght@600;700&amp;display=swap" rel="stylesheet"/><link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:opsz,wght,FILL,GRAD@20..48,100..700,0..1,-50..200" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/><style>@layer base{html,body{margin:0;padding:0;}body{overscroll-behavior:none;}main>:first-child{margin-top:0!important;}main>:last-child{margin-bottom:0!important;}}::-webkit-scrollbar{display:none;}</style><script src="https://cdn.tailwindcss.com"></script><script id="tailwind-config">tailwind.config = { darkMode: "class", theme: { extend: { "colors": { "tertiary-container": "#c43038", "tertiary": "#a11323", "outline": "#6e7977", "on-tertiary": "#ffffff", "primary-container": "#0f766e", "surface-container-highest": "#dce2f7", "surface-container-high": "#e1e8fd", "on-background": "#141b2b", "on-secondary": "#ffffff", "on-primary-fixed": "#00201d", "tertiary-fixed-dim": "#ffb3b0", "on-tertiary-fixed": "#410006", "secondary-fixed-dim": "#ffb95f", "on-primary-container": "#a3faef", "on-error": "#ffffff", "on-tertiary-fixed-variant": "#92011a", "error-container": "#ffdad6", "on-surface": "#141b2b", "on-secondary-fixed-variant": "#653e00", "on-primary": "#ffffff", "surface-container-low": "#f1f3ff", "on-primary-fixed-variant": "#00504a", "error": "#ba1a1a", "primary-fixed-dim": "#80d5cb", "on-secondary-fixed": "#2a1700", "surface": "#f9f9ff", "surface-dim": "#d3daef", "on-secondary-container": "#684000", "on-tertiary-container": "#ffe4e2", "outline-variant": "#bdc9c6", "inverse-on-surface": "#edf0ff", "inverse-primary": "#80d5cb", "on-error-container": "#93000a", "surface-container": "#e9edff", "primary-fixed": "#9cf2e8", "surface-tint": "#006a63", "surface-variant": "#dce2f7", "secondary": "#855300", "tertiary-fixed": "#ffdad8", "inverse-surface": "#293040", "secondary-fixed": "#ffddb8", "surface-container-lowest": "#ffffff", "on-surface-variant": "#3e4947", "primary": "#005c55", "surface-bright": "#f9f9ff", "background": "#f9f9ff", "secondary-container": "#fea619" }, "borderRadius": { "DEFAULT": "0.25rem", "lg": "0.5rem", "xl": "0.75rem", "full": "9999px" }, "spacing": { "space-lg": "1rem", "margin": "1.5rem", "space-xs": "0.25rem", "space-md": "0.75rem", "space-sm": "0.5rem", "gutter": "1rem", "space-xl": "1.5rem" }, "fontFamily": { "headline-xl": [ "Plus Jakarta Sans" ], "body-sm": [ "Inter" ], "kbd-shortcut": [ "Inter" ], "label-md": [ "Inter" ], "body-md-medium": [ "Inter" ], "body-md": [ "Inter" ], "body-sm-medium": [ "Inter" ], "headline-lg": [ "Plus Jakarta Sans" ], "headline-sm": [ "Plus Jakarta Sans" ], "headline-md": [ "Plus Jakarta Sans" ], "body-lg": [ "Inter" ], "label-xs": [ "Inter" ], "tabular-data": [ "Inter" ], "metric-kpi": [ "Plus Jakarta Sans" ] }, "fontSize": { "headline-xl": [ "2rem", { "lineHeight": "2.5rem", "letterSpacing": "-0.02em", "fontWeight": "700" } ], "body-sm": [ "0.75rem", { "lineHeight": "1rem", "letterSpacing": "0em", "fontWeight": "400" } ], "kbd-shortcut": [ "0.6875rem", { "lineHeight": "0.875rem", "letterSpacing": "0.02em", "fontWeight": "500" } ], "label-md": [ "0.75rem", { "lineHeight": "1rem", "letterSpacing": "0.02em", "fontWeight": "600" } ], "body-md-medium": [ "0.875rem", { "lineHeight": "1.25rem", "letterSpacing": "0em", "fontWeight": "500" } ], "body-md": [ "0.875rem", { "lineHeight": "1.25rem", "letterSpacing": "0em", "fontWeight": "400" } ], "body-sm-medium": [ "0.75rem", { "lineHeight": "1rem", "letterSpacing": "0em", "fontWeight": "500" } ], "headline-lg": [ "1.5rem", { "lineHeight": "2rem", "letterSpacing": "-0.02em", "fontWeight": "700" } ], "headline-sm": [ "1.125rem", { "lineHeight": "1.5rem", "letterSpacing": "-0.01em", "fontWeight": "600" } ], "headline-md": [ "1.25rem", { "lineHeight": "1.75rem", "letterSpacing": "-0.01em", "fontWeight": "600" } ], "body-lg": [ "1rem", { "lineHeight": "1.5rem", "letterSpacing": "0em", "fontWeight": "400" } ], "label-xs": [ "0.6875rem", { "lineHeight": "0.875rem", "letterSpacing": "0.04em", "fontWeight": "600" } ], "tabular-data": [ "0.875rem", { "lineHeight": "1.25rem", "letterSpacing": "0em", "fontWeight": "500" } ], "metric-kpi": [ "1.75rem", { "lineHeight": "2.25rem", "letterSpacing": "-0.02em", "fontWeight": "700" } ] } } } };</script></head><body class="bg-surface font-body-md text-on-surface antialiased"><aside class="fixed left-0 top-0 h-full w-[248px] bg-surface-container-lowest shadow-[0_1px_8px_rgba(0,0,0,0.04)] z-50 flex flex-col justify-between select-none"><div class="flex flex-col"><div class="h-14 px-margin flex items-center justify-between"><div class="flex items-center gap-space-sm"><div class="w-7 h-7 rounded-lg bg-primary-container flex items-center justify-center"><span class="material-symbols-outlined text-on-primary text-[18px]">storefront</span></div><span class="font-headline-sm text-headline-sm tracking-tight text-on-surface font-bold">KLYRO <span class="text-primary">PRO</span></span></div><span class="font-label-xs text-label-xs bg-surface-container-high text-on-surface px-1.5 py-0.5 rounded">v3.4</span></div><div class="px-margin py-space-sm"><div class="bg-surface-container-low px-space-md py-space-xs rounded-lg flex items-center justify-between"><span class="font-label-xs text-label-xs uppercase text-on-surface-variant font-bold tracking-wider">Multi-Unit POS</span><span class="w-2 h-2 rounded-full bg-primary animate-pulse"></span></div></div><nav class="flex flex-col gap-0.5 px-space-sm mt-space-xs" data-active-classes="bg-primary-container text-on-primary font-body-md-medium"><a class="flex items-center px-space-md h-9 rounded-lg text-on-surface-variant hover:bg-surface-container-high hover:text-on-surface transition-colors" data-path="dashboard" href="#"><span class="font-body-md-medium text-body-md-medium">Dashboard</span></a><a class="flex items-center px-space-md h-9 rounded-lg text-on-surface-variant hover:bg-surface-container-high hover:text-on-surface transition-colors" data-path="billing-pos" href="#"><span class="font-body-md-medium text-body-md-medium">Billing / POS</span></a><a class="flex items-center px-space-md h-9 rounded-lg text-on-surface-variant hover:bg-surface-container-high hover:text-on-surface transition-colors" data-path="live-orders-kitchen" href="#"><span class="font-body-md-medium text-body-md-medium">Live Orders &amp; Kitchen</span></a><a class="flex items-center px-space-md h-9 rounded-lg text-on-surface-variant hover:bg-surface-container-high hover:text-on-surface transition-colors" data-path="hotel-rooms" href="#"><span class="font-body-md-medium text-body-md-medium">Hotel Rooms</span></a><a class="flex items-center px-space-md h-9 rounded-lg text-on-surface-variant hover:bg-surface-container-high hover:text-on-surface transition-colors" data-path="stock-levels" href="#"><span class="font-body-md-medium text-body-md-medium">Stock Levels</span></a><a class="flex items-center px-space-md h-9 rounded-lg text-on-surface-variant hover:bg-surface-container-high hover:text-on-surface transition-colors" data-path="purchase-orders" href="#"><span class="font-body-md-medium text-body-md-medium">Purchase Orders</span></a><a class="flex items-center px-space-md h-9 rounded-lg text-on-surface-variant hover:bg-surface-container-high hover:text-on-surface transition-colors" data-path="customers-loyalty" href="#"><span class="font-body-md-medium text-body-md-medium">Customers &amp; Loyalty</span></a><a class="flex items-center px-space-md h-9 rounded-lg text-on-surface-variant hover:bg-surface-container-high hover:text-on-surface transition-colors" data-path="reports" href="#"><span class="font-body-md-medium text-body-md-medium">Reports</span></a><a class="flex items-center px-space-md h-9 rounded-lg text-on-surface-variant hover:bg-surface-container-high hover:text-on-surface transition-colors bg-primary-container text-on-primary font-body-md-medium" data-path="settings" href="#"><span class="font-body-md-medium text-body-md-medium">Settings</span></a></nav></div><div class="p-space-md mx-space-sm mb-space-sm rounded-lg bg-surface-container-low flex flex-col gap-space-xs"><div class="flex items-center justify-between text-on-surface-variant"><span class="font-label-xs text-label-xs uppercase font-semibold">Shift Active</span><span class="font-label-xs text-label-xs text-primary font-medium">Counter #2</span></div><div class="flex items-center justify-between"><span class="font-body-sm-medium text-body-sm-medium text-on-surface">Terminal Ready</span><span class="w-1.5 h-1.5 rounded-full bg-primary"></span></div></div></aside><div class="pl-[248px]"><header class="fixed top-0 left-[248px] right-0 h-14 bg-surface-container-lowest/90 backdrop-blur-md shadow-[0_1px_8px_rgba(0,0,0,0.04)] z-40 flex items-center justify-between px-margin select-none"><div class="flex items-center gap-margin"><div class="flex items-center gap-space-xs text-on-surface-variant font-body-sm"><span class="material-symbols-outlined text-[16px]">corporate_fare</span><span class="hover:text-on-surface cursor-pointer">Operations</span><span class="material-symbols-outlined text-[14px]">chevron_right</span><span class="font-body-sm-medium text-on-surface">Settings</span></div><div class="h-4 w-px bg-outline-variant"></div><button class="flex items-center gap-space-sm h-8 px-space-md rounded-lg bg-surface-container-low hover:bg-surface-container transition-colors text-left"><span class="material-symbols-outlined text-primary text-[18px]">store</span><div class="flex flex-col"><span class="font-label-xs text-label-xs text-on-surface leading-none font-semibold">Kalinga Residency Puri &amp; Sanjeevani</span><span class="font-body-sm text-[10px] text-on-surface-variant leading-none mt-0.5">Primary Cluster</span></div><span class="material-symbols-outlined text-on-surface-variant text-[16px] ml-space-xs">expand_more</span></button></div><div class="flex items-center gap-space-lg"><div class="relative flex items-center"><span class="material-symbols-outlined absolute left-2.5 text-outline text-[18px]">search</span><input class="w-72 h-8 pl-8 pr-14 rounded-lg bg-surface-container-low text-on-surface placeholder:text-outline font-body-sm focus:outline-none focus:bg-surface-container-lowest focus:ring-1 focus:ring-primary-container transition-all" placeholder="Search transactions, guests, SKUs..." type="text"/><kbd class="absolute right-2 font-kbd-shortcut text-kbd-shortcut bg-surface-container-lowest text-on-surface-variant px-1.5 py-0.5 rounded border border-outline-variant">Ctrl K</kbd></div><div class="flex items-center gap-space-sm bg-surface-container-low px-space-md h-8 rounded-lg text-on-surface-variant"><span class="material-symbols-outlined text-[16px]">schedule</span><span class="font-tabular-data text-tabular-data text-on-surface">14 Oct • 19:42 IST</span></div><button class="relative p-1.5 rounded-lg text-on-surface-variant hover:bg-surface-container-low transition-colors"><span class="material-symbols-outlined text-[20px]">notifications</span><span class="absolute top-1.5 right-1.5 w-2 h-2 rounded-full bg-tertiary"></span></button><div class="h-5 w-px bg-outline-variant"></div><div class="flex items-center gap-space-md"><div class="flex flex-col text-right"><span class="font-body-sm-medium text-body-sm-medium text-on-surface leading-tight">Rakesh</span><span class="font-label-xs text-label-xs text-on-surface-variant leading-tight">Proprietor / Admin</span></div><div class="w-8 h-8 rounded-full bg-primary flex items-center justify-center"><span class="material-symbols-outlined text-on-primary text-[18px]">person</span></div></div></div></header><main class="w-full pt-14 bg-surface min-h-screen flex"><div class="w-64 min-w-[16rem] bg-surface-container-low border-r border-outline-variant/30 py-space-lg px-space-md flex flex-col select-none shrink-0"><div class="px-space-md mb-space-md"><span class="font-label-xs text-label-xs uppercase font-bold text-on-surface-variant tracking-wider">Configuration</span></div><nav class="flex flex-col gap-0.5" data-active-classes="bg-surface-container-lowest text-primary font-body-md-medium shadow-sm"><a class="flex items-center px-space-md h-9 rounded-lg text-on-surface-variant hover:bg-surface-container-highest hover:text-on-surface transition-colors bg-surface-container-lowest text-primary font-body-md-medium shadow-sm" data-path="business-profile" href="#"><span class="font-body-md-medium text-body-md-medium">Business Profile</span></a><a class="flex items-center px-space-md h-9 rounded-lg text-on-surface-variant hover:bg-surface-container-highest hover:text-on-surface transition-colors" data-path="branches" href="#"><span class="font-body-md-medium text-body-md-medium">Branches</span></a><a class="flex items-center px-space-md h-9 rounded-lg text-on-surface-variant hover:bg-surface-container-highest hover:text-on-surface transition-colors" data-path="business-types-modules" href="#"><span class="font-body-md-medium text-body-md-medium">Business Types &amp; Modules</span></a><a class="flex items-center px-space-md h-9 rounded-lg text-on-surface-variant hover:bg-surface-container-highest hover:text-on-surface transition-colors" data-path="tax-invoices" href="#"><span class="font-body-md-medium text-body-md-medium">Tax &amp; Invoices</span></a><a class="flex items-center px-space-md h-9 rounded-lg text-on-surface-variant hover:bg-surface-container-highest hover:text-on-surface transition-colors" data-path="payment-methods" href="#"><span class="font-body-md-medium text-body-md-medium">Payment Methods</span></a><a class="flex items-center px-space-md h-9 rounded-lg text-on-surface-variant hover:bg-surface-container-highest hover:text-on-surface transition-colors" data-path="printers-terminals" href="#"><span class="font-body-md-medium text-body-md-medium">Printers &amp; Terminals</span></a><a class="flex items-center px-space-md h-9 rounded-lg text-on-surface-variant hover:bg-surface-container-highest hover:text-on-surface transition-colors" data-path="staff-roles" href="#"><span class="font-body-md-medium text-body-md-medium">Staff &amp; Roles</span></a><a class="flex items-center px-space-md h-9 rounded-lg text-on-surface-variant hover:bg-surface-container-highest hover:text-on-surface transition-colors" data-path="notifications" href="#"><span class="font-body-md-medium text-body-md-medium">Notifications</span></a><a class="flex items-center px-space-md h-9 rounded-lg text-on-surface-variant hover:bg-surface-container-highest hover:text-on-surface transition-colors" data-path="integrations" href="#"><span class="font-body-md-medium text-body-md-medium">Integrations</span></a><a class="flex items-center px-space-md h-9 rounded-lg text-on-surface-variant hover:bg-surface-container-highest hover:text-on-surface transition-colors" data-path="subscription" href="#"><span class="font-body-md-medium text-body-md-medium">Subscription</span></a><a class="flex items-center px-space-md h-9 rounded-lg text-on-surface-variant hover:bg-surface-container-highest hover:text-on-surface transition-colors" data-path="audit-log" href="#"><span class="font-body-md-medium text-body-md-medium">Audit Log</span></a></nav></div><div class="flex-1 px-margin py-space-lg overflow-x-hidden"><div class="flex flex-col w-full">
+<!-- Subtle Header Notification Toast for Ctrl+S shortcut helper -->
+<div class="fixed bottom-6 right-6 z-50 transform translate-y-20 opacity-0 transition-all duration-300 ease-out flex items-center gap-space-md bg-surface-container-lowest text-on-surface px-space-lg py-space-md rounded-xl shadow-xl border border-primary/20" id="saveToast">
+<span class="material-symbols-outlined text-primary text-[20px]">check_circle</span>
+<div>
+<p class="font-body-md-medium text-body-md-medium leading-none text-on-surface">Settings Synchronized</p>
+<p class="font-label-xs text-label-xs text-on-surface-variant mt-0.5">GST config &amp; invoice sequences saved across all active branches.</p>
+</div>
+</div>
+<!-- Page Header & Action Bar -->
+<div class="flex flex-col lg:flex-row lg:items-center justify-between gap-space-lg mb-space-xl">
+<div>
+<div class="flex items-center gap-space-sm mb-1">
+<span class="font-label-xs text-label-xs font-bold uppercase tracking-widest text-primary bg-primary-fixed/40 px-2 py-0.5 rounded">Compliance &amp; Operations</span>
+<span class="w-1.5 h-1.5 rounded-full bg-outline-variant"></span>
+<span class="font-label-xs text-label-xs text-on-surface-variant">NIC / GSTN Certified v2.8</span>
+</div>
+<h1 class="font-headline-lg text-headline-lg tracking-tight text-on-surface">Tax Configuration &amp; Invoice Numbering</h1>
+<p class="font-body-sm text-body-sm text-on-surface-variant mt-0.5">Manage GST compliance, multi-branch invoice series, thermal/A4 templates, and e-invoicing settings.</p>
+</div>
+<div class="flex items-center gap-space-md shrink-0">
+<button class="flex items-center gap-space-sm h-9 px-space-lg rounded-lg bg-surface-container hover:bg-surface-container-high text-on-surface font-body-sm-medium text-body-sm-medium shadow-sm transition-colors" id="btnPreviewInvoice">
+<span class="material-symbols-outlined text-[18px] text-on-surface-variant">receipt_long</span>
+<span>Preview Sample Invoice</span>
+</button>
+<button class="flex items-center gap-space-sm h-9 px-space-lg rounded-lg bg-primary-container hover:bg-primary text-on-primary font-body-sm-medium text-body-sm-medium shadow-sm transition-all active:scale-[0.98]" id="btnSaveChanges">
+<span class="material-symbols-outlined text-[18px]">verified</span>
+<span>Save Changes</span>
+<kbd class="font-kbd-shortcut text-kbd-shortcut bg-surface-container-lowest/20 text-on-primary px-1.5 py-0.5 rounded ml-1">Ctrl+S</kbd>
+</button>
+</div>
+</div>
+<!-- Main Multi-Column Settings Layout -->
+<div class="grid grid-cols-1 xl:grid-cols-12 gap-space-xl">
+<!-- Left Core Config Column (8 cols) -->
+<div class="xl:col-span-8 flex flex-col gap-space-xl">
+<!-- Section 1: GST Identification & Registration Details -->
+<section class="bg-surface-container-lowest rounded-xl shadow-sm p-space-xl relative overflow-hidden">
+<div class="flex items-start justify-between mb-space-lg">
+<div>
+<div class="flex items-center gap-space-sm">
+<span class="material-symbols-outlined text-primary text-[20px]">account_balance</span>
+<h2 class="font-headline-sm text-headline-sm text-on-surface font-bold">1. GST Identification &amp; Registration Details</h2>
+</div>
+<p class="font-body-sm text-body-sm text-on-surface-variant mt-0.5">Primary statutory tax profile applied to POS terminals and fiscal ledger books.</p>
+</div>
+<div class="flex items-center gap-1.5 bg-surface-container-low px-2.5 py-1 rounded-full">
+<span class="w-2 h-2 rounded-full bg-primary animate-ping"></span>
+<span class="font-label-xs text-label-xs font-semibold text-primary">Active GSTIN</span>
+</div>
+</div>
+<!-- NIC Info Banner -->
+<div class="bg-surface-container-low px-space-md py-space-sm rounded-lg flex items-center justify-between gap-space-md mb-space-lg">
+<div class="flex items-center gap-space-sm text-on-surface">
+<span class="material-symbols-outlined text-primary text-[18px]">cloud_sync</span>
+<span class="font-body-sm text-body-sm">All B2B tax invoices will automatically validate recipient GSTIN with NIC portal in real-time.</span>
+</div>
+<span class="font-label-xs text-label-xs font-medium text-primary uppercase shrink-0">Auto Check: ON</span>
+</div>
+<!-- Form Grid -->
+<div class="grid grid-cols-1 md:grid-cols-2 gap-space-lg">
+<!-- Legal Entity Name -->
+<div class="flex flex-col gap-1.5">
+<label class="font-label-xs text-label-xs text-on-surface-variant font-bold uppercase tracking-wider">Legal Entity Trade Name</label>
+<div class="relative flex items-center">
+<input class="w-full h-9 px-space-md rounded-lg bg-surface-container-low text-on-surface font-body-sm text-body-sm focus:outline-none focus:bg-surface-container-lowest transition-colors" type="text" value="Kalinga Hospitality &amp; Healthcare Pvt Ltd"/>
+<span class="material-symbols-outlined absolute right-2.5 text-on-surface-variant text-[16px]">domain</span>
+</div>
+</div>
+<!-- GSTIN Input -->
+<div class="flex flex-col gap-1.5">
+<div class="flex justify-between items-center">
+<label class="font-label-xs text-label-xs text-on-surface-variant font-bold uppercase tracking-wider">GSTIN Number</label>
+<span class="font-label-xs text-label-xs text-primary font-semibold flex items-center gap-0.5">
+<span class="material-symbols-outlined text-[14px]">check_circle</span> Verified on GSTN
+              </span>
+</div>
+<div class="relative flex items-center">
+<input class="w-full h-9 pl-space-md pr-10 rounded-lg bg-surface-container-low text-on-surface font-tabular-data text-tabular-data uppercase tracking-wider font-semibold focus:outline-none focus:bg-surface-container-lowest transition-colors" type="text" value="21AAAAA0000A1Z5"/>
+<span class="material-symbols-outlined absolute right-2.5 text-primary text-[18px]">verified_user</span>
+</div>
+</div>
+<!-- Registration Type Dropdown -->
+<div class="flex flex-col gap-1.5">
+<label class="font-label-xs text-label-xs text-on-surface-variant font-bold uppercase tracking-wider">Tax Registration Category</label>
+<div class="relative flex items-center">
+<select class="w-full h-9 px-space-md rounded-lg bg-surface-container-low text-on-surface font-body-sm text-body-sm appearance-none focus:outline-none focus:bg-surface-container-lowest transition-colors cursor-pointer">
+<option selected="" value="regular">Regular GST (Standard Input Tax Credit &amp; B2B E-Invoicing)</option>
+<option value="composition">Composition Scheme (Quarterly Composite Rate, No ITC)</option>
+<option value="sez">Special Economic Zone (SEZ Unit / Developer)</option>
+</select>
+<span class="material-symbols-outlined absolute right-2.5 text-on-surface-variant text-[18px] pointer-events-none">expand_more</span>
+</div>
+</div>
+<!-- State of Registration -->
+<div class="flex flex-col gap-1.5">
+<label class="font-label-xs text-label-xs text-on-surface-variant font-bold uppercase tracking-wider">State of Registration (POS Default)</label>
+<div class="relative flex items-center">
+<input class="w-full h-9 px-space-md rounded-lg bg-surface-container-low/70 text-on-surface font-body-sm text-body-sm cursor-not-allowed" readonly="" type="text" value="21 - Odisha (State Code 21)"/>
+<span class="material-symbols-outlined absolute right-2.5 text-on-surface-variant text-[16px]">location_on</span>
+</div>
+</div>
+<!-- PAN Linked -->
+<div class="flex flex-col gap-1.5">
+<label class="font-label-xs text-label-xs text-on-surface-variant font-bold uppercase tracking-wider">Linked Entity PAN</label>
+<div class="relative flex items-center">
+<input class="w-full h-9 px-space-md rounded-lg bg-surface-container-low text-on-surface font-tabular-data text-tabular-data uppercase tracking-wider focus:outline-none focus:bg-surface-container-lowest transition-colors" type="text" value="AAAAA0000A"/>
+<span class="material-symbols-outlined absolute right-2.5 text-on-surface-variant text-[16px]">badge</span>
+</div>
+</div>
+<!-- Composite Tax Rate / Default GST Slabs -->
+<div class="flex flex-col gap-1.5">
+<label class="font-label-xs text-label-xs text-on-surface-variant font-bold uppercase tracking-wider">Default GST Slabs in POS</label>
+<div class="flex items-center gap-1.5 h-9">
+<span class="px-2.5 py-1 rounded bg-surface-container text-on-surface font-tabular-data text-tabular-data text-xs">0% Exempt</span>
+<span class="px-2.5 py-1 rounded bg-surface-container text-on-surface font-tabular-data text-tabular-data text-xs">5% F&amp;B / Rooms</span>
+<span class="px-2.5 py-1 rounded bg-surface-container text-on-surface font-tabular-data text-tabular-data text-xs">12% Pharma</span>
+<span class="px-2.5 py-1 rounded bg-primary-fixed text-on-primary-fixed font-tabular-data text-tabular-data text-xs font-semibold">18% Standard</span>
+</div>
+</div>
+</div>
+</section>
+<!-- Section 2: Invoice Number Series per Branch & Terminal -->
+<section class="bg-surface-container-lowest rounded-xl shadow-sm p-space-xl">
+<div class="flex flex-col sm:flex-row sm:items-center justify-between gap-space-md mb-space-lg">
+<div>
+<div class="flex items-center gap-space-sm">
+<span class="material-symbols-outlined text-primary text-[20px]">format_list_numbered</span>
+<h2 class="font-headline-sm text-headline-sm text-on-surface font-bold">2. Invoice Number Series per Branch &amp; Terminal</h2>
+</div>
+<p class="font-body-sm text-body-sm text-on-surface-variant mt-0.5">Compliant unique 16-character sequence identifiers conforming to Section 46 GST Rules.</p>
+</div>
+<button class="flex items-center gap-1 text-primary hover:text-primary-container font-label-xs text-label-xs font-semibold self-start sm:self-auto bg-surface-container-low px-3 py-1.5 rounded-lg transition-colors">
+<span class="material-symbols-outlined text-[16px]">add_circle</span>
+<span>Add Custom Series</span>
+</button>
+</div>
+<!-- Series Table -->
+<div class="overflow-x-auto rounded-lg bg-surface-container-low mb-space-xl">
+<table class="w-full text-left border-collapse">
+<thead>
+<tr class="bg-surface-container text-on-surface-variant font-label-xs text-label-xs uppercase">
+<th class="px-space-md py-2.5 font-bold">Branch &amp; Terminal</th>
+<th class="px-space-md py-2.5 font-bold">Prefix</th>
+<th class="px-space-md py-2.5 font-bold">Fiscal Period</th>
+<th class="px-space-md py-2.5 font-bold">Padding</th>
+<th class="px-space-md py-2.5 font-bold">Next Sequence</th>
+<th class="px-space-md py-2.5 font-bold">Reset Cycle</th>
+<th class="px-space-md py-2.5 font-bold text-right">Actions</th>
+</tr>
+</thead>
+<tbody class="divide-y divide-outline-variant/10 text-on-surface font-body-sm text-body-sm">
+<tr class="hover:bg-surface-container-lowest transition-colors">
+<td class="px-space-md py-3">
+<div class="font-body-md-medium text-body-md-medium leading-snug">Kalinga Residency</div>
+<div class="font-label-xs text-label-xs text-on-surface-variant">Hotel Front Desk Desk #1</div>
+</td>
+<td class="px-space-md py-3 font-tabular-data text-tabular-data font-semibold text-primary">INV/HTL/</td>
+<td class="px-space-md py-3 font-tabular-data text-tabular-data">2026-27/</td>
+<td class="px-space-md py-3 font-body-sm text-body-sm">4 digits (0001)</td>
+<td class="px-space-md py-3">
+<span class="font-tabular-data text-tabular-data font-bold bg-surface px-2 py-0.5 rounded text-on-surface">INV/HTL/2026-27/0412</span>
+</td>
+<td class="px-space-md py-3">
+<span class="font-label-xs text-label-xs bg-surface-container px-2 py-0.5 rounded text-on-surface-variant">Annual (1st Apr)</span>
+</td>
+<td class="px-space-md py-3 text-right">
+<button class="text-primary hover:text-primary-container p-1 rounded hover:bg-surface-container transition-colors inline-flex items-center gap-1 font-label-xs text-label-xs font-semibold">
+<span class="material-symbols-outlined text-[16px]">edit</span> Edit
+                  </button>
+</td>
+</tr>
+<tr class="hover:bg-surface-container-lowest transition-colors">
+<td class="px-space-md py-3">
+<div class="font-body-md-medium text-body-md-medium leading-snug">Spice Route</div>
+<div class="font-label-xs text-label-xs text-on-surface-variant">Counter 1 Quick POS</div>
+</td>
+<td class="px-space-md py-3 font-tabular-data text-tabular-data font-semibold text-primary">INV/PUR/</td>
+<td class="px-space-md py-3 font-tabular-data text-tabular-data">2026-27/</td>
+<td class="px-space-md py-3 font-body-sm text-body-sm">5 digits (00001)</td>
+<td class="px-space-md py-3">
+<span class="font-tabular-data text-tabular-data font-bold bg-surface px-2 py-0.5 rounded text-on-surface">INV/PUR/2026-27/04922</span>
+</td>
+<td class="px-space-md py-3">
+<span class="font-label-xs text-label-xs bg-surface-container px-2 py-0.5 rounded text-on-surface-variant">Annual (1st Apr)</span>
+</td>
+<td class="px-space-md py-3 text-right">
+<button class="text-primary hover:text-primary-container p-1 rounded hover:bg-surface-container transition-colors inline-flex items-center gap-1 font-label-xs text-label-xs font-semibold">
+<span class="material-symbols-outlined text-[16px]">edit</span> Edit
+                  </button>
+</td>
+</tr>
+<tr class="hover:bg-surface-container-lowest transition-colors">
+<td class="px-space-md py-3">
+<div class="font-body-md-medium text-body-md-medium leading-snug">Sanjeevani Pharmacy &amp; Clinic</div>
+<div class="font-label-xs text-label-xs text-on-surface-variant">Dispensation Counter</div>
+</td>
+<td class="px-space-md py-3 font-tabular-data text-tabular-data font-semibold text-primary">INV/SAN/</td>
+<td class="px-space-md py-3 font-tabular-data text-tabular-data">2026-27/</td>
+<td class="px-space-md py-3 font-body-sm text-body-sm">4 digits (0001)</td>
+<td class="px-space-md py-3">
+<span class="font-tabular-data text-tabular-data font-bold bg-surface px-2 py-0.5 rounded text-on-surface">INV/SAN/2026-27/0891</span>
+</td>
+<td class="px-space-md py-3">
+<span class="font-label-xs text-label-xs bg-surface-container px-2 py-0.5 rounded text-on-surface-variant">Annual (1st Apr)</span>
+</td>
+<td class="px-space-md py-3 text-right">
+<button class="text-primary hover:text-primary-container p-1 rounded hover:bg-surface-container transition-colors inline-flex items-center gap-1 font-label-xs text-label-xs font-semibold">
+<span class="material-symbols-outlined text-[16px]">edit</span> Edit
+                  </button>
+</td>
+</tr>
+</tbody>
+</table>
+</div>
+<!-- Live Prefix Configurator Box -->
+<div class="bg-surface-container-low rounded-xl p-space-lg flex flex-col lg:flex-row items-center justify-between gap-space-lg">
+<div class="flex-1 w-full">
+<span class="font-label-xs text-label-xs uppercase font-bold text-on-surface-variant tracking-wider block mb-space-sm">Interactive Format Tuner (Spice Route)</span>
+<div class="grid grid-cols-2 sm:grid-cols-4 gap-space-sm">
+<div>
+<label class="font-label-xs text-label-xs text-on-surface-variant block mb-1">Prefix</label>
+<input class="w-full h-8 px-2 rounded bg-surface-container-lowest font-tabular-data text-tabular-data text-on-surface text-center font-bold focus:outline-none" id="cfgPrefix" type="text" value="INV"/>
+</div>
+<div>
+<label class="font-label-xs text-label-xs text-on-surface-variant block mb-1">Branch Code</label>
+<input class="w-full h-8 px-2 rounded bg-surface-container-lowest font-tabular-data text-tabular-data text-on-surface text-center font-bold focus:outline-none" id="cfgBranch" type="text" value="PUR"/>
+</div>
+<div>
+<label class="font-label-xs text-label-xs text-on-surface-variant block mb-1">Fiscal Year</label>
+<select class="w-full h-8 px-2 rounded bg-surface-container-lowest font-tabular-data text-tabular-data text-on-surface text-center focus:outline-none" id="cfgYear">
+<option value="2026-27">2026-27</option>
+<option value="26-27">26-27</option>
+<option value="2026">2026</option>
+</select>
+</div>
+<div>
+<label class="font-label-xs text-label-xs text-on-surface-variant block mb-1">Pad Length</label>
+<select class="w-full h-8 px-2 rounded bg-surface-container-lowest font-tabular-data text-tabular-data text-on-surface text-center focus:outline-none" id="cfgPadding">
+<option value="4">4 Digits (0001)</option>
+<option selected="" value="5">5 Digits (00001)</option>
+<option value="6">6 Digits (000001)</option>
+</select>
+</div>
+</div>
+</div>
+<div class="shrink-0 bg-surface-container-lowest p-space-md rounded-lg flex flex-col items-center justify-center min-w-[220px]">
+<span class="font-label-xs text-label-xs uppercase font-semibold text-on-surface-variant">Generated Preview</span>
+<div class="font-headline-sm text-headline-sm font-bold text-primary tracking-wide mt-1" id="liveSampleOutput">INV/PUR/2026-27/00001</div>
+<span class="font-label-xs text-label-xs text-on-surface-variant mt-0.5">Length: 19 chars (Max 20 allowed)</span>
+</div>
+</div>
+</section>
+<!-- Section 3: Invoice Template Picker & Customizer -->
+<section class="bg-surface-container-lowest rounded-xl shadow-sm p-space-xl">
+<div class="flex items-center gap-space-sm mb-1">
+<span class="material-symbols-outlined text-primary text-[20px]">style</span>
+<h2 class="font-headline-sm text-headline-sm text-on-surface font-bold">3. Invoice Template Picker &amp; Customizer</h2>
+</div>
+<p class="font-body-sm text-body-sm text-on-surface-variant mb-space-lg">Select default output stationery and configure legal disclosures for billing prints.</p>
+<!-- Template Cards -->
+<div class="grid grid-cols-1 md:grid-cols-3 gap-space-md mb-space-xl">
+<!-- 80mm Thermal -->
+<div class="template-card relative p-space-lg rounded-xl bg-surface-container-high/60 cursor-pointer transition-all hover:shadow-md flex flex-col justify-between" data-template="thermal">
+<div>
+<div class="flex items-center justify-between mb-space-sm">
+<span class="material-symbols-outlined text-primary text-[24px]">receipt</span>
+<span class="w-4 h-4 rounded-full bg-primary flex items-center justify-center">
+<span class="material-symbols-outlined text-on-primary text-[12px]">check</span>
+</span>
+</div>
+<h3 class="font-headline-sm text-headline-sm text-on-surface font-bold leading-tight">80 mm Thermal Roll</h3>
+<p class="font-body-sm text-body-sm text-on-surface-variant mt-1">Compact ESC/POS high-speed receipt. Ideal for F&amp;B counters, QSR, and room checkout slip.</p>
+</div>
+<div class="mt-space-md pt-space-sm flex items-center justify-between">
+<span class="font-label-xs text-label-xs font-semibold text-primary">Standard POS ESC/POS</span>
+<span class="font-label-xs text-label-xs text-on-surface-variant">EPSON / TVS</span>
+</div>
+</div>
+<!-- A4 Standard Sheet -->
+<div class="template-card relative p-space-lg rounded-xl bg-surface-container-low cursor-pointer transition-all hover:shadow-md flex flex-col justify-between" data-template="a4">
+<div>
+<div class="flex items-center justify-between mb-space-sm">
+<span class="material-symbols-outlined text-on-surface-variant text-[24px]">description</span>
+<span class="w-4 h-4 rounded-full bg-surface-container"></span>
+</div>
+<h3 class="font-headline-sm text-headline-sm text-on-surface font-bold leading-tight">A4 Standard Sheet</h3>
+<p class="font-body-sm text-body-sm text-on-surface-variant mt-1">Formal full-width tax invoice with itemized CGST/SGST/IGST breakdown and HSN summary table.</p>
+</div>
+<div class="mt-space-md pt-space-sm flex items-center justify-between">
+<span class="font-label-xs text-label-xs text-on-surface-variant">Corporate / B2B</span>
+<span class="font-label-xs text-label-xs text-on-surface-variant">Laser / Inkjet</span>
+</div>
+</div>
+<!-- A5 Half Sheet -->
+<div class="template-card relative p-space-lg rounded-xl bg-surface-container-low cursor-pointer transition-all hover:shadow-md flex flex-col justify-between" data-template="a5">
+<div>
+<div class="flex items-center justify-between mb-space-sm">
+<span class="material-symbols-outlined text-on-surface-variant text-[24px]">note</span>
+<span class="w-4 h-4 rounded-full bg-surface-container"></span>
+</div>
+<h3 class="font-headline-sm text-headline-sm text-on-surface font-bold leading-tight">A5 Half Sheet</h3>
+<p class="font-body-sm text-body-sm text-on-surface-variant mt-1">Compact clinic prescription, patient discharge vouchers &amp; banquet advance bill slips.</p>
+</div>
+<div class="mt-space-md pt-space-sm flex items-center justify-between">
+<span class="font-label-xs text-label-xs text-on-surface-variant">Clinical / Banquet</span>
+<span class="font-label-xs text-label-xs text-on-surface-variant">Dot Matrix / Laser</span>
+</div>
+</div>
+</div>
+<!-- Field Disclosures Checkboxes -->
+<div class="mb-space-xl">
+<span class="font-label-xs text-label-xs uppercase font-bold text-on-surface-variant tracking-wider block mb-space-md">Mandatory Print Elements &amp; Field Badges</span>
+<div class="grid grid-cols-1 sm:grid-cols-2 gap-space-sm">
+<label class="flex items-center gap-space-md p-space-sm rounded-lg bg-surface-container-low hover:bg-surface-container cursor-pointer transition-colors">
+<input checked="" class="w-4 h-4 rounded accent-primary text-primary" type="checkbox"/>
+<div class="flex flex-col">
+<span class="font-body-sm-medium text-body-sm-medium text-on-surface">Show QR Code for UPI payment</span>
+<span class="font-label-xs text-label-xs text-on-surface-variant">Dynamic BharatPe / NPCI UPI Intent on bottom</span>
+</div>
+</label>
+<label class="flex items-center gap-space-md p-space-sm rounded-lg bg-surface-container-low hover:bg-surface-container cursor-pointer transition-colors">
+<input checked="" class="w-4 h-4 rounded accent-primary text-primary" type="checkbox"/>
+<div class="flex flex-col">
+<span class="font-body-sm-medium text-body-sm-medium text-on-surface">Show HSN/SAC code column</span>
+<span class="font-label-xs text-label-xs text-on-surface-variant">Mandatory for GST compliance across all line items</span>
+</div>
+</label>
+<label class="flex items-center gap-space-md p-space-sm rounded-lg bg-surface-container-low hover:bg-surface-container cursor-pointer transition-colors">
+<input checked="" class="w-4 h-4 rounded accent-primary text-primary" type="checkbox"/>
+<div class="flex flex-col">
+<span class="font-body-sm-medium text-body-sm-medium text-on-surface">Show Customer GSTIN &amp; Address</span>
+<span class="font-label-xs text-label-xs text-on-surface-variant">For corporate guest ITC claims &amp; e-invoicing</span>
+</div>
+</label>
+<label class="flex items-center gap-space-md p-space-sm rounded-lg bg-surface-container-low hover:bg-surface-container cursor-pointer transition-colors">
+<input checked="" class="w-4 h-4 rounded accent-primary text-primary" type="checkbox"/>
+<div class="flex flex-col">
+<span class="font-body-sm-medium text-body-sm-medium text-on-surface">Show FSSAI License Number</span>
+<span class="font-label-xs text-label-xs text-on-surface-variant">Lic No: 22021000000123 (Mandatory for Dining)</span>
+</div>
+</label>
+<label class="flex items-center gap-space-md p-space-sm rounded-lg bg-surface-container-low hover:bg-surface-container cursor-pointer transition-colors">
+<input checked="" class="w-4 h-4 rounded accent-primary text-primary" type="checkbox"/>
+<div class="flex flex-col">
+<span class="font-body-sm-medium text-body-sm-medium text-on-surface">Show Pharmacist / Doctor Reg No.</span>
+<span class="font-label-xs text-label-xs text-on-surface-variant">Dispensation tracking on pharmacy bills</span>
+</div>
+</label>
+<label class="flex items-center gap-space-md p-space-sm rounded-lg bg-surface-container-low hover:bg-surface-container cursor-pointer transition-colors">
+<input checked="" class="w-4 h-4 rounded accent-primary text-primary" type="checkbox"/>
+<div class="flex flex-col">
+<span class="font-body-sm-medium text-body-sm-medium text-on-surface">Show Loyalty Points Earned &amp; Balance</span>
+<span class="font-label-xs text-label-xs text-on-surface-variant">Klyro Club coins summary on receipt tail</span>
+</div>
+</label>
+<label class="flex items-center gap-space-md p-space-sm rounded-lg bg-surface-container-low hover:bg-surface-container cursor-pointer transition-colors sm:col-span-2">
+<input checked="" class="w-4 h-4 rounded accent-primary text-primary" type="checkbox"/>
+<div class="flex flex-col">
+<span class="font-body-sm-medium text-body-sm-medium text-on-surface">Show "Saved by Discounts" line</span>
+<span class="font-label-xs text-label-xs text-on-surface-variant">Highlights promotional savings to boost guest loyalty</span>
+</div>
+</label>
+</div>
+</div>
+<!-- Terms & Conditions Footer Text Editor -->
+<div>
+<label class="font-label-xs text-label-xs text-on-surface-variant font-bold uppercase tracking-wider block mb-1.5">Terms &amp; Conditions / Receipt Footer Disclosures</label>
+<textarea class="w-full p-space-md rounded-lg bg-surface-container-low text-on-surface font-body-sm text-body-sm leading-relaxed focus:outline-none focus:bg-surface-container-lowest transition-colors resize-none" rows="3">Thank you for your visit! Goods once sold will be exchanged within 7 days with original invoice. Computer generated invoice.</textarea>
+<span class="font-label-xs text-label-xs text-on-surface-variant mt-1 block">Maximum 300 characters. Prints at the foot of all guest tickets and invoices.</span>
+</div>
+</section>
+<!-- Section 4: E-Invoice & E-Way Bill (Statutory Compliance) -->
+<section class="bg-surface-container-lowest rounded-xl shadow-sm p-space-xl">
+<div class="flex flex-col sm:flex-row sm:items-center justify-between gap-space-sm mb-space-lg">
+<div>
+<div class="flex items-center gap-space-sm">
+<span class="material-symbols-outlined text-primary text-[20px]">hub</span>
+<h2 class="font-headline-sm text-headline-sm text-on-surface font-bold">4. E-Invoice &amp; E-Way Bill (Statutory Compliance)</h2>
+</div>
+<p class="font-body-sm text-body-sm text-on-surface-variant mt-0.5">Automated integration with Government GST Suvidha Provider (GSP) portals.</p>
+</div>
+<span class="inline-flex items-center gap-1 font-label-xs text-label-xs font-bold text-secondary bg-secondary-fixed/50 px-3 py-1 rounded-full uppercase tracking-wider">
+<span class="material-symbols-outlined text-[14px]">shield_person</span>
+            Configure with your CA
+          </span>
+</div>
+<!-- Toggles Card -->
+<div class="space-y-space-md mb-space-lg">
+<!-- Toggle 1: E-Invoicing -->
+<div class="flex items-start justify-between p-space-md rounded-xl bg-surface-container-low">
+<div class="pr-space-md">
+<div class="flex items-center gap-space-sm">
+<span class="font-body-md-medium text-body-md-medium text-on-surface">Automated E-Invoicing (IRN &amp; Signed QR Code)</span>
+<span class="font-label-xs text-label-xs bg-surface-container text-on-surface-variant px-2 py-0.5 rounded font-semibold">Turnover &gt; ₹5 Cr</span>
+</div>
+<p class="font-body-sm text-body-sm text-on-surface-variant mt-1">Generates 64-character Invoice Reference Number (IRN) and digitally signed QR code instantly on invoice confirmation.</p>
+</div>
+<label class="relative inline-flex items-center cursor-pointer shrink-0 mt-1">
+<input checked="" class="sr-only peer" type="checkbox"/>
+<div class="w-11 h-6 bg-surface-container-highest peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-gray-300 after:border after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-primary"></div>
+</label>
+</div>
+<!-- Toggle 2: E-Way Bill -->
+<div class="flex items-start justify-between p-space-md rounded-xl bg-surface-container-low">
+<div class="pr-space-md">
+<div class="flex items-center gap-space-sm">
+<span class="font-body-md-medium text-body-md-medium text-on-surface">Automated E-Way Bill Generation</span>
+<span class="font-label-xs text-label-xs bg-surface-container text-on-surface-variant px-2 py-0.5 rounded font-semibold">Value &gt; ₹50,000</span>
+</div>
+<p class="font-body-sm text-body-sm text-on-surface-variant mt-1">Auto-files Part-A &amp; Part-B consignment e-way bills for interstate pharmacy consignments and catering deliveries.</p>
+</div>
+<label class="relative inline-flex items-center cursor-pointer shrink-0 mt-1">
+<input class="sr-only peer" type="checkbox"/>
+<div class="w-11 h-6 bg-surface-container-highest peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-gray-300 after:border after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-primary"></div>
+</label>
+</div>
+</div>
+<!-- API Partner & Credentials -->
+<div class="p-space-lg rounded-xl bg-surface-container-low">
+<div class="font-label-xs text-label-xs uppercase font-bold text-on-surface-variant tracking-wider mb-space-md">GSP Connectivity &amp; Credentials</div>
+<div class="grid grid-cols-1 md:grid-cols-3 gap-space-md items-end">
+<div class="flex flex-col gap-1.5">
+<label class="font-label-xs text-label-xs text-on-surface-variant">NIC GSP Partner Gateway</label>
+<select class="w-full h-9 px-space-md rounded-lg bg-surface-container-lowest text-on-surface font-body-sm text-body-sm focus:outline-none">
+<option selected="">ClearTax GSP (Direct Production)</option>
+<option>Masters India GSP</option>
+<option>Cygnet Infotech</option>
+<option>Sandbox Test Environment (Staging)</option>
+</select>
+</div>
+<div class="flex flex-col gap-1.5">
+<label class="font-label-xs text-label-xs text-on-surface-variant">API Username / Client ID</label>
+<input class="w-full h-9 px-space-md rounded-lg bg-surface-container-lowest text-on-surface font-tabular-data text-tabular-data focus:outline-none" type="text" value="GSP_KALINGA_PROD_01"/>
+</div>
+<button class="flex items-center justify-center gap-space-sm h-9 px-space-lg rounded-lg bg-surface-container hover:bg-surface-container-high text-primary font-body-sm-medium text-body-sm-medium transition-colors" id="btnTestGsp">
+<span class="material-symbols-outlined text-[18px]">wifi_tethering</span>
+<span>Test GSP Connection</span>
+</button>
+</div>
+</div>
+</section>
+</div>
+<!-- Right Live Preview Column (4 cols) -->
+<div class="xl:col-span-4 flex flex-col gap-space-lg">
+<!-- Thermal Receipt Live Canvas Simulation Card -->
+<div class="bg-surface-container-lowest rounded-xl shadow-sm p-space-lg sticky top-20">
+<div class="flex items-center justify-between pb-space-sm mb-space-md">
+<div class="flex items-center gap-2">
+<span class="material-symbols-outlined text-primary text-[18px]">print</span>
+<span class="font-headline-sm text-headline-sm text-on-surface font-bold">Paper Preview</span>
+</div>
+<span class="font-label-xs text-label-xs uppercase font-semibold bg-surface-container-low text-primary px-2 py-0.5 rounded">80mm ESC/POS</span>
+</div>
+<!-- Thermal Receipt Container -->
+<div class="bg-surface font-mono text-[11px] leading-tight text-on-surface p-4 rounded shadow-inner flex flex-col items-center">
+<!-- Header Center -->
+<div class="text-center w-full mb-2">
+<div class="font-bold text-[13px] tracking-tight uppercase">KALINGA RESIDENCY &amp; SANJEEVANI</div>
+<div class="text-[10px] text-on-surface-variant">Grand Road, Puri, Odisha - 752001</div>
+<div class="text-[10px]">GSTIN: 21AAAAA0000A1Z5</div>
+<div class="text-[10px]">FSSAI Lic: 22021000000123</div>
+<div class="text-[10px] text-on-surface-variant">Tel: +91 6752 224890</div>
+</div>
+<div class="w-full text-center text-on-surface-variant py-0.5">================================</div>
+<!-- Meta -->
+<div class="w-full flex justify-between text-[10px] my-1">
+<span>Bill: <strong id="previewReceiptNo">INV/HTL/2026-27/0412</strong></span>
+<span>Table: T-04 (Counter #1)</span>
+</div>
+<div class="w-full flex justify-between text-[10px] mb-1">
+<span>Date: 14/10/2026 19:42</span>
+<span>Cashier: Rakesh</span>
+</div>
+<div class="w-full text-[10px] text-on-surface-variant mb-1">
+            Guest: Dr. S. Pattnaik (B2C)
+          </div>
+<div class="w-full text-center text-on-surface-variant py-0.5">--------------------------------</div>
+<!-- Items Table -->
+<div class="w-full text-[10px]">
+<div class="flex justify-between font-bold pb-1">
+<span class="w-2/5">ITEM / HSN</span>
+<span class="w-1/5 text-center">QTY</span>
+<span class="w-1/5 text-right">RATE</span>
+<span class="w-1/5 text-right">AMT</span>
+</div>
+<div class="flex justify-between py-0.5">
+<span class="w-2/5 truncate">Paneer Tikka [9963]</span>
+<span class="w-1/5 text-center">2</span>
+<span class="w-1/5 text-right">240.00</span>
+<span class="w-1/5 text-right">480.00</span>
+</div>
+<div class="flex justify-between py-0.5">
+<span class="w-2/5 truncate">Butter Naan [9963]</span>
+<span class="w-1/5 text-center">4</span>
+<span class="w-1/5 text-right">55.00</span>
+<span class="w-1/5 text-right">220.00</span>
+</div>
+<div class="flex justify-between py-0.5">
+<span class="w-2/5 truncate">Mineral Water [2201]</span>
+<span class="w-1/5 text-center">2</span>
+<span class="w-1/5 text-right">25.00</span>
+<span class="w-1/5 text-right">50.00</span>
+</div>
+</div>
+<div class="w-full text-center text-on-surface-variant py-0.5">--------------------------------</div>
+<!-- Totals Calculation -->
+<div class="w-full flex flex-col gap-0.5 text-[10px]">
+<div class="flex justify-between">
+<span>Sub-Total:</span>
+<span>₹750.00</span>
+</div>
+<div class="flex justify-between text-on-surface-variant">
+<span>Offer Disc (10%):</span>
+<span>-₹75.00</span>
+</div>
+<div class="flex justify-between">
+<span>CGST (2.5%):</span>
+<span>₹16.88</span>
+</div>
+<div class="flex justify-between">
+<span>SGST (2.5%):</span>
+<span>₹16.88</span>
+</div>
+<div class="flex justify-between font-bold text-[12px] pt-1">
+<span>NET PAYABLE:</span>
+<span>₹708.76</span>
+</div>
+<div class="flex justify-between text-[10px] text-on-surface-variant">
+<span>Round Off:</span>
+<span>+₹0.24</span>
+</div>
+<div class="flex justify-between font-bold text-[13px] pt-0.5">
+<span>TOTAL (INR):</span>
+<span>₹709.00</span>
+</div>
+</div>
+<div class="w-full text-center text-on-surface-variant py-0.5">================================</div>
+<!-- UPI Dynamic QR Simulation -->
+<div class="my-2 flex flex-col items-center">
+<!-- Simulated QR code via SVG -->
+<svg class="w-24 h-24 text-on-surface bg-surface-container-lowest p-1 rounded" fill="currentColor" viewbox="0 0 100 100">
+<!-- Corner Finder Patterns -->
+<rect fill="none" height="26" stroke="currentColor" stroke-width="4" width="26" x="5" y="5"></rect>
+<rect height="12" width="12" x="12" y="12"></rect>
+<rect fill="none" height="26" stroke="currentColor" stroke-width="4" width="26" x="69" y="5"></rect>
+<rect height="12" width="12" x="76" y="12"></rect>
+<rect fill="none" height="26" stroke="currentColor" stroke-width="4" width="26" x="5" y="69"></rect>
+<rect height="12" width="12" x="12" y="76"></rect>
+<!-- Data Pixels -->
+<rect height="5" width="5" x="36" y="10"></rect><rect height="5" width="5" x="46" y="10"></rect><rect height="5" width="5" x="56" y="10"></rect>
+<rect height="5" width="5" x="40" y="20"></rect><rect height="5" width="5" x="50" y="20"></rect>
+<rect height="5" width="5" x="10" y="40"></rect><rect height="5" width="5" x="25" y="40"></rect><rect height="5" width="5" x="45" y="40"></rect><rect height="5" width="5" x="65" y="40"></rect><rect height="5" width="5" x="85" y="40"></rect>
+<rect height="5" width="5" x="15" y="50"></rect><rect height="5" width="5" x="35" y="50"></rect><rect height="5" width="5" x="55" y="50"></rect><rect height="5" width="5" x="75" y="50"></rect>
+<rect height="5" width="5" x="40" y="60"></rect><rect height="5" width="5" x="50" y="60"></rect><rect height="5" width="5" x="60" y="60"></rect>
+<rect height="5" width="5" x="40" y="75"></rect><rect height="5" width="5" x="50" y="85"></rect><rect height="5" width="5" x="65" y="75"></rect><rect height="5" width="5" x="80" y="75"></rect><rect height="5" width="5" x="85" y="85"></rect>
+</svg>
+<span class="text-[9px] uppercase tracking-wider text-on-surface-variant mt-1 font-sans font-semibold">Scan to Pay via UPI • ₹709.00</span>
+</div>
+<!-- Loyalty & Footer Notice -->
+<div class="w-full text-center text-[9px] text-on-surface-variant flex flex-col gap-0.5 mt-1">
+<span>Klyro Coins Earned: +14 pts | Bal: 420 pts</span>
+<span>You saved ₹75.00 on this order!</span>
+<div class="mt-1 leading-tight">Thank you for your visit! Goods once sold will be exchanged within 7 days. Computer generated invoice.</div>
+</div>
+</div>
+<!-- Fast Print Trigger -->
+<div class="mt-space-md flex gap-space-sm">
+<button class="flex-1 flex items-center justify-center gap-1.5 h-8 bg-surface-container hover:bg-surface-container-high rounded-lg text-on-surface font-label-xs text-label-xs font-semibold transition-colors">
+<span class="material-symbols-outlined text-[16px]">print</span>
+<span>Print Test Slip</span>
+</button>
+<button class="flex-1 flex items-center justify-center gap-1.5 h-8 bg-surface-container hover:bg-surface-container-high rounded-lg text-on-surface font-label-xs text-label-xs font-semibold transition-colors">
+<span class="material-symbols-outlined text-[16px]">download</span>
+<span>Download PDF</span>
+</button>
+</div>
+</div>
+</div>
+</div>
+<script>
+    // Live Prefix Formatter Engine
+    const cfgPrefix = document.getElementById('cfgPrefix');
+    const cfgBranch = document.getElementById('cfgBranch');
+    const cfgYear = document.getElementById('cfgYear');
+    const cfgPadding = document.getElementById('cfgPadding');
+    const liveSampleOutput = document.getElementById('liveSampleOutput');
+
+    function updateLivePrefix() {
+      const p = (cfgPrefix.value || 'INV').toUpperCase().trim();
+      const b = (cfgBranch.value || 'PUR').toUpperCase().trim();
+      const y = cfgYear.value;
+      const padLen = parseInt(cfgPadding.value, 10) || 4;
+      const numStr = '1'.padStart(padLen, '0');
+      const sequence = `${p}/${b}/${y}/${numStr}`;
+      liveSampleOutput.textContent = sequence;
+    }
+
+    [cfgPrefix, cfgBranch, cfgYear, cfgPadding].forEach(el => {
+      el.addEventListener('input', updateLivePrefix);
+      el.addEventListener('change', updateLivePrefix);
+    });
+
+    // Template Picker Active State
+    const templateCards = document.querySelectorAll('.template-card');
+    templateCards.forEach(card => {
+      card.addEventListener('click', () => {
+        templateCards.forEach(c => {
+          c.classList.remove('bg-surface-container-high/60');
+          c.classList.add('bg-surface-container-low');
+          const indicator = c.querySelector('span.w-4');
+          if (indicator) {
+            indicator.className = 'w-4 h-4 rounded-full bg-surface-container';
+            indicator.innerHTML = '';
+          }
+        });
+        card.classList.remove('bg-surface-container-low');
+        card.classList.add('bg-surface-container-high/60');
+        const activeInd = card.querySelector('span.w-4');
+        if (activeInd) {
+          activeInd.className = 'w-4 h-4 rounded-full bg-primary flex items-center justify-center';
+          activeInd.innerHTML = '<span class="material-symbols-outlined text-on-primary text-[12px]">check</span>';
+        }
+      });
+    });
+
+    // Save Changes & Keyboard Shortcut [Ctrl+S]
+    const toast = document.getElementById('saveToast');
+    function triggerSaveFeedback() {
+      toast.classList.remove('translate-y-20', 'opacity-0');
+      setTimeout(() => {
+        toast.classList.add('translate-y-20', 'opacity-0');
+      }, 3500);
+    }
+
+    document.getElementById('btnSaveChanges').addEventListener('click', triggerSaveFeedback);
+
+    window.addEventListener('keydown', (e) => {
+      if ((e.ctrlKey || e.metaKey) && e.key === 's') {
+        e.preventDefault();
+        triggerSaveFeedback();
+      }
+    });
+
+    // GSP Connection Test Feedback
+    const btnTestGsp = document.getElementById('btnTestGsp');
+    btnTestGsp.addEventListener('click', () => {
+      const origText = btnTestGsp.innerHTML;
+      btnTestGsp.innerHTML = '<span class="material-symbols-outlined text-[18px] animate-spin">refresh</span><span>Pinging NIC Gateway...</span>';
+      setTimeout(() => {
+        btnTestGsp.innerHTML = '<span class="material-symbols-outlined text-[18px] text-primary">check_circle</span><span class="text-primary font-bold">200 OK • Connected</span>';
+        setTimeout(() => {
+          btnTestGsp.innerHTML = origText;
+        }, 2500);
+      }, 1200);
+    });
+  </script>
+</div></div></main></div></body></html>

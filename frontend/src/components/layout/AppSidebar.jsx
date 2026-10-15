@@ -1,0 +1,430 @@
+import React, { useState, useEffect } from 'react';
+import { NavLink, useLocation, useNavigate } from 'react-router-dom';
+import { useMockSessionStore, ROLES } from '@/store/mockSessionStore';
+import { useAuthStore } from '@/store/authStore';
+import { SIDEBAR_GROUPS } from '@/config/sidebarConfig';
+import {
+  ChevronDown,
+  ChevronRight,
+  Lock,
+  LogOut,
+  Shield,
+  Building2,
+  SlidersHorizontal,
+  Pin,
+  PinOff
+} from 'lucide-react';
+
+export default function AppSidebar({
+  mobileOpen,
+  onCloseMobile,
+  isPinned = false,
+  onTogglePin
+}) {
+  const { pathname } = useLocation();
+  const navigate = useNavigate();
+  const { user, logout } = useAuthStore();
+  const {
+    role,
+    modules,
+    getActiveBranch,
+    checkAccess,
+    hasPermission,
+    badges
+  } = useMockSessionStore();
+
+  const [isHovered, setIsHovered] = useState(false);
+  const isExpanded = mobileOpen || isPinned || isHovered;
+
+  const currentRole = ROLES[role] || ROLES.OWNER;
+  const activeBranch = getActiveBranch();
+
+  // Dynamic user & business details
+  const userName = user?.name || user?.business?.name || 'Business Owner';
+  const businessName = user?.business?.name || activeBranch?.city || 'My Store';
+  const userInitials = userName
+    .trim()
+    .split(/\s+/)
+    .map((part) => part[0])
+    .slice(0, 2)
+    .join('')
+    .toUpperCase() || 'BO';
+
+  // Collapsible nav groups default state - all open so user can always see items
+  const [openSections, setOpenSections] = useState(() => {
+    try {
+      const saved = localStorage.getItem('klyro_sidebar_sections');
+      if (saved) {
+        const parsed = JSON.parse(saved);
+        return {
+          core: true,
+          billing: true,
+          restaurant: true,
+          hotel: true,
+          inventory: true,
+          settings: true,
+          ...parsed,
+          loyalty: true
+        };
+      }
+    } catch {}
+    return {
+      core: true,
+      billing: true,
+      restaurant: true,
+      hotel: true,
+      inventory: true,
+      loyalty: true,
+      settings: true
+    };
+  });
+
+  // Always auto-expand the section containing the current active route
+  useEffect(() => {
+    SIDEBAR_GROUPS.forEach((group) => {
+      const hasActive = group.items.some(
+        (item) =>
+          pathname === item.path ||
+          (item.path !== '/dashboard' && pathname.startsWith(item.path + '/'))
+      );
+      if (hasActive) {
+        setOpenSections((prev) => {
+          if (prev[group.id] === true) return prev;
+          const updated = { ...prev, [group.id]: true };
+          try {
+            localStorage.setItem(
+              'klyro_sidebar_sections',
+              JSON.stringify(updated)
+            );
+          } catch {}
+          return updated;
+        });
+      }
+    });
+  }, [pathname]);
+
+  const toggleSection = (key) => {
+    setOpenSections((prev) => {
+      const current = prev[key] !== false;
+      const updated = { ...prev, [key]: !current };
+      try {
+        localStorage.setItem(
+          'klyro_sidebar_sections',
+          JSON.stringify(updated)
+        );
+      } catch {}
+      return updated;
+    });
+  };
+
+  return (
+    <aside
+      onMouseEnter={() => setIsHovered(true)}
+      onMouseLeave={() => setIsHovered(false)}
+      className={`fixed inset-y-0 left-0 bg-slate-900 text-slate-200 flex flex-col border-r border-slate-800 font-sans transition-[width,transform] duration-250 ease-in-out ${
+        mobileOpen
+          ? 'translate-x-0 w-[256px] z-50 shadow-2xl'
+          : '-translate-x-full md:translate-x-0'
+      } ${
+        isExpanded
+          ? 'md:w-[256px] z-50 md:shadow-2xl md:shadow-black/70'
+          : 'md:w-[68px] z-40'
+      }`}
+    >
+      {/* Brand Header */}
+      <div
+        className={`h-14 border-b border-slate-800 shrink-0 bg-slate-950/40 flex items-center transition-all duration-200 ${
+          isExpanded ? 'px-3 justify-between' : 'px-0 justify-center'
+        }`}
+      >
+        <div
+          className={`flex items-center min-w-0 group cursor-pointer ${
+            isExpanded ? 'gap-2.5' : 'justify-center'
+          }`}
+          onClick={() => navigate('/dashboard')}
+          title="KLYRO Business Dashboard"
+        >
+          <div className="h-9 w-9 rounded-xl bg-teal-600 text-white flex items-center justify-center font-black text-sm tracking-tight shadow-md shadow-teal-900/30 shrink-0 transition-transform duration-200 group-hover:scale-105 group-hover:rotate-[-2deg]">
+            K
+          </div>
+          {isExpanded && (
+            <div className="truncate animate-in fade-in duration-200">
+              <h1 className="font-bold text-white text-sm tracking-tight leading-none transition-colors duration-200 group-hover:text-teal-300">
+                KLYRO <span className="text-teal-400 font-semibold text-xs">Business</span>
+              </h1>
+              <p className="text-[10px] text-slate-400 truncate mt-0.5 font-medium">
+                {activeBranch.name}
+              </p>
+            </div>
+          )}
+        </div>
+
+        {isExpanded && onTogglePin && (
+          <button
+            type="button"
+            onClick={onTogglePin}
+            title={
+              isPinned
+                ? 'Auto-hide sidebar (expand on mouse hover)'
+                : 'Pin sidebar expanded'
+            }
+            className={`p-1.5 rounded-lg transition-colors duration-150 animate-in fade-in duration-200 ${
+              isPinned
+                ? 'text-teal-300 bg-teal-500/20 hover:bg-teal-500/30'
+                : 'text-slate-400 hover:text-slate-200 hover:bg-slate-800'
+            }`}
+          >
+            {isPinned ? (
+              <Pin className="w-3.5 h-3.5 rotate-45" />
+            ) : (
+              <PinOff className="w-3.5 h-3.5" />
+            )}
+          </button>
+        )}
+      </div>
+
+      {/* Role Pill Banner */}
+      <div
+        className={`py-2 bg-slate-850 border-b border-slate-800/80 flex items-center transition-all duration-200 ${
+          isExpanded ? 'px-3 justify-between text-xs' : 'px-0 justify-center'
+        }`}
+      >
+        <div
+          className="flex items-center gap-1.5 truncate"
+          title={`Role: ${currentRole.label}`}
+        >
+          <Shield className="w-3.5 h-3.5 text-teal-400 shrink-0" />
+          {isExpanded && (
+            <span className="text-[11px] font-semibold text-slate-300 truncate animate-in fade-in duration-150">
+              {currentRole.label}
+            </span>
+          )}
+        </div>
+        {isExpanded && (
+          <span className="text-[10px] font-mono px-1.5 py-0.5 rounded bg-teal-500/20 text-teal-300 font-semibold border border-teal-500/30 animate-in fade-in duration-150">
+            {role}
+          </span>
+        )}
+      </div>
+
+      {/* Navigation Groups */}
+      <div className="flex-1 overflow-y-auto px-2 py-3 space-y-3 scrollbar-thin scrollbar-thumb-slate-800">
+        {SIDEBAR_GROUPS.map((group) => {
+          if (group.module && !modules[group.module]) return null;
+
+          const visibleItems = group.items.filter((item) => {
+            if (item.module && !modules[item.module]) return false;
+            return true;
+          });
+
+          if (visibleItems.length === 0) return null;
+
+          const isOpen = openSections[group.id] !== false;
+
+          return (
+            <div key={group.id} className="space-y-1">
+              {isExpanded ? (
+                <button
+                  type="button"
+                  onClick={() => toggleSection(group.id)}
+                  className="w-full flex items-center justify-between px-2.5 py-1.5 rounded-lg text-[11px] font-bold text-slate-400 uppercase tracking-wider hover:text-slate-200 hover:bg-slate-800/40 transition-all duration-200 group/hdr"
+                >
+                  <span className="transition-colors duration-200 group-hover/hdr:text-slate-200 truncate">
+                    {group.title}
+                  </span>
+                  <ChevronDown
+                    className={`w-3.5 h-3.5 text-slate-500 group-hover/hdr:text-teal-400 transition-transform duration-200 shrink-0 ${
+                      isOpen ? 'rotate-0' : '-rotate-90'
+                    }`}
+                  />
+                </button>
+              ) : (
+                <div
+                  className="h-px bg-slate-800/80 my-2 mx-1"
+                  title={group.title}
+                />
+              )}
+
+              {(isOpen || !isExpanded) && (
+                <div className="space-y-0.5">
+                  {visibleItems.map((item) => {
+                    const Icon = item.icon;
+                    const access = checkAccess(item.path);
+                    const isAllowed =
+                      access.allowed && hasPermission(item.permission);
+                    const isActive =
+                      pathname === item.path ||
+                      (item.path !== '/dashboard' &&
+                        item.path !== '/customers' &&
+                        pathname.startsWith(item.path + '/')) ||
+                      (item.path === '/customers' &&
+                        pathname.startsWith('/customers/') &&
+                        !pathname.startsWith('/customers/loyalty'));
+
+                    const badgeValue = item.badgeKey
+                      ? badges[item.badgeKey]
+                      : null;
+
+                    return (
+                      <NavLink
+                        key={item.path}
+                        to={
+                          isAllowed
+                            ? item.path
+                            : `/states/permission-denied?restrictedPath=${encodeURIComponent(
+                                item.path
+                              )}`
+                        }
+                        onClick={() => {
+                          if (mobileOpen && onCloseMobile) onCloseMobile();
+                        }}
+                        title={!isExpanded ? item.label : undefined}
+                        className={`relative flex items-center rounded-xl text-xs font-medium transition-all duration-200 ease-out group ${
+                          isExpanded
+                            ? 'justify-between px-3 py-2'
+                            : 'justify-center py-2.5 px-0'
+                        } ${
+                          isActive
+                            ? 'bg-teal-600 text-white font-semibold shadow-md shadow-teal-950/40'
+                            : !isAllowed
+                            ? 'text-slate-500 hover:text-slate-400 hover:bg-slate-800/30'
+                            : 'text-slate-300 hover:bg-slate-800/80 hover:text-white'
+                        }`}
+                      >
+                        {/* Glowing Left Accent Indicator */}
+                        <span
+                          className={`absolute left-0 top-1.5 bottom-1.5 w-1 rounded-r-full transition-all duration-200 ease-out ${
+                            isActive
+                              ? 'bg-white shadow-[0_0_8px_rgba(255,255,255,0.8)] opacity-100 scale-y-100'
+                              : 'bg-teal-400 opacity-0 group-hover:opacity-100 scale-y-50 group-hover:scale-y-100 shadow-[0_0_6px_rgba(45,212,191,0.7)]'
+                          }`}
+                        />
+
+                        {/* Icon & Label */}
+                        <div
+                          className={`flex items-center min-w-0 ${
+                            isExpanded
+                              ? 'gap-2.5 truncate transition-transform duration-200 ease-out group-hover:translate-x-1'
+                              : 'justify-center'
+                          }`}
+                        >
+                          <Icon
+                            className={`w-4 h-4 shrink-0 transition-all duration-200 ${
+                              isActive
+                                ? 'text-white'
+                                : !isAllowed
+                                ? 'text-slate-600 group-hover:text-slate-400'
+                                : 'text-slate-400 group-hover:text-teal-300 group-hover:scale-110'
+                            }`}
+                          />
+                          {isExpanded && (
+                            <span
+                              className={`truncate transition-colors duration-200 animate-in fade-in duration-150 ${
+                                isActive
+                                  ? 'text-white font-semibold'
+                                  : 'text-slate-300 group-hover:text-white'
+                              }`}
+                            >
+                              {item.label}
+                            </span>
+                          )}
+                        </div>
+
+                        {/* Collapsed dot badge */}
+                        {!isExpanded &&
+                          badgeValue !== null &&
+                          badgeValue !== undefined &&
+                          badgeValue > 0 && (
+                            <span className="absolute top-1.5 right-2 h-2 w-2 rounded-full bg-teal-400 ring-2 ring-slate-900" />
+                          )}
+
+                        {/* Expanded details (badges, lock, arrow) */}
+                        {isExpanded && (
+                          <div className="flex items-center gap-1.5 shrink-0 ml-1 animate-in fade-in duration-150">
+                            {badgeValue !== null &&
+                              badgeValue !== undefined &&
+                              badgeValue > 0 && (
+                                <span
+                                  className={`px-1.5 py-0.2 rounded-full text-[10px] font-bold transition-transform duration-200 group-hover:scale-105 ${
+                                    isActive
+                                      ? 'bg-white text-teal-800'
+                                      : item.badgeVariant === 'danger' ||
+                                        item.badgeVariant === 'rose'
+                                      ? 'bg-rose-500/20 text-rose-300 border border-rose-500/30'
+                                      : item.badgeVariant === 'amber'
+                                      ? 'bg-amber-500/20 text-amber-300 border border-amber-500/30'
+                                      : 'bg-teal-500/20 text-teal-300 border border-teal-500/30'
+                                  }`}
+                                >
+                                  {badgeValue}
+                                </span>
+                              )}
+
+                            {!isAllowed && (
+                              <Lock className="w-3 h-3 text-slate-500 shrink-0" />
+                            )}
+
+                            {isAllowed && !isActive && (
+                              <ChevronRight className="w-3.5 h-3.5 text-slate-500 opacity-0 -translate-x-1 group-hover:opacity-100 group-hover:translate-x-0 group-hover:text-teal-300 transition-all duration-200 shrink-0" />
+                            )}
+                          </div>
+                        )}
+                      </NavLink>
+                    );
+                  })}
+                </div>
+              )}
+            </div>
+          );
+        })}
+      </div>
+
+      {/* Footer User Profile & Switcher */}
+      <div
+        className={`p-2.5 border-t border-slate-800 bg-slate-950/60 shrink-0 transition-all duration-200 ${
+          isExpanded ? 'px-3' : 'px-0 flex justify-center'
+        }`}
+      >
+        <div
+          className={`flex items-center ${
+            isExpanded ? 'justify-between' : 'justify-center'
+          }`}
+        >
+          <div
+            className={`flex items-center min-w-0 group cursor-pointer transition-transform duration-200 ${
+              isExpanded ? 'gap-2.5 hover:translate-x-1' : 'justify-center'
+            }`}
+            onClick={() => navigate('/account/profile')}
+            title={`${userName} (Account Profile)`}
+          >
+            <div className="h-8 w-8 rounded-full bg-gradient-to-tr from-[#FF6A00] to-orange-500 text-white flex items-center justify-center font-bold text-xs shrink-0 shadow-inner group-hover:scale-105 transition-transform duration-200">
+              {userInitials}
+            </div>
+            {isExpanded && (
+              <div className="truncate animate-in fade-in duration-150">
+                <div className="text-xs font-semibold text-white truncate group-hover:text-orange-300 transition-colors">
+                  {userName}
+                </div>
+                <div className="text-[10px] text-slate-400 truncate">
+                  {businessName}
+                </div>
+              </div>
+            )}
+          </div>
+          {isExpanded && (
+            <button
+              onClick={() => {
+                logout();
+                navigate('/login');
+              }}
+              className="p-1.5 rounded-lg text-slate-400 hover:text-white hover:bg-slate-800 hover:scale-110 active:scale-95 transition-all duration-150 animate-in fade-in duration-150"
+              title="Sign Out"
+            >
+              <LogOut className="w-4 h-4" />
+            </button>
+          )}
+        </div>
+      </div>
+    </aside>
+  );
+}

@@ -1,0 +1,140 @@
+import 'dart:async';
+
+import 'package:dio/dio.dart';
+import 'package:scanloyal_customer/core/auth/secure_session_store.dart';
+import 'package:scanloyal_customer/core/config/app_environment.dart';
+import 'package:scanloyal_customer/features/auth/domain/auth_models.dart';
+import 'package:uuid/uuid.dart';
+
+typedef SessionExpired = Future<void> Function();
+
+final class ApiClient {
+  ApiClient({
+    required AppEnvironment environment,
+    required SecureSessionStore sessionStore,
+    required SessionExpired onSessionExpired,
+  }) : dio = Dio(
+         BaseOptions(
+           baseUrl: environment.apiBaseUrl.toString(),
+           connectTimeout: const Duration(seconds: 15),
+           receiveTimeout: const Duration(seconds: 20),
+           sendTimeout: const Duration(seconds: 20),
+           headers: const {'Accept': 'application/json'},
+         ),
+       ),
+       _sessionStore = sessionStore,
+       _onSessionExpired = onSessionExpired {
+    dio.interceptors.add(InterceptorsWrapper(onRequest: _onRequest));
+    dio.interceptors.add(
+      _AuthInterceptor(
+        dio: dio,
+        sessionStore: sessionStore,
+        accessToken: () => accessToken,
+        setTokens: setTokens,
+        onSessionExpired: onSessionExpired,
+      ),
+    );
+  }
+
+  final Dio dio;
+  final SecureSessionStore _sessionStore;
+  final SessionExpired _onSessionExpired;
+  String? accessToken;
+
+  void _onRequest(RequestOptions options, RequestInterceptorHandler handler) {
+    options.headers['X-Request-Id'] = const Uuid().v4();
+    if ({'POST', 'PATCH', 'PUT', 'DELETE'}.contains(options.method) &&
+        options.headers['Idempotency-Key'] == null) {
+      options.headers['Idempotency-Key'] = const Uuid().v4();
+    }
+    final token = accessToken;
+    if (token != null) options.headers['Authorization'] = 'Bearer $token';
+    handler.next(options);
+  }
+
+  Future<void> setTokens(TokenPair tokens) async {
+    accessToken = tokens.accessToken;
+    await _sessionStore.writeRefreshToken(tokens.refreshToken);
+  }
+
+  Future<void> clearSession() async {
+    accessToken = null;
+    await _sessionStore.clearSession();
+    await _onSessionExpired();
+  }
+}
+
+final class _AuthInterceptor extends Interceptor {
+  _AuthInterceptor({
+    required this.dio,
+    required this.sessionStore,
+    required this.accessToken,
+    required this.setTokens,
+    required this.onSessionExpired,
+  });
+
+  final Dio dio;
+  final SecureSessionStore sessionStore;
+  final String? Function() accessToken;
+  final Future<void> Function(TokenPair tokens) setTokens;
+  final SessionExpired onSessionExpired;
+  Completer<String?>? _refreshCompleter;
+
+  @override
+  Future<void> onError(
+    DioException error,
+    ErrorInterceptorHandler handler,
+  ) async {
+    final request = error.requestOptions;
+    if (error.response?.statusCode != 401 ||
+        request.extra['retriedAfterRefresh'] == true ||
+        request.path.endsWith('/auth/refresh')) {
+      handler.next(error);
+      return;
+    }
+
+    final token = await _refreshOnce();
+    if (token == null) {
+      await sessionStore.clearSession();
+      await onSessionExpired();
+      handler.next(error);
+      return;
+    }
+
+    request.extra['retriedAfterRefresh'] = true;
+    request.headers['Authorization'] = 'Bearer $token';
+    try {
+      handler.resolve(await dio.fetch<dynamic>(request));
+    } on DioException catch (retryError) {
+      handler.next(retryError);
+    }
+  }
+
+  Future<String?> _refreshOnce() async {
+    final active = _refreshCompleter;
+    if (active != null) return active.future;
+    final completer = Completer<String?>();
+    _refreshCompleter = completer;
+    try {
+      final refreshToken = await sessionStore.readRefreshToken();
+      if (refreshToken == null) {
+        completer.complete(null);
+        return null;
+      }
+      final response = await Dio(BaseOptions(baseUrl: dio.options.baseUrl))
+          .post<Map<String, dynamic>>(
+            '/auth/refresh',
+            data: {'refreshToken': refreshToken},
+          );
+      final tokens = TokenPair.fromJson(response.data!);
+      await setTokens(tokens);
+      completer.complete(tokens.accessToken);
+      return tokens.accessToken;
+    } catch (_) {
+      completer.complete(null);
+      return null;
+    } finally {
+      _refreshCompleter = null;
+    }
+  }
+}

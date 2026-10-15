@@ -1,0 +1,680 @@
+<!DOCTYPE html>
+
+<html lang="en"><head><meta charset="utf-8"/><meta content="width=device-width, initial-scale=1.0" name="viewport"/><meta content="web_dashboard" name="shell-type"/><link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:opsz,wght,FILL,GRAD@20..48,100..700,0..1,-50..200" rel="stylesheet"/><link href="https://fonts.googleapis.com" rel="preconnect"/><link crossorigin="" href="https://fonts.gstatic.com" rel="preconnect"/><link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;family=Plus+Jakarta+Sans:wght@600;700&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/><style>@layer base{html,body{margin:0;padding:0;}body{overscroll-behavior:none;}main>:first-child{margin-top:0!important;}main>:last-child{margin-bottom:0!important;}}::-webkit-scrollbar{display:none;}</style><script src="https://cdn.tailwindcss.com"></script><script id="tailwind-config">tailwind.config = {
+  darkMode: "class",
+  theme: {
+    extend: {
+      "colors": {
+        "on-surface-variant": "#3e4947",
+        "surface-variant": "#dce2f7",
+        "tertiary-fixed": "#ffdad8",
+        "surface-bright": "#f9f9ff",
+        "tertiary-container": "#c43038",
+        "on-primary-container": "#a3faef",
+        "background": "#f9f9ff",
+        "secondary-fixed": "#ffddb8",
+        "on-error": "#ffffff",
+        "on-secondary-fixed": "#2a1700",
+        "primary-fixed-dim": "#80d5cb",
+        "secondary-container": "#fea619",
+        "error": "#ba1a1a",
+        "surface-container": "#e9edff",
+        "surface-container-lowest": "#ffffff",
+        "on-primary-fixed-variant": "#00504a",
+        "on-background": "#141b2b",
+        "inverse-on-surface": "#edf0ff",
+        "error-container": "#ffdad6",
+        "on-primary": "#ffffff",
+        "primary-fixed": "#9cf2e8",
+        "on-tertiary-container": "#ffe4e2",
+        "primary": "#005c55",
+        "surface-tint": "#006a63",
+        "on-tertiary": "#ffffff",
+        "surface-container-high": "#e1e8fd",
+        "on-tertiary-fixed": "#410006",
+        "on-error-container": "#93000a",
+        "inverse-surface": "#293040",
+        "on-tertiary-fixed-variant": "#92011a",
+        "surface-dim": "#d3daef",
+        "primary-container": "#0f766e",
+        "outline": "#6e7977",
+        "on-primary-fixed": "#00201d",
+        "on-secondary-container": "#684000",
+        "surface-container-highest": "#dce2f7",
+        "secondary": "#855300",
+        "on-secondary": "#ffffff",
+        "inverse-primary": "#80d5cb",
+        "surface-container-low": "#f1f3ff",
+        "outline-variant": "#bdc9c6",
+        "surface": "#f9f9ff",
+        "on-secondary-fixed-variant": "#653e00",
+        "tertiary-fixed-dim": "#ffb3b0",
+        "on-surface": "#141b2b",
+        "tertiary": "#a11323",
+        "secondary-fixed-dim": "#ffb95f"
+      },
+      "borderRadius": {
+        "DEFAULT": "0.25rem",
+        "lg": "0.5rem",
+        "xl": "0.75rem",
+        "full": "9999px"
+      },
+      "spacing": {
+        "margin": "1.5rem",
+        "space-lg": "1rem",
+        "space-sm": "0.5rem",
+        "space-xs": "0.25rem",
+        "space-md": "0.75rem",
+        "gutter": "1rem",
+        "space-xl": "1.5rem"
+      },
+      "fontFamily": {
+        "label-md": ["Inter"],
+        "headline-xl": ["Plus Jakarta Sans"],
+        "body-md": ["Inter"],
+        "body-sm": ["Inter"],
+        "tabular-data": ["Inter"],
+        "headline-sm": ["Plus Jakarta Sans"],
+        "headline-lg": ["Plus Jakarta Sans"],
+        "body-sm-medium": ["Inter"],
+        "body-lg": ["Inter"],
+        "metric-kpi": ["Plus Jakarta Sans"],
+        "body-md-medium": ["Inter"],
+        "headline-md": ["Plus Jakarta Sans"],
+        "label-xs": ["Inter"],
+        "kbd-shortcut": ["Inter"]
+      },
+      "fontSize": {
+        "label-md": ["0.75rem", {"lineHeight": "1rem", "letterSpacing": "0.02em", "fontWeight": "600"}],
+        "headline-xl": ["2rem", {"lineHeight": "2.5rem", "letterSpacing": "-0.02em", "fontWeight": "700"}],
+        "body-md": ["0.875rem", {"lineHeight": "1.25rem", "letterSpacing": "0em", "fontWeight": "400"}],
+        "body-sm": ["0.75rem", {"lineHeight": "1rem", "letterSpacing": "0em", "fontWeight": "400"}],
+        "tabular-data": ["0.875rem", {"lineHeight": "1.25rem", "letterSpacing": "0em", "fontWeight": "500"}],
+        "headline-sm": ["1.125rem", {"lineHeight": "1.5rem", "letterSpacing": "-0.01em", "fontWeight": "600"}],
+        "headline-lg": ["1.5rem", {"lineHeight": "2rem", "letterSpacing": "-0.02em", "fontWeight": "700"}],
+        "body-sm-medium": ["0.75rem", {"lineHeight": "1rem", "letterSpacing": "0em", "fontWeight": "500"}],
+        "body-lg": ["1rem", {"lineHeight": "1.5rem", "letterSpacing": "0em", "fontWeight": "400"}],
+        "metric-kpi": ["1.75rem", {"lineHeight": "2.25rem", "letterSpacing": "-0.02em", "fontWeight": "700"}],
+        "body-md-medium": ["0.875rem", {"lineHeight": "1.25rem", "letterSpacing": "0em", "fontWeight": "500"}],
+        "headline-md": ["1.25rem", {"lineHeight": "1.75rem", "letterSpacing": "-0.01em", "fontWeight": "600"}],
+        "label-xs": ["0.6875rem", {"lineHeight": "0.875rem", "letterSpacing": "0.04em", "fontWeight": "600"}],
+        "kbd-shortcut": ["0.6875rem", {"lineHeight": "0.875rem", "letterSpacing": "0.02em", "fontWeight": "500"}]
+      }
+    }
+  }
+}</script></head><body class="bg-background font-body-md text-body-md text-on-surface antialiased"><aside class="fixed left-0 top-0 bottom-0 w-64 bg-surface-container-lowest shadow-[0_1px_8px_rgba(0,0,0,0.04)] z-50 flex flex-col justify-between overflow-y-auto"><div class="flex flex-col"><div class="h-16 px-space-xl flex items-center justify-between bg-surface-container-lowest"><div class="flex items-center gap-space-sm"><span class="font-headline-lg text-headline-lg text-primary tracking-tight">KLYRO</span><span class="px-1.5 py-0.5 rounded bg-primary-container text-on-primary-container font-label-xs text-label-xs">PRO</span></div><span class="material-symbols-outlined text-outline text-[20px]">hub</span></div><nav class="px-space-md py-space-sm space-y-1" data-active-classes="bg-primary-container text-on-primary font-body-sm-medium text-body-sm-medium rounded-lg"><a class="flex items-center gap-space-md px-space-md py-space-sm rounded-lg text-on-surface-variant hover:bg-surface-container-high hover:text-on-surface transition-colors" data-path="dashboard" href="#"><span class="material-symbols-outlined text-[20px]">space_dashboard</span><span class="font-body-sm text-body-sm">Dashboard</span></a><a class="flex items-center gap-space-md px-space-md py-space-sm rounded-lg text-on-surface-variant hover:bg-surface-container-high hover:text-on-surface transition-colors" data-path="billing-pos" href="#"><span class="material-symbols-outlined text-[20px]">point_of_sale</span><span class="font-body-sm text-body-sm">Billing / POS</span></a><a class="flex items-center gap-space-md px-space-md py-space-sm rounded-lg text-on-surface-variant hover:bg-surface-container-high hover:text-on-surface transition-colors" data-path="live-orders-kitchen" href="#"><span class="material-symbols-outlined text-[20px]">restaurant</span><span class="font-body-sm text-body-sm">Live Orders &amp; Kitchen</span></a><div class="pt-space-xs"><div class="flex items-center justify-between px-space-md py-space-sm rounded-lg text-primary bg-surface-container-low"><div class="flex items-center gap-space-md"><span class="material-symbols-outlined text-[20px]">hotel</span><span class="font-body-sm-medium text-body-sm-medium">Hotel Front Desk</span></div><span class="material-symbols-outlined text-[18px]">expand_more</span></div><div class="pl-space-lg pr-space-xs py-space-xs space-y-1"><a class="flex items-center px-space-md py-space-xs rounded-lg text-on-surface-variant hover:bg-surface-container-high hover:text-on-surface transition-colors font-body-sm text-body-sm" data-path="front-desk-overview" href="#">Front Desk Overview</a><a class="flex items-center px-space-md py-space-xs rounded-lg text-on-surface-variant hover:bg-surface-container-high hover:text-on-surface transition-colors font-body-sm text-body-sm" data-path="room-assignment-tape-chart" href="#">Room Assignment / Tape Chart</a><a class="flex items-center px-space-md py-space-xs rounded-lg text-on-surface-variant hover:bg-surface-container-high hover:text-on-surface transition-colors font-body-sm text-body-sm" data-path="rates-availability" href="#">Rates &amp; Availability</a><a aria-current="page" class="flex items-center px-space-md py-space-xs transition-colors bg-primary-container text-on-primary font-body-sm-medium text-body-sm-medium rounded-lg" data-path="bookings" href="#">Bookings</a><a class="flex items-center px-space-md py-space-xs rounded-lg text-on-surface-variant hover:bg-surface-container-high hover:text-on-surface transition-colors font-body-sm text-body-sm" data-path="housekeeping" href="#">Housekeeping</a></div></div><div class="pt-space-sm space-y-1"><div class="px-space-md py-space-xs font-label-xs text-label-xs text-outline uppercase tracking-wider">Operations</div><a class="flex items-center gap-space-md px-space-md py-space-sm rounded-lg text-on-surface-variant hover:bg-surface-container-high hover:text-on-surface transition-colors" data-path="stock-levels" href="#"><span class="material-symbols-outlined text-[20px]">inventory_2</span><span class="font-body-sm text-body-sm">Stock Levels</span></a><a class="flex items-center gap-space-md px-space-md py-space-sm rounded-lg text-on-surface-variant hover:bg-surface-container-high hover:text-on-surface transition-colors" data-path="purchase-orders" href="#"><span class="material-symbols-outlined text-[20px]">receipt_long</span><span class="font-body-sm text-body-sm">Purchase Orders</span></a><a class="flex items-center gap-space-md px-space-md py-space-sm rounded-lg text-on-surface-variant hover:bg-surface-container-high hover:text-on-surface transition-colors" data-path="customers-loyalty" href="#"><span class="material-symbols-outlined text-[20px]">loyalty</span><span class="font-body-sm text-body-sm">Customers &amp; Loyalty</span></a><a class="flex items-center gap-space-md px-space-md py-space-sm rounded-lg text-on-surface-variant hover:bg-surface-container-high hover:text-on-surface transition-colors" data-path="reports" href="#"><span class="material-symbols-outlined text-[20px]">monitoring</span><span class="font-body-sm text-body-sm">Reports</span></a><a class="flex items-center gap-space-md px-space-md py-space-sm rounded-lg text-on-surface-variant hover:bg-surface-container-high hover:text-on-surface transition-colors" data-path="settings" href="#"><span class="material-symbols-outlined text-[20px]">settings</span><span class="font-body-sm text-body-sm">Settings</span></a></div></nav></div><div class="p-space-md"><div class="p-space-md rounded-xl bg-surface-container-low flex flex-col gap-space-xs"><div class="flex items-center gap-space-xs"><span class="w-2 h-2 rounded-full bg-primary animate-pulse"></span><span class="font-label-xs text-label-xs text-primary font-bold uppercase tracking-wider">SYNC STATUS: Online</span></div><p class="font-body-sm text-body-sm text-on-surface-variant">All 3 Terminals Connected</p></div></div></aside><div class="pl-64"><header class="fixed top-0 left-64 right-0 h-16 bg-surface-container-lowest/95 backdrop-blur-md shadow-[0_1px_8px_rgba(0,0,0,0.04)] z-40 px-space-xl flex items-center justify-between"><div class="flex items-center gap-space-lg"><div class="flex items-center gap-space-sm px-space-md py-1.5 rounded-lg bg-surface-container-low hover:bg-surface-container transition-colors cursor-pointer"><span class="material-symbols-outlined text-primary text-[20px]">domain</span><div class="flex flex-col"><span class="font-body-sm-medium text-body-sm-medium text-on-surface leading-tight">Kalinga Residency</span><span class="font-label-xs text-label-xs text-on-surface-variant leading-tight">Puri &amp; Sanjeevani</span></div><span class="material-symbols-outlined text-outline text-[18px]">swap_vert</span></div><div class="h-5 w-px bg-surface-container-high"></div><div class="flex items-center gap-space-xs font-body-sm text-body-sm text-on-surface-variant"><span class="hover:text-on-surface cursor-pointer">KLYRO</span><span class="material-symbols-outlined text-[16px] text-outline">chevron_right</span><span class="hover:text-on-surface cursor-pointer">Hotel Front Desk</span><span class="material-symbols-outlined text-[16px] text-outline">chevron_right</span><span class="font-body-sm-medium text-body-sm-medium text-on-surface">Bookings</span></div></div><div class="flex items-center gap-space-lg"><div class="flex items-center gap-space-sm w-72 px-space-md py-1.5 rounded-lg bg-surface-container-low"><span class="material-symbols-outlined text-outline text-[18px]">search</span><input class="bg-transparent w-full text-on-surface font-body-sm text-body-sm focus:outline-none placeholder:text-outline" placeholder="Search guests, bookings, rooms..." type="text"/><span class="px-1.5 py-0.5 rounded bg-surface-container-highest text-on-surface-variant font-kbd-shortcut text-kbd-shortcut">Ctrl+K</span></div><div class="flex items-center gap-space-xs font-tabular-data text-tabular-data text-on-surface-variant"><span class="material-symbols-outlined text-[18px]">schedule</span><span>14 Oct • 19:42 IST</span></div><button class="relative p-1.5 rounded-lg hover:bg-surface-container-low transition-colors text-on-surface-variant hover:text-on-surface"><span class="material-symbols-outlined text-[20px]">notifications</span><span class="absolute top-1 right-1 w-2 h-2 rounded-full bg-error"></span></button><div class="flex items-center gap-space-md pl-space-xs"><div class="flex flex-col text-right"><span class="font-body-sm-medium text-body-sm-medium text-on-surface leading-tight">Rakesh</span><span class="font-label-xs text-label-xs text-on-surface-variant leading-tight">Proprietor</span></div><div class="w-8 h-8 rounded-full bg-primary flex items-center justify-center"><span class="material-symbols-outlined text-on-primary text-[18px]">person</span></div></div></div></header><main class="w-full pt-16 bg-background min-h-screen px-margin"><div class="flex flex-col w-full pb-16">
+<!-- Top Navigation & Action Bar -->
+<div class="flex flex-col gap-space-md mb-space-lg">
+<!-- Breadcrumb & Back Link -->
+<div class="flex items-center justify-between">
+<a class="inline-flex items-center gap-space-xs text-primary hover:text-primary-container font-body-sm-medium text-body-sm-medium transition-colors" href="#">
+<span class="material-symbols-outlined text-[18px]">arrow_back</span>
+<span>Back to Bookings</span>
+</a>
+<div class="flex items-center gap-space-sm text-on-surface-variant font-label-xs text-label-xs tracking-wider uppercase">
+<span class="flex items-center gap-1"><span class="w-1.5 h-1.5 rounded-full bg-primary"></span>PMS Folio Live</span>
+<span>•</span>
+<span>ID: BKG-2026-9402</span>
+</div>
+</div>
+<!-- Main Header Card -->
+<div class="bg-surface-container-lowest p-space-lg rounded-xl shadow-sm flex flex-col xl:flex-row xl:items-center justify-between gap-space-lg">
+<div class="flex flex-col sm:flex-row sm:items-center gap-space-md">
+<div>
+<div class="flex flex-wrap items-center gap-space-sm">
+<h1 class="font-headline-lg text-headline-lg text-on-surface tracking-tight">Booking #HTL-9402</h1>
+<span class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-surface-container-low text-primary font-label-xs text-label-xs">
+<span class="w-1.5 h-1.5 rounded-full bg-primary animate-pulse"></span>
+              Checked-in (In-House)
+            </span>
+<span class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-secondary-fixed text-on-secondary-fixed font-label-xs text-label-xs">
+<span class="material-symbols-outlined text-[14px]">stars</span>
+              Direct App • VIP Gold
+            </span>
+</div>
+<p class="font-body-sm text-body-sm text-on-surface-variant mt-1">
+            Booked on 02 Oct 2026, 14:15 IST • Assigned to Floor Supervisor: Rakesh (Desk 1)
+          </p>
+</div>
+</div>
+<!-- Action Button Group -->
+<div class="flex flex-wrap items-center gap-space-sm">
+<button class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-surface-container-low text-on-surface hover:bg-surface-container transition-colors font-body-sm-medium text-body-sm-medium" type="button">
+<span class="material-symbols-outlined text-[18px] text-primary">send_to_mobile</span>
+<span>Resend Voucher / WhatsApp</span>
+</button>
+<button class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-surface-container-low text-on-surface hover:bg-surface-container transition-colors font-body-sm-medium text-body-sm-medium" type="button">
+<span class="material-symbols-outlined text-[18px] text-outline">edit_calendar</span>
+<span>Modify Booking</span>
+</button>
+<div class="relative group">
+<button class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-error-container text-on-error-container hover:bg-tertiary-fixed transition-colors font-body-sm-medium text-body-sm-medium" type="button">
+<span class="material-symbols-outlined text-[18px]">cancel</span>
+<span>Cancel Booking</span>
+<span class="material-symbols-outlined text-[14px]">info</span>
+</button>
+<!-- Hover Penalty Tooltip -->
+<div class="absolute right-0 top-full mt-1.5 w-60 p-space-sm rounded-lg bg-inverse-surface text-inverse-on-surface shadow-md opacity-0 pointer-events-none group-hover:opacity-100 group-hover:pointer-events-auto transition-opacity z-30 font-body-sm text-body-sm">
+<p class="font-label-xs text-label-xs text-tertiary-fixed font-bold uppercase mb-0.5">Penalty Notice</p>
+            Cancellation within 48h window incurs 1 night fee: <span class="font-semibold text-inverse-on-surface">₹7,280.00</span>
+</div>
+</div>
+<button class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-surface-container-low text-on-surface-variant hover:bg-surface-container transition-colors font-body-sm-medium text-body-sm-medium" type="button">
+<span class="material-symbols-outlined text-[18px]">person_off</span>
+<span>Mark No-Show</span>
+</button>
+<button class="inline-flex items-center gap-2 px-4 py-1.5 rounded-lg bg-primary text-on-primary hover:bg-primary-container transition-colors font-body-sm-medium text-body-sm-medium shadow-sm" type="button">
+<span class="material-symbols-outlined text-[18px]">receipt_long</span>
+<span>Go to Folio &amp; Checkout</span>
+<span class="px-1.5 py-0.2 bg-on-primary/20 text-on-primary rounded font-kbd-shortcut text-kbd-shortcut">F5</span>
+</button>
+</div>
+</div>
+</div>
+<!-- Main Grid: 65% Left (7 cols), 35% Right (5 cols) -->
+<div class="grid grid-cols-1 lg:grid-cols-12 gap-space-lg">
+<!-- LEFT COLUMN (Main Data Cards) -->
+<div class="lg:col-span-8 flex flex-col gap-space-lg">
+<!-- 1. Guest Information Card -->
+<div class="bg-surface-container-lowest p-space-lg rounded-xl shadow-sm">
+<div class="flex items-center justify-between pb-space-md mb-space-md bg-surface-container-low -mx-space-lg -mt-space-lg px-space-lg pt-space-md rounded-t-xl">
+<div class="flex items-center gap-space-sm">
+<span class="material-symbols-outlined text-primary text-[20px]">badge</span>
+<h2 class="font-headline-sm text-headline-sm text-on-surface">Primary Guest Profile</h2>
+</div>
+<span class="px-2 py-0.5 rounded bg-surface-container-highest text-on-surface-variant font-label-xs text-label-xs">GUEST-REF #7719</span>
+</div>
+<div class="flex flex-col md:flex-row items-start md:items-center justify-between gap-space-lg">
+<div class="flex items-center gap-space-lg">
+<div class="w-16 h-16 rounded-2xl bg-primary-fixed flex items-center justify-center text-on-primary-fixed font-headline-lg text-headline-lg font-bold">
+              AS
+            </div>
+<div class="flex flex-col">
+<div class="flex items-center gap-space-sm">
+<span class="font-headline-md text-headline-md text-on-surface">Ananya Sahoo</span>
+<span class="inline-flex items-center gap-0.5 px-2 py-0.5 rounded-full bg-secondary-fixed text-on-secondary-fixed font-label-xs text-label-xs font-semibold">
+<span class="material-symbols-outlined text-[14px]">military_tech</span> VIP Gold
+                </span>
+</div>
+<div class="flex flex-wrap items-center gap-x-3 gap-y-1 mt-1 text-on-surface-variant font-body-sm text-body-sm">
+<span class="inline-flex items-center gap-1">
+<span class="material-symbols-outlined text-[16px] text-outline">history</span> 4 Prior Stays
+                </span>
+<span>•</span>
+<span class="inline-flex items-center gap-1 font-body-sm-medium text-body-sm-medium text-primary">
+                  ₹84,000 Lifetime Spend
+                </span>
+<span>•</span>
+<span class="inline-flex items-center gap-1">
+<span class="material-symbols-outlined text-[16px] text-outline">location_on</span> Kolkata, WB
+                </span>
+</div>
+</div>
+</div>
+<div class="flex items-center gap-space-sm">
+<a class="p-2 rounded-lg bg-surface-container-low text-primary hover:bg-surface-container transition-colors" href="tel:+919830122910" title="Call Guest">
+<span class="material-symbols-outlined text-[20px]">call</span>
+</a>
+<a class="p-2 rounded-lg bg-surface-container-low text-primary hover:bg-surface-container transition-colors" href="mailto:ananya.sahoo@email.com" title="Email Guest">
+<span class="material-symbols-outlined text-[20px]">mail</span>
+</a>
+<button class="p-2 rounded-lg bg-surface-container-low text-on-surface-variant hover:bg-surface-container transition-colors" title="Guest History" type="button">
+<span class="material-symbols-outlined text-[20px]">history_edu</span>
+</button>
+</div>
+</div>
+<!-- Contact & Identification Badges -->
+<div class="grid grid-cols-1 sm:grid-cols-3 gap-space-md mt-space-lg pt-space-md bg-surface-container-low p-space-md rounded-lg">
+<div>
+<span class="font-label-xs text-label-xs text-outline uppercase block">Mobile Phone</span>
+<span class="font-body-md-medium text-body-md-medium text-on-surface">+91 98301 22910</span>
+</div>
+<div>
+<span class="font-label-xs text-label-xs text-outline uppercase block">Email Address</span>
+<span class="font-body-md-medium text-body-md-medium text-on-surface">ananya.sahoo@email.com</span>
+</div>
+<div>
+<span class="font-label-xs text-label-xs text-outline uppercase block">Government Identification</span>
+<div class="flex items-center gap-1.5 mt-0.5">
+<span class="material-symbols-outlined text-[16px] text-primary">verified_user</span>
+<span class="font-body-md-medium text-body-md-medium text-on-surface">Aadhaar (XXXX-4819)</span>
+</div>
+</div>
+</div>
+</div>
+<!-- 2. Stay Details & Room Assignment -->
+<div class="bg-surface-container-lowest p-space-lg rounded-xl shadow-sm">
+<div class="flex items-center justify-between pb-space-md mb-space-md bg-surface-container-low -mx-space-lg -mt-space-lg px-space-lg pt-space-md rounded-t-xl">
+<div class="flex items-center gap-space-sm">
+<span class="material-symbols-outlined text-primary text-[20px]">meeting_room</span>
+<h2 class="font-headline-sm text-headline-sm text-on-surface">Stay Details &amp; Room Assignment</h2>
+</div>
+<span class="px-2.5 py-0.5 rounded bg-surface-container-high text-primary font-body-sm-medium text-body-sm-medium">3 Nights Duration</span>
+</div>
+<div class="grid grid-cols-1 md:grid-cols-2 gap-space-lg">
+<!-- Room Highlight Box -->
+<div class="p-space-md rounded-xl bg-surface-container-low flex flex-col justify-between">
+<div>
+<div class="flex items-center justify-between">
+<span class="px-2 py-0.5 rounded bg-surface-container text-on-surface-variant font-label-xs text-label-xs uppercase tracking-wider">Allocated Unit</span>
+<span class="inline-flex items-center gap-1 font-label-xs text-label-xs text-primary bg-primary-fixed/40 px-2 py-0.5 rounded-full">
+<span class="w-1.5 h-1.5 rounded-full bg-primary"></span>
+                  Active Keycard #0208
+                </span>
+</div>
+<div class="mt-space-md">
+<span class="font-headline-xl text-headline-xl text-primary font-bold">Room 208</span>
+<p class="font-body-md-medium text-body-md-medium text-on-surface">Floor 2 • Sea View Suite</p>
+<p class="font-body-sm text-body-sm text-on-surface-variant mt-0.5">King Bed, Private Sea-Facing Balcony, Jacuzzi</p>
+</div>
+</div>
+<div class="pt-space-md mt-space-md bg-surface-container-lowest p-space-sm rounded-lg flex items-center justify-between">
+<span class="font-body-sm text-body-sm text-on-surface-variant">Keycard Encoded at 13:45 IST</span>
+<button class="text-primary hover:text-primary-container font-body-sm-medium text-body-sm-medium inline-flex items-center gap-1" type="button">
+<span class="material-symbols-outlined text-[16px]">nfc</span> Re-Issue Card
+              </button>
+</div>
+</div>
+<!-- Schedule & Occupancy Details -->
+<div class="flex flex-col justify-between space-y-space-md">
+<div class="grid grid-cols-2 gap-space-md">
+<div class="p-space-md rounded-lg bg-surface-container-low">
+<span class="font-label-xs text-label-xs text-outline uppercase block">Check-In</span>
+<span class="font-body-md-medium text-body-md-medium text-on-surface block mt-1">Wed, 14 Oct 2026</span>
+<span class="font-tabular-data text-tabular-data text-primary">12:00 PM IST</span>
+</div>
+<div class="p-space-md rounded-lg bg-surface-container-low">
+<span class="font-label-xs text-label-xs text-outline uppercase block">Check-Out</span>
+<span class="font-body-md-medium text-body-md-medium text-on-surface block mt-1">Sat, 17 Oct 2026</span>
+<span class="font-tabular-data text-tabular-data text-on-surface-variant">11:00 AM IST</span>
+</div>
+</div>
+<div class="grid grid-cols-2 gap-space-md">
+<div class="p-space-md rounded-lg bg-surface-container-low">
+<span class="font-label-xs text-label-xs text-outline uppercase block">Occupancy</span>
+<span class="font-body-md-medium text-body-md-medium text-on-surface block mt-1">2 Adults, 1 Child</span>
+<span class="font-body-sm text-body-sm text-on-surface-variant">Extra Bed Provided</span>
+</div>
+<div class="p-space-md rounded-lg bg-surface-container-low">
+<span class="font-label-xs text-label-xs text-outline uppercase block">Meal Plan</span>
+<span class="font-body-md-medium text-body-md-medium text-on-surface block mt-1">CP (Continental Plan)</span>
+<span class="font-body-sm text-body-sm text-primary">Complimentary Breakfast</span>
+</div>
+</div>
+</div>
+</div>
+</div>
+<!-- 3. Nightly Price Breakdown & Commercials -->
+<div class="bg-surface-container-lowest p-space-lg rounded-xl shadow-sm">
+<div class="flex items-center justify-between pb-space-md mb-space-md bg-surface-container-low -mx-space-lg -mt-space-lg px-space-lg pt-space-md rounded-t-xl">
+<div class="flex items-center gap-space-sm">
+<span class="material-symbols-outlined text-primary text-[20px]">request_quote</span>
+<h2 class="font-headline-sm text-headline-sm text-on-surface">Nightly Price Breakdown &amp; Commercials</h2>
+</div>
+<span class="font-label-xs text-label-xs text-outline uppercase">SAC Code: 996311 (Hotel Service)</span>
+</div>
+<div class="overflow-x-auto">
+<table class="w-full text-left font-body-sm text-body-sm">
+<thead>
+<tr class="bg-surface-container-low text-on-surface-variant uppercase font-label-xs text-label-xs">
+<th class="py-2.5 px-3 rounded-l-lg">Item / Date Description</th>
+<th class="py-2.5 px-3">Plan / Type</th>
+<th class="py-2.5 px-3 text-center">Qty / Nights</th>
+<th class="py-2.5 px-3 text-right rounded-r-lg">Amount (INR)</th>
+</tr>
+</thead>
+<tbody class="text-on-surface divide-y divide-surface-container-low">
+<tr>
+<td class="py-3 px-3">
+<div class="font-body-md-medium text-body-md-medium">Night 1 — 14 Oct 2026 (Wednesday)</div>
+<span class="text-outline text-label-xs font-label-xs">Standard Midweek Tariff</span>
+</td>
+<td class="py-3 px-3">Sea View Suite (CP)</td>
+<td class="py-3 px-3 text-center font-tabular-data text-tabular-data">1 Night</td>
+<td class="py-3 px-3 text-right font-tabular-data text-tabular-data">₹6,500.00</td>
+</tr>
+<tr>
+<td class="py-3 px-3">
+<div class="font-body-md-medium text-body-md-medium">Night 2 — 15 Oct 2026 (Thursday)</div>
+<span class="text-outline text-label-xs font-label-xs">Standard Midweek Tariff</span>
+</td>
+<td class="py-3 px-3">Sea View Suite (CP)</td>
+<td class="py-3 px-3 text-center font-tabular-data text-tabular-data">1 Night</td>
+<td class="py-3 px-3 text-right font-tabular-data text-tabular-data">₹6,500.00</td>
+</tr>
+<tr>
+<td class="py-3 px-3">
+<div class="font-body-md-medium text-body-md-medium">Night 3 — 16 Oct 2026 (Friday)</div>
+<span class="text-secondary font-label-xs text-label-xs font-semibold">Weekend Differential Rate</span>
+</td>
+<td class="py-3 px-3">Sea View Suite (CP)</td>
+<td class="py-3 px-3 text-center font-tabular-data text-tabular-data">1 Night</td>
+<td class="py-3 px-3 text-right font-tabular-data text-tabular-data">₹7,600.00</td>
+</tr>
+<tr>
+<td class="py-3 px-3">
+<div class="font-body-md-medium text-body-md-medium">Extra Person / Child Bed Charge</div>
+<span class="text-outline text-label-xs font-label-xs">Rollaway bed for 1 Child (Entire stay)</span>
+</td>
+<td class="py-3 px-3">Add-on Facility</td>
+<td class="py-3 px-3 text-center font-tabular-data text-tabular-data">1 Service</td>
+<td class="py-3 px-3 text-right font-tabular-data text-tabular-data">₹1,500.00</td>
+</tr>
+</tbody>
+</table>
+</div>
+<!-- Calculation Subtotal Ledger -->
+<div class="mt-space-md pt-space-md bg-surface-container-low p-space-md rounded-xl flex flex-col gap-1.5">
+<div class="flex justify-between items-center font-body-sm text-body-sm text-on-surface-variant">
+<span>Room Base Tariff Subtotal</span>
+<span class="font-tabular-data text-tabular-data text-on-surface">₹20,600.00</span>
+</div>
+<div class="flex justify-between items-center font-body-sm text-body-sm text-on-surface-variant">
+<span>Extra Bed Add-on</span>
+<span class="font-tabular-data text-tabular-data text-on-surface">₹1,500.00</span>
+</div>
+<div class="flex justify-between items-center font-body-sm text-body-sm text-on-surface-variant">
+<span>GST (12% Accommodation Tax)</span>
+<span class="font-tabular-data text-tabular-data text-on-surface">₹2,652.00</span>
+</div>
+<div class="flex justify-between items-center font-body-sm text-body-sm text-on-surface-variant">
+<span>Gross Total Calculation</span>
+<span class="font-tabular-data text-tabular-data text-on-surface">₹24,752.00</span>
+</div>
+<div class="flex justify-between items-center font-body-sm text-body-sm text-on-surface-variant">
+<span>Commercial Rounding Adjustment</span>
+<span class="font-tabular-data text-tabular-data text-tertiary">-₹2.00</span>
+</div>
+<div class="mt-space-xs pt-space-xs flex justify-between items-center bg-surface-container-lowest p-space-sm rounded-lg">
+<span class="font-headline-sm text-headline-sm text-on-surface">Final Booking Valuation</span>
+<span class="font-metric-kpi text-metric-kpi text-primary">₹24,750.00</span>
+</div>
+</div>
+</div>
+<!-- 4. Payments & Refunds Ledger -->
+<div class="bg-surface-container-lowest p-space-lg rounded-xl shadow-sm">
+<div class="flex items-center justify-between pb-space-md mb-space-md bg-surface-container-low -mx-space-lg -mt-space-lg px-space-lg pt-space-md rounded-t-xl">
+<div class="flex items-center gap-space-sm">
+<span class="material-symbols-outlined text-primary text-[20px]">account_balance_wallet</span>
+<h2 class="font-headline-sm text-headline-sm text-on-surface">Payments &amp; Transactions</h2>
+</div>
+<div class="flex items-center gap-space-xs">
+<button class="px-2.5 py-1 rounded-lg bg-primary-container text-on-primary-container hover:bg-primary hover:text-on-primary transition-colors font-body-sm-medium text-body-sm-medium flex items-center gap-1" type="button">
+<span class="material-symbols-outlined text-[16px]">add_circle</span> Add Payment
+            </button>
+</div>
+</div>
+<div class="flex flex-col gap-space-sm">
+<!-- Item 1 -->
+<div class="flex flex-col sm:flex-row sm:items-center justify-between p-space-md rounded-lg bg-surface-container-low gap-space-sm">
+<div class="flex items-start gap-space-md">
+<div class="p-2 rounded-lg bg-surface-container-highest text-primary mt-0.5">
+<span class="material-symbols-outlined text-[20px]">qr_code_2</span>
+</div>
+<div>
+<div class="flex items-center gap-space-sm">
+<span class="font-body-md-medium text-body-md-medium text-on-surface">Payment #1 — Advance via Razorpay UPI</span>
+<span class="px-2 py-0.5 rounded bg-surface-container text-primary font-label-xs text-label-xs font-semibold">Captured</span>
+</div>
+<div class="font-body-sm text-body-sm text-on-surface-variant mt-0.5">
+                  Ref ID: <span class="font-mono text-outline">pay_Nq81h</span> • 02 Oct 2026, 14:15 IST
+                </div>
+</div>
+</div>
+<div class="text-right">
+<span class="font-headline-sm text-headline-sm text-primary">₹5,000.00</span>
+<span class="block font-label-xs text-label-xs text-outline">Online Gateway</span>
+</div>
+</div>
+<!-- Item 2 -->
+<div class="flex flex-col sm:flex-row sm:items-center justify-between p-space-md rounded-lg bg-surface-container-low gap-space-sm">
+<div class="flex items-start gap-space-md">
+<div class="p-2 rounded-lg bg-surface-container-highest text-primary mt-0.5">
+<span class="material-symbols-outlined text-[20px]">credit_card</span>
+</div>
+<div>
+<div class="flex items-center gap-space-sm">
+<span class="font-body-md-medium text-body-md-medium text-on-surface">Payment #2 — HDFC Credit Card at Desk</span>
+<span class="px-2 py-0.5 rounded bg-surface-container text-primary font-label-xs text-label-xs font-semibold">Terminal Pos #01</span>
+</div>
+<div class="font-body-sm text-body-sm text-on-surface-variant mt-0.5">
+                  Ref: <span class="font-mono text-outline">TXN-90218-HDFC</span> • 14 Oct 2026, 13:42 IST
+                </div>
+</div>
+</div>
+<div class="text-right">
+<span class="font-headline-sm text-headline-sm text-primary">₹15,550.00</span>
+<span class="block font-label-xs text-label-xs text-outline">Chip &amp; PIN</span>
+</div>
+</div>
+</div>
+<!-- Ledger Summary Bar -->
+<div class="grid grid-cols-1 sm:grid-cols-2 gap-space-md mt-space-md pt-space-sm">
+<div class="p-space-md rounded-lg bg-surface-container-low flex items-center justify-between">
+<span class="font-body-md text-body-md text-on-surface-variant">Total Paid to Date:</span>
+<span class="font-headline-sm text-headline-sm text-primary">₹20,550.00</span>
+</div>
+<div class="p-space-md rounded-lg bg-surface-container-high flex items-center justify-between">
+<div class="flex flex-col">
+<span class="font-body-md-medium text-body-md-medium text-on-surface">Outstanding Balance:</span>
+<span class="font-label-xs text-label-xs text-on-surface-variant">Payable at check-out</span>
+</div>
+<span class="font-headline-sm text-headline-sm text-tertiary">₹4,200.00</span>
+</div>
+</div>
+</div>
+<!-- 5. Special Requests & Front Desk Notes -->
+<div class="bg-surface-container-lowest p-space-lg rounded-xl shadow-sm">
+<div class="flex items-center gap-space-sm pb-space-md mb-space-md bg-surface-container-low -mx-space-lg -mt-space-lg px-space-lg pt-space-md rounded-t-xl">
+<span class="material-symbols-outlined text-primary text-[20px]">sticky_note_2</span>
+<h2 class="font-headline-sm text-headline-sm text-on-surface">Special Requests &amp; Operational Notes</h2>
+</div>
+<div class="grid grid-cols-1 md:grid-cols-2 gap-space-md">
+<!-- Guest Requests -->
+<div class="p-space-md rounded-lg bg-surface-container-low flex flex-col justify-between">
+<div>
+<div class="flex items-center gap-1.5 text-secondary font-label-xs text-label-xs font-bold uppercase mb-2">
+<span class="material-symbols-outlined text-[16px]">room_service</span>
+<span>Guest Stated Request (Booking Memo)</span>
+</div>
+<p class="font-body-md text-body-md text-on-surface italic">
+                “Guest requested high floor beach-facing view, extra feather pillows, and late check-out at 1:00 PM.”
+              </p>
+</div>
+<div class="flex items-center gap-space-xs mt-space-md pt-space-sm">
+<span class="w-2 h-2 rounded-full bg-primary"></span>
+<span class="font-label-xs text-label-xs text-on-surface-variant">Floor 2 Assigned • Feathers Pillows Placed</span>
+</div>
+</div>
+<!-- Internal Staff Note -->
+<div class="p-space-md rounded-lg bg-surface-container-high flex flex-col justify-between">
+<div>
+<div class="flex items-center gap-1.5 text-primary font-label-xs text-label-xs font-bold uppercase mb-2">
+<span class="material-symbols-outlined text-[16px]">lock</span>
+<span>Front Desk Internal Note</span>
+</div>
+<p class="font-body-md text-body-md text-on-surface">
+                “VIP honeymoon couple anniversary amenities sent to room (fruit basket &amp; welcome drink).”
+              </p>
+</div>
+<div class="flex items-center justify-between mt-space-md pt-space-sm">
+<span class="font-label-xs text-label-xs text-outline">Logged by: Rakesh (Proprietor)</span>
+<button class="text-primary hover:text-primary-container font-label-xs text-label-xs font-semibold" type="button">
+                + Append Note
+              </button>
+</div>
+</div>
+</div>
+</div>
+</div>
+<!-- RIGHT COLUMN (Policy & Live Timeline) -->
+<div class="lg:col-span-4 flex flex-col gap-space-lg">
+<!-- 1. Cancellation Policy Snapshot -->
+<div class="bg-surface-container-lowest p-space-lg rounded-xl shadow-sm">
+<div class="flex items-center gap-space-sm pb-space-md mb-space-md bg-surface-container-low -mx-space-lg -mt-space-lg px-space-lg pt-space-md rounded-t-xl">
+<span class="material-symbols-outlined text-primary text-[20px]">policy</span>
+<h2 class="font-headline-sm text-headline-sm text-on-surface">Cancellation Policy</h2>
+</div>
+<div class="flex flex-col gap-space-md">
+<div class="p-space-md rounded-lg bg-surface-container-low">
+<span class="font-label-xs text-label-xs text-outline uppercase block">Applied Rate Condition</span>
+<div class="font-headline-sm text-headline-sm text-on-surface mt-0.5">Flexible 48-Hour Policy</div>
+<p class="font-body-sm text-body-sm text-on-surface-variant mt-1">
+              Free cancellation was permitted up to 12 Oct 2026, 12:00 PM IST. This window has now expired.
+            </p>
+</div>
+<!-- Visual Penalty Alert -->
+<div class="p-space-md rounded-lg bg-error-container text-on-error-container">
+<div class="flex items-center gap-1.5 font-label-xs text-label-xs font-bold uppercase mb-1">
+<span class="material-symbols-outlined text-[16px]">warning</span>
+<span>Active Penalty Schedule</span>
+</div>
+<p class="font-body-sm text-body-sm leading-relaxed">
+              Cancellations within 48h incur a 1-night room charge (₹6,500.00) plus accommodation tax (₹780.00).
+            </p>
+<div class="mt-space-md pt-space-sm bg-surface-container-lowest/70 p-space-sm rounded-lg flex items-center justify-between text-on-surface">
+<span class="font-body-sm-medium text-body-sm-medium">Current Retention Penalty:</span>
+<span class="font-headline-sm text-headline-sm text-tertiary">₹7,280.00</span>
+</div>
+</div>
+<div class="font-label-xs text-label-xs text-outline leading-tight">
+            Refunds if processed are credited to original payment source within 3–5 banking business days.
+          </div>
+</div>
+</div>
+<!-- Quick Room Snapshot Card -->
+<div class="bg-surface-container-lowest p-space-lg rounded-xl shadow-sm">
+<div class="flex items-center gap-space-sm pb-space-md mb-space-md bg-surface-container-low -mx-space-lg -mt-space-lg px-space-lg pt-space-md rounded-t-xl">
+<span class="material-symbols-outlined text-primary text-[20px]">photo_camera</span>
+<h2 class="font-headline-sm text-headline-sm text-on-surface">Room Environment</h2>
+</div>
+<div class="relative w-full h-40 rounded-lg overflow-hidden bg-surface-container">
+<img class="w-full h-full object-cover" data-alt="Luxurious beachfront sea view hotel suite with king size bed, warm ambient lighting, large open balcony facing the ocean, pristine white linen and plush cushions in teal and gold accents" src="https://lh3.googleusercontent.com/aida-public/AB6AXuBtUkPbVnrdpD8OWmzfLdmH8KU-dEzqTc_eMQN49tKKujlf5T-WTnrdk7hO5dKsdPRV8Roz2X-7oTPYraIztbZBfIVJ4MGu8Zj9J3gOSOt9n5cKCPgN8zX2NRM7Oep_UUlyuN-WUYyyu5fITy6estNF6dQJkrzRgwZ8Mv1Rh6nRxFXpPVAEma09TEdJ9jq837P5UBewosAZJneIcYv9Lp-rvknOfXEqTuKGrfVThqpMZrV_tni8bnoM"/>
+<div class="absolute bottom-2 left-2 px-2 py-1 rounded bg-inverse-surface/80 text-inverse-on-surface font-label-xs text-label-xs backdrop-blur-sm">
+            Sea View Suite • 480 sq.ft
+          </div>
+</div>
+<div class="grid grid-cols-2 gap-space-sm mt-space-md">
+<div class="p-space-sm rounded bg-surface-container-low text-center">
+<span class="font-label-xs text-label-xs text-outline uppercase block">Housekeeping</span>
+<span class="font-body-sm-medium text-body-sm-medium text-primary">Clean / Inspected</span>
+</div>
+<div class="p-space-sm rounded bg-surface-container-low text-center">
+<span class="font-label-xs text-label-xs text-outline uppercase block">Minibar</span>
+<span class="font-body-sm-medium text-body-sm-medium text-on-surface">Restocked</span>
+</div>
+</div>
+</div>
+<!-- 2. Reservation Activity Timeline -->
+<div class="bg-surface-container-lowest p-space-lg rounded-xl shadow-sm flex flex-col flex-1">
+<div class="flex items-center justify-between pb-space-md mb-space-md bg-surface-container-low -mx-space-lg -mt-space-lg px-space-lg pt-space-md rounded-t-xl">
+<div class="flex items-center gap-space-sm">
+<span class="material-symbols-outlined text-primary text-[20px]">timeline</span>
+<h2 class="font-headline-sm text-headline-sm text-on-surface">Activity Timeline</h2>
+</div>
+<span class="font-label-xs text-label-xs text-outline">6 Events</span>
+</div>
+<!-- Vertical Chronological Timeline -->
+<div class="relative pl-6 space-y-6 before:content-[''] before:absolute before:left-2 before:top-2 before:bottom-2 before:w-0.5 before:bg-surface-container-high">
+<!-- Timeline Entry 6 (Latest) -->
+<div class="relative group">
+<div class="absolute -left-6 top-0.5 w-4 h-4 rounded-full bg-secondary ring-4 ring-surface-container-lowest flex items-center justify-center">
+<span class="w-1.5 h-1.5 rounded-full bg-surface-container-lowest"></span>
+</div>
+<div class="flex flex-col">
+<div class="flex items-center justify-between">
+<span class="font-body-sm-medium text-body-sm-medium text-on-surface">Room Charge: Spice Route Kitchen</span>
+<span class="font-tabular-data text-tabular-data text-outline text-[11px]">14 Oct, 15:30</span>
+</div>
+<p class="font-body-sm text-body-sm text-on-surface-variant mt-0.5">
+                KOT #4402 posted to room folio by Captain Arvind.
+              </p>
+<span class="mt-1 font-body-sm-medium text-body-sm-medium text-primary">+₹1,240.00</span>
+</div>
+</div>
+<!-- Timeline Entry 5 -->
+<div class="relative group">
+<div class="absolute -left-6 top-0.5 w-4 h-4 rounded-full bg-primary ring-4 ring-surface-container-lowest flex items-center justify-center">
+<span class="w-1.5 h-1.5 rounded-full bg-surface-container-lowest"></span>
+</div>
+<div class="flex flex-col">
+<div class="flex items-center justify-between">
+<span class="font-body-md-medium text-body-md-medium text-on-surface">Checked-in &amp; Key Issued</span>
+<span class="font-tabular-data text-tabular-data text-outline text-[11px]">14 Oct, 13:45</span>
+</div>
+<p class="font-body-sm text-body-sm text-on-surface-variant mt-0.5">
+                Physical check-in completed. RFID Keycard #0208 handed over by Rakesh (Proprietor).
+              </p>
+</div>
+</div>
+<!-- Timeline Entry 4 -->
+<div class="relative group">
+<div class="absolute -left-6 top-0.5 w-4 h-4 rounded-full bg-primary-container ring-4 ring-surface-container-lowest flex items-center justify-center">
+<span class="w-1.5 h-1.5 rounded-full bg-surface-container-lowest"></span>
+</div>
+<div class="flex flex-col">
+<div class="flex items-center justify-between">
+<span class="font-body-sm-medium text-body-sm-medium text-on-surface">Digital Web Check-in</span>
+<span class="font-tabular-data text-tabular-data text-outline text-[11px]">14 Oct, 11:20</span>
+</div>
+<p class="font-body-sm text-body-sm text-on-surface-variant mt-0.5">
+                Guest uploaded Aadhaar ID via mobile self-service portal.
+              </p>
+</div>
+</div>
+<!-- Timeline Entry 3 -->
+<div class="relative group">
+<div class="absolute -left-6 top-0.5 w-4 h-4 rounded-full bg-surface-container-highest ring-4 ring-surface-container-lowest flex items-center justify-center">
+<span class="w-1.5 h-1.5 rounded-full bg-outline"></span>
+</div>
+<div class="flex flex-col">
+<div class="flex items-center justify-between">
+<span class="font-body-sm-medium text-body-sm-medium text-on-surface">Pre-Arrival Notification</span>
+<span class="font-tabular-data text-tabular-data text-outline text-[11px]">13 Oct, 10:00</span>
+</div>
+<p class="font-body-sm text-body-sm text-on-surface-variant mt-0.5">
+                Automated WhatsApp arrival instructions dispatched to +91 98301 22910.
+              </p>
+</div>
+</div>
+<!-- Timeline Entry 2 -->
+<div class="relative group">
+<div class="absolute -left-6 top-0.5 w-4 h-4 rounded-full bg-surface-container-highest ring-4 ring-surface-container-lowest flex items-center justify-center">
+<span class="w-1.5 h-1.5 rounded-full bg-outline"></span>
+</div>
+<div class="flex flex-col">
+<div class="flex items-center justify-between">
+<span class="font-body-sm-medium text-body-sm-medium text-on-surface">Confirmation Dispatched</span>
+<span class="font-tabular-data text-tabular-data text-outline text-[11px]">02 Oct, 14:16</span>
+</div>
+<p class="font-body-sm text-body-sm text-on-surface-variant mt-0.5">
+                Official voucher PDF sent via email to ananya.sahoo@email.com.
+              </p>
+</div>
+</div>
+<!-- Timeline Entry 1 (Origin) -->
+<div class="relative group">
+<div class="absolute -left-6 top-0.5 w-4 h-4 rounded-full bg-surface-container-highest ring-4 ring-surface-container-lowest flex items-center justify-center">
+<span class="w-1.5 h-1.5 rounded-full bg-outline"></span>
+</div>
+<div class="flex flex-col">
+<div class="flex items-center justify-between">
+<span class="font-body-sm-medium text-body-sm-medium text-on-surface">Reservation Created</span>
+<span class="font-tabular-data text-tabular-data text-outline text-[11px]">02 Oct, 14:15</span>
+</div>
+<p class="font-body-sm text-body-sm text-on-surface-variant mt-0.5">
+                Direct mobile app booking confirmed with ₹5,000.00 advance payment.
+              </p>
+</div>
+</div>
+</div>
+<div class="mt-space-lg pt-space-sm">
+<button class="w-full py-2 rounded-lg bg-surface-container-low text-on-surface hover:bg-surface-container transition-colors font-body-sm-medium text-body-sm-medium text-center" type="button">
+            View Full Audit Logs (Raw API)
+          </button>
+</div>
+</div>
+</div>
+</div>
+</div></main></div></body></html>

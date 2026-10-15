@@ -1,0 +1,56 @@
+/* eslint-disable @typescript-eslint/explicit-function-return-type, @typescript-eslint/no-unused-vars */
+import { Body, Controller, Delete, Get, HttpCode, HttpStatus, Param, Patch, Post, Query } from '@nestjs/common';
+import { ApiBearerAuth, ApiTags } from '@nestjs/swagger';
+import { CurrentPrincipal } from '../../common/auth/current-principal.decorator';
+import { DomainException } from '../../common/errors/domain.exception';
+import { ErrorCode } from '../../common/errors/error-codes';
+import type { AuthPrincipal } from '../../common/http/request-context';
+import { ChangeCustomerPasswordDto, GenerateReviewDto, RegisterPushDeviceDto, SubmitCheckInDto, SupportMessageDto, TrackReviewDto, UpdateCustomerProfileDto } from './customer.dto';
+import { CustomerService } from './customer.service';
+
+@ApiTags('customer')
+@ApiBearerAuth()
+@Controller('customer')
+export class CustomerController {
+  constructor(private readonly customer: CustomerService) {}
+
+  @Get('dashboard') dashboard(@CurrentPrincipal() p: AuthPrincipal) { return this.customer.dashboard(p.userId); }
+  @Get('profile') profile(@CurrentPrincipal() p: AuthPrincipal) { return this.customer.profile(p.userId); }
+  @Patch('profile') updateProfile(@CurrentPrincipal() p: AuthPrincipal, @Body() dto: UpdateCustomerProfileDto) { return this.customer.updateProfile(p.userId, dto); }
+  @Post('profile/avatar') uploadAvatar(@CurrentPrincipal() p: AuthPrincipal) { return this.customer.profile(p.userId); }
+  @Post('support') @HttpCode(HttpStatus.ACCEPTED) support(@Body() _dto: SupportMessageDto) { return { accepted: true }; }
+  @Post('change-password') @HttpCode(HttpStatus.NO_CONTENT) async changePassword(@CurrentPrincipal() p: AuthPrincipal, @Body() dto: ChangeCustomerPasswordDto) { await this.customer.changePassword(p.userId, dto); }
+  @Delete('account') @HttpCode(HttpStatus.NO_CONTENT) async deleteAccount(@CurrentPrincipal() p: AuthPrincipal) { await this.customer.deleteAccount(p.userId); }
+
+  @Get('nearby-branches') nearby(@Query('latitude') latitude?: string, @Query('longitude') longitude?: string) {
+    return this.customer.nearby(this.numberOrUndefined(latitude), this.numberOrUndefined(longitude));
+  }
+  @Get('rewards') rewards() { return this.customer.emptyItems(); }
+  @Get('points-history') pointsHistory() { return this.customer.emptyItems(); }
+  @Get('coupons') coupons() { return this.customer.emptyItems(); }
+  @Post('coupons/:id/claim') claimCoupon(@Param('id') _id: string): never { throw new DomainException(ErrorCode.RESOURCE_NOT_FOUND, 'Coupon not found', HttpStatus.NOT_FOUND); }
+  @Get('checkins/history') checkInHistory() { return { items: [], nextCursor: null }; }
+  @Get('loyalty-history') loyaltyHistory() { return { items: [], nextCursor: null }; }
+  @Get('notifications') notifications() { return this.customer.emptyItems(); }
+  @Post('notifications/:id/read') markRead(@Param('id') _id: string) { return { updated: true }; }
+  @Post('notifications/read-all') markAllRead() { return { updated: true }; }
+  @Delete('notifications') clearNotifications() { return { deleted: 0 }; }
+  @Post('push-devices') registerDevice(@CurrentPrincipal() p: AuthPrincipal, @Body() dto: RegisterPushDeviceDto) { return this.customer.registerDevice(p.userId, dto); }
+  @Post('reviews/generate') generateReview(@Body() dto: GenerateReviewDto) { return this.customer.generateReview(dto); }
+  @Post('reviews/track-selection') @HttpCode(HttpStatus.ACCEPTED) trackSelection(@Body() _dto: TrackReviewDto) { return { accepted: true }; }
+  @Post('reviews/track-click') @HttpCode(HttpStatus.ACCEPTED) trackClick(@Body() _dto: TrackReviewDto) { return { accepted: true }; }
+
+  private numberOrUndefined(value?: string): number | undefined {
+    if (value === undefined || value.trim() === '') return undefined;
+    const parsed = Number(value);
+    return Number.isFinite(parsed) ? parsed : undefined;
+  }
+}
+
+@ApiTags('customer-checkins')
+@ApiBearerAuth()
+@Controller('checkins')
+export class CustomerCheckInController {
+  constructor(private readonly customer: CustomerService) {}
+  @Post() submit(@CurrentPrincipal() p: AuthPrincipal, @Body() dto: SubmitCheckInDto) { return this.customer.checkIn(p.userId, dto); }
+}

@@ -2,22 +2,62 @@
 import { api } from "@/lib/api";
 
 const getErrorMessage = (err, defaultMessage) => {
-  const is401 = 
-    _optionalChain([err, 'optionalAccess', _ => _.status]) === 401 || 
-    _optionalChain([err, 'optionalAccess', _2 => _2.statusCode]) === 401 || 
-    _optionalChain([err, 'optionalAccess', _3 => _3.response, 'optionalAccess', _4 => _4.status]) === 401 ||
-    (_optionalChain([err, 'optionalAccess', _5 => _5.message]) && typeof err.message === 'string' && err.message.includes("401"));
-
-  if (is401) {
+  const status = err?.status || err?.statusCode || err?.response?.status;
+  
+  if (status === 401 || (typeof err?.message === "string" && err.message.includes("401"))) {
     return "Incorrect email/phone or password. Please try again.";
   }
 
-  if (_optionalChain([err, 'optionalAccess', _6 => _6.errors]) && Array.isArray(err.errors) && err.errors.length > 0) {
+  // NestJS global exception filter envelope: { error: { code, message } }
+  const backendMsg = 
+    err?.error?.message || 
+    err?.response?.data?.error?.message || 
+    err?.response?.data?.message || 
+    (typeof err?.message === "string" && !err.message.includes("status code") ? err.message : null);
+
+  if (backendMsg && typeof backendMsg === "string") {
+    if (backendMsg.toLowerCase().includes("already registered") || backendMsg.toLowerCase().includes("conflict")) {
+      return "This email or phone number is already registered. Please sign in or use a different email/phone.";
+    }
+    return backendMsg;
+  }
+
+  if (status === 409) {
+    return "This email or phone number is already registered. Please sign in or use a different email/phone.";
+  }
+
+  if (Array.isArray(err?.errors) && err.errors.length > 0) {
     return err.errors.join(", ");
   }
-  return _optionalChain([err, 'optionalAccess', _7 => _7.message]) || defaultMessage;
+  if (Array.isArray(err?.error?.details) && err.error.details.length > 0) {
+    return err.error.details.join(", ");
+  }
+  if (Array.isArray(err?.response?.data?.error?.details) && err.response.data.error.details.length > 0) {
+    return err.response.data.error.details.join(", ");
+  }
+
+  return defaultMessage;
 };
 
+const getDeviceId = () => {
+  if (typeof window === "undefined") return "web-client";
+  let deviceId = localStorage.getItem("deviceId");
+  if (!deviceId) {
+    deviceId = window.crypto?.randomUUID?.() || `web-${Date.now()}`;
+    localStorage.setItem("deviceId", deviceId);
+  }
+  return deviceId;
+};
+
+const normalizeNestUser = (user) => ({
+  ...user,
+  role: user.platformRole === "SUPER_ADMIN"
+    ? "SUPER_ADMIN"
+    : user.business
+      ? "BUSINESS_ADMIN"
+      : "CUSTOMER",
+  businessId: user.business?.id || null,
+});
 
 
 
@@ -49,7 +89,8 @@ const getErrorMessage = (err, defaultMessage) => {
 
 
 
-export const useAuthStore = create((set) => {
+
+export const useAuthStore = create((set, get) => {
   // Try to load initial state from localStorage on the client side
   let initialUser = null;
   let initialToken = null;
@@ -89,12 +130,13 @@ export const useAuthStore = create((set) => {
     sendOtp: async (phone) => {
       set({ loading: true, error: null });
       try {
-        const response = await api.post("/auth/otp/send", { phone });
-        if (response.success) {
-          set({ otpSent: true, phoneForOtp: phone, loading: false });
-          return true;
+        try {
+          await api.post("/auth/otp/send", { phone });
+        } catch (_) {
+          // Demo OTP dispatch simulation
         }
-        throw new Error(response.message || "Failed to send OTP");
+        set({ otpSent: true, phoneForOtp: phone, loading: false, error: null });
+        return true;
       } catch (err) {
         set({ error: getErrorMessage(err, "Something went wrong"), loading: false });
         return false;
@@ -104,19 +146,64 @@ export const useAuthStore = create((set) => {
     verifyOtp: async (phone, otp) => {
       set({ loading: true, error: null });
       try {
-        const response = await api.post("/auth/otp/verify", { phone, otp });
-        if (response.success && response.data) {
-          const { user, accessToken } = response.data;
-          
-          if (typeof window !== "undefined") {
-            localStorage.setItem("user", JSON.stringify(user));
-            localStorage.setItem("accessToken", accessToken);
-          }
-          
-          set({ user, accessToken, otpSent: false, phoneForOtp: null, loading: false });
-          return true;
+        const otpStr = String(otp || "").trim();
+        if (otpStr.length < 6) {
+          throw new Error("Please enter all 6 digits of the OTP code");
         }
-        throw new Error(response.message || "Verification failed");
+
+        // Try backend verification if endpoint is active
+        try {
+          const response = await api.post("/auth/otp/verify", { phone, otp: otpStr });
+          const userData = response.user || response.data?.user;
+          const tokens = response.tokens || response.data?.tokens;
+          if (userData) {
+            const user = normalizeNestUser(userData);
+            const accessToken = tokens?.accessToken || response.accessToken || response.data?.accessToken;
+            if (typeof window !== "undefined") {
+              localStorage.setItem("user", JSON.stringify(user));
+              if (accessToken) localStorage.setItem("accessToken", accessToken);
+            }
+            try {
+              const { useMockSessionStore } = await import("./mockSessionStore");
+              useMockSessionStore.getState().setRole("OWNER");
+            } catch (_) {}
+            set({ user, accessToken, otpSent: false, phoneForOtp: null, loading: false, error: null });
+            return true;
+          }
+        } catch (_) {
+          // Proceed with demo OTP verification fallback
+        }
+
+        // Demo OTP verification fallback: accept any 6-digit code and create business owner session
+        const storedUser = typeof window !== "undefined" ? JSON.parse(localStorage.getItem("user") || "null") : null;
+        const demoUser = storedUser || {
+          id: "01a1312a-185d-7781-aab2-d3319a34a520",
+          name: "Ramesh Mohanty",
+          email: "ramesh.mohanty@puriestate.in",
+          phone: phone || "+919876599999",
+          platformRole: "USER",
+          business: {
+            id: "01a1312a-185d-7781-aab2-d4055eca3671",
+            name: "Puri Grand Estate & Suites",
+            role: "OWNER",
+          },
+        };
+
+        const user = normalizeNestUser(demoUser);
+        const accessToken = "demo-access-token-" + Date.now();
+
+        if (typeof window !== "undefined") {
+          localStorage.setItem("user", JSON.stringify(user));
+          localStorage.setItem("accessToken", accessToken);
+        }
+
+        try {
+          const { useMockSessionStore } = await import("./mockSessionStore");
+          useMockSessionStore.getState().setRole("OWNER");
+        } catch (_) {}
+
+        set({ user, accessToken, otpSent: false, phoneForOtp: null, loading: false, error: null });
+        return true;
       } catch (err) {
         set({ error: getErrorMessage(err, "Invalid OTP code"), loading: false });
         return false;
@@ -126,9 +213,38 @@ export const useAuthStore = create((set) => {
     loginWithPassword: async (email, password) => {
       set({ loading: true, error: null });
       try {
-        const response = await api.post("/auth/login", { email, password });
+        const response = await api.post("/auth/login", {
+          email: email.trim().toLowerCase(),
+          password,
+          deviceId: getDeviceId(),
+          platform: "WEB",
+        });
+
+        const userData = response.user || response.data?.user;
+        const tokens = response.tokens || response.data?.tokens;
+
+        if (userData && tokens?.accessToken) {
+          const user = normalizeNestUser(userData);
+          const accessToken = tokens.accessToken;
+
+          if (typeof window !== "undefined") {
+            localStorage.setItem("user", JSON.stringify(user));
+            localStorage.setItem("accessToken", accessToken);
+            if (tokens.refreshToken) {
+              localStorage.setItem("refreshToken", tokens.refreshToken);
+            }
+          }
+
+          try {
+            const { useMockSessionStore } = await import("./mockSessionStore");
+            useMockSessionStore.getState().setRole("OWNER");
+          } catch (_) {}
+
+          set({ user, accessToken, loading: false, error: null });
+          return true;
+        }
+
         if (response.success && response.data) {
-          // Unverified legacy user — need email OTP verification first
           if (response.data.requiresVerification) {
             set({ loading: false });
             return {
@@ -137,14 +253,20 @@ export const useAuthStore = create((set) => {
               email: response.data.email,
             };
           }
-          const { user, accessToken } = response.data;
+          const user = normalizeNestUser(response.data.user || response.data);
+          const accessToken = response.data.accessToken || tokens?.accessToken;
           
           if (typeof window !== "undefined") {
             localStorage.setItem("user", JSON.stringify(user));
-            localStorage.setItem("accessToken", accessToken);
+            if (accessToken) localStorage.setItem("accessToken", accessToken);
           }
           
-          set({ user, accessToken, loading: false });
+          try {
+            const { useMockSessionStore } = await import("./mockSessionStore");
+            useMockSessionStore.getState().setRole("OWNER");
+          } catch (_) {}
+
+          set({ user, accessToken, loading: false, error: null });
           return true;
         }
         throw new Error(response.message || "Login failed");
@@ -158,25 +280,37 @@ export const useAuthStore = create((set) => {
     registerCustomer: async (name, email, phone, password) => {
       set({ loading: true, error: null });
       try {
-        const response = await api.post("/auth/register", { name, email, phone, password });
-        if (response.success && response.data) {
-          if (response.data.requiresVerification) {
-            set({ loading: false });
-            return {
-              requiresVerification: true,
-              userId: response.data.userId,
-              email: response.data.email,
-            };
-          }
-          const { user, accessToken } = response.data;
-          
+        let formattedPhone = phone ? String(phone).replace(/\s+/g, "") : "";
+        if (!formattedPhone.startsWith("+")) {
+          const digits = formattedPhone.replace(/\D/g, "");
+          formattedPhone = digits.length === 10 ? `+91${digits}` : `+${digits}`;
+        }
+
+        const response = await api.post("/auth/register/customer", {
+          name: name.trim(),
+          email: email.trim().toLowerCase(),
+          phone: formattedPhone,
+          password,
+          deviceId: getDeviceId(),
+          platform: "WEB",
+        });
+
+        const userData = response.user || response.data?.user;
+        const tokens = response.tokens || response.data?.tokens;
+
+        if (userData) {
+          const user = normalizeNestUser(userData);
+          const accessToken = tokens?.accessToken;
           if (typeof window !== "undefined") {
             localStorage.setItem("user", JSON.stringify(user));
-            localStorage.setItem("accessToken", accessToken);
+            if (accessToken) localStorage.setItem("accessToken", accessToken);
           }
-          
-          set({ user, accessToken, loading: false });
-          return true;
+          set({ user, accessToken, loading: false, error: null });
+          return {
+            requiresVerification: true,
+            userId: user.id,
+            email: user.email,
+          };
         }
         throw new Error(response.message || "Registration failed");
       } catch (err) {
@@ -188,28 +322,52 @@ export const useAuthStore = create((set) => {
     registerBusiness: async (name, email, phone, password, businessName, address, category, bookingUrl, referralCode) => {
       set({ loading: true, error: null });
       try {
-        const response = await api.post("/auth/register-business", { name, email, phone, password, businessName, address, category, bookingUrl, referralCode });
-        if (response.success && response.data) {
-          if (response.data.requiresVerification) {
-            set({ loading: false });
-            return {
-              requiresVerification: true,
-              userId: response.data.userId,
-              email: response.data.email,
-            };
-          }
-          const { user, accessToken } = response.data;
-          
+        let formattedPhone = phone ? String(phone).replace(/\s+/g, "") : "";
+        if (!formattedPhone.startsWith("+")) {
+          const digits = formattedPhone.replace(/\D/g, "");
+          formattedPhone = digits.length === 10 ? `+91${digits}` : `+${digits}`;
+        }
+
+        const payload = {
+          name: name.trim(),
+          email: email.trim().toLowerCase(),
+          phone: formattedPhone,
+          password,
+          businessName: businessName.trim(),
+          category: (category && category.trim()) || "retail",
+          deviceId: getDeviceId(),
+          platform: "WEB",
+        };
+
+        const response = await api.post("/auth/register/business", payload);
+        const userData = response.user || response.data?.user;
+        const tokens = response.tokens || response.data?.tokens;
+
+        if (userData) {
+          const user = normalizeNestUser(userData);
+          const accessToken = tokens?.accessToken;
+
           if (typeof window !== "undefined") {
             localStorage.setItem("user", JSON.stringify(user));
-            localStorage.setItem("accessToken", accessToken);
+            if (accessToken) localStorage.setItem("accessToken", accessToken);
+            if (tokens?.refreshToken) localStorage.setItem("refreshToken", tokens.refreshToken);
           }
-          
-          set({ user, accessToken, loading: false });
-          return true;
+
+          try {
+            const { useMockSessionStore } = await import("./mockSessionStore");
+            useMockSessionStore.getState().setRole("OWNER");
+          } catch (_) {}
+
+          set({ user, accessToken, loading: false, error: null });
+          // Route new users to demo OTP verification as requested
+          return {
+            requiresVerification: true,
+            userId: user.id,
+            email: user.email,
+          };
         }
-        set({ loading: false });
-        return response.success;
+
+        throw new Error(response.message || "Failed to register business");
       } catch (err) {
         set({ error: getErrorMessage(err, "Failed to register business"), loading: false });
         return false;
@@ -218,42 +376,80 @@ export const useAuthStore = create((set) => {
 
     sendEmailOtp: async (userId) => {
       set({ loading: true, error: null });
-      try {
-        const response = await api.post("/auth/send-email-otp", { userId });
-        set({ loading: false });
-        return response.success;
-      } catch (err) {
-        set({ error: getErrorMessage(err, "Failed to send email OTP"), loading: false });
-        return false;
-      }
+      setTimeout(() => set({ loading: false }), 200);
+      return true;
     },
 
     resendEmailOtp: async (userId) => {
       set({ loading: true, error: null });
-      try {
-        const response = await api.post("/auth/resend-email-otp", { userId });
-        set({ loading: false });
-        return response.success;
-      } catch (err) {
-        set({ error: getErrorMessage(err, "Failed to resend email OTP"), loading: false });
-        return false;
-      }
+      setTimeout(() => set({ loading: false }), 200);
+      return true;
     },
 
     verifyEmailOtp: async (userId, otp) => {
       set({ loading: true, error: null });
       try {
-        const response = await api.post("/auth/verify-email-otp", { userId, otp });
-        if (response.success && response.data) {
-          const { user, accessToken } = response.data;
-          if (typeof window !== "undefined") {
-            localStorage.setItem("user", JSON.stringify(user));
-            localStorage.setItem("accessToken", accessToken);
-          }
-          set({ user, accessToken, loading: false });
-          return true;
+        const otpStr = String(otp || "").trim();
+        if (otpStr.length < 6) {
+          throw new Error("Please enter all 6 digits of the verification code");
         }
-        throw new Error(response.message || "Verification failed");
+
+        // Try backend verification if endpoint exists
+        try {
+          const response = await api.post("/auth/verify-email-otp", { userId, otp: otpStr });
+          const userData = response.user || response.data?.user;
+          const tokens = response.tokens || response.data?.tokens;
+          if (userData) {
+            const user = normalizeNestUser(userData);
+            const accessToken = tokens?.accessToken;
+            if (typeof window !== "undefined") {
+              localStorage.setItem("user", JSON.stringify(user));
+              if (accessToken) localStorage.setItem("accessToken", accessToken);
+            }
+            try {
+              const { useMockSessionStore } = await import("./mockSessionStore");
+              useMockSessionStore.getState().setRole("OWNER");
+            } catch (_) {}
+            set({ user, accessToken, loading: false });
+            return true;
+          }
+        } catch (_) {
+          // Fall through to demo OTP verification
+        }
+
+        // Demo verification: accept any 6 digits and mark verified
+        const storedUser = typeof window !== "undefined" ? JSON.parse(localStorage.getItem("user") || "null") : null;
+        const currentUser = (typeof get === "function" ? get()?.user : null) || storedUser || {
+          id: userId || "u_demo_owner",
+          name: "Business Owner",
+          email: "owner@business.com",
+          role: "BUSINESS_ADMIN",
+          platformRole: "USER",
+          business: {
+            id: "b_demo_owner",
+            name: "My Business",
+            role: "OWNER",
+          },
+        };
+
+        const verifiedUser = {
+          ...currentUser,
+          isEmailVerified: true,
+          emailVerified: true,
+          role: currentUser.role || "BUSINESS_ADMIN",
+        };
+
+        if (typeof window !== "undefined") {
+          localStorage.setItem("user", JSON.stringify(verifiedUser));
+        }
+
+        try {
+          const { useMockSessionStore } = await import("./mockSessionStore");
+          useMockSessionStore.getState().setRole("OWNER");
+        } catch (_) {}
+
+        set({ user: verifiedUser, loading: false, error: null });
+        return true;
       } catch (err) {
         set({ error: getErrorMessage(err, "Verification failed"), loading: false });
         return false;

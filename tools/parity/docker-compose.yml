@@ -1,0 +1,45 @@
+services:
+  db_a:
+    image: postgres:16-alpine
+    environment: { POSTGRES_DB: parity, POSTGRES_USER: parity, POSTGRES_PASSWORD: parity }
+    healthcheck: { test: [CMD-SHELL, pg_isready -U parity], interval: 2s, timeout: 2s, retries: 30 }
+  db_b:
+    image: postgres:16-alpine
+    environment: { POSTGRES_DB: parity, POSTGRES_USER: parity, POSTGRES_PASSWORD: parity }
+    healthcheck: { test: [CMD-SHELL, pg_isready -U parity], interval: 2s, timeout: 2s, retries: 30 }
+  schema_a:
+    build: { context: ../../backend, target: builder }
+    environment: { DATABASE_URL: postgresql://parity:parity@db_a:5432/parity }
+    command: [npx, prisma, db, push, --accept-data-loss, --skip-generate]
+    depends_on: { db_a: { condition: service_healthy } }
+  schema_b:
+    build: { context: ../../backend, target: builder }
+    environment: { DATABASE_URL: postgresql://parity:parity@db_b:5432/parity }
+    command: [npx, prisma, db, push, --accept-data-loss, --skip-generate]
+    depends_on: { db_b: { condition: service_healthy } }
+  express_a:
+    build: ../../backend
+    command: [node, --experimental-specifier-resolution=node, src/server.js]
+    environment: &api_env
+      NODE_ENV: test
+      PORT: 4000
+      DATABASE_URL: postgresql://parity:parity@db_a:5432/parity
+      JWT_ACCESS_SECRET: parity-access-secret-at-least-32-characters
+      JWT_REFRESH_SECRET: parity-refresh-secret-at-least-32-characters
+      FRONTEND_URL: http://localhost:3004
+      BACKEND_URL: http://localhost:4101
+      QR_HMAC_SECRET: parity-qr-secret-at-least-32-characters
+      OTP_PROVIDER: stub
+      UPLOAD_DIR: /tmp/uploads
+      LOG_DIR: /tmp/logs
+    ports: [4101:4000]
+    depends_on: { schema_a: { condition: service_completed_successfully } }
+  express_b:
+    build: ../../backend
+    command: [node, --experimental-specifier-resolution=node, src/server.js]
+    environment:
+      <<: *api_env
+      DATABASE_URL: postgresql://parity:parity@db_b:5432/parity
+      BACKEND_URL: http://localhost:4102
+    ports: [4102:4000]
+    depends_on: { schema_b: { condition: service_completed_successfully } }

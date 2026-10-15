@@ -1,0 +1,179 @@
+{
+  "projectTitle": "Local Loyalty Rewards App",
+  "projectId": "projects/10758126497968694329",
+  "designTheme": {
+    "colorMode": "LIGHT",
+    "font": "PLUS_JAKARTA_SANS",
+    "roundness": "ROUND_EIGHT",
+    "customColor": "#0f766e",
+    "headlineFont": "PLUS_JAKARTA_SANS",
+    "bodyFont": "INTER",
+    "labelFont": "INTER",
+    "namedColors": {
+      "outline_variant": "#bdc9c6",
+      "on_tertiary_fixed": "#410006",
+      "error": "#ba1a1a",
+      "on_primary": "#ffffff",
+      "on_surface": "#1a1c1b",
+      "surface_container_low": "#f4f4f1",
+      "surface": "#f9f9f6",
+      "on_surface_variant": "#3e4947",
+      "primary_container": "#0f766e",
+      "inverse_on_surface": "#f1f1ee",
+      "on_primary_container": "#a3faef",
+      "on_secondary_fixed": "#2a1700",
+      "on_tertiary": "#ffffff",
+      "secondary": "#855300",
+      "surface_tint": "#006a63",
+      "tertiary": "#a11323",
+      "surface_container_high": "#e8e8e5",
+      "tertiary_fixed_dim": "#ffb3b0",
+      "on_primary_fixed": "#00201d",
+      "on_secondary_container": "#684000",
+      "on_secondary": "#ffffff",
+      "inverse_primary": "#80d5cb",
+      "on_error_container": "#93000a",
+      "secondary_fixed": "#ffddb8",
+      "on_secondary_fixed_variant": "#653e00",
+      "on_tertiary_fixed_variant": "#92011a",
+      "primary_fixed_dim": "#80d5cb",
+      "secondary_fixed_dim": "#ffb95f",
+      "primary": "#005c55",
+      "surface_variant": "#e2e3e0",
+      "surface_bright": "#f9f9f6",
+      "surface_container": "#eeeeeb",
+      "on_background": "#1a1c1b",
+      "on_primary_fixed_variant": "#00504a",
+      "on_error": "#ffffff",
+      "tertiary_container": "#c43038",
+      "primary_fixed": "#9cf2e8",
+      "secondary_container": "#fea619",
+      "outline": "#6e7977",
+      "inverse_surface": "#2f312f",
+      "surface_container_lowest": "#ffffff",
+      "error_container": "#ffdad6",
+      "surface_container_highest": "#e2e3e0",
+      "surface_dim": "#dadad7",
+      "on_tertiary_container": "#ffe4e2",
+      "tertiary_fixed": "#ffdad8",
+      "background": "#f9f9f6"
+    },
+    "designMd": "---\nname: BharatPerks Design System\ncolors:\n  surface: '#f9f9f6'\n  surface-dim: '#dadad7'\n  surface-bright: '#f9f9f6'\n  surface-container-lowest: '#ffffff'\n  surface-container-low: '#f4f4f1'\n  surface-container: '#eeeeeb'\n  surface-container-high: '#e8e8e5'\n  surface-container-highest: '#e2e3e0'\n  on-surface: '#1a1c1b'\n  on-surface-variant: '#3e4947'\n  inverse-surface: '#2f312f'\n  inverse-on-surface: '#f1f1ee'\n  outline: '#6e7977'\n  outline-variant: '#bdc9c6'\n  surface-tint: '#006a63'\n  primary: '#005c55'\n  on-primary: '#ffffff'\n  primary-container: '#0f766e'\n  on-primary-container: '#a3faef'\n  inverse-primary: '#80d5cb'\n  secondary: '#855300'\n  on-secondary: '#ffffff'\n  secondary-container: '#fea619'\n  on-secondary-container: '#684000'\n  tertiary: '#a11323'\n  on-tertiary: '#ffffff'\n  tertiary-container: '#c43038'\n  on-tertiary-container: '#ffe4e2'\n  error: '#ba1a1a'\n  on-error: '#ffffff'\n  error-container: '#ffdad6'\n  on-error-container: '#93000a'\n  primary-fixed: '#9cf2e8'\n  primary-fixed-dim: '#80d5cb'\n  on-primary-fixed: '#00201d'\n  on-primary-fixed-variant: '#00504a'\n  secondary-fixed: '#ffddb8'\n  secondary-fixed-dim: '#ffb95f'\n  on-secondary-fixed: '#2a1700'\n  on-secondary-fixed-variant: '#653e00'\n  tertiary-fixed: '#ffdad8'\n  tertiary-fixed-dim: '#ffb3b0'\n  on-tertiary-fixed: '#410006'\n  on-tertiary-fixed-variant: '#92011a'\n  background: '#f9f9f6'\n  on-background: '#1a1c1b'\n  surface-variant: '#e2e3e0'\ntypography:\n  display-lg:\n    fontFamily: Plus Jakarta Sans\n    fontSize: 32px\n    fontWeight: '700'\n    lineHeight: 40px\n    letterSpacing: -0.02em\n  display-md:\n    fontFamily: Plus Jakarta Sans\n    fontSize: 28px\n    fontWeight: '700'\n    lineHeight: 36px\n    letterSpacing: -0.01em\n  headline-lg:\n    fontFamily: Plus Jakarta Sans\n    fontSize: 24px\n    fontWeight: '700'\n    lineHeight: 32px\n    letterSpacing: -0.01em\n  headline-md:\n    fontFamily: Plus Jakarta Sans\n    fontSize: 20px\n    fontWeight: '600'\n    lineHeight: 28px\n  headline-sm:\n    fontFamily: Plus Jakarta Sans\n    fontSize: 18px\n    fontWeight: '600'\n    lineHeight: 24px\n  title-lg:\n    fontFamily: Plus Jakarta Sans\n    fontSize: 16px\n    fontWeight: '600'\n    lineHeight: 22px\n  body-lg:\n    fontFamily: Inter\n    fontSize: 16px\n    fontWeight: '400'\n    lineHeight: 24px\n  body-md:\n    fontFamily: Inter\n    fontSize: 14px\n    fontWeight: '400'\n    lineHeight: 20px\n  body-sm:\n    fontFamily: Inter\n    fontSize: 12px\n    fontWeight: '400'\n    lineHeight: 16px\n  label-lg:\n    fontFamily: Inter\n    fontSize: 14px\n    fontWeight: '600'\n    lineHeight: 20px\n  label-md:\n    fontFamily: Inter\n    fontSize: 12px\n    fontWeight: '600'\n    lineHeight: 16px\n    letterSpacing: 0.02em\n  label-sm:\n    fontFamily: Inter\n    fontSize: 11px\n    fontWeight: '600'\n    lineHeight: 14px\n    letterSpacing: 0.04em\n  numeric-currency-lg:\n    fontFamily: Inter\n    fontSize: 24px\n    fontWeight: '700'\n    lineHeight: 28px\n    letterSpacing: -0.01em\n  numeric-currency-md:\n    fontFamily: Inter\n    fontSize: 16px\n    fontWeight: '600'\n    lineHeight: 20px\nrounded:\n  sm: 0.25rem\n  DEFAULT: 0.5rem\n  md: 0.75rem\n  lg: 1rem\n  xl: 1.5rem\n  full: 9999px\nspacing:\n  gutter: 1rem\n  gutter-compact: 0.75rem\n  margin: 1rem\n  margin-expanded: 1.5rem\n  space-xxs: 0.25rem\n  space-xs: 0.5rem\n  space-sm: 0.75rem\n  space-md: 1rem\n  space-lg: 1.5rem\n  space-xl: 2rem\n  space-2xl: 3rem\n---\n\n## Brand & Style\n\nThe design system is engineered for high-frequency daily engagement across Indian hyper-local retail, dining, and neighborhood services. It merges the systematic precision of Material Design 3 with an inviting, tactile, and celebratory aesthetic tailored for local commerce. \n\nThe emotional tone balances institutional financial trust with retail excitement. Transactions, merchant profiles, and balances feel grounded and verified, while milestones, stamp-card completions, and deal activations feel rewarding and celebratory.\n\n### Core Visual Principles\n- **Material 3 Expressive & Tactile**: Uses tactile surface separation, organic pill-shaped touch nodes, and deliberate elevation steps rather than flat border lines.\n- **Strict Color Semantics**: The palette clearly separates utility from promotional value. Functional navigation and brand identity stay anchored in deep teal, points and coin balances are strictly illuminated in saffron, and urgency-driven retail promotions lean into vivid coral.\n- **Thumb-Driven Ergonomics**: Designed mobile-first for varied Android screen dimensions and single-handed operational zones, enforcing minimum 48dp tactile hit regions across all interactive elements.\n\n## Colors\n\nThe color palette utilizes strict functional boundaries to prevent promotional visual fatigue while retaining high merchant distinctiveness.\n\n### Primary Role (Teal)\n- `primary`: `#0F766E` (Deep Teal) – Navigation anchors, bottom navigation active states, high-priority system actions, transaction verification markers.\n- `on-primary`: `#FFFFFF`\n- `primary-container`: `#E6F4F1` – Subtle container tints for merchant categories and state highlights.\n- `on-primary-container`: `#064E3B`\n\n### Loyalty Accent (Saffron)\n*Reserved exclusively for rewards, coins, tier status, stamp cards, and perk progress.*\n- `loyalty`: `#F59E0B` (Saffron)\n- `on-loyalty`: `#FFFFFF`\n- `loyalty-container`: `#FEF3C7` – Coin balance backdrops, reward claim cards, loyalty milestone paths.\n- `on-loyalty-container`: `#92400E`\n\n### Offer Accent (Coral)\n*Used strictly for merchant deal flags, flash timers, and percentage discounts.*\n- `offer`: `#E5484D` (Coral)\n- `on-offer`: `#FFFFFF`\n- `offer-container`: `#FEE2E2`\n- `on-offer-container`: `#991B1B`\n\n### Surfaces & Neutrals\n- `background`: `#FAFAF7` – Warm, low-strain off-white screen canvas.\n- `surface`: `#FFFFFF` – Elevated cards, bottom sheets, search inputs.\n- `surface-container`: `#F3F4F0` – Grouped content bays, passive module backdrops, inactive controls.\n- `text-primary`: `#111827` – Headings, primary amounts, merchant names.\n- `text-muted`: `#6B7280` – Subtitles, distance indicators, receipt timestamps.\n- `divider`: `#E5E7EB` – Structural rules and sheet grabbers.\n\n### Feedback\n- `success`: `#16A34A` (Successful cashbacks and verified payments)\n- `warning`: `#D97706` (Expiring points or coupons)\n- `error`: `#DC2626` (Failed validations and dropped connections)\n\n## Typography\n\nThe type scale pairs the optimistic geometry of **Plus Jakarta Sans** for prominent identity and promotional signposts with the clarity of **Inter** for dense transactional UI.\n\n### Tabular Numerical Treatment\n- All monetary (`₹`), point values, stamp progress trackers, and countdown clocks must render using OpenType tabular figures (`font-variant-numeric: tabular-nums; tnum`). This prevents baseline jump during real-time balance increments or flash sale countdowns.\n- The Rupee symbol (`₹`) is rendered inline with no leading whitespace and shares the font weight of its accompanying integer.\n\n### Scale Application\n- **Display & Headlines**: Used for merchant headings, banner callouts, wallet balances, and greeting states.\n- **Body**: Used for terms of service, merchant descriptions, review copy, and contextual receipt details.\n- **Labels**: Used across pill chips, interactive button faces, loyalty progress indicators, and top app bar page labels.\n\n## Layout & Spacing\n\nLayout geometry follows an 8dp base grid, with a secondary 4dp sub-grid used strictly for micro-spacing within input controls, chips, and notification pips.\n\n### Canvas & Screen Margins\n- **Compact Handsets (< 360dp width)**: 12dp outer margin, 12dp grid gutters.\n- **Standard Mobile (360dp – 599dp)**: 16dp (`1rem`) outer margin, 16dp column gutters, 4-column layout.\n- **Foldables & Small Tablets (600dp+)**: 24dp (`1.5rem`) outer margin, 8-column layout with pinned bottom action bar transitioning to a floating side rail.\n\n### Touch Targets\n- Any interactive component (buttons, chips, icon toggles, clear triggers) must sustain an unconditional minimum footprint of **48dp × 48dp**, padding internal boundaries if the visible element is smaller.\n\n## Elevation & Depth\n\nVisual hierarchy uses Material 3 tonal surface tiers paired with soft, low-contrast ambient shadows to handle varied lighting environments.\n\n### Elevation Hierarchy\n- **Level 0 (Flat)**: Background `#FAFAF7` and unselected containers `#F3F4F0`. Zero shadow.\n- **Level 1 (Default Card & List Item)**: Surface `#FFFFFF`. Shadow: `0px 1px 3px rgba(17, 24, 39, 0.06), 0px 1px 2px rgba(17, 24, 39, 0.04)`.\n- **Level 2 (Scrolled App Bar & Floating Chips)**: Surface `#FFFFFF`. Shadow: `0px 4px 6px -1px rgba(17, 24, 39, 0.07), 0px 2px 4px -2px rgba(17, 24, 39, 0.05)`.\n- **Level 3 (Bottom Navigation & Modals)**: Surface `#FFFFFF`. Shadow: `0px 10px 15px -3px rgba(17, 24, 39, 0.08), 0px 4px 6px -4px rgba(17, 24, 39, 0.03)`.\n- **Level 4 (Floating Action Buttons & Bottom Sheets)**: Surface `#FFFFFF`. Shadow: `0px 20px 25px -5px rgba(17, 24, 39, 0.1), 0px 8px 10px -6px rgba(17, 24, 39, 0.04)`.\n\n### Tonal Shifts\nRather than heavy shadow density, raised modules leverage subtle surface-container transitions to ensure readability on high-brightness AMOLED panels under bright sunlight.\n\n## Shapes\n\nThe shape hierarchy establishes clear structural distinctions between content cards and actionable controls:\n\n### Curvature Matrix\n- **Containers, Cards & Dialogs**: 16dp (`rounded-lg`). Applied consistently to merchant tiles, loyalty progress cards, voucher containers, and bottom sheet tops.\n- **Input Fields & Text Areas**: 12dp (`rounded-md`). Provides a grounded, dependable shape distinct from rounded buttons.\n- **Buttons, Filter Chips & Badges**: Fully rounded Pill (`9999px`). Signals direct, tap-driven interactivity across all primary and secondary actions.\n- **Bottom Navigation Surface**: 0dp on outer edges with 24dp top-corner fillets when detached, or seamless flush docking when anchored.\n\n## Components\n\n### Buttons\n- **Primary Action**: Pill-shaped container filled with `#0F766E`, text in `#FFFFFF` (`label-lg`), minimum height 48dp, 24dp horizontal padding.\n- **Loyalty Redeem Action**: Pill-shaped container filled with `#F59E0B`, text in `#FFFFFF`, accompanied by an icon. Used strictly for perk unlocks and point spending.\n- **Secondary / Outlined**: Pill-shaped, 1.5dp border `#0F766E`, transparent background, text `#0F766E`.\n- **Tertiary / Ghost**: Zero border, text `#0F766E`, pill ripple feedback.\n\n### Chips\n- **Category & Filter Chips**: Pill-shaped, 32dp height, minimum 48dp tap boundary.\n  - *Inactive*: Surface container `#F3F4F0`, text `#6B7280`.\n  - *Active*: Primary `#0F766E`, text `#FFFFFF`.\n- **Offer Badges**: Pill-shaped micro-tag, `#E5484D` background, `#FFFFFF` text (`label-sm`).\n- **Loyalty Point Chips**: `#FEF3C7` container with `#F59E0B` icon and `#92400E` text.\n\n### Cards\n- **Merchant Card**: 16dp radius, background `#FFFFFF`, Level 1 shadow. Image pinned to top with 16dp top radius, internal 16dp content padding. Contains merchant name (`title-lg`), distance/category in `#6B7280`, and pill tags.\n- **Stamp & Perk Progress Card**: 16dp radius, container `#FEF3C7` or `#FFFFFF` with `#FEF3C7` header. Displays discrete visual circles for stamps, active stamps filled in `#F59E0B`, pending in `#E5E7EB`.\n\n### Lists\n- Two-line and three-line lists with 16dp horizontal gutter, 72dp minimum row height for tap comfort. Separators styled with 1dp `#E5E7EB` inset past leading avatar/merchant icons.\n\n### Inputs\n- Height 56dp, 12dp corner radius. Background `#FFFFFF` with a 1dp `#E5E7EB` border. Focus state elevates the outline to 2dp `#0F766E`. Floating label transitions from `body-md` to `label-sm`.\n\n### Checkboxes & Radios\n- Minimum 48dp touch region surrounding a 20dp active mark. Selected fill `#0F766E` with `#FFFFFF` glyph. Unselected border 2dp `#6B7280`.",
+    "colorVariant": "FIDELITY",
+    "overridePrimaryColor": "#0f766e",
+    "overrideSecondaryColor": "#f59e0b",
+    "overrideTertiaryColor": "#e5484d",
+    "overrideNeutralColor": "#fafaf7",
+    "spacingScale": 2,
+    "typography": {
+      "body-md": {
+        "fontFamily": "Inter",
+        "fontSize": "14px",
+        "fontWeight": "400",
+        "lineHeight": "20px"
+      },
+      "display-lg": {
+        "fontFamily": "Plus Jakarta Sans",
+        "fontSize": "32px",
+        "fontWeight": "700",
+        "lineHeight": "40px",
+        "letterSpacing": "-0.02em"
+      },
+      "label-lg": {
+        "fontFamily": "Inter",
+        "fontSize": "14px",
+        "fontWeight": "600",
+        "lineHeight": "20px"
+      },
+      "numeric-currency-md": {
+        "fontFamily": "Inter",
+        "fontSize": "16px",
+        "fontWeight": "600",
+        "lineHeight": "20px"
+      },
+      "headline-lg": {
+        "fontFamily": "Plus Jakarta Sans",
+        "fontSize": "24px",
+        "fontWeight": "700",
+        "lineHeight": "32px",
+        "letterSpacing": "-0.01em"
+      },
+      "label-sm": {
+        "fontFamily": "Inter",
+        "fontSize": "11px",
+        "fontWeight": "600",
+        "lineHeight": "14px",
+        "letterSpacing": "0.04em"
+      },
+      "display-md": {
+        "fontFamily": "Plus Jakarta Sans",
+        "fontSize": "28px",
+        "fontWeight": "700",
+        "lineHeight": "36px",
+        "letterSpacing": "-0.01em"
+      },
+      "headline-sm": {
+        "fontFamily": "Plus Jakarta Sans",
+        "fontSize": "18px",
+        "fontWeight": "600",
+        "lineHeight": "24px"
+      },
+      "title-lg": {
+        "fontFamily": "Plus Jakarta Sans",
+        "fontSize": "16px",
+        "fontWeight": "600",
+        "lineHeight": "22px"
+      },
+      "body-lg": {
+        "fontFamily": "Inter",
+        "fontSize": "16px",
+        "fontWeight": "400",
+        "lineHeight": "24px"
+      },
+      "body-sm": {
+        "fontFamily": "Inter",
+        "fontSize": "12px",
+        "fontWeight": "400",
+        "lineHeight": "16px"
+      },
+      "numeric-currency-lg": {
+        "fontFamily": "Inter",
+        "fontSize": "24px",
+        "fontWeight": "700",
+        "lineHeight": "28px",
+        "letterSpacing": "-0.01em"
+      },
+      "headline-md": {
+        "fontFamily": "Plus Jakarta Sans",
+        "fontSize": "20px",
+        "fontWeight": "600",
+        "lineHeight": "28px"
+      },
+      "label-md": {
+        "fontFamily": "Inter",
+        "fontSize": "12px",
+        "fontWeight": "600",
+        "lineHeight": "16px",
+        "letterSpacing": "0.02em"
+      }
+    },
+    "spacing": {
+      "space-2xl": "3rem",
+      "space-md": "1rem",
+      "space-lg": "1.5rem",
+      "space-xxs": "0.25rem",
+      "space-sm": "0.75rem",
+      "space-xl": "2rem",
+      "gutter": "1rem",
+      "gutter-compact": "0.75rem",
+      "space-xs": "0.5rem",
+      "margin-expanded": "1.5rem",
+      "margin": "1rem"
+    },
+    "headlineFontFamily": "Plus Jakarta Sans",
+    "bodyFontFamily": "Inter",
+    "labelFontFamily": "Inter"
+  },
+  "designMd": "---\nname: BharatPerks Design System\ncolors:\n  surface: '#f9f9f6'\n  surface-dim: '#dadad7'\n  surface-bright: '#f9f9f6'\n  surface-container-lowest: '#ffffff'\n  surface-container-low: '#f4f4f1'\n  surface-container: '#eeeeeb'\n  surface-container-high: '#e8e8e5'\n  surface-container-highest: '#e2e3e0'\n  on-surface: '#1a1c1b'\n  on-surface-variant: '#3e4947'\n  inverse-surface: '#2f312f'\n  inverse-on-surface: '#f1f1ee'\n  outline: '#6e7977'\n  outline-variant: '#bdc9c6'\n  surface-tint: '#006a63'\n  primary: '#005c55'\n  on-primary: '#ffffff'\n  primary-container: '#0f766e'\n  on-primary-container: '#a3faef'\n  inverse-primary: '#80d5cb'\n  secondary: '#855300'\n  on-secondary: '#ffffff'\n  secondary-container: '#fea619'\n  on-secondary-container: '#684000'\n  tertiary: '#a11323'\n  on-tertiary: '#ffffff'\n  tertiary-container: '#c43038'\n  on-tertiary-container: '#ffe4e2'\n  error: '#ba1a1a'\n  on-error: '#ffffff'\n  error-container: '#ffdad6'\n  on-error-container: '#93000a'\n  primary-fixed: '#9cf2e8'\n  primary-fixed-dim: '#80d5cb'\n  on-primary-fixed: '#00201d'\n  on-primary-fixed-variant: '#00504a'\n  secondary-fixed: '#ffddb8'\n  secondary-fixed-dim: '#ffb95f'\n  on-secondary-fixed: '#2a1700'\n  on-secondary-fixed-variant: '#653e00'\n  tertiary-fixed: '#ffdad8'\n  tertiary-fixed-dim: '#ffb3b0'\n  on-tertiary-fixed: '#410006'\n  on-tertiary-fixed-variant: '#92011a'\n  background: '#f9f9f6'\n  on-background: '#1a1c1b'\n  surface-variant: '#e2e3e0'\ntypography:\n  display-lg:\n    fontFamily: Plus Jakarta Sans\n    fontSize: 32px\n    fontWeight: '700'\n    lineHeight: 40px\n    letterSpacing: -0.02em\n  display-md:\n    fontFamily: Plus Jakarta Sans\n    fontSize: 28px\n    fontWeight: '700'\n    lineHeight: 36px\n    letterSpacing: -0.01em\n  headline-lg:\n    fontFamily: Plus Jakarta Sans\n    fontSize: 24px\n    fontWeight: '700'\n    lineHeight: 32px\n    letterSpacing: -0.01em\n  headline-md:\n    fontFamily: Plus Jakarta Sans\n    fontSize: 20px\n    fontWeight: '600'\n    lineHeight: 28px\n  headline-sm:\n    fontFamily: Plus Jakarta Sans\n    fontSize: 18px\n    fontWeight: '600'\n    lineHeight: 24px\n  title-lg:\n    fontFamily: Plus Jakarta Sans\n    fontSize: 16px\n    fontWeight: '600'\n    lineHeight: 22px\n  body-lg:\n    fontFamily: Inter\n    fontSize: 16px\n    fontWeight: '400'\n    lineHeight: 24px\n  body-md:\n    fontFamily: Inter\n    fontSize: 14px\n    fontWeight: '400'\n    lineHeight: 20px\n  body-sm:\n    fontFamily: Inter\n    fontSize: 12px\n    fontWeight: '400'\n    lineHeight: 16px\n  label-lg:\n    fontFamily: Inter\n    fontSize: 14px\n    fontWeight: '600'\n    lineHeight: 20px\n  label-md:\n    fontFamily: Inter\n    fontSize: 12px\n    fontWeight: '600'\n    lineHeight: 16px\n    letterSpacing: 0.02em\n  label-sm:\n    fontFamily: Inter\n    fontSize: 11px\n    fontWeight: '600'\n    lineHeight: 14px\n    letterSpacing: 0.04em\n  numeric-currency-lg:\n    fontFamily: Inter\n    fontSize: 24px\n    fontWeight: '700'\n    lineHeight: 28px\n    letterSpacing: -0.01em\n  numeric-currency-md:\n    fontFamily: Inter\n    fontSize: 16px\n    fontWeight: '600'\n    lineHeight: 20px\nrounded:\n  sm: 0.25rem\n  DEFAULT: 0.5rem\n  md: 0.75rem\n  lg: 1rem\n  xl: 1.5rem\n  full: 9999px\nspacing:\n  gutter: 1rem\n  gutter-compact: 0.75rem\n  margin: 1rem\n  margin-expanded: 1.5rem\n  space-xxs: 0.25rem\n  space-xs: 0.5rem\n  space-sm: 0.75rem\n  space-md: 1rem\n  space-lg: 1.5rem\n  space-xl: 2rem\n  space-2xl: 3rem\n---\n\n## Brand & Style\n\nThe design system is engineered for high-frequency daily engagement across Indian hyper-local retail, dining, and neighborhood services. It merges the systematic precision of Material Design 3 with an inviting, tactile, and celebratory aesthetic tailored for local commerce. \n\nThe emotional tone balances institutional financial trust with retail excitement. Transactions, merchant profiles, and balances feel grounded and verified, while milestones, stamp-card completions, and deal activations feel rewarding and celebratory.\n\n### Core Visual Principles\n- **Material 3 Expressive & Tactile**: Uses tactile surface separation, organic pill-shaped touch nodes, and deliberate elevation steps rather than flat border lines.\n- **Strict Color Semantics**: The palette clearly separates utility from promotional value. Functional navigation and brand identity stay anchored in deep teal, points and coin balances are strictly illuminated in saffron, and urgency-driven retail promotions lean into vivid coral.\n- **Thumb-Driven Ergonomics**: Designed mobile-first for varied Android screen dimensions and single-handed operational zones, enforcing minimum 48dp tactile hit regions across all interactive elements.\n\n## Colors\n\nThe color palette utilizes strict functional boundaries to prevent promotional visual fatigue while retaining high merchant distinctiveness.\n\n### Primary Role (Teal)\n- `primary`: `#0F766E` (Deep Teal) – Navigation anchors, bottom navigation active states, high-priority system actions, transaction verification markers.\n- `on-primary`: `#FFFFFF`\n- `primary-container`: `#E6F4F1` – Subtle container tints for merchant categories and state highlights.\n- `on-primary-container`: `#064E3B`\n\n### Loyalty Accent (Saffron)\n*Reserved exclusively for rewards, coins, tier status, stamp cards, and perk progress.*\n- `loyalty`: `#F59E0B` (Saffron)\n- `on-loyalty`: `#FFFFFF`\n- `loyalty-container`: `#FEF3C7` – Coin balance backdrops, reward claim cards, loyalty milestone paths.\n- `on-loyalty-container`: `#92400E`\n\n### Offer Accent (Coral)\n*Used strictly for merchant deal flags, flash timers, and percentage discounts.*\n- `offer`: `#E5484D` (Coral)\n- `on-offer`: `#FFFFFF`\n- `offer-container`: `#FEE2E2`\n- `on-offer-container`: `#991B1B`\n\n### Surfaces & Neutrals\n- `background`: `#FAFAF7` – Warm, low-strain off-white screen canvas.\n- `surface`: `#FFFFFF` – Elevated cards, bottom sheets, search inputs.\n- `surface-container`: `#F3F4F0` – Grouped content bays, passive module backdrops, inactive controls.\n- `text-primary`: `#111827` – Headings, primary amounts, merchant names.\n- `text-muted`: `#6B7280` – Subtitles, distance indicators, receipt timestamps.\n- `divider`: `#E5E7EB` – Structural rules and sheet grabbers.\n\n### Feedback\n- `success`: `#16A34A` (Successful cashbacks and verified payments)\n- `warning`: `#D97706` (Expiring points or coupons)\n- `error`: `#DC2626` (Failed validations and dropped connections)\n\n## Typography\n\nThe type scale pairs the optimistic geometry of **Plus Jakarta Sans** for prominent identity and promotional signposts with the clarity of **Inter** for dense transactional UI.\n\n### Tabular Numerical Treatment\n- All monetary (`₹`), point values, stamp progress trackers, and countdown clocks must render using OpenType tabular figures (`font-variant-numeric: tabular-nums; tnum`). This prevents baseline jump during real-time balance increments or flash sale countdowns.\n- The Rupee symbol (`₹`) is rendered inline with no leading whitespace and shares the font weight of its accompanying integer.\n\n### Scale Application\n- **Display & Headlines**: Used for merchant headings, banner callouts, wallet balances, and greeting states.\n- **Body**: Used for terms of service, merchant descriptions, review copy, and contextual receipt details.\n- **Labels**: Used across pill chips, interactive button faces, loyalty progress indicators, and top app bar page labels.\n\n## Layout & Spacing\n\nLayout geometry follows an 8dp base grid, with a secondary 4dp sub-grid used strictly for micro-spacing within input controls, chips, and notification pips.\n\n### Canvas & Screen Margins\n- **Compact Handsets (< 360dp width)**: 12dp outer margin, 12dp grid gutters.\n- **Standard Mobile (360dp – 599dp)**: 16dp (`1rem`) outer margin, 16dp column gutters, 4-column layout.\n- **Foldables & Small Tablets (600dp+)**: 24dp (`1.5rem`) outer margin, 8-column layout with pinned bottom action bar transitioning to a floating side rail.\n\n### Touch Targets\n- Any interactive component (buttons, chips, icon toggles, clear triggers) must sustain an unconditional minimum footprint of **48dp × 48dp**, padding internal boundaries if the visible element is smaller.\n\n## Elevation & Depth\n\nVisual hierarchy uses Material 3 tonal surface tiers paired with soft, low-contrast ambient shadows to handle varied lighting environments.\n\n### Elevation Hierarchy\n- **Level 0 (Flat)**: Background `#FAFAF7` and unselected containers `#F3F4F0`. Zero shadow.\n- **Level 1 (Default Card & List Item)**: Surface `#FFFFFF`. Shadow: `0px 1px 3px rgba(17, 24, 39, 0.06), 0px 1px 2px rgba(17, 24, 39, 0.04)`.\n- **Level 2 (Scrolled App Bar & Floating Chips)**: Surface `#FFFFFF`. Shadow: `0px 4px 6px -1px rgba(17, 24, 39, 0.07), 0px 2px 4px -2px rgba(17, 24, 39, 0.05)`.\n- **Level 3 (Bottom Navigation & Modals)**: Surface `#FFFFFF`. Shadow: `0px 10px 15px -3px rgba(17, 24, 39, 0.08), 0px 4px 6px -4px rgba(17, 24, 39, 0.03)`.\n- **Level 4 (Floating Action Buttons & Bottom Sheets)**: Surface `#FFFFFF`. Shadow: `0px 20px 25px -5px rgba(17, 24, 39, 0.1), 0px 8px 10px -6px rgba(17, 24, 39, 0.04)`.\n\n### Tonal Shifts\nRather than heavy shadow density, raised modules leverage subtle surface-container transitions to ensure readability on high-brightness AMOLED panels under bright sunlight.\n\n## Shapes\n\nThe shape hierarchy establishes clear structural distinctions between content cards and actionable controls:\n\n### Curvature Matrix\n- **Containers, Cards & Dialogs**: 16dp (`rounded-lg`). Applied consistently to merchant tiles, loyalty progress cards, voucher containers, and bottom sheet tops.\n- **Input Fields & Text Areas**: 12dp (`rounded-md`). Provides a grounded, dependable shape distinct from rounded buttons.\n- **Buttons, Filter Chips & Badges**: Fully rounded Pill (`9999px`). Signals direct, tap-driven interactivity across all primary and secondary actions.\n- **Bottom Navigation Surface**: 0dp on outer edges with 24dp top-corner fillets when detached, or seamless flush docking when anchored.\n\n## Components\n\n### Buttons\n- **Primary Action**: Pill-shaped container filled with `#0F766E`, text in `#FFFFFF` (`label-lg`), minimum height 48dp, 24dp horizontal padding.\n- **Loyalty Redeem Action**: Pill-shaped container filled with `#F59E0B`, text in `#FFFFFF`, accompanied by an icon. Used strictly for perk unlocks and point spending.\n- **Secondary / Outlined**: Pill-shaped, 1.5dp border `#0F766E`, transparent background, text `#0F766E`.\n- **Tertiary / Ghost**: Zero border, text `#0F766E`, pill ripple feedback.\n\n### Chips\n- **Category & Filter Chips**: Pill-shaped, 32dp height, minimum 48dp tap boundary.\n  - *Inactive*: Surface container `#F3F4F0`, text `#6B7280`.\n  - *Active*: Primary `#0F766E`, text `#FFFFFF`.\n- **Offer Badges**: Pill-shaped micro-tag, `#E5484D` background, `#FFFFFF` text (`label-sm`).\n- **Loyalty Point Chips**: `#FEF3C7` container with `#F59E0B` icon and `#92400E` text.\n\n### Cards\n- **Merchant Card**: 16dp radius, background `#FFFFFF`, Level 1 shadow. Image pinned to top with 16dp top radius, internal 16dp content padding. Contains merchant name (`title-lg`), distance/category in `#6B7280`, and pill tags.\n- **Stamp & Perk Progress Card**: 16dp radius, container `#FEF3C7` or `#FFFFFF` with `#FEF3C7` header. Displays discrete visual circles for stamps, active stamps filled in `#F59E0B`, pending in `#E5E7EB`.\n\n### Lists\n- Two-line and three-line lists with 16dp horizontal gutter, 72dp minimum row height for tap comfort. Separators styled with 1dp `#E5E7EB` inset past leading avatar/merchant icons.\n\n### Inputs\n- Height 56dp, 12dp corner radius. Background `#FFFFFF` with a 1dp `#E5E7EB` border. Focus state elevates the outline to 2dp `#0F766E`. Floating label transitions from `body-md` to `label-sm`.\n\n### Checkboxes & Radios\n- Minimum 48dp touch region surrounding a 20dp active mark. Selected fill `#0F766E` with `#FFFFFF` glyph. Unselected border 2dp `#6B7280`.",
+  "totalScreens": 63
+}

@@ -8,8 +8,26 @@ if ('scrollRestoration' in history) {
   history.scrollRestoration = 'manual';
 }
 
-ReactDOM.createRoot(document.getElementById('root')).render(
-  <React.StrictMode>
-    <App />
-  </React.StrictMode>
-);
+async function prepareApp() {
+  if (import.meta.env.DEV) {
+    try {
+      const { worker } = await import('./mocks/browser');
+      await worker.start({
+        onUnhandledRequest: 'bypass',
+        serviceWorker: {
+          url: '/mockServiceWorker.js'
+        }
+      });
+    } catch (err) {
+      console.warn('[MSW] Mock Service Worker setup skipped:', err);
+    }
+  }
+}
+
+prepareApp().finally(() => {
+  ReactDOM.createRoot(document.getElementById('root')).render(
+    <React.StrictMode>
+      <App />
+    </React.StrictMode>
+  );
+});

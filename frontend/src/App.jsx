@@ -3,6 +3,8 @@ import { BrowserRouter, Routes, Route, Navigate, useLocation } from 'react-route
 import { useAuthStore } from './store/authStore';
 import Loader from './components/Loader';
 
+import { getKlyroRoutes } from './routes/klyroRoutes.jsx';
+
 // ── Layouts (eagerly loaded — shared shell for all child pages) ───
 import RootLayout from './pages/layout.js';
 
@@ -14,13 +16,14 @@ const CustomerLayout     = React.lazy(() => import('./pages/(customer)/layout.js
 const BusinessAdminLayout = React.lazy(() => import('./pages/(business-admin)/layout.js'));
 const SuperAdminLayout   = React.lazy(() => import('./pages/(super-admin)/layout.js'));
 
-const PublicLanding      = React.lazy(() => import('./pages/page.js'));
+const PublicLanding      = React.lazy(() => import('./pages/page.jsx'));
 const Login              = React.lazy(() => import('./pages/(auth)/login/page.jsx'));
 const VerifyEmail        = React.lazy(() => import('./pages/(auth)/verify-email/page.js'));
 const ForgotPassword     = React.lazy(() => import('./pages/(auth)/forgot-password/page.js'));
 const RegisterBusiness   = React.lazy(() => import('./pages/(auth)/register-business/page.jsx'));
 const PrivacyPolicy      = React.lazy(() => import('./pages/privacy-policy.js'));
 const TermsOfService     = React.lazy(() => import('./pages/terms-of-service.js'));
+const DesignSystemPage   = React.lazy(() => import('./pages/dev/design-system.jsx'));
 
 // ── Customer Pages ───────────────────────────────────────────────
 const CustomerDashboard      = React.lazy(() => import('./pages/(customer)/dashboard/page.js'));
@@ -29,9 +32,20 @@ const CustomerProfile        = React.lazy(() => import('./pages/(customer)/profi
 const CustomerCheckin        = React.lazy(() => import('./pages/(customer)/checkin/page.js'));
 const CustomerLoyaltyHistory = React.lazy(() => import('./pages/(customer)/loyalty-history/page.js'));
 const CustomerReview         = React.lazy(() => import('./pages/(customer)/review/page.js'));
+const CustomerHotelBookings  = React.lazy(() => import('./pages/(customer)/hotel-bookings/page.jsx'));
 
 // ── Business Admin Pages ─────────────────────────────────────────
 const BusinessDashboard             = React.lazy(() => import('./pages/(business-admin)/dashboard/business/page.js'));
+const BusinessCounterBilling        = React.lazy(() => import('./pages/(business-admin)/dashboard/business/billing/page.jsx'));
+const BusinessInventory             = React.lazy(() => import('./pages/(business-admin)/dashboard/business/inventory/page.jsx'));
+const BusinessRestaurantTables      = React.lazy(() => import('./pages/(business-admin)/dashboard/business/restaurant/page.jsx'));
+const BusinessKitchenDisplay        = React.lazy(() => import('./pages/(business-admin)/dashboard/business/kitchen/page.jsx'));
+const BusinessHotel                 = React.lazy(() => import('./pages/(business-admin)/dashboard/business/hotel/page.jsx'));
+const BusinessHotelCalendar         = React.lazy(() => import('./pages/(business-admin)/dashboard/business/hotel/calendar.jsx'));
+const BusinessHotelPricing          = React.lazy(() => import('./pages/(business-admin)/dashboard/business/hotel/pricing.jsx'));
+const BusinessHotelBookings         = React.lazy(() => import('./pages/(business-admin)/dashboard/business/hotel/bookings.jsx'));
+const BusinessHotelPayments         = React.lazy(() => import('./pages/(business-admin)/dashboard/business/hotel/payments.jsx'));
+const BusinessHotelOperations       = React.lazy(() => import('./pages/(business-admin)/dashboard/business/hotel/operations.jsx'));
 const BusinessAnalytics             = React.lazy(() => import('./pages/(business-admin)/dashboard/business/analytics/page.js'));
 const BusinessBranches              = React.lazy(() => import('./pages/(business-admin)/dashboard/business/branches/page.js'));
 const BusinessCoupons               = React.lazy(() => import('./pages/(business-admin)/dashboard/business/coupons/page.js'));
@@ -109,7 +123,7 @@ function PageLoader() {
 
 export default function App() {
   return (
-    <BrowserRouter>
+    <BrowserRouter future={{ v7_startTransition: true, v7_relativeSplatPath: true }}>
       <ScrollToTop />
       <Suspense fallback={<PageLoader />}>
         <Routes>
@@ -123,6 +137,10 @@ export default function App() {
             <Route path="/register-business" element={<RegisterBusiness />} />
             <Route path="/privacy-policy" element={<PrivacyPolicy />} />
             <Route path="/terms-of-service" element={<TermsOfService />} />
+            <Route path="/dev/design-system" element={<DesignSystemPage />} />
+
+            {/* KLYRO Business Admin Routes: AppShell, PosLayout, FullscreenLayout, AuthLayout */}
+            {getKlyroRoutes()}
 
             {/* Customer Routes */}
             <Route element={<CustomerLayout />}>
@@ -132,25 +150,34 @@ export default function App() {
               <Route path="/checkin" element={<CustomerCheckin />} />
               <Route path="/loyalty-history" element={<CustomerLoyaltyHistory />} />
               <Route path="/review" element={<CustomerReview />} />
+              <Route path="/hotel-bookings" element={<CustomerHotelBookings />} />
             </Route>
 
-            {/* Business Admin Routes */}
-            <Route element={<BusinessAdminLayout />}>
-              <Route path="/dashboard/business" element={<BusinessDashboard />} />
-              <Route path="/dashboard/business/analytics" element={<BusinessAnalytics />} />
-              <Route path="/dashboard/business/branches" element={<BusinessBranches />} />
-              <Route path="/dashboard/business/coupons" element={<BusinessCoupons />} />
-              <Route path="/dashboard/business/loyalty" element={<BusinessLoyalty />} />
-              <Route path="/dashboard/business/rewards" element={<BusinessRewards />} />
-              <Route path="/dashboard/business/checkins" element={<BusinessCheckins />} />
-              <Route path="/dashboard/business/approvals" element={<BusinessApprovals />} />
-              <Route path="/dashboard/business/loyalty-config" element={<BusinessLoyaltyConfig />} />
-              <Route path="/dashboard/business/redemptions" element={<BusinessRedemptions />} />
-              <Route path="/dashboard/business/branding" element={<BrandCustomizationPage />} />
-              <Route path="/dashboard/business/profile" element={<BusinessProfile />} />
-              <Route path="/dashboard/business/notifications" element={<BusinessCustomerNotifications />} />
-              <Route path="/dashboard/business/posters" element={<BusinessPosterDesigner />} />
-            </Route>
+            {/* Legacy Business Admin route aliases redirecting to unified KLYRO routes */}
+            <Route path="/dashboard/business" element={<Navigate to="/dashboard" replace />} />
+            <Route path="/dashboard/business/billing" element={<Navigate to="/pos/counter" replace />} />
+            <Route path="/dashboard/business/inventory" element={<Navigate to="/inventory/items" replace />} />
+            <Route path="/dashboard/business/restaurant" element={<Navigate to="/restaurant/tables" replace />} />
+            <Route path="/dashboard/business/kitchen" element={<Navigate to="/restaurant/kds" replace />} />
+            <Route path="/dashboard/business/hotel" element={<Navigate to="/hotel/front-desk" replace />} />
+            <Route path="/dashboard/business/hotel/calendar" element={<Navigate to="/hotel/rates-availability" replace />} />
+            <Route path="/dashboard/business/hotel/pricing" element={<Navigate to="/hotel/settings" replace />} />
+            <Route path="/dashboard/business/hotel/bookings" element={<Navigate to="/hotel/bookings" replace />} />
+            <Route path="/dashboard/business/hotel/payments" element={<Navigate to="/hotel/bookings" replace />} />
+            <Route path="/dashboard/business/hotel/operations" element={<Navigate to="/hotel/front-desk/today" replace />} />
+            <Route path="/dashboard/business/analytics" element={<Navigate to="/reports" replace />} />
+            <Route path="/dashboard/business/branches" element={<Navigate to="/dashboard/branches-comparison" replace />} />
+            <Route path="/dashboard/business/coupons" element={<Navigate to="/loyalty/coupons" replace />} />
+            <Route path="/dashboard/business/loyalty" element={<Navigate to="/loyalty/settings" replace />} />
+            <Route path="/dashboard/business/rewards" element={<Navigate to="/loyalty/rewards" replace />} />
+            <Route path="/dashboard/business/checkins" element={<Navigate to="/loyalty/checkins" replace />} />
+            <Route path="/dashboard/business/approvals" element={<Navigate to="/loyalty/approvals" replace />} />
+            <Route path="/dashboard/business/loyalty-config" element={<Navigate to="/loyalty/settings" replace />} />
+            <Route path="/dashboard/business/redemptions" element={<Navigate to="/loyalty/rewards" replace />} />
+            <Route path="/dashboard/business/branding" element={<Navigate to="/settings/modules" replace />} />
+            <Route path="/dashboard/business/profile" element={<Navigate to="/account/profile" replace />} />
+            <Route path="/dashboard/business/notifications" element={<Navigate to="/account/notifications" replace />} />
+            <Route path="/dashboard/business/posters" element={<Navigate to="/loyalty/coupons" replace />} />
 
             {/* Super Admin Routes */}
             <Route element={<SuperAdminLayout />}>
@@ -173,3 +200,6 @@ export default function App() {
     </BrowserRouter>
   );
 }
+
+
+

@@ -4,7 +4,7 @@ const _jsxFileName = "src\\pages\\(customer)\\layout.tsx";"use client";
 import React, { useEffect, useState } from "react";
 
 import { useAuthStore } from "@/store/authStore";
-import { Home, Scan, History, User, LogOut, Loader2, Bell, Award, Star } from "lucide-react";
+import { Home, Scan, History, User, LogOut, Loader2, Bell, Award, Star, Hotel } from "lucide-react";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
 import { api, getImageUrl } from "@/lib/api";
@@ -143,6 +143,7 @@ export default function CustomerLayout({
   const navItems = [
     { label: "Home", icon: Home, href: "/dashboard" },
     { label: "History", icon: History, href: "/history" },
+    { label: "Stays", icon: Hotel, href: "/hotel-bookings" },
     { label: "Scan", icon: Scan, href: "/checkin", isCenter: true },
     { label: "Points", icon: Star, href: "/loyalty-history" },
     { label: "Profile", icon: User, href: "/profile" },

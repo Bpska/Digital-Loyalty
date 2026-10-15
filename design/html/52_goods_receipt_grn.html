@@ -1,0 +1,752 @@
+<!DOCTYPE html>
+
+<html lang="en"><head><meta charset="utf-8"/><meta content="width=device-width, initial-scale=1.0" name="viewport"/><meta content="web_dashboard" name="shell-type"/><link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:opsz,wght,FILL,GRAD@20..48,100..700,0..1,-50..200" rel="stylesheet"/><link href="https://fonts.googleapis.com" rel="preconnect"/><link crossorigin="" href="https://fonts.gstatic.com" rel="preconnect"/><link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;family=Plus+Jakarta+Sans:wght@600;700&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/><style>@layer base{html,body{margin:0;padding:0;}body{overscroll-behavior:none;}main>:first-child{margin-top:0!important;}main>:last-child{margin-bottom:0!important;}}::-webkit-scrollbar{display:none;}</style><script src="https://cdn.tailwindcss.com"></script><script id="tailwind-config">tailwind.config = {
+    darkMode: "class",
+    theme: {
+      extend: {
+        "colors": {
+          "surface-container-high": "#e1e8fd",
+          "secondary-fixed": "#ffddb8",
+          "tertiary-container": "#c43038",
+          "secondary-fixed-dim": "#ffb95f",
+          "primary-container": "#0f766e",
+          "tertiary-fixed": "#ffdad8",
+          "surface": "#f9f9ff",
+          "surface-tint": "#006a63",
+          "outline-variant": "#bdc9c6",
+          "primary": "#005c55",
+          "on-secondary-fixed": "#2a1700",
+          "primary-fixed-dim": "#80d5cb",
+          "on-tertiary-container": "#ffe4e2",
+          "on-error-container": "#93000a",
+          "on-secondary-container": "#684000",
+          "on-background": "#141b2b",
+          "error": "#ba1a1a",
+          "secondary": "#855300",
+          "on-tertiary-fixed": "#410006",
+          "secondary-container": "#fea619",
+          "on-error": "#ffffff",
+          "on-tertiary": "#ffffff",
+          "tertiary": "#a11323",
+          "on-primary-fixed": "#00201d",
+          "on-surface": "#141b2b",
+          "on-primary": "#ffffff",
+          "on-surface-variant": "#3e4947",
+          "tertiary-fixed-dim": "#ffb3b0",
+          "surface-container-highest": "#dce2f7",
+          "inverse-surface": "#293040",
+          "inverse-primary": "#80d5cb",
+          "primary-fixed": "#9cf2e8",
+          "surface-variant": "#dce2f7",
+          "background": "#f9f9ff",
+          "on-primary-container": "#a3faef",
+          "on-secondary-fixed-variant": "#653e00",
+          "inverse-on-surface": "#edf0ff",
+          "surface-container-lowest": "#ffffff",
+          "surface-container-low": "#f1f3ff",
+          "on-secondary": "#ffffff",
+          "surface-bright": "#f9f9ff",
+          "on-primary-fixed-variant": "#00504a",
+          "surface-container": "#e9edff",
+          "outline": "#6e7977",
+          "on-tertiary-fixed-variant": "#92011a",
+          "surface-dim": "#d3daef",
+          "error-container": "#ffdad6"
+        },
+        "borderRadius": {
+          "DEFAULT": "0.25rem",
+          "lg": "0.5rem",
+          "xl": "0.75rem",
+          "full": "9999px"
+        },
+        "spacing": {
+          "space-xl": "1.5rem",
+          "space-md": "0.75rem",
+          "margin": "1.5rem",
+          "space-xs": "0.25rem",
+          "space-lg": "1rem",
+          "gutter": "1rem",
+          "space-sm": "0.5rem"
+        },
+        "fontFamily": {
+          "headline-md": [
+            "Plus Jakarta Sans"
+          ],
+          "body-sm-medium": [
+            "Inter"
+          ],
+          "headline-xl": [
+            "Plus Jakarta Sans"
+          ],
+          "label-md": [
+            "Inter"
+          ],
+          "headline-lg": [
+            "Plus Jakarta Sans"
+          ],
+          "headline-sm": [
+            "Plus Jakarta Sans"
+          ],
+          "body-lg": [
+            "Inter"
+          ],
+          "tabular-data": [
+            "Inter"
+          ],
+          "metric-kpi": [
+            "Plus Jakarta Sans"
+          ],
+          "label-xs": [
+            "Inter"
+          ],
+          "body-md": [
+            "Inter"
+          ],
+          "body-sm": [
+            "Inter"
+          ],
+          "kbd-shortcut": [
+            "Inter"
+          ],
+          "body-md-medium": [
+            "Inter"
+          ]
+        },
+        "fontSize": {
+          "headline-md": [
+            "1.25rem",
+            {
+              "lineHeight": "1.75rem",
+              "letterSpacing": "-0.01em",
+              "fontWeight": "600"
+            }
+          ],
+          "body-sm-medium": [
+            "0.75rem",
+            {
+              "lineHeight": "1rem",
+              "letterSpacing": "0em",
+              "fontWeight": "500"
+            }
+          ],
+          "headline-xl": [
+            "2rem",
+            {
+              "lineHeight": "2.5rem",
+              "letterSpacing": "-0.02em",
+              "fontWeight": "700"
+            }
+          ],
+          "label-md": [
+            "0.75rem",
+            {
+              "lineHeight": "1rem",
+              "letterSpacing": "0.02em",
+              "fontWeight": "600"
+            }
+          ],
+          "headline-lg": [
+            "1.5rem",
+            {
+              "lineHeight": "2rem",
+              "letterSpacing": "-0.02em",
+              "fontWeight": "700"
+            }
+          ],
+          "headline-sm": [
+            "1.125rem",
+            {
+              "lineHeight": "1.5rem",
+              "letterSpacing": "-0.01em",
+              "fontWeight": "600"
+            }
+          ],
+          "body-lg": [
+            "1rem",
+            {
+              "lineHeight": "1.5rem",
+              "letterSpacing": "0em",
+              "fontWeight": "400"
+            }
+          ],
+          "tabular-data": [
+            "0.875rem",
+            {
+              "lineHeight": "1.25rem",
+              "letterSpacing": "0em",
+              "fontWeight": "500"
+            }
+          ],
+          "metric-kpi": [
+            "1.75rem",
+            {
+              "lineHeight": "2.25rem",
+              "letterSpacing": "-0.02em",
+              "fontWeight": "700"
+            }
+          ],
+          "label-xs": [
+            "0.6875rem",
+            {
+              "lineHeight": "0.875rem",
+              "letterSpacing": "0.04em",
+              "fontWeight": "600"
+            }
+          ],
+          "body-md": [
+            "0.875rem",
+            {
+              "lineHeight": "1.25rem",
+              "letterSpacing": "0em",
+              "fontWeight": "400"
+            }
+          ],
+          "body-sm": [
+            "0.75rem",
+            {
+              "lineHeight": "1rem",
+              "letterSpacing": "0em",
+              "fontWeight": "400"
+            }
+          ],
+          "kbd-shortcut": [
+            "0.6875rem",
+            {
+              "lineHeight": "0.875rem",
+              "letterSpacing": "0.02em",
+              "fontWeight": "500"
+            }
+          ],
+          "body-md-medium": [
+            "0.875rem",
+            {
+              "lineHeight": "1.25rem",
+              "letterSpacing": "0em",
+              "fontWeight": "500"
+            }
+          ]
+        }
+      },
+    },
+  }</script></head><body class="bg-surface font-body-md text-on-surface antialiased"><aside class="fixed left-0 top-0 h-full w-[248px] bg-surface-container-lowest z-50 flex flex-col shadow-[0_1px_8px_rgba(0,0,0,0.04)] overflow-y-auto"><div class="h-14 px-space-lg flex items-center justify-between shrink-0"><div class="flex items-center gap-space-sm"><div class="w-7 h-7 rounded-lg bg-primary flex items-center justify-center text-on-primary font-headline-md text-headline-md">K</div><span class="font-headline-md text-headline-md tracking-tight text-on-surface">KLYRO</span></div><span class="font-label-xs text-label-xs px-space-xs py-0.5 rounded bg-surface-container-high text-primary uppercase">PRO</span></div><div class="px-space-md py-space-xs shrink-0"><div class="bg-surface-container-low rounded-lg p-space-sm flex items-center justify-between"><div class="flex flex-col truncate"><span class="font-label-xs text-label-xs text-on-surface-variant uppercase">Active Context</span><span class="font-body-sm-medium text-body-sm-medium text-on-surface truncate">Puri Multi-Unit</span></div><span class="material-symbols-outlined text-outline text-[18px]">store</span></div></div><nav class="flex-1 px-space-sm py-space-sm space-y-0.5" data-active-classes="bg-primary-container text-on-primary font-body-md-medium"><a class="flex items-center px-space-md py-2 rounded-lg text-on-surface-variant hover:bg-surface-container-high hover:text-on-surface transition-colors font-body-md text-body-md" data-path="dashboard" href="#">Dashboard</a><a class="flex items-center px-space-md py-2 rounded-lg text-on-surface-variant hover:bg-surface-container-high hover:text-on-surface transition-colors font-body-md text-body-md" data-path="billing-pos" href="#">Billing / POS</a><a class="flex items-center px-space-md py-2 rounded-lg text-on-surface-variant hover:bg-surface-container-high hover:text-on-surface transition-colors font-body-md text-body-md" data-path="live-orders-kitchen" href="#">Live Orders &amp; Kitchen</a><div class="pt-space-xs"><div class="flex items-center justify-between px-space-md py-2 rounded-lg text-on-surface bg-surface-container-low font-body-md-medium text-body-md-medium"><span class="font-body-md-medium text-body-md-medium text-on-surface">Inventory</span><span class="material-symbols-outlined text-[16px] text-outline">expand_more</span></div><div class="mt-1 ml-3 pl-2 space-y-0.5"><a class="flex items-center justify-between px-space-md py-1.5 rounded-lg text-on-surface-variant hover:bg-surface-container-high hover:text-on-surface transition-colors font-body-sm text-body-sm" data-path="stock-levels" href="#">Stock Levels</a><a class="flex items-center justify-between px-space-md py-1.5 rounded-lg text-on-surface-variant hover:bg-surface-container-high hover:text-on-surface transition-colors font-body-sm text-body-sm" data-path="inventory-items" href="#">Items Catalog</a><a class="flex items-center justify-between px-space-md py-1.5 rounded-lg text-on-surface-variant hover:bg-surface-container-high hover:text-on-surface transition-colors font-body-sm text-body-sm" data-path="suppliers" href="#">Suppliers</a><a aria-current="page" class="flex items-center justify-between px-space-md py-1.5 rounded-lg transition-colors bg-primary-container text-on-primary font-body-md-medium" data-path="purchase-orders" href="#">Purchase Orders</a></div></div><a class="flex items-center px-space-md py-2 rounded-lg text-on-surface-variant hover:bg-surface-container-high hover:text-on-surface transition-colors font-body-md text-body-md" data-path="hotel-front-desk" href="#">Hotel Front Desk</a><a class="flex items-center px-space-md py-2 rounded-lg text-on-surface-variant hover:bg-surface-container-high hover:text-on-surface transition-colors font-body-md text-body-md" data-path="customers-loyalty" href="#">Customers &amp; Loyalty</a><a class="flex items-center px-space-md py-2 rounded-lg text-on-surface-variant hover:bg-surface-container-high hover:text-on-surface transition-colors font-body-md text-body-md" data-path="reports" href="#">Reports</a><a class="flex items-center px-space-md py-2 rounded-lg text-on-surface-variant hover:bg-surface-container-high hover:text-on-surface transition-colors font-body-md text-body-md" data-path="settings" href="#">Settings</a></nav><div class="p-space-md shrink-0 bg-surface-container-low rounded-t-lg mx-space-sm mb-space-sm"><div class="flex items-center justify-between text-on-surface-variant font-label-xs text-label-xs"><span>SYNC STATUS</span><span class="flex items-center gap-1 text-primary"><span class="w-2 h-2 rounded-full bg-primary animate-pulse"></span>Online</span></div><div class="mt-1 font-body-sm text-body-sm text-on-surface truncate">All 3 Terminals Connected</div></div></aside><div class="pl-[248px]"><header class="fixed top-0 left-[248px] right-0 h-14 bg-surface/90 backdrop-blur-xl z-40 shadow-[0_1px_8px_rgba(0,0,0,0.04)] flex items-center justify-between px-margin"><div class="flex items-center gap-space-lg"><div class="flex items-center gap-space-sm bg-surface-container-low px-space-md py-1.5 rounded-lg"><span class="material-symbols-outlined text-primary text-[18px]">domain</span><span class="font-body-md-medium text-body-md-medium text-on-surface max-w-[280px] truncate">Kalinga Residency - Puri &amp; Sanjeevani</span><span class="material-symbols-outlined text-outline text-[16px]">unfold_more</span></div><div class="h-4 w-px bg-outline-variant"></div><nav class="flex items-center gap-space-xs text-on-surface-variant font-body-sm text-body-sm" data-active-classes="text-primary font-body-sm-medium"><a class="hover:text-on-surface transition-colors" data-path="dashboard" href="#">KLYRO</a><span class="material-symbols-outlined text-[14px] text-outline">chevron_right</span><a class="hover:text-on-surface transition-colors" data-path="stock-levels" href="#">Inventory</a><span class="material-symbols-outlined text-[14px] text-outline">chevron_right</span><span class="text-primary font-body-sm-medium">Purchase Orders</span></nav></div><div class="flex items-center gap-space-lg"><div class="relative flex items-center w-72 h-9 bg-surface-container-low rounded-lg px-space-md"><span class="material-symbols-outlined text-outline text-[18px] mr-space-sm">search</span><input class="w-full bg-transparent text-on-surface placeholder:text-outline font-body-sm text-body-sm focus:outline-none" placeholder="Search orders, vendors, items..." type="text"/><kbd class="px-1.5 py-0.5 rounded bg-surface-container-highest text-on-surface-variant font-kbd-shortcut text-kbd-shortcut shrink-0">Ctrl K</kbd></div><div class="flex items-center gap-space-xs font-body-sm text-body-sm text-on-surface-variant"><span class="material-symbols-outlined text-[18px] text-outline">schedule</span><span class="font-tabular-data text-tabular-data">14 Oct • 19:42 IST</span></div><button class="relative p-1.5 rounded-lg text-on-surface-variant hover:bg-surface-container-high hover:text-on-surface transition-colors"><span class="material-symbols-outlined text-[20px]">notifications</span><span class="absolute top-1 right-1 w-2 h-2 rounded-full bg-tertiary-container"></span></button><div class="flex items-center gap-space-sm pl-space-xs"><div class="w-8 h-8 rounded-full bg-primary flex items-center justify-center"><span class="material-symbols-outlined text-on-primary text-[18px]">person</span></div><div class="flex flex-col text-left"><span class="font-body-sm-medium text-body-sm-medium text-on-surface leading-tight">Rakesh</span><span class="font-label-xs text-label-xs text-on-surface-variant leading-tight">Proprietor</span></div></div></div></header><main class="relative w-full pt-14 px-margin bg-surface"><div class="flex flex-col w-full pb-24">
+<!-- Top Navigation & Breadcrumbs Row -->
+<div class="py-space-md flex flex-col md:flex-row md:items-center justify-between gap-space-md">
+<div class="flex flex-col gap-1">
+<div class="flex items-center gap-space-xs text-on-surface-variant font-body-sm text-body-sm">
+<span class="hover:text-primary cursor-pointer transition-colors">KLYRO</span>
+<span class="material-symbols-outlined text-[14px] text-outline">chevron_right</span>
+<span class="hover:text-primary cursor-pointer transition-colors">Inventory</span>
+<span class="material-symbols-outlined text-[14px] text-outline">chevron_right</span>
+<span class="hover:text-primary cursor-pointer transition-colors">Purchase Orders</span>
+<span class="material-symbols-outlined text-[14px] text-outline">chevron_right</span>
+<span class="text-on-surface-variant font-body-sm-medium">PO-2026-0891</span>
+<span class="material-symbols-outlined text-[14px] text-outline">chevron_right</span>
+<span class="text-primary font-body-sm-medium">New GRN</span>
+</div>
+<div class="flex items-center gap-space-md flex-wrap mt-0.5">
+<h1 class="font-headline-lg text-headline-lg text-on-surface tracking-tight">Goods Receipt Note (GRN) — Against PO-2026-0891</h1>
+<span class="px-2.5 py-1 rounded bg-surface-container-high text-primary font-label-xs text-label-xs tracking-wider uppercase font-semibold">Inward Verification</span>
+</div>
+<p class="font-body-sm text-body-sm text-on-surface-variant">Receive physical inventory, verify batches, manufacturing/expiry dates, discounts, GST input credit, and compute landed cost.</p>
+</div>
+<!-- Quick Action Bar -->
+<div class="flex items-center gap-space-sm flex-wrap self-start md:self-center">
+<button class="h-9 px-space-md bg-surface-container-lowest text-on-surface font-body-sm-medium text-body-sm-medium rounded-lg shadow-sm hover:bg-surface-container-low transition-colors flex items-center gap-1.5">
+<span class="material-symbols-outlined text-primary text-[18px]">upload_file</span>
+<span>Import File (Excel/CSV/XML)</span>
+</button>
+<button class="h-9 px-space-md bg-surface-container-lowest text-on-surface font-body-sm-medium text-body-sm-medium rounded-lg shadow-sm hover:bg-surface-container-low transition-colors flex items-center gap-1.5">
+<span class="material-symbols-outlined text-primary text-[18px]">barcode_scanner</span>
+<span>Scan Barcode</span>
+<kbd class="px-1.5 py-0.5 rounded bg-surface-container-highest text-on-surface-variant font-kbd-shortcut text-kbd-shortcut">F2</kbd>
+</button>
+<div class="h-9 px-space-md bg-surface-container-lowest rounded-lg shadow-sm flex items-center gap-2 select-none">
+<label class="relative inline-flex items-center cursor-pointer">
+<input checked="" class="sr-only peer" type="checkbox"/>
+<div class="w-8 h-4 bg-surface-container-highest peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-surface-container-lowest after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-surface-container-lowest after:rounded-full after:h-3 after:w-3.5 after:transition-all peer-checked:bg-primary"></div>
+</label>
+<span class="font-body-sm text-body-sm text-on-surface">Print Labels on Receive</span>
+</div>
+</div>
+</div>
+<!-- Header Metadata Badges Strip -->
+<div class="flex items-center gap-space-sm flex-wrap mb-space-lg">
+<div class="flex items-center gap-1.5 px-space-md py-1 rounded-lg bg-surface-container-low text-on-surface font-body-sm text-body-sm shadow-sm">
+<span class="material-symbols-outlined text-primary text-[16px]">receipt_long</span>
+<span class="text-on-surface-variant">PO Ref:</span>
+<span class="font-body-sm-medium text-body-sm-medium text-primary">PO-2026-0891 (Sent)</span>
+</div>
+<div class="flex items-center gap-1.5 px-space-md py-1 rounded-lg bg-surface-container-low text-on-surface font-body-sm text-body-sm shadow-sm">
+<span class="material-symbols-outlined text-secondary text-[16px]">storefront</span>
+<span class="text-on-surface-variant">Vendor:</span>
+<span class="font-body-sm-medium text-body-sm-medium">GlaxoSmithKline Dist</span>
+</div>
+<div class="flex items-center gap-1.5 px-space-md py-1 rounded-lg bg-surface-container-low text-on-surface font-body-sm text-body-sm shadow-sm">
+<span class="material-symbols-outlined text-primary text-[16px]">verified</span>
+<span class="text-on-surface-variant">GSTIN:</span>
+<span class="font-tabular-data text-tabular-data font-medium">21AABCG1234F1Z8</span>
+</div>
+<div class="flex items-center gap-1.5 px-space-md py-1 rounded-lg bg-surface-container-low text-on-surface font-body-sm text-body-sm shadow-sm">
+<span class="material-symbols-outlined text-primary text-[16px]">medical_services</span>
+<span class="text-on-surface-variant">Drug Lic:</span>
+<span class="font-tabular-data text-tabular-data font-medium">DL-20B-1849</span>
+</div>
+<div class="ml-auto flex items-center gap-1.5 text-on-surface-variant font-label-xs text-label-xs">
+<span class="w-2 h-2 rounded-full bg-primary animate-pulse"></span>
+<span>INWARD GATE OPEN • DOCK #3</span>
+</div>
+</div>
+<!-- Top Supplier & Invoice Card Grid -->
+<div class="bg-surface-container-lowest rounded-xl p-space-lg shadow-sm mb-space-lg">
+<div class="flex items-center justify-between pb-space-md mb-space-md">
+<div class="flex items-center gap-space-sm">
+<span class="material-symbols-outlined text-primary text-[20px]">inventory_2</span>
+<h2 class="font-headline-sm text-headline-sm text-on-surface">Receipt Header &amp; Logistics Dispatch</h2>
+</div>
+<span class="font-label-xs text-label-xs px-2 py-0.5 rounded bg-primary-fixed text-on-primary-fixed uppercase font-medium">Active Batch Session</span>
+</div>
+<div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-6 gap-space-md">
+<!-- Field 1 -->
+<div class="flex flex-col gap-1 lg:col-span-2">
+<label class="font-label-xs text-label-xs text-on-surface-variant uppercase">Distributor / Supplier</label>
+<div class="h-9 px-space-md bg-surface-container-low rounded-lg flex items-center justify-between">
+<span class="font-body-sm-medium text-body-sm-medium text-on-surface truncate">GlaxoSmithKline Dist (Bhubaneswar Hub)</span>
+<span class="material-symbols-outlined text-outline text-[16px]">check_circle</span>
+</div>
+</div>
+<!-- Field 2 -->
+<div class="flex flex-col gap-1">
+<label class="font-label-xs text-label-xs text-on-surface-variant uppercase flex items-center justify-between">
+<span>Vendor Invoice No</span>
+<span class="text-tertiary font-bold">*</span>
+</label>
+<input class="h-9 px-space-md bg-surface-container-low text-on-surface font-body-sm-medium text-body-sm-medium rounded-lg focus:outline-none focus:bg-surface-container-lowest focus:shadow-sm" type="text" value="INV-GSK-98412"/>
+</div>
+<!-- Field 3 -->
+<div class="flex flex-col gap-1">
+<label class="font-label-xs text-label-xs text-on-surface-variant uppercase">Vendor Invoice Date</label>
+<div class="relative flex items-center">
+<input class="w-full h-9 px-space-md bg-surface-container-low text-on-surface font-body-sm-medium text-body-sm-medium rounded-lg focus:outline-none" type="text" value="14 Oct 2026"/>
+<span class="material-symbols-outlined text-outline text-[16px] absolute right-3 pointer-events-none">calendar_today</span>
+</div>
+</div>
+<!-- Field 4 -->
+<div class="flex flex-col gap-1">
+<label class="font-label-xs text-label-xs text-on-surface-variant uppercase">GRN Number</label>
+<div class="h-9 px-space-md bg-surface-container-low rounded-lg flex items-center">
+<span class="font-body-sm-medium text-body-sm-medium text-primary">GRN-2026-0419</span>
+</div>
+</div>
+<!-- Field 5 -->
+<div class="flex flex-col gap-1">
+<label class="font-label-xs text-label-xs text-on-surface-variant uppercase">E-Way Bill No.</label>
+<input class="h-9 px-space-md bg-surface-container-low text-on-surface font-body-sm-medium text-body-sm-medium rounded-lg focus:outline-none focus:bg-surface-container-lowest" type="text" value="EWB-219842109"/>
+</div>
+<!-- Field 6 -->
+<div class="flex flex-col gap-1 lg:col-span-3">
+<label class="font-label-xs text-label-xs text-on-surface-variant uppercase">Receiving Location (Storage Bay)</label>
+<div class="h-9 px-space-md bg-surface-container-low rounded-lg flex items-center justify-between cursor-pointer">
+<span class="font-body-sm-medium text-body-sm-medium text-on-surface">Pharmacy Shelf &amp; Dispensary (B-02)</span>
+<span class="material-symbols-outlined text-outline text-[18px]">expand_more</span>
+</div>
+</div>
+<!-- Field 7 -->
+<div class="flex flex-col gap-1 lg:col-span-3">
+<label class="font-label-xs text-label-xs text-on-surface-variant uppercase">Received &amp; Verified By</label>
+<div class="h-9 px-space-md bg-surface-container-low rounded-lg flex items-center justify-between">
+<div class="flex items-center gap-2">
+<span class="w-5 h-5 rounded-full bg-primary flex items-center justify-center text-[10px] text-on-primary font-bold">R</span>
+<span class="font-body-sm-medium text-body-sm-medium text-on-surface">Rakesh — Proprietor (Auth #992)</span>
+</div>
+<span class="font-label-xs text-label-xs text-outline">Terminal: POS-DOCK-1</span>
+</div>
+</div>
+</div>
+</div>
+<!-- Main GRN Accounting & Line Items Matrix -->
+<div class="bg-surface-container-lowest rounded-xl shadow-sm overflow-hidden mb-space-lg flex flex-col">
+<!-- Table Header Toolbar -->
+<div class="px-space-lg py-space-md flex flex-col sm:flex-row items-start sm:items-center justify-between gap-space-sm bg-surface-container-lowest">
+<div class="flex items-center gap-space-md">
+<h3 class="font-headline-sm text-headline-sm text-on-surface">Inventory Line Items Verification</h3>
+<span class="px-2 py-0.5 rounded bg-surface-container-high text-on-surface-variant font-label-xs text-label-xs">3 Products • 203 Units Received</span>
+</div>
+<div class="flex items-center gap-space-sm self-stretch sm:self-auto">
+<div class="flex items-center gap-2 px-space-sm py-1 rounded-lg bg-surface-container-low text-on-surface font-body-sm text-body-sm">
+<span class="w-2.5 h-2.5 rounded-full bg-secondary"></span>
+<span class="font-label-xs text-label-xs text-on-surface-variant">1 Short Delivery Item Flagged</span>
+</div>
+<button class="h-8 px-2.5 rounded bg-surface-container-low hover:bg-surface-container text-on-surface font-body-sm-medium text-body-sm-medium flex items-center gap-1 transition-colors">
+<span class="material-symbols-outlined text-[16px] text-primary">add</span>
+<span>Add Unlisted Item</span>
+</button>
+</div>
+</div>
+<!-- Responsive Scrollable Data Grid -->
+<div class="overflow-x-auto w-full">
+<table class="w-full text-left select-text">
+<thead>
+<tr class="bg-surface-container-low text-on-surface-variant font-label-md text-label-md uppercase tracking-wider text-[11px] h-10 select-none">
+<th class="px-space-md py-2 w-12 text-center">#</th>
+<th class="px-space-md py-2 min-w-[240px]">Item Description &amp; SKU</th>
+<th class="px-space-md py-2 text-right w-20">Ordered</th>
+<th class="px-space-md py-2 w-24 text-center bg-surface-container-high/40">Recv Qty</th>
+<th class="px-space-md py-2 w-20 text-center">Free Qty</th>
+<th class="px-space-md py-2 text-right w-24">Total Units</th>
+<th class="px-space-md py-2 min-w-[130px]">Batch No.</th>
+<th class="px-space-md py-2 min-w-[110px]">Expiry</th>
+<th class="px-space-md py-2 text-right min-w-[100px]">Pur. Rate</th>
+<th class="px-space-md py-2 text-right w-24">Disc %</th>
+<th class="px-space-md py-2 text-right min-w-[90px]">MRP</th>
+<th class="px-space-md py-2 text-center w-24">GST (HSN)</th>
+<th class="px-space-md py-2 text-right min-w-[110px]">Landed/Unit</th>
+<th class="px-space-md py-2 text-right min-w-[120px] bg-surface-container-low">Net Amount (₹)</th>
+</tr>
+</thead>
+<tbody class="font-body-md text-body-md text-on-surface">
+<!-- Row 1: Augmentin -->
+<tr class="h-14 hover:bg-surface-container-low/50 transition-colors">
+<td class="px-space-md py-2 text-center font-label-xs text-label-xs text-on-surface-variant">01</td>
+<td class="px-space-md py-2">
+<div class="flex flex-col">
+<span class="font-body-md-medium text-body-md-medium text-on-surface leading-tight">Augmentin 625 Duo Tablet (GSK)</span>
+<div class="flex items-center gap-2 mt-0.5">
+<span class="font-label-xs text-label-xs text-on-surface-variant font-mono">PHAR-AUG-625</span>
+<span class="font-label-xs text-label-xs px-1.5 rounded bg-surface-container text-outline">HSN: 30042010</span>
+</div>
+</div>
+</td>
+<td class="px-space-md py-2 text-right font-tabular-data text-tabular-data text-on-surface-variant">50</td>
+<td class="px-space-md py-2 text-center bg-surface-container-high/20">
+<input class="w-16 h-8 text-center bg-surface-container-lowest font-tabular-data text-tabular-data text-on-surface rounded shadow-sm focus:outline-none focus:ring-1 focus:ring-primary font-medium" type="number" value="50"/>
+</td>
+<td class="px-space-md py-2 text-center">
+<div class="flex items-center justify-center gap-1">
+<input class="w-12 h-8 text-center bg-surface-container-lowest font-tabular-data text-tabular-data text-on-surface rounded shadow-sm focus:outline-none focus:ring-1 focus:ring-primary font-medium" type="number" value="5"/>
+<span class="text-[10px] text-primary font-label-xs text-label-xs">10+1</span>
+</div>
+</td>
+<td class="px-space-md py-2 text-right font-tabular-data text-tabular-data font-semibold text-primary">55 strips</td>
+<td class="px-space-md py-2">
+<div class="relative flex items-center">
+<input class="w-full h-8 px-2 bg-surface-container-lowest font-tabular-data text-tabular-data uppercase tracking-wider text-on-surface rounded shadow-sm focus:outline-none focus:ring-1 focus:ring-primary font-medium" type="text" value="AG-2409"/>
+</div>
+</td>
+<td class="px-space-md py-2">
+<input class="w-20 h-8 px-2 text-center bg-surface-container-lowest font-tabular-data text-tabular-data text-on-surface rounded shadow-sm focus:outline-none focus:ring-1 focus:ring-primary font-medium" type="text" value="11/2026"/>
+</td>
+<td class="px-space-md py-2 text-right">
+<div class="flex items-center justify-end gap-1">
+<span class="text-outline text-xs">₹</span>
+<input class="w-16 h-8 text-right px-1 bg-surface-container-lowest font-tabular-data text-tabular-data text-on-surface rounded shadow-sm focus:outline-none focus:ring-1 focus:ring-primary font-medium" type="text" value="142.00"/>
+</div>
+</td>
+<td class="px-space-md py-2 text-right font-tabular-data text-tabular-data">
+<span class="text-primary font-semibold">5.0%</span>
+</td>
+<td class="px-space-md py-2 text-right font-tabular-data text-tabular-data text-on-surface">₹204.50</td>
+<td class="px-space-md py-2 text-center">
+<span class="font-label-xs text-label-xs px-2 py-0.5 rounded bg-surface-container-high text-on-surface-variant font-medium">12% (6+6)</span>
+</td>
+<td class="px-space-md py-2 text-right">
+<div class="flex flex-col items-end">
+<span class="font-tabular-data text-tabular-data font-semibold text-on-surface">₹138.80</span>
+<span class="text-[10px] text-primary">eff. incl scheme</span>
+</div>
+</td>
+<td class="px-space-md py-2 text-right bg-surface-container-low/60 font-tabular-data text-tabular-data font-bold text-on-surface">
+              ₹7,554.40
+            </td>
+</tr>
+<!-- Row 2: Amoxicillin 500 -->
+<tr class="h-14 hover:bg-surface-container-low/50 transition-colors">
+<td class="px-space-md py-2 text-center font-label-xs text-label-xs text-on-surface-variant">02</td>
+<td class="px-space-md py-2">
+<div class="flex flex-col">
+<span class="font-body-md-medium text-body-md-medium text-on-surface leading-tight">Amoxicillin 500 Cap (GSK)</span>
+<div class="flex items-center gap-2 mt-0.5">
+<span class="font-label-xs text-label-xs text-on-surface-variant font-mono">PHAR-AMX-500</span>
+<span class="font-label-xs text-label-xs px-1.5 rounded bg-surface-container text-outline">HSN: 30041010</span>
+</div>
+</div>
+</td>
+<td class="px-space-md py-2 text-right font-tabular-data text-tabular-data text-on-surface-variant">60</td>
+<td class="px-space-md py-2 text-center bg-surface-container-high/20">
+<input class="w-16 h-8 text-center bg-surface-container-lowest font-tabular-data text-tabular-data text-on-surface rounded shadow-sm focus:outline-none focus:ring-1 focus:ring-primary font-medium" type="number" value="60"/>
+</td>
+<td class="px-space-md py-2 text-center">
+<input class="w-12 h-8 text-center bg-surface-container-lowest font-tabular-data text-tabular-data text-on-surface-variant rounded shadow-sm focus:outline-none focus:ring-1 focus:ring-primary font-medium" type="number" value="0"/>
+</td>
+<td class="px-space-md py-2 text-right font-tabular-data text-tabular-data font-semibold text-primary">60 strips</td>
+<td class="px-space-md py-2">
+<input class="w-full h-8 px-2 bg-surface-container-lowest font-tabular-data text-tabular-data uppercase tracking-wider text-on-surface rounded shadow-sm focus:outline-none focus:ring-1 focus:ring-primary font-medium" type="text" value="AM-9921"/>
+</td>
+<td class="px-space-md py-2">
+<input class="w-20 h-8 px-2 text-center bg-surface-container-lowest font-tabular-data text-tabular-data text-on-surface rounded shadow-sm focus:outline-none focus:ring-1 focus:ring-primary font-medium" type="text" value="08/2026"/>
+</td>
+<td class="px-space-md py-2 text-right">
+<div class="flex items-center justify-end gap-1">
+<span class="text-outline text-xs">₹</span>
+<input class="w-16 h-8 text-right px-1 bg-surface-container-lowest font-tabular-data text-tabular-data text-on-surface rounded shadow-sm focus:outline-none focus:ring-1 focus:ring-primary font-medium" type="text" value="60.00"/>
+</div>
+</td>
+<td class="px-space-md py-2 text-right font-tabular-data text-tabular-data text-on-surface-variant">
+              0.0%
+            </td>
+<td class="px-space-md py-2 text-right font-tabular-data text-tabular-data text-on-surface">₹86.00</td>
+<td class="px-space-md py-2 text-center">
+<span class="font-label-xs text-label-xs px-2 py-0.5 rounded bg-surface-container-high text-on-surface-variant font-medium">12% (6+6)</span>
+</td>
+<td class="px-space-md py-2 text-right font-tabular-data text-tabular-data font-semibold text-on-surface">₹67.20</td>
+<td class="px-space-md py-2 text-right bg-surface-container-low/60 font-tabular-data text-tabular-data font-bold text-on-surface">
+              ₹4,032.00
+            </td>
+</tr>
+<!-- Row 3: Calpol 650 (Short receipt flagged) -->
+<tr class="h-14 bg-secondary-fixed/10 hover:bg-secondary-fixed/20 transition-colors">
+<td class="px-space-md py-2 text-center font-label-xs text-label-xs text-on-surface-variant">03</td>
+<td class="px-space-md py-2">
+<div class="flex flex-col">
+<div class="flex items-center gap-1.5">
+<span class="font-body-md-medium text-body-md-medium text-on-surface leading-tight">Calpol 650mg Tablet (GSK)</span>
+<span class="font-label-xs text-label-xs px-1.5 py-0.2 rounded bg-secondary-container text-on-secondary-container font-semibold">Short -20</span>
+</div>
+<div class="flex items-center gap-2 mt-0.5">
+<span class="font-label-xs text-label-xs text-on-surface-variant font-mono">PHAR-CAL-650</span>
+<span class="font-label-xs text-label-xs px-1.5 rounded bg-surface-container text-outline">HSN: 30049099</span>
+</div>
+</div>
+</td>
+<td class="px-space-md py-2 text-right font-tabular-data text-tabular-data text-on-surface-variant font-semibold">100</td>
+<td class="px-space-md py-2 text-center bg-secondary-fixed/20">
+<div class="flex items-center justify-center gap-1">
+<input class="w-16 h-8 text-center bg-surface-container-lowest font-tabular-data text-tabular-data text-secondary rounded shadow-sm focus:outline-none focus:ring-1 focus:ring-secondary font-bold" type="number" value="80"/>
+</div>
+</td>
+<td class="px-space-md py-2 text-center">
+<div class="flex items-center justify-center gap-1">
+<input class="w-12 h-8 text-center bg-surface-container-lowest font-tabular-data text-tabular-data text-on-surface rounded shadow-sm focus:outline-none focus:ring-1 focus:ring-primary font-medium" type="number" value="8"/>
+<span class="text-[10px] text-primary font-label-xs text-label-xs">10+1</span>
+</div>
+</td>
+<td class="px-space-md py-2 text-right font-tabular-data text-tabular-data font-semibold text-primary">88 strips</td>
+<td class="px-space-md py-2">
+<input class="w-full h-8 px-2 bg-surface-container-lowest font-tabular-data text-tabular-data uppercase tracking-wider text-on-surface rounded shadow-sm focus:outline-none focus:ring-1 focus:ring-primary font-medium" type="text" value="CP-1182"/>
+</td>
+<td class="px-space-md py-2">
+<input class="w-20 h-8 px-2 text-center bg-surface-container-lowest font-tabular-data text-tabular-data text-on-surface rounded shadow-sm focus:outline-none focus:ring-1 focus:ring-primary font-medium" type="text" value="04/2027"/>
+</td>
+<td class="px-space-md py-2 text-right">
+<div class="flex items-center justify-end gap-1">
+<span class="text-outline text-xs">₹</span>
+<input class="w-16 h-8 text-right px-1 bg-surface-container-lowest font-tabular-data text-tabular-data text-on-surface rounded shadow-sm focus:outline-none focus:ring-1 focus:ring-primary font-medium" type="text" value="22.00"/>
+</div>
+</td>
+<td class="px-space-md py-2 text-right font-tabular-data text-tabular-data">
+<span class="text-primary font-semibold">2.0%</span>
+</td>
+<td class="px-space-md py-2 text-right font-tabular-data text-tabular-data text-on-surface">₹33.50</td>
+<td class="px-space-md py-2 text-center">
+<span class="font-label-xs text-label-xs px-2 py-0.5 rounded bg-surface-container-high text-on-surface-variant font-medium">12% (6+6)</span>
+</td>
+<td class="px-space-md py-2 text-right">
+<div class="flex flex-col items-end">
+<span class="font-tabular-data text-tabular-data font-semibold text-on-surface">₹21.90</span>
+<span class="text-[10px] text-primary">eff. landed</span>
+</div>
+</td>
+<td class="px-space-md py-2 text-right bg-secondary-fixed/20 font-tabular-data text-tabular-data font-bold text-on-surface">
+              ₹1,931.60
+            </td>
+</tr>
+</tbody>
+</table>
+</div>
+<!-- Table Action Sub-Footer -->
+<div class="p-space-md bg-surface-container-low flex flex-col sm:flex-row items-center justify-between gap-space-sm text-on-surface-variant font-body-sm text-body-sm">
+<div class="flex items-center gap-space-md">
+<span class="flex items-center gap-1">
+<span class="material-symbols-outlined text-[16px] text-primary">calculate</span>
+<span>Landed formula: [(Pur. Rate × Net Qty) - Discounts + Inward Freight Share + Non-Credited Taxes] ÷ Total Physical Qty</span>
+</span>
+</div>
+<div class="flex items-center gap-space-md">
+<span class="font-label-xs text-label-xs uppercase text-outline">Formula Engine Active (v2.8)</span>
+</div>
+</div>
+</div>
+<!-- Bottom Reconciliation & Financial Section -->
+<div class="grid grid-cols-1 lg:grid-cols-12 gap-space-lg mb-space-lg">
+<!-- Left Column: Inspection & Discrepancy Note (7 cols) -->
+<div class="lg:col-span-7 flex flex-col gap-space-md">
+<!-- Quality Check Box -->
+<div class="bg-surface-container-lowest rounded-xl p-space-lg shadow-sm">
+<div class="flex items-center gap-space-sm mb-space-md">
+<span class="material-symbols-outlined text-primary text-[20px]">fact_check</span>
+<h3 class="font-headline-sm text-headline-sm text-on-surface">Dock Verification &amp; Cold Chain Inspection</h3>
+</div>
+<div class="grid grid-cols-1 sm:grid-cols-2 gap-space-md mb-space-md">
+<label class="flex items-start gap-2.5 p-3 rounded-lg bg-surface-container-low hover:bg-surface-container cursor-pointer transition-colors select-none">
+<input checked="" class="mt-0.5 rounded text-primary focus:ring-primary h-4 w-4" type="checkbox"/>
+<div class="flex flex-col">
+<span class="font-body-sm-medium text-body-sm-medium text-on-surface">Package seal inspected &amp; intact</span>
+<span class="font-label-xs text-label-xs text-on-surface-variant">Tamper evident holograms verified by floor receiver</span>
+</div>
+</label>
+<label class="flex items-start gap-2.5 p-3 rounded-lg bg-surface-container-low hover:bg-surface-container cursor-pointer transition-colors select-none">
+<input checked="" class="mt-0.5 rounded text-primary focus:ring-primary h-4 w-4" type="checkbox"/>
+<div class="flex flex-col">
+<span class="font-body-sm-medium text-body-sm-medium text-on-surface">Cold chain maintained (2°–8°C)</span>
+<span class="font-label-xs text-label-xs text-on-surface-variant">Data logger logged 4.2°C during 1.5 hr transit</span>
+</div>
+</label>
+</div>
+<!-- Remarks / Discrepancy Field -->
+<div class="flex flex-col gap-1.5">
+<div class="flex items-center justify-between">
+<label class="font-label-xs text-label-xs text-on-surface-variant uppercase flex items-center gap-1">
+<span class="material-symbols-outlined text-secondary text-[14px]">warning</span>
+<span>Discrepancy / Delivery Disparity Note</span>
+</label>
+<span class="font-label-xs text-label-xs text-outline">Included in Debit Advice</span>
+</div>
+<textarea class="w-full p-space-md bg-surface-container-low text-on-surface font-body-sm text-body-sm rounded-lg focus:outline-none focus:bg-surface-container-lowest focus:shadow-sm leading-relaxed" rows="3">Short receipt of 20 strips Calpol 650; supplier delivery agent acknowledged shortage on Delivery Challan copy #4881. Supplier promised to deliver in next transit or issue financial Credit Note.</textarea>
+</div>
+</div>
+<!-- Quick Batch Audit Visualization Card -->
+<div class="bg-surface-container-lowest rounded-xl p-space-lg shadow-sm flex flex-col justify-between">
+<div class="flex items-center justify-between mb-space-sm">
+<div class="flex items-center gap-2">
+<span class="material-symbols-outlined text-primary text-[18px]">shelves</span>
+<span class="font-body-sm-medium text-body-sm-medium text-on-surface">Shelf-Life Compliance &amp; Expiry Curve</span>
+</div>
+<span class="font-label-xs text-label-xs px-2 py-0.5 rounded bg-surface-container-high text-primary font-medium">100% Passes Min. 18 Mo. Expiry Rule</span>
+</div>
+<div class="grid grid-cols-3 gap-space-md pt-2">
+<div class="flex flex-col p-2.5 rounded-lg bg-surface-container-low">
+<span class="font-label-xs text-label-xs text-on-surface-variant uppercase">Augmentin 625</span>
+<span class="font-body-md-medium text-body-md-medium text-on-surface mt-1">25 Months Remaining</span>
+<div class="w-full h-1.5 bg-surface-container-highest rounded-full mt-2 overflow-hidden">
+<div class="h-full bg-primary rounded-full w-[82%]"></div>
+</div>
+</div>
+<div class="flex flex-col p-2.5 rounded-lg bg-surface-container-low">
+<span class="font-label-xs text-label-xs text-on-surface-variant uppercase">Amoxicillin 500</span>
+<span class="font-body-md-medium text-body-md-medium text-on-surface mt-1">22 Months Remaining</span>
+<div class="w-full h-1.5 bg-surface-container-highest rounded-full mt-2 overflow-hidden">
+<div class="h-full bg-primary rounded-full w-[70%]"></div>
+</div>
+</div>
+<div class="flex flex-col p-2.5 rounded-lg bg-surface-container-low">
+<span class="font-label-xs text-label-xs text-on-surface-variant uppercase">Calpol 650</span>
+<span class="font-body-md-medium text-body-md-medium text-on-surface mt-1">30 Months Remaining</span>
+<div class="w-full h-1.5 bg-surface-container-highest rounded-full mt-2 overflow-hidden">
+<div class="h-full bg-primary rounded-full w-[95%]"></div>
+</div>
+</div>
+</div>
+</div>
+</div>
+<!-- Right Column: Clean Boxed Accounting Summary (5 cols) -->
+<div class="lg:col-span-5">
+<div class="bg-surface-container-lowest rounded-xl p-space-lg shadow-sm flex flex-col justify-between h-full">
+<div>
+<div class="flex items-center justify-between pb-space-md mb-space-md">
+<div class="flex items-center gap-space-sm">
+<span class="material-symbols-outlined text-primary text-[20px]">account_balance_wallet</span>
+<h3 class="font-headline-sm text-headline-sm text-on-surface">Commercial Valuation &amp; GST</h3>
+</div>
+<span class="font-label-xs text-label-xs px-2 py-0.5 rounded bg-surface-container-low text-on-surface-variant font-mono">INR (₹)</span>
+</div>
+<!-- Breakdown Line Items -->
+<div class="space-y-2.5 pb-space-md">
+<div class="flex items-center justify-between text-body-sm font-body-sm">
+<span class="text-on-surface-variant">Gross Items Subtotal</span>
+<span class="font-tabular-data text-tabular-data text-on-surface font-medium">₹12,120.00</span>
+</div>
+<div class="flex items-center justify-between text-body-sm font-body-sm">
+<span class="text-on-surface-variant flex items-center gap-1">
+<span>Scheme &amp; Trade Discounts</span>
+<span class="text-[10px] text-primary bg-primary-fixed/40 px-1 rounded font-medium">Applied</span>
+</span>
+<span class="font-tabular-data text-tabular-data text-primary font-medium">-₹412.00</span>
+</div>
+<div class="flex items-center justify-between text-body-sm font-body-sm pt-1">
+<span class="text-on-surface font-body-sm-medium text-body-sm-medium">Taxable Value</span>
+<span class="font-tabular-data text-tabular-data text-on-surface font-semibold">₹11,708.00</span>
+</div>
+<div class="flex items-center justify-between text-body-sm font-body-sm pl-3">
+<span class="text-on-surface-variant">Central GST (CGST @ 6%)</span>
+<span class="font-tabular-data text-tabular-data text-on-surface">₹702.48</span>
+</div>
+<div class="flex items-center justify-between text-body-sm font-body-sm pl-3">
+<span class="text-on-surface-variant">State GST (SGST @ 6%)</span>
+<span class="font-tabular-data text-tabular-data text-on-surface">₹702.48</span>
+</div>
+<div class="flex items-center justify-between text-body-sm font-body-sm">
+<div class="flex items-center gap-1.5">
+<span class="text-on-surface-variant">Freight / Inward Transit</span>
+<span class="material-symbols-outlined text-outline text-[14px]">local_shipping</span>
+</div>
+<span class="font-tabular-data text-tabular-data text-on-surface font-medium">₹250.00</span>
+</div>
+<div class="flex items-center justify-between text-body-sm font-body-sm">
+<span class="text-on-surface-variant">Round off Adjustment</span>
+<span class="font-tabular-data text-tabular-data text-on-surface-variant font-mono">-₹0.96</span>
+</div>
+</div>
+</div>
+<!-- Grand Total Highlight Card -->
+<div class="mt-space-md p-space-md rounded-xl bg-surface-container-low flex flex-col gap-2">
+<div class="flex items-baseline justify-between">
+<div class="flex flex-col">
+<span class="font-label-xs text-label-xs text-on-surface-variant uppercase tracking-wider">Invoice Grand Total</span>
+<span class="text-[11px] text-outline">Incl. Taxes &amp; Logistics Delivery</span>
+</div>
+<span class="font-metric-kpi text-metric-kpi text-on-surface tracking-tight">₹13,362.00</span>
+</div>
+<div class="pt-2 flex items-center justify-between text-on-surface-variant font-body-sm text-body-sm">
+<span class="flex items-center gap-1">
+<span class="material-symbols-outlined text-primary text-[16px]">inventory</span>
+<span>Total Physical Units Added</span>
+</span>
+<span class="font-tabular-data text-tabular-data font-bold text-primary">203 Strips</span>
+</div>
+</div>
+</div>
+</div>
+</div>
+<!-- Sticky Bottom Verification Action Bar -->
+<div class="fixed bottom-0 left-[248px] right-0 h-16 bg-surface-container-lowest/95 backdrop-blur-md px-margin z-30 shadow-[0_-4px_12px_rgba(0,0,0,0.05)] flex items-center justify-between">
+<!-- Left: Status Indicator -->
+<div class="flex items-center gap-space-md">
+<div class="flex items-center gap-2">
+<span class="w-2.5 h-2.5 rounded-full bg-secondary"></span>
+<span class="font-body-md-medium text-body-md-medium text-on-surface">Draft GRN • 3 Items Verified</span>
+</div>
+<div class="h-4 w-px bg-surface-container-high hidden sm:block"></div>
+<div class="hidden sm:flex items-center gap-1.5 text-on-surface-variant font-body-sm text-body-sm">
+<span class="material-symbols-outlined text-[16px] text-outline">schedule</span>
+<span>Autosaved 2 mins ago</span>
+</div>
+</div>
+<!-- Right: Operational Action Buttons -->
+<div class="flex items-center gap-space-sm">
+<button class="h-9 px-space-md bg-surface-container-low hover:bg-surface-container text-on-surface font-body-sm-medium text-body-sm-medium rounded-lg transition-colors flex items-center gap-1.5">
+<span>Save Draft</span>
+<kbd class="px-1 py-0.2 rounded bg-surface-container-highest text-on-surface-variant font-kbd-shortcut text-kbd-shortcut">Esc</kbd>
+</button>
+<button class="h-9 px-space-md bg-surface-container-low hover:bg-surface-container text-on-surface font-body-sm-medium text-body-sm-medium rounded-lg transition-colors flex items-center gap-1.5">
+<span class="material-symbols-outlined text-on-surface-variant text-[18px]">print</span>
+<span>Print Barcode Labels</span>
+</button>
+<button class="h-9 px-space-xl bg-primary hover:bg-[#0d655e] text-on-primary font-body-sm-medium text-body-sm-medium rounded-lg transition-colors shadow-sm flex items-center gap-2 active:scale-[0.99]">
+<span class="material-symbols-outlined text-[18px]">check_circle</span>
+<span>Save GRN &amp; Update Stock</span>
+<kbd class="px-1.5 py-0.5 rounded bg-[#004a44] text-on-primary-container font-kbd-shortcut text-kbd-shortcut">Ctrl+S</kbd>
+</button>
+</div>
+</div>
+</div></main></div></body></html>

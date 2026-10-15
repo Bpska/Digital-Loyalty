@@ -1,0 +1,843 @@
+<!DOCTYPE html>
+
+<html lang="en"><head><meta charset="utf-8"/><meta content="width=device-width, initial-scale=1.0" name="viewport"/><meta content="web_dashboard" name="shell-type"/><link href="https://fonts.googleapis.com" rel="preconnect"/><link crossorigin="" href="https://fonts.gstatic.com" rel="preconnect"/><link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;family=Plus+Jakarta+Sans:wght@600;700&amp;display=swap" rel="stylesheet"/><link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:opsz,wght,FILL,GRAD@20..48,100..700,0..1,-50..200" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/><style>@layer base{html,body{margin:0;padding:0;}body{overscroll-behavior:none;}main>:first-child{margin-top:0!important;}main>:last-child{margin-bottom:0!important;}}::-webkit-scrollbar{display:none;}</style><script src="https://cdn.tailwindcss.com"></script><script id="tailwind-config">tailwind.config = { darkMode: "class", theme: { extend: { "colors": { "tertiary-container": "#c43038", "tertiary": "#a11323", "outline": "#6e7977", "on-tertiary": "#ffffff", "primary-container": "#0f766e", "surface-container-highest": "#dce2f7", "surface-container-high": "#e1e8fd", "on-background": "#141b2b", "on-secondary": "#ffffff", "on-primary-fixed": "#00201d", "tertiary-fixed-dim": "#ffb3b0", "on-tertiary-fixed": "#410006", "secondary-fixed-dim": "#ffb95f", "on-primary-container": "#a3faef", "on-error": "#ffffff", "on-tertiary-fixed-variant": "#92011a", "error-container": "#ffdad6", "on-surface": "#141b2b", "on-secondary-fixed-variant": "#653e00", "on-primary": "#ffffff", "surface-container-low": "#f1f3ff", "on-primary-fixed-variant": "#00504a", "error": "#ba1a1a", "primary-fixed-dim": "#80d5cb", "on-secondary-fixed": "#2a1700", "surface": "#f9f9ff", "surface-dim": "#d3daef", "on-secondary-container": "#684000", "on-tertiary-container": "#ffe4e2", "outline-variant": "#bdc9c6", "inverse-on-surface": "#edf0ff", "inverse-primary": "#80d5cb", "on-error-container": "#93000a", "surface-container": "#e9edff", "primary-fixed": "#9cf2e8", "surface-tint": "#006a63", "surface-variant": "#dce2f7", "secondary": "#855300", "tertiary-fixed": "#ffdad8", "inverse-surface": "#293040", "secondary-fixed": "#ffddb8", "surface-container-lowest": "#ffffff", "on-surface-variant": "#3e4947", "primary": "#005c55", "surface-bright": "#f9f9ff", "background": "#f9f9ff", "secondary-container": "#fea619" }, "borderRadius": { "DEFAULT": "0.25rem", "lg": "0.5rem", "xl": "0.75rem", "full": "9999px" }, "spacing": { "space-lg": "1rem", "margin": "1.5rem", "space-xs": "0.25rem", "space-md": "0.75rem", "space-sm": "0.5rem", "gutter": "1rem", "space-xl": "1.5rem" }, "fontFamily": { "headline-xl": [ "Plus Jakarta Sans" ], "body-sm": [ "Inter" ], "kbd-shortcut": [ "Inter" ], "label-md": [ "Inter" ], "body-md-medium": [ "Inter" ], "body-md": [ "Inter" ], "body-sm-medium": [ "Inter" ], "headline-lg": [ "Plus Jakarta Sans" ], "headline-sm": [ "Plus Jakarta Sans" ], "headline-md": [ "Plus Jakarta Sans" ], "body-lg": [ "Inter" ], "label-xs": [ "Inter" ], "tabular-data": [ "Inter" ], "metric-kpi": [ "Plus Jakarta Sans" ] }, "fontSize": { "headline-xl": [ "2rem", { "lineHeight": "2.5rem", "letterSpacing": "-0.02em", "fontWeight": "700" } ], "body-sm": [ "0.75rem", { "lineHeight": "1rem", "letterSpacing": "0em", "fontWeight": "400" } ], "kbd-shortcut": [ "0.6875rem", { "lineHeight": "0.875rem", "letterSpacing": "0.02em", "fontWeight": "500" } ], "label-md": [ "0.75rem", { "lineHeight": "1rem", "letterSpacing": "0.02em", "fontWeight": "600" } ], "body-md-medium": [ "0.875rem", { "lineHeight": "1.25rem", "letterSpacing": "0em", "fontWeight": "500" } ], "body-md": [ "0.875rem", { "lineHeight": "1.25rem", "letterSpacing": "0em", "fontWeight": "400" } ], "body-sm-medium": [ "0.75rem", { "lineHeight": "1rem", "letterSpacing": "0em", "fontWeight": "500" } ], "headline-lg": [ "1.5rem", { "lineHeight": "2rem", "letterSpacing": "-0.02em", "fontWeight": "700" } ], "headline-sm": [ "1.125rem", { "lineHeight": "1.5rem", "letterSpacing": "-0.01em", "fontWeight": "600" } ], "headline-md": [ "1.25rem", { "lineHeight": "1.75rem", "letterSpacing": "-0.01em", "fontWeight": "600" } ], "body-lg": [ "1rem", { "lineHeight": "1.5rem", "letterSpacing": "0em", "fontWeight": "400" } ], "label-xs": [ "0.6875rem", { "lineHeight": "0.875rem", "letterSpacing": "0.04em", "fontWeight": "600" } ], "tabular-data": [ "0.875rem", { "lineHeight": "1.25rem", "letterSpacing": "0em", "fontWeight": "500" } ], "metric-kpi": [ "1.75rem", { "lineHeight": "2.25rem", "letterSpacing": "-0.02em", "fontWeight": "700" } ] } } } };</script></head><body class="bg-surface font-body-md text-on-surface antialiased"><aside class="fixed left-0 top-0 h-full w-[248px] bg-surface-container-lowest shadow-[0_1px_8px_rgba(0,0,0,0.04)] z-50 flex flex-col justify-between select-none"><div class="flex flex-col"><div class="h-14 px-margin flex items-center justify-between"><div class="flex items-center gap-space-sm"><div class="w-7 h-7 rounded-lg bg-primary-container flex items-center justify-center"><span class="material-symbols-outlined text-on-primary text-[18px]">storefront</span></div><span class="font-headline-sm text-headline-sm tracking-tight text-on-surface font-bold">KLYRO <span class="text-primary">PRO</span></span></div><span class="font-label-xs text-label-xs bg-surface-container-high text-on-surface px-1.5 py-0.5 rounded">v3.4</span></div><div class="px-margin py-space-sm"><div class="bg-surface-container-low px-space-md py-space-xs rounded-lg flex items-center justify-between"><span class="font-label-xs text-label-xs uppercase text-on-surface-variant font-bold tracking-wider">Multi-Unit POS</span><span class="w-2 h-2 rounded-full bg-primary animate-pulse"></span></div></div><nav class="flex flex-col gap-0.5 px-space-sm mt-space-xs" data-active-classes="bg-primary-container text-on-primary font-body-md-medium"><a class="flex items-center px-space-md h-9 rounded-lg text-on-surface-variant hover:bg-surface-container-high hover:text-on-surface transition-colors" data-path="dashboard" href="#"><span class="font-body-md-medium text-body-md-medium">Dashboard</span></a><a class="flex items-center px-space-md h-9 rounded-lg text-on-surface-variant hover:bg-surface-container-high hover:text-on-surface transition-colors" data-path="billing-pos" href="#"><span class="font-body-md-medium text-body-md-medium">Billing / POS</span></a><a class="flex items-center px-space-md h-9 rounded-lg text-on-surface-variant hover:bg-surface-container-high hover:text-on-surface transition-colors" data-path="live-orders-kitchen" href="#"><span class="font-body-md-medium text-body-md-medium">Live Orders &amp; Kitchen</span></a><a class="flex items-center px-space-md h-9 rounded-lg text-on-surface-variant hover:bg-surface-container-high hover:text-on-surface transition-colors" data-path="hotel-rooms" href="#"><span class="font-body-md-medium text-body-md-medium">Hotel Rooms</span></a><a class="flex items-center px-space-md h-9 rounded-lg text-on-surface-variant hover:bg-surface-container-high hover:text-on-surface transition-colors" data-path="stock-levels" href="#"><span class="font-body-md-medium text-body-md-medium">Stock Levels</span></a><a class="flex items-center px-space-md h-9 rounded-lg text-on-surface-variant hover:bg-surface-container-high hover:text-on-surface transition-colors" data-path="purchase-orders" href="#"><span class="font-body-md-medium text-body-md-medium">Purchase Orders</span></a><a class="flex items-center px-space-md h-9 rounded-lg text-on-surface-variant hover:bg-surface-container-high hover:text-on-surface transition-colors" data-path="customers-loyalty" href="#"><span class="font-body-md-medium text-body-md-medium">Customers &amp; Loyalty</span></a><a class="flex items-center px-space-md h-9 rounded-lg text-on-surface-variant hover:bg-surface-container-high hover:text-on-surface transition-colors" data-path="reports" href="#"><span class="font-body-md-medium text-body-md-medium">Reports</span></a><a class="flex items-center px-space-md h-9 rounded-lg text-on-surface-variant hover:bg-surface-container-high hover:text-on-surface transition-colors bg-primary-container text-on-primary font-body-md-medium" data-path="settings" href="#"><span class="font-body-md-medium text-body-md-medium">Settings</span></a></nav></div><div class="p-space-md mx-space-sm mb-space-sm rounded-lg bg-surface-container-low flex flex-col gap-space-xs"><div class="flex items-center justify-between text-on-surface-variant"><span class="font-label-xs text-label-xs uppercase font-semibold">Shift Active</span><span class="font-label-xs text-label-xs text-primary font-medium">Counter #2</span></div><div class="flex items-center justify-between"><span class="font-body-sm-medium text-body-sm-medium text-on-surface">Terminal Ready</span><span class="w-1.5 h-1.5 rounded-full bg-primary"></span></div></div></aside><div class="pl-[248px]"><header class="fixed top-0 left-[248px] right-0 h-14 bg-surface-container-lowest/90 backdrop-blur-md shadow-[0_1px_8px_rgba(0,0,0,0.04)] z-40 flex items-center justify-between px-margin select-none"><div class="flex items-center gap-margin"><div class="flex items-center gap-space-xs text-on-surface-variant font-body-sm"><span class="material-symbols-outlined text-[16px]">corporate_fare</span><span class="hover:text-on-surface cursor-pointer">Operations</span><span class="material-symbols-outlined text-[14px]">chevron_right</span><span class="font-body-sm-medium text-on-surface">Settings</span></div><div class="h-4 w-px bg-outline-variant"></div><button class="flex items-center gap-space-sm h-8 px-space-md rounded-lg bg-surface-container-low hover:bg-surface-container transition-colors text-left"><span class="material-symbols-outlined text-primary text-[18px]">store</span><div class="flex flex-col"><span class="font-label-xs text-label-xs text-on-surface leading-none font-semibold">Kalinga Residency Puri &amp; Sanjeevani</span><span class="font-body-sm text-[10px] text-on-surface-variant leading-none mt-0.5">Primary Cluster</span></div><span class="material-symbols-outlined text-on-surface-variant text-[16px] ml-space-xs">expand_more</span></button></div><div class="flex items-center gap-space-lg"><div class="relative flex items-center"><span class="material-symbols-outlined absolute left-2.5 text-outline text-[18px]">search</span><input class="w-72 h-8 pl-8 pr-14 rounded-lg bg-surface-container-low text-on-surface placeholder:text-outline font-body-sm focus:outline-none focus:bg-surface-container-lowest focus:ring-1 focus:ring-primary-container transition-all" placeholder="Search transactions, guests, SKUs..." type="text"/><kbd class="absolute right-2 font-kbd-shortcut text-kbd-shortcut bg-surface-container-lowest text-on-surface-variant px-1.5 py-0.5 rounded border border-outline-variant">Ctrl K</kbd></div><div class="flex items-center gap-space-sm bg-surface-container-low px-space-md h-8 rounded-lg text-on-surface-variant"><span class="material-symbols-outlined text-[16px]">schedule</span><span class="font-tabular-data text-tabular-data text-on-surface">14 Oct • 19:42 IST</span></div><button class="relative p-1.5 rounded-lg text-on-surface-variant hover:bg-surface-container-low transition-colors"><span class="material-symbols-outlined text-[20px]">notifications</span><span class="absolute top-1.5 right-1.5 w-2 h-2 rounded-full bg-tertiary"></span></button><div class="h-5 w-px bg-outline-variant"></div><div class="flex items-center gap-space-md"><div class="flex flex-col text-right"><span class="font-body-sm-medium text-body-sm-medium text-on-surface leading-tight">Rakesh</span><span class="font-label-xs text-label-xs text-on-surface-variant leading-tight">Proprietor / Admin</span></div><div class="w-8 h-8 rounded-full bg-primary flex items-center justify-center"><span class="material-symbols-outlined text-on-primary text-[18px]">person</span></div></div></div></header><main class="w-full pt-14 bg-surface min-h-screen flex"><div class="w-64 min-w-[16rem] bg-surface-container-low border-r border-outline-variant/30 py-space-lg px-space-md flex flex-col select-none shrink-0"><div class="px-space-md mb-space-md"><span class="font-label-xs text-label-xs uppercase font-bold text-on-surface-variant tracking-wider">Configuration</span></div><nav class="flex flex-col gap-0.5" data-active-classes="bg-surface-container-lowest text-primary font-body-md-medium shadow-sm"><a class="flex items-center px-space-md h-9 rounded-lg text-on-surface-variant hover:bg-surface-container-highest hover:text-on-surface transition-colors bg-surface-container-lowest text-primary font-body-md-medium shadow-sm" data-path="business-profile" href="#"><span class="font-body-md-medium text-body-md-medium">Business Profile</span></a><a class="flex items-center px-space-md h-9 rounded-lg text-on-surface-variant hover:bg-surface-container-highest hover:text-on-surface transition-colors" data-path="branches" href="#"><span class="font-body-md-medium text-body-md-medium">Branches</span></a><a class="flex items-center px-space-md h-9 rounded-lg text-on-surface-variant hover:bg-surface-container-highest hover:text-on-surface transition-colors" data-path="business-types-modules" href="#"><span class="font-body-md-medium text-body-md-medium">Business Types &amp; Modules</span></a><a class="flex items-center px-space-md h-9 rounded-lg text-on-surface-variant hover:bg-surface-container-highest hover:text-on-surface transition-colors" data-path="tax-invoices" href="#"><span class="font-body-md-medium text-body-md-medium">Tax &amp; Invoices</span></a><a class="flex items-center px-space-md h-9 rounded-lg text-on-surface-variant hover:bg-surface-container-highest hover:text-on-surface transition-colors" data-path="payment-methods" href="#"><span class="font-body-md-medium text-body-md-medium">Payment Methods</span></a><a class="flex items-center px-space-md h-9 rounded-lg text-on-surface-variant hover:bg-surface-container-highest hover:text-on-surface transition-colors" data-path="printers-terminals" href="#"><span class="font-body-md-medium text-body-md-medium">Printers &amp; Terminals</span></a><a class="flex items-center px-space-md h-9 rounded-lg text-on-surface-variant hover:bg-surface-container-highest hover:text-on-surface transition-colors" data-path="staff-roles" href="#"><span class="font-body-md-medium text-body-md-medium">Staff &amp; Roles</span></a><a class="flex items-center px-space-md h-9 rounded-lg text-on-surface-variant hover:bg-surface-container-highest hover:text-on-surface transition-colors" data-path="notifications" href="#"><span class="font-body-md-medium text-body-md-medium">Notifications</span></a><a class="flex items-center px-space-md h-9 rounded-lg text-on-surface-variant hover:bg-surface-container-highest hover:text-on-surface transition-colors" data-path="integrations" href="#"><span class="font-body-md-medium text-body-md-medium">Integrations</span></a><a class="flex items-center px-space-md h-9 rounded-lg text-on-surface-variant hover:bg-surface-container-highest hover:text-on-surface transition-colors" data-path="subscription" href="#"><span class="font-body-md-medium text-body-md-medium">Subscription</span></a><a class="flex items-center px-space-md h-9 rounded-lg text-on-surface-variant hover:bg-surface-container-highest hover:text-on-surface transition-colors" data-path="audit-log" href="#"><span class="font-body-md-medium text-body-md-medium">Audit Log</span></a></nav></div><div class="flex-1 px-margin py-space-lg overflow-x-hidden"><div class="flex flex-col w-full">
+<!-- Top Ambient Banner & Header Action Strip -->
+<div class="relative overflow-hidden rounded-xl bg-surface-container-lowest p-space-lg shadow-sm mb-space-lg">
+<div class="absolute -right-16 -top-20 w-80 h-80 rounded-full bg-primary/5 blur-3xl pointer-events-none"></div>
+<div class="absolute -left-20 -bottom-20 w-72 h-72 rounded-full bg-secondary-container/10 blur-2xl pointer-events-none"></div>
+<div class="relative flex flex-col lg:flex-row lg:items-center justify-between gap-space-lg">
+<div class="flex flex-col max-w-2xl">
+<div class="flex items-center gap-space-sm mb-space-xs">
+<span class="font-label-xs text-label-xs uppercase tracking-wider text-primary font-bold px-2 py-0.5 rounded bg-surface-container-high">Hardware Fleet Control</span>
+<span class="inline-flex items-center gap-1 font-label-xs text-label-xs text-on-surface-variant bg-surface-container px-2 py-0.5 rounded">
+<span class="w-1.5 h-1.5 rounded-full bg-primary animate-pulse"></span> Network Daemon: v2.8 Active
+          </span>
+</div>
+<h1 class="font-headline-lg text-headline-lg text-on-surface tracking-tight">Hardware Terminals &amp; Peripheral Printers</h1>
+<p class="font-body-md text-body-md text-on-surface-variant mt-0.5">Map point-of-sale billing terminals, assign default printing devices, and manage network KOT printers across restaurant, hotel, and wellness outlets.</p>
+</div>
+<div class="flex items-center gap-space-sm flex-wrap self-start lg:self-center">
+<button class="flex items-center gap-space-xs h-9 px-space-md rounded-lg bg-surface-container hover:bg-surface-container-high text-on-surface font-body-md-medium text-body-md-medium shadow-sm transition-all" id="quickDiagBtn">
+<span class="material-symbols-outlined text-[18px] text-primary">network_check</span>
+<span>Ping All Devices</span>
+<kbd class="font-kbd-shortcut text-kbd-shortcut bg-surface-container-lowest text-on-surface-variant px-1.5 py-0.5 rounded ml-1">Alt P</kbd>
+</button>
+<button class="flex items-center gap-space-xs h-9 px-space-md rounded-lg bg-surface-container-high hover:bg-surface-container-highest text-on-surface font-body-md-medium text-body-md-medium shadow-sm transition-all">
+<span class="material-symbols-outlined text-[18px]">add_to_queue</span>
+<span>Add Terminal</span>
+</button>
+<button class="flex items-center gap-space-xs h-9 px-space-lg rounded-lg bg-primary-container text-on-primary hover:bg-primary font-body-md-medium text-body-md-medium shadow-sm transition-all">
+<span class="material-symbols-outlined text-[18px]">print_add</span>
+<span>Add Printer</span>
+</button>
+</div>
+</div>
+<!-- Cluster Hardware Metrics Bar -->
+<div class="grid grid-cols-2 md:grid-cols-4 gap-space-md mt-space-lg pt-space-md bg-surface-container-low/60 rounded-lg p-space-md">
+<div class="flex items-center gap-space-md">
+<div class="w-10 h-10 rounded-lg bg-surface-container-lowest flex items-center justify-center text-primary shadow-sm shrink-0">
+<span class="material-symbols-outlined text-[22px]">point_of_sale</span>
+</div>
+<div>
+<div class="flex items-baseline gap-1.5">
+<span class="font-metric-kpi text-metric-kpi text-on-surface">4</span>
+<span class="font-label-xs text-label-xs text-on-surface-variant">/ 4 Ready</span>
+</div>
+<div class="font-body-sm text-body-sm text-on-surface-variant leading-none">Online POS Terminals</div>
+</div>
+</div>
+<div class="flex items-center gap-space-md">
+<div class="w-10 h-10 rounded-lg bg-surface-container-lowest flex items-center justify-center text-primary shadow-sm shrink-0">
+<span class="material-symbols-outlined text-[22px]">receipt_long</span>
+</div>
+<div>
+<div class="flex items-baseline gap-1.5">
+<span class="font-metric-kpi text-metric-kpi text-on-surface">5</span>
+<span class="font-label-xs text-label-xs text-secondary font-semibold">1 Alert</span>
+</div>
+<div class="font-body-sm text-body-sm text-on-surface-variant leading-none">Mapped Printers (1 Low Paper)</div>
+</div>
+</div>
+<div class="flex items-center gap-space-md">
+<div class="w-10 h-10 rounded-lg bg-surface-container-lowest flex items-center justify-center text-primary shadow-sm shrink-0">
+<span class="material-symbols-outlined text-[22px]">hub</span>
+</div>
+<div>
+<div class="flex items-baseline gap-1.5">
+<span class="font-metric-kpi text-metric-kpi text-on-surface">9100</span>
+<span class="font-label-xs text-label-xs text-on-surface-variant">TCP RAW</span>
+</div>
+<div class="font-body-sm text-body-sm text-on-surface-variant leading-none">Kitchen KOT Spooler Port</div>
+</div>
+</div>
+<div class="flex items-center gap-space-md">
+<div class="w-10 h-10 rounded-lg bg-surface-container-lowest flex items-center justify-center text-primary shadow-sm shrink-0">
+<span class="material-symbols-outlined text-[22px]">chevron_forward</span>
+</div>
+<div>
+<div class="flex items-baseline gap-1.5">
+<span class="font-metric-kpi text-metric-kpi text-on-surface">0.08<span class="font-body-sm text-body-sm font-normal">s</span></span>
+<span class="font-label-xs text-label-xs text-primary font-semibold">Sub-second</span>
+</div>
+<div class="font-body-sm text-body-sm text-on-surface-variant leading-none">Mean Print Dispatch Latency</div>
+</div>
+</div>
+</div>
+</div>
+<!-- SECTION 1: Hardware POS Stations Directory -->
+<div class="bg-surface-container-lowest rounded-xl shadow-sm mb-space-lg overflow-hidden">
+<div class="px-space-lg py-space-md flex flex-col sm:flex-row sm:items-center justify-between gap-space-sm bg-surface-container-low/40">
+<div class="flex items-center gap-space-sm">
+<span class="w-2.5 h-2.5 rounded-full bg-primary"></span>
+<div>
+<h2 class="font-headline-sm text-headline-sm text-on-surface">Hardware Terminals Directory</h2>
+<p class="font-body-sm text-body-sm text-on-surface-variant">Assigned physical billing counters, active tax invoice sequences, and hardware binding status</p>
+</div>
+</div>
+<div class="flex items-center gap-space-sm self-end sm:self-auto">
+<span class="font-label-xs text-label-xs text-on-surface-variant">Filter by Outlet:</span>
+<select class="h-8 pl-2 pr-6 rounded-lg bg-surface-container-lowest text-on-surface font-body-sm text-body-sm shadow-sm focus:outline-none focus:ring-1 focus:ring-primary">
+<option>All Outlets (Cluster)</option>
+<option>Spice Route Dining</option>
+<option>Spice Route Bakery</option>
+<option>Hotel Kalinga Residency</option>
+<option>Sanjeevani Wellness</option>
+</select>
+</div>
+</div>
+<!-- Terminals High-Density Table -->
+<div class="overflow-x-auto">
+<table class="w-full text-left font-body-sm text-body-sm border-collapse">
+<thead>
+<tr class="bg-surface-container-low text-on-surface-variant uppercase font-label-md text-label-md tracking-wider">
+<th class="py-2.5 px-space-lg">Terminal / Workstation</th>
+<th class="py-2.5 px-space-md">Physical Hardware</th>
+<th class="py-2.5 px-space-md">Branch / Cluster</th>
+<th class="py-2.5 px-space-md">Static IP &amp; ID</th>
+<th class="py-2.5 px-space-md">Active Invoice Series</th>
+<th class="py-2.5 px-space-md">Default Receipt Printer</th>
+<th class="py-2.5 px-space-md">Status</th>
+<th class="py-2.5 px-space-lg text-right">Quick Actions</th>
+</tr>
+</thead>
+<tbody class="text-on-surface">
+<!-- Row 1: Counter 1 -->
+<tr class="hover:bg-surface-container-low/60 transition-colors group">
+<td class="py-3 px-space-lg">
+<div class="flex items-center gap-space-sm">
+<div class="w-8 h-8 rounded-lg bg-surface-container-high flex items-center justify-center text-primary shrink-0">
+<span class="material-symbols-outlined text-[18px]">desktop_windows</span>
+</div>
+<div>
+<div class="font-body-md-medium text-body-md-medium text-on-surface font-semibold">Counter 1 (Main Cashier)</div>
+<div class="font-label-xs text-label-xs text-on-surface-variant">POS Station #01 · Ground Floor Main</div>
+</div>
+</div>
+</td>
+<td class="py-3 px-space-md">
+<div class="text-on-surface">Samsung Galaxy Tab S9 + Stand</div>
+<div class="font-label-xs text-label-xs text-on-surface-variant">Android 14 · Knox Enrolled</div>
+</td>
+<td class="py-3 px-space-md">
+<span class="px-2 py-0.5 rounded bg-surface-container text-on-surface-variant font-label-xs text-label-xs font-medium">Spice Route Dining</span>
+</td>
+<td class="py-3 px-space-md font-tabular-data text-tabular-data">
+<div class="font-mono text-on-surface">192.168.1.101</div>
+<div class="font-label-xs text-label-xs text-on-surface-variant">TERM-01 · Port 8080</div>
+</td>
+<td class="py-3 px-space-md font-tabular-data text-tabular-data">
+<span class="px-2 py-0.5 rounded bg-surface-container-low text-primary font-mono font-medium">INV/PUR/2026-27/</span>
+</td>
+<td class="py-3 px-space-md">
+<div class="flex items-center gap-1.5 text-on-surface">
+<span class="material-symbols-outlined text-[16px] text-primary">print</span>
+<span class="truncate max-w-[180px]">Thermal 80 mm – Counter 1</span>
+</div>
+<div class="font-label-xs text-label-xs text-on-surface-variant">Interface: USB COM3</div>
+</td>
+<td class="py-3 px-space-md">
+<span class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-surface-container-high text-primary font-label-xs text-label-xs font-semibold">
+<span class="w-1.5 h-1.5 rounded-full bg-primary animate-ping"></span>
+                Online (Connected)
+              </span>
+</td>
+<td class="py-3 px-space-lg text-right">
+<div class="flex items-center justify-end gap-1">
+<button class="p-1 rounded hover:bg-surface-container text-on-surface-variant hover:text-primary transition-colors" title="Edit Hardware Mapping">
+<span class="material-symbols-outlined text-[18px]">edit</span>
+</button>
+<button class="p-1 rounded hover:bg-surface-container text-on-surface-variant hover:text-primary transition-colors" title="Reassign Receipt Printer">
+<span class="material-symbols-outlined text-[18px]">swap_horiz</span>
+</button>
+<button class="p-1 rounded hover:bg-surface-container text-on-surface-variant hover:text-tertiary transition-colors" title="Lock Terminal Session">
+<span class="material-symbols-outlined text-[18px]">lock</span>
+</button>
+</div>
+</td>
+</tr>
+<!-- Row 2: Counter 2 -->
+<tr class="hover:bg-surface-container-low/60 transition-colors bg-surface-container-lowest/50">
+<td class="py-3 px-space-lg">
+<div class="flex items-center gap-space-sm">
+<div class="w-8 h-8 rounded-lg bg-surface-container-high flex items-center justify-center text-primary shrink-0">
+<span class="material-symbols-outlined text-[18px]">touch_app</span>
+</div>
+<div>
+<div class="font-body-md-medium text-body-md-medium text-on-surface font-semibold">Counter 2 (Takeaway &amp; Bar)</div>
+<div class="font-label-xs text-label-xs text-on-surface-variant">POS Station #02 · Dispatch Hub</div>
+</div>
+</div>
+</td>
+<td class="py-3 px-space-md">
+<div class="text-on-surface">Windows POS Terminal (15" Touch)</div>
+<div class="font-label-xs text-label-xs text-on-surface-variant">Win 11 IoT Enterprise LTSC</div>
+</td>
+<td class="py-3 px-space-md">
+<span class="px-2 py-0.5 rounded bg-surface-container text-on-surface-variant font-label-xs text-label-xs font-medium">Spice Route Bakery</span>
+</td>
+<td class="py-3 px-space-md font-tabular-data text-tabular-data">
+<div class="font-mono text-on-surface">192.168.1.102</div>
+<div class="font-label-xs text-label-xs text-on-surface-variant">TERM-02 · Port 8080</div>
+</td>
+<td class="py-3 px-space-md font-tabular-data text-tabular-data">
+<span class="px-2 py-0.5 rounded bg-surface-container-low text-primary font-mono font-medium">INV/PUR-B/2026-27/</span>
+</td>
+<td class="py-3 px-space-md">
+<div class="flex items-center gap-1.5 text-on-surface">
+<span class="material-symbols-outlined text-[16px] text-primary">print</span>
+<span class="truncate max-w-[180px]">Thermal 80 mm – Counter 2</span>
+</div>
+<div class="font-label-xs text-label-xs text-on-surface-variant">Interface: LAN Ethernet</div>
+</td>
+<td class="py-3 px-space-md">
+<span class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-surface-container-high text-primary font-label-xs text-label-xs font-semibold">
+<span class="w-1.5 h-1.5 rounded-full bg-primary animate-ping"></span>
+                Online (Connected)
+              </span>
+</td>
+<td class="py-3 px-space-lg text-right">
+<div class="flex items-center justify-end gap-1">
+<button class="p-1 rounded hover:bg-surface-container text-on-surface-variant hover:text-primary transition-colors" title="Edit Hardware Mapping">
+<span class="material-symbols-outlined text-[18px]">edit</span>
+</button>
+<button class="p-1 rounded hover:bg-surface-container text-on-surface-variant hover:text-primary transition-colors" title="Reassign Receipt Printer">
+<span class="material-symbols-outlined text-[18px]">swap_horiz</span>
+</button>
+<button class="p-1 rounded hover:bg-surface-container text-on-surface-variant hover:text-tertiary transition-colors" title="Lock Terminal Session">
+<span class="material-symbols-outlined text-[18px]">lock</span>
+</button>
+</div>
+</td>
+</tr>
+<!-- Row 3: Front Desk -->
+<tr class="hover:bg-surface-container-low/60 transition-colors">
+<td class="py-3 px-space-lg">
+<div class="flex items-center gap-space-sm">
+<div class="w-8 h-8 rounded-lg bg-surface-container-high flex items-center justify-center text-primary shrink-0">
+<span class="material-symbols-outlined text-[18px]">hotel</span>
+</div>
+<div>
+<div class="font-body-md-medium text-body-md-medium text-on-surface font-semibold">Front Desk (Reception)</div>
+<div class="font-label-xs text-label-xs text-on-surface-variant">POS Station #03 · Lobby Check-in</div>
+</div>
+</div>
+</td>
+<td class="py-3 px-space-md">
+<div class="text-on-surface">Dell OptiPlex All-in-One</div>
+<div class="font-label-xs text-label-xs text-on-surface-variant">Intel Core i5 · 16GB RAM</div>
+</td>
+<td class="py-3 px-space-md">
+<span class="px-2 py-0.5 rounded bg-surface-container text-on-surface-variant font-label-xs text-label-xs font-medium">Hotel Kalinga Residency</span>
+</td>
+<td class="py-3 px-space-md font-tabular-data text-tabular-data">
+<div class="font-mono text-on-surface">192.168.1.110</div>
+<div class="font-label-xs text-label-xs text-on-surface-variant">TERM-03 · Port 8080</div>
+</td>
+<td class="py-3 px-space-md font-tabular-data text-tabular-data">
+<span class="px-2 py-0.5 rounded bg-surface-container-low text-primary font-mono font-medium">INV/HTL/2026-27/</span>
+</td>
+<td class="py-3 px-space-md">
+<div class="flex items-center gap-1.5 text-on-surface">
+<span class="material-symbols-outlined text-[16px] text-primary">print</span>
+<span class="truncate max-w-[180px]">A4 Office Printer – Front Desk</span>
+</div>
+<div class="font-label-xs text-label-xs text-on-surface-variant">Interface: Wi-Fi Office Net</div>
+</td>
+<td class="py-3 px-space-md">
+<span class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-surface-container-high text-primary font-label-xs text-label-xs font-semibold">
+<span class="w-1.5 h-1.5 rounded-full bg-primary animate-ping"></span>
+                Online (Connected)
+              </span>
+</td>
+<td class="py-3 px-space-lg text-right">
+<div class="flex items-center justify-end gap-1">
+<button class="p-1 rounded hover:bg-surface-container text-on-surface-variant hover:text-primary transition-colors" title="Edit Hardware Mapping">
+<span class="material-symbols-outlined text-[18px]">edit</span>
+</button>
+<button class="p-1 rounded hover:bg-surface-container text-on-surface-variant hover:text-primary transition-colors" title="Reassign Receipt Printer">
+<span class="material-symbols-outlined text-[18px]">swap_horiz</span>
+</button>
+<button class="p-1 rounded hover:bg-surface-container text-on-surface-variant hover:text-tertiary transition-colors" title="Lock Terminal Session">
+<span class="material-symbols-outlined text-[18px]">lock</span>
+</button>
+</div>
+</td>
+</tr>
+<!-- Row 4: OPD Billing -->
+<tr class="hover:bg-surface-container-low/60 transition-colors bg-surface-container-lowest/50">
+<td class="py-3 px-space-lg">
+<div class="flex items-center gap-space-sm">
+<div class="w-8 h-8 rounded-lg bg-surface-container-high flex items-center justify-center text-primary shrink-0">
+<span class="material-symbols-outlined text-[18px]">medication</span>
+</div>
+<div>
+<div class="font-body-md-medium text-body-md-medium text-on-surface font-semibold">OPD Billing &amp; Pharmacy</div>
+<div class="font-label-xs text-label-xs text-on-surface-variant">POS Station #04 · Dispensary Desk</div>
+</div>
+</div>
+</td>
+<td class="py-3 px-space-md">
+<div class="text-on-surface">HP ProDesk Mini PC</div>
+<div class="font-label-xs text-label-xs text-on-surface-variant">Win 11 Pro · Barcode Wedge</div>
+</td>
+<td class="py-3 px-space-md">
+<span class="px-2 py-0.5 rounded bg-surface-container text-on-surface-variant font-label-xs text-label-xs font-medium">Sanjeevani Wellness</span>
+</td>
+<td class="py-3 px-space-md font-tabular-data text-tabular-data">
+<div class="font-mono text-on-surface">192.168.1.120</div>
+<div class="font-label-xs text-label-xs text-on-surface-variant">TERM-04 · Port 8080</div>
+</td>
+<td class="py-3 px-space-md font-tabular-data text-tabular-data">
+<span class="px-2 py-0.5 rounded bg-surface-container-low text-primary font-mono font-medium">INV/SAN/2026-27/</span>
+</td>
+<td class="py-3 px-space-md">
+<div class="flex items-center gap-1.5 text-on-surface">
+<span class="material-symbols-outlined text-[16px] text-primary">print</span>
+<span class="truncate max-w-[180px]">Thermal 80 mm – Pharmacy</span>
+</div>
+<div class="font-label-xs text-label-xs text-on-surface-variant">Interface: USB COM1</div>
+</td>
+<td class="py-3 px-space-md">
+<span class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-surface-container text-on-surface-variant font-label-xs text-label-xs font-medium">
+<span class="w-1.5 h-1.5 rounded-full bg-outline"></span>
+                Idle (Ping 2m ago)
+              </span>
+</td>
+<td class="py-3 px-space-lg text-right">
+<div class="flex items-center justify-end gap-1">
+<button class="p-1 rounded hover:bg-surface-container text-on-surface-variant hover:text-primary transition-colors" title="Edit Hardware Mapping">
+<span class="material-symbols-outlined text-[18px]">edit</span>
+</button>
+<button class="p-1 rounded hover:bg-surface-container text-on-surface-variant hover:text-primary transition-colors" title="Reassign Receipt Printer">
+<span class="material-symbols-outlined text-[18px]">swap_horiz</span>
+</button>
+<button class="p-1 rounded hover:bg-surface-container text-on-surface-variant hover:text-tertiary transition-colors" title="Lock Terminal Session">
+<span class="material-symbols-outlined text-[18px]">lock</span>
+</button>
+</div>
+</td>
+</tr>
+</tbody>
+</table>
+</div>
+</div>
+<!-- SECTION 2: Printers Directory & Hardware Status (Rich Bento Grid) -->
+<div class="mb-space-lg">
+<div class="flex flex-col sm:flex-row sm:items-center justify-between gap-space-sm mb-space-md">
+<div class="flex items-center gap-space-sm">
+<span class="w-2.5 h-2.5 rounded-full bg-primary-container"></span>
+<div>
+<h2 class="font-headline-sm text-headline-sm text-on-surface">Printers Directory &amp; Hardware Status</h2>
+<p class="font-body-sm text-body-sm text-on-surface-variant">Real-time status of thermal, impact KOT, and laser printing peripherals across network nodes</p>
+</div>
+</div>
+<div class="flex items-center gap-space-sm">
+<button class="flex items-center gap-1.5 h-8 px-space-md rounded-lg bg-surface-container-high hover:bg-surface-container-highest text-on-surface font-body-sm-medium text-body-sm-medium transition-colors" onclick="testAllPrinters()">
+<span class="material-symbols-outlined text-[16px] text-primary">print</span>
+<span>Batch Print Test [Shift P]</span>
+</button>
+</div>
+</div>
+<!-- 5 Bento Printer Cards -->
+<div class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-space-md">
+<!-- Card 1: Thermal 80mm Counter 1 -->
+<div class="bg-surface-container-lowest rounded-xl p-space-lg shadow-sm hover:shadow-md transition-shadow relative flex flex-col justify-between">
+<div class="flex items-start justify-between gap-space-sm mb-space-md">
+<div class="flex items-center gap-space-sm">
+<div class="w-10 h-10 rounded-lg bg-surface-container-high flex items-center justify-center text-primary shrink-0">
+<span class="material-symbols-outlined text-[24px]">receipt_long</span>
+</div>
+<div>
+<div class="font-headline-sm text-headline-sm text-on-surface font-bold leading-tight">Thermal 80 mm – Counter 1</div>
+<div class="font-body-sm text-body-sm text-on-surface-variant">ESC/POS Thermal Receipt (80 mm)</div>
+</div>
+</div>
+<span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-surface-container-high text-primary font-label-xs text-label-xs font-semibold">
+<span class="w-1.5 h-1.5 rounded-full bg-primary"></span> Ready
+          </span>
+</div>
+<div class="space-y-2 py-space-sm bg-surface-container-low/40 rounded-lg p-space-md mb-space-md font-body-sm text-body-sm">
+<div class="flex justify-between items-center">
+<span class="text-on-surface-variant">Brand / Model:</span>
+<span class="font-body-md-medium text-body-md-medium text-on-surface">Epson TM-T82III</span>
+</div>
+<div class="flex justify-between items-center">
+<span class="text-on-surface-variant">Interface &amp; Port:</span>
+<span class="font-mono text-on-surface font-medium">USB Direct (COM3)</span>
+</div>
+<div class="flex justify-between items-center">
+<span class="text-on-surface-variant">Assigned Counter:</span>
+<span class="text-primary font-medium">Counter 1 (Main Cashier)</span>
+</div>
+<div class="flex justify-between items-center">
+<span class="text-on-surface-variant">Paper Roll Spec:</span>
+<span class="inline-flex items-center gap-1 text-on-surface font-tabular-data text-tabular-data">
+<span class="material-symbols-outlined text-[14px] text-primary">circle</span> 80 mm Thermal Roll
+            </span>
+</div>
+</div>
+<div class="flex items-center justify-between gap-space-xs pt-space-xs">
+<div class="flex items-center gap-space-xs">
+<button class="flex items-center gap-1 h-8 px-2.5 rounded-lg bg-primary-container text-on-primary hover:bg-primary font-body-sm-medium text-body-sm-medium transition-colors" onclick="triggerTestPrint('Thermal 80 mm – Counter 1')">
+<span class="material-symbols-outlined text-[15px]">print</span>
+<span>Test Print</span>
+<kbd class="font-kbd-shortcut text-kbd-shortcut bg-on-primary/20 text-on-primary px-1 rounded ml-0.5">P</kbd>
+</button>
+<button class="flex items-center gap-1 h-8 px-2.5 rounded-lg bg-surface-container-high hover:bg-surface-container-highest text-on-surface font-body-sm-medium text-body-sm-medium transition-colors" onclick="kickCashDrawer('Counter 1')" title="Trigger RJ11 Drawer Pulse">
+<span class="material-symbols-outlined text-[16px] text-secondary">point_of_sale</span>
+<span>Drawer</span>
+</button>
+</div>
+<button class="p-1.5 rounded-lg hover:bg-surface-container text-on-surface-variant hover:text-on-surface transition-colors" title="Configure ESC/POS DIP switches">
+<span class="material-symbols-outlined text-[20px]">tune</span>
+</button>
+</div>
+</div>
+<!-- Card 2: Kitchen Printer KOT -->
+<div class="bg-surface-container-lowest rounded-xl p-space-lg shadow-sm hover:shadow-md transition-shadow relative flex flex-col justify-between">
+<div class="flex items-start justify-between gap-space-sm mb-space-md">
+<div class="flex items-center gap-space-sm">
+<div class="w-10 h-10 rounded-lg bg-surface-container-high flex items-center justify-center text-primary shrink-0">
+<span class="material-symbols-outlined text-[24px]">soup_kitchen</span>
+</div>
+<div>
+<div class="font-headline-sm text-headline-sm text-on-surface font-bold leading-tight">Kitchen Printer – KOT</div>
+<div class="font-body-sm text-body-sm text-on-surface-variant">Impact / Dot Matrix Thermal KOT</div>
+</div>
+</div>
+<span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-surface-container-high text-primary font-label-xs text-label-xs font-semibold">
+<span class="w-1.5 h-1.5 rounded-full bg-primary"></span> Ready
+          </span>
+</div>
+<div class="space-y-2 py-space-sm bg-surface-container-low/40 rounded-lg p-space-md mb-space-md font-body-sm text-body-sm">
+<div class="flex justify-between items-center">
+<span class="text-on-surface-variant">Brand / Model:</span>
+<span class="font-body-md-medium text-body-md-medium text-on-surface">TVS RP 3200 Plus</span>
+</div>
+<div class="flex justify-between items-center">
+<span class="text-on-surface-variant">Network Socket:</span>
+<span class="font-mono text-on-surface font-medium">192.168.1.200:9100 (LAN)</span>
+</div>
+<div class="flex justify-between items-center">
+<span class="text-on-surface-variant">Assigned Role:</span>
+<span class="text-primary font-medium">Kitchen Prep KOT Router</span>
+</div>
+<div class="flex justify-between items-center">
+<span class="text-on-surface-variant">Sounder / Paper:</span>
+<span class="inline-flex items-center gap-1 text-on-surface">
+<span class="material-symbols-outlined text-[15px] text-primary">volume_up</span> 80mm Buzzer ON
+            </span>
+</div>
+</div>
+<div class="flex items-center justify-between gap-space-xs pt-space-xs">
+<div class="flex items-center gap-space-xs">
+<button class="flex items-center gap-1 h-8 px-2.5 rounded-lg bg-primary-container text-on-primary hover:bg-primary font-body-sm-medium text-body-sm-medium transition-colors" onclick="triggerTestPrint('Kitchen Printer – KOT')">
+<span class="material-symbols-outlined text-[15px]">print</span>
+<span>Test Print</span>
+<kbd class="font-kbd-shortcut text-kbd-shortcut bg-on-primary/20 text-on-primary px-1 rounded ml-0.5">P</kbd>
+</button>
+<button class="flex items-center gap-1 h-8 px-2.5 rounded-lg bg-surface-container-high hover:bg-surface-container-highest text-on-surface font-body-sm-medium text-body-sm-medium transition-colors" onclick="beepBuzzer('Kitchen KOT')" title="Beep 3x High Decibel Buzzer">
+<span class="material-symbols-outlined text-[16px] text-primary">campaign</span>
+<span>Beep Buzzer</span>
+</button>
+</div>
+<button class="p-1.5 rounded-lg hover:bg-surface-container text-on-surface-variant hover:text-on-surface transition-colors" title="KOT Routing Table">
+<span class="material-symbols-outlined text-[20px]">tune</span>
+</button>
+</div>
+</div>
+<!-- Card 3: Kitchen Printer Bar & Beverage -->
+<div class="bg-surface-container-lowest rounded-xl p-space-lg shadow-sm hover:shadow-md transition-shadow relative flex flex-col justify-between">
+<div class="flex items-start justify-between gap-space-sm mb-space-md">
+<div class="flex items-center gap-space-sm">
+<div class="w-10 h-10 rounded-lg bg-surface-container-high flex items-center justify-center text-primary shrink-0">
+<span class="material-symbols-outlined text-[24px]">local_bar</span>
+</div>
+<div>
+<div class="font-headline-sm text-headline-sm text-on-surface font-bold leading-tight">Kitchen Printer – Bar</div>
+<div class="font-body-sm text-body-sm text-on-surface-variant">Thermal 80 mm Drink Dispatch</div>
+</div>
+</div>
+<span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-surface-container-high text-primary font-label-xs text-label-xs font-semibold">
+<span class="w-1.5 h-1.5 rounded-full bg-primary"></span> Ready
+          </span>
+</div>
+<div class="space-y-2 py-space-sm bg-surface-container-low/40 rounded-lg p-space-md mb-space-md font-body-sm text-body-sm">
+<div class="flex justify-between items-center">
+<span class="text-on-surface-variant">Brand / Model:</span>
+<span class="font-body-md-medium text-body-md-medium text-on-surface">Epson TM-m30II</span>
+</div>
+<div class="flex justify-between items-center">
+<span class="text-on-surface-variant">Network Socket:</span>
+<span class="font-mono text-on-surface font-medium">192.168.1.202:9100 (LAN)</span>
+</div>
+<div class="flex justify-between items-center">
+<span class="text-on-surface-variant">Assigned Role:</span>
+<span class="text-primary font-medium">Bar &amp; Mocktail KOT Routing</span>
+</div>
+<div class="flex justify-between items-center">
+<span class="text-on-surface-variant">Paper Roll Spec:</span>
+<span class="text-on-surface font-tabular-data text-tabular-data">80 mm Continuous Roll</span>
+</div>
+</div>
+<div class="flex items-center justify-between gap-space-xs pt-space-xs">
+<div class="flex items-center gap-space-xs">
+<button class="flex items-center gap-1 h-8 px-2.5 rounded-lg bg-primary-container text-on-primary hover:bg-primary font-body-sm-medium text-body-sm-medium transition-colors" onclick="triggerTestPrint('Kitchen Printer – Bar')">
+<span class="material-symbols-outlined text-[15px]">print</span>
+<span>Test Print</span>
+<kbd class="font-kbd-shortcut text-kbd-shortcut bg-on-primary/20 text-on-primary px-1 rounded ml-0.5">P</kbd>
+</button>
+</div>
+<button class="p-1.5 rounded-lg hover:bg-surface-container text-on-surface-variant hover:text-on-surface transition-colors" title="Configure Bar Printer">
+<span class="material-symbols-outlined text-[20px]">tune</span>
+</button>
+</div>
+</div>
+<!-- Card 4: A4 Office Printer Front Desk -->
+<div class="bg-surface-container-lowest rounded-xl p-space-lg shadow-sm hover:shadow-md transition-shadow relative flex flex-col justify-between">
+<div class="flex items-start justify-between gap-space-sm mb-space-md">
+<div class="flex items-center gap-space-sm">
+<div class="w-10 h-10 rounded-lg bg-surface-container-high flex items-center justify-center text-primary shrink-0">
+<span class="material-symbols-outlined text-[24px]">description</span>
+</div>
+<div>
+<div class="font-headline-sm text-headline-sm text-on-surface font-bold leading-tight">A4 Office Printer – Front Desk</div>
+<div class="font-body-sm text-body-sm text-on-surface-variant">Laser Document Printer (A4/A5)</div>
+</div>
+</div>
+<span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-surface-container-high text-primary font-label-xs text-label-xs font-semibold">
+<span class="w-1.5 h-1.5 rounded-full bg-primary"></span> Tray 78%
+          </span>
+</div>
+<div class="space-y-2 py-space-sm bg-surface-container-low/40 rounded-lg p-space-md mb-space-md font-body-sm text-body-sm">
+<div class="flex justify-between items-center">
+<span class="text-on-surface-variant">Brand / Model:</span>
+<span class="font-body-md-medium text-body-md-medium text-on-surface">HP LaserJet Pro 4104fdw</span>
+</div>
+<div class="flex justify-between items-center">
+<span class="text-on-surface-variant">Wi-Fi IP:</span>
+<span class="font-mono text-on-surface font-medium">192.168.1.215 (WPA3-Ent)</span>
+</div>
+<div class="flex justify-between items-center">
+<span class="text-on-surface-variant">Assigned Role:</span>
+<span class="text-primary font-medium">Folios, Checkouts &amp; GSTR Invoices</span>
+</div>
+<div class="flex justify-between items-center">
+<span class="text-on-surface-variant">Toner Level:</span>
+<div class="flex items-center gap-2">
+<div class="w-16 h-2 rounded-full bg-surface-container overflow-hidden">
+<div class="h-full bg-primary-container" style="width: 82%"></div>
+</div>
+<span class="font-tabular-data text-tabular-data text-on-surface">82%</span>
+</div>
+</div>
+</div>
+<div class="flex items-center justify-between gap-space-xs pt-space-xs">
+<div class="flex items-center gap-space-xs">
+<button class="flex items-center gap-1 h-8 px-2.5 rounded-lg bg-primary-container text-on-primary hover:bg-primary font-body-sm-medium text-body-sm-medium transition-colors" onclick="triggerTestPrint('A4 Office Printer')">
+<span class="material-symbols-outlined text-[15px]">print</span>
+<span>Test Page</span>
+<kbd class="font-kbd-shortcut text-kbd-shortcut bg-on-primary/20 text-on-primary px-1 rounded ml-0.5">P</kbd>
+</button>
+<button class="flex items-center gap-1 h-8 px-2.5 rounded-lg bg-surface-container-high hover:bg-surface-container-highest text-on-surface font-body-sm-medium text-body-sm-medium transition-colors" onclick="checkTonerStatus()">
+<span class="material-symbols-outlined text-[16px] text-primary">opacity</span>
+<span>SNMP Toner</span>
+</button>
+</div>
+<button class="p-1.5 rounded-lg hover:bg-surface-container text-on-surface-variant hover:text-on-surface transition-colors" title="Printer Settings">
+<span class="material-symbols-outlined text-[20px]">tune</span>
+</button>
+</div>
+</div>
+<!-- Card 5: Thermal 80mm Pharmacy (Warning State) -->
+<div class="bg-surface-container-lowest rounded-xl p-space-lg shadow-sm hover:shadow-md transition-shadow relative flex flex-col justify-between">
+<div class="flex items-start justify-between gap-space-sm mb-space-md">
+<div class="flex items-center gap-space-sm">
+<div class="w-10 h-10 rounded-lg bg-secondary-fixed flex items-center justify-center text-on-secondary-fixed-variant shrink-0">
+<span class="material-symbols-outlined text-[24px]">receipt_long</span>
+</div>
+<div>
+<div class="font-headline-sm text-headline-sm text-on-surface font-bold leading-tight">Thermal 80 mm – Pharmacy</div>
+<div class="font-body-sm text-body-sm text-on-surface-variant">ESC/POS Thermal Receipt</div>
+</div>
+</div>
+<span class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-secondary-fixed text-on-secondary-fixed-variant font-label-xs text-label-xs font-semibold">
+<span class="material-symbols-outlined text-[14px]">warning</span> Paper Low
+          </span>
+</div>
+<div class="space-y-2 py-space-sm bg-surface-container-low/40 rounded-lg p-space-md mb-space-md font-body-sm text-body-sm">
+<div class="flex justify-between items-center">
+<span class="text-on-surface-variant">Brand / Model:</span>
+<span class="font-body-md-medium text-body-md-medium text-on-surface">NGX N-80</span>
+</div>
+<div class="flex justify-between items-center">
+<span class="text-on-surface-variant">Interface &amp; Port:</span>
+<span class="font-mono text-on-surface font-medium">USB (COM1)</span>
+</div>
+<div class="flex justify-between items-center">
+<span class="text-on-surface-variant">Assigned Role:</span>
+<span class="text-primary font-medium">OPD Pharmacy Cashier</span>
+</div>
+<div class="flex justify-between items-center">
+<span class="text-on-surface-variant">Sensor Warning:</span>
+<span class="text-tertiary font-body-sm-medium text-body-sm-medium">Roll Near End (&lt; 2m remaining)</span>
+</div>
+</div>
+<div class="flex items-center justify-between gap-space-xs pt-space-xs">
+<div class="flex items-center gap-space-xs">
+<button class="flex items-center gap-1 h-8 px-2.5 rounded-lg bg-primary-container text-on-primary hover:bg-primary font-body-sm-medium text-body-sm-medium transition-colors" onclick="triggerTestPrint('Thermal 80 mm – Pharmacy')">
+<span class="material-symbols-outlined text-[15px]">print</span>
+<span>Test Print</span>
+<kbd class="font-kbd-shortcut text-kbd-shortcut bg-on-primary/20 text-on-primary px-1 rounded ml-0.5">P</kbd>
+</button>
+<button class="flex items-center gap-1 h-8 px-2.5 rounded-lg bg-surface-container-high hover:bg-surface-container-highest text-on-surface font-body-sm-medium text-body-sm-medium transition-colors" onclick="dismissPaperAlert()">
+<span class="material-symbols-outlined text-[16px]">check_circle</span>
+<span>Replaced</span>
+</button>
+</div>
+<button class="p-1.5 rounded-lg hover:bg-surface-container text-on-surface-variant hover:text-on-surface transition-colors" title="Sensor Thresholds">
+<span class="material-symbols-outlined text-[20px]">tune</span>
+</button>
+</div>
+</div>
+<!-- Card 6: Quick Add Gateway Promo Card -->
+<div class="rounded-xl p-space-lg flex flex-col justify-between bg-gradient-to-br from-surface-container-low via-surface-container to-surface-container-high">
+<div>
+<div class="w-10 h-10 rounded-lg bg-surface-container-lowest flex items-center justify-center text-primary shadow-sm mb-space-md">
+<span class="material-symbols-outlined text-[24px]">router</span>
+</div>
+<h3 class="font-headline-sm text-headline-sm text-on-surface font-bold">Cloud Print Hub Bridge</h3>
+<p class="font-body-sm text-body-sm text-on-surface-variant mt-1">Connecting an untethered Bluetooth or 4G mobile handheld POS? Register the device via secure WebSocket gateway.</p>
+</div>
+<div class="pt-space-md">
+<button class="flex items-center gap-1.5 h-9 px-space-md rounded-lg bg-surface-container-lowest hover:bg-surface text-primary font-body-md-medium text-body-md-medium shadow-sm transition-all w-full justify-center">
+<span class="material-symbols-outlined text-[18px]">bluetooth_searching</span>
+<span>Discover Bluetooth / 4G Devices</span>
+</button>
+</div>
+</div>
+</div>
+</div>
+<!-- SECTION 3: Live Hardware Diagnostics & Quick Test Log -->
+<div class="bg-surface-container-lowest rounded-xl shadow-sm p-space-lg">
+<div class="flex flex-col sm:flex-row sm:items-center justify-between gap-space-sm mb-space-md pb-space-xs">
+<div class="flex items-center gap-space-sm">
+<div class="w-8 h-8 rounded-lg bg-surface-container-high flex items-center justify-center text-primary">
+<span class="material-symbols-outlined text-[20px]">history_toggle_off</span>
+</div>
+<div>
+<h3 class="font-headline-sm text-headline-sm text-on-surface">Recent Hardware Diagnostics &amp; Test Prints</h3>
+<p class="font-body-sm text-body-sm text-on-surface-variant">Audit ledger of peripheral hardware checks, paper cutter executions, and drawer solenoid kicks</p>
+</div>
+</div>
+<div class="flex items-center gap-space-sm">
+<span class="font-label-xs text-label-xs text-on-surface-variant flex items-center gap-1">
+<span class="w-2 h-2 rounded-full bg-primary animate-pulse"></span> Auto-syncing
+        </span>
+<button class="font-label-xs text-label-xs text-on-surface-variant hover:text-on-surface px-2 py-1 rounded hover:bg-surface-container transition-colors" id="clearLogBtn">Clear Local View</button>
+</div>
+</div>
+<!-- Diagnostic Stream Entries -->
+<div class="space-y-2" id="diagnosticLogList">
+<!-- Item 1 -->
+<div class="flex flex-col sm:flex-row sm:items-center justify-between gap-space-sm p-2.5 rounded-lg bg-surface-container-low hover:bg-surface-container transition-colors">
+<div class="flex items-center gap-space-md">
+<span class="font-mono text-body-sm text-on-surface-variant font-medium shrink-0">19:41:12 IST</span>
+<span class="w-1.5 h-1.5 rounded-full bg-primary shrink-0"></span>
+<div>
+<span class="font-body-md-medium text-body-md-medium text-on-surface font-semibold">Kitchen Printer – KOT (192.168.1.200)</span>
+<span class="text-on-surface-variant text-body-sm"> · Test Pattern Printed (Raster Mode)</span>
+</div>
+</div>
+<div class="flex items-center gap-space-md self-end sm:self-auto font-label-xs text-label-xs">
+<span class="text-on-surface-variant">Initiated by: <span class="text-on-surface font-medium">GM Rakesh</span></span>
+<span class="px-2 py-0.5 rounded bg-surface-container-high text-primary font-semibold">Executed (42ms) ✓</span>
+</div>
+</div>
+<!-- Item 2 -->
+<div class="flex flex-col sm:flex-row sm:items-center justify-between gap-space-sm p-2.5 rounded-lg bg-surface-container-low hover:bg-surface-container transition-colors">
+<div class="flex items-center gap-space-md">
+<span class="font-mono text-body-sm text-on-surface-variant font-medium shrink-0">19:35:48 IST</span>
+<span class="w-1.5 h-1.5 rounded-full bg-secondary-container shrink-0"></span>
+<div>
+<span class="font-body-md-medium text-body-md-medium text-on-surface font-semibold">Thermal 80 mm – Counter 1 (COM3)</span>
+<span class="text-on-surface-variant text-body-sm"> · Cash Drawer RJ11 Kick Pulse [ESC p 0 25 250]</span>
+</div>
+</div>
+<div class="flex items-center gap-space-md self-end sm:self-auto font-label-xs text-label-xs">
+<span class="text-on-surface-variant">Initiated by: <span class="text-on-surface font-medium">Cashier Pooja</span></span>
+<span class="px-2 py-0.5 rounded bg-surface-container-high text-primary font-semibold">Solenoid Fired ✓</span>
+</div>
+</div>
+<!-- Item 3 -->
+<div class="flex flex-col sm:flex-row sm:items-center justify-between gap-space-sm p-2.5 rounded-lg bg-surface-container-low hover:bg-surface-container transition-colors">
+<div class="flex items-center gap-space-md">
+<span class="font-mono text-body-sm text-on-surface-variant font-medium shrink-0">19:14:02 IST</span>
+<span class="w-1.5 h-1.5 rounded-full bg-primary shrink-0"></span>
+<div>
+<span class="font-body-md-medium text-body-md-medium text-on-surface font-semibold">A4 Office Printer – Front Desk</span>
+<span class="text-on-surface-variant text-body-sm"> · SNMP MIB Query (Page Count: 14,820 · Black Toner: 82%)</span>
+</div>
+</div>
+<div class="flex items-center gap-space-md self-end sm:self-auto font-label-xs text-label-xs">
+<span class="text-on-surface-variant">Initiated by: <span class="text-on-surface font-medium">System Daemon</span></span>
+<span class="px-2 py-0.5 rounded bg-surface-container text-on-surface-variant font-medium">SNMPv2 OK</span>
+</div>
+</div>
+<!-- Item 4 -->
+<div class="flex flex-col sm:flex-row sm:items-center justify-between gap-space-sm p-2.5 rounded-lg bg-surface-container-low hover:bg-surface-container transition-colors">
+<div class="flex items-center gap-space-md">
+<span class="font-mono text-body-sm text-on-surface-variant font-medium shrink-0">18:50:22 IST</span>
+<span class="w-1.5 h-1.5 rounded-full bg-tertiary shrink-0"></span>
+<div>
+<span class="font-body-md-medium text-body-md-medium text-on-surface font-semibold">Thermal 80 mm – Pharmacy (COM1)</span>
+<span class="text-on-surface-variant text-body-sm"> · Sensor Alert: Photo-interrupter Near Paper End Triggered</span>
+</div>
+</div>
+<div class="flex items-center gap-space-md self-end sm:self-auto font-label-xs text-label-xs">
+<span class="text-on-surface-variant">Source: <span class="text-on-surface font-medium">Hardware Interrupt</span></span>
+<span class="px-2 py-0.5 rounded bg-tertiary-fixed text-on-tertiary-fixed-variant font-semibold">Warning Logged ⚠️</span>
+</div>
+</div>
+</div>
+</div>
+<!-- Interactive Toast Notification Container -->
+<div class="fixed bottom-6 right-6 z-50 transform translate-y-24 opacity-0 transition-all duration-300 pointer-events-none" id="toastNotification">
+<div class="flex items-center gap-space-sm px-space-lg py-space-md bg-inverse-surface text-inverse-on-surface rounded-xl shadow-xl">
+<span class="material-symbols-outlined text-[20px] text-inverse-primary" id="toastIcon">check_circle</span>
+<span class="font-body-md-medium text-body-md-medium" id="toastMsg">Hardware command successfully sent</span>
+</div>
+</div>
+</div>
+<script>
+  // Toast Dispatcher Helper
+  function showHardwareToast(message, icon = 'check_circle') {
+    const toast = document.getElementById('toastNotification');
+    const toastMsg = document.getElementById('toastMsg');
+    const toastIcon = document.getElementById('toastIcon');
+    if (!toast) return;
+
+    toastMsg.textContent = message;
+    toastIcon.textContent = icon;
+    toast.classList.remove('translate-y-24', 'opacity-0');
+    toast.classList.add('translate-y-0', 'opacity-100');
+
+    setTimeout(() => {
+      toast.classList.remove('translate-y-0', 'opacity-100');
+      toast.classList.add('translate-y-24', 'opacity-0');
+    }, 2800);
+  }
+
+  // Prepend entry to recent diagnostic stream
+  function appendDiagnosticLog(deviceName, actionText, statusText) {
+    const container = document.getElementById('diagnosticLogList');
+    if (!container) return;
+
+    const now = new Date();
+    const timeStr = `${String(now.getHours()).padStart(2, '0')}:${String(now.getMinutes()).padStart(2, '0')}:${String(now.getSeconds()).padStart(2, '0')} IST`;
+
+    const row = document.createElement('div');
+    row.className = "flex flex-col sm:flex-row sm:items-center justify-between gap-space-sm p-2.5 rounded-lg bg-surface-container-high transition-colors animate-pulse";
+    row.innerHTML = `
+      <div class="flex items-center gap-space-md">
+        <span class="font-mono text-body-sm text-on-surface-variant font-medium shrink-0">${timeStr}</span>
+        <span class="w-1.5 h-1.5 rounded-full bg-primary shrink-0"></span>
+        <div>
+          <span class="font-body-md-medium text-body-md-medium text-on-surface font-semibold">${deviceName}</span>
+          <span class="text-on-surface-variant text-body-sm"> · ${actionText}</span>
+        </div>
+      </div>
+      <div class="flex items-center gap-space-md self-end sm:self-auto font-label-xs text-label-xs">
+        <span class="text-on-surface-variant">Initiated by: <span class="text-on-surface font-medium">GM Rakesh</span></span>
+        <span class="px-2 py-0.5 rounded bg-surface-container-high text-primary font-semibold">${statusText}</span>
+      </div>
+    `;
+
+    container.insertBefore(row, container.firstChild);
+    setTimeout(() => row.classList.remove('animate-pulse'), 1200);
+  }
+
+  // Interactive hardware action triggers
+  function triggerTestPrint(printerName) {
+    showHardwareToast(`Test print ticket dispatched to: ${printerName}`, 'print');
+    appendDiagnosticLog(printerName, 'Manual ESC/POS test pattern sent', 'Pattern Printed ✓');
+  }
+
+  function kickCashDrawer(counterName) {
+    showHardwareToast(`Drawer kick signal [ESC p 0 25 250] pulsed for ${counterName}`, 'point_of_sale');
+    appendDiagnosticLog(`Drawer - ${counterName}`, 'RJ11 Solenoid Triggered (24V 1A)', 'Drawer Kick Successful ✓');
+  }
+
+  function beepBuzzer(stationName) {
+    showHardwareToast(`Acoustic buzzer alarm pulsed on ${stationName}`, 'campaign');
+    appendDiagnosticLog(stationName, 'Audio buzzer pulsed [ESC B 3 2]', 'Beeped 3x ✓');
+  }
+
+  function checkTonerStatus() {
+    showHardwareToast('SNMP OID query: 1.3.6.1.2.1.43.11.1.1 OK (82% remaining)', 'opacity');
+    appendDiagnosticLog('A4 Front Desk (HP LaserJet)', 'SNMP MIB query successful', 'Toner 82% ✓');
+  }
+
+  function dismissPaperAlert() {
+    showHardwareToast('Pharmacy paper roll sensor reset. Roll count re-initialized to 100%.', 'inventory');
+    appendDiagnosticLog('Thermal 80 mm – Pharmacy', 'Paper Roll Replenished & Calibrated', 'Sensor Cleared ✓');
+  }
+
+  function testAllPrinters() {
+    showHardwareToast('Dispatched batch test pattern to 5 active hardware printers.', 'checklist');
+    appendDiagnosticLog('Cluster Broadcast', 'Batch Test Print Dispatched to 5 Endpoints', '5/5 ACK Received ✓');
+  }
+
+  // Keyboard shortcut listener: P for print test, Alt+P for ping
+  document.addEventListener('keydown', function(e) {
+    if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k') {
+      return; // Handled by global shell
+    }
+    if (e.key.toLowerCase() === 'p' && !e.target.matches('input, textarea, select')) {
+      if (e.shiftKey) {
+        e.preventDefault();
+        testAllPrinters();
+      } else if (e.altKey) {
+        e.preventDefault();
+        document.getElementById('quickDiagBtn')?.click();
+      }
+    }
+  });
+
+  document.getElementById('quickDiagBtn')?.addEventListener('click', function() {
+    showHardwareToast('Ping probe sent: 4 Terminals, 5 Printers responding under 12ms', 'network_check');
+    appendDiagnosticLog('Hardware Ping Daemon', 'ICMP Echo Sweep on 192.168.1.100-220', '9/9 Devices Responded ✓');
+  });
+
+  document.getElementById('clearLogBtn')?.addEventListener('click', function() {
+    const list = document.getElementById('diagnosticLogList');
+    if (list) {
+      list.innerHTML = `
+        <div class="py-4 text-center font-body-sm text-body-sm text-on-surface-variant">
+          Local stream cleared. Background network daemon continues recording to audit vault.
+        </div>
+      `;
+    }
+  });
+</script></div></main></div></body></html>

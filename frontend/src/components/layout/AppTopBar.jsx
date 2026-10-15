@@ -1,0 +1,236 @@
+import React, { useState } from 'react';
+import { useLocation, useNavigate } from 'react-router-dom';
+import { useMockSessionStore, ROLES } from '@/store/mockSessionStore';
+import { useAuthStore } from '@/store/authStore';
+import {
+  Menu,
+  Search,
+  Bell,
+  Plus,
+  WifiOff,
+  Building2,
+  ChevronDown,
+  Check,
+  ShieldCheck,
+  LogOut,
+  User,
+  ExternalLink,
+  SlidersHorizontal
+} from 'lucide-react';
+import { KeyHint } from '@/components/ui/KeyHint';
+
+export default function AppTopBar({ onOpenMobile, onOpenCommand, onOpenNotifications, unreadCount = 3 }) {
+  const { pathname } = useLocation();
+  const navigate = useNavigate();
+  const { user, logout } = useAuthStore();
+  const {
+    role,
+    isOnline,
+    activeBranchId,
+    setActiveBranch,
+    branches,
+    getActiveBranch,
+    setDevBarOpen,
+    badges
+  } = useMockSessionStore();
+
+  const liveUnreadCount = badges?.unreadNotifications ?? unreadCount;
+
+  const [branchDropdownOpen, setBranchDropdownOpen] = useState(false);
+  const [profileDropdownOpen, setProfileDropdownOpen] = useState(false);
+
+  const activeBranch = getActiveBranch();
+  const currentRole = ROLES[role] || ROLES.OWNER;
+
+  // Real authenticated user details with safe fallbacks
+  const userName = user?.name || user?.business?.name || 'Business Owner';
+  const userEmail = user?.email || (user?.phone ? user.phone : 'owner@scanloyal.com');
+  const userInitials = userName
+    .trim()
+    .split(/\s+/)
+    .map((part) => part[0])
+    .slice(0, 2)
+    .join('')
+    .toUpperCase() || 'BO';
+
+  // Derive breadcrumbs from path
+  const pathParts = pathname.split('/').filter(Boolean);
+  const pageTitle = pathParts.length > 0
+    ? pathParts[pathParts.length - 1].replace(/-/g, ' ').replace(/\b\w/g, (c) => c.toUpperCase())
+    : 'Dashboard';
+
+  return (
+    <header className="h-14 bg-white border-b border-slate-200 px-4 flex items-center justify-between sticky top-0 z-30 font-sans shadow-xs">
+      {/* Left side: Hamburger, Breadcrumbs */}
+      <div className="flex items-center gap-3 min-w-0">
+        <button
+          onClick={onOpenMobile}
+          className="md:hidden p-1.5 rounded-lg text-slate-500 hover:text-slate-800 hover:bg-slate-100 transition-colors"
+          aria-label="Open mobile navigation"
+        >
+          <Menu className="w-5 h-5" />
+        </button>
+
+        {/* Breadcrumb path */}
+        <div className="flex items-center gap-1.5 text-xs text-slate-400 min-w-0">
+          <span className="font-semibold text-slate-800 text-sm truncate">
+            {pageTitle}
+          </span>
+          {pathParts.length > 1 && (
+            <span className="hidden sm:inline-flex items-center gap-1 text-[11px] text-slate-400">
+              <span className="text-slate-300">/</span>
+              <span className="capitalize">{pathParts[0]}</span>
+            </span>
+          )}
+        </div>
+
+        {/* Offline indicator banner */}
+        {!isOnline && (
+          <div className="flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-amber-50 border border-amber-200 text-amber-800 text-[11px] font-semibold animate-pulse">
+            <WifiOff className="w-3.5 h-3.5 text-amber-600" />
+            <span className="hidden sm:inline">Offline Mode — Bills Queued (3)</span>
+            <span className="sm:hidden">Offline</span>
+          </div>
+        )}
+      </div>
+
+      {/* Right side controls: Search shortcut, Branch switcher, Notifications, Profile */}
+      <div className="flex items-center gap-2">
+        {/* Command palette search button */}
+        <button
+          onClick={onOpenCommand}
+          className="hidden md:flex items-center gap-2 px-3 py-1.5 rounded-xl bg-slate-50 hover:bg-slate-100 border border-slate-200 text-slate-500 text-xs transition-colors"
+          title="Search screens and actions (Ctrl+K)"
+        >
+          <Search className="w-3.5 h-3.5 text-slate-400" />
+          <span className="text-slate-400">Quick jump...</span>
+          <KeyHint combo="Ctrl K" />
+        </button>
+
+        {/* New Bill Button */}
+        <button
+          onClick={() => navigate('/pos/terminal')}
+          className="flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-teal-600 hover:bg-teal-700 text-white text-xs font-semibold shadow-xs shadow-teal-700/20 transition-all hover:scale-[1.02]"
+        >
+          <Plus className="w-3.5 h-3.5 stroke-[2.5]" />
+          <span className="hidden sm:inline">New Bill</span>
+          <KeyHint combo="F2" />
+        </button>
+
+        {/* Branch Switcher Dropdown */}
+        <div className="relative">
+          <button
+            onClick={() => setBranchDropdownOpen(!branchDropdownOpen)}
+            className="flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl border border-slate-200 hover:border-slate-300 bg-white text-xs font-medium text-slate-700 transition-colors"
+          >
+            <Building2 className="w-3.5 h-3.5 text-teal-600" />
+            <span className="hidden lg:inline truncate max-w-[140px]">{activeBranch.name}</span>
+            <ChevronDown className="w-3.5 h-3.5 text-slate-400" />
+          </button>
+
+          {branchDropdownOpen && (
+            <div className="absolute right-0 mt-1 w-64 rounded-xl bg-white shadow-xl border border-slate-200 py-1 z-50 text-xs">
+              <div className="px-3 py-1.5 text-[10px] font-bold text-slate-400 uppercase tracking-wider border-b border-slate-100">
+                Switch Outlet / Branch
+              </div>
+              {branches.map((b) => (
+                <button
+                  key={b.id}
+                  onClick={() => {
+                    setActiveBranch(b.id);
+                    setBranchDropdownOpen(false);
+                  }}
+                  className={`w-full flex items-center justify-between px-3 py-2 text-left hover:bg-slate-50 transition-colors ${
+                    b.id === activeBranchId ? 'bg-teal-50 text-teal-900 font-semibold' : 'text-slate-700'
+                  }`}
+                >
+                  <div className="truncate">
+                    <div className="truncate">{b.name}</div>
+                    <div className="text-[10px] text-slate-400">{b.type}</div>
+                  </div>
+                  {b.id === activeBranchId && <Check className="w-3.5 h-3.5 text-teal-600 shrink-0 ml-2" />}
+                </button>
+              ))}
+            </div>
+          )}
+        </div>
+
+        {/* Notifications Bell */}
+        <button
+          onClick={onOpenNotifications}
+          className="relative p-2 rounded-xl text-slate-600 hover:text-slate-900 hover:bg-slate-100 transition-colors"
+          aria-label="Open notifications"
+        >
+          <Bell className="w-4 h-4" />
+          {liveUnreadCount > 0 && (
+            <span className="absolute top-1.5 right-1.5 flex h-2 w-2">
+              <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-teal-400 opacity-75"></span>
+              <span className="relative inline-flex rounded-full h-2 w-2 bg-teal-600"></span>
+            </span>
+          )}
+        </button>
+
+        {/* Profile Dropdown */}
+        <div className="relative">
+          <button
+            onClick={() => setProfileDropdownOpen(!profileDropdownOpen)}
+            className="flex items-center gap-1.5 p-1 rounded-xl hover:bg-slate-100 transition-colors"
+          >
+            <div className="h-7 w-7 rounded-full bg-gradient-to-tr from-[#FF6A00] to-orange-500 text-white font-bold text-xs flex items-center justify-center shadow-xs">
+              {userInitials}
+            </div>
+            <ChevronDown className="w-3 h-3 text-slate-400" />
+          </button>
+
+          {profileDropdownOpen && (
+            <div className="absolute right-0 mt-1 w-56 rounded-xl bg-white shadow-xl border border-slate-200 py-1 z-50 text-xs animate-in fade-in zoom-in-95 duration-100">
+              <div className="px-3 py-2 border-b border-slate-100">
+                <div className="font-semibold text-slate-800 truncate">{userName}</div>
+                <div className="text-[10px] text-slate-400 font-mono truncate">{userEmail}</div>
+                <div className="mt-1 inline-block px-1.5 py-0.5 rounded text-[10px] font-semibold bg-orange-50 text-[#FF6A00] border border-orange-200">
+                  {user?.business?.name || currentRole.badge}
+                </div>
+              </div>
+
+              <button
+                onClick={() => {
+                  setProfileDropdownOpen(false);
+                  navigate('/account/profile');
+                }}
+                className="w-full flex items-center gap-2 px-3 py-2 text-slate-700 hover:bg-slate-50 transition-colors text-left"
+              >
+                <User className="w-3.5 h-3.5 text-slate-400" />
+                <span>My Profile & Security</span>
+              </button>
+
+              <button
+                onClick={() => {
+                  setProfileDropdownOpen(false);
+                  navigate('/settings/modules');
+                }}
+                className="w-full flex items-center gap-2 px-3 py-2 text-slate-700 hover:bg-slate-50 transition-colors text-left"
+              >
+                <SlidersHorizontal className="w-3.5 h-3.5 text-slate-400" />
+                <span>Business Modules</span>
+              </button>
+
+              <div className="border-t border-slate-100 my-1"></div>
+
+              <button
+                onClick={() => {
+                  setProfileDropdownOpen(false);
+                  logout();
+                  navigate('/login');
+                }}
+                className="w-full flex items-center gap-2 px-3 py-2 text-red-600 hover:bg-red-50 transition-colors text-left"
+              >
+                <LogOut className="w-3.5 h-3.5" />
+                <span>Sign Out</span>
+              </button>
+            </div>
+          )}
+        </div>
+      </div>
+    </header>
+  );
+}

@@ -1,0 +1,792 @@
+<!DOCTYPE html>
+
+<html lang="en"><head><meta charset="utf-8"/><meta content="width=device-width, initial-scale=1.0" name="viewport"/><meta content="web_dashboard" name="shell-type"/><link href="https://fonts.googleapis.com" rel="preconnect"/><link crossorigin="" href="https://fonts.gstatic.com" rel="preconnect"/><link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;family=Plus+Jakarta+Sans:wght@600;700&amp;display=swap" rel="stylesheet"/><link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:opsz,wght,FILL,GRAD@20..48,100..700,0..1,-50..200" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/><style>@layer base{html,body{margin:0;padding:0;}body{overscroll-behavior:none;}main>:first-child{margin-top:0!important;}main>:last-child{margin-bottom:0!important;}}::-webkit-scrollbar{display:none;}</style><script src="https://cdn.tailwindcss.com"></script><script id="tailwind-config">tailwind.config = { darkMode: "class", theme: { extend: { "colors": { "surface-variant": "#dce2f7", "surface-tint": "#006a63", "tertiary": "#a11323", "primary": "#005c55", "primary-container": "#0f766e", "secondary-container": "#fea619", "on-primary-container": "#a3faef", "surface": "#f9f9ff", "primary-fixed": "#9cf2e8", "on-error": "#ffffff", "on-tertiary-container": "#ffe4e2", "outline": "#6e7977", "surface-container-low": "#f1f3ff", "outline-variant": "#bdc9c6", "tertiary-fixed": "#ffdad8", "secondary-fixed-dim": "#ffb95f", "on-surface": "#141b2b", "error-container": "#ffdad6", "inverse-primary": "#80d5cb", "surface-container": "#e9edff", "on-tertiary-fixed": "#410006", "surface-dim": "#d3daef", "on-primary-fixed": "#00201d", "inverse-surface": "#293040", "on-primary": "#ffffff", "on-background": "#141b2b", "secondary-fixed": "#ffddb8", "surface-bright": "#f9f9ff", "on-secondary-fixed": "#2a1700", "on-secondary-container": "#684000", "on-surface-variant": "#3e4947", "surface-container-lowest": "#ffffff", "tertiary-fixed-dim": "#ffb3b0", "primary-fixed-dim": "#80d5cb", "on-error-container": "#93000a", "on-primary-fixed-variant": "#00504a", "secondary": "#855300", "surface-container-highest": "#dce2f7", "on-tertiary": "#ffffff", "background": "#f9f9ff", "surface-container-high": "#e1e8fd", "on-secondary": "#ffffff", "tertiary-container": "#c43038", "inverse-on-surface": "#edf0ff", "on-tertiary-fixed-variant": "#92011a", "on-secondary-fixed-variant": "#653e00", "error": "#ba1a1a" }, "borderRadius": { "DEFAULT": "0.25rem", "lg": "0.5rem", "xl": "0.75rem", "full": "9999px" }, "spacing": { "space-xl": "1.5rem", "space-lg": "1rem", "space-sm": "0.5rem", "margin": "1.5rem", "gutter": "1rem", "space-xs": "0.25rem", "space-md": "0.75rem" }, "fontFamily": { "label-md": [ "Inter" ], "headline-lg": [ "Plus Jakarta Sans" ], "body-md-medium": [ "Inter" ], "kbd-shortcut": [ "Inter" ], "body-lg": [ "Inter" ], "headline-md": [ "Plus Jakarta Sans" ], "label-xs": [ "Inter" ], "headline-xl": [ "Plus Jakarta Sans" ], "tabular-data": [ "Inter" ], "body-md": [ "Inter" ], "body-sm": [ "Inter" ], "metric-kpi": [ "Plus Jakarta Sans" ], "body-sm-medium": [ "Inter" ], "headline-sm": [ "Plus Jakarta Sans" ] }, "fontSize": { "label-md": [ "0.75rem", { "lineHeight": "1rem", "letterSpacing": "0.02em", "fontWeight": "600" } ], "headline-lg": [ "1.5rem", { "lineHeight": "2rem", "letterSpacing": "-0.02em", "fontWeight": "700" } ], "body-md-medium": [ "0.875rem", { "lineHeight": "1.25rem", "letterSpacing": "0em", "fontWeight": "500" } ], "kbd-shortcut": [ "0.6875rem", { "lineHeight": "0.875rem", "letterSpacing": "0.02em", "fontWeight": "500" } ], "body-lg": [ "1rem", { "lineHeight": "1.5rem", "letterSpacing": "0em", "fontWeight": "400" } ], "headline-md": [ "1.25rem", { "lineHeight": "1.75rem", "letterSpacing": "-0.01em", "fontWeight": "600" } ], "label-xs": [ "0.6875rem", { "lineHeight": "0.875rem", "letterSpacing": "0.04em", "fontWeight": "600" } ], "headline-xl": [ "2rem", { "lineHeight": "2.5rem", "letterSpacing": "-0.02em", "fontWeight": "700" } ], "tabular-data": [ "0.875rem", { "lineHeight": "1.25rem", "letterSpacing": "0em", "fontWeight": "500" } ], "body-md": [ "0.875rem", { "lineHeight": "1.25rem", "letterSpacing": "0em", "fontWeight": "400" } ], "body-sm": [ "0.75rem", { "lineHeight": "1rem", "letterSpacing": "0em", "fontWeight": "400" } ], "metric-kpi": [ "1.75rem", { "lineHeight": "2.25rem", "letterSpacing": "-0.02em", "fontWeight": "700" } ], "body-sm-medium": [ "0.75rem", { "lineHeight": "1rem", "letterSpacing": "0em", "fontWeight": "500" } ], "headline-sm": [ "1.125rem", { "lineHeight": "1.5rem", "letterSpacing": "-0.01em", "fontWeight": "600" } ] } } } };</script></head><body class="bg-surface font-body-md text-on-surface antialiased"><aside class="fixed left-0 top-0 h-full w-[248px] bg-surface-container-lowest shadow-[0_1px_8px_rgba(0,0,0,0.04)] z-50 flex flex-col justify-between select-none"><div class="flex flex-col"><div class="h-14 px-margin flex items-center justify-between border-b border-surface-variant/40"><div class="flex items-center gap-space-sm"><img alt="KLYRO Business Logo" class="h-8 w-auto object-contain" src="https://lh3.googleusercontent.com/aida/AEtjO1XSgZqZExgksRoM1026yfYeaGp6AvI5xC7hiy6NHf-vjQ4ndijihhZ_hpHFxga4OXV0lqR01r4CQdN_YYEFeceyTo9w_s1SBH_sdt9r0y6SknbD62DWGA_id3jH1iTK8W1ydeurW9g0-Jz5ghaomJhB6hb76Z7hZrGRaeGW54iuv3zspBYNjrLWu7r79Zfyd23UjpQ5VrqgycUSfRp96suZG-QEm4oeJw8yojzdAqg5BKBSB9oFk5TzFw"/><span class="font-headline-sm text-headline-sm font-bold tracking-tight text-primary-container">KLYRO</span></div><button class="w-8 h-8 rounded-lg flex items-center justify-center text-on-surface-variant hover:bg-surface-container-low hover:text-on-surface transition-colors" type="button"><span class="material-symbols-outlined text-[18px]">first_page</span></button></div><div class="p-space-md border-b border-surface-variant/40"><div class="w-full p-space-sm rounded-lg bg-surface-container-low flex flex-col gap-space-xs cursor-pointer hover:bg-surface-container transition-colors"><div class="flex items-center justify-between"><span class="font-body-sm-medium text-body-sm-medium text-on-surface truncate">Kalinga Residency – Puri</span><span class="material-symbols-outlined text-[16px] text-on-surface-variant">arrow_drop_down</span></div><span class="font-label-xs text-label-xs text-on-surface-variant truncate">Multi-Outlet (Kalinga Hospitality)</span></div></div><nav class="flex flex-col gap-space-xs px-space-sm py-space-md overflow-y-auto max-h-[calc(100vh-270px)]" data-active-classes="bg-primary text-on-primary font-body-md-medium shadow-sm"><a class="flex items-center justify-between px-space-md py-space-sm rounded-lg text-on-surface-variant hover:bg-surface-container hover:text-on-surface transition-colors" data-path="dashboard" href="#"><span class="font-body-sm text-body-sm">Dashboard</span><span class="font-kbd-shortcut text-kbd-shortcut px-1.5 py-0.5 rounded bg-surface-container text-on-surface-variant">G D</span></a><a class="flex items-center justify-between px-space-md py-space-sm rounded-lg text-on-surface-variant hover:bg-surface-container hover:text-on-surface transition-colors" data-path="billing-pos" href="#"><span class="font-body-sm text-body-sm">Billing / POS</span><span class="font-kbd-shortcut text-kbd-shortcut px-1.5 py-0.5 rounded bg-surface-container text-on-surface-variant">F2</span></a><a class="flex items-center justify-between px-space-md py-space-sm rounded-lg text-on-surface-variant hover:bg-surface-container hover:text-on-surface transition-colors" data-path="live-orders-kitchen" href="#"><span class="font-body-sm text-body-sm">Live Orders &amp; Kitchen</span><span class="font-label-xs text-label-xs px-space-xs py-0.5 rounded bg-secondary-container text-on-secondary-container font-semibold">6 active</span></a><div class="flex flex-col gap-0.5 pt-space-xs"><div class="flex items-center justify-between px-space-md py-1.5 rounded-lg text-primary-container font-body-sm-medium text-body-sm-medium bg-surface-container-low"><span class="font-body-sm-medium text-body-sm-medium text-primary-container font-semibold">Inventory</span><span class="font-label-xs text-label-xs text-on-surface-variant">604 SKU</span></div><div class="pl-space-md flex flex-col gap-0.5 mt-0.5 border-l border-surface-variant/60 ml-space-md"><a aria-current="page" class="flex items-center justify-between px-space-sm py-1.5 rounded-md transition-colors bg-primary text-on-primary font-body-md-medium shadow-sm" data-path="inventory-items" href="#"><span class="font-body-sm text-body-sm">Items</span></a><a class="flex items-center justify-between px-space-sm py-1.5 rounded-md text-on-surface-variant hover:bg-surface-container hover:text-on-surface transition-colors" data-path="inventory-stock-levels" href="#"><span class="font-body-sm text-body-sm">Stock Levels</span></a><a class="flex items-center justify-between px-space-sm py-1.5 rounded-md text-on-surface-variant hover:bg-surface-container hover:text-on-surface transition-colors" data-path="inventory-suppliers" href="#"><span class="font-body-sm text-body-sm">Suppliers</span></a><a class="flex items-center justify-between px-space-sm py-1.5 rounded-md text-on-surface-variant hover:bg-surface-container hover:text-on-surface transition-colors" data-path="inventory-purchase-orders" href="#"><span class="font-body-sm text-body-sm">Purchase Orders</span></a></div></div><a class="flex items-center justify-between px-space-md py-space-sm rounded-lg text-on-surface-variant hover:bg-surface-container hover:text-on-surface transition-colors" data-path="hotel-operations" href="#"><span class="font-body-sm text-body-sm">Hotel Front Desk</span></a><a class="flex items-center justify-between px-space-md py-space-sm rounded-lg text-on-surface-variant hover:bg-surface-container hover:text-on-surface transition-colors" data-path="customers-loyalty" href="#"><span class="font-body-sm text-body-sm">Customers &amp; Loyalty</span></a><a class="flex items-center justify-between px-space-md py-space-sm rounded-lg text-on-surface-variant hover:bg-surface-container hover:text-on-surface transition-colors" data-path="reports" href="#"><span class="font-body-sm text-body-sm">Reports</span></a><a class="flex items-center justify-between px-space-md py-space-sm rounded-lg text-on-surface-variant hover:bg-surface-container hover:text-on-surface transition-colors" data-path="settings" href="#"><span class="font-body-sm text-body-sm">Settings</span></a></nav></div><div class="border-t border-surface-variant/40 p-space-sm flex flex-col gap-space-xs bg-surface-container-lowest"><a class="flex items-center justify-between px-space-md py-space-xs rounded-lg text-on-surface-variant hover:bg-surface-container-low hover:text-on-surface transition-colors" data-path="help-documentation" href="#"><span class="font-body-sm text-body-sm">Quick Help &amp; Docs</span></a><div class="px-space-md py-space-xs flex items-center justify-between rounded-lg bg-surface-container-low/60"><div class="flex items-center gap-space-xs"><span class="w-2 h-2 rounded-full bg-primary animate-pulse"></span><span class="font-label-xs text-label-xs text-on-surface-variant">Online • Synced</span></div><span class="font-label-xs text-label-xs text-on-surface-variant font-mono">v4.2</span></div><div class="flex items-center justify-between px-space-md py-space-sm rounded-lg hover:bg-surface-container transition-colors cursor-pointer mt-space-xs"><div class="flex items-center gap-space-sm min-w-0"><div class="w-8 h-8 rounded-full bg-primary-fixed flex items-center justify-center font-bold text-on-primary-fixed text-label-md shrink-0">RO</div><div class="flex flex-col min-w-0"><span class="font-body-sm-medium text-body-sm-medium text-on-surface truncate">Rakesh</span><span class="font-label-xs text-label-xs text-on-surface-variant capitalize truncate">Proprietor (Owner)</span></div></div><span class="material-symbols-outlined text-[18px] text-on-surface-variant">unfold_more</span></div></div></aside><div class="pl-[248px]"><header class="fixed top-0 left-[248px] right-0 h-14 bg-surface-container-lowest/90 backdrop-blur-md shadow-[0_1px_8px_rgba(0,0,0,0.04)] z-40 flex items-center justify-between px-margin border-b border-surface-variant/30"><div class="flex items-center gap-space-md"><div class="flex items-center gap-space-xs text-on-surface-variant font-body-sm"><span class="hover:text-on-surface cursor-pointer">KLYRO</span><span class="text-outline-variant">/</span><span class="hover:text-on-surface cursor-pointer">Inventory</span><span class="text-outline-variant">/</span><span class="text-on-surface font-body-sm-medium">Items</span></div></div><div class="flex items-center justify-center flex-1 max-w-[480px] px-margin"><div class="relative w-full flex items-center"><span class="material-symbols-outlined absolute left-3 text-on-surface-variant text-[18px]">search</span><input class="w-full h-9 pl-9 pr-14 rounded-lg bg-surface-container-low border border-transparent font-body-sm text-on-surface placeholder:text-outline focus:bg-surface-container-lowest focus:border-primary-container focus:outline-none transition-all" placeholder="Search inventory items, SKU, batch, category…" type="text"/><div class="absolute right-2 flex items-center"><kbd class="font-kbd-shortcut text-kbd-shortcut px-1.5 py-0.5 rounded bg-surface-container text-on-surface-variant">Ctrl K</kbd></div></div></div><div class="flex items-center gap-space-md"><div class="hidden xl:flex items-center gap-space-xs font-body-sm text-on-surface-variant"><span class="material-symbols-outlined text-[16px]">calendar_today</span><span>Thu, 9 Oct 2026 • 11:42 AM</span></div><div class="relative"><button class="h-9 px-space-md rounded-lg bg-primary-container text-on-primary font-body-sm-medium flex items-center gap-space-xs hover:bg-primary transition-colors shadow-sm" type="button"><span class="material-symbols-outlined text-[18px]">add</span><span>Add Item</span><span class="material-symbols-outlined text-[16px]">expand_more</span></button></div><button aria-label="Notifications" class="relative w-9 h-9 rounded-lg flex items-center justify-center text-on-surface-variant hover:bg-surface-container-low hover:text-on-surface transition-colors" type="button"><span class="material-symbols-outlined text-[20px]">notifications</span><span class="absolute top-1.5 right-1.5 w-4 h-4 rounded-full bg-error text-on-error font-label-xs text-[10px] flex items-center justify-center">3</span></button><div class="flex items-center gap-space-sm pl-space-xs border-l border-surface-variant/40"><div class="relative"><img alt="Profile" class="w-8 h-8 rounded-full object-cover" src="https://lh3.googleusercontent.com/aida-public/AB6AXuB84W-vX3cAkqsbN7pKOm46MUUGs13Xc7-a1ue4BPV689eMUFXZ6SD1DhFQ7Jlg-Q-VtrIcrqhVwu6jwGY51W8d5gJBnFCOAKl7QLZo0vBCDozNY06rxnyZDrgE6oimJmHYq5LNtI8ZFpjcjqRCjvGj3mfcqQwB5R8usyGBE9M8f4DgU6UN67dcQ7uBdVIlTJEVjLUM2mD0PSZHnWdawbeuOmVTnv2fthBbvDVHs0ovoEfcxOOExHb3"/><span class="absolute bottom-0 right-0 w-2.5 h-2.5 rounded-full bg-primary-container border-2 border-surface-container-lowest"></span></div></div></div></header><main class="relative pt-14 bg-background min-h-screen px-margin py-margin"><div class="flex flex-col w-full">
+<!-- Top Command & Status Ribbon -->
+<div class="flex flex-col lg:flex-row lg:items-center justify-between pb-space-lg gap-space-md">
+<div class="flex flex-col gap-space-xs">
+<div class="flex items-center gap-space-xs text-on-surface-variant font-body-sm">
+<span class="hover:text-primary transition-colors cursor-pointer">KLYRO</span>
+<span class="text-outline-variant">/</span>
+<span class="hover:text-primary transition-colors cursor-pointer">Inventory</span>
+<span class="text-outline-variant">/</span>
+<span class="hover:text-primary transition-colors cursor-pointer">Items</span>
+<span class="text-outline-variant">/</span>
+<span class="text-primary-container font-body-sm-medium">Add New Item</span>
+</div>
+<div class="flex items-center gap-space-md mt-space-xs">
+<h1 class="font-headline-lg text-headline-lg text-on-surface tracking-tight">Create New Item</h1>
+<span class="inline-flex items-center gap-1.5 px-space-sm py-0.5 rounded-full bg-surface-container text-on-surface-variant font-label-md text-label-md">
+<span class="w-1.5 h-1.5 rounded-full bg-outline"></span>
+          Draft
+        </span>
+<span class="inline-flex items-center gap-1 px-space-sm py-0.5 rounded-md bg-primary-fixed text-on-primary-fixed-variant font-label-xs text-label-xs font-semibold">
+<span class="material-symbols-outlined text-[14px]">bolt</span> Multi-Vertical SKU
+        </span>
+</div>
+<p class="font-body-md text-body-md text-on-surface-variant max-w-3xl">
+        Configure cross-vertical product metadata, tax schedules, inventory units, and vertical-specific kitchen or pharmacy parameters.
+      </p>
+</div>
+<!-- Quick State Shortcuts -->
+<div class="flex items-center gap-space-sm self-start lg:self-auto">
+<div class="flex items-center gap-space-xs px-space-md py-1.5 rounded-lg bg-surface-container-low text-on-surface-variant font-body-sm">
+<span class="material-symbols-outlined text-[16px] text-primary">sync</span>
+<span>Auto-saving to cloud draft</span>
+<span class="font-kbd-shortcut text-kbd-shortcut px-1 rounded bg-surface-container ml-1">F10</span>
+</div>
+</div>
+</div>
+<!-- Main 2-Column Split Layout -->
+<div class="grid grid-cols-1 xl:grid-cols-12 gap-gutter items-start pb-24">
+<!-- LEFT 68% (Col-8): Modular Structured Form -->
+<div class="xl:col-span-8 flex flex-col gap-space-lg">
+<!-- SECTION 1: Basic Details Card -->
+<section class="bg-surface-container-lowest rounded-xl p-space-xl shadow-sm flex flex-col gap-space-lg relative overflow-hidden">
+<div class="flex items-center justify-between pb-space-sm">
+<div class="flex items-center gap-space-sm">
+<div class="w-8 h-8 rounded-lg bg-primary-fixed flex items-center justify-center text-primary-container">
+<span class="material-symbols-outlined text-[20px]">inventory_2</span>
+</div>
+<div>
+<h2 class="font-headline-sm text-headline-sm text-on-surface">1. Basic Item Details</h2>
+<p class="font-body-sm text-body-sm text-on-surface-variant">Core identification, vertical routing, and catalog classification.</p>
+</div>
+</div>
+<span class="font-label-xs text-label-xs px-2 py-0.5 rounded bg-surface-container-low text-on-surface-variant font-mono">SEC-01</span>
+</div>
+<!-- Item Type Selector Radio Cards -->
+<div class="flex flex-col gap-space-xs">
+<label class="font-body-sm-medium text-body-sm-medium text-on-surface">Item Nature / Type <span class="text-tertiary">*</span></label>
+<div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-space-sm">
+<!-- Selected Option: Goods -->
+<label class="relative flex flex-col p-space-md rounded-lg cursor-pointer transition-all bg-primary/5 shadow-sm text-primary-container">
+<input checked="" class="sr-only" name="item_type" type="radio" value="goods"/>
+<div class="flex items-center justify-between mb-space-xs">
+<span class="material-symbols-outlined text-[20px]">package_2</span>
+<span class="material-symbols-outlined text-[18px] text-primary">check_circle</span>
+</div>
+<span class="font-body-md-medium text-body-md-medium text-on-surface">Goods</span>
+<span class="font-label-xs text-label-xs text-on-surface-variant mt-0.5">Physical raw or resale items</span>
+</label>
+<!-- Option 2: Recipe / Kitchen BOM -->
+<label class="relative flex flex-col p-space-md rounded-lg cursor-pointer transition-all bg-surface-container-low hover:bg-surface-container text-on-surface">
+<input class="sr-only" name="item_type" type="radio" value="recipe"/>
+<div class="flex items-center justify-between mb-space-xs text-on-surface-variant">
+<span class="material-symbols-outlined text-[20px]">soup_kitchen</span>
+<span class="w-4 h-4 rounded-full bg-surface-variant"></span>
+</div>
+<span class="font-body-md-medium text-body-md-medium text-on-surface">Recipe / BOM</span>
+<span class="font-label-xs text-label-xs text-on-surface-variant mt-0.5">Prepared food / Kitchen assembly</span>
+</label>
+<!-- Option 3: Service -->
+<label class="relative flex flex-col p-space-md rounded-lg cursor-pointer transition-all bg-surface-container-low hover:bg-surface-container text-on-surface">
+<input class="sr-only" name="item_type" type="radio" value="service"/>
+<div class="flex items-center justify-between mb-space-xs text-on-surface-variant">
+<span class="material-symbols-outlined text-[20px]">room_service</span>
+<span class="w-4 h-4 rounded-full bg-surface-variant"></span>
+</div>
+<span class="font-body-md-medium text-body-md-medium text-on-surface">Service / Charge</span>
+<span class="font-label-xs text-label-xs text-on-surface-variant mt-0.5">Labor, corkage, dry cleaning</span>
+</label>
+<!-- Option 4: Room Charge -->
+<label class="relative flex flex-col p-space-md rounded-lg cursor-pointer transition-all bg-surface-container-low hover:bg-surface-container text-on-surface">
+<input class="sr-only" name="item_type" type="radio" value="room_charge"/>
+<div class="flex items-center justify-between mb-space-xs text-on-surface-variant">
+<span class="material-symbols-outlined text-[20px]">hotel</span>
+<span class="w-4 h-4 rounded-full bg-surface-variant"></span>
+</div>
+<span class="font-body-md-medium text-body-md-medium text-on-surface">Room Charge</span>
+<span class="font-label-xs text-label-xs text-on-surface-variant mt-0.5">Hotel folio tariff &amp; extra bed</span>
+</label>
+</div>
+</div>
+<!-- Item Name & Category Grid -->
+<div class="grid grid-cols-1 md:grid-cols-12 gap-gutter">
+<div class="md:col-span-7 flex flex-col gap-space-xs">
+<div class="flex items-center justify-between">
+<label class="font-body-sm-medium text-body-sm-medium text-on-surface" for="item_name">Item Title / Display Name <span class="text-tertiary">*</span></label>
+<span class="font-label-xs text-label-xs text-on-surface-variant">Max 80 chars</span>
+</div>
+<div class="relative">
+<input class="w-full h-10 px-space-md rounded-lg bg-surface-container-low text-on-surface font-body-md placeholder:text-outline focus:bg-surface-container-lowest focus:outline-none transition-colors" id="item_name" placeholder="e.g. Paneer Butter Masala / Augmentin 625 Duo" type="text" value="Paneer Butter Masala"/>
+</div>
+</div>
+<div class="md:col-span-5 flex flex-col gap-space-xs">
+<div class="flex items-center justify-between">
+<label class="font-body-sm-medium text-body-sm-medium text-on-surface" for="item_category">Item Category <span class="text-tertiary">*</span></label>
+<button class="font-label-xs text-label-xs text-primary-container hover:underline font-semibold flex items-center gap-0.5" type="button">
+<span class="material-symbols-outlined text-[13px]">add</span> Create
+              </button>
+</div>
+<div class="relative">
+<select class="w-full h-10 px-space-md pr-8 rounded-lg bg-surface-container-low text-on-surface font-body-md appearance-none focus:bg-surface-container-lowest focus:outline-none transition-colors cursor-pointer" id="item_category">
+<option selected="">Main Course (Gravy &amp; Curries)</option>
+<option>Hot Beverages &amp; Chai</option>
+<option>Antibiotics &amp; Rx Dispensed</option>
+<option>Hotel In-Room Toiletries</option>
+<option>Tandoor Breads</option>
+</select>
+<span class="material-symbols-outlined pointer-events-none absolute right-2.5 top-2.5 text-[18px] text-on-surface-variant">arrow_drop_down</span>
+</div>
+</div>
+</div>
+<!-- Business Type / Vertical Assignment Tags -->
+<div class="flex flex-col gap-space-xs">
+<div class="flex items-center justify-between">
+<label class="font-body-sm-medium text-body-sm-medium text-on-surface">Available In Verticals &amp; Terminals <span class="text-tertiary">*</span></label>
+<span class="font-label-xs text-label-xs text-on-surface-variant">Determines point-of-sale visibility</span>
+</div>
+<div class="flex flex-wrap gap-space-sm items-center">
+<!-- Selected Chip 1 -->
+<button class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-primary-fixed text-on-primary-fixed-variant font-body-sm-medium text-body-sm-medium shadow-sm transition-transform active:scale-95" type="button">
+<span class="material-symbols-outlined text-[16px]">check</span>
+<span>Restaurant &amp; Dining (KDS / Tables)</span>
+</button>
+<!-- Selected Chip 2 -->
+<button class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-primary-fixed text-on-primary-fixed-variant font-body-sm-medium text-body-sm-medium shadow-sm transition-transform active:scale-95" type="button">
+<span class="material-symbols-outlined text-[16px]">check</span>
+<span>In-Room Dining (Hotel Room Service)</span>
+</button>
+<!-- Unselected Chip 3 -->
+<button class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-surface-container-low hover:bg-surface-container text-on-surface-variant font-body-sm-medium text-body-sm-medium transition-colors" type="button">
+<span class="material-symbols-outlined text-[16px]">add</span>
+<span>Retail &amp; Kirana Counter</span>
+</button>
+<!-- Unselected Chip 4 -->
+<button class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-surface-container-low hover:bg-surface-container text-on-surface-variant font-body-sm-medium text-body-sm-medium transition-colors" type="button">
+<span class="material-symbols-outlined text-[16px]">add</span>
+<span>Pharmacy &amp; Rx Station</span>
+</button>
+</div>
+</div>
+<!-- Image Upload, SKU & Barcode Row -->
+<div class="grid grid-cols-1 md:grid-cols-12 gap-gutter items-center pt-space-xs">
+<!-- Image Drag Drop -->
+<div class="md:col-span-5">
+<label class="font-body-sm-medium text-body-sm-medium text-on-surface block mb-space-xs">Item Visual Artwork</label>
+<div class="relative flex items-center gap-space-md p-space-sm rounded-xl bg-surface-container-low hover:bg-surface-container transition-colors cursor-pointer group">
+<div class="w-16 h-16 rounded-lg bg-surface-container-highest shrink-0 overflow-hidden relative shadow-sm">
+<img class="w-full h-full object-cover group-hover:scale-105 transition-transform" data-alt="Close up gourmet plating of Indian Paneer Butter Masala curry served in a black brass bowl garnished with fresh cream and coriander leaves, high quality professional food photography warm studio lights" src="https://lh3.googleusercontent.com/aida-public/AB6AXuCnVkvqGvKagf31cWgRYiBeq4YmRpcLpqe3eJTMJpcIRcQ3ij_gmNAQkS7sSsE462pDKEpjg9FMbIY-z4bQWq5KYcFBDxTqEclIrG4P7F0UW1cqoX16kjI9zCgaBAskL-DVrpkU9xKnLcY71Z6Vr9DsCstiH61cgBOsGDLjDzDqOzUdL5Bu6NajNRw3aVHCiTK4cLEyiNZvxaXgYTaSx2CpNqHo8-eHELvad4yvZK51SG8SjotQzmWd"/>
+<span class="absolute inset-0 bg-on-surface/20 flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity text-on-primary">
+<span class="material-symbols-outlined text-[18px]">photo_camera</span>
+</span>
+</div>
+<div class="flex flex-col min-w-0 pr-space-xs">
+<span class="font-body-sm-medium text-body-sm-medium text-on-surface truncate">paneer-butter-hero.jpg</span>
+<span class="font-label-xs text-label-xs text-on-surface-variant">420 KB • Ready to sync</span>
+<button class="text-primary-container font-label-xs text-label-xs font-semibold text-left mt-0.5 hover:underline" type="button">Replace file</button>
+</div>
+</div>
+</div>
+<!-- SKU & Barcode Inputs -->
+<div class="md:col-span-7 grid grid-cols-1 sm:grid-cols-2 gap-space-md">
+<div class="flex flex-col gap-space-xs">
+<div class="flex items-center justify-between">
+<label class="font-body-sm-medium text-body-sm-medium text-on-surface" for="sku_code">SKU Code</label>
+<span class="font-label-xs text-label-xs text-primary-container font-semibold cursor-pointer">Auto</span>
+</div>
+<input class="h-10 px-space-md rounded-lg bg-surface-container-low text-on-surface font-body-md font-mono focus:bg-surface-container-lowest focus:outline-none" id="sku_code" type="text" value="SKU-REST-2026-09"/>
+</div>
+<div class="flex flex-col gap-space-xs">
+<div class="flex items-center justify-between">
+<label class="font-body-sm-medium text-body-sm-medium text-on-surface" for="barcode_val">EAN / Barcode</label>
+<button class="font-label-xs text-label-xs text-primary-container font-semibold hover:underline" type="button">Scan/Gen</button>
+</div>
+<div class="relative">
+<input class="w-full h-10 px-space-md pr-8 rounded-lg bg-surface-container-low text-on-surface font-body-md font-mono focus:bg-surface-container-lowest focus:outline-none" id="barcode_val" type="text" value="8904001234567"/>
+<span class="material-symbols-outlined absolute right-2.5 top-2.5 text-[18px] text-on-surface-variant">barcode_scanner</span>
+</div>
+</div>
+</div>
+</div>
+</section>
+<!-- SECTION 2: Pricing & Tax Card -->
+<section class="bg-surface-container-lowest rounded-xl p-space-xl shadow-sm flex flex-col gap-space-lg">
+<div class="flex items-center justify-between pb-space-sm">
+<div class="flex items-center gap-space-sm">
+<div class="w-8 h-8 rounded-lg bg-primary-fixed flex items-center justify-center text-primary-container">
+<span class="material-symbols-outlined text-[20px]">currency_rupee</span>
+</div>
+<div>
+<h2 class="font-headline-sm text-headline-sm text-on-surface">2. Pricing, Margins &amp; GST Compliance</h2>
+<p class="font-body-sm text-body-sm text-on-surface-variant">Automated tax breakdown, maximum retail price, and estimated margins.</p>
+</div>
+</div>
+<span class="font-label-xs text-label-xs px-2 py-0.5 rounded bg-surface-container-low text-on-surface-variant font-mono">SEC-02</span>
+</div>
+<!-- 3-Way Price Columns -->
+<div class="grid grid-cols-1 md:grid-cols-3 gap-space-md">
+<!-- Selling Price -->
+<div class="p-space-md rounded-xl bg-surface-container-low flex flex-col gap-space-xs">
+<div class="flex items-center justify-between">
+<label class="font-body-sm-medium text-body-sm-medium text-on-surface" for="selling_price">Selling Price (POS)</label>
+<span class="font-label-xs text-label-xs px-1.5 py-0.5 rounded bg-surface-container text-on-surface-variant font-mono">INR ₹</span>
+</div>
+<div class="relative">
+<span class="absolute left-3 top-2 font-tabular-data text-body-md text-on-surface-variant">₹</span>
+<input class="w-full h-10 pl-7 pr-space-md rounded-lg bg-surface-container-lowest text-on-surface font-tabular-data text-body-md-medium focus:outline-none" id="selling_price" type="text" value="300.00"/>
+</div>
+<span class="font-label-xs text-label-xs text-on-surface-variant">Terminal default billing price</span>
+</div>
+<!-- MRP -->
+<div class="p-space-md rounded-xl bg-surface-container-low flex flex-col gap-space-xs">
+<div class="flex items-center justify-between">
+<label class="font-body-sm-medium text-body-sm-medium text-on-surface" for="mrp_price">Max Retail Price (MRP)</label>
+<span class="font-label-xs text-label-xs px-1.5 py-0.5 rounded bg-surface-container text-on-surface-variant font-mono">Govt. Cap</span>
+</div>
+<div class="relative">
+<span class="absolute left-3 top-2 font-tabular-data text-body-md text-on-surface-variant">₹</span>
+<input class="w-full h-10 pl-7 pr-space-md rounded-lg bg-surface-container-lowest text-on-surface font-tabular-data text-body-md-medium focus:outline-none" id="mrp_price" type="text" value="320.00"/>
+</div>
+<span class="font-label-xs text-label-xs text-on-surface-variant">Printed on physical package/label</span>
+</div>
+<!-- Purchase Cost & Computed Margin -->
+<div class="p-space-md rounded-xl bg-surface-container-low flex flex-col gap-space-xs">
+<div class="flex items-center justify-between">
+<label class="font-body-sm-medium text-body-sm-medium text-on-surface" for="cost_price">Purchase Cost / Raw COGS</label>
+<span class="font-label-xs text-label-xs px-1.5 py-0.5 rounded bg-primary-fixed text-on-primary-fixed-variant font-bold">40.0% Margin</span>
+</div>
+<div class="relative">
+<span class="absolute left-3 top-2 font-tabular-data text-body-md text-on-surface-variant">₹</span>
+<input class="w-full h-10 pl-7 pr-space-md rounded-lg bg-surface-container-lowest text-on-surface font-tabular-data text-body-md-medium focus:outline-none" id="cost_price" type="text" value="180.00"/>
+</div>
+<span class="font-label-xs text-label-xs text-primary-container font-semibold">₹120.00 Gross Profit / portion</span>
+</div>
+</div>
+<!-- Tax & GST Inclusions Row -->
+<div class="grid grid-cols-1 md:grid-cols-12 gap-gutter items-center pt-space-xs">
+<!-- Inclusion Switch -->
+<div class="md:col-span-4 p-space-md rounded-xl bg-surface-container-low flex items-center justify-between">
+<div class="flex flex-col">
+<span class="font-body-sm-medium text-body-sm-medium text-on-surface">Price includes GST</span>
+<span class="font-label-xs text-label-xs text-on-surface-variant">Taxes inclusive in menu price</span>
+</div>
+<!-- Interactive Switch -->
+<button class="w-12 h-6 rounded-full bg-primary-container p-0.5 transition-colors relative flex items-center" type="button">
+<span class="w-5 h-5 rounded-full bg-on-primary shadow-sm transform translate-x-6 transition-transform"></span>
+</button>
+</div>
+<!-- GST Slab Dropdown -->
+<div class="md:col-span-5 flex flex-col gap-space-xs">
+<label class="font-body-sm-medium text-body-sm-medium text-on-surface" for="gst_rate">Applicable GST Tax Slab</label>
+<div class="relative">
+<select class="w-full h-10 px-space-md pr-8 rounded-lg bg-surface-container-low text-on-surface font-body-md appearance-none focus:bg-surface-container-lowest focus:outline-none cursor-pointer" id="gst_rate">
+<option selected="">5% GST (CGST 2.5% + SGST 2.5%) — Restaurant</option>
+<option>0% GST (Nil Rated / Exempt Essentials)</option>
+<option>12% GST (CGST 6% + SGST 6%) — Packaged/Standard</option>
+<option>18% GST (CGST 9% + SGST 9%) — Room &amp; Liquor</option>
+<option>28% GST (CGST 14% + SGST 14%) — Luxury Goods</option>
+</select>
+<span class="material-symbols-outlined pointer-events-none absolute right-2.5 top-2.5 text-[18px] text-on-surface-variant">arrow_drop_down</span>
+</div>
+</div>
+<!-- HSN / SAC Code -->
+<div class="md:col-span-3 flex flex-col gap-space-xs">
+<div class="flex items-center justify-between">
+<label class="font-body-sm-medium text-body-sm-medium text-on-surface" for="hsn_code">HSN / SAC Code</label>
+<a class="font-label-xs text-label-xs text-primary-container hover:underline" href="#">Search</a>
+</div>
+<input class="h-10 px-space-md rounded-lg bg-surface-container-low text-on-surface font-body-md font-mono focus:bg-surface-container-lowest focus:outline-none" id="hsn_code" type="text" value="21069099"/>
+</div>
+</div>
+</section>
+<!-- SECTION 3: Units & Packaging Card -->
+<section class="bg-surface-container-lowest rounded-xl p-space-xl shadow-sm flex flex-col gap-space-lg">
+<div class="flex items-center justify-between pb-space-sm">
+<div class="flex items-center gap-space-sm">
+<div class="w-8 h-8 rounded-lg bg-primary-fixed flex items-center justify-center text-primary-container">
+<span class="material-symbols-outlined text-[20px]">scale</span>
+</div>
+<div>
+<h2 class="font-headline-sm text-headline-sm text-on-surface">3. Units of Measurement &amp; Multi-Pack Ratios</h2>
+<p class="font-body-sm text-body-sm text-on-surface-variant">Manage how items are consumed versus how they are received from vendors.</p>
+</div>
+</div>
+<span class="font-label-xs text-label-xs px-2 py-0.5 rounded bg-surface-container-low text-on-surface-variant font-mono">SEC-03</span>
+</div>
+<div class="grid grid-cols-1 md:grid-cols-12 gap-gutter items-center">
+<!-- Base Unit -->
+<div class="md:col-span-4 flex flex-col gap-space-xs">
+<label class="font-body-sm-medium text-body-sm-medium text-on-surface" for="base_unit">Primary / Dispense Unit</label>
+<div class="relative">
+<select class="w-full h-10 px-space-md pr-8 rounded-lg bg-surface-container-low text-on-surface font-body-md appearance-none focus:bg-surface-container-lowest focus:outline-none cursor-pointer" id="base_unit">
+<option selected="">Portion / Plate (ptrn)</option>
+<option>Piece (pcs)</option>
+<option>Strip (10 tabs)</option>
+<option>Box (bx)</option>
+<option>Kilogram (kg)</option>
+<option>Liter (ltr)</option>
+<option>Room-Night (rm-nt)</option>
+</select>
+<span class="material-symbols-outlined pointer-events-none absolute right-2.5 top-2.5 text-[18px] text-on-surface-variant">arrow_drop_down</span>
+</div>
+<span class="font-label-xs text-label-xs text-on-surface-variant">Used in daily billing and inventory deduplication</span>
+</div>
+<!-- Secondary Toggle -->
+<div class="md:col-span-4 flex flex-col gap-space-xs">
+<label class="font-body-sm-medium text-body-sm-medium text-on-surface" for="purchase_unit">Purchase / Inbound Unit</label>
+<div class="relative">
+<select class="w-full h-10 px-space-md pr-8 rounded-lg bg-surface-container-low text-on-surface font-body-md appearance-none focus:bg-surface-container-lowest focus:outline-none cursor-pointer" id="purchase_unit">
+<option selected="">Bulk Crate (crt)</option>
+<option>Master Carton (ctn)</option>
+<option>Commercial Sack (50kg)</option>
+<option>Outer Dispenser Box</option>
+</select>
+<span class="material-symbols-outlined pointer-events-none absolute right-2.5 top-2.5 text-[18px] text-on-surface-variant">arrow_drop_down</span>
+</div>
+<span class="font-label-xs text-label-xs text-on-surface-variant">Used on Vendor Invoices &amp; Goods Receipts</span>
+</div>
+<!-- Conversion Formula Banner -->
+<div class="md:col-span-4 p-space-md rounded-xl bg-surface-container-low flex flex-col justify-center">
+<span class="font-label-xs text-label-xs text-on-surface-variant uppercase tracking-wider mb-1">Conversion Factor</span>
+<div class="flex items-center gap-space-xs text-primary-container font-headline-sm text-headline-sm">
+<span class="material-symbols-outlined text-[20px]">swap_horiz</span>
+<span class="font-tabular-data">1 Crate = 24 Portions</span>
+</div>
+<span class="font-label-xs text-label-xs text-on-surface-variant mt-1">Automatic auto-split on receiving dock</span>
+</div>
+</div>
+</section>
+<!-- SECTION 4: Stock & Inventory Tracking Card -->
+<section class="bg-surface-container-lowest rounded-xl p-space-xl shadow-sm flex flex-col gap-space-lg">
+<div class="flex items-center justify-between pb-space-sm">
+<div class="flex items-center gap-space-sm">
+<div class="w-8 h-8 rounded-lg bg-primary-fixed flex items-center justify-center text-primary-container">
+<span class="material-symbols-outlined text-[20px]">warehouse</span>
+</div>
+<div>
+<h2 class="font-headline-sm text-headline-sm text-on-surface">4. Stock Control &amp; Storage Thresholds</h2>
+<p class="font-body-sm text-body-sm text-on-surface-variant">Real-time alerts, opening ledger balances, and expiry tracking.</p>
+</div>
+</div>
+<div class="flex items-center gap-2">
+<span class="font-body-sm-medium text-body-sm-medium text-on-surface">Tracking Active</span>
+<button class="w-12 h-6 rounded-full bg-primary-container p-0.5 transition-colors relative flex items-center" type="button">
+<span class="w-5 h-5 rounded-full bg-on-primary shadow-sm transform translate-x-6 transition-transform"></span>
+</button>
+</div>
+</div>
+<div class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 gap-space-md">
+<!-- Opening Stock -->
+<div class="p-space-md rounded-xl bg-surface-container-low flex flex-col gap-space-xs">
+<label class="font-body-sm-medium text-body-sm-medium text-on-surface" for="opening_stock">Current Opening Stock</label>
+<div class="flex items-center gap-space-xs">
+<input class="w-full h-10 px-space-md rounded-lg bg-surface-container-lowest text-on-surface font-tabular-data text-body-md-medium focus:outline-none" id="opening_stock" type="number" value="45"/>
+<span class="font-label-xs text-label-xs text-on-surface-variant shrink-0">portions</span>
+</div>
+</div>
+<!-- Storage Location -->
+<div class="p-space-md rounded-xl bg-surface-container-low flex flex-col gap-space-xs sm:col-span-2">
+<label class="font-body-sm-medium text-body-sm-medium text-on-surface" for="storage_loc">Primary Storage Station</label>
+<div class="relative">
+<select class="w-full h-10 px-space-md pr-8 rounded-lg bg-surface-container-lowest text-on-surface font-body-md appearance-none focus:outline-none cursor-pointer" id="storage_loc">
+<option selected="">Main Kitchen Cold Storage (Station #1)</option>
+<option>Dry Grocery Pantry Room B</option>
+<option>Bar Refrigeration Display #02</option>
+<option>Pharmacy Controlled Locker A</option>
+</select>
+<span class="material-symbols-outlined pointer-events-none absolute right-2.5 top-2.5 text-[18px] text-on-surface-variant">arrow_drop_down</span>
+</div>
+</div>
+<!-- Reorder Quantity -->
+<div class="p-space-md rounded-xl bg-surface-container-low flex flex-col gap-space-xs">
+<label class="font-body-sm-medium text-body-sm-medium text-on-surface" for="reorder_qty">Auto-Reorder Target</label>
+<div class="flex items-center gap-space-xs">
+<input class="w-full h-10 px-space-md rounded-lg bg-surface-container-lowest text-on-surface font-tabular-data text-body-md-medium focus:outline-none" id="reorder_qty" type="number" value="50"/>
+<span class="font-label-xs text-label-xs text-on-surface-variant shrink-0">portions</span>
+</div>
+</div>
+</div>
+<!-- Alert Bar & Batch Toggle -->
+<div class="grid grid-cols-1 md:grid-cols-2 gap-space-md pt-space-xs">
+<!-- Low Stock Trigger Notice -->
+<div class="p-space-md rounded-xl bg-surface-container-low flex items-center justify-between">
+<div class="flex flex-col">
+<div class="flex items-center gap-1.5 text-secondary">
+<span class="material-symbols-outlined text-[18px]">warning</span>
+<span class="font-body-sm-medium text-body-sm-medium text-on-surface">Min. Stock Alert Threshold</span>
+</div>
+<span class="font-label-xs text-label-xs text-on-surface-variant mt-0.5">Triggers low stock badge at billing counter</span>
+</div>
+<div class="flex items-center gap-space-xs w-28">
+<input class="w-full h-9 px-space-sm rounded-lg bg-surface-container-lowest text-center text-on-surface font-tabular-data text-body-md-medium focus:outline-none" type="number" value="15"/>
+<span class="font-label-xs text-label-xs text-on-surface-variant">left</span>
+</div>
+</div>
+<!-- Batch & Expiry FEFO Enforcement -->
+<div class="p-space-md rounded-xl bg-primary-fixed/30 flex items-center justify-between">
+<div class="flex flex-col">
+<div class="flex items-center gap-1.5 text-primary-container">
+<span class="material-symbols-outlined text-[18px]">verified</span>
+<span class="font-body-sm-medium text-body-sm-medium text-on-surface">Track Batches &amp; Expiry (FEFO)</span>
+</div>
+<span class="font-label-xs text-label-xs text-on-surface-variant mt-0.5">Enforces First-Expiry-First-Out dispensing</span>
+</div>
+<button class="w-12 h-6 rounded-full bg-primary-container p-0.5 transition-colors relative flex items-center" type="button">
+<span class="w-5 h-5 rounded-full bg-on-primary shadow-sm transform translate-x-6 transition-transform"></span>
+</button>
+</div>
+</div>
+</section>
+<!-- SECTION 5: Vertical-Specific Accordions -->
+<section class="bg-surface-container-lowest rounded-xl p-space-xl shadow-sm flex flex-col gap-space-lg">
+<div class="flex items-center justify-between pb-space-sm">
+<div class="flex items-center gap-space-sm">
+<div class="w-8 h-8 rounded-lg bg-primary-fixed flex items-center justify-center text-primary-container">
+<span class="material-symbols-outlined text-[20px]">tune</span>
+</div>
+<div>
+<h2 class="font-headline-sm text-headline-sm text-on-surface">5. Vertical-Specific Configurations</h2>
+<p class="font-body-sm text-body-sm text-on-surface-variant">Specialized dining recipes, clinical pharmacy schedules, or hospitality folios.</p>
+</div>
+</div>
+<span class="font-label-xs text-label-xs px-2 py-0.5 rounded bg-surface-container-low text-on-surface-variant font-mono">SEC-05</span>
+</div>
+<div class="flex flex-col gap-space-md">
+<!-- ACCORDION 1: [OPEN] Restaurant / Cafe Specifics -->
+<div class="rounded-xl bg-surface-container-low overflow-hidden">
+<!-- Header -->
+<div class="px-space-lg py-space-md flex items-center justify-between bg-surface-container cursor-pointer select-none">
+<div class="flex items-center gap-space-md">
+<span class="w-7 h-7 rounded-lg bg-primary-container text-on-primary flex items-center justify-center">
+<span class="material-symbols-outlined text-[18px]">restaurant</span>
+</span>
+<div class="flex items-center gap-space-sm">
+<span class="font-headline-sm text-headline-sm text-on-surface">Restaurant &amp; Dining Station Specifics</span>
+<span class="font-label-xs text-label-xs px-2 py-0.5 rounded-full bg-primary-fixed text-on-primary-fixed-variant font-semibold">Active Vertical</span>
+</div>
+</div>
+<span class="material-symbols-outlined text-[20px] text-on-surface-variant">expand_less</span>
+</div>
+<!-- Content -->
+<div class="p-space-lg flex flex-col gap-space-lg">
+<!-- Dietary Indicator & Kitchen Station -->
+<div class="grid grid-cols-1 md:grid-cols-2 gap-space-md">
+<!-- Food Preference -->
+<div class="flex flex-col gap-space-xs">
+<label class="font-body-sm-medium text-body-sm-medium text-on-surface">Dietary Preference Marker</label>
+<div class="grid grid-cols-3 gap-space-xs">
+<!-- Pure Veg (Selected) -->
+<button class="flex items-center justify-center gap-2 py-2 px-3 rounded-lg bg-surface-container-lowest text-on-surface shadow-sm" type="button">
+<span class="w-3.5 h-3.5 rounded-sm bg-green-600 flex items-center justify-center p-0.5">
+<span class="w-1.5 h-1.5 rounded-full bg-white"></span>
+</span>
+<span class="font-body-sm-medium text-body-sm-medium">Pure Veg</span>
+</button>
+<!-- Egg -->
+<button class="flex items-center justify-center gap-2 py-2 px-3 rounded-lg bg-surface-container text-on-surface-variant hover:bg-surface-container-lowest transition-colors" type="button">
+<span class="w-3.5 h-3.5 rounded-sm bg-amber-500 flex items-center justify-center p-0.5">
+<span class="w-1.5 h-1.5 rounded-full bg-white"></span>
+</span>
+<span class="font-body-sm-medium text-body-sm-medium">Egg</span>
+</button>
+<!-- Non-Veg -->
+<button class="flex items-center justify-center gap-2 py-2 px-3 rounded-lg bg-surface-container text-on-surface-variant hover:bg-surface-container-lowest transition-colors" type="button">
+<span class="w-3.5 h-3.5 rounded-sm bg-red-600 flex items-center justify-center p-0.5">
+<span class="w-1.5 h-1.5 rounded-full bg-white"></span>
+</span>
+<span class="font-body-sm-medium text-body-sm-medium">Non-Veg</span>
+</button>
+</div>
+</div>
+<!-- Kitchen Routing Station -->
+<div class="flex flex-col gap-space-xs">
+<label class="font-body-sm-medium text-body-sm-medium text-on-surface" for="kds_route">Kitchen Routing Station (KDS Printer)</label>
+<div class="relative">
+<select class="w-full h-10 px-space-md pr-8 rounded-lg bg-surface-container-lowest text-on-surface font-body-md appearance-none focus:outline-none cursor-pointer" id="kds_route">
+<option selected="">Hot Kitchen (Tandoor &amp; Curry Station #1)</option>
+<option>Cold Prep &amp; Salad Station #2</option>
+<option>Main Bar &amp; Mocktail Dispenser #3</option>
+<option>Pastry &amp; Bakery Counter #4</option>
+</select>
+<span class="material-symbols-outlined pointer-events-none absolute right-2.5 top-2.5 text-[18px] text-on-surface-variant">arrow_drop_down</span>
+</div>
+</div>
+</div>
+<!-- Modifiers & Variant Add-ons -->
+<div class="flex flex-col gap-space-xs">
+<div class="flex items-center justify-between">
+<label class="font-body-sm-medium text-body-sm-medium text-on-surface">Modifiers &amp; Prep Instructions</label>
+<button class="font-label-xs text-label-xs text-primary-container font-semibold hover:underline flex items-center gap-1" type="button">
+<span class="material-symbols-outlined text-[14px]">add</span> Add Modifier Group
+                  </button>
+</div>
+<div class="flex flex-wrap gap-space-xs items-center p-space-sm rounded-lg bg-surface-container-lowest">
+<span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded bg-surface-container text-on-surface font-body-sm">
+<span>Spiciness: Mild / Medium / Extra Hot</span>
+<span class="material-symbols-outlined text-[14px] text-outline cursor-pointer hover:text-tertiary">close</span>
+</span>
+<span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded bg-surface-container text-on-surface font-body-sm">
+<span>Extra Butter (+₹20.00)</span>
+<span class="material-symbols-outlined text-[14px] text-outline cursor-pointer hover:text-tertiary">close</span>
+</span>
+<span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded bg-surface-container text-on-surface font-body-sm">
+<span>Jain Prep (No Onion No Garlic)</span>
+<span class="material-symbols-outlined text-[14px] text-outline cursor-pointer hover:text-tertiary">close</span>
+</span>
+</div>
+</div>
+<!-- Recipe Ingredients Bill of Materials (BOM) -->
+<div class="flex flex-col gap-space-xs">
+<div class="flex items-center justify-between">
+<div class="flex items-center gap-space-xs">
+<span class="font-body-sm-medium text-body-sm-medium text-on-surface">Recipe Ingredients &amp; Bill of Materials (BOM)</span>
+<span class="font-label-xs text-label-xs px-2 py-0.5 rounded bg-primary-fixed text-on-primary-fixed font-mono font-bold">Auto-Deducts Stock</span>
+</div>
+<button class="font-label-xs text-label-xs text-primary-container font-semibold hover:underline flex items-center gap-1" type="button">
+<span class="material-symbols-outlined text-[14px]">add_circle</span> Add Raw Ingredient
+                  </button>
+</div>
+<!-- Table Container -->
+<div class="rounded-lg overflow-hidden bg-surface-container-lowest shadow-sm">
+<table class="w-full text-left text-on-surface">
+<thead class="bg-surface-container text-on-surface-variant font-label-md text-label-md uppercase tracking-wider">
+<tr>
+<th class="py-2.5 px-space-md">Ingredient Raw Item</th>
+<th class="py-2.5 px-space-md text-right">Qty / Portion</th>
+<th class="py-2.5 px-space-md">Sourced From</th>
+<th class="py-2.5 px-space-md text-right">Computed Cost</th>
+<th class="py-2.5 px-space-xs text-center">Action</th>
+</tr>
+</thead>
+<tbody class="divide-y divide-surface-container-low font-body-sm text-body-sm">
+<tr class="hover:bg-surface-container-low/50 transition-colors">
+<td class="py-2.5 px-space-md font-body-sm-medium text-on-surface">Fresh Paneer Cubes</td>
+<td class="py-2.5 px-space-md text-right font-tabular-data">200 g</td>
+<td class="py-2.5 px-space-md text-on-surface-variant">Central Dairy Farm</td>
+<td class="py-2.5 px-space-md text-right font-tabular-data">₹68.00</td>
+<td class="py-2.5 px-space-xs text-center text-outline hover:text-tertiary cursor-pointer">
+<span class="material-symbols-outlined text-[16px]">delete</span>
+</td>
+</tr>
+<tr class="hover:bg-surface-container-low/50 transition-colors">
+<td class="py-2.5 px-space-md font-body-sm-medium text-on-surface">Amul Pasteurized Butter</td>
+<td class="py-2.5 px-space-md text-right font-tabular-data">30 g</td>
+<td class="py-2.5 px-space-md text-on-surface-variant">Amul Distributors Hub</td>
+<td class="py-2.5 px-space-md text-right font-tabular-data">₹18.00</td>
+<td class="py-2.5 px-space-xs text-center text-outline hover:text-tertiary cursor-pointer">
+<span class="material-symbols-outlined text-[16px]">delete</span>
+</td>
+</tr>
+<tr class="hover:bg-surface-container-low/50 transition-colors">
+<td class="py-2.5 px-space-md font-body-sm-medium text-on-surface">Makhani Tomato Gravy Base</td>
+<td class="py-2.5 px-space-md text-right font-tabular-data">150 ml</td>
+<td class="py-2.5 px-space-md text-on-surface-variant">Internal Prep Batch #82</td>
+<td class="py-2.5 px-space-md text-right font-tabular-data">₹24.50</td>
+<td class="py-2.5 px-space-xs text-center text-outline hover:text-tertiary cursor-pointer">
+<span class="material-symbols-outlined text-[16px]">delete</span>
+</td>
+</tr>
+<tr class="hover:bg-surface-container-low/50 transition-colors">
+<td class="py-2.5 px-space-md font-body-sm-medium text-on-surface">Kasuri Methi &amp; Spices</td>
+<td class="py-2.5 px-space-md text-right font-tabular-data">5 g</td>
+<td class="py-2.5 px-space-md text-on-surface-variant">Pantry Store</td>
+<td class="py-2.5 px-space-md text-right font-tabular-data">₹2.00</td>
+<td class="py-2.5 px-space-xs text-center text-outline hover:text-tertiary cursor-pointer">
+<span class="material-symbols-outlined text-[16px]">delete</span>
+</td>
+</tr>
+</tbody>
+<tfoot class="bg-surface-container-low font-body-sm-medium">
+<tr>
+<td class="py-2.5 px-space-md text-on-surface font-semibold" colspan="3">Total Raw Cost of Goods Sold (COGS)</td>
+<td class="py-2.5 px-space-md text-right font-tabular-data text-primary-container font-bold">₹112.50</td>
+<td></td>
+</tr>
+</tfoot>
+</table>
+</div>
+</div>
+</div>
+</div>
+<!-- ACCORDION 2: [COLLAPSED] Pharmacy & Healthcare Specifics -->
+<div class="rounded-xl bg-surface-container-low overflow-hidden">
+<div class="px-space-lg py-space-md flex items-center justify-between hover:bg-surface-container transition-colors cursor-pointer select-none">
+<div class="flex items-center gap-space-md">
+<span class="w-7 h-7 rounded-lg bg-surface-container text-on-surface-variant flex items-center justify-center">
+<span class="material-symbols-outlined text-[18px]">prescriptions</span>
+</span>
+<div class="flex items-center gap-space-sm">
+<span class="font-headline-sm text-headline-sm text-on-surface">Pharmacy &amp; Clinical Healthcare Parameters</span>
+<span class="font-label-xs text-label-xs px-2 py-0.5 rounded bg-surface-container text-on-surface-variant">Schedule H / Rx</span>
+</div>
+</div>
+<span class="material-symbols-outlined text-[20px] text-on-surface-variant">expand_more</span>
+</div>
+</div>
+<!-- ACCORDION 3: [COLLAPSED] Hotel & Lodging Specifics -->
+<div class="rounded-xl bg-surface-container-low overflow-hidden">
+<div class="px-space-lg py-space-md flex items-center justify-between hover:bg-surface-container transition-colors cursor-pointer select-none">
+<div class="flex items-center gap-space-md">
+<span class="w-7 h-7 rounded-lg bg-surface-container text-on-surface-variant flex items-center justify-center">
+<span class="material-symbols-outlined text-[18px]">bed</span>
+</span>
+<div class="flex items-center gap-space-sm">
+<span class="font-headline-sm text-headline-sm text-on-surface">Hotel Folio &amp; Room Service Billing</span>
+<span class="font-label-xs text-label-xs px-2 py-0.5 rounded bg-surface-container text-on-surface-variant">Guest Folio</span>
+</div>
+</div>
+<span class="material-symbols-outlined text-[20px] text-on-surface-variant">expand_more</span>
+</div>
+</div>
+</div>
+</section>
+</div>
+<!-- RIGHT 32% (Col-4): Sticky Live Preview Panel -->
+<div class="xl:col-span-4 sticky top-16 flex flex-col gap-space-lg">
+<div class="bg-surface-container-lowest rounded-xl p-space-lg shadow-sm flex flex-col gap-space-md">
+<!-- Preview Header & Interactive Tabs -->
+<div class="flex items-center justify-between pb-space-xs">
+<div class="flex items-center gap-space-xs">
+<span class="material-symbols-outlined text-[18px] text-primary">visibility</span>
+<h3 class="font-headline-sm text-headline-sm text-on-surface">Live POS &amp; Print Preview</h3>
+</div>
+<span class="flex items-center gap-1 font-label-xs text-label-xs text-primary font-semibold">
+<span class="w-2 h-2 rounded-full bg-primary animate-pulse"></span>
+            Real-time
+          </span>
+</div>
+<!-- Segmented Tab Controls -->
+<div class="flex items-center p-1 rounded-lg bg-surface-container-low">
+<button class="flex-1 py-1.5 text-center rounded-md bg-surface-container-lowest text-primary font-body-sm-medium text-body-sm-medium shadow-sm transition-all" type="button">
+            POS Item Tile
+          </button>
+<button class="flex-1 py-1.5 text-center rounded-md text-on-surface-variant hover:text-on-surface font-body-sm text-body-sm transition-colors" type="button">
+            Thermal Slip (80mm)
+          </button>
+</div>
+<!-- SIMULATION 1: Billing Counter Touch Screen Tile -->
+<div class="flex flex-col gap-space-xs">
+<span class="font-label-xs text-label-xs text-on-surface-variant uppercase tracking-wider">Terminal Tile Rendering (Counter F2)</span>
+<div class="p-space-md rounded-xl bg-surface-container-low shadow-sm flex flex-col gap-space-sm relative group overflow-hidden">
+<div class="flex gap-space-md">
+<!-- Tile Image -->
+<div class="w-20 h-20 rounded-lg overflow-hidden shrink-0 relative bg-surface-container">
+<img class="w-full h-full object-cover" data-alt="Indian curry dish served with fresh butter dollop and parsley garnish in black copper karahi, restaurant lighting" src="https://lh3.googleusercontent.com/aida-public/AB6AXuARG8n8vRsIsyfNAcatYEupfPy7zLYsuqBoKwx5PhozszQzaRO4f_9HmwkQnC8ZbzLUlhqLjiS2GGX0tdBVR6OAzqCBIxJiTuTnoOaNN0EP1IEldiu5JmauRilTOaXxaPaZZQ5LodWUS1uRl1RB8DxOqxAf1E0t3QdG_pTCsJ-rnPjBg6UhwGfMOmJh583qRAYZhouMp4oL_LGGsfzGyYnas7x_d3WFGCe2ainSAwIcMMy8hus5WD7k"/>
+<span class="absolute top-1 left-1 w-3 h-3 rounded-sm bg-green-600 flex items-center justify-center p-0.5 shadow-sm">
+<span class="w-1 h-1 rounded-full bg-white"></span>
+</span>
+</div>
+<!-- Content on Tile -->
+<div class="flex flex-col justify-between flex-1 min-w-0">
+<div class="flex flex-col">
+<div class="flex items-center justify-between">
+<span class="font-body-md-medium text-body-md-medium text-on-surface truncate">Paneer Butter Masala</span>
+</div>
+<span class="font-label-xs text-label-xs text-on-surface-variant">Hot Curry • Main Course</span>
+</div>
+<div class="flex items-baseline justify-between mt-1">
+<span class="font-headline-sm text-headline-sm text-primary-container font-tabular-data font-bold">₹300.00</span>
+<span class="font-label-xs text-label-xs px-2 py-0.5 rounded-full bg-surface-container-lowest text-on-surface-variant font-medium">45 in stock</span>
+</div>
+</div>
+</div>
+<!-- Modifiers Quick Bar on Tile -->
+<div class="flex items-center justify-between pt-1 border-t border-surface-variant/40">
+<span class="font-label-xs text-label-xs text-on-surface-variant">3 Modifiers Available</span>
+<span class="font-label-xs text-label-xs font-semibold text-primary flex items-center gap-0.5">
+                Quick Add <span class="material-symbols-outlined text-[13px]">add</span>
+</span>
+</div>
+</div>
+</div>
+<!-- SIMULATION 2: Printed 80mm Thermal Receipt Preview -->
+<div class="flex flex-col gap-space-xs mt-space-xs">
+<span class="font-label-xs text-label-xs text-on-surface-variant uppercase tracking-wider">Thermal Paper Simulation (80mm ESC/POS)</span>
+<!-- Realistic Receipt Strip -->
+<div class="p-space-lg rounded-xl bg-surface-container-low font-mono text-[11px] leading-relaxed text-on-surface flex flex-col gap-2 shadow-inner">
+<div class="text-center flex flex-col items-center">
+<span class="font-bold text-[13px] tracking-wider">KALINGA RESIDENCY</span>
+<span class="text-on-surface-variant text-[10px]">VIP ROAD, PURI, ODISHA</span>
+<span class="text-on-surface-variant text-[10px]">GSTIN: 21AABCK1234F1Z8</span>
+<span class="text-[10px] mt-1">TAX INVOICE • TABLE #04</span>
+</div>
+<div class="border-b border-dashed border-outline-variant my-1"></div>
+<div class="flex justify-between text-on-surface-variant text-[10px]">
+<span>INV: #KR-2026-9041</span>
+<span>09-OCT 11:42 AM</span>
+</div>
+<div class="border-b border-dashed border-outline-variant my-1"></div>
+<!-- Receipt Line Item -->
+<div class="flex flex-col">
+<div class="flex justify-between font-bold">
+<span>1x Paneer Butter Masala</span>
+<span>300.00</span>
+</div>
+<div class="flex justify-between text-[10px] text-on-surface-variant pl-3">
+<span>Base (Excl Tax 5%)</span>
+<span>285.71</span>
+</div>
+<div class="flex justify-between text-[10px] text-on-surface-variant pl-3">
+<span>CGST @ 2.5%</span>
+<span>7.14</span>
+</div>
+<div class="flex justify-between text-[10px] text-on-surface-variant pl-3">
+<span>SGST @ 2.5%</span>
+<span>7.15</span>
+</div>
+</div>
+<div class="border-b border-dashed border-outline-variant my-1"></div>
+<!-- Receipt Total -->
+<div class="flex justify-between font-bold text-[13px]">
+<span>TOTAL (INR)</span>
+<span>₹300.00</span>
+</div>
+<!-- Receipt Barcode Rendering -->
+<div class="flex flex-col items-center justify-center pt-2">
+<div class="h-8 w-44 bg-on-surface/90 flex items-center justify-center text-surface-container-lowest font-mono text-[9px] tracking-[4px]">
+                ||| | || |||| | ||
+              </div>
+<span class="text-[9px] text-on-surface-variant mt-1">8904001234567</span>
+</div>
+</div>
+</div>
+<!-- Terminal Status Pill -->
+<div class="p-space-sm rounded-lg bg-primary-fixed/40 flex items-center gap-space-xs text-primary-container">
+<span class="material-symbols-outlined text-[18px]">verified</span>
+<span class="font-body-sm text-body-sm font-medium">Ready for POS terminals &amp; Kitchen routing</span>
+</div>
+</div>
+<!-- Quick Guidance Callout -->
+<div class="p-space-md rounded-xl bg-surface-container-low flex flex-col gap-space-xs">
+<div class="flex items-center gap-space-xs text-on-surface font-body-sm-medium">
+<span class="material-symbols-outlined text-[16px] text-primary">info</span>
+<span>Keyboard Accelerated Billing</span>
+</div>
+<p class="font-body-sm text-body-sm text-on-surface-variant leading-relaxed">
+          This item will automatically register in fast-tap menus. Cashiers can also recall it instantly by typing <kbd class="px-1 py-0.5 rounded bg-surface-container font-mono text-on-surface">#2026</kbd> in POS.
+        </p>
+</div>
+</div>
+</div>
+<!-- Sticky Bottom Save Bar (Docked persistently above viewport bottom) -->
+<aside class="fixed bottom-0 left-[248px] right-0 h-16 bg-surface-container-lowest/95 backdrop-blur-md shadow-lg z-30 flex items-center justify-between px-margin border-t border-surface-variant/30">
+<div class="flex items-center gap-space-md">
+<div class="flex items-center gap-space-xs px-2.5 py-1 rounded-full bg-secondary-container/20 text-on-secondary-container font-body-sm-medium text-body-sm-medium">
+<span class="w-2 h-2 rounded-full bg-secondary-container"></span>
+<span>Unsaved Changes in Draft</span>
+</div>
+<span class="hidden sm:inline font-body-sm text-body-sm text-on-surface-variant">Last autosaved 2 mins ago</span>
+</div>
+<div class="flex items-center gap-space-sm">
+<!-- Cancel -->
+<button class="h-9 px-space-md rounded-lg bg-surface-container-low hover:bg-surface-container text-on-surface font-body-sm-medium text-body-sm-medium flex items-center gap-space-xs transition-colors" type="button">
+<span>Discard</span>
+<kbd class="font-kbd-shortcut text-kbd-shortcut px-1.5 py-0.5 rounded bg-surface-container text-on-surface-variant">Esc</kbd>
+</button>
+<!-- Save & Add Another -->
+<button class="h-9 px-space-md rounded-lg bg-surface-container-low hover:bg-surface-container text-primary-container font-body-sm-medium text-body-sm-medium flex items-center gap-space-xs transition-colors" type="button">
+<span>Save &amp; Add Another</span>
+<kbd class="font-kbd-shortcut text-kbd-shortcut px-1.5 py-0.5 rounded bg-surface-container text-on-surface-variant">Ctrl+Shift+S</kbd>
+</button>
+<!-- Primary Save -->
+<button class="h-9 px-space-lg rounded-lg bg-primary-container hover:bg-primary text-on-primary font-body-sm-medium text-body-sm-medium flex items-center gap-space-xs shadow-md transition-all active:scale-95" type="button">
+<span class="material-symbols-outlined text-[18px]">check</span>
+<span>Save Item</span>
+<kbd class="font-kbd-shortcut text-kbd-shortcut px-1.5 py-0.5 rounded bg-on-primary/20 text-on-primary">Ctrl+S</kbd>
+</button>
+</div>
+</aside>
+</div></main></div></body></html>

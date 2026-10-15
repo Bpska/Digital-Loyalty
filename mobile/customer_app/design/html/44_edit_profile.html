@@ -1,0 +1,188 @@
+<!DOCTYPE html>
+
+<html lang="en"><head><meta charset="utf-8"/><meta content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" name="viewport"/><meta content="mobile_stack" name="shell-type"/><link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:opsz,wght,FILL,GRAD@20..48,100..700,0..1,-50..200" rel="stylesheet"/><link href="https://fonts.googleapis.com" rel="preconnect"/><link crossorigin="" href="https://fonts.gstatic.com" rel="preconnect"/><link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&amp;family=Plus+Jakarta+Sans:wght@600;700&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/><script src="https://cdn.tailwindcss.com"></script><script id="tailwind-config">tailwind.config = { darkMode: "class", theme: { extend: { colors: { "on-primary-fixed-variant": "#00504a", "on-primary-container": "#a3faef", "surface-tint": "#006a63", "on-secondary-fixed-variant": "#653e00", "on-surface": "#1a1c1b", "surface-dim": "#dadad7", "surface-container-high": "#e8e8e5", "on-primary-fixed": "#00201d", "on-primary": "#ffffff", "on-tertiary-fixed-variant": "#92011a", "on-background": "#1a1c1b", "primary-fixed": "#9cf2e8", "on-surface-variant": "#3e4947", "secondary": "#855300", "on-secondary-fixed": "#2a1700", "tertiary-fixed-dim": "#ffb3b0", "surface-container-highest": "#e2e3e0", "primary": "#005c55", "on-error": "#ffffff", "primary-container": "#0f766e", "surface-variant": "#e2e3e0", "tertiary-fixed": "#ffdad8", "secondary-container": "#fea619", "surface": "#f9f9f6", "error": "#ba1a1a", "tertiary": "#a11323", "on-tertiary-container": "#ffe4e2", "secondary-fixed-dim": "#ffb95f", "outline-variant": "#bdc9c6", "outline": "#6e7977", "surface-container-low": "#f4f4f1", "on-error-container": "#93000a", "error-container": "#ffdad6", "inverse-on-surface": "#f1f1ee", "surface-bright": "#f9f9f6", "on-secondary": "#ffffff", "on-secondary-container": "#684000", "inverse-primary": "#80d5cb", "on-tertiary-fixed": "#410006", "surface-container": "#eeeeeb", "inverse-surface": "#2f312f", "background": "#f9f9f6", "surface-container-lowest": "#ffffff", "secondary-fixed": "#ffddb8", "on-tertiary": "#ffffff", "tertiary-container": "#c43038", "primary-fixed-dim": "#80d5cb" }, borderRadius: { "DEFAULT": "0.25rem", "lg": "0.5rem", "xl": "0.75rem", "full": "9999px" }, spacing: { "gutter-compact": "0.75rem", "margin-expanded": "1.5rem", "space-xl": "2rem", "gutter": "1rem", "margin": "1rem", "space-md": "1rem", "space-xs": "0.5rem", "space-2xl": "3rem", "space-xxs": "0.25rem", "space-lg": "1.5rem", "space-sm": "0.75rem" }, fontFamily: { "display-lg": ["Plus Jakarta Sans"], "numeric-currency-md": ["Inter"], "body-md": ["Inter"], "headline-sm": ["Plus Jakarta Sans"], "label-lg": ["Inter"], "numeric-currency-lg": ["Inter"], "display-md": ["Plus Jakarta Sans"], "title-lg": ["Plus Jakarta Sans"], "label-md": ["Inter"], "body-sm": ["Inter"], "label-sm": ["Inter"], "headline-md": ["Plus Jakarta Sans"], "body-lg": ["Inter"], "headline-lg": ["Plus Jakarta Sans"] }, fontSize: { "display-lg": ["32px", { lineHeight: "40px", letterSpacing: "-0.02em", fontWeight: "700" }], "numeric-currency-md": ["16px", { lineHeight: "20px", fontWeight: "600" }], "body-md": ["14px", { lineHeight: "20px", fontWeight: "400" }], "headline-sm": ["18px", { lineHeight: "24px", fontWeight: "600" }], "label-lg": ["14px", { lineHeight: "20px", fontWeight: "600" }], "numeric-currency-lg": ["24px", { lineHeight: "28px", letterSpacing: "-0.01em", fontWeight: "700" }], "display-md": ["28px", { lineHeight: "36px", letterSpacing: "-0.01em", fontWeight: "700" }], "title-lg": ["16px", { lineHeight: "22px", fontWeight: "600" }], "label-md": ["12px", { lineHeight: "16px", letterSpacing: "0.02em", fontWeight: "600" }], "body-sm": ["12px", { lineHeight: "16px", fontWeight: "400" }], "label-sm": ["11px", { lineHeight: "14px", letterSpacing: "0.04em", fontWeight: "600" }], "headline-md": ["20px", { lineHeight: "28px", fontWeight: "600" }], "body-lg": ["16px", { lineHeight: "24px", fontWeight: "400" }], "headline-lg": ["24px", { lineHeight: "32px", letterSpacing: "-0.01em", fontWeight: "700" }] } } } }</script><style>@layer base{html,body{width:100vw;margin:0;padding:0;}body{overscroll-behavior:none;}.pb-safe{padding-bottom:env(safe-area-inset-bottom,0px);}.pt-safe{padding-top:env(safe-area-inset-top,0px);}main>:first-child{margin-top:0!important;}main>:last-child{margin-bottom:0!important;}}::-webkit-scrollbar{display:none;}</style><style>
+    body {
+      min-height: max(884px, 100dvh);
+    }
+  </style>
+  </head><body class="bg-surface font-body-md text-body-md text-on-surface min-h-screen flex flex-col"><header class="fixed top-0 w-full z-50 pt-safe bg-surface/80 backdrop-blur-xl shadow-[0_1px_8px_rgba(0,0,0,0.04)]"><div class="h-16 px-margin flex items-center justify-between"><div class="flex items-center gap-space-xs"><button aria-label="Go back" class="w-12 h-12 -ml-2 rounded-full flex items-center justify-center text-on-surface hover:bg-surface-container transition-colors" onclick="history.back()" type="button"><span class="material-symbols-outlined text-[24px]">arrow_back</span></button><h1 class="font-headline-md text-headline-md text-on-surface">Edit Profile</h1></div><div class="w-8 h-8 rounded-full bg-primary flex items-center justify-center shrink-0"><span class="material-symbols-outlined text-on-primary text-[18px]">person</span></div></div></header><main class="flex-1 flex flex-col relative w-full pt-16 pb-safe bg-surface px-margin"><div class="flex flex-col w-full pb-8">
+<!-- Top Avatar Editor -->
+<div class="flex flex-col items-center justify-center pt-2 pb-5">
+<div class="relative">
+<div class="w-24 h-24 rounded-full overflow-hidden shadow-md bg-surface-container-high p-1">
+<img class="w-full h-full object-cover rounded-full" data-alt="Close-up portrait of Rajesh Mohanty, an approachable Indian man in his early 30s with a warm genuine smile, stylish groomed beard, wearing a casual teal linen collar shirt, softly blurred bright modern cafe in the background with warm natural ambient lighting." src="https://lh3.googleusercontent.com/aida-public/AB6AXuDrgg-ix3LR33MB0elRy-JUb31eTdErmLg0Gmw1r_HCsOY1S4YAkq2WdSuuiqAN_tRL0lk0DEYtZk_oiXBpcmHaOfH1AzjR25Y-7_OIVrYS4HRTYzyFpWOgS1fqt50arGmlxViJYf3cbHYvMfAR1fNUTs8MP7krln83rO8BRRxninWB4kn9La8nUG5Xd8kVwcVX4APb4QEMWcLGqSN8S8pgau6nMiKpBuuSNz0IdSCwsylm8vXgFASRAg"/>
+</div>
+<button aria-label="Change profile photo" class="absolute -bottom-1 -right-1 w-9 h-9 rounded-full bg-primary text-on-primary flex items-center justify-center shadow-lg transition-transform active:scale-95 hover:bg-primary-container" id="avatar-btn" type="button">
+<span class="material-symbols-outlined text-[18px]">photo_camera</span>
+</button>
+</div>
+<button class="mt-3 inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-primary hover:bg-primary-fixed/20 transition-colors cursor-pointer" onclick="document.getElementById('avatar-btn').click()" type="button">
+<span class="font-label-lg text-label-lg text-primary">Change photo</span>
+<span class="material-symbols-outlined text-[16px] text-primary">edit</span>
+</button>
+<p class="font-body-sm text-body-sm text-on-surface-variant mt-0.5">JPG, PNG up to 5MB</p>
+</div>
+<!-- Profile Completion Meter -->
+<div class="w-full rounded-2xl bg-surface-container-lowest p-4 shadow-sm mb-6 relative overflow-hidden">
+<div class="flex items-center justify-between mb-2">
+<div class="flex items-center gap-2">
+<div class="w-7 h-7 rounded-full bg-primary-fixed flex items-center justify-center text-primary">
+<span class="material-symbols-outlined text-[18px]" style="font-variation-settings: 'FILL' 1;">stars</span>
+</div>
+<span class="font-title-lg text-title-lg text-on-surface">Profile 85% Complete</span>
+</div>
+<span class="font-label-md text-label-md text-primary font-bold bg-primary-fixed/30 px-2.5 py-0.5 rounded-full">
+        Almost there!
+      </span>
+</div>
+<!-- Progress Track -->
+<div class="w-full h-2 rounded-full bg-surface-container-highest overflow-hidden mb-2.5">
+<div class="h-full bg-primary-container rounded-full transition-all duration-700 ease-out" style="width: 85%;"></div>
+</div>
+<div class="flex items-start gap-1.5">
+<span class="material-symbols-outlined text-secondary-container text-[18px] shrink-0 mt-0.5" style="font-variation-settings: 'FILL' 1;">cake</span>
+<p class="font-body-sm text-body-sm text-on-surface-variant leading-tight">
+        Add birthday to get special birthday reward stamps &amp; surprise dining perks! 🎂
+      </p>
+</div>
+</div>
+<!-- Form Fields Stack -->
+<form class="flex flex-col gap-4" id="profile-form" onsubmit="event.preventDefault();">
+<!-- Full Name -->
+<div class="flex flex-col gap-1.5">
+<label class="font-label-md text-label-md text-on-surface-variant px-1" for="fullName">Full Name</label>
+<div class="flex items-center h-14 rounded-xl bg-surface-container-lowest px-4 shadow-sm focus-within:bg-surface-container-low transition-all">
+<span class="material-symbols-outlined text-outline text-[20px] shrink-0 mr-3">person</span>
+<input autocomplete="name" class="w-full bg-transparent text-on-surface font-body-lg text-body-lg outline-none placeholder:text-outline" id="fullName" placeholder="Enter your full name" type="text" value="Rajesh Mohanty"/>
+</div>
+</div>
+<!-- Phone Number (Verified, Linked to OTP) -->
+<div class="flex flex-col gap-1.5">
+<div class="flex items-center justify-between px-1">
+<label class="font-label-md text-label-md text-on-surface-variant" for="phoneNumber">Phone Number</label>
+<span class="font-label-sm text-label-sm text-outline flex items-center gap-1">
+<span class="material-symbols-outlined text-[13px]">lock</span>
+          Linked to OTP login
+        </span>
+</div>
+<div class="flex items-center h-14 rounded-xl bg-surface-container px-4 shadow-sm select-none">
+<span class="material-symbols-outlined text-outline text-[20px] shrink-0 mr-3">call</span>
+<input class="w-full bg-transparent text-on-surface font-numeric-currency-md text-numeric-currency-md outline-none cursor-default" id="phoneNumber" readonly="" type="tel" value="+91 98765 43210"/>
+<div class="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-primary-fixed text-on-primary-fixed-variant shrink-0">
+<span class="material-symbols-outlined text-[14px] font-bold">verified</span>
+<span class="font-label-sm text-label-sm">Verified</span>
+</div>
+</div>
+</div>
+<!-- Email Address -->
+<div class="flex flex-col gap-1.5">
+<label class="font-label-md text-label-md text-on-surface-variant px-1" for="emailAddress">Email Address</label>
+<div class="flex items-center h-14 rounded-xl bg-surface-container-lowest px-4 shadow-sm focus-within:bg-surface-container-low transition-all">
+<span class="material-symbols-outlined text-outline text-[20px] shrink-0 mr-3">mail</span>
+<input autocomplete="email" class="w-full bg-transparent text-on-surface font-body-lg text-body-lg outline-none placeholder:text-outline min-w-0" id="emailAddress" placeholder="name@domain.com" type="email" value="rajesh.mohanty@example.com"/>
+<button class="font-label-lg text-label-lg text-primary hover:text-primary-container px-2 py-1 shrink-0 font-semibold active:opacity-75 transition-opacity" type="button">
+          Verify
+        </button>
+</div>
+</div>
+<!-- Date of Birth -->
+<div class="flex flex-col gap-1.5">
+<label class="font-label-md text-label-md text-on-surface-variant px-1" for="dob">Date of Birth</label>
+<div class="flex items-center h-14 rounded-xl bg-surface-container-lowest px-4 shadow-sm focus-within:bg-surface-container-low transition-all">
+<span class="material-symbols-outlined text-outline text-[20px] shrink-0 mr-3">cake</span>
+<input class="w-full bg-transparent text-on-surface font-body-lg text-body-lg outline-none placeholder:text-outline" id="dob" placeholder="DD Month YYYY" type="text" value="15 August 1994"/>
+<span class="material-symbols-outlined text-outline text-[20px] shrink-0">calendar_month</span>
+</div>
+<p class="font-body-sm text-body-sm text-on-surface-variant px-1 flex items-center gap-1">
+<span>Used for annual birthday rewards and cake perks</span>
+</p>
+</div>
+<!-- Gender Selector Chips -->
+<div class="flex flex-col gap-2 pt-1">
+<span class="font-label-md text-label-md text-on-surface-variant px-1">Gender</span>
+<div aria-label="Gender selection" class="flex flex-wrap gap-2" role="radiogroup">
+<!-- Male (Active) -->
+<button aria-checked="true" class="gender-chip inline-flex items-center justify-center min-h-[48px] px-4 py-2 rounded-full bg-primary text-on-primary font-label-lg text-label-lg shadow-sm transition-all active:scale-95" data-val="male" role="radio" type="button">
+<span class="material-symbols-outlined text-[18px] mr-1.5" style="font-variation-settings: 'FILL' 1;">check</span>
+          Male
+        </button>
+<!-- Female -->
+<button aria-checked="false" class="gender-chip inline-flex items-center justify-center min-h-[48px] px-4 py-2 rounded-full bg-surface-container text-on-surface-variant font-label-lg text-label-lg hover:bg-surface-container-high transition-all active:scale-95" data-val="female" role="radio" type="button">
+          Female
+        </button>
+<!-- Other -->
+<button aria-checked="false" class="gender-chip inline-flex items-center justify-center min-h-[48px] px-4 py-2 rounded-full bg-surface-container text-on-surface-variant font-label-lg text-label-lg hover:bg-surface-container-high transition-all active:scale-95" data-val="other" role="radio" type="button">
+          Other
+        </button>
+<!-- Prefer not to say -->
+<button aria-checked="false" class="gender-chip inline-flex items-center justify-center min-h-[48px] px-4 py-2 rounded-full bg-surface-container text-on-surface-variant font-label-lg text-label-lg hover:bg-surface-container-high transition-all active:scale-95" data-val="unspecified" role="radio" type="button">
+          Prefer not to say
+        </button>
+</div>
+</div>
+<!-- City / Neighborhood -->
+<div class="flex flex-col gap-1.5 pt-1">
+<div class="flex items-center justify-between px-1">
+<label class="font-label-md text-label-md text-on-surface-variant" for="city">Neighborhood &amp; City</label>
+<span class="font-label-sm text-label-sm text-primary flex items-center gap-0.5">
+<span class="material-symbols-outlined text-[13px]">my_location</span>
+          Local perks active
+        </span>
+</div>
+<div class="flex items-center h-14 rounded-xl bg-surface-container-lowest px-4 shadow-sm focus-within:bg-surface-container-low transition-all">
+<span class="material-symbols-outlined text-outline text-[20px] shrink-0 mr-3">location_on</span>
+<input class="w-full bg-transparent text-on-surface font-body-lg text-body-lg outline-none placeholder:text-outline" id="city" placeholder="City, State" type="text" value="Bhubaneswar, Odisha"/>
+<span class="material-symbols-outlined text-outline text-[20px] shrink-0">keyboard_arrow_down</span>
+</div>
+</div>
+</form>
+<!-- Sticky Save Action Footer Area -->
+<div class="mt-8 flex flex-col items-center gap-3">
+<button class="w-full h-12 rounded-xl bg-primary-container text-on-primary font-label-lg text-label-lg shadow-md hover:bg-primary transition-transform active:scale-[0.98] flex items-center justify-center gap-2 cursor-pointer" id="save-btn" type="button">
+<span class="material-symbols-outlined text-[20px]">save</span>
+<span>Save Changes</span>
+</button>
+<div class="flex items-center gap-1.5 text-on-surface-variant">
+<span class="material-symbols-outlined text-[15px] text-outline">verified_user</span>
+<p class="font-body-sm text-body-sm text-center">
+        Your personal details are encrypted and never sold.
+      </p>
+</div>
+</div>
+</div>
+<script>
+  // Gender chips interactive toggle
+  document.querySelectorAll('.gender-chip').forEach(chip => {
+    chip.addEventListener('click', () => {
+      document.querySelectorAll('.gender-chip').forEach(c => {
+        c.setAttribute('aria-checked', 'false');
+        c.className = 'gender-chip inline-flex items-center justify-center min-h-[48px] px-4 py-2 rounded-full bg-surface-container text-on-surface-variant font-label-lg text-label-lg hover:bg-surface-container-high transition-all active:scale-95';
+        const icon = c.querySelector('.material-symbols-outlined');
+        if (icon) icon.remove();
+      });
+
+      chip.setAttribute('aria-checked', 'true');
+      chip.className = 'gender-chip inline-flex items-center justify-center min-h-[48px] px-4 py-2 rounded-full bg-primary text-on-primary font-label-lg text-label-lg shadow-sm transition-all active:scale-95';
+      const checkIcon = document.createElement('span');
+      checkIcon.className = 'material-symbols-outlined text-[18px] mr-1.5';
+      checkIcon.style.fontVariationSettings = "'FILL' 1";
+      checkIcon.textContent = 'check';
+      chip.prepend(checkIcon);
+    });
+  });
+
+  // Save changes toast micro-interaction
+  const saveBtn = document.getElementById('save-btn');
+  if (saveBtn) {
+    saveBtn.addEventListener('click', () => {
+      const originalText = saveBtn.innerHTML;
+      saveBtn.innerHTML = '<span class="material-symbols-outlined text-[20px]">check_circle</span> Saved Successfully!';
+      saveBtn.classList.add('bg-primary');
+      setTimeout(() => {
+        saveBtn.innerHTML = originalText;
+        saveBtn.classList.remove('bg-primary');
+      }, 2000);
+    });
+  }
+</script></main></body></html>

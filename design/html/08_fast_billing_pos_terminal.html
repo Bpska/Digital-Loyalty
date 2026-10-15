@@ -1,0 +1,586 @@
+<!DOCTYPE html>
+
+<html lang="en"><head><meta charset="utf-8"/><meta content="width=device-width, initial-scale=1.0" name="viewport"/><meta content="web_dashboard" name="shell-type"/><link href="https://fonts.googleapis.com" rel="preconnect"/><link crossorigin="" href="https://fonts.gstatic.com" rel="preconnect"/><link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;family=Plus+Jakarta+Sans:wght@600;700&amp;display=swap" rel="stylesheet"/><link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:opsz,wght,FILL,GRAD@20..48,100..700,0..1,-50..200" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/><style>@layer base{html,body{margin:0;padding:0;}body{overscroll-behavior:none;}main>:first-child{margin-top:0!important;}main>:last-child{margin-bottom:0!important;}}::-webkit-scrollbar{display:none;}</style><script src="https://cdn.tailwindcss.com"></script><script id="tailwind-config">tailwind.config = { darkMode: "class", theme: { extend: { "colors": { "on-secondary-container": "#684000", "tertiary-container": "#c43038", "surface": "#f9f9ff", "on-tertiary-container": "#ffe4e2", "on-secondary-fixed": "#2a1700", "surface-dim": "#d3daef", "on-secondary-fixed-variant": "#653e00", "error": "#ba1a1a", "secondary-container": "#fea619", "on-primary": "#ffffff", "inverse-surface": "#293040", "on-primary-container": "#a3faef", "on-tertiary": "#ffffff", "surface-variant": "#dce2f7", "on-primary-fixed": "#00201d", "primary": "#005c55", "surface-bright": "#f9f9ff", "primary-container": "#0f766e", "secondary": "#855300", "inverse-on-surface": "#edf0ff", "on-tertiary-fixed": "#410006", "on-surface": "#141b2b", "primary-fixed": "#9cf2e8", "inverse-primary": "#80d5cb", "outline": "#6e7977", "surface-container": "#e9edff", "on-surface-variant": "#3e4947", "surface-container-low": "#f1f3ff", "on-error-container": "#93000a", "on-background": "#141b2b", "primary-fixed-dim": "#80d5cb", "secondary-fixed": "#ffddb8", "on-error": "#ffffff", "on-tertiary-fixed-variant": "#92011a", "surface-tint": "#006a63", "outline-variant": "#bdc9c6", "surface-container-lowest": "#ffffff", "error-container": "#ffdad6", "background": "#f9f9ff", "on-secondary": "#ffffff", "on-primary-fixed-variant": "#00504a", "surface-container-high": "#e1e8fd", "tertiary-fixed-dim": "#ffb3b0", "surface-container-highest": "#dce2f7", "tertiary-fixed": "#ffdad8", "secondary-fixed-dim": "#ffb95f", "tertiary": "#a11323" }, "borderRadius": { "DEFAULT": "0.25rem", "lg": "0.5rem", "xl": "0.75rem", "full": "9999px" }, "spacing": { "gutter": "1rem", "space-sm": "0.5rem", "margin": "1.5rem", "space-lg": "1rem", "space-md": "0.75rem", "space-xl": "1.5rem", "space-xs": "0.25rem" }, "fontFamily": { "body-sm-medium": [ "Inter" ], "label-xs": [ "Inter" ], "body-md-medium": [ "Inter" ], "body-sm": [ "Inter" ], "headline-sm": [ "Plus Jakarta Sans" ], "body-md": [ "Inter" ], "headline-xl": [ "Plus Jakarta Sans" ], "tabular-data": [ "Inter" ], "headline-lg": [ "Plus Jakarta Sans" ], "body-lg": [ "Inter" ], "label-md": [ "Inter" ], "metric-kpi": [ "Plus Jakarta Sans" ], "kbd-shortcut": [ "Inter" ], "headline-md": [ "Plus Jakarta Sans" ] }, "fontSize": { "body-sm-medium": [ "0.75rem", { "lineHeight": "1rem", "letterSpacing": "0em", "fontWeight": "500" } ], "label-xs": [ "0.6875rem", { "lineHeight": "0.875rem", "letterSpacing": "0.04em", "fontWeight": "600" } ], "body-md-medium": [ "0.875rem", { "lineHeight": "1.25rem", "letterSpacing": "0em", "fontWeight": "500" } ], "body-sm": [ "0.75rem", { "lineHeight": "1rem", "letterSpacing": "0em", "fontWeight": "400" } ], "headline-sm": [ "1.125rem", { "lineHeight": "1.5rem", "letterSpacing": "-0.01em", "fontWeight": "600" } ], "body-md": [ "0.875rem", { "lineHeight": "1.25rem", "letterSpacing": "0em", "fontWeight": "400" } ], "headline-xl": [ "2rem", { "lineHeight": "2.5rem", "letterSpacing": "-0.02em", "fontWeight": "700" } ], "tabular-data": [ "0.875rem", { "lineHeight": "1.25rem", "letterSpacing": "0em", "fontWeight": "500" } ], "headline-lg": [ "1.5rem", { "lineHeight": "2rem", "letterSpacing": "-0.02em", "fontWeight": "700" } ], "body-lg": [ "1rem", { "lineHeight": "1.5rem", "letterSpacing": "0em", "fontWeight": "400" } ], "label-md": [ "0.75rem", { "lineHeight": "1rem", "letterSpacing": "0.02em", "fontWeight": "600" } ], "metric-kpi": [ "1.75rem", { "lineHeight": "2.25rem", "letterSpacing": "-0.02em", "fontWeight": "700" } ], "kbd-shortcut": [ "0.6875rem", { "lineHeight": "0.875rem", "letterSpacing": "0.02em", "fontWeight": "500" } ], "headline-md": [ "1.25rem", { "lineHeight": "1.75rem", "letterSpacing": "-0.01em", "fontWeight": "600" } ] } } } };</script></head><body class="bg-surface font-body-md text-on-surface antialiased"><aside class="fixed left-0 top-0 h-full w-[248px] bg-surface-container-lowest shadow-[0_1px_8px_rgba(0,0,0,0.04)] z-50 flex flex-col justify-between select-none"><div class="flex flex-col"><div class="h-14 px-margin flex items-center justify-between border-b border-surface-variant/40"><div class="flex items-center gap-space-sm"><img alt="KLYRO Business Logo" class="h-8 w-auto object-contain" src="https://lh3.googleusercontent.com/aida/AEtjO1XSgZqZExgksRoM1026yfYeaGp6AvI5xC7hiy6NHf-vjQ4ndijihhZ_hpHFxga4OXV0lqR01r4CQdN_YYEFeceyTo9w_s1SBH_sdt9r0y6SknbD62DWGA_id3jH1iTK8W1ydeurW9g0-Jz5ghaomJhB6hb76Z7hZrGRaeGW54iuv3zspBYNjrLWu7r79Zfyd23UjpQ5VrqgycUSfRp96suZG-QEm4oeJw8yojzdAqg5BKBSB9oFk5TzFw"/><span class="font-headline-sm text-headline-sm font-bold tracking-tight text-primary">KLYRO</span></div><button class="w-8 h-8 rounded-lg flex items-center justify-center text-on-surface-variant hover:bg-surface-container-low hover:text-on-surface transition-colors" type="button"><span class="material-symbols-outlined text-[18px]">first_page</span></button></div><div class="p-space-md border-b border-surface-variant/40"><div class="w-full p-space-sm rounded-lg bg-surface-container-low flex flex-col gap-space-xs cursor-pointer hover:bg-surface-container transition-colors"><div class="flex items-center justify-between"><span class="font-body-sm-medium text-body-sm-medium text-on-surface truncate">Kalinga Residency – Puri</span><span class="material-symbols-outlined text-[16px] text-on-surface-variant">arrow_drop_down</span></div><span class="font-label-xs text-label-xs text-on-surface-variant truncate">Hotel &amp; Restaurant (Kalinga Hospitality group)</span></div></div><nav class="flex flex-col gap-space-xs px-space-sm py-space-md overflow-y-auto max-h-[calc(100vh-270px)]" data-active-classes="bg-primary-container text-on-primary font-body-md-medium"><a class="flex items-center justify-between px-space-md py-space-sm rounded-lg text-on-surface-variant hover:bg-surface-container hover:text-on-surface transition-colors group" data-path="dashboard" href="#"><div class="flex items-center gap-space-md"><span class="material-symbols-outlined text-[20px]">grid_view</span><span class="font-body-sm text-body-sm group-hover:font-body-sm-medium">Dashboard</span></div><span class="font-kbd-shortcut text-kbd-shortcut px-1.5 py-0.5 rounded bg-surface-container text-on-surface-variant">G D</span></a><a class="flex items-center justify-between px-space-md py-space-sm rounded-lg text-on-surface-variant hover:bg-surface-container hover:text-on-surface transition-colors group" data-path="billing-pos" href="#"><div class="flex items-center gap-space-md"><span class="material-symbols-outlined text-[20px]">point_of_sale</span><span class="font-body-sm text-body-sm group-hover:font-body-sm-medium">Billing / POS</span></div><span class="font-kbd-shortcut text-kbd-shortcut px-1.5 py-0.5 rounded bg-surface-container text-on-surface-variant">F2</span></a><a class="flex items-center justify-between px-space-md py-space-sm rounded-lg text-on-surface-variant hover:bg-surface-container hover:text-on-surface transition-colors group" data-path="live-orders-kitchen" href="#"><div class="flex items-center gap-space-md"><span class="material-symbols-outlined text-[20px]">restaurant</span><span class="font-body-sm text-body-sm group-hover:font-body-sm-medium">Live Orders &amp; Kitchen</span></div><span class="font-label-xs text-label-xs px-space-xs py-0.5 rounded bg-secondary-container text-on-secondary-container font-semibold">6 active</span></a><a class="flex items-center justify-between px-space-md py-space-sm rounded-lg text-on-surface-variant hover:bg-surface-container hover:text-on-surface transition-colors group" data-path="inventory" href="#"><div class="flex items-center gap-space-md"><span class="material-symbols-outlined text-[20px]">inventory_2</span><span class="font-body-sm text-body-sm group-hover:font-body-sm-medium">Inventory</span></div><span class="material-symbols-outlined text-[16px] text-outline">chevron_right</span></a><a class="flex items-center justify-between px-space-md py-space-sm rounded-lg text-on-surface-variant hover:bg-surface-container hover:text-on-surface transition-colors group" data-path="hotel-operations" href="#"><div class="flex items-center gap-space-md"><span class="material-symbols-outlined text-[20px]">hotel</span><span class="font-body-sm text-body-sm group-hover:font-body-sm-medium">Hotel Front Desk</span></div><span class="material-symbols-outlined text-[16px] text-outline">chevron_right</span></a><a class="flex items-center justify-between px-space-md py-space-sm rounded-lg text-on-surface-variant hover:bg-surface-container hover:text-on-surface transition-colors group" data-path="customers-loyalty" href="#"><div class="flex items-center gap-space-md"><span class="material-symbols-outlined text-[20px]">group</span><span class="font-body-sm text-body-sm group-hover:font-body-sm-medium">Customers &amp; Loyalty</span></div><span class="material-symbols-outlined text-[16px] text-outline">chevron_right</span></a><a class="flex items-center justify-between px-space-md py-space-sm rounded-lg text-on-surface-variant hover:bg-surface-container hover:text-on-surface transition-colors group" data-path="reports" href="#"><div class="flex items-center gap-space-md"><span class="material-symbols-outlined text-[20px]">bar_chart</span><span class="font-body-sm text-body-sm group-hover:font-body-sm-medium">Reports</span></div></a><a class="flex items-center justify-between px-space-md py-space-sm rounded-lg text-on-surface-variant hover:bg-surface-container hover:text-on-surface transition-colors group" data-path="settings" href="#"><div class="flex items-center gap-space-md"><span class="material-symbols-outlined text-[20px]">settings</span><span class="font-body-sm text-body-sm group-hover:font-body-sm-medium">Settings</span></div></a></nav></div><div class="border-t border-surface-variant/40 p-space-sm flex flex-col gap-space-xs bg-surface-container-lowest"><a class="flex items-center gap-space-md px-space-md py-space-xs rounded-lg text-on-surface-variant hover:bg-surface-container-low hover:text-on-surface transition-colors" data-path="help-documentation" href="#"><span class="material-symbols-outlined text-[18px]">help_outline</span><span class="font-body-sm text-body-sm">Quick Help &amp; Docs</span></a><div class="px-space-md py-space-xs flex items-center justify-between rounded-lg bg-surface-container-low/60"><div class="flex items-center gap-space-xs"><span class="w-2 h-2 rounded-full bg-primary animate-pulse"></span><span class="font-label-xs text-label-xs text-on-surface-variant">Online • Synced</span></div><span class="font-label-xs text-label-xs text-on-surface-variant font-mono">v4.2</span></div><div class="flex items-center justify-between px-space-md py-space-sm rounded-lg hover:bg-surface-container transition-colors cursor-pointer mt-space-xs"><div class="flex items-center gap-space-sm min-w-0"><div class="w-8 h-8 rounded-full bg-primary-fixed flex items-center justify-center font-bold text-on-primary-fixed text-label-md shrink-0">RO</div><div class="flex flex-col min-w-0"><span class="font-body-sm-medium text-body-sm-medium text-on-surface truncate">Rakesh</span><span class="font-label-xs text-label-xs text-on-surface-variant capitalize truncate">Proprietor (Owner)</span></div></div><span class="material-symbols-outlined text-[18px] text-on-surface-variant">unfold_more</span></div></div></aside><div class="pl-[248px]"><header class="fixed top-0 left-[248px] right-0 h-14 bg-surface-container-lowest/90 backdrop-blur-md shadow-[0_1px_8px_rgba(0,0,0,0.04)] z-40 flex items-center justify-between px-margin border-b border-surface-variant/30"><div class="flex items-center gap-space-md"><div class="flex items-center gap-space-xs text-on-surface-variant font-body-sm"><span class="hover:text-on-surface cursor-pointer">KLYRO</span><span class="text-outline-variant">/</span><span class="hover:text-on-surface cursor-pointer">Dashboard</span><span class="text-outline-variant">/</span><span class="text-on-surface font-body-sm-medium">Overview</span></div></div><div class="flex items-center justify-center flex-1 max-w-[480px] px-margin"><div class="relative w-full flex items-center"><span class="material-symbols-outlined absolute left-3 text-on-surface-variant text-[18px]">search</span><input class="w-full h-9 pl-9 pr-14 rounded-lg bg-surface-container-low border border-transparent font-body-sm text-on-surface placeholder:text-outline focus:bg-surface-container-lowest focus:border-primary focus:outline-none transition-all" placeholder="Search bills, items, customers, bookings…" type="text"/><div class="absolute right-2 flex items-center"><kbd class="font-kbd-shortcut text-kbd-shortcut px-1.5 py-0.5 rounded bg-surface-container text-on-surface-variant">Ctrl K</kbd></div></div></div><div class="flex items-center gap-space-md"><div class="hidden xl:flex items-center gap-space-xs font-body-sm text-on-surface-variant"><span class="material-symbols-outlined text-[16px]">calendar_today</span><span>Thu, 9 Oct 2026</span></div><div class="relative"><button class="h-9 px-space-md rounded-lg bg-primary text-on-primary font-body-sm-medium flex items-center gap-space-xs hover:bg-primary-container transition-colors shadow-sm" type="button"><span class="material-symbols-outlined text-[18px]">add</span><span>New</span><span class="material-symbols-outlined text-[16px]">expand_more</span></button></div><button aria-label="Notifications" class="relative w-9 h-9 rounded-lg flex items-center justify-center text-on-surface-variant hover:bg-surface-container-low hover:text-on-surface transition-colors" type="button"><span class="material-symbols-outlined text-[20px]">notifications</span><span class="absolute top-1.5 right-1.5 w-4 h-4 rounded-full bg-error text-on-error font-label-xs text-[10px] flex items-center justify-center">3</span></button><div class="flex items-center gap-space-sm pl-space-xs border-l border-surface-variant/40"><div class="relative"><img alt="Profile" class="w-8 h-8 rounded-full object-cover" src="https://lh3.googleusercontent.com/aida-public/AB6AXuB84W-vX3cAkqsbN7pKOm46MUUGs13Xc7-a1ue4BPV689eMUFXZ6SD1DhFQ7Jlg-Q-VtrIcrqhVwu6jwGY51W8d5gJBnFCOAKl7QLZo0vBCDozNY06rxnyZDrgE6oimJmHYq5LNtI8ZFpjcjqRCjvGj3mfcqQwB5R8usyGBE9M8f4DgU6UN67dcQ7uBdVIlTJEVjLUM2mD0PSZHnWdawbeuOmVTnv2fthBbvDVHs0ovoEfcxOOExHb3"/><span class="absolute bottom-0 right-0 w-2.5 h-2.5 rounded-full bg-primary border-2 border-surface-container-lowest"></span></div></div></div></header><main class="relative pt-14 bg-background min-h-screen px-margin py-margin"><div class="flex flex-col w-full">
+<!-- POS Control Bar -->
+<header class="flex flex-col lg:flex-row lg:items-center justify-between gap-space-md p-space-md bg-surface-container-lowest rounded-xl shadow-sm mb-space-md">
+<div class="flex flex-wrap items-center gap-space-md">
+<!-- Mode Switcher -->
+<nav aria-label="Dining Mode Switcher" class="flex items-center p-1 bg-surface-container-low rounded-lg">
+<button class="flex items-center gap-space-xs px-space-md py-1.5 rounded-lg bg-primary-container text-on-primary font-body-sm-medium text-body-sm-medium shadow-sm transition-all" onclick="selectMode(this)" type="button">
+<span class="material-symbols-outlined text-[18px]">table_restaurant</span>
+<span>Dine-In / Table</span>
+<span class="px-1.5 py-0.2 bg-on-primary/20 text-on-primary rounded text-[10px] font-mono">T-08</span>
+</button>
+<button class="flex items-center gap-space-xs px-space-md py-1.5 rounded-lg text-on-surface-variant hover:text-on-surface font-body-sm-medium text-body-sm-medium transition-all" onclick="selectMode(this)" type="button">
+<span class="material-symbols-outlined text-[18px]">takeout_dining</span>
+<span>Takeaway</span>
+</button>
+<button class="flex items-center gap-space-xs px-space-md py-1.5 rounded-lg text-on-surface-variant hover:text-on-surface font-body-sm-medium text-body-sm-medium transition-all" onclick="selectMode(this)" type="button">
+<span class="material-symbols-outlined text-[18px]">room_service</span>
+<span>Room Service / Folio</span>
+</button>
+<button class="flex items-center gap-space-xs px-space-md py-1.5 rounded-lg text-on-surface-variant hover:text-on-surface font-body-sm-medium text-body-sm-medium transition-all" onclick="selectMode(this)" type="button">
+<span class="material-symbols-outlined text-[18px]">moped</span>
+<span>Delivery</span>
+</button>
+</nav>
+<!-- Active Branch Pin -->
+<div class="flex items-center gap-space-xs px-space-md py-1.5 bg-surface-container-low rounded-lg">
+<span class="material-symbols-outlined text-primary text-[18px]">storefront</span>
+<div class="flex flex-col">
+<span class="font-body-sm-medium text-body-sm-medium text-on-surface leading-tight">Spice Route Kitchen &amp; Café</span>
+<span class="font-label-xs text-label-xs text-on-surface-variant">Kalinga Residency, Puri</span>
+</div>
+</div>
+</div>
+<!-- Cashier & Key Action Context -->
+<div class="flex items-center gap-space-md flex-wrap justify-between lg:justify-end">
+<!-- Terminal Operator Card -->
+<div class="flex items-center gap-space-sm px-space-md py-1 bg-surface-container-low rounded-lg">
+<div class="w-7 h-7 rounded-full bg-primary-fixed text-on-primary-fixed font-bold text-label-xs flex items-center justify-center">AM</div>
+<div class="flex flex-col">
+<span class="font-body-sm-medium text-body-sm-medium text-on-surface">Amit (Shift #4)</span>
+<span class="font-label-xs text-label-xs text-on-surface-variant">Drawer: ₹18,450.00</span>
+</div>
+</div>
+<!-- Quick Function Keyboard Chips -->
+<div class="hidden 2xl:flex items-center gap-space-xs">
+<span class="flex items-center gap-1 px-2 py-1 bg-surface-container rounded font-label-xs text-label-xs text-on-surface-variant">
+<kbd class="px-1 bg-surface-container-lowest rounded font-kbd-shortcut text-kbd-shortcut shadow-sm">F1</kbd> Search
+        </span>
+<span class="flex items-center gap-1 px-2 py-1 bg-surface-container rounded font-label-xs text-label-xs text-on-surface-variant">
+<kbd class="px-1 bg-surface-container-lowest rounded font-kbd-shortcut text-kbd-shortcut shadow-sm">F2</kbd> Pay
+        </span>
+<span class="flex items-center gap-1 px-2 py-1 bg-surface-container rounded font-label-xs text-label-xs text-on-surface-variant">
+<kbd class="px-1 bg-surface-container-lowest rounded font-kbd-shortcut text-kbd-shortcut shadow-sm">F4</kbd> Hold
+        </span>
+<span class="flex items-center gap-1 px-2 py-1 bg-surface-container rounded font-label-xs text-label-xs text-on-surface-variant">
+<kbd class="px-1 bg-surface-container-lowest rounded font-kbd-shortcut text-kbd-shortcut shadow-sm">F8</kbd> KOT
+        </span>
+</div>
+<!-- Live Shift State Indicator -->
+<div class="flex items-center gap-1.5 px-space-sm py-1 rounded-full bg-primary-fixed/40 text-primary font-label-xs text-label-xs">
+<span class="w-2 h-2 rounded-full bg-primary animate-ping"></span>
+<span>POS Engine Active</span>
+</div>
+</div>
+</header>
+<!-- Main Dual Pane Layout: Catalog vs Register -->
+<div class="grid grid-cols-1 xl:grid-cols-12 gap-space-md items-start">
+<!-- LEFT PANEL: Item Grid & Search (8 cols on XL) -->
+<section aria-label="Item Catalogue" class="xl:col-span-7 2xl:col-span-8 flex flex-col gap-space-md">
+<!-- Search & Cross-Vertical Quick Select Bar -->
+<div class="flex flex-col sm:flex-row items-center gap-space-sm p-space-sm bg-surface-container-lowest rounded-xl shadow-sm">
+<div class="relative w-full flex items-center">
+<span class="material-symbols-outlined absolute left-3 text-outline text-[20px]">barcode_scanner</span>
+<input class="w-full h-10 pl-10 pr-24 rounded-lg bg-surface-container-low font-body-md text-body-md text-on-surface placeholder:text-outline focus:bg-surface-container-lowest focus:ring-2 focus:ring-primary focus:outline-none transition-all" id="itemSearchInput" placeholder="Scan barcode, code (e.g., 102), or item name... [F1]" type="text"/>
+<div class="absolute right-2 flex items-center gap-1">
+<span class="material-symbols-outlined text-[18px] text-outline cursor-pointer hover:text-on-surface">qr_code_scanner</span>
+<kbd class="px-1.5 py-0.5 rounded bg-surface-container text-on-surface-variant font-kbd-shortcut text-kbd-shortcut">F1</kbd>
+</div>
+</div>
+<!-- Vertical Toggle Pill (Restaurant vs Quick Pharmacy/Retail Token) -->
+<div class="flex items-center bg-surface-container p-1 rounded-lg shrink-0 w-full sm:w-auto justify-between sm:justify-start">
+<button class="px- space-md py-1.5 rounded-lg bg-surface-container-lowest text-primary font-body-sm-medium text-body-sm-medium shadow-sm flex items-center gap-1" type="button">
+<span class="material-symbols-outlined text-[16px]">restaurant</span>
+<span>Kitchen POS</span>
+</button>
+<button class="px-space-md py-1.5 rounded-lg text-on-surface-variant hover:text-on-surface font-body-sm-medium text-body-sm-medium flex items-center gap-1 transition-colors" type="button">
+<span class="material-symbols-outlined text-[16px]">local_pharmacy</span>
+<span>Retail / Care</span>
+</button>
+</div>
+</div>
+<!-- Category Filter Pills Bar -->
+<div class="flex items-center gap-space-xs overflow-x-auto pb-1 select-none" id="categoryScroll">
+<button class="category-btn whitespace-nowrap px-space-md py-2 rounded-lg bg-primary-container text-on-primary font-body-sm-medium text-body-sm-medium shadow-sm transition-all" onclick="filterCategory('All', this)" type="button">
+          All Catalog (64)
+        </button>
+<button class="category-btn whitespace-nowrap px-space-md py-2 rounded-lg bg-surface-container-lowest text-on-surface hover:bg-surface-container font-body-sm-medium text-body-sm-medium transition-all" onclick="filterCategory('Hot Beverages', this)" type="button">
+          Hot Beverages (12)
+        </button>
+<button class="category-btn whitespace-nowrap px-space-md py-2 rounded-lg bg-surface-container-lowest text-on-surface hover:bg-surface-container font-body-sm-medium text-body-sm-medium transition-all" onclick="filterCategory('Cold Beverages', this)" type="button">
+          Cold Beverages (8)
+        </button>
+<button class="category-btn whitespace-nowrap px-space-md py-2 rounded-lg bg-surface-container-lowest text-on-surface hover:bg-surface-container font-body-sm-medium text-body-sm-medium transition-all" onclick="filterCategory('Main Course', this)" type="button">
+          Main Course (22)
+        </button>
+<button class="category-btn whitespace-nowrap px-space-md py-2 rounded-lg bg-surface-container-lowest text-on-surface hover:bg-surface-container font-body-sm-medium text-body-sm-medium transition-all" onclick="filterCategory('Breads &amp; Rice', this)" type="button">
+          Breads &amp; Rice (9)
+        </button>
+<button class="category-btn whitespace-nowrap px-space-md py-2 rounded-lg bg-surface-container-lowest text-on-surface hover:bg-surface-container font-body-sm-medium text-body-sm-medium transition-all" onclick="filterCategory('Quick Snacks', this)" type="button">
+          Quick Snacks (7)
+        </button>
+<button class="category-btn whitespace-nowrap px-space-md py-2 rounded-lg bg-surface-container-lowest text-on-surface hover:bg-surface-container font-body-sm-medium text-body-sm-medium transition-all" onclick="filterCategory('Combos', this)" type="button">
+          Combos &amp; Thali (6)
+        </button>
+</div>
+<!-- Item Grid Cards (High Velocity Touch/Click Targets) -->
+<div class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-3 2xl:grid-cols-4 gap-space-sm" id="itemGrid">
+<!-- Item 1: Masala Chai -->
+<article class="cursor-pointer group relative flex flex-col justify-between p-space-md bg-surface-container-lowest rounded-xl shadow-sm hover:shadow-md transition-all active:scale-[0.98]" onclick="addItemToCart('Masala Chai', 30.00, 'Beverage')">
+<div class="flex items-start justify-between gap-1 mb-2">
+<span class="w-3 h-3 rounded-full bg-primary mt-1 shrink-0" title="Pure Veg"></span>
+<span class="px-1.5 py-0.5 rounded bg-surface-container text-on-surface-variant font-label-xs text-label-xs">48 in stock</span>
+</div>
+<div class="h-28 rounded-lg overflow-hidden relative mb-space-sm bg-surface-container-low">
+<img class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300" data-alt="Traditional Indian hot spiced masala chai served in a clay kulhad cup with cardamom pods and cinnamon sticks in the background, warm café ambient lighting." src="https://lh3.googleusercontent.com/aida-public/AB6AXuD02ZkfTVthfuvW4HB-81-jiU-cEzEt3KqFZMnR9RnsUMuAHMwn2s9VJ-nyo4RsiT7GHHS2mcGNWWI1GCXSmMPEzFwy60Ug43gnCtKGtMl9TmDKLjof-pQRSXAscGosUKWFEg-IqB3rbt4RiKd2s6f24DCBr5x7pn_sijxHXVTaVXaa0Mcw0A6CWya-iyQR5KphRcEmObh5hydSsO3eWj6ezf_N1kaFvJRGWk1fplcSlKhKDCpkCUkw"/>
+<span class="absolute bottom-1 left-1 px-1.5 py-0.5 rounded bg-surface-container-lowest/90 font-label-xs text-label-xs text-on-surface font-mono">#101</span>
+</div>
+<div class="flex flex-col">
+<h3 class="font-body-md-medium text-body-md-medium text-on-surface line-clamp-1 group-hover:text-primary transition-colors">Masala Chai</h3>
+<span class="font-label-xs text-label-xs text-on-surface-variant">Hot Beverages • 5% GST</span>
+<div class="flex items-center justify-between mt-2 pt-2 bg-surface-container-low/50 -mx-space-md -mb-space-md px-space-md py-1.5 rounded-b-xl">
+<span class="font-headline-sm text-headline-sm text-on-surface font-bold font-mono">₹30.00</span>
+<span class="material-symbols-outlined text-primary text-[20px] bg-primary-fixed/50 rounded-lg p-0.5">add</span>
+</div>
+</div>
+</article>
+<!-- Item 2: Cold Coffee -->
+<article class="cursor-pointer group relative flex flex-col justify-between p-space-md bg-surface-container-lowest rounded-xl shadow-sm hover:shadow-md transition-all active:scale-[0.98]" onclick="addItemToCart('Cold Coffee', 120.00, 'Beverage')">
+<div class="flex items-start justify-between gap-1 mb-2">
+<span class="w-3 h-3 rounded-full bg-primary mt-1 shrink-0" title="Veg"></span>
+<span class="px-1.5 py-0.5 rounded bg-surface-container text-on-surface-variant font-label-xs text-label-xs">24 in stock</span>
+</div>
+<div class="h-28 rounded-lg overflow-hidden relative mb-space-sm bg-surface-container-low">
+<img class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300" data-alt="Thick blended cold coffee frappe topped with rich vanilla foam and chocolate drizzle in a chilled tall glass tumbler with a paper straw." src="https://lh3.googleusercontent.com/aida-public/AB6AXuB3PiaPIs3uMHsK45s7mNswyzM_N7tia14fJb-Z-f3Da9Q68vi-WBo4uYKn7dk0GrisUp2-JJNf6Dcm1qcs1pHI3sDiMhujADnMoSoXhVdPt8XcqmYz1dAOM4DacOMqjYp6MQijjyDLTbl2HIt_u4M75bd-uj2SFLc2saow9oq7Qn1CwYyH2IKoeO2iHG_pLgmB5r2DWAn4U9gbZZvRLR7rqm3EaXw7t3xet1cL1r004bIPbatYoT6t"/>
+<span class="absolute bottom-1 left-1 px-1.5 py-0.5 rounded bg-surface-container-lowest/90 font-label-xs text-label-xs text-on-surface font-mono">#102</span>
+</div>
+<div class="flex flex-col">
+<h3 class="font-body-md-medium text-body-md-medium text-on-surface line-clamp-1 group-hover:text-primary transition-colors">Cold Coffee</h3>
+<span class="font-label-xs text-label-xs text-on-surface-variant">Cold Beverages • 5% GST</span>
+<div class="flex items-center justify-between mt-2 pt-2 bg-surface-container-low/50 -mx-space-md -mb-space-md px-space-md py-1.5 rounded-b-xl">
+<span class="font-headline-sm text-headline-sm text-on-surface font-bold font-mono">₹120.00</span>
+<span class="material-symbols-outlined text-primary text-[20px] bg-primary-fixed/50 rounded-lg p-0.5">add</span>
+</div>
+</div>
+</article>
+<!-- Item 3: Paneer Butter Masala -->
+<article class="cursor-pointer group relative flex flex-col justify-between p-space-md bg-surface-container-lowest rounded-xl shadow-sm hover:shadow-md transition-all active:scale-[0.98]" onclick="addItemToCart('Paneer Butter Masala', 280.00, 'Main Course')">
+<div class="flex items-start justify-between gap-1 mb-2">
+<span class="w-3 h-3 rounded-full bg-primary mt-1 shrink-0" title="Pure Veg"></span>
+<span class="px-1.5 py-0.5 rounded bg-surface-container text-on-surface-variant font-label-xs text-label-xs">19 portions</span>
+</div>
+<div class="h-28 rounded-lg overflow-hidden relative mb-space-sm bg-surface-container-low">
+<img class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300" data-alt="Rich North Indian cottage cheese cubes in glossy makhani tomato butter gravy garnished with fresh cream and coriander leaves in a copper bowl." src="https://lh3.googleusercontent.com/aida-public/AB6AXuC5mVkieOowwsFpwAnfk4ECaHJIYMutlWkHK1AdlNUbDSA9l4GJtATKIYC_qiX2RJ7dTSVgjil216OiBkqA2TNw4h8x1uoblcLtCdJk2LLKhjeZlkm7LKx9sRfDBQHm0oOuLmIJ7uVoWJPy7BWPbrLzcdWMJoQyCDpnduk7As74u-b45ZQTCJ5PIwfOMbTZrpBNE8zkZBiT7SYb_E-2tjLag2gtZEO3gtVlSPkiBJ6iESmpzlARSczX"/>
+<span class="absolute bottom-1 left-1 px-1.5 py-0.5 rounded bg-surface-container-lowest/90 font-label-xs text-label-xs text-on-surface font-mono">#201</span>
+</div>
+<div class="flex flex-col">
+<h3 class="font-body-md-medium text-body-md-medium text-on-surface line-clamp-1 group-hover:text-primary transition-colors">Paneer Butter Masala</h3>
+<span class="font-label-xs text-label-xs text-on-surface-variant">Main Course • 5% GST</span>
+<div class="flex items-center justify-between mt-2 pt-2 bg-surface-container-low/50 -mx-space-md -mb-space-md px-space-md py-1.5 rounded-b-xl">
+<span class="font-headline-sm text-headline-sm text-on-surface font-bold font-mono">₹280.00</span>
+<span class="material-symbols-outlined text-primary text-[20px] bg-primary-fixed/50 rounded-lg p-0.5">add</span>
+</div>
+</div>
+</article>
+<!-- Item 4: Veg Biryani -->
+<article class="cursor-pointer group relative flex flex-col justify-between p-space-md bg-surface-container-lowest rounded-xl shadow-sm hover:shadow-md transition-all active:scale-[0.98]" onclick="addItemToCart('Veg Biryani', 220.00, 'Main Course')">
+<div class="flex items-start justify-between gap-1 mb-2">
+<span class="w-3 h-3 rounded-full bg-primary mt-1 shrink-0" title="Veg"></span>
+<span class="px-1.5 py-0.5 rounded bg-surface-container text-on-surface-variant font-label-xs text-label-xs">31 in stock</span>
+</div>
+<div class="h-28 rounded-lg overflow-hidden relative mb-space-sm bg-surface-container-low">
+<img class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300" data-alt="Aromatic basmati veg dum biryani layered with saffron, mint leaves, and roasted cashews presented in an authentic earthenware handi." src="https://lh3.googleusercontent.com/aida-public/AB6AXuBjh8muOz8E9GFeSV23PbUkrWnyWO0eOXLVWqTBVei5e7y_mCdLTteEei6FuQcsz2Kf3a3JTrkVYVo51p1K-V-MS3uFm9tlAksfcSgS7XPGzoMTakwl7ThKJ0E0y5YrgKyfWAFvtxw4CfI_dUvi32uFzCvYWmBMfVyZzw15PfcarYL-tD8mucXXoCGqEecQnraZKIrPZdocx6E0ep3tPqePfqprAo58plu3l2iuGDq4Rmm52M6WU7_0"/>
+<span class="absolute bottom-1 left-1 px-1.5 py-0.5 rounded bg-surface-container-lowest/90 font-label-xs text-label-xs text-on-surface font-mono">#204</span>
+</div>
+<div class="flex flex-col">
+<h3 class="font-body-md-medium text-body-md-medium text-on-surface line-clamp-1 group-hover:text-primary transition-colors">Veg Biryani</h3>
+<span class="font-label-xs text-label-xs text-on-surface-variant">Rice &amp; Breads • 5% GST</span>
+<div class="flex items-center justify-between mt-2 pt-2 bg-surface-container-low/50 -mx-space-md -mb-space-md px-space-md py-1.5 rounded-b-xl">
+<span class="font-headline-sm text-headline-sm text-on-surface font-bold font-mono">₹220.00</span>
+<span class="material-symbols-outlined text-primary text-[20px] bg-primary-fixed/50 rounded-lg p-0.5">add</span>
+</div>
+</div>
+</article>
+<!-- Item 5: Butter Naan -->
+<article class="cursor-pointer group relative flex flex-col justify-between p-space-md bg-surface-container-lowest rounded-xl shadow-sm hover:shadow-md transition-all active:scale-[0.98]" onclick="addItemToCart('Butter Naan', 45.00, 'Breads &amp; Rice')">
+<div class="flex items-start justify-between gap-1 mb-2">
+<span class="w-3 h-3 rounded-full bg-primary mt-1 shrink-0"></span>
+<span class="px-1.5 py-0.5 rounded bg-surface-container text-on-surface-variant font-label-xs text-label-xs">Unlimited prep</span>
+</div>
+<div class="h-28 rounded-lg overflow-hidden relative mb-space-sm bg-surface-container-low">
+<img class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300" data-alt="Fresh tandoori butter naan bread glistening with melted butter and charred blisters fresh from a clay oven on a brass tray." src="https://lh3.googleusercontent.com/aida-public/AB6AXuBBOOnpGiPBSCBJrRDIej4wuM_c5Z81QJ9cQ-_utEA9WRccxwuomrpF0ks3TZhbaPkaDVOsIr1weZs7FHOZ-lB0EUZHc99UgRo9rZVNbZH9bWeKLZqs1eoEYnmhvwQYRGnhCzb9my6xytNpgdKKiIr8tkSbWYexpK-9EB-wU_hDLSeLf4yGp7FtP1pT2dH4DzgUF1fKFyxvwNKZb74oun7uiLSYnCU62XlqAO5IOIbuJB3AOPSeuyer"/>
+<span class="absolute bottom-1 left-1 px-1.5 py-0.5 rounded bg-surface-container-lowest/90 font-label-xs text-label-xs text-on-surface font-mono">#301</span>
+</div>
+<div class="flex flex-col">
+<h3 class="font-body-md-medium text-body-md-medium text-on-surface line-clamp-1 group-hover:text-primary transition-colors">Butter Naan</h3>
+<span class="font-label-xs text-label-xs text-on-surface-variant">Tandoor Breads • 5% GST</span>
+<div class="flex items-center justify-between mt-2 pt-2 bg-surface-container-low/50 -mx-space-md -mb-space-md px-space-md py-1.5 rounded-b-xl">
+<span class="font-headline-sm text-headline-sm text-on-surface font-bold font-mono">₹45.00</span>
+<span class="material-symbols-outlined text-primary text-[20px] bg-primary-fixed/50 rounded-lg p-0.5">add</span>
+</div>
+</div>
+</article>
+<!-- Item 6: Chicken Dum Biryani -->
+<article class="cursor-pointer group relative flex flex-col justify-between p-space-md bg-surface-container-lowest rounded-xl shadow-sm hover:shadow-md transition-all active:scale-[0.98]" onclick="addItemToCart('Chicken Dum Biryani', 320.00, 'Main Course')">
+<div class="flex items-start justify-between gap-1 mb-2">
+<span class="w-3 h-3 rounded-full bg-tertiary mt-1 shrink-0" title="Non-Veg"></span>
+<span class="px-1.5 py-0.5 rounded bg-secondary-container/40 text-on-secondary-container font-label-xs text-label-xs">12 left</span>
+</div>
+<div class="h-28 rounded-lg overflow-hidden relative mb-space-sm bg-surface-container-low">
+<img class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300" data-alt="Traditional Hyderabadi chicken dum biryani with tender marinated chicken drumstick, long grain fragrant basmati rice, hard-boiled egg slice, and fresh mint sprig." src="https://lh3.googleusercontent.com/aida-public/AB6AXuAzBISjtW_8XRRFN5sa4ETQLcvbBX2Q9GIBvdHRYzyDfomwhMSLqDlQ0DAcqLDiYp9-CxCHBPQKK24MAd85NDe_ViKKtv5-YBMS2G6oQHKbzODUUeIVyozmuVZHfsEkYykI7K8jMDct-asVvo9fewBDsYjKwk0fHETqoFjX0Wx_F9vPowSXkTEQunRh5QtqJt-VJCCQpExYPX_Aj9qK06r0li5hqpqPbO01T_BJobkXR2yipHr5NSio"/>
+<span class="absolute bottom-1 left-1 px-1.5 py-0.5 rounded bg-surface-container-lowest/90 font-label-xs text-label-xs text-on-surface font-mono">#208</span>
+</div>
+<div class="flex flex-col">
+<h3 class="font-body-md-medium text-body-md-medium text-on-surface line-clamp-1 group-hover:text-primary transition-colors">Chicken Dum Biryani</h3>
+<span class="font-label-xs text-label-xs text-on-surface-variant">Speciality • 5% GST</span>
+<div class="flex items-center justify-between mt-2 pt-2 bg-surface-container-low/50 -mx-space-md -mb-space-md px-space-md py-1.5 rounded-b-xl">
+<span class="font-headline-sm text-headline-sm text-on-surface font-bold font-mono">₹320.00</span>
+<span class="material-symbols-outlined text-primary text-[20px] bg-primary-fixed/50 rounded-lg p-0.5">add</span>
+</div>
+</div>
+</article>
+<!-- Item 7: Fresh Lime Soda -->
+<article class="cursor-pointer group relative flex flex-col justify-between p-space-md bg-surface-container-lowest rounded-xl shadow-sm hover:shadow-md transition-all active:scale-[0.98]" onclick="addItemToCart('Fresh Lime Soda', 60.00, 'Cold Beverages')">
+<div class="flex items-start justify-between gap-1 mb-2">
+<span class="w-3 h-3 rounded-full bg-primary mt-1 shrink-0"></span>
+<span class="px-1.5 py-0.5 rounded bg-surface-container text-on-surface-variant font-label-xs text-label-xs">60 in stock</span>
+</div>
+<div class="h-28 rounded-lg overflow-hidden relative mb-space-sm bg-surface-container-low">
+<img class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300" data-alt="Sparkling fresh sweet and salted lime soda in a tall condensation-beaded glass with lemon wheel garnish and fresh mint leaves in warm restaurant ambiance." src="https://lh3.googleusercontent.com/aida-public/AB6AXuAu4OuDF1fJODtW8jsHxpK9e8dzE-S68YKI75Zx7CZIeNqY-TN1ASrrYSyOdC-jw65WwPiuwq6GkuUWNVJe_YhF-z_EcEMKs3i_pRBfPUagZdAy9Xc2Qm0lrk_PtetCmB5c76kX_CJSqM-_5jZ51gyn_ROJ-G8UZtS5N20AwZpRB4nhf-AIZCWFo7a8UjxDDj9BIhq1CWbG7KHbP5_O9mlsNjGid2CFfL0H2qIx7ipYCxXIb4OqRZV2"/>
+<span class="absolute bottom-1 left-1 px-1.5 py-0.5 rounded bg-surface-container-lowest/90 font-label-xs text-label-xs text-on-surface font-mono">#108</span>
+</div>
+<div class="flex flex-col">
+<h3 class="font-body-md-medium text-body-md-medium text-on-surface line-clamp-1 group-hover:text-primary transition-colors">Fresh Lime Soda</h3>
+<span class="font-label-xs text-label-xs text-on-surface-variant">Cold Beverages • 5% GST</span>
+<div class="flex items-center justify-between mt-2 pt-2 bg-surface-container-low/50 -mx-space-md -mb-space-md px-space-md py-1.5 rounded-b-xl">
+<span class="font-headline-sm text-headline-sm text-on-surface font-bold font-mono">₹60.00</span>
+<span class="material-symbols-outlined text-primary text-[20px] bg-primary-fixed/50 rounded-lg p-0.5">add</span>
+</div>
+</div>
+</article>
+<!-- Item 8: Cross-Vertical Demo - Paracetamol 650 -->
+<article class="cursor-pointer group relative flex flex-col justify-between p-space-md bg-surface-container-lowest rounded-xl shadow-sm hover:shadow-md transition-all active:scale-[0.98]" onclick="addItemToCart('Paracetamol 650 strip', 30.00, 'Pharmacy')">
+<div class="flex items-start justify-between gap-1 mb-2">
+<span class="px-1.5 py-0.5 rounded bg-primary-fixed text-on-primary-fixed font-label-xs text-label-xs font-semibold">Pharma OTC</span>
+<span class="px-1.5 py-0.5 rounded bg-surface-container text-on-surface-variant font-label-xs text-label-xs">110 strips</span>
+</div>
+<div class="h-28 rounded-lg overflow-hidden relative mb-space-sm bg-surface-container-low">
+<img class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300" data-alt="Pharmaceutical blister strip of paracetamol 650 tablets resting cleanly on a clinical white marble counter surface with soft green medical cross lighting." src="https://lh3.googleusercontent.com/aida-public/AB6AXuACfVwU4AKVkHDgGowzLa5F-o09C_4S-HwkcE1yXzry_ixWDYv11sV8JqGOsu-rK53cdO_d5qIqIxlusE_vSWZxsP7wsPs7WAeV9JhkGxmgmp21fX8Kp16OMull3cAy8F5zcAyMeuCjKK0_kGaSU-k4jcPXiJHPkhOJKG0IKmoSpsz2Syr4meRAUjw3A4AGPib-v1N5OFmZOLJ2mDgvBgLJGxHWvm3Um-ZBurpbxEIWrYSn9io3jDA8"/>
+<span class="absolute bottom-1 left-1 px-1.5 py-0.5 rounded bg-surface-container-lowest/90 font-label-xs text-label-xs text-on-surface font-mono">#901</span>
+</div>
+<div class="flex flex-col">
+<h3 class="font-body-md-medium text-body-md-medium text-on-surface line-clamp-1 group-hover:text-primary transition-colors">Paracetamol 650 strip</h3>
+<span class="font-label-xs text-label-xs text-on-surface-variant">Healthcare • 12% GST</span>
+<div class="flex items-center justify-between mt-2 pt-2 bg-surface-container-low/50 -mx-space-md -mb-space-md px-space-md py-1.5 rounded-b-xl">
+<span class="font-headline-sm text-headline-sm text-on-surface font-bold font-mono">₹30.00</span>
+<span class="material-symbols-outlined text-primary text-[20px] bg-primary-fixed/50 rounded-lg p-0.5">add</span>
+</div>
+</div>
+</article>
+</div>
+</section>
+<!-- RIGHT PANEL: Current Order & Billing Register Drawer (420px fixed target on desktop) -->
+<aside aria-label="Digital Register Cart" class="xl:col-span-5 2xl:col-span-4 w-full flex flex-col bg-surface-container-lowest rounded-2xl shadow-md overflow-hidden sticky top-[72px]">
+<!-- Cart Header & Guest/Table Meta -->
+<div class="p-space-md bg-surface-container-low flex flex-col gap-space-xs">
+<div class="flex items-center justify-between">
+<div class="flex items-center gap-space-xs">
+<span class="px-2 py-0.5 rounded bg-primary-container text-on-primary font-label-xs text-label-xs uppercase tracking-wider font-bold">Table T-08</span>
+<span class="font-body-sm-medium text-body-sm-medium text-on-surface">4 Guests</span>
+</div>
+<div class="flex items-center gap-space-xs">
+<span class="px-2 py-0.5 rounded bg-surface-container text-on-surface-variant font-mono text-label-xs">KOT #1048</span>
+<button class="w-7 h-7 rounded-lg flex items-center justify-center text-on-surface-variant hover:text-error hover:bg-error-container/40 transition-colors" title="Void Order" type="button">
+<span class="material-symbols-outlined text-[18px]">delete_sweep</span>
+</button>
+</div>
+</div>
+<!-- Attached Customer Identity Card & Loyalty Point Badge -->
+<div class="flex items-center justify-between p-space-sm rounded-xl bg-surface-container-lowest shadow-sm mt-1">
+<div class="flex items-center gap-space-sm min-w-0">
+<div class="w-8 h-8 rounded-full bg-secondary-fixed text-on-secondary-fixed flex items-center justify-center font-bold text-label-md shrink-0">
+              AS
+            </div>
+<div class="flex flex-col min-w-0">
+<div class="flex items-center gap-1">
+<span class="font-body-sm-medium text-body-sm-medium text-on-surface truncate">Ananya Sahoo</span>
+<span class="material-symbols-outlined text-primary text-[14px]" title="Verified Regular">verified</span>
+</div>
+<span class="font-label-xs text-label-xs text-on-surface-variant truncate">+91 98765 43210</span>
+</div>
+</div>
+<!-- Saffron Loyalty Points Badge & Action -->
+<div class="flex flex-col items-end shrink-0">
+<div class="flex items-center gap-1 px-2 py-0.5 rounded-full bg-secondary-fixed/50 text-on-secondary-container text-label-xs font-semibold">
+<span class="material-symbols-outlined text-[13px] text-secondary">stars</span>
+<span>420 pts</span>
+</div>
+<button class="text-primary hover:text-primary-container text-[11px] font-body-sm-medium font-semibold underline mt-0.5 cursor-pointer" type="button">
+              Redeem
+            </button>
+</div>
+</div>
+</div>
+<!-- Line Items List (High-density tabular layout with touch steppers) -->
+<div class="flex flex-col max-h-[310px] overflow-y-auto px-space-md py-space-sm divide-y divide-surface-container-low" id="cartItemList">
+<!-- Line Item 1 -->
+<div class="py-space-sm flex flex-col gap-1 group">
+<div class="flex items-center justify-between">
+<div class="flex items-center gap-2 min-w-0 flex-1 pr-2">
+<span class="w-2 h-2 rounded-full bg-primary shrink-0"></span>
+<span class="font-body-sm-medium text-body-sm-medium text-on-surface truncate">Masala Chai</span>
+</div>
+<div class="flex items-center gap-3 shrink-0">
+<!-- Stepper -->
+<div class="flex items-center bg-surface-container-low rounded-lg p-0.5">
+<button class="w-6 h-6 flex items-center justify-center rounded text-on-surface hover:bg-surface-container text-body-sm font-bold" type="button">-</button>
+<span class="w-6 text-center font-tabular-data text-body-sm-medium text-on-surface">2</span>
+<button class="w-6 h-6 flex items-center justify-center rounded text-on-surface hover:bg-surface-container text-body-sm font-bold" type="button">+</button>
+</div>
+<span class="w-16 text-right font-tabular-data text-body-sm-medium text-on-surface font-mono font-semibold">₹60.00</span>
+<button class="text-outline-variant hover:text-error transition-colors p-1" type="button">
+<span class="material-symbols-outlined text-[16px]">close</span>
+</button>
+</div>
+</div>
+<div class="flex items-center justify-between pl-4">
+<span class="font-label-xs text-label-xs text-primary italic">Note: Less sugar, extra ginger</span>
+<button class="font-label-xs text-label-xs text-outline hover:text-primary flex items-center gap-0.5" type="button">
+<span class="material-symbols-outlined text-[12px]">edit_note</span> Edit note
+            </button>
+</div>
+</div>
+<!-- Line Item 2 -->
+<div class="py-space-sm flex flex-col gap-1 group">
+<div class="flex items-center justify-between">
+<div class="flex items-center gap-2 min-w-0 flex-1 pr-2">
+<span class="w-2 h-2 rounded-full bg-primary shrink-0"></span>
+<span class="font-body-sm-medium text-body-sm-medium text-on-surface truncate">Paneer Butter Masala</span>
+</div>
+<div class="flex items-center gap-3 shrink-0">
+<div class="flex items-center bg-surface-container-low rounded-lg p-0.5">
+<button class="w-6 h-6 flex items-center justify-center rounded text-on-surface hover:bg-surface-container text-body-sm font-bold" type="button">-</button>
+<span class="w-6 text-center font-tabular-data text-body-sm-medium text-on-surface">1</span>
+<button class="w-6 h-6 flex items-center justify-center rounded text-on-surface hover:bg-surface-container text-body-sm font-bold" type="button">+</button>
+</div>
+<span class="w-16 text-right font-tabular-data text-body-sm-medium text-on-surface font-mono font-semibold">₹280.00</span>
+<button class="text-outline-variant hover:text-error transition-colors p-1" type="button">
+<span class="material-symbols-outlined text-[16px]">close</span>
+</button>
+</div>
+</div>
+<div class="flex items-center justify-between pl-4">
+<span class="font-label-xs text-label-xs text-on-surface-variant/80 italic">Medium spice grade</span>
+<button class="font-label-xs text-label-xs text-outline hover:text-primary flex items-center gap-0.5" type="button">
+<span class="material-symbols-outlined text-[12px]">edit_note</span> Edit note
+            </button>
+</div>
+</div>
+<!-- Line Item 3 -->
+<div class="py-space-sm flex flex-col gap-1 group">
+<div class="flex items-center justify-between">
+<div class="flex items-center gap-2 min-w-0 flex-1 pr-2">
+<span class="w-2 h-2 rounded-full bg-primary shrink-0"></span>
+<span class="font-body-sm-medium text-body-sm-medium text-on-surface truncate">Veg Biryani</span>
+</div>
+<div class="flex items-center gap-3 shrink-0">
+<div class="flex items-center bg-surface-container-low rounded-lg p-0.5">
+<button class="w-6 h-6 flex items-center justify-center rounded text-on-surface hover:bg-surface-container text-body-sm font-bold" type="button">-</button>
+<span class="w-6 text-center font-tabular-data text-body-sm-medium text-on-surface">2</span>
+<button class="w-6 h-6 flex items-center justify-center rounded text-on-surface hover:bg-surface-container text-body-sm font-bold" type="button">+</button>
+</div>
+<span class="w-16 text-right font-tabular-data text-body-sm-medium text-on-surface font-mono font-semibold">₹440.00</span>
+<button class="text-outline-variant hover:text-error transition-colors p-1" type="button">
+<span class="material-symbols-outlined text-[16px]">close</span>
+</button>
+</div>
+</div>
+<div class="flex items-center justify-between pl-4">
+<span class="font-label-xs text-label-xs text-on-surface-variant/80 italic">Serve with extra Salan</span>
+<button class="font-label-xs text-label-xs text-outline hover:text-primary flex items-center gap-0.5" type="button">
+<span class="material-symbols-outlined text-[12px]">edit_note</span> Edit note
+            </button>
+</div>
+</div>
+<!-- Line Item 4 -->
+<div class="py-space-sm flex flex-col gap-1 group">
+<div class="flex items-center justify-between">
+<div class="flex items-center gap-2 min-w-0 flex-1 pr-2">
+<span class="w-2 h-2 rounded-full bg-primary shrink-0"></span>
+<span class="font-body-sm-medium text-body-sm-medium text-on-surface truncate">Cold Coffee</span>
+</div>
+<div class="flex items-center gap-3 shrink-0">
+<div class="flex items-center bg-surface-container-low rounded-lg p-0.5">
+<button class="w-6 h-6 flex items-center justify-center rounded text-on-surface hover:bg-surface-container text-body-sm font-bold" type="button">-</button>
+<span class="w-6 text-center font-tabular-data text-body-sm-medium text-on-surface">1</span>
+<button class="w-6 h-6 flex items-center justify-center rounded text-on-surface hover:bg-surface-container text-body-sm font-bold" type="button">+</button>
+</div>
+<span class="w-16 text-right font-tabular-data text-body-sm-medium text-on-surface font-mono font-semibold">₹120.00</span>
+<button class="text-outline-variant hover:text-error transition-colors p-1" type="button">
+<span class="material-symbols-outlined text-[16px]">close</span>
+</button>
+</div>
+</div>
+</div>
+</div>
+<!-- Pricing Summary & Tax Breakdown Box -->
+<div class="p-space-md bg-surface-container-low flex flex-col gap-space-xs text-body-sm">
+<div class="flex items-center justify-between text-on-surface-variant">
+<span>Items Subtotal (6 items)</span>
+<span class="font-mono font-medium text-on-surface">₹900.00</span>
+</div>
+<div class="flex items-center justify-between text-on-surface-variant">
+<span>CGST (2.5%)</span>
+<span class="font-mono text-on-surface">₹22.50</span>
+</div>
+<div class="flex items-center justify-between text-on-surface-variant">
+<span>SGST (2.5%)</span>
+<span class="font-mono text-on-surface">₹22.50</span>
+</div>
+<!-- Special Discount Tag with Coral #E5484D Tone -->
+<div class="flex items-center justify-between p-1.5 rounded-lg bg-tertiary-container/15 text-tertiary">
+<div class="flex items-center gap-1 font-label-xs text-label-xs font-semibold">
+<span class="material-symbols-outlined text-[15px]">loyalty</span>
+<span>Coupon "FLAT10" (10% Off)</span>
+</div>
+<span class="font-mono font-bold">-₹90.00</span>
+</div>
+<div class="flex items-center justify-between text-on-surface-variant text-label-xs pt-1">
+<span>Auto Round Off</span>
+<span class="font-mono text-on-surface">₹0.00</span>
+</div>
+<!-- Prominent Grand Total Display -->
+<div class="flex items-baseline justify-between pt-space-xs mt-space-xs bg-surface-container-lowest p-space-sm rounded-xl shadow-sm">
+<div class="flex flex-col">
+<span class="font-label-md text-label-md uppercase tracking-wider text-on-surface-variant">Payable Amount</span>
+<span class="font-label-xs text-label-xs text-outline">Incl. All Central &amp; State Taxes</span>
+</div>
+<div class="text-right">
+<span class="font-headline-xl text-headline-xl font-bold font-headline-xl text-primary leading-none tracking-tight">₹855.00</span>
+</div>
+</div>
+</div>
+<!-- Payment Tender Selector Strip -->
+<div class="p-space-md bg-surface-container-lowest flex flex-col gap-space-md">
+<div class="flex flex-col gap-1.5">
+<span class="font-label-xs text-label-xs text-on-surface-variant uppercase tracking-wider font-semibold">Select Tender Mode</span>
+<div class="grid grid-cols-3 gap-1.5">
+<button class="tender-btn active flex flex-col items-center justify-center p-2 rounded-lg bg-primary text-on-primary shadow-sm hover:opacity-95 transition-all" onclick="selectTender(this)" type="button">
+<span class="material-symbols-outlined text-[20px]">payments</span>
+<span class="font-body-sm-medium text-body-sm-medium mt-0.5">Cash</span>
+<kbd class="mt-0.5 px-1 bg-on-primary/20 rounded font-kbd-shortcut text-[10px]">F6</kbd>
+</button>
+<button class="tender-btn flex flex-col items-center justify-center p-2 rounded-lg bg-surface-container text-on-surface hover:bg-surface-container-high transition-all" onclick="selectTender(this)" type="button">
+<span class="material-symbols-outlined text-[20px]">qr_code_2</span>
+<span class="font-body-sm-medium text-body-sm-medium mt-0.5">UPI / QR</span>
+<kbd class="mt-0.5 px-1 bg-surface-container-lowest rounded font-kbd-shortcut text-[10px] text-on-surface-variant">F7</kbd>
+</button>
+<button class="tender-btn flex flex-col items-center justify-center p-2 rounded-lg bg-surface-container text-on-surface hover:bg-surface-container-high transition-all" onclick="selectTender(this)" type="button">
+<span class="material-symbols-outlined text-[20px]">credit_card</span>
+<span class="font-body-sm-medium text-body-sm-medium mt-0.5">Card (POS)</span>
+</button>
+<button class="tender-btn flex flex-col items-center justify-center p-2 rounded-lg bg-surface-container text-on-surface hover:bg-surface-container-high transition-all" onclick="selectTender(this)" type="button">
+<span class="material-symbols-outlined text-[20px]">hotel</span>
+<span class="font-body-sm-medium text-body-sm-medium mt-0.5">Room Folio</span>
+</button>
+<button class="tender-btn flex flex-col items-center justify-center p-2 rounded-lg bg-surface-container text-on-surface hover:bg-surface-container-high transition-all" onclick="selectTender(this)" type="button">
+<span class="material-symbols-outlined text-[20px]">call_split</span>
+<span class="font-body-sm-medium text-body-sm-medium mt-0.5">Split Bill</span>
+</button>
+<button class="tender-btn flex flex-col items-center justify-center p-2 rounded-lg bg-surface-container text-on-surface hover:bg-surface-container-high transition-all" onclick="openMoreTenders()" type="button">
+<span class="material-symbols-outlined text-[20px]">more_horiz</span>
+<span class="font-body-sm-medium text-body-sm-medium mt-0.5">Credit/Agg.</span>
+</button>
+</div>
+</div>
+<!-- Terminal Primary Action Buttons -->
+<div class="flex flex-col gap-space-xs">
+<!-- Main Payment Execution Button -->
+<button class="w-full h-12 rounded-xl bg-primary-container text-on-primary font-headline-sm text-headline-sm flex items-center justify-center gap-space-sm hover:brightness-105 active:scale-[0.99] shadow-md transition-all" onclick="executeSettleOrder()" type="button">
+<span class="material-symbols-outlined text-[22px]">print</span>
+<span>Pay ₹855.00 &amp; Print KOT</span>
+<kbd class="ml-1 px-1.5 py-0.5 rounded bg-on-primary/20 text-on-primary font-kbd-shortcut text-kbd-shortcut">F2</kbd>
+</button>
+<!-- Dual Secondary Helpers: Hold Bill & Quick Print KOT Only -->
+<div class="grid grid-cols-2 gap-space-xs">
+<button class="h-9 rounded-lg bg-surface-container-low hover:bg-surface-container text-on-surface font-body-sm-medium text-body-sm-medium flex items-center justify-center gap-1.5 transition-colors" type="button">
+<span class="material-symbols-outlined text-[18px]">pause_circle</span>
+<span>Hold Bill</span>
+<kbd class="px-1 py-0.2 rounded bg-surface-container-lowest font-kbd-shortcut text-kbd-shortcut text-on-surface-variant">F4</kbd>
+</button>
+<button class="h-9 rounded-lg bg-surface-container-low hover:bg-surface-container text-on-surface font-body-sm-medium text-body-sm-medium flex items-center justify-center gap-1.5 transition-colors" type="button">
+<span class="material-symbols-outlined text-[18px]">receipt_long</span>
+<span>Print KOT Only</span>
+<kbd class="px-1 py-0.2 rounded bg-surface-container-lowest font-kbd-shortcut text-kbd-shortcut text-on-surface-variant">F8</kbd>
+</button>
+</div>
+</div>
+</div>
+</aside>
+</div>
+<!-- Toast Notification Template Container (for interactive clicks) -->
+<div class="fixed bottom-6 right-6 z-50 transform translate-y-24 opacity-0 transition-all duration-300 pointer-events-none flex items-center gap-space-sm px-space-md py-space-sm rounded-xl bg-inverse-surface text-inverse-on-surface shadow-xl" id="posToast">
+<span class="material-symbols-outlined text-primary-fixed text-[20px]" id="toastIcon">check_circle</span>
+<span class="font-body-sm-medium text-body-sm-medium" id="toastMessage">Item added to active bill</span>
+</div>
+</div>
+<script>
+  function selectMode(button) {
+    const parent = button.parentElement;
+    parent.querySelectorAll('button').forEach(btn => {
+      btn.className = "flex items-center gap-space-xs px-space-md py-1.5 rounded-lg text-on-surface-variant hover:text-on-surface font-body-sm-medium text-body-sm-medium transition-all";
+    });
+    button.className = "flex items-center gap-space-xs px-space-md py-1.5 rounded-lg bg-primary-container text-on-primary font-body-sm-medium text-body-sm-medium shadow-sm transition-all";
+    showToast(`Switched operational mode to ${button.innerText.trim()}`);
+  }
+
+  function filterCategory(categoryName, button) {
+    document.querySelectorAll('.category-btn').forEach(btn => {
+      btn.className = "category-btn whitespace-nowrap px-space-md py-2 rounded-lg bg-surface-container-lowest text-on-surface hover:bg-surface-container font-body-sm-medium text-body-sm-medium transition-all";
+    });
+    button.className = "category-btn whitespace-nowrap px-space-md py-2 rounded-lg bg-primary-container text-on-primary font-body-sm-medium text-body-sm-medium shadow-sm transition-all";
+    showToast(`Showing: ${categoryName}`);
+  }
+
+  function selectTender(button) {
+    document.querySelectorAll('.tender-btn').forEach(btn => {
+      btn.className = "tender-btn flex flex-col items-center justify-center p-2 rounded-lg bg-surface-container text-on-surface hover:bg-surface-container-high transition-all";
+    });
+    button.className = "tender-btn active flex flex-col items-center justify-center p-2 rounded-lg bg-primary text-on-primary shadow-sm hover:opacity-95 transition-all";
+  }
+
+  function openMoreTenders() {
+    showToast("Loaded extended aggregators: Zomato, Swiggy, Corporate Ledger.");
+  }
+
+  function addItemToCart(name, price, cat) {
+    showToast(`Added 1x ${name} (₹${price.toFixed(2)})`);
+  }
+
+  function executeSettleOrder() {
+    showToast("Processing ₹855.00 • Invoice #INV-8492 issued & KOT sent to Kitchen!");
+  }
+
+  function showToast(msg) {
+    const toast = document.getElementById('posToast');
+    const msgEl = document.getElementById('toastMessage');
+    if (!toast || !msgEl) return;
+    msgEl.innerText = msg;
+    toast.classList.remove('translate-y-24', 'opacity-0');
+    toast.classList.add('translate-y-0', 'opacity-100');
+    setTimeout(() => {
+      toast.classList.add('translate-y-24', 'opacity-0');
+      toast.classList.remove('translate-y-0', 'opacity-100');
+    }, 2400);
+  }
+
+  // Keyboard shortcut listener to simulate high velocity desktop cashier workflow
+  document.addEventListener('keydown', (e) => {
+    if (e.key === 'F1') {
+      e.preventDefault();
+      document.getElementById('itemSearchInput')?.focus();
+    } else if (e.key === 'F2') {
+      e.preventDefault();
+      executeSettleOrder();
+    } else if (e.key === 'F4') {
+      e.preventDefault();
+      showToast("Order Held: Saved to Quick Buffer");
+    } else if (e.key === 'F8') {
+      e.preventDefault();
+      showToast("Printing KOT #1048 to Kitchen Printer 1 (Bake/Curry)");
+    }
+  });
+</script></main></div></body></html>

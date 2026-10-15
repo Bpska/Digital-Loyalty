@@ -1,0 +1,7 @@
+import { createHash } from 'node:crypto';
+export type LegacyExport={snapshotId:string;users?:unknown[];businesses?:unknown[];memberships?:unknown[];branches?:unknown[];loyaltyBalances?:unknown[]};
+export const stableJson=(value:unknown):string=>{if(Array.isArray(value))return '['+value.map(stableJson).join(',')+']';if(value&&typeof value==='object')return '{'+Object.entries(value as Record<string,unknown>).sort(([a],[b])=>a.localeCompare(b)).map(([k,v])=>JSON.stringify(k)+':'+stableJson(v)).join(',')+'}';return JSON.stringify(value)};
+export const checksum=(value:unknown):string=>createHash('sha256').update(stableJson(value)).digest('hex');
+export function validateExport(value:unknown):LegacyExport{if(!value||typeof value!=='object')throw new Error('Legacy export must be a JSON object');const data=value as LegacyExport;if(!data.snapshotId||typeof data.snapshotId!=='string')throw new Error('snapshotId is required');for(const key of ['users','businesses','memberships','branches','loyaltyBalances'] as const)if(data[key]!==undefined&&!Array.isArray(data[key]))throw new Error(key+' must be an array');return data}
+export const countExport=(data:LegacyExport)=>({users:data.users?.length??0,businesses:data.businesses?.length??0,memberships:data.memberships?.length??0,branches:data.branches?.length??0,loyaltyBalances:data.loyaltyBalances?.length??0});
+export const reconciliation=(source:number,target:number,tolerance=0)=>({source,target,delta:target-source,tolerance,status:Math.abs(target-source)<=tolerance?'PASSED' as const:'FAILED' as const});

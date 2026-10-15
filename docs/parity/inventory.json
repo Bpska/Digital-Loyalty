@@ -1,0 +1,16 @@
+﻿{
+  "version": 1,
+  "mount": "/api/v1",
+  "groups": {
+    "auth": ["POST /auth/register", "POST /auth/google", "POST /auth/register-business", "POST /auth/otp/send", "POST /auth/otp/verify", "POST /auth/login", "POST /auth/refresh", "POST /auth/logout", "GET /auth/me", "PATCH /auth/profile", "POST /auth/send-email-otp", "POST /auth/verify-email-otp", "POST /auth/resend-email-otp", "POST /auth/forgot-password", "POST /auth/reset-password"],
+    "customer": ["GET /customer/dashboard", "GET /customer/nearby-branches", "GET /customer/profile", "PATCH /customer/profile", "POST /customer/profile/avatar", "DELETE /customer/account", "GET /customer/points-history", "GET /customer/rewards", "POST /customer/support-message"],
+    "checkins": ["GET /checkins/public/count", "POST /checkins", "POST /checkins/redeem", "GET /checkins/history", "GET /checkins/business/:businessId", "PATCH /checkins/:checkInId/status", "POST /checkins/:checkInId/cancel", "DELETE /checkins/:checkInId"],
+    "loyaltyApproval": ["GET /loyalty-approval/levels/:businessId", "POST /loyalty-approval/levels", "PATCH /loyalty-approval/levels/:levelId", "DELETE /loyalty-approval/levels/:levelId", "POST /loyalty-approval/request", "GET /loyalty-approval/requests/:businessId", "POST /loyalty-approval/approve/:requestId", "POST /loyalty-approval/reject/:requestId", "GET /loyalty-approval/history", "GET /loyalty-approval/analytics/:businessId", "GET /loyalty-approval/settings/:businessId", "POST /loyalty-approval/settings/:businessId", "POST /loyalty-approval/approve-wallet/:requestId", "DELETE /loyalty-approval/approve-wallet/:requestId", "POST /loyalty-approval/redeem-wallet-reward/:businessId"],
+    "coupons": ["GET /coupons/business/:businessId", "POST /coupons", "POST /coupons/validate", "POST /coupons/:couponId/claim", "PATCH /coupons/:couponId", "DELETE /coupons/:couponId", "POST /coupons/admin-apply", "GET /coupons/usage-history/:businessId"],
+    "notifications": ["GET /notifications", "POST /notifications/send", "GET /notifications/sent-campaigns", "POST /notifications/read-all", "DELETE /notifications/clear-all", "PATCH /notifications/:notificationId/read", "GET /notifications/unread-count", "GET /notifications/vapid-key", "POST /notifications/subscribe"],
+    "reviews": ["POST /reviews/generate", "POST /reviews/track-selection", "POST /reviews/track-click", "GET /reviews/google-url/:businessId", "GET /reviews/business-details/:businessId", "GET /reviews/settings/:businessId", "POST /reviews/settings/:businessId", "GET /reviews/search-places/:businessId"]
+  },
+  "blockers": ["BLOCKER-001"],
+  "migrationOrder": ["compatibility", "auth", "customer-reads", "checkins-loyalty", "coupons", "notifications", "reviews-profile", "business-loyalty"]
+}
+

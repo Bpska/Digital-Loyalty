@@ -1,0 +1,342 @@
+{
+  "projectTitle": "KLYRO Business Management Suite",
+  "projectId": "projects/8935303447024635198",
+  "deviceType": "DESKTOP",
+  "designTheme": {
+    "colorMode": "LIGHT",
+    "font": "PLUS_JAKARTA_SANS",
+    "roundness": "ROUND_EIGHT",
+    "customColor": "#0f766e",
+    "headlineFont": "PLUS_JAKARTA_SANS",
+    "bodyFont": "INTER",
+    "labelFont": "INTER",
+    "namedColors": {
+      "on_background": "#141b2b",
+      "error_container": "#ffdad6",
+      "surface": "#f9f9ff",
+      "surface_container_high": "#e1e8fd",
+      "on_secondary_fixed": "#2a1700",
+      "on_primary_fixed": "#00201d",
+      "on_surface_variant": "#3e4947",
+      "on_surface": "#141b2b",
+      "on_primary": "#ffffff",
+      "inverse_surface": "#293040",
+      "secondary_fixed": "#ffddb8",
+      "outline": "#6e7977",
+      "on_error_container": "#93000a",
+      "on_primary_container": "#a3faef",
+      "surface_bright": "#f9f9ff",
+      "error": "#ba1a1a",
+      "tertiary_fixed": "#ffdad8",
+      "on_tertiary_fixed_variant": "#92011a",
+      "on_secondary_fixed_variant": "#653e00",
+      "surface_tint": "#006a63",
+      "on_tertiary_container": "#ffe4e2",
+      "secondary_container": "#fea619",
+      "primary_container": "#0f766e",
+      "surface_container_lowest": "#ffffff",
+      "tertiary_container": "#c43038",
+      "secondary_fixed_dim": "#ffb95f",
+      "tertiary_fixed_dim": "#ffb3b0",
+      "on_secondary_container": "#684000",
+      "on_tertiary": "#ffffff",
+      "on_error": "#ffffff",
+      "surface_container_low": "#f1f3ff",
+      "surface_dim": "#d3daef",
+      "tertiary": "#a11323",
+      "background": "#f9f9ff",
+      "inverse_on_surface": "#edf0ff",
+      "surface_container_highest": "#dce2f7",
+      "primary": "#005c55",
+      "secondary": "#855300",
+      "primary_fixed": "#9cf2e8",
+      "surface_variant": "#dce2f7",
+      "on_primary_fixed_variant": "#00504a",
+      "outline_variant": "#bdc9c6",
+      "inverse_primary": "#80d5cb",
+      "on_secondary": "#ffffff",
+      "on_tertiary_fixed": "#410006",
+      "primary_fixed_dim": "#80d5cb",
+      "surface_container": "#e9edff"
+    },
+    "designMd": "---\nname: KLYRO Business System\ncolors:\n  surface: '#f9f9ff'\n  surface-dim: '#d3daef'\n  surface-bright: '#f9f9ff'\n  surface-container-lowest: '#ffffff'\n  surface-container-low: '#f1f3ff'\n  surface-container: '#e9edff'\n  surface-container-high: '#e1e8fd'\n  surface-container-highest: '#dce2f7'\n  on-surface: '#141b2b'\n  on-surface-variant: '#3e4947'\n  inverse-surface: '#293040'\n  inverse-on-surface: '#edf0ff'\n  outline: '#6e7977'\n  outline-variant: '#bdc9c6'\n  surface-tint: '#006a63'\n  primary: '#005c55'\n  on-primary: '#ffffff'\n  primary-container: '#0f766e'\n  on-primary-container: '#a3faef'\n  inverse-primary: '#80d5cb'\n  secondary: '#855300'\n  on-secondary: '#ffffff'\n  secondary-container: '#fea619'\n  on-secondary-container: '#684000'\n  tertiary: '#a11323'\n  on-tertiary: '#ffffff'\n  tertiary-container: '#c43038'\n  on-tertiary-container: '#ffe4e2'\n  error: '#ba1a1a'\n  on-error: '#ffffff'\n  error-container: '#ffdad6'\n  on-error-container: '#93000a'\n  primary-fixed: '#9cf2e8'\n  primary-fixed-dim: '#80d5cb'\n  on-primary-fixed: '#00201d'\n  on-primary-fixed-variant: '#00504a'\n  secondary-fixed: '#ffddb8'\n  secondary-fixed-dim: '#ffb95f'\n  on-secondary-fixed: '#2a1700'\n  on-secondary-fixed-variant: '#653e00'\n  tertiary-fixed: '#ffdad8'\n  tertiary-fixed-dim: '#ffb3b0'\n  on-tertiary-fixed: '#410006'\n  on-tertiary-fixed-variant: '#92011a'\n  background: '#f9f9ff'\n  on-background: '#141b2b'\n  surface-variant: '#dce2f7'\ntypography:\n  headline-xl:\n    fontFamily: Plus Jakarta Sans\n    fontSize: 2rem\n    fontWeight: '700'\n    lineHeight: 2.5rem\n    letterSpacing: -0.02em\n  headline-lg:\n    fontFamily: Plus Jakarta Sans\n    fontSize: 1.5rem\n    fontWeight: '700'\n    lineHeight: 2rem\n    letterSpacing: -0.02em\n  headline-md:\n    fontFamily: Plus Jakarta Sans\n    fontSize: 1.25rem\n    fontWeight: '600'\n    lineHeight: 1.75rem\n    letterSpacing: -0.01em\n  headline-sm:\n    fontFamily: Plus Jakarta Sans\n    fontSize: 1.125rem\n    fontWeight: '600'\n    lineHeight: 1.5rem\n    letterSpacing: -0.01em\n  metric-kpi:\n    fontFamily: Plus Jakarta Sans\n    fontSize: 1.75rem\n    fontWeight: '700'\n    lineHeight: 2.25rem\n    letterSpacing: -0.02em\n  body-lg:\n    fontFamily: Inter\n    fontSize: 1rem\n    fontWeight: '400'\n    lineHeight: 1.5rem\n    letterSpacing: 0em\n  body-md:\n    fontFamily: Inter\n    fontSize: 0.875rem\n    fontWeight: '400'\n    lineHeight: 1.25rem\n    letterSpacing: 0em\n  body-md-medium:\n    fontFamily: Inter\n    fontSize: 0.875rem\n    fontWeight: '500'\n    lineHeight: 1.25rem\n    letterSpacing: 0em\n  body-sm:\n    fontFamily: Inter\n    fontSize: 0.75rem\n    fontWeight: '400'\n    lineHeight: 1rem\n    letterSpacing: 0em\n  body-sm-medium:\n    fontFamily: Inter\n    fontSize: 0.75rem\n    fontWeight: '500'\n    lineHeight: 1rem\n    letterSpacing: 0em\n  tabular-data:\n    fontFamily: Inter\n    fontSize: 0.875rem\n    fontWeight: '500'\n    lineHeight: 1.25rem\n    letterSpacing: 0em\n  label-md:\n    fontFamily: Inter\n    fontSize: 0.75rem\n    fontWeight: '600'\n    lineHeight: 1rem\n    letterSpacing: 0.02em\n  label-xs:\n    fontFamily: Inter\n    fontSize: 0.6875rem\n    fontWeight: '600'\n    lineHeight: 0.875rem\n    letterSpacing: 0.04em\n  kbd-shortcut:\n    fontFamily: Inter\n    fontSize: 0.6875rem\n    fontWeight: '500'\n    lineHeight: 0.875rem\n    letterSpacing: 0.02em\nrounded:\n  sm: 0.25rem\n  DEFAULT: 0.5rem\n  md: 0.75rem\n  lg: 1rem\n  xl: 1.5rem\n  full: 9999px\nspacing:\n  gutter: 1rem\n  margin: 1.5rem\n  space-xs: 0.25rem\n  space-sm: 0.5rem\n  space-md: 0.75rem\n  space-lg: 1rem\n  space-xl: 1.5rem\n---\n\n## Brand & Style\n\n### Brand Personality & Core Audience\nThis design system powers high-volume, multi-vertical business operations across India—spanning hospitality, dining, grocery/kirana, and clinical retail. Designed for operational clarity during grueling 12-hour shifts, the interface serves business proprietors, floor supervisors, and billing operators. The operational demeanor is composed, ultra-efficient, and structurally rigorous. It minimizes cognitive strain while handling rapid transaction recording, deep inventory reconciliations, and instant order statuses.\n\n### Design Movement: Modern Utilitarian Corporate\nThe design language adopts a disciplined, high-density corporate model focused on spatial efficiency, clear typographic hierarchies, and functional color coding:\n- **Structural Integrity:** Crisp 1px structural framing eliminates ambiguity between nested panels, tables, and inspection drawers.\n- **Tonal Hierarchy:** Subtle off-white canvas backgrounds juxtaposed with clean white card surfaces ensure effortless visual separation without heavy, distracting drop shadows.\n- **Rapid Visual Processing:** Dedicated semantic accents guide attention immediately to order stages, stock deficits, and monetary totals across wide desktop viewpoints.\n\n## Colors\n\n### Color Hierarchy & Roles\n- **Primary Brand Teal (`#0F766E`):** Represents precision and operational command. Utilized for primary actions, active navigation states, checked checkboxes, primary focus outlines, and interactive links.\n- **Secondary Loyalty Saffron (`#F59E0B`):** Dedicated to customer retention programs, loyalty points, coin accrual badges, and Tier VIP milestones.\n- **Tertiary Offer Coral (`#E5484D`):** Reserved for promotions, markdowns, limited-time coupon badges, and transactional bill deductions.\n- **Base Neutrals:** Canvas floor defaults to `#F7F8FA`, cards and drawers mount on pure `#FFFFFF`, inner line borders define regions with `#E5E7EB`, primary headings rest at `#111827`, and supportive metadata renders in `#6B7280`.\n\n### Semantic Tokens & Status Palette\n- **Success (`#16A34A`):** Completed orders, active table seating, verified payments, stock adequate.\n- **Warning (`#D97706`):** In-preparation orders, pending validation, low-inventory triggers.\n- **Danger (`#DC2626`):** Cancelled transactions, expired medication batches, void invoices, critical alerts.\n- **Info (`#2563EB`):** Incoming dispatch alerts, new web store syncs, scheduled reservations.\n\n### Surface Color Layers\n- **Surface Canvas (`#F7F8FA`):** Lowest foundational desktop layer behind all panels and table views.\n- **Surface Layer 1 (`#FFFFFF`):** High-level structured cards, sidebars, data-table containers, and top headers.\n- **Surface Layer 2 (`#F9FAFB`):** Table header strips, inner summary panels, disabled inputs, and inactive segmented controls.\n- **Surface Highlight (`#F0FDFA`):** Active row highlight, primary table selection tint, active menu item backing.\n\n## Typography\n\n### Typography Strategy & Rules\n- **Numerical Processing:** Always enable `font-feature-settings: \"tnum\" 1` across all body, cell, and KPI definitions. Numeric alignment must hold across currency columns, quantity calculations, and stock ledgers.\n- **Rupee Currency Representation:** Ensure the ₹ currency symbol is immediately followed by standard Indian comma placement conventions (e.g., `₹12,45,600.00`). Maintain equal weighting with the currency glyph to prevent visual float.\n- **Font Roles:**\n  - **Plus Jakarta Sans:** Dedicated to high-level context—main page headers, card headings, modal titles, and executive KPI values.\n  - **Inter:** All interactive data grids, data labels, subtext, transactional forms, and shortcut tooltips.\n- **Keyboard Shortcut Tokens (`kbd`):** Set in Inter, all-caps or symbolic formatting with high-contrast borders and slightly dimmed neutral text (e.g., `[Ctrl K]`, `[N]`, `[Esc]`).\n\n## Layout & Spacing\n\n### Layout Philosophy: Fixed Structural Anchor with Fluid Canvas\nThe desktop viewport operates on a permanent two-tier administrative frame:\n- **Navigation Sidebar:** Fixed at exactly `248px` width. Anchored to the viewport left edge, extending full height with overflow scrolling.\n- **Top Bar:** Fixed `56px` height extending from the sidebar's right edge across the viewport width. Houses hierarchical breadcrumbs, command bar, branch selector, and rapid entry actions.\n- **Working Canvas:** Spans the remainder of the viewport. Uses fluid grid distribution with a minimum viewport lock of `1280px` up to `1920px+` ultra-wide monitors. Outer content margin defaults to `1.5rem` (`margin`), with `1rem` column gutters (`gutter`).\n- **Inspection Detail Drawer:** Fixed `560px` right-pinned surface. Overlays or squeezes data canvas without disturbing core filter sets, allowing point-of-sale or bill inspection alongside full tables.\n\n### Density and Element Spacing\n- **Base Scale:** Standard 4px-increment spacing tokens (`0.25rem` to `1.5rem`).\n- Data density prioritizes compact form inputs (`36px` height) and tight table rows (`44px` height) to allow visibility of 15+ line items per view without vertical scrolling.\n\n## Elevation & Depth\n\n### Atmospheric Model: Tonal Separation & Low-Contrast Outlines\nDepth is established through subtle tonal layers combined with razor-thin structural borders (`1px solid #E5E7EB`) rather than aggressive dropshadows. This keeps screens crisp and readable in high-glare billing counters:\n\n- **Level 0 (Canvas Base):** Flat `#F7F8FA`. No elevation, no border.\n- **Level 1 (Structural Containers & Cards):** Flat `#FFFFFF` with a uniform perimeter border (`1px solid #E5E7EB`). Shadows are omitted or kept to micro-definition (`0 1px 2px 0 rgba(0, 0, 0, 0.04)`).\n- **Level 2 (Dropdowns, Branch Selectors, Action Menus):** Pure `#FFFFFF` surface, border `1px solid #E5E7EB`, floating shadow: `0 4px 6px -1px rgba(0, 0, 0, 0.08), 0 2px 4px -2px rgba(0, 0, 0, 0.04)`.\n- **Level 3 (Detail Drawer & Command Modal):** Pure `#FFFFFF` surface, left border `1px solid #E5E7EB`, shadow: `-8px 0 24px -4px rgba(0, 0, 0, 0.08)`. Behind the command palette, an overlay uses `#111827` at `35%` opacity.\n\n## Shapes\n\n### Geometric Principles\nThe design system strictly adheres to `0.5rem` (`8px`) to `0.75rem` (`12px`) radii across standard containers, balancing modern polish with data grid precision:\n\n- **Cards & Data Tables:** Uniform `12px` border-radius (`rounded-xl` in standard systems, corresponding to level-2 scale scaling).\n- **Form Elements & Buttons:** `6px` to `8px` corner radius. Crisp, defined edges for input fields, search boxes, and dropdown buttons.\n- **Status Chips & Indicators:** Fully pill-shaped (`9999px`) or `6px` compact badges to distinctly separate interactive controls from informational labels.\n- **Detail Drawer:** Top-left and bottom-left inner edges retain `0px` radius on pinned border boundaries.\n\n## Components\n\n### Buttons\n- **Primary:** Background `#0F766E`, text `#FFFFFF`, font-weight 500, radius 8px, height 36px. Hover: `#0D655E`. Focus: ring 2px `#0F766E` with 2px offset.\n- **Secondary / Outline:** Background `#FFFFFF`, border `1px solid #E5E7EB`, text `#111827`. Hover: `#F9FAFB`, border `#D1D5DB`.\n- **Destructive:** Background `#FEE2E2`, border `1px solid #FCA5A5`, text `#DC2626`. Hover: `#DC2626`, text `#FFFFFF`.\n- **Action Shortcut Variant:** Accompanied by trailing `kbd` badge with subtle gray border (`#D1D5DB`) and `#6B7280` text.\n\n### Inputs & Global Search\n- **Standard Input:** Height 36px, background `#FFFFFF`, border `1px solid #E5E7EB`, radius 6px, font-size 14px, text `#111827`. Placeholder `#9CA3AF`. Focus state: border `#0F766E`, ring 1px `#0F766E`.\n- **Global Command Search Bar:** Height 36px, width 320px, light gray inset background `#F3F4F6` or `#FFFFFF` with `1px solid #E5E7EB`. Contains leading magnifying lens icon and trailing `[Ctrl K]` shortcut key badge.\n\n### Status Chips & Badges\nChips maintain strict semantic states using soft background fills with darker high-contrast label typography:\n- **Confirmed / New:** Background `#EFF6FF`, text `#1D4ED8`, border `1px solid #BFDBFE`.\n- **Preparing / Pending:** Background `#FEF3C7`, text `#B45309`, border `1px solid #FDE68A`.\n- **Checked-in / Ready:** Background `#DCFCE7`, text `#15803D`, border `1px solid #BBF7D0`.\n- **Completed:** Background `#F3F4F6`, text `#4B5563`, border `1px solid #E5E7EB`.\n- **Cancelled:** Background `#FEF2F2`, text `#B91C1C`, border `1px solid #FECACA`.\n- **Loyalty Point Badge:** Background `#FFFBEB`, text `#B45309`, border `1px solid #FCD34D`, leading icon coin/star.\n- **Offer / Discount Tag:** Background `#FEF2F2`, text `#E5484D`, border `1px solid #FECDD3`.\n\n### Data Tables & Pagination\n- **Header:** Sticky top `0`, height 40px, background `#F9FAFB`, text `#4B5563`, font-size 12px, font-weight 600, uppercase tracking. Border bottom `1px solid #E5E7EB`.\n- **Rows:** Height 44px, background `#FFFFFF`, border bottom `1px solid #F3F4F6`. Hover: `#F8FAFC`. Selected: `#F0FDFA`.\n- **Numeric Cells:** Align right, font-feature tabular nums, currency prefix styled alongside numbers.\n- **Pagination Bar:** Height 48px, background `#FFFFFF`, top border `1px solid #E5E7EB`. Items per page dropdown, current range display (e.g., \"1–25 of 1,280 orders\"), and compact chevron page navigation buttons.\n\n### Detail Drawer (560px)\n- Pinned to the right margin of the viewport.\n- Surface `#FFFFFF`, outer border left `1px solid #E5E7EB`.\n- Header section (height 64px) includes unique order/invoice identifier, quick status badge, and close button `[Esc]`.\n- Segmented line-item view displaying vertical timeline, customer identity card, multi-tender billing receipts, and final actions (Print KOT, Settle Invoice, Re-issue).",
+    "colorVariant": "FIDELITY",
+    "overridePrimaryColor": "#0f766e",
+    "overrideSecondaryColor": "#f59e0b",
+    "overrideTertiaryColor": "#e5484d",
+    "overrideNeutralColor": "#111827",
+    "spacingScale": 2,
+    "typography": {
+      "headline-xl": {
+        "fontFamily": "Plus Jakarta Sans",
+        "fontSize": "2rem",
+        "fontWeight": "700",
+        "lineHeight": "2.5rem",
+        "letterSpacing": "-0.02em"
+      },
+      "body-lg": {
+        "fontFamily": "Inter",
+        "fontSize": "1rem",
+        "fontWeight": "400",
+        "lineHeight": "1.5rem",
+        "letterSpacing": "0em"
+      },
+      "metric-kpi": {
+        "fontFamily": "Plus Jakarta Sans",
+        "fontSize": "1.75rem",
+        "fontWeight": "700",
+        "lineHeight": "2.25rem",
+        "letterSpacing": "-0.02em"
+      },
+      "headline-sm": {
+        "fontFamily": "Plus Jakarta Sans",
+        "fontSize": "1.125rem",
+        "fontWeight": "600",
+        "lineHeight": "1.5rem",
+        "letterSpacing": "-0.01em"
+      },
+      "body-sm-medium": {
+        "fontFamily": "Inter",
+        "fontSize": "0.75rem",
+        "fontWeight": "500",
+        "lineHeight": "1rem",
+        "letterSpacing": "0em"
+      },
+      "headline-lg": {
+        "fontFamily": "Plus Jakarta Sans",
+        "fontSize": "1.5rem",
+        "fontWeight": "700",
+        "lineHeight": "2rem",
+        "letterSpacing": "-0.02em"
+      },
+      "body-md": {
+        "fontFamily": "Inter",
+        "fontSize": "0.875rem",
+        "fontWeight": "400",
+        "lineHeight": "1.25rem",
+        "letterSpacing": "0em"
+      },
+      "label-xs": {
+        "fontFamily": "Inter",
+        "fontSize": "0.6875rem",
+        "fontWeight": "600",
+        "lineHeight": "0.875rem",
+        "letterSpacing": "0.04em"
+      },
+      "body-sm": {
+        "fontFamily": "Inter",
+        "fontSize": "0.75rem",
+        "fontWeight": "400",
+        "lineHeight": "1rem",
+        "letterSpacing": "0em"
+      },
+      "kbd-shortcut": {
+        "fontFamily": "Inter",
+        "fontSize": "0.6875rem",
+        "fontWeight": "500",
+        "lineHeight": "0.875rem",
+        "letterSpacing": "0.02em"
+      },
+      "tabular-data": {
+        "fontFamily": "Inter",
+        "fontSize": "0.875rem",
+        "fontWeight": "500",
+        "lineHeight": "1.25rem",
+        "letterSpacing": "0em"
+      },
+      "headline-md": {
+        "fontFamily": "Plus Jakarta Sans",
+        "fontSize": "1.25rem",
+        "fontWeight": "600",
+        "lineHeight": "1.75rem",
+        "letterSpacing": "-0.01em"
+      },
+      "label-md": {
+        "fontFamily": "Inter",
+        "fontSize": "0.75rem",
+        "fontWeight": "600",
+        "lineHeight": "1rem",
+        "letterSpacing": "0.02em"
+      },
+      "body-md-medium": {
+        "fontFamily": "Inter",
+        "fontSize": "0.875rem",
+        "fontWeight": "500",
+        "lineHeight": "1.25rem",
+        "letterSpacing": "0em"
+      }
+    },
+    "spacing": {
+      "space-xl": "1.5rem",
+      "margin": "1.5rem",
+      "space-xs": "0.25rem",
+      "gutter": "1rem",
+      "space-lg": "1rem",
+      "space-md": "0.75rem",
+      "space-sm": "0.5rem"
+    },
+    "headlineFontFamily": "Plus Jakarta Sans",
+    "bodyFontFamily": "Inter",
+    "labelFontFamily": "Inter"
+  },
+  "designMd": "---\nname: KLYRO Business System\ncolors:\n  surface: '#f9f9ff'\n  surface-dim: '#d3daef'\n  surface-bright: '#f9f9ff'\n  surface-container-lowest: '#ffffff'\n  surface-container-low: '#f1f3ff'\n  surface-container: '#e9edff'\n  surface-container-high: '#e1e8fd'\n  surface-container-highest: '#dce2f7'\n  on-surface: '#141b2b'\n  on-surface-variant: '#3e4947'\n  inverse-surface: '#293040'\n  inverse-on-surface: '#edf0ff'\n  outline: '#6e7977'\n  outline-variant: '#bdc9c6'\n  surface-tint: '#006a63'\n  primary: '#005c55'\n  on-primary: '#ffffff'\n  primary-container: '#0f766e'\n  on-primary-container: '#a3faef'\n  inverse-primary: '#80d5cb'\n  secondary: '#855300'\n  on-secondary: '#ffffff'\n  secondary-container: '#fea619'\n  on-secondary-container: '#684000'\n  tertiary: '#a11323'\n  on-tertiary: '#ffffff'\n  tertiary-container: '#c43038'\n  on-tertiary-container: '#ffe4e2'\n  error: '#ba1a1a'\n  on-error: '#ffffff'\n  error-container: '#ffdad6'\n  on-error-container: '#93000a'\n  primary-fixed: '#9cf2e8'\n  primary-fixed-dim: '#80d5cb'\n  on-primary-fixed: '#00201d'\n  on-primary-fixed-variant: '#00504a'\n  secondary-fixed: '#ffddb8'\n  secondary-fixed-dim: '#ffb95f'\n  on-secondary-fixed: '#2a1700'\n  on-secondary-fixed-variant: '#653e00'\n  tertiary-fixed: '#ffdad8'\n  tertiary-fixed-dim: '#ffb3b0'\n  on-tertiary-fixed: '#410006'\n  on-tertiary-fixed-variant: '#92011a'\n  background: '#f9f9ff'\n  on-background: '#141b2b'\n  surface-variant: '#dce2f7'\ntypography:\n  headline-xl:\n    fontFamily: Plus Jakarta Sans\n    fontSize: 2rem\n    fontWeight: '700'\n    lineHeight: 2.5rem\n    letterSpacing: -0.02em\n  headline-lg:\n    fontFamily: Plus Jakarta Sans\n    fontSize: 1.5rem\n    fontWeight: '700'\n    lineHeight: 2rem\n    letterSpacing: -0.02em\n  headline-md:\n    fontFamily: Plus Jakarta Sans\n    fontSize: 1.25rem\n    fontWeight: '600'\n    lineHeight: 1.75rem\n    letterSpacing: -0.01em\n  headline-sm:\n    fontFamily: Plus Jakarta Sans\n    fontSize: 1.125rem\n    fontWeight: '600'\n    lineHeight: 1.5rem\n    letterSpacing: -0.01em\n  metric-kpi:\n    fontFamily: Plus Jakarta Sans\n    fontSize: 1.75rem\n    fontWeight: '700'\n    lineHeight: 2.25rem\n    letterSpacing: -0.02em\n  body-lg:\n    fontFamily: Inter\n    fontSize: 1rem\n    fontWeight: '400'\n    lineHeight: 1.5rem\n    letterSpacing: 0em\n  body-md:\n    fontFamily: Inter\n    fontSize: 0.875rem\n    fontWeight: '400'\n    lineHeight: 1.25rem\n    letterSpacing: 0em\n  body-md-medium:\n    fontFamily: Inter\n    fontSize: 0.875rem\n    fontWeight: '500'\n    lineHeight: 1.25rem\n    letterSpacing: 0em\n  body-sm:\n    fontFamily: Inter\n    fontSize: 0.75rem\n    fontWeight: '400'\n    lineHeight: 1rem\n    letterSpacing: 0em\n  body-sm-medium:\n    fontFamily: Inter\n    fontSize: 0.75rem\n    fontWeight: '500'\n    lineHeight: 1rem\n    letterSpacing: 0em\n  tabular-data:\n    fontFamily: Inter\n    fontSize: 0.875rem\n    fontWeight: '500'\n    lineHeight: 1.25rem\n    letterSpacing: 0em\n  label-md:\n    fontFamily: Inter\n    fontSize: 0.75rem\n    fontWeight: '600'\n    lineHeight: 1rem\n    letterSpacing: 0.02em\n  label-xs:\n    fontFamily: Inter\n    fontSize: 0.6875rem\n    fontWeight: '600'\n    lineHeight: 0.875rem\n    letterSpacing: 0.04em\n  kbd-shortcut:\n    fontFamily: Inter\n    fontSize: 0.6875rem\n    fontWeight: '500'\n    lineHeight: 0.875rem\n    letterSpacing: 0.02em\nrounded:\n  sm: 0.25rem\n  DEFAULT: 0.5rem\n  md: 0.75rem\n  lg: 1rem\n  xl: 1.5rem\n  full: 9999px\nspacing:\n  gutter: 1rem\n  margin: 1.5rem\n  space-xs: 0.25rem\n  space-sm: 0.5rem\n  space-md: 0.75rem\n  space-lg: 1rem\n  space-xl: 1.5rem\n---\n\n## Brand & Style\n\n### Brand Personality & Core Audience\nThis design system powers high-volume, multi-vertical business operations across India—spanning hospitality, dining, grocery/kirana, and clinical retail. Designed for operational clarity during grueling 12-hour shifts, the interface serves business proprietors, floor supervisors, and billing operators. The operational demeanor is composed, ultra-efficient, and structurally rigorous. It minimizes cognitive strain while handling rapid transaction recording, deep inventory reconciliations, and instant order statuses.\n\n### Design Movement: Modern Utilitarian Corporate\nThe design language adopts a disciplined, high-density corporate model focused on spatial efficiency, clear typographic hierarchies, and functional color coding:\n- **Structural Integrity:** Crisp 1px structural framing eliminates ambiguity between nested panels, tables, and inspection drawers.\n- **Tonal Hierarchy:** Subtle off-white canvas backgrounds juxtaposed with clean white card surfaces ensure effortless visual separation without heavy, distracting drop shadows.\n- **Rapid Visual Processing:** Dedicated semantic accents guide attention immediately to order stages, stock deficits, and monetary totals across wide desktop viewpoints.\n\n## Colors\n\n### Color Hierarchy & Roles\n- **Primary Brand Teal (`#0F766E`):** Represents precision and operational command. Utilized for primary actions, active navigation states, checked checkboxes, primary focus outlines, and interactive links.\n- **Secondary Loyalty Saffron (`#F59E0B`):** Dedicated to customer retention programs, loyalty points, coin accrual badges, and Tier VIP milestones.\n- **Tertiary Offer Coral (`#E5484D`):** Reserved for promotions, markdowns, limited-time coupon badges, and transactional bill deductions.\n- **Base Neutrals:** Canvas floor defaults to `#F7F8FA`, cards and drawers mount on pure `#FFFFFF`, inner line borders define regions with `#E5E7EB`, primary headings rest at `#111827`, and supportive metadata renders in `#6B7280`.\n\n### Semantic Tokens & Status Palette\n- **Success (`#16A34A`):** Completed orders, active table seating, verified payments, stock adequate.\n- **Warning (`#D97706`):** In-preparation orders, pending validation, low-inventory triggers.\n- **Danger (`#DC2626`):** Cancelled transactions, expired medication batches, void invoices, critical alerts.\n- **Info (`#2563EB`):** Incoming dispatch alerts, new web store syncs, scheduled reservations.\n\n### Surface Color Layers\n- **Surface Canvas (`#F7F8FA`):** Lowest foundational desktop layer behind all panels and table views.\n- **Surface Layer 1 (`#FFFFFF`):** High-level structured cards, sidebars, data-table containers, and top headers.\n- **Surface Layer 2 (`#F9FAFB`):** Table header strips, inner summary panels, disabled inputs, and inactive segmented controls.\n- **Surface Highlight (`#F0FDFA`):** Active row highlight, primary table selection tint, active menu item backing.\n\n## Typography\n\n### Typography Strategy & Rules\n- **Numerical Processing:** Always enable `font-feature-settings: \"tnum\" 1` across all body, cell, and KPI definitions. Numeric alignment must hold across currency columns, quantity calculations, and stock ledgers.\n- **Rupee Currency Representation:** Ensure the ₹ currency symbol is immediately followed by standard Indian comma placement conventions (e.g., `₹12,45,600.00`). Maintain equal weighting with the currency glyph to prevent visual float.\n- **Font Roles:**\n  - **Plus Jakarta Sans:** Dedicated to high-level context—main page headers, card headings, modal titles, and executive KPI values.\n  - **Inter:** All interactive data grids, data labels, subtext, transactional forms, and shortcut tooltips.\n- **Keyboard Shortcut Tokens (`kbd`):** Set in Inter, all-caps or symbolic formatting with high-contrast borders and slightly dimmed neutral text (e.g., `[Ctrl K]`, `[N]`, `[Esc]`).\n\n## Layout & Spacing\n\n### Layout Philosophy: Fixed Structural Anchor with Fluid Canvas\nThe desktop viewport operates on a permanent two-tier administrative frame:\n- **Navigation Sidebar:** Fixed at exactly `248px` width. Anchored to the viewport left edge, extending full height with overflow scrolling.\n- **Top Bar:** Fixed `56px` height extending from the sidebar's right edge across the viewport width. Houses hierarchical breadcrumbs, command bar, branch selector, and rapid entry actions.\n- **Working Canvas:** Spans the remainder of the viewport. Uses fluid grid distribution with a minimum viewport lock of `1280px` up to `1920px+` ultra-wide monitors. Outer content margin defaults to `1.5rem` (`margin`), with `1rem` column gutters (`gutter`).\n- **Inspection Detail Drawer:** Fixed `560px` right-pinned surface. Overlays or squeezes data canvas without disturbing core filter sets, allowing point-of-sale or bill inspection alongside full tables.\n\n### Density and Element Spacing\n- **Base Scale:** Standard 4px-increment spacing tokens (`0.25rem` to `1.5rem`).\n- Data density prioritizes compact form inputs (`36px` height) and tight table rows (`44px` height) to allow visibility of 15+ line items per view without vertical scrolling.\n\n## Elevation & Depth\n\n### Atmospheric Model: Tonal Separation & Low-Contrast Outlines\nDepth is established through subtle tonal layers combined with razor-thin structural borders (`1px solid #E5E7EB`) rather than aggressive dropshadows. This keeps screens crisp and readable in high-glare billing counters:\n\n- **Level 0 (Canvas Base):** Flat `#F7F8FA`. No elevation, no border.\n- **Level 1 (Structural Containers & Cards):** Flat `#FFFFFF` with a uniform perimeter border (`1px solid #E5E7EB`). Shadows are omitted or kept to micro-definition (`0 1px 2px 0 rgba(0, 0, 0, 0.04)`).\n- **Level 2 (Dropdowns, Branch Selectors, Action Menus):** Pure `#FFFFFF` surface, border `1px solid #E5E7EB`, floating shadow: `0 4px 6px -1px rgba(0, 0, 0, 0.08), 0 2px 4px -2px rgba(0, 0, 0, 0.04)`.\n- **Level 3 (Detail Drawer & Command Modal):** Pure `#FFFFFF` surface, left border `1px solid #E5E7EB`, shadow: `-8px 0 24px -4px rgba(0, 0, 0, 0.08)`. Behind the command palette, an overlay uses `#111827` at `35%` opacity.\n\n## Shapes\n\n### Geometric Principles\nThe design system strictly adheres to `0.5rem` (`8px`) to `0.75rem` (`12px`) radii across standard containers, balancing modern polish with data grid precision:\n\n- **Cards & Data Tables:** Uniform `12px` border-radius (`rounded-xl` in standard systems, corresponding to level-2 scale scaling).\n- **Form Elements & Buttons:** `6px` to `8px` corner radius. Crisp, defined edges for input fields, search boxes, and dropdown buttons.\n- **Status Chips & Indicators:** Fully pill-shaped (`9999px`) or `6px` compact badges to distinctly separate interactive controls from informational labels.\n- **Detail Drawer:** Top-left and bottom-left inner edges retain `0px` radius on pinned border boundaries.\n\n## Components\n\n### Buttons\n- **Primary:** Background `#0F766E`, text `#FFFFFF`, font-weight 500, radius 8px, height 36px. Hover: `#0D655E`. Focus: ring 2px `#0F766E` with 2px offset.\n- **Secondary / Outline:** Background `#FFFFFF`, border `1px solid #E5E7EB`, text `#111827`. Hover: `#F9FAFB`, border `#D1D5DB`.\n- **Destructive:** Background `#FEE2E2`, border `1px solid #FCA5A5`, text `#DC2626`. Hover: `#DC2626`, text `#FFFFFF`.\n- **Action Shortcut Variant:** Accompanied by trailing `kbd` badge with subtle gray border (`#D1D5DB`) and `#6B7280` text.\n\n### Inputs & Global Search\n- **Standard Input:** Height 36px, background `#FFFFFF`, border `1px solid #E5E7EB`, radius 6px, font-size 14px, text `#111827`. Placeholder `#9CA3AF`. Focus state: border `#0F766E`, ring 1px `#0F766E`.\n- **Global Command Search Bar:** Height 36px, width 320px, light gray inset background `#F3F4F6` or `#FFFFFF` with `1px solid #E5E7EB`. Contains leading magnifying lens icon and trailing `[Ctrl K]` shortcut key badge.\n\n### Status Chips & Badges\nChips maintain strict semantic states using soft background fills with darker high-contrast label typography:\n- **Confirmed / New:** Background `#EFF6FF`, text `#1D4ED8`, border `1px solid #BFDBFE`.\n- **Preparing / Pending:** Background `#FEF3C7`, text `#B45309`, border `1px solid #FDE68A`.\n- **Checked-in / Ready:** Background `#DCFCE7`, text `#15803D`, border `1px solid #BBF7D0`.\n- **Completed:** Background `#F3F4F6`, text `#4B5563`, border `1px solid #E5E7EB`.\n- **Cancelled:** Background `#FEF2F2`, text `#B91C1C`, border `1px solid #FECACA`.\n- **Loyalty Point Badge:** Background `#FFFBEB`, text `#B45309`, border `1px solid #FCD34D`, leading icon coin/star.\n- **Offer / Discount Tag:** Background `#FEF2F2`, text `#E5484D`, border `1px solid #FECDD3`.\n\n### Data Tables & Pagination\n- **Header:** Sticky top `0`, height 40px, background `#F9FAFB`, text `#4B5563`, font-size 12px, font-weight 600, uppercase tracking. Border bottom `1px solid #E5E7EB`.\n- **Rows:** Height 44px, background `#FFFFFF`, border bottom `1px solid #F3F4F6`. Hover: `#F8FAFC`. Selected: `#F0FDFA`.\n- **Numeric Cells:** Align right, font-feature tabular nums, currency prefix styled alongside numbers.\n- **Pagination Bar:** Height 48px, background `#FFFFFF`, top border `1px solid #E5E7EB`. Items per page dropdown, current range display (e.g., \"1–25 of 1,280 orders\"), and compact chevron page navigation buttons.\n\n### Detail Drawer (560px)\n- Pinned to the right margin of the viewport.\n- Surface `#FFFFFF`, outer border left `1px solid #E5E7EB`.\n- Header section (height 64px) includes unique order/invoice identifier, quick status badge, and close button `[Esc]`.\n- Segmented line-item view displaying vertical timeline, customer identity card, multi-tender billing receipts, and final actions (Print KOT, Settle Invoice, Re-issue).",
+  "colors": {
+    "on_background": "#141b2b",
+    "error_container": "#ffdad6",
+    "surface": "#f9f9ff",
+    "surface_container_high": "#e1e8fd",
+    "on_secondary_fixed": "#2a1700",
+    "on_primary_fixed": "#00201d",
+    "on_surface_variant": "#3e4947",
+    "on_surface": "#141b2b",
+    "on_primary": "#ffffff",
+    "inverse_surface": "#293040",
+    "secondary_fixed": "#ffddb8",
+    "outline": "#6e7977",
+    "on_error_container": "#93000a",
+    "on_primary_container": "#a3faef",
+    "surface_bright": "#f9f9ff",
+    "error": "#ba1a1a",
+    "tertiary_fixed": "#ffdad8",
+    "on_tertiary_fixed_variant": "#92011a",
+    "on_secondary_fixed_variant": "#653e00",
+    "surface_tint": "#006a63",
+    "on_tertiary_container": "#ffe4e2",
+    "secondary_container": "#fea619",
+    "primary_container": "#0f766e",
+    "surface_container_lowest": "#ffffff",
+    "tertiary_container": "#c43038",
+    "secondary_fixed_dim": "#ffb95f",
+    "tertiary_fixed_dim": "#ffb3b0",
+    "on_secondary_container": "#684000",
+    "on_tertiary": "#ffffff",
+    "on_error": "#ffffff",
+    "surface_container_low": "#f1f3ff",
+    "surface_dim": "#d3daef",
+    "tertiary": "#a11323",
+    "background": "#f9f9ff",
+    "inverse_on_surface": "#edf0ff",
+    "surface_container_highest": "#dce2f7",
+    "primary": "#005c55",
+    "secondary": "#855300",
+    "primary_fixed": "#9cf2e8",
+    "surface_variant": "#dce2f7",
+    "on_primary_fixed_variant": "#00504a",
+    "outline_variant": "#bdc9c6",
+    "inverse_primary": "#80d5cb",
+    "on_secondary": "#ffffff",
+    "on_tertiary_fixed": "#410006",
+    "primary_fixed_dim": "#80d5cb",
+    "surface_container": "#e9edff"
+  },
+  "typography": {
+    "headline-xl": {
+      "fontFamily": "Plus Jakarta Sans",
+      "fontSize": "2rem",
+      "fontWeight": "700",
+      "lineHeight": "2.5rem",
+      "letterSpacing": "-0.02em"
+    },
+    "body-lg": {
+      "fontFamily": "Inter",
+      "fontSize": "1rem",
+      "fontWeight": "400",
+      "lineHeight": "1.5rem",
+      "letterSpacing": "0em"
+    },
+    "metric-kpi": {
+      "fontFamily": "Plus Jakarta Sans",
+      "fontSize": "1.75rem",
+      "fontWeight": "700",
+      "lineHeight": "2.25rem",
+      "letterSpacing": "-0.02em"
+    },
+    "headline-sm": {
+      "fontFamily": "Plus Jakarta Sans",
+      "fontSize": "1.125rem",
+      "fontWeight": "600",
+      "lineHeight": "1.5rem",
+      "letterSpacing": "-0.01em"
+    },
+    "body-sm-medium": {
+      "fontFamily": "Inter",
+      "fontSize": "0.75rem",
+      "fontWeight": "500",
+      "lineHeight": "1rem",
+      "letterSpacing": "0em"
+    },
+    "headline-lg": {
+      "fontFamily": "Plus Jakarta Sans",
+      "fontSize": "1.5rem",
+      "fontWeight": "700",
+      "lineHeight": "2rem",
+      "letterSpacing": "-0.02em"
+    },
+    "body-md": {
+      "fontFamily": "Inter",
+      "fontSize": "0.875rem",
+      "fontWeight": "400",
+      "lineHeight": "1.25rem",
+      "letterSpacing": "0em"
+    },
+    "label-xs": {
+      "fontFamily": "Inter",
+      "fontSize": "0.6875rem",
+      "fontWeight": "600",
+      "lineHeight": "0.875rem",
+      "letterSpacing": "0.04em"
+    },
+    "body-sm": {
+      "fontFamily": "Inter",
+      "fontSize": "0.75rem",
+      "fontWeight": "400",
+      "lineHeight": "1rem",
+      "letterSpacing": "0em"
+    },
+    "kbd-shortcut": {
+      "fontFamily": "Inter",
+      "fontSize": "0.6875rem",
+      "fontWeight": "500",
+      "lineHeight": "0.875rem",
+      "letterSpacing": "0.02em"
+    },
+    "tabular-data": {
+      "fontFamily": "Inter",
+      "fontSize": "0.875rem",
+      "fontWeight": "500",
+      "lineHeight": "1.25rem",
+      "letterSpacing": "0em"
+    },
+    "headline-md": {
+      "fontFamily": "Plus Jakarta Sans",
+      "fontSize": "1.25rem",
+      "fontWeight": "600",
+      "lineHeight": "1.75rem",
+      "letterSpacing": "-0.01em"
+    },
+    "label-md": {
+      "fontFamily": "Inter",
+      "fontSize": "0.75rem",
+      "fontWeight": "600",
+      "lineHeight": "1rem",
+      "letterSpacing": "0.02em"
+    },
+    "body-md-medium": {
+      "fontFamily": "Inter",
+      "fontSize": "0.875rem",
+      "fontWeight": "500",
+      "lineHeight": "1.25rem",
+      "letterSpacing": "0em"
+    }
+  },
+  "spacing": {
+    "space-xl": "1.5rem",
+    "margin": "1.5rem",
+    "space-xs": "0.25rem",
+    "gutter": "1rem",
+    "space-lg": "1rem",
+    "space-md": "0.75rem",
+    "space-sm": "0.5rem"
+  },
+  "extractedAt": "2026-10-11T18:09:33.366Z"
+}

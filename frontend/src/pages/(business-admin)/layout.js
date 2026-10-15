@@ -32,6 +32,7 @@ import {
   UserCheck,
   HelpCircle,
   CreditCard,
+  Boxes,
   Building2,
   Lock,
   ArrowRight,
@@ -41,7 +42,12 @@ import {
   Plus,
   Trash2,
   Info,
-  Loader2
+  Loader2,
+  ChevronDown,
+  BedDouble,
+  CalendarDays,
+  IndianRupee,
+  Hotel
 } from "lucide-react";
 
 import { Input } from "@/components/ui/input";
@@ -92,6 +98,9 @@ export default function BusinessAdminLayout({
   const { user, loading, logout } = useAuthStore();
   const [authorized, setAuthorized] = useState(false);
   const [mobileOpen, setMobileOpen] = useState(false);
+  const [hotelMenuOpen, setHotelMenuOpen] = useState(true);
+  const [billingMenuOpen, setBillingMenuOpen] = useState(true);
+  const [loyaltyMenuOpen, setLoyaltyMenuOpen] = useState(true);
 
   const [showProfileModal, setShowProfileModal] = useState(false);
   const [profileName, setProfileName] = useState("");
@@ -503,6 +512,12 @@ export default function BusinessAdminLayout({
     return () => clearInterval(iv);
   }, [fetchPendingApprovals]);
 
+  React.useEffect(() => {
+    if (pathname.startsWith('/dashboard/business/hotel')) {
+      setHotelMenuOpen(true);
+    }
+  }, [pathname]);
+
   const handleMarkAllRead = async () => {
     try {
       await api.post("/notifications/read-all");
@@ -761,61 +776,225 @@ export default function BusinessAdminLayout({
 
 
 
-  const menuItems = isPending
+  const primaryMenuItems = isPending
     ? [{ label: "Subscription Required", icon: LayoutDashboard, href: "/dashboard/business", iconKey: "dashboardIcon" }]
     : [
         { label: "Dashboard", icon: LayoutDashboard, href: "/dashboard/business", iconKey: "dashboardIcon" },
-        { label: "Loyalty Approvals", icon: ClipboardCheck, href: "/dashboard/business/approvals", badge: pendingApprovals, iconKey: "redemptionIcon" },
-        { label: "Coupons", icon: Percent, href: "/dashboard/business/coupons", iconKey: "couponIcon" },
-        { label: "Customer Notifications", icon: Bell, href: "/dashboard/business/notifications", iconKey: "dashboardIcon" },
         { label: "Analytics", icon: BarChart3, href: "/dashboard/business/analytics", iconKey: "dashboardIcon" },
         { label: "Branches", icon: MapPin, href: "/dashboard/business/branches", iconKey: "dashboardIcon" },
-        { label: "QR Poster Designer", icon: Palette, href: "/dashboard/business/posters", iconKey: "dashboardIcon" },
-        { label: "Loyalty Settings", icon: Settings2, href: "/dashboard/business/loyalty-config", iconKey: "loyaltyIcon" },
-        { label: "Settings & Profile", icon: Settings, href: "/dashboard/business/profile", iconKey: "dashboardIcon" },
+        { label: "Branding", icon: Palette, href: "/dashboard/business/branding", iconKey: "dashboardIcon" },
       ];
 
-  return (
-    React.createElement('div', { className: "min-h-screen bg-background flex text-foreground"   , __self: this, __source: {fileName: _jsxFileName, lineNumber: 63}}
-      /* Desktop Sidebar */
-      , React.createElement('aside', { className: "group/sidebar w-16 hover:w-64 border-r border-border bg-card hidden md:flex flex-col h-screen sticky top-0 transition-all duration-300 ease-in-out overflow-hidden"         , __self: this, __source: {fileName: _jsxFileName, lineNumber: 65}}
-        , React.createElement('div', { className: "p-4 border-b border-border flex items-center space-x-2 min-w-[256px]"     , __self: this, __source: {fileName: _jsxFileName, lineNumber: 66}}
-          , business?.logoUrl 
-            ? React.createElement('img', { src: getImageUrl(business.logoUrl), alt: business.name, className: "h-7 w-7 rounded-lg object-cover border border-border shrink-0" })
-            : React.createElement('img', { src: "/new.png", alt: "LogiSaar Logo", className: "h-7 w-auto object-contain shrink-0" })
-          , React.createElement('span', { className: "text-base font-bold text-foreground tracking-tight whitespace-nowrap opacity-0 group-hover/sidebar:opacity-100 transition-opacity duration-200"   , __self: this, __source: {fileName: _jsxFileName, lineNumber: 70}}, "Business" )
-        )
-        , React.createElement('nav', { className: "flex-1 p-2 space-y-1 overflow-y-auto"   , __self: this, __source: {fileName: _jsxFileName, lineNumber: 72}}
-          , menuItems.map((item) => {
-            const isActive = pathname === item.href;
-            const Icon = item.icon;
-            return (
-              React.createElement(Link, {
-                key: item.href,
-                to: item.href,
-                title: item.label,
-                className: cn(
-                  "flex items-center space-x-3 px-3 py-2.5 rounded-lg text-sm transition-all duration-200 min-w-[240px]",
-                  isActive 
-                    ? "bg-primary text-primary-foreground font-medium shadow-sm" 
-                    : "text-muted-foreground hover:bg-muted hover:text-foreground"
-                ), __self: this, __source: {fileName: _jsxFileName, lineNumber: 77}}
+  const hotelItems = isPending ? [] : [
+    { label: "Properties & Setup", icon: Building2, href: "/dashboard/business/hotel", iconKey: "dashboardIcon" },
+    { label: "Rate & Availability", icon: CalendarDays, href: "/dashboard/business/hotel/calendar", iconKey: "dashboardIcon" },
+    { label: "Front Desk", icon: ClipboardCheck, href: "/dashboard/business/hotel/operations", iconKey: "dashboardIcon" },
+    { label: "Bookings", icon: BedDouble, href: "/dashboard/business/hotel/bookings", iconKey: "dashboardIcon" },
+    { label: "Pricing & Taxes", icon: IndianRupee, href: "/dashboard/business/hotel/pricing", iconKey: "dashboardIcon" },
+    { label: "Payments", icon: CreditCard, href: "/dashboard/business/hotel/payments", iconKey: "dashboardIcon" },
+  ];
 
-                , React.createElement(BrandIcon, { iconName: business?.brandAsset?.[item.iconKey], customUrl: business?.brandAsset?.[item.iconKey], defaultIcon: Icon, className: "h-5.5 w-5.5 shrink-0" })
-                , React.createElement('span', { className: "whitespace-nowrap opacity-0 group-hover/sidebar:opacity-100 transition-opacity duration-200", __self: this, __source: {fileName: _jsxFileName, lineNumber: 88}}, item.label)
-                , item.badge > 0 && React.createElement('span', { className: "ml-auto bg-amber-500 text-white text-[10px] font-black px-1.5 py-0.5 rounded-full min-w-[18px] text-center whitespace-nowrap opacity-0 group-hover/sidebar:opacity-100 transition-opacity duration-200" }, item.badge)
-              )
-            );
-          })
+  const billingItems = isPending ? [] : [
+    { label: "Counter Billing", icon: CreditCard, href: "/dashboard/business/billing", iconKey: "dashboardIcon" },
+    { label: "Inventory", icon: Boxes, href: "/dashboard/business/inventory", iconKey: "dashboardIcon" },
+    { label: "Restaurant Tables", icon: Coffee, href: "/dashboard/business/restaurant", iconKey: "dashboardIcon" },
+    { label: "Kitchen Display", icon: Coffee, href: "/dashboard/business/kitchen", iconKey: "dashboardIcon" },
+  ];
+
+  const loyaltyItems = isPending ? [] : [
+    { label: "Loyalty Approvals", icon: ClipboardCheck, href: "/dashboard/business/approvals", badge: pendingApprovals, iconKey: "redemptionIcon" },
+    { label: "Check-ins", icon: UserCheck, href: "/dashboard/business/checkins", iconKey: "dashboardIcon" },
+    { label: "Coupons", icon: Percent, href: "/dashboard/business/coupons", iconKey: "couponIcon" },
+    { label: "Rewards", icon: Gift, href: "/dashboard/business/rewards", iconKey: "loyaltyIcon" },
+    { label: "Redemptions", icon: Award, href: "/dashboard/business/redemptions", iconKey: "redemptionIcon" },
+    { label: "Customer Notifications", icon: Bell, href: "/dashboard/business/notifications", iconKey: "dashboardIcon" },
+    { label: "Loyalty Settings", icon: Settings2, href: "/dashboard/business/loyalty-config", iconKey: "loyaltyIcon" },
+  ];
+
+  const menuItems = [...primaryMenuItems, ...hotelItems, ...billingItems, ...loyaltyItems];
+  const settingsItem = { label: "Settings & Profile", icon: Settings, href: "/dashboard/business/profile", iconKey: "dashboardIcon" };
+  const hotelActive = hotelItems.some((item) => pathname === item.href || pathname.startsWith(item.href + "/"));
+  const billingActive = billingItems.some((item) => item.href === pathname);
+  const loyaltyActive = loyaltyItems.some((item) => item.href === pathname);
+
+  const renderPrimaryMenu = (mobile = false) => primaryMenuItems.map((item) => {
+    const isActive = pathname === item.href;
+    const Icon = item.icon;
+    return React.createElement(Link, {
+      key: item.href,
+      to: item.href,
+      title: item.label,
+      onClick: mobile ? () => setMobileOpen(false) : undefined,
+      className: cn(
+        "group flex items-center gap-3 rounded-xl px-3 py-2.5 text-[13px] font-bold transition-all duration-200",
+        isActive
+          ? "bg-gradient-to-r from-slate-900 to-slate-700 text-white shadow-md"
+          : "text-slate-700 hover:bg-slate-100 hover:text-slate-950"
+      )
+    },
+      React.createElement(BrandIcon, { iconName: business?.brandAsset?.[item.iconKey], customUrl: business?.brandAsset?.[item.iconKey], defaultIcon: Icon, className: "h-5 w-5 shrink-0" }),
+      React.createElement('span', { className: "flex-1 text-left whitespace-nowrap" }, item.label)
+    );
+  });
+
+  const renderHotelMenu = (mobile = false) => (
+    React.createElement(React.Fragment, null,
+      React.createElement('button', {
+        type: "button",
+        onClick: () => setHotelMenuOpen((open) => !open),
+        className: cn(
+          "group flex w-full items-center gap-3 rounded-xl px-3 py-3 text-sm font-extrabold transition-all",
+          hotelActive ? "bg-emerald-50 text-emerald-700 ring-1 ring-emerald-200/80 shadow-sm" : "text-slate-700 hover:bg-slate-50"
+        ),
+        'aria-expanded': hotelMenuOpen
+      },
+        React.createElement(Hotel, { className: cn("h-5.5 w-5.5 shrink-0", hotelActive ? "text-emerald-600" : "text-slate-600") }),
+        React.createElement('span', { className: "flex-1 text-left font-extrabold text-[13.5px]" }, "Hotel Management"),
+        React.createElement('span', { className: cn("text-[10px] font-black px-1.5 py-0.5 rounded-full uppercase tracking-wider", hotelActive ? "bg-emerald-200/80 text-emerald-900" : "bg-slate-100 text-slate-500") }, "6"),
+        React.createElement(ChevronDown, { className: cn("h-4 w-4 transition-transform duration-200 text-slate-400", hotelMenuOpen && "rotate-180") })
+      ),
+      hotelMenuOpen && React.createElement('div', { className: "ml-4 mt-1.5 space-y-1 border-l-2 border-emerald-200/80 pl-2.5 py-0.5" },
+        hotelItems.map((item) => {
+          const isActive = pathname === item.href;
+          const Icon = item.icon;
+          return React.createElement(Link, {
+            key: item.href,
+            to: item.href,
+            title: item.label,
+            onClick: mobile ? () => setMobileOpen(false) : undefined,
+            className: cn(
+              "group flex items-center gap-2.5 rounded-lg px-2.5 py-2 text-[12.5px] font-bold transition-all duration-150 relative",
+              isActive
+                ? "bg-emerald-600 text-white shadow-md shadow-emerald-600/20 font-extrabold"
+                : "text-slate-600 hover:bg-emerald-50/80 hover:text-emerald-700"
+            )
+          },
+            React.createElement(Icon, { className: cn("h-4 w-4 shrink-0", isActive ? "text-white" : "text-emerald-600/70 group-hover:text-emerald-600") }),
+            React.createElement('span', { className: "flex-1 text-left whitespace-nowrap truncate" }, item.label)
+          );
+        })
+      )
+    )
+  );
+
+  const renderBillingMenu = (mobile = false) => (
+    React.createElement(React.Fragment, null,
+      React.createElement('button', {
+        type: "button",
+        onClick: () => setBillingMenuOpen((open) => !open),
+        className: cn(
+          "group flex w-full items-center gap-3 rounded-xl px-3 py-3 text-sm font-extrabold transition-all",
+          billingActive ? "bg-blue-50 text-blue-700 ring-1 ring-blue-100" : "text-slate-700 hover:bg-slate-50"
+        ),
+        'aria-expanded': billingMenuOpen
+      },
+        React.createElement(CreditCard, { className: "h-5.5 w-5.5 shrink-0" }),
+        React.createElement('span', { className: "flex-1 text-left" }, "Billing"),
+        React.createElement(ChevronDown, { className: cn("h-4 w-4 transition-transform duration-200", billingMenuOpen && "rotate-180") })
+      ),
+      billingMenuOpen && React.createElement('div', { className: "ml-4 mt-1 space-y-1 border-l-2 border-blue-100 pl-2" },
+        billingItems.map((item) => {
+          const isActive = pathname === item.href;
+          const Icon = item.icon;
+          return React.createElement(Link, {
+            key: item.href,
+            to: item.href,
+            title: item.label,
+            onClick: mobile ? () => setMobileOpen(false) : undefined,
+            className: cn(
+              "group flex items-center gap-3 rounded-lg px-3 py-2.5 text-[13px] font-semibold transition-all duration-200",
+              isActive
+                ? "bg-gradient-to-r from-blue-700 to-blue-500 text-white shadow-md shadow-blue-500/15"
+                : "text-slate-600 hover:bg-blue-50 hover:text-blue-700"
+            )
+          },
+            React.createElement(BrandIcon, { iconName: business?.brandAsset?.[item.iconKey], customUrl: business?.brandAsset?.[item.iconKey], defaultIcon: Icon, className: "h-5 w-5 shrink-0" }),
+            React.createElement('span', { className: "flex-1 text-left whitespace-nowrap" }, item.label)
+          );
+        })
+      )
+    )
+  );
+  const renderLoyaltyMenu = (mobile = false) => (
+    React.createElement(React.Fragment, null,
+      React.createElement('button', {
+        type: "button",
+        onClick: () => setLoyaltyMenuOpen((open) => !open),
+        className: cn(
+          "group flex w-full items-center gap-3 rounded-xl px-3 py-3 text-sm font-extrabold transition-all",
+          loyaltyActive
+            ? "bg-orange-50 text-primary ring-1 ring-orange-100"
+            : "text-slate-700 hover:bg-slate-50"
+        ),
+        'aria-expanded': loyaltyMenuOpen
+      },
+        React.createElement(Award, { className: "h-5.5 w-5.5 shrink-0" }),
+        React.createElement('span', { className: "flex-1 text-left" }, "Loyalty"),
+        pendingApprovals > 0 && React.createElement('span', { className: "bg-amber-500 text-white text-[10px] font-black px-1.5 py-0.5 rounded-full min-w-[18px] text-center" }, pendingApprovals),
+        React.createElement(ChevronDown, { className: cn("h-4 w-4 transition-transform duration-200", loyaltyMenuOpen && "rotate-180") })
+      ),
+      loyaltyMenuOpen && React.createElement('div', { className: "ml-4 mt-1 space-y-1 border-l-2 border-orange-100 pl-2" },
+        loyaltyItems.map((item) => {
+          const isActive = pathname === item.href;
+          const Icon = item.icon;
+          return React.createElement(Link, {
+            key: item.href,
+            to: item.href,
+            title: item.label,
+            onClick: mobile ? () => setMobileOpen(false) : undefined,
+            className: cn(
+              "group flex items-center gap-3 rounded-lg px-3 py-2.5 text-[13px] font-semibold transition-all duration-200",
+              isActive
+                ? "bg-gradient-to-r from-primary to-orange-500 text-white shadow-md shadow-orange-500/15"
+                : "text-slate-600 hover:bg-orange-50 hover:text-primary"
+            )
+          },
+            React.createElement(BrandIcon, { iconName: business?.brandAsset?.[item.iconKey], customUrl: business?.brandAsset?.[item.iconKey], defaultIcon: Icon, className: "h-5 w-5 shrink-0" }),
+            React.createElement('span', { className: "flex-1 text-left whitespace-nowrap" }, item.label),
+            item.badge > 0 && React.createElement('span', { className: "ml-auto bg-amber-500 text-white text-[10px] font-black px-1.5 py-0.5 rounded-full min-w-[18px] text-center" }, item.badge)
+          );
+        })
+      )
+    )
+  );
+
+  return (
+    React.createElement('div', { className: "min-h-screen bg-[#F6F8FC] flex text-foreground"   , __self: this, __source: {fileName: _jsxFileName, lineNumber: 63}}
+      /* Desktop Sidebar */
+      , React.createElement('aside', { className: "w-[272px] shrink-0 border-r border-slate-200/80 bg-white hidden lg:flex flex-col h-screen sticky top-0 overflow-hidden shadow-[4px_0_24px_rgba(15,23,42,0.035)] z-40"         , __self: this, __source: {fileName: _jsxFileName, lineNumber: 65}}
+        , React.createElement('div', { className: "h-20 px-5 border-b border-slate-100 flex items-center gap-3"     , __self: this, __source: {fileName: _jsxFileName, lineNumber: 66}}
+          , business?.logoUrl 
+            ? React.createElement('img', { src: getImageUrl(business.logoUrl), alt: business.name, className: "h-10 w-10 rounded-xl object-cover border border-slate-200 shadow-sm shrink-0" })
+            : React.createElement('img', { src: "/new.png", alt: "LogiSaar Logo", className: "h-9 w-9 rounded-xl object-contain shrink-0" })
+          , React.createElement('span', { className: "text-base font-black text-slate-900 tracking-tight whitespace-nowrap"   , __self: this, __source: {fileName: _jsxFileName, lineNumber: 70}}, "Business" )
         )
-        , React.createElement('div', { className: "p-2 border-t border-border"  , __self: this, __source: {fileName: _jsxFileName, lineNumber: 93}}
+        , React.createElement('nav', { className: "flex-1 px-3 py-4 space-y-1 overflow-y-auto scrollbar-thin"   , __self: this, __source: {fileName: _jsxFileName, lineNumber: 72}}
+          , renderPrimaryMenu(false)
+          , renderHotelMenu(false)
+          , renderBillingMenu(false)
+          , renderLoyaltyMenu(false)
+          , !isPending && React.createElement(Link, {
+              to: settingsItem.href,
+              title: settingsItem.label,
+              className: cn(
+                "mt-3 flex items-center gap-3 rounded-xl border-t border-slate-100 px-3 py-3 text-[13px] font-bold transition-all duration-200",
+                pathname === settingsItem.href
+                  ? "bg-gradient-to-r from-slate-800 to-slate-700 text-white shadow-md"
+                  : "text-slate-600 hover:bg-slate-100 hover:text-slate-900"
+              )
+            },
+              React.createElement(Settings, { className: "h-5.5 w-5.5 shrink-0" }),
+              React.createElement('span', { className: "whitespace-nowrap" }, settingsItem.label)
+            )
+        )
+        , React.createElement('div', { className: "p-3 border-t border-slate-100 bg-slate-50/70"  , __self: this, __source: {fileName: _jsxFileName, lineNumber: 93}}
           , React.createElement('button', {
             onClick: logout,
             title: "Sign Out",
-            className: "flex items-center space-x-3 w-full px-3 py-2.5 rounded-lg text-sm text-muted-foreground hover:bg-destructive/10 hover:text-destructive transition-colors min-w-[240px]"           , __self: this, __source: {fileName: _jsxFileName, lineNumber: 94}}
+            className: "flex items-center gap-3 w-full px-3 py-2.5 rounded-xl text-xs font-semibold text-slate-500 hover:bg-red-50 hover:text-red-600 transition-colors"           , __self: this, __source: {fileName: _jsxFileName, lineNumber: 94}}
 
             , React.createElement(LogOut, { className: "h-5.5 w-5.5 shrink-0" , __self: this, __source: {fileName: _jsxFileName, lineNumber: 98}} )
-            , React.createElement('span', { className: "whitespace-nowrap opacity-0 group-hover/sidebar:opacity-100 transition-opacity duration-200", __self: this, __source: {fileName: _jsxFileName, lineNumber: 99}}, "Sign Out" )
+            , React.createElement('span', { className: "whitespace-nowrap", __self: this, __source: {fileName: _jsxFileName, lineNumber: 99}}, "Sign Out" )
           )
         )
       )
@@ -823,20 +1002,20 @@ export default function BusinessAdminLayout({
       /* Mobile Nav Drawer Overlay */
       , mobileOpen && (
         React.createElement('div', { 
-          className: "fixed inset-0 bg-black/40 z-40 md:hidden"    ,
+          className: "fixed inset-0 bg-black/40 z-40 lg:hidden"    ,
           onClick: () => setMobileOpen(false), __self: this, __source: {fileName: _jsxFileName, lineNumber: 106}}
         )
       )
 
       /* Mobile Sidebar */
       , React.createElement('aside', { className: cn(
-        "fixed top-0 bottom-0 left-0 w-64 bg-card z-50 border-r border-border transition-transform duration-300 md:hidden flex flex-col",
+        "fixed top-0 bottom-0 left-0 w-[280px] bg-card z-50 border-r border-border transition-transform duration-300 lg:hidden flex flex-col",
         mobileOpen ? "translate-x-0" : "-translate-x-full"
       ), __self: this, __source: {fileName: _jsxFileName, lineNumber: 113}}
         , React.createElement('div', { className: "p-6 border-b border-border flex items-center justify-between"     , __self: this, __source: {fileName: _jsxFileName, lineNumber: 117}}
           , React.createElement('div', { className: "flex items-center space-x-2"  , __self: this, __source: {fileName: _jsxFileName, lineNumber: 118}}
             , business?.logoUrl 
-              ? React.createElement('img', { src: getImageUrl(business.logoUrl), alt: business.name, className: "h-7 w-7 rounded-lg object-cover border border-border shrink-0" })
+              ? React.createElement('img', { src: getImageUrl(business.logoUrl), alt: business.name, className: "h-10 w-10 rounded-xl object-cover border border-slate-200 shadow-sm shrink-0" })
               : React.createElement('img', { src: "/new.png", alt: "LogiSaar Logo", className: "h-7 w-auto object-contain" })
             , React.createElement('span', { className: "text-base font-bold text-foreground"  , __self: this, __source: {fileName: _jsxFileName, lineNumber: 122}}, "Business" )
           )
@@ -845,34 +1024,17 @@ export default function BusinessAdminLayout({
           )
         )
         , React.createElement('nav', { className: "flex-1 p-4 space-y-1"  , __self: this, __source: {fileName: _jsxFileName, lineNumber: 128}}
-          , menuItems.map((item) => {
-            const isActive = pathname === item.href;
-            const Icon = item.icon;
-            return (
-              React.createElement(Link, {
-                key: item.href,
-                to: item.href,
-                onClick: () => setMobileOpen(false),
-                className: cn(
-                  "flex items-center space-x-3 px-3 py-2.5 rounded-lg text-sm transition-colors",
-                  isActive 
-                    ? "bg-primary text-primary-foreground font-medium" 
-                    : "text-muted-foreground hover:bg-muted hover:text-foreground"
-                ), __self: this, __source: {fileName: _jsxFileName, lineNumber: 133}}
-
-                , React.createElement(BrandIcon, { iconName: business?.brandAsset?.[item.iconKey], customUrl: business?.brandAsset?.[item.iconKey], defaultIcon: Icon, className: "h-5.5 w-5.5 shrink-0" })
-                , React.createElement('span', {__self: this, __source: {fileName: _jsxFileName, lineNumber: 145}}, item.label)
-                , item.badge > 0 && React.createElement('span', { className: "ml-auto bg-amber-500 text-white text-[10px] font-black px-1.5 py-0.5 rounded-full min-w-[18px] text-center" }, item.badge)
-              )
-            );
-          })
+          , renderPrimaryMenu(true)
+          , renderHotelMenu(true)
+          , renderBillingMenu(true)
+          , renderLoyaltyMenu(true)
         )
         , React.createElement('div', { className: "p-4 border-t border-border space-y-1" }
           /* Settings shortcut */
           , React.createElement(Link, {
               to: "/dashboard/business/profile",
               onClick: () => setMobileOpen(false),
-              className: "flex items-center space-x-3 w-full px-3 py-2.5 rounded-lg text-sm text-muted-foreground hover:bg-muted hover:text-foreground transition-colors"
+              className: "flex items-center space-x-3 w-full px-3 py-2.5 rounded-lg text-sm text-slate-600 hover:bg-orange-50 hover:text-primary transition-colors"
             }
             , React.createElement(Settings, { className: "h-5.5 w-5.5" })
             , React.createElement('span', null, "Settings & Profile")
@@ -888,20 +1050,23 @@ export default function BusinessAdminLayout({
       )
 
       /* Main Container */
-      , React.createElement('div', { className: "flex-1 flex flex-col min-w-0 bg-background bg-dots pb-20 md:pb-0 relative overflow-hidden"    , __self: this, __source: {fileName: _jsxFileName, lineNumber: 162}}
+      , React.createElement('div', { className: "flex-1 flex flex-col min-w-0 min-h-screen bg-[#F6F8FC] bg-dots pb-20 md:pb-0 relative overflow-hidden"    , __self: this, __source: {fileName: _jsxFileName, lineNumber: 162}}
         /* Background Glows for Orange Glassy Effect */
         , React.createElement('div', { className: "absolute top-1/4 -right-48 w-[600px] h-[600px] bg-primary/8 rounded-full blur-[120px] pointer-events-none z-0" })
         , React.createElement('div', { className: "absolute bottom-1/4 -left-48 w-[600px] h-[600px] bg-primary/5 rounded-full blur-[120px] pointer-events-none z-0" })
         /* Top Navbar */
-        , React.createElement('header', { className: "h-14 md:h-16 border-b border-border bg-card/80 backdrop-blur-md hidden md:flex items-center justify-between px-4 md:px-6 sticky top-0 z-30", __self: this, __source: {fileName: _jsxFileName, lineNumber: 164}}
+        , React.createElement('header', { className: "h-16 lg:h-20 border-b border-slate-200/80 bg-white/90 backdrop-blur-xl flex items-center justify-between px-4 md:px-6 lg:px-8 sticky top-0 z-30", __self: this, __source: {fileName: _jsxFileName, lineNumber: 164}}
           , React.createElement('div', { className: "flex items-center space-x-3", __self: this, __source: {fileName: _jsxFileName, lineNumber: 165}}
             , React.createElement('button', {
               onClick: () => setMobileOpen(true),
-              className: "md:hidden p-1.5 rounded-lg text-muted-foreground hover:bg-muted transition-colors"
+              className: "lg:hidden p-2 rounded-xl text-slate-600 hover:bg-slate-100 transition-colors"
             }
               , React.createElement(Menu, { className: "h-6 w-6" })
             )
-            , React.createElement('h2', { className: "text-sm font-semibold text-muted-foreground", __self: this, __source: {fileName: _jsxFileName, lineNumber: 172}}, "Business Portal")
+            , React.createElement('div', null
+              , React.createElement('h2', { className: "text-sm font-bold text-slate-900" }, pathname === settingsItem.href ? settingsItem.label : (menuItems.find((item) => item.href === pathname)?.label || "Business Portal"))
+              , React.createElement('p', { className: "hidden md:block text-[10px] text-slate-500 mt-0.5" }, "Manage your loyalty workspace")
+            )
           )
           , React.createElement('div', { className: "flex items-center space-x-4"  , __self: this, __source: {fileName: _jsxFileName, lineNumber: 176}}
             /* Notifications */
@@ -910,7 +1075,7 @@ export default function BusinessAdminLayout({
                   setShowNotifications(true);
                   fetchNotifications();
                 },
-                className: "relative p-2 rounded-lg text-muted-foreground hover:bg-muted hover:text-foreground transition-colors",
+                className: "relative p-2 rounded-lg text-slate-600 hover:bg-orange-50 hover:text-primary transition-colors",
                 __self: this,
                 __source: {fileName: _jsxFileName, lineNumber: 178}
               }
@@ -938,7 +1103,7 @@ export default function BusinessAdminLayout({
         )
 
         /* Content Box */
-        , React.createElement('main', { className: "flex-1 p-4 md:p-8 max-w-7xl w-full mx-auto relative z-10", __self: this, __source: {fileName: _jsxFileName, lineNumber: 196}}
+        , React.createElement('main', { className: "flex-1 p-4 md:p-6 lg:p-8 xl:p-10 max-w-[1680px] w-full mx-auto relative z-10", __self: this, __source: {fileName: _jsxFileName, lineNumber: 196}}
           , React.createElement(Outlet, { context: { setShowNotifications, notifications, unreadCount, fetchNotifications, setShowRedeemModal, setScanningRedeem, fetchPendingApprovals } })
         )
         /* Notifications Modal Dialog */
@@ -1212,4 +1377,5 @@ export default function BusinessAdminLayout({
     )
   );
 }
+
 

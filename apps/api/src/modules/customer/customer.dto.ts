@@ -1,0 +1,38 @@
+import { IsEmail, IsInt, IsLatitude, IsLongitude, IsOptional, IsString, IsUUID, Length, MaxLength, Min, Max } from 'class-validator';
+
+export class UpdateCustomerProfileDto {
+  @IsString() @Length(1, 160) name!: string;
+  @IsEmail() email!: string;
+}
+
+export class ChangeCustomerPasswordDto {
+  @IsString() @Length(8, 128) currentPassword!: string;
+  @IsString() @Length(8, 128) newPassword!: string;
+}
+
+export class SupportMessageDto {
+  @IsString() @Length(1, 2000) message!: string;
+}
+
+export class RegisterPushDeviceDto {
+  @IsString() @Length(1, 512) token!: string;
+  @IsString() @MaxLength(20) platform!: string;
+}
+
+export class GenerateReviewDto {
+  @IsUUID() businessId!: string;
+  @IsInt() @Min(1) @Max(5) rating!: number;
+}
+
+export class TrackReviewDto {
+  @IsUUID() reviewGenerationId!: string;
+  @IsOptional() @IsString() @MaxLength(2000) selectedReview?: string;
+}
+
+export class SubmitCheckInDto {
+  @IsUUID() businessId!: string;
+  @IsUUID() branchId!: string;
+  @IsString() @Length(1, 512) token!: string;
+  @IsOptional() @IsLatitude() latitude?: number;
+  @IsOptional() @IsLongitude() longitude?: number;
+}

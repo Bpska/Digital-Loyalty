@@ -63,3 +63,19 @@ npm run dev
 
 ## Deployment (Hostinger VPS)
 See [deployment guide](./docs/deployment.md) for full Nginx + Certbot SSL setup.
+
+"Great service and fast internet speed!"
+
+Use This Review
+"Friendly staff made my experience enjoyable."
+
+Use This Review
+"High-speed connectivity is what I need for work."
+
+Use This Review
+"Would recommend to anyone looking for reliable cyber services."
+
+Use This Review
+"Value for money with excellent customer support."
+
+

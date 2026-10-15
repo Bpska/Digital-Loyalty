@@ -1,0 +1,745 @@
+<!DOCTYPE html>
+
+<html lang="en"><head><meta charset="utf-8"/><meta content="width=device-width, initial-scale=1.0" name="viewport"/><meta content="web_dashboard" name="shell-type"/><link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:opsz,wght,FILL,GRAD@20..48,100..700,0..1,-50..200" rel="stylesheet"/><link href="https://fonts.googleapis.com" rel="preconnect"/><link crossorigin="" href="https://fonts.gstatic.com" rel="preconnect"/><link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;family=Plus+Jakarta+Sans:wght@600;700&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/><style>@layer base{html,body{margin:0;padding:0;}body{overscroll-behavior:none;}main>:first-child{margin-top:0!important;}main>:last-child{margin-bottom:0!important;}}::-webkit-scrollbar{display:none;}</style><script src="https://cdn.tailwindcss.com"></script><script id="tailwind-config">tailwind.config = {
+    darkMode: "class",
+    theme: {
+      extend: {
+        "colors": {
+          "inverse-primary": "#80d5cb",
+          "tertiary": "#a11323",
+          "surface-dim": "#d3daef",
+          "secondary": "#855300",
+          "on-error-container": "#93000a",
+          "on-tertiary-container": "#ffe4e2",
+          "surface-container-highest": "#dce2f7",
+          "outline": "#6e7977",
+          "on-primary": "#ffffff",
+          "on-secondary": "#ffffff",
+          "on-tertiary": "#ffffff",
+          "on-background": "#141b2b",
+          "secondary-container": "#fea619",
+          "inverse-on-surface": "#edf0ff",
+          "primary-fixed": "#9cf2e8",
+          "surface-container": "#e9edff",
+          "error": "#ba1a1a",
+          "tertiary-fixed-dim": "#ffb3b0",
+          "primary-container": "#0f766e",
+          "surface-tint": "#006a63",
+          "primary-fixed-dim": "#80d5cb",
+          "on-secondary-container": "#684000",
+          "secondary-fixed": "#ffddb8",
+          "on-surface-variant": "#3e4947",
+          "surface-container-high": "#e1e8fd",
+          "on-tertiary-fixed-variant": "#92011a",
+          "inverse-surface": "#293040",
+          "on-tertiary-fixed": "#410006",
+          "surface-variant": "#dce2f7",
+          "surface-container-lowest": "#ffffff",
+          "surface-bright": "#f9f9ff",
+          "tertiary-fixed": "#ffdad8",
+          "surface-container-low": "#f1f3ff",
+          "on-secondary-fixed": "#2a1700",
+          "on-primary-fixed": "#00201d",
+          "on-secondary-fixed-variant": "#653e00",
+          "on-error": "#ffffff",
+          "on-surface": "#141b2b",
+          "primary": "#005c55",
+          "on-primary-fixed-variant": "#00504a",
+          "on-primary-container": "#a3faef",
+          "tertiary-container": "#c43038",
+          "background": "#f9f9ff",
+          "secondary-fixed-dim": "#ffb95f",
+          "outline-variant": "#bdc9c6",
+          "error-container": "#ffdad6",
+          "surface": "#f9f9ff"
+        },
+        "borderRadius": {
+          "DEFAULT": "0.25rem",
+          "lg": "0.5rem",
+          "xl": "0.75rem",
+          "full": "9999px"
+        },
+        "spacing": {
+          "gutter": "1rem",
+          "space-xl": "1.5rem",
+          "space-xs": "0.25rem",
+          "space-lg": "1rem",
+          "space-sm": "0.5rem",
+          "margin": "1.5rem",
+          "space-md": "0.75rem"
+        },
+        "fontFamily": {
+          "body-md": [
+            "Inter"
+          ],
+          "body-md-medium": [
+            "Inter"
+          ],
+          "headline-lg": [
+            "Plus Jakarta Sans"
+          ],
+          "headline-md": [
+            "Plus Jakarta Sans"
+          ],
+          "label-md": [
+            "Inter"
+          ],
+          "headline-xl": [
+            "Plus Jakarta Sans"
+          ],
+          "tabular-data": [
+            "Inter"
+          ],
+          "metric-kpi": [
+            "Plus Jakarta Sans"
+          ],
+          "body-sm": [
+            "Inter"
+          ],
+          "body-sm-medium": [
+            "Inter"
+          ],
+          "body-lg": [
+            "Inter"
+          ],
+          "label-xs": [
+            "Inter"
+          ],
+          "kbd-shortcut": [
+            "Inter"
+          ],
+          "headline-sm": [
+            "Plus Jakarta Sans"
+          ]
+        },
+        "fontSize": {
+          "body-md": [
+            "0.875rem",
+            {
+              "lineHeight": "1.25rem",
+              "letterSpacing": "0em",
+              "fontWeight": "400"
+            }
+          ],
+          "body-md-medium": [
+            "0.875rem",
+            {
+              "lineHeight": "1.25rem",
+              "letterSpacing": "0em",
+              "fontWeight": "500"
+            }
+          ],
+          "headline-lg": [
+            "1.5rem",
+            {
+              "lineHeight": "2rem",
+              "letterSpacing": "-0.02em",
+              "fontWeight": "700"
+            }
+          ],
+          "headline-md": [
+            "1.25rem",
+            {
+              "lineHeight": "1.75rem",
+              "letterSpacing": "-0.01em",
+              "fontWeight": "600"
+            }
+          ],
+          "label-md": [
+            "0.75rem",
+            {
+              "lineHeight": "1rem",
+              "letterSpacing": "0.02em",
+              "fontWeight": "600"
+            }
+          ],
+          "headline-xl": [
+            "2rem",
+            {
+              "lineHeight": "2.5rem",
+              "letterSpacing": "-0.02em",
+              "fontWeight": "700"
+            }
+          ],
+          "tabular-data": [
+            "0.875rem",
+            {
+              "lineHeight": "1.25rem",
+              "letterSpacing": "0em",
+              "fontWeight": "500"
+            }
+          ],
+          "metric-kpi": [
+            "1.75rem",
+            {
+              "lineHeight": "2.25rem",
+              "letterSpacing": "-0.02em",
+              "fontWeight": "700"
+            }
+          ],
+          "body-sm": [
+            "0.75rem",
+            {
+              "lineHeight": "1rem",
+              "letterSpacing": "0em",
+              "fontWeight": "400"
+            }
+          ],
+          "body-sm-medium": [
+            "0.75rem",
+            {
+              "lineHeight": "1rem",
+              "letterSpacing": "0em",
+              "fontWeight": "500"
+            }
+          ],
+          "body-lg": [
+            "1rem",
+            {
+              "lineHeight": "1.5rem",
+              "letterSpacing": "0em",
+              "fontWeight": "400"
+            }
+          ],
+          "label-xs": [
+            "0.6875rem",
+            {
+              "lineHeight": "0.875rem",
+              "letterSpacing": "0.04em",
+              "fontWeight": "600"
+            }
+          ],
+          "kbd-shortcut": [
+            "0.6875rem",
+            {
+              "lineHeight": "0.875rem",
+              "letterSpacing": "0.02em",
+              "fontWeight": "500"
+            }
+          ],
+          "headline-sm": [
+            "1.125rem",
+            {
+              "lineHeight": "1.5rem",
+              "letterSpacing": "-0.01em",
+              "fontWeight": "600"
+            }
+          ]
+        }
+      },
+    },
+  }</script></head><body class="bg-surface font-body-md text-on-surface antialiased"><aside class="fixed left-0 top-0 h-full w-[248px] bg-surface-container-lowest z-50 flex flex-col shadow-[0_1px_8px_rgba(0,0,0,0.04)] overflow-y-auto"><div class="h-14 px-space-lg flex items-center justify-between shrink-0"><div class="flex items-center gap-space-sm"><div class="w-7 h-7 rounded-lg bg-primary-container flex items-center justify-center text-on-primary font-headline-md text-headline-md">K</div><span class="font-headline-md text-headline-md tracking-tight text-on-surface">KLYRO</span></div><span class="font-label-xs text-label-xs px-space-xs py-0.5 rounded bg-surface-container-high text-primary font-body-sm-medium uppercase">PRO</span></div><div class="px-space-md py-space-xs shrink-0"><div class="bg-surface-container-low rounded-lg p-space-sm flex items-center justify-between"><div class="flex flex-col truncate"><span class="font-label-xs text-label-xs text-on-surface-variant uppercase">Active Context</span><span class="font-body-sm-medium text-body-sm-medium text-on-surface truncate">Puri Multi-Unit</span></div><span class="material-symbols-outlined text-outline text-[18px]">store</span></div></div><nav class="flex-1 px-space-sm py-space-sm space-y-0.5" data-active-classes="bg-primary-container text-on-primary font-body-md-medium"><a class="flex items-center px-space-md py-2 rounded-lg text-on-surface-variant hover:bg-surface-container-high hover:text-on-surface transition-colors font-body-md text-body-md" data-path="dashboard" href="#">Dashboard</a><a class="flex items-center px-space-md py-2 rounded-lg text-on-surface-variant hover:bg-surface-container-high hover:text-on-surface transition-colors font-body-md text-body-md" data-path="billing-pos" href="#">Billing / POS</a><a class="flex items-center px-space-md py-2 rounded-lg text-on-surface-variant hover:bg-surface-container-high hover:text-on-surface transition-colors font-body-md text-body-md" data-path="live-orders-kitchen" href="#">Live Orders &amp; Kitchen</a><div class="pt-space-xs"><div class="flex items-center justify-between px-space-md py-2 rounded-lg text-on-surface-variant hover:bg-surface-container-high hover:text-on-surface transition-colors font-body-md text-body-md cursor-pointer"><span class="font-body-md text-body-md">Hotel Rooms</span><span class="material-symbols-outlined text-[16px] text-outline">expand_more</span></div><div class="hidden mt-1 ml-2 pl-2 space-y-0.5"><a class="flex items-center px-space-md py-1.5 rounded-lg text-on-surface-variant hover:bg-surface-container-high hover:text-on-surface transition-colors font-body-sm text-body-sm" data-path="front-desk-overview" href="#">Front Desk Overview</a><a class="flex items-center px-space-md py-1.5 rounded-lg text-on-surface-variant hover:bg-surface-container-high hover:text-on-surface transition-colors font-body-sm text-body-sm" data-path="room-assignment-tape-chart" href="#">Room Assignment / Tape Chart</a><a class="flex items-center px-space-md py-1.5 rounded-lg text-on-surface-variant hover:bg-surface-container-high hover:text-on-surface transition-colors font-body-sm text-body-sm" data-path="rates-availability" href="#">Rates &amp; Availability</a><a class="flex items-center px-space-md py-1.5 rounded-lg text-on-surface-variant hover:bg-surface-container-high hover:text-on-surface transition-colors font-body-sm text-body-sm" data-path="bookings" href="#">Bookings</a><a class="flex items-center px-space-md py-1.5 rounded-lg text-on-surface-variant hover:bg-surface-container-high hover:text-on-surface transition-colors font-body-sm text-body-sm" data-path="rooms-types" href="#">Rooms &amp; Types</a><a class="flex items-center px-space-md py-1.5 rounded-lg text-on-surface-variant hover:bg-surface-container-high hover:text-on-surface transition-colors font-body-sm text-body-sm" data-path="housekeeping" href="#">Housekeeping</a><a class="flex items-center px-space-md py-1.5 rounded-lg text-on-surface-variant hover:bg-surface-container-high hover:text-on-surface transition-colors font-body-sm text-body-sm" data-path="property-settings" href="#">Property Settings</a></div></div><a class="flex items-center px-space-md py-2 rounded-lg text-on-surface-variant hover:bg-surface-container-high hover:text-on-surface transition-colors font-body-md text-body-md" data-path="stock-levels" href="#">Stock Levels</a><a class="flex items-center px-space-md py-2 rounded-lg text-on-surface-variant hover:bg-surface-container-high hover:text-on-surface transition-colors font-body-md text-body-md" data-path="purchase-orders" href="#">Purchase Orders</a><div class="pt-space-xs"><div class="flex items-center justify-between px-space-md py-2 rounded-lg text-on-surface bg-surface-container-low font-body-md-medium text-body-md-medium cursor-pointer"><span class="font-body-md-medium text-body-md-medium text-on-surface">Customers &amp; Loyalty</span><span class="material-symbols-outlined text-[16px] text-primary">expand_less</span></div><div class="mt-1 ml-2 pl-2 space-y-0.5"><a class="flex items-center px-space-md py-1.5 rounded-lg text-on-surface-variant hover:bg-surface-container-high hover:text-on-surface transition-colors font-body-sm text-body-sm" data-path="customers" href="#">Customers</a><a aria-current="page" class="flex items-center px-space-md py-1.5 rounded-lg transition-colors bg-primary-container text-on-primary font-body-md-medium" data-path="loyalty-settings" href="#">Loyalty Settings</a><div class="flex items-center justify-between rounded-lg hover:bg-surface-container-high transition-colors"><a class="flex-1 px-space-md py-1.5 text-on-surface-variant hover:text-on-surface transition-colors font-body-sm text-body-sm" data-path="approvals-queue" href="#">Approvals Queue</a><span class="mr-2 px-1.5 py-0.2 rounded-full bg-secondary-container text-on-secondary-fixed text-label-xs font-label-md">8</span></div><a class="flex items-center px-space-md py-1.5 rounded-lg text-on-surface-variant hover:bg-surface-container-high hover:text-on-surface transition-colors font-body-sm text-body-sm" data-path="rewards-catalogue" href="#">Rewards Catalogue</a></div></div><a class="flex items-center px-space-md py-2 rounded-lg text-on-surface-variant hover:bg-surface-container-high hover:text-on-surface transition-colors font-body-md text-body-md" data-path="reports" href="#">Reports</a><a class="flex items-center px-space-md py-2 rounded-lg text-on-surface-variant hover:bg-surface-container-high hover:text-on-surface transition-colors font-body-md text-body-md" data-path="settings" href="#">Settings</a></nav><div class="p-space-md shrink-0 bg-surface-container-low rounded-t-lg mx-space-sm mb-space-sm"><div class="flex items-center justify-between text-on-surface-variant font-label-xs text-label-xs"><span>SYNC STATUS</span><span class="flex items-center gap-1 text-primary"><span class="w-2 h-2 rounded-full bg-primary animate-pulse"></span>Online</span></div><div class="mt-1 font-body-sm text-body-sm text-on-surface truncate">All 3 Terminals Connected</div></div></aside><div class="pl-[248px]"><header class="fixed top-0 left-[248px] right-0 h-14 bg-surface/90 backdrop-blur-xl z-40 shadow-[0_1px_8px_rgba(0,0,0,0.04)] flex items-center justify-between px-margin"><div class="flex items-center gap-space-lg"><div class="flex items-center gap-space-sm bg-surface-container-low px-space-md py-1.5 rounded-lg cursor-pointer hover:bg-surface-container-high transition-colors"><span class="material-symbols-outlined text-primary-container text-[18px]">domain</span><span class="font-body-md-medium text-body-md-medium text-on-surface max-w-[280px] truncate">Kalinga Residency Puri &amp; Sanjeevani</span><span class="material-symbols-outlined text-outline text-[16px]">unfold_more</span></div><div class="h-4 w-px bg-outline-variant"></div><nav class="flex items-center gap-space-xs text-on-surface-variant font-body-sm text-body-sm" data-active-classes="text-primary font-body-sm-medium"><a class="hover:text-on-surface transition-colors" data-path="dashboard" href="#">KLYRO</a><span class="material-symbols-outlined text-[14px] text-outline">chevron_right</span><a class="hover:text-on-surface transition-colors" data-path="customers" href="#">Customers &amp; Loyalty</a><span class="material-symbols-outlined text-[14px] text-outline">chevron_right</span><span class="text-primary font-body-sm-medium">Loyalty</span></nav></div><div class="flex items-center gap-space-lg"><div class="relative flex items-center w-72 h-9 bg-surface-container-low rounded-lg px-space-md"><span class="material-symbols-outlined text-outline text-[18px] mr-space-sm">search</span><input class="w-full bg-transparent text-on-surface placeholder:text-outline font-body-sm text-body-sm focus:outline-none" placeholder="Search guests, members, phone..." type="text"/><kbd class="px-1.5 py-0.5 rounded bg-surface-container-highest text-on-surface-variant font-kbd-shortcut text-kbd-shortcut shrink-0">Ctrl K</kbd></div><div class="flex items-center gap-space-xs font-body-sm text-body-sm text-on-surface-variant"><span class="material-symbols-outlined text-[18px] text-outline">schedule</span><span class="font-tabular-data text-tabular-data">14 Oct • 19:42 IST</span></div><button class="relative p-1.5 rounded-lg text-on-surface-variant hover:bg-surface-container-high hover:text-on-surface transition-colors"><span class="material-symbols-outlined text-[20px]">notifications</span><span class="absolute top-1 right-1 w-2 h-2 rounded-full bg-tertiary-container"></span></button><div class="flex items-center gap-space-sm pl-space-xs"><div class="w-8 h-8 rounded-full bg-primary-container flex items-center justify-center"><span class="material-symbols-outlined text-on-primary text-[18px]">person</span></div><div class="flex flex-col text-left"><span class="font-body-sm-medium text-body-sm-medium text-on-surface leading-tight">Rakesh</span><span class="font-label-xs text-label-xs text-on-surface-variant leading-tight">Proprietor</span></div></div></div></header><main class="relative w-full pt-14 px-margin bg-surface"><div class="flex flex-col w-full pb-16">
+<!-- Top Action & Context Header -->
+<div class="flex flex-col lg:flex-row lg:items-center justify-between gap-space-lg mb-space-xl">
+<div class="flex flex-col gap-1">
+<div class="flex items-center gap-space-sm">
+<span class="px-space-xs py-0.5 rounded bg-primary/10 text-primary font-label-md text-label-md uppercase tracking-wider">Multi-Unit Engine</span>
+<span class="text-outline text-label-md">•</span>
+<span class="font-body-sm text-body-sm text-on-surface-variant">Live in Puri Units (Residency &amp; Spice Route)</span>
+</div>
+<h1 class="font-headline-xl text-headline-xl text-on-surface tracking-tight">Loyalty &amp; Digital Stamp Card Program Settings</h1>
+<p class="font-body-md text-body-md text-on-surface-variant max-w-3xl">
+        Configure points multiplier rules, visit stamp card progression, tier qualifications, and counter validation controls across Puri Multi-Unit.
+      </p>
+</div>
+<!-- Global CTA Button Bar -->
+<div class="flex items-center gap-space-sm shrink-0">
+<button class="px-space-md py-2 rounded-lg bg-surface-container-lowest shadow-sm hover:bg-surface-container text-on-surface font-body-sm-medium text-body-sm-medium transition-colors" type="button">
+        Reset to Defaults
+      </button>
+<button class="px-space-md py-2 rounded-lg bg-surface-container-lowest shadow-sm hover:bg-surface-container text-on-surface font-body-sm-medium text-body-sm-medium flex items-center gap-1.5 transition-colors" type="button">
+<span class="material-symbols-outlined text-[18px] text-outline">devices</span>
+<span>Preview in Mobile App</span>
+</button>
+<button class="px-space-lg py-2 rounded-lg bg-primary-container text-on-primary font-body-sm-medium text-body-sm-medium flex items-center gap-2 shadow-sm hover:bg-primary transition-all" type="button">
+<span class="material-symbols-outlined text-[18px]">verified</span>
+<span>Save &amp; Publish Changes</span>
+<kbd class="px-1.5 py-0.5 rounded bg-black/20 text-on-primary font-kbd-shortcut text-kbd-shortcut">Ctrl+S</kbd>
+</button>
+</div>
+</div>
+<!-- Primary 2-Column Split: 65% Config Engine | 35% Live App Simulator -->
+<div class="grid grid-cols-1 lg:grid-cols-12 gap-space-xl items-start">
+<!-- LEFT COLUMN: Rules & Multi-Tier Matrix Engine (8 cols / ~65%) -->
+<div class="lg:col-span-7 xl:col-span-8 flex flex-col gap-space-xl min-w-0">
+<!-- Horizontal Rule Navigation Pill Strip -->
+<div class="flex items-center gap-space-xs p-1 rounded-xl bg-surface-container-low overflow-x-auto shadow-sm">
+<button class="px-space-md py-2 rounded-lg bg-surface-container-lowest text-primary font-body-sm-medium text-body-sm-medium shadow-sm flex items-center gap-2 whitespace-nowrap" type="button">
+<span class="material-symbols-outlined text-[18px]">toll</span>
+<span>Points &amp; Spend Multipliers</span>
+</button>
+<button class="px-space-md py-2 rounded-lg text-on-surface-variant hover:text-on-surface hover:bg-surface-container-high transition-colors font-body-sm text-body-sm flex items-center gap-2 whitespace-nowrap" type="button">
+<span class="material-symbols-outlined text-[18px]">loyalty</span>
+<span>Digital Stamp Card</span>
+</button>
+<button class="px-space-md py-2 rounded-lg text-on-surface-variant hover:text-on-surface hover:bg-surface-container-high transition-colors font-body-sm text-body-sm flex items-center gap-2 whitespace-nowrap" type="button">
+<span class="material-symbols-outlined text-[18px]">workspace_premium</span>
+<span>Membership Tiers</span>
+</button>
+<button class="px-space-md py-2 rounded-lg text-on-surface-variant hover:text-on-surface hover:bg-surface-container-high transition-colors font-body-sm text-body-sm flex items-center gap-2 whitespace-nowrap" type="button">
+<span class="material-symbols-outlined text-[18px]">shield</span>
+<span>Fraud &amp; Validation</span>
+</button>
+</div>
+<!-- SECTION 1: Points & Spend Multipliers -->
+<section class="rounded-xl bg-surface-container-lowest p-space-xl shadow-sm flex flex-col gap-space-lg">
+<div class="flex items-start justify-between border-b border-surface-container pb-space-md">
+<div class="flex items-center gap-space-md">
+<div class="w-10 h-10 rounded-lg bg-primary-container/10 flex items-center justify-center text-primary">
+<span class="material-symbols-outlined text-[22px]">toll</span>
+</div>
+<div>
+<h2 class="font-headline-md text-headline-md text-on-surface">1. Points &amp; Spend Multipliers</h2>
+<p class="font-body-sm text-body-sm text-on-surface-variant">Transactional earning engine for all dining, room, and POS invoices</p>
+</div>
+</div>
+<span class="px-space-sm py-1 rounded bg-surface-container-low text-primary font-label-md text-label-md">ACTIVE FORMULA</span>
+</div>
+<div class="grid grid-cols-1 md:grid-cols-3 gap-space-lg">
+<!-- Base Points -->
+<div class="flex flex-col gap-1.5 p-space-md rounded-lg bg-surface-container-low/60">
+<label class="font-label-md text-label-md text-on-surface uppercase tracking-wide flex items-center justify-between">
+              Base Points per ₹100 spent
+              <span class="material-symbols-outlined text-outline text-[16px] cursor-help" title="Calculated directly on total post-tax bill amount">help</span>
+</label>
+<div class="relative flex items-center mt-1">
+<input class="w-full h-9 px-space-md rounded-lg bg-surface-container-lowest text-on-surface font-tabular-data text-tabular-data focus:outline-none focus:ring-1 focus:ring-primary shadow-sm" type="number" value="5"/>
+<span class="absolute right-3 font-body-sm-medium text-body-sm-medium text-on-surface-variant">pts</span>
+</div>
+<div class="flex items-center gap-1.5 mt-1 text-on-surface-variant font-body-sm text-body-sm">
+<span class="w-1.5 h-1.5 rounded-full bg-secondary-container"></span>
+<span>Yield: <strong class="text-on-surface">₹2.50 discount</strong> value (5%)</span>
+</div>
+</div>
+<!-- Ticket Bonus -->
+<div class="flex flex-col gap-1.5 p-space-md rounded-lg bg-surface-container-low/60">
+<label class="font-label-md text-label-md text-on-surface uppercase tracking-wide flex items-center justify-between">
+              Ticket Booster (Bills &gt; ₹1,000)
+              <span class="material-symbols-outlined text-outline text-[16px] cursor-help" title="One-off automatic kicker applied to invoice total">help</span>
+</label>
+<div class="relative flex items-center mt-1">
+<input class="w-full h-9 px-space-md rounded-lg bg-surface-container-lowest text-on-surface font-tabular-data text-tabular-data focus:outline-none focus:ring-1 focus:ring-primary shadow-sm" type="number" value="50"/>
+<span class="absolute right-3 font-body-sm-medium text-body-sm-medium text-primary-container">+50 pts</span>
+</div>
+<div class="flex items-center gap-1.5 mt-1 text-on-surface-variant font-body-sm text-body-sm">
+<span class="w-1.5 h-1.5 rounded-full bg-primary"></span>
+<span>Triggers automatically at checkout</span>
+</div>
+</div>
+<!-- Points Expiry -->
+<div class="flex flex-col gap-1.5 p-space-md rounded-lg bg-surface-container-low/60">
+<label class="font-label-md text-label-md text-on-surface uppercase tracking-wide flex items-center justify-between">
+              Points Validity Window
+              <span class="material-symbols-outlined text-outline text-[16px] cursor-help" title="Unspent balance rolls over if customer stays active">help</span>
+</label>
+<div class="relative flex items-center mt-1">
+<select class="w-full h-9 px-space-md rounded-lg bg-surface-container-lowest text-on-surface font-body-sm text-body-sm focus:outline-none focus:ring-1 focus:ring-primary shadow-sm pr-8 appearance-none">
+<option selected="">365 Days / 1 Year</option>
+<option>180 Days / 6 Months</option>
+<option>No Expiry (Lifetime Active)</option>
+</select>
+<span class="material-symbols-outlined absolute right-2 text-outline pointer-events-none text-[18px]">expand_more</span>
+</div>
+<div class="flex items-center gap-1.5 mt-1 text-tertiary font-body-sm text-body-sm">
+<span class="material-symbols-outlined text-[14px]">warning</span>
+<span>Warn guest 30 days prior via SMS</span>
+</div>
+</div>
+</div>
+</section>
+<!-- SECTION 2: Digital Stamp Card Program -->
+<section class="rounded-xl bg-surface-container-lowest p-space-xl shadow-sm flex flex-col gap-space-lg">
+<div class="flex items-start justify-between border-b border-surface-container pb-space-md">
+<div class="flex items-center gap-space-md">
+<div class="w-10 h-10 rounded-lg bg-secondary-container/20 flex items-center justify-center text-secondary-container">
+<span class="material-symbols-outlined text-[22px]">loyalty</span>
+</div>
+<div>
+<div class="flex items-center gap-2">
+<h2 class="font-headline-md text-headline-md text-on-surface">2. Digital Stamp Card Program</h2>
+<span class="px-2 py-0.5 rounded-full bg-primary/10 text-primary font-label-xs text-label-xs uppercase">Visit-Based</span>
+</div>
+<p class="font-body-sm text-body-sm text-on-surface-variant">Encourage repeat visits through recurring digital check-in milestones</p>
+</div>
+</div>
+<div class="flex items-center gap-2">
+<span class="font-label-md text-label-md text-on-surface-variant">Status:</span>
+<span class="inline-flex items-center gap-1 text-primary font-body-sm-medium text-body-sm-medium">
+<span class="w-2 h-2 rounded-full bg-primary animate-pulse"></span> Enabled
+            </span>
+</div>
+</div>
+<div class="grid grid-cols-1 md:grid-cols-3 gap-space-lg">
+<!-- Stamps required stepper -->
+<div class="flex flex-col gap-1.5">
+<label class="font-label-md text-label-md text-on-surface uppercase tracking-wide">Stamps For Milestone</label>
+<div class="flex items-center rounded-lg bg-surface-container-low p-1 shadow-sm">
+<button class="w-8 h-8 rounded-md bg-surface-container-lowest flex items-center justify-center text-on-surface hover:bg-surface-container-high transition-colors font-bold" type="button">−</button>
+<div class="flex-1 text-center font-headline-sm text-headline-sm text-on-surface">6 Stamps</div>
+<button class="w-8 h-8 rounded-md bg-surface-container-lowest flex items-center justify-center text-on-surface hover:bg-surface-container-high transition-colors font-bold" type="button">+</button>
+</div>
+<span class="font-body-sm text-body-sm text-on-surface-variant">Recommended: 6 visits keeps redemption under 45 days</span>
+</div>
+<!-- Points awarded per visit -->
+<div class="flex flex-col gap-1.5">
+<label class="font-label-md text-label-md text-on-surface uppercase tracking-wide">Points per Stamp/Visit</label>
+<div class="relative flex items-center">
+<input class="w-full h-9 px-space-md rounded-lg bg-surface-container-low text-on-surface font-tabular-data text-tabular-data focus:outline-none focus:ring-1 focus:ring-primary" type="number" value="15"/>
+<span class="absolute right-3 font-body-sm-medium text-body-sm-medium text-on-surface-variant">pts</span>
+</div>
+<span class="font-body-sm text-body-sm text-on-surface-variant">Awarded immediately alongside visit stamp</span>
+</div>
+<!-- Daily Stamp Cap -->
+<div class="flex flex-col gap-1.5">
+<label class="font-label-md text-label-md text-on-surface uppercase tracking-wide">Max Stamps / Guest / Day</label>
+<div class="relative flex items-center">
+<input class="w-full h-9 px-space-md rounded-lg bg-surface-container-low text-on-surface font-tabular-data text-tabular-data focus:outline-none focus:ring-1 focus:ring-primary" type="number" value="1"/>
+<span class="absolute right-3 font-body-sm-medium text-body-sm-medium text-on-surface-variant">stamp / day</span>
+</div>
+<span class="font-body-sm text-body-sm text-on-surface-variant">Protects against splitting bills during 1 meal</span>
+</div>
+</div>
+<div class="grid grid-cols-1 md:grid-cols-2 gap-space-lg pt-2">
+<!-- Reward linked -->
+<div class="flex flex-col gap-1.5">
+<label class="font-label-md text-label-md text-on-surface uppercase tracking-wide">Reward Linked to Completed Card</label>
+<div class="relative flex items-center">
+<select class="w-full h-9 px-space-md rounded-lg bg-surface-container-low text-on-surface font-body-sm text-body-sm focus:outline-none focus:ring-1 focus:ring-primary pr-8 appearance-none">
+<option selected="">Free Specialty Cold Coffee or Heritage Dessert (₹250 value)</option>
+<option>Complimentary Buffet Breakfast Voucher (₹450 value)</option>
+<option>Flat 25% Off Next Dine-in Bill (Max ₹500)</option>
+<option>Custom Kitchen Chef Special Tasting Platter</option>
+</select>
+<span class="material-symbols-outlined absolute right-2 text-outline pointer-events-none text-[18px]">expand_more</span>
+</div>
+</div>
+<!-- Cycle Expiry -->
+<div class="flex flex-col gap-1.5">
+<label class="font-label-md text-label-md text-on-surface uppercase tracking-wide">Stamp Cycle Lifetime</label>
+<div class="relative flex items-center">
+<input class="w-full h-9 px-space-md rounded-lg bg-surface-container-low text-on-surface font-body-sm text-body-sm focus:outline-none focus:ring-1 focus:ring-primary" type="text" value="60 days from first recorded stamp"/>
+<span class="material-symbols-outlined absolute right-2.5 text-outline text-[18px]">event_repeat</span>
+</div>
+</div>
+</div>
+</section>
+<!-- SECTION 3: Membership Tiers & Escalation Matrix -->
+<section class="rounded-xl bg-surface-container-lowest p-space-xl shadow-sm flex flex-col gap-space-lg">
+<div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 border-b border-surface-container pb-space-md">
+<div class="flex items-center gap-space-md">
+<div class="w-10 h-10 rounded-lg bg-surface-container-highest flex items-center justify-center text-on-surface">
+<span class="material-symbols-outlined text-[22px]">workspace_premium</span>
+</div>
+<div>
+<h2 class="font-headline-md text-headline-md text-on-surface">3. Membership Tiers &amp; Escalation Matrix</h2>
+<p class="font-body-sm text-body-sm text-on-surface-variant">Multi-unit perks, automatic promotion thresholds, and VIP multipliers</p>
+</div>
+</div>
+<button class="px-space-md py-1.5 rounded-lg bg-surface-container hover:bg-surface-container-high text-on-surface font-body-sm-medium text-body-sm-medium flex items-center gap-1.5 self-start transition-colors" type="button">
+<span class="material-symbols-outlined text-[16px] text-primary">add_circle</span>
+<span>Add Custom Tier</span>
+</button>
+</div>
+<!-- Matrix Table Container -->
+<div class="overflow-x-auto rounded-lg bg-surface-container-low">
+<table class="w-full text-left border-collapse">
+<thead>
+<tr class="bg-surface-container-highest/60 text-on-surface-variant font-label-md text-label-md uppercase tracking-wider h-10">
+<th class="px-space-md font-semibold">Tier Level</th>
+<th class="px-space-md font-semibold">Annual Spend / Visits</th>
+<th class="px-space-md font-semibold">Multiplier</th>
+<th class="px-space-md font-semibold">Welcome Bonus</th>
+<th class="px-space-md font-semibold">Exclusive Privileges</th>
+<th class="px-space-md font-semibold text-right">Actions</th>
+</tr>
+</thead>
+<tbody class="font-body-sm text-body-sm divide-y divide-surface-container">
+<!-- Tier 1: Silver -->
+<tr class="h-14 hover:bg-surface-container-lowest/70 transition-colors">
+<td class="px-space-md">
+<div class="flex items-center gap-2">
+<span class="w-2.5 h-2.5 rounded-full bg-outline-variant"></span>
+<span class="font-body-md-medium text-body-md-medium text-on-surface">Silver (Standard)</span>
+</div>
+</td>
+<td class="px-space-md font-tabular-data text-tabular-data text-on-surface-variant">₹0 / 0 visits</td>
+<td class="px-space-md">
+<span class="px-2 py-0.5 rounded bg-surface-container-highest text-on-surface font-body-sm-medium">1.0x Base</span>
+</td>
+<td class="px-space-md font-tabular-data text-tabular-data">0 pts</td>
+<td class="px-space-md text-on-surface-variant truncate max-w-xs">Standard digital receipts &amp; birthday dessert voucher</td>
+<td class="px-space-md text-right">
+<button class="p-1 rounded text-outline hover:text-on-surface hover:bg-surface-container transition-colors" type="button">
+<span class="material-symbols-outlined text-[18px]">edit</span>
+</button>
+</td>
+</tr>
+<!-- Tier 2: Gold (Highlighted) -->
+<tr class="h-14 bg-secondary-container/10 hover:bg-secondary-container/15 transition-colors">
+<td class="px-space-md">
+<div class="flex items-center gap-2">
+<span class="w-2.5 h-2.5 rounded-full bg-secondary-container"></span>
+<span class="font-body-md-medium text-body-md-medium text-on-surface font-semibold">Gold Member</span>
+<span class="px-1.5 py-0.2 rounded text-label-xs bg-secondary-container text-on-secondary-fixed font-semibold">POPULAR</span>
+</div>
+</td>
+<td class="px-space-md font-tabular-data text-tabular-data font-medium text-on-surface">₹15,000 <span class="text-outline font-normal">OR</span> 10 visits</td>
+<td class="px-space-md">
+<span class="px-2 py-0.5 rounded bg-secondary-container/30 text-on-secondary-container font-body-sm-medium">1.5x Points</span>
+</td>
+<td class="px-space-md font-tabular-data text-tabular-data text-secondary-container font-semibold">+100 pts</td>
+<td class="px-space-md text-on-surface font-medium truncate max-w-xs">10% dining discount &amp; priority table allotment in peak hours</td>
+<td class="px-space-md text-right">
+<button class="p-1 rounded text-secondary-container hover:bg-secondary-container/20 transition-colors" type="button">
+<span class="material-symbols-outlined text-[18px]">tune</span>
+</button>
+</td>
+</tr>
+<!-- Tier 3: Platinum -->
+<tr class="h-14 hover:bg-surface-container-lowest/70 transition-colors">
+<td class="px-space-md">
+<div class="flex items-center gap-2">
+<span class="w-2.5 h-2.5 rounded-full bg-primary-container"></span>
+<span class="font-body-md-medium text-body-md-medium text-on-surface">Platinum Elite</span>
+</div>
+</td>
+<td class="px-space-md font-tabular-data text-tabular-data text-on-surface font-medium">₹40,000 <span class="text-outline font-normal">OR</span> 25 visits</td>
+<td class="px-space-md">
+<span class="px-2 py-0.5 rounded bg-primary/20 text-primary font-body-sm-medium">2.0x Double</span>
+</td>
+<td class="px-space-md font-tabular-data text-tabular-data text-primary font-semibold">+250 pts</td>
+<td class="px-space-md text-on-surface-variant truncate max-w-xs">Free room upgrade upon check-in + complimentary airport drop</td>
+<td class="px-space-md text-right">
+<button class="p-1 rounded text-outline hover:text-on-surface hover:bg-surface-container transition-colors" type="button">
+<span class="material-symbols-outlined text-[18px]">edit</span>
+</button>
+</td>
+</tr>
+</tbody>
+</table>
+</div>
+</section>
+<!-- SECTION 4: Validation & Anti-Fraud Security -->
+<section class="rounded-xl bg-surface-container-lowest p-space-xl shadow-sm flex flex-col gap-space-lg">
+<div class="flex items-start justify-between border-b border-surface-container pb-space-md">
+<div class="flex items-center gap-space-md">
+<div class="w-10 h-10 rounded-lg bg-tertiary/10 flex items-center justify-center text-tertiary">
+<span class="material-symbols-outlined text-[22px]">verified_user</span>
+</div>
+<div>
+<h2 class="font-headline-md text-headline-md text-on-surface">4. Validation &amp; Anti-Fraud Security</h2>
+<p class="font-body-sm text-body-sm text-on-surface-variant">Prevent illicit stamp farming, phantom geo check-ins, and unauthorized manual redemptions</p>
+</div>
+</div>
+<span class="px-space-sm py-1 rounded bg-surface-container text-on-surface font-label-md text-label-md">STRICT PROTOCOL</span>
+</div>
+<!-- Approval Toggle Card -->
+<div class="flex items-center justify-between p-space-lg rounded-xl bg-surface-container-low">
+<div class="flex items-start gap-space-md max-w-2xl">
+<span class="material-symbols-outlined text-[24px] text-primary shrink-0 mt-0.5">approval</span>
+<div>
+<div class="flex items-center gap-2">
+<span class="font-body-md-medium text-body-md-medium text-on-surface">Require Staff Approval For Mobile App Check-ins</span>
+<span class="px-2 py-0.5 rounded bg-primary-container text-on-primary font-label-xs text-label-xs">Recommended</span>
+</div>
+<p class="font-body-sm text-body-sm text-on-surface-variant mt-0.5">
+                Forces app-initiated geo check-in claims to enter the cashier <strong class="text-on-surface font-medium">Approvals Queue (8 pending)</strong> before awarding visit stamps or spend points.
+              </p>
+</div>
+</div>
+<!-- Native Toggle Switch -->
+<label class="relative inline-flex items-center cursor-pointer shrink-0">
+<input checked="" class="sr-only peer" type="checkbox"/>
+<div class="w-12 h-6 bg-surface-container-highest peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-primary-container"></div>
+</label>
+</div>
+<div class="grid grid-cols-1 md:grid-cols-2 gap-space-lg">
+<!-- Geofence Threshold -->
+<div class="p-space-md rounded-lg bg-surface-container-low/60 flex flex-col gap-2">
+<div class="flex items-center justify-between">
+<label class="font-label-md text-label-md text-on-surface uppercase tracking-wide">Max Check-in Distance from POS</label>
+<span class="font-body-sm-medium text-body-sm-medium text-primary bg-primary/10 px-2 py-0.5 rounded">100 meters</span>
+</div>
+<input class="w-full accent-primary h-1.5 bg-surface-container-highest rounded-lg cursor-pointer" max="500" min="20" type="range" value="100"/>
+<span class="font-body-sm text-body-sm text-on-surface-variant">Rejects GPS check-ins originating beyond immediate restaurant perimeter.</span>
+</div>
+<!-- Minimum Bill Qualifying Amount -->
+<div class="p-space-md rounded-lg bg-surface-container-low/60 flex flex-col gap-2">
+<label class="font-label-md text-label-md text-on-surface uppercase tracking-wide">Minimum Bill to Qualify for Stamp</label>
+<div class="relative flex items-center">
+<span class="absolute left-3 font-body-sm-medium text-body-sm-medium text-outline">₹</span>
+<input class="w-full h-9 pl-8 pr-space-md rounded-lg bg-surface-container-lowest text-on-surface font-tabular-data text-tabular-data focus:outline-none focus:ring-1 focus:ring-primary shadow-sm" type="number" value="200"/>
+</div>
+<span class="font-body-sm text-body-sm text-on-surface-variant">Single beverages or takeaway water bottles will not trigger stamp accumulation.</span>
+</div>
+</div>
+</section>
+</div>
+<!-- RIGHT COLUMN: Sticky Real-Time Customer Experience Simulator (4 cols / ~35%) -->
+<div class="lg:col-span-5 xl:col-span-4 sticky top-20 flex flex-col gap-space-lg">
+<!-- Simulator Shell Card -->
+<div class="rounded-2xl bg-surface-container-lowest shadow-md p-space-lg flex flex-col gap-space-md">
+<!-- Live Preview Header with Dual View Selector -->
+<div class="flex items-center justify-between border-b border-surface-container pb-space-sm">
+<div class="flex items-center gap-1.5">
+<span class="w-2.5 h-2.5 rounded-full bg-secondary-container animate-ping"></span>
+<span class="font-label-md text-label-md text-on-surface uppercase font-bold tracking-wider">Customer Live Preview</span>
+</div>
+<!-- View Toggle Switch -->
+<div class="flex p-0.5 rounded-lg bg-surface-container-low">
+<button class="px-2.5 py-1 rounded-md bg-surface-container-lowest text-primary font-body-sm-medium text-body-sm shadow-xs" type="button">
+              Stamp Card
+            </button>
+<button class="px-2.5 py-1 rounded-md text-on-surface-variant hover:text-on-surface font-body-sm text-body-sm" type="button">
+              Tier Pass
+            </button>
+</div>
+</div>
+<!-- Simulated Mobile Device Screen Frame -->
+<div class="rounded-2xl bg-surface-container-low p-4 shadow-inner flex flex-col gap-space-md">
+<!-- Top Pass Badge Header -->
+<div class="rounded-xl bg-gradient-to-br from-inverse-surface to-on-surface p-4 text-inverse-on-surface relative overflow-hidden shadow-sm">
+<div class="absolute -right-4 -bottom-4 w-28 h-28 rounded-full bg-secondary-container/10 blur-xl pointer-events-none"></div>
+<div class="flex items-center justify-between mb-3">
+<div class="flex items-center gap-2">
+<div class="w-6 h-6 rounded-md bg-primary-container flex items-center justify-center text-on-primary font-headline-sm text-[12px] font-bold">K</div>
+<span class="font-headline-sm text-headline-sm tracking-tight text-white">KLYRO PASS</span>
+</div>
+<span class="px-2 py-0.5 rounded-full bg-secondary-container text-on-secondary-fixed font-label-xs text-label-xs font-bold uppercase tracking-wider">
+                GOLD VIP
+              </span>
+</div>
+<div class="flex flex-col">
+<span class="font-body-md-medium text-body-md-medium text-white">Rahul Patnaik</span>
+<span class="font-body-sm text-body-sm text-surface-variant/80">Kalinga Residency &amp; Spice Route Puri</span>
+</div>
+<div class="flex items-center justify-between mt-3 pt-3 border-t border-white/10 font-tabular-data text-tabular-data text-white">
+<div class="flex flex-col">
+<span class="text-label-xs text-surface-variant uppercase font-normal">Spend Points</span>
+<span class="font-bold text-headline-sm text-secondary-container">1,420 pts</span>
+</div>
+<div class="flex flex-col text-right">
+<span class="text-label-xs text-surface-variant uppercase font-normal">Multiplier</span>
+<span class="font-bold text-headline-sm text-white">1.5x Multiplier</span>
+</div>
+</div>
+</div>
+<!-- Interactive 6-Stamp Card Grid -->
+<div class="rounded-xl bg-surface-container-lowest p-space-md shadow-sm flex flex-col gap-space-md">
+<div class="flex items-center justify-between">
+<div>
+<span class="font-label-md text-label-md text-on-surface uppercase font-bold tracking-wide">Spice Route Dine Stamp Card</span>
+<p class="font-body-sm text-body-sm text-on-surface-variant">Collect 6 stamps to unlock your dessert feast</p>
+</div>
+<span class="material-symbols-outlined text-secondary-container text-[20px]">restaurant</span>
+</div>
+<!-- The Stamp Grid (3 cols x 2 rows = 6 stamps) -->
+<div class="grid grid-cols-3 gap-2.5">
+<!-- Stamp 1: Collected -->
+<div class="h-20 rounded-lg bg-primary-container/10 flex flex-col items-center justify-center p-1 text-center relative group">
+<div class="w-8 h-8 rounded-full bg-primary-container text-on-primary flex items-center justify-center shadow-xs">
+<span class="material-symbols-outlined text-[18px]">verified</span>
+</div>
+<span class="font-label-xs text-label-xs text-primary font-bold mt-1">10 Oct</span>
+<span class="font-body-sm text-[10px] text-on-surface-variant leading-none">Residency</span>
+</div>
+<!-- Stamp 2: Collected -->
+<div class="h-20 rounded-lg bg-primary-container/10 flex flex-col items-center justify-center p-1 text-center relative">
+<div class="w-8 h-8 rounded-full bg-primary-container text-on-primary flex items-center justify-center shadow-xs">
+<span class="material-symbols-outlined text-[18px]">verified</span>
+</div>
+<span class="font-label-xs text-label-xs text-primary font-bold mt-1">12 Oct</span>
+<span class="font-body-sm text-[10px] text-on-surface-variant leading-none">Spice Route</span>
+</div>
+<!-- Stamp 3: Collected -->
+<div class="h-20 rounded-lg bg-primary-container/10 flex flex-col items-center justify-center p-1 text-center relative">
+<div class="w-8 h-8 rounded-full bg-primary-container text-on-primary flex items-center justify-center shadow-xs">
+<span class="material-symbols-outlined text-[18px]">verified</span>
+</div>
+<span class="font-label-xs text-label-xs text-primary font-bold mt-1">14 Oct</span>
+<span class="font-body-sm text-[10px] text-on-surface-variant leading-none">Spice Route</span>
+</div>
+<!-- Stamp 4: Collected Yesterday -->
+<div class="h-20 rounded-lg bg-primary-container/10 flex flex-col items-center justify-center p-1 text-center relative">
+<div class="w-8 h-8 rounded-full bg-primary-container text-on-primary flex items-center justify-center shadow-xs">
+<span class="material-symbols-outlined text-[18px]">verified</span>
+</div>
+<span class="font-label-xs text-label-xs text-primary font-bold mt-1">Yesterday</span>
+<span class="font-body-sm text-[10px] text-on-surface-variant leading-none">Takeaway</span>
+</div>
+<!-- Stamp 5: Target / Next visit -->
+<div class="h-20 rounded-lg bg-secondary-container/10 flex flex-col items-center justify-center p-1 text-center relative animate-pulse">
+<div class="w-8 h-8 rounded-full bg-secondary-container text-on-secondary-fixed flex items-center justify-center shadow-xs">
+<span class="material-symbols-outlined text-[18px]">near_me</span>
+</div>
+<span class="font-label-xs text-label-xs text-on-secondary-container font-bold mt-1">Next Visit</span>
+<span class="font-body-sm text-[10px] text-secondary font-medium leading-none">+15 pts</span>
+</div>
+<!-- Stamp 6: Reward Milestone Trophy -->
+<div class="h-20 rounded-lg bg-gradient-to-b from-secondary-container/20 to-secondary-container/30 flex flex-col items-center justify-center p-1 text-center relative overflow-hidden">
+<div class="w-8 h-8 rounded-full bg-secondary-container text-on-secondary-fixed flex items-center justify-center shadow-sm">
+<span class="material-symbols-outlined text-[18px]">redeem</span>
+</div>
+<span class="font-label-xs text-[10px] text-on-secondary-container font-bold mt-1 leading-tight">FREE DESSERT</span>
+<span class="font-body-sm text-[9px] text-secondary font-bold uppercase">₹250 Gift</span>
+</div>
+</div>
+<!-- Progress Summary Tracker -->
+<div class="flex flex-col gap-1.5 mt-1">
+<div class="flex items-center justify-between text-body-sm font-body-sm">
+<span class="font-medium text-on-surface">4 of 6 Stamps Collected</span>
+<span class="font-bold text-primary">66% Complete</span>
+</div>
+<div class="w-full h-2 rounded-full bg-surface-container overflow-hidden">
+<div class="h-full bg-gradient-to-r from-primary-container to-secondary-container rounded-full" style="width: 66%"></div>
+</div>
+<div class="flex items-center justify-between text-label-xs font-label-xs text-on-surface-variant mt-0.5">
+<span>2 visits left to unlock Free Dessert</span>
+<span>Cycle expires: 12 Dec 2026</span>
+</div>
+</div>
+<!-- Live Barcode / Scan Token for Cashier Validation -->
+<div class="flex flex-col items-center justify-center pt-3 border-t border-surface-container text-center">
+<!-- Inline High-Fidelity SVG QR Representation -->
+<div class="p-2 rounded-lg bg-surface-container-lowest shadow-sm mb-1.5">
+<svg class="w-24 h-24 text-on-surface" fill="currentColor" viewbox="0 0 24 24">
+<path d="M2 2h8v8H2V2zm2 2v4h4V4H4zm10-2h8v8h-8V2zm2 2v4h4V4h-4zM2 14h8v8H2v-8zm2 2v4h4v-4H4zm14-2h4v2h-4v-2zm-4 0h2v4h-2v-4zm2 4h4v4h-2v-2h-2v-2zm2-2h2v2h-2v-2zm-6 2h2v4h-2v-4zm-8-6h2v2H6v-2zm2 2h2v2H8v-2zm-2 2h2v2H6v-2zm2 2h2v2H8v-2zm6-10h2v2h-2V6zm2 2h2v2h-2V8z"></path>
+</svg>
+</div>
+<span class="font-body-sm-medium text-body-sm-medium text-on-surface tracking-wider">PASS-9081-PUR</span>
+<span class="font-label-xs text-label-xs text-on-surface-variant">Tap to show dynamic QR to cashier terminal</span>
+</div>
+</div>
+</div>
+<!-- Simulator Playground Controls -->
+<div class="flex flex-col gap-2 pt-space-xs">
+<span class="font-label-md text-label-md text-on-surface uppercase tracking-wide">Test Scenario Sandbox</span>
+<div class="grid grid-cols-2 gap-2">
+<button class="px-space-sm py-2 rounded-lg bg-surface-container hover:bg-surface-container-high text-on-surface font-body-sm text-body-sm flex items-center justify-center gap-1 transition-colors" type="button">
+<span class="material-symbols-outlined text-[16px] text-primary">add_task</span>
+<span>Simulate Stamp #5</span>
+</button>
+<button class="px-space-sm py-2 rounded-lg bg-surface-container hover:bg-surface-container-high text-on-surface font-body-sm text-body-sm flex items-center justify-center gap-1 transition-colors" type="button">
+<span class="material-symbols-outlined text-[16px] text-secondary">notifications_active</span>
+<span>Test Push Alert</span>
+</button>
+</div>
+<button class="w-full py-2 rounded-lg bg-surface-container-low hover:bg-surface-container text-on-surface font-body-sm-medium text-body-sm-medium flex items-center justify-center gap-1.5 transition-colors" type="button">
+<span class="material-symbols-outlined text-[16px] text-outline">picture_as_pdf</span>
+<span>Download Counter Tent Card PDF with QR</span>
+</button>
+</div>
+</div>
+<!-- Quick Tips & Live Sync State -->
+<div class="p-space-md rounded-xl bg-primary-container/5 flex items-start gap-3">
+<span class="material-symbols-outlined text-primary-container text-[20px] shrink-0 mt-0.5">info</span>
+<div class="flex flex-col">
+<span class="font-body-sm-medium text-body-sm-medium text-on-surface">Auto-Sync Enabled</span>
+<span class="font-body-sm text-body-sm text-on-surface-variant">Changes saved here are instantly propagated to Point-of-Sale terminals in Puri Residency and Spice Route kitchen counters.</span>
+</div>
+</div>
+</div>
+</div>
+</div></main></div></body></html>

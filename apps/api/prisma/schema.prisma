@@ -1,0 +1,2552 @@
+generator client {
+  provider        = "prisma-client-js"
+  previewFeatures = ["postgresqlExtensions"]
+}
+
+datasource db {
+  provider   = "postgresql"
+  url        = env("DATABASE_URL")
+  directUrl  = env("DIRECT_URL")
+  extensions = [pgcrypto]
+}
+
+enum PlatformRole {
+  NONE
+  SUPER_ADMIN
+  SUPPORT
+}
+
+enum PersonRole {
+  CUSTOMER
+  CREATOR
+}
+
+enum MembershipRole {
+  OWNER
+  ADMIN
+  MANAGER
+  CASHIER
+  KITCHEN
+  STAFF
+}
+
+enum BusinessStatus {
+  PENDING
+  ACTIVE
+  SUSPENDED
+  PAST_DUE
+  DELETED
+}
+
+enum SubscriptionStatus {
+  TRIAL
+  ACTIVE
+  PAST_DUE
+  CANCELLED
+}
+
+enum ClientPlatform {
+  WEB
+  ANDROID
+  IOS
+  API
+}
+
+enum OtpPurpose {
+  PHONE_LOGIN
+  EMAIL_VERIFY
+  PASSWORD_RESET
+  CUSTOMER_LINK
+}
+
+enum OutboxStatus {
+  PENDING
+  PROCESSING
+  DELIVERED
+  DEAD_LETTER
+}
+
+enum IndustryPack {
+  RESTAURANT
+  CAFE
+  RETAIL
+  PHARMACY
+  CLINIC
+  HOTEL
+}
+
+enum TaxRegistration {
+  REGULAR
+  COMPOSITION
+  UNREGISTERED
+}
+
+enum StockLocationKind {
+  STORE
+  KITCHEN
+  WAREHOUSE
+  PHARMACY
+  BAR
+  DISPLAY
+}
+
+enum ItemKind {
+  GOODS
+  SERVICE
+  RECIPE
+  COMBO
+  ROOM_CHARGE
+}
+
+enum SalesChannel {
+  COUNTER
+  DINE_IN
+  TAKEAWAY
+  TABLE_QR
+  ONLINE
+  ROOM
+}
+
+enum SalesDocumentType {
+  ORDER
+  INVOICE
+  CREDIT_NOTE
+  QUOTE
+  FOLIO
+}
+
+enum SalesDocumentStatus {
+  DRAFT
+  OPEN
+  FINALIZED
+  PARTIALLY_PAID
+  PAID
+  VOID
+  CANCELLED
+}
+
+enum StockMovementType {
+  SALE
+  SALE_RETURN
+  PURCHASE
+  PURCHASE_RETURN
+  TRANSFER_OUT
+  TRANSFER_IN
+  ADJUSTMENT
+  WASTAGE
+  RECIPE_CONSUMPTION
+  OPENING
+  COUNT_VARIANCE
+  RESERVE
+  RELEASE
+}
+
+enum PaymentMethod {
+  CASH
+  UPI
+  CARD
+  WALLET
+  CREDIT
+  ROOM
+  HEALTH_CARD
+  OTHER
+}
+
+enum PaymentStatus {
+  PENDING
+  CAPTURED
+  FAILED
+  REFUNDED
+}
+
+enum DiscountSource {
+  MANUAL
+  SCHEME
+  COUPON
+  LOYALTY_REWARD
+}
+
+enum CashDrawerStatus {
+  OPEN
+  CLOSED
+}
+
+enum DiningTableStatus {
+  AVAILABLE
+  OCCUPIED
+  RESERVED
+  OUT_OF_SERVICE
+}
+
+enum TableSessionStatus {
+  OPEN
+  BILLED
+  CLOSED
+  CANCELLED
+}
+
+enum KitchenTicketStatus {
+  NEW
+  ACCEPTED
+  PREPARING
+  READY
+  SERVED
+  CANCELLED
+}
+
+enum KitchenLineStatus {
+  NEW
+  PREPARING
+  READY
+  SERVED
+  CANCELLED
+}
+
+enum ModifierSelectionMode {
+  SINGLE
+  MULTIPLE
+}
+
+enum PurchaseOrderStatus {
+  DRAFT
+  SENT
+  PARTIALLY_RECEIVED
+  RECEIVED
+  CLOSED
+  CANCELLED
+}
+
+enum GoodsReceiptStatus {
+  DRAFT
+  POSTED
+  REVERSED
+}
+
+enum PurchaseBillStatus {
+  DRAFT
+  POSTED
+  PARTIALLY_PAID
+  PAID
+  VOID
+}
+
+enum PurchaseReturnStatus {
+  DRAFT
+  POSTED
+  SETTLED
+  VOID
+}
+
+enum PropertyStatus {
+  DRAFT
+  LIVE
+  PAUSED
+}
+
+enum PropertyMediaKind {
+  IMAGE
+  VIDEO
+}
+
+enum HotelRoomStatus {
+  ACTIVE
+  OUT_OF_ORDER
+}
+
+enum HousekeepingStatus {
+  CLEAN
+  DIRTY
+  INSPECTED
+  OUT_OF_SERVICE
+}
+
+enum MealPlanCode {
+  EP
+  CP
+  MAP
+  AP
+}
+
+enum HotelChannelVisibility {
+  MOBILE_APP
+  WALK_IN
+  ALL
+}
+
+enum HotelPromotionType {
+  PERCENT
+  FLAT
+  NIGHTS_FREE
+}
+
+enum HotelPromotionStatus {
+  DRAFT
+  ACTIVE
+  PAUSED
+}
+
+enum HotelHoldStatus {
+  ACTIVE
+  CONVERTED
+  EXPIRED
+  RELEASED
+}
+
+enum HotelBookingStatus {
+  PENDING_PAYMENT
+  CONFIRMED
+  CHECKED_IN
+  CHECKED_OUT
+  CLOSED
+  CANCELLED
+  NO_SHOW
+  FAILED
+  EXPIRED
+}
+
+enum HotelBookingChannel {
+  APP
+  WEB
+  WALK_IN
+  PHONE
+  CHANNEL_MANAGER
+}
+
+enum HotelPaymentMode {
+  PAY_AT_HOTEL
+  PARTIAL_ADVANCE
+  PREPAID
+}
+
+enum HotelGatewayPaymentStatus {
+  CREATED
+  AUTHORIZED
+  CAPTURED
+  FAILED
+  PARTIALLY_REFUNDED
+  REFUNDED
+}
+
+enum HotelRefundStatus {
+  PENDING
+  PROCESSED
+  FAILED
+}
+
+enum HotelRoomAssignmentStatus {
+  ACTIVE
+  RELEASED
+  CANCELLED
+}
+
+enum HotelFolioStatus {
+  OPEN
+  SETTLED
+  CLOSED
+  VOID
+}
+
+enum HotelFolioChargeType {
+  ACCOMMODATION
+  FOOD
+  LAUNDRY
+  MINIBAR
+  SERVICE
+  TAX
+  OTHER
+}
+
+enum HotelHousekeepingTaskStatus {
+  TODO
+  IN_PROGRESS
+  DONE
+  CANCELLED
+}
+
+enum HotelHousekeepingPriority {
+  LOW
+  NORMAL
+  HIGH
+  URGENT
+}
+
+enum StockTransferStatus {
+  DRAFT
+  DISPATCHED
+  RECEIVED
+  CANCELLED
+}
+
+enum StockCountStatus {
+  DRAFT
+  SUBMITTED
+  APPROVED
+  POSTED
+  CANCELLED
+}
+
+enum OfflineOperationStatus {
+  RECEIVED
+  APPLIED
+  CONFLICT
+  REJECTED
+}
+
+enum GstExportType {
+  GSTR1_JSON
+  SALES_REGISTER_JSON
+}
+
+enum GstExportStatus {
+  GENERATED
+  DOWNLOADED
+  VOID
+}
+
+enum LoyaltyTransactionType {
+  EARN
+  REDEEM
+  ADJUST
+  EXPIRE
+  REVERSE
+}
+
+enum MigrationRunStatus {
+  DRY_RUN
+  RUNNING
+  COMPLETED
+  FAILED
+  RECONCILIATION_FAILED
+  APPROVED
+}
+
+enum MigrationEntityStatus {
+  MIGRATED
+  SKIPPED
+  REJECTED
+}
+
+enum ReconciliationStatus {
+  PASSED
+  FAILED
+}
+
+model User {
+  id              String       @id @db.Uuid
+  email           String?      @unique @db.VarChar(320)
+  phone           String?      @unique @db.VarChar(20)
+  name            String       @db.VarChar(160)
+  passwordHash    String?      @map("password_hash") @db.VarChar(255)
+  avatarKey       String?      @map("avatar_key") @db.VarChar(512)
+  platformRole    PlatformRole @default(NONE) @map("platform_role")
+  personRole      PersonRole?  @map("person_role")
+  isActive        Boolean      @default(true) @map("is_active")
+  emailVerifiedAt DateTime?    @map("email_verified_at") @db.Timestamptz(3)
+  phoneVerifiedAt DateTime?    @map("phone_verified_at") @db.Timestamptz(3)
+  deletedAt       DateTime?    @map("deleted_at") @db.Timestamptz(3)
+  purgeAfter      DateTime?    @map("purge_after") @db.Timestamptz(3)
+  createdAt       DateTime     @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt       DateTime     @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  memberships    Membership[]
+  sessions       AuthSession[]
+  devices        Device[]
+  otpChallenges  OtpChallenge[]
+  createdInvites StaffInvite[]  @relation("InviteCreator")
+
+  @@index([platformRole, isActive])
+  @@index([personRole, isActive])
+  @@index([deletedAt, purgeAfter])
+  @@map("users")
+}
+
+model AuthSession {
+  id                String         @id @db.Uuid
+  userId            String         @map("user_id") @db.Uuid
+  familyId          String         @map("family_id") @db.Uuid
+  refreshTokenHash  String         @unique @map("refresh_token_hash") @db.Char(64)
+  previousTokenHash String?        @unique @map("previous_token_hash") @db.Char(64)
+  deviceId          String         @map("device_id") @db.VarChar(255)
+  platform          ClientPlatform
+  appVersion        String?        @map("app_version") @db.VarChar(40)
+  ipAddress         String?        @map("ip_address") @db.Inet
+  userAgent         String?        @map("user_agent") @db.VarChar(512)
+  expiresAt         DateTime       @map("expires_at") @db.Timestamptz(3)
+  lastUsedAt        DateTime       @default(now()) @map("last_used_at") @db.Timestamptz(3)
+  revokedAt         DateTime?      @map("revoked_at") @db.Timestamptz(3)
+  revokeReason      String?        @map("revoke_reason") @db.VarChar(160)
+  createdAt         DateTime       @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt         DateTime       @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, deviceId, familyId])
+  @@index([userId, revokedAt, expiresAt])
+  @@index([familyId, revokedAt])
+  @@map("auth_sessions")
+}
+
+model Device {
+  id         String         @id @db.Uuid
+  userId     String         @map("user_id") @db.Uuid
+  deviceId   String         @map("device_id") @db.VarChar(255)
+  platform   ClientPlatform
+  fcmToken   String?        @unique @map("fcm_token") @db.VarChar(512)
+  appVersion String?        @map("app_version") @db.VarChar(40)
+  lastSeenAt DateTime       @default(now()) @map("last_seen_at") @db.Timestamptz(3)
+  createdAt  DateTime       @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt  DateTime       @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, deviceId])
+  @@index([userId, lastSeenAt])
+  @@map("devices")
+}
+
+model OtpChallenge {
+  id          String     @id @db.Uuid
+  userId      String?    @map("user_id") @db.Uuid
+  destination String     @db.VarChar(320)
+  purpose     OtpPurpose
+  codeHash    String     @map("code_hash") @db.Char(64)
+  attempts    Int        @default(0)
+  expiresAt   DateTime   @map("expires_at") @db.Timestamptz(3)
+  consumedAt  DateTime?  @map("consumed_at") @db.Timestamptz(3)
+  createdAt   DateTime   @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  user User? @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([destination, purpose, expiresAt])
+  @@index([userId, createdAt])
+  @@map("otp_challenges")
+}
+
+model Business {
+  id        String         @id @db.Uuid
+  name      String         @db.VarChar(200)
+  legalName String?        @map("legal_name") @db.VarChar(240)
+  slug      String         @unique @db.VarChar(120)
+  category  String?        @db.VarChar(100)
+  gstin     String?        @unique @db.VarChar(15)
+  timezone  String         @default("Asia/Kolkata") @db.VarChar(64)
+  currency  String         @default("INR") @db.Char(3)
+  status    BusinessStatus @default(PENDING)
+  deletedAt DateTime?      @map("deleted_at") @db.Timestamptz(3)
+  createdAt DateTime       @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt DateTime       @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  memberships        Membership[]
+  branches           Branch[]
+  invites            StaffInvite[]
+  moduleSettings     ModuleSetting[]
+  subscriptions      Subscription[]
+  entitlements       FeatureEntitlement[]
+  idempotencyKeys    IdempotencyKey[]
+  auditLogs          AuditLog[]
+  outboxEvents       OutboxEvent[]
+  industryPacks      BusinessIndustryPack[]
+  taxProfiles        BusinessTaxProfile[]
+  stockLocations     StockLocation[]
+  billingTerminals   BillingTerminal[]
+  numberSeries       NumberSeries[]
+  units              Unit[]
+  taxRates           TaxRate[]
+  itemCategories     ItemCategory[]
+  items              Item[]
+  priceLists         PriceList[]
+  stockBatches       StockBatch[]
+  stockBalances      StockBalance[]
+  stockLedger        StockLedger[]
+  salesDocuments     SalesDocument[]
+  billingPayments    BillingPayment[]
+  cashDrawerSessions CashDrawerSession[]
+  properties         HotelProperty[]
+  hotelHolds         HotelBookingHold[]
+  hotelBookings      HotelBooking[]
+
+  @@index([status, createdAt])
+  @@index([deletedAt])
+  @@map("businesses")
+}
+
+model Membership {
+  id         String         @id @db.Uuid
+  businessId String         @map("business_id") @db.Uuid
+  userId     String         @map("user_id") @db.Uuid
+  role       MembershipRole
+  isActive   Boolean        @default(true) @map("is_active")
+  deletedAt  DateTime?      @map("deleted_at") @db.Timestamptz(3)
+  createdAt  DateTime       @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt  DateTime       @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  business Business @relation(fields: [businessId], references: [id], onDelete: Cascade)
+  user     User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([businessId, userId])
+  @@index([businessId, role, isActive])
+  @@index([userId, isActive])
+  @@map("memberships")
+}
+
+model Branch {
+  id                   String    @id @db.Uuid
+  businessId           String    @map("business_id") @db.Uuid
+  name                 String    @db.VarChar(160)
+  code                 String    @db.VarChar(40)
+  phone                String?   @db.VarChar(20)
+  addressLine1         String    @map("address_line_1") @db.VarChar(240)
+  addressLine2         String?   @map("address_line_2") @db.VarChar(240)
+  city                 String    @db.VarChar(100)
+  state                String    @db.VarChar(100)
+  postalCode           String    @map("postal_code") @db.VarChar(12)
+  latitude             Decimal?  @db.Decimal(10, 7)
+  longitude            Decimal?  @db.Decimal(10, 7)
+  geofenceRadiusMeters Int       @default(100) @map("geofence_radius_meters")
+  isPrimary            Boolean   @default(false) @map("is_primary")
+  isActive             Boolean   @default(true) @map("is_active")
+  deletedAt            DateTime? @map("deleted_at") @db.Timestamptz(3)
+  createdAt            DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt            DateTime  @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  business   Business        @relation(fields: [businessId], references: [id], onDelete: Cascade)
+  properties HotelProperty[]
+
+  @@unique([businessId, code])
+  @@index([businessId, isActive, updatedAt, id])
+  @@index([businessId, deletedAt])
+  @@map("branches")
+}
+
+model StaffInvite {
+  id          String         @id @db.Uuid
+  businessId  String         @map("business_id") @db.Uuid
+  email       String?        @db.VarChar(320)
+  phone       String?        @db.VarChar(20)
+  role        MembershipRole
+  tokenHash   String         @unique @map("token_hash") @db.Char(64)
+  invitedById String         @map("invited_by_id") @db.Uuid
+  expiresAt   DateTime       @map("expires_at") @db.Timestamptz(3)
+  acceptedAt  DateTime?      @map("accepted_at") @db.Timestamptz(3)
+  revokedAt   DateTime?      @map("revoked_at") @db.Timestamptz(3)
+  createdAt   DateTime       @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  business  Business @relation(fields: [businessId], references: [id], onDelete: Cascade)
+  invitedBy User     @relation("InviteCreator", fields: [invitedById], references: [id], onDelete: Restrict)
+
+  @@index([businessId, expiresAt])
+  @@map("staff_invites")
+}
+
+model ModuleSetting {
+  id         String   @id @db.Uuid
+  businessId String   @map("business_id") @db.Uuid
+  moduleKey  String   @map("module_key") @db.VarChar(80)
+  enabled    Boolean  @default(false)
+  settings   Json     @default("{}")
+  createdAt  DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt  DateTime @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  business Business @relation(fields: [businessId], references: [id], onDelete: Cascade)
+
+  @@unique([businessId, moduleKey])
+  @@index([businessId, enabled])
+  @@map("module_settings")
+}
+
+model Plan {
+  id           String   @id @db.Uuid
+  code         String   @unique @db.VarChar(40)
+  name         String   @db.VarChar(100)
+  priceMonthly Decimal  @map("price_monthly") @db.Decimal(12, 2)
+  priceYearly  Decimal? @map("price_yearly") @db.Decimal(12, 2)
+  limits       Json     @default("{}")
+  features     Json     @default("[]")
+  isActive     Boolean  @default(true) @map("is_active")
+  createdAt    DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt    DateTime @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  subscriptions Subscription[]
+
+  @@index([isActive, priceMonthly])
+  @@map("plans")
+}
+
+model Subscription {
+  id                 String             @id @db.Uuid
+  businessId         String             @map("business_id") @db.Uuid
+  planId             String             @map("plan_id") @db.Uuid
+  status             SubscriptionStatus @default(TRIAL)
+  currentPeriodStart DateTime           @map("current_period_start") @db.Timestamptz(3)
+  currentPeriodEnd   DateTime           @map("current_period_end") @db.Timestamptz(3)
+  cancelAtPeriodEnd  Boolean            @default(false) @map("cancel_at_period_end")
+  trialEndsAt        DateTime?          @map("trial_ends_at") @db.Timestamptz(3)
+  deletedAt          DateTime?          @map("deleted_at") @db.Timestamptz(3)
+  createdAt          DateTime           @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt          DateTime           @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  business Business @relation(fields: [businessId], references: [id], onDelete: Cascade)
+  plan     Plan     @relation(fields: [planId], references: [id], onDelete: Restrict)
+
+  @@index([businessId, status, currentPeriodEnd])
+  @@index([planId, status])
+  @@map("subscriptions")
+}
+
+model FeatureEntitlement {
+  id         String    @id @db.Uuid
+  businessId String    @map("business_id") @db.Uuid
+  featureKey String    @map("feature_key") @db.VarChar(100)
+  enabled    Boolean   @default(true)
+  limitValue Int?      @map("limit_value")
+  expiresAt  DateTime? @map("expires_at") @db.Timestamptz(3)
+  createdAt  DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt  DateTime  @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  business Business @relation(fields: [businessId], references: [id], onDelete: Cascade)
+
+  @@unique([businessId, featureKey])
+  @@index([businessId, enabled, expiresAt])
+  @@map("feature_entitlements")
+}
+
+model IdempotencyKey {
+  id           String    @id @db.Uuid
+  businessId   String    @map("business_id") @db.Uuid
+  key          String    @db.VarChar(128)
+  requestHash  String    @map("request_hash") @db.Char(64)
+  statusCode   Int?      @map("status_code")
+  responseBody Json?     @map("response_body")
+  lockedUntil  DateTime? @map("locked_until") @db.Timestamptz(3)
+  expiresAt    DateTime  @map("expires_at") @db.Timestamptz(3)
+  createdAt    DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt    DateTime  @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  business Business @relation(fields: [businessId], references: [id], onDelete: Cascade)
+
+  @@unique([businessId, key])
+  @@index([businessId, expiresAt])
+  @@map("idempotency_keys")
+}
+
+model AuditLog {
+  id         String   @id @db.Uuid
+  businessId String?  @map("business_id") @db.Uuid
+  actorId    String?  @map("actor_id") @db.Uuid
+  action     String   @db.VarChar(120)
+  entityType String   @map("entity_type") @db.VarChar(100)
+  entityId   String?  @map("entity_id") @db.Uuid
+  before     Json?
+  after      Json?
+  ipAddress  String?  @map("ip_address") @db.Inet
+  requestId  String   @map("request_id") @db.Uuid
+  createdAt  DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  business Business? @relation(fields: [businessId], references: [id], onDelete: SetNull)
+
+  @@index([businessId, createdAt, id])
+  @@index([actorId, createdAt])
+  @@index([entityType, entityId, createdAt])
+  @@map("audit_logs")
+}
+
+model OutboxEvent {
+  id          String       @id @db.Uuid
+  eventType   String       @map("event_type") @db.VarChar(120)
+  version     Int          @default(1)
+  businessId  String?      @map("business_id") @db.Uuid
+  branchId    String?      @map("branch_id") @db.Uuid
+  aggregateId String       @map("aggregate_id") @db.Uuid
+  payload     Json
+  status      OutboxStatus @default(PENDING)
+  attempts    Int          @default(0)
+  availableAt DateTime     @default(now()) @map("available_at") @db.Timestamptz(3)
+  deliveredAt DateTime?    @map("delivered_at") @db.Timestamptz(3)
+  lastError   String?      @map("last_error") @db.Text
+  occurredAt  DateTime     @default(now()) @map("occurred_at") @db.Timestamptz(3)
+  createdAt   DateTime     @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  business Business? @relation(fields: [businessId], references: [id], onDelete: Cascade)
+
+  @@index([status, availableAt, id])
+  @@index([businessId, occurredAt, id])
+  @@index([eventType, occurredAt])
+  @@map("outbox_events")
+}
+
+model BusinessIndustryPack {
+  id            String       @id @db.Uuid
+  businessId    String       @map("business_id") @db.Uuid
+  pack          IndustryPack
+  enabled       Boolean      @default(true)
+  settings      Json         @default("{}")
+  schemaVersion Int          @default(1) @map("schema_version")
+  createdAt     DateTime     @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt     DateTime     @updatedAt @map("updated_at") @db.Timestamptz(3)
+  business      Business     @relation(fields: [businessId], references: [id], onDelete: Cascade)
+
+  @@unique([businessId, pack])
+  @@index([businessId, enabled])
+  @@map("business_industry_packs")
+}
+
+model BusinessTaxProfile {
+  id                   String          @id @db.Uuid
+  businessId           String          @map("business_id") @db.Uuid
+  gstin                String?         @db.VarChar(15)
+  stateCode            String          @map("state_code") @db.Char(2)
+  registration         TaxRegistration
+  eInvoiceEnabled      Boolean         @default(false) @map("e_invoice_enabled")
+  eWayBillEnabled      Boolean         @default(false) @map("e_way_bill_enabled")
+  defaultPlaceOfSupply String          @map("default_place_of_supply") @db.Char(2)
+  effectiveFrom        DateTime        @map("effective_from") @db.Date
+  effectiveTo          DateTime?       @map("effective_to") @db.Date
+  createdAt            DateTime        @default(now()) @map("created_at") @db.Timestamptz(3)
+  business             Business        @relation(fields: [businessId], references: [id], onDelete: Cascade)
+
+  @@index([businessId, effectiveFrom])
+  @@map("business_tax_profiles")
+}
+
+model StockLocation {
+  id            String            @id @db.Uuid
+  businessId    String            @map("business_id") @db.Uuid
+  branchId      String            @map("branch_id") @db.Uuid
+  name          String            @db.VarChar(160)
+  kind          StockLocationKind
+  allowNegative Boolean           @default(false) @map("allow_negative")
+  isSellable    Boolean           @default(true) @map("is_sellable")
+  isActive      Boolean           @default(true) @map("is_active")
+  createdAt     DateTime          @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt     DateTime          @updatedAt @map("updated_at") @db.Timestamptz(3)
+  business      Business          @relation(fields: [businessId], references: [id], onDelete: Cascade)
+  terminals     BillingTerminal[]
+  balances      StockBalance[]
+  ledger        StockLedger[]
+
+  @@unique([businessId, branchId, name])
+  @@index([businessId, branchId, isActive])
+  @@map("stock_locations")
+}
+
+model BillingTerminal {
+  id                  String              @id @db.Uuid
+  businessId          String              @map("business_id") @db.Uuid
+  branchId            String              @map("branch_id") @db.Uuid
+  defaultLocationId   String              @map("default_location_id") @db.Uuid
+  name                String              @db.VarChar(120)
+  invoiceSeriesPrefix String              @map("invoice_series_prefix") @db.VarChar(24)
+  printerConfig       Json                @default("{}") @map("printer_config")
+  isActive            Boolean             @default(true) @map("is_active")
+  createdAt           DateTime            @default(now()) @map("created_at") @db.Timestamptz(3)
+  business            Business            @relation(fields: [businessId], references: [id], onDelete: Cascade)
+  defaultLocation     StockLocation       @relation(fields: [defaultLocationId], references: [id], onDelete: Restrict)
+  numberSeries        NumberSeries[]
+  salesDocuments      SalesDocument[]
+  cashDrawers         CashDrawerSession[]
+
+  @@unique([businessId, branchId, name])
+  @@map("billing_terminals")
+}
+
+model NumberSeries {
+  id            String            @id @db.Uuid
+  businessId    String            @map("business_id") @db.Uuid
+  branchId      String            @map("branch_id") @db.Uuid
+  terminalId    String?           @map("terminal_id") @db.Uuid
+  docType       SalesDocumentType @map("doc_type")
+  financialYear String            @map("financial_year") @db.VarChar(9)
+  prefix        String            @db.VarChar(24)
+  nextNumber    BigInt            @default(1) @map("next_number")
+  version       Int               @default(0)
+  business      Business          @relation(fields: [businessId], references: [id], onDelete: Cascade)
+  terminal      BillingTerminal?  @relation(fields: [terminalId], references: [id], onDelete: Restrict)
+
+  @@unique([businessId, branchId, terminalId, docType, financialYear])
+  @@map("number_series")
+}
+
+model Unit {
+  id            String               @id @db.Uuid
+  businessId    String               @map("business_id") @db.Uuid
+  code          String               @db.VarChar(20)
+  name          String               @db.VarChar(80)
+  decimalPlaces Int                  @default(0) @map("decimal_places")
+  business      Business             @relation(fields: [businessId], references: [id], onDelete: Cascade)
+  baseItems     Item[]
+  conversions   ItemUnitConversion[]
+  priceItems    PriceListItem[]
+  salesLines    SalesLine[]
+
+  @@unique([businessId, code])
+  @@map("units")
+}
+
+model TaxRate {
+  id            String    @id @db.Uuid
+  businessId    String?   @map("business_id") @db.Uuid
+  name          String    @db.VarChar(80)
+  rate          Decimal   @db.Decimal(14, 4)
+  cess          Decimal   @default(0) @db.Decimal(14, 4)
+  effectiveFrom DateTime  @map("effective_from") @db.Date
+  effectiveTo   DateTime? @map("effective_to") @db.Date
+  isExempt      Boolean   @default(false) @map("is_exempt")
+  business      Business? @relation(fields: [businessId], references: [id], onDelete: Cascade)
+  items         Item[]
+
+  @@index([businessId, effectiveFrom])
+  @@map("tax_rates")
+}
+
+model ItemCategory {
+  id         String         @id @db.Uuid
+  businessId String         @map("business_id") @db.Uuid
+  parentId   String?        @map("parent_id") @db.Uuid
+  name       String         @db.VarChar(120)
+  isActive   Boolean        @default(true) @map("is_active")
+  business   Business       @relation(fields: [businessId], references: [id], onDelete: Cascade)
+  parent     ItemCategory?  @relation("CategoryTree", fields: [parentId], references: [id], onDelete: Restrict)
+  children   ItemCategory[] @relation("CategoryTree")
+  items      Item[]
+
+  @@unique([businessId, parentId, name])
+  @@map("item_categories")
+}
+
+model Item {
+  id                   String        @id @db.Uuid
+  businessId           String        @map("business_id") @db.Uuid
+  categoryId           String?       @map("category_id") @db.Uuid
+  baseUnitId           String        @map("base_unit_id") @db.Uuid
+  taxRateId            String?       @map("tax_rate_id") @db.Uuid
+  name                 String        @db.VarChar(200)
+  shortName            String?       @map("short_name") @db.VarChar(80)
+  kind                 ItemKind
+  brand                String?       @db.VarChar(100)
+  hsnSac               String?       @map("hsn_sac") @db.VarChar(16)
+  priceIncludesTax     Boolean       @default(false) @map("price_includes_tax")
+  mrp                  Decimal?      @db.Decimal(14, 2)
+  tracksStock          Boolean       @default(true) @map("tracks_stock")
+  tracksBatches        Boolean       @default(false) @map("tracks_batches")
+  tracksExpiry         Boolean       @default(false) @map("tracks_expiry")
+  tracksSerial         Boolean       @default(false) @map("tracks_serial")
+  sellsByWeight        Boolean       @default(false) @map("sells_by_weight")
+  requiresPrescription Boolean       @default(false) @map("requires_prescription")
+  drugSchedule         String?       @map("drug_schedule") @db.VarChar(16)
+  isVeg                Boolean?      @map("is_veg")
+  kitchenStationId     String?       @map("kitchen_station_id") @db.Uuid
+  mrpEnforced          Boolean       @default(false) @map("mrp_enforced")
+  isActive             Boolean       @default(true) @map("is_active")
+  version              Int           @default(0)
+  createdAt            DateTime      @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt            DateTime      @updatedAt @map("updated_at") @db.Timestamptz(3)
+  business             Business      @relation(fields: [businessId], references: [id], onDelete: Cascade)
+  category             ItemCategory? @relation(fields: [categoryId], references: [id], onDelete: Restrict)
+  baseUnit             Unit          @relation(fields: [baseUnitId], references: [id], onDelete: Restrict)
+  taxRate              TaxRate?      @relation(fields: [taxRateId], references: [id], onDelete: Restrict)
+  variants             ItemVariant[]
+
+  @@index([businessId, isActive, name])
+  @@map("items")
+}
+
+model ItemVariant {
+  id          String               @id @db.Uuid
+  businessId  String               @map("business_id") @db.Uuid
+  itemId      String               @map("item_id") @db.Uuid
+  name        String               @db.VarChar(120)
+  sku         String               @db.VarChar(80)
+  barcode     String?              @db.VarChar(80)
+  attributes  Json                 @default("{}")
+  item        Item                 @relation(fields: [itemId], references: [id], onDelete: Cascade)
+  conversions ItemUnitConversion[]
+  prices      PriceListItem[]
+  batches     StockBatch[]
+  balances    StockBalance[]
+  ledger      StockLedger[]
+  salesLines  SalesLine[]
+
+  @@unique([businessId, sku])
+  @@index([businessId, barcode])
+  @@map("item_variants")
+}
+
+model ItemUnitConversion {
+  id             String      @id @db.Uuid
+  businessId     String      @map("business_id") @db.Uuid
+  variantId      String      @map("variant_id") @db.Uuid
+  unitId         String      @map("unit_id") @db.Uuid
+  factorToBase   Decimal     @map("factor_to_base") @db.Decimal(14, 4)
+  isPurchaseUnit Boolean     @default(false) @map("is_purchase_unit")
+  isSalesUnit    Boolean     @default(true) @map("is_sales_unit")
+  variant        ItemVariant @relation(fields: [variantId], references: [id], onDelete: Cascade)
+  unit           Unit        @relation(fields: [unitId], references: [id], onDelete: Restrict)
+
+  @@unique([variantId, unitId])
+  @@map("item_unit_conversions")
+}
+
+model PriceList {
+  id         String          @id @db.Uuid
+  businessId String          @map("business_id") @db.Uuid
+  name       String          @db.VarChar(100)
+  currency   String          @default("INR") @db.Char(3)
+  isDefault  Boolean         @default(false) @map("is_default")
+  isActive   Boolean         @default(true) @map("is_active")
+  business   Business        @relation(fields: [businessId], references: [id], onDelete: Cascade)
+  items      PriceListItem[]
+
+  @@unique([businessId, name])
+  @@map("price_lists")
+}
+
+model PriceListItem {
+  id          String        @id @db.Uuid
+  businessId  String        @map("business_id") @db.Uuid
+  priceListId String        @map("price_list_id") @db.Uuid
+  variantId   String        @map("variant_id") @db.Uuid
+  unitId      String        @map("unit_id") @db.Uuid
+  branchId    String?       @map("branch_id") @db.Uuid
+  channel     SalesChannel?
+  price       Decimal       @db.Decimal(14, 2)
+  validFrom   DateTime      @map("valid_from") @db.Timestamptz(3)
+  validTo     DateTime?     @map("valid_to") @db.Timestamptz(3)
+  priceList   PriceList     @relation(fields: [priceListId], references: [id], onDelete: Cascade)
+  variant     ItemVariant   @relation(fields: [variantId], references: [id], onDelete: Cascade)
+  unit        Unit          @relation(fields: [unitId], references: [id], onDelete: Restrict)
+
+  @@index([businessId, variantId, branchId, channel, validFrom])
+  @@map("price_list_items")
+}
+
+model StockBatch {
+  id           String         @id @db.Uuid
+  businessId   String         @map("business_id") @db.Uuid
+  variantId    String         @map("variant_id") @db.Uuid
+  batchNo      String         @map("batch_no") @db.VarChar(80)
+  mfgDate      DateTime?      @map("mfg_date") @db.Date
+  expiryDate   DateTime?      @map("expiry_date") @db.Date
+  mrp          Decimal?       @db.Decimal(14, 2)
+  purchaseRate Decimal?       @map("purchase_rate") @db.Decimal(14, 2)
+  supplierId   String?        @map("supplier_id") @db.Uuid
+  business     Business       @relation(fields: [businessId], references: [id], onDelete: Cascade)
+  variant      ItemVariant    @relation(fields: [variantId], references: [id], onDelete: Restrict)
+  balances     StockBalance[]
+  ledger       StockLedger[]
+  salesLines   SalesLine[]
+
+  @@unique([businessId, variantId, batchNo])
+  @@index([businessId, variantId, expiryDate])
+  @@map("stock_batches")
+}
+
+model StockBalance {
+  id         String        @id @db.Uuid
+  businessId String        @map("business_id") @db.Uuid
+  locationId String        @map("location_id") @db.Uuid
+  variantId  String        @map("variant_id") @db.Uuid
+  batchId    String?       @map("batch_id") @db.Uuid
+  onHand     Decimal       @default(0) @map("on_hand") @db.Decimal(14, 4)
+  reserved   Decimal       @default(0) @db.Decimal(14, 4)
+  avgCost    Decimal       @default(0) @map("avg_cost") @db.Decimal(14, 4)
+  version    Int           @default(0)
+  updatedAt  DateTime      @updatedAt @map("updated_at") @db.Timestamptz(3)
+  business   Business      @relation(fields: [businessId], references: [id], onDelete: Cascade)
+  location   StockLocation @relation(fields: [locationId], references: [id], onDelete: Cascade)
+  variant    ItemVariant   @relation(fields: [variantId], references: [id], onDelete: Restrict)
+  batch      StockBatch?   @relation(fields: [batchId], references: [id], onDelete: Restrict)
+  ledger     StockLedger[]
+
+  @@index([businessId, locationId, variantId])
+  @@map("stock_balances")
+}
+
+model StockLedger {
+  id           String            @id @db.Uuid
+  businessId   String            @map("business_id") @db.Uuid
+  locationId   String            @map("location_id") @db.Uuid
+  balanceId    String            @map("balance_id") @db.Uuid
+  variantId    String            @map("variant_id") @db.Uuid
+  batchId      String?           @map("batch_id") @db.Uuid
+  qtyDelta     Decimal           @map("qty_delta") @db.Decimal(14, 4)
+  unitCost     Decimal           @map("unit_cost") @db.Decimal(14, 4)
+  movementType StockMovementType @map("movement_type")
+  refType      String            @map("ref_type") @db.VarChar(60)
+  refId        String            @map("ref_id") @db.Uuid
+  reversalOfId String?           @map("reversal_of_id") @db.Uuid
+  actorId      String            @map("actor_id") @db.Uuid
+  createdAt    DateTime          @default(now()) @map("created_at") @db.Timestamptz(3)
+  business     Business          @relation(fields: [businessId], references: [id], onDelete: Cascade)
+  location     StockLocation     @relation(fields: [locationId], references: [id], onDelete: Restrict)
+  balance      StockBalance      @relation(fields: [balanceId], references: [id], onDelete: Restrict)
+  variant      ItemVariant       @relation(fields: [variantId], references: [id], onDelete: Restrict)
+  batch        StockBatch?       @relation(fields: [batchId], references: [id], onDelete: Restrict)
+
+  @@index([businessId, locationId, variantId, createdAt])
+  @@index([businessId, refType, refId])
+  @@map("stock_ledger")
+}
+
+model SalesDocument {
+  id                 String                @id @db.Uuid
+  businessId         String                @map("business_id") @db.Uuid
+  branchId           String                @map("branch_id") @db.Uuid
+  terminalId         String?               @map("terminal_id") @db.Uuid
+  docType            SalesDocumentType     @map("doc_type")
+  docNo              String?               @map("doc_no") @db.VarChar(64)
+  channel            SalesChannel
+  status             SalesDocumentStatus   @default(DRAFT)
+  customerId         String?               @map("customer_id") @db.Uuid
+  diningTableId      String?               @map("dining_table_id") @db.Uuid
+  tableSessionId     String?               @map("table_session_id") @db.Uuid
+  placeOfSupply      String                @map("place_of_supply") @db.Char(2)
+  subtotal           Decimal               @db.Decimal(14, 2)
+  discountTotal      Decimal               @map("discount_total") @db.Decimal(14, 2)
+  taxableTotal       Decimal               @map("taxable_total") @db.Decimal(14, 2)
+  cgst               Decimal               @db.Decimal(14, 2)
+  sgst               Decimal               @db.Decimal(14, 2)
+  igst               Decimal               @db.Decimal(14, 2)
+  cess               Decimal               @db.Decimal(14, 2)
+  roundOff           Decimal               @map("round_off") @db.Decimal(14, 2)
+  grandTotal         Decimal               @map("grand_total") @db.Decimal(14, 2)
+  paidTotal          Decimal               @default(0) @map("paid_total") @db.Decimal(14, 2)
+  balanceDue         Decimal               @map("balance_due") @db.Decimal(14, 2)
+  idempotencyKey     String                @map("idempotency_key") @db.VarChar(128)
+  calculationVersion Int                   @default(1) @map("calculation_version")
+  version            Int                   @default(0)
+  createdBy          String                @map("created_by") @db.Uuid
+  createdAt          DateTime              @default(now()) @map("created_at") @db.Timestamptz(3)
+  finalizedAt        DateTime?             @map("finalized_at") @db.Timestamptz(3)
+  business           Business              @relation(fields: [businessId], references: [id], onDelete: Restrict)
+  terminal           BillingTerminal?      @relation(fields: [terminalId], references: [id], onDelete: Restrict)
+  lines              SalesLine[]
+  payments           BillingPayment[]
+  discounts          DiscountApplication[]
+
+  @@unique([businessId, idempotencyKey])
+  @@unique([businessId, docNo])
+  @@index([businessId, branchId, createdAt, id])
+  @@map("sales_documents")
+}
+
+model SalesLine {
+  id            String                @id @db.Uuid
+  businessId    String                @map("business_id") @db.Uuid
+  documentId    String                @map("document_id") @db.Uuid
+  variantId     String                @map("variant_id") @db.Uuid
+  batchId       String?               @map("batch_id") @db.Uuid
+  unitId        String                @map("unit_id") @db.Uuid
+  qty           Decimal               @db.Decimal(14, 4)
+  baseQty       Decimal               @map("base_qty") @db.Decimal(14, 4)
+  mrp           Decimal?              @db.Decimal(14, 2)
+  unitPrice     Decimal               @map("unit_price") @db.Decimal(14, 2)
+  discount      Decimal               @db.Decimal(14, 2)
+  taxableValue  Decimal               @map("taxable_value") @db.Decimal(14, 2)
+  taxRate       Decimal               @map("tax_rate") @db.Decimal(14, 4)
+  cgst          Decimal               @db.Decimal(14, 2)
+  sgst          Decimal               @db.Decimal(14, 2)
+  igst          Decimal               @db.Decimal(14, 2)
+  cess          Decimal               @db.Decimal(14, 2)
+  lineTotal     Decimal               @map("line_total") @db.Decimal(14, 2)
+  hsnSac        String?               @map("hsn_sac") @db.VarChar(16)
+  modifiers     Json                  @default("[]")
+  kitchenStatus KitchenLineStatus?    @map("kitchen_status")
+  note          String?               @db.VarChar(500)
+  document      SalesDocument         @relation(fields: [documentId], references: [id], onDelete: Cascade)
+  variant       ItemVariant           @relation(fields: [variantId], references: [id], onDelete: Restrict)
+  batch         StockBatch?           @relation(fields: [batchId], references: [id], onDelete: Restrict)
+  unit          Unit                  @relation(fields: [unitId], references: [id], onDelete: Restrict)
+  discounts     DiscountApplication[]
+
+  @@index([businessId, documentId])
+  @@map("sales_lines")
+}
+
+model DiscountApplication {
+  id         String         @id @db.Uuid
+  businessId String         @map("business_id") @db.Uuid
+  documentId String         @map("document_id") @db.Uuid
+  lineId     String?        @map("line_id") @db.Uuid
+  source     DiscountSource
+  sourceRef  String?        @map("source_ref") @db.VarChar(120)
+  amount     Decimal        @db.Decimal(14, 2)
+  approvedBy String?        @map("approved_by") @db.Uuid
+  createdAt  DateTime       @default(now()) @map("created_at") @db.Timestamptz(3)
+  document   SalesDocument  @relation(fields: [documentId], references: [id], onDelete: Cascade)
+  line       SalesLine?     @relation(fields: [lineId], references: [id], onDelete: Cascade)
+
+  @@index([businessId, documentId])
+  @@map("discount_applications")
+}
+
+model BillingPayment {
+  id         String        @id @db.Uuid
+  businessId String        @map("business_id") @db.Uuid
+  documentId String        @map("document_id") @db.Uuid
+  method     PaymentMethod
+  amount     Decimal       @db.Decimal(14, 2)
+  reference  String?       @db.VarChar(160)
+  status     PaymentStatus @default(CAPTURED)
+  receivedBy String        @map("received_by") @db.Uuid
+  createdAt  DateTime      @default(now()) @map("created_at") @db.Timestamptz(3)
+  business   Business      @relation(fields: [businessId], references: [id], onDelete: Restrict)
+  document   SalesDocument @relation(fields: [documentId], references: [id], onDelete: Restrict)
+
+  @@index([businessId, documentId, createdAt])
+  @@map("billing_payments")
+}
+
+model CashDrawerSession {
+  id           String           @id @db.Uuid
+  businessId   String           @map("business_id") @db.Uuid
+  terminalId   String           @map("terminal_id") @db.Uuid
+  status       CashDrawerStatus @default(OPEN)
+  openingFloat Decimal          @map("opening_float") @db.Decimal(14, 2)
+  expectedCash Decimal?         @map("expected_cash") @db.Decimal(14, 2)
+  countedCash  Decimal?         @map("counted_cash") @db.Decimal(14, 2)
+  variance     Decimal?         @db.Decimal(14, 2)
+  openedBy     String           @map("opened_by") @db.Uuid
+  closedBy     String?          @map("closed_by") @db.Uuid
+  openedAt     DateTime         @default(now()) @map("opened_at") @db.Timestamptz(3)
+  closedAt     DateTime?        @map("closed_at") @db.Timestamptz(3)
+  business     Business         @relation(fields: [businessId], references: [id], onDelete: Restrict)
+  terminal     BillingTerminal  @relation(fields: [terminalId], references: [id], onDelete: Restrict)
+
+  @@index([businessId, terminalId, status])
+  @@map("cash_drawer_sessions")
+}
+
+model KitchenStation {
+  id            String   @id @db.Uuid
+  businessId    String   @map("business_id") @db.Uuid
+  branchId      String   @map("branch_id") @db.Uuid
+  name          String   @db.VarChar(120)
+  printerConfig Json     @default("{}") @map("printer_config")
+  isActive      Boolean  @default(true) @map("is_active")
+  createdAt     DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt     DateTime @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  @@unique([businessId, branchId, name])
+  @@index([businessId, branchId, isActive])
+  @@map("kitchen_stations")
+}
+
+model DiningTable {
+  id         String            @id @db.Uuid
+  businessId String            @map("business_id") @db.Uuid
+  branchId   String            @map("branch_id") @db.Uuid
+  code       String            @db.VarChar(40)
+  name       String            @db.VarChar(100)
+  area       String?           @db.VarChar(100)
+  capacity   Int               @default(2)
+  status     DiningTableStatus @default(AVAILABLE)
+  positionX  Int?              @map("position_x")
+  positionY  Int?              @map("position_y")
+  isActive   Boolean           @default(true) @map("is_active")
+  createdAt  DateTime          @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt  DateTime          @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  @@unique([businessId, branchId, code])
+  @@index([businessId, branchId, status])
+  @@map("dining_tables")
+}
+
+model TableSession {
+  id         String             @id @db.Uuid
+  businessId String             @map("business_id") @db.Uuid
+  branchId   String             @map("branch_id") @db.Uuid
+  tableId    String             @map("table_id") @db.Uuid
+  status     TableSessionStatus @default(OPEN)
+  guestCount Int                @map("guest_count")
+  openedBy   String             @map("opened_by") @db.Uuid
+  closedBy   String?            @map("closed_by") @db.Uuid
+  openedAt   DateTime           @default(now()) @map("opened_at") @db.Timestamptz(3)
+  closedAt   DateTime?          @map("closed_at") @db.Timestamptz(3)
+
+  @@index([businessId, branchId, status])
+  @@index([businessId, tableId, status])
+  @@map("table_sessions")
+}
+
+model ModifierGroup {
+  id            String                @id @db.Uuid
+  businessId    String                @map("business_id") @db.Uuid
+  name          String                @db.VarChar(120)
+  selectionMode ModifierSelectionMode @map("selection_mode")
+  minSelections Int                   @default(0) @map("min_selections")
+  maxSelections Int                   @default(1) @map("max_selections")
+  isRequired    Boolean               @default(false) @map("is_required")
+  isActive      Boolean               @default(true) @map("is_active")
+
+  @@unique([businessId, name])
+  @@map("modifier_groups")
+}
+
+model Modifier {
+  id                  String   @id @db.Uuid
+  businessId          String   @map("business_id") @db.Uuid
+  groupId             String   @map("group_id") @db.Uuid
+  name                String   @db.VarChar(120)
+  priceDelta          Decimal  @default(0) @map("price_delta") @db.Decimal(14, 2)
+  ingredientVariantId String?  @map("ingredient_variant_id") @db.Uuid
+  ingredientQty       Decimal? @map("ingredient_qty") @db.Decimal(14, 4)
+  isActive            Boolean  @default(true) @map("is_active")
+
+  @@unique([businessId, groupId, name])
+  @@index([businessId, groupId, isActive])
+  @@map("modifiers")
+}
+
+model ItemModifierGroup {
+  id         String @id @db.Uuid
+  businessId String @map("business_id") @db.Uuid
+  itemId     String @map("item_id") @db.Uuid
+  groupId    String @map("group_id") @db.Uuid
+  sortOrder  Int    @default(0) @map("sort_order")
+
+  @@unique([itemId, groupId])
+  @@index([businessId, itemId])
+  @@map("item_modifier_groups")
+}
+
+model Recipe {
+  id         String  @id @db.Uuid
+  businessId String  @map("business_id") @db.Uuid
+  itemId     String  @map("item_id") @db.Uuid
+  yieldQty   Decimal @default(1) @map("yield_qty") @db.Decimal(14, 4)
+  version    Int     @default(1)
+  isActive   Boolean @default(true) @map("is_active")
+
+  @@unique([businessId, itemId])
+  @@map("recipes")
+}
+
+model RecipeLine {
+  id                  String  @id @db.Uuid
+  businessId          String  @map("business_id") @db.Uuid
+  recipeId            String  @map("recipe_id") @db.Uuid
+  ingredientVariantId String  @map("ingredient_variant_id") @db.Uuid
+  unitId              String  @map("unit_id") @db.Uuid
+  qty                 Decimal @db.Decimal(14, 4)
+  wastagePct          Decimal @default(0) @map("wastage_pct") @db.Decimal(14, 4)
+
+  @@unique([recipeId, ingredientVariantId, unitId])
+  @@index([businessId, recipeId])
+  @@map("recipe_lines")
+}
+
+model KitchenOrderTicket {
+  id             String                   @id @db.Uuid
+  businessId     String                   @map("business_id") @db.Uuid
+  branchId       String                   @map("branch_id") @db.Uuid
+  stationId      String                   @map("station_id") @db.Uuid
+  documentId     String                   @map("document_id") @db.Uuid
+  tableSessionId String?                  @map("table_session_id") @db.Uuid
+  sequence       Int
+  status         KitchenTicketStatus      @default(NEW)
+  notes          String?                  @db.VarChar(500)
+  createdBy      String                   @map("created_by") @db.Uuid
+  createdAt      DateTime                 @default(now()) @map("created_at") @db.Timestamptz(3)
+  acceptedAt     DateTime?                @map("accepted_at") @db.Timestamptz(3)
+  readyAt        DateTime?                @map("ready_at") @db.Timestamptz(3)
+  servedAt       DateTime?                @map("served_at") @db.Timestamptz(3)
+  lines          KitchenOrderTicketLine[]
+
+  @@unique([documentId, stationId, sequence])
+  @@index([businessId, branchId, status, createdAt])
+  @@map("kitchen_order_tickets")
+}
+
+model KitchenOrderTicketLine {
+  id          String             @id @db.Uuid
+  businessId  String             @map("business_id") @db.Uuid
+  ticketId    String             @map("ticket_id") @db.Uuid
+  salesLineId String             @map("sales_line_id") @db.Uuid
+  itemName    String             @map("item_name") @db.VarChar(200)
+  qty         Decimal            @db.Decimal(14, 4)
+  modifiers   Json               @default("[]")
+  note        String?            @db.VarChar(500)
+  status      KitchenLineStatus  @default(NEW)
+  ticket      KitchenOrderTicket @relation(fields: [ticketId], references: [id], onDelete: Cascade)
+
+  @@unique([ticketId, salesLineId])
+  @@index([businessId, ticketId, status])
+  @@map("kitchen_order_ticket_lines")
+}
+
+model Supplier {
+  id               String   @id @db.Uuid
+  businessId       String   @map("business_id") @db.Uuid
+  name             String   @db.VarChar(180)
+  code             String   @db.VarChar(40)
+  gstin            String?  @db.VarChar(15)
+  stateCode        String?  @map("state_code") @db.Char(2)
+  drugLicenceNo    String?  @map("drug_licence_no") @db.VarChar(80)
+  contactName      String?  @map("contact_name") @db.VarChar(120)
+  phone            String?  @db.VarChar(20)
+  email            String?  @db.VarChar(320)
+  address          Json     @default("{}")
+  paymentTermsDays Int      @default(0) @map("payment_terms_days")
+  isActive         Boolean  @default(true) @map("is_active")
+  createdAt        DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt        DateTime @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  @@unique([businessId, code])
+  @@index([businessId, isActive, name])
+  @@map("suppliers")
+}
+
+model PurchaseOrder {
+  id         String              @id @db.Uuid
+  businessId String              @map("business_id") @db.Uuid
+  branchId   String              @map("branch_id") @db.Uuid
+  supplierId String              @map("supplier_id") @db.Uuid
+  orderNo    String              @map("order_no") @db.VarChar(64)
+  status     PurchaseOrderStatus @default(DRAFT)
+  expectedAt DateTime?           @map("expected_at") @db.Date
+  subtotal   Decimal             @db.Decimal(14, 2)
+  taxTotal   Decimal             @map("tax_total") @db.Decimal(14, 2)
+  grandTotal Decimal             @map("grand_total") @db.Decimal(14, 2)
+  notes      String?             @db.VarChar(1000)
+  version    Int                 @default(0)
+  createdBy  String              @map("created_by") @db.Uuid
+  approvedBy String?             @map("approved_by") @db.Uuid
+  createdAt  DateTime            @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt  DateTime            @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  @@unique([businessId, orderNo])
+  @@index([businessId, supplierId, status, createdAt])
+  @@map("purchase_orders")
+}
+
+model PurchaseOrderLine {
+  id           String  @id @db.Uuid
+  businessId   String  @map("business_id") @db.Uuid
+  orderId      String  @map("order_id") @db.Uuid
+  variantId    String  @map("variant_id") @db.Uuid
+  unitId       String  @map("unit_id") @db.Uuid
+  orderedQty   Decimal @map("ordered_qty") @db.Decimal(14, 4)
+  receivedQty  Decimal @default(0) @map("received_qty") @db.Decimal(14, 4)
+  freeQty      Decimal @default(0) @map("free_qty") @db.Decimal(14, 4)
+  unitCost     Decimal @map("unit_cost") @db.Decimal(14, 4)
+  taxableValue Decimal @map("taxable_value") @db.Decimal(14, 2)
+  taxRate      Decimal @map("tax_rate") @db.Decimal(14, 4)
+  taxAmount    Decimal @map("tax_amount") @db.Decimal(14, 2)
+  lineTotal    Decimal @map("line_total") @db.Decimal(14, 2)
+
+  @@unique([orderId, variantId, unitId])
+  @@index([businessId, orderId])
+  @@map("purchase_order_lines")
+}
+
+model GoodsReceipt {
+  id                 String             @id @db.Uuid
+  businessId         String             @map("business_id") @db.Uuid
+  branchId           String             @map("branch_id") @db.Uuid
+  locationId         String             @map("location_id") @db.Uuid
+  supplierId         String             @map("supplier_id") @db.Uuid
+  purchaseOrderId    String?            @map("purchase_order_id") @db.Uuid
+  grnNo              String             @map("grn_no") @db.VarChar(64)
+  supplierDocumentNo String?            @map("supplier_document_no") @db.VarChar(80)
+  status             GoodsReceiptStatus @default(DRAFT)
+  receivedAt         DateTime           @map("received_at") @db.Timestamptz(3)
+  idempotencyKey     String             @map("idempotency_key") @db.VarChar(128)
+  createdBy          String             @map("created_by") @db.Uuid
+  postedAt           DateTime?          @map("posted_at") @db.Timestamptz(3)
+  createdAt          DateTime           @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  @@unique([businessId, grnNo])
+  @@unique([businessId, idempotencyKey])
+  @@index([businessId, supplierId, receivedAt])
+  @@map("goods_receipts")
+}
+
+model GoodsReceiptLine {
+  id                  String  @id @db.Uuid
+  businessId          String  @map("business_id") @db.Uuid
+  receiptId           String  @map("receipt_id") @db.Uuid
+  purchaseOrderLineId String? @map("purchase_order_line_id") @db.Uuid
+  variantId           String  @map("variant_id") @db.Uuid
+  unitId              String  @map("unit_id") @db.Uuid
+  batchId             String? @map("batch_id") @db.Uuid
+  receivedQty         Decimal @map("received_qty") @db.Decimal(14, 4)
+  freeQty             Decimal @default(0) @map("free_qty") @db.Decimal(14, 4)
+  baseQty             Decimal @map("base_qty") @db.Decimal(14, 4)
+  unitCost            Decimal @map("unit_cost") @db.Decimal(14, 4)
+  landedUnitCost      Decimal @map("landed_unit_cost") @db.Decimal(14, 4)
+
+  @@index([businessId, receiptId])
+  @@map("goods_receipt_lines")
+}
+
+model PurchaseBill {
+  id             String             @id @db.Uuid
+  businessId     String             @map("business_id") @db.Uuid
+  branchId       String             @map("branch_id") @db.Uuid
+  supplierId     String             @map("supplier_id") @db.Uuid
+  goodsReceiptId String?            @map("goods_receipt_id") @db.Uuid
+  billNo         String             @map("bill_no") @db.VarChar(80)
+  billDate       DateTime           @map("bill_date") @db.Date
+  status         PurchaseBillStatus @default(DRAFT)
+  subtotal       Decimal            @db.Decimal(14, 2)
+  taxableTotal   Decimal            @map("taxable_total") @db.Decimal(14, 2)
+  cgst           Decimal            @db.Decimal(14, 2)
+  sgst           Decimal            @db.Decimal(14, 2)
+  igst           Decimal            @db.Decimal(14, 2)
+  cess           Decimal            @db.Decimal(14, 2)
+  grandTotal     Decimal            @map("grand_total") @db.Decimal(14, 2)
+  paidTotal      Decimal            @default(0) @map("paid_total") @db.Decimal(14, 2)
+  balanceDue     Decimal            @map("balance_due") @db.Decimal(14, 2)
+  createdBy      String             @map("created_by") @db.Uuid
+  postedAt       DateTime?          @map("posted_at") @db.Timestamptz(3)
+  createdAt      DateTime           @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  @@unique([businessId, supplierId, billNo])
+  @@index([businessId, supplierId, status, billDate])
+  @@map("purchase_bills")
+}
+
+model PurchaseBillLine {
+  id           String  @id @db.Uuid
+  businessId   String  @map("business_id") @db.Uuid
+  billId       String  @map("bill_id") @db.Uuid
+  variantId    String  @map("variant_id") @db.Uuid
+  batchId      String? @map("batch_id") @db.Uuid
+  qty          Decimal @db.Decimal(14, 4)
+  unitCost     Decimal @map("unit_cost") @db.Decimal(14, 4)
+  taxableValue Decimal @map("taxable_value") @db.Decimal(14, 2)
+  taxRate      Decimal @map("tax_rate") @db.Decimal(14, 4)
+  cgst         Decimal @db.Decimal(14, 2)
+  sgst         Decimal @db.Decimal(14, 2)
+  igst         Decimal @db.Decimal(14, 2)
+  cess         Decimal @db.Decimal(14, 2)
+  lineTotal    Decimal @map("line_total") @db.Decimal(14, 2)
+
+  @@index([businessId, billId])
+  @@map("purchase_bill_lines")
+}
+
+model SupplierPayment {
+  id         String        @id @db.Uuid
+  businessId String        @map("business_id") @db.Uuid
+  supplierId String        @map("supplier_id") @db.Uuid
+  billId     String?       @map("bill_id") @db.Uuid
+  amount     Decimal       @db.Decimal(14, 2)
+  method     PaymentMethod
+  reference  String?       @db.VarChar(160)
+  paidAt     DateTime      @map("paid_at") @db.Timestamptz(3)
+  createdBy  String        @map("created_by") @db.Uuid
+  createdAt  DateTime      @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  @@index([businessId, supplierId, paidAt])
+  @@map("supplier_payments")
+}
+
+model PurchaseReturn {
+  id         String               @id @db.Uuid
+  businessId String               @map("business_id") @db.Uuid
+  supplierId String               @map("supplier_id") @db.Uuid
+  locationId String               @map("location_id") @db.Uuid
+  returnNo   String               @map("return_no") @db.VarChar(64)
+  status     PurchaseReturnStatus @default(DRAFT)
+  reason     String               @db.VarChar(500)
+  total      Decimal              @db.Decimal(14, 2)
+  createdBy  String               @map("created_by") @db.Uuid
+  postedAt   DateTime?            @map("posted_at") @db.Timestamptz(3)
+  createdAt  DateTime             @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  @@unique([businessId, returnNo])
+  @@index([businessId, supplierId, status])
+  @@map("purchase_returns")
+}
+
+model PurchaseReturnLine {
+  id         String  @id @db.Uuid
+  businessId String  @map("business_id") @db.Uuid
+  returnId   String  @map("return_id") @db.Uuid
+  variantId  String  @map("variant_id") @db.Uuid
+  batchId    String? @map("batch_id") @db.Uuid
+  qty        Decimal @db.Decimal(14, 4)
+  unitCost   Decimal @map("unit_cost") @db.Decimal(14, 4)
+  amount     Decimal @db.Decimal(14, 2)
+
+  @@index([businessId, returnId])
+  @@map("purchase_return_lines")
+}
+
+model StockTransfer {
+  id                    String              @id @db.Uuid
+  businessId            String              @map("business_id") @db.Uuid
+  transferNo            String              @map("transfer_no") @db.VarChar(64)
+  sourceLocationId      String              @map("source_location_id") @db.Uuid
+  destinationLocationId String              @map("destination_location_id") @db.Uuid
+  status                StockTransferStatus @default(DRAFT)
+  createdBy             String              @map("created_by") @db.Uuid
+  dispatchedAt          DateTime?           @map("dispatched_at") @db.Timestamptz(3)
+  receivedAt            DateTime?           @map("received_at") @db.Timestamptz(3)
+  createdAt             DateTime            @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  @@unique([businessId, transferNo])
+  @@index([businessId, status, createdAt])
+  @@map("stock_transfers")
+}
+
+model StockTransferLine {
+  id         String  @id @db.Uuid
+  businessId String  @map("business_id") @db.Uuid
+  transferId String  @map("transfer_id") @db.Uuid
+  variantId  String  @map("variant_id") @db.Uuid
+  batchId    String? @map("batch_id") @db.Uuid
+  qty        Decimal @db.Decimal(14, 4)
+  unitCost   Decimal @map("unit_cost") @db.Decimal(14, 4)
+
+  @@index([businessId, transferId])
+  @@map("stock_transfer_lines")
+}
+
+model StockCount {
+  id          String           @id @db.Uuid
+  businessId  String           @map("business_id") @db.Uuid
+  locationId  String           @map("location_id") @db.Uuid
+  countNo     String           @map("count_no") @db.VarChar(64)
+  status      StockCountStatus @default(DRAFT)
+  isFullCount Boolean          @default(false) @map("is_full_count")
+  createdBy   String           @map("created_by") @db.Uuid
+  approvedBy  String?          @map("approved_by") @db.Uuid
+  submittedAt DateTime?        @map("submitted_at") @db.Timestamptz(3)
+  postedAt    DateTime?        @map("posted_at") @db.Timestamptz(3)
+  createdAt   DateTime         @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  @@unique([businessId, countNo])
+  @@index([businessId, locationId, status])
+  @@map("stock_counts")
+}
+
+model StockCountLine {
+  id          String  @id @db.Uuid
+  businessId  String  @map("business_id") @db.Uuid
+  countId     String  @map("count_id") @db.Uuid
+  variantId   String  @map("variant_id") @db.Uuid
+  batchId     String? @map("batch_id") @db.Uuid
+  systemQty   Decimal @map("system_qty") @db.Decimal(14, 4)
+  countedQty  Decimal @map("counted_qty") @db.Decimal(14, 4)
+  varianceQty Decimal @map("variance_qty") @db.Decimal(14, 4)
+  reason      String? @db.VarChar(500)
+
+  @@index([businessId, countId])
+  @@map("stock_count_lines")
+}
+
+model ReorderRule {
+  id                  String  @id @db.Uuid
+  businessId          String  @map("business_id") @db.Uuid
+  locationId          String  @map("location_id") @db.Uuid
+  variantId           String  @map("variant_id") @db.Uuid
+  minQty              Decimal @map("min_qty") @db.Decimal(14, 4)
+  maxQty              Decimal @map("max_qty") @db.Decimal(14, 4)
+  reorderQty          Decimal @map("reorder_qty") @db.Decimal(14, 4)
+  preferredSupplierId String? @map("preferred_supplier_id") @db.Uuid
+  isActive            Boolean @default(true) @map("is_active")
+
+  @@unique([businessId, locationId, variantId])
+  @@index([businessId, isActive])
+  @@map("reorder_rules")
+}
+
+model HotelProperty {
+  id                  String         @id @db.Uuid
+  businessId          String         @map("business_id") @db.Uuid
+  branchId            String?        @map("branch_id") @db.Uuid
+  name                String         @db.VarChar(200)
+  slug                String         @unique @db.VarChar(140)
+  starRating          Int?           @map("star_rating")
+  description         String?        @db.Text
+  addressLine1        String         @map("address_line_1") @db.VarChar(240)
+  addressLine2        String?        @map("address_line_2") @db.VarChar(240)
+  city                String         @db.VarChar(100)
+  locality            String?        @db.VarChar(120)
+  state               String         @db.VarChar(100)
+  postalCode          String         @map("postal_code") @db.VarChar(12)
+  latitude            Decimal?       @db.Decimal(10, 7)
+  longitude           Decimal?       @db.Decimal(10, 7)
+  timeZone            String         @default("Asia/Kolkata") @map("time_zone") @db.VarChar(64)
+  checkInTime         String         @default("14:00") @map("check_in_time") @db.VarChar(5)
+  checkOutTime        String         @default("11:00") @map("check_out_time") @db.VarChar(5)
+  contactPhone        String?        @map("contact_phone") @db.VarChar(20)
+  contactEmail        String?        @map("contact_email") @db.VarChar(320)
+  gstin               String?        @db.VarChar(15)
+  status              PropertyStatus @default(DRAFT)
+  listedOnMarketplace Boolean        @default(false) @map("listed_on_marketplace")
+  minGuestAge         Int            @default(18) @map("min_guest_age")
+  petPolicy           String?        @map("pet_policy") @db.Text
+  coupleFriendly      Boolean        @default(false) @map("couple_friendly")
+  localIdAllowed      Boolean        @default(false) @map("local_id_allowed")
+  houseRules          String?        @map("house_rules") @db.Text
+  createdAt           DateTime       @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt           DateTime       @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  business          Business                    @relation(fields: [businessId], references: [id], onDelete: Cascade)
+  branch            Branch?                     @relation(fields: [branchId], references: [id], onDelete: SetNull)
+  media             HotelPropertyMedia[]
+  amenities         HotelPropertyAmenity[]
+  policies          HotelPropertyPolicy[]
+  roomTypes         HotelRoomType[]
+  rooms             HotelRoom[]
+  ratePlans         HotelRatePlan[]
+  inventoryDays     HotelInventoryDay[]
+  rateDays          HotelRateDay[]
+  restrictionDays   HotelRestrictionDay[]
+  ariChangeBatches  HotelAriChangeBatch[]
+  promotions        HotelPromotion[]
+  taxSlabs          HotelAccommodationTaxSlab[]
+  quotes            HotelQuote[]
+  bookingHolds      HotelBookingHold[]
+  bookings          HotelBooking[]
+  stays             HotelStay[]
+  folios            HotelFolio[]
+  housekeepingTasks HotelHousekeepingTask[]
+
+  @@unique([businessId, name])
+  @@index([businessId, status])
+  @@index([city, status, listedOnMarketplace])
+  @@map("hotel_properties")
+}
+
+model HotelPropertyMedia {
+  id         String            @id @db.Uuid
+  propertyId String            @map("property_id") @db.Uuid
+  roomTypeId String?           @map("room_type_id") @db.Uuid
+  key        String            @db.VarChar(512)
+  caption    String?           @db.VarChar(240)
+  sort       Int               @default(0)
+  kind       PropertyMediaKind @default(IMAGE)
+  createdAt  DateTime          @default(now()) @map("created_at") @db.Timestamptz(3)
+  property   HotelProperty     @relation(fields: [propertyId], references: [id], onDelete: Cascade)
+  roomType   HotelRoomType?    @relation(fields: [roomTypeId], references: [id], onDelete: Cascade)
+
+  @@index([propertyId, sort])
+  @@map("hotel_property_media")
+}
+
+model HotelAmenity {
+  id         String                 @id @db.Uuid
+  code       String                 @unique @db.VarChar(64)
+  name       String                 @db.VarChar(120)
+  icon       String?                @db.VarChar(80)
+  category   String                 @db.VarChar(80)
+  isActive   Boolean                @default(true) @map("is_active")
+  properties HotelPropertyAmenity[]
+  roomTypes  HotelRoomTypeAmenity[]
+
+  @@map("hotel_amenities")
+}
+
+model HotelPropertyAmenity {
+  propertyId String        @map("property_id") @db.Uuid
+  amenityId  String        @map("amenity_id") @db.Uuid
+  property   HotelProperty @relation(fields: [propertyId], references: [id], onDelete: Cascade)
+  amenity    HotelAmenity  @relation(fields: [amenityId], references: [id], onDelete: Restrict)
+
+  @@id([propertyId, amenityId])
+  @@map("hotel_property_amenities")
+}
+
+model HotelPropertyPolicy {
+  id             String          @id @db.Uuid
+  propertyId     String          @map("property_id") @db.Uuid
+  version        Int
+  name           String          @db.VarChar(120)
+  cancellation   Json
+  childPolicy    Json            @map("child_policy")
+  extraBedPolicy Json            @map("extra_bed_policy")
+  paymentPolicy  Json            @map("payment_policy")
+  idRequirements Json            @map("id_requirements")
+  isActive       Boolean         @default(true) @map("is_active")
+  effectiveFrom  DateTime        @default(now()) @map("effective_from") @db.Timestamptz(3)
+  createdAt      DateTime        @default(now()) @map("created_at") @db.Timestamptz(3)
+  property       HotelProperty   @relation(fields: [propertyId], references: [id], onDelete: Cascade)
+  ratePlans      HotelRatePlan[]
+
+  @@unique([propertyId, version])
+  @@index([propertyId, isActive])
+  @@map("hotel_property_policies")
+}
+
+model HotelRoomType {
+  id              String                  @id @db.Uuid
+  propertyId      String                  @map("property_id") @db.Uuid
+  name            String                  @db.VarChar(160)
+  description     String?                 @db.Text
+  maxAdults       Int                     @map("max_adults")
+  maxChildren     Int                     @default(0) @map("max_children")
+  maxOccupancy    Int                     @map("max_occupancy")
+  baseOccupancy   Int                     @default(2) @map("base_occupancy")
+  bedType         String                  @map("bed_type") @db.VarChar(80)
+  sizeSqft        Int?                    @map("size_sqft")
+  view            String?                 @db.VarChar(100)
+  smoking         Boolean                 @default(false)
+  totalRooms      Int                     @default(0) @map("total_rooms")
+  sort            Int                     @default(0)
+  isActive        Boolean                 @default(true) @map("is_active")
+  createdAt       DateTime                @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt       DateTime                @updatedAt @map("updated_at") @db.Timestamptz(3)
+  property        HotelProperty           @relation(fields: [propertyId], references: [id], onDelete: Cascade)
+  rooms           HotelRoom[]
+  media           HotelPropertyMedia[]
+  amenities       HotelRoomTypeAmenity[]
+  ratePlans       HotelRoomTypeRatePlan[]
+  inventoryDays   HotelInventoryDay[]
+  rateDays        HotelRateDay[]
+  restrictionDays HotelRestrictionDay[]
+
+  @@unique([propertyId, name])
+  @@index([propertyId, isActive, sort])
+  @@map("hotel_room_types")
+}
+
+model HotelRoomTypeAmenity {
+  roomTypeId String        @map("room_type_id") @db.Uuid
+  amenityId  String        @map("amenity_id") @db.Uuid
+  roomType   HotelRoomType @relation(fields: [roomTypeId], references: [id], onDelete: Cascade)
+  amenity    HotelAmenity  @relation(fields: [amenityId], references: [id], onDelete: Restrict)
+
+  @@id([roomTypeId, amenityId])
+  @@map("hotel_room_type_amenities")
+}
+
+model HotelRoom {
+  id                 String                  @id @db.Uuid
+  propertyId         String                  @map("property_id") @db.Uuid
+  roomTypeId         String                  @map("room_type_id") @db.Uuid
+  number             String                  @db.VarChar(40)
+  floor              String?                 @db.VarChar(40)
+  status             HotelRoomStatus         @default(ACTIVE)
+  housekeepingStatus HousekeepingStatus      @default(CLEAN) @map("housekeeping_status")
+  createdAt          DateTime                @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt          DateTime                @updatedAt @map("updated_at") @db.Timestamptz(3)
+  property           HotelProperty           @relation(fields: [propertyId], references: [id], onDelete: Cascade)
+  roomType           HotelRoomType           @relation(fields: [roomTypeId], references: [id], onDelete: Restrict)
+  assignments        HotelRoomAssignment[]
+  housekeepingTasks  HotelHousekeepingTask[]
+
+  @@unique([propertyId, number])
+  @@index([propertyId, roomTypeId, status])
+  @@map("hotel_rooms")
+}
+
+model HotelRatePlan {
+  id                    String                  @id @db.Uuid
+  propertyId            String                  @map("property_id") @db.Uuid
+  name                  String                  @db.VarChar(160)
+  mealPlan              MealPlanCode            @default(EP) @map("meal_plan")
+  cancellationPolicyId  String                  @map("cancellation_policy_id") @db.Uuid
+  refundable            Boolean                 @default(true)
+  prepaymentRequired    Boolean                 @default(true) @map("prepayment_required")
+  advancePercent        Decimal                 @default(20) @map("advance_percent") @db.Decimal(5, 2)
+  channelVisibility     HotelChannelVisibility  @default(ALL) @map("channel_visibility")
+  derivedFromRatePlanId String?                 @map("derived_from_rate_plan_id") @db.Uuid
+  adjustmentPercent     Decimal?                @map("adjustment_percent") @db.Decimal(7, 3)
+  adjustmentAmount      Decimal?                @map("adjustment_amount") @db.Decimal(12, 2)
+  minStayDefault        Int                     @default(1) @map("min_stay_default")
+  maxStayDefault        Int?                    @map("max_stay_default")
+  isActive              Boolean                 @default(true) @map("is_active")
+  createdAt             DateTime                @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt             DateTime                @updatedAt @map("updated_at") @db.Timestamptz(3)
+  property              HotelProperty           @relation(fields: [propertyId], references: [id], onDelete: Cascade)
+  cancellationPolicy    HotelPropertyPolicy     @relation(fields: [cancellationPolicyId], references: [id], onDelete: Restrict)
+  derivedFrom           HotelRatePlan?          @relation("DerivedHotelRatePlans", fields: [derivedFromRatePlanId], references: [id], onDelete: Restrict)
+  derivedPlans          HotelRatePlan[]         @relation("DerivedHotelRatePlans")
+  roomTypes             HotelRoomTypeRatePlan[]
+  rateDays              HotelRateDay[]
+  restrictionDays       HotelRestrictionDay[]
+
+  @@unique([propertyId, name])
+  @@index([propertyId, isActive])
+  @@map("hotel_rate_plans")
+}
+
+model HotelRoomTypeRatePlan {
+  roomTypeId String        @map("room_type_id") @db.Uuid
+  ratePlanId String        @map("rate_plan_id") @db.Uuid
+  roomType   HotelRoomType @relation(fields: [roomTypeId], references: [id], onDelete: Cascade)
+  ratePlan   HotelRatePlan @relation(fields: [ratePlanId], references: [id], onDelete: Cascade)
+
+  @@id([roomTypeId, ratePlanId])
+  @@map("hotel_room_type_rate_plans")
+}
+
+model HotelInventoryDay {
+  id                 String              @id @db.Uuid
+  businessId         String              @map("business_id") @db.Uuid
+  propertyId         String              @map("property_id") @db.Uuid
+  roomTypeId         String              @map("room_type_id") @db.Uuid
+  date               DateTime            @db.Date
+  total              Int
+  sold               Int                 @default(0)
+  held               Int                 @default(0)
+  blocked            Int                 @default(0)
+  outOfOrder         Int                 @default(0) @map("out_of_order")
+  stopSell           Boolean             @default(false) @map("stop_sell")
+  version            Int                 @default(0)
+  createdAt          DateTime            @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt          DateTime            @updatedAt @map("updated_at") @db.Timestamptz(3)
+  property           HotelProperty       @relation(fields: [propertyId], references: [id], onDelete: Cascade)
+  roomType           HotelRoomType       @relation(fields: [roomTypeId], references: [id], onDelete: Cascade)
+  hotelHoldNights    HotelHoldNight[]
+  hotelBookingNights HotelBookingNight[]
+
+  @@unique([roomTypeId, date])
+  @@index([businessId, propertyId, date])
+  @@index([roomTypeId, date])
+  @@map("hotel_inventory_days")
+}
+
+model HotelRateDay {
+  id                   String        @id @db.Uuid
+  businessId           String        @map("business_id") @db.Uuid
+  propertyId           String        @map("property_id") @db.Uuid
+  roomTypeId           String        @map("room_type_id") @db.Uuid
+  ratePlanId           String        @map("rate_plan_id") @db.Uuid
+  date                 DateTime      @db.Date
+  basePrice            Decimal       @map("base_price") @db.Decimal(12, 2)
+  extraAdultPrice      Decimal       @default(0) @map("extra_adult_price") @db.Decimal(12, 2)
+  extraChildPrice      Decimal       @default(0) @map("extra_child_price") @db.Decimal(12, 2)
+  singleOccupancyPrice Decimal?      @map("single_occupancy_price") @db.Decimal(12, 2)
+  version              Int           @default(0)
+  createdAt            DateTime      @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt            DateTime      @updatedAt @map("updated_at") @db.Timestamptz(3)
+  property             HotelProperty @relation(fields: [propertyId], references: [id], onDelete: Cascade)
+  roomType             HotelRoomType @relation(fields: [roomTypeId], references: [id], onDelete: Cascade)
+  ratePlan             HotelRatePlan @relation(fields: [ratePlanId], references: [id], onDelete: Cascade)
+
+  @@unique([roomTypeId, ratePlanId, date])
+  @@index([businessId, propertyId, date])
+  @@index([roomTypeId, ratePlanId, date])
+  @@map("hotel_rate_days")
+}
+
+model HotelRestrictionDay {
+  id                String         @id @db.Uuid
+  businessId        String         @map("business_id") @db.Uuid
+  propertyId        String         @map("property_id") @db.Uuid
+  roomTypeId        String         @map("room_type_id") @db.Uuid
+  ratePlanId        String?        @map("rate_plan_id") @db.Uuid
+  date              DateTime       @db.Date
+  minStay           Int            @default(1) @map("min_stay")
+  maxStay           Int?           @map("max_stay")
+  closedToArrival   Boolean        @default(false) @map("closed_to_arrival")
+  closedToDeparture Boolean        @default(false) @map("closed_to_departure")
+  stopSell          Boolean        @default(false) @map("stop_sell")
+  version           Int            @default(0)
+  createdAt         DateTime       @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt         DateTime       @updatedAt @map("updated_at") @db.Timestamptz(3)
+  property          HotelProperty  @relation(fields: [propertyId], references: [id], onDelete: Cascade)
+  roomType          HotelRoomType  @relation(fields: [roomTypeId], references: [id], onDelete: Cascade)
+  ratePlan          HotelRatePlan? @relation(fields: [ratePlanId], references: [id], onDelete: Cascade)
+
+  @@unique([roomTypeId, ratePlanId, date])
+  @@index([businessId, propertyId, date])
+  @@index([roomTypeId, ratePlanId, date])
+  @@map("hotel_restriction_days")
+}
+
+model HotelAriChangeBatch {
+  id             String        @id @db.Uuid
+  businessId     String        @map("business_id") @db.Uuid
+  propertyId     String        @map("property_id") @db.Uuid
+  actorId        String        @map("actor_id") @db.Uuid
+  request        Json
+  beforeSnapshot Json          @map("before_snapshot")
+  revertedAt     DateTime?     @map("reverted_at") @db.Timestamptz(3)
+  createdAt      DateTime      @default(now()) @map("created_at") @db.Timestamptz(3)
+  property       HotelProperty @relation(fields: [propertyId], references: [id], onDelete: Cascade)
+
+  @@index([businessId, propertyId, createdAt])
+  @@map("hotel_ari_change_batches")
+}
+
+model HotelPromotion {
+  id             String               @id @db.Uuid
+  businessId     String               @map("business_id") @db.Uuid
+  propertyId     String               @map("property_id") @db.Uuid
+  name           String               @db.VarChar(160)
+  type           HotelPromotionType
+  value          Decimal              @db.Decimal(12, 2)
+  stayFrom       DateTime             @map("stay_from") @db.Date
+  stayTo         DateTime             @map("stay_to") @db.Date
+  bookingFrom    DateTime             @map("booking_from") @db.Timestamptz(3)
+  bookingTo      DateTime             @map("booking_to") @db.Timestamptz(3)
+  minNights      Int                  @default(1) @map("min_nights")
+  earlyBirdDays  Int?                 @map("early_bird_days")
+  lastMinuteDays Int?                 @map("last_minute_days")
+  roomTypeIds    String[]             @map("room_type_ids") @db.Uuid
+  ratePlanIds    String[]             @map("rate_plan_ids") @db.Uuid
+  platformFunded Boolean              @default(false) @map("platform_funded")
+  stackable      Boolean              @default(false)
+  priority       Int                  @default(100)
+  status         HotelPromotionStatus @default(DRAFT)
+  createdAt      DateTime             @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt      DateTime             @updatedAt @map("updated_at") @db.Timestamptz(3)
+  property       HotelProperty        @relation(fields: [propertyId], references: [id], onDelete: Cascade)
+
+  @@index([businessId, propertyId, status])
+  @@index([propertyId, stayFrom, stayTo])
+  @@map("hotel_promotions")
+}
+
+model HotelAccommodationTaxSlab {
+  id               String        @id @db.Uuid
+  businessId       String        @map("business_id") @db.Uuid
+  propertyId       String        @map("property_id") @db.Uuid
+  name             String        @db.VarChar(120)
+  minTariff        Decimal       @map("min_tariff") @db.Decimal(12, 2)
+  maxTariff        Decimal?      @map("max_tariff") @db.Decimal(12, 2)
+  taxRate          Decimal       @map("tax_rate") @db.Decimal(7, 3)
+  cessRate         Decimal       @default(0) @map("cess_rate") @db.Decimal(7, 3)
+  priceIncludesTax Boolean       @default(false) @map("price_includes_tax")
+  effectiveFrom    DateTime      @map("effective_from") @db.Date
+  effectiveTo      DateTime?     @map("effective_to") @db.Date
+  createdAt        DateTime      @default(now()) @map("created_at") @db.Timestamptz(3)
+  property         HotelProperty @relation(fields: [propertyId], references: [id], onDelete: Cascade)
+
+  @@index([businessId, propertyId, effectiveFrom])
+  @@map("hotel_accommodation_tax_slabs")
+}
+
+model HotelQuote {
+  id               String        @id @db.Uuid
+  businessId       String        @map("business_id") @db.Uuid
+  propertyId       String        @map("property_id") @db.Uuid
+  customerUserId   String?       @map("customer_user_id") @db.Uuid
+  request          Json
+  breakdown        Json
+  subtotal         Decimal       @db.Decimal(14, 2)
+  discountTotal    Decimal       @map("discount_total") @db.Decimal(14, 2)
+  taxTotal         Decimal       @map("tax_total") @db.Decimal(14, 2)
+  feeTotal         Decimal       @default(0) @map("fee_total") @db.Decimal(14, 2)
+  grandTotal       Decimal       @map("grand_total") @db.Decimal(14, 2)
+  signature        String        @db.Char(64)
+  rulesFingerprint String        @map("rules_fingerprint") @db.Char(64)
+  expiresAt        DateTime      @map("expires_at") @db.Timestamptz(3)
+  createdAt        DateTime      @default(now()) @map("created_at") @db.Timestamptz(3)
+  property         HotelProperty @relation(fields: [propertyId], references: [id], onDelete: Cascade)
+
+  @@index([businessId, propertyId, expiresAt])
+  @@index([customerUserId, createdAt])
+  @@map("hotel_quotes")
+}
+
+model HotelBookingHold {
+  id             String           @id @db.Uuid
+  businessId     String           @map("business_id") @db.Uuid
+  propertyId     String           @map("property_id") @db.Uuid
+  customerUserId String           @map("customer_user_id") @db.Uuid
+  quoteId        String           @map("quote_id") @db.Uuid
+  status         HotelHoldStatus  @default(ACTIVE)
+  expiresAt      DateTime         @map("expires_at") @db.Timestamptz(3)
+  convertedAt    DateTime?        @map("converted_at") @db.Timestamptz(3)
+  releasedAt     DateTime?        @map("released_at") @db.Timestamptz(3)
+  createdAt      DateTime         @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt      DateTime         @updatedAt @map("updated_at") @db.Timestamptz(3)
+  business       Business         @relation(fields: [businessId], references: [id], onDelete: Cascade)
+  property       HotelProperty    @relation(fields: [propertyId], references: [id], onDelete: Cascade)
+  nights         HotelHoldNight[]
+
+  @@index([businessId, propertyId, status, expiresAt])
+  @@index([customerUserId, createdAt])
+  @@map("hotel_booking_holds")
+}
+
+model HotelHoldNight {
+  id             String            @id @db.Uuid
+  businessId     String            @map("business_id") @db.Uuid
+  holdId         String            @map("hold_id") @db.Uuid
+  inventoryDayId String            @map("inventory_day_id") @db.Uuid
+  roomTypeId     String            @map("room_type_id") @db.Uuid
+  date           DateTime          @db.Date
+  quantity       Int
+  hold           HotelBookingHold  @relation(fields: [holdId], references: [id], onDelete: Cascade)
+  inventoryDay   HotelInventoryDay @relation(fields: [inventoryDayId], references: [id], onDelete: Restrict)
+
+  @@unique([holdId, inventoryDayId])
+  @@index([businessId, date])
+  @@map("hotel_hold_nights")
+}
+
+model HotelBooking {
+  id               String                @id @db.Uuid
+  businessId       String                @map("business_id") @db.Uuid
+  propertyId       String                @map("property_id") @db.Uuid
+  customerUserId   String                @map("customer_user_id") @db.Uuid
+  holdId           String?               @unique @map("hold_id") @db.Uuid
+  quoteId          String                @map("quote_id") @db.Uuid
+  bookingNumber    String                @map("booking_number") @db.VarChar(40)
+  status           HotelBookingStatus    @default(CONFIRMED)
+  channel          HotelBookingChannel   @default(APP)
+  paymentMode      HotelPaymentMode      @default(PAY_AT_HOTEL) @map("payment_mode")
+  checkIn          DateTime              @map("check_in") @db.Date
+  checkOut         DateTime              @map("check_out") @db.Date
+  nightsCount      Int                   @map("nights_count")
+  guestName        String                @map("guest_name") @db.VarChar(160)
+  guestEmail       String?               @map("guest_email") @db.VarChar(320)
+  guestPhone       String                @map("guest_phone") @db.VarChar(20)
+  arrivalTime      String?               @map("arrival_time") @db.VarChar(5)
+  specialRequests  String?               @map("special_requests") @db.Text
+  policySnapshot   Json                  @map("policy_snapshot")
+  priceSnapshot    Json                  @map("price_snapshot")
+  roomTotal        Decimal               @map("room_total") @db.Decimal(14, 2)
+  discountTotal    Decimal               @map("discount_total") @db.Decimal(14, 2)
+  taxTotal         Decimal               @map("tax_total") @db.Decimal(14, 2)
+  feeTotal         Decimal               @default(0) @map("fee_total") @db.Decimal(14, 2)
+  grandTotal       Decimal               @map("grand_total") @db.Decimal(14, 2)
+  paidAmount       Decimal               @default(0) @map("paid_amount") @db.Decimal(14, 2)
+  balanceAmount    Decimal               @map("balance_amount") @db.Decimal(14, 2)
+  advanceAmount    Decimal               @default(0) @map("advance_amount") @db.Decimal(14, 2)
+  paymentExpiresAt DateTime?             @map("payment_expires_at") @db.Timestamptz(3)
+  version          Int                   @default(0)
+  cancelledAt      DateTime?             @map("cancelled_at") @db.Timestamptz(3)
+  createdAt        DateTime              @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt        DateTime              @updatedAt @map("updated_at") @db.Timestamptz(3)
+  business         Business              @relation(fields: [businessId], references: [id], onDelete: Cascade)
+  property         HotelProperty         @relation(fields: [propertyId], references: [id], onDelete: Restrict)
+  rooms            HotelBookingRoom[]
+  inventoryNights  HotelBookingNight[]
+  history          HotelBookingHistory[]
+  payments         HotelGatewayPayment[]
+  refunds          HotelRefund[]
+  stay             HotelStay?
+  folio            HotelFolio?
+  roomAssignments  HotelRoomAssignment[]
+
+  @@unique([businessId, bookingNumber])
+  @@index([businessId, propertyId, status, checkIn])
+  @@index([customerUserId, createdAt])
+  @@map("hotel_bookings")
+}
+
+model HotelBookingRoom {
+  id               String               @id @db.Uuid
+  businessId       String               @map("business_id") @db.Uuid
+  bookingId        String               @map("booking_id") @db.Uuid
+  roomTypeId       String               @map("room_type_id") @db.Uuid
+  ratePlanId       String               @map("rate_plan_id") @db.Uuid
+  adults           Int
+  childAges        Json                 @map("child_ages")
+  nightlyBreakdown Json                 @map("nightly_breakdown")
+  assignedRoomId   String?              @map("assigned_room_id") @db.Uuid
+  booking          HotelBooking         @relation(fields: [bookingId], references: [id], onDelete: Cascade)
+  assignment       HotelRoomAssignment?
+
+  @@index([businessId, bookingId])
+  @@map("hotel_booking_rooms")
+}
+
+model HotelBookingNight {
+  id             String            @id @db.Uuid
+  businessId     String            @map("business_id") @db.Uuid
+  bookingId      String            @map("booking_id") @db.Uuid
+  inventoryDayId String            @map("inventory_day_id") @db.Uuid
+  roomTypeId     String            @map("room_type_id") @db.Uuid
+  date           DateTime          @db.Date
+  quantity       Int
+  booking        HotelBooking      @relation(fields: [bookingId], references: [id], onDelete: Cascade)
+  inventoryDay   HotelInventoryDay @relation(fields: [inventoryDayId], references: [id], onDelete: Restrict)
+
+  @@unique([bookingId, inventoryDayId])
+  @@index([businessId, date])
+  @@map("hotel_booking_nights")
+}
+
+model HotelBookingHistory {
+  id         String              @id @db.Uuid
+  businessId String              @map("business_id") @db.Uuid
+  bookingId  String              @map("booking_id") @db.Uuid
+  actorId    String?             @map("actor_id") @db.Uuid
+  fromStatus HotelBookingStatus? @map("from_status")
+  toStatus   HotelBookingStatus  @map("to_status")
+  reason     String?             @db.VarChar(500)
+  createdAt  DateTime            @default(now()) @map("created_at") @db.Timestamptz(3)
+  booking    HotelBooking        @relation(fields: [bookingId], references: [id], onDelete: Cascade)
+
+  @@index([businessId, bookingId, createdAt])
+  @@map("hotel_booking_history")
+}
+
+model HotelGatewayPayment {
+  id                String                    @id @db.Uuid
+  businessId        String                    @map("business_id") @db.Uuid
+  bookingId         String                    @map("booking_id") @db.Uuid
+  provider          String                    @default("RAZORPAY") @db.VarChar(40)
+  providerOrderId   String?                   @unique @map("provider_order_id") @db.VarChar(100)
+  providerPaymentId String?                   @unique @map("provider_payment_id") @db.VarChar(100)
+  receipt           String                    @unique @db.VarChar(80)
+  amount            Decimal                   @db.Decimal(14, 2)
+  currency          String                    @default("INR") @db.Char(3)
+  status            HotelGatewayPaymentStatus @default(CREATED)
+  failureCode       String?                   @map("failure_code") @db.VarChar(100)
+  failureMessage    String?                   @map("failure_message") @db.VarChar(500)
+  providerPayload   Json?                     @map("provider_payload")
+  capturedAt        DateTime?                 @map("captured_at") @db.Timestamptz(3)
+  createdAt         DateTime                  @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt         DateTime                  @updatedAt @map("updated_at") @db.Timestamptz(3)
+  booking           HotelBooking              @relation(fields: [bookingId], references: [id], onDelete: Restrict)
+  refunds           HotelRefund[]
+
+  @@index([businessId, bookingId, status])
+  @@map("hotel_gateway_payments")
+}
+
+model HotelRefund {
+  id               String              @id @db.Uuid
+  businessId       String              @map("business_id") @db.Uuid
+  bookingId        String              @map("booking_id") @db.Uuid
+  paymentId        String              @map("payment_id") @db.Uuid
+  providerRefundId String?             @unique @map("provider_refund_id") @db.VarChar(100)
+  amount           Decimal             @db.Decimal(14, 2)
+  penaltyAmount    Decimal             @map("penalty_amount") @db.Decimal(14, 2)
+  status           HotelRefundStatus   @default(PENDING)
+  reason           String?             @db.VarChar(500)
+  providerPayload  Json?               @map("provider_payload")
+  processedAt      DateTime?           @map("processed_at") @db.Timestamptz(3)
+  createdAt        DateTime            @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt        DateTime            @updatedAt @map("updated_at") @db.Timestamptz(3)
+  booking          HotelBooking        @relation(fields: [bookingId], references: [id], onDelete: Restrict)
+  payment          HotelGatewayPayment @relation(fields: [paymentId], references: [id], onDelete: Restrict)
+
+  @@index([businessId, bookingId, status])
+  @@map("hotel_refunds")
+}
+
+model HotelPaymentWebhook {
+  id              String   @id @db.Uuid
+  providerEventId String   @unique @map("provider_event_id") @db.VarChar(120)
+  eventType       String   @map("event_type") @db.VarChar(100)
+  payload         Json
+  processedAt     DateTime @default(now()) @map("processed_at") @db.Timestamptz(3)
+
+  @@map("hotel_payment_webhooks")
+}
+
+model HotelStay {
+  id               String        @id @db.Uuid
+  businessId       String        @map("business_id") @db.Uuid
+  propertyId       String        @map("property_id") @db.Uuid
+  bookingId        String        @unique @map("booking_id") @db.Uuid
+  checkedInBy      String        @map("checked_in_by") @db.Uuid
+  checkedInAt      DateTime      @default(now()) @map("checked_in_at") @db.Timestamptz(3)
+  checkedOutBy     String?       @map("checked_out_by") @db.Uuid
+  checkedOutAt     DateTime?     @map("checked_out_at") @db.Timestamptz(3)
+  identityVerified Boolean       @default(false) @map("identity_verified")
+  guestNotes       String?       @map("guest_notes") @db.Text
+  createdAt        DateTime      @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt        DateTime      @updatedAt @map("updated_at") @db.Timestamptz(3)
+  property         HotelProperty @relation(fields: [propertyId], references: [id], onDelete: Restrict)
+  booking          HotelBooking  @relation(fields: [bookingId], references: [id], onDelete: Restrict)
+
+  @@index([businessId, propertyId, checkedInAt])
+  @@map("hotel_stays")
+}
+
+model HotelRoomAssignment {
+  id            String                    @id @db.Uuid
+  businessId    String                    @map("business_id") @db.Uuid
+  propertyId    String                    @map("property_id") @db.Uuid
+  bookingId     String                    @map("booking_id") @db.Uuid
+  bookingRoomId String                    @unique @map("booking_room_id") @db.Uuid
+  roomId        String                    @map("room_id") @db.Uuid
+  checkIn       DateTime                  @map("check_in") @db.Date
+  checkOut      DateTime                  @map("check_out") @db.Date
+  status        HotelRoomAssignmentStatus @default(ACTIVE)
+  assignedBy    String                    @map("assigned_by") @db.Uuid
+  assignedAt    DateTime                  @default(now()) @map("assigned_at") @db.Timestamptz(3)
+  releasedAt    DateTime?                 @map("released_at") @db.Timestamptz(3)
+  booking       HotelBooking              @relation(fields: [bookingId], references: [id], onDelete: Restrict)
+  bookingRoom   HotelBookingRoom          @relation(fields: [bookingRoomId], references: [id], onDelete: Restrict)
+  room          HotelRoom                 @relation(fields: [roomId], references: [id], onDelete: Restrict)
+
+  @@index([businessId, propertyId, status, checkIn, checkOut])
+  @@index([roomId, status, checkIn, checkOut])
+  @@map("hotel_room_assignments")
+}
+
+model HotelFolio {
+  id           String              @id @db.Uuid
+  businessId   String              @map("business_id") @db.Uuid
+  propertyId   String              @map("property_id") @db.Uuid
+  bookingId    String              @unique @map("booking_id") @db.Uuid
+  folioNumber  String              @map("folio_number") @db.VarChar(40)
+  status       HotelFolioStatus    @default(OPEN)
+  chargeTotal  Decimal             @default(0) @map("charge_total") @db.Decimal(14, 2)
+  paymentTotal Decimal             @default(0) @map("payment_total") @db.Decimal(14, 2)
+  balance      Decimal             @default(0) @db.Decimal(14, 2)
+  openedAt     DateTime            @default(now()) @map("opened_at") @db.Timestamptz(3)
+  closedAt     DateTime?           @map("closed_at") @db.Timestamptz(3)
+  createdAt    DateTime            @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt    DateTime            @updatedAt @map("updated_at") @db.Timestamptz(3)
+  property     HotelProperty       @relation(fields: [propertyId], references: [id], onDelete: Restrict)
+  booking      HotelBooking        @relation(fields: [bookingId], references: [id], onDelete: Restrict)
+  charges      HotelFolioCharge[]
+  payments     HotelFolioPayment[]
+
+  @@unique([businessId, folioNumber])
+  @@index([businessId, propertyId, status])
+  @@map("hotel_folios")
+}
+
+model HotelFolioCharge {
+  id           String               @id @db.Uuid
+  businessId   String               @map("business_id") @db.Uuid
+  folioId      String               @map("folio_id") @db.Uuid
+  type         HotelFolioChargeType
+  description  String               @db.VarChar(240)
+  quantity     Decimal              @default(1) @db.Decimal(12, 3)
+  unitPrice    Decimal              @map("unit_price") @db.Decimal(14, 2)
+  taxableValue Decimal              @map("taxable_value") @db.Decimal(14, 2)
+  taxAmount    Decimal              @map("tax_amount") @db.Decimal(14, 2)
+  total        Decimal              @db.Decimal(14, 2)
+  sourceType   String?              @map("source_type") @db.VarChar(60)
+  sourceId     String?              @map("source_id") @db.Uuid
+  postedBy     String               @map("posted_by") @db.Uuid
+  voidedAt     DateTime?            @map("voided_at") @db.Timestamptz(3)
+  voidedBy     String?              @map("voided_by") @db.Uuid
+  voidReason   String?              @map("void_reason") @db.VarChar(500)
+  createdAt    DateTime             @default(now()) @map("created_at") @db.Timestamptz(3)
+  folio        HotelFolio           @relation(fields: [folioId], references: [id], onDelete: Restrict)
+
+  @@index([businessId, folioId, createdAt])
+  @@map("hotel_folio_charges")
+}
+
+model HotelFolioPayment {
+  id         String        @id @db.Uuid
+  businessId String        @map("business_id") @db.Uuid
+  folioId    String        @map("folio_id") @db.Uuid
+  method     PaymentMethod
+  amount     Decimal       @db.Decimal(14, 2)
+  reference  String?       @db.VarChar(160)
+  receivedBy String        @map("received_by") @db.Uuid
+  createdAt  DateTime      @default(now()) @map("created_at") @db.Timestamptz(3)
+  folio      HotelFolio    @relation(fields: [folioId], references: [id], onDelete: Restrict)
+
+  @@index([businessId, folioId, createdAt])
+  @@map("hotel_folio_payments")
+}
+
+model HotelHousekeepingTask {
+  id          String                      @id @db.Uuid
+  businessId  String                      @map("business_id") @db.Uuid
+  propertyId  String                      @map("property_id") @db.Uuid
+  roomId      String                      @map("room_id") @db.Uuid
+  bookingId   String?                     @map("booking_id") @db.Uuid
+  status      HotelHousekeepingTaskStatus @default(TODO)
+  priority    HotelHousekeepingPriority   @default(NORMAL)
+  taskType    String                      @default("CHECKOUT_CLEAN") @map("task_type") @db.VarChar(80)
+  notes       String?                     @db.VarChar(1000)
+  assignedTo  String?                     @map("assigned_to") @db.Uuid
+  startedAt   DateTime?                   @map("started_at") @db.Timestamptz(3)
+  completedAt DateTime?                   @map("completed_at") @db.Timestamptz(3)
+  createdAt   DateTime                    @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt   DateTime                    @updatedAt @map("updated_at") @db.Timestamptz(3)
+  property    HotelProperty               @relation(fields: [propertyId], references: [id], onDelete: Restrict)
+  room        HotelRoom                   @relation(fields: [roomId], references: [id], onDelete: Restrict)
+
+  @@index([businessId, propertyId, status, priority, createdAt])
+  @@index([roomId, status])
+  @@map("hotel_housekeeping_tasks")
+}
+
+model OfflineTerminal {
+  id             String   @id @db.Uuid
+  businessId     String   @map("business_id") @db.Uuid
+  branchId       String   @map("branch_id") @db.Uuid
+  terminalId     String   @map("terminal_id") @db.Uuid
+  deviceId       String   @map("device_id") @db.VarChar(160)
+  label          String   @db.VarChar(160)
+  secretHash     String   @map("secret_hash") @db.Char(64)
+  lastSyncCursor DateTime? @map("last_sync_cursor") @db.Timestamptz(3)
+  lastSeenAt     DateTime  @default(now()) @map("last_seen_at") @db.Timestamptz(3)
+  revokedAt      DateTime? @map("revoked_at") @db.Timestamptz(3)
+  createdAt      DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt      DateTime  @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  @@unique([businessId, deviceId])
+  @@index([businessId, branchId, revokedAt])
+  @@map("offline_terminals")
+}
+
+model OfflineOperation {
+  id             String                 @id @db.Uuid
+  businessId     String                 @map("business_id") @db.Uuid
+  offlineTerminalId String              @map("offline_terminal_id") @db.Uuid
+  clientOperationId String              @map("client_operation_id") @db.Uuid
+  operationType  String                 @map("operation_type") @db.VarChar(80)
+  payloadHash    String                 @map("payload_hash") @db.Char(64)
+  payload        Json
+  status         OfflineOperationStatus @default(RECEIVED)
+  result         Json?
+  conflictCode   String?                @map("conflict_code") @db.VarChar(80)
+  conflictMessage String?               @map("conflict_message") @db.VarChar(500)
+  occurredAt     DateTime               @map("occurred_at") @db.Timestamptz(3)
+  appliedAt      DateTime?              @map("applied_at") @db.Timestamptz(3)
+  createdAt      DateTime               @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  @@unique([businessId, clientOperationId])
+  @@index([businessId, offlineTerminalId, createdAt])
+  @@map("offline_operations")
+}
+
+model GstExport {
+  id           String          @id @db.Uuid
+  businessId   String          @map("business_id") @db.Uuid
+  type         GstExportType
+  status       GstExportStatus @default(GENERATED)
+  periodFrom   DateTime        @map("period_from") @db.Date
+  periodTo     DateTime        @map("period_to") @db.Date
+  schemaVersion String         @map("schema_version") @db.VarChar(30)
+  checksum     String          @db.Char(64)
+  payload      Json
+  invoiceCount Int             @map("invoice_count")
+  taxableTotal Decimal         @map("taxable_total") @db.Decimal(14, 2)
+  taxTotal     Decimal         @map("tax_total") @db.Decimal(14, 2)
+  generatedBy  String          @map("generated_by") @db.Uuid
+  createdAt    DateTime        @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  @@index([businessId, periodFrom, periodTo, createdAt])
+  @@map("gst_exports")
+}
+
+model LoyaltyProgram {
+  id                    String   @id @db.Uuid
+  businessId            String   @unique @map("business_id") @db.Uuid
+  name                  String   @db.VarChar(120)
+  isActive              Boolean  @default(true) @map("is_active")
+  earnPointsPerRupee    Decimal  @default(1) @map("earn_points_per_rupee") @db.Decimal(10, 4)
+  redemptionValuePerPoint Decimal @default(0.25) @map("redemption_value_per_point") @db.Decimal(10, 4)
+  minRedeemPoints       Int      @default(100) @map("min_redeem_points")
+  maxRedeemPercent      Decimal  @default(20) @map("max_redeem_percent") @db.Decimal(5, 2)
+  pointsValidityDays    Int?     @map("points_validity_days")
+  createdAt             DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt             DateTime @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  @@map("loyalty_programs")
+}
+
+model LoyaltyWallet {
+  id             String   @id @db.Uuid
+  businessId     String   @map("business_id") @db.Uuid
+  customerId     String   @map("customer_id") @db.Uuid
+  pointsBalance  Int      @default(0) @map("points_balance")
+  lifetimeEarned Int      @default(0) @map("lifetime_earned")
+  lifetimeRedeemed Int    @default(0) @map("lifetime_redeemed")
+  version        Int      @default(0)
+  createdAt      DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt      DateTime @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  @@unique([businessId, customerId])
+  @@index([customerId, updatedAt])
+  @@map("loyalty_wallets")
+}
+
+model LoyaltyTransaction {
+  id               String                 @id @db.Uuid
+  businessId       String                 @map("business_id") @db.Uuid
+  walletId         String                 @map("wallet_id") @db.Uuid
+  type             LoyaltyTransactionType
+  points           Int
+  balanceAfter     Int                    @map("balance_after")
+  monetaryValue    Decimal                @default(0) @map("monetary_value") @db.Decimal(14, 2)
+  sourceType       String                 @map("source_type") @db.VarChar(60)
+  sourceId         String                 @map("source_id") @db.Uuid
+  idempotencyKey   String                 @map("idempotency_key") @db.VarChar(160)
+  expiresAt        DateTime?              @map("expires_at") @db.Timestamptz(3)
+  createdAt        DateTime               @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  @@unique([businessId, idempotencyKey])
+  @@index([businessId, walletId, createdAt])
+  @@index([expiresAt, type])
+  @@map("loyalty_transactions")
+}
+
+model MigrationRun {
+  id             String             @id @db.Uuid
+  sourceSystem   String             @map("source_system") @db.VarChar(80)
+  sourceSnapshot String             @map("source_snapshot") @db.VarChar(160)
+  status         MigrationRunStatus
+  dryRun         Boolean            @default(true) @map("dry_run")
+  startedBy      String?            @map("started_by") @db.Uuid
+  startedAt      DateTime           @default(now()) @map("started_at") @db.Timestamptz(3)
+  completedAt    DateTime?          @map("completed_at") @db.Timestamptz(3)
+  summary        Json               @default("{}")
+  error          String?            @db.Text
+
+  @@unique([sourceSystem, sourceSnapshot, dryRun])
+  @@index([status, startedAt])
+  @@map("migration_runs")
+}
+
+model MigrationEntityMap {
+  id           String                @id @db.Uuid
+  runId        String                @map("run_id") @db.Uuid
+  sourceSystem String                @map("source_system") @db.VarChar(80)
+  sourceTable  String                @map("source_table") @db.VarChar(100)
+  sourceId     String                @map("source_id") @db.VarChar(191)
+  targetTable  String                @map("target_table") @db.VarChar(100)
+  targetId     String?               @map("target_id") @db.Uuid
+  businessId   String?               @map("business_id") @db.Uuid
+  checksum     String                @db.Char(64)
+  status       MigrationEntityStatus
+  migratedAt   DateTime              @default(now()) @map("migrated_at") @db.Timestamptz(3)
+
+  @@unique([sourceSystem, sourceTable, sourceId])
+  @@index([runId, status])
+  @@index([businessId, sourceTable])
+  @@map("migration_entity_maps")
+}
+
+model MigrationReject {
+  id           String   @id @db.Uuid
+  runId        String   @map("run_id") @db.Uuid
+  sourceSystem String   @map("source_system") @db.VarChar(80)
+  sourceTable  String   @map("source_table") @db.VarChar(100)
+  sourceId     String?  @map("source_id") @db.VarChar(191)
+  businessId   String?  @map("business_id") @db.Uuid
+  code         String   @db.VarChar(80)
+  message      String   @db.VarChar(1000)
+  payload      Json?
+  createdAt    DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  @@index([runId, sourceTable, code])
+  @@index([businessId, createdAt])
+  @@map("migration_rejects")
+}
+
+model MigrationReconciliation {
+  id           String               @id @db.Uuid
+  runId        String               @map("run_id") @db.Uuid
+  businessId   String?              @map("business_id") @db.Uuid
+  metric       String               @db.VarChar(120)
+  sourceValue  Decimal              @map("source_value") @db.Decimal(24, 4)
+  targetValue  Decimal              @map("target_value") @db.Decimal(24, 4)
+  delta        Decimal              @db.Decimal(24, 4)
+  tolerance    Decimal              @default(0) @db.Decimal(24, 4)
+  status       ReconciliationStatus
+  details      Json                 @default("{}")
+  createdAt    DateTime             @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  @@unique([runId, businessId, metric])
+  @@index([runId, status])
+  @@map("migration_reconciliations")
+}
+
+model CutoverApproval {
+  id              String   @id @db.Uuid
+  migrationRunId  String   @unique @map("migration_run_id") @db.Uuid
+  approvedBy      String   @map("approved_by") @db.Uuid
+  reconciliationHash String @map("reconciliation_hash") @db.Char(64)
+  backupReference String   @map("backup_reference") @db.VarChar(500)
+  rollbackDeadline DateTime @map("rollback_deadline") @db.Timestamptz(3)
+  notes           String?  @db.VarChar(1000)
+  approvedAt      DateTime @default(now()) @map("approved_at") @db.Timestamptz(3)
+
+  @@map("cutover_approvals")
+}

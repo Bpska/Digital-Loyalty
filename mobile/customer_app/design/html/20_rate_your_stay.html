@@ -1,0 +1,289 @@
+<!DOCTYPE html>
+
+<html class="h-full" lang="en"><head><meta charset="utf-8"/><meta content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" name="viewport"/><meta content="mobile_stack" name="shell-type"/><link href="https://fonts.googleapis.com" rel="preconnect"/><link crossorigin="" href="https://fonts.gstatic.com" rel="preconnect"/><link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&amp;family=Plus+Jakarta+Sans:wght@600;700&amp;display=swap" rel="stylesheet"/><link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:opsz,wght,FILL,GRAD@24,400,0,0" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/><style>@layer base{html,body{width:100%;margin:0;padding:0;background-color:#f9f9f6;}body{overscroll-behavior-y:none;-webkit-tap-highlight-color:transparent;}.pb-safe{padding-bottom:env(safe-area-inset-bottom,0px);}.pt-safe{padding-top:env(safe-area-inset-top,0px);}main>:first-child{margin-top:0!important;}main>:last-child{margin-bottom:0!important;}}::-webkit-scrollbar{display:none;}</style><script src="https://cdn.tailwindcss.com"></script><script id="tailwind-config">tailwind.config={darkMode:"class",theme:{extend:{colors:{"primary-container":"#0f766e","error-container":"#ffdad6","inverse-surface":"#2f312f","tertiary-fixed-dim":"#ffb3b0","secondary-fixed-dim":"#ffb95f","outline-variant":"#bdc9c6","surface-container-lowest":"#ffffff","tertiary-container":"#c43038","on-tertiary-container":"#ffe4e2","on-secondary-fixed":"#2a1700","primary-fixed-dim":"#80d5cb","surface-container-high":"#e8e8e5","on-background":"#1a1c1b","outline":"#6e7977","surface-container-low":"#f4f4f1","on-surface":"#1a1c1b","surface-tint":"#006a63","on-secondary":"#ffffff","secondary":"#855300","on-tertiary-fixed":"#410006","primary-fixed":"#9cf2e8","on-secondary-container":"#684000","secondary-fixed":"#ffddb8","background":"#f9f9f6","primary":"#005c55","on-error-container":"#93000a","secondary-container":"#fea619","on-primary":"#ffffff","error":"#ba1a1a","inverse-primary":"#80d5cb","surface-container":"#eeeeeb","on-primary-fixed":"#00201d","tertiary":"#a11323","on-tertiary":"#ffffff","on-surface-variant":"#3e4947","surface-container-highest":"#e2e3e0","on-tertiary-fixed-variant":"#92011a","on-error":"#ffffff","surface-dim":"#dadad7","surface-variant":"#e2e3e0","surface-bright":"#f9f9f6","inverse-on-surface":"#f1f1ee","tertiary-fixed":"#ffdad8","on-primary-container":"#a3faef","on-secondary-fixed-variant":"#653e00","on-primary-fixed-variant":"#00504a","surface":"#f9f9f6"},borderRadius:{"DEFAULT":"0.25rem","lg":"0.5rem","xl":"0.75rem","full":"9999px"},spacing:{"margin":"1rem","gutter-compact":"0.75rem","space-xs":"0.5rem","space-md":"1rem","margin-expanded":"1.5rem","space-xl":"2rem","space-sm":"0.75rem","gutter":"1rem","space-xxs":"0.25rem","space-2xl":"3rem","space-lg":"1.5rem"},fontFamily:{"numeric-currency-lg":["Inter"],"display-lg":["Plus Jakarta Sans"],"headline-md":["Plus Jakarta Sans"],"label-lg":["Inter"],"body-lg":["Inter"],"body-md":["Inter"],"headline-sm":["Plus Jakarta Sans"],"label-md":["Inter"],"display-md":["Plus Jakarta Sans"],"label-sm":["Inter"],"body-sm":["Inter"],"headline-lg":["Plus Jakarta Sans"],"numeric-currency-md":["Inter"],"title-lg":["Plus Jakarta Sans"]},fontSize:{"numeric-currency-lg":["24px",{"lineHeight":"28px","letterSpacing":"-0.01em","fontWeight":"700"}],"display-lg":["32px",{"lineHeight":"40px","letterSpacing":"-0.02em","fontWeight":"700"}],"headline-md":["20px",{"lineHeight":"28px","fontWeight":"600"}],"label-lg":["14px",{"lineHeight":"20px","fontWeight":"600"}],"body-lg":["16px",{"lineHeight":"24px","fontWeight":"400"}],"body-md":["14px",{"lineHeight":"20px","fontWeight":"400"}],"headline-sm":["18px",{"lineHeight":"24px","fontWeight":"600"}],"label-md":["12px",{"lineHeight":"16px","letterSpacing":"0.02em","fontWeight":"600"}],"display-md":["28px",{"lineHeight":"36px","letterSpacing":"-0.01em","fontWeight":"700"}],"label-sm":["11px",{"lineHeight":"14px","letterSpacing":"0.04em","fontWeight":"600"}],"body-sm":["12px",{"lineHeight":"16px","fontWeight":"400"}],"headline-lg":["24px",{"lineHeight":"32px","letterSpacing":"-0.01em","fontWeight":"700"}],"numeric-currency-md":["16px",{"lineHeight":"20px","fontWeight":"600"}],"title-lg":["16px",{"lineHeight":"22px","fontWeight":"600"}]}}}};</script><style>
+    body {
+      min-height: max(884px, 100dvh);
+    }
+  </style>
+  </head><body class="bg-surface text-on-surface font-body-md text-body-md min-h-screen flex flex-col antialiased selection:bg-primary-fixed selection:text-on-primary-fixed"><header class="fixed top-0 inset-x-0 z-50 bg-surface/90 backdrop-blur-xl shadow-[0_1px_8px_rgba(0,0,0,0.04)] pt-safe"><div class="h-16 px-gutter flex items-center justify-between"><div class="flex items-center gap-space-xs"><button aria-label="Go back or close" class="w-12 h-12 rounded-full flex items-center justify-center text-on-surface hover:bg-surface-container active:bg-surface-container-high transition-colors focus:outline-none" onclick="window.history.back()" type="button"><span class="material-symbols-outlined text-[24px]">arrow_back</span></button><h1 class="font-headline-sm text-headline-sm text-on-surface truncate">Review Photo Upload</h1></div><div class="flex items-center gap-space-xs"><div class="w-8 h-8 rounded-full bg-primary flex items-center justify-center shrink-0"><span class="material-symbols-outlined text-on-primary text-[18px]">person</span></div></div></div></header><main class="flex-1 flex flex-col relative w-full pt-16 bg-surface pb-safe"><div class="flex flex-col w-full pb-8">
+<div class="px-gutter pt-space-xs space-y-space-md">
+<!-- Hotel Summary Header Card -->
+<div class="bg-surface-container-lowest rounded-xl p-space-md shadow-sm space-y-space-sm relative overflow-hidden">
+<div class="flex items-start gap-space-sm">
+<div class="w-16 h-16 rounded-lg bg-surface-container overflow-hidden shrink-0 shadow-inner">
+<img class="w-full h-full object-cover" data-alt="Boutique seaside hotel facade in Puri Odisha with palm trees, coastal sunlight, modern Indian architectural accents and warm inviting entrance" src="https://lh3.googleusercontent.com/aida-public/AB6AXuD31D515VSoRfYfZcljw7VIVQxhAUJWw3Zpw7FIt4CiyMo_Q8uxuwNCf4a2sk8mTLQJ33vk5Id0imj5lqMcgYRrCrq-en8TSsfx93HvlyuHlSya5LCKhG3-JjVEZe1LoV0b7CkzvdgB7oKNWTOvKR46GWloRJG2n5i04iRzAULLKs4CMGYXC0OOr-6Kz6kt6AhbUQ2chdUw3Io_9d-qREBnpntbu4Qrv2zsErSJLwyeyxiDe2k3N5Ax2w"/>
+</div>
+<div class="flex-1 min-w-0">
+<div class="flex items-center gap-space-xxs">
+<span class="material-symbols-outlined text-primary text-[16px]" style="font-variation-settings: 'FILL' 1;">hotel</span>
+<span class="font-label-sm text-label-sm text-primary uppercase tracking-wider">Verified Booking</span>
+</div>
+<h2 class="font-headline-sm text-headline-sm text-on-surface truncate">Hotel Kalinga Residency</h2>
+<p class="font-body-sm text-body-sm text-on-surface-variant truncate">Marine Drive, Puri, Odisha</p>
+<p class="font-label-sm text-label-sm text-outline mt-0.5">Stayed 18–20 Oct (2 Nights) • #KR-24-10582</p>
+</div>
+</div>
+<!-- Loyalty Incentive Badge -->
+<div class="bg-secondary-fixed/40 rounded-xl px-space-sm py-2 flex items-center justify-between">
+<div class="flex items-center gap-space-xs">
+<div class="w-7 h-7 rounded-full bg-secondary-container flex items-center justify-center shrink-0">
+<span class="material-symbols-outlined text-on-secondary-container text-[18px]" style="font-variation-settings: 'FILL' 1;">stars</span>
+</div>
+<span class="font-label-md text-label-md text-on-secondary-fixed">Earn +50 BharatPerks Coins</span>
+</div>
+<span class="font-label-sm text-label-sm bg-secondary-container/30 text-secondary px-2 py-0.5 rounded-full">Reward</span>
+</div>
+</div>
+<!-- Overall Rating Section -->
+<div class="bg-surface-container-lowest rounded-xl p-space-lg shadow-sm text-center space-y-space-xs">
+<p class="font-label-md text-label-md uppercase tracking-wider text-outline">Your Rating</p>
+<h3 class="font-headline-md text-headline-md text-on-surface">Overall Experience</h3>
+<!-- Interactive Stars -->
+<div class="flex justify-center items-center gap-2 py-2" id="overall-stars">
+<button aria-label="1 star" class="star-btn w-12 h-12 flex items-center justify-center text-secondary-container hover:scale-110 active:scale-95 transition-transform" data-val="1" type="button">
+<span class="material-symbols-outlined text-[36px]" style="font-variation-settings: 'FILL' 1;">star</span>
+</button>
+<button aria-label="2 stars" class="star-btn w-12 h-12 flex items-center justify-center text-secondary-container hover:scale-110 active:scale-95 transition-transform" data-val="2" type="button">
+<span class="material-symbols-outlined text-[36px]" style="font-variation-settings: 'FILL' 1;">star</span>
+</button>
+<button aria-label="3 stars" class="star-btn w-12 h-12 flex items-center justify-center text-secondary-container hover:scale-110 active:scale-95 transition-transform" data-val="3" type="button">
+<span class="material-symbols-outlined text-[36px]" style="font-variation-settings: 'FILL' 1;">star</span>
+</button>
+<button aria-label="4 stars" class="star-btn w-12 h-12 flex items-center justify-center text-secondary-container hover:scale-110 active:scale-95 transition-transform" data-val="4" type="button">
+<span class="material-symbols-outlined text-[36px]" style="font-variation-settings: 'FILL' 1;">star</span>
+</button>
+<button aria-label="5 stars" class="star-btn w-12 h-12 flex items-center justify-center text-secondary-container hover:scale-110 active:scale-95 transition-transform" data-val="5" type="button">
+<span class="material-symbols-outlined text-[36px]" style="font-variation-settings: 'FILL' 1;">star</span>
+</button>
+</div>
+<div class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-secondary-fixed/50 text-on-secondary-fixed">
+<span class="material-symbols-outlined text-[16px] text-secondary">sentiment_very_satisfied</span>
+<span class="font-label-md text-label-md" id="overall-status-text">Superb stay (5.0 / 5.0)</span>
+</div>
+</div>
+<!-- Category Ratings Breakdown -->
+<div class="bg-surface-container-lowest rounded-xl p-space-md shadow-sm space-y-space-md">
+<div class="flex items-center justify-between">
+<div>
+<h4 class="font-title-lg text-title-lg text-on-surface">Rate specific amenities</h4>
+<p class="font-body-sm text-body-sm text-outline">Help travelers with local details</p>
+</div>
+<span class="material-symbols-outlined text-outline text-[20px]">tune</span>
+</div>
+<div class="space-y-space-md divide-y-0">
+<!-- Cleanliness -->
+<div class="space-y-1">
+<div class="flex justify-between items-center">
+<span class="font-label-lg text-label-lg text-on-surface">Cleanliness</span>
+<span class="font-label-sm text-label-sm text-primary font-semibold">Spotless</span>
+</div>
+<div class="flex items-center justify-between">
+<div class="flex gap-1.5 text-secondary-container">
+<span class="material-symbols-outlined text-[24px]" style="font-variation-settings: 'FILL' 1;">star</span>
+<span class="material-symbols-outlined text-[24px]" style="font-variation-settings: 'FILL' 1;">star</span>
+<span class="material-symbols-outlined text-[24px]" style="font-variation-settings: 'FILL' 1;">star</span>
+<span class="material-symbols-outlined text-[24px]" style="font-variation-settings: 'FILL' 1;">star</span>
+<span class="material-symbols-outlined text-[24px]" style="font-variation-settings: 'FILL' 1;">star</span>
+</div>
+<span class="font-label-md text-label-md text-outline">5/5</span>
+</div>
+</div>
+<!-- Staff & Service -->
+<div class="space-y-1 pt-space-xs">
+<div class="flex justify-between items-center">
+<span class="font-label-lg text-label-lg text-on-surface">Staff &amp; Service</span>
+<span class="font-label-sm text-label-sm text-primary font-semibold">Friendly &amp; quick</span>
+</div>
+<div class="flex items-center justify-between">
+<div class="flex gap-1.5 text-secondary-container">
+<span class="material-symbols-outlined text-[24px]" style="font-variation-settings: 'FILL' 1;">star</span>
+<span class="material-symbols-outlined text-[24px]" style="font-variation-settings: 'FILL' 1;">star</span>
+<span class="material-symbols-outlined text-[24px]" style="font-variation-settings: 'FILL' 1;">star</span>
+<span class="material-symbols-outlined text-[24px]" style="font-variation-settings: 'FILL' 1;">star</span>
+<span class="material-symbols-outlined text-[24px]" style="font-variation-settings: 'FILL' 1;">star</span>
+</div>
+<span class="font-label-md text-label-md text-outline">5/5</span>
+</div>
+</div>
+<!-- Location -->
+<div class="space-y-1 pt-space-xs">
+<div class="flex justify-between items-center">
+<span class="font-label-lg text-label-lg text-on-surface">Location</span>
+<span class="font-label-sm text-label-sm text-primary font-semibold">Prime beachfront</span>
+</div>
+<div class="flex items-center justify-between">
+<div class="flex gap-1.5 text-secondary-container">
+<span class="material-symbols-outlined text-[24px]" style="font-variation-settings: 'FILL' 1;">star</span>
+<span class="material-symbols-outlined text-[24px]" style="font-variation-settings: 'FILL' 1;">star</span>
+<span class="material-symbols-outlined text-[24px]" style="font-variation-settings: 'FILL' 1;">star</span>
+<span class="material-symbols-outlined text-[24px]" style="font-variation-settings: 'FILL' 1;">star</span>
+<span class="material-symbols-outlined text-[24px]" style="font-variation-settings: 'FILL' 1;">star</span>
+</div>
+<span class="font-label-md text-label-md text-outline">5/5</span>
+</div>
+</div>
+<!-- Value for Money -->
+<div class="space-y-1 pt-space-xs">
+<div class="flex justify-between items-center">
+<span class="font-label-lg text-label-lg text-on-surface">Value for Money</span>
+<span class="font-label-sm text-label-sm text-primary font-semibold">Great value</span>
+</div>
+<div class="flex items-center justify-between">
+<div class="flex gap-1.5 text-secondary-container">
+<span class="material-symbols-outlined text-[24px]" style="font-variation-settings: 'FILL' 1;">star</span>
+<span class="material-symbols-outlined text-[24px]" style="font-variation-settings: 'FILL' 1;">star</span>
+<span class="material-symbols-outlined text-[24px]" style="font-variation-settings: 'FILL' 1;">star</span>
+<span class="material-symbols-outlined text-[24px]" style="font-variation-settings: 'FILL' 1;">star</span>
+<span class="material-symbols-outlined text-[24px] text-surface-container-high" style="font-variation-settings: 'FILL' 1;">star</span>
+</div>
+<span class="font-label-md text-label-md text-outline">4/5</span>
+</div>
+</div>
+</div>
+</div>
+<!-- Detailed Feedback Text Box -->
+<div class="bg-surface-container-lowest rounded-xl p-space-md shadow-sm space-y-space-xs">
+<div class="flex justify-between items-center">
+<label class="font-label-lg text-label-lg text-on-surface" for="review-textarea">Write your review</label>
+<span class="font-label-sm text-label-sm text-outline">Optional</span>
+</div>
+<div class="relative rounded-xl bg-surface-container-low p-space-sm focus-within:bg-surface-container-lowest focus-within:shadow-md transition-all">
+<textarea class="w-full bg-transparent text-on-surface font-body-md text-body-md focus:outline-none resize-none placeholder:text-outline" id="review-textarea" maxlength="1000" placeholder="Describe your stay, sea view room experience, buffet breakfast, or tips for future travelers..." rows="4">Exceptional beachfront property in Puri! The sea-facing balcony was breathtaking and the complimentary breakfast spread was delicious. Check-in with the BharatPerks QR was super smooth.</textarea>
+<div class="flex justify-between items-center pt-2">
+<div class="flex gap-1">
+<button class="px-2.5 py-1 rounded-full bg-surface-container text-on-surface-variant font-label-sm text-label-sm hover:bg-surface-container-high active:scale-95 transition-all" type="button">
+              + Balcony View
+            </button>
+<button class="px-2.5 py-1 rounded-full bg-surface-container text-on-surface-variant font-label-sm text-label-sm hover:bg-surface-container-high active:scale-95 transition-all" type="button">
+              + Puri Temple
+            </button>
+</div>
+<span class="font-label-sm text-label-sm text-outline" id="char-counter">182 / 1000</span>
+</div>
+</div>
+</div>
+<!-- Add Photos Section -->
+<div class="bg-surface-container-lowest rounded-xl p-space-md shadow-sm space-y-space-sm">
+<div class="flex items-center justify-between">
+<div class="flex items-center gap-space-xs">
+<h4 class="font-title-lg text-title-lg text-on-surface">Add photos &amp; videos</h4>
+<span class="bg-surface-container-high text-on-surface-variant font-label-sm text-label-sm px-2 py-0.5 rounded-full">Up to 5 photos</span>
+</div>
+<span class="material-symbols-outlined text-outline text-[20px]">add_photo_alternate</span>
+</div>
+<div class="grid grid-cols-3 gap-space-sm pt-1">
+<!-- Thumbnail 1 -->
+<div class="relative aspect-square rounded-xl overflow-hidden bg-surface-container shadow-sm group">
+<img class="w-full h-full object-cover" data-alt="Sunlit hotel balcony looking out onto the waves of Puri beach with morning golden hour illumination and a comfortable wooden chair" src="https://lh3.googleusercontent.com/aida-public/AB6AXuDs7ogfKbUM9niv2AZJiZPylILpz0_cJPOWZRGKrlpyosfCzsoyu1_Z0Og3LeZMXlmWMKtQ_edK_HtR9XI4utVpL4u3kDCvJvIHQb_H0vRKBkjdJQL5MUtL_BWf3VT2agwummh1RCZCjcI23Q5bV7ilR879DFZjLRi3BwYZ15ESotMNNq0BWgWzfxtfNnNlINLoqqXasoYLynzguA77BBabPr5RmPY444MY8R5Ivjsf5S4hLAKyn_4gaA"/>
+<button aria-label="Remove photo 1" class="absolute top-1.5 right-1.5 w-7 h-7 rounded-full bg-inverse-surface/80 text-inverse-on-surface flex items-center justify-center hover:bg-inverse-surface active:scale-90 transition-transform" type="button">
+<span class="material-symbols-outlined text-[16px]">close</span>
+</button>
+<div class="absolute bottom-1.5 left-1.5 bg-inverse-surface/75 px-1.5 py-0.5 rounded text-[10px] text-inverse-on-surface font-label-sm">
+            Balcony
+          </div>
+</div>
+<!-- Thumbnail 2 -->
+<div class="relative aspect-square rounded-xl overflow-hidden bg-surface-container shadow-sm group">
+<img class="w-full h-full object-cover" data-alt="Neat and elegant hotel bedroom interior with clean white linen crisp pillows wood furnishings and warm ambient lighting" src="https://lh3.googleusercontent.com/aida-public/AB6AXuAusi7sKSmWQIFGYHmuWIDvLkf1cK4bHZkiU5Jmbl4kFmo_eqHrdAPnaB_B-TdvpoOj0E6BZqU02nn2il4HXJ7xzmTRx7sCvyOipyFzHsUz_C1PtirkHJkn4MHOu5UcpP3cKXfm7KyLj9Bnohc7d4tlER2l83acrwLETd3juK28H50ymO1pbEyPLlgOu1ddKcWTRVhyv17NnGvZv_3NJsKSGxDbPGTtHkOzqNbvjU3UJ_v6H2QcFWBg-A"/>
+<button aria-label="Remove photo 2" class="absolute top-1.5 right-1.5 w-7 h-7 rounded-full bg-inverse-surface/80 text-inverse-on-surface flex items-center justify-center hover:bg-inverse-surface active:scale-90 transition-transform" type="button">
+<span class="material-symbols-outlined text-[16px]">close</span>
+</button>
+<div class="absolute bottom-1.5 left-1.5 bg-inverse-surface/75 px-1.5 py-0.5 rounded text-[10px] text-inverse-on-surface font-label-sm">
+            Room
+          </div>
+</div>
+<!-- Add Photo Tile -->
+<button class="aspect-square rounded-xl bg-surface-container-low flex flex-col items-center justify-center gap-1 text-primary hover:bg-surface-container active:scale-95 transition-all" type="button">
+<div class="w-10 h-10 rounded-full bg-surface-container-lowest flex items-center justify-center shadow-sm">
+<span class="material-symbols-outlined text-[22px] text-primary">add_a_photo</span>
+</div>
+<span class="font-label-sm text-label-sm text-on-surface-variant font-medium">+ Add photo</span>
+</button>
+</div>
+</div>
+<!-- Public Review Notice & Trust Chip -->
+<div class="bg-surface-container-low rounded-xl p-space-sm flex items-center gap-space-sm">
+<div class="w-10 h-10 rounded-full bg-primary-fixed flex items-center justify-center shrink-0">
+<span class="material-symbols-outlined text-on-primary-fixed text-[20px]" style="font-variation-settings: 'FILL' 1;">verified</span>
+</div>
+<div class="flex-1 min-w-0">
+<p class="font-label-md text-label-md text-on-surface truncate">Posting publicly as Rajesh M.</p>
+<p class="font-label-sm text-label-sm text-outline">Verified Guest Stay • Marine Drive, Puri</p>
+</div>
+<span class="material-symbols-outlined text-outline text-[18px]">lock_open</span>
+</div>
+<!-- Submit CTA Button -->
+<div class="pt-space-xs pb-space-sm">
+<button class="w-full h-12 rounded-full bg-primary-container text-on-primary flex items-center justify-center gap-2 shadow-md hover:opacity-95 active:scale-[0.99] transition-all" id="submit-review-btn" type="button">
+<span class="font-label-lg text-label-lg">Submit Review</span>
+<div class="flex items-center gap-1 bg-secondary-container text-on-secondary-container px-2 py-0.5 rounded-full">
+<span class="material-symbols-outlined text-[14px]" style="font-variation-settings: 'FILL' 1;">stars</span>
+<span class="font-label-sm text-label-sm font-bold">+50 Coins</span>
+</div>
+</button>
+<p class="text-center font-label-sm text-label-sm text-outline mt-2">Coins will be credited instantly to your BharatPerks wallet.</p>
+</div>
+</div>
+</div>
+<script>
+  (function () {
+    const starBtns = document.querySelectorAll('#overall-stars .star-btn');
+    const statusText = document.getElementById('overall-status-text');
+    const textarea = document.getElementById('review-textarea');
+    const counter = document.getElementById('char-counter');
+    const submitBtn = document.getElementById('submit-review-btn');
+
+    const ratingsMap = {
+      1: 'Needs improvement (1.0 / 5.0)',
+      2: 'Fair experience (2.0 / 5.0)',
+      3: 'Good stay (3.0 / 5.0)',
+      4: 'Very good stay (4.0 / 5.0)',
+      5: 'Superb stay (5.0 / 5.0)'
+    };
+
+    starBtns.forEach(btn => {
+      btn.addEventListener('click', () => {
+        const rating = parseInt(btn.getAttribute('data-val'), 10);
+        starBtns.forEach((b, idx) => {
+          const icon = b.querySelector('.material-symbols-outlined');
+          if (idx < rating) {
+            b.classList.remove('text-surface-container-high');
+            b.classList.add('text-secondary-container');
+            icon.style.fontVariationSettings = "'FILL' 1";
+          } else {
+            b.classList.remove('text-secondary-container');
+            b.classList.add('text-surface-container-high');
+            icon.style.fontVariationSettings = "'FILL' 0";
+          }
+        });
+        if (statusText && ratingsMap[rating]) {
+          statusText.textContent = ratingsMap[rating];
+        }
+      });
+    });
+
+    if (textarea && counter) {
+      textarea.addEventListener('input', () => {
+        counter.textContent = `${textarea.value.length} / 1000`;
+      });
+    }
+
+    if (submitBtn) {
+      submitBtn.addEventListener('click', () => {
+        submitBtn.innerHTML = `
+          <span class="material-symbols-outlined text-[18px] animate-spin">progress_activity</span>
+          <span class="font-label-lg text-label-lg">Crediting 50 Coins...</span>
+        `;
+        setTimeout(() => {
+          submitBtn.classList.remove('bg-primary-container');
+          submitBtn.classList.add('bg-secondary');
+          submitBtn.innerHTML = `
+            <span class="material-symbols-outlined text-[20px]" style="font-variation-settings: 'FILL' 1;">check_circle</span>
+            <span class="font-label-lg text-label-lg">Review Submitted! +50 Coins Added</span>
+          `;
+        }, 1100);
+      });
+    }
+  })();
+</script></main></body></html>

@@ -1,0 +1,373 @@
+import { create } from 'zustand';
+
+export const ROLES = {
+  OWNER: {
+    id: 'OWNER',
+    label: 'Business Owner',
+    badge: 'Owner (All Access)',
+    color: 'teal',
+    permissions: ['*']
+  },
+  MANAGER: {
+    id: 'MANAGER',
+    label: 'Branch Manager',
+    badge: 'Manager',
+    color: 'blue',
+    permissions: [
+      'dashboard:view',
+      'reports:view',
+      'pos:access',
+      'billing:invoices',
+      'restaurant:tables',
+      'restaurant:orders',
+      'restaurant:kds',
+      'hotel:front-desk',
+      'hotel:manage',
+      'hotel:rates',
+      'hotel:bookings',
+      'hotel:housekeeping',
+      'inventory:view',
+      'inventory:manage',
+      'customers:view',
+      'loyalty:view',
+      'loyalty:checkin',
+      'loyalty:approvals',
+      'loyalty:manage',
+      'settings:manage'
+    ]
+  },
+  CASHIER: {
+    id: 'CASHIER',
+    label: 'Cashier / Billing Counter',
+    badge: 'Cashier',
+    color: 'emerald',
+    permissions: [
+      'pos:access',
+      'billing:invoices',
+      'restaurant:tables',
+      'restaurant:orders',
+      'customers:view',
+      'loyalty:view',
+      'loyalty:checkin'
+    ]
+  },
+  FRONT_DESK: {
+    id: 'FRONT_DESK',
+    label: 'Hotel Front Desk Agent',
+    badge: 'Front Desk',
+    color: 'amber',
+    permissions: [
+      'hotel:front-desk',
+      'hotel:bookings',
+      'hotel:housekeeping',
+      'customers:view',
+      'pos:access',
+      'loyalty:view',
+      'loyalty:checkin'
+    ]
+  },
+  KITCHEN: {
+    id: 'KITCHEN',
+    label: 'Kitchen Master / Chef',
+    badge: 'Kitchen Staff',
+    color: 'orange',
+    permissions: [
+      'restaurant:kds',
+      'restaurant:orders',
+      'inventory:view'
+    ]
+  },
+  AUDITOR: {
+    id: 'AUDITOR',
+    label: 'Chartered Accountant / Auditor',
+    badge: 'Auditor (Read Only)',
+    color: 'purple',
+    permissions: [
+      'dashboard:view',
+      'reports:view',
+      'billing:invoices',
+      'inventory:view',
+      'settings:audit'
+    ]
+  }
+};
+
+import { branchesApi, settingsApi } from '@/lib/api';
+
+export const BRANCHES = [
+  {
+    id: 'b0000000-0000-4000-8000-000000000002',
+    name: 'Puri Sea Beach Resort',
+    city: 'Puri',
+    gstin: '21AAAAA0000A1Z5',
+    type: 'Hotel PMS & Luxury Dining',
+    activeRegisters: 2
+  },
+  {
+    id: 'b0000000-0000-4000-8000-000000000004',
+    name: 'Indiranagar Flagship',
+    city: 'Bengaluru',
+    gstin: '29ABCDE1234F1Z5',
+    type: 'Café & Multi-Cuisine Dine-in',
+    activeRegisters: 3
+  }
+];
+
+const DEFAULT_MODULES = {
+  restaurant: true,
+  hotel: true,
+  retail: true,
+  pharmacy: true,
+  clinic: false
+};
+
+const DEFAULT_BADGES = {
+  approvals: 0,
+  liveOrders: 0,
+  checkins: 0,
+  expiryAlerts: 0,
+  hotelPending: 0,
+  unreadNotifications: 0
+};
+
+const getStoredSession = () => {
+  if (typeof window === 'undefined') return null;
+  try {
+    const raw = localStorage.getItem('klyro_dev_session');
+    return raw ? JSON.parse(raw) : null;
+  } catch (e) {
+    return null;
+  }
+};
+
+const saveSession = (state) => {
+  if (typeof window === 'undefined') return;
+  try {
+    localStorage.setItem(
+      'klyro_dev_session',
+      JSON.stringify({
+        role: state.role,
+        modules: state.modules,
+        activeBranchId: state.activeBranchId,
+        isOnline: state.isOnline
+      })
+    );
+  } catch (e) {}
+};
+
+const initialSaved = getStoredSession();
+
+export const useMockSessionStore = create((set, get) => ({
+  role: initialSaved?.role || 'OWNER',
+  modules: initialSaved?.modules || DEFAULT_MODULES,
+  activeBranchId: initialSaved?.activeBranchId || BRANCHES[0].id,
+  branches: BRANCHES,
+  isOnline: initialSaved?.isOnline !== undefined ? initialSaved.isOnline : true,
+  queuedBillsCount: 0,
+  devBarOpen: false,
+  badges: DEFAULT_BADGES,
+
+  loadBranches: async () => {
+    try {
+      const res = await branchesApi.getBranches();
+      const list = Array.isArray(res) ? res : (res?.data || []);
+      if (list && list.length > 0) {
+        const formatted = list.map((b) => ({
+          id: b.id,
+          name: b.name,
+          city: b.city || b.location || 'Central',
+          gstin: b.gstin || '21AAAAA0000A1Z5',
+          type: b.type || 'Flagship Branch',
+          activeRegisters: 1
+        }));
+        set({ branches: formatted });
+        if (!list.some((b) => b.id === get().activeBranchId)) {
+          set({ activeBranchId: formatted[0].id });
+        }
+      }
+    } catch (err) {
+      console.warn('Could not load remote branches:', err);
+    }
+  },
+
+  setRole: (role) => {
+    set({ role });
+    saveSession(get());
+  },
+
+  toggleModule: (moduleKey) => {
+    const nextModules = {
+      ...get().modules,
+      [moduleKey]: !get().modules[moduleKey]
+    };
+    set({ modules: nextModules });
+    saveSession(get());
+  },
+
+  setActiveBranch: (activeBranchId) => {
+    set({ activeBranchId });
+    saveSession(get());
+  },
+
+  setIsOnline: (isOnline) => {
+    set({ isOnline });
+    saveSession(get());
+  },
+
+  toggleOnline: () => {
+    const next = !get().isOnline;
+    set({ isOnline: next });
+    saveSession(get());
+  },
+
+  setDevBarOpen: (devBarOpen) => set({ devBarOpen }),
+
+  setBadge: (key, count) => {
+    set((state) => ({
+      badges: { ...state.badges, [key]: count }
+    }));
+  },
+
+  setBadges: (badges) => {
+    set((state) => ({
+      badges: { ...state.badges, ...badges }
+    }));
+  },
+
+  getActiveBranch: () => {
+    const { activeBranchId, branches } = get();
+    return branches.find((b) => b.id === activeBranchId) || branches[0];
+  },
+
+  hasPermission: (permission) => {
+    if (!permission) return true;
+    const { role } = get();
+    const roleDef = ROLES[role];
+    if (!roleDef) return false;
+    if (roleDef.permissions.includes('*') || roleDef.permissions.includes('all')) return true;
+    return roleDef.permissions.includes(permission);
+  },
+
+  checkAccess: (path) => {
+    const { role, modules, hasPermission } = get();
+    if (role === 'OWNER') return { allowed: true };
+
+    // 1. Module requirement checks
+    if (path.startsWith('/hotel') && !modules.hotel) {
+      return {
+        allowed: false,
+        reason: 'The Hotel PMS module is currently disabled for your store. Enable it under Business Types & Modules in Settings.',
+        moduleRequired: 'hotel'
+      };
+    }
+    if (path.startsWith('/restaurant') && !modules.restaurant) {
+      return {
+        allowed: false,
+        reason: 'The Restaurant & Dine-in module is currently disabled. Enable it under Settings to access Floor Plan, Tables and KDS.',
+        moduleRequired: 'restaurant'
+      };
+    }
+    if (path.startsWith('/pos/pharmacy') && !modules.pharmacy) {
+      return {
+        allowed: false,
+        reason: 'The Pharmacy Retail module is disabled for this outlet.',
+        moduleRequired: 'pharmacy'
+      };
+    }
+    if (path.startsWith('/pos/clinic') && !modules.clinic) {
+      return {
+        allowed: false,
+        reason: 'The Clinic OPD module is disabled for this outlet.',
+        moduleRequired: 'clinic'
+      };
+    }
+
+    // 2. Role-specific route mapping & permission checks
+    if (role === 'CASHIER') {
+      const allowedCashierPaths = [
+        '/dashboard',
+        '/pos',
+        '/restaurant/tables',
+        '/billing/invoices',
+        '/customers',
+        '/loyalty/rewards',
+        '/loyalty/coupons',
+        '/loyalty/checkins'
+      ];
+      const isAllowed = allowedCashierPaths.some(
+        (prefix) => path === prefix || path.startsWith(prefix + '/')
+      );
+      if (!isAllowed) {
+        return {
+          allowed: false,
+          reason: 'Your Cashier account does not have authorization to view financial analytics, inventory ordering, staff records, or system settings.',
+          roleRestricted: 'CASHIER'
+        };
+      }
+    }
+
+    if (role === 'FRONT_DESK') {
+      const allowedFrontDeskPaths = [
+        '/dashboard',
+        '/hotel',
+        '/pos/counter',
+        '/customers',
+        '/loyalty/checkins',
+        '/loyalty/coupons'
+      ];
+      const isAllowed = allowedFrontDeskPaths.some(
+        (prefix) => path === prefix || path.startsWith(prefix + '/')
+      );
+      if (!isAllowed) {
+        return {
+          allowed: false,
+          reason: 'Front Desk staff have permissions for Hotel operations, Room Check-in / Folios, and guest loyalty lookups only.',
+          roleRestricted: 'FRONT_DESK'
+        };
+      }
+    }
+
+    if (role === 'KITCHEN') {
+      const allowedKitchenPaths = [
+        '/restaurant/kds',
+        '/restaurant/live-orders',
+        '/inventory/stock'
+      ];
+      const isAllowed = allowedKitchenPaths.some(
+        (prefix) => path === prefix || path.startsWith(prefix + '/')
+      );
+      if (!isAllowed) {
+        return {
+          allowed: false,
+          reason: 'Kitchen Display Terminal is locked exclusively to Kitchen Orders, KDS, and stock availability view.',
+          roleRestricted: 'KITCHEN'
+        };
+      }
+    }
+
+    if (role === 'AUDITOR') {
+      const forbiddenAuditorPaths = [
+        '/pos/terminal',
+        '/pos/counter',
+        '/hotel/rates/bulk-update',
+        '/restaurant/tables',
+        '/settings/modules',
+        '/settings/staff',
+        '/inventory/items/new',
+        '/inventory/stock/adjust'
+      ];
+      const isForbidden = forbiddenAuditorPaths.some(
+        (prefix) => path === prefix || path.startsWith(prefix + '/')
+      );
+      if (isForbidden) {
+        return {
+          allowed: false,
+          reason: 'Auditors hold read-only ledger audit permissions. Active point-of-sale entries, rate changes, and operational edits are restricted.',
+          roleRestricted: 'AUDITOR'
+        };
+      }
+    }
+
+    return { allowed: true };
+  }
+}));

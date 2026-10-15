@@ -26,14 +26,56 @@ export default {
         primary: {
           DEFAULT: 'hsl(var(--primary))',
           foreground: 'hsl(var(--primary-foreground))',
+          hover: 'hsl(var(--primary-hover))',
+          container: 'hsl(var(--primary-container))',
+          'on-container': 'hsl(var(--on-primary-container))',
         },
         secondary: {
           DEFAULT: 'hsl(var(--secondary))',
           foreground: 'hsl(var(--secondary-foreground))',
         },
+        loyalty: {
+          DEFAULT: 'hsl(var(--loyalty))',
+          foreground: 'hsl(var(--loyalty-foreground))',
+          container: 'hsl(var(--loyalty-container))',
+          'on-container': 'hsl(var(--on-loyalty-container))',
+        },
+        offer: {
+          DEFAULT: 'hsl(var(--offer))',
+          foreground: 'hsl(var(--offer-foreground))',
+          container: 'hsl(var(--offer-container))',
+          'on-container': 'hsl(var(--on-offer-container))',
+        },
+        surface: {
+          DEFAULT: 'hsl(var(--surface))',
+          foreground: 'hsl(var(--surface-foreground))',
+          container: 'hsl(var(--surface-container))',
+          'container-high': 'hsl(var(--surface-container-high))',
+          highlight: 'hsl(var(--surface-highlight))',
+        },
+        success: {
+          DEFAULT: 'hsl(var(--success))',
+          foreground: 'hsl(var(--success-foreground))',
+          container: 'hsl(var(--success-container))',
+          'on-container': 'hsl(var(--on-success-container))',
+        },
+        warning: {
+          DEFAULT: 'hsl(var(--warning))',
+          foreground: 'hsl(var(--warning-foreground))',
+          container: 'hsl(var(--warning-container))',
+          'on-container': 'hsl(var(--on-warning-container))',
+        },
+        info: {
+          DEFAULT: 'hsl(var(--info))',
+          foreground: 'hsl(var(--info-foreground))',
+          container: 'hsl(var(--info-container))',
+          'on-container': 'hsl(var(--on-info-container))',
+        },
         destructive: {
           DEFAULT: 'hsl(var(--destructive))',
           foreground: 'hsl(var(--destructive-foreground))',
+          container: 'hsl(var(--destructive-container))',
+          'on-container': 'hsl(var(--on-destructive-container))',
         },
         muted: {
           DEFAULT: 'hsl(var(--muted))',
@@ -148,7 +190,29 @@ export default {
       },
       fontFamily: {
         sans: ['Inter', 'system-ui', 'sans-serif'],
+        display: ['Plus Jakarta Sans', 'Inter', 'system-ui', 'sans-serif'],
         mono: ['JetBrains Mono', 'monospace'],
+      },
+      borderRadius: {
+        xs: 'var(--radius-xs)',
+        sm: 'var(--radius-sm)',
+        DEFAULT: 'var(--radius)',
+        md: 'var(--radius-md)',
+        lg: 'var(--radius-lg)',
+        xl: 'var(--radius-xl)',
+        full: 'var(--radius-full)',
+      },
+      boxShadow: {
+        xs: 'var(--shadow-xs)',
+        sm: 'var(--shadow-sm)',
+        md: 'var(--shadow-md)',
+        lg: 'var(--shadow-lg)',
+        drawer: 'var(--shadow-drawer)',
+      },
+      spacing: {
+        sidebar: 'var(--sidebar-width)',
+        topbar: 'var(--topbar-height)',
+        drawer: 'var(--drawer-width)',
       },
       backgroundImage: {
         'gradient-radial': 'radial-gradient(var(--tw-gradient-stops))',

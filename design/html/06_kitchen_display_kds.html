@@ -1,0 +1,555 @@
+<!DOCTYPE html>
+
+<html lang="en"><head><meta charset="utf-8"/><meta content="width=device-width, initial-scale=1.0" name="viewport"/><meta content="web_standard" name="shell-type"/><link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:opsz,wght,FILL,GRAD@20..48,100..700,0..1,-50..200" rel="stylesheet"/><link href="https://fonts.googleapis.com" rel="preconnect"/><link crossorigin="" href="https://fonts.gstatic.com" rel="preconnect"/><link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;family=Plus+Jakarta+Sans:wght@600;700&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/><style>@layer base{html,body{margin:0;padding:0;}body{overscroll-behavior:none;}main>:first-child{margin-top:0!important;}main>:last-child{margin-bottom:0!important;}}::-webkit-scrollbar{display:none;}</style><script src="https://cdn.tailwindcss.com"></script><script id="tailwind-config">tailwind.config = { darkMode: "class", theme: { extend: { "colors": { "secondary-fixed-dim": "#ffb95f", "primary": "#005c55", "on-error-container": "#93000a", "on-tertiary-fixed-variant": "#92011a", "primary-fixed-dim": "#80d5cb", "on-background": "#141b2b", "primary-fixed": "#9cf2e8", "secondary-container": "#fea619", "surface-tint": "#006a63", "surface": "#f9f9ff", "error": "#ba1a1a", "on-secondary-fixed": "#2a1700", "surface-variant": "#dce2f7", "outline": "#6e7977", "outline-variant": "#bdc9c6", "on-secondary": "#ffffff", "on-surface-variant": "#3e4947", "error-container": "#ffdad6", "tertiary-fixed-dim": "#ffb3b0", "on-secondary-fixed-variant": "#653e00", "on-primary-fixed-variant": "#00504a", "on-surface": "#141b2b", "surface-container-low": "#f1f3ff", "surface-container-high": "#e1e8fd", "secondary-fixed": "#ffddb8", "primary-container": "#0f766e", "tertiary": "#a11323", "secondary": "#855300", "on-tertiary-fixed": "#410006", "inverse-primary": "#80d5cb", "tertiary-container": "#c43038", "surface-dim": "#d3daef", "tertiary-fixed": "#ffdad8", "on-primary-fixed": "#00201d", "inverse-on-surface": "#edf0ff", "surface-container": "#e9edff", "surface-container-lowest": "#ffffff", "on-primary-container": "#a3faef", "on-error": "#ffffff", "on-primary": "#ffffff", "on-tertiary": "#ffffff", "background": "#f9f9ff", "on-tertiary-container": "#ffe4e2", "surface-bright": "#f9f9ff", "on-secondary-container": "#684000", "surface-container-highest": "#dce2f7", "inverse-surface": "#293040" }, "borderRadius": { "DEFAULT": "0.25rem", "lg": "0.5rem", "xl": "0.75rem", "full": "9999px" }, "spacing": { "space-sm": "0.5rem", "space-xs": "0.25rem", "space-xl": "1.5rem", "space-md": "0.75rem", "margin": "1.5rem", "space-lg": "1rem", "gutter": "1rem" }, "fontFamily": { "headline-sm": ["Plus Jakarta Sans"], "body-sm-medium": ["Inter"], "headline-lg": ["Plus Jakarta Sans"], "body-md-medium": ["Inter"], "kbd-shortcut": ["Inter"], "body-sm": ["Inter"], "label-md": ["Inter"], "tabular-data": ["Inter"], "label-xs": ["Inter"], "body-lg": ["Inter"], "metric-kpi": ["Plus Jakarta Sans"], "headline-xl": ["Plus Jakarta Sans"], "body-md": ["Inter"], "headline-md": ["Plus Jakarta Sans"] }, "fontSize": { "headline-sm": ["1.125rem", { "lineHeight": "1.5rem", "letterSpacing": "-0.01em", "fontWeight": "600" }], "body-sm-medium": ["0.75rem", { "lineHeight": "1rem", "letterSpacing": "0em", "fontWeight": "500" }], "headline-lg": ["1.5rem", { "lineHeight": "2rem", "letterSpacing": "-0.02em", "fontWeight": "700" }], "body-md-medium": ["0.875rem", { "lineHeight": "1.25rem", "letterSpacing": "0em", "fontWeight": "500" }], "kbd-shortcut": ["0.6875rem", { "lineHeight": "0.875rem", "letterSpacing": "0.02em", "fontWeight": "500" }], "body-sm": ["0.75rem", { "lineHeight": "1rem", "letterSpacing": "0em", "fontWeight": "400" }], "label-md": ["0.75rem", { "lineHeight": "1rem", "letterSpacing": "0.02em", "fontWeight": "600" }], "tabular-data": ["0.875rem", { "lineHeight": "1.25rem", "letterSpacing": "0em", "fontWeight": "500" }], "label-xs": ["0.6875rem", { "lineHeight": "0.875rem", "letterSpacing": "0.04em", "fontWeight": "600" }], "body-lg": ["1rem", { "lineHeight": "1.5rem", "letterSpacing": "0em", "fontWeight": "400" }], "metric-kpi": ["1.75rem", { "lineHeight": "2.25rem", "letterSpacing": "-0.02em", "fontWeight": "700" }], "headline-xl": ["2rem", { "lineHeight": "2.5rem", "letterSpacing": "-0.02em", "fontWeight": "700" }], "body-md": ["0.875rem", { "lineHeight": "1.25rem", "letterSpacing": "0em", "fontWeight": "400" }], "headline-md": ["1.25rem", { "lineHeight": "1.75rem", "letterSpacing": "-0.01em", "fontWeight": "600" }] } } } }</script></head><body class="bg-surface font-body-md text-on-surface antialiased"><header class="fixed top-0 w-full z-50 bg-surface-container-lowest/95 backdrop-blur-xl shadow-[0_1px_8px_rgba(0,0,0,0.04)]"><div class="h-14 w-full px-space-xl flex items-center justify-between"><div class="flex items-center gap-space-lg"><div class="flex items-center gap-space-xs"><div class="w-8 h-8 rounded-lg bg-primary-container flex items-center justify-center text-on-primary font-headline-sm text-headline-sm font-bold shadow-[0_1px_8px_rgba(0,0,0,0.04)]">K</div><span class="font-headline-sm text-headline-sm text-on-surface tracking-tight uppercase">KLYRO</span><span class="px-space-xs py-0.5 rounded bg-surface-container text-on-surface-variant font-label-xs text-label-xs uppercase">Kitchen Display</span></div><div class="flex items-center gap-space-xs px-space-sm py-1 bg-surface-container-low rounded-lg text-on-surface"><span class="material-symbols-outlined text-primary text-[18px]">apartment</span><span class="font-body-md-medium text-body-md-medium">Kalinga Residency – Puri</span></div></div><nav class="hidden md:flex items-center gap-space-md" data-active-classes="bg-primary-container text-on-primary-container font-bold rounded-lg shadow-[0_1px_8px_rgba(0,0,0,0.04)]"><a aria-current="page" class="transition-colors px-space-sm py-1 bg-primary-container text-on-primary-container font-bold rounded-lg shadow-[0_1px_8px_rgba(0,0,0,0.04)]" data-path="kds-kitchen-display" href="#">Kitchen Live View</a><a class="text-on-surface-variant hover:text-on-surface transition-colors px-space-sm py-1 font-body-md-medium text-body-md-medium" data-path="kds-station-beverage" href="#">Beverage Station</a><a class="text-on-surface-variant hover:text-on-surface transition-colors px-space-sm py-1 font-body-md-medium text-body-md-medium" data-path="kds-history-logs" href="#">KOT History</a></nav><div class="flex items-center gap-space-md"><div class="flex items-center gap-space-xs px-space-sm py-1 rounded-full bg-surface-container text-on-surface font-label-xs text-label-xs"><span class="w-2 h-2 rounded-full bg-primary animate-pulse"></span><span>Connected: Station #2</span></div><div class="w-8 h-8 rounded-full bg-primary flex items-center justify-center"><span class="material-symbols-outlined text-on-primary text-[18px]">person</span></div></div></div></header><main class="w-full pt-14 bg-surface px-space-xl"><div class="flex flex-col w-full">
+<!-- Ultra-Dense Dark Mode KDS Interface Canvas -->
+<div class="w-full bg-[#0b1120] text-[#f8fafc] rounded-xl shadow-2xl p-space-md flex flex-col gap-space-md select-none font-body-md overflow-hidden">
+<!-- Top Bar: Station Identity, Live Clock, Station Selectors, Quick Controls -->
+<header class="w-full bg-[#111c30] rounded-lg p-space-sm shadow-md flex flex-col xl:flex-row items-center justify-between gap-space-md">
+<!-- Left: Identity, Clock & Live Ping -->
+<div class="flex items-center gap-space-md min-w-0">
+<div class="flex items-center gap-space-xs">
+<div class="w-7 h-7 rounded bg-primary-container text-on-primary flex items-center justify-center font-headline-sm text-headline-sm font-bold">K</div>
+<div class="flex flex-col">
+<span class="font-headline-sm text-headline-sm text-[#f8fafc] tracking-tight leading-tight flex items-center gap-space-xs">
+              KLYRO Kitchen Display
+              <span class="px-space-xs py-0.5 rounded bg-primary-container text-on-primary-container font-label-xs text-label-xs">HOT KITCHEN</span>
+</span>
+<div class="flex items-center gap-space-xs text-[#94a3b8] font-body-sm text-body-sm">
+<span class="w-2 h-2 rounded-full bg-[#22c55e] animate-pulse"></span>
+<span class="font-tabular-data text-tabular-data text-[#86efac]">Online · 8ms</span>
+<span class="text-[#475569]">•</span>
+<span class="font-tabular-data text-tabular-data text-[#f8fafc] font-bold" id="liveClock">01:52:14 PM</span>
+</div>
+</div>
+</div>
+<div class="hidden lg:flex items-center gap-space-sm pl-space-md border-l border-[#334155]/60">
+<div class="flex flex-col">
+<span class="font-label-xs text-label-xs text-[#94a3b8] uppercase tracking-wider">Shift Expediter</span>
+<span class="font-body-md-medium text-body-md-medium text-[#e2e8f0]">Chef Debabrata Roy</span>
+</div>
+</div>
+</div>
+<!-- Center: Station Filter Tabs -->
+<div class="flex items-center bg-[#0a0f1d] p-1 rounded-lg gap-1 overflow-x-auto max-w-full">
+<button class="px-space-sm py-1.5 rounded text-[#94a3b8] hover:text-[#f8fafc] font-body-sm-medium text-body-sm-medium transition-colors">
+          All Stations
+        </button>
+<button class="px-space-sm py-1.5 rounded bg-primary-container text-on-primary-container font-headline-sm text-headline-sm text-xs flex items-center gap-space-xs shadow-sm">
+<span>Hot Kitchen</span>
+<span class="bg-[#00201d] text-[#80d5cb] px-1.5 py-0.2 rounded-full font-label-xs text-label-xs">6 Active</span>
+</button>
+<button class="px-space-sm py-1.5 rounded text-[#94a3b8] hover:text-[#f8fafc] font-body-sm-medium text-body-sm-medium transition-colors flex items-center gap-space-xs">
+<span>Bar &amp; Beverage</span>
+<span class="bg-[#1e293b] text-[#cbd5e1] px-1 py-0.2 rounded-full font-label-xs text-label-xs">3</span>
+</button>
+<button class="px-space-sm py-1.5 rounded text-[#94a3b8] hover:text-[#f8fafc] font-body-sm-medium text-body-sm-medium transition-colors flex items-center gap-space-xs">
+<span>Bakery &amp; Dessert</span>
+<span class="bg-[#1e293b] text-[#cbd5e1] px-1 py-0.2 rounded-full font-label-xs text-label-xs">2</span>
+</button>
+</div>
+<!-- Right: Action Controls -->
+<div class="flex items-center gap-space-xs">
+<button class="flex items-center gap-space-xs px-space-sm py-1.5 rounded bg-[#1e293b] hover:bg-[#334155] text-[#38bdf8] font-body-sm-medium text-body-sm-medium shadow-sm transition-colors" id="chimeToggle" title="Toggle Audio Chime">
+<span class="material-symbols-outlined text-[18px]">volume_up</span>
+<span class="hidden sm:inline">Chime ON</span>
+</button>
+<button class="flex items-center gap-space-xs px-space-sm py-1.5 rounded bg-[#1e293b] hover:bg-[#334155] text-[#f8fafc] font-body-sm-medium text-body-sm-medium shadow-sm transition-colors" title="Recall Last Ticket">
+<span class="material-symbols-outlined text-[18px] text-[#f59e0b]">history</span>
+<span>Recall [R]</span>
+</button>
+<button class="p-1.5 rounded bg-[#1e293b] hover:bg-[#334155] text-[#94a3b8] hover:text-[#f8fafc] transition-colors" title="Toggle Fullscreen">
+<span class="material-symbols-outlined text-[20px]">fullscreen</span>
+</button>
+</div>
+</header>
+<!-- Operational KPI Ribbon -->
+<section class="grid grid-cols-2 md:grid-cols-4 gap-space-sm w-full">
+<div class="bg-[#162238] rounded-lg p-space-sm flex items-center justify-between shadow-sm">
+<div class="flex flex-col">
+<span class="font-label-xs text-label-xs text-[#94a3b8] uppercase tracking-wider">Active KOT Load</span>
+<span class="font-headline-lg text-headline-lg text-[#f8fafc]">8 Orders</span>
+</div>
+<div class="w-10 h-10 rounded-lg bg-primary-container/30 flex items-center justify-center text-primary-fixed">
+<span class="material-symbols-outlined text-[24px]">receipt_long</span>
+</div>
+</div>
+<div class="bg-[#162238] rounded-lg p-space-sm flex items-center justify-between shadow-sm">
+<div class="flex flex-col">
+<span class="font-label-xs text-label-xs text-[#94a3b8] uppercase tracking-wider">Avg Prep Time</span>
+<span class="font-headline-lg text-headline-lg text-[#38bdf8] font-tabular-data">12.4 min</span>
+</div>
+<div class="w-10 h-10 rounded-lg bg-[#0284c7]/20 flex items-center justify-center text-[#38bdf8]">
+<span class="material-symbols-outlined text-[24px]">timer</span>
+</div>
+</div>
+<div class="bg-[#241724] rounded-lg p-space-sm flex items-center justify-between shadow-sm">
+<div class="flex flex-col">
+<span class="font-label-xs text-label-xs text-[#fda4af] uppercase tracking-wider">Overdue Alerts (&gt;15m)</span>
+<span class="font-headline-lg text-headline-lg text-[#ef4444] font-tabular-data flex items-center gap-space-xs">
+            2 Tickets
+            <span class="material-symbols-outlined text-[20px] animate-bounce">warning</span>
+</span>
+</div>
+<div class="w-10 h-10 rounded-lg bg-[#b91c1c]/30 flex items-center justify-center text-[#f87171]">
+<span class="material-symbols-outlined text-[24px]">local_fire_department</span>
+</div>
+</div>
+<div class="bg-[#162238] rounded-lg p-space-sm flex items-center justify-between shadow-sm">
+<div class="flex flex-col">
+<span class="font-label-xs text-label-xs text-[#94a3b8] uppercase tracking-wider">Station Output</span>
+<span class="font-headline-lg text-headline-lg text-[#4ade80] font-tabular-data">48 KOTs Done</span>
+</div>
+<div class="w-10 h-10 rounded-lg bg-[#15803d]/20 flex items-center justify-center text-[#4ade80]">
+<span class="material-symbols-outlined text-[24px]">check_circle</span>
+</div>
+</div>
+</section>
+<!-- Main Kanban Grid: 3 Fluid High-Density Columns -->
+<div class="grid grid-cols-1 lg:grid-cols-3 gap-space-md w-full items-start">
+<!-- ================= COLUMN 1: NEW ================= -->
+<div class="flex flex-col gap-space-sm bg-[#0e1626] rounded-xl p-space-sm min-h-[640px]">
+<!-- Col Header -->
+<div class="flex items-center justify-between bg-[#142036] px-space-md py-space-sm rounded-lg shadow-sm">
+<div class="flex items-center gap-space-xs">
+<span class="w-2.5 h-2.5 rounded-full bg-[#38bdf8] animate-ping"></span>
+<span class="font-headline-sm text-headline-sm text-[#f8fafc] uppercase tracking-wide">New Orders</span>
+<span class="px-space-xs py-0.5 rounded bg-[#0284c7]/20 text-[#38bdf8] font-label-md text-label-md font-bold">2</span>
+</div>
+<span class="font-label-xs text-label-xs text-[#94a3b8]">Incoming Stream</span>
+</div>
+<!-- Ticket 1052 -->
+<article class="bg-[#1a263c] rounded-lg p-space-md shadow-md flex flex-col justify-between gap-space-md transition-all hover:bg-[#1f2e49]">
+<div class="flex flex-col gap-space-sm">
+<div class="flex items-center justify-between border-b border-[#334155]/60 pb-space-xs">
+<div class="flex items-center gap-space-xs">
+<span class="bg-primary-container text-on-primary-container px-space-xs py-0.5 rounded font-label-md text-label-md font-bold">#1052</span>
+<span class="font-headline-sm text-headline-sm text-[#f8fafc]">Table T-08</span>
+<span class="px-1.5 py-0.5 rounded bg-[#334155] text-[#cbd5e1] font-label-xs text-label-xs uppercase">Dine-In</span>
+</div>
+<div class="flex items-center gap-1 bg-[#14532d]/40 text-[#4ade80] px-space-xs py-0.5 rounded font-tabular-data text-tabular-data font-bold">
+<span class="material-symbols-outlined text-[16px]">schedule</span>
+<span>02:45 min</span>
+</div>
+</div>
+<div class="flex items-center justify-between text-[#94a3b8] font-body-sm text-body-sm">
+<span>Server: <strong class="text-[#e2e8f0]">Amit S.</strong></span>
+<span>Pax: <strong>4</strong> • Bill: Unpaid</span>
+</div>
+<!-- Items -->
+<ul class="flex flex-col gap-space-xs mt-space-xs">
+<li class="flex items-start justify-between py-1 border-b border-[#334155]/30">
+<div class="flex flex-col">
+<div class="flex items-center gap-space-xs">
+<span class="font-headline-sm text-headline-sm text-[#38bdf8]">2×</span>
+<span class="font-body-md-medium text-body-md-medium text-[#f8fafc]">Cold Coffee</span>
+</div>
+<span class="text-[#94a3b8] font-label-xs text-label-xs ml-6">Routing: [Bar Station]</span>
+</div>
+<span class="px-1.5 py-0.5 rounded bg-[#0369a1]/20 text-[#38bdf8] font-label-xs text-label-xs">Bar Auto-KOT</span>
+</li>
+<li class="flex items-start justify-between py-1 border-b border-[#334155]/30">
+<div class="flex flex-col">
+<div class="flex items-center gap-space-xs">
+<span class="font-headline-sm text-headline-sm text-[#fbbf24]">1×</span>
+<span class="font-body-md-medium text-body-md-medium text-[#f8fafc]">Paneer Tikka Charcoal</span>
+</div>
+<div class="flex items-center gap-1 mt-1 ml-6">
+<span class="px-1.5 py-0.2 rounded bg-[#7c2d12]/50 text-[#fdba74] font-label-xs text-label-xs">Less Oil</span>
+<span class="px-1.5 py-0.2 rounded bg-[#065f46]/50 text-[#6ee7b7] font-label-xs text-label-xs">Extra Mint Chutney</span>
+</div>
+</div>
+</li>
+<li class="flex items-center justify-between py-1">
+<div class="flex items-center gap-space-xs">
+<span class="font-headline-sm text-headline-sm text-[#f8fafc]">2×</span>
+<span class="font-body-md-medium text-body-md-medium text-[#f8fafc]">Garlic Naan Butter</span>
+</div>
+<span class="text-[#94a3b8] font-label-xs text-label-xs">Clay Tandoor</span>
+</li>
+</ul>
+</div>
+<div class="pt-space-xs border-t border-[#334155]/60 flex items-center justify-between gap-space-sm">
+<span class="text-[#94a3b8] font-kbd-shortcut text-kbd-shortcut uppercase tracking-wider">Quick Key: F1</span>
+<button class="w-full bg-primary-container hover:bg-[#0b5f58] text-on-primary-container font-headline-sm text-headline-sm text-sm py-2 px-space-md rounded-lg shadow-sm flex items-center justify-center gap-space-xs transition-colors">
+<span class="material-symbols-outlined text-[18px]">skillet</span>
+<span>Start Cooking [F1]</span>
+</button>
+</div>
+</article>
+<!-- Ticket 1053 -->
+<article class="bg-[#1a263c] rounded-lg p-space-md shadow-md flex flex-col justify-between gap-space-md transition-all hover:bg-[#1f2e49]">
+<div class="flex flex-col gap-space-sm">
+<div class="flex items-center justify-between border-b border-[#334155]/60 pb-space-xs">
+<div class="flex items-center gap-space-xs">
+<span class="bg-[#475569] text-[#f8fafc] px-space-xs py-0.5 rounded font-label-md text-label-md font-bold">#1053</span>
+<span class="font-headline-sm text-headline-sm text-[#f8fafc]">Room 204</span>
+<span class="px-1.5 py-0.5 rounded bg-[#581c87]/50 text-[#d8b4fe] font-label-xs text-label-xs uppercase">Room Service</span>
+</div>
+<div class="flex items-center gap-1 bg-[#14532d]/40 text-[#4ade80] px-space-xs py-0.5 rounded font-tabular-data text-tabular-data font-bold">
+<span class="material-symbols-outlined text-[16px]">schedule</span>
+<span>01:10 min</span>
+</div>
+</div>
+<div class="flex items-center justify-between text-[#94a3b8] font-body-sm text-body-sm">
+<span>Server: <strong class="text-[#e2e8f0]">Sunita P.</strong></span>
+<span>Tray Service Setup</span>
+</div>
+<!-- Items -->
+<ul class="flex flex-col gap-space-xs mt-space-xs">
+<li class="flex items-start justify-between py-1 border-b border-[#334155]/30">
+<div class="flex items-center gap-space-xs">
+<span class="font-headline-sm text-headline-sm text-[#f8fafc]">1×</span>
+<span class="font-body-md-medium text-body-md-medium text-[#f8fafc]">Grilled Club Sandwich</span>
+</div>
+<span class="text-[#94a3b8] font-label-xs text-label-xs">Brown Bread</span>
+</li>
+<li class="flex items-start justify-between py-1">
+<div class="flex items-center gap-space-xs">
+<span class="font-headline-sm text-headline-sm text-[#38bdf8]">1×</span>
+<span class="font-body-md-medium text-body-md-medium text-[#f8fafc]">Fresh Lime Soda</span>
+</div>
+<span class="px-1.5 py-0.2 rounded bg-[#065f46]/50 text-[#6ee7b7] font-label-xs text-label-xs">Sweet &amp; Salt</span>
+</li>
+</ul>
+</div>
+<div class="pt-space-xs border-t border-[#334155]/60 flex items-center justify-between gap-space-sm">
+<span class="text-[#94a3b8] font-kbd-shortcut text-kbd-shortcut uppercase tracking-wider">Quick Key: F1</span>
+<button class="w-full bg-primary-container hover:bg-[#0b5f58] text-on-primary-container font-headline-sm text-headline-sm text-sm py-2 px-space-md rounded-lg shadow-sm flex items-center justify-center gap-space-xs transition-colors">
+<span class="material-symbols-outlined text-[18px]">skillet</span>
+<span>Start Cooking [F1]</span>
+</button>
+</div>
+</article>
+</div>
+<!-- ================= COLUMN 2: PREPARING ================= -->
+<div class="flex flex-col gap-space-sm bg-[#0e1626] rounded-xl p-space-sm min-h-[640px]">
+<!-- Col Header -->
+<div class="flex items-center justify-between bg-[#142036] px-space-md py-space-sm rounded-lg shadow-sm">
+<div class="flex items-center gap-space-xs">
+<span class="w-2.5 h-2.5 rounded-full bg-[#f59e0b]"></span>
+<span class="font-headline-sm text-headline-sm text-[#f8fafc] uppercase tracking-wide">In Preparation</span>
+<span class="px-space-xs py-0.5 rounded bg-[#b45309]/30 text-[#fbbf24] font-label-md text-label-md font-bold">3</span>
+</div>
+<span class="font-label-xs text-label-xs text-[#f59e0b]">Active Range</span>
+</div>
+<!-- Ticket 1044: OVERDUE CRITICAL (Flash Red) -->
+<article class="bg-[#2a1215] rounded-lg p-space-md shadow-md flex flex-col justify-between gap-space-md animate-pulse">
+<div class="flex flex-col gap-space-sm">
+<!-- Warning Banner -->
+<div class="bg-[#dc2626] text-[#ffffff] px-space-sm py-1 rounded flex items-center justify-between font-label-md text-label-md">
+<div class="flex items-center gap-1 font-bold">
+<span class="material-symbols-outlined text-[18px]">crisis_alert</span>
+<span>CUSTOMER WAITING &gt; 20m</span>
+</div>
+<span class="bg-[#991b1b] px-1 rounded font-tabular-data">URGENT</span>
+</div>
+<div class="flex items-center justify-between border-b border-[#ef4444]/30 pb-space-xs">
+<div class="flex items-center gap-space-xs">
+<span class="bg-[#b91c1c] text-[#ffffff] px-space-xs py-0.5 rounded font-label-md text-label-md font-bold">#1044</span>
+<span class="font-headline-sm text-headline-sm text-[#ffffff]">Table T-12</span>
+</div>
+<div class="flex items-center gap-1 bg-[#ef4444] text-[#ffffff] px-space-xs py-0.5 rounded font-tabular-data text-tabular-data font-bold animate-bounce">
+<span class="material-symbols-outlined text-[16px]">alarm</span>
+<span>22:15 min OVERDUE</span>
+</div>
+</div>
+<div class="flex items-center justify-between text-[#fca5a5] font-body-sm text-body-sm">
+<span>Server: <strong class="text-[#ffffff]">Deepak M.</strong></span>
+<span>Expediter: Priyo</span>
+</div>
+<!-- Items with Strike capability -->
+<ul class="flex flex-col gap-space-xs mt-space-xs">
+<li class="flex items-center justify-between py-1 border-b border-[#7f1d1d]/40">
+<label class="flex items-center gap-space-xs cursor-pointer">
+<input checked="" class="w-4 h-4 rounded text-primary focus:ring-0 cursor-pointer accent-[#0f766e]" type="checkbox"/>
+<span class="font-body-md-medium text-body-md-medium line-through text-[#94a3b8]">2× Crispy Babycorn Chilli</span>
+</label>
+<span class="px-1.5 py-0.2 rounded bg-[#065f46]/40 text-[#4ade80] font-label-xs text-label-xs">Done</span>
+</li>
+<li class="flex items-center justify-between py-1 border-b border-[#7f1d1d]/40">
+<label class="flex items-center gap-space-xs cursor-pointer">
+<input class="w-4 h-4 rounded text-primary focus:ring-0 cursor-pointer accent-[#0f766e]" type="checkbox"/>
+<span class="font-body-md-medium text-body-md-medium text-[#fecaca] font-bold">1× Dal Makhani (Slow Cook)</span>
+</label>
+<span class="px-1.5 py-0.2 rounded bg-[#991b1b] text-[#ffffff] font-label-xs text-label-xs animate-pulse">Plating</span>
+</li>
+<li class="flex items-center justify-between py-1">
+<label class="flex items-center gap-space-xs cursor-pointer">
+<input class="w-4 h-4 rounded text-primary focus:ring-0 cursor-pointer accent-[#0f766e]" type="checkbox"/>
+<span class="font-body-md-medium text-body-md-medium text-[#fecaca] font-bold">4× Tandoori Butter Roti</span>
+</label>
+<span class="px-1.5 py-0.2 rounded bg-[#b45309] text-[#ffffff] font-label-xs text-label-xs">In Clay Oven</span>
+</li>
+</ul>
+</div>
+<div class="pt-space-xs border-t border-[#ef4444]/30 flex items-center justify-between gap-space-sm">
+<button class="w-full bg-[#dc2626] hover:bg-[#b91c1c] text-[#ffffff] font-headline-sm text-headline-sm text-sm py-2 px-space-md rounded-lg shadow-md flex items-center justify-center gap-space-xs transition-colors">
+<span class="material-symbols-outlined text-[18px]">bolt</span>
+<span>Urgent Expedite &amp; Bump [F3]</span>
+</button>
+</div>
+</article>
+<!-- Ticket 1048: Approaching SLA Warning -->
+<article class="bg-[#1e2538] rounded-lg p-space-md shadow-md flex flex-col justify-between gap-space-md">
+<div class="flex flex-col gap-space-sm">
+<div class="flex items-center justify-between border-b border-[#334155]/60 pb-space-xs">
+<div class="flex items-center gap-space-xs">
+<span class="bg-[#f59e0b] text-[#1e293b] px-space-xs py-0.5 rounded font-label-md text-label-md font-bold">#1048</span>
+<span class="font-headline-sm text-headline-sm text-[#f8fafc]">Table T-04</span>
+<span class="px-1.5 py-0.5 rounded bg-[#334155] text-[#cbd5e1] font-label-xs text-label-xs uppercase">Dine-In</span>
+</div>
+<div class="flex items-center gap-1 bg-[#b45309]/30 text-[#fbbf24] px-space-xs py-0.5 rounded font-tabular-data text-tabular-data font-bold">
+<span class="material-symbols-outlined text-[16px]">hourglass_top</span>
+<span>14:20 min (Near SLA)</span>
+</div>
+</div>
+<div class="flex items-center justify-between text-[#94a3b8] font-body-sm text-body-sm">
+<span>Server: <strong class="text-[#e2e8f0]">Amit S.</strong></span>
+<span class="text-[#fbbf24] font-label-xs text-label-xs">Target SLA: 15m</span>
+</div>
+<!-- Items -->
+<ul class="flex flex-col gap-space-xs mt-space-xs">
+<li class="flex items-center justify-between py-1 border-b border-[#334155]/30">
+<label class="flex items-center gap-space-xs cursor-pointer">
+<input checked="" class="w-4 h-4 rounded text-primary focus:ring-0 cursor-pointer accent-[#0f766e]" type="checkbox"/>
+<span class="font-body-md-medium text-body-md-medium line-through text-[#94a3b8]">2× Cold Coffee</span>
+</label>
+<span class="text-[#94a3b8] font-label-xs text-label-xs">Served</span>
+</li>
+<li class="flex items-start justify-between py-1">
+<div class="flex flex-col">
+<label class="flex items-center gap-space-xs cursor-pointer">
+<input class="w-4 h-4 rounded text-primary focus:ring-0 cursor-pointer accent-[#0f766e]" type="checkbox"/>
+<span class="font-body-md-medium text-body-md-medium text-[#f8fafc] font-bold">1× Dum Veg Biryani Handi</span>
+</label>
+<div class="flex items-center gap-1 mt-1 ml-6">
+<span class="px-1.5 py-0.2 rounded bg-[#855300]/60 text-[#ffddb8] font-label-xs text-label-xs">Extra Salan</span>
+<span class="px-1.5 py-0.2 rounded bg-[#0284c7]/40 text-[#bae6fd] font-label-xs text-label-xs">Less Spicy (Kid)</span>
+</div>
+</div>
+<span class="px-1.5 py-0.2 rounded bg-[#b45309]/30 text-[#fbbf24] font-label-xs text-label-xs">Cooking</span>
+</li>
+</ul>
+</div>
+<div class="pt-space-xs border-t border-[#334155]/60 flex items-center justify-between gap-space-sm">
+<span class="text-[#94a3b8] font-kbd-shortcut text-kbd-shortcut uppercase tracking-wider">Quick Key: F2</span>
+<button class="w-full bg-[#0f766e] hover:bg-[#0d655e] text-[#ffffff] font-headline-sm text-headline-sm text-sm py-2 px-space-md rounded-lg shadow-sm flex items-center justify-center gap-space-xs transition-colors">
+<span class="material-symbols-outlined text-[18px]">done_all</span>
+<span>Bump / Mark Ready [F2]</span>
+</button>
+</div>
+</article>
+<!-- Ticket 1049: Normal preparing -->
+<article class="bg-[#1a263c] rounded-lg p-space-md shadow-md flex flex-col justify-between gap-space-md">
+<div class="flex flex-col gap-space-sm">
+<div class="flex items-center justify-between border-b border-[#334155]/60 pb-space-xs">
+<div class="flex items-center gap-space-xs">
+<span class="bg-[#334155] text-[#f8fafc] px-space-xs py-0.5 rounded font-label-md text-label-md font-bold">#1049</span>
+<span class="font-headline-sm text-headline-sm text-[#f8fafc]">#TK-18</span>
+<span class="px-1.5 py-0.5 rounded bg-[#1e3a8a]/50 text-[#93c5fd] font-label-xs text-label-xs uppercase">Takeaway</span>
+</div>
+<div class="flex items-center gap-1 bg-[#14532d]/40 text-[#4ade80] px-space-xs py-0.5 rounded font-tabular-data text-tabular-data font-bold">
+<span class="material-symbols-outlined text-[16px]">schedule</span>
+<span>08:35 min</span>
+</div>
+</div>
+<div class="flex items-center justify-between text-[#94a3b8] font-body-sm text-body-sm">
+<span>Counter Pickup</span>
+<span class="text-[#94a3b8]">Bag Packing Req.</span>
+</div>
+<!-- Items -->
+<ul class="flex flex-col gap-space-xs mt-space-xs">
+<li class="flex items-center justify-between py-1 border-b border-[#334155]/30">
+<label class="flex items-center gap-space-xs cursor-pointer">
+<input class="w-4 h-4 rounded text-primary focus:ring-0 cursor-pointer accent-[#0f766e]" type="checkbox"/>
+<span class="font-body-md-medium text-body-md-medium text-[#f8fafc]">1× Butter Chicken Gravy Combo</span>
+</label>
+</li>
+<li class="flex items-center justify-between py-1">
+<label class="flex items-center gap-space-xs cursor-pointer">
+<input class="w-4 h-4 rounded text-primary focus:ring-0 cursor-pointer accent-[#0f766e]" type="checkbox"/>
+<span class="font-body-md-medium text-body-md-medium text-[#f8fafc]">2× Laccha Paratha</span>
+</label>
+</li>
+</ul>
+</div>
+<div class="pt-space-xs border-t border-[#334155]/60 flex items-center justify-between gap-space-sm">
+<span class="text-[#94a3b8] font-kbd-shortcut text-kbd-shortcut uppercase tracking-wider">Quick Key: F2</span>
+<button class="w-full bg-[#0f766e] hover:bg-[#0d655e] text-[#ffffff] font-headline-sm text-headline-sm text-sm py-2 px-space-md rounded-lg shadow-sm flex items-center justify-center gap-space-xs transition-colors">
+<span class="material-symbols-outlined text-[18px]">done_all</span>
+<span>Bump / Mark Ready [F2]</span>
+</button>
+</div>
+</article>
+</div>
+<!-- ================= COLUMN 3: READY ================= -->
+<div class="flex flex-col gap-space-sm bg-[#0e1626] rounded-xl p-space-sm min-h-[640px]">
+<!-- Col Header -->
+<div class="flex items-center justify-between bg-[#142036] px-space-md py-space-sm rounded-lg shadow-sm">
+<div class="flex items-center gap-space-xs">
+<span class="w-2.5 h-2.5 rounded-full bg-[#22c55e]"></span>
+<span class="font-headline-sm text-headline-sm text-[#f8fafc] uppercase tracking-wide">Ready for Dispatch</span>
+<span class="px-space-xs py-0.5 rounded bg-[#15803d]/30 text-[#4ade80] font-label-md text-label-md font-bold">2</span>
+</div>
+<span class="font-label-xs text-label-xs text-[#4ade80]">Pass Counter</span>
+</div>
+<!-- Ticket 1042 -->
+<article class="bg-[#132824] rounded-lg p-space-md shadow-md flex flex-col justify-between gap-space-md">
+<div class="flex flex-col gap-space-sm">
+<div class="flex items-center justify-between border-b border-[#065f46]/40 pb-space-xs">
+<div class="flex items-center gap-space-xs">
+<span class="bg-[#15803d] text-[#ffffff] px-space-xs py-0.5 rounded font-label-md text-label-md font-bold">#1042</span>
+<span class="font-headline-sm text-headline-sm text-[#ffffff]">Table T-04</span>
+<span class="px-1.5 py-0.5 rounded bg-[#065f46]/50 text-[#6ee7b7] font-label-xs text-label-xs uppercase">Dine-In</span>
+</div>
+<div class="flex items-center gap-1 bg-[#15803d] text-[#ffffff] px-space-xs py-0.5 rounded font-tabular-data text-tabular-data font-bold">
+<span class="material-symbols-outlined text-[16px]">arrows_outward</span>
+<span>Ready 03:10 min</span>
+</div>
+</div>
+<div class="flex items-center justify-between text-[#86efac] font-body-sm text-body-sm">
+<span>Waiter: <strong class="text-[#ffffff]">Amit S.</strong> (Notified)</span>
+<span class="bg-[#052e16] px-1.5 py-0.2 rounded font-label-xs text-label-xs">Pass Shelf: Hot Unit A</span>
+</div>
+<!-- Items -->
+<ul class="flex flex-col gap-space-xs mt-space-xs">
+<li class="flex items-center justify-between py-1 border-b border-[#065f46]/30">
+<div class="flex items-center gap-space-xs">
+<span class="material-symbols-outlined text-[16px] text-[#4ade80]">check_circle</span>
+<span class="font-body-md-medium text-body-md-medium text-[#f0fdf4]">2× Masala Chai Kullhad</span>
+</div>
+</li>
+<li class="flex items-center justify-between py-1 border-b border-[#065f46]/30">
+<div class="flex items-center gap-space-xs">
+<span class="material-symbols-outlined text-[16px] text-[#4ade80]">check_circle</span>
+<span class="font-body-md-medium text-body-md-medium text-[#f0fdf4]">1× Paneer Butter Masala</span>
+</div>
+</li>
+<li class="flex items-center justify-between py-1">
+<div class="flex items-center gap-space-xs">
+<span class="material-symbols-outlined text-[16px] text-[#4ade80]">check_circle</span>
+<span class="font-body-md-medium text-body-md-medium text-[#f0fdf4]">4× Butter Naan Tandoori</span>
+</div>
+</li>
+</ul>
+</div>
+<div class="pt-space-xs border-t border-[#065f46]/40 flex items-center justify-between gap-space-sm">
+<span class="text-[#86efac] font-kbd-shortcut text-kbd-shortcut uppercase tracking-wider">Quick Key: F4</span>
+<button class="w-full bg-[#16a34a] hover:bg-[#15803d] text-[#ffffff] font-headline-sm text-headline-sm text-sm py-2 px-space-md rounded-lg shadow-sm flex items-center justify-center gap-space-xs transition-colors">
+<span class="material-symbols-outlined text-[18px]">room_service</span>
+<span>Dispatch / Served [F4]</span>
+</button>
+</div>
+</article>
+<!-- Ticket 1046 -->
+<article class="bg-[#132824] rounded-lg p-space-md shadow-md flex flex-col justify-between gap-space-md">
+<div class="flex flex-col gap-space-sm">
+<div class="flex items-center justify-between border-b border-[#065f46]/40 pb-space-xs">
+<div class="flex items-center gap-space-xs">
+<span class="bg-[#15803d] text-[#ffffff] px-space-xs py-0.5 rounded font-label-md text-label-md font-bold">#1046</span>
+<span class="font-headline-sm text-headline-sm text-[#ffffff]">Room 108</span>
+<span class="px-1.5 py-0.5 rounded bg-[#065f46]/50 text-[#6ee7b7] font-label-xs text-label-xs uppercase">Room Service</span>
+</div>
+<div class="flex items-center gap-1 bg-[#15803d] text-[#ffffff] px-space-xs py-0.5 rounded font-tabular-data text-tabular-data font-bold">
+<span class="material-symbols-outlined text-[16px]">schedule</span>
+<span>Ready 01:45 min</span>
+</div>
+</div>
+<div class="flex items-center justify-between text-[#86efac] font-body-sm text-body-sm">
+<span>Waiter: <strong class="text-[#ffffff]">Sunita P.</strong></span>
+<span class="bg-[#052e16] px-1.5 py-0.2 rounded font-label-xs text-label-xs">Pass Shelf: Unit C</span>
+</div>
+<!-- Items -->
+<ul class="flex flex-col gap-space-xs mt-space-xs">
+<li class="flex items-center justify-between py-1">
+<div class="flex items-center gap-space-xs">
+<span class="material-symbols-outlined text-[16px] text-[#4ade80]">check_circle</span>
+<span class="font-body-md-medium text-body-md-medium text-[#f0fdf4]">1× Chicken Dum Biryani Royal</span>
+</div>
+</li>
+</ul>
+</div>
+<div class="pt-space-xs border-t border-[#065f46]/40 flex items-center justify-between gap-space-sm">
+<span class="text-[#86efac] font-kbd-shortcut text-kbd-shortcut uppercase tracking-wider">Quick Key: F4</span>
+<button class="w-full bg-[#16a34a] hover:bg-[#15803d] text-[#ffffff] font-headline-sm text-headline-sm text-sm py-2 px-space-md rounded-lg shadow-sm flex items-center justify-center gap-space-xs transition-colors">
+<span class="material-symbols-outlined text-[18px]">room_service</span>
+<span>Dispatch [F4]</span>
+</button>
+</div>
+</article>
+</div>
+</div>
+<!-- Kitchen Display Station Status / Hardware Footer -->
+<div class="bg-[#111c30] rounded-lg px-space-md py-space-sm flex flex-col md:flex-row items-center justify-between gap-space-sm shadow-sm">
+<!-- Hardware / Keyboard Shortcuts -->
+<div class="flex items-center flex-wrap gap-space-sm text-[#cbd5e1] font-kbd-shortcut text-kbd-shortcut">
+<span class="text-[#94a3b8] uppercase font-bold tracking-wider">Station Shortcuts:</span>
+<span class="flex items-center gap-1 bg-[#1e293b] px-2 py-1 rounded">
+<kbd class="text-[#38bdf8] font-bold">[1-9]</kbd> Select Card
+        </span>
+<span class="flex items-center gap-1 bg-[#1e293b] px-2 py-1 rounded">
+<kbd class="text-[#4ade80] font-bold">[Space]</kbd> Bump Active
+        </span>
+<span class="flex items-center gap-1 bg-[#1e293b] px-2 py-1 rounded">
+<kbd class="text-[#fbbf24] font-bold">[R]</kbd> Recall Last
+        </span>
+<span class="flex items-center gap-1 bg-[#1e293b] px-2 py-1 rounded">
+<kbd class="text-[#e2e8f0] font-bold">[F]</kbd> Station Filter
+        </span>
+<span class="flex items-center gap-1 bg-[#1e293b] px-2 py-1 rounded">
+<kbd class="text-[#f87171] font-bold">[M]</kbd> Mute Chimes
+        </span>
+</div>
+<!-- KDS Device Diagnostics -->
+<div class="flex items-center gap-space-md text-[#94a3b8] font-body-sm text-body-sm">
+<span class="flex items-center gap-1">
+<span class="material-symbols-outlined text-[16px] text-[#4ade80]">kitchen</span>
+<span>Station #2 Hot Kitchen</span>
+</span>
+<span class="flex items-center gap-1">
+<span class="material-symbols-outlined text-[16px] text-[#38bdf8]">receipt</span>
+<span>Thermal Printer: Online</span>
+</span>
+<span class="bg-[#1e293b] text-[#f8fafc] px-2 py-0.5 rounded font-tabular-data text-tabular-data">
+          Touchscreen T-04
+        </span>
+</div>
+</div>
+</div>
+</div>
+<script>
+  // Dynamic Realtime Clock
+  function updateKdsClock() {
+    const clockEl = document.getElementById('liveClock');
+    if (!clockEl) return;
+    const now = new Date();
+    let hours = now.getHours();
+    const minutes = String(now.getMinutes()).padStart(2, '0');
+    const seconds = String(now.getSeconds()).padStart(2, '0');
+    const ampm = hours >= 12 ? 'PM' : 'AM';
+    hours = hours % 12;
+    hours = hours ? hours : 12;
+    clockEl.textContent = `${String(hours).padStart(2, '0')}:${minutes}:${seconds} ${ampm}`;
+  }
+  setInterval(updateKdsClock, 1000);
+  updateKdsClock();
+
+  // Audio Toggle state micro-interaction
+  const chimeToggle = document.getElementById('chimeToggle');
+  if (chimeToggle) {
+    chimeToggle.addEventListener('click', function() {
+      const icon = this.querySelector('.material-symbols-outlined');
+      const text = this.querySelector('span:not(.material-symbols-outlined)');
+      if (icon.textContent === 'volume_up') {
+        icon.textContent = 'volume_off';
+        text.textContent = 'Muted';
+        this.classList.replace('text-[#38bdf8]', 'text-[#94a3b8]');
+      } else {
+        icon.textContent = 'volume_up';
+        text.textContent = 'Chime ON';
+        this.classList.replace('text-[#94a3b8]', 'text-[#38bdf8]');
+      }
+    });
+  }
+</script></main><footer class="w-full bg-surface-container-low py-space-md"><div class="w-full px-space-xl flex items-center justify-between text-on-surface-variant font-body-sm text-body-sm"><span>KLYRO Business POS &amp; KDS Engine • Kalinga Residency Puri</span><span>Shift #104 Active • Terminal T-04</span></div></footer></body></html>

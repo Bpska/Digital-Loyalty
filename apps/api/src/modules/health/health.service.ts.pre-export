@@ -1,0 +1,57 @@
+import { Injectable, OnModuleDestroy } from '@nestjs/common';
+import type { ConfigService } from '@nestjs/config';
+import Redis from 'ioredis';
+import type { Environment } from '../../config/environment';
+import { PrismaService } from '../../database/prisma.service';
+
+interface DependencyStatus {
+  status: 'ok' | 'error';
+  latencyMs: number;
+}
+
+@Injectable()
+export class HealthService implements OnModuleDestroy {
+  private readonly redis: Redis;
+
+  constructor(
+    private readonly prisma: PrismaService,
+    config: ConfigService<Environment, true>,
+  ) {
+    this.redis = new Redis(config.get('REDIS_CACHE_URL', { infer: true }), {
+      lazyConnect: true,
+      maxRetriesPerRequest: 1,
+      connectTimeout: 1_500,
+    });
+  }
+
+  async readiness(): Promise<{
+    status: 'ok' | 'error';
+    dependencies: { postgres: DependencyStatus; redis: DependencyStatus };
+  }> {
+    const [postgres, redis] = await Promise.all([
+      this.check(async () => { await this.prisma.$queryRaw`SELECT 1`; }),
+      this.check(async () => {
+        if (this.redis.status === 'wait') await this.redis.connect();
+        await this.redis.ping();
+      }),
+    ]);
+    return {
+      status: postgres.status === 'ok' && redis.status === 'ok' ? 'ok' : 'error',
+      dependencies: { postgres, redis },
+    };
+  }
+
+  async onModuleDestroy(): Promise<void> {
+    if (this.redis.status !== 'end') await this.redis.quit();
+  }
+
+  private async check(operation: () => Promise<void>): Promise<DependencyStatus> {
+    const start = performance.now();
+    try {
+      await operation();
+      return { status: 'ok', latencyMs: Math.round(performance.now() - start) };
+    } catch {
+      return { status: 'error', latencyMs: Math.round(performance.now() - start) };
+    }
+  }
+}

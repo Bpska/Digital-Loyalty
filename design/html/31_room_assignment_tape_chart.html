@@ -1,0 +1,1017 @@
+<!DOCTYPE html>
+
+<html lang="en"><head><meta charset="utf-8"/><meta content="width=device-width, initial-scale=1.0" name="viewport"/><meta content="web_dashboard" name="shell-type"/><link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:opsz,wght,FILL,GRAD@20..48,100..700,0..1,-50..200" rel="stylesheet"/><link href="https://fonts.googleapis.com" rel="preconnect"/><link crossorigin="" href="https://fonts.gstatic.com" rel="preconnect"/><link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;family=Plus+Jakarta+Sans:wght@600;700&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/><style>@layer base{html,body{margin:0;padding:0;}body{overscroll-behavior:none;}main>:first-child{margin-top:0!important;}main>:last-child{margin-bottom:0!important;}}::-webkit-scrollbar{display:none;}</style><script src="https://cdn.tailwindcss.com"></script><script id="tailwind-config">tailwind.config = {
+    darkMode: "class",
+    theme: {
+      extend: {
+        "colors": {
+          "surface-container-high": "#e1e8fd",
+          "secondary-fixed": "#ffddb8",
+          "tertiary-container": "#c43038",
+          "secondary-fixed-dim": "#ffb95f",
+          "primary-container": "#0f766e",
+          "tertiary-fixed": "#ffdad8",
+          "surface": "#f9f9ff",
+          "surface-tint": "#006a63",
+          "outline-variant": "#bdc9c6",
+          "primary": "#005c55",
+          "on-secondary-fixed": "#2a1700",
+          "primary-fixed-dim": "#80d5cb",
+          "on-tertiary-container": "#ffe4e2",
+          "on-error-container": "#93000a",
+          "on-secondary-container": "#684000",
+          "on-background": "#141b2b",
+          "error": "#ba1a1a",
+          "secondary": "#855300",
+          "on-tertiary-fixed": "#410006",
+          "secondary-container": "#fea619",
+          "on-error": "#ffffff",
+          "on-tertiary": "#ffffff",
+          "tertiary": "#a11323",
+          "on-primary-fixed": "#00201d",
+          "on-surface": "#141b2b",
+          "on-primary": "#ffffff",
+          "on-surface-variant": "#3e4947",
+          "tertiary-fixed-dim": "#ffb3b0",
+          "surface-container-highest": "#dce2f7",
+          "inverse-surface": "#293040",
+          "inverse-primary": "#80d5cb",
+          "primary-fixed": "#9cf2e8",
+          "surface-variant": "#dce2f7",
+          "background": "#f9f9ff",
+          "on-primary-container": "#a3faef",
+          "on-secondary-fixed-variant": "#653e00",
+          "inverse-on-surface": "#edf0ff",
+          "surface-container-lowest": "#ffffff",
+          "surface-container-low": "#f1f3ff",
+          "on-secondary": "#ffffff",
+          "surface-bright": "#f9f9ff",
+          "on-primary-fixed-variant": "#00504a",
+          "surface-container": "#e9edff",
+          "outline": "#6e7977",
+          "on-tertiary-fixed-variant": "#92011a",
+          "surface-dim": "#d3daef",
+          "error-container": "#ffdad6"
+        },
+        "borderRadius": {
+          "DEFAULT": "0.25rem",
+          "lg": "0.5rem",
+          "xl": "0.75rem",
+          "full": "9999px"
+        },
+        "spacing": {
+          "space-xl": "1.5rem",
+          "space-md": "0.75rem",
+          "margin": "1.5rem",
+          "space-xs": "0.25rem",
+          "space-lg": "1rem",
+          "gutter": "1rem",
+          "space-sm": "0.5rem"
+        },
+        "fontFamily": {
+          "headline-md": [
+            "Plus Jakarta Sans"
+          ],
+          "body-sm-medium": [
+            "Inter"
+          ],
+          "headline-xl": [
+            "Plus Jakarta Sans"
+          ],
+          "label-md": [
+            "Inter"
+          ],
+          "headline-lg": [
+            "Plus Jakarta Sans"
+          ],
+          "headline-sm": [
+            "Plus Jakarta Sans"
+          ],
+          "body-lg": [
+            "Inter"
+          ],
+          "tabular-data": [
+            "Inter"
+          ],
+          "metric-kpi": [
+            "Plus Jakarta Sans"
+          ],
+          "label-xs": [
+            "Inter"
+          ],
+          "body-md": [
+            "Inter"
+          ],
+          "body-sm": [
+            "Inter"
+          ],
+          "kbd-shortcut": [
+            "Inter"
+          ],
+          "body-md-medium": [
+            "Inter"
+          ]
+        },
+        "fontSize": {
+          "headline-md": [
+            "1.25rem",
+            {
+              "lineHeight": "1.75rem",
+              "letterSpacing": "-0.01em",
+              "fontWeight": "600"
+            }
+          ],
+          "body-sm-medium": [
+            "0.75rem",
+            {
+              "lineHeight": "1rem",
+              "letterSpacing": "0em",
+              "fontWeight": "500"
+            }
+          ],
+          "headline-xl": [
+            "2rem",
+            {
+              "lineHeight": "2.5rem",
+              "letterSpacing": "-0.02em",
+              "fontWeight": "700"
+            }
+          ],
+          "label-md": [
+            "0.75rem",
+            {
+              "lineHeight": "1rem",
+              "letterSpacing": "0.02em",
+              "fontWeight": "600"
+            }
+          ],
+          "headline-lg": [
+            "1.5rem",
+            {
+              "lineHeight": "2rem",
+              "letterSpacing": "-0.02em",
+              "fontWeight": "700"
+            }
+          ],
+          "headline-sm": [
+            "1.125rem",
+            {
+              "lineHeight": "1.5rem",
+              "letterSpacing": "-0.01em",
+              "fontWeight": "600"
+            }
+          ],
+          "body-lg": [
+            "1rem",
+            {
+              "lineHeight": "1.5rem",
+              "letterSpacing": "0em",
+              "fontWeight": "400"
+            }
+          ],
+          "tabular-data": [
+            "0.875rem",
+            {
+              "lineHeight": "1.25rem",
+              "letterSpacing": "0em",
+              "fontWeight": "500"
+            }
+          ],
+          "metric-kpi": [
+            "1.75rem",
+            {
+              "lineHeight": "2.25rem",
+              "letterSpacing": "-0.02em",
+              "fontWeight": "700"
+            }
+          ],
+          "label-xs": [
+            "0.6875rem",
+            {
+              "lineHeight": "0.875rem",
+              "letterSpacing": "0.04em",
+              "fontWeight": "600"
+            }
+          ],
+          "body-md": [
+            "0.875rem",
+            {
+              "lineHeight": "1.25rem",
+              "letterSpacing": "0em",
+              "fontWeight": "400"
+            }
+          ],
+          "body-sm": [
+            "0.75rem",
+            {
+              "lineHeight": "1rem",
+              "letterSpacing": "0em",
+              "fontWeight": "400"
+            }
+          ],
+          "kbd-shortcut": [
+            "0.6875rem",
+            {
+              "lineHeight": "0.875rem",
+              "letterSpacing": "0.02em",
+              "fontWeight": "500"
+            }
+          ],
+          "body-md-medium": [
+            "0.875rem",
+            {
+              "lineHeight": "1.25rem",
+              "letterSpacing": "0em",
+              "fontWeight": "500"
+            }
+          ]
+        }
+      },
+    },
+  }</script></head><body class="bg-surface font-body-md text-on-surface antialiased"><aside class="fixed left-0 top-0 h-full w-[248px] bg-surface-container-lowest z-50 flex flex-col shadow-[0_1px_8px_rgba(0,0,0,0.04)] overflow-y-auto"><div class="h-14 px-space-lg flex items-center justify-between shrink-0"><div class="flex items-center gap-space-sm"><div class="w-7 h-7 rounded-lg bg-primary flex items-center justify-center text-on-primary font-headline-md text-headline-md">K</div><span class="font-headline-md text-headline-md tracking-tight text-on-surface">KLYRO</span></div><span class="font-label-xs text-label-xs px-space-xs py-0.5 rounded bg-surface-container-high text-primary uppercase">PRO</span></div><div class="px-space-md py-space-xs shrink-0"><div class="bg-surface-container-low rounded-lg p-space-sm flex items-center justify-between"><div class="flex flex-col truncate"><span class="font-label-xs text-label-xs text-on-surface-variant uppercase">Active Context</span><span class="font-body-sm-medium text-body-sm-medium text-on-surface truncate">Puri Multi-Unit</span></div><span class="material-symbols-outlined text-outline text-[18px]">store</span></div></div><nav class="flex-1 px-space-sm py-space-sm space-y-0.5" data-active-classes="bg-primary-container text-on-primary font-body-md-medium"><a class="flex items-center px-space-md py-2 rounded-lg text-on-surface-variant hover:bg-surface-container-high hover:text-on-surface transition-colors font-body-md text-body-md" data-path="dashboard" href="#">Dashboard</a><a class="flex items-center px-space-md py-2 rounded-lg text-on-surface-variant hover:bg-surface-container-high hover:text-on-surface transition-colors font-body-md text-body-md" data-path="billing-pos" href="#">Billing / POS</a><a class="flex items-center px-space-md py-2 rounded-lg text-on-surface-variant hover:bg-surface-container-high hover:text-on-surface transition-colors font-body-md text-body-md" data-path="live-orders-kitchen" href="#">Live Orders &amp; Kitchen</a><div class="pt-space-xs"><div class="flex items-center justify-between px-space-md py-2 rounded-lg text-on-surface bg-surface-container-low font-body-md-medium text-body-md-medium"><span class="font-body-md-medium text-body-md-medium text-on-surface">Hotel Front Desk</span><span class="material-symbols-outlined text-[16px] text-outline">expand_more</span></div><div class="mt-1 ml-3 pl-2 space-y-0.5"><a class="flex items-center justify-between px-space-md py-1.5 rounded-lg text-on-surface-variant hover:bg-surface-container-high hover:text-on-surface transition-colors font-body-sm text-body-sm" data-path="front-desk-overview" href="#">Front Desk Overview</a><a class="flex items-center justify-between px-space-md py-1.5 rounded-lg text-on-surface-variant hover:bg-surface-container-high hover:text-on-surface transition-colors font-body-sm text-body-sm" data-path="room-assignment-tape-chart" href="#">Room Assignment / Tape Chart</a></div></div><a class="flex items-center px-space-md py-2 rounded-lg text-on-surface-variant hover:bg-surface-container-high hover:text-on-surface transition-colors font-body-md text-body-md" data-path="stock-levels" href="#">Stock Levels</a><a class="flex items-center px-space-md py-2 rounded-lg text-on-surface-variant hover:bg-surface-container-high hover:text-on-surface transition-colors font-body-md text-body-md" data-path="purchase-orders" href="#">Purchase Orders</a><a class="flex items-center px-space-md py-2 rounded-lg text-on-surface-variant hover:bg-surface-container-high hover:text-on-surface transition-colors font-body-md text-body-md" data-path="customers-loyalty" href="#">Customers &amp; Loyalty</a><a class="flex items-center px-space-md py-2 rounded-lg text-on-surface-variant hover:bg-surface-container-high hover:text-on-surface transition-colors font-body-md text-body-md" data-path="reports" href="#">Reports</a><a class="flex items-center px-space-md py-2 rounded-lg text-on-surface-variant hover:bg-surface-container-high hover:text-on-surface transition-colors font-body-md text-body-md" data-path="settings" href="#">Settings</a></nav><div class="p-space-md shrink-0 bg-surface-container-low rounded-t-lg mx-space-sm mb-space-sm"><div class="flex items-center justify-between text-on-surface-variant font-label-xs text-label-xs"><span>SYNC STATUS</span><span class="flex items-center gap-1 text-primary"><span class="w-2 h-2 rounded-full bg-primary animate-pulse"></span>Online</span></div><div class="mt-1 font-body-sm text-body-sm text-on-surface truncate">All 3 Terminals Connected</div></div></aside><div class="pl-[248px]"><header class="fixed top-0 left-[248px] right-0 h-14 bg-surface/90 backdrop-blur-xl z-40 shadow-[0_1px_8px_rgba(0,0,0,0.04)] flex items-center justify-between px-margin"><div class="flex items-center gap-space-lg"><div class="flex items-center gap-space-sm bg-surface-container-low px-space-md py-1.5 rounded-lg"><span class="material-symbols-outlined text-primary text-[18px]">domain</span><span class="font-body-md-medium text-body-md-medium text-on-surface max-w-[280px] truncate">Kalinga Residency - Puri &amp; Sanjeevani</span><span class="material-symbols-outlined text-outline text-[16px]">unfold_more</span></div><div class="h-4 w-px bg-outline-variant"></div><nav class="flex items-center gap-space-xs text-on-surface-variant font-body-sm text-body-sm" data-active-classes="text-primary font-body-sm-medium"><a class="hover:text-on-surface transition-colors" data-path="dashboard" href="#">KLYRO</a><span class="material-symbols-outlined text-[14px] text-outline">chevron_right</span><a class="hover:text-on-surface transition-colors" data-path="front-desk-overview" href="#">Hotel</a><span class="material-symbols-outlined text-[14px] text-outline">chevron_right</span><span class="text-primary font-body-sm-medium">Front Desk</span></nav></div><div class="flex items-center gap-space-lg"><div class="relative flex items-center w-72 h-9 bg-surface-container-low rounded-lg px-space-md"><span class="material-symbols-outlined text-outline text-[18px] mr-space-sm">search</span><input class="w-full bg-transparent text-on-surface placeholder:text-outline font-body-sm text-body-sm focus:outline-none" placeholder="Search guests, rooms, bookings..." type="text"/><kbd class="px-1.5 py-0.5 rounded bg-surface-container-highest text-on-surface-variant font-kbd-shortcut text-kbd-shortcut shrink-0">Ctrl K</kbd></div><div class="flex items-center gap-space-xs font-body-sm text-body-sm text-on-surface-variant"><span class="material-symbols-outlined text-[18px] text-outline">schedule</span><span class="font-tabular-data text-tabular-data">14 Oct • 19:42 IST</span></div><button class="relative p-1.5 rounded-lg text-on-surface-variant hover:bg-surface-container-high hover:text-on-surface transition-colors"><span class="material-symbols-outlined text-[20px]">notifications</span><span class="absolute top-1 right-1 w-2 h-2 rounded-full bg-tertiary-container"></span></button><div class="flex items-center gap-space-sm pl-space-xs"><div class="w-8 h-8 rounded-full bg-primary flex items-center justify-center"><span class="material-symbols-outlined text-on-primary text-[18px]">person</span></div><div class="flex flex-col text-left"><span class="font-body-sm-medium text-body-sm-medium text-on-surface leading-tight">Rakesh</span><span class="font-label-xs text-label-xs text-on-surface-variant leading-tight">Proprietor</span></div></div></div></header><main class="relative w-full pt-14 px-margin bg-surface"><div class="flex flex-col w-full pb-8">
+<!-- Top Command & Filter Deck -->
+<div class="flex flex-col gap-space-sm mb-space-md bg-surface-container-lowest p-space-md rounded-xl shadow-sm">
+<div class="flex items-center justify-between gap-space-lg flex-wrap">
+<!-- Date Range Controls -->
+<div class="flex items-center gap-space-sm">
+<div class="inline-flex items-center bg-surface-container-low rounded-lg p-0.5">
+<button class="p-1 rounded-md text-on-surface-variant hover:bg-surface-container-high transition-colors" title="Previous 14 Days">
+<span class="material-symbols-outlined text-[18px]">chevron_left</span>
+</button>
+<button class="px-space-md py-1 rounded-md bg-surface-container-lowest text-primary font-body-sm-medium text-body-sm-medium shadow-sm flex items-center gap-1">
+<span class="material-symbols-outlined text-[16px]">today</span>
+<span>Today (14 Oct 2026)</span>
+</button>
+<button class="p-1 rounded-md text-on-surface-variant hover:bg-surface-container-high transition-colors" title="Next 14 Days">
+<span class="material-symbols-outlined text-[18px]">chevron_right</span>
+</button>
+</div>
+<div class="flex items-center gap-space-xs px-space-md py-1.5 rounded-lg bg-surface-container-low text-on-surface">
+<span class="material-symbols-outlined text-outline text-[18px]">date_range</span>
+<span class="font-body-md-medium text-body-md-medium">14 Oct – 27 Oct 2026</span>
+<span class="font-label-xs text-label-xs text-on-surface-variant px-1.5 py-0.5 rounded bg-surface-container-high ml-1">14 Nights</span>
+</div>
+<button class="flex items-center gap-1 px-space-md py-1.5 rounded-lg bg-surface-container-low text-on-surface-variant hover:text-on-surface hover:bg-surface-container-high transition-colors font-body-sm text-body-sm">
+<span class="material-symbols-outlined text-[16px]">calendar_month</span>
+<span>Jump to Date</span>
+</button>
+</div>
+<!-- Action Cluster -->
+<div class="flex items-center gap-space-sm ml-auto">
+<!-- Range Segments -->
+<div class="inline-flex p-0.5 rounded-lg bg-surface-container-low">
+<button class="px-space-md py-1 text-on-surface-variant hover:text-on-surface font-body-sm text-body-sm rounded-md transition-colors">7 Days</button>
+<button class="px-space-md py-1 bg-primary text-on-primary font-body-sm-medium text-body-sm-medium rounded-md shadow-sm">14 Days</button>
+<button class="px-space-md py-1 text-on-surface-variant hover:text-on-surface font-body-sm text-body-sm rounded-md transition-colors">30 Days</button>
+</div>
+<button class="flex items-center gap-1.5 px-space-md py-1.5 rounded-lg bg-surface-container-low text-on-surface hover:bg-surface-container-high transition-colors font-body-sm-medium text-body-sm-medium">
+<span class="material-symbols-outlined text-[18px]">picture_as_pdf</span>
+<span>Export Chart</span>
+</button>
+<button class="flex items-center gap-1.5 px-space-md py-1.5 rounded-lg bg-primary-container text-on-primary hover:opacity-95 transition-opacity font-body-sm-medium text-body-sm-medium shadow-sm">
+<span class="material-symbols-outlined text-[18px]">block</span>
+<span>+ Block Rooms / Maint</span>
+</button>
+</div>
+</div>
+<!-- Filter Pills Row -->
+<div class="flex items-center justify-between pt-space-xs">
+<div class="flex items-center gap-space-sm flex-wrap">
+<span class="font-label-xs text-label-xs text-on-surface-variant uppercase tracking-wider">Quick Filters:</span>
+<div class="flex items-center gap-1 px-space-md py-1 rounded-full bg-primary-container text-on-primary font-body-sm-medium text-body-sm-medium">
+<span>All Room Types (24)</span>
+<span class="material-symbols-outlined text-[14px]">arrow_drop_down</span>
+</div>
+<button class="px-space-md py-1 rounded-full bg-surface-container-low text-on-surface-variant hover:bg-surface-container-high font-body-sm text-body-sm transition-colors flex items-center gap-1">
+<span class="material-symbols-outlined text-[14px]">meeting_room</span>
+<span>Available Only (9)</span>
+</button>
+<button class="px-space-md py-1 rounded-full bg-surface-container-low text-on-surface-variant hover:bg-surface-container-high font-body-sm text-body-sm transition-colors flex items-center gap-1">
+<span class="material-symbols-outlined text-[14px] text-tertiary">warning</span>
+<span>Out of Order (2)</span>
+</button>
+<button class="px-space-md py-1 rounded-full bg-surface-container-low text-on-surface-variant hover:bg-surface-container-high font-body-sm text-body-sm transition-colors flex items-center gap-1">
+<span class="material-symbols-outlined text-[14px]">cleaning_services</span>
+<span>Dirty Inspection (3)</span>
+</button>
+</div>
+<!-- Realtime occupancy quick-read -->
+<div class="flex items-center gap-space-lg text-on-surface-variant font-body-sm text-body-sm">
+<div class="flex items-center gap-1.5">
+<span class="w-2 h-2 rounded-full bg-primary"></span>
+<span>Occupancy Today: <strong class="text-on-surface font-headline-sm text-headline-sm">82.4%</strong></span>
+</div>
+<div class="flex items-center gap-1.5">
+<span class="material-symbols-outlined text-[16px] text-secondary">flight_land</span>
+<span>Due In: <strong class="text-on-surface">6</strong></span>
+</div>
+<div class="flex items-center gap-1.5">
+<span class="material-symbols-outlined text-[16px] text-outline">flight_takeoff</span>
+<span>Due Out: <strong class="text-on-surface">4</strong></span>
+</div>
+</div>
+</div>
+</div>
+<!-- Main Grid Workspace -->
+<div class="flex gap-space-md w-full items-start">
+<!-- LEFT SIDEBAR: Unassigned Bookings Tray (240px) -->
+<aside class="w-[240px] shrink-0 flex flex-col gap-space-md">
+<!-- Unassigned Card Group -->
+<div class="bg-surface-container-lowest rounded-xl p-space-md shadow-sm flex flex-col gap-space-sm">
+<div class="flex items-center justify-between pb-space-xs">
+<div class="flex items-center gap-1.5">
+<span class="material-symbols-outlined text-secondary text-[20px]">assignment_late</span>
+<span class="font-headline-sm text-headline-sm text-on-surface">Unassigned</span>
+</div>
+<span class="px-2 py-0.5 rounded-full bg-secondary-fixed text-on-secondary-fixed font-label-md text-label-md">4 Pending</span>
+</div>
+<div class="p-space-sm bg-surface-container-low rounded-lg text-on-surface-variant font-body-sm text-body-sm flex items-start gap-1.5">
+<span class="material-symbols-outlined text-primary text-[16px] shrink-0 mt-0.5">drag_indicator</span>
+<span class="leading-snug">Drag card directly onto an open room row to commit allocation.</span>
+</div>
+<div class="flex flex-col gap-space-sm mt-1">
+<!-- Pending Card 1 -->
+<div class="group relative bg-surface p-space-sm rounded-lg hover:shadow-md transition-shadow cursor-grab active:cursor-grabbing border-l-4 border-l-secondary">
+<div class="flex items-center justify-between">
+<span class="font-body-md-medium text-body-md-medium text-on-surface">Priya Sharma</span>
+<span class="material-symbols-outlined text-outline group-hover:text-primary text-[16px]">drag_handle</span>
+</div>
+<div class="font-label-xs text-label-xs text-on-surface-variant">#HTL-9408 · Sea View Suite</div>
+<div class="flex items-center justify-between mt-1 text-on-surface">
+<span class="font-body-sm text-body-sm">14–18 Oct <strong class="text-primary">(4N)</strong></span>
+<span class="font-tabular-data text-tabular-data text-secondary font-semibold">₹18,000</span>
+</div>
+<div class="mt-1 flex items-center justify-between font-label-xs text-label-xs text-on-surface-variant">
+<span class="px-1.5 py-0.2 rounded bg-surface-container-high text-on-surface-variant">Pay on Arrival</span>
+<span>2 Adults</span>
+</div>
+</div>
+<!-- Pending Card 2 -->
+<div class="group relative bg-surface p-space-sm rounded-lg hover:shadow-md transition-shadow cursor-grab active:cursor-grabbing border-l-4 border-l-primary">
+<div class="flex items-center justify-between">
+<span class="font-body-md-medium text-body-md-medium text-on-surface">Amitav Sen</span>
+<span class="material-symbols-outlined text-outline group-hover:text-primary text-[16px]">drag_handle</span>
+</div>
+<div class="font-label-xs text-label-xs text-on-surface-variant">#HTL-9411 · Deluxe King</div>
+<div class="flex items-center justify-between mt-1 text-on-surface">
+<span class="font-body-sm text-body-sm">15–17 Oct <strong class="text-primary">(2N)</strong></span>
+<span class="font-tabular-data text-tabular-data text-primary font-semibold">₹8,400</span>
+</div>
+<div class="mt-1 flex items-center justify-between font-label-xs text-label-xs text-on-surface-variant">
+<span class="px-1.5 py-0.2 rounded bg-primary-fixed text-on-primary-fixed">Paid Online</span>
+<span>OTA: MMT</span>
+</div>
+</div>
+<!-- Pending Card 3 -->
+<div class="group relative bg-surface p-space-sm rounded-lg hover:shadow-md transition-shadow cursor-grab active:cursor-grabbing border-l-4 border-l-outline">
+<div class="flex items-center justify-between">
+<span class="font-body-md-medium text-body-md-medium text-on-surface">Dr. Ramesh Nair</span>
+<span class="material-symbols-outlined text-outline group-hover:text-primary text-[16px]">drag_handle</span>
+</div>
+<div class="font-label-xs text-label-xs text-on-surface-variant">#HTL-9415 · Exec Suite</div>
+<div class="flex items-center justify-between mt-1 text-on-surface">
+<span class="font-body-sm text-body-sm">14–16 Oct <strong class="text-primary">(2N)</strong></span>
+<span class="font-tabular-data text-tabular-data text-on-surface-variant font-semibold">₹15,000</span>
+</div>
+<div class="mt-1 flex items-center justify-between font-label-xs text-label-xs text-on-surface-variant">
+<span class="px-1.5 py-0.2 rounded bg-surface-container-high text-on-surface">Corp Billing</span>
+<span>Tata Medical</span>
+</div>
+</div>
+<!-- Pending Card 4 -->
+<div class="group relative bg-surface p-space-sm rounded-lg hover:shadow-md transition-shadow cursor-grab active:cursor-grabbing border-l-4 border-l-primary">
+<div class="flex items-center justify-between">
+<span class="font-body-md-medium text-body-md-medium text-on-surface">Sanya Malhotra</span>
+<span class="material-symbols-outlined text-outline group-hover:text-primary text-[16px]">drag_handle</span>
+</div>
+<div class="font-label-xs text-label-xs text-on-surface-variant">#HTL-9419 · Deluxe King</div>
+<div class="flex items-center justify-between mt-1 text-on-surface">
+<span class="font-body-sm text-body-sm">16–19 Oct <strong class="text-primary">(3N)</strong></span>
+<span class="font-tabular-data text-tabular-data text-primary font-semibold">₹12,600</span>
+</div>
+<div class="mt-1 flex items-center justify-between font-label-xs text-label-xs text-on-surface-variant">
+<span class="px-1.5 py-0.2 rounded bg-secondary-fixed text-on-secondary-fixed">Adv ₹5,000</span>
+<span>1 Adult</span>
+</div>
+</div>
+</div>
+</div>
+<!-- Quick Room Availability Snapshot -->
+<div class="bg-surface-container-lowest rounded-xl p-space-md shadow-sm flex flex-col gap-space-sm">
+<div class="flex items-center justify-between">
+<span class="font-headline-sm text-headline-sm text-on-surface">Inventory Status</span>
+<span class="material-symbols-outlined text-outline text-[18px]">pie_chart</span>
+</div>
+<div class="space-y-2 mt-1">
+<div>
+<div class="flex justify-between font-body-sm text-body-sm mb-1">
+<span class="text-on-surface-variant">Deluxe King/Twin</span>
+<span class="font-tabular-data text-tabular-data font-semibold text-on-surface">7 / 10 Avail</span>
+</div>
+<div class="w-full h-1.5 bg-surface-container-high rounded-full overflow-hidden">
+<div class="h-full bg-primary rounded-full" style="width: 70%"></div>
+</div>
+</div>
+<div>
+<div class="flex justify-between font-body-sm text-body-sm mb-1">
+<span class="text-on-surface-variant">Sea View Suites</span>
+<span class="font-tabular-data text-tabular-data font-semibold text-on-surface">2 / 8 Avail</span>
+</div>
+<div class="w-full h-1.5 bg-surface-container-high rounded-full overflow-hidden">
+<div class="h-full bg-tertiary rounded-full" style="width: 25%"></div>
+</div>
+</div>
+<div>
+<div class="flex justify-between font-body-sm text-body-sm mb-1">
+<span class="text-on-surface-variant">Executive Suites</span>
+<span class="font-tabular-data text-tabular-data font-semibold text-on-surface">3 / 6 Avail</span>
+</div>
+<div class="w-full h-1.5 bg-surface-container-high rounded-full overflow-hidden">
+<div class="h-full bg-secondary rounded-full" style="width: 50%"></div>
+</div>
+</div>
+</div>
+<div class="p-space-sm bg-surface-container-low rounded-lg mt-2 flex items-center justify-between">
+<div class="flex flex-col">
+<span class="font-label-xs text-label-xs text-on-surface-variant">Total Free Nights</span>
+<span class="font-metric-kpi text-metric-kpi text-primary leading-tight">138</span>
+</div>
+<button class="p-1 rounded bg-surface-container-lowest text-primary hover:bg-primary hover:text-on-primary transition-colors shadow-sm">
+<span class="material-symbols-outlined text-[18px]">tune</span>
+</button>
+</div>
+</div>
+</aside>
+<!-- MAIN INTERACTIVE TAPE CHART -->
+<section class="flex-1 min-w-0 bg-surface-container-lowest rounded-xl shadow-sm overflow-hidden flex flex-col">
+<!-- Tape Chart Viewport with Synced Horizontal Grid -->
+<div class="overflow-x-auto relative">
+<div class="min-w-[1360px] flex flex-col">
+<!-- DATE HEADER ROW -->
+<div class="flex items-stretch bg-surface-container-low sticky top-0 z-30 shadow-sm">
+<!-- Room Info Anchor Column (210px) -->
+<div class="w-[210px] shrink-0 p-space-sm bg-surface-container-low flex items-center justify-between">
+<span class="font-label-md text-label-md uppercase tracking-wider text-on-surface-variant font-bold">Room Unit / Fl</span>
+<span class="material-symbols-outlined text-outline text-[16px]">swap_vert</span>
+</div>
+<!-- 14 Date Columns (each approx 82px) -->
+<div class="flex-1 grid grid-cols-14">
+<!-- Day 1: 14 Oct (TODAY) -->
+<div class="p-2 text-center bg-primary/10 relative flex flex-col items-center justify-center">
+<span class="px-1.5 py-0.5 rounded-full bg-primary text-on-primary font-label-xs text-label-xs font-bold uppercase mb-0.5 tracking-tighter">Today</span>
+<span class="font-headline-sm text-headline-sm text-primary font-bold leading-none">14</span>
+<span class="font-label-xs text-label-xs text-primary font-medium">Wed</span>
+</div>
+<!-- Day 2: 15 Oct -->
+<div class="p-2 text-center flex flex-col items-center justify-center">
+<span class="font-headline-sm text-headline-sm text-on-surface font-semibold leading-none">15</span>
+<span class="font-label-xs text-label-xs text-on-surface-variant">Thu</span>
+</div>
+<!-- Day 3: 16 Oct -->
+<div class="p-2 text-center flex flex-col items-center justify-center">
+<span class="font-headline-sm text-headline-sm text-on-surface font-semibold leading-none">16</span>
+<span class="font-label-xs text-label-xs text-on-surface-variant">Fri</span>
+</div>
+<!-- Day 4: 17 Oct -->
+<div class="p-2 text-center flex flex-col items-center justify-center bg-surface-container-high/40">
+<span class="font-headline-sm text-headline-sm text-secondary font-bold leading-none">17</span>
+<span class="font-label-xs text-label-xs text-secondary font-medium">Sat</span>
+</div>
+<!-- Day 5: 18 Oct -->
+<div class="p-2 text-center flex flex-col items-center justify-center bg-surface-container-high/40">
+<span class="font-headline-sm text-headline-sm text-secondary font-bold leading-none">18</span>
+<span class="font-label-xs text-label-xs text-secondary font-medium">Sun</span>
+</div>
+<!-- Day 6: 19 Oct -->
+<div class="p-2 text-center flex flex-col items-center justify-center">
+<span class="font-headline-sm text-headline-sm text-on-surface font-semibold leading-none">19</span>
+<span class="font-label-xs text-label-xs text-on-surface-variant">Mon</span>
+</div>
+<!-- Day 7: 20 Oct -->
+<div class="p-2 text-center flex flex-col items-center justify-center">
+<span class="font-headline-sm text-headline-sm text-on-surface font-semibold leading-none">20</span>
+<span class="font-label-xs text-label-xs text-on-surface-variant">Tue</span>
+</div>
+<!-- Day 8: 21 Oct -->
+<div class="p-2 text-center flex flex-col items-center justify-center">
+<span class="font-headline-sm text-headline-sm text-on-surface font-semibold leading-none">21</span>
+<span class="font-label-xs text-label-xs text-on-surface-variant">Wed</span>
+</div>
+<!-- Day 9: 22 Oct -->
+<div class="p-2 text-center flex flex-col items-center justify-center">
+<span class="font-headline-sm text-headline-sm text-on-surface font-semibold leading-none">22</span>
+<span class="font-label-xs text-label-xs text-on-surface-variant">Thu</span>
+</div>
+<!-- Day 10: 23 Oct -->
+<div class="p-2 text-center flex flex-col items-center justify-center">
+<span class="font-headline-sm text-headline-sm text-on-surface font-semibold leading-none">23</span>
+<span class="font-label-xs text-label-xs text-on-surface-variant">Fri</span>
+</div>
+<!-- Day 11: 24 Oct -->
+<div class="p-2 text-center flex flex-col items-center justify-center bg-surface-container-high/40">
+<span class="font-headline-sm text-headline-sm text-secondary font-bold leading-none">24</span>
+<span class="font-label-xs text-label-xs text-secondary font-medium">Sat</span>
+</div>
+<!-- Day 12: 25 Oct -->
+<div class="p-2 text-center flex flex-col items-center justify-center bg-surface-container-high/40">
+<span class="font-headline-sm text-headline-sm text-secondary font-bold leading-none">25</span>
+<span class="font-label-xs text-label-xs text-secondary font-medium">Sun</span>
+</div>
+<!-- Day 13: 26 Oct -->
+<div class="p-2 text-center flex flex-col items-center justify-center">
+<span class="font-headline-sm text-headline-sm text-on-surface font-semibold leading-none">26</span>
+<span class="font-label-xs text-label-xs text-on-surface-variant">Mon</span>
+</div>
+<!-- Day 14: 27 Oct -->
+<div class="p-2 text-center flex flex-col items-center justify-center">
+<span class="font-headline-sm text-headline-sm text-on-surface font-semibold leading-none">27</span>
+<span class="font-label-xs text-label-xs text-on-surface-variant">Tue</span>
+</div>
+</div>
+</div>
+<!-- TAPE CHART BODY WITH ROOM ROWS -->
+<div class="relative flex flex-col divide-y-0">
+<!-- CATEGORY 1: DELUXE ROOMS -->
+<div class="bg-surface-container-high/50 px-space-md py-1.5 flex items-center justify-between sticky left-0 z-20">
+<div class="flex items-center gap-space-sm">
+<span class="material-symbols-outlined text-[16px] text-on-surface-variant cursor-pointer">expand_more</span>
+<span class="font-headline-sm text-headline-sm text-on-surface font-bold">Deluxe Rooms (101–110)</span>
+<span class="font-label-xs text-label-xs text-on-surface-variant px-2 py-0.5 rounded bg-surface-container-lowest font-medium">7 Active Units</span>
+</div>
+<span class="font-body-sm text-body-sm text-on-surface-variant pr-space-md">Avg ₹4,200/night</span>
+</div>
+<!-- Room 101 -->
+<div class="flex items-stretch h-12 relative group hover:bg-surface-container-low transition-colors">
+<div class="w-[210px] shrink-0 px-space-md flex items-center justify-between bg-surface-container-lowest group-hover:bg-surface-container-low z-10">
+<div class="flex flex-col">
+<div class="flex items-center gap-1.5">
+<span class="font-headline-sm text-headline-sm text-on-surface font-bold">101</span>
+<span class="font-label-xs text-label-xs text-on-surface-variant">King · Fl 1</span>
+</div>
+</div>
+<span class="px-1.5 py-0.5 rounded text-[10px] bg-primary-fixed text-on-primary-fixed font-semibold uppercase">Clean</span>
+</div>
+<!-- Grid Track 14 Days -->
+<div class="flex-1 grid grid-cols-14 relative bg-surface-container-lowest">
+<!-- Vertical Today Column Tint -->
+<div class="col-start-1 col-span-1 bg-primary/5 h-full pointer-events-none"></div>
+<!-- Timeline Bar: Rahul Patnaik (3N: 14-16 Oct) -->
+<div class="absolute top-1.5 bottom-1.5 left-[0%] w-[21.42%] bg-primary text-on-primary rounded-lg px-2 flex items-center justify-between shadow-sm cursor-pointer hover:brightness-110">
+<div class="flex items-center gap-1.5 truncate">
+<span class="material-symbols-outlined text-[14px]">hotel</span>
+<span class="font-body-sm-medium text-body-sm-medium truncate">Rahul Patnaik (3N)</span>
+</div>
+<span class="font-label-xs text-label-xs opacity-90 font-bold shrink-0">₹12.6k</span>
+</div>
+<!-- Timeline Bar: Sunita Jena (4N: 18-22 Oct) -->
+<div class="absolute top-1.5 bottom-1.5 left-[28.57%] w-[28.57%] bg-indigo-700 text-on-primary rounded-lg px-2 flex items-center justify-between shadow-sm cursor-pointer hover:brightness-110" style="background-color: #3730a3;">
+<div class="flex items-center gap-1.5 truncate">
+<span class="material-symbols-outlined text-[14px]">event_available</span>
+<span class="font-body-sm-medium text-body-sm-medium truncate">Sunita Jena (4N)</span>
+</div>
+<span class="font-label-xs text-label-xs opacity-90 font-bold shrink-0">Due In</span>
+</div>
+</div>
+</div>
+<!-- Room 102 -->
+<div class="flex items-stretch h-12 relative group hover:bg-surface-container-low transition-colors bg-surface-container-low/20">
+<div class="w-[210px] shrink-0 px-space-md flex items-center justify-between bg-surface-container-lowest group-hover:bg-surface-container-low z-10">
+<div class="flex flex-col">
+<div class="flex items-center gap-1.5">
+<span class="font-headline-sm text-headline-sm text-on-surface font-bold">102</span>
+<span class="font-label-xs text-label-xs text-on-surface-variant">Twin · Fl 1</span>
+</div>
+</div>
+<span class="px-1.5 py-0.5 rounded text-[10px] bg-surface-container-highest text-primary font-semibold uppercase">Inspected</span>
+</div>
+<div class="flex-1 grid grid-cols-14 relative">
+<div class="col-start-1 col-span-1 bg-primary/5 h-full pointer-events-none"></div>
+<!-- Timeline Bar: Meera Das (2N: 15-17 Oct) -->
+<div class="absolute top-1.5 bottom-1.5 left-[7.14%] w-[14.28%] bg-indigo-700 text-on-primary rounded-lg px-2 flex items-center justify-between shadow-sm cursor-pointer hover:brightness-110" style="background-color: #3730a3;">
+<div class="flex items-center gap-1.5 truncate">
+<span class="material-symbols-outlined text-[14px]">confirmation_number</span>
+<span class="font-body-sm-medium text-body-sm-medium truncate">Meera Das (2N)</span>
+</div>
+</div>
+<!-- Timeline Bar: Tapan Roy (5N: 19-24 Oct) -->
+<div class="absolute top-1.5 bottom-1.5 left-[35.71%] w-[35.71%] bg-primary text-on-primary rounded-lg px-2 flex items-center justify-between shadow-sm cursor-pointer hover:brightness-110">
+<div class="flex items-center gap-1.5 truncate">
+<span class="material-symbols-outlined text-[14px]">hotel</span>
+<span class="font-body-sm-medium text-body-sm-medium truncate">Tapan Roy (5N)</span>
+</div>
+<span class="font-label-xs text-label-xs opacity-90 font-bold shrink-0">Paid</span>
+</div>
+</div>
+</div>
+<!-- Room 103 -->
+<div class="flex items-stretch h-12 relative group hover:bg-surface-container-low transition-colors">
+<div class="w-[210px] shrink-0 px-space-md flex items-center justify-between bg-surface-container-lowest group-hover:bg-surface-container-low z-10">
+<div class="flex flex-col">
+<div class="flex items-center gap-1.5">
+<span class="font-headline-sm text-headline-sm text-on-surface font-bold">103</span>
+<span class="font-label-xs text-label-xs text-on-surface-variant">King · Fl 1</span>
+</div>
+</div>
+<span class="px-1.5 py-0.5 rounded text-[10px] bg-secondary-fixed text-on-secondary-fixed font-semibold uppercase">Dirty</span>
+</div>
+<div class="flex-1 grid grid-cols-14 relative">
+<div class="col-start-1 col-span-1 bg-primary/5 h-full pointer-events-none"></div>
+<!-- Checkout earlier today pill -->
+<div class="absolute top-1.5 bottom-1.5 left-[0%] w-[7.14%] bg-outline text-on-primary rounded-lg px-1.5 flex items-center justify-center text-center opacity-80 cursor-pointer">
+<span class="font-label-xs text-label-xs truncate">Out 10am</span>
+</div>
+<!-- Timeline Bar: Debabrata Mishra (3N: 16-19 Oct) -->
+<div class="absolute top-1.5 bottom-1.5 left-[14.28%] w-[21.42%] bg-indigo-700 text-on-primary rounded-lg px-2 flex items-center justify-between shadow-sm cursor-pointer" style="background-color: #3730a3;">
+<span class="font-body-sm-medium text-body-sm-medium truncate">D. Mishra (3N)</span>
+<span class="material-symbols-outlined text-[14px]">phone_iphone</span>
+</div>
+</div>
+</div>
+<!-- Room 104 -->
+<div class="flex items-stretch h-12 relative group hover:bg-surface-container-low transition-colors bg-surface-container-low/20">
+<div class="w-[210px] shrink-0 px-space-md flex items-center justify-between bg-surface-container-lowest group-hover:bg-surface-container-low z-10">
+<div class="flex flex-col">
+<div class="flex items-center gap-1.5">
+<span class="font-headline-sm text-headline-sm text-on-surface font-bold">104</span>
+<span class="font-label-xs text-label-xs text-on-surface-variant">King · Fl 1</span>
+</div>
+</div>
+<span class="px-1.5 py-0.5 rounded text-[10px] bg-primary-fixed text-on-primary-fixed font-semibold uppercase">Clean</span>
+</div>
+<div class="flex-1 grid grid-cols-14 relative">
+<div class="col-start-1 col-span-1 bg-primary/5 h-full pointer-events-none"></div>
+<!-- Vacant slot demonstration with subtle grid hover -->
+<div class="absolute inset-0 flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity pointer-events-none">
+<span class="font-label-xs text-label-xs text-outline-variant uppercase tracking-wider">Click or Drop to Book</span>
+</div>
+</div>
+</div>
+<!-- Room 105 -->
+<div class="flex items-stretch h-12 relative group hover:bg-surface-container-low transition-colors">
+<div class="w-[210px] shrink-0 px-space-md flex items-center justify-between bg-surface-container-lowest group-hover:bg-surface-container-low z-10">
+<div class="flex flex-col">
+<div class="flex items-center gap-1.5">
+<span class="font-headline-sm text-headline-sm text-on-surface font-bold">105</span>
+<span class="font-label-xs text-label-xs text-on-surface-variant">Twin · Fl 1</span>
+</div>
+</div>
+<span class="px-1.5 py-0.5 rounded text-[10px] bg-primary-fixed text-on-primary-fixed font-semibold uppercase">Clean</span>
+</div>
+<div class="flex-1 grid grid-cols-14 relative">
+<div class="col-start-1 col-span-1 bg-primary/5 h-full pointer-events-none"></div>
+<!-- Timeline Bar: Alok Panda (7N: 14-21 Oct) -->
+<div class="absolute top-1.5 bottom-1.5 left-[0%] w-[50%] bg-primary text-on-primary rounded-lg px-2 flex items-center justify-between shadow-sm cursor-pointer hover:brightness-110">
+<div class="flex items-center gap-1.5 truncate">
+<span class="material-symbols-outlined text-[14px]">hotel</span>
+<span class="font-body-sm-medium text-body-sm-medium truncate">Alok Panda (7N) · Long Stay</span>
+</div>
+<span class="font-label-xs text-label-xs bg-primary-container px-1 rounded">VIP</span>
+</div>
+</div>
+</div>
+<!-- Room 107: OUT OF ORDER (Plumbing) -->
+<div class="flex items-stretch h-12 relative group hover:bg-surface-container-low transition-colors bg-surface-container-low/20">
+<div class="w-[210px] shrink-0 px-space-md flex items-center justify-between bg-surface-container-lowest group-hover:bg-surface-container-low z-10">
+<div class="flex flex-col">
+<div class="flex items-center gap-1.5">
+<span class="font-headline-sm text-headline-sm text-tertiary font-bold">107</span>
+<span class="font-label-xs text-label-xs text-on-surface-variant">King · Fl 1</span>
+</div>
+</div>
+<span class="px-1.5 py-0.5 rounded text-[10px] bg-error-container text-on-error-container font-semibold uppercase">OOO</span>
+</div>
+<div class="flex-1 grid grid-cols-14 relative">
+<div class="col-start-1 col-span-1 bg-primary/5 h-full pointer-events-none"></div>
+<!-- Striped Out of Order Block: 13-16 Oct -->
+<div class="absolute top-1.5 bottom-1.5 left-[0%] w-[21.42%] rounded-lg px-2 flex items-center justify-between text-on-tertiary shadow-sm overflow-hidden" style="background: repeating-linear-gradient(45deg, #a11323, #a11323 10px, #c43038 10px, #c43038 20px);">
+<div class="flex items-center gap-1.5 drop-shadow">
+<span class="material-symbols-outlined text-[14px]">plumbing</span>
+<span class="font-body-sm-medium text-body-sm-medium truncate font-bold">Plumbing Overhaul</span>
+</div>
+<span class="font-label-xs text-label-xs drop-shadow">Till 16 Oct</span>
+</div>
+</div>
+</div>
+<!-- Room 108 -->
+<div class="flex items-stretch h-12 relative group hover:bg-surface-container-low transition-colors">
+<div class="w-[210px] shrink-0 px-space-md flex items-center justify-between bg-surface-container-lowest group-hover:bg-surface-container-low z-10">
+<div class="flex flex-col">
+<div class="flex items-center gap-1.5">
+<span class="font-headline-sm text-headline-sm text-on-surface font-bold">108</span>
+<span class="font-label-xs text-label-xs text-on-surface-variant">King · Fl 1</span>
+</div>
+</div>
+<span class="px-1.5 py-0.5 rounded text-[10px] bg-primary-fixed text-on-primary-fixed font-semibold uppercase">Clean</span>
+</div>
+<div class="flex-1 grid grid-cols-14 relative">
+<div class="col-start-1 col-span-1 bg-primary/5 h-full pointer-events-none"></div>
+<!-- Timeline Bar: Shreya Nanda (4N: 17-21 Oct) -->
+<div class="absolute top-1.5 bottom-1.5 left-[21.42%] w-[28.57%] bg-indigo-700 text-on-primary rounded-lg px-2 flex items-center justify-between shadow-sm cursor-pointer" style="background-color: #3730a3;">
+<span class="font-body-sm-medium text-body-sm-medium truncate">Shreya Nanda (4N)</span>
+<span class="font-label-xs text-label-xs opacity-90">Confirmed</span>
+</div>
+</div>
+</div>
+<!-- CATEGORY 2: SEA VIEW SUITES -->
+<div class="bg-surface-container-high/50 px-space-md py-1.5 flex items-center justify-between sticky left-0 z-20">
+<div class="flex items-center gap-space-sm">
+<span class="material-symbols-outlined text-[16px] text-on-surface-variant cursor-pointer">expand_more</span>
+<span class="font-headline-sm text-headline-sm text-on-surface font-bold">Sea View Suites (201–208)</span>
+<span class="font-label-xs text-label-xs text-on-surface-variant px-2 py-0.5 rounded bg-surface-container-lowest font-medium">5 Active Units</span>
+</div>
+<span class="font-body-sm text-body-sm text-on-surface-variant pr-space-md">Avg ₹6,500/night</span>
+</div>
+<!-- Room 201 (WITH ACTIVE POPOVER HOVER DEMONSTRATION) -->
+<div class="flex items-stretch h-12 relative group bg-surface-container-low/10">
+<div class="w-[210px] shrink-0 px-space-md flex items-center justify-between bg-surface-container-lowest z-10">
+<div class="flex flex-col">
+<div class="flex items-center gap-1.5">
+<span class="font-headline-sm text-headline-sm text-primary font-bold">201</span>
+<span class="font-label-xs text-label-xs text-on-surface-variant">Sea View · Fl 2</span>
+</div>
+</div>
+<span class="px-1.5 py-0.5 rounded text-[10px] bg-primary-fixed text-on-primary-fixed font-semibold uppercase">Clean</span>
+</div>
+<div class="flex-1 grid grid-cols-14 relative">
+<div class="col-start-1 col-span-1 bg-primary/5 h-full pointer-events-none"></div>
+<!-- ACTIVE RESERVATION BAR: Ananya Sahoo (14-17 Oct) -->
+<div class="absolute top-1.5 bottom-1.5 left-[0%] w-[21.42%] bg-primary text-on-primary rounded-lg px-2.5 flex items-center justify-between shadow-md cursor-pointer ring-2 ring-primary-fixed z-20">
+<div class="flex items-center gap-1.5 truncate">
+<span class="material-symbols-outlined text-[16px]">key</span>
+<span class="font-body-sm-medium text-body-sm-medium font-bold truncate">Ananya Sahoo (3N)</span>
+</div>
+<span class="font-label-xs text-label-xs px-1.5 py-0.5 rounded bg-primary-container text-on-primary font-semibold shrink-0">In-House</span>
+</div>
+<!-- INTERACTIVE / HIGHLIGHTED HOVER POPOVER ATTACHED TO ROOM 201 -->
+<div class="absolute top-12 left-[1%] w-[380px] bg-surface-container-lowest rounded-xl shadow-2xl p-space-md z-50 flex flex-col gap-space-sm border border-outline-variant/30">
+<!-- Header -->
+<div class="flex items-start justify-between">
+<div>
+<div class="flex items-center gap-2">
+<span class="font-headline-sm text-headline-sm text-on-surface font-bold">Ananya Sahoo</span>
+<span class="px-2 py-0.5 rounded-full bg-primary-container text-on-primary font-label-xs text-label-xs font-semibold">In-House</span>
+</div>
+<div class="font-label-xs text-label-xs text-on-surface-variant mt-0.5">Booking #HTL-9402 · Sea View Suite (201)</div>
+</div>
+<button class="p-1 text-on-surface-variant hover:text-on-surface rounded-md">
+<span class="material-symbols-outlined text-[16px]">close</span>
+</button>
+</div>
+<!-- Details Grid -->
+<div class="grid grid-cols-2 gap-space-xs p-space-sm bg-surface-container-low rounded-lg text-on-surface">
+<div>
+<span class="font-label-xs text-label-xs text-on-surface-variant block">Dates</span>
+<span class="font-body-sm-medium text-body-sm-medium">14 Oct – 17 Oct (3N)</span>
+</div>
+<div>
+<span class="font-label-xs text-label-xs text-on-surface-variant block">Check-in Time</span>
+<span class="font-body-sm-medium text-body-sm-medium">11:20 AM Today</span>
+</div>
+<div class="mt-1">
+<span class="font-label-xs text-label-xs text-on-surface-variant block">Guests &amp; Plan</span>
+<span class="font-body-sm-medium text-body-sm-medium">2 Adults · CP (Breakfast)</span>
+</div>
+<div class="mt-1">
+<span class="font-label-xs text-label-xs text-on-surface-variant block">Outstanding Due</span>
+<span class="font-body-sm-medium text-body-sm-medium text-tertiary font-bold">₹4,200 (Total ₹14.2k)</span>
+</div>
+</div>
+<!-- Special Note Box -->
+<div class="p-space-xs px-space-sm bg-surface-container rounded-md flex items-start gap-1.5 text-on-surface-variant">
+<span class="material-symbols-outlined text-[14px] text-secondary mt-0.5 shrink-0">notes</span>
+<p class="font-label-xs text-label-xs italic leading-tight">
+                      "Prefers high floor view, extra feather pillows provided. Late checkout requested at 1:00 PM."
+                    </p>
+</div>
+<!-- Quick Action Buttons -->
+<div class="flex items-center gap-space-xs pt-1">
+<button class="flex-1 py-1.5 px-space-sm rounded-lg bg-primary text-on-primary font-body-sm-medium text-body-sm-medium hover:bg-primary-container transition-colors flex items-center justify-center gap-1">
+<span class="material-symbols-outlined text-[16px]">receipt_long</span>
+<span>Folio [F5]</span>
+</button>
+<button class="py-1.5 px-space-sm rounded-lg bg-surface-container-high text-on-surface font-body-sm-medium text-body-sm-medium hover:bg-surface-container-highest transition-colors flex items-center justify-center gap-1">
+<span class="material-symbols-outlined text-[16px]">restaurant_menu</span>
+<span>KOT</span>
+</button>
+<button class="py-1.5 px-space-sm rounded-lg bg-surface-container-high text-on-surface font-body-sm-medium text-body-sm-medium hover:bg-surface-container-highest transition-colors flex items-center justify-center gap-1" title="Issue Keycard">
+<span class="material-symbols-outlined text-[16px]">credit_card</span>
+<span>Key #201</span>
+</button>
+</div>
+</div>
+<!-- Next Guest: Capt. Mohanty (4N: 17-21 Oct) -->
+<div class="absolute top-1.5 bottom-1.5 left-[21.42%] w-[28.57%] bg-indigo-700 text-on-primary rounded-lg px-2 flex items-center justify-between shadow-sm cursor-pointer" style="background-color: #3730a3;">
+<div class="flex items-center gap-1.5 truncate">
+<span class="material-symbols-outlined text-[14px]">event_seat</span>
+<span class="font-body-sm-medium text-body-sm-medium truncate">Capt. Mohanty (4N)</span>
+</div>
+<span class="font-label-xs text-label-xs opacity-90 font-bold shrink-0">Reserved</span>
+</div>
+</div>
+</div>
+<!-- Room 202 -->
+<div class="flex items-stretch h-12 relative group hover:bg-surface-container-low transition-colors">
+<div class="w-[210px] shrink-0 px-space-md flex items-center justify-between bg-surface-container-lowest group-hover:bg-surface-container-low z-10">
+<div class="flex flex-col">
+<div class="flex items-center gap-1.5">
+<span class="font-headline-sm text-headline-sm text-on-surface font-bold">202</span>
+<span class="font-label-xs text-label-xs text-on-surface-variant">Sea View · Fl 2</span>
+</div>
+</div>
+<span class="px-1.5 py-0.5 rounded text-[10px] bg-surface-container-highest text-primary font-semibold uppercase">Inspected</span>
+</div>
+<div class="flex-1 grid grid-cols-14 relative">
+<div class="col-start-1 col-span-1 bg-primary/5 h-full pointer-events-none"></div>
+<!-- Timeline Bar: Vikas Singhania (3N: 14-17 Oct) -->
+<div class="absolute top-1.5 bottom-1.5 left-[0%] w-[21.42%] bg-primary text-on-primary rounded-lg px-2 flex items-center justify-between shadow-sm cursor-pointer hover:brightness-110">
+<span class="font-body-sm-medium text-body-sm-medium truncate">Vikas Singhania (3N)</span>
+<span class="font-label-xs text-label-xs bg-primary-container px-1 rounded">OTA</span>
+</div>
+<!-- Timeline Bar: Tentative Block (2N: 20-22 Oct) -->
+<div class="absolute top-1.5 bottom-1.5 left-[42.85%] w-[14.28%] rounded-lg px-2 flex items-center justify-between shadow-sm cursor-pointer border border-dashed border-secondary bg-secondary-fixed/50 text-on-secondary-fixed">
+<span class="font-body-sm-medium text-body-sm-medium truncate">Hold: Wedding (2N)</span>
+<span class="material-symbols-outlined text-[14px]">lock_clock</span>
+</div>
+</div>
+</div>
+<!-- Room 203 -->
+<div class="flex items-stretch h-12 relative group hover:bg-surface-container-low transition-colors bg-surface-container-low/20">
+<div class="w-[210px] shrink-0 px-space-md flex items-center justify-between bg-surface-container-lowest group-hover:bg-surface-container-low z-10">
+<div class="flex flex-col">
+<div class="flex items-center gap-1.5">
+<span class="font-headline-sm text-headline-sm text-on-surface font-bold">203</span>
+<span class="font-label-xs text-label-xs text-on-surface-variant">Sea View · Fl 2</span>
+</div>
+</div>
+<span class="px-1.5 py-0.5 rounded text-[10px] bg-primary-fixed text-on-primary-fixed font-semibold uppercase">Clean</span>
+</div>
+<div class="flex-1 grid grid-cols-14 relative">
+<div class="col-start-1 col-span-1 bg-primary/5 h-full pointer-events-none"></div>
+<!-- Free slot until 22 Oct, then booking -->
+<div class="absolute top-1.5 bottom-1.5 left-[57.14%] w-[28.57%] bg-indigo-700 text-on-primary rounded-lg px-2 flex items-center justify-between shadow-sm cursor-pointer" style="background-color: #3730a3;">
+<span class="font-body-sm-medium text-body-sm-medium truncate">Naveen Choudhury (4N)</span>
+<span class="font-label-xs text-label-xs">₹26k</span>
+</div>
+</div>
+</div>
+<!-- Room 204 -->
+<div class="flex items-stretch h-12 relative group hover:bg-surface-container-low transition-colors">
+<div class="w-[210px] shrink-0 px-space-md flex items-center justify-between bg-surface-container-lowest group-hover:bg-surface-container-low z-10">
+<div class="flex flex-col">
+<div class="flex items-center gap-1.5">
+<span class="font-headline-sm text-headline-sm text-on-surface font-bold">204</span>
+<span class="font-label-xs text-label-xs text-on-surface-variant">Sea View · Fl 2</span>
+</div>
+</div>
+<span class="px-1.5 py-0.5 rounded text-[10px] bg-primary-fixed text-on-primary-fixed font-semibold uppercase">Clean</span>
+</div>
+<div class="flex-1 grid grid-cols-14 relative">
+<div class="col-start-1 col-span-1 bg-primary/5 h-full pointer-events-none"></div>
+<!-- Timeline Bar: Preeti Agarwal (5N: 15-20 Oct) -->
+<div class="absolute top-1.5 bottom-1.5 left-[7.14%] w-[35.71%] bg-indigo-700 text-on-primary rounded-lg px-2 flex items-center justify-between shadow-sm cursor-pointer" style="background-color: #3730a3;">
+<span class="font-body-sm-medium text-body-sm-medium truncate">Preeti Agarwal (5N)</span>
+<span class="material-symbols-outlined text-[14px]">family_restroom</span>
+</div>
+</div>
+</div>
+<!-- Room 206 -->
+<div class="flex items-stretch h-12 relative group hover:bg-surface-container-low transition-colors bg-surface-container-low/20">
+<div class="w-[210px] shrink-0 px-space-md flex items-center justify-between bg-surface-container-lowest group-hover:bg-surface-container-low z-10">
+<div class="flex flex-col">
+<div class="flex items-center gap-1.5">
+<span class="font-headline-sm text-headline-sm text-on-surface font-bold">206</span>
+<span class="font-label-xs text-label-xs text-on-surface-variant">Sea View · Fl 2</span>
+</div>
+</div>
+<span class="px-1.5 py-0.5 rounded text-[10px] bg-secondary-fixed text-on-secondary-fixed font-semibold uppercase">Dirty</span>
+</div>
+<div class="flex-1 grid grid-cols-14 relative">
+<div class="col-start-1 col-span-1 bg-primary/5 h-full pointer-events-none"></div>
+<!-- Timeline Bar: Deepankar Ray (6N: 18-24 Oct) -->
+<div class="absolute top-1.5 bottom-1.5 left-[28.57%] w-[42.85%] bg-primary text-on-primary rounded-lg px-2 flex items-center justify-between shadow-sm cursor-pointer hover:brightness-110">
+<span class="font-body-sm-medium text-body-sm-medium truncate">Deepankar Ray (6N)</span>
+<span class="font-label-xs text-label-xs">Direct Web</span>
+</div>
+</div>
+</div>
+<!-- CATEGORY 3: EXECUTIVE SUITES -->
+<div class="bg-surface-container-high/50 px-space-md py-1.5 flex items-center justify-between sticky left-0 z-20">
+<div class="flex items-center gap-space-sm">
+<span class="material-symbols-outlined text-[16px] text-on-surface-variant cursor-pointer">expand_more</span>
+<span class="font-headline-sm text-headline-sm text-on-surface font-bold">Executive Suites (301–306)</span>
+<span class="font-label-xs text-label-xs text-on-surface-variant px-2 py-0.5 rounded bg-surface-container-lowest font-medium">3 Active Units</span>
+</div>
+<span class="font-body-sm text-body-sm text-on-surface-variant pr-space-md">Avg ₹9,000/night</span>
+</div>
+<!-- Room 301 -->
+<div class="flex items-stretch h-12 relative group hover:bg-surface-container-low transition-colors">
+<div class="w-[210px] shrink-0 px-space-md flex items-center justify-between bg-surface-container-lowest group-hover:bg-surface-container-low z-10">
+<div class="flex flex-col">
+<div class="flex items-center gap-1.5">
+<span class="font-headline-sm text-headline-sm text-on-surface font-bold">301</span>
+<span class="font-label-xs text-label-xs text-on-surface-variant">Exec · Fl 3</span>
+</div>
+</div>
+<span class="px-1.5 py-0.5 rounded text-[10px] bg-primary-fixed text-on-primary-fixed font-semibold uppercase">Clean</span>
+</div>
+<div class="flex-1 grid grid-cols-14 relative">
+<div class="col-start-1 col-span-1 bg-primary/5 h-full pointer-events-none"></div>
+<!-- Timeline Bar: Rajeshwari Devi (4N: 14-18 Oct) -->
+<div class="absolute top-1.5 bottom-1.5 left-[0%] w-[28.57%] bg-primary text-on-primary rounded-lg px-2 flex items-center justify-between shadow-sm cursor-pointer hover:brightness-110">
+<div class="flex items-center gap-1.5 truncate">
+<span class="material-symbols-outlined text-[14px]">diamond</span>
+<span class="font-body-sm-medium text-body-sm-medium truncate">Rajeshwari Devi (4N)</span>
+</div>
+<span class="font-label-xs text-label-xs bg-primary-container px-1 rounded">VIP Direct</span>
+</div>
+</div>
+</div>
+<!-- Room 302 -->
+<div class="flex items-stretch h-12 relative group hover:bg-surface-container-low transition-colors bg-surface-container-low/20">
+<div class="w-[210px] shrink-0 px-space-md flex items-center justify-between bg-surface-container-lowest group-hover:bg-surface-container-low z-10">
+<div class="flex flex-col">
+<div class="flex items-center gap-1.5">
+<span class="font-headline-sm text-headline-sm text-on-surface font-bold">302</span>
+<span class="font-label-xs text-label-xs text-on-surface-variant">Exec · Fl 3</span>
+</div>
+</div>
+<span class="px-1.5 py-0.5 rounded text-[10px] bg-surface-container-highest text-primary font-semibold uppercase">Inspected</span>
+</div>
+<div class="flex-1 grid grid-cols-14 relative">
+<div class="col-start-1 col-span-1 bg-primary/5 h-full pointer-events-none"></div>
+<!-- Timeline Bar: Somnath Paul (3N: 15-18 Oct) -->
+<div class="absolute top-1.5 bottom-1.5 left-[7.14%] w-[21.42%] bg-indigo-700 text-on-primary rounded-lg px-2 flex items-center justify-between shadow-sm cursor-pointer" style="background-color: #3730a3;">
+<span class="font-body-sm-medium text-body-sm-medium truncate">Somnath Paul (3N)</span>
+<span class="font-label-xs text-label-xs opacity-80">Corp</span>
+</div>
+<!-- Timeline Bar: Kiran Bedi Ent. (5N: 20-25 Oct) -->
+<div class="absolute top-1.5 bottom-1.5 left-[42.85%] w-[35.71%] bg-primary text-on-primary rounded-lg px-2 flex items-center justify-between shadow-sm cursor-pointer hover:brightness-110">
+<span class="font-body-sm-medium text-body-sm-medium truncate">Kiran Bedi Deleg. (5N)</span>
+<span class="font-label-xs text-label-xs font-bold">Paid</span>
+</div>
+</div>
+</div>
+<!-- Room 304: OUT OF ORDER (AC Unit) -->
+<div class="flex items-stretch h-12 relative group hover:bg-surface-container-low transition-colors">
+<div class="w-[210px] shrink-0 px-space-md flex items-center justify-between bg-surface-container-lowest group-hover:bg-surface-container-low z-10">
+<div class="flex flex-col">
+<div class="flex items-center gap-1.5">
+<span class="font-headline-sm text-headline-sm text-tertiary font-bold">304</span>
+<span class="font-label-xs text-label-xs text-on-surface-variant">Exec · Fl 3</span>
+</div>
+</div>
+<span class="px-1.5 py-0.5 rounded text-[10px] bg-error-container text-on-error-container font-semibold uppercase">OOO</span>
+</div>
+<div class="flex-1 grid grid-cols-14 relative">
+<div class="col-start-1 col-span-1 bg-primary/5 h-full pointer-events-none"></div>
+<!-- Striped Out of Order Block: 14-17 Oct -->
+<div class="absolute top-1.5 bottom-1.5 left-[0%] w-[21.42%] rounded-lg px-2 flex items-center justify-between text-on-tertiary shadow-sm overflow-hidden" style="background: repeating-linear-gradient(45deg, #a11323, #a11323 10px, #c43038 10px, #c43038 20px);">
+<div class="flex items-center gap-1.5 drop-shadow">
+<span class="material-symbols-outlined text-[14px]">ac_unit</span>
+<span class="font-body-sm-medium text-body-sm-medium truncate font-bold">HVAC Compress. Fix</span>
+</div>
+<span class="font-label-xs text-label-xs drop-shadow">Till 17 Oct</span>
+</div>
+</div>
+</div>
+</div>
+</div>
+</div>
+<!-- FOOTER COLOR LEGEND & STATUS ANCHORS -->
+<div class="p-space-md bg-surface-container-low border-t border-outline-variant/20 flex items-center justify-between flex-wrap gap-space-md">
+<div class="flex items-center gap-space-lg flex-wrap">
+<span class="font-label-xs text-label-xs text-on-surface-variant uppercase tracking-wider font-bold">Status Legend:</span>
+<div class="flex items-center gap-1.5">
+<span class="w-3.5 h-3.5 rounded bg-primary"></span>
+<span class="font-body-sm text-body-sm text-on-surface">Confirmed / In-House</span>
+</div>
+<div class="flex items-center gap-1.5">
+<span class="w-3.5 h-3.5 rounded" style="background-color: #3730a3;"></span>
+<span class="font-body-sm text-body-sm text-on-surface">Reserved / Due In</span>
+</div>
+<div class="flex items-center gap-1.5">
+<span class="w-3.5 h-3.5 rounded bg-outline"></span>
+<span class="font-body-sm text-body-sm text-on-surface">Checked Out Today</span>
+</div>
+<div class="flex items-center gap-1.5">
+<span class="w-3.5 h-3.5 rounded border border-dashed border-secondary bg-secondary-fixed"></span>
+<span class="font-body-sm text-body-sm text-on-surface">Tentative / Hold</span>
+</div>
+<div class="flex items-center gap-1.5">
+<span class="w-3.5 h-3.5 rounded" style="background: repeating-linear-gradient(45deg, #a11323, #a11323 3px, #c43038 3px, #c43038 6px);"></span>
+<span class="font-body-sm text-body-sm text-on-surface">Out of Order (Maintenance)</span>
+</div>
+<div class="flex items-center gap-1.5">
+<span class="w-3.5 h-3.5 rounded bg-surface-container-highest"></span>
+<span class="font-body-sm text-body-sm text-on-surface">Unassigned Slot</span>
+</div>
+</div>
+<div class="flex items-center gap-space-md text-on-surface-variant font-label-xs text-label-xs">
+<span>Shortcuts: <kbd class="px-1 py-0.5 rounded bg-surface-container-lowest font-mono">F5</kbd> Folio · <kbd class="px-1 py-0.5 rounded bg-surface-container-lowest font-mono">N</kbd> New Res · <kbd class="px-1 py-0.5 rounded bg-surface-container-lowest font-mono">T</kbd> Jump Today</span>
+</div>
+</div>
+</section>
+</div>
+</div></main></div></body></html>

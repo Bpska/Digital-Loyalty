@@ -1,0 +1,2596 @@
+{
+  "openapi": "3.0.0",
+  "paths": {
+    "/api/v1/auth/register/customer": {
+      "post": {
+        "operationId": "IdentityController_registerCustomer[0]",
+        "parameters": [],
+        "responses": {
+          "201": {
+            "description": ""
+          }
+        },
+        "summary": "Create a customer account and mobile device session",
+        "tags": [
+          "identity"
+        ]
+      }
+    },
+    "/api/v1/identity/register/customer": {
+      "post": {
+        "operationId": "IdentityController_registerCustomer[1]",
+        "parameters": [],
+        "responses": {
+          "201": {
+            "description": ""
+          }
+        },
+        "summary": "Create a customer account and mobile device session",
+        "tags": [
+          "identity"
+        ]
+      }
+    },
+    "/api/v1/auth/register/business": {
+      "post": {
+        "operationId": "IdentityController_registerBusiness[0]",
+        "parameters": [],
+        "responses": {
+          "201": {
+            "description": ""
+          }
+        },
+        "summary": "Create a business owner, business, membership, and device session",
+        "tags": [
+          "identity"
+        ]
+      }
+    },
+    "/api/v1/identity/register/business": {
+      "post": {
+        "operationId": "IdentityController_registerBusiness[1]",
+        "parameters": [],
+        "responses": {
+          "201": {
+            "description": ""
+          }
+        },
+        "summary": "Create a business owner, business, membership, and device session",
+        "tags": [
+          "identity"
+        ]
+      }
+    },
+    "/api/v1/auth/login": {
+      "post": {
+        "operationId": "IdentityController_login[0]",
+        "parameters": [],
+        "responses": {
+          "201": {
+            "description": ""
+          }
+        },
+        "summary": "Authenticate with email and password",
+        "tags": [
+          "identity"
+        ]
+      }
+    },
+    "/api/v1/identity/login": {
+      "post": {
+        "operationId": "IdentityController_login[1]",
+        "parameters": [],
+        "responses": {
+          "201": {
+            "description": ""
+          }
+        },
+        "summary": "Authenticate with email and password",
+        "tags": [
+          "identity"
+        ]
+      }
+    },
+    "/api/v1/auth/refresh": {
+      "post": {
+        "operationId": "IdentityController_refresh[0]",
+        "parameters": [],
+        "responses": {
+          "201": {
+            "description": ""
+          }
+        },
+        "summary": "Rotate an opaque refresh token and issue a new access token",
+        "tags": [
+          "identity"
+        ]
+      }
+    },
+    "/api/v1/identity/refresh": {
+      "post": {
+        "operationId": "IdentityController_refresh[1]",
+        "parameters": [],
+        "responses": {
+          "201": {
+            "description": ""
+          }
+        },
+        "summary": "Rotate an opaque refresh token and issue a new access token",
+        "tags": [
+          "identity"
+        ]
+      }
+    },
+    "/api/v1/auth/sessions": {
+      "get": {
+        "operationId": "IdentityController_listSessions[0]",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "List the current user active device sessions",
+        "tags": [
+          "identity"
+        ]
+      }
+    },
+    "/api/v1/identity/sessions": {
+      "get": {
+        "operationId": "IdentityController_listSessions[1]",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "List the current user active device sessions",
+        "tags": [
+          "identity"
+        ]
+      }
+    },
+    "/api/v1/auth/sessions/{sessionId}": {
+      "delete": {
+        "operationId": "IdentityController_revokeSession[0]",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Revoke one device session",
+        "tags": [
+          "identity"
+        ]
+      }
+    },
+    "/api/v1/identity/sessions/{sessionId}": {
+      "delete": {
+        "operationId": "IdentityController_revokeSession[1]",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Revoke one device session",
+        "tags": [
+          "identity"
+        ]
+      }
+    },
+    "/api/v1/auth/logout-everywhere": {
+      "post": {
+        "operationId": "IdentityController_logoutEverywhere[0]",
+        "parameters": [],
+        "responses": {
+          "201": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Revoke all device sessions for the current user",
+        "tags": [
+          "identity"
+        ]
+      }
+    },
+    "/api/v1/identity/logout-everywhere": {
+      "post": {
+        "operationId": "IdentityController_logoutEverywhere[1]",
+        "parameters": [],
+        "responses": {
+          "201": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Revoke all device sessions for the current user",
+        "tags": [
+          "identity"
+        ]
+      }
+    },
+    "/api/v1/tenancy/memberships": {
+      "get": {
+        "operationId": "TenancyController_memberships",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "List active businesses available to the current user",
+        "tags": [
+          "tenancy"
+        ]
+      }
+    },
+    "/api/v1/tenancy/current": {
+      "get": {
+        "operationId": "TenancyController_current",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Get the active tenant derived from the verified access token membership",
+        "tags": [
+          "tenancy"
+        ]
+      }
+    },
+    "/api/v1/health": {
+      "get": {
+        "operationId": "HealthController_status",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "summary": "Compatibility liveness probe",
+        "tags": [
+          "health"
+        ]
+      }
+    },
+    "/api/v1/health/live": {
+      "get": {
+        "operationId": "HealthController_live",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "summary": "Process liveness probe",
+        "tags": [
+          "health"
+        ]
+      }
+    },
+    "/api/v1/health/ready": {
+      "get": {
+        "operationId": "HealthController_ready",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "summary": "PostgreSQL and Redis readiness probe",
+        "tags": [
+          "health"
+        ]
+      }
+    },
+    "/api/v1/app/config": {
+      "get": {
+        "operationId": "AppConfigController_getConfig",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "summary": "Return minimum supported mobile versions",
+        "tags": [
+          "app"
+        ]
+      }
+    },
+    "/api/v1/branches/business/{businessId}": {
+      "get": {
+        "operationId": "BranchesController_list",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "List branches for the authenticated business",
+        "tags": [
+          "branches"
+        ]
+      }
+    },
+    "/api/v1/branches/{branchId}": {
+      "get": {
+        "operationId": "BranchesController_get",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "tags": [
+          "branches"
+        ]
+      },
+      "patch": {
+        "operationId": "BranchesController_update",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "tags": [
+          "branches"
+        ]
+      },
+      "delete": {
+        "operationId": "BranchesController_remove",
+        "parameters": [],
+        "responses": {
+          "204": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "tags": [
+          "branches"
+        ]
+      }
+    },
+    "/api/v1/branches": {
+      "post": {
+        "operationId": "BranchesController_create",
+        "parameters": [],
+        "responses": {
+          "201": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "tags": [
+          "branches"
+        ]
+      }
+    },
+    "/api/v1/business/catalogue/items": {
+      "get": {
+        "operationId": "CatalogueController_list",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "tags": [
+          "business-catalogue"
+        ]
+      },
+      "post": {
+        "operationId": "CatalogueController_create",
+        "parameters": [],
+        "responses": {
+          "201": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "tags": [
+          "business-catalogue"
+        ]
+      }
+    },
+    "/api/v1/business/catalogue/setup": {
+      "get": {
+        "operationId": "CatalogueController_setup",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "tags": [
+          "business-catalogue"
+        ]
+      }
+    },
+    "/api/v1/business/catalogue/setup/retail": {
+      "post": {
+        "operationId": "CatalogueController_provision",
+        "parameters": [],
+        "responses": {
+          "201": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "tags": [
+          "business-catalogue"
+        ]
+      }
+    },
+    "/api/v1/business/sales": {
+      "get": {
+        "operationId": "SalesController_list",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "tags": [
+          "business-sales"
+        ]
+      }
+    },
+    "/api/v1/business/sales/{documentId}": {
+      "get": {
+        "operationId": "SalesController_get",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "tags": [
+          "business-sales"
+        ]
+      }
+    },
+    "/api/v1/business/sales/finalize": {
+      "post": {
+        "operationId": "SalesController_finalize",
+        "parameters": [
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "201": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "tags": [
+          "business-sales"
+        ]
+      }
+    },
+    "/api/v1/business/sales/cash-drawers/open": {
+      "post": {
+        "operationId": "SalesController_openDrawer",
+        "parameters": [],
+        "responses": {
+          "201": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "tags": [
+          "business-sales"
+        ]
+      }
+    },
+    "/api/v1/business/sales/cash-drawers/{drawerId}/close": {
+      "post": {
+        "operationId": "SalesController_closeDrawer",
+        "parameters": [],
+        "responses": {
+          "201": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "tags": [
+          "business-sales"
+        ]
+      }
+    },
+    "/api/v1/business/reports/sales-register": {
+      "get": {
+        "operationId": "BillingReportsController_sales",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "tags": [
+          "business-reports"
+        ]
+      }
+    },
+    "/api/v1/business/reports/gst-summary": {
+      "get": {
+        "operationId": "BillingReportsController_gst",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "tags": [
+          "business-reports"
+        ]
+      }
+    },
+    "/api/v1/business/restaurant/setup": {
+      "post": {
+        "operationId": "RestaurantController_provision",
+        "parameters": [],
+        "responses": {
+          "201": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "tags": [
+          "business-restaurant"
+        ]
+      },
+      "get": {
+        "operationId": "RestaurantController_setup",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "tags": [
+          "business-restaurant"
+        ]
+      }
+    },
+    "/api/v1/business/restaurant/tables/{tableId}/open": {
+      "post": {
+        "operationId": "RestaurantController_open",
+        "parameters": [],
+        "responses": {
+          "201": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "tags": [
+          "business-restaurant"
+        ]
+      }
+    },
+    "/api/v1/business/restaurant/sessions/{sessionId}/close": {
+      "post": {
+        "operationId": "RestaurantController_close",
+        "parameters": [],
+        "responses": {
+          "201": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "tags": [
+          "business-restaurant"
+        ]
+      }
+    },
+    "/api/v1/business/restaurant/orders": {
+      "post": {
+        "operationId": "RestaurantController_order",
+        "parameters": [
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "201": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "tags": [
+          "business-restaurant"
+        ]
+      }
+    },
+    "/api/v1/business/restaurant/orders/{documentId}/kot": {
+      "post": {
+        "operationId": "RestaurantController_kot",
+        "parameters": [],
+        "responses": {
+          "201": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "tags": [
+          "business-restaurant"
+        ]
+      }
+    },
+    "/api/v1/business/restaurant/kitchen": {
+      "get": {
+        "operationId": "RestaurantController_kitchen",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "tags": [
+          "business-restaurant"
+        ]
+      }
+    },
+    "/api/v1/business/restaurant/kitchen/{ticketId}/status": {
+      "post": {
+        "operationId": "RestaurantController_status",
+        "parameters": [],
+        "responses": {
+          "201": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "tags": [
+          "business-restaurant"
+        ]
+      }
+    },
+    "/api/v1/business/restaurant/modifier-groups": {
+      "post": {
+        "operationId": "RestaurantController_modifierGroup",
+        "parameters": [],
+        "responses": {
+          "201": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "tags": [
+          "business-restaurant"
+        ]
+      }
+    },
+    "/api/v1/business/restaurant/items/{itemId}/modifier-groups": {
+      "post": {
+        "operationId": "RestaurantController_attachGroup",
+        "parameters": [],
+        "responses": {
+          "201": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "tags": [
+          "business-restaurant"
+        ]
+      }
+    },
+    "/api/v1/business/restaurant/recipes": {
+      "post": {
+        "operationId": "RestaurantController_recipe",
+        "parameters": [],
+        "responses": {
+          "201": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "tags": [
+          "business-restaurant"
+        ]
+      }
+    },
+    "/api/v1/business/restaurant/sessions/{sessionId}/transfer": {
+      "post": {
+        "operationId": "RestaurantController_transfer",
+        "parameters": [],
+        "responses": {
+          "201": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "tags": [
+          "business-restaurant"
+        ]
+      }
+    },
+    "/api/v1/business/restaurant/sessions/{sessionId}/merge": {
+      "post": {
+        "operationId": "RestaurantController_merge",
+        "parameters": [],
+        "responses": {
+          "201": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "tags": [
+          "business-restaurant"
+        ]
+      }
+    },
+    "/api/v1/customer/dashboard": {
+      "get": {
+        "operationId": "CustomerController_dashboard",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "tags": [
+          "customer"
+        ]
+      }
+    },
+    "/api/v1/customer/profile": {
+      "get": {
+        "operationId": "CustomerController_profile",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "tags": [
+          "customer"
+        ]
+      },
+      "patch": {
+        "operationId": "CustomerController_updateProfile",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "tags": [
+          "customer"
+        ]
+      }
+    },
+    "/api/v1/customer/profile/avatar": {
+      "post": {
+        "operationId": "CustomerController_uploadAvatar",
+        "parameters": [],
+        "responses": {
+          "201": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "tags": [
+          "customer"
+        ]
+      }
+    },
+    "/api/v1/customer/support": {
+      "post": {
+        "operationId": "CustomerController_support",
+        "parameters": [],
+        "responses": {
+          "202": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "tags": [
+          "customer"
+        ]
+      }
+    },
+    "/api/v1/customer/change-password": {
+      "post": {
+        "operationId": "CustomerController_changePassword",
+        "parameters": [],
+        "responses": {
+          "204": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "tags": [
+          "customer"
+        ]
+      }
+    },
+    "/api/v1/customer/account": {
+      "delete": {
+        "operationId": "CustomerController_deleteAccount",
+        "parameters": [],
+        "responses": {
+          "204": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "tags": [
+          "customer"
+        ]
+      }
+    },
+    "/api/v1/customer/nearby-branches": {
+      "get": {
+        "operationId": "CustomerController_nearby",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "tags": [
+          "customer"
+        ]
+      }
+    },
+    "/api/v1/customer/rewards": {
+      "get": {
+        "operationId": "CustomerController_rewards",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "tags": [
+          "customer"
+        ]
+      }
+    },
+    "/api/v1/customer/points-history": {
+      "get": {
+        "operationId": "CustomerController_pointsHistory",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "tags": [
+          "customer"
+        ]
+      }
+    },
+    "/api/v1/customer/coupons": {
+      "get": {
+        "operationId": "CustomerController_coupons",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "tags": [
+          "customer"
+        ]
+      }
+    },
+    "/api/v1/customer/coupons/{id}/claim": {
+      "post": {
+        "operationId": "CustomerController_claimCoupon",
+        "parameters": [],
+        "responses": {
+          "201": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "tags": [
+          "customer"
+        ]
+      }
+    },
+    "/api/v1/customer/checkins/history": {
+      "get": {
+        "operationId": "CustomerController_checkInHistory",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "tags": [
+          "customer"
+        ]
+      }
+    },
+    "/api/v1/customer/loyalty-history": {
+      "get": {
+        "operationId": "CustomerController_loyaltyHistory",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "tags": [
+          "customer"
+        ]
+      }
+    },
+    "/api/v1/customer/notifications": {
+      "get": {
+        "operationId": "CustomerController_notifications",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "tags": [
+          "customer"
+        ]
+      },
+      "delete": {
+        "operationId": "CustomerController_clearNotifications",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "tags": [
+          "customer"
+        ]
+      }
+    },
+    "/api/v1/customer/notifications/{id}/read": {
+      "post": {
+        "operationId": "CustomerController_markRead",
+        "parameters": [],
+        "responses": {
+          "201": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "tags": [
+          "customer"
+        ]
+      }
+    },
+    "/api/v1/customer/notifications/read-all": {
+      "post": {
+        "operationId": "CustomerController_markAllRead",
+        "parameters": [],
+        "responses": {
+          "201": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "tags": [
+          "customer"
+        ]
+      }
+    },
+    "/api/v1/customer/push-devices": {
+      "post": {
+        "operationId": "CustomerController_registerDevice",
+        "parameters": [],
+        "responses": {
+          "201": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "tags": [
+          "customer"
+        ]
+      }
+    },
+    "/api/v1/customer/reviews/generate": {
+      "post": {
+        "operationId": "CustomerController_generateReview",
+        "parameters": [],
+        "responses": {
+          "201": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "tags": [
+          "customer"
+        ]
+      }
+    },
+    "/api/v1/customer/reviews/track-selection": {
+      "post": {
+        "operationId": "CustomerController_trackSelection",
+        "parameters": [],
+        "responses": {
+          "202": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "tags": [
+          "customer"
+        ]
+      }
+    },
+    "/api/v1/customer/reviews/track-click": {
+      "post": {
+        "operationId": "CustomerController_trackClick",
+        "parameters": [],
+        "responses": {
+          "202": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "tags": [
+          "customer"
+        ]
+      }
+    },
+    "/api/v1/checkins": {
+      "post": {
+        "operationId": "CustomerCheckInController_submit",
+        "parameters": [],
+        "responses": {
+          "201": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "tags": [
+          "customer-checkins"
+        ]
+      }
+    },
+    "/api/v1/business/hotel/amenities": {
+      "get": {
+        "operationId": "HotelController_amenities",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "tags": [
+          "business-hotel"
+        ]
+      }
+    },
+    "/api/v1/business/hotel/properties": {
+      "get": {
+        "operationId": "HotelController_list",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "tags": [
+          "business-hotel"
+        ]
+      },
+      "post": {
+        "operationId": "HotelController_create",
+        "parameters": [
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "201": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "tags": [
+          "business-hotel"
+        ]
+      }
+    },
+    "/api/v1/business/hotel/properties/{id}": {
+      "get": {
+        "operationId": "HotelController_get",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "tags": [
+          "business-hotel"
+        ]
+      },
+      "patch": {
+        "operationId": "HotelController_update",
+        "parameters": [
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "tags": [
+          "business-hotel"
+        ]
+      }
+    },
+    "/api/v1/business/hotel/properties/{id}/amenities": {
+      "post": {
+        "operationId": "HotelController_setAmenities",
+        "parameters": [
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "201": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "tags": [
+          "business-hotel"
+        ]
+      }
+    },
+    "/api/v1/business/hotel/properties/{id}/policies": {
+      "post": {
+        "operationId": "HotelController_policy",
+        "parameters": [
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "201": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "tags": [
+          "business-hotel"
+        ]
+      }
+    },
+    "/api/v1/business/hotel/properties/{id}/room-types": {
+      "post": {
+        "operationId": "HotelController_roomType",
+        "parameters": [
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "201": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "tags": [
+          "business-hotel"
+        ]
+      }
+    },
+    "/api/v1/business/hotel/room-types/{id}": {
+      "patch": {
+        "operationId": "HotelController_updateRoomType",
+        "parameters": [
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "tags": [
+          "business-hotel"
+        ]
+      }
+    },
+    "/api/v1/business/hotel/properties/{id}/rooms": {
+      "post": {
+        "operationId": "HotelController_room",
+        "parameters": [
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "201": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "tags": [
+          "business-hotel"
+        ]
+      }
+    },
+    "/api/v1/business/hotel/rooms/{id}": {
+      "patch": {
+        "operationId": "HotelController_updateRoom",
+        "parameters": [
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "tags": [
+          "business-hotel"
+        ]
+      }
+    },
+    "/api/v1/business/hotel/properties/{id}/rate-plans": {
+      "post": {
+        "operationId": "HotelController_ratePlan",
+        "parameters": [
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "201": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "tags": [
+          "business-hotel"
+        ]
+      }
+    },
+    "/api/v1/business/hotel/rate-plans/{id}": {
+      "patch": {
+        "operationId": "HotelController_updateRatePlan",
+        "parameters": [
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "tags": [
+          "business-hotel"
+        ]
+      }
+    },
+    "/api/v1/business/hotel/properties/{propertyId}/ari": {
+      "get": {
+        "operationId": "HotelAriController_calendar",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "tags": [
+          "business-hotel-ari"
+        ]
+      }
+    },
+    "/api/v1/business/hotel/properties/{propertyId}/ari/generate": {
+      "post": {
+        "operationId": "HotelAriController_generate",
+        "parameters": [
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "201": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "tags": [
+          "business-hotel-ari"
+        ]
+      }
+    },
+    "/api/v1/business/hotel/properties/{propertyId}/ari/bulk": {
+      "post": {
+        "operationId": "HotelAriController_bulk",
+        "parameters": [
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "201": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "tags": [
+          "business-hotel-ari"
+        ]
+      }
+    },
+    "/api/v1/business/hotel/properties/{propertyId}/ari/undo-last": {
+      "post": {
+        "operationId": "HotelAriController_undo",
+        "parameters": [
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "201": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "tags": [
+          "business-hotel-ari"
+        ]
+      }
+    },
+    "/api/v1/public/hotels/{propertyId}/quotes": {
+      "post": {
+        "operationId": "PublicHotelPricingController_quote",
+        "parameters": [],
+        "responses": {
+          "201": {
+            "description": ""
+          }
+        },
+        "tags": [
+          "public-hotels"
+        ]
+      }
+    },
+    "/api/v1/public/hotels/quotes/{quoteId}/verify": {
+      "post": {
+        "operationId": "PublicHotelPricingController_verify",
+        "parameters": [],
+        "responses": {
+          "201": {
+            "description": ""
+          }
+        },
+        "tags": [
+          "public-hotels"
+        ]
+      }
+    },
+    "/api/v1/business/hotel/properties/{propertyId}/pricing": {
+      "get": {
+        "operationId": "BusinessHotelPricingController_list",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "tags": [
+          "business-hotel-pricing"
+        ]
+      }
+    },
+    "/api/v1/business/hotel/properties/{propertyId}/pricing/promotions": {
+      "post": {
+        "operationId": "BusinessHotelPricingController_promotion",
+        "parameters": [
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "201": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "tags": [
+          "business-hotel-pricing"
+        ]
+      }
+    },
+    "/api/v1/business/hotel/properties/{propertyId}/pricing/tax-slabs": {
+      "post": {
+        "operationId": "BusinessHotelPricingController_tax",
+        "parameters": [
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "201": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "tags": [
+          "business-hotel-pricing"
+        ]
+      }
+    },
+    "/api/v1/customer/hotel/holds": {
+      "post": {
+        "operationId": "CustomerHotelBookingController_hold",
+        "parameters": [
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "201": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "tags": [
+          "customer-hotel-bookings"
+        ]
+      }
+    },
+    "/api/v1/customer/hotel/holds/{id}/confirm": {
+      "post": {
+        "operationId": "CustomerHotelBookingController_confirm",
+        "parameters": [
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "201": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "tags": [
+          "customer-hotel-bookings"
+        ]
+      }
+    },
+    "/api/v1/customer/hotel/bookings": {
+      "get": {
+        "operationId": "CustomerHotelBookingController_list",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "tags": [
+          "customer-hotel-bookings"
+        ]
+      }
+    },
+    "/api/v1/customer/hotel/bookings/{id}": {
+      "get": {
+        "operationId": "CustomerHotelBookingController_get",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "tags": [
+          "customer-hotel-bookings"
+        ]
+      }
+    },
+    "/api/v1/business/hotel/bookings": {
+      "get": {
+        "operationId": "BusinessHotelBookingController_list",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "tags": [
+          "business-hotel-bookings"
+        ]
+      }
+    },
+    "/api/v1/business/hotel/bookings/{id}": {
+      "get": {
+        "operationId": "BusinessHotelBookingController_get",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "tags": [
+          "business-hotel-bookings"
+        ]
+      }
+    },
+    "/api/v1/business/hotel/bookings/{id}/status": {
+      "patch": {
+        "operationId": "BusinessHotelBookingController_status",
+        "parameters": [
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "tags": [
+          "business-hotel-bookings"
+        ]
+      }
+    },
+    "/api/v1/customer/hotel/bookings/{bookingId}/payment-order": {
+      "post": {
+        "operationId": "CustomerHotelPaymentController_order",
+        "parameters": [
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "201": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "tags": [
+          "customer-hotel-payments"
+        ]
+      }
+    },
+    "/api/v1/customer/hotel/bookings/{bookingId}/payment-verify": {
+      "post": {
+        "operationId": "CustomerHotelPaymentController_verify",
+        "parameters": [],
+        "responses": {
+          "201": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "tags": [
+          "customer-hotel-payments"
+        ]
+      }
+    },
+    "/api/v1/customer/hotel/bookings/{bookingId}/payments": {
+      "get": {
+        "operationId": "CustomerHotelPaymentController_list",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "tags": [
+          "customer-hotel-payments"
+        ]
+      }
+    },
+    "/api/v1/customer/hotel/bookings/{bookingId}/cancel": {
+      "post": {
+        "operationId": "CustomerHotelPaymentController_cancel",
+        "parameters": [
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "201": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "tags": [
+          "customer-hotel-payments"
+        ]
+      }
+    },
+    "/api/v1/payments/razorpay/webhook": {
+      "post": {
+        "operationId": "HotelPaymentWebhookController_webhook",
+        "parameters": [],
+        "responses": {
+          "201": {
+            "description": ""
+          }
+        },
+        "tags": [
+          "hotel-payment-webhooks"
+        ]
+      }
+    },
+    "/api/v1/business/hotel/payments": {
+      "get": {
+        "operationId": "BusinessHotelPaymentController_list",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "tags": [
+          "business-hotel-payments"
+        ]
+      }
+    },
+    "/api/v1/business/hotel/operations/dashboard": {
+      "get": {
+        "operationId": "HotelOperationsController_dashboard",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "tags": [
+          "business-hotel-operations"
+        ]
+      }
+    },
+    "/api/v1/business/hotel/operations/bookings/{id}/assign-rooms": {
+      "post": {
+        "operationId": "HotelOperationsController_assign",
+        "parameters": [
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "201": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "tags": [
+          "business-hotel-operations"
+        ]
+      }
+    },
+    "/api/v1/business/hotel/operations/bookings/{id}/check-in": {
+      "post": {
+        "operationId": "HotelOperationsController_checkin",
+        "parameters": [
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "201": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "tags": [
+          "business-hotel-operations"
+        ]
+      }
+    },
+    "/api/v1/business/hotel/operations/bookings/{id}/folio": {
+      "get": {
+        "operationId": "HotelOperationsController_folio",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "tags": [
+          "business-hotel-operations"
+        ]
+      }
+    },
+    "/api/v1/business/hotel/operations/bookings/{id}/folio/charges": {
+      "post": {
+        "operationId": "HotelOperationsController_charge",
+        "parameters": [
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "201": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "tags": [
+          "business-hotel-operations"
+        ]
+      }
+    },
+    "/api/v1/business/hotel/operations/bookings/{id}/folio/payments": {
+      "post": {
+        "operationId": "HotelOperationsController_payment",
+        "parameters": [
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "201": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "tags": [
+          "business-hotel-operations"
+        ]
+      }
+    },
+    "/api/v1/business/hotel/operations/bookings/{id}/check-out": {
+      "post": {
+        "operationId": "HotelOperationsController_checkout",
+        "parameters": [
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "201": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "tags": [
+          "business-hotel-operations"
+        ]
+      }
+    },
+    "/api/v1/business/hotel/operations/housekeeping": {
+      "get": {
+        "operationId": "HotelOperationsController_tasks",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "tags": [
+          "business-hotel-operations"
+        ]
+      }
+    },
+    "/api/v1/business/hotel/operations/housekeeping/{id}": {
+      "put": {
+        "operationId": "HotelOperationsController_task",
+        "parameters": [
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "tags": [
+          "business-hotel-operations"
+        ]
+      }
+    },
+    "/api/v1/business/phase7/offline/terminals": {
+      "post": {
+        "operationId": "Phase7Controller_register",
+        "parameters": [],
+        "responses": {
+          "201": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "tags": [
+          "phase7-offline-gst-loyalty"
+        ]
+      }
+    },
+    "/api/v1/business/phase7/offline/sync": {
+      "post": {
+        "operationId": "Phase7Controller_sync",
+        "parameters": [],
+        "responses": {
+          "201": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "tags": [
+          "phase7-offline-gst-loyalty"
+        ]
+      }
+    },
+    "/api/v1/business/phase7/offline/changes": {
+      "get": {
+        "operationId": "Phase7Controller_changes",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "tags": [
+          "phase7-offline-gst-loyalty"
+        ]
+      }
+    },
+    "/api/v1/business/phase7/gst/exports": {
+      "post": {
+        "operationId": "Phase7Controller_gst",
+        "parameters": [],
+        "responses": {
+          "201": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "tags": [
+          "phase7-offline-gst-loyalty"
+        ]
+      },
+      "get": {
+        "operationId": "Phase7Controller_gstList",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "tags": [
+          "phase7-offline-gst-loyalty"
+        ]
+      }
+    },
+    "/api/v1/business/phase7/loyalty/program": {
+      "post": {
+        "operationId": "Phase7Controller_loyalty",
+        "parameters": [],
+        "responses": {
+          "201": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "tags": [
+          "phase7-offline-gst-loyalty"
+        ]
+      }
+    },
+    "/api/v1/business/phase7/loyalty/wallets/{customerId}": {
+      "get": {
+        "operationId": "Phase7Controller_wallet",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "tags": [
+          "phase7-offline-gst-loyalty"
+        ]
+      }
+    },
+    "/api/v1/business/phase7/loyalty/adjust": {
+      "post": {
+        "operationId": "Phase7Controller_adjust",
+        "parameters": [
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "201": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "tags": [
+          "phase7-offline-gst-loyalty"
+        ]
+      }
+    },
+    "/api/v1/business/phase7/loyalty/redeem": {
+      "post": {
+        "operationId": "Phase7Controller_redeem",
+        "parameters": [
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "201": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "tags": [
+          "phase7-offline-gst-loyalty"
+        ]
+      }
+    }
+  },
+  "info": {
+    "title": "Logisaar Platform API",
+    "description": "",
+    "version": "1.0",
+    "contact": {}
+  },
+  "tags": [],
+  "servers": [],
+  "components": {
+    "securitySchemes": {
+      "bearer": {
+        "scheme": "bearer",
+        "bearerFormat": "JWT",
+        "type": "http"
+      }
+    },
+    "schemas": {}
+  }
+}

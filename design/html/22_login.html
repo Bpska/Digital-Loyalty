@@ -1,0 +1,348 @@
+<!DOCTYPE html>
+
+<html lang="en"><head><meta charset="utf-8"/><meta content="width=device-width, initial-scale=1.0" name="viewport"/><meta content="web_dashboard" name="shell-type"/><link href="https://fonts.googleapis.com" rel="preconnect"/><link crossorigin="" href="https://fonts.gstatic.com" rel="preconnect"/><link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;family=Plus+Jakarta+Sans:wght@600;700&amp;display=swap" rel="stylesheet"/><link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:opsz,wght,FILL,GRAD@20..48,100..700,0..1,-50..200" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/><style>@layer base{html,body{margin:0;padding:0;}body{overscroll-behavior:none;}main>:first-child{margin-top:0!important;}main>:last-child{margin-bottom:0!important;}}::-webkit-scrollbar{display:none;}</style><script src="https://cdn.tailwindcss.com"></script><script id="tailwind-config">tailwind.config = { darkMode: "class", theme: { extend: { "colors": { "on-secondary-container": "#684000", "tertiary-container": "#c43038", "surface": "#f9f9ff", "on-tertiary-container": "#ffe4e2", "on-secondary-fixed": "#2a1700", "surface-dim": "#d3daef", "on-secondary-fixed-variant": "#653e00", "error": "#ba1a1a", "secondary-container": "#fea619", "on-primary": "#ffffff", "inverse-surface": "#293040", "on-primary-container": "#a3faef", "on-tertiary": "#ffffff", "surface-variant": "#dce2f7", "on-primary-fixed": "#00201d", "primary": "#005c55", "surface-bright": "#f9f9ff", "primary-container": "#0f766e", "secondary": "#855300", "inverse-on-surface": "#edf0ff", "on-tertiary-fixed": "#410006", "on-surface": "#141b2b", "primary-fixed": "#9cf2e8", "inverse-primary": "#80d5cb", "outline": "#6e7977", "surface-container": "#e9edff", "on-surface-variant": "#3e4947", "surface-container-low": "#f1f3ff", "on-error-container": "#93000a", "on-background": "#141b2b", "primary-fixed-dim": "#80d5cb", "secondary-fixed": "#ffddb8", "on-error": "#ffffff", "on-tertiary-fixed-variant": "#92011a", "surface-tint": "#006a63", "outline-variant": "#bdc9c6", "surface-container-lowest": "#ffffff", "error-container": "#ffdad6", "background": "#f9f9ff", "on-secondary": "#ffffff", "on-primary-fixed-variant": "#00504a", "surface-container-high": "#e1e8fd", "tertiary-fixed-dim": "#ffb3b0", "surface-container-highest": "#dce2f7", "tertiary-fixed": "#ffdad8", "secondary-fixed-dim": "#ffb95f", "tertiary": "#a11323" }, "borderRadius": { "DEFAULT": "0.25rem", "lg": "0.5rem", "xl": "0.75rem", "full": "9999px" }, "spacing": { "gutter": "1rem", "space-sm": "0.5rem", "margin": "1.5rem", "space-lg": "1rem", "space-md": "0.75rem", "space-xl": "1.5rem", "space-xs": "0.25rem" }, "fontFamily": { "body-sm-medium": [ "Inter" ], "label-xs": [ "Inter" ], "body-md-medium": [ "Inter" ], "body-sm": [ "Inter" ], "headline-sm": [ "Plus Jakarta Sans" ], "body-md": [ "Inter" ], "headline-xl": [ "Plus Jakarta Sans" ], "tabular-data": [ "Inter" ], "headline-lg": [ "Plus Jakarta Sans" ], "body-lg": [ "Inter" ], "label-md": [ "Inter" ], "metric-kpi": [ "Plus Jakarta Sans" ], "kbd-shortcut": [ "Inter" ], "headline-md": [ "Plus Jakarta Sans" ] }, "fontSize": { "body-sm-medium": [ "0.75rem", { "lineHeight": "1rem", "letterSpacing": "0em", "fontWeight": "500" } ], "label-xs": [ "0.6875rem", { "lineHeight": "0.875rem", "letterSpacing": "0.04em", "fontWeight": "600" } ], "body-md-medium": [ "0.875rem", { "lineHeight": "1.25rem", "letterSpacing": "0em", "fontWeight": "500" } ], "body-sm": [ "0.75rem", { "lineHeight": "1rem", "letterSpacing": "0em", "fontWeight": "400" } ], "headline-sm": [ "1.125rem", { "lineHeight": "1.5rem", "letterSpacing": "-0.01em", "fontWeight": "600" } ], "body-md": [ "0.875rem", { "lineHeight": "1.25rem", "letterSpacing": "0em", "fontWeight": "400" } ], "headline-xl": [ "2rem", { "lineHeight": "2.5rem", "letterSpacing": "-0.02em", "fontWeight": "700" } ], "tabular-data": [ "0.875rem", { "lineHeight": "1.25rem", "letterSpacing": "0em", "fontWeight": "500" } ], "headline-lg": [ "1.5rem", { "lineHeight": "2rem", "letterSpacing": "-0.02em", "fontWeight": "700" } ], "body-lg": [ "1rem", { "lineHeight": "1.5rem", "letterSpacing": "0em", "fontWeight": "400" } ], "label-md": [ "0.75rem", { "lineHeight": "1rem", "letterSpacing": "0.02em", "fontWeight": "600" } ], "metric-kpi": [ "1.75rem", { "lineHeight": "2.25rem", "letterSpacing": "-0.02em", "fontWeight": "700" } ], "kbd-shortcut": [ "0.6875rem", { "lineHeight": "0.875rem", "letterSpacing": "0.02em", "fontWeight": "500" } ], "headline-md": [ "1.25rem", { "lineHeight": "1.75rem", "letterSpacing": "-0.01em", "fontWeight": "600" } ] } } } };</script></head><body class="bg-surface font-body-md text-on-surface antialiased"><aside class="fixed left-0 top-0 h-full w-[248px] bg-surface-container-lowest shadow-[0_1px_8px_rgba(0,0,0,0.04)] z-50 flex flex-col justify-between select-none"><div class="flex flex-col"><div class="h-14 px-margin flex items-center justify-between border-b border-surface-variant/40"><div class="flex items-center gap-space-sm"><img alt="KLYRO Business Logo" class="h-8 w-auto object-contain" src="https://lh3.googleusercontent.com/aida/AEtjO1XSgZqZExgksRoM1026yfYeaGp6AvI5xC7hiy6NHf-vjQ4ndijihhZ_hpHFxga4OXV0lqR01r4CQdN_YYEFeceyTo9w_s1SBH_sdt9r0y6SknbD62DWGA_id3jH1iTK8W1ydeurW9g0-Jz5ghaomJhB6hb76Z7hZrGRaeGW54iuv3zspBYNjrLWu7r79Zfyd23UjpQ5VrqgycUSfRp96suZG-QEm4oeJw8yojzdAqg5BKBSB9oFk5TzFw"/><span class="font-headline-sm text-headline-sm font-bold tracking-tight text-primary">KLYRO</span></div><button class="w-8 h-8 rounded-lg flex items-center justify-center text-on-surface-variant hover:bg-surface-container-low hover:text-on-surface transition-colors" type="button"><span class="material-symbols-outlined text-[18px]">first_page</span></button></div><div class="p-space-md border-b border-surface-variant/40"><div class="w-full p-space-sm rounded-lg bg-surface-container-low flex flex-col gap-space-xs cursor-pointer hover:bg-surface-container transition-colors"><div class="flex items-center justify-between"><span class="font-body-sm-medium text-body-sm-medium text-on-surface truncate">Kalinga Residency – Puri</span><span class="material-symbols-outlined text-[16px] text-on-surface-variant">arrow_drop_down</span></div><span class="font-label-xs text-label-xs text-on-surface-variant truncate">Hotel &amp; Restaurant (Kalinga Hospitality group)</span></div></div><nav class="flex flex-col gap-space-xs px-space-sm py-space-md overflow-y-auto max-h-[calc(100vh-270px)]" data-active-classes="bg-primary-container text-on-primary font-body-md-medium"><a class="flex items-center justify-between px-space-md py-space-sm rounded-lg text-on-surface-variant hover:bg-surface-container hover:text-on-surface transition-colors group" data-path="dashboard" href="#"><div class="flex items-center gap-space-md"><span class="material-symbols-outlined text-[20px]">grid_view</span><span class="font-body-sm text-body-sm group-hover:font-body-sm-medium">Dashboard</span></div><span class="font-kbd-shortcut text-kbd-shortcut px-1.5 py-0.5 rounded bg-surface-container text-on-surface-variant">G D</span></a><a class="flex items-center justify-between px-space-md py-space-sm rounded-lg text-on-surface-variant hover:bg-surface-container hover:text-on-surface transition-colors group" data-path="billing-pos" href="#"><div class="flex items-center gap-space-md"><span class="material-symbols-outlined text-[20px]">point_of_sale</span><span class="font-body-sm text-body-sm group-hover:font-body-sm-medium">Billing / POS</span></div><span class="font-kbd-shortcut text-kbd-shortcut px-1.5 py-0.5 rounded bg-surface-container text-on-surface-variant">F2</span></a><a class="flex items-center justify-between px-space-md py-space-sm rounded-lg text-on-surface-variant hover:bg-surface-container hover:text-on-surface transition-colors group" data-path="live-orders-kitchen" href="#"><div class="flex items-center gap-space-md"><span class="material-symbols-outlined text-[20px]">restaurant</span><span class="font-body-sm text-body-sm group-hover:font-body-sm-medium">Live Orders &amp; Kitchen</span></div><span class="font-label-xs text-label-xs px-space-xs py-0.5 rounded bg-secondary-container text-on-secondary-container font-semibold">6 active</span></a><a class="flex items-center justify-between px-space-md py-space-sm rounded-lg text-on-surface-variant hover:bg-surface-container hover:text-on-surface transition-colors group" data-path="inventory" href="#"><div class="flex items-center gap-space-md"><span class="material-symbols-outlined text-[20px]">inventory_2</span><span class="font-body-sm text-body-sm group-hover:font-body-sm-medium">Inventory</span></div><span class="material-symbols-outlined text-[16px] text-outline">chevron_right</span></a><a class="flex items-center justify-between px-space-md py-space-sm rounded-lg text-on-surface-variant hover:bg-surface-container hover:text-on-surface transition-colors group" data-path="hotel-operations" href="#"><div class="flex items-center gap-space-md"><span class="material-symbols-outlined text-[20px]">hotel</span><span class="font-body-sm text-body-sm group-hover:font-body-sm-medium">Hotel Front Desk</span></div><span class="material-symbols-outlined text-[16px] text-outline">chevron_right</span></a><a class="flex items-center justify-between px-space-md py-space-sm rounded-lg text-on-surface-variant hover:bg-surface-container hover:text-on-surface transition-colors group" data-path="customers-loyalty" href="#"><div class="flex items-center gap-space-md"><span class="material-symbols-outlined text-[20px]">group</span><span class="font-body-sm text-body-sm group-hover:font-body-sm-medium">Customers &amp; Loyalty</span></div><span class="material-symbols-outlined text-[16px] text-outline">chevron_right</span></a><a class="flex items-center justify-between px-space-md py-space-sm rounded-lg text-on-surface-variant hover:bg-surface-container hover:text-on-surface transition-colors group" data-path="reports" href="#"><div class="flex items-center gap-space-md"><span class="material-symbols-outlined text-[20px]">bar_chart</span><span class="font-body-sm text-body-sm group-hover:font-body-sm-medium">Reports</span></div></a><a class="flex items-center justify-between px-space-md py-space-sm rounded-lg text-on-surface-variant hover:bg-surface-container hover:text-on-surface transition-colors group" data-path="settings" href="#"><div class="flex items-center gap-space-md"><span class="material-symbols-outlined text-[20px]">settings</span><span class="font-body-sm text-body-sm group-hover:font-body-sm-medium">Settings</span></div></a></nav></div><div class="border-t border-surface-variant/40 p-space-sm flex flex-col gap-space-xs bg-surface-container-lowest"><a class="flex items-center gap-space-md px-space-md py-space-xs rounded-lg text-on-surface-variant hover:bg-surface-container-low hover:text-on-surface transition-colors" data-path="help-documentation" href="#"><span class="material-symbols-outlined text-[18px]">help_outline</span><span class="font-body-sm text-body-sm">Quick Help &amp; Docs</span></a><div class="px-space-md py-space-xs flex items-center justify-between rounded-lg bg-surface-container-low/60"><div class="flex items-center gap-space-xs"><span class="w-2 h-2 rounded-full bg-primary animate-pulse"></span><span class="font-label-xs text-label-xs text-on-surface-variant">Online • Synced</span></div><span class="font-label-xs text-label-xs text-on-surface-variant font-mono">v4.2</span></div><div class="flex items-center justify-between px-space-md py-space-sm rounded-lg hover:bg-surface-container transition-colors cursor-pointer mt-space-xs"><div class="flex items-center gap-space-sm min-w-0"><div class="w-8 h-8 rounded-full bg-primary-fixed flex items-center justify-center font-bold text-on-primary-fixed text-label-md shrink-0">RO</div><div class="flex flex-col min-w-0"><span class="font-body-sm-medium text-body-sm-medium text-on-surface truncate">Rakesh</span><span class="font-label-xs text-label-xs text-on-surface-variant capitalize truncate">Proprietor (Owner)</span></div></div><span class="material-symbols-outlined text-[18px] text-on-surface-variant">unfold_more</span></div></div></aside><div class="pl-[248px]"><header class="fixed top-0 left-[248px] right-0 h-14 bg-surface-container-lowest/90 backdrop-blur-md shadow-[0_1px_8px_rgba(0,0,0,0.04)] z-40 flex items-center justify-between px-margin border-b border-surface-variant/30"><div class="flex items-center gap-space-md"><div class="flex items-center gap-space-xs text-on-surface-variant font-body-sm"><span class="hover:text-on-surface cursor-pointer">KLYRO</span><span class="text-outline-variant">/</span><span class="hover:text-on-surface cursor-pointer">Dashboard</span><span class="text-outline-variant">/</span><span class="text-on-surface font-body-sm-medium">Overview</span></div></div><div class="flex items-center justify-center flex-1 max-w-[480px] px-margin"><div class="relative w-full flex items-center"><span class="material-symbols-outlined absolute left-3 text-on-surface-variant text-[18px]">search</span><input class="w-full h-9 pl-9 pr-14 rounded-lg bg-surface-container-low border border-transparent font-body-sm text-on-surface placeholder:text-outline focus:bg-surface-container-lowest focus:border-primary focus:outline-none transition-all" placeholder="Search bills, items, customers, bookings…" type="text"/><div class="absolute right-2 flex items-center"><kbd class="font-kbd-shortcut text-kbd-shortcut px-1.5 py-0.5 rounded bg-surface-container text-on-surface-variant">Ctrl K</kbd></div></div></div><div class="flex items-center gap-space-md"><div class="hidden xl:flex items-center gap-space-xs font-body-sm text-on-surface-variant"><span class="material-symbols-outlined text-[16px]">calendar_today</span><span>Thu, 9 Oct 2026</span></div><div class="relative"><button class="h-9 px-space-md rounded-lg bg-primary text-on-primary font-body-sm-medium flex items-center gap-space-xs hover:bg-primary-container transition-colors shadow-sm" type="button"><span class="material-symbols-outlined text-[18px]">add</span><span>New</span><span class="material-symbols-outlined text-[16px]">expand_more</span></button></div><button aria-label="Notifications" class="relative w-9 h-9 rounded-lg flex items-center justify-center text-on-surface-variant hover:bg-surface-container-low hover:text-on-surface transition-colors" type="button"><span class="material-symbols-outlined text-[20px]">notifications</span><span class="absolute top-1.5 right-1.5 w-4 h-4 rounded-full bg-error text-on-error font-label-xs text-[10px] flex items-center justify-center">3</span></button><div class="flex items-center gap-space-sm pl-space-xs border-l border-surface-variant/40"><div class="relative"><img alt="Profile" class="w-8 h-8 rounded-full object-cover" src="https://lh3.googleusercontent.com/aida-public/AB6AXuB84W-vX3cAkqsbN7pKOm46MUUGs13Xc7-a1ue4BPV689eMUFXZ6SD1DhFQ7Jlg-Q-VtrIcrqhVwu6jwGY51W8d5gJBnFCOAKl7QLZo0vBCDozNY06rxnyZDrgE6oimJmHYq5LNtI8ZFpjcjqRCjvGj3mfcqQwB5R8usyGBE9M8f4DgU6UN67dcQ7uBdVIlTJEVjLUM2mD0PSZHnWdawbeuOmVTnv2fthBbvDVHs0ovoEfcxOOExHb3"/><span class="absolute bottom-0 right-0 w-2.5 h-2.5 rounded-full bg-primary border-2 border-surface-container-lowest"></span></div></div></div></header><main class="relative pt-14 bg-background min-h-screen px-margin py-margin"><div class="flex flex-col w-full">
+<div class="w-full grid grid-cols-1 lg:grid-cols-12 min-h-[calc(100vh-5.5rem)] rounded-xl overflow-hidden shadow-sm">
+<!-- LEFT PANEL: Hero & Value Proposition (5 cols on wide screens) -->
+<div class="lg:col-span-5 xl:col-span-6 relative bg-primary-container text-on-primary flex flex-col justify-between p-space-xl lg:p-12 overflow-hidden">
+<!-- Ambient Visual Background Pattern (Subtle Indian Modern Architectural Linework & Gradients) -->
+<div class="absolute inset-0 pointer-events-none opacity-10">
+<svg class="w-full h-full object-cover" fill="none" viewbox="0 0 800 800" xmlns="http://www.w3.org/2000/svg">
+<circle cx="400" cy="400" r="320" stroke="currentColor" stroke-dasharray="8 8" stroke-width="1.5"></circle>
+<circle cx="400" cy="400" r="220" stroke="currentColor" stroke-width="1"></circle>
+<path d="M0 400H800M400 0V800" stroke="currentColor" stroke-width="1.5"></path>
+<rect height="300" rx="40" stroke="currentColor" stroke-width="2" width="300" x="250" y="250"></rect>
+<path d="M150 150L650 650M650 150L150 650" stroke="currentColor" stroke-dasharray="4 6" stroke-width="0.75"></path>
+</svg>
+</div>
+<div class="absolute -top-32 -left-32 w-96 h-96 rounded-full bg-on-primary-container/10 blur-3xl pointer-events-none"></div>
+<div class="absolute -bottom-32 -right-32 w-96 h-96 rounded-full bg-primary/40 blur-3xl pointer-events-none"></div>
+<!-- Top Branding Pill & Tagline -->
+<div class="relative z-10 flex flex-col gap-space-lg">
+<div class="flex items-center gap-space-md">
+<div class="w-10 h-10 rounded-lg bg-surface-container-lowest/15 backdrop-blur-md flex items-center justify-center text-on-primary shadow-sm">
+<span class="material-symbols-outlined text-[24px]">storefront</span>
+</div>
+<div class="flex flex-col">
+<span class="font-headline-sm text-headline-sm tracking-tight text-on-primary font-bold">KLYRO Business</span>
+<span class="font-label-xs text-label-xs text-on-primary-container tracking-wider uppercase">Unified Commercial Engine</span>
+</div>
+</div>
+<div class="pt-space-md max-w-xl">
+<span class="font-label-xs text-label-xs text-on-primary-container uppercase tracking-widest font-semibold block mb-space-xs">Next-Gen POS &amp; Hospitality Suite</span>
+<h1 class="font-headline-xl text-headline-xl text-on-primary font-bold tracking-tight leading-tight">
+            All-in-one operating platform for modern Indian businesses.
+          </h1>
+<p class="font-body-md text-body-md text-on-primary/80 mt-space-sm max-w-lg">
+            Purpose-built for resilient 16-hour shifts. Powering high-speed billing counters, multi-tier hotel room grids, GST e-invoicing, and customer retention.
+          </p>
+</div>
+</div>
+<!-- Center: 3 High-Impact Vertical Solution Cards -->
+<div class="relative z-10 flex flex-col gap-space-md my-space-xl">
+<!-- Benefit 1 -->
+<div class="p-space-lg rounded-xl bg-surface-container-lowest/10 backdrop-blur-md transition-all duration-300 hover:bg-surface-container-lowest/15">
+<div class="flex items-start gap-space-md">
+<div class="w-10 h-10 rounded-lg bg-on-primary/10 flex items-center justify-center text-on-primary-container shrink-0 mt-0.5">
+<span class="material-symbols-outlined text-[22px]">point_of_sale</span>
+</div>
+<div class="flex flex-col min-w-0">
+<div class="flex items-center gap-space-sm">
+<h2 class="font-headline-sm text-headline-sm text-on-primary font-semibold">Fast Billing &amp; Real-time Inventory</h2>
+<span class="px-space-xs py-0.5 rounded text-label-xs font-label-xs bg-secondary-container text-on-secondary-container">F2 Blitz</span>
+</div>
+<p class="font-body-sm text-body-sm text-on-primary/80 mt-space-xs">
+                Sub-second thermal bill generation, GST e-invoicing auto-sync, kitchen display routing, and low-stock replenishment alerts for busy counters.
+              </p>
+</div>
+</div>
+</div>
+<!-- Benefit 2 -->
+<div class="p-space-lg rounded-xl bg-surface-container-lowest/10 backdrop-blur-md transition-all duration-300 hover:bg-surface-container-lowest/15">
+<div class="flex items-start gap-space-md">
+<div class="w-10 h-10 rounded-lg bg-on-primary/10 flex items-center justify-center text-on-primary-container shrink-0 mt-0.5">
+<span class="material-symbols-outlined text-[22px]">hotel</span>
+</div>
+<div class="flex flex-col min-w-0">
+<div class="flex items-center gap-space-sm">
+<h2 class="font-headline-sm text-headline-sm text-on-primary font-semibold">Hotel Front Desk &amp; Room Grid</h2>
+<span class="px-space-xs py-0.5 rounded text-label-xs font-label-xs bg-on-primary/15 text-on-primary">Live Sync</span>
+</div>
+<p class="font-body-sm text-body-sm text-on-primary/80 mt-space-xs">
+                Real-time room occupancy matrix, 45-second guest check-in with digital Aadhaar scan, consolidated billing, and instant OTA channel updates.
+              </p>
+</div>
+</div>
+</div>
+<!-- Benefit 3 -->
+<div class="p-space-lg rounded-xl bg-surface-container-lowest/10 backdrop-blur-md transition-all duration-300 hover:bg-surface-container-lowest/15">
+<div class="flex items-start gap-space-md">
+<div class="w-10 h-10 rounded-lg bg-on-primary/10 flex items-center justify-center text-on-primary-container shrink-0 mt-0.5">
+<span class="material-symbols-outlined text-[22px]">loyalty</span>
+</div>
+<div class="flex flex-col min-w-0">
+<div class="flex items-center gap-space-sm">
+<h2 class="font-headline-sm text-headline-sm text-on-primary font-semibold">Loyalty that brings customers back</h2>
+<span class="px-space-xs py-0.5 rounded text-label-xs font-label-xs bg-on-primary/15 text-on-primary">WhatsApp Bot</span>
+</div>
+<p class="font-body-sm text-body-sm text-on-primary/80 mt-space-xs">
+                Automated bill-level reward credits, zero-friction WhatsApp digital receipts, and festive broadcast campaigns yielding 3.8x repeat footfalls.
+              </p>
+</div>
+</div>
+</div>
+</div>
+<!-- Bottom Trust Badge & Proof -->
+<div class="relative z-10 pt-space-md flex flex-col sm:flex-row sm:items-center justify-between gap-space-md">
+<div class="flex items-center gap-space-md">
+<div class="flex -space-x-2">
+<div class="w-8 h-8 rounded-full bg-surface-container-highest flex items-center justify-center text-on-surface text-label-xs font-bold ring-2 ring-primary-container">KP</div>
+<div class="w-8 h-8 rounded-full bg-secondary-fixed flex items-center justify-center text-on-secondary-fixed text-label-xs font-bold ring-2 ring-primary-container">OR</div>
+<div class="w-8 h-8 rounded-full bg-primary-fixed flex items-center justify-center text-on-primary-fixed text-label-xs font-bold ring-2 ring-primary-container">GS</div>
+<div class="w-8 h-8 rounded-full bg-surface-container-low flex items-center justify-center text-primary text-label-xs font-bold ring-2 ring-primary-container">+4k</div>
+</div>
+<div class="flex flex-col">
+<span class="font-body-sm-medium text-body-sm-medium text-on-primary">Trusted by 4,500+ Indian businesses</span>
+<span class="font-label-xs text-label-xs text-on-primary/70">Hotels, restaurants, supermarkets &amp; clinics</span>
+</div>
+</div>
+<div class="flex items-center gap-space-xs px-space-sm py-1 rounded-full bg-surface-container-lowest/15 backdrop-blur-sm self-start sm:self-auto">
+<span class="w-2 h-2 rounded-full bg-primary-fixed animate-pulse"></span>
+<span class="font-label-xs text-label-xs text-on-primary-fixed-variant tracking-wide font-medium">Cloud 99.99% SLA</span>
+</div>
+</div>
+</div>
+<!-- RIGHT PANEL: Authentication Surface (7 cols on wide screens) -->
+<div class="lg:col-span-7 xl:col-span-6 bg-surface-container-lowest flex flex-col justify-between p-space-lg sm:p-space-xl lg:p-14">
+<!-- Top Meta Info / Branch Connection Badge -->
+<div class="flex items-center justify-between pb-space-lg">
+<div class="flex items-center gap-space-xs text-on-surface-variant font-body-sm text-body-sm">
+<span class="material-symbols-outlined text-[16px] text-primary">verified_user</span>
+<span>KLYRO Business Identity Gateway</span>
+</div>
+<div class="hidden sm:flex items-center gap-space-xs px-space-sm py-1 rounded-lg bg-surface-container-low">
+<span class="material-symbols-outlined text-[14px] text-primary">cloud_done</span>
+<span class="font-label-xs text-label-xs text-on-surface-variant">Server: Mumbai AWS (ap-south-1)</span>
+</div>
+</div>
+<!-- Main Login Box Content -->
+<div class="max-w-md w-full mx-auto my-auto py-space-md">
+<!-- Header Section -->
+<div class="flex flex-col gap-space-xs mb-space-xl">
+<div class="flex items-center gap-space-sm mb-space-xs">
+<div class="w-9 h-9 rounded-lg bg-primary-container text-on-primary flex items-center justify-center shadow-sm">
+<span class="material-symbols-outlined text-[20px]">vpn_key</span>
+</div>
+<span class="px-space-sm py-0.5 rounded-full bg-surface-container text-on-surface font-label-xs text-label-xs font-semibold">Terminal v4.2</span>
+</div>
+<h2 class="font-headline-lg text-headline-lg text-on-surface font-bold tracking-tight">Log in to your business</h2>
+<p class="font-body-md text-body-md text-on-surface-variant">
+            Enter your registered mobile number or work email to access POS, KOT &amp; PMS dashboards.
+          </p>
+</div>
+<!-- Auth Tabs Toggle -->
+<div class="grid grid-cols-2 p-1 rounded-xl bg-surface-container-low mb-space-lg" id="authTabs">
+<button class="h-9 rounded-lg font-body-sm-medium text-body-sm-medium transition-all shadow-sm bg-surface-container-lowest text-primary font-semibold flex items-center justify-center gap-space-xs" id="tabPassword" onclick="switchTab('password')" type="button">
+<span class="material-symbols-outlined text-[16px]">lock</span>
+<span>Password Login</span>
+</button>
+<button class="h-9 rounded-lg font-body-sm text-body-sm transition-all text-on-surface-variant hover:text-on-surface flex items-center justify-center gap-space-xs" id="tabOtp" onclick="switchTab('otp')" type="button">
+<span class="material-symbols-outlined text-[16px]">sms</span>
+<span>Login with OTP</span>
+</button>
+</div>
+<!-- Demo Account Credential Pill for Fast Discovery -->
+<div class="mb-space-lg p-space-sm rounded-xl bg-surface-container-low flex items-center justify-between gap-space-sm cursor-pointer hover:bg-surface-container transition-colors" onclick="fillDemoCredentials()">
+<div class="flex items-center gap-space-sm min-w-0">
+<span class="material-symbols-outlined text-[18px] text-primary shrink-0">speed</span>
+<div class="flex flex-col min-w-0">
+<span class="font-label-xs text-label-xs text-on-surface-variant uppercase font-semibold">Instant Sandbox Credentials</span>
+<span class="font-body-sm-medium text-body-sm-medium text-on-surface truncate">+91 98765 43210 (Kalinga Residency – Puri)</span>
+</div>
+</div>
+<span class="px-space-sm py-1 rounded bg-surface-container-lowest text-primary font-label-xs text-label-xs font-semibold shrink-0 shadow-sm">Auto-fill</span>
+</div>
+<!-- Login Form Element -->
+<form class="flex flex-col gap-space-lg" id="loginForm" onsubmit="handleFormSubmit(event)">
+<!-- Input 1: Identity (Mobile / Email) -->
+<div class="flex flex-col gap-space-xs">
+<div class="flex items-center justify-between">
+<label class="font-label-md text-label-md text-on-surface" for="identifierInput">Registered Mobile / Email</label>
+<span class="font-label-xs text-label-xs text-outline">India (+91) or Work Mail</span>
+</div>
+<div class="relative flex items-center rounded-lg bg-surface-container-low focus-within:bg-surface-container-lowest focus-within:ring-2 focus-within:ring-primary focus-within:ring-offset-1 transition-all">
+<!-- +91 Prefix Indicator with Flag Badge -->
+<div class="flex items-center gap-1 pl-space-md pr-space-sm py-2 shrink-0">
+<span class="material-symbols-outlined text-[18px] text-primary">smartphone</span>
+<span class="font-body-md-medium text-body-md-medium text-on-surface">+91</span>
+<span class="material-symbols-outlined text-[14px] text-outline">arrow_drop_down</span>
+</div>
+<!-- Divider line simulated via background -->
+<div class="h-5 w-px bg-surface-variant"></div>
+<input class="w-full h-10 px-space-md bg-transparent font-body-md text-body-md text-on-surface placeholder:text-outline focus:outline-none" id="identifierInput" placeholder="e.g. 98765 43210 or owner@kalinga.in" required="" type="text" value="98765 43210"/>
+</div>
+</div>
+<!-- Section: Password Login Fields (visible when Password tab active) -->
+<div class="flex flex-col gap-space-lg" id="passwordFields">
+<div class="flex flex-col gap-space-xs">
+<div class="flex items-center justify-between">
+<label class="font-label-md text-label-md text-on-surface" for="passwordInput">Security Password</label>
+<a class="font-label-xs text-label-xs text-primary hover:text-primary-container font-medium hover:underline" href="#">Forgot password?</a>
+</div>
+<div class="relative flex items-center rounded-lg bg-surface-container-low focus-within:bg-surface-container-lowest focus-within:ring-2 focus-within:ring-primary focus-within:ring-offset-1 transition-all">
+<span class="material-symbols-outlined absolute left-3 text-outline text-[18px]">lock_outline</span>
+<input class="w-full h-10 pl-10 pr-10 bg-transparent font-body-md text-body-md text-on-surface placeholder:text-outline focus:outline-none" id="passwordInput" placeholder="Enter your confidential password" required="" type="password" value="kalinga@2026"/>
+<button aria-label="Toggle password visibility" class="absolute right-2 p-1 text-on-surface-variant hover:text-on-surface transition-colors" onclick="togglePasswordVisibility()" type="button">
+<span class="material-symbols-outlined text-[18px]" id="eyeIcon">visibility</span>
+</button>
+</div>
+</div>
+<!-- Checkbox: Remember device -->
+<div class="flex items-center justify-between">
+<label class="flex items-center gap-space-sm cursor-pointer select-none">
+<input checked="" class="w-4 h-4 rounded text-primary focus:ring-primary accent-primary cursor-pointer" type="checkbox"/>
+<span class="font-body-sm text-body-sm text-on-surface-variant">Remember this device for 30 days</span>
+</label>
+<div class="flex items-center gap-1 text-on-surface-variant" title="Encrypted device cookie for faster counter login">
+<span class="material-symbols-outlined text-[14px]">shield</span>
+<span class="font-label-xs text-label-xs">PCI-DSS Safe</span>
+</div>
+</div>
+</div>
+<!-- Section: OTP Specific Note (toggled dynamically) -->
+<div class="hidden flex-col gap-space-md p-space-md rounded-xl bg-surface-container-low" id="otpFields">
+<div class="flex items-start gap-space-sm">
+<span class="material-symbols-outlined text-primary text-[20px] mt-0.5">mark_chat_read</span>
+<div class="flex flex-col">
+<span class="font-body-sm-medium text-body-sm-medium text-on-surface">Instant 6-digit OTP Delivery</span>
+<span class="font-body-sm text-body-sm text-on-surface-variant">We will dispatch an instantaneous login token directly to WhatsApp and Registered SMS.</span>
+</div>
+</div>
+</div>
+<!-- Primary Submit Action Button -->
+<button class="h-10 w-full rounded-lg bg-primary-container text-on-primary font-body-md-medium text-body-md-medium flex items-center justify-center gap-space-sm hover:bg-primary transition-all shadow-md active:scale-[0.99]" id="primarySubmitBtn" type="submit">
+<span class="material-symbols-outlined text-[18px]">login</span>
+<span id="submitBtnText">Log in to Business</span>
+<kbd class="font-kbd-shortcut text-kbd-shortcut px-1.5 py-0.5 rounded bg-surface-container-lowest/20 text-on-primary ml-1">Enter</kbd>
+</button>
+<!-- Alternative Authenticator: WhatsApp / SMS OTP -->
+<div class="relative flex py-1 items-center">
+<div class="flex-grow h-px bg-surface-variant"></div>
+<span class="flex-shrink mx-space-md font-label-xs text-label-xs text-outline uppercase tracking-wider">or rapid channel access</span>
+<div class="flex-grow h-px bg-surface-variant"></div>
+</div>
+<button class="h-10 w-full rounded-lg bg-surface-container-low hover:bg-surface-container text-on-surface font-body-md-medium text-body-md-medium flex items-center justify-center gap-space-md transition-colors" onclick="requestWhatsAppOtp()" type="button">
+<div class="w-5 h-5 rounded-full bg-[#25D366] text-white flex items-center justify-center">
+<span class="material-symbols-outlined text-[14px]">chat</span>
+</div>
+<span>Request OTP via WhatsApp / SMS</span>
+</button>
+</form>
+<!-- New Outlet Onboarding Link -->
+<div class="mt-space-lg text-center">
+<p class="font-body-sm text-body-sm text-on-surface-variant">
+            Opening a new branch or restaurant? 
+            <a class="font-body-sm-medium text-body-sm-medium text-primary hover:underline ml-1" href="#">Register new business</a>
+</p>
+</div>
+</div>
+<!-- BOTTOM FOOTER & MULTI-LINGUAL CONTROLS -->
+<div class="pt-space-lg mt-auto flex flex-col md:flex-row items-center justify-between gap-space-md">
+<!-- Regional Language Selector -->
+<div class="flex items-center gap-space-sm">
+<span class="material-symbols-outlined text-[16px] text-outline">translate</span>
+<div class="flex items-center gap-space-xs font-label-xs text-label-xs text-on-surface-variant">
+<button class="font-semibold text-primary underline underline-offset-2" type="button">English (IN)</button>
+<span class="text-outline">·</span>
+<button class="hover:text-on-surface" type="button">हिन्दी</button>
+<span class="text-outline">·</span>
+<button class="hover:text-on-surface" type="button">ଓଡ଼ିଆ</button>
+<span class="text-outline">·</span>
+<button class="hover:text-on-surface" type="button">বাংলা</button>
+</div>
+</div>
+<!-- Helpdesk & Legal Navigation -->
+<div class="flex flex-wrap items-center justify-center gap-space-md font-body-sm text-body-sm text-on-surface-variant">
+<a class="flex items-center gap-1 hover:text-on-surface transition-colors" href="#">
+<span class="material-symbols-outlined text-[15px] text-primary">support_agent</span>
+<span class="font-body-sm-medium text-body-sm-medium">1800-889-KLYRO</span>
+</a>
+<span class="text-outline">|</span>
+<a class="hover:text-on-surface transition-colors" href="#">Terms of Service</a>
+<a class="hover:text-on-surface transition-colors" href="#">Privacy Policy</a>
+</div>
+</div>
+</div>
+</div>
+<!-- Interactive JavaScript for Client Tab Toggling & Demo Auto-fill -->
+<script>
+    function switchTab(mode) {
+      const tabPassword = document.getElementById('tabPassword');
+      const tabOtp = document.getElementById('tabOtp');
+      const passwordFields = document.getElementById('passwordFields');
+      const otpFields = document.getElementById('otpFields');
+      const submitBtnText = document.getElementById('submitBtnText');
+      const passwordInput = document.getElementById('passwordInput');
+
+      if (mode === 'password') {
+        tabPassword.className = "h-9 rounded-lg font-body-sm-medium text-body-sm-medium transition-all shadow-sm bg-surface-container-lowest text-primary font-semibold flex items-center justify-center gap-space-xs";
+        tabOtp.className = "h-9 rounded-lg font-body-sm text-body-sm transition-all text-on-surface-variant hover:text-on-surface flex items-center justify-center gap-space-xs";
+        passwordFields.classList.remove('hidden');
+        otpFields.classList.add('hidden');
+        submitBtnText.textContent = "Log in to Business";
+        passwordInput.setAttribute('required', 'true');
+      } else {
+        tabOtp.className = "h-9 rounded-lg font-body-sm-medium text-body-sm-medium transition-all shadow-sm bg-surface-container-lowest text-primary font-semibold flex items-center justify-center gap-space-xs";
+        tabPassword.className = "h-9 rounded-lg font-body-sm text-body-sm transition-all text-on-surface-variant hover:text-on-surface flex items-center justify-center gap-space-xs";
+        passwordFields.classList.add('hidden');
+        otpFields.classList.remove('hidden');
+        submitBtnText.textContent = "Send OTP to Mobile";
+        passwordInput.removeAttribute('required');
+      }
+    }
+
+    function togglePasswordVisibility() {
+      const passwordInput = document.getElementById('passwordInput');
+      const eyeIcon = document.getElementById('eyeIcon');
+      if (passwordInput.type === 'password') {
+        passwordInput.type = 'text';
+        eyeIcon.textContent = 'visibility_off';
+      } else {
+        passwordInput.type = 'password';
+        eyeIcon.textContent = 'visibility';
+      }
+    }
+
+    function fillDemoCredentials() {
+      document.getElementById('identifierInput').value = "98765 43210";
+      document.getElementById('passwordInput').value = "kalinga@2026";
+      switchTab('password');
+    }
+
+    function requestWhatsAppOtp() {
+      switchTab('otp');
+      const submitBtn = document.getElementById('primarySubmitBtn');
+      submitBtn.classList.add('ring-2', 'ring-primary');
+      setTimeout(() => submitBtn.classList.remove('ring-2', 'ring-primary'), 800);
+    }
+
+    function handleFormSubmit(e) {
+      e.preventDefault();
+      const submitBtn = document.getElementById('primarySubmitBtn');
+      const originalText = submitBtn.innerHTML;
+      submitBtn.disabled = true;
+      submitBtn.innerHTML = `
+        <span class="w-4 h-4 border-2 border-on-primary border-t-transparent rounded-full animate-spin"></span>
+        <span>Authorizing terminal...</span>
+      `;
+      setTimeout(() => {
+        submitBtn.innerHTML = `
+          <span class="material-symbols-outlined text-[18px]">check_circle</span>
+          <span>Verified! Opening KLYRO...</span>
+        `;
+        submitBtn.classList.replace('bg-primary-container', 'bg-primary');
+      }, 1000);
+    }
+  </script>
+</div></main></div></body></html>

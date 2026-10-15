@@ -1,0 +1,595 @@
+<!DOCTYPE html>
+
+<html lang="en"><head><meta charset="utf-8"/><meta content="width=device-width, initial-scale=1.0" name="viewport"/><meta content="web_dashboard" name="shell-type"/><link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:opsz,wght,FILL,GRAD@20..48,100..700,0..1,-50..200" rel="stylesheet"/><link href="https://fonts.googleapis.com" rel="preconnect"/><link crossorigin="" href="https://fonts.gstatic.com" rel="preconnect"/><link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;family=Plus+Jakarta+Sans:wght@600;700&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/><style>@layer base{html,body{margin:0;padding:0;}body{overscroll-behavior:none;}main>:first-child{margin-top:0!important;}main>:last-child{margin-bottom:0!important;}}::-webkit-scrollbar{display:none;}</style><script src="https://cdn.tailwindcss.com"></script><script id="tailwind-config">tailwind.config={"darkMode":"class","theme":{"extend":{"colors":{"surface-tint":"#006a63","on-surface-variant":"#3e4947","on-primary-fixed":"#00201d","surface-container-low":"#f1f3ff","outline-variant":"#bdc9c6","on-tertiary-fixed-variant":"#92011a","on-secondary-container":"#684000","error":"#ba1a1a","on-tertiary-fixed":"#410006","on-secondary":"#ffffff","surface-container-high":"#e1e8fd","primary":"#005c55","secondary-fixed-dim":"#ffb95f","surface-dim":"#d3daef","on-surface":"#141b2b","primary-container":"#0f766e","on-tertiary":"#ffffff","tertiary-container":"#c43038","surface":"#f9f9ff","error-container":"#ffdad6","on-error-container":"#93000a","primary-fixed-dim":"#80d5cb","secondary-container":"#fea619","surface-container-lowest":"#ffffff","tertiary":"#a11323","surface-variant":"#dce2f7","on-error":"#ffffff","surface-container-highest":"#dce2f7","on-background":"#141b2b","inverse-on-surface":"#edf0ff","on-secondary-fixed":"#2a1700","surface-bright":"#f9f9ff","on-primary":"#ffffff","on-tertiary-container":"#ffe4e2","tertiary-fixed":"#ffdad8","on-primary-fixed-variant":"#00504a","surface-container":"#e9edff","outline":"#6e7977","on-primary-container":"#a3faef","tertiary-fixed-dim":"#ffb3b0","inverse-primary":"#80d5cb","inverse-surface":"#293040","secondary":"#855300","on-secondary-fixed-variant":"#653e00","background":"#f9f9ff","secondary-fixed":"#ffddb8","primary-fixed":"#9cf2e8"},"borderRadius":{"DEFAULT":"0.25rem","lg":"0.5rem","xl":"0.75rem","full":"9999px"},"spacing":{"gutter":"1rem","space-lg":"1rem","space-xl":"1.5rem","space-md":"0.75rem","space-xs":"0.25rem","space-sm":"0.5rem","margin":"1.5rem"},"fontFamily":{"body-lg":["Inter"],"body-sm":["Inter"],"label-md":["Inter"],"kbd-shortcut":["Inter"],"headline-lg":["Plus Jakarta Sans"],"label-xs":["Inter"],"tabular-data":["Inter"],"body-sm-medium":["Inter"],"headline-sm":["Plus Jakarta Sans"],"headline-md":["Plus Jakarta Sans"],"body-md-medium":["Inter"],"headline-xl":["Plus Jakarta Sans"],"metric-kpi":["Plus Jakarta Sans"],"body-md":["Inter"]},"fontSize":{"body-lg":["1rem",{"lineHeight":"1.5rem","letterSpacing":"0em","fontWeight":"400"}],"body-sm":["0.75rem",{"lineHeight":"1rem","letterSpacing":"0em","fontWeight":"400"}],"label-md":["0.75rem",{"lineHeight":"1rem","letterSpacing":"0.02em","fontWeight":"600"}],"kbd-shortcut":["0.6875rem",{"lineHeight":"0.875rem","letterSpacing":"0.02em","fontWeight":"500"}],"headline-lg":["1.5rem",{"lineHeight":"2rem","letterSpacing":"-0.02em","fontWeight":"700"}],"label-xs":["0.6875rem",{"lineHeight":"0.875rem","letterSpacing":"0.04em","fontWeight":"600"}],"tabular-data":["0.875rem",{"lineHeight":"1.25rem","letterSpacing":"0em","fontWeight":"500"}],"body-sm-medium":["0.75rem",{"lineHeight":"1rem","letterSpacing":"0em","fontWeight":"500"}],"headline-sm":["1.125rem",{"lineHeight":"1.5rem","letterSpacing":"-0.01em","fontWeight":"600"}],"headline-md":["1.25rem",{"lineHeight":"1.75rem","letterSpacing":"-0.01em","fontWeight":"600"}],"body-md-medium":["0.875rem",{"lineHeight":"1.25rem","letterSpacing":"0em","fontWeight":"500"}],"headline-xl":["2rem",{"lineHeight":"2.5rem","letterSpacing":"-0.02em","fontWeight":"700"}],"metric-kpi":["1.75rem",{"lineHeight":"2.25rem","letterSpacing":"-0.02em","fontWeight":"700"}],"body-md":["0.875rem",{"lineHeight":"1.25rem","letterSpacing":"0em","fontWeight":"400"}]}}}}</script></head><body class="bg-surface font-body-md text-on-surface min-h-screen"><aside class="fixed left-0 top-0 h-full w-16 bg-surface-container-lowest z-50 flex flex-col justify-between py-space-sm shadow-[0_1px_8px_rgba(0,0,0,0.04)]"><div class="flex flex-col items-center gap-space-sm"><div class="w-10 h-10 rounded-lg bg-primary-container flex items-center justify-center text-on-primary font-headline-sm font-bold tracking-tight shadow-sm">K</div><div class="w-8 h-8 rounded-lg bg-surface-container flex items-center justify-center text-on-surface-variant hover:text-on-surface hover:bg-surface-container-high transition-colors cursor-pointer" title="Sanjeevani Pharmacy &amp; Clinic - Bhubaneswar"><span class="material-symbols-outlined text-[18px]">storefront</span></div><div class="w-8 h-[1px] bg-surface-container-high my-space-xs"></div><nav class="flex flex-col items-center gap-space-xs" data-active-classes="bg-primary-container text-on-primary rounded-lg"><a class="w-10 h-10 flex items-center justify-center rounded-lg text-on-surface-variant hover:bg-surface-container hover:text-on-surface transition-colors" data-path="dashboard" href="#" title="Dashboard"><span class="material-symbols-outlined text-[20px]">dashboard</span></a><a aria-current="page" class="w-10 h-10 flex items-center justify-center transition-colors bg-primary-container text-on-primary rounded-lg" data-path="billing" href="#" title="Billing"><span class="material-symbols-outlined text-[20px]">receipt_long</span></a><a class="w-10 h-10 flex items-center justify-center rounded-lg text-on-surface-variant hover:bg-surface-container hover:text-on-surface transition-colors" data-path="orders" href="#" title="Orders"><span class="material-symbols-outlined text-[20px]">shopping_bag</span></a><a class="w-10 h-10 flex items-center justify-center rounded-lg text-on-surface-variant hover:bg-surface-container hover:text-on-surface transition-colors" data-path="inventory" href="#" title="Inventory"><span class="material-symbols-outlined text-[20px]">inventory_2</span></a><a class="w-10 h-10 flex items-center justify-center rounded-lg text-on-surface-variant hover:bg-surface-container hover:text-on-surface transition-colors" data-path="clinic-patients" href="#" title="Clinic / Patients"><span class="material-symbols-outlined text-[20px]">medical_services</span></a><a class="w-10 h-10 flex items-center justify-center rounded-lg text-on-surface-variant hover:bg-surface-container hover:text-on-surface transition-colors" data-path="customers-loyalty" href="#" title="Customers &amp; Loyalty"><span class="material-symbols-outlined text-[20px]">loyalty</span></a><a class="w-10 h-10 flex items-center justify-center rounded-lg text-on-surface-variant hover:bg-surface-container hover:text-on-surface transition-colors" data-path="reports" href="#" title="Reports"><span class="material-symbols-outlined text-[20px]">monitoring</span></a></nav></div><div class="flex flex-col items-center gap-space-xs"><a class="w-10 h-10 flex items-center justify-center rounded-lg text-on-surface-variant hover:bg-surface-container hover:text-on-surface transition-colors" data-path="settings" href="#" title="Settings"><span class="material-symbols-outlined text-[20px]">settings</span></a><div class="w-8 h-8 rounded-full bg-primary flex items-center justify-center"><span class="material-symbols-outlined text-on-primary text-[18px]">person</span></div></div></aside><div class="pl-16 flex flex-col min-h-screen"><header class="fixed top-0 left-16 right-0 h-24 bg-surface/90 backdrop-blur-xl z-40 shadow-[0_1px_8px_rgba(0,0,0,0.04)]"><div class="h-10 px-gutter bg-surface-container-lowest flex items-center justify-between"><div class="flex items-center gap-space-sm"><div class="flex items-center gap-space-xs px-space-sm py-1 bg-surface-container rounded font-label-md text-on-surface"><span class="font-headline-sm font-bold text-primary">Sanjeevani Pharmacy &amp; Clinic</span><span class="text-on-surface-variant font-body-sm">Bhubaneswar</span><span class="material-symbols-outlined text-[16px] text-on-surface-variant">arrow_drop_down</span></div><div class="flex items-center gap-1 font-body-sm text-on-surface-variant"><span class="font-body-sm-medium text-on-surface">KLYRO</span><span>/</span><span>Billing</span><span>/</span><span class="text-primary font-body-sm-medium">Pharmacy &amp; Clinic</span></div></div><div class="flex items-center gap-space-xs"><button class="flex items-center gap-1 px-space-sm py-1 rounded text-on-surface-variant hover:bg-surface-container hover:text-on-surface text-label-xs font-label-xs" type="button"><span class="material-symbols-outlined text-[14px]">point_of_sale</span>Counter<span class="px-1 rounded bg-surface-container-high text-on-surface text-[10px] font-kbd-shortcut">Alt+1</span></button><button class="flex items-center gap-1 px-space-sm py-1 rounded text-on-surface-variant hover:bg-surface-container hover:text-on-surface text-label-xs font-label-xs" type="button"><span class="material-symbols-outlined text-[14px]">table_restaurant</span>Tables<span class="px-1 rounded bg-surface-container-high text-on-surface text-[10px] font-kbd-shortcut">Alt+2</span></button><button class="flex items-center gap-1 px-space-sm py-1 rounded bg-primary-container text-on-primary text-label-xs font-label-xs shadow-sm" type="button"><span class="material-symbols-outlined text-[14px]">local_pharmacy</span>Pharmacy<span class="px-1 rounded bg-on-primary-fixed-variant text-on-primary text-[10px] font-kbd-shortcut">Alt+3</span></button><button class="flex items-center gap-1 px-space-sm py-1 rounded text-on-surface-variant hover:bg-surface-container hover:text-on-surface text-label-xs font-label-xs" type="button"><span class="material-symbols-outlined text-[14px]">stethoscope</span>Clinic<span class="px-1 rounded bg-surface-container-high text-on-surface text-[10px] font-kbd-shortcut">Alt+4</span></button><button class="flex items-center gap-1 px-space-sm py-1 rounded text-on-surface-variant hover:bg-surface-container hover:text-on-surface text-label-xs font-label-xs" type="button"><span class="material-symbols-outlined text-[14px]">hotel</span>Hotel Folio<span class="px-1 rounded bg-surface-container-high text-on-surface text-[10px] font-kbd-shortcut">Alt+5</span></button></div></div><div class="h-14 px-gutter flex items-center justify-between"><div class="flex items-center gap-space-md"><div class="relative w-80"><span class="material-symbols-outlined absolute left-2.5 top-2 text-[18px] text-on-surface-variant">search</span><input class="w-full h-9 pl-9 pr-14 rounded-lg bg-surface-container-low text-on-surface placeholder:text-on-surface-variant font-body-sm focus:outline-none focus:bg-surface-container-lowest" placeholder="Search bills, medicines, patients..." type="text"/><span class="absolute right-2 top-2 px-1.5 py-0.5 rounded bg-surface-container-high text-on-surface text-[10px] font-kbd-shortcut">Ctrl K</span></div><div class="flex items-center gap-1.5 px-space-sm py-1 rounded-full bg-surface-container text-label-xs font-label-xs text-on-surface"><span class="w-2 h-2 rounded-full bg-primary-container animate-pulse"></span>Live Sync</div></div><div class="flex items-center gap-space-lg"><div class="flex items-center gap-space-sm text-right"><span class="material-symbols-outlined text-[20px] text-primary-container">medical_information</span><div><div class="font-label-md text-on-surface text-label-md leading-tight">Dr. S. Mishra OPD Shift</div><div class="font-body-sm text-on-surface-variant text-body-sm">Pharmacist: Sunita Mohanty • Term #01</div></div></div><div class="w-8 h-8 rounded-full bg-primary flex items-center justify-center"><span class="material-symbols-outlined text-on-primary text-[18px]">person</span></div></div></div></header><main class="w-full pt-24 pb-8 flex-1 bg-surface px-gutter"><div class="flex flex-col w-full">
+<!-- Operational Sub-Header & Statutory Badges -->
+<div class="w-full bg-surface-container-lowest rounded-xl shadow-sm p-space-md mb-space-md flex flex-wrap items-center justify-between gap-space-md">
+<!-- Billing Sub-Mode Selector -->
+<div class="flex items-center gap-1.5 p-1 bg-surface-container-low rounded-lg">
+<button class="flex items-center gap-1 px-space-md py-1.5 rounded text-on-surface-variant hover:text-on-surface hover:bg-surface-container text-label-xs font-label-xs transition-colors" type="button">
+<span class="material-symbols-outlined text-[16px]">point_of_sale</span>Counter <span class="px-1 py-0.2 rounded bg-surface-container-high text-on-surface text-[10px] font-kbd-shortcut">Alt+1</span>
+</button>
+<button class="flex items-center gap-1 px-space-md py-1.5 rounded text-on-surface-variant hover:text-on-surface hover:bg-surface-container text-label-xs font-label-xs transition-colors" type="button">
+<span class="material-symbols-outlined text-[16px]">table_restaurant</span>Tables <span class="px-1 py-0.2 rounded bg-surface-container-high text-on-surface text-[10px] font-kbd-shortcut">Alt+2</span>
+</button>
+<!-- Active Mode Pill -->
+<button class="flex items-center gap-1.5 px-space-md py-1.5 rounded-md bg-primary-container text-on-primary font-label-md text-label-md shadow-sm" type="button">
+<span class="w-2 h-2 rounded-full bg-primary-fixed animate-ping"></span>
+<span class="material-symbols-outlined text-[16px]">local_pharmacy</span>
+        Pharmacy
+        <span class="px-1 py-0.2 rounded bg-on-primary-fixed-variant text-on-primary text-[10px] font-kbd-shortcut">Alt+3</span>
+</button>
+<button class="flex items-center gap-1 px-space-md py-1.5 rounded text-on-surface-variant hover:text-on-surface hover:bg-surface-container text-label-xs font-label-xs transition-colors" type="button">
+<span class="material-symbols-outlined text-[16px]">stethoscope</span>Clinic OPD <span class="px-1 py-0.2 rounded bg-surface-container-high text-on-surface text-[10px] font-kbd-shortcut">Alt+4</span>
+</button>
+<button class="flex items-center gap-1 px-space-md py-1.5 rounded text-on-surface-variant hover:text-on-surface hover:bg-surface-container text-label-xs font-label-xs transition-colors" type="button">
+<span class="material-symbols-outlined text-[16px]">hotel</span>Hotel Folio <span class="px-1 py-0.2 rounded bg-surface-container-high text-on-surface text-[10px] font-kbd-shortcut">Alt+5</span>
+</button>
+</div>
+<!-- Statutory & License Indicators -->
+<div class="flex items-center gap-space-lg">
+<div class="flex items-center gap-2 bg-surface-container px-space-md py-1 rounded-md">
+<span class="material-symbols-outlined text-primary text-[18px]">verified_user</span>
+<div>
+<span class="font-label-xs text-on-surface-variant uppercase tracking-wider block">Drug License</span>
+<span class="font-tabular-data text-on-surface font-semibold text-tabular-data">DL-20B/3142</span>
+</div>
+</div>
+<div class="flex items-center gap-2 bg-surface-container px-space-md py-1 rounded-md">
+<span class="material-symbols-outlined text-secondary text-[18px]">receipt</span>
+<div>
+<span class="font-label-xs text-on-surface-variant uppercase tracking-wider block">GSTIN Register</span>
+<span class="font-tabular-data text-on-surface font-semibold text-tabular-data">21AABCS9821K1Z2</span>
+</div>
+</div>
+<div class="flex items-center gap-2 bg-surface-container-high px-space-md py-1 rounded-md">
+<span class="material-symbols-outlined text-primary-container text-[18px]">badge</span>
+<div>
+<span class="font-label-xs text-on-surface-variant uppercase tracking-wider block">Reg. Pharmacist</span>
+<span class="font-label-md text-on-surface font-semibold">Sunita Mohanty <span class="text-primary font-normal">(#PH-98214)</span></span>
+</div>
+</div>
+</div>
+</div>
+<!-- Main Split Architecture (60% Catalog & FEFO Batch Picker | 40% Rx Form & Bill Ledger) -->
+<div class="grid grid-cols-12 gap-space-md">
+<!-- LEFT PANE: 60% Width (col-span-7) -->
+<div class="col-span-12 lg:col-span-7 flex flex-col gap-space-md">
+<!-- Instant Search & Quick Filter Bar -->
+<div class="bg-surface-container-lowest rounded-xl shadow-sm p-space-md">
+<div class="flex items-center gap-2">
+<div class="relative flex-1">
+<span class="material-symbols-outlined absolute left-3 top-2.5 text-[20px] text-primary">medication</span>
+<input class="w-full h-10 pl-10 pr-20 bg-surface-container-low text-on-surface font-body-md rounded-lg focus:outline-none focus:bg-surface-container-lowest shadow-inner" id="med-search-input" placeholder="Search medicine, salt / composition, brand, or barcode (F2)..." type="text" value="Augmentin 625 Duo"/>
+<div class="absolute right-2 top-2 flex items-center gap-1">
+<span class="px-1.5 py-0.5 rounded bg-surface-container-high text-on-surface-variant text-[10px] font-kbd-shortcut uppercase font-bold">F2 Quick</span>
+</div>
+</div>
+<button class="h-10 px-space-md bg-surface-container text-on-surface rounded-lg font-label-md text-label-md flex items-center gap-1 hover:bg-surface-container-high transition-colors" type="button">
+<span class="material-symbols-outlined text-[18px]">barcode_scanner</span>
+            Scan
+          </button>
+</div>
+<div class="flex items-center justify-between mt-space-sm pt-space-xs text-label-xs font-label-xs text-on-surface-variant">
+<div class="flex items-center gap-space-sm">
+<span class="font-semibold text-primary">Found: 5 medicines</span>
+<span>•</span>
+<span class="text-on-surface-variant">Salt matching: Amoxicillin + Clavulanic Acid</span>
+</div>
+<div class="flex items-center gap-1">
+<span class="w-1.5 h-1.5 rounded-full bg-primary-container"></span>
+<span>Live Stock Sync Active</span>
+</div>
+</div>
+</div>
+<!-- Medicine Catalog List -->
+<div class="bg-surface-container-lowest rounded-xl shadow-sm p-space-sm overflow-hidden">
+<div class="px-space-sm py-1 mb-1 text-label-xs font-label-xs uppercase tracking-wider text-on-surface-variant flex items-center justify-between">
+<span>Available Formulations</span>
+<span>FEFO Sorting Recommended</span>
+</div>
+<div class="space-y-1.5">
+<!-- Item 1: ACTIVE / SELECTED -->
+<div class="p-space-sm rounded-lg bg-surface-container-low transition-all cursor-pointer relative shadow-sm">
+<div class="absolute -left-1 top-2 bottom-2 w-1.5 bg-primary-container rounded-r"></div>
+<div class="flex items-start justify-between">
+<div class="flex items-start gap-space-sm">
+<div class="w-8 h-8 rounded-lg bg-primary-fixed flex items-center justify-center text-on-primary-fixed">
+<span class="material-symbols-outlined text-[18px]">pill</span>
+</div>
+<div>
+<div class="flex items-center gap-2">
+<h3 class="font-headline-sm text-headline-sm text-primary font-bold">Augmentin 625 Duo Tablet</h3>
+<span class="px-2 py-0.5 rounded bg-error-container text-on-error-container font-label-xs text-label-xs font-bold uppercase tracking-wide">Schedule H Rx</span>
+<span class="px-1.5 py-0.5 rounded bg-surface-container-highest text-on-surface-variant font-label-xs text-label-xs">GSK</span>
+</div>
+<p class="font-body-sm text-body-sm text-on-surface-variant mt-0.5">
+                    Composition: <strong class="text-on-surface font-semibold">Amoxicillin 500mg + Clavulanic Acid 125mg</strong> • Strip of 10
+                  </p>
+</div>
+</div>
+<div class="text-right">
+<div class="font-tabular-data text-headline-sm font-bold text-on-surface">68 <span class="font-body-sm text-body-sm text-on-surface-variant font-normal">strips</span></div>
+<span class="inline-flex items-center gap-1 text-label-xs font-label-xs text-primary font-medium">
+<span class="w-1.5 h-1.5 rounded-full bg-primary"></span> 3 Batches Ready
+                </span>
+</div>
+</div>
+</div>
+<!-- Item 2: Dolo 650 -->
+<div class="p-space-sm rounded-lg hover:bg-surface-container transition-colors cursor-pointer flex items-start justify-between">
+<div class="flex items-start gap-space-sm">
+<div class="w-8 h-8 rounded-lg bg-surface-container flex items-center justify-center text-on-surface-variant">
+<span class="material-symbols-outlined text-[18px]">medication</span>
+</div>
+<div>
+<div class="flex items-center gap-2">
+<h4 class="font-body-md-medium text-body-md-medium text-on-surface font-semibold">Paracetamol 650mg (Dolo 650)</h4>
+<span class="px-1.5 py-0.5 rounded bg-surface-container-high text-on-surface font-label-xs text-label-xs">OTC</span>
+<span class="px-1.5 py-0.5 rounded bg-surface-container-highest text-on-surface-variant font-label-xs text-label-xs">Micro Labs</span>
+</div>
+<p class="font-body-sm text-body-sm text-on-surface-variant">Composition: Paracetamol 650mg • Strip of 15</p>
+</div>
+</div>
+<div class="text-right">
+<div class="font-tabular-data text-body-md-medium font-semibold text-on-surface">140 strips</div>
+<span class="text-label-xs font-label-xs text-on-surface-variant">MRP ₹30.00</span>
+</div>
+</div>
+<!-- Item 3: Azee 500 -->
+<div class="p-space-sm rounded-lg hover:bg-surface-container transition-colors cursor-pointer flex items-start justify-between">
+<div class="flex items-start gap-space-sm">
+<div class="w-8 h-8 rounded-lg bg-surface-container flex items-center justify-center text-on-surface-variant">
+<span class="material-symbols-outlined text-[18px]">vaccines</span>
+</div>
+<div>
+<div class="flex items-center gap-2">
+<h4 class="font-body-md-medium text-body-md-medium text-on-surface font-semibold">Azithromycin 500mg (Azee 500)</h4>
+<span class="px-1.5 py-0.5 rounded bg-tertiary-fixed text-on-tertiary-fixed font-label-xs text-label-xs font-semibold">Schedule H1 Rx</span>
+<span class="px-1.5 py-0.5 rounded bg-surface-container-highest text-on-surface-variant font-label-xs text-label-xs">Cipla</span>
+</div>
+<p class="font-body-sm text-body-sm text-on-surface-variant">Composition: Azithromycin IP 500mg • Strip of 5</p>
+</div>
+</div>
+<div class="text-right">
+<div class="font-tabular-data text-body-md-medium font-semibold text-on-surface">42 strips</div>
+<span class="text-label-xs font-label-xs text-on-surface-variant">MRP ₹119.50</span>
+</div>
+</div>
+<!-- Item 4: Pan-D -->
+<div class="p-space-sm rounded-lg hover:bg-surface-container transition-colors cursor-pointer flex items-start justify-between">
+<div class="flex items-start gap-space-sm">
+<div class="w-8 h-8 rounded-lg bg-surface-container flex items-center justify-center text-on-surface-variant">
+<span class="material-symbols-outlined text-[18px]">pill</span>
+</div>
+<div>
+<div class="flex items-center gap-2">
+<h4 class="font-body-md-medium text-body-md-medium text-on-surface font-semibold">Pantoprazole DSR (Pan-D)</h4>
+<span class="px-1.5 py-0.5 rounded bg-surface-container-high text-on-surface font-label-xs text-label-xs">Rx</span>
+<span class="px-1.5 py-0.5 rounded bg-surface-container-highest text-on-surface-variant font-label-xs text-label-xs">Alkem</span>
+</div>
+<p class="font-body-sm text-body-sm text-on-surface-variant">Composition: Pantoprazole 40mg + Domperidone 30mg • Strip of 15</p>
+</div>
+</div>
+<div class="text-right">
+<div class="font-tabular-data text-body-md-medium font-semibold text-on-surface">85 strips</div>
+<span class="text-label-xs font-label-xs text-on-surface-variant">MRP ₹199.00</span>
+</div>
+</div>
+<!-- Item 5: Cetzine -->
+<div class="p-space-sm rounded-lg hover:bg-surface-container transition-colors cursor-pointer flex items-start justify-between">
+<div class="flex items-start gap-space-sm">
+<div class="w-8 h-8 rounded-lg bg-surface-container flex items-center justify-center text-on-surface-variant">
+<span class="material-symbols-outlined text-[18px]">medication</span>
+</div>
+<div>
+<div class="flex items-center gap-2">
+<h4 class="font-body-md-medium text-body-md-medium text-on-surface font-semibold">Cetirizine 10mg (Cetzine)</h4>
+<span class="px-1.5 py-0.5 rounded bg-surface-container-high text-on-surface font-label-xs text-label-xs">OTC</span>
+<span class="px-1.5 py-0.5 rounded bg-surface-container-highest text-on-surface-variant font-label-xs text-label-xs">Dr. Reddy's</span>
+</div>
+<p class="font-body-sm text-body-sm text-on-surface-variant">Composition: Cetirizine Hydrochloride • Strip of 10</p>
+</div>
+</div>
+<div class="text-right">
+<div class="font-tabular-data text-body-md-medium font-semibold text-on-surface">210 strips</div>
+<span class="text-label-xs font-label-xs text-on-surface-variant">MRP ₹21.00</span>
+</div>
+</div>
+</div>
+</div>
+<!-- BATCH PICKER DRAWER / FEFO COMPLIANCE CONTAINER -->
+<div class="bg-surface-container-lowest rounded-xl shadow-md p-space-md flex flex-col gap-space-sm">
+<div class="flex items-start justify-between pb-space-xs">
+<div>
+<div class="flex items-center gap-2">
+<span class="material-symbols-outlined text-primary-container text-[22px]">inventory</span>
+<h2 class="font-headline-sm text-headline-sm text-on-surface font-bold">
+                Batch Allocation: Augmentin 625 Duo
+              </h2>
+<span class="px-2 py-0.5 rounded-full bg-secondary-fixed text-on-secondary-fixed font-label-xs text-label-xs font-semibold flex items-center gap-1">
+<span class="material-symbols-outlined text-[12px]">verified</span> FEFO Compliance Active
+              </span>
+</div>
+<p class="font-body-sm text-body-sm text-on-surface-variant mt-1">
+              Select verified batch. System prioritizes earliest expiry stock to maintain regulatory dispensing compliance.
+            </p>
+</div>
+<div class="px-2.5 py-1 rounded bg-surface-container text-right">
+<span class="font-label-xs text-on-surface-variant block uppercase">Strip Size</span>
+<span class="font-tabular-data text-on-surface font-bold text-tabular-data">10 Tablets/Strip</span>
+</div>
+</div>
+<!-- Batch Selection Table -->
+<div class="overflow-x-auto rounded-lg bg-surface-container-low">
+<table class="w-full text-left">
+<thead>
+<tr class="h-9 bg-surface-container-high text-on-surface-variant text-label-xs font-label-xs uppercase tracking-wider">
+<th class="px-3 py-1.5">Select</th>
+<th class="px-3 py-1.5">Batch No</th>
+<th class="px-3 py-1.5">Expiry Date</th>
+<th class="px-3 py-1.5 text-right">MRP (₹)</th>
+<th class="px-3 py-1.5 text-right">Stock</th>
+<th class="px-3 py-1.5">Recommendation / Status</th>
+<th class="px-3 py-1.5 text-center">Action</th>
+</tr>
+</thead>
+<tbody class="font-body-sm text-body-sm divide-y-0">
+<!-- Batch 1: Pre-Selected FEFO Priority -->
+<tr class="h-11 bg-primary-fixed/20 hover:bg-primary-fixed/30 transition-colors">
+<td class="px-3 py-2">
+<input checked="" class="w-4 h-4 text-primary accent-primary cursor-pointer" name="batch-select" type="radio"/>
+</td>
+<td class="px-3 py-2 font-tabular-data font-bold text-on-surface">
+                  #AG-2408
+                </td>
+<td class="px-3 py-2">
+<span class="font-tabular-data font-semibold text-tertiary">Nov 2026</span>
+<span class="text-[10px] text-tertiary block leading-none font-medium mt-0.5">expiring in ~60d</span>
+</td>
+<td class="px-3 py-2 text-right font-tabular-data font-bold text-on-surface">₹204.50</td>
+<td class="px-3 py-2 text-right font-tabular-data font-bold text-primary">18 strips</td>
+<td class="px-3 py-2">
+<span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-secondary-container text-on-secondary-container font-label-xs text-label-xs font-bold">
+<span class="material-symbols-outlined text-[12px]">star</span> FEFO Priority
+                  </span>
+</td>
+<td class="px-3 py-2 text-center">
+<span class="px-2 py-1 rounded bg-primary-container text-on-primary font-label-xs text-label-xs font-medium">Selected</span>
+</td>
+</tr>
+<!-- Batch 2: Fresh Stock -->
+<tr class="h-11 bg-surface-container-lowest hover:bg-surface-container transition-colors">
+<td class="px-3 py-2">
+<input class="w-4 h-4 text-primary accent-primary cursor-pointer" name="batch-select" type="radio"/>
+</td>
+<td class="px-3 py-2 font-tabular-data font-medium text-on-surface">
+                  #AG-2501
+                </td>
+<td class="px-3 py-2 font-tabular-data text-on-surface">
+                  May 2027
+                </td>
+<td class="px-3 py-2 text-right font-tabular-data text-on-surface">₹204.50</td>
+<td class="px-3 py-2 text-right font-tabular-data font-medium text-on-surface">35 strips</td>
+<td class="px-3 py-2">
+<span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-surface-container-high text-on-surface font-label-xs text-label-xs">
+                    Fresh Stock
+                  </span>
+</td>
+<td class="px-3 py-2 text-center">
+<button class="px-2 py-1 rounded bg-surface-container hover:bg-surface-container-high text-on-surface font-label-xs text-label-xs transition-colors" type="button">Choose</button>
+</td>
+</tr>
+<!-- Batch 3: New MRP Revision -->
+<tr class="h-11 bg-surface-container-lowest hover:bg-surface-container transition-colors">
+<td class="px-3 py-2">
+<input class="w-4 h-4 text-primary accent-primary cursor-pointer" name="batch-select" type="radio"/>
+</td>
+<td class="px-3 py-2 font-tabular-data font-medium text-on-surface">
+                  #AG-2509
+                </td>
+<td class="px-3 py-2 font-tabular-data text-on-surface">
+                  Dec 2027
+                </td>
+<td class="px-3 py-2 text-right font-tabular-data font-semibold text-secondary">₹212.00</td>
+<td class="px-3 py-2 text-right font-tabular-data font-medium text-on-surface">15 strips</td>
+<td class="px-3 py-2">
+<span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-secondary-fixed text-on-secondary-fixed font-label-xs text-label-xs font-semibold">
+                    New MRP
+                  </span>
+</td>
+<td class="px-3 py-2 text-center">
+<button class="px-2 py-1 rounded bg-surface-container hover:bg-surface-container-high text-on-surface font-label-xs text-label-xs transition-colors" type="button">Choose</button>
+</td>
+</tr>
+<!-- Batch 4: EXPIRED / QUARANTINED -->
+<tr class="h-11 bg-surface-container/60 opacity-60">
+<td class="px-3 py-2">
+<input class="w-4 h-4 cursor-not-allowed" disabled="" name="batch-select" type="radio"/>
+</td>
+<td class="px-3 py-2 font-tabular-data line-through text-on-surface-variant">
+                  #AG-2304
+                </td>
+<td class="px-3 py-2 font-tabular-data text-error line-through">
+                  Aug 2024
+                </td>
+<td class="px-3 py-2 text-right font-tabular-data line-through text-on-surface-variant">₹198.00</td>
+<td class="px-3 py-2 text-right font-tabular-data text-error">4 (Locked)</td>
+<td class="px-3 py-2" colspan="2">
+<span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-error-container text-on-error-container font-label-xs text-label-xs font-bold uppercase tracking-wider">
+<span class="material-symbols-outlined text-[12px]">block</span> EXPIRED — BLOCKED
+                  </span>
+</td>
+</tr>
+</tbody>
+</table>
+</div>
+<!-- Dispensing Unit & Stepper Action Row -->
+<div class="flex flex-wrap items-center justify-between gap-space-sm pt-space-xs bg-surface-container-low p-space-sm rounded-lg">
+<div class="flex items-center gap-space-md">
+<!-- Unit Conversion Switcher -->
+<div class="flex items-center bg-surface-container rounded-lg p-0.5 text-label-xs font-label-xs">
+<button class="px-3 py-1.5 rounded-md bg-surface-container-lowest font-semibold text-on-surface shadow-xs" type="button">Strips (Pack)</button>
+<button class="px-3 py-1.5 rounded-md text-on-surface-variant hover:text-on-surface" type="button">Loose Tablets</button>
+</div>
+<!-- Stepper -->
+<div class="flex items-center gap-1 bg-surface-container-lowest px-2 py-1 rounded-lg shadow-inner">
+<span class="text-label-xs font-label-xs text-on-surface-variant mr-1">Quantity:</span>
+<button class="w-6 h-6 rounded bg-surface-container flex items-center justify-center text-on-surface hover:bg-surface-container-high transition-colors font-bold" type="button">−</button>
+<input class="w-10 text-center font-tabular-data text-body-md font-bold text-on-surface bg-transparent focus:outline-none" type="text" value="2"/>
+<button class="w-6 h-6 rounded bg-surface-container flex items-center justify-center text-on-surface hover:bg-surface-container-high transition-colors font-bold" type="button">+</button>
+<span class="text-label-xs font-label-xs text-on-surface-variant ml-1 font-medium">(20 Tablets)</span>
+</div>
+</div>
+<div class="flex items-center gap-2">
+<span class="text-right">
+<span class="font-label-xs text-on-surface-variant block">Line Calculation</span>
+<span class="font-tabular-data text-headline-sm font-bold text-primary">₹368.10</span>
+</span>
+<button class="h-9 px-space-lg bg-primary-container text-on-primary rounded-lg font-label-md text-label-md hover:bg-primary shadow-sm flex items-center gap-1.5 transition-all" type="button">
+<span class="material-symbols-outlined text-[18px]">add_shopping_cart</span>
+              Add to Bill
+              <span class="px-1 py-0.2 rounded bg-on-primary-fixed-variant text-on-primary text-[10px] font-kbd-shortcut">↵ Enter</span>
+</button>
+</div>
+</div>
+</div>
+</div>
+<!-- RIGHT PANE: 40% Width (col-span-5) -->
+<div class="col-span-12 lg:col-span-5 flex flex-col gap-space-md">
+<!-- Patient Information Header Card -->
+<div class="bg-surface-container-lowest rounded-xl shadow-sm p-space-md flex flex-col gap-space-xs">
+<div class="flex items-start justify-between">
+<div class="flex items-center gap-space-sm">
+<div class="w-10 h-10 rounded-full bg-primary-fixed flex items-center justify-center text-on-primary-fixed font-headline-sm font-bold">
+              MD
+            </div>
+<div>
+<div class="flex items-center gap-2">
+<h3 class="font-headline-sm text-headline-sm text-on-surface font-bold">Meera Das</h3>
+<span class="px-2 py-0.5 rounded bg-surface-container-high font-label-xs text-label-xs font-semibold text-on-surface">#PT-1049</span>
+</div>
+<p class="font-body-sm text-body-sm text-on-surface-variant">
+                +91 91234 56789 • 42 yrs / Female • OPD Reg: Today
+              </p>
+</div>
+</div>
+<button class="p-1 rounded hover:bg-surface-container text-on-surface-variant" title="Switch Patient (F4)" type="button">
+<span class="material-symbols-outlined text-[20px]">person_search</span>
+</button>
+</div>
+<div class="flex items-center justify-between pt-space-xs mt-space-xs bg-surface-container-low p-space-sm rounded-lg">
+<div class="flex items-center gap-1.5">
+<span class="material-symbols-outlined text-primary text-[16px]">stethoscope</span>
+<span class="font-label-xs text-on-surface-variant">Attending Doctor:</span>
+<strong class="font-label-md text-on-surface text-label-md">Dr. S. Mishra</strong>
+</div>
+<span class="font-tabular-data text-label-xs text-on-surface-variant">KMC Reg: #18420</span>
+</div>
+</div>
+<!-- CRITICAL SCHEDULE H WARNING BANNER & MANDATORY COMPLIANCE CARD -->
+<div class="rounded-xl shadow-md p-space-md bg-gradient-to-br from-tertiary-container/15 via-surface-container-lowest to-surface-container-low">
+<!-- High Contrast Prescription Warning Banner -->
+<div class="flex items-start gap-space-sm p-space-sm rounded-lg bg-tertiary text-on-tertiary mb-space-sm shadow-sm">
+<span class="material-symbols-outlined text-[24px] text-tertiary-fixed">warning</span>
+<div class="flex-1">
+<h4 class="font-label-md text-label-md font-bold uppercase tracking-wide text-tertiary-fixed">
+              Prescription Required — Schedule H Drug in Bill
+            </h4>
+<p class="font-body-sm text-body-sm text-on-tertiary leading-tight mt-0.5">
+              Augmentin 625 Duo requires mandatory recording under Drugs &amp; Cosmetics Rules 1945.
+            </p>
+</div>
+<span class="px-1.5 py-0.5 rounded bg-tertiary-fixed text-on-tertiary-fixed font-label-xs text-label-xs font-bold">Mandatory</span>
+</div>
+<!-- Compact Mandatory Schedule H Compliance Card -->
+<div class="space-y-space-xs">
+<div class="grid grid-cols-2 gap-space-sm">
+<div class="bg-surface-container-lowest p-space-xs px-space-sm rounded-lg">
+<span class="font-label-xs text-on-surface-variant uppercase block">Doctor Name</span>
+<span class="font-label-md text-on-surface font-semibold">Dr. S. Mishra, MD (Med)</span>
+</div>
+<div class="bg-surface-container-lowest p-space-xs px-space-sm rounded-lg">
+<div class="flex items-center justify-between">
+<span class="font-label-xs text-on-surface-variant uppercase block">Med Reg. No</span>
+<span class="material-symbols-outlined text-primary text-[14px]">check_circle</span>
+</div>
+<span class="font-tabular-data text-on-surface font-semibold text-tabular-data">KMC-18420-OR</span>
+</div>
+</div>
+<div class="grid grid-cols-2 gap-space-sm">
+<div class="bg-surface-container-lowest p-space-xs px-space-sm rounded-lg">
+<span class="font-label-xs text-on-surface-variant uppercase block">Patient Name</span>
+<span class="font-label-md text-on-surface font-semibold">Meera Das</span>
+</div>
+<div class="bg-surface-container-lowest p-space-xs px-space-sm rounded-lg">
+<span class="font-label-xs text-on-surface-variant uppercase block">Rx Prescription Date</span>
+<span class="font-tabular-data text-on-surface font-semibold text-tabular-data">09-Oct-2026</span>
+</div>
+</div>
+<!-- Rx Attachment & Verification Preview -->
+<div class="flex items-center justify-between bg-surface-container-lowest p-space-sm rounded-lg">
+<div class="flex items-center gap-2">
+<div class="w-8 h-8 rounded bg-surface-container-high flex items-center justify-center text-primary-container">
+<span class="material-symbols-outlined text-[18px]">attachment</span>
+</div>
+<div>
+<span class="font-label-md text-on-surface font-semibold block text-label-md">Rx_DrMishra_09Oct.pdf</span>
+<span class="text-label-xs font-label-xs text-primary font-medium flex items-center gap-0.5">
+<span class="material-symbols-outlined text-[12px]">done_all</span> Scanned &amp; Uploaded
+                </span>
+</div>
+</div>
+<button class="flex items-center gap-1 px-2.5 py-1 rounded bg-surface-container hover:bg-surface-container-high text-on-surface text-label-xs font-label-xs transition-colors" type="button">
+<span class="material-symbols-outlined text-[14px]">visibility</span>
+              View Rx
+            </button>
+</div>
+<!-- Compliance Verification Toggle Checkbox -->
+<label class="flex items-start gap-2 bg-primary-fixed/20 p-space-xs px-space-sm rounded-lg cursor-pointer mt-1">
+<input checked="" class="mt-0.5 w-4 h-4 text-primary accent-primary rounded cursor-pointer" type="checkbox"/>
+<span class="font-body-sm text-body-sm text-on-surface font-medium leading-tight">
+              I verify physical/digital doctor prescription presented &amp; verified under Drugs and Cosmetics Act for Schedule H records.
+            </span>
+</label>
+</div>
+</div>
+<!-- Live Bill Ledger Items Table -->
+<div class="bg-surface-container-lowest rounded-xl shadow-sm p-space-sm">
+<div class="flex items-center justify-between px-space-sm pb-space-xs">
+<div class="flex items-center gap-1.5">
+<span class="material-symbols-outlined text-[18px] text-primary">receipt_long</span>
+<span class="font-headline-sm text-headline-sm font-bold text-on-surface">Current Bill Items</span>
+</div>
+<span class="font-label-xs text-on-surface-variant font-medium">Draft Bill #PH-2026-984</span>
+</div>
+<div class="overflow-x-auto">
+<table class="w-full text-left">
+<thead>
+<tr class="h-8 bg-surface-container-low text-on-surface-variant text-label-xs font-label-xs uppercase">
+<th class="px-2.5 py-1">Item Description</th>
+<th class="px-2 py-1 text-center">Qty</th>
+<th class="px-2 py-1 text-right">MRP</th>
+<th class="px-2 py-1 text-right">Disc</th>
+<th class="px-2.5 py-1 text-right">Net Amount</th>
+</tr>
+</thead>
+<tbody class="font-body-sm text-body-sm divide-y-0">
+<!-- Ledger Item 1: Schedule H Item -->
+<tr class="h-10 hover:bg-surface-container-low transition-colors">
+<td class="px-2.5 py-1.5">
+<div class="font-body-md-medium font-semibold text-on-surface leading-tight">Augmentin 625 Duo</div>
+<div class="text-[11px] text-on-surface-variant font-tabular-data">
+                    Batch: <span class="text-on-surface font-medium">AG-2408</span> (Exp: 11/26) • <span class="text-error font-medium">Sch H</span>
+</div>
+</td>
+<td class="px-2 py-1.5 text-center font-tabular-data font-semibold text-on-surface">2 Stp</td>
+<td class="px-2 py-1.5 text-right font-tabular-data text-on-surface-variant">₹204.50</td>
+<td class="px-2 py-1.5 text-right font-tabular-data text-primary font-medium">10%</td>
+<td class="px-2.5 py-1.5 text-right font-tabular-data font-bold text-on-surface">₹368.10</td>
+</tr>
+<!-- Ledger Item 2: Dolo 650 -->
+<tr class="h-10 hover:bg-surface-container-low transition-colors">
+<td class="px-2.5 py-1.5">
+<div class="font-body-md-medium font-semibold text-on-surface leading-tight">Paracetamol 650 (Dolo)</div>
+<div class="text-[11px] text-on-surface-variant font-tabular-data">
+                    Batch: <span class="text-on-surface font-medium">DL-8819</span> (Exp: 04/28) • OTC
+                  </div>
+</td>
+<td class="px-2 py-1.5 text-center font-tabular-data font-semibold text-on-surface">1 Stp</td>
+<td class="px-2 py-1.5 text-right font-tabular-data text-on-surface-variant">₹30.00</td>
+<td class="px-2 py-1.5 text-right font-tabular-data text-on-surface-variant">0%</td>
+<td class="px-2.5 py-1.5 text-right font-tabular-data font-bold text-on-surface">₹30.00</td>
+</tr>
+<!-- Ledger Item 3: Electral Powder -->
+<tr class="h-10 hover:bg-surface-container-low transition-colors">
+<td class="px-2.5 py-1.5">
+<div class="font-body-md-medium font-semibold text-on-surface leading-tight">ORS Electral Powder</div>
+<div class="text-[11px] text-on-surface-variant font-tabular-data">
+                    Batch: <span class="text-on-surface font-medium">EL-3301</span> (Exp: 09/27) • Sachet
+                  </div>
+</td>
+<td class="px-2 py-1.5 text-center font-tabular-data font-semibold text-on-surface">2 Sch</td>
+<td class="px-2 py-1.5 text-right font-tabular-data text-on-surface-variant">₹22.50</td>
+<td class="px-2 py-1.5 text-right font-tabular-data text-on-surface-variant">0%</td>
+<td class="px-2.5 py-1.5 text-right font-tabular-data font-bold text-on-surface">₹45.00</td>
+</tr>
+</tbody>
+</table>
+</div>
+</div>
+<!-- Financial Calculation & Settle Pane -->
+<div class="bg-surface-container-lowest rounded-xl shadow-md p-space-md flex flex-col gap-space-sm">
+<!-- Summary Breakdown -->
+<div class="space-y-1 text-body-sm font-body-sm">
+<div class="flex justify-between text-on-surface-variant">
+<span>Total Items: <strong class="text-on-surface font-semibold">3 items (5 units)</strong></span>
+<span>Subtotal: <strong class="text-on-surface font-tabular-data">₹443.10</strong></span>
+</div>
+<div class="flex justify-between text-primary">
+<span>Pharmacy Disc (-10% on Rx formulations)</span>
+<span class="font-tabular-data font-semibold">-₹41.00</span>
+</div>
+<div class="flex justify-between text-on-surface-variant">
+<span>Taxable Amount (Excl. Tax)</span>
+<span class="font-tabular-data text-on-surface">₹402.10</span>
+</div>
+<div class="flex justify-between text-on-surface-variant">
+<span>GST Output (GST 12% on medicaments)</span>
+<span class="font-tabular-data text-on-surface">₹48.25</span>
+</div>
+<div class="flex justify-between text-on-surface-variant">
+<span>Round off Adjustment</span>
+<span class="font-tabular-data text-on-surface">-₹0.35</span>
+</div>
+</div>
+<div class="w-full h-[1px] bg-surface-container-high my-space-xs"></div>
+<!-- NET PAYABLE CALLOUT -->
+<div class="bg-surface-container-low p-space-sm rounded-lg flex items-center justify-between">
+<div>
+<span class="font-label-xs text-on-surface-variant uppercase tracking-wider block font-bold">Total Amount Due</span>
+<span class="text-label-xs font-label-xs text-primary font-medium">Incl. GST 12% &amp; Tax Invoices</span>
+</div>
+<div class="text-right">
+<span class="font-metric-kpi text-metric-kpi text-primary font-bold tracking-tight">₹450.00</span>
+</div>
+</div>
+<!-- Quick Payment Mode Pills -->
+<div class="grid grid-cols-3 gap-2">
+<button class="py-1.5 px-2 rounded-lg bg-surface-container hover:bg-surface-container-high text-on-surface text-label-xs font-label-xs font-semibold flex items-center justify-center gap-1 transition-colors" type="button">
+<span class="material-symbols-outlined text-[16px]">payments</span>
+            Cash <span class="text-on-surface-variant font-kbd-shortcut">[F6]</span>
+</button>
+<button class="py-1.5 px-2 rounded-lg bg-primary-fixed hover:bg-primary-fixed-dim text-on-primary-fixed text-label-xs font-label-xs font-bold flex items-center justify-center gap-1 transition-colors" type="button">
+<span class="material-symbols-outlined text-[16px]">qr_code_2</span>
+            UPI / QR <span class="font-kbd-shortcut">[F7]</span>
+</button>
+<button class="py-1.5 px-2 rounded-lg bg-surface-container hover:bg-surface-container-high text-on-surface text-label-xs font-label-xs font-semibold flex items-center justify-center gap-1 transition-colors" type="button">
+<span class="material-symbols-outlined text-[16px]">credit_card</span>
+            Card <span class="text-on-surface-variant font-kbd-shortcut">[F9]</span>
+</button>
+</div>
+<!-- Settle Primary Actions -->
+<div class="flex items-center gap-2 pt-space-xs">
+<button class="px-space-md py-2.5 rounded-lg bg-surface-container hover:bg-surface-container-high text-on-surface text-label-md font-label-md transition-colors" title="Hold Current Cart" type="button">
+            Hold <span class="text-[10px] text-on-surface-variant">[F8]</span>
+</button>
+<button class="px-space-md py-2.5 rounded-lg bg-surface-container hover:bg-surface-container-high text-on-surface text-label-md font-label-md transition-colors" title="Print Estimate Quotation" type="button">
+            Quote
+          </button>
+<button class="flex-1 py-2.5 px-space-md rounded-lg bg-primary-container hover:bg-primary text-on-primary text-label-md font-label-md font-bold shadow-md flex items-center justify-center gap-2 transition-all" type="button">
+<span class="material-symbols-outlined text-[18px]">receipt</span>
+            Pay ₹450.00 &amp; Print GST Bill
+            <span class="px-1.5 py-0.5 rounded bg-on-primary-fixed-variant text-on-primary text-[10px] font-kbd-shortcut">F12</span>
+</button>
+</div>
+<!-- Ergonomic Bottom Hints -->
+<div class="flex items-center justify-between text-label-xs font-label-xs text-on-surface-variant pt-space-xs mt-space-xs">
+<span><kbd class="px-1 py-0.2 bg-surface-container rounded text-[10px] font-kbd-shortcut">Ctrl+P</kbd> Print Rx Label</span>
+<span><kbd class="px-1 py-0.2 bg-surface-container rounded text-[10px] font-kbd-shortcut">F2</kbd> Medicine Search</span>
+<span><kbd class="px-1 py-0.2 bg-surface-container rounded text-[10px] font-kbd-shortcut">F4</kbd> Patient Lookup</span>
+</div>
+</div>
+</div>
+</div>
+</div></main><footer class="fixed bottom-0 left-16 right-0 h-8 bg-surface-container-lowest z-40 px-gutter flex items-center justify-between text-label-xs font-label-xs text-on-surface-variant shadow-[0_-1px_6px_rgba(0,0,0,0.02)]"><div class="flex items-center gap-space-lg"><span>Terminal: <strong class="text-on-surface font-semibold">Dispensary #01</strong></span><span>Role: <strong class="text-on-surface font-semibold">Pharmacist / Cashier</strong></span><span class="flex items-center gap-1"><span class="w-1.5 h-1.5 rounded-full bg-primary-container"></span>Shift Open</span><span>GST: <strong class="text-on-surface font-semibold">21AABCS9821K1Z2</strong></span></div><div class="flex items-center gap-space-lg"><span class="flex items-center gap-1"><span class="material-symbols-outlined text-[14px] text-primary-container">print</span>Thermal: Connected</span><span class="flex items-center gap-1"><span class="material-symbols-outlined text-[14px] text-on-surface-variant">cloud_done</span>Offline Queue: 0</span></div></footer></div></body></html>

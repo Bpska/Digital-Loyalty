@@ -1,0 +1,445 @@
+final class HotelProperty {
+  const HotelProperty({
+    required this.id,
+    required this.name,
+    required this.city,
+    required this.address,
+    this.tagline = '',
+    this.starRating = 4.5,
+    this.reviewScore = 4.8,
+    this.reviewCount = 328,
+    this.startingPrice = 3247.0,
+    this.heroImage = 'https://images.unsplash.com/photo-1566073771259-6a8506099945?auto=format&fit=crop&w=800&q=80',
+    this.images = const [],
+    this.amenities = const ['Free High-Speed Wi-Fi', 'Infinity Pool', 'Spa & Wellness', 'Complimentary Breakfast', '24/7 Room Dining'],
+    this.policies = const ['Check-in: 2:00 PM', 'Check-out: 11:00 AM', 'Free cancellation up to 48 hrs before arrival'],
+  });
+
+  final String id;
+  final String name;
+  final String city;
+  final String address;
+  final String tagline;
+  final double starRating;
+  final double reviewScore;
+  final int reviewCount;
+  final double startingPrice;
+  final String heroImage;
+  final List<String> images;
+  final List<String> amenities;
+  final List<String> policies;
+
+  factory HotelProperty.fromJson(Map<String, dynamic> json) {
+    return HotelProperty(
+      id: json['id'] as String? ?? '',
+      name: json['name'] as String? ?? 'Luxury Stay',
+      city: json['city'] as String? ?? 'Bengaluru',
+      address: json['address'] as String? ?? 'MG Road, City Center',
+      tagline: json['tagline'] as String? ?? '',
+      starRating: (json['starRating'] as num?)?.toDouble() ?? 4.5,
+      reviewScore: (json['reviewScore'] as num?)?.toDouble() ?? 4.8,
+      reviewCount: (json['reviewCount'] as num?)?.toInt() ?? 120,
+      startingPrice: (json['startingPrice'] as num?)?.toDouble() ?? 3247.0,
+      heroImage: json['heroImage'] as String? ??
+          'https://images.unsplash.com/photo-1566073771259-6a8506099945?auto=format&fit=crop&w=800&q=80',
+      images: (json['images'] as List<dynamic>?)?.map((e) => e.toString()).toList() ?? const [],
+      amenities: (json['amenities'] as List<dynamic>?)?.map((e) => e.toString()).toList() ??
+          const ['Free High-Speed Wi-Fi', 'Infinity Pool', 'Complimentary Breakfast'],
+      policies: (json['policies'] as List<dynamic>?)?.map((e) => e.toString()).toList() ??
+          const ['Check-in: 2:00 PM', 'Check-out: 11:00 AM'],
+    );
+  }
+
+  Map<String, dynamic> toJson() => {
+    'id': id,
+    'name': name,
+    'city': city,
+    'address': address,
+    'tagline': tagline,
+    'starRating': starRating,
+    'reviewScore': reviewScore,
+    'reviewCount': reviewCount,
+    'startingPrice': startingPrice,
+    'heroImage': heroImage,
+    'images': images,
+    'amenities': amenities,
+    'policies': policies,
+  };
+}
+
+final class HotelRoomType {
+  const HotelRoomType({
+    required this.id,
+    required this.name,
+    required this.description,
+    this.maxAdults = 2,
+    this.maxChildren = 1,
+    this.maxOccupancy = 3,
+    this.baseOccupancy = 2,
+    this.bedType = '1 King Bed',
+    this.roomSize = '380 sq ft',
+    this.pricePerNight = 3247.0,
+    this.image = 'https://images.unsplash.com/photo-1590490360182-c33d57733427?auto=format&fit=crop&w=800&q=80',
+    this.amenities = const ['City View', 'Air Conditioning', 'Bathtub', 'Balcony'],
+  });
+
+  final String id;
+  final String name;
+  final String description;
+  final int maxAdults;
+  final int maxChildren;
+  final int maxOccupancy;
+  final int baseOccupancy;
+  final String bedType;
+  final String roomSize;
+  final double pricePerNight;
+  final String image;
+  final List<String> amenities;
+
+  factory HotelRoomType.fromJson(Map<String, dynamic> json) {
+    return HotelRoomType(
+      id: json['id'] as String? ?? '',
+      name: json['name'] as String? ?? 'Deluxe Room',
+      description: json['description'] as String? ?? '',
+      maxAdults: (json['maxAdults'] as num?)?.toInt() ?? 2,
+      maxChildren: (json['maxChildren'] as num?)?.toInt() ?? 1,
+      maxOccupancy: (json['maxOccupancy'] as num?)?.toInt() ?? 3,
+      baseOccupancy: (json['baseOccupancy'] as num?)?.toInt() ?? 2,
+      bedType: json['bedType'] as String? ?? '1 King Bed',
+      roomSize: json['roomSize'] as String? ?? '380 sq ft',
+      pricePerNight: (json['pricePerNight'] as num?)?.toDouble() ?? 3247.0,
+      image: json['image'] as String? ??
+          'https://images.unsplash.com/photo-1590490360182-c33d57733427?auto=format&fit=crop&w=800&q=80',
+      amenities: (json['amenities'] as List<dynamic>?)?.map((e) => e.toString()).toList() ??
+          const ['City View', 'Air Conditioning', 'Bathtub'],
+    );
+  }
+
+  Map<String, dynamic> toJson() => {
+    'id': id,
+    'name': name,
+    'description': description,
+    'maxAdults': maxAdults,
+    'maxChildren': maxChildren,
+    'maxOccupancy': maxOccupancy,
+    'baseOccupancy': baseOccupancy,
+    'bedType': bedType,
+    'roomSize': roomSize,
+    'pricePerNight': pricePerNight,
+    'image': image,
+    'amenities': amenities,
+  };
+}
+
+final class QuoteRoomItem {
+  const QuoteRoomItem({
+    required this.roomTypeId,
+    required this.ratePlanId,
+    this.count = 1,
+    this.adults = 2,
+    this.childAges = const [],
+  });
+
+  final String roomTypeId;
+  final String ratePlanId;
+  final int count;
+  final int adults;
+  final List<int> childAges;
+
+  Map<String, dynamic> toJson() => {
+    'roomTypeId': roomTypeId,
+    'ratePlanId': ratePlanId,
+    'count': count,
+    'adults': adults,
+    'childAges': childAges,
+  };
+
+  factory QuoteRoomItem.fromJson(Map<String, dynamic> json) => QuoteRoomItem(
+    roomTypeId: json['roomTypeId'] as String? ?? '',
+    ratePlanId: json['ratePlanId'] as String? ?? '',
+    count: (json['count'] as num?)?.toInt() ?? 1,
+    adults: (json['adults'] as num?)?.toInt() ?? 2,
+    childAges: (json['childAges'] as List<dynamic>?)?.map((e) => (e as num).toInt()).toList() ?? const [],
+  );
+}
+
+final class HotelQuote {
+  const HotelQuote({
+    required this.quoteId,
+    required this.signature,
+    required this.expiresAt,
+    required this.grandTotal,
+    required this.subtotal,
+    required this.discountTotal,
+    required this.taxTotal,
+    required this.feeTotal,
+    required this.paymentMode,
+    required this.advancePercent,
+    required this.advanceAmount,
+    required this.balanceAtHotel,
+    this.propertyId,
+    this.propertyName,
+  });
+
+  final String quoteId;
+  final String signature;
+  final DateTime expiresAt;
+  final double grandTotal;
+  final double subtotal;
+  final double discountTotal;
+  final double taxTotal;
+  final double feeTotal;
+  final String paymentMode;
+  final double advancePercent;
+  final double advanceAmount;
+  final double balanceAtHotel;
+  final String? propertyId;
+  final String? propertyName;
+
+  factory HotelQuote.fromJson(Map<String, dynamic> json) {
+    final payment = json['payment'] as Map<String, dynamic>? ?? {};
+    final prop = json['property'] as Map<String, dynamic>? ?? {};
+    return HotelQuote(
+      quoteId: json['quoteId'] as String? ?? '',
+      signature: json['signature'] as String? ?? '',
+      expiresAt: DateTime.tryParse(json['expiresAt'] as String? ?? '') ??
+          DateTime.now().add(const Duration(minutes: 15)),
+      grandTotal: double.tryParse(json['grandTotal']?.toString() ?? '0') ?? 0.0,
+      subtotal: double.tryParse(json['subtotal']?.toString() ?? '0') ?? 0.0,
+      discountTotal: double.tryParse(json['discountTotal']?.toString() ?? '0') ?? 0.0,
+      taxTotal: double.tryParse(json['taxTotal']?.toString() ?? '0') ?? 0.0,
+      feeTotal: double.tryParse(json['feeTotal']?.toString() ?? '0') ?? 0.0,
+      paymentMode: payment['mode'] as String? ?? 'PAY_AT_HOTEL',
+      advancePercent: double.tryParse(payment['advancePercent']?.toString() ?? '0') ?? 0.0,
+      advanceAmount: double.tryParse(payment['advanceAmount']?.toString() ?? '0') ?? 0.0,
+      balanceAtHotel: double.tryParse(payment['balanceAtHotel']?.toString() ?? '0') ?? 0.0,
+      propertyId: prop['id'] as String?,
+      propertyName: prop['name'] as String?,
+    );
+  }
+
+  Map<String, dynamic> toJson() => {
+    'quoteId': quoteId,
+    'signature': signature,
+    'expiresAt': expiresAt.toIso8601String(),
+    'grandTotal': grandTotal.toStringAsFixed(2),
+    'subtotal': subtotal.toStringAsFixed(2),
+    'discountTotal': discountTotal.toStringAsFixed(2),
+    'taxTotal': taxTotal.toStringAsFixed(2),
+    'feeTotal': feeTotal.toStringAsFixed(2),
+    'payment': {
+      'mode': paymentMode,
+      'advancePercent': advancePercent.toStringAsFixed(2),
+      'advanceAmount': advanceAmount.toStringAsFixed(2),
+      'balanceAtHotel': balanceAtHotel.toStringAsFixed(2),
+    },
+    if (propertyId != null) 'property': {'id': propertyId, 'name': propertyName},
+  };
+}
+
+final class HotelHold {
+  const HotelHold({
+    required this.holdId,
+    required this.status,
+    required this.expiresAt,
+    required this.quoteId,
+    required this.propertyId,
+    required this.grandTotal,
+  });
+
+  final String holdId;
+  final String status;
+  final DateTime expiresAt;
+  final String quoteId;
+  final String propertyId;
+  final double grandTotal;
+
+  factory HotelHold.fromJson(Map<String, dynamic> json) {
+    return HotelHold(
+      holdId: json['holdId'] as String? ?? '',
+      status: json['status'] as String? ?? 'ACTIVE',
+      expiresAt: DateTime.tryParse(json['expiresAt'] as String? ?? '') ??
+          DateTime.now().add(const Duration(minutes: 15)),
+      quoteId: json['quoteId'] as String? ?? '',
+      propertyId: json['propertyId'] as String? ?? '',
+      grandTotal: double.tryParse(json['grandTotal']?.toString() ?? '0') ?? 0.0,
+    );
+  }
+
+  Map<String, dynamic> toJson() => {
+    'holdId': holdId,
+    'status': status,
+    'expiresAt': expiresAt.toIso8601String(),
+    'quoteId': quoteId,
+    'propertyId': propertyId,
+    'grandTotal': grandTotal.toStringAsFixed(2),
+  };
+}
+
+final class HotelBooking {
+  const HotelBooking({
+    required this.id,
+    required this.bookingNumber,
+    required this.status,
+    required this.paymentMode,
+    required this.checkIn,
+    required this.checkOut,
+    required this.nightsCount,
+    required this.guestName,
+    required this.guestPhone,
+    this.guestEmail,
+    this.arrivalTime,
+    this.specialRequests,
+    required this.grandTotal,
+    required this.advanceAmount,
+    required this.balanceAmount,
+    this.paidAmount = 0.0,
+    this.propertyName = 'The Oberoi Grand',
+    this.propertyCity = 'Bengaluru',
+    this.propertyHeroImage = 'https://images.unsplash.com/photo-1566073771259-6a8506099945?auto=format&fit=crop&w=800&q=80',
+    this.createdAt,
+  });
+
+  final String id;
+  final String bookingNumber;
+  final String status;
+  final String paymentMode;
+  final String checkIn;
+  final String checkOut;
+  final int nightsCount;
+  final String guestName;
+  final String guestPhone;
+  final String? guestEmail;
+  final String? arrivalTime;
+  final String? specialRequests;
+  final double grandTotal;
+  final double advanceAmount;
+  final double balanceAmount;
+  final double paidAmount;
+  final String propertyName;
+  final String propertyCity;
+  final String propertyHeroImage;
+  final DateTime? createdAt;
+
+  factory HotelBooking.fromJson(Map<String, dynamic> json) {
+    final property = json['property'] as Map<String, dynamic>? ?? {};
+    return HotelBooking(
+      id: json['id'] as String? ?? '',
+      bookingNumber: json['bookingNumber'] as String? ?? 'HTL-2026-UNKNOWN',
+      status: json['status'] as String? ?? 'CONFIRMED',
+      paymentMode: json['paymentMode'] as String? ?? 'PAY_AT_HOTEL',
+      checkIn: json['checkIn'] as String? ?? '',
+      checkOut: json['checkOut'] as String? ?? '',
+      nightsCount: (json['nightsCount'] as num?)?.toInt() ?? 1,
+      guestName: json['guestName'] as String? ?? '',
+      guestPhone: json['guestPhone'] as String? ?? '',
+      guestEmail: json['guestEmail'] as String?,
+      arrivalTime: json['arrivalTime'] as String?,
+      specialRequests: json['specialRequests'] as String?,
+      grandTotal: double.tryParse(json['grandTotal']?.toString() ?? '0') ?? 0.0,
+      advanceAmount: double.tryParse(json['advanceAmount']?.toString() ?? '0') ?? 0.0,
+      balanceAmount: double.tryParse(json['balanceAmount']?.toString() ?? '0') ?? 0.0,
+      paidAmount: double.tryParse(json['paidAmount']?.toString() ?? '0') ?? 0.0,
+      propertyName: property['name'] as String? ?? 'Grand Heritage Resort',
+      propertyCity: property['city'] as String? ?? 'Bengaluru',
+      propertyHeroImage: property['heroImage'] as String? ??
+          'https://images.unsplash.com/photo-1566073771259-6a8506099945?auto=format&fit=crop&w=800&q=80',
+      createdAt: json['createdAt'] != null ? DateTime.tryParse(json['createdAt'].toString()) : null,
+    );
+  }
+
+  Map<String, dynamic> toJson() => {
+    'id': id,
+    'bookingNumber': bookingNumber,
+    'status': status,
+    'paymentMode': paymentMode,
+    'checkIn': checkIn,
+    'checkOut': checkOut,
+    'nightsCount': nightsCount,
+    'guestName': guestName,
+    'guestPhone': guestPhone,
+    'guestEmail': guestEmail,
+    'arrivalTime': arrivalTime,
+    'specialRequests': specialRequests,
+    'grandTotal': grandTotal.toStringAsFixed(2),
+    'advanceAmount': advanceAmount.toStringAsFixed(2),
+    'balanceAmount': balanceAmount.toStringAsFixed(2),
+    'paidAmount': paidAmount.toStringAsFixed(2),
+    'property': {
+      'name': propertyName,
+      'city': propertyCity,
+      'heroImage': propertyHeroImage,
+    },
+    'createdAt': createdAt?.toIso8601String(),
+  };
+}
+
+final class PaymentOrder {
+  const PaymentOrder({
+    required this.paymentId,
+    required this.orderId,
+    required this.keyId,
+    required this.amountPaise,
+    required this.currency,
+    required this.bookingId,
+    required this.bookingNumber,
+    this.prefillName,
+    this.prefillEmail,
+    this.prefillPhone,
+  });
+
+  final String paymentId;
+  final String orderId;
+  final String keyId;
+  final int amountPaise;
+  final String currency;
+  final String bookingId;
+  final String bookingNumber;
+  final String? prefillName;
+  final String? prefillEmail;
+  final String? prefillPhone;
+
+  factory PaymentOrder.fromJson(Map<String, dynamic> json) {
+    final prefill = json['prefill'] as Map<String, dynamic>? ?? {};
+    return PaymentOrder(
+      paymentId: json['paymentId'] as String? ?? '',
+      orderId: json['orderId'] as String? ?? '',
+      keyId: json['keyId'] as String? ?? '',
+      amountPaise: (json['amountPaise'] as num?)?.toInt() ?? 0,
+      currency: json['currency'] as String? ?? 'INR',
+      bookingId: json['bookingId'] as String? ?? '',
+      bookingNumber: json['bookingNumber'] as String? ?? '',
+      prefillName: prefill['name'] as String?,
+      prefillEmail: prefill['email'] as String?,
+      prefillPhone: prefill['contact'] as String?,
+    );
+  }
+}
+
+final class CancelBookingResult {
+  const CancelBookingResult({
+    required this.bookingId,
+    required this.status,
+    required this.penaltyAmount,
+    required this.refundAmount,
+    this.message = 'Booking cancelled successfully',
+  });
+
+  final String bookingId;
+  final String status;
+  final double penaltyAmount;
+  final double refundAmount;
+  final String message;
+
+  factory CancelBookingResult.fromJson(Map<String, dynamic> json) {
+    final cancellation = json['cancellation'] as Map<String, dynamic>? ?? {};
+    final booking = json['booking'] as Map<String, dynamic>? ?? {};
+    return CancelBookingResult(
+      bookingId: booking['id'] as String? ?? '',
+      status: booking['status'] as String? ?? 'CANCELLED',
+      penaltyAmount: double.tryParse(cancellation['penaltyAmount']?.toString() ?? '0') ?? 0.0,
+      refundAmount: double.tryParse(cancellation['refundAmount']?.toString() ?? '0') ?? 0.0,
+      message: 'Booking cancelled successfully',
+    );
+  }
+}

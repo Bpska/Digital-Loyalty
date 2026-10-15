@@ -296,8 +296,9 @@ export default function BusinessDashboard() {
   // 1. Fetch business details
   const { data: business, isLoading: bizLoading, refetch: refetchProfile } = useQuery({
     queryKey: ["businessProfile", businessId],
-    queryFn: () => api.get(`/businesses/${businessId}`).then((res) => res.data),
+    queryFn: () => api.get("/tenancy/current").then((res) => res.data),
     enabled: !!businessId && businessId !== "null" && businessId !== "undefined",
+    retry: false,
   });
 
   // Fetch branches list for QR display
@@ -371,30 +372,8 @@ export default function BusinessDashboard() {
   };
 
   React.useEffect(() => {
-    if (businessId && businessId !== "null" && businessId !== "undefined") {
-      api.get(`/reviews/settings/${businessId}`)
-        .then((res) => {
-          if (res && res.data) {
-            setBizType(res.data.businessType || "");
-            setRevGoogleUrl(res.data.googleReviewUrl || "");
-            setRevInstagramUrl(res.data.instagramUrl || "");
-            setRevFacebookUrl(res.data.facebookUrl || "");
-            setRevBookingUrl(res.data.bookingUrl || "");
-            setGoogleBusinessName(res.data.googleBusinessName || "");
-            setGooglePlaceId(res.data.googlePlaceId || "");
-
-            // Set editing to false if already configured
-            const isConfig = !!(res.data.businessType || res.data.googleReviewUrl);
-            setIsEditingReview(!isConfig);
-          } else {
-            setIsEditingReview(true);
-          }
-        })
-        .catch((err) => {
-          console.error("Failed to fetch review settings:", err);
-          setIsEditingReview(true);
-        });
-    }
+    // Review settings are not part of the current NestJS migration yet.
+    setIsEditingReview(true);
   }, [businessId]);
 
   const handleSaveReviewSettings = async (e) => {
@@ -551,14 +530,14 @@ export default function BusinessDashboard() {
   // 2. Fetch business analytics
   const { data: analytics, isLoading: analyticsLoading } = useQuery({
     queryKey: ["businessAnalytics", businessId],
-    queryFn: () => api.get(`/analytics/business/${businessId}`).then((res) => res.data),
+    queryFn: async () => ({ totalCheckIns: 0 }),
     enabled: !!businessId && businessId !== "null" && businessId !== "undefined",
   });
 
   // 3. Fetch recent check-ins
   const { data: checkinsData, isLoading: checkinsLoading, isFetching: checkinsFetching, refetch: refetchCheckins } = useQuery({
     queryKey: ["businessCheckins", businessId],
-    queryFn: () => api.get(`/checkins/business/${businessId}?limit=5`).then((res) => res.data),
+    queryFn: async () => [],
     enabled: !!businessId && businessId !== "null" && businessId !== "undefined",
   });
 
@@ -577,7 +556,7 @@ export default function BusinessDashboard() {
   });
   const { data: redemptionsData, isLoading: redemptionsLoading, refetch: refetchRedemptions } = useQuery({
     queryKey: ["businessRedemptions", businessId],
-    queryFn: () => api.get(`/businesses/${businessId}/redemptions`).then((res) => res.data),
+    queryFn: async () => [],
     enabled: !!businessId && businessId !== "null" && businessId !== "undefined",
   });
   const redemptions = redemptionsData || [];
@@ -585,7 +564,7 @@ export default function BusinessDashboard() {
   // 4. Fetch platform ad banners
   const { data: adBannerData } = useQuery({
     queryKey: ["platformAdBanners"],
-    queryFn: () => api.get("/admin/ads").then((res) => res.data),
+    queryFn: async () => ({ banners: [] }),
     staleTime: 5 * 60 * 1000, // cache for 5 minutes
   });
   const adBanners = adBannerData?.banners || [];
@@ -691,7 +670,7 @@ export default function BusinessDashboard() {
   ];
 
   return (
-    React.createElement('div', { className: "min-h-screen bg-[#F8FAFC] -m-4 md:-m-8 md:m-0 md:bg-transparent" }
+    React.createElement('div', { className: "min-h-screen md:min-h-0 bg-[#F8FAFC] -m-4 md:m-0 md:bg-transparent" }
 
       /* ── Mobile-first premium dashboard wrapper ── */
 
@@ -739,7 +718,7 @@ export default function BusinessDashboard() {
       )
 
       /* Desktop Header (unchanged) */
-      , React.createElement('div', { className: "hidden md:flex items-center justify-between gap-3" }
+      , React.createElement('div', { className: "hidden md:flex items-center justify-between gap-6 mb-8 rounded-2xl border border-slate-200/80 bg-white px-6 py-5 shadow-sm" }
         , React.createElement('div', { className: "flex items-center gap-4" }
           , React.createElement('div', {
             onClick: () => logoInputRef.current?.click(),
@@ -1123,10 +1102,10 @@ export default function BusinessDashboard() {
       )
 
       /* ── DESKTOP-ONLY SECTIONS (hidden on mobile) ── */
-      , React.createElement('div', { className: "hidden md:block space-y-8" }
+      , React.createElement('div', { className: "hidden md:block space-y-6" }
 
         /* KPI Stats Grid */
-        , React.createElement('div', { className: "grid grid-cols-2 gap-4" }
+        , React.createElement('div', { className: "grid grid-cols-2 xl:grid-cols-4 gap-4" }
           , React.createElement(Link, { to: "/dashboard/business/analytics", className: "block cursor-pointer hover:scale-[1.02] transition-transform" }
             , React.createElement(Card, { className: "glass hover:shadow-md transition-shadow h-full" }
               , React.createElement(CardHeader, { className: "flex flex-row items-center justify-between pb-2" }
@@ -1150,6 +1129,29 @@ export default function BusinessDashboard() {
                 , React.createElement('p', { className: "text-[10px] text-emerald-600 flex items-center gap-1 mt-1 font-semibold" }
                   , React.createElement(TrendingUp, { className: "h-3 w-3" }), " +", _optionalChain([analytics, 'optionalAccess', _d3 => _d3.checkInsToday]) ?? 0, " check-ins today"
                 )
+              )
+            )
+          )          , React.createElement(Link, { to: "/dashboard/business/redemptions", className: "block cursor-pointer hover:scale-[1.02] transition-transform" }
+            , React.createElement(Card, { className: "glass hover:shadow-md transition-shadow h-full" }
+              , React.createElement(CardHeader, { className: "flex flex-row items-center justify-between pb-2" }
+                , React.createElement(CardDescription, { className: "text-xs font-bold uppercase tracking-wider text-muted-foreground" }, "Rewards Redeemed")
+                , React.createElement(Gift, { className: "h-5 w-5 text-orange-500" })
+              )
+              , React.createElement(CardContent, null
+                , React.createElement('span', { className: "text-3xl font-extrabold text-foreground" }, redemptions?.length ?? 0)
+                , React.createElement('p', { className: "text-[10px] text-muted-foreground mt-1" }, "Completed customer rewards")
+              )
+            )
+          )
+          , React.createElement(Link, { to: "/dashboard/business/coupons", className: "block cursor-pointer hover:scale-[1.02] transition-transform" }
+            , React.createElement(Card, { className: "glass hover:shadow-md transition-shadow h-full" }
+              , React.createElement(CardHeader, { className: "flex flex-row items-center justify-between pb-2" }
+                , React.createElement(CardDescription, { className: "text-xs font-bold uppercase tracking-wider text-muted-foreground" }, "Active Coupons")
+                , React.createElement(Ticket, { className: "h-5 w-5 text-blue-600" })
+              )
+              , React.createElement(CardContent, null
+                , React.createElement('span', { className: "text-3xl font-extrabold text-foreground" }, _optionalChain([analytics, 'optionalAccess', _d4 => _d4.activeCoupons]) ?? 0)
+                , React.createElement('p', { className: "text-[10px] text-muted-foreground mt-1" }, "Live customer promotions")
               )
             )
           )

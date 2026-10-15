@@ -1,0 +1,192 @@
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:scanloyal_customer/features/hotel/domain/hotel_models.dart';
+import 'package:scanloyal_customer/features/hotel/domain/hotel_repository.dart';
+
+final hotelRepositoryProvider = Provider<HotelRepository>((ref) {
+  throw UnimplementedError('Overridden in bootstrap.');
+});
+
+final customerBookingsProvider = FutureProvider.autoDispose<List<HotelBooking>>((ref) async {
+  final repo = ref.watch(hotelRepositoryProvider);
+  return repo.getCustomerBookings();
+});
+
+final hotelPropertyDetailsProvider = FutureProvider.autoDispose.family<HotelProperty, String>((ref, id) async {
+  final repo = ref.watch(hotelRepositoryProvider);
+  return repo.getPropertyDetails(id);
+});
+
+final class HotelBookingState {
+  const HotelBookingState({
+    this.isLoading = false,
+    this.quote,
+    this.hold,
+    this.activeBooking,
+    this.paymentOrder,
+    this.cancelResult,
+    this.errorMessage,
+  });
+
+  final bool isLoading;
+  final HotelQuote? quote;
+  final HotelHold? hold;
+  final HotelBooking? activeBooking;
+  final PaymentOrder? paymentOrder;
+  final CancelBookingResult? cancelResult;
+  final String? errorMessage;
+
+  HotelBookingState copyWith({
+    bool? isLoading,
+    HotelQuote? quote,
+    HotelHold? hold,
+    HotelBooking? activeBooking,
+    PaymentOrder? paymentOrder,
+    CancelBookingResult? cancelResult,
+    String? errorMessage,
+    bool clearError = false,
+  }) {
+    return HotelBookingState(
+      isLoading: isLoading ?? this.isLoading,
+      quote: quote ?? this.quote,
+      hold: hold ?? this.hold,
+      activeBooking: activeBooking ?? this.activeBooking,
+      paymentOrder: paymentOrder ?? this.paymentOrder,
+      cancelResult: cancelResult ?? this.cancelResult,
+      errorMessage: clearError ? null : (errorMessage ?? this.errorMessage),
+    );
+  }
+}
+
+final class HotelBookingController extends Notifier<HotelBookingState> {
+  @override
+  HotelBookingState build() {
+    return const HotelBookingState();
+  }
+
+  HotelRepository get _repository => ref.read(hotelRepositoryProvider);
+
+  Future<HotelQuote?> requestQuote({
+    required String propertyId,
+    required String checkIn,
+    required String checkOut,
+    required List<QuoteRoomItem> rooms,
+    String? couponCode,
+  }) async {
+    state = state.copyWith(isLoading: true, clearError: true);
+    try {
+      final quote = await _repository.getQuote(
+        propertyId: propertyId,
+        checkIn: checkIn,
+        checkOut: checkOut,
+        rooms: rooms,
+        couponCode: couponCode,
+      );
+      state = state.copyWith(isLoading: false, quote: quote);
+      return quote;
+    } catch (e) {
+      state = state.copyWith(isLoading: false, errorMessage: e.toString());
+      return null;
+    }
+  }
+
+  Future<HotelHold?> createHold({
+    required String quoteId,
+    required String signature,
+  }) async {
+    state = state.copyWith(isLoading: true, clearError: true);
+    try {
+      final hold = await _repository.createHold(
+        quoteId: quoteId,
+        signature: signature,
+      );
+      state = state.copyWith(isLoading: false, hold: hold);
+      return hold;
+    } catch (e) {
+      state = state.copyWith(isLoading: false, errorMessage: e.toString());
+      return null;
+    }
+  }
+
+  Future<HotelBooking?> confirmBooking({
+    required String holdId,
+    required String guestName,
+    required String guestPhone,
+    String? guestEmail,
+    String? arrivalTime,
+    String? specialRequests,
+  }) async {
+    state = state.copyWith(isLoading: true, clearError: true);
+    try {
+      final booking = await _repository.confirmBooking(
+        holdId: holdId,
+        guestName: guestName,
+        guestPhone: guestPhone,
+        guestEmail: guestEmail,
+        arrivalTime: arrivalTime,
+        specialRequests: specialRequests,
+      );
+      state = state.copyWith(isLoading: false, activeBooking: booking);
+      return booking;
+    } catch (e) {
+      state = state.copyWith(isLoading: false, errorMessage: e.toString());
+      return null;
+    }
+  }
+
+  Future<CancelBookingResult?> cancelBooking({
+    required String bookingId,
+    String? reason,
+  }) async {
+    state = state.copyWith(isLoading: true, clearError: true);
+    try {
+      final result = await _repository.cancelBooking(
+        bookingId: bookingId,
+        reason: reason,
+      );
+      state = state.copyWith(isLoading: false, cancelResult: result);
+      return result;
+    } catch (e) {
+      state = state.copyWith(isLoading: false, errorMessage: e.toString());
+      return null;
+    }
+  }
+
+  Future<PaymentOrder?> createPaymentOrder(String bookingId) async {
+    state = state.copyWith(isLoading: true, clearError: true);
+    try {
+      final order = await _repository.createPaymentOrder(bookingId: bookingId);
+      state = state.copyWith(isLoading: false, paymentOrder: order);
+      return order;
+    } catch (e) {
+      state = state.copyWith(isLoading: false, errorMessage: e.toString());
+      return null;
+    }
+  }
+
+  Future<bool> verifyPayment({
+    required String bookingId,
+    required String razorpayOrderId,
+    required String razorpayPaymentId,
+    required String razorpaySignature,
+  }) async {
+    state = state.copyWith(isLoading: true, clearError: true);
+    try {
+      await _repository.verifyPayment(
+        bookingId: bookingId,
+        razorpayOrderId: razorpayOrderId,
+        razorpayPaymentId: razorpayPaymentId,
+        razorpaySignature: razorpaySignature,
+      );
+      state = state.copyWith(isLoading: false);
+      return true;
+    } catch (e) {
+      state = state.copyWith(isLoading: false, errorMessage: e.toString());
+      return false;
+    }
+  }
+}
+
+final hotelBookingControllerProvider =
+    NotifierProvider<HotelBookingController, HotelBookingState>(
+  HotelBookingController.new,
+);

@@ -1,0 +1,91 @@
+import { HttpStatus, Injectable } from '@nestjs/common';
+import { Prisma } from '@prisma/client';
+import { v7 as uuidv7 } from 'uuid';
+import { DomainException } from '../../common/errors/domain.exception';
+import { ErrorCode } from '../../common/errors/error-codes';
+import { TenantPrismaService } from '../../database/tenant-prisma.service';
+import type { CreateBranchDto } from './dto/create-branch.dto';
+import type { UpdateBranchDto } from './dto/update-branch.dto';
+
+const branchSelect = {
+  id: true,
+  businessId: true,
+  name: true,
+  code: true,
+  phone: true,
+  addressLine1: true,
+  addressLine2: true,
+  city: true,
+  state: true,
+  postalCode: true,
+  latitude: true,
+  longitude: true,
+  geofenceRadiusMeters: true,
+  isPrimary: true,
+  isActive: true,
+  createdAt: true,
+  updatedAt: true,
+} satisfies Prisma.BranchSelect;
+
+@Injectable()
+export class BranchesService {
+  constructor(private readonly tenantDb: TenantPrismaService) {}
+
+  list(businessId: string) {
+    return this.tenantDb.forTenant(businessId, (tx) => tx.branch.findMany({
+      where: { businessId, deletedAt: null },
+      select: branchSelect,
+      orderBy: [{ isPrimary: 'desc' }, { createdAt: 'asc' }],
+    }));
+  }
+
+  async get(businessId: string, branchId: string) {
+    const branch = await this.tenantDb.forTenant(businessId, (tx) => tx.branch.findFirst({
+      where: { id: branchId, businessId, deletedAt: null },
+      select: branchSelect,
+    }));
+    if (!branch) throw new DomainException(ErrorCode.RESOURCE_NOT_FOUND, 'Branch not found', HttpStatus.NOT_FOUND);
+    return branch;
+  }
+
+  create(businessId: string, dto: CreateBranchDto) {
+    return this.tenantDb.forTenant(businessId, async (tx) => {
+      if (dto.isPrimary) await tx.branch.updateMany({ where: { businessId, isPrimary: true }, data: { isPrimary: false } });
+      const branch = await tx.branch.create({
+        data: {
+          id: uuidv7(), businessId, name: dto.name.trim(), code: dto.code.trim().toUpperCase(),
+          addressLine1: dto.addressLine1.trim(), city: dto.city.trim(), state: dto.state.trim(),
+          postalCode: dto.postalCode.trim(),
+          ...(dto.addressLine2 === undefined ? {} : { addressLine2: dto.addressLine2.trim() }),
+          ...(dto.phone === undefined ? {} : { phone: dto.phone }),
+          ...(dto.geofenceRadiusMeters === undefined ? {} : { geofenceRadiusMeters: dto.geofenceRadiusMeters }),
+          ...(dto.isPrimary === undefined ? {} : { isPrimary: dto.isPrimary }),
+        },
+        select: branchSelect,
+      });
+      await tx.outboxEvent.create({ data: { id: uuidv7(), eventType: 'branch.created', businessId, branchId: branch.id, aggregateId: branch.id, payload: { branchId: branch.id } } });
+      return branch;
+    });
+  }
+
+  update(businessId: string, branchId: string, dto: UpdateBranchDto) {
+    return this.tenantDb.forTenant(businessId, async (tx) => {
+      const exists = await tx.branch.findFirst({ where: { id: branchId, businessId, deletedAt: null }, select: { id: true } });
+      if (!exists) throw new DomainException(ErrorCode.RESOURCE_NOT_FOUND, 'Branch not found', HttpStatus.NOT_FOUND);
+      if (dto.isPrimary) await tx.branch.updateMany({ where: { businessId, isPrimary: true, id: { not: branchId } }, data: { isPrimary: false } });
+      const branch = await tx.branch.update({ where: { id: branchId }, data: dto, select: branchSelect });
+      await tx.outboxEvent.create({ data: { id: uuidv7(), eventType: 'branch.updated', businessId, branchId, aggregateId: branchId, payload: { branchId } } });
+      return branch;
+    });
+  }
+
+  async remove(businessId: string, branchId: string): Promise<void> {
+    await this.tenantDb.forTenant(businessId, async (tx) => {
+      const branch = await tx.branch.findFirst({ where: { id: branchId, businessId, deletedAt: null }, select: { isPrimary: true } });
+      if (!branch) throw new DomainException(ErrorCode.RESOURCE_NOT_FOUND, 'Branch not found', HttpStatus.NOT_FOUND);
+      if (branch.isPrimary) throw new DomainException(ErrorCode.VALIDATION_FAILED, 'Primary branch cannot be deleted', HttpStatus.CONFLICT);
+      await tx.branch.update({ where: { id: branchId }, data: { deletedAt: new Date(), isActive: false } });
+      await tx.outboxEvent.create({ data: { id: uuidv7(), eventType: 'branch.deleted', businessId, branchId, aggregateId: branchId, payload: { branchId } } });
+    });
+  }
+}

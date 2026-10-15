@@ -1,0 +1,262 @@
+<!DOCTYPE html>
+
+<html lang="en"><head><meta charset="utf-8"/><meta content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" name="viewport"/><meta content="mobile_stack" name="shell-type"/><link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:opsz,wght,FILL,GRAD@20..48,100..700,0..1,-50..200" rel="stylesheet"/><link href="https://fonts.googleapis.com" rel="preconnect"/><link crossorigin="" href="https://fonts.gstatic.com" rel="preconnect"/><link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&amp;family=Plus+Jakarta+Sans:wght@600;700&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/><script src="https://cdn.tailwindcss.com"></script><script id="tailwind-config">tailwind.config = { darkMode: "class", theme: { extend: { colors: { "on-primary-fixed-variant": "#00504a", "on-primary-container": "#a3faef", "surface-tint": "#006a63", "on-secondary-fixed-variant": "#653e00", "on-surface": "#1a1c1b", "surface-dim": "#dadad7", "surface-container-high": "#e8e8e5", "on-primary-fixed": "#00201d", "on-primary": "#ffffff", "on-tertiary-fixed-variant": "#92011a", "on-background": "#1a1c1b", "primary-fixed": "#9cf2e8", "on-surface-variant": "#3e4947", "secondary": "#855300", "on-secondary-fixed": "#2a1700", "tertiary-fixed-dim": "#ffb3b0", "surface-container-highest": "#e2e3e0", "primary": "#005c55", "on-error": "#ffffff", "primary-container": "#0f766e", "surface-variant": "#e2e3e0", "tertiary-fixed": "#ffdad8", "secondary-container": "#fea619", "surface": "#f9f9f6", "error": "#ba1a1a", "tertiary": "#a11323", "on-tertiary-container": "#ffe4e2", "secondary-fixed-dim": "#ffb95f", "outline-variant": "#bdc9c6", "outline": "#6e7977", "surface-container-low": "#f4f4f1", "on-error-container": "#93000a", "error-container": "#ffdad6", "inverse-on-surface": "#f1f1ee", "surface-bright": "#f9f9f6", "on-secondary": "#ffffff", "on-secondary-container": "#684000", "inverse-primary": "#80d5cb", "on-tertiary-fixed": "#410006", "surface-container": "#eeeeeb", "inverse-surface": "#2f312f", "background": "#f9f9f6", "surface-container-lowest": "#ffffff", "secondary-fixed": "#ffddb8", "on-tertiary": "#ffffff", "tertiary-container": "#c43038", "primary-fixed-dim": "#80d5cb" }, borderRadius: { "DEFAULT": "0.25rem", "lg": "0.5rem", "xl": "0.75rem", "full": "9999px" }, spacing: { "gutter-compact": "0.75rem", "margin-expanded": "1.5rem", "space-xl": "2rem", "gutter": "1rem", "margin": "1rem", "space-md": "1rem", "space-xs": "0.5rem", "space-2xl": "3rem", "space-xxs": "0.25rem", "space-lg": "1.5rem", "space-sm": "0.75rem" }, fontFamily: { "display-lg": ["Plus Jakarta Sans"], "numeric-currency-md": ["Inter"], "body-md": ["Inter"], "headline-sm": ["Plus Jakarta Sans"], "label-lg": ["Inter"], "numeric-currency-lg": ["Inter"], "display-md": ["Plus Jakarta Sans"], "title-lg": ["Plus Jakarta Sans"], "label-md": ["Inter"], "body-sm": ["Inter"], "label-sm": ["Inter"], "headline-md": ["Plus Jakarta Sans"], "body-lg": ["Inter"], "headline-lg": ["Plus Jakarta Sans"] }, fontSize: { "display-lg": ["32px", { lineHeight: "40px", letterSpacing: "-0.02em", fontWeight: "700" }], "numeric-currency-md": ["16px", { lineHeight: "20px", fontWeight: "600" }], "body-md": ["14px", { lineHeight: "20px", fontWeight: "400" }], "headline-sm": ["18px", { lineHeight: "24px", fontWeight: "600" }], "label-lg": ["14px", { lineHeight: "20px", fontWeight: "600" }], "numeric-currency-lg": ["24px", { lineHeight: "28px", letterSpacing: "-0.01em", fontWeight: "700" }], "display-md": ["28px", { lineHeight: "36px", letterSpacing: "-0.01em", fontWeight: "700" }], "title-lg": ["16px", { lineHeight: "22px", fontWeight: "600" }], "label-md": ["12px", { lineHeight: "16px", letterSpacing: "0.02em", fontWeight: "600" }], "body-sm": ["12px", { lineHeight: "16px", fontWeight: "400" }], "label-sm": ["11px", { lineHeight: "14px", letterSpacing: "0.04em", fontWeight: "600" }], "headline-md": ["20px", { lineHeight: "28px", fontWeight: "600" }], "body-lg": ["16px", { lineHeight: "24px", fontWeight: "400" }], "headline-lg": ["24px", { lineHeight: "32px", letterSpacing: "-0.01em", fontWeight: "700" }] } } } }</script><style>@layer base{html,body{width:100vw;margin:0;padding:0;}body{overscroll-behavior:none;}.pb-safe{padding-bottom:env(safe-area-inset-bottom,0px);}.pt-safe{padding-top:env(safe-area-inset-top,0px);}main>:first-child{margin-top:0!important;}main>:last-child{margin-bottom:0!important;}}::-webkit-scrollbar{display:none;}</style><style>
+    body {
+      min-height: max(884px, 100dvh);
+    }
+  </style>
+<style>
+    body {
+      min-height: max(884px, 100dvh);
+    }
+  </style>
+  </head><body class="bg-surface font-body-md text-body-md text-on-surface min-h-screen flex flex-col"><header class="fixed top-0 w-full z-50 pt-safe bg-surface/80 backdrop-blur-xl shadow-[0_1px_8px_rgba(0,0,0,0.04)]"><div class="h-16 px-margin flex items-center justify-between"><div class="flex items-center gap-space-xs"><button aria-label="Go back" class="w-12 h-12 -ml-2 rounded-full flex items-center justify-center text-on-surface hover:bg-surface-container transition-colors" onclick="history.back()" type="button"><span class="material-symbols-outlined text-[24px]">arrow_back</span></button><h1 class="font-headline-md text-headline-md text-on-surface">Privacy &amp; Security</h1></div><div class="w-8 h-8 rounded-full bg-primary flex items-center justify-center shrink-0"><span class="material-symbols-outlined text-on-primary text-[18px]">person</span></div></div></header><main class="flex-1 flex flex-col relative w-full pt-16 pb-safe bg-surface px-margin"><div class="flex flex-col w-full pb-8 space-y-5">
+<!-- Security Status Summary Card -->
+<div class="relative overflow-hidden rounded-xl bg-surface-container-lowest p-space-md shadow-sm">
+<div class="absolute -right-6 -bottom-6 w-32 h-32 bg-primary-fixed/20 rounded-full blur-2xl pointer-events-none"></div>
+<div class="flex items-start justify-between gap-space-xs mb-3">
+<div class="flex items-center gap-space-xs">
+<div class="w-10 h-10 rounded-full bg-primary-fixed flex items-center justify-center shrink-0 text-primary">
+<span class="material-symbols-outlined text-[24px]" style="font-variation-settings: 'FILL' 1;">verified_user</span>
+</div>
+<div>
+<div class="flex items-center gap-1.5">
+<span class="font-headline-sm text-headline-sm text-on-surface">Account Protected</span>
+<span class="inline-flex items-center px-2 py-0.5 rounded-full text-label-sm font-label-sm bg-primary-fixed text-on-primary-fixed-variant">
+              Optimal
+            </span>
+</div>
+<p class="font-body-sm text-body-sm text-on-surface-variant">Shielded with bank-grade protocols</p>
+</div>
+</div>
+</div>
+<!-- Quick Check Highlights -->
+<div class="grid grid-cols-2 gap-space-xs pt-1">
+<div class="rounded-lg bg-surface-container-low p-2.5 flex flex-col justify-between">
+<div class="flex items-center gap-1.5 text-primary mb-1">
+<span class="material-symbols-outlined text-[18px]">sms</span>
+<span class="font-label-sm text-label-sm text-on-surface font-semibold">2FA Active</span>
+</div>
+<span class="font-body-sm text-body-sm text-on-surface-variant truncate">Via Verified SMS OTP</span>
+</div>
+<div class="rounded-lg bg-surface-container-low p-2.5 flex flex-col justify-between">
+<div class="flex items-center gap-1.5 text-secondary mb-1">
+<span class="material-symbols-outlined text-[18px]">history</span>
+<span class="font-label-sm text-label-sm text-on-surface font-semibold">Password Age</span>
+</div>
+<span class="font-body-sm text-body-sm text-on-surface-variant truncate">Changed 45d ago</span>
+</div>
+</div>
+</div>
+<!-- Active Devices Section -->
+<section class="space-y-3">
+<div class="flex items-center justify-between">
+<div>
+<div class="flex items-center gap-2">
+<h2 class="font-title-lg text-title-lg text-on-surface">Active Devices &amp; Sessions</h2>
+<span class="px-2 py-0.5 rounded-full bg-secondary-fixed text-on-secondary-fixed text-label-sm font-label-sm">
+            2 active
+          </span>
+</div>
+<p class="font-body-sm text-body-sm text-on-surface-variant mt-0.5">
+          Devices currently logged into your BharatPerks account.
+        </p>
+</div>
+</div>
+<div class="space-y-2.5">
+<!-- Device 1: Current Device -->
+<div class="bg-surface-container-lowest rounded-xl p-space-md shadow-sm transition-all">
+<div class="flex items-start justify-between gap-space-xs">
+<div class="flex items-start gap-space-xs min-w-0">
+<div class="w-10 h-10 rounded-full bg-surface-container flex items-center justify-center shrink-0 text-on-surface">
+<span class="material-symbols-outlined text-[22px]">smartphone</span>
+</div>
+<div class="min-w-0">
+<div class="flex items-center gap-1.5 flex-wrap">
+<span class="font-label-lg text-label-lg text-on-surface truncate">This Phone (Pixel 8 Pro)</span>
+<span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-primary-fixed text-on-primary-fixed-variant text-label-sm font-label-sm shrink-0">
+<span class="w-1.5 h-1.5 rounded-full bg-primary animate-pulse"></span>
+                  Current Device
+                </span>
+</div>
+<div class="flex items-center gap-1 text-on-surface-variant font-body-sm text-body-sm mt-0.5">
+<span class="material-symbols-outlined text-[14px] shrink-0 text-primary">location_on</span>
+<span class="truncate">Bhubaneswar, India • Active now</span>
+</div>
+<p class="font-label-sm text-label-sm text-outline mt-1">BharatPerks App v2.4.1</p>
+</div>
+</div>
+<button aria-label="Log out from current phone" class="shrink-0 min-h-[48px] px-2 py-2 flex items-center text-primary font-label-md text-label-md hover:underline" type="button">
+            Log out
+          </button>
+</div>
+</div>
+<!-- Device 2: Windows Laptop -->
+<div class="bg-surface-container-lowest rounded-xl p-space-md shadow-sm transition-all">
+<div class="flex items-start justify-between gap-space-xs">
+<div class="flex items-start gap-space-xs min-w-0">
+<div class="w-10 h-10 rounded-full bg-surface-container flex items-center justify-center shrink-0 text-on-surface">
+<span class="material-symbols-outlined text-[22px]">laptop_mac</span>
+</div>
+<div class="min-w-0">
+<div class="flex items-center gap-1.5">
+<span class="font-label-lg text-label-lg text-on-surface truncate">Chrome on Windows</span>
+</div>
+<div class="flex items-center gap-1 text-on-surface-variant font-body-sm text-body-sm mt-0.5">
+<span class="material-symbols-outlined text-[14px] shrink-0">schedule</span>
+<span class="truncate">Bhubaneswar, India • 2 hours ago</span>
+</div>
+<p class="font-label-sm text-label-sm text-outline mt-1">Web Portal (103.21.124.x)</p>
+</div>
+</div>
+<button aria-label="Log out Chrome on Windows" class="shrink-0 min-h-[48px] px-2 py-2 flex items-center text-primary font-label-md text-label-md hover:underline" type="button">
+            Log out
+          </button>
+</div>
+</div>
+</div>
+<!-- Secondary Action Button -->
+<button class="w-full min-h-[48px] px-6 rounded-full bg-surface-container hover:bg-surface-container-high transition-colors flex items-center justify-center gap-2 text-primary font-label-lg text-label-lg active:scale-[0.99]" type="button">
+<span class="material-symbols-outlined text-[20px]">logout</span>
+      Log out of all other devices
+    </button>
+</section>
+<!-- Account Security Actions List -->
+<section class="space-y-3">
+<h2 class="font-title-lg text-title-lg text-on-surface">Authentication &amp; Credentials</h2>
+<div class="bg-surface-container-lowest rounded-xl shadow-sm overflow-hidden divide-y-0">
+<!-- Change Password -->
+<div class="flex items-center justify-between p-space-md hover:bg-surface-container-low transition-colors min-h-[72px] cursor-pointer" role="button" tabindex="0">
+<div class="flex items-center gap-space-xs min-w-0">
+<div class="w-10 h-10 rounded-full bg-secondary-fixed/50 flex items-center justify-center shrink-0 text-secondary">
+<span class="material-symbols-outlined text-[22px]">key</span>
+</div>
+<div class="min-w-0 pr-2">
+<h3 class="font-label-lg text-label-lg text-on-surface truncate">Change Password</h3>
+<p class="font-body-sm text-body-sm text-on-surface-variant truncate">Update your account login password</p>
+</div>
+</div>
+<div class="w-12 h-12 flex items-center justify-end shrink-0 text-on-surface-variant">
+<span class="material-symbols-outlined text-[20px]">chevron_right</span>
+</div>
+</div>
+<!-- Two-Factor Authentication -->
+<div class="flex items-center justify-between p-space-md hover:bg-surface-container-low transition-colors min-h-[72px] cursor-pointer" role="button" tabindex="0">
+<div class="flex items-center gap-space-xs min-w-0">
+<div class="w-10 h-10 rounded-full bg-primary-fixed/40 flex items-center justify-center shrink-0 text-primary">
+<span class="material-symbols-outlined text-[22px]" style="font-variation-settings: 'FILL' 1;">security</span>
+</div>
+<div class="min-w-0 pr-2">
+<div class="flex items-center gap-2 flex-wrap">
+<h3 class="font-label-lg text-label-lg text-on-surface truncate">Two-Factor Auth (2FA)</h3>
+<span class="px-2 py-0.5 rounded-full bg-primary text-on-primary font-label-sm text-label-sm shrink-0">
+                Enabled
+              </span>
+</div>
+<p class="font-body-sm text-body-sm text-on-surface-variant truncate">Linked to +91 98765 43210</p>
+</div>
+</div>
+<div class="w-12 h-12 flex items-center justify-end shrink-0 text-on-surface-variant">
+<span class="material-symbols-outlined text-[20px]">chevron_right</span>
+</div>
+</div>
+<!-- Biometric Lock -->
+<div class="flex items-center justify-between p-space-md min-h-[72px]">
+<div class="flex items-center gap-space-xs min-w-0">
+<div class="w-10 h-10 rounded-full bg-surface-container flex items-center justify-center shrink-0 text-on-surface">
+<span class="material-symbols-outlined text-[22px]">fingerprint</span>
+</div>
+<div class="min-w-0 pr-2">
+<h3 class="font-label-lg text-label-lg text-on-surface truncate">Biometric App Lock</h3>
+<p class="font-body-sm text-body-sm text-on-surface-variant truncate">Fast unlock via Fingerprint or Face</p>
+</div>
+</div>
+<!-- Toggle Button -->
+<label class="relative inline-flex items-center cursor-pointer min-w-[48px] min-h-[48px] justify-center shrink-0">
+<input checked="" class="sr-only peer" id="biometricToggle" type="checkbox"/>
+<div class="w-11 h-6 bg-surface-container-highest peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[14px] after:left-[6px] after:bg-white after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-primary"></div>
+</label>
+</div>
+</div>
+</section>
+<!-- Data & Privacy Management Section -->
+<section class="space-y-3">
+<h2 class="font-title-lg text-title-lg text-on-surface">Your Data &amp; Controls</h2>
+<div class="bg-surface-container-lowest rounded-xl p-space-md shadow-sm space-y-3">
+<div class="flex items-start gap-space-xs">
+<div class="w-10 h-10 rounded-full bg-surface-container-high flex items-center justify-center shrink-0 text-primary">
+<span class="material-symbols-outlined text-[22px]">download</span>
+</div>
+<div class="space-y-1 min-w-0">
+<div class="flex items-center gap-2 flex-wrap">
+<h3 class="font-label-lg text-label-lg text-on-surface">Download My Data</h3>
+<span class="px-2 py-0.5 rounded-full bg-surface-container-high text-on-surface-variant font-label-sm text-label-sm">
+              DPDP Act 2023 Compliant
+            </span>
+</div>
+<p class="font-body-sm text-body-sm text-on-surface-variant leading-relaxed">
+            Request an archive of your profile, hyper-local order history, Bharat Coins ledger, and store reviews in structured JSON or PDF format.
+          </p>
+</div>
+</div>
+<div class="pt-1">
+<button class="w-full min-h-[48px] px-6 rounded-full bg-surface-container hover:bg-surface-container-high transition-all flex items-center justify-center gap-2 text-primary font-label-lg text-label-lg active:scale-[0.99]" id="requestExportBtn" type="button">
+<span class="material-symbols-outlined text-[18px]">file_download</span>
+<span>Request Export</span>
+</button>
+</div>
+</div>
+</section>
+<!-- Account Termination Section (Danger Zone) -->
+<section class="space-y-3">
+<div class="rounded-xl bg-error-container/40 p-space-md shadow-sm">
+<div class="flex items-start gap-space-xs mb-3">
+<div class="w-10 h-10 rounded-full bg-error-container flex items-center justify-center shrink-0 text-error">
+<span class="material-symbols-outlined text-[22px]">delete_forever</span>
+</div>
+<div class="min-w-0">
+<h3 class="font-headline-sm text-headline-sm text-error">Delete Account</h3>
+<p class="font-body-sm text-body-sm text-on-surface-variant mt-0.5 leading-relaxed">
+            Permanently delete your profile, earned Bharat Coins, active merchant vouchers, and local transaction history. This action cannot be reversed.
+          </p>
+</div>
+</div>
+<button class="w-full min-h-[48px] px-6 rounded-full bg-white hover:bg-error-container/80 transition-colors flex items-center justify-between text-error font-label-lg text-label-lg active:scale-[0.99]" type="button">
+<span>Proceed with deletion</span>
+<span class="material-symbols-outlined text-[20px]">arrow_forward</span>
+</button>
+</div>
+</section>
+<!-- Trust Footer Note -->
+<div class="py-3 px-2 flex items-center justify-center gap-2 text-center text-on-surface-variant">
+<span class="material-symbols-outlined text-[18px] text-primary shrink-0">lock</span>
+<p class="font-body-sm text-body-sm">
+      BharatPerks uses 256-bit AES encryption to safeguard your data.
+    </p>
+</div>
+</div>
+<script>
+  (function() {
+    const exportBtn = document.getElementById('requestExportBtn');
+    if (exportBtn) {
+      exportBtn.addEventListener('click', function() {
+        const span = exportBtn.querySelector('span:last-child');
+        const icon = exportBtn.querySelector('span:first-child');
+        if (span && icon) {
+          icon.textContent = 'check_circle';
+          span.textContent = 'Export Requested (ETA 24h)';
+          exportBtn.classList.add('bg-primary-fixed', 'text-on-primary-fixed-variant');
+          exportBtn.classList.remove('text-primary');
+          setTimeout(() => {
+            icon.textContent = 'file_download';
+            span.textContent = 'Request Export';
+            exportBtn.classList.remove('bg-primary-fixed', 'text-on-primary-fixed-variant');
+            exportBtn.classList.add('text-primary');
+          }, 3500);
+        }
+      });
+    }
+  })();
+</script></main></body></html>

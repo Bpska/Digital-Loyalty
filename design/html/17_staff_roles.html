@@ -1,0 +1,1009 @@
+<!DOCTYPE html>
+
+<html lang="en"><head><meta charset="utf-8"/><meta content="width=device-width, initial-scale=1.0" name="viewport"/><meta content="web_dashboard" name="shell-type"/><link href="https://fonts.googleapis.com" rel="preconnect"/><link crossorigin="" href="https://fonts.gstatic.com" rel="preconnect"/><link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;family=Plus+Jakarta+Sans:wght@600;700&amp;display=swap" rel="stylesheet"/><link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:opsz,wght,FILL,GRAD@20..48,100..700,0..1,-50..200" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/><style>@layer base{html,body{margin:0;padding:0;}body{overscroll-behavior:none;}main>:first-child{margin-top:0!important;}main>:last-child{margin-bottom:0!important;}}::-webkit-scrollbar{display:none;}</style><script src="https://cdn.tailwindcss.com"></script><script id="tailwind-config">tailwind.config = { darkMode: "class", theme: { extend: { "colors": { "tertiary-container": "#c43038", "tertiary": "#a11323", "outline": "#6e7977", "on-tertiary": "#ffffff", "primary-container": "#0f766e", "surface-container-highest": "#dce2f7", "surface-container-high": "#e1e8fd", "on-background": "#141b2b", "on-secondary": "#ffffff", "on-primary-fixed": "#00201d", "tertiary-fixed-dim": "#ffb3b0", "on-tertiary-fixed": "#410006", "secondary-fixed-dim": "#ffb95f", "on-primary-container": "#a3faef", "on-error": "#ffffff", "on-tertiary-fixed-variant": "#92011a", "error-container": "#ffdad6", "on-surface": "#141b2b", "on-secondary-fixed-variant": "#653e00", "on-primary": "#ffffff", "surface-container-low": "#f1f3ff", "on-primary-fixed-variant": "#00504a", "error": "#ba1a1a", "primary-fixed-dim": "#80d5cb", "on-secondary-fixed": "#2a1700", "surface": "#f9f9ff", "surface-dim": "#d3daef", "on-secondary-container": "#684000", "on-tertiary-container": "#ffe4e2", "outline-variant": "#bdc9c6", "inverse-on-surface": "#edf0ff", "inverse-primary": "#80d5cb", "on-error-container": "#93000a", "surface-container": "#e9edff", "primary-fixed": "#9cf2e8", "surface-tint": "#006a63", "surface-variant": "#dce2f7", "secondary": "#855300", "tertiary-fixed": "#ffdad8", "inverse-surface": "#293040", "secondary-fixed": "#ffddb8", "surface-container-lowest": "#ffffff", "on-surface-variant": "#3e4947", "primary": "#005c55", "surface-bright": "#f9f9ff", "background": "#f9f9ff", "secondary-container": "#fea619" }, "borderRadius": { "DEFAULT": "0.25rem", "lg": "0.5rem", "xl": "0.75rem", "full": "9999px" }, "spacing": { "space-lg": "1rem", "margin": "1.5rem", "space-xs": "0.25rem", "space-md": "0.75rem", "space-sm": "0.5rem", "gutter": "1rem", "space-xl": "1.5rem" }, "fontFamily": { "headline-xl": [ "Plus Jakarta Sans" ], "body-sm": [ "Inter" ], "kbd-shortcut": [ "Inter" ], "label-md": [ "Inter" ], "body-md-medium": [ "Inter" ], "body-md": [ "Inter" ], "body-sm-medium": [ "Inter" ], "headline-lg": [ "Plus Jakarta Sans" ], "headline-sm": [ "Plus Jakarta Sans" ], "headline-md": [ "Plus Jakarta Sans" ], "body-lg": [ "Inter" ], "label-xs": [ "Inter" ], "tabular-data": [ "Inter" ], "metric-kpi": [ "Plus Jakarta Sans" ] }, "fontSize": { "headline-xl": [ "2rem", { "lineHeight": "2.5rem", "letterSpacing": "-0.02em", "fontWeight": "700" } ], "body-sm": [ "0.75rem", { "lineHeight": "1rem", "letterSpacing": "0em", "fontWeight": "400" } ], "kbd-shortcut": [ "0.6875rem", { "lineHeight": "0.875rem", "letterSpacing": "0.02em", "fontWeight": "500" } ], "label-md": [ "0.75rem", { "lineHeight": "1rem", "letterSpacing": "0.02em", "fontWeight": "600" } ], "body-md-medium": [ "0.875rem", { "lineHeight": "1.25rem", "letterSpacing": "0em", "fontWeight": "500" } ], "body-md": [ "0.875rem", { "lineHeight": "1.25rem", "letterSpacing": "0em", "fontWeight": "400" } ], "body-sm-medium": [ "0.75rem", { "lineHeight": "1rem", "letterSpacing": "0em", "fontWeight": "500" } ], "headline-lg": [ "1.5rem", { "lineHeight": "2rem", "letterSpacing": "-0.02em", "fontWeight": "700" } ], "headline-sm": [ "1.125rem", { "lineHeight": "1.5rem", "letterSpacing": "-0.01em", "fontWeight": "600" } ], "headline-md": [ "1.25rem", { "lineHeight": "1.75rem", "letterSpacing": "-0.01em", "fontWeight": "600" } ], "body-lg": [ "1rem", { "lineHeight": "1.5rem", "letterSpacing": "0em", "fontWeight": "400" } ], "label-xs": [ "0.6875rem", { "lineHeight": "0.875rem", "letterSpacing": "0.04em", "fontWeight": "600" } ], "tabular-data": [ "0.875rem", { "lineHeight": "1.25rem", "letterSpacing": "0em", "fontWeight": "500" } ], "metric-kpi": [ "1.75rem", { "lineHeight": "2.25rem", "letterSpacing": "-0.02em", "fontWeight": "700" } ] } } } };</script></head><body class="bg-surface font-body-md text-on-surface antialiased"><aside class="fixed left-0 top-0 h-full w-[248px] bg-surface-container-lowest shadow-[0_1px_8px_rgba(0,0,0,0.04)] z-50 flex flex-col justify-between select-none"><div class="flex flex-col"><div class="h-14 px-margin flex items-center justify-between"><div class="flex items-center gap-space-sm"><div class="w-7 h-7 rounded-lg bg-primary-container flex items-center justify-center"><span class="material-symbols-outlined text-on-primary text-[18px]">storefront</span></div><span class="font-headline-sm text-headline-sm tracking-tight text-on-surface font-bold">KLYRO <span class="text-primary">PRO</span></span></div><span class="font-label-xs text-label-xs bg-surface-container-high text-on-surface px-1.5 py-0.5 rounded">v3.4</span></div><div class="px-margin py-space-sm"><div class="bg-surface-container-low px-space-md py-space-xs rounded-lg flex items-center justify-between"><span class="font-label-xs text-label-xs uppercase text-on-surface-variant font-bold tracking-wider">Multi-Unit POS</span><span class="w-2 h-2 rounded-full bg-primary animate-pulse"></span></div></div><nav class="flex flex-col gap-0.5 px-space-sm mt-space-xs" data-active-classes="bg-primary-container text-on-primary font-body-md-medium"><a class="flex items-center px-space-md h-9 rounded-lg text-on-surface-variant hover:bg-surface-container-high hover:text-on-surface transition-colors" data-path="dashboard" href="#"><span class="font-body-md-medium text-body-md-medium">Dashboard</span></a><a class="flex items-center px-space-md h-9 rounded-lg text-on-surface-variant hover:bg-surface-container-high hover:text-on-surface transition-colors" data-path="billing-pos" href="#"><span class="font-body-md-medium text-body-md-medium">Billing / POS</span></a><a class="flex items-center px-space-md h-9 rounded-lg text-on-surface-variant hover:bg-surface-container-high hover:text-on-surface transition-colors" data-path="live-orders-kitchen" href="#"><span class="font-body-md-medium text-body-md-medium">Live Orders &amp; Kitchen</span></a><a class="flex items-center px-space-md h-9 rounded-lg text-on-surface-variant hover:bg-surface-container-high hover:text-on-surface transition-colors" data-path="hotel-rooms" href="#"><span class="font-body-md-medium text-body-md-medium">Hotel Rooms</span></a><a class="flex items-center px-space-md h-9 rounded-lg text-on-surface-variant hover:bg-surface-container-high hover:text-on-surface transition-colors" data-path="stock-levels" href="#"><span class="font-body-md-medium text-body-md-medium">Stock Levels</span></a><a class="flex items-center px-space-md h-9 rounded-lg text-on-surface-variant hover:bg-surface-container-high hover:text-on-surface transition-colors" data-path="purchase-orders" href="#"><span class="font-body-md-medium text-body-md-medium">Purchase Orders</span></a><a class="flex items-center px-space-md h-9 rounded-lg text-on-surface-variant hover:bg-surface-container-high hover:text-on-surface transition-colors" data-path="customers-loyalty" href="#"><span class="font-body-md-medium text-body-md-medium">Customers &amp; Loyalty</span></a><a class="flex items-center px-space-md h-9 rounded-lg text-on-surface-variant hover:bg-surface-container-high hover:text-on-surface transition-colors" data-path="reports" href="#"><span class="font-body-md-medium text-body-md-medium">Reports</span></a><a class="flex items-center px-space-md h-9 rounded-lg text-on-surface-variant hover:bg-surface-container-high hover:text-on-surface transition-colors bg-primary-container text-on-primary font-body-md-medium" data-path="settings" href="#"><span class="font-body-md-medium text-body-md-medium">Settings</span></a></nav></div><div class="p-space-md mx-space-sm mb-space-sm rounded-lg bg-surface-container-low flex flex-col gap-space-xs"><div class="flex items-center justify-between text-on-surface-variant"><span class="font-label-xs text-label-xs uppercase font-semibold">Shift Active</span><span class="font-label-xs text-label-xs text-primary font-medium">Counter #2</span></div><div class="flex items-center justify-between"><span class="font-body-sm-medium text-body-sm-medium text-on-surface">Terminal Ready</span><span class="w-1.5 h-1.5 rounded-full bg-primary"></span></div></div></aside><div class="pl-[248px]"><header class="fixed top-0 left-[248px] right-0 h-14 bg-surface-container-lowest/90 backdrop-blur-md shadow-[0_1px_8px_rgba(0,0,0,0.04)] z-40 flex items-center justify-between px-margin select-none"><div class="flex items-center gap-margin"><div class="flex items-center gap-space-xs text-on-surface-variant font-body-sm"><span class="material-symbols-outlined text-[16px]">corporate_fare</span><span class="hover:text-on-surface cursor-pointer">Operations</span><span class="material-symbols-outlined text-[14px]">chevron_right</span><span class="font-body-sm-medium text-on-surface">Settings</span></div><div class="h-4 w-px bg-outline-variant"></div><button class="flex items-center gap-space-sm h-8 px-space-md rounded-lg bg-surface-container-low hover:bg-surface-container transition-colors text-left"><span class="material-symbols-outlined text-primary text-[18px]">store</span><div class="flex flex-col"><span class="font-label-xs text-label-xs text-on-surface leading-none font-semibold">Kalinga Residency Puri &amp; Sanjeevani</span><span class="font-body-sm text-[10px] text-on-surface-variant leading-none mt-0.5">Primary Cluster</span></div><span class="material-symbols-outlined text-on-surface-variant text-[16px] ml-space-xs">expand_more</span></button></div><div class="flex items-center gap-space-lg"><div class="relative flex items-center"><span class="material-symbols-outlined absolute left-2.5 text-outline text-[18px]">search</span><input class="w-72 h-8 pl-8 pr-14 rounded-lg bg-surface-container-low text-on-surface placeholder:text-outline font-body-sm focus:outline-none focus:bg-surface-container-lowest focus:ring-1 focus:ring-primary-container transition-all" placeholder="Search transactions, guests, SKUs..." type="text"/><kbd class="absolute right-2 font-kbd-shortcut text-kbd-shortcut bg-surface-container-lowest text-on-surface-variant px-1.5 py-0.5 rounded border border-outline-variant">Ctrl K</kbd></div><div class="flex items-center gap-space-sm bg-surface-container-low px-space-md h-8 rounded-lg text-on-surface-variant"><span class="material-symbols-outlined text-[16px]">schedule</span><span class="font-tabular-data text-tabular-data text-on-surface">14 Oct • 19:42 IST</span></div><button class="relative p-1.5 rounded-lg text-on-surface-variant hover:bg-surface-container-low transition-colors"><span class="material-symbols-outlined text-[20px]">notifications</span><span class="absolute top-1.5 right-1.5 w-2 h-2 rounded-full bg-tertiary"></span></button><div class="h-5 w-px bg-outline-variant"></div><div class="flex items-center gap-space-md"><div class="flex flex-col text-right"><span class="font-body-sm-medium text-body-sm-medium text-on-surface leading-tight">Rakesh</span><span class="font-label-xs text-label-xs text-on-surface-variant leading-tight">Proprietor / Admin</span></div><div class="w-8 h-8 rounded-full bg-primary flex items-center justify-center"><span class="material-symbols-outlined text-on-primary text-[18px]">person</span></div></div></div></header><div class="fixed top-14 left-[248px] right-0 h-11 bg-surface-container-lowest border-b border-outline-variant/30 z-30 px-margin flex items-center overflow-x-auto select-none"><nav class="flex items-center gap-space-xs whitespace-nowrap min-w-max" data-active-classes="border-b-2 border-primary text-primary font-body-sm-medium"><a class="px-space-md py-2.5 text-on-surface-variant hover:text-on-surface text-body-sm transition-colors" data-path="settings-business-profile" href="#"><span class="font-body-sm">Business Profile</span></a><a class="px-space-md py-2.5 text-on-surface-variant hover:text-on-surface text-body-sm transition-colors" data-path="settings-branches" href="#"><span class="font-body-sm">Branches</span></a><a class="px-space-md py-2.5 text-on-surface-variant hover:text-on-surface text-body-sm transition-colors" data-path="settings-business-types-modules" href="#"><span class="font-body-sm">Business Types &amp; Modules</span></a><a class="px-space-md py-2.5 text-on-surface-variant hover:text-on-surface text-body-sm transition-colors" data-path="settings-tax-invoices" href="#"><span class="font-body-sm">Tax &amp; Invoices</span></a><a class="px-space-md py-2.5 text-on-surface-variant hover:text-on-surface text-body-sm transition-colors" data-path="settings-payment-methods" href="#"><span class="font-body-sm">Payment Methods</span></a><a class="px-space-md py-2.5 text-on-surface-variant hover:text-on-surface text-body-sm transition-colors" data-path="settings-printers-terminals" href="#"><span class="font-body-sm">Printers &amp; Terminals</span></a><a aria-current="page" class="px-space-md py-2.5 transition-colors border-b-2 border-primary text-primary font-body-sm-medium" data-path="settings-staff-roles" href="#"><span class="font-body-sm">Staff &amp; Roles</span></a><a class="px-space-md py-2.5 text-on-surface-variant hover:text-on-surface text-body-sm transition-colors" data-path="settings-notifications" href="#"><span class="font-body-sm">Notifications</span></a><a class="px-space-md py-2.5 text-on-surface-variant hover:text-on-surface text-body-sm transition-colors" data-path="settings-integrations" href="#"><span class="font-body-sm">Integrations</span></a><a class="px-space-md py-2.5 text-on-surface-variant hover:text-on-surface text-body-sm transition-colors" data-path="settings-subscription" href="#"><span class="font-body-sm">Subscription</span></a><a class="px-space-md py-2.5 text-on-surface-variant hover:text-on-surface text-body-sm transition-colors" data-path="settings-audit-log" href="#"><span class="font-body-sm">Audit Log</span></a></nav></div><main class="w-full pt-[100px] bg-surface min-h-screen flex"><div class="flex flex-col w-full">
+<!-- Content Canvas Container -->
+<div class="p-margin flex flex-col gap-space-xl">
+<!-- Header Section -->
+<div class="flex flex-col md:flex-row md:items-center justify-between gap-space-lg">
+<div class="flex flex-col">
+<div class="flex items-center gap-space-sm mb-1">
+<span class="font-headline-lg text-headline-lg text-on-surface">Staff Directory &amp; Access Control</span>
+<span class="font-label-xs text-label-xs bg-surface-container-high text-primary px-2 py-0.5 rounded-full font-bold">RBAC Enforced</span>
+</div>
+<p class="font-body-md text-body-md text-on-surface-variant max-w-3xl">
+          Manage team members, branches assigned, PIN-based terminal authentication, and fine-grained role permissions across multi-vertical counters.
+        </p>
+</div>
+<div class="flex items-center gap-space-sm flex-wrap">
+<button class="h-9 px-space-md rounded-lg bg-surface-container-lowest text-on-surface hover:bg-surface-container-low transition-colors flex items-center gap-1.5 shadow-sm">
+<span class="material-symbols-outlined text-[18px] text-on-surface-variant">file_download</span>
+<span class="font-body-sm-medium text-body-sm-medium">Export Roster</span>
+</button>
+<button class="h-9 px-space-md rounded-lg bg-surface-container-lowest text-on-surface hover:bg-surface-container-low transition-colors flex items-center gap-1.5 shadow-sm">
+<span class="material-symbols-outlined text-[18px] text-on-surface-variant">tune</span>
+<span class="font-body-sm-medium text-body-sm-medium">Role Presets</span>
+</button>
+<button class="h-9 px-space-md rounded-lg bg-primary-container text-on-primary hover:bg-primary transition-all flex items-center gap-2 shadow-sm font-body-sm-medium text-body-sm-medium" onclick="toggleInviteDrawer(true)">
+<span class="material-symbols-outlined text-[18px]">person_add</span>
+<span>Invite Team Member</span>
+<kbd class="font-kbd-shortcut text-kbd-shortcut bg-surface-container-lowest/20 px-1 py-0.5 rounded ml-1">N</kbd>
+</button>
+</div>
+</div>
+<!-- Top KPI / Stats Ribbon -->
+<div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-gutter">
+<!-- Card 1 -->
+<div class="bg-surface-container-lowest p-space-lg rounded-xl shadow-sm flex items-center justify-between relative overflow-hidden">
+<div class="flex flex-col">
+<span class="font-label-xs text-label-xs text-on-surface-variant uppercase tracking-wider font-semibold">Total Workforce</span>
+<div class="flex items-baseline gap-2 mt-1">
+<span class="font-metric-kpi text-metric-kpi text-on-surface">14</span>
+<span class="font-body-sm text-body-sm text-on-surface-variant">Members</span>
+</div>
+<div class="flex items-center gap-2 mt-2">
+<span class="inline-flex items-center gap-1 font-label-xs text-label-xs text-primary font-medium">
+<span class="w-1.5 h-1.5 rounded-full bg-primary"></span> 12 Active
+            </span>
+<span class="font-label-xs text-label-xs text-outline">•</span>
+<span class="inline-flex items-center gap-1 font-label-xs text-label-xs text-secondary font-medium">
+<span class="w-1.5 h-1.5 rounded-full bg-secondary"></span> 2 Invited
+            </span>
+</div>
+</div>
+<div class="w-12 h-12 rounded-xl bg-surface-container-low flex items-center justify-center text-primary">
+<span class="material-symbols-outlined text-[24px]">badge</span>
+</div>
+</div>
+<!-- Card 2 -->
+<div class="bg-surface-container-lowest p-space-lg rounded-xl shadow-sm flex items-center justify-between relative overflow-hidden">
+<div class="flex flex-col">
+<span class="font-label-xs text-label-xs text-on-surface-variant uppercase tracking-wider font-semibold">Defined Profiles</span>
+<div class="flex items-baseline gap-2 mt-1">
+<span class="font-metric-kpi text-metric-kpi text-on-surface">6</span>
+<span class="font-body-sm text-body-sm text-on-surface-variant">Active Roles</span>
+</div>
+<p class="font-label-xs text-label-xs text-on-surface-variant mt-2">Full Custom Matrix Active</p>
+</div>
+<div class="w-12 h-12 rounded-xl bg-surface-container-low flex items-center justify-center text-primary">
+<span class="material-symbols-outlined text-[24px]">shield_person</span>
+</div>
+</div>
+<!-- Card 3 -->
+<div class="bg-surface-container-lowest p-space-lg rounded-xl shadow-sm flex items-center justify-between relative overflow-hidden">
+<div class="flex flex-col">
+<span class="font-label-xs text-label-xs text-on-surface-variant uppercase tracking-wider font-semibold">Terminal Security</span>
+<div class="flex items-baseline gap-2 mt-1">
+<span class="font-metric-kpi text-metric-kpi text-primary">100%</span>
+<span class="font-body-sm text-body-sm text-on-surface-variant">Enrolled</span>
+</div>
+<div class="flex items-center gap-1 mt-2">
+<span class="material-symbols-outlined text-primary text-[14px]">check_circle</span>
+<span class="font-label-xs text-label-xs text-primary font-medium">Cashier Quick-PIN active</span>
+</div>
+</div>
+<div class="w-12 h-12 rounded-xl bg-surface-container-low flex items-center justify-center text-primary">
+<span class="material-symbols-outlined text-[24px]">dialpad</span>
+</div>
+</div>
+<!-- Card 4 -->
+<div class="bg-surface-container-lowest p-space-lg rounded-xl shadow-sm flex items-center justify-between relative overflow-hidden">
+<div class="flex flex-col">
+<span class="font-label-xs text-label-xs text-on-surface-variant uppercase tracking-wider font-semibold">Privileged Audit</span>
+<div class="flex items-baseline gap-2 mt-1">
+<span class="font-metric-kpi text-metric-kpi text-on-surface">0</span>
+<span class="font-body-sm text-body-sm text-on-surface-variant">Breaches</span>
+</div>
+<div class="flex items-center gap-1 mt-2">
+<span class="material-symbols-outlined text-primary text-[14px]">verified_user</span>
+<span class="font-label-xs text-label-xs text-on-surface-variant">Zero anomalies (30D)</span>
+</div>
+</div>
+<div class="w-12 h-12 rounded-xl bg-surface-container-low flex items-center justify-center text-primary">
+<span class="material-symbols-outlined text-[24px]">security</span>
+</div>
+</div>
+</div>
+<!-- Main Workspace Split Area -->
+<div class="flex flex-col xl:flex-row gap-gutter items-start w-full">
+<!-- Staff Directory Table Section -->
+<div class="flex-1 w-full bg-surface-container-lowest rounded-xl shadow-sm overflow-hidden flex flex-col">
+<!-- Table Action Bar -->
+<div class="p-space-md flex flex-col sm:flex-row items-center justify-between gap-space-sm bg-surface-container-low/50">
+<div class="flex items-center gap-space-sm w-full sm:w-auto">
+<div class="relative w-full sm:w-72">
+<span class="material-symbols-outlined absolute left-2.5 top-2 text-outline text-[18px]">search</span>
+<input class="w-full h-8 pl-8 pr-3 rounded-lg bg-surface-container-lowest text-on-surface placeholder:text-outline font-body-sm focus:outline-none focus:ring-1 focus:ring-primary shadow-xs" placeholder="Filter by staff, role, branch..." type="text"/>
+</div>
+<div class="flex items-center gap-1 bg-surface-container-lowest px-2 py-1 rounded-lg shadow-xs">
+<span class="material-symbols-outlined text-on-surface-variant text-[16px]">filter_list</span>
+<span class="font-label-xs text-label-xs text-on-surface-variant font-medium">All Roles</span>
+<span class="material-symbols-outlined text-on-surface-variant text-[14px]">expand_more</span>
+</div>
+</div>
+<div class="flex items-center gap-2 self-end sm:self-auto">
+<span class="font-body-sm text-body-sm text-on-surface-variant">Showing 8 of 14</span>
+<button class="p-1 rounded hover:bg-surface-container transition-colors text-on-surface-variant">
+<span class="material-symbols-outlined text-[18px]">refresh</span>
+</button>
+</div>
+</div>
+<!-- Directory Table -->
+<div class="w-full overflow-x-auto">
+<table class="w-full text-left border-collapse">
+<thead>
+<tr class="bg-surface-container-low text-on-surface-variant text-label-xs uppercase tracking-wider font-semibold h-10 select-none">
+<th class="px-space-md py-2">Staff Member</th>
+<th class="px-space-md py-2">Contact Details</th>
+<th class="px-space-md py-2">Role</th>
+<th class="px-space-md py-2">Assigned Outlets</th>
+<th class="px-space-md py-2">Quick PIN</th>
+<th class="px-space-md py-2">Status</th>
+<th class="px-space-md py-2 text-right">Actions</th>
+</tr>
+</thead>
+<tbody class="divide-y divide-surface-container-low font-body-sm text-body-sm">
+<!-- Staff 1: Rakesh Pattnaik -->
+<tr class="hover:bg-surface-container-low/40 transition-colors">
+<td class="px-space-md py-2.5">
+<div class="flex items-center gap-space-sm">
+<div class="w-8 h-8 rounded-full bg-primary-container text-on-primary flex items-center justify-center font-bold font-headline-sm text-[12px]">RP</div>
+<div class="flex flex-col">
+<span class="font-body-md-medium text-body-md-medium text-on-surface leading-snug">Rakesh Pattnaik</span>
+<span class="font-label-xs text-label-xs text-on-surface-variant">Proprietor / Super Admin</span>
+</div>
+</div>
+</td>
+<td class="px-space-md py-2.5 text-on-surface-variant">
+<div class="flex flex-col">
+<span class="font-tabular-data text-tabular-data text-on-surface">+91 94370 88291</span>
+<span class="font-body-sm text-[11px] text-outline">rakesh@kalingaresidency.com</span>
+</div>
+</td>
+<td class="px-space-md py-2.5">
+<span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full font-label-xs text-label-xs bg-primary/10 text-primary font-semibold">
+<span class="material-symbols-outlined text-[12px]">verified</span> Owner
+                  </span>
+</td>
+<td class="px-space-md py-2.5">
+<span class="inline-flex items-center px-2 py-0.5 rounded-md bg-surface-container text-on-surface font-label-xs text-label-xs">
+                    All 3 Outlets
+                  </span>
+</td>
+<td class="px-space-md py-2.5">
+<span class="inline-flex items-center gap-1 font-label-xs text-label-xs text-primary font-medium">
+<span class="material-symbols-outlined text-[14px]">lock</span> 2FA Active
+                  </span>
+</td>
+<td class="px-space-md py-2.5">
+<span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full font-label-xs text-label-xs bg-primary/10 text-primary">
+<span class="w-1.5 h-1.5 rounded-full bg-primary"></span> Active
+                  </span>
+</td>
+<td class="px-space-md py-2.5 text-right">
+<div class="flex items-center justify-end gap-1">
+<button class="p-1 rounded hover:bg-surface-container text-on-surface-variant hover:text-on-surface">
+<span class="material-symbols-outlined text-[18px]">edit</span>
+</button>
+<button class="p-1 rounded hover:bg-surface-container text-on-surface-variant hover:text-on-surface">
+<span class="material-symbols-outlined text-[18px]">more_vert</span>
+</button>
+</div>
+</td>
+</tr>
+<!-- Staff 2: CA Sharma -->
+<tr class="hover:bg-surface-container-low/40 transition-colors">
+<td class="px-space-md py-2.5">
+<div class="flex items-center gap-space-sm">
+<div class="w-8 h-8 rounded-full bg-surface-container-high text-on-surface flex items-center justify-center font-bold text-[12px]">CS</div>
+<div class="flex flex-col">
+<span class="font-body-md-medium text-body-md-medium text-on-surface leading-snug">CA S.K. Sharma</span>
+<span class="font-label-xs text-label-xs text-on-surface-variant">Statutory Auditor &amp; Tax Mgr</span>
+</div>
+</div>
+</td>
+<td class="px-space-md py-2.5 text-on-surface-variant">
+<div class="flex flex-col">
+<span class="font-tabular-data text-tabular-data text-on-surface">+91 98112 40992</span>
+<span class="font-body-sm text-[11px] text-outline">audit@sharmaca.in</span>
+</div>
+</td>
+<td class="px-space-md py-2.5">
+<span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full font-label-xs text-label-xs bg-surface-container-high text-on-surface font-semibold">
+<span class="material-symbols-outlined text-[12px]">admin_panel_settings</span> Admin
+                  </span>
+</td>
+<td class="px-space-md py-2.5">
+<span class="inline-flex items-center px-2 py-0.5 rounded-md bg-surface-container text-on-surface font-label-xs text-label-xs">
+                    All 3 Outlets
+                  </span>
+</td>
+<td class="px-space-md py-2.5">
+<span class="font-label-xs text-label-xs text-on-surface-variant">Web Portal Only</span>
+</td>
+<td class="px-space-md py-2.5">
+<span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full font-label-xs text-label-xs bg-primary/10 text-primary">
+<span class="w-1.5 h-1.5 rounded-full bg-primary"></span> Active
+                  </span>
+</td>
+<td class="px-space-md py-2.5 text-right">
+<div class="flex items-center justify-end gap-1">
+<button class="p-1 rounded hover:bg-surface-container text-on-surface-variant hover:text-on-surface">
+<span class="material-symbols-outlined text-[18px]">edit</span>
+</button>
+<button class="p-1 rounded hover:bg-surface-container text-on-surface-variant hover:text-on-surface">
+<span class="material-symbols-outlined text-[18px]">more_vert</span>
+</button>
+</div>
+</td>
+</tr>
+<!-- Staff 3: Arvind Mohanty -->
+<tr class="hover:bg-surface-container-low/40 transition-colors">
+<td class="px-space-md py-2.5">
+<div class="flex items-center gap-space-sm">
+<div class="w-8 h-8 rounded-full bg-surface-container-high text-on-surface flex items-center justify-center font-bold text-[12px]">AM</div>
+<div class="flex flex-col">
+<span class="font-body-md-medium text-body-md-medium text-on-surface leading-snug">Arvind Mohanty</span>
+<span class="font-label-xs text-label-xs text-on-surface-variant">General Manager Operations</span>
+</div>
+</div>
+</td>
+<td class="px-space-md py-2.5 text-on-surface-variant">
+<div class="flex flex-col">
+<span class="font-tabular-data text-tabular-data text-on-surface">+91 70081 22910</span>
+<span class="font-body-sm text-[11px] text-outline">arvind.m@kalingaresidency.com</span>
+</div>
+</td>
+<td class="px-space-md py-2.5">
+<span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full font-label-xs text-label-xs bg-secondary-container/20 text-on-secondary-container font-semibold">
+<span class="material-symbols-outlined text-[12px]">manage_accounts</span> Manager
+                  </span>
+</td>
+<td class="px-space-md py-2.5">
+<span class="font-body-sm text-body-sm text-on-surface">Spice Route &amp; Hotel</span>
+</td>
+<td class="px-space-md py-2.5">
+<span class="inline-flex items-center gap-1 font-label-xs text-label-xs text-on-surface">
+<span class="w-1.5 h-1.5 rounded-full bg-primary"></span> PIN: **** (8812)
+                  </span>
+</td>
+<td class="px-space-md py-2.5">
+<span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full font-label-xs text-label-xs bg-primary/10 text-primary">
+<span class="w-1.5 h-1.5 rounded-full bg-primary"></span> Active
+                  </span>
+</td>
+<td class="px-space-md py-2.5 text-right">
+<div class="flex items-center justify-end gap-1">
+<button class="p-1 rounded hover:bg-surface-container text-on-surface-variant hover:text-on-surface">
+<span class="material-symbols-outlined text-[18px]">edit</span>
+</button>
+<button class="p-1 rounded hover:bg-surface-container text-on-surface-variant hover:text-on-surface">
+<span class="material-symbols-outlined text-[18px]">more_vert</span>
+</button>
+</div>
+</td>
+</tr>
+<!-- Staff 4: Pooja Mishra -->
+<tr class="hover:bg-surface-container-low/40 transition-colors">
+<td class="px-space-md py-2.5">
+<div class="flex items-center gap-space-sm">
+<div class="w-8 h-8 rounded-full bg-primary/10 text-primary flex items-center justify-center font-bold text-[12px]">PM</div>
+<div class="flex flex-col">
+<span class="font-body-md-medium text-body-md-medium text-on-surface leading-snug">Pooja Mishra</span>
+<span class="font-label-xs text-label-xs text-on-surface-variant">Cashier Lead (Shift Morning)</span>
+</div>
+</div>
+</td>
+<td class="px-space-md py-2.5 text-on-surface-variant">
+<div class="flex flex-col">
+<span class="font-tabular-data text-tabular-data text-on-surface">+91 82490 11928</span>
+<span class="font-body-sm text-[11px] text-outline">pooja.pos@kalingaresidency.com</span>
+</div>
+</td>
+<td class="px-space-md py-2.5">
+<span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full font-label-xs text-label-xs bg-surface-container-high text-on-surface font-semibold">
+<span class="material-symbols-outlined text-[12px]">point_of_sale</span> Cashier
+                  </span>
+</td>
+<td class="px-space-md py-2.5">
+<span class="font-body-sm text-body-sm text-on-surface">Spice Route (Counter #01 &amp; #02)</span>
+</td>
+<td class="px-space-md py-2.5">
+<span class="inline-flex items-center gap-1 font-label-xs text-label-xs text-primary font-medium">
+<span class="material-symbols-outlined text-[14px]">pin</span> PIN: Set
+                  </span>
+</td>
+<td class="px-space-md py-2.5">
+<span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full font-label-xs text-label-xs bg-primary/10 text-primary">
+<span class="w-1.5 h-1.5 rounded-full bg-primary"></span> Active
+                  </span>
+</td>
+<td class="px-space-md py-2.5 text-right">
+<div class="flex items-center justify-end gap-1">
+<button class="p-1 rounded hover:bg-surface-container text-on-surface-variant hover:text-on-surface">
+<span class="material-symbols-outlined text-[18px]">edit</span>
+</button>
+<button class="p-1 rounded hover:bg-surface-container text-on-surface-variant hover:text-on-surface">
+<span class="material-symbols-outlined text-[18px]">more_vert</span>
+</button>
+</div>
+</td>
+</tr>
+<!-- Staff 5: Amit Kumar -->
+<tr class="hover:bg-surface-container-low/40 transition-colors">
+<td class="px-space-md py-2.5">
+<div class="flex items-center gap-space-sm">
+<div class="w-8 h-8 rounded-full bg-surface-container text-on-surface flex items-center justify-center font-bold text-[12px]">AK</div>
+<div class="flex flex-col">
+<span class="font-body-md-medium text-body-md-medium text-on-surface leading-snug">Amit Kumar</span>
+<span class="font-label-xs text-label-xs text-on-surface-variant">Billing Operator</span>
+</div>
+</div>
+</td>
+<td class="px-space-md py-2.5 text-on-surface-variant">
+<div class="flex flex-col">
+<span class="font-tabular-data text-tabular-data text-on-surface">+91 99371 84401</span>
+<span class="font-body-sm text-[11px] text-outline">amit.k@kalingaresidency.com</span>
+</div>
+</td>
+<td class="px-space-md py-2.5">
+<span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full font-label-xs text-label-xs bg-surface-container-high text-on-surface font-semibold">
+<span class="material-symbols-outlined text-[12px]">point_of_sale</span> Cashier
+                  </span>
+</td>
+<td class="px-space-md py-2.5">
+<span class="font-body-sm text-body-sm text-on-surface">Bakery &amp; Takeaway</span>
+</td>
+<td class="px-space-md py-2.5">
+<span class="inline-flex items-center gap-1 font-label-xs text-label-xs text-primary font-medium">
+<span class="material-symbols-outlined text-[14px]">pin</span> PIN: Set
+                  </span>
+</td>
+<td class="px-space-md py-2.5">
+<span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full font-label-xs text-label-xs bg-primary/10 text-primary">
+<span class="w-1.5 h-1.5 rounded-full bg-primary"></span> Active
+                  </span>
+</td>
+<td class="px-space-md py-2.5 text-right">
+<div class="flex items-center justify-end gap-1">
+<button class="p-1 rounded hover:bg-surface-container text-on-surface-variant hover:text-on-surface">
+<span class="material-symbols-outlined text-[18px]">edit</span>
+</button>
+<button class="p-1 rounded hover:bg-surface-container text-on-surface-variant hover:text-on-surface">
+<span class="material-symbols-outlined text-[18px]">more_vert</span>
+</button>
+</div>
+</td>
+</tr>
+<!-- Staff 6: Rakesh Desk -->
+<tr class="hover:bg-surface-container-low/40 transition-colors">
+<td class="px-space-md py-2.5">
+<div class="flex items-center gap-space-sm">
+<div class="w-8 h-8 rounded-full bg-surface-container text-on-surface flex items-center justify-center font-bold text-[12px]">RD</div>
+<div class="flex flex-col">
+<span class="font-body-md-medium text-body-md-medium text-on-surface leading-snug">Rakesh Nayak</span>
+<span class="font-label-xs text-label-xs text-on-surface-variant">Front Desk Supervisor</span>
+</div>
+</div>
+</td>
+<td class="px-space-md py-2.5 text-on-surface-variant">
+<div class="flex flex-col">
+<span class="font-tabular-data text-tabular-data text-on-surface">+91 94372 99014</span>
+<span class="font-body-sm text-[11px] text-outline">reception@kalingaresidency.com</span>
+</div>
+</td>
+<td class="px-space-md py-2.5">
+<span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full font-label-xs text-label-xs bg-surface-container-high text-on-surface font-semibold">
+<span class="material-symbols-outlined text-[12px]">hotel</span> Front Desk
+                  </span>
+</td>
+<td class="px-space-md py-2.5">
+<span class="font-body-sm text-body-sm text-on-surface">Kalinga Residency Hotel</span>
+</td>
+<td class="px-space-md py-2.5">
+<span class="inline-flex items-center gap-1 font-label-xs text-label-xs text-primary font-medium">
+<span class="material-symbols-outlined text-[14px]">pin</span> PIN: Set
+                  </span>
+</td>
+<td class="px-space-md py-2.5">
+<span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full font-label-xs text-label-xs bg-primary/10 text-primary">
+<span class="w-1.5 h-1.5 rounded-full bg-primary"></span> Active
+                  </span>
+</td>
+<td class="px-space-md py-2.5 text-right">
+<div class="flex items-center justify-end gap-1">
+<button class="p-1 rounded hover:bg-surface-container text-on-surface-variant hover:text-on-surface">
+<span class="material-symbols-outlined text-[18px]">edit</span>
+</button>
+<button class="p-1 rounded hover:bg-surface-container text-on-surface-variant hover:text-on-surface">
+<span class="material-symbols-outlined text-[18px]">more_vert</span>
+</button>
+</div>
+</td>
+</tr>
+<!-- Staff 7: Chef Arvind -->
+<tr class="hover:bg-surface-container-low/40 transition-colors">
+<td class="px-space-md py-2.5">
+<div class="flex items-center gap-space-sm">
+<div class="w-8 h-8 rounded-full bg-surface-container text-on-surface flex items-center justify-center font-bold text-[12px]">CA</div>
+<div class="flex flex-col">
+<span class="font-body-md-medium text-body-md-medium text-on-surface leading-snug">Chef Arvind Tripathy</span>
+<span class="font-label-xs text-label-xs text-on-surface-variant">Executive Head Chef</span>
+</div>
+</div>
+</td>
+<td class="px-space-md py-2.5 text-on-surface-variant">
+<div class="flex flex-col">
+<span class="font-tabular-data text-tabular-data text-on-surface">+91 98611 77209</span>
+<span class="font-body-sm text-[11px] text-outline">kitchen.lead@spiceroute.in</span>
+</div>
+</td>
+<td class="px-space-md py-2.5">
+<span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full font-label-xs text-label-xs bg-secondary-container/20 text-on-secondary-container font-semibold">
+<span class="material-symbols-outlined text-[12px]">restaurant</span> Kitchen
+                  </span>
+</td>
+<td class="px-space-md py-2.5">
+<span class="font-body-sm text-body-sm text-on-surface">Spice Route Kitchen (KOT)</span>
+</td>
+<td class="px-space-md py-2.5">
+<span class="font-label-xs text-label-xs text-outline">KDS Screen Touch</span>
+</td>
+<td class="px-space-md py-2.5">
+<span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full font-label-xs text-label-xs bg-primary/10 text-primary">
+<span class="w-1.5 h-1.5 rounded-full bg-primary"></span> Active
+                  </span>
+</td>
+<td class="px-space-md py-2.5 text-right">
+<div class="flex items-center justify-end gap-1">
+<button class="p-1 rounded hover:bg-surface-container text-on-surface-variant hover:text-on-surface">
+<span class="material-symbols-outlined text-[18px]">edit</span>
+</button>
+<button class="p-1 rounded hover:bg-surface-container text-on-surface-variant hover:text-on-surface">
+<span class="material-symbols-outlined text-[18px]">more_vert</span>
+</button>
+</div>
+</td>
+</tr>
+<!-- Staff 8: Sunita Devi -->
+<tr class="hover:bg-surface-container-low/40 transition-colors">
+<td class="px-space-md py-2.5">
+<div class="flex items-center gap-space-sm">
+<div class="w-8 h-8 rounded-full bg-surface-container text-on-surface flex items-center justify-center font-bold text-[12px]">SD</div>
+<div class="flex flex-col">
+<span class="font-body-md-medium text-body-md-medium text-on-surface leading-snug">Sunita Devi</span>
+<span class="font-label-xs text-label-xs text-on-surface-variant">Housekeeping Lead</span>
+</div>
+</div>
+</td>
+<td class="px-space-md py-2.5 text-on-surface-variant">
+<div class="flex flex-col">
+<span class="font-tabular-data text-tabular-data text-on-surface">+91 94380 55182</span>
+<span class="font-body-sm text-[11px] text-outline">sunita.hk@kalingaresidency.com</span>
+</div>
+</td>
+<td class="px-space-md py-2.5">
+<span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full font-label-xs text-label-xs bg-surface-container-high text-on-surface font-semibold">
+<span class="material-symbols-outlined text-[12px]">cleaning_services</span> Staff
+                  </span>
+</td>
+<td class="px-space-md py-2.5">
+<span class="font-body-sm text-body-sm text-on-surface">Kalinga Residency Hotel</span>
+</td>
+<td class="px-space-md py-2.5">
+<span class="font-label-xs text-label-xs text-secondary font-medium">Pending Setup</span>
+</td>
+<td class="px-space-md py-2.5">
+<span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full font-label-xs text-label-xs bg-secondary-container/20 text-on-secondary-container">
+<span class="w-1.5 h-1.5 rounded-full bg-secondary"></span> Invite Sent
+                  </span>
+</td>
+<td class="px-space-md py-2.5 text-right">
+<div class="flex items-center justify-end gap-1">
+<button class="p-1 rounded hover:bg-surface-container text-on-surface-variant hover:text-on-surface">
+<span class="material-symbols-outlined text-[18px]">edit</span>
+</button>
+<button class="p-1 rounded hover:bg-surface-container text-on-surface-variant hover:text-on-surface">
+<span class="material-symbols-outlined text-[18px]">more_vert</span>
+</button>
+</div>
+</td>
+</tr>
+</tbody>
+</table>
+</div>
+<!-- Table Pagination Footer -->
+<div class="h-12 px-space-md bg-surface-container-lowest flex items-center justify-between border-t border-surface-container-low select-none">
+<div class="flex items-center gap-space-sm text-on-surface-variant font-body-sm">
+<span>Show rows:</span>
+<span class="bg-surface-container-low px-2 py-1 rounded text-on-surface font-tabular-data">10</span>
+</div>
+<div class="flex items-center gap-2">
+<span class="font-body-sm text-body-sm text-on-surface-variant">1–8 of 14 staff members</span>
+<div class="flex items-center gap-1">
+<button class="p-1.5 rounded text-outline cursor-not-allowed" disabled="">
+<span class="material-symbols-outlined text-[18px]">chevron_left</span>
+</button>
+<button class="p-1.5 rounded text-on-surface hover:bg-surface-container">
+<span class="material-symbols-outlined text-[18px]">chevron_right</span>
+</button>
+</div>
+</div>
+</div>
+</div>
+<!-- Right Docked Invite / Edit Drawer (High density & responsive) -->
+<div class="w-full xl:w-[420px] bg-surface-container-lowest rounded-xl shadow-sm flex flex-col p-space-lg transition-all" id="inviteDrawer">
+<div class="flex items-center justify-between pb-space-md border-b border-surface-container-low">
+<div class="flex items-center gap-2">
+<div class="w-8 h-8 rounded-lg bg-primary-container text-on-primary flex items-center justify-center">
+<span class="material-symbols-outlined text-[18px]">person_add</span>
+</div>
+<div class="flex flex-col">
+<span class="font-headline-sm text-headline-sm text-on-surface font-semibold">Invite Team Member</span>
+<span class="font-label-xs text-label-xs text-on-surface-variant">Provisions instant access across devices</span>
+</div>
+</div>
+<button class="p-1 rounded-lg text-on-surface-variant hover:bg-surface-container-low" onclick="toggleInviteDrawer(false)">
+<span class="material-symbols-outlined text-[20px]">close</span>
+</button>
+</div>
+<form class="flex flex-col gap-space-md mt-space-md" onsubmit="event.preventDefault();">
+<!-- Full Name -->
+<div class="flex flex-col gap-1">
+<label class="font-label-xs text-label-xs uppercase font-semibold text-on-surface-variant">Full Name *</label>
+<input class="h-9 px-3 rounded-lg bg-surface-container-low text-on-surface placeholder:text-outline font-body-sm focus:outline-none focus:bg-surface-container-lowest focus:ring-1 focus:ring-primary" placeholder="e.g. Manas Ranjan Jena" type="text"/>
+</div>
+<!-- Contact Row -->
+<div class="grid grid-cols-1 sm:grid-cols-2 gap-space-sm">
+<div class="flex flex-col gap-1">
+<label class="font-label-xs text-label-xs uppercase font-semibold text-on-surface-variant">Mobile Phone *</label>
+<div class="relative flex items-center">
+<span class="absolute left-2.5 font-label-xs text-label-xs text-on-surface-variant font-semibold">+91</span>
+<input class="w-full h-9 pl-10 pr-2 rounded-lg bg-surface-container-low text-on-surface placeholder:text-outline font-body-sm focus:outline-none focus:bg-surface-container-lowest focus:ring-1 focus:ring-primary" placeholder="98765 43210" type="text"/>
+</div>
+</div>
+<div class="flex flex-col gap-1">
+<label class="font-label-xs text-label-xs uppercase font-semibold text-on-surface-variant">Work Email</label>
+<input class="h-9 px-3 rounded-lg bg-surface-container-low text-on-surface placeholder:text-outline font-body-sm focus:outline-none focus:bg-surface-container-lowest focus:ring-1 focus:ring-primary" placeholder="staff@klyro.in" type="email"/>
+</div>
+</div>
+<!-- Role Selection -->
+<div class="flex flex-col gap-1">
+<label class="font-label-xs text-label-xs uppercase font-semibold text-on-surface-variant">Assigned Role *</label>
+<select class="h-9 px-2.5 rounded-lg bg-surface-container-low text-on-surface font-body-sm focus:outline-none focus:bg-surface-container-lowest focus:ring-1 focus:ring-primary">
+<option value="cashier">Cashier (Billing, KOT Settlement)</option>
+<option value="front-desk">Front Desk (Room Check-ins, Folio Settlement)</option>
+<option value="manager">Manager (Reports, Inventory, Overrides)</option>
+<option value="kitchen">Kitchen Chef (KDS View &amp; Prep Orders)</option>
+<option value="admin">Admin (Full System Config &amp; Reconciliations)</option>
+</select>
+</div>
+<!-- Branch Access Checks -->
+<div class="flex flex-col gap-2 p-space-sm bg-surface-container-low rounded-lg">
+<span class="font-label-xs text-label-xs uppercase font-semibold text-on-surface-variant">Allowed Branch Outlets</span>
+<div class="flex flex-col gap-1.5">
+<label class="flex items-center gap-2 cursor-pointer select-none">
+<input checked="" class="w-4 h-4 rounded text-primary focus:ring-primary bg-surface-container-lowest" type="checkbox"/>
+<span class="font-body-sm text-body-sm text-on-surface">Spice Route Dining (POS &amp; Kitchen)</span>
+</label>
+<label class="flex items-center gap-2 cursor-pointer select-none">
+<input checked="" class="w-4 h-4 rounded text-primary focus:ring-primary bg-surface-container-lowest" type="checkbox"/>
+<span class="font-body-sm text-body-sm text-on-surface">Kalinga Residency Hotel (PMS Frontdesk)</span>
+</label>
+<label class="flex items-center gap-2 cursor-pointer select-none">
+<input class="w-4 h-4 rounded text-primary focus:ring-primary bg-surface-container-lowest" type="checkbox"/>
+<span class="font-body-sm text-body-sm text-on-surface">Sanjeevani Wellness &amp; Pharmacy</span>
+</label>
+</div>
+</div>
+<!-- POS Quick-PIN Settings Toggle Box -->
+<div class="p-space-sm bg-surface-container-low rounded-lg flex flex-col gap-2">
+<div class="flex items-center justify-between">
+<div class="flex flex-col">
+<span class="font-body-sm-medium text-body-sm-medium text-on-surface">Enable 4-Digit Quick PIN</span>
+<span class="font-label-xs text-label-xs text-on-surface-variant">Rapid terminal unlock without password</span>
+</div>
+<input checked="" class="w-4 h-4 rounded text-primary focus:ring-primary" type="checkbox"/>
+</div>
+<div class="grid grid-cols-2 gap-space-sm mt-1">
+<div class="flex flex-col gap-1">
+<label class="font-label-xs text-label-xs text-on-surface-variant">Temporary PIN</label>
+<input class="h-8 px-2.5 rounded bg-surface-container-lowest text-on-surface text-center tracking-widest font-tabular-data focus:outline-none focus:ring-1 focus:ring-primary" maxlength="4" type="password" value="1234"/>
+</div>
+<div class="flex flex-col gap-1">
+<label class="font-label-xs text-label-xs text-on-surface-variant">Max Bill Discount %</label>
+<div class="relative flex items-center">
+<input class="w-full h-8 px-2 rounded bg-surface-container-lowest text-on-surface font-tabular-data focus:outline-none focus:ring-1 focus:ring-primary" max="100" type="number" value="10"/>
+<span class="absolute right-2 font-label-xs text-label-xs text-on-surface-variant">%</span>
+</div>
+</div>
+</div>
+</div>
+<!-- Drawer Action CTA -->
+<div class="flex flex-col gap-2 mt-space-sm">
+<button class="h-9 w-full rounded-lg bg-primary text-on-primary hover:bg-primary-container font-body-sm-medium text-body-sm-medium transition-all shadow-sm flex items-center justify-center gap-2">
+<span class="material-symbols-outlined text-[18px]">send</span>
+<span>Send SMS &amp; WhatsApp Invite</span>
+<kbd class="font-kbd-shortcut text-kbd-shortcut bg-surface-container-lowest/20 px-1 py-0.5 rounded">Ctrl ↵</kbd>
+</button>
+<div class="flex items-center gap-space-sm">
+<button class="h-8 flex-1 rounded-lg bg-surface-container-low text-on-surface hover:bg-surface-container font-body-sm text-body-sm transition-colors" type="button">
+                Save Draft
+              </button>
+<button class="h-8 px-4 rounded-lg text-on-surface-variant hover:text-on-surface font-body-sm text-body-sm transition-colors" onclick="toggleInviteDrawer(false)" type="button">
+                Cancel
+              </button>
+</div>
+</div>
+</form>
+</div>
+</div>
+<!-- Granular Roles & Permissions Matrix Section -->
+<div class="bg-surface-container-lowest rounded-xl shadow-sm p-space-lg flex flex-col gap-space-lg">
+<div class="flex flex-col sm:flex-row sm:items-center justify-between gap-space-sm border-b border-surface-container-low pb-space-md">
+<div class="flex flex-col">
+<div class="flex items-center gap-2">
+<span class="font-headline-md text-headline-md text-on-surface font-bold">Roles &amp; Granular Permissions Matrix</span>
+<span class="font-label-xs text-label-xs px-2 py-0.5 rounded bg-primary/10 text-primary font-semibold">Live Sync</span>
+</div>
+<p class="font-body-sm text-body-sm text-on-surface-variant mt-0.5">
+            Configure operational capabilities across roles. Updates propagate instantaneously to active POS counters &amp; PMS terminals.
+          </p>
+</div>
+<div class="flex items-center gap-space-sm">
+<button class="h-8 px-space-md rounded-lg bg-surface-container-low hover:bg-surface-container text-on-surface-variant hover:text-on-surface transition-colors font-body-sm text-body-sm">
+            Reset to Defaults
+          </button>
+<button class="h-8 px-space-md rounded-lg bg-primary-container text-on-primary hover:bg-primary transition-all font-body-sm-medium text-body-sm-medium flex items-center gap-1.5 shadow-sm">
+<span class="material-symbols-outlined text-[16px]">save</span>
+<span>Save Matrix</span>
+<kbd class="font-kbd-shortcut text-kbd-shortcut bg-surface-container-lowest/20 px-1 py-0.5 rounded">Ctrl S</kbd>
+</button>
+</div>
+</div>
+<!-- Matrix Table -->
+<div class="w-full overflow-x-auto">
+<table class="w-full text-left border-collapse select-none">
+<thead>
+<tr class="bg-surface-container-low text-on-surface font-headline-sm text-[12px] uppercase tracking-wider h-11 border-b border-surface-container-high">
+<th class="px-space-lg py-2.5 min-w-[280px] sticky left-0 bg-surface-container-low z-10">Permission / Capability</th>
+<th class="px-space-md py-2.5 text-center min-w-[90px]">
+<div class="flex flex-col items-center">
+<span class="text-primary font-bold">Owner</span>
+<span class="font-label-xs text-[10px] text-outline normal-case font-normal">Super User</span>
+</div>
+</th>
+<th class="px-space-md py-2.5 text-center min-w-[90px]">
+<div class="flex flex-col items-center">
+<span class="text-on-surface font-semibold">Admin</span>
+<span class="font-label-xs text-[10px] text-outline normal-case font-normal">Compliance</span>
+</div>
+</th>
+<th class="px-space-md py-2.5 text-center min-w-[90px]">
+<div class="flex flex-col items-center">
+<span class="text-on-surface font-semibold">Manager</span>
+<span class="font-label-xs text-[10px] text-outline normal-case font-normal">Floor Lead</span>
+</div>
+</th>
+<th class="px-space-md py-2.5 text-center min-w-[90px]">
+<div class="flex flex-col items-center">
+<span class="text-on-surface font-semibold">Cashier</span>
+<span class="font-label-xs text-[10px] text-outline normal-case font-normal">Counters</span>
+</div>
+</th>
+<th class="px-space-md py-2.5 text-center min-w-[90px]">
+<div class="flex flex-col items-center">
+<span class="text-on-surface font-semibold">Front Desk</span>
+<span class="font-label-xs text-[10px] text-outline normal-case font-normal">Reception</span>
+</div>
+</th>
+<th class="px-space-md py-2.5 text-center min-w-[90px]">
+<div class="flex flex-col items-center">
+<span class="text-on-surface font-semibold">Kitchen</span>
+<span class="font-label-xs text-[10px] text-outline normal-case font-normal">KDS &amp; Chef</span>
+</div>
+</th>
+<th class="px-space-md py-2.5 text-center min-w-[90px]">
+<div class="flex flex-col items-center">
+<span class="text-on-surface font-semibold">Staff</span>
+<span class="font-label-xs text-[10px] text-outline normal-case font-normal">Service</span>
+</div>
+</th>
+</tr>
+</thead>
+<tbody class="divide-y divide-surface-container-low font-body-sm text-body-sm">
+<!-- Group 1: POS & Billing -->
+<tr class="bg-surface-container-low/60 font-semibold text-on-surface">
+<td class="px-space-lg py-2" colspan="8">
+<div class="flex items-center gap-1.5 text-primary">
+<span class="material-symbols-outlined text-[16px]">point_of_sale</span>
+<span class="font-label-xs text-label-xs uppercase tracking-wider">Billing &amp; Point of Sale</span>
+</div>
+</td>
+</tr>
+<tr class="hover:bg-surface-container-low/30">
+<td class="px-space-lg py-2.5 text-on-surface sticky left-0 bg-surface-container-lowest">Create &amp; Settle Bills / Invoices</td>
+<td class="px-space-md py-2.5 text-center text-primary"><span class="material-symbols-outlined text-[20px]">check_box</span></td>
+<td class="px-space-md py-2.5 text-center text-primary"><span class="material-symbols-outlined text-[20px]">check_box</span></td>
+<td class="px-space-md py-2.5 text-center text-primary"><span class="material-symbols-outlined text-[20px]">check_box</span></td>
+<td class="px-space-md py-2.5 text-center text-primary"><span class="material-symbols-outlined text-[20px]">check_box</span></td>
+<td class="px-space-md py-2.5 text-center text-primary"><span class="material-symbols-outlined text-[20px]">check_box</span></td>
+<td class="px-space-md py-2.5 text-center text-outline"><span class="material-symbols-outlined text-[20px]">check_box_outline_blank</span></td>
+<td class="px-space-md py-2.5 text-center text-outline"><span class="material-symbols-outlined text-[20px]">check_box_outline_blank</span></td>
+</tr>
+<tr class="hover:bg-surface-container-low/30">
+<td class="px-space-lg py-2.5 text-on-surface sticky left-0 bg-surface-container-lowest">Apply Discount above 10%</td>
+<td class="px-space-md py-2.5 text-center text-primary"><span class="material-symbols-outlined text-[20px]">check_box</span></td>
+<td class="px-space-md py-2.5 text-center text-primary"><span class="material-symbols-outlined text-[20px]">check_box</span></td>
+<td class="px-space-md py-2.5 text-center text-primary"><span class="material-symbols-outlined text-[20px]">check_box</span></td>
+<td class="px-space-md py-2.5 text-center text-secondary" title="Requires Supervisor PIN Override"><span class="material-symbols-outlined text-[20px]">lock_clock</span></td>
+<td class="px-space-md py-2.5 text-center text-secondary" title="Requires Supervisor PIN Override"><span class="material-symbols-outlined text-[20px]">lock_clock</span></td>
+<td class="px-space-md py-2.5 text-center text-outline"><span class="material-symbols-outlined text-[20px]">check_box_outline_blank</span></td>
+<td class="px-space-md py-2.5 text-center text-outline"><span class="material-symbols-outlined text-[20px]">check_box_outline_blank</span></td>
+</tr>
+<tr class="hover:bg-surface-container-low/30">
+<td class="px-space-lg py-2.5 text-on-surface sticky left-0 bg-surface-container-lowest">Void / Cancel Bill &amp; Refund</td>
+<td class="px-space-md py-2.5 text-center text-primary"><span class="material-symbols-outlined text-[20px]">check_box</span></td>
+<td class="px-space-md py-2.5 text-center text-primary"><span class="material-symbols-outlined text-[20px]">check_box</span></td>
+<td class="px-space-md py-2.5 text-center text-primary"><span class="material-symbols-outlined text-[20px]">check_box</span></td>
+<td class="px-space-md py-2.5 text-center text-outline"><span class="material-symbols-outlined text-[20px]">check_box_outline_blank</span></td>
+<td class="px-space-md py-2.5 text-center text-outline"><span class="material-symbols-outlined text-[20px]">check_box_outline_blank</span></td>
+<td class="px-space-md py-2.5 text-center text-outline"><span class="material-symbols-outlined text-[20px]">check_box_outline_blank</span></td>
+<td class="px-space-md py-2.5 text-center text-outline"><span class="material-symbols-outlined text-[20px]">check_box_outline_blank</span></td>
+</tr>
+<tr class="hover:bg-surface-container-low/30">
+<td class="px-space-lg py-2.5 text-on-surface sticky left-0 bg-surface-container-lowest">Open Cash Drawer manually without sale</td>
+<td class="px-space-md py-2.5 text-center text-primary"><span class="material-symbols-outlined text-[20px]">check_box</span></td>
+<td class="px-space-md py-2.5 text-center text-primary"><span class="material-symbols-outlined text-[20px]">check_box</span></td>
+<td class="px-space-md py-2.5 text-center text-primary"><span class="material-symbols-outlined text-[20px]">check_box</span></td>
+<td class="px-space-md py-2.5 text-center text-primary"><span class="material-symbols-outlined text-[20px]">check_box</span></td>
+<td class="px-space-md py-2.5 text-center text-outline"><span class="material-symbols-outlined text-[20px]">check_box_outline_blank</span></td>
+<td class="px-space-md py-2.5 text-center text-outline"><span class="material-symbols-outlined text-[20px]">check_box_outline_blank</span></td>
+<td class="px-space-md py-2.5 text-center text-outline"><span class="material-symbols-outlined text-[20px]">check_box_outline_blank</span></td>
+</tr>
+<!-- Group 2: Inventory & Stock -->
+<tr class="bg-surface-container-low/60 font-semibold text-on-surface">
+<td class="px-space-lg py-2" colspan="8">
+<div class="flex items-center gap-1.5 text-primary">
+<span class="material-symbols-outlined text-[16px]">inventory_2</span>
+<span class="font-label-xs text-label-xs uppercase tracking-wider">Inventory &amp; Procurement</span>
+</div>
+</td>
+</tr>
+<tr class="hover:bg-surface-container-low/30">
+<td class="px-space-lg py-2.5 text-on-surface sticky left-0 bg-surface-container-lowest">View Stock &amp; Item Directory</td>
+<td class="px-space-md py-2.5 text-center text-primary"><span class="material-symbols-outlined text-[20px]">check_box</span></td>
+<td class="px-space-md py-2.5 text-center text-primary"><span class="material-symbols-outlined text-[20px]">check_box</span></td>
+<td class="px-space-md py-2.5 text-center text-primary"><span class="material-symbols-outlined text-[20px]">check_box</span></td>
+<td class="px-space-md py-2.5 text-center text-primary"><span class="material-symbols-outlined text-[20px]">check_box</span></td>
+<td class="px-space-md py-2.5 text-center text-primary"><span class="material-symbols-outlined text-[20px]">check_box</span></td>
+<td class="px-space-md py-2.5 text-center text-primary"><span class="material-symbols-outlined text-[20px]">check_box</span></td>
+<td class="px-space-md py-2.5 text-center text-primary"><span class="material-symbols-outlined text-[20px]">check_box</span></td>
+</tr>
+<tr class="hover:bg-surface-container-low/30">
+<td class="px-space-lg py-2.5 text-on-surface sticky left-0 bg-surface-container-lowest">Add &amp; Edit Catalog Items / Prices</td>
+<td class="px-space-md py-2.5 text-center text-primary"><span class="material-symbols-outlined text-[20px]">check_box</span></td>
+<td class="px-space-md py-2.5 text-center text-primary"><span class="material-symbols-outlined text-[20px]">check_box</span></td>
+<td class="px-space-md py-2.5 text-center text-primary"><span class="material-symbols-outlined text-[20px]">check_box</span></td>
+<td class="px-space-md py-2.5 text-center text-outline"><span class="material-symbols-outlined text-[20px]">check_box_outline_blank</span></td>
+<td class="px-space-md py-2.5 text-center text-outline"><span class="material-symbols-outlined text-[20px]">check_box_outline_blank</span></td>
+<td class="px-space-md py-2.5 text-center text-outline"><span class="material-symbols-outlined text-[20px]">check_box_outline_blank</span></td>
+<td class="px-space-md py-2.5 text-center text-outline"><span class="material-symbols-outlined text-[20px]">check_box_outline_blank</span></td>
+</tr>
+<tr class="hover:bg-surface-container-low/30">
+<td class="px-space-lg py-2.5 text-on-surface sticky left-0 bg-surface-container-lowest">Stock Adjustment &amp; Spoilage Write-Off</td>
+<td class="px-space-md py-2.5 text-center text-primary"><span class="material-symbols-outlined text-[20px]">check_box</span></td>
+<td class="px-space-md py-2.5 text-center text-primary"><span class="material-symbols-outlined text-[20px]">check_box</span></td>
+<td class="px-space-md py-2.5 text-center text-primary"><span class="material-symbols-outlined text-[20px]">check_box</span></td>
+<td class="px-space-md py-2.5 text-center text-outline"><span class="material-symbols-outlined text-[20px]">check_box_outline_blank</span></td>
+<td class="px-space-md py-2.5 text-center text-outline"><span class="material-symbols-outlined text-[20px]">check_box_outline_blank</span></td>
+<td class="px-space-md py-2.5 text-center text-outline"><span class="material-symbols-outlined text-[20px]">check_box_outline_blank</span></td>
+<td class="px-space-md py-2.5 text-center text-outline"><span class="material-symbols-outlined text-[20px]">check_box_outline_blank</span></td>
+</tr>
+<tr class="hover:bg-surface-container-low/30">
+<td class="px-space-lg py-2.5 text-on-surface sticky left-0 bg-surface-container-lowest">Create Purchase Orders &amp; GRN</td>
+<td class="px-space-md py-2.5 text-center text-primary"><span class="material-symbols-outlined text-[20px]">check_box</span></td>
+<td class="px-space-md py-2.5 text-center text-primary"><span class="material-symbols-outlined text-[20px]">check_box</span></td>
+<td class="px-space-md py-2.5 text-center text-primary"><span class="material-symbols-outlined text-[20px]">check_box</span></td>
+<td class="px-space-md py-2.5 text-center text-outline"><span class="material-symbols-outlined text-[20px]">check_box_outline_blank</span></td>
+<td class="px-space-md py-2.5 text-center text-outline"><span class="material-symbols-outlined text-[20px]">check_box_outline_blank</span></td>
+<td class="px-space-md py-2.5 text-center text-outline"><span class="material-symbols-outlined text-[20px]">check_box_outline_blank</span></td>
+<td class="px-space-md py-2.5 text-center text-outline"><span class="material-symbols-outlined text-[20px]">check_box_outline_blank</span></td>
+</tr>
+<!-- Group 3: Hotel & PMS -->
+<tr class="bg-surface-container-low/60 font-semibold text-on-surface">
+<td class="px-space-lg py-2" colspan="8">
+<div class="flex items-center gap-1.5 text-primary">
+<span class="material-symbols-outlined text-[16px]">hotel</span>
+<span class="font-label-xs text-label-xs uppercase tracking-wider">Hotel Rooms &amp; PMS</span>
+</div>
+</td>
+</tr>
+<tr class="hover:bg-surface-container-low/30">
+<td class="px-space-lg py-2.5 text-on-surface sticky left-0 bg-surface-container-lowest">View Room Tape Chart &amp; Bookings</td>
+<td class="px-space-md py-2.5 text-center text-primary"><span class="material-symbols-outlined text-[20px]">check_box</span></td>
+<td class="px-space-md py-2.5 text-center text-primary"><span class="material-symbols-outlined text-[20px]">check_box</span></td>
+<td class="px-space-md py-2.5 text-center text-primary"><span class="material-symbols-outlined text-[20px]">check_box</span></td>
+<td class="px-space-md py-2.5 text-center text-outline"><span class="material-symbols-outlined text-[20px]">check_box_outline_blank</span></td>
+<td class="px-space-md py-2.5 text-center text-primary"><span class="material-symbols-outlined text-[20px]">check_box</span></td>
+<td class="px-space-md py-2.5 text-center text-outline"><span class="material-symbols-outlined text-[20px]">check_box_outline_blank</span></td>
+<td class="px-space-md py-2.5 text-center text-outline"><span class="material-symbols-outlined text-[20px]">check_box_outline_blank</span></td>
+</tr>
+<tr class="hover:bg-surface-container-low/30">
+<td class="px-space-lg py-2.5 text-on-surface sticky left-0 bg-surface-container-lowest">Create &amp; Modify Reservations / Rates</td>
+<td class="px-space-md py-2.5 text-center text-primary"><span class="material-symbols-outlined text-[20px]">check_box</span></td>
+<td class="px-space-md py-2.5 text-center text-primary"><span class="material-symbols-outlined text-[20px]">check_box</span></td>
+<td class="px-space-md py-2.5 text-center text-primary"><span class="material-symbols-outlined text-[20px]">check_box</span></td>
+<td class="px-space-md py-2.5 text-center text-outline"><span class="material-symbols-outlined text-[20px]">check_box_outline_blank</span></td>
+<td class="px-space-md py-2.5 text-center text-primary"><span class="material-symbols-outlined text-[20px]">check_box</span></td>
+<td class="px-space-md py-2.5 text-center text-outline"><span class="material-symbols-outlined text-[20px]">check_box_outline_blank</span></td>
+<td class="px-space-md py-2.5 text-center text-outline"><span class="material-symbols-outlined text-[20px]">check_box_outline_blank</span></td>
+</tr>
+<tr class="hover:bg-surface-container-low/30">
+<td class="px-space-lg py-2.5 text-on-surface sticky left-0 bg-surface-container-lowest">Guest Check-in &amp; Check-out Folio Settlement</td>
+<td class="px-space-md py-2.5 text-center text-primary"><span class="material-symbols-outlined text-[20px]">check_box</span></td>
+<td class="px-space-md py-2.5 text-center text-primary"><span class="material-symbols-outlined text-[20px]">check_box</span></td>
+<td class="px-space-md py-2.5 text-center text-primary"><span class="material-symbols-outlined text-[20px]">check_box</span></td>
+<td class="px-space-md py-2.5 text-center text-outline"><span class="material-symbols-outlined text-[20px]">check_box_outline_blank</span></td>
+<td class="px-space-md py-2.5 text-center text-primary"><span class="material-symbols-outlined text-[20px]">check_box</span></td>
+<td class="px-space-md py-2.5 text-center text-outline"><span class="material-symbols-outlined text-[20px]">check_box_outline_blank</span></td>
+<td class="px-space-md py-2.5 text-center text-outline"><span class="material-symbols-outlined text-[20px]">check_box_outline_blank</span></td>
+</tr>
+<tr class="hover:bg-surface-container-low/30">
+<td class="px-space-lg py-2.5 text-on-surface sticky left-0 bg-surface-container-lowest">Override Room Tariffs &amp; Waive Fees</td>
+<td class="px-space-md py-2.5 text-center text-primary"><span class="material-symbols-outlined text-[20px]">check_box</span></td>
+<td class="px-space-md py-2.5 text-center text-primary"><span class="material-symbols-outlined text-[20px]">check_box</span></td>
+<td class="px-space-md py-2.5 text-center text-primary"><span class="material-symbols-outlined text-[20px]">check_box</span></td>
+<td class="px-space-md py-2.5 text-center text-outline"><span class="material-symbols-outlined text-[20px]">check_box_outline_blank</span></td>
+<td class="px-space-md py-2.5 text-center text-outline"><span class="material-symbols-outlined text-[20px]">check_box_outline_blank</span></td>
+<td class="px-space-md py-2.5 text-center text-outline"><span class="material-symbols-outlined text-[20px]">check_box_outline_blank</span></td>
+<td class="px-space-md py-2.5 text-center text-outline"><span class="material-symbols-outlined text-[20px]">check_box_outline_blank</span></td>
+</tr>
+<!-- Group 4: Loyalty & CRM -->
+<tr class="bg-surface-container-low/60 font-semibold text-on-surface">
+<td class="px-space-lg py-2" colspan="8">
+<div class="flex items-center gap-1.5 text-primary">
+<span class="material-symbols-outlined text-[16px]">stars</span>
+<span class="font-label-xs text-label-xs uppercase tracking-wider">Loyalty &amp; CRM</span>
+</div>
+</td>
+</tr>
+<tr class="hover:bg-surface-container-low/30">
+<td class="px-space-lg py-2.5 text-on-surface sticky left-0 bg-surface-container-lowest">View Customer Profiles &amp; Stamp History</td>
+<td class="px-space-md py-2.5 text-center text-primary"><span class="material-symbols-outlined text-[20px]">check_box</span></td>
+<td class="px-space-md py-2.5 text-center text-primary"><span class="material-symbols-outlined text-[20px]">check_box</span></td>
+<td class="px-space-md py-2.5 text-center text-primary"><span class="material-symbols-outlined text-[20px]">check_box</span></td>
+<td class="px-space-md py-2.5 text-center text-primary"><span class="material-symbols-outlined text-[20px]">check_box</span></td>
+<td class="px-space-md py-2.5 text-center text-primary"><span class="material-symbols-outlined text-[20px]">check_box</span></td>
+<td class="px-space-md py-2.5 text-center text-primary"><span class="material-symbols-outlined text-[20px]">check_box</span></td>
+<td class="px-space-md py-2.5 text-center text-primary"><span class="material-symbols-outlined text-[20px]">check_box</span></td>
+</tr>
+<tr class="hover:bg-surface-container-low/30">
+<td class="px-space-lg py-2.5 text-on-surface sticky left-0 bg-surface-container-lowest">Approve Check-ins &amp; Dispense Stamps</td>
+<td class="px-space-md py-2.5 text-center text-primary"><span class="material-symbols-outlined text-[20px]">check_box</span></td>
+<td class="px-space-md py-2.5 text-center text-primary"><span class="material-symbols-outlined text-[20px]">check_box</span></td>
+<td class="px-space-md py-2.5 text-center text-primary"><span class="material-symbols-outlined text-[20px]">check_box</span></td>
+<td class="px-space-md py-2.5 text-center text-primary"><span class="material-symbols-outlined text-[20px]">check_box</span></td>
+<td class="px-space-md py-2.5 text-center text-primary"><span class="material-symbols-outlined text-[20px]">check_box</span></td>
+<td class="px-space-md py-2.5 text-center text-outline"><span class="material-symbols-outlined text-[20px]">check_box_outline_blank</span></td>
+<td class="px-space-md py-2.5 text-center text-outline"><span class="material-symbols-outlined text-[20px]">check_box_outline_blank</span></td>
+</tr>
+<tr class="hover:bg-surface-container-low/30">
+<td class="px-space-lg py-2.5 text-on-surface sticky left-0 bg-surface-container-lowest">Manual Points Adjustment</td>
+<td class="px-space-md py-2.5 text-center text-primary"><span class="material-symbols-outlined text-[20px]">check_box</span></td>
+<td class="px-space-md py-2.5 text-center text-primary"><span class="material-symbols-outlined text-[20px]">check_box</span></td>
+<td class="px-space-md py-2.5 text-center text-primary"><span class="material-symbols-outlined text-[20px]">check_box</span></td>
+<td class="px-space-md py-2.5 text-center text-outline"><span class="material-symbols-outlined text-[20px]">check_box_outline_blank</span></td>
+<td class="px-space-md py-2.5 text-center text-outline"><span class="material-symbols-outlined text-[20px]">check_box_outline_blank</span></td>
+<td class="px-space-md py-2.5 text-center text-outline"><span class="material-symbols-outlined text-[20px]">check_box_outline_blank</span></td>
+<td class="px-space-md py-2.5 text-center text-outline"><span class="material-symbols-outlined text-[20px]">check_box_outline_blank</span></td>
+</tr>
+<!-- Group 5: Reports & Business Intelligence -->
+<tr class="bg-surface-container-low/60 font-semibold text-on-surface">
+<td class="px-space-lg py-2" colspan="8">
+<div class="flex items-center gap-1.5 text-primary">
+<span class="material-symbols-outlined text-[16px]">bar_chart</span>
+<span class="font-label-xs text-label-xs uppercase tracking-wider">Reports &amp; Audit Log</span>
+</div>
+</td>
+</tr>
+<tr class="hover:bg-surface-container-low/30">
+<td class="px-space-lg py-2.5 text-on-surface sticky left-0 bg-surface-container-lowest">View Daily Sales &amp; Shift Z-Report</td>
+<td class="px-space-md py-2.5 text-center text-primary"><span class="material-symbols-outlined text-[20px]">check_box</span></td>
+<td class="px-space-md py-2.5 text-center text-primary"><span class="material-symbols-outlined text-[20px]">check_box</span></td>
+<td class="px-space-md py-2.5 text-center text-primary"><span class="material-symbols-outlined text-[20px]">check_box</span></td>
+<td class="px-space-md py-2.5 text-center text-secondary" title="Own Shift Counters Only"><span class="material-symbols-outlined text-[20px]">indeterminate_check_box</span></td>
+<td class="px-space-md py-2.5 text-center text-secondary" title="Own Shift Folios Only"><span class="material-symbols-outlined text-[20px]">indeterminate_check_box</span></td>
+<td class="px-space-md py-2.5 text-center text-outline"><span class="material-symbols-outlined text-[20px]">check_box_outline_blank</span></td>
+<td class="px-space-md py-2.5 text-center text-outline"><span class="material-symbols-outlined text-[20px]">check_box_outline_blank</span></td>
+</tr>
+<tr class="hover:bg-surface-container-low/30">
+<td class="px-space-lg py-2.5 text-on-surface sticky left-0 bg-surface-container-lowest">View Profit, COGS &amp; GST Reports</td>
+<td class="px-space-md py-2.5 text-center text-primary"><span class="material-symbols-outlined text-[20px]">check_box</span></td>
+<td class="px-space-md py-2.5 text-center text-primary"><span class="material-symbols-outlined text-[20px]">check_box</span></td>
+<td class="px-space-md py-2.5 text-center text-outline"><span class="material-symbols-outlined text-[20px]">check_box_outline_blank</span></td>
+<td class="px-space-md py-2.5 text-center text-outline"><span class="material-symbols-outlined text-[20px]">check_box_outline_blank</span></td>
+<td class="px-space-md py-2.5 text-center text-outline"><span class="material-symbols-outlined text-[20px]">check_box_outline_blank</span></td>
+<td class="px-space-md py-2.5 text-center text-outline"><span class="material-symbols-outlined text-[20px]">check_box_outline_blank</span></td>
+<td class="px-space-md py-2.5 text-center text-outline"><span class="material-symbols-outlined text-[20px]">check_box_outline_blank</span></td>
+</tr>
+<tr class="hover:bg-surface-container-low/30">
+<td class="px-space-lg py-2.5 text-on-surface sticky left-0 bg-surface-container-lowest">Export Raw CSV / Audit Logs</td>
+<td class="px-space-md py-2.5 text-center text-primary"><span class="material-symbols-outlined text-[20px]">check_box</span></td>
+<td class="px-space-md py-2.5 text-center text-primary"><span class="material-symbols-outlined text-[20px]">check_box</span></td>
+<td class="px-space-md py-2.5 text-center text-primary"><span class="material-symbols-outlined text-[20px]">check_box</span></td>
+<td class="px-space-md py-2.5 text-center text-outline"><span class="material-symbols-outlined text-[20px]">check_box_outline_blank</span></td>
+<td class="px-space-md py-2.5 text-center text-outline"><span class="material-symbols-outlined text-[20px]">check_box_outline_blank</span></td>
+<td class="px-space-md py-2.5 text-center text-outline"><span class="material-symbols-outlined text-[20px]">check_box_outline_blank</span></td>
+<td class="px-space-md py-2.5 text-center text-outline"><span class="material-symbols-outlined text-[20px]">check_box_outline_blank</span></td>
+</tr>
+<!-- Group 6: Settings & Multi-Unit Architecture -->
+<tr class="bg-surface-container-low/60 font-semibold text-on-surface">
+<td class="px-space-lg py-2" colspan="8">
+<div class="flex items-center gap-1.5 text-primary">
+<span class="material-symbols-outlined text-[16px]">settings</span>
+<span class="font-label-xs text-label-xs uppercase tracking-wider">Settings &amp; System Admin</span>
+</div>
+</td>
+</tr>
+<tr class="hover:bg-surface-container-low/30">
+<td class="px-space-lg py-2.5 text-on-surface sticky left-0 bg-surface-container-lowest">Manage Business Profile, Tax &amp; Printers</td>
+<td class="px-space-md py-2.5 text-center text-primary"><span class="material-symbols-outlined text-[20px]">check_box</span></td>
+<td class="px-space-md py-2.5 text-center text-primary"><span class="material-symbols-outlined text-[20px]">check_box</span></td>
+<td class="px-space-md py-2.5 text-center text-outline"><span class="material-symbols-outlined text-[20px]">check_box_outline_blank</span></td>
+<td class="px-space-md py-2.5 text-center text-outline"><span class="material-symbols-outlined text-[20px]">check_box_outline_blank</span></td>
+<td class="px-space-md py-2.5 text-center text-outline"><span class="material-symbols-outlined text-[20px]">check_box_outline_blank</span></td>
+<td class="px-space-md py-2.5 text-center text-outline"><span class="material-symbols-outlined text-[20px]">check_box_outline_blank</span></td>
+<td class="px-space-md py-2.5 text-center text-outline"><span class="material-symbols-outlined text-[20px]">check_box_outline_blank</span></td>
+</tr>
+<tr class="hover:bg-surface-container-low/30">
+<td class="px-space-lg py-2.5 text-on-surface sticky left-0 bg-surface-container-lowest">Manage Staff, Assign Roles &amp; Reset PINs</td>
+<td class="px-space-md py-2.5 text-center text-primary"><span class="material-symbols-outlined text-[20px]">check_box</span></td>
+<td class="px-space-md py-2.5 text-center text-outline"><span class="material-symbols-outlined text-[20px]">check_box_outline_blank</span></td>
+<td class="px-space-md py-2.5 text-center text-outline"><span class="material-symbols-outlined text-[20px]">check_box_outline_blank</span></td>
+<td class="px-space-md py-2.5 text-center text-outline"><span class="material-symbols-outlined text-[20px]">check_box_outline_blank</span></td>
+<td class="px-space-md py-2.5 text-center text-outline"><span class="material-symbols-outlined text-[20px]">check_box_outline_blank</span></td>
+<td class="px-space-md py-2.5 text-center text-outline"><span class="material-symbols-outlined text-[20px]">check_box_outline_blank</span></td>
+<td class="px-space-md py-2.5 text-center text-outline"><span class="material-symbols-outlined text-[20px]">check_box_outline_blank</span></td>
+</tr>
+</tbody>
+</table>
+</div>
+<!-- Footer Note & Quick Indicator -->
+<div class="flex flex-col sm:flex-row items-center justify-between text-on-surface-variant font-body-sm text-[12px] bg-surface-container-low/40 p-space-md rounded-lg gap-2">
+<div class="flex items-center gap-space-md flex-wrap">
+<span class="inline-flex items-center gap-1"><span class="material-symbols-outlined text-primary text-[16px]">check_box</span> Allowed capability</span>
+<span class="inline-flex items-center gap-1"><span class="material-symbols-outlined text-secondary text-[16px]">lock_clock</span> Supervisor PIN required</span>
+<span class="inline-flex items-center gap-1"><span class="material-symbols-outlined text-secondary text-[16px]">indeterminate_check_box</span> Filtered / Scope-limited</span>
+<span class="inline-flex items-center gap-1"><span class="material-symbols-outlined text-outline text-[16px]">check_box_outline_blank</span> Disallowed</span>
+</div>
+<span class="font-tabular-data text-on-surface">Last revision: 12 Oct 2024 by Rakesh Pattnaik</span>
+</div>
+</div>
+</div>
+</div>
+<script>
+  function toggleInviteDrawer(open) {
+    const drawer = document.getElementById('inviteDrawer');
+    if (drawer) {
+      if (open) {
+        drawer.classList.remove('hidden');
+        drawer.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      } else {
+        drawer.classList.add('hidden');
+      }
+    }
+  }
+
+  // Keyboard shortcut for N (Invite) and ESC
+  document.addEventListener('keydown', function(e) {
+    if ((e.key === 'n' || e.key === 'N') && !['INPUT', 'TEXTAREA', 'SELECT'].includes(document.activeElement.tagName)) {
+      e.preventDefault();
+      toggleInviteDrawer(true);
+    }
+    if (e.key === 'Escape') {
+      toggleInviteDrawer(false);
+    }
+  });
+</script></main></div></body></html>

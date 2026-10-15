@@ -1,0 +1,753 @@
+<!DOCTYPE html>
+
+<html lang="en"><head><meta charset="utf-8"/><meta content="width=device-width, initial-scale=1.0" name="viewport"/><meta content="web_dashboard" name="shell-type"/><link href="https://fonts.googleapis.com" rel="preconnect"/><link crossorigin="" href="https://fonts.gstatic.com" rel="preconnect"/><link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;family=Plus+Jakarta+Sans:wght@600;700&amp;display=swap" rel="stylesheet"/><link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:opsz,wght,FILL,GRAD@20..48,100..700,0..1,-50..200" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/><style>@layer base{html,body{margin:0;padding:0;}body{overscroll-behavior:none;}main>:first-child{margin-top:0!important;}main>:last-child{margin-bottom:0!important;}}::-webkit-scrollbar{display:none;}</style><script src="https://cdn.tailwindcss.com"></script><script id="tailwind-config">tailwind.config={darkMode:"class",theme:{extend:{"colors":{"tertiary-container":"#c43038","surface-dim":"#d3daef","on-secondary-fixed":"#2a1700","on-primary":"#ffffff","primary-fixed":"#9cf2e8","on-background":"#141b2b","error":"#ba1a1a","on-tertiary-fixed-variant":"#92011a","on-primary-fixed":"#00201d","surface":"#f9f9ff","on-secondary-fixed-variant":"#653e00","on-secondary-container":"#684000","tertiary-fixed":"#ffdad8","inverse-surface":"#293040","primary-container":"#0f766e","surface-variant":"#dce2f7","surface-container-highest":"#dce2f7","primary-fixed-dim":"#80d5cb","outline":"#6e7977","on-surface":"#141b2b","background":"#f9f9ff","tertiary":"#a11323","on-error":"#ffffff","tertiary-fixed-dim":"#ffb3b0","secondary":"#855300","on-primary-container":"#a3faef","outline-variant":"#bdc9c6","secondary-container":"#fea619","inverse-on-surface":"#edf0ff","on-primary-fixed-variant":"#00504a","surface-container-high":"#e1e8fd","error-container":"#ffdad6","on-tertiary":"#ffffff","surface-bright":"#f9f9ff","on-tertiary-container":"#ffe4e2","on-secondary":"#ffffff","secondary-fixed-dim":"#ffb95f","on-surface-variant":"#3e4947","inverse-primary":"#80d5cb","on-error-container":"#93000a","primary":"#005c55","on-tertiary-fixed":"#410006","surface-tint":"#006a63","surface-container-low":"#f1f3ff","secondary-fixed":"#ffddb8","surface-container-lowest":"#ffffff","surface-container":"#e9edff"},"borderRadius":{"DEFAULT":"0.25rem","lg":"0.5rem","xl":"0.75rem","full":"9999px"},"spacing":{"margin":"1.5rem","space-xs":"0.25rem","space-lg":"1rem","space-md":"0.75rem","space-xl":"1.5rem","space-sm":"0.5rem","gutter":"1rem"},"fontFamily":{"headline-md":["Plus Jakarta Sans"],"label-md":["Inter"],"headline-lg":["Plus Jakarta Sans"],"headline-xl":["Plus Jakarta Sans"],"kbd-shortcut":["Inter"],"label-xs":["Inter"],"body-lg":["Inter"],"body-sm-medium":["Inter"],"body-md-medium":["Inter"],"body-md":["Inter"],"metric-kpi":["Plus Jakarta Sans"],"tabular-data":["Inter"],"headline-sm":["Plus Jakarta Sans"],"body-sm":["Inter"]},"fontSize":{"headline-md":["1.25rem",{"lineHeight":"1.75rem","letterSpacing":"-0.01em","fontWeight":"600"}],"label-md":["0.75rem",{"lineHeight":"1rem","letterSpacing":"0.02em","fontWeight":"600"}],"headline-lg":["1.5rem",{"lineHeight":"2rem","letterSpacing":"-0.02em","fontWeight":"700"}],"headline-xl":["2rem",{"lineHeight":"2.5rem","letterSpacing":"-0.02em","fontWeight":"700"}],"kbd-shortcut":["0.6875rem",{"lineHeight":"0.875rem","letterSpacing":"0.02em","fontWeight":"500"}],"label-xs":["0.6875rem",{"lineHeight":"0.875rem","letterSpacing":"0.04em","fontWeight":"600"}],"body-lg":["1rem",{"lineHeight":"1.5rem","letterSpacing":"0em","fontWeight":"400"}],"body-sm-medium":["0.75rem",{"lineHeight":"1rem","letterSpacing":"0em","fontWeight":"500"}],"body-md-medium":["0.875rem",{"lineHeight":"1.25rem","letterSpacing":"0em","fontWeight":"500"}],"body-md":["0.875rem",{"lineHeight":"1.25rem","letterSpacing":"0em","fontWeight":"400"}],"metric-kpi":["1.75rem",{"lineHeight":"2.25rem","letterSpacing":"-0.02em","fontWeight":"700"}],"tabular-data":["0.875rem",{"lineHeight":"1.25rem","letterSpacing":"0em","fontWeight":"500"}],"headline-sm":["1.125rem",{"lineHeight":"1.5rem","letterSpacing":"-0.01em","fontWeight":"600"}],"body-sm":["0.75rem",{"lineHeight":"1rem","letterSpacing":"0em","fontWeight":"400"}]}}}}</script></head><body class="bg-surface font-body-md text-body-md text-on-surface antialiased"><aside class="fixed left-0 top-0 h-full w-[72px] bg-surface-container-lowest shadow-[0_1px_8px_rgba(0,0,0,0.04)] z-50 flex flex-col items-center py-space-md justify-between"><div class="flex flex-col items-center w-full gap-space-lg"><a class="w-10 h-10 rounded-lg bg-primary-container flex items-center justify-center text-on-primary-container font-headline-md text-headline-md font-bold tracking-tight shadow-[0_1px_8px_rgba(0,0,0,0.04)]" data-path="billing-terminal" href="#" title="KLYRO Systems">K</a><nav class="flex flex-col items-center w-full gap-space-xs px-space-xs" data-active-classes="bg-primary-container text-on-primary-container shadow-[0_1px_8px_rgba(0,0,0,0.04)]"><a aria-current="page" class="w-12 h-10 rounded-lg flex items-center justify-center transition-colors bg-primary-container text-on-primary-container shadow-[0_1px_8px_rgba(0,0,0,0.04)]" data-path="billing-terminal" href="#" title="Billing / POS"><span class="material-symbols-outlined text-[22px]">point_of_sale</span></a><a class="w-12 h-10 rounded-lg flex items-center justify-center text-on-surface-variant hover:bg-surface-container hover:text-on-surface transition-colors" data-path="operations-dashboard" href="#" title="Executive Dashboard"><span class="material-symbols-outlined text-[22px]">dashboard</span></a><a class="w-12 h-10 rounded-lg flex items-center justify-center text-on-surface-variant hover:bg-surface-container hover:text-on-surface transition-colors" data-path="orders-log" href="#" title="Orders Log &amp; Invoices"><span class="material-symbols-outlined text-[22px]">receipt_long</span></a><a class="w-12 h-10 rounded-lg flex items-center justify-center text-on-surface-variant hover:bg-surface-container hover:text-on-surface transition-colors" data-path="inventory-stock" href="#" title="Inventory &amp; Stock Reconciliations"><span class="material-symbols-outlined text-[22px]">inventory_2</span></a><a class="w-12 h-10 rounded-lg flex items-center justify-center text-on-surface-variant hover:bg-surface-container hover:text-on-surface transition-colors" data-path="hotel-folio-manager" href="#" title="Hotel Folio &amp; Stays"><span class="material-symbols-outlined text-[22px]">hotel</span></a><a class="w-12 h-10 rounded-lg flex items-center justify-center text-on-surface-variant hover:bg-surface-container hover:text-on-surface transition-colors" data-path="customer-ledger" href="#" title="Customers &amp; Loyalty Ledger"><span class="material-symbols-outlined text-[22px]">group</span></a></nav></div><div class="flex flex-col items-center w-full gap-space-sm"><a class="w-12 h-10 rounded-lg flex items-center justify-center text-on-surface-variant hover:bg-surface-container hover:text-on-surface transition-colors" data-path="system-settings" href="#" title="Settings &amp; Master Registers"><span class="material-symbols-outlined text-[22px]">settings</span></a><div class="w-8 h-8 rounded-full bg-primary flex items-center justify-center shadow-[0_1px_8px_rgba(0,0,0,0.04)]" title="Amit - Cashier #02"><span class="material-symbols-outlined text-on-primary text-[18px]">person</span></div></div></aside><div class="pl-[72px]"><header class="fixed top-0 left-[72px] right-0 h-14 bg-surface/80 backdrop-blur-xl shadow-[0_1px_8px_rgba(0,0,0,0.04)] z-40 flex items-center justify-between px-margin"><div class="flex items-center gap-space-lg"><div class="flex items-center gap-space-xs font-body-sm-medium text-body-sm-medium text-on-surface-variant"><span class="font-headline-sm text-headline-sm text-on-surface font-bold tracking-tight">KLYRO</span><span class="material-symbols-outlined text-[16px] text-outline">chevron_right</span><div class="flex items-center gap-space-xs px-space-sm py-space-xs rounded bg-surface-container-low text-on-surface"><span class="material-symbols-outlined text-[16px] text-primary">location_city</span><span class="font-body-md-medium text-body-md-medium">Kalinga Residency – Puri</span><span class="material-symbols-outlined text-[16px] text-outline">expand_more</span></div></div><div class="h-5 w-px bg-surface-container-high hidden md:block"></div><nav class="hidden lg:flex items-center p-space-xs rounded-full bg-surface-container gap-space-xs" data-active-classes="bg-primary text-on-primary font-bold shadow-[0_1px_8px_rgba(0,0,0,0.04)]"><a aria-current="page" class="px-space-md py-1 rounded-full transition-colors bg-primary text-on-primary font-bold shadow-[0_1px_8px_rgba(0,0,0,0.04)]" data-path="billing-terminal" href="#">Counter</a><a class="px-space-md py-1 rounded-full font-label-md text-label-md text-on-surface-variant hover:bg-surface-container-high hover:text-on-surface transition-colors" data-path="table-service-layout" href="#">Tables</a><a class="px-space-md py-1 rounded-full font-label-md text-label-md text-on-surface-variant hover:bg-surface-container-high hover:text-on-surface transition-colors" data-path="pharmacy-pos" href="#">Pharmacy</a><a class="px-space-md py-1 rounded-full font-label-md text-label-md text-on-surface-variant hover:bg-surface-container-high hover:text-on-surface transition-colors" data-path="clinic-opd-billing" href="#">Clinic</a><a class="px-space-md py-1 rounded-full font-label-md text-label-md text-on-surface-variant hover:bg-surface-container-high hover:text-on-surface transition-colors" data-path="hotel-folio-manager" href="#">Hotel Folio</a></nav></div><div class="flex items-center gap-space-md"><div class="hidden sm:flex items-center gap-space-sm px-space-md py-1 rounded bg-surface-container-low font-tabular-data text-tabular-data text-on-surface-variant"><span class="material-symbols-outlined text-[16px] text-outline">schedule</span><span>Thu, 9 Oct 2026</span><span class="text-outline">|</span><span class="font-body-sm-medium text-body-sm-medium text-on-surface">14:32:10 IST</span></div><div class="flex items-center gap-1.5 px-space-sm py-1 rounded bg-surface-container text-on-surface font-label-xs text-label-xs"><span class="w-2 h-2 rounded-full bg-primary animate-pulse"></span><span class="hidden md:inline font-body-sm-medium text-body-sm-medium">Cloud Sync</span><span class="text-outline font-tabular-data text-tabular-data">12ms</span></div><button aria-label="Notifications" class="w-9 h-9 rounded-lg flex items-center justify-center text-on-surface-variant hover:bg-surface-container hover:text-on-surface transition-colors relative"><span class="material-symbols-outlined text-[20px]">notifications</span><span class="absolute top-2 right-2 w-2 h-2 bg-tertiary rounded-full"></span></button><button class="h-9 px-space-md rounded-lg bg-surface-container-low hover:bg-surface-container text-on-surface font-label-md text-label-md flex items-center gap-space-xs transition-colors"><span class="material-symbols-outlined text-[18px] text-primary">bolt</span><span class="hidden xl:inline">Quick Sale</span><span class="font-kbd-shortcut text-kbd-shortcut bg-surface-container-high px-1 py-0.5 rounded text-on-surface-variant">F2</span></button><div class="w-8 h-8 rounded-full bg-primary flex items-center justify-center"><span class="material-symbols-outlined text-on-primary text-[18px]">person</span></div></div></header><main class="relative pt-14 pb-12 w-full px-margin min-h-screen bg-surface"><div class="flex flex-col w-full pb-6">
+<!-- TOP CONTEXT & MODE SWITCHER STRIP -->
+<header class="flex flex-wrap items-center justify-between gap-space-md py-space-sm mb-space-md">
+<div class="flex items-center gap-space-sm flex-wrap">
+<!-- Mode Switcher Pill Bar -->
+<nav aria-label="POS Operational Modes" class="flex items-center p-1 rounded-full bg-surface-container shadow-sm">
+<button class="flex items-center gap-1.5 px-space-md py-1.5 rounded-full bg-primary text-on-primary font-label-md text-label-md shadow-sm transition-transform active:scale-95" type="button">
+<span class="material-symbols-outlined text-[16px]">point_of_sale</span>
+<span>Counter</span>
+<span class="font-kbd-shortcut text-kbd-shortcut bg-on-primary/20 px-1 py-0.5 rounded text-on-primary ml-0.5">Alt+1</span>
+</button>
+<button class="flex items-center gap-1.5 px-space-md py-1.5 rounded-full text-on-surface-variant hover:text-on-surface font-label-md text-label-md transition-colors" type="button">
+<span class="material-symbols-outlined text-[16px]">table_restaurant</span>
+<span>Tables</span>
+<span class="font-kbd-shortcut text-kbd-shortcut text-on-surface-variant/70 ml-0.5">Alt+2</span>
+</button>
+<button class="flex items-center gap-1.5 px-space-md py-1.5 rounded-full text-on-surface-variant hover:text-on-surface font-label-md text-label-md transition-colors" type="button">
+<span class="material-symbols-outlined text-[16px]">medication</span>
+<span>Pharmacy</span>
+<span class="font-kbd-shortcut text-kbd-shortcut text-on-surface-variant/70 ml-0.5">Alt+3</span>
+</button>
+<button class="flex items-center gap-1.5 px-space-md py-1.5 rounded-full text-on-surface-variant hover:text-on-surface font-label-md text-label-md transition-colors" type="button">
+<span class="material-symbols-outlined text-[16px]">clinical_notes</span>
+<span>Clinic</span>
+<span class="font-kbd-shortcut text-kbd-shortcut text-on-surface-variant/70 ml-0.5">Alt+4</span>
+</button>
+<button class="flex items-center gap-1.5 px-space-md py-1.5 rounded-full text-on-surface-variant hover:text-on-surface font-label-md text-label-md transition-colors" type="button">
+<span class="material-symbols-outlined text-[16px]">hotel</span>
+<span>Hotel Folio</span>
+<span class="font-kbd-shortcut text-kbd-shortcut text-on-surface-variant/70 ml-0.5">Alt+5</span>
+</button>
+</nav>
+<!-- Fast Info Indicator -->
+<div class="hidden xl:flex items-center gap-2 px-space-md py-1.5 rounded-full bg-surface-container-low text-on-surface-variant font-label-xs text-label-xs">
+<span class="w-2 h-2 rounded-full bg-primary animate-ping"></span>
+<span class="font-body-sm-medium text-body-sm-medium text-on-surface">Live Register #01</span>
+<span>•</span>
+<span class="font-tabular-data text-tabular-data text-on-surface-variant">GST Reg: 21AAACK1429B1Z8</span>
+</div>
+</div>
+<!-- Quick Terminal Metric Overview -->
+<div class="flex items-center gap-space-sm">
+<div class="flex items-center gap-2 px-space-md py-1 rounded-lg bg-surface-container-lowest shadow-sm">
+<span class="material-symbols-outlined text-[18px] text-primary">receipt</span>
+<div class="flex flex-col">
+<span class="font-label-xs text-label-xs text-on-surface-variant">Orders Today</span>
+<span class="font-headline-sm text-headline-sm text-on-surface leading-tight">142</span>
+</div>
+</div>
+<div class="flex items-center gap-2 px-space-md py-1 rounded-lg bg-surface-container-lowest shadow-sm">
+<span class="material-symbols-outlined text-[18px] text-secondary">payments</span>
+<div class="flex flex-col">
+<span class="font-label-xs text-label-xs text-on-surface-variant">Shift Sales</span>
+<span class="font-headline-sm text-headline-sm text-on-surface leading-tight">₹48,920</span>
+</div>
+</div>
+<button class="h-9 px-space-md rounded-lg bg-surface-container-high hover:bg-surface-container text-on-surface font-label-md text-label-md flex items-center gap-1 shadow-sm transition-colors" title="Held Orders Pool" type="button">
+<span class="material-symbols-outlined text-[16px]">pause_circle</span>
+<span>Held (3)</span>
+<span class="font-kbd-shortcut text-kbd-shortcut bg-surface-container-lowest px-1 py-0.5 rounded text-on-surface-variant">F7</span>
+</button>
+</div>
+</header>
+<!-- SPLIT SCREEN WORKSPACE: 62% CATALOG & RAPID ENTRY | 38% ACTIVE BILL REGISTER -->
+<div class="flex flex-col lg:flex-row gap-space-lg items-start w-full">
+<!-- ========================================== -->
+<!-- LEFT SECTION (62%): CATALOG, SCAN, RECENTS -->
+<!-- ========================================== -->
+<section aria-label="Product Catalog and Barcode Entry" class="w-full lg:w-[62%] flex flex-col gap-space-md">
+<!-- Top Search & Barcode Input Card -->
+<div class="bg-surface-container-lowest p-space-md rounded-xl shadow-sm flex flex-col sm:flex-row items-stretch sm:items-center gap-space-md">
+<div class="relative flex-1">
+<span class="material-symbols-outlined text-[20px] text-primary absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none">barcode_scanner</span>
+<input autofocus="" class="w-full h-11 pl-10 pr-24 rounded-lg bg-surface-container-lowest text-on-surface font-body-md text-body-md shadow-sm outline-none placeholder:text-outline transition-all focus:bg-surface-container-lowest" id="itemSearchInput" placeholder="Search item or scan barcode (F2)..." type="text"/>
+<div class="absolute right-2.5 top-1/2 -translate-y-1/2 flex items-center gap-1">
+<span class="font-kbd-shortcut text-kbd-shortcut bg-surface-container px-1.5 py-0.5 rounded text-on-surface-variant">F2</span>
+<button class="w-6 h-6 flex items-center justify-center text-outline hover:text-on-surface rounded" title="Clear search" type="button">
+<span class="material-symbols-outlined text-[16px]">close</span>
+</button>
+</div>
+</div>
+<!-- Mode Toggle: Barcode vs Name/SKU -->
+<div class="flex items-center p-1 rounded-lg bg-surface-container self-center shrink-0">
+<button class="px-space-md py-1.5 rounded font-label-md text-label-md bg-surface-container-lowest text-primary shadow-sm flex items-center gap-1.5 transition-all" type="button">
+<span class="material-symbols-outlined text-[16px]">qr_code_scanner</span>
+<span>Barcode Scan</span>
+</button>
+<button class="px-space-md py-1.5 rounded font-label-md text-label-md text-on-surface-variant hover:text-on-surface flex items-center gap-1.5 transition-all" type="button">
+<span class="material-symbols-outlined text-[16px]">search</span>
+<span>Name / SKU</span>
+</button>
+</div>
+</div>
+<!-- Category Quick-Key Tiles -->
+<div aria-label="Category Filters" class="flex items-center gap-space-xs overflow-x-auto pb-1">
+<button class="shrink-0 px-space-md py-1.5 rounded-lg bg-primary text-on-primary font-label-md text-label-md shadow-sm flex items-center gap-1.5 transition-colors" type="button">
+<span>All Items</span>
+<span class="font-kbd-shortcut text-kbd-shortcut bg-on-primary/20 text-on-primary px-1 rounded">F3</span>
+</button>
+<button class="shrink-0 px-space-md py-1.5 rounded-lg bg-surface-container-lowest hover:bg-surface-container text-on-surface font-label-md text-label-md shadow-sm flex items-center gap-1.5 transition-colors" type="button">
+<span class="material-symbols-outlined text-[16px] text-secondary">local_cafe</span>
+<span>Hot Beverages</span>
+<span class="font-kbd-shortcut text-kbd-shortcut bg-surface-container text-on-surface-variant px-1 rounded">1</span>
+</button>
+<button class="shrink-0 px-space-md py-1.5 rounded-lg bg-surface-container-lowest hover:bg-surface-container text-on-surface font-label-md text-label-md shadow-sm flex items-center gap-1.5 transition-colors" type="button">
+<span class="material-symbols-outlined text-[16px] text-primary">local_bar</span>
+<span>Cold Drinks</span>
+<span class="font-kbd-shortcut text-kbd-shortcut bg-surface-container text-on-surface-variant px-1 rounded">2</span>
+</button>
+<button class="shrink-0 px-space-md py-1.5 rounded-lg bg-surface-container-lowest hover:bg-surface-container text-on-surface font-label-md text-label-md shadow-sm flex items-center gap-1.5 transition-colors" type="button">
+<span class="material-symbols-outlined text-[16px] text-tertiary">restaurant</span>
+<span>Main Course</span>
+<span class="font-kbd-shortcut text-kbd-shortcut bg-surface-container text-on-surface-variant px-1 rounded">3</span>
+</button>
+<button class="shrink-0 px-space-md py-1.5 rounded-lg bg-surface-container-lowest hover:bg-surface-container text-on-surface font-label-md text-label-md shadow-sm flex items-center gap-1.5 transition-colors" type="button">
+<span class="material-symbols-outlined text-[16px] text-secondary">bakery_dining</span>
+<span>Breads &amp; Rice</span>
+<span class="font-kbd-shortcut text-kbd-shortcut bg-surface-container text-on-surface-variant px-1 rounded">4</span>
+</button>
+<button class="shrink-0 px-space-md py-1.5 rounded-lg bg-surface-container-lowest hover:bg-surface-container text-on-surface font-label-md text-label-md shadow-sm flex items-center gap-1.5 transition-colors" type="button">
+<span class="material-symbols-outlined text-[16px] text-outline">tapas</span>
+<span>Snacks &amp; Bites</span>
+<span class="font-kbd-shortcut text-kbd-shortcut bg-surface-container text-on-surface-variant px-1 rounded">5</span>
+</button>
+<button class="shrink-0 px-space-md py-1.5 rounded-lg bg-surface-container-lowest hover:bg-surface-container text-on-surface font-label-md text-label-md shadow-sm flex items-center gap-1.5 transition-colors" type="button">
+<span class="material-symbols-outlined text-[16px] text-secondary-container">cake</span>
+<span>Desserts</span>
+<span class="font-kbd-shortcut text-kbd-shortcut bg-surface-container text-on-surface-variant px-1 rounded">6</span>
+</button>
+<button class="shrink-0 px-space-md py-1.5 rounded-lg bg-surface-container-lowest hover:bg-surface-container text-on-surface font-label-md text-label-md shadow-sm flex items-center gap-1.5 transition-colors" type="button">
+<span class="material-symbols-outlined text-[16px] text-primary">pill</span>
+<span>OTC Healthcare</span>
+<span class="font-kbd-shortcut text-kbd-shortcut bg-surface-container text-on-surface-variant px-1 rounded">7</span>
+</button>
+</div>
+<!-- Recent Items Strip (1-Click Speed Keys) -->
+<div class="bg-surface-container-lowest p-space-sm rounded-xl shadow-sm flex flex-col gap-1.5">
+<div class="flex items-center justify-between px-space-xs">
+<div class="flex items-center gap-1.5">
+<span class="material-symbols-outlined text-[15px] text-primary">bolt</span>
+<span class="font-label-xs text-label-xs uppercase tracking-wider text-on-surface-variant font-semibold">Speed Keys / Frequent Tap</span>
+</div>
+<span class="font-label-xs text-label-xs text-outline">Single-click to add</span>
+</div>
+<div class="flex items-center gap-space-sm overflow-x-auto pb-0.5">
+<button class="flex-1 min-w-[130px] p-2 rounded-lg bg-surface-container-low hover:bg-surface-container text-left transition-all active:scale-95 group" type="button">
+<div class="flex items-center justify-between">
+<span class="font-body-sm-medium text-body-sm-medium text-on-surface truncate">Masala Chai</span>
+<span class="material-symbols-outlined text-[14px] text-primary opacity-0 group-hover:opacity-100 transition-opacity">add_circle</span>
+</div>
+<div class="flex items-center justify-between mt-1">
+<span class="font-tabular-data text-tabular-data text-primary font-semibold">₹30.00</span>
+<span class="font-label-xs text-label-xs px-1 rounded bg-primary-fixed text-on-primary-fixed">48 left</span>
+</div>
+</button>
+<button class="flex-1 min-w-[130px] p-2 rounded-lg bg-surface-container-low hover:bg-surface-container text-left transition-all active:scale-95 group" type="button">
+<div class="flex items-center justify-between">
+<span class="font-body-sm-medium text-body-sm-medium text-on-surface truncate">Cold Coffee</span>
+<span class="material-symbols-outlined text-[14px] text-primary opacity-0 group-hover:opacity-100 transition-opacity">add_circle</span>
+</div>
+<div class="flex items-center justify-between mt-1">
+<span class="font-tabular-data text-tabular-data text-primary font-semibold">₹120.00</span>
+<span class="font-label-xs text-label-xs px-1 rounded bg-primary-fixed text-on-primary-fixed">24 left</span>
+</div>
+</button>
+<button class="flex-1 min-w-[140px] p-2 rounded-lg bg-surface-container-low hover:bg-surface-container text-left transition-all active:scale-95 group" type="button">
+<div class="flex items-center justify-between">
+<span class="font-body-sm-medium text-body-sm-medium text-on-surface truncate">Paneer Butter Masala</span>
+<span class="material-symbols-outlined text-[14px] text-primary opacity-0 group-hover:opacity-100 transition-opacity">add_circle</span>
+</div>
+<div class="flex items-center justify-between mt-1">
+<span class="font-tabular-data text-tabular-data text-primary font-semibold">₹280.00</span>
+<span class="font-label-xs text-label-xs px-1 rounded bg-secondary-fixed text-on-secondary-fixed">19 left</span>
+</div>
+</button>
+<button class="flex-1 min-w-[130px] p-2 rounded-lg bg-surface-container-low hover:bg-surface-container text-left transition-all active:scale-95 group" type="button">
+<div class="flex items-center justify-between">
+<span class="font-body-sm-medium text-body-sm-medium text-on-surface truncate">Butter Naan</span>
+<span class="material-symbols-outlined text-[14px] text-primary opacity-0 group-hover:opacity-100 transition-opacity">add_circle</span>
+</div>
+<div class="flex items-center justify-between mt-1">
+<span class="font-tabular-data text-tabular-data text-primary font-semibold">₹45.00</span>
+<span class="font-label-xs text-label-xs px-1 rounded bg-surface-container text-on-surface-variant">Live Prep</span>
+</div>
+</button>
+<button class="flex-1 min-w-[130px] p-2 rounded-lg bg-surface-container-low hover:bg-surface-container text-left transition-all active:scale-95 group" type="button">
+<div class="flex items-center justify-between">
+<span class="font-body-sm-medium text-body-sm-medium text-on-surface truncate">Veg Biryani</span>
+<span class="material-symbols-outlined text-[14px] text-primary opacity-0 group-hover:opacity-100 transition-opacity">add_circle</span>
+</div>
+<div class="flex items-center justify-between mt-1">
+<span class="font-tabular-data text-tabular-data text-primary font-semibold">₹220.00</span>
+<span class="font-label-xs text-label-xs px-1 rounded bg-primary-fixed text-on-primary-fixed">31 left</span>
+</div>
+</button>
+</div>
+</div>
+<!-- Item Buttons Grid: 12 Dense High-Visibility POS Cards -->
+<div aria-label="Item Grid Selection" class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 xl:grid-cols-4 gap-space-md">
+<!-- Card 1: Masala Chai -->
+<button class="relative group p-space-md rounded-xl bg-surface-container-lowest hover:bg-surface-container-low text-left shadow-sm transition-all flex flex-col justify-between h-36 active:scale-[0.98]" type="button">
+<div class="flex items-start justify-between w-full">
+<div class="flex flex-col">
+<span class="font-label-xs text-label-xs text-outline">#101 · Hot Beverages</span>
+<h4 class="font-headline-sm text-headline-sm text-on-surface mt-0.5 group-hover:text-primary transition-colors">Masala Chai</h4>
+</div>
+<span class="w-7 h-7 rounded-full bg-surface-container flex items-center justify-center text-on-surface-variant group-hover:bg-primary group-hover:text-on-primary transition-colors shadow-sm">
+<span class="material-symbols-outlined text-[18px]">add</span>
+</span>
+</div>
+<div class="flex items-end justify-between w-full pt-2">
+<span class="font-metric-kpi text-metric-kpi text-primary leading-none">₹30.00</span>
+<span class="font-label-xs text-label-xs px-2 py-0.5 rounded-full bg-primary-fixed text-on-primary-fixed">48 in stock</span>
+</div>
+</button>
+<!-- Card 2: Cold Coffee -->
+<button class="relative group p-space-md rounded-xl bg-surface-container-lowest hover:bg-surface-container-low text-left shadow-sm transition-all flex flex-col justify-between h-36 active:scale-[0.98]" type="button">
+<div class="flex items-start justify-between w-full">
+<div class="flex flex-col">
+<span class="font-label-xs text-label-xs text-outline">#102 · Cold Beverages</span>
+<h4 class="font-headline-sm text-headline-sm text-on-surface mt-0.5 group-hover:text-primary transition-colors">Cold Coffee</h4>
+</div>
+<span class="w-7 h-7 rounded-full bg-surface-container flex items-center justify-center text-on-surface-variant group-hover:bg-primary group-hover:text-on-primary transition-colors shadow-sm">
+<span class="material-symbols-outlined text-[18px]">add</span>
+</span>
+</div>
+<div class="flex items-end justify-between w-full pt-2">
+<span class="font-metric-kpi text-metric-kpi text-primary leading-none">₹120.00</span>
+<span class="font-label-xs text-label-xs px-2 py-0.5 rounded-full bg-primary-fixed text-on-primary-fixed">24 in stock</span>
+</div>
+</button>
+<!-- Card 3: Paneer Butter Masala -->
+<button class="relative group p-space-md rounded-xl bg-surface-container-lowest hover:bg-surface-container-low text-left shadow-sm transition-all flex flex-col justify-between h-36 active:scale-[0.98]" type="button">
+<div class="flex items-start justify-between w-full">
+<div class="flex flex-col">
+<span class="font-label-xs text-label-xs text-outline">#201 · Main Course</span>
+<h4 class="font-headline-sm text-headline-sm text-on-surface mt-0.5 group-hover:text-primary transition-colors">Paneer Butter Masala</h4>
+</div>
+<span class="w-7 h-7 rounded-full bg-surface-container flex items-center justify-center text-on-surface-variant group-hover:bg-primary group-hover:text-on-primary transition-colors shadow-sm">
+<span class="material-symbols-outlined text-[18px]">add</span>
+</span>
+</div>
+<div class="flex items-end justify-between w-full pt-2">
+<span class="font-metric-kpi text-metric-kpi text-primary leading-none">₹280.00</span>
+<span class="font-label-xs text-label-xs px-2 py-0.5 rounded-full bg-secondary-fixed text-on-secondary-fixed">19 portions</span>
+</div>
+</button>
+<!-- Card 4: Veg Biryani Pot -->
+<button class="relative group p-space-md rounded-xl bg-surface-container-lowest hover:bg-surface-container-low text-left shadow-sm transition-all flex flex-col justify-between h-36 active:scale-[0.98]" type="button">
+<div class="flex items-start justify-between w-full">
+<div class="flex flex-col">
+<span class="font-label-xs text-label-xs text-outline">#204 · Rice &amp; Biryani</span>
+<h4 class="font-headline-sm text-headline-sm text-on-surface mt-0.5 group-hover:text-primary transition-colors">Veg Biryani Pot</h4>
+</div>
+<span class="w-7 h-7 rounded-full bg-surface-container flex items-center justify-center text-on-surface-variant group-hover:bg-primary group-hover:text-on-primary transition-colors shadow-sm">
+<span class="material-symbols-outlined text-[18px]">add</span>
+</span>
+</div>
+<div class="flex items-end justify-between w-full pt-2">
+<span class="font-metric-kpi text-metric-kpi text-primary leading-none">₹220.00</span>
+<span class="font-label-xs text-label-xs px-2 py-0.5 rounded-full bg-primary-fixed text-on-primary-fixed">31 in stock</span>
+</div>
+</button>
+<!-- Card 5: Butter Naan -->
+<button class="relative group p-space-md rounded-xl bg-surface-container-lowest hover:bg-surface-container-low text-left shadow-sm transition-all flex flex-col justify-between h-36 active:scale-[0.98]" type="button">
+<div class="flex items-start justify-between w-full">
+<div class="flex flex-col">
+<span class="font-label-xs text-label-xs text-outline">#301 · Tandoor Breads</span>
+<h4 class="font-headline-sm text-headline-sm text-on-surface mt-0.5 group-hover:text-primary transition-colors">Butter Naan</h4>
+</div>
+<span class="w-7 h-7 rounded-full bg-surface-container flex items-center justify-center text-on-surface-variant group-hover:bg-primary group-hover:text-on-primary transition-colors shadow-sm">
+<span class="material-symbols-outlined text-[18px]">add</span>
+</span>
+</div>
+<div class="flex items-end justify-between w-full pt-2">
+<span class="font-metric-kpi text-metric-kpi text-primary leading-none">₹45.00</span>
+<span class="font-label-xs text-label-xs px-2 py-0.5 rounded-full bg-surface-container text-on-surface-variant">Unlimited</span>
+</div>
+</button>
+<!-- Card 6: Chicken Dum Biryani -->
+<button class="relative group p-space-md rounded-xl bg-surface-container-lowest hover:bg-surface-container-low text-left shadow-sm transition-all flex flex-col justify-between h-36 active:scale-[0.98]" type="button">
+<div class="flex items-start justify-between w-full">
+<div class="flex flex-col">
+<span class="font-label-xs text-label-xs text-outline">#208 · Speciality F&amp;B</span>
+<h4 class="font-headline-sm text-headline-sm text-on-surface mt-0.5 group-hover:text-primary transition-colors">Chicken Dum Biryani</h4>
+</div>
+<span class="w-7 h-7 rounded-full bg-surface-container flex items-center justify-center text-on-surface-variant group-hover:bg-primary group-hover:text-on-primary transition-colors shadow-sm">
+<span class="material-symbols-outlined text-[18px]">add</span>
+</span>
+</div>
+<div class="flex items-end justify-between w-full pt-2">
+<span class="font-metric-kpi text-metric-kpi text-primary leading-none">₹320.00</span>
+<span class="font-label-xs text-label-xs px-2 py-0.5 rounded-full bg-tertiary-fixed text-on-tertiary-fixed font-semibold">12 left</span>
+</div>
+</button>
+<!-- Card 7: Fresh Lime Soda -->
+<button class="relative group p-space-md rounded-xl bg-surface-container-lowest hover:bg-surface-container-low text-left shadow-sm transition-all flex flex-col justify-between h-36 active:scale-[0.98]" type="button">
+<div class="flex items-start justify-between w-full">
+<div class="flex flex-col">
+<span class="font-label-xs text-label-xs text-outline">#108 · Cold Beverages</span>
+<h4 class="font-headline-sm text-headline-sm text-on-surface mt-0.5 group-hover:text-primary transition-colors">Fresh Lime Soda</h4>
+</div>
+<span class="w-7 h-7 rounded-full bg-surface-container flex items-center justify-center text-on-surface-variant group-hover:bg-primary group-hover:text-on-primary transition-colors shadow-sm">
+<span class="material-symbols-outlined text-[18px]">add</span>
+</span>
+</div>
+<div class="flex items-end justify-between w-full pt-2">
+<span class="font-metric-kpi text-metric-kpi text-primary leading-none">₹60.00</span>
+<span class="font-label-xs text-label-xs px-2 py-0.5 rounded-full bg-primary-fixed text-on-primary-fixed">60 in stock</span>
+</div>
+</button>
+<!-- Card 8: Paracetamol 650 strip -->
+<button class="relative group p-space-md rounded-xl bg-surface-container-lowest hover:bg-surface-container-low text-left shadow-sm transition-all flex flex-col justify-between h-36 active:scale-[0.98]" type="button">
+<div class="flex items-start justify-between w-full">
+<div class="flex flex-col">
+<span class="font-label-xs text-label-xs text-outline">#901 · Pharmacy OTC</span>
+<h4 class="font-headline-sm text-headline-sm text-on-surface mt-0.5 group-hover:text-primary transition-colors">Paracetamol 650</h4>
+</div>
+<span class="w-7 h-7 rounded-full bg-surface-container flex items-center justify-center text-on-surface-variant group-hover:bg-primary group-hover:text-on-primary transition-colors shadow-sm">
+<span class="material-symbols-outlined text-[18px]">add</span>
+</span>
+</div>
+<div class="flex items-end justify-between w-full pt-2">
+<span class="font-metric-kpi text-metric-kpi text-primary leading-none">₹30.00</span>
+<span class="font-label-xs text-label-xs px-2 py-0.5 rounded-full bg-primary-fixed text-on-primary-fixed">110 strips</span>
+</div>
+</button>
+<!-- Card 9: Amoxicillin 500 cap -->
+<button class="relative group p-space-md rounded-xl bg-surface-container-lowest hover:bg-surface-container-low text-left shadow-sm transition-all flex flex-col justify-between h-36 active:scale-[0.98]" type="button">
+<div class="flex items-start justify-between w-full">
+<div class="flex flex-col">
+<span class="font-label-xs text-label-xs text-outline">#904 · Pharmacy Rx</span>
+<h4 class="font-headline-sm text-headline-sm text-on-surface mt-0.5 group-hover:text-primary transition-colors">Amoxicillin 500 cap</h4>
+</div>
+<span class="w-7 h-7 rounded-full bg-surface-container flex items-center justify-center text-on-surface-variant group-hover:bg-primary group-hover:text-on-primary transition-colors shadow-sm">
+<span class="material-symbols-outlined text-[18px]">add</span>
+</span>
+</div>
+<div class="flex items-end justify-between w-full pt-2">
+<span class="font-metric-kpi text-metric-kpi text-primary leading-none">₹110.00</span>
+<span class="font-label-xs text-label-xs px-2 py-0.5 rounded-full bg-primary-fixed text-on-primary-fixed">45 strips</span>
+</div>
+</button>
+<!-- Card 10: Dal Makhani -->
+<button class="relative group p-space-md rounded-xl bg-surface-container-lowest hover:bg-surface-container-low text-left shadow-sm transition-all flex flex-col justify-between h-36 active:scale-[0.98]" type="button">
+<div class="flex items-start justify-between w-full">
+<div class="flex flex-col">
+<span class="font-label-xs text-label-xs text-outline">#203 · Main Course</span>
+<h4 class="font-headline-sm text-headline-sm text-on-surface mt-0.5 group-hover:text-primary transition-colors">Dal Makhani</h4>
+</div>
+<span class="w-7 h-7 rounded-full bg-surface-container flex items-center justify-center text-on-surface-variant group-hover:bg-primary group-hover:text-on-primary transition-colors shadow-sm">
+<span class="material-symbols-outlined text-[18px]">add</span>
+</span>
+</div>
+<div class="flex items-end justify-between w-full pt-2">
+<span class="font-metric-kpi text-metric-kpi text-primary leading-none">₹240.00</span>
+<span class="font-label-xs text-label-xs px-2 py-0.5 rounded-full bg-primary-fixed text-on-primary-fixed">22 portions</span>
+</div>
+</button>
+<!-- Card 11: Gulab Jamun -->
+<button class="relative group p-space-md rounded-xl bg-surface-container-lowest hover:bg-surface-container-low text-left shadow-sm transition-all flex flex-col justify-between h-36 active:scale-[0.98]" type="button">
+<div class="flex items-start justify-between w-full">
+<div class="flex flex-col">
+<span class="font-label-xs text-label-xs text-outline">#401 · Desserts</span>
+<h4 class="font-headline-sm text-headline-sm text-on-surface mt-0.5 group-hover:text-primary transition-colors">Gulab Jamun (2 pcs)</h4>
+</div>
+<span class="w-7 h-7 rounded-full bg-surface-container flex items-center justify-center text-on-surface-variant group-hover:bg-primary group-hover:text-on-primary transition-colors shadow-sm">
+<span class="material-symbols-outlined text-[18px]">add</span>
+</span>
+</div>
+<div class="flex items-end justify-between w-full pt-2">
+<span class="font-metric-kpi text-metric-kpi text-primary leading-none">₹75.00</span>
+<span class="font-label-xs text-label-xs px-2 py-0.5 rounded-full bg-primary-fixed text-on-primary-fixed">35 orders</span>
+</div>
+</button>
+<!-- Card 12: Mineral Water -->
+<button class="relative group p-space-md rounded-xl bg-surface-container-lowest hover:bg-surface-container-low text-left shadow-sm transition-all flex flex-col justify-between h-36 active:scale-[0.98]" type="button">
+<div class="flex items-start justify-between w-full">
+<div class="flex flex-col">
+<span class="font-label-xs text-label-xs text-outline">#109 · Beverages</span>
+<h4 class="font-headline-sm text-headline-sm text-on-surface mt-0.5 group-hover:text-primary transition-colors">Mineral Water 1L</h4>
+</div>
+<span class="w-7 h-7 rounded-full bg-surface-container flex items-center justify-center text-on-surface-variant group-hover:bg-primary group-hover:text-on-primary transition-colors shadow-sm">
+<span class="material-symbols-outlined text-[18px]">add</span>
+</span>
+</div>
+<div class="flex items-end justify-between w-full pt-2">
+<span class="font-metric-kpi text-metric-kpi text-primary leading-none">₹20.00</span>
+<span class="font-label-xs text-label-xs px-2 py-0.5 rounded-full bg-primary-fixed text-on-primary-fixed">84 bottles</span>
+</div>
+</button>
+</div>
+</section>
+<!-- ============================================== -->
+<!-- RIGHT SECTION (38%): ACTIVE BILL & SETTLEMENT  -->
+<!-- ============================================== -->
+<aside aria-label="Current Bill Register" class="w-full lg:w-[38%] flex flex-col bg-surface-container-lowest rounded-xl shadow-md overflow-hidden">
+<!-- Bill Header Info Strip -->
+<div class="p-space-md bg-surface-container-low flex items-center justify-between">
+<div class="flex items-center gap-space-sm">
+<div class="w-8 h-8 rounded-lg bg-primary-container flex items-center justify-center text-on-primary-container font-headline-sm text-headline-sm">
+            #
+          </div>
+<div class="flex flex-col">
+<div class="flex items-center gap-2">
+<span class="font-headline-sm text-headline-sm text-on-surface">Bill #KB-8925</span>
+<span class="font-label-xs text-label-xs px-2 py-0.5 rounded-full bg-primary text-on-primary font-bold">Token #28</span>
+</div>
+<span class="font-label-xs text-label-xs text-on-surface-variant">Counter Register • Dine-In/Takeaway</span>
+</div>
+</div>
+<div class="flex items-center gap-1">
+<button class="w-8 h-8 rounded-lg flex items-center justify-center text-on-surface-variant hover:bg-surface-container transition-colors" title="Print KOT Ticket (Alt+K)" type="button">
+<span class="material-symbols-outlined text-[18px]">print</span>
+</button>
+<button class="w-8 h-8 rounded-lg flex items-center justify-center text-tertiary hover:bg-tertiary-fixed transition-colors" title="Void current bill" type="button">
+<span class="material-symbols-outlined text-[18px]">delete_sweep</span>
+</button>
+</div>
+</div>
+<!-- Customer Loyalty Row Card -->
+<div class="p-space-md bg-surface-container-lowest flex items-center justify-between">
+<div class="flex items-center gap-space-sm">
+<div class="w-9 h-9 rounded-full bg-secondary-fixed flex items-center justify-center text-secondary">
+<span class="material-symbols-outlined text-[20px]" style="font-variation-settings: 'FILL' 1;">star</span>
+</div>
+<div class="flex flex-col">
+<div class="flex items-center gap-1.5 flex-wrap">
+<span class="font-body-md-medium text-body-md-medium text-on-surface">Ananya Sahoo</span>
+<span class="font-label-xs text-label-xs px-1.5 py-0.5 rounded bg-secondary-fixed text-on-secondary-fixed font-semibold">Gold Member</span>
+</div>
+<div class="flex items-center gap-2 text-on-surface-variant font-label-xs text-label-xs mt-0.5">
+<span class="font-tabular-data text-tabular-data">+91 98765 43210</span>
+<span>•</span>
+<span class="text-secondary font-semibold">340 Loyalty pts</span>
+<span>•</span>
+<span class="text-primary font-medium">1 reward ready</span>
+</div>
+</div>
+</div>
+<button class="h-8 px-space-sm rounded-lg bg-surface-container hover:bg-surface-container-high text-on-surface font-label-md text-label-md flex items-center gap-1 transition-colors" type="button">
+<span>Change</span>
+<span class="font-kbd-shortcut text-kbd-shortcut bg-surface-container-highest px-1 py-0.5 rounded text-on-surface-variant">F4</span>
+</button>
+</div>
+<!-- Bill Lines Table: High Density Strict Utilitarian Grid -->
+<div class="overflow-x-auto">
+<table class="w-full text-left">
+<thead class="bg-surface-container-low text-on-surface-variant font-label-xs text-label-xs uppercase tracking-wider">
+<tr>
+<th class="py-2.5 pl-space-md pr-2" scope="col">Item</th>
+<th class="py-2.5 px-2 text-center w-28" scope="col">Qty</th>
+<th class="py-2.5 px-2 text-right" scope="col">Rate</th>
+<th class="py-2.5 px-2 text-right" scope="col">Disc</th>
+<th class="py-2.5 px-2 text-right" scope="col">Amount</th>
+<th class="py-2.5 pr-space-md pl-1 text-center w-8" scope="col"><span class="sr-only">Actions</span></th>
+</tr>
+</thead>
+<tbody class="divide-y-0 text-on-surface font-body-sm text-body-sm">
+<!-- Line Item 1 -->
+<tr class="hover:bg-surface-container-low/50 transition-colors">
+<td class="py-2.5 pl-space-md pr-2">
+<div class="flex flex-col">
+<span class="font-body-md-medium text-body-md-medium text-on-surface">Paneer Butter Masala</span>
+<span class="font-label-xs text-label-xs text-outline">SKU-201 • Main Course</span>
+</div>
+</td>
+<td class="py-2.5 px-2 text-center">
+<div class="inline-flex items-center rounded-lg bg-surface-container p-0.5 shadow-sm">
+<button class="w-6 h-6 rounded flex items-center justify-center text-on-surface hover:bg-surface-container-highest transition-colors active:scale-90" type="button">
+<span class="material-symbols-outlined text-[14px]">remove</span>
+</button>
+<span class="w-7 text-center font-tabular-data text-tabular-data font-semibold">2</span>
+<button class="w-6 h-6 rounded flex items-center justify-center text-on-surface hover:bg-surface-container-highest transition-colors active:scale-90" type="button">
+<span class="material-symbols-outlined text-[14px]">add</span>
+</button>
+</div>
+</td>
+<td class="py-2.5 px-2 text-right font-tabular-data text-tabular-data">₹280.00</td>
+<td class="py-2.5 px-2 text-right font-tabular-data text-tabular-data text-outline">₹0.00</td>
+<td class="py-2.5 px-2 text-right font-tabular-data text-tabular-data font-semibold text-on-surface">₹560.00</td>
+<td class="py-2.5 pr-space-md pl-1 text-center">
+<button class="w-6 h-6 rounded flex items-center justify-center text-outline hover:text-tertiary transition-colors" title="Remove line" type="button">
+<span class="material-symbols-outlined text-[16px]">close</span>
+</button>
+</td>
+</tr>
+<!-- Line Item 2 -->
+<tr class="hover:bg-surface-container-low/50 transition-colors">
+<td class="py-2.5 pl-space-md pr-2">
+<div class="flex flex-col">
+<span class="font-body-md-medium text-body-md-medium text-on-surface">Veg Biryani Pot</span>
+<span class="font-label-xs text-label-xs text-outline">SKU-204 • Basmati Special</span>
+</div>
+</td>
+<td class="py-2.5 px-2 text-center">
+<div class="inline-flex items-center rounded-lg bg-surface-container p-0.5 shadow-sm">
+<button class="w-6 h-6 rounded flex items-center justify-center text-on-surface hover:bg-surface-container-highest transition-colors active:scale-90" type="button">
+<span class="material-symbols-outlined text-[14px]">remove</span>
+</button>
+<span class="w-7 text-center font-tabular-data text-tabular-data font-semibold">2</span>
+<button class="w-6 h-6 rounded flex items-center justify-center text-on-surface hover:bg-surface-container-highest transition-colors active:scale-90" type="button">
+<span class="material-symbols-outlined text-[14px]">add</span>
+</button>
+</div>
+</td>
+<td class="py-2.5 px-2 text-right font-tabular-data text-tabular-data">₹220.00</td>
+<td class="py-2.5 px-2 text-right font-tabular-data text-tabular-data text-outline">₹0.00</td>
+<td class="py-2.5 px-2 text-right font-tabular-data text-tabular-data font-semibold text-on-surface">₹440.00</td>
+<td class="py-2.5 pr-space-md pl-1 text-center">
+<button class="w-6 h-6 rounded flex items-center justify-center text-outline hover:text-tertiary transition-colors" title="Remove line" type="button">
+<span class="material-symbols-outlined text-[16px]">close</span>
+</button>
+</td>
+</tr>
+<!-- Line Item 3 -->
+<tr class="hover:bg-surface-container-low/50 transition-colors">
+<td class="py-2.5 pl-space-md pr-2">
+<div class="flex flex-col">
+<span class="font-body-md-medium text-body-md-medium text-on-surface">Butter Naan</span>
+<span class="font-label-xs text-label-xs text-outline">SKU-301 • Tandoor Hot</span>
+</div>
+</td>
+<td class="py-2.5 px-2 text-center">
+<div class="inline-flex items-center rounded-lg bg-surface-container p-0.5 shadow-sm">
+<button class="w-6 h-6 rounded flex items-center justify-center text-on-surface hover:bg-surface-container-highest transition-colors active:scale-90" type="button">
+<span class="material-symbols-outlined text-[14px]">remove</span>
+</button>
+<span class="w-7 text-center font-tabular-data text-tabular-data font-semibold">4</span>
+<button class="w-6 h-6 rounded flex items-center justify-center text-on-surface hover:bg-surface-container-highest transition-colors active:scale-90" type="button">
+<span class="material-symbols-outlined text-[14px]">add</span>
+</button>
+</div>
+</td>
+<td class="py-2.5 px-2 text-right font-tabular-data text-tabular-data">₹45.00</td>
+<td class="py-2.5 px-2 text-right font-tabular-data text-tabular-data text-outline">₹0.00</td>
+<td class="py-2.5 px-2 text-right font-tabular-data text-tabular-data font-semibold text-on-surface">₹180.00</td>
+<td class="py-2.5 pr-space-md pl-1 text-center">
+<button class="w-6 h-6 rounded flex items-center justify-center text-outline hover:text-tertiary transition-colors" title="Remove line" type="button">
+<span class="material-symbols-outlined text-[16px]">close</span>
+</button>
+</td>
+</tr>
+<!-- Line Item 4 -->
+<tr class="hover:bg-surface-container-low/50 transition-colors">
+<td class="py-2.5 pl-space-md pr-2">
+<div class="flex flex-col">
+<span class="font-body-md-medium text-body-md-medium text-on-surface">Masala Chai</span>
+<span class="font-label-xs text-label-xs text-outline">SKU-101 • Cutting Hot</span>
+</div>
+</td>
+<td class="py-2.5 px-2 text-center">
+<div class="inline-flex items-center rounded-lg bg-surface-container p-0.5 shadow-sm">
+<button class="w-6 h-6 rounded flex items-center justify-center text-on-surface hover:bg-surface-container-highest transition-colors active:scale-90" type="button">
+<span class="material-symbols-outlined text-[14px]">remove</span>
+</button>
+<span class="w-7 text-center font-tabular-data text-tabular-data font-semibold">2</span>
+<button class="w-6 h-6 rounded flex items-center justify-center text-on-surface hover:bg-surface-container-highest transition-colors active:scale-90" type="button">
+<span class="material-symbols-outlined text-[14px]">add</span>
+</button>
+</div>
+</td>
+<td class="py-2.5 px-2 text-right font-tabular-data text-tabular-data">₹30.00</td>
+<td class="py-2.5 px-2 text-right font-tabular-data text-tabular-data text-outline">₹0.00</td>
+<td class="py-2.5 px-2 text-right font-tabular-data text-tabular-data font-semibold text-on-surface">₹60.00</td>
+<td class="py-2.5 pr-space-md pl-1 text-center">
+<button class="w-6 h-6 rounded flex items-center justify-center text-outline hover:text-tertiary transition-colors" title="Remove line" type="button">
+<span class="material-symbols-outlined text-[16px]">close</span>
+</button>
+</td>
+</tr>
+<!-- Line Item 5 -->
+<tr class="hover:bg-surface-container-low/50 transition-colors">
+<td class="py-2.5 pl-space-md pr-2">
+<div class="flex flex-col">
+<span class="font-body-md-medium text-body-md-medium text-on-surface">Cold Coffee</span>
+<span class="font-label-xs text-label-xs text-primary font-medium">10% Promo applied</span>
+</div>
+</td>
+<td class="py-2.5 px-2 text-center">
+<div class="inline-flex items-center rounded-lg bg-surface-container p-0.5 shadow-sm">
+<button class="w-6 h-6 rounded flex items-center justify-center text-on-surface hover:bg-surface-container-highest transition-colors active:scale-90" type="button">
+<span class="material-symbols-outlined text-[14px]">remove</span>
+</button>
+<span class="w-7 text-center font-tabular-data text-tabular-data font-semibold">1</span>
+<button class="w-6 h-6 rounded flex items-center justify-center text-on-surface hover:bg-surface-container-highest transition-colors active:scale-90" type="button">
+<span class="material-symbols-outlined text-[14px]">add</span>
+</button>
+</div>
+</td>
+<td class="py-2.5 px-2 text-right font-tabular-data text-tabular-data">₹120.00</td>
+<td class="py-2.5 px-2 text-right font-tabular-data text-tabular-data text-tertiary font-semibold">-₹12.00</td>
+<td class="py-2.5 px-2 text-right font-tabular-data text-tabular-data font-semibold text-on-surface">₹108.00</td>
+<td class="py-2.5 pr-space-md pl-1 text-center">
+<button class="w-6 h-6 rounded flex items-center justify-center text-outline hover:text-tertiary transition-colors" title="Remove line" type="button">
+<span class="material-symbols-outlined text-[16px]">close</span>
+</button>
+</td>
+</tr>
+</tbody>
+</table>
+</div>
+<!-- Expandable Kitchen / Bill Note -->
+<div class="px-space-md py-space-xs bg-surface-container-low/60 flex items-center justify-between">
+<div class="flex items-center gap-2 flex-1">
+<span class="material-symbols-outlined text-[16px] text-primary">edit_note</span>
+<input class="w-full bg-transparent text-on-surface font-body-sm text-body-sm outline-none placeholder:text-outline" placeholder="Add kitchen/bill note (e.g. less spicy, pack separately)..." type="text"/>
+</div>
+<span class="font-kbd-shortcut text-kbd-shortcut text-on-surface-variant bg-surface-container px-1 rounded ml-2">Alt+N</span>
+</div>
+<!-- Financial Calculation Summary Breakdown -->
+<div class="p-space-md bg-surface-container-lowest flex flex-col gap-1.5 font-tabular-data text-tabular-data">
+<div class="flex items-center justify-between text-on-surface-variant font-body-sm text-body-sm">
+<span>Subtotal (5 items • 11 units)</span>
+<span class="text-on-surface font-semibold">₹1,348.00</span>
+</div>
+<div class="flex items-center justify-between font-body-sm text-body-sm">
+<div class="flex items-center gap-1.5">
+<span class="material-symbols-outlined text-[15px] text-tertiary">local_offer</span>
+<span class="text-tertiary font-medium">Coupon 'ANANYA-VIP' Applied</span>
+</div>
+<span class="text-tertiary font-bold">-₹148.00</span>
+</div>
+<div class="flex items-center justify-between text-on-surface-variant font-body-sm text-body-sm">
+<span>Taxable Value</span>
+<span>₹1,200.00</span>
+</div>
+<div class="flex items-center justify-between text-on-surface-variant font-body-sm text-body-sm">
+<span>CGST (2.5%)</span>
+<span>₹30.00</span>
+</div>
+<div class="flex items-center justify-between text-on-surface-variant font-body-sm text-body-sm">
+<span>SGST (2.5%)</span>
+<span>₹30.00</span>
+</div>
+<div class="flex items-center justify-between text-on-surface-variant font-body-sm text-body-sm">
+<span>Round Off</span>
+<span>-₹12.00</span>
+</div>
+<!-- Big Dominant Payable Total Hero Box -->
+<div class="mt-2 p-space-md rounded-xl bg-primary text-on-primary flex items-center justify-between shadow-md">
+<div class="flex flex-col">
+<span class="font-label-xs text-label-xs uppercase tracking-wider text-on-primary/80 font-bold">Net Payable Total</span>
+<span class="font-label-md text-label-md text-on-primary/70">Inclusive of all taxes</span>
+</div>
+<div class="flex items-baseline gap-1">
+<span class="font-headline-xl text-headline-xl font-bold tracking-tight text-on-primary">₹1,248.00</span>
+</div>
+</div>
+</div>
+<!-- Secondary Action Shortcuts Row -->
+<div class="p-space-md pt-0 bg-surface-container-lowest flex flex-col gap-space-sm">
+<!-- Reward Prompt Strip -->
+<div class="flex items-center justify-between p-2 rounded-lg bg-secondary-fixed/50 text-on-secondary-fixed font-label-xs text-label-xs">
+<div class="flex items-center gap-1.5">
+<span class="material-symbols-outlined text-[16px] text-secondary">redeem</span>
+<span>1 reward ready: Free Gulab Jamun or ₹50 off</span>
+</div>
+<button class="font-label-xs text-label-xs px-2 py-0.5 rounded bg-secondary text-on-secondary font-semibold hover:bg-secondary-container transition-colors" type="button">
+            Apply (F9)
+          </button>
+</div>
+<!-- Quick 4-action row -->
+<div class="grid grid-cols-4 gap-1.5">
+<button class="h-9 px-1 rounded-lg bg-surface-container hover:bg-surface-container-high text-on-surface font-label-xs text-label-xs flex flex-col items-center justify-center transition-colors" type="button">
+<span class="font-bold">Hold</span>
+<span class="text-outline font-kbd-shortcut text-kbd-shortcut">F8</span>
+</button>
+<button class="h-9 px-1 rounded-lg bg-surface-container hover:bg-surface-container-high text-on-surface font-label-xs text-label-xs flex flex-col items-center justify-center transition-colors" type="button">
+<span class="font-bold">Discount</span>
+<span class="text-outline font-kbd-shortcut text-kbd-shortcut">F6</span>
+</button>
+<button class="h-9 px-1 rounded-lg bg-surface-container hover:bg-surface-container-high text-on-surface font-label-xs text-label-xs flex flex-col items-center justify-center transition-colors" type="button">
+<span class="font-bold">Split Bill</span>
+<span class="text-outline font-kbd-shortcut text-kbd-shortcut">Alt+S</span>
+</button>
+<button class="h-9 px-1 rounded-lg bg-tertiary-fixed hover:bg-error-container text-tertiary font-label-xs text-label-xs flex flex-col items-center justify-center transition-colors" type="button">
+<span class="font-bold">Clear/Void</span>
+<span class="font-kbd-shortcut text-kbd-shortcut text-tertiary/70">Esc</span>
+</button>
+</div>
+<!-- Dominant Settle CTA with Quick Split Tender Selection -->
+<div class="flex items-stretch gap-1.5 mt-1">
+<button class="flex-1 h-12 rounded-xl bg-primary hover:bg-primary-container text-on-primary font-headline-sm text-headline-sm flex items-center justify-center gap-2 shadow-lg transition-transform active:scale-[0.99]" type="button">
+<span class="material-symbols-outlined text-[20px]">check_circle</span>
+<span>Pay ₹1,248.00</span>
+<span class="font-kbd-shortcut text-kbd-shortcut bg-on-primary/20 text-on-primary px-1.5 py-0.5 rounded font-semibold ml-1">F12</span>
+</button>
+<!-- Rapid Tender Options Quick Dropdown Trigger -->
+<div class="flex items-center gap-1 bg-surface-container p-1 rounded-xl">
+<button class="h-10 px-2.5 rounded-lg bg-surface-container-lowest hover:bg-surface text-on-surface font-label-xs text-label-xs flex flex-col items-center justify-center shadow-sm" title="Pay with Cash" type="button">
+<span class="material-symbols-outlined text-[16px] text-secondary">payments</span>
+<span>Cash</span>
+</button>
+<button class="h-10 px-2.5 rounded-lg bg-surface-container-lowest hover:bg-surface text-on-surface font-label-xs text-label-xs flex flex-col items-center justify-center shadow-sm" title="Pay with Dynamic UPI QR" type="button">
+<span class="material-symbols-outlined text-[16px] text-primary">qr_code_2</span>
+<span>UPI QR</span>
+</button>
+<button class="h-10 px-2.5 rounded-lg bg-surface-container-lowest hover:bg-surface text-on-surface font-label-xs text-label-xs flex flex-col items-center justify-center shadow-sm" title="Pay with Card POS" type="button">
+<span class="material-symbols-outlined text-[16px] text-tertiary">credit_card</span>
+<span>Card</span>
+</button>
+</div>
+</div>
+</div>
+</aside>
+</div>
+<!-- BOTTOM POS SYSTEM STATUS BAR COMPONENT -->
+<footer class="mt-space-lg p-space-md rounded-xl bg-surface-container-lowest shadow-sm flex flex-wrap items-center justify-between gap-space-md font-label-xs text-label-xs text-on-surface-variant">
+<div class="flex items-center gap-space-lg flex-wrap">
+<div class="flex items-center gap-1.5 text-on-surface">
+<span class="material-symbols-outlined text-[16px] text-primary">point_of_sale</span>
+<span>Register: <strong class="font-semibold text-on-surface">Counter 1</strong></span>
+</div>
+<div class="flex items-center gap-1.5">
+<span class="material-symbols-outlined text-[16px] text-outline">badge</span>
+<span>Cashier: <strong class="text-on-surface font-semibold">Amit (Shift #04)</strong></span>
+</div>
+<div class="flex items-center gap-1.5 hidden sm:flex">
+<span class="material-symbols-outlined text-[16px] text-outline">schedule</span>
+<span>Shift Open Since: <strong class="text-on-surface font-semibold">9:02 AM</strong></span>
+</div>
+<div class="flex items-center gap-1.5">
+<span class="material-symbols-outlined text-[16px] text-primary">print</span>
+<span>Thermal: <strong class="text-primary font-semibold">Epson 80mm Connected ✓</strong></span>
+</div>
+<div class="flex items-center gap-1.5">
+<span class="w-2 h-2 rounded-full bg-primary"></span>
+<span>Status: <strong class="text-on-surface font-semibold">Online · 14ms</strong></span>
+</div>
+</div>
+<!-- Quick Help & Shortcuts Trigger Chip -->
+<div class="flex items-center gap-space-sm">
+<button class="flex items-center gap-1.5 px-space-md py-1 rounded-full bg-surface-container text-on-surface hover:bg-surface-container-high transition-colors" type="button">
+<span class="material-symbols-outlined text-[15px] text-primary">keyboard</span>
+<span class="font-body-sm-medium text-body-sm-medium">Press <strong class="font-bold">F1</strong> for POS Shortcuts Guide</span>
+</button>
+</div>
+</footer>
+</div>
+<script>
+  // POS Rapid Hotkeys Listener
+  document.addEventListener('keydown', function(e) {
+    if (e.key === 'F2') {
+      e.preventDefault();
+      const input = document.getElementById('itemSearchInput');
+      if (input) input.focus();
+    }
+  });
+</script></main><footer class="fixed bottom-0 left-[72px] right-0 h-10 bg-surface-container-lowest/95 backdrop-blur shadow-[0_-1px_8px_rgba(0,0,0,0.04)] z-40 flex items-center justify-between px-margin font-label-xs text-label-xs text-on-surface-variant"><div class="flex items-center gap-space-lg overflow-x-auto"><div class="flex items-center gap-space-xs font-body-sm-medium text-body-sm-medium text-on-surface"><span class="material-symbols-outlined text-[15px] text-primary">desktop_windows</span><span>Terminal: <strong class="font-semibold">Counter 1</strong></span></div><div class="flex items-center gap-space-xs"><span class="material-symbols-outlined text-[15px] text-outline">badge</span><span>Operator: <strong class="text-on-surface font-semibold">Amit (Cashier #02)</strong></span></div><div class="flex items-center gap-space-xs hidden md:flex"><span class="material-symbols-outlined text-[15px] text-outline">history_toggle_off</span><span>Shift open: <strong class="text-on-surface font-semibold">09:02 AM</strong></span></div><div class="flex items-center gap-space-xs"><span class="material-symbols-outlined text-[15px] text-primary">print</span><span>Thermal 80mm: <span class="text-primary font-semibold">Connected (Ready)</span></span></div></div><div class="flex items-center gap-space-md"><div class="hidden lg:flex items-center gap-space-xs"><span class="material-symbols-outlined text-[15px] text-primary">wifi</span><span>Sync: <strong class="text-on-surface font-semibold">Online (12ms)</strong></span></div><div class="flex items-center gap-space-sm"><div class="flex items-center gap-1 bg-surface-container px-space-sm py-0.5 rounded text-on-surface"><span class="font-kbd-shortcut text-kbd-shortcut font-semibold">F1</span><span>Help</span></div><div class="hidden sm:flex items-center gap-1 bg-surface-container px-space-sm py-0.5 rounded text-on-surface"><span class="font-kbd-shortcut text-kbd-shortcut font-semibold">F9</span><span>Settle</span></div><div class="hidden sm:flex items-center gap-1 bg-surface-container px-space-sm py-0.5 rounded text-on-surface"><span class="font-kbd-shortcut text-kbd-shortcut font-semibold">ESC</span><span>Clear</span></div></div></div></footer></div></body></html>

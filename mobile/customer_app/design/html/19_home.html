@@ -1,0 +1,441 @@
+<!DOCTYPE html>
+
+<html lang="en"><head><meta charset="utf-8"/><meta content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" name="viewport"/><meta content="mobile_tab" name="shell-type"/><link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:opsz,wght,FILL,GRAD@20..48,100..700,0..1,-50..200" rel="stylesheet"/><link href="https://fonts.googleapis.com" rel="preconnect"/><link crossorigin="" href="https://fonts.gstatic.com" rel="preconnect"/><link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;family=Plus+Jakarta+Sans:wght@600;700&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/><script src="https://cdn.tailwindcss.com"></script><script id="tailwind-config">tailwind.config = { darkMode: "class", theme: { extend: { colors: { "secondary": "#855300", "outline": "#6e7977", "secondary-container": "#fea619", "primary-fixed": "#9cf2e8", "tertiary-container": "#c43038", "tertiary-fixed": "#ffdad8", "on-surface": "#1a1c1b", "surface-container-high": "#e8e8e5", "tertiary-fixed-dim": "#ffb3b0", "secondary-fixed": "#ffddb8", "on-tertiary-fixed": "#410006", "surface-tint": "#006a63", "on-primary": "#ffffff", "on-tertiary": "#ffffff", "inverse-on-surface": "#f1f1ee", "on-tertiary-container": "#ffe4e2", "surface-dim": "#dadad7", "on-primary-fixed": "#00201d", "secondary-fixed-dim": "#ffb95f", "primary-fixed-dim": "#80d5cb", "on-secondary-fixed-variant": "#653e00", "surface-container-low": "#f4f4f1", "on-secondary-container": "#684000", "on-secondary": "#ffffff", "on-error-container": "#93000a", "on-background": "#1a1c1b", "background": "#f9f9f6", "tertiary": "#a11323", "surface-bright": "#f9f9f6", "on-tertiary-fixed-variant": "#92011a", "surface-container-lowest": "#ffffff", "surface": "#f9f9f6", "on-error": "#ffffff", "surface-container": "#eeeeeb", "surface-variant": "#e2e3e0", "error-container": "#ffdad6", "outline-variant": "#bdc9c6", "on-primary-container": "#a3faef", "inverse-surface": "#2f312f", "error": "#ba1a1a", "inverse-primary": "#80d5cb", "surface-container-highest": "#e2e3e0", "on-secondary-fixed": "#2a1700", "primary": "#005c55", "on-surface-variant": "#3e4947", "primary-container": "#0f766e", "on-primary-fixed-variant": "#00504a" }, borderRadius: { "DEFAULT": "0.25rem", "lg": "0.5rem", "xl": "0.75rem", "full": "9999px" }, spacing: { "gutter": "1rem", "margin": "1rem", "margin-expanded": "1.5rem", "gutter-compact": "0.75rem", "space-sm": "0.75rem", "space-xl": "2rem", "space-lg": "1.5rem", "space-xxs": "0.25rem", "space-xs": "0.5rem", "space-2xl": "3rem", "space-md": "1rem" }, fontFamily: { "title-lg": ["Plus Jakarta Sans"], "numeric-currency-lg": ["Inter"], "label-lg": ["Inter"], "label-md": ["Inter"], "body-sm": ["Inter"], "headline-sm": ["Plus Jakarta Sans"], "display-lg": ["Plus Jakarta Sans"], "headline-md": ["Plus Jakarta Sans"], "display-md": ["Plus Jakarta Sans"], "numeric-currency-md": ["Inter"], "body-md": ["Inter"], "body-lg": ["Inter"], "label-sm": ["Inter"], "headline-lg": ["Plus Jakarta Sans"] }, fontSize: { "title-lg": ["16px", { lineHeight: "22px", fontWeight: "600" }], "numeric-currency-lg": ["24px", { lineHeight: "28px", letterSpacing: "-0.01em", fontWeight: "700" }], "label-lg": ["14px", { lineHeight: "20px", fontWeight: "600" }], "label-md": ["12px", { lineHeight: "16px", letterSpacing: "0.02em", fontWeight: "600" }], "body-sm": ["12px", { lineHeight: "16px", fontWeight: "400" }], "headline-sm": ["18px", { lineHeight: "24px", fontWeight: "600" }], "display-lg": ["32px", { lineHeight: "40px", letterSpacing: "-0.02em", fontWeight: "700" }], "headline-md": ["20px", { lineHeight: "28px", fontWeight: "600" }], "display-md": ["28px", { lineHeight: "36px", letterSpacing: "-0.01em", fontWeight: "700" }], "numeric-currency-md": ["16px", { lineHeight: "20px", fontWeight: "600" }], "body-md": ["14px", { lineHeight: "20px", fontWeight: "400" }], "body-lg": ["16px", { lineHeight: "24px", fontWeight: "400" }], "label-sm": ["11px", { lineHeight: "14px", letterSpacing: "0.04em", fontWeight: "600" }], "headline-lg": ["24px", { lineHeight: "32px", letterSpacing: "-0.01em", fontWeight: "700" }] } } } };</script><style>@layer base{html,body{width:100%;margin:0;padding:0;min-height:100%;}body{overscroll-behavior-y:none;}.pb-safe{padding-bottom:env(safe-area-inset-bottom,0px);}.pt-safe{padding-top:env(safe-area-inset-top,0px);}main>:first-child{margin-top:0!important;}main>:last-child{margin-bottom:0!important;}}::-webkit-scrollbar{display:none;}</style><style>
+    body {
+      min-height: max(884px, 100dvh);
+    }
+  </style>
+  </head><body class="bg-surface font-body-md text-on-surface antialiased flex flex-col min-h-screen selection:bg-primary-fixed selection:text-on-primary-fixed"><div class="fixed top-0 inset-x-0 z-50 h-8 pt-safe bg-surface/90 backdrop-blur-xl flex items-center justify-between px-space-md select-none pointer-events-none"><span class="font-label-md text-label-md text-on-surface-variant font-semibold tracking-tight">9:41</span><div class="flex items-center gap-space-xs text-on-surface-variant"><span class="material-symbols-outlined text-[16px]">signal_cellular_alt</span><span class="material-symbols-outlined text-[16px]">wifi</span><span class="material-symbols-outlined text-[16px]">battery_full</span></div></div><main class="flex-1 flex flex-col relative w-full pt-8 pb-24 bg-surface"><div class="flex flex-col w-full">
+<!-- Top Bar / Header -->
+<div class="px-margin pt-space-xs pb-space-sm flex items-center justify-between">
+<div class="flex flex-col min-w-0">
+<div class="flex items-center gap-space-xxs">
+<h1 class="font-headline-lg text-headline-lg text-on-surface tracking-tight">Hi Ananya</h1>
+<span class="text-[20px] select-none">👋</span>
+</div>
+<!-- Location Pill (Min 48dp touch region) -->
+<button class="group flex items-center gap-1 mt-0.5 -ml-1 px-1 py-1 rounded-full text-left active:opacity-70 focus:outline-none min-h-[48px] min-w-[48px]" type="button">
+<span class="material-symbols-outlined text-[18px] text-primary" style="font-variation-settings: 'FILL' 1;">location_on</span>
+<span class="font-label-lg text-label-lg text-on-surface font-semibold">Bhubaneswar</span>
+<span class="material-symbols-outlined text-[18px] text-outline">expand_more</span>
+</button>
+</div>
+<!-- Notification Button with Red Badge -->
+<button aria-label="3 new notifications" class="relative flex items-center justify-center w-12 h-12 rounded-full bg-surface-container-low text-on-surface transition-transform active:scale-95 shadow-sm" type="button">
+<span class="material-symbols-outlined text-[24px]">notifications</span>
+<span class="absolute top-2 right-2 flex items-center justify-center min-w-[18px] h-[18px] px-1 rounded-full bg-tertiary text-on-tertiary font-label-sm text-label-sm font-bold shadow-sm">
+        3
+      </span>
+</button>
+</div>
+<!-- Search Bar -->
+<div class="px-margin mb-space-md">
+<div class="relative flex items-center w-full h-14 bg-surface-container-lowest rounded-2xl shadow-sm px-space-md">
+<span class="material-symbols-outlined text-outline text-[22px] mr- space-sm">search</span>
+<input class="w-full bg-transparent font-body-md text-body-md text-on-surface placeholder:text-outline focus:outline-none" placeholder="Search cafés, offers, hotels..." type="text"/>
+<button aria-label="Voice search or filter" class="flex items-center justify-center w-10 h-10 -mr-2 text-primary active:scale-90 rounded-full" type="button">
+<span class="material-symbols-outlined text-[20px]">mic</span>
+</button>
+</div>
+</div>
+<!-- Category Filter Chips -->
+<div class="flex items-center gap-space-xs overflow-x-auto no-scrollbar px-margin mb-space-md pb-0.5">
+<!-- Active Chip -->
+<button class="flex items-center gap-1.5 h-10 px-4 rounded-full bg-primary-container text-on-primary whitespace-nowrap shadow-sm min-h-[48px] active:scale-95 transition-transform" type="button">
+<span class="text-[16px]">☕</span>
+<span class="font-label-lg text-label-lg">Cafés</span>
+</button>
+<!-- Inactive Chips -->
+<button class="flex items-center gap-1.5 h-10 px-4 rounded-full bg-surface-container-lowest text-on-surface-variant whitespace-nowrap shadow-sm min-h-[48px] active:scale-95 transition-transform" type="button">
+<span class="text-[16px]">🍽️</span>
+<span class="font-label-lg text-label-lg">Restaurants</span>
+</button>
+<button class="flex items-center gap-1.5 h-10 px-4 rounded-full bg-surface-container-lowest text-on-surface-variant whitespace-nowrap shadow-sm min-h-[48px] active:scale-95 transition-transform" type="button">
+<span class="text-[16px]">🛒</span>
+<span class="font-label-lg text-label-lg">Kirana</span>
+</button>
+<button class="flex items-center gap-1.5 h-10 px-4 rounded-full bg-surface-container-lowest text-on-surface-variant whitespace-nowrap shadow-sm min-h-[48px] active:scale-95 transition-transform" type="button">
+<span class="text-[16px]">🏨</span>
+<span class="font-label-lg text-label-lg">Hotels</span>
+</button>
+<button class="flex items-center gap-1.5 h-10 px-4 rounded-full bg-surface-container-lowest text-on-surface-variant whitespace-nowrap shadow-sm min-h-[48px] active:scale-95 transition-transform" type="button">
+<span class="text-[16px]">✂️</span>
+<span class="font-label-lg text-label-lg">Salons</span>
+</button>
+</div>
+<!-- Saffron Reward Strip (High Priority Alert) -->
+<div class="px-margin mb-space-lg">
+<div class="relative overflow-hidden flex items-center justify-between p-space-md rounded-2xl bg-secondary-fixed text-on-secondary-fixed shadow-sm active:opacity-95 cursor-pointer">
+<div class="flex items-start gap-space-sm min-w-0">
+<div class="w-10 h-10 rounded-xl bg-secondary-container text-on-secondary-container flex items-center justify-center shrink-0 shadow-sm mt-0.5">
+<span class="text-[20px] select-none">🎁</span>
+</div>
+<div class="flex flex-col min-w-0 pr-space-xs">
+<div class="flex items-center gap-1">
+<span class="font-title-lg text-title-lg font-bold text-on-secondary-container">2 rewards ready to use</span>
+</div>
+<p class="font-body-sm text-body-sm text-on-secondary-fixed-variant truncate mt-0.5">
+            Free Cold Coffee at Masala Brew + ₹50 OFF Kirana
+          </p>
+</div>
+</div>
+<div class="flex items-center justify-center w-8 h-8 rounded-full bg-secondary-container/20 text-on-secondary-container shrink-0">
+<span class="material-symbols-outlined text-[20px]">arrow_forward</span>
+</div>
+</div>
+</div>
+<!-- Section: My Loyalty Cards -->
+<div class="mb-space-lg">
+<div class="px-margin flex items-center justify-between mb-space-xs">
+<h2 class="font-headline-md text-headline-md text-on-surface">My loyalty cards</h2>
+<a class="font-label-lg text-label-lg text-primary flex items-center min-h-[48px] px-1 active:opacity-75" href="#">
+        View all (4)
+      </a>
+</div>
+<!-- Horizontal Scroll Stamp Cards -->
+<div class="flex gap-space-md overflow-x-auto no-scrollbar px-margin pb-2 pt-1">
+<!-- Card 1: Masala Brew Café -->
+<div class="w-[280px] shrink-0 bg-surface-container-lowest rounded-2xl p-space-md shadow-md flex flex-col justify-between">
+<div>
+<div class="flex items-start justify-between gap-space-xs mb-space-xs">
+<div class="min-w-0">
+<h3 class="font-title-lg text-title-lg text-on-surface truncate">Masala Brew Café</h3>
+<p class="font-body-sm text-body-sm text-on-surface-variant flex items-center gap-1 mt-0.5">
+<span>0.8 km</span>
+<span>•</span>
+<span class="flex items-center text-secondary-container font-semibold">
+<span class="material-symbols-outlined text-[14px]" style="font-variation-settings: 'FILL' 1;">star</span>
+                  4.5
+                </span>
+</p>
+</div>
+<!-- Points Pill -->
+<span class="shrink-0 px-2.5 py-1 rounded-full bg-secondary-fixed text-on-secondary-fixed-variant font-numeric-currency-md text-numeric-currency-md font-bold tracking-tight">
+              +340 pts
+            </span>
+</div>
+<!-- Stamp Progress -->
+<div class="my-space-sm bg-surface-container-low rounded-xl p-space-sm">
+<div class="flex items-center justify-between mb-space-xs">
+<span class="font-label-md text-label-md text-on-surface font-semibold">7/10 stamps</span>
+<span class="font-label-sm text-label-sm text-secondary font-bold">70%</span>
+</div>
+<!-- Stamps Visual Grid (7 Filled Saffron, 3 Unfilled) -->
+<div class="grid grid-cols-5 gap-2">
+<div class="w-8 h-8 rounded-full bg-secondary-container text-on-primary flex items-center justify-center shadow-xs">
+<span class="material-symbols-outlined text-[16px]">check</span>
+</div>
+<div class="w-8 h-8 rounded-full bg-secondary-container text-on-primary flex items-center justify-center shadow-xs">
+<span class="material-symbols-outlined text-[16px]">check</span>
+</div>
+<div class="w-8 h-8 rounded-full bg-secondary-container text-on-primary flex items-center justify-center shadow-xs">
+<span class="material-symbols-outlined text-[16px]">check</span>
+</div>
+<div class="w-8 h-8 rounded-full bg-secondary-container text-on-primary flex items-center justify-center shadow-xs">
+<span class="material-symbols-outlined text-[16px]">check</span>
+</div>
+<div class="w-8 h-8 rounded-full bg-secondary-container text-on-primary flex items-center justify-center shadow-xs">
+<span class="material-symbols-outlined text-[16px]">check</span>
+</div>
+<div class="w-8 h-8 rounded-full bg-secondary-container text-on-primary flex items-center justify-center shadow-xs">
+<span class="material-symbols-outlined text-[16px]">check</span>
+</div>
+<div class="w-8 h-8 rounded-full bg-secondary-container text-on-primary flex items-center justify-center shadow-xs">
+<span class="material-symbols-outlined text-[16px]">check</span>
+</div>
+<div class="w-8 h-8 rounded-full bg-surface-container-high flex items-center justify-center">
+<span class="w-2 h-2 rounded-full bg-outline-variant"></span>
+</div>
+<div class="w-8 h-8 rounded-full bg-surface-container-high flex items-center justify-center">
+<span class="w-2 h-2 rounded-full bg-outline-variant"></span>
+</div>
+<div class="w-8 h-8 rounded-full bg-secondary-fixed flex items-center justify-center">
+<span class="material-symbols-outlined text-[16px] text-secondary">local_cafe</span>
+</div>
+</div>
+</div>
+</div>
+<!-- Status Chip -->
+<div class="mt-space-xs flex items-center gap-1.5 px-space-xs py-1.5 rounded-lg bg-secondary-fixed/40 text-on-secondary-fixed-variant">
+<span class="material-symbols-outlined text-[16px] text-secondary">redeem</span>
+<span class="font-label-sm text-label-sm font-semibold truncate">3 stamps to free Cold Coffee</span>
+</div>
+</div>
+<!-- Card 2: Fresh Basket Mart -->
+<div class="w-[280px] shrink-0 bg-surface-container-lowest rounded-2xl p-space-md shadow-md flex flex-col justify-between">
+<div>
+<div class="flex items-start justify-between gap-space-xs mb-space-xs">
+<div class="min-w-0">
+<h3 class="font-title-lg text-title-lg text-on-surface truncate">Fresh Basket Mart</h3>
+<p class="font-body-sm text-body-sm text-on-surface-variant flex items-center gap-1 mt-0.5">
+<span>0.5 km</span>
+<span>•</span>
+<span class="text-on-surface-variant font-medium">Bapuji Nagar</span>
+</p>
+</div>
+<!-- Points Pill -->
+<span class="shrink-0 px-2.5 py-1 rounded-full bg-secondary-fixed text-on-secondary-fixed-variant font-numeric-currency-md text-numeric-currency-md font-bold tracking-tight">
+              +180 pts
+            </span>
+</div>
+<!-- Stamp Progress (3/8) -->
+<div class="my-space-sm bg-surface-container-low rounded-xl p-space-sm">
+<div class="flex items-center justify-between mb-space-xs">
+<span class="font-label-md text-label-md text-on-surface font-semibold">3/8 stamps</span>
+<span class="font-label-sm text-label-sm text-secondary font-bold">37%</span>
+</div>
+<div class="grid grid-cols-4 gap-2">
+<div class="w-8 h-8 rounded-full bg-secondary-container text-on-primary flex items-center justify-center shadow-xs">
+<span class="material-symbols-outlined text-[16px]">check</span>
+</div>
+<div class="w-8 h-8 rounded-full bg-secondary-container text-on-primary flex items-center justify-center shadow-xs">
+<span class="material-symbols-outlined text-[16px]">check</span>
+</div>
+<div class="w-8 h-8 rounded-full bg-secondary-container text-on-primary flex items-center justify-center shadow-xs">
+<span class="material-symbols-outlined text-[16px]">check</span>
+</div>
+<div class="w-8 h-8 rounded-full bg-surface-container-high flex items-center justify-center">
+<span class="w-2 h-2 rounded-full bg-outline-variant"></span>
+</div>
+<div class="w-8 h-8 rounded-full bg-surface-container-high flex items-center justify-center">
+<span class="w-2 h-2 rounded-full bg-outline-variant"></span>
+</div>
+<div class="w-8 h-8 rounded-full bg-surface-container-high flex items-center justify-center">
+<span class="w-2 h-2 rounded-full bg-outline-variant"></span>
+</div>
+<div class="w-8 h-8 rounded-full bg-surface-container-high flex items-center justify-center">
+<span class="w-2 h-2 rounded-full bg-outline-variant"></span>
+</div>
+<div class="w-8 h-8 rounded-full bg-secondary-fixed flex items-center justify-center">
+<span class="material-symbols-outlined text-[16px] text-secondary">confirmation_number</span>
+</div>
+</div>
+</div>
+</div>
+<!-- Next Perk -->
+<div class="mt-space-xs flex items-center gap-1.5 px-space-xs py-1.5 rounded-lg bg-surface-container-high text-on-surface-variant">
+<span class="material-symbols-outlined text-[16px] text-secondary">savings</span>
+<span class="font-label-sm text-label-sm font-semibold truncate">5 stamps to ₹100 grocery voucher</span>
+</div>
+</div>
+<!-- Card 3: Spice Route Kitchen -->
+<div class="w-[280px] shrink-0 bg-surface-container-lowest rounded-2xl p-space-md shadow-md flex flex-col justify-between">
+<div>
+<div class="flex items-start justify-between gap-space-xs mb-space-xs">
+<div class="min-w-0">
+<h3 class="font-title-lg text-title-lg text-on-surface truncate">Spice Route Kitchen</h3>
+<p class="font-body-sm text-body-sm text-on-surface-variant flex items-center gap-1 mt-0.5">
+<span>1.2 km</span>
+<span>•</span>
+<span class="text-on-surface-variant font-medium">Jaydev Vihar</span>
+</p>
+</div>
+<span class="shrink-0 px-2.5 py-1 rounded-full bg-secondary-fixed text-on-secondary-fixed-variant font-numeric-currency-md text-numeric-currency-md font-bold tracking-tight">
+              +520 pts
+            </span>
+</div>
+<!-- Stamp Progress (5/6) -->
+<div class="my-space-sm bg-surface-container-low rounded-xl p-space-sm">
+<div class="flex items-center justify-between mb-space-xs">
+<span class="font-label-md text-label-md text-on-surface font-semibold">5/6 stamps</span>
+<span class="font-label-sm text-label-sm text-secondary font-bold">83%</span>
+</div>
+<div class="grid grid-cols-6 gap-2">
+<div class="w-8 h-8 rounded-full bg-secondary-container text-on-primary flex items-center justify-center shadow-xs">
+<span class="material-symbols-outlined text-[16px]">check</span>
+</div>
+<div class="w-8 h-8 rounded-full bg-secondary-container text-on-primary flex items-center justify-center shadow-xs">
+<span class="material-symbols-outlined text-[16px]">check</span>
+</div>
+<div class="w-8 h-8 rounded-full bg-secondary-container text-on-primary flex items-center justify-center shadow-xs">
+<span class="material-symbols-outlined text-[16px]">check</span>
+</div>
+<div class="w-8 h-8 rounded-full bg-secondary-container text-on-primary flex items-center justify-center shadow-xs">
+<span class="material-symbols-outlined text-[16px]">check</span>
+</div>
+<div class="w-8 h-8 rounded-full bg-secondary-container text-on-primary flex items-center justify-center shadow-xs">
+<span class="material-symbols-outlined text-[16px]">check</span>
+</div>
+<div class="w-8 h-8 rounded-full bg-secondary-fixed flex items-center justify-center">
+<span class="material-symbols-outlined text-[16px] text-secondary">dinner_dining</span>
+</div>
+</div>
+</div>
+</div>
+<div class="mt-space-xs flex items-center gap-1.5 px-space-xs py-1.5 rounded-lg bg-secondary-fixed/50 text-on-secondary-fixed-variant">
+<span class="material-symbols-outlined text-[16px] text-secondary">celebration</span>
+<span class="font-label-sm text-label-sm font-semibold truncate">Reward almost ready! (1 left)</span>
+</div>
+</div>
+</div>
+</div>
+<!-- Section: Offers Near You -->
+<div class="px-margin mb-space-lg">
+<div class="flex items-center justify-between mb-space-xs">
+<h2 class="font-headline-md text-headline-md text-on-surface">Offers near you</h2>
+<a class="font-label-lg text-label-lg text-primary flex items-center min-h-[48px] px-1 active:opacity-75" href="#">
+        See all
+      </a>
+</div>
+<!-- Offers List -->
+<div class="flex flex-col gap-space-sm">
+<!-- Offer 1 -->
+<div class="flex items-center gap-space-md p-space-md bg-surface-container-lowest rounded-2xl shadow-sm active:bg-surface-container-low transition-colors">
+<div class="w-14 h-14 rounded-xl bg-surface-container-high flex items-center justify-center shrink-0 overflow-hidden">
+<img class="w-full h-full object-cover" data-alt="A warm and inviting artisanal coffee latte in a ceramic cup with latte art on a polished dark wood table in an upscale Bhubaneswar cafe, shallow depth of field, warm morning ambient sunlight with deep teal and golden accents" src="https://lh3.googleusercontent.com/aida-public/AB6AXuBe7T3ZlAjM1cp2Y1RrJttYglbA-jWodegP0Eu3HVOMLkgdoDl_H_Oqk1EEBG2YG-ynaf_YYoL1Gzfg11nPlDX0qWRd2o25rkmXN11caWhPM22QNuy73nyCvt-KCKpMHJn-GTTUcrFTFQ2h_zb9-uxAdodH1AioTPel2W_WnJX9WXpLKCCJY2qV8J7dYeJEa0MsBRYuVik8I6WfyAJiv2Ql6xeG9wy6T5XuqnY0639KlSG6ChU1udOZ5g"/>
+</div>
+<div class="flex-1 min-w-0">
+<div class="flex items-center gap-2 mb-1">
+<!-- Coral Offer Badge -->
+<span class="px-2 py-0.5 rounded-full bg-tertiary text-on-tertiary font-label-sm text-label-sm font-semibold">
+              Ends today
+            </span>
+<span class="font-body-sm text-body-sm text-on-surface-variant truncate">0.8 km • Saheed Nagar</span>
+</div>
+<h3 class="font-title-lg text-title-lg text-on-surface font-semibold truncate">20% OFF on all coffees</h3>
+<p class="font-body-sm text-body-sm text-on-surface-variant truncate">Masala Brew Café</p>
+</div>
+<button aria-label="Claim 20% off offer" class="flex items-center justify-center w-10 h-10 rounded-full bg-surface-container-low text-primary active:scale-90 shrink-0" type="button">
+<span class="material-symbols-outlined text-[20px]">chevron_right</span>
+</button>
+</div>
+<!-- Offer 2 -->
+<div class="flex items-center gap-space-md p-space-md bg-surface-container-lowest rounded-2xl shadow-sm active:bg-surface-container-low transition-colors">
+<div class="w-14 h-14 rounded-xl bg-surface-container-high flex items-center justify-center shrink-0 overflow-hidden">
+<img class="w-full h-full object-cover" data-alt="Exquisite authentic Odia and Indian gourmet dinner spread in traditional brass cookware with aromatic biryani, curries and flatbreads, warm festive restaurant lighting, rich amber and saffron tones" src="https://lh3.googleusercontent.com/aida-public/AB6AXuBXXTkIM9sVmlscf_yDbLXuREQYE0UndPuCWz8YMCHkOjZny19lcIm6LRosQglFoJuHy9NmCQOKjUuo0J8XhvHdA9v37hg-lCJEhC65GaHnlKL91h_VW4Rb3U4Z6zJvRNGxIbH6wtCZkRR5OhDOaQORWNAksDiC1f3mKCKifavi3mH1mI-095dgX-Rn2T_wg7t15mV7IZoWWQ5iIa_km1UoqoByQzOfMuIS5uVryzo47eRPPagteIMslA"/>
+</div>
+<div class="flex-1 min-w-0">
+<div class="flex items-center gap-2 mb-1">
+<span class="px-2 py-0.5 rounded-full bg-tertiary text-on-tertiary font-label-sm text-label-sm font-semibold">
+              Valid till 11 PM
+            </span>
+<span class="font-body-sm text-body-sm text-on-surface-variant truncate">1.2 km • Jaydev Vihar</span>
+</div>
+<h3 class="font-title-lg text-title-lg text-on-surface font-semibold truncate">Flat ₹150 OFF on dinner combos</h3>
+<p class="font-body-sm text-body-sm text-on-surface-variant truncate">Spice Route Kitchen</p>
+</div>
+<button aria-label="Claim dinner combo offer" class="flex items-center justify-center w-10 h-10 rounded-full bg-surface-container-low text-primary active:scale-90 shrink-0" type="button">
+<span class="material-symbols-outlined text-[20px]">chevron_right</span>
+</button>
+</div>
+<!-- Offer 3 -->
+<div class="flex items-center gap-space-md p-space-md bg-surface-container-lowest rounded-2xl shadow-sm active:bg-surface-container-low transition-colors">
+<div class="w-14 h-14 rounded-xl bg-surface-container-high flex items-center justify-center shrink-0 overflow-hidden">
+<img class="w-full h-full object-cover" data-alt="Serene wellness salon interior with warm ambient illumination, soft white towels, organic botanical aromatherapy oils, minimalist clean luxury aesthetic with calm emerald teal accents" src="https://lh3.googleusercontent.com/aida-public/AB6AXuCbbzvpukJI0zRB3nJuC1jBrJxAW-9RfGrfpnbkbV_wTybNGCuil2G2FeqcfCbn4agyWN85nLFi8bWUAi1l6zrIzNLWIpyZ_ZIquloKChyzHB_O0fHwdlltImwoDFt9ZY_Dyf8mxcTJXBTA9e0zq_Vg2Dtg_HQarjt4CLOht0ocN8AzCXsyDmryG83RqQWjQpuGZs11KpVvQi_h4IsIx5ZagJsFxv-cGt3zL-DhaTmXL3FC7A93vxbTaQ"/>
+</div>
+<div class="flex-1 min-w-0">
+<div class="flex items-center gap-2 mb-1">
+<span class="px-2 py-0.5 rounded-full bg-tertiary text-on-tertiary font-label-sm text-label-sm font-semibold">
+              Weekend Special
+            </span>
+<span class="font-body-sm text-body-sm text-on-surface-variant truncate">2.1 km • Patia</span>
+</div>
+<h3 class="font-title-lg text-title-lg text-on-surface font-semibold truncate">Free hair spa on bill above ₹799</h3>
+<p class="font-body-sm text-body-sm text-on-surface-variant truncate">Glow Studio</p>
+</div>
+<button aria-label="Claim salon offer" class="flex items-center justify-center w-10 h-10 rounded-full bg-surface-container-low text-primary active:scale-90 shrink-0" type="button">
+<span class="material-symbols-outlined text-[20px]">chevron_right</span>
+</button>
+</div>
+</div>
+</div>
+<!-- Section: Book a Stay Banner -->
+<div class="px-margin mb-space-lg">
+<div class="relative overflow-hidden rounded-2xl bg-surface-container-lowest shadow-md">
+<!-- Resort Image with subtle gradient overlay -->
+<div class="relative h-44 w-full overflow-hidden">
+<img class="w-full h-full object-cover" data-alt="Luxurious beachfront coastal resort in Puri Odisha during golden hour sunset with palm trees swaying gently, pristine ocean waves in the background, elegant architectural sun loungers by a tranquil turquoise swimming pool" src="https://lh3.googleusercontent.com/aida-public/AB6AXuAWfi2HzbeVGk9XgjT49fnwBPA8h0N0V7oxXShR-q-7D4-7f8q188jBmxLKG7w2w5GoHDkZFcBPKRiTAdFrUTr1de2LjVsSNimRF6kl25VcCybwcU_pKJTO5pKyoslQ4GGLIiQv8GNUSQ2-K38Vi_HvjutBRD-yDJz-Z6S2wOyLbR_38iJiN-0xxgTuapJfXClili1PEkszT_qL9kL8Kq7dfo-H-keqslwNd34lRDSjmFRM0aDb5Xyr_Q"/>
+<div class="absolute inset-0 bg-gradient-to-t from-black/80 via-black/30 to-transparent"></div>
+<div class="absolute top-3 right-3 px-2.5 py-1 rounded-full bg-surface-container-lowest/90 backdrop-blur-md flex items-center gap-1">
+<span class="material-symbols-outlined text-[14px] text-secondary-container" style="font-variation-settings: 'FILL' 1;">star</span>
+<span class="font-label-sm text-label-sm font-bold text-on-surface">4.2</span>
+</div>
+<div class="absolute bottom-3 left-3 right-3 text-on-primary">
+<span class="px-2 py-0.5 rounded bg-secondary text-on-secondary font-label-sm text-label-sm font-bold tracking-wide uppercase">
+            Weekend Getaway
+          </span>
+<h3 class="font-headline-sm text-headline-sm font-bold mt-1 text-on-primary drop-shadow-sm">Hotel Kalinga Residency, Puri</h3>
+</div>
+</div>
+<!-- Banner Details & Action -->
+<div class="p-space-md flex flex-col gap-space-sm bg-surface-container-lowest">
+<div class="flex items-center gap-2 text-secondary font-semibold">
+<span class="material-symbols-outlined text-[20px] text-secondary">stars</span>
+<p class="font-label-md text-label-md">Earn 5x BharatPerks points on weekend getaways</p>
+</div>
+<div class="flex items-center justify-between pt-1">
+<div>
+<span class="font-body-sm text-body-sm text-on-surface-variant block">Starting from</span>
+<span class="font-numeric-currency-lg text-numeric-currency-lg text-on-surface font-bold tracking-tight">₹2,499<span class="font-body-sm text-body-sm text-on-surface-variant font-normal">/night</span></span>
+</div>
+<!-- Primary Action Button (Min 48dp) -->
+<button class="h-12 px-6 rounded-full bg-primary-container text-on-primary font-label-lg text-label-lg font-semibold flex items-center gap-2 shadow-sm active:scale-95 transition-transform" type="button">
+<span>Book Stay</span>
+<span class="material-symbols-outlined text-[18px]">arrow_forward</span>
+</button>
+</div>
+</div>
+</div>
+</div>
+<!-- Section: Recently Visited -->
+<div class="px-margin mb-space-md">
+<div class="flex items-center justify-between mb-space-xs">
+<h2 class="font-headline-md text-headline-md text-on-surface">Recently visited</h2>
+</div>
+<div class="bg-surface-container-lowest rounded-2xl shadow-sm overflow-hidden">
+<!-- Item 1 -->
+<div class="flex items-center gap-space-md p-space-md active:bg-surface-container-low transition-colors">
+<div class="w-12 h-12 rounded-xl bg-surface-container flex items-center justify-center text-primary shrink-0">
+<span class="material-symbols-outlined text-[24px]">shopping_cart</span>
+</div>
+<div class="flex-1 min-w-0">
+<div class="flex items-center justify-between">
+<h3 class="font-title-lg text-title-lg text-on-surface truncate">Fresh Basket Mart</h3>
+<span class="shrink-0 px-2 py-0.5 rounded-full bg-secondary-fixed text-on-secondary-fixed-variant font-numeric-currency-md text-numeric-currency-md font-bold">
+              +30 pts
+            </span>
+</div>
+<p class="font-body-sm text-body-sm text-on-surface-variant mt-0.5 truncate">
+            Checked in yesterday • 2 items scanned
+          </p>
+</div>
+</div>
+<!-- Divider line with padding -->
+<div class="mx-space-md h-[1px] bg-surface-container"></div>
+<!-- Item 2 -->
+<div class="flex items-center gap-space-md p-space-md active:bg-surface-container-low transition-colors">
+<div class="w-12 h-12 rounded-xl bg-surface-container flex items-center justify-center text-secondary shrink-0">
+<span class="material-symbols-outlined text-[24px]">coffee</span>
+</div>
+<div class="flex-1 min-w-0">
+<div class="flex items-center justify-between">
+<h3 class="font-title-lg text-title-lg text-on-surface truncate">Masala Brew Café</h3>
+<span class="shrink-0 px-2 py-0.5 rounded-full bg-secondary-fixed text-on-secondary-fixed-variant font-label-md text-label-md font-bold">
+              1 stamp added
+            </span>
+</div>
+<p class="font-body-sm text-body-sm text-on-surface-variant mt-0.5 truncate">
+            Checked in 3 days ago • Table 4
+          </p>
+</div>
+</div>
+</div>
+</div>
+</div>
+<script>
+  // Micro-interaction for category chips toggling
+  document.addEventListener('DOMContentLoaded', () => {
+    const chips = document.querySelectorAll('.overflow-x-auto button');
+    chips.forEach(chip => {
+      chip.addEventListener('click', () => {
+        chips.forEach(c => {
+          c.classList.remove('bg-primary-container', 'text-on-primary');
+          c.classList.add('bg-surface-container-lowest', 'text-on-surface-variant');
+        });
+        chip.classList.remove('bg-surface-container-lowest', 'text-on-surface-variant');
+        chip.classList.add('bg-primary-container', 'text-on-primary');
+      });
+    });
+  });
+</script></main><nav class="fixed bottom-0 inset-x-0 z-50 pb-safe bg-surface-container-lowest/95 backdrop-blur-xl shadow-[0_-2px_12px_rgba(0,0,0,0.04)]" data-active-classes="text-primary font-semibold"><div class="relative flex items-center justify-around h-16 px-space-xs"><a aria-current="page" class="group flex flex-col items-center justify-center min-w-[56px] min-h-[48px] py-1 transition-colors text-primary font-semibold" data-path="home-perks" href="#"><div class="w-10 h-7 flex items-center justify-center rounded-full transition-transform active:scale-95"><span class="material-symbols-outlined text-[24px]">home</span></div><span class="font-label-sm text-label-sm mt-0.5">Home</span></a><a class="group flex flex-col items-center justify-center min-w-[56px] min-h-[48px] py-1 text-on-surface-variant transition-colors hover:text-primary" data-path="explore-stores" href="#"><div class="w-10 h-7 flex items-center justify-center rounded-full transition-transform active:scale-95"><span class="material-symbols-outlined text-[24px]">explore</span></div><span class="font-label-sm text-label-sm mt-0.5">Explore</span></a><div class="relative flex items-center justify-center w-14 -mt-5"><a aria-label="Scan and Pay" class="w-14 h-14 rounded-full bg-primary-container text-on-primary flex items-center justify-center shadow-[0_4px_16px_rgba(15,118,110,0.35)] transition-transform active:scale-90 hover:brightness-105" data-path="scan-pay" href="#"><span class="material-symbols-outlined text-[28px]">qr_code_scanner</span></a></div><a class="group flex flex-col items-center justify-center min-w-[56px] min-h-[48px] py-1 text-on-surface-variant transition-colors hover:text-primary" data-path="perks-wallet" href="#"><div class="w-10 h-7 flex items-center justify-center rounded-full transition-transform active:scale-95"><span class="material-symbols-outlined text-[24px]">account_balance_wallet</span></div><span class="font-label-sm text-label-sm mt-0.5">Wallet</span></a><a class="group flex flex-col items-center justify-center min-w-[56px] min-h-[48px] py-1 text-on-surface-variant transition-colors hover:text-primary" data-path="user-profile" href="#"><div class="w-10 h-7 flex items-center justify-center rounded-full transition-transform active:scale-95"><span class="material-symbols-outlined text-[24px]">person</span></div><span class="font-label-sm text-label-sm mt-0.5">Profile</span></a></div></nav></body></html>

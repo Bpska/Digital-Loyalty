@@ -1,0 +1,1228 @@
+<!DOCTYPE html>
+
+<html lang="en"><head><meta charset="utf-8"/><meta content="width=device-width, initial-scale=1.0" name="viewport"/><meta content="web_dashboard" name="shell-type"/><link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:opsz,wght,FILL,GRAD@20..48,100..700,0..1,-50..200" rel="stylesheet"/><link href="https://fonts.googleapis.com" rel="preconnect"/><link crossorigin="" href="https://fonts.gstatic.com" rel="preconnect"/><link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;family=Plus+Jakarta+Sans:wght@600;700&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/><style>@layer base{html,body{margin:0;padding:0;}body{overscroll-behavior:none;}main>:first-child{margin-top:0!important;}main>:last-child{margin-bottom:0!important;}}::-webkit-scrollbar{display:none;}</style><script src="https://cdn.tailwindcss.com"></script><script id="tailwind-config">tailwind.config = {
+    darkMode: "class",
+    theme: {
+      extend: {
+        "colors": {
+          "surface-container-high": "#e1e8fd",
+          "secondary-fixed": "#ffddb8",
+          "tertiary-container": "#c43038",
+          "secondary-fixed-dim": "#ffb95f",
+          "primary-container": "#0f766e",
+          "tertiary-fixed": "#ffdad8",
+          "surface": "#f9f9ff",
+          "surface-tint": "#006a63",
+          "outline-variant": "#bdc9c6",
+          "primary": "#005c55",
+          "on-secondary-fixed": "#2a1700",
+          "primary-fixed-dim": "#80d5cb",
+          "on-tertiary-container": "#ffe4e2",
+          "on-error-container": "#93000a",
+          "on-secondary-container": "#684000",
+          "on-background": "#141b2b",
+          "error": "#ba1a1a",
+          "secondary": "#855300",
+          "on-tertiary-fixed": "#410006",
+          "secondary-container": "#fea619",
+          "on-error": "#ffffff",
+          "on-tertiary": "#ffffff",
+          "tertiary": "#a11323",
+          "on-primary-fixed": "#00201d",
+          "on-surface": "#141b2b",
+          "on-primary": "#ffffff",
+          "on-surface-variant": "#3e4947",
+          "tertiary-fixed-dim": "#ffb3b0",
+          "surface-container-highest": "#dce2f7",
+          "inverse-surface": "#293040",
+          "inverse-primary": "#80d5cb",
+          "primary-fixed": "#9cf2e8",
+          "surface-variant": "#dce2f7",
+          "background": "#f9f9ff",
+          "on-primary-container": "#a3faef",
+          "on-secondary-fixed-variant": "#653e00",
+          "inverse-on-surface": "#edf0ff",
+          "surface-container-lowest": "#ffffff",
+          "surface-container-low": "#f1f3ff",
+          "on-secondary": "#ffffff",
+          "surface-bright": "#f9f9ff",
+          "on-primary-fixed-variant": "#00504a",
+          "surface-container": "#e9edff",
+          "outline": "#6e7977",
+          "on-tertiary-fixed-variant": "#92011a",
+          "surface-dim": "#d3daef",
+          "error-container": "#ffdad6"
+        },
+        "borderRadius": {
+          "DEFAULT": "0.25rem",
+          "lg": "0.5rem",
+          "xl": "0.75rem",
+          "full": "9999px"
+        },
+        "spacing": {
+          "space-xl": "1.5rem",
+          "space-md": "0.75rem",
+          "margin": "1.5rem",
+          "space-xs": "0.25rem",
+          "space-lg": "1rem",
+          "gutter": "1rem",
+          "space-sm": "0.5rem"
+        },
+        "fontFamily": {
+          "headline-md": [
+            "Plus Jakarta Sans"
+          ],
+          "body-sm-medium": [
+            "Inter"
+          ],
+          "headline-xl": [
+            "Plus Jakarta Sans"
+          ],
+          "label-md": [
+            "Inter"
+          ],
+          "headline-lg": [
+            "Plus Jakarta Sans"
+          ],
+          "headline-sm": [
+            "Plus Jakarta Sans"
+          ],
+          "body-lg": [
+            "Inter"
+          ],
+          "tabular-data": [
+            "Inter"
+          ],
+          "metric-kpi": [
+            "Plus Jakarta Sans"
+          ],
+          "label-xs": [
+            "Inter"
+          ],
+          "body-md": [
+            "Inter"
+          ],
+          "body-sm": [
+            "Inter"
+          ],
+          "kbd-shortcut": [
+            "Inter"
+          ],
+          "body-md-medium": [
+            "Inter"
+          ]
+        },
+        "fontSize": {
+          "headline-md": [
+            "1.25rem",
+            {
+              "lineHeight": "1.75rem",
+              "letterSpacing": "-0.01em",
+              "fontWeight": "600"
+            }
+          ],
+          "body-sm-medium": [
+            "0.75rem",
+            {
+              "lineHeight": "1rem",
+              "letterSpacing": "0em",
+              "fontWeight": "500"
+            }
+          ],
+          "headline-xl": [
+            "2rem",
+            {
+              "lineHeight": "2.5rem",
+              "letterSpacing": "-0.02em",
+              "fontWeight": "700"
+            }
+          ],
+          "label-md": [
+            "0.75rem",
+            {
+              "lineHeight": "1rem",
+              "letterSpacing": "0.02em",
+              "fontWeight": "600"
+            }
+          ],
+          "headline-lg": [
+            "1.5rem",
+            {
+              "lineHeight": "2rem",
+              "letterSpacing": "-0.02em",
+              "fontWeight": "700"
+            }
+          ],
+          "headline-sm": [
+            "1.125rem",
+            {
+              "lineHeight": "1.5rem",
+              "letterSpacing": "-0.01em",
+              "fontWeight": "600"
+            }
+          ],
+          "body-lg": [
+            "1rem",
+            {
+              "lineHeight": "1.5rem",
+              "letterSpacing": "0em",
+              "fontWeight": "400"
+            }
+          ],
+          "tabular-data": [
+            "0.875rem",
+            {
+              "lineHeight": "1.25rem",
+              "letterSpacing": "0em",
+              "fontWeight": "500"
+            }
+          ],
+          "metric-kpi": [
+            "1.75rem",
+            {
+              "lineHeight": "2.25rem",
+              "letterSpacing": "-0.02em",
+              "fontWeight": "700"
+            }
+          ],
+          "label-xs": [
+            "0.6875rem",
+            {
+              "lineHeight": "0.875rem",
+              "letterSpacing": "0.04em",
+              "fontWeight": "600"
+            }
+          ],
+          "body-md": [
+            "0.875rem",
+            {
+              "lineHeight": "1.25rem",
+              "letterSpacing": "0em",
+              "fontWeight": "400"
+            }
+          ],
+          "body-sm": [
+            "0.75rem",
+            {
+              "lineHeight": "1rem",
+              "letterSpacing": "0em",
+              "fontWeight": "400"
+            }
+          ],
+          "kbd-shortcut": [
+            "0.6875rem",
+            {
+              "lineHeight": "0.875rem",
+              "letterSpacing": "0.02em",
+              "fontWeight": "500"
+            }
+          ],
+          "body-md-medium": [
+            "0.875rem",
+            {
+              "lineHeight": "1.25rem",
+              "letterSpacing": "0em",
+              "fontWeight": "500"
+            }
+          ]
+        }
+      },
+    },
+  }</script></head><body class="bg-surface font-body-md text-on-surface antialiased"><aside class="fixed left-0 top-0 h-full w-[248px] bg-surface-container-lowest z-50 flex flex-col shadow-[0_1px_8px_rgba(0,0,0,0.04)] overflow-y-auto"><div class="h-14 px-space-lg flex items-center justify-between shrink-0"><div class="flex items-center gap-space-sm"><div class="w-7 h-7 rounded-lg bg-primary flex items-center justify-center text-on-primary font-headline-md text-headline-md">K</div><span class="font-headline-md text-headline-md tracking-tight text-on-surface">KLYRO</span></div><span class="font-label-xs text-label-xs px-space-xs py-0.5 rounded bg-surface-container-high text-primary uppercase">PRO</span></div><div class="px-space-md py-space-xs shrink-0"><div class="bg-surface-container-low rounded-lg p-space-sm flex items-center justify-between"><div class="flex flex-col truncate"><span class="font-label-xs text-label-xs text-on-surface-variant uppercase">Active Context</span><span class="font-body-sm-medium text-body-sm-medium text-on-surface truncate">Puri Multi-Unit</span></div><span class="material-symbols-outlined text-outline text-[18px]">store</span></div></div><nav class="flex-1 px-space-sm py-space-sm space-y-0.5" data-active-classes="bg-primary-container text-on-primary font-body-md-medium"><a class="flex items-center px-space-md py-2 rounded-lg text-on-surface-variant hover:bg-surface-container-high hover:text-on-surface transition-colors font-body-md text-body-md" data-path="dashboard" href="#">Dashboard</a><a class="flex items-center px-space-md py-2 rounded-lg text-on-surface-variant hover:bg-surface-container-high hover:text-on-surface transition-colors font-body-md text-body-md" data-path="billing-pos" href="#">Billing / POS</a><a class="flex items-center px-space-md py-2 rounded-lg text-on-surface-variant hover:bg-surface-container-high hover:text-on-surface transition-colors font-body-md text-body-md" data-path="live-orders-kitchen" href="#">Live Orders &amp; Kitchen</a><div class="pt-space-xs"><div class="flex items-center justify-between px-space-md py-2 rounded-lg text-on-surface bg-surface-container-low font-body-md-medium text-body-md-medium"><span class="font-body-md-medium text-body-md-medium text-on-surface">Hotel Front Desk</span><span class="material-symbols-outlined text-[16px] text-outline">expand_more</span></div><div class="mt-1 ml-3 pl-2 space-y-0.5"><a aria-current="page" class="flex items-center justify-between px-space-md py-1.5 rounded-lg transition-colors bg-primary-container text-on-primary font-body-md-medium" data-path="front-desk-overview" href="#">Front Desk Overview</a><a class="flex items-center justify-between px-space-md py-1.5 rounded-lg text-on-surface-variant hover:bg-surface-container-high hover:text-on-surface transition-colors font-body-sm text-body-sm" data-path="room-assignment-tape-chart" href="#">Room Assignment / Tape Chart</a></div></div><a class="flex items-center px-space-md py-2 rounded-lg text-on-surface-variant hover:bg-surface-container-high hover:text-on-surface transition-colors font-body-md text-body-md" data-path="stock-levels" href="#">Stock Levels</a><a class="flex items-center px-space-md py-2 rounded-lg text-on-surface-variant hover:bg-surface-container-high hover:text-on-surface transition-colors font-body-md text-body-md" data-path="purchase-orders" href="#">Purchase Orders</a><a class="flex items-center px-space-md py-2 rounded-lg text-on-surface-variant hover:bg-surface-container-high hover:text-on-surface transition-colors font-body-md text-body-md" data-path="customers-loyalty" href="#">Customers &amp; Loyalty</a><a class="flex items-center px-space-md py-2 rounded-lg text-on-surface-variant hover:bg-surface-container-high hover:text-on-surface transition-colors font-body-md text-body-md" data-path="reports" href="#">Reports</a><a class="flex items-center px-space-md py-2 rounded-lg text-on-surface-variant hover:bg-surface-container-high hover:text-on-surface transition-colors font-body-md text-body-md" data-path="settings" href="#">Settings</a></nav><div class="p-space-md shrink-0 bg-surface-container-low rounded-t-lg mx-space-sm mb-space-sm"><div class="flex items-center justify-between text-on-surface-variant font-label-xs text-label-xs"><span>SYNC STATUS</span><span class="flex items-center gap-1 text-primary"><span class="w-2 h-2 rounded-full bg-primary animate-pulse"></span>Online</span></div><div class="mt-1 font-body-sm text-body-sm text-on-surface truncate">All 3 Terminals Connected</div></div></aside><div class="pl-[248px]"><header class="fixed top-0 left-[248px] right-0 h-14 bg-surface/90 backdrop-blur-xl z-40 shadow-[0_1px_8px_rgba(0,0,0,0.04)] flex items-center justify-between px-margin"><div class="flex items-center gap-space-lg"><div class="flex items-center gap-space-sm bg-surface-container-low px-space-md py-1.5 rounded-lg"><span class="material-symbols-outlined text-primary text-[18px]">domain</span><span class="font-body-md-medium text-body-md-medium text-on-surface max-w-[280px] truncate">Kalinga Residency - Puri &amp; Sanjeevani</span><span class="material-symbols-outlined text-outline text-[16px]">unfold_more</span></div><div class="h-4 w-px bg-outline-variant"></div><nav class="flex items-center gap-space-xs text-on-surface-variant font-body-sm text-body-sm" data-active-classes="text-primary font-body-sm-medium"><a class="hover:text-on-surface transition-colors" data-path="dashboard" href="#">KLYRO</a><span class="material-symbols-outlined text-[14px] text-outline">chevron_right</span><a aria-current="page" class="transition-colors text-primary font-body-sm-medium" data-path="front-desk-overview" href="#">Hotel</a><span class="material-symbols-outlined text-[14px] text-outline">chevron_right</span><span class="text-primary font-body-sm-medium">Front Desk</span></nav></div><div class="flex items-center gap-space-lg"><div class="relative flex items-center w-72 h-9 bg-surface-container-low rounded-lg px-space-md"><span class="material-symbols-outlined text-outline text-[18px] mr-space-sm">search</span><input class="w-full bg-transparent text-on-surface placeholder:text-outline font-body-sm text-body-sm focus:outline-none" placeholder="Search guests, rooms, bookings..." type="text"/><kbd class="px-1.5 py-0.5 rounded bg-surface-container-highest text-on-surface-variant font-kbd-shortcut text-kbd-shortcut shrink-0">Ctrl K</kbd></div><div class="flex items-center gap-space-xs font-body-sm text-body-sm text-on-surface-variant"><span class="material-symbols-outlined text-[18px] text-outline">schedule</span><span class="font-tabular-data text-tabular-data">14 Oct • 19:42 IST</span></div><button class="relative p-1.5 rounded-lg text-on-surface-variant hover:bg-surface-container-high hover:text-on-surface transition-colors"><span class="material-symbols-outlined text-[20px]">notifications</span><span class="absolute top-1 right-1 w-2 h-2 rounded-full bg-tertiary-container"></span></button><div class="flex items-center gap-space-sm pl-space-xs"><div class="w-8 h-8 rounded-full bg-primary flex items-center justify-center"><span class="material-symbols-outlined text-on-primary text-[18px]">person</span></div><div class="flex flex-col text-left"><span class="font-body-sm-medium text-body-sm-medium text-on-surface leading-tight">Rakesh</span><span class="font-label-xs text-label-xs text-on-surface-variant leading-tight">Proprietor</span></div></div></div></header><main class="relative w-full pt-14 px-margin bg-surface"><div class="flex flex-col w-full pb-space-xl">
+<!-- Top Control Ribbon & Breadcrumb Header -->
+<div class="flex flex-col gap-space-sm mb-space-md">
+<div class="flex items-center justify-between">
+<div class="flex flex-col">
+<div class="flex items-center gap-space-xs text-on-surface-variant font-label-xs text-label-xs tracking-wider uppercase">
+<span>KLYRO PMS</span>
+<span class="material-symbols-outlined text-[12px]">chevron_right</span>
+<span>Hotel Operations</span>
+<span class="material-symbols-outlined text-[12px]">chevron_right</span>
+<span class="text-primary font-bold">Today's Operations</span>
+</div>
+<div class="flex items-center gap-space-md mt-1">
+<h1 class="font-headline-lg text-headline-lg text-on-surface flex items-center gap-space-sm">
+            Front Desk Console
+            <span class="font-body-sm-medium text-body-sm-medium px-2 py-0.5 rounded-full bg-surface-container-high text-primary">Wed, 14 Oct 2026</span>
+</h1>
+<span class="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full bg-surface-container-low text-primary font-label-xs text-label-xs">
+<span class="w-1.5 h-1.5 rounded-full bg-primary animate-ping"></span> Live Desk Sync
+          </span>
+</div>
+</div>
+<!-- Quick Action Buttons -->
+<div class="flex items-center gap-space-sm">
+<button class="h-9 px-space-md rounded-lg bg-surface-container-lowest text-on-surface hover:bg-surface-container-low transition-colors font-body-sm-medium text-body-sm-medium flex items-center gap-space-xs shadow-sm">
+<span class="material-symbols-outlined text-[18px] text-primary">key</span>
+<span>Print Room Keys</span>
+</button>
+<button class="h-9 px-space-md rounded-lg bg-surface-container-lowest text-on-surface hover:bg-surface-container-low transition-colors font-body-sm-medium text-body-sm-medium flex items-center gap-space-xs shadow-sm">
+<span class="material-symbols-outlined text-[18px] text-outline">badge</span>
+<span>Scan ID / Passport</span>
+<kbd class="ml-1 px-1 py-0.5 rounded bg-surface-container-high text-on-surface-variant font-kbd-shortcut text-kbd-shortcut">F3</kbd>
+</button>
+<button class="h-9 px-space-md rounded-lg bg-surface-container-lowest text-on-surface hover:bg-surface-container-low transition-colors font-body-sm-medium text-body-sm-medium flex items-center gap-space-xs shadow-sm">
+<span class="material-symbols-outlined text-[18px] text-secondary">transfer_within_a_station</span>
+<span>Quick Walk-In</span>
+<kbd class="ml-1 px-1 py-0.5 rounded bg-surface-container-high text-on-surface-variant font-kbd-shortcut text-kbd-shortcut">W</kbd>
+</button>
+<button class="h-9 px-space-md rounded-lg bg-primary text-on-primary hover:bg-primary-container transition-colors font-body-sm-medium text-body-sm-medium flex items-center gap-space-xs shadow-sm">
+<span class="material-symbols-outlined text-[18px]">add_circle</span>
+<span>New Reservation</span>
+<kbd class="ml-1 px-1 py-0.5 rounded bg-primary-container text-on-primary-container font-kbd-shortcut text-kbd-shortcut">N</kbd>
+</button>
+</div>
+</div>
+</div>
+<!-- KPI Operational Strip -->
+<div class="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-6 gap-space-md mb-space-lg">
+<!-- Arrivals -->
+<div class="bg-surface-container-lowest rounded-xl p-space-md flex flex-col justify-between shadow-sm relative overflow-hidden group hover:shadow-md transition-shadow">
+<div class="absolute -right-3 -top-3 w-16 h-16 rounded-full bg-primary-fixed/20 blur-xl pointer-events-none"></div>
+<div class="flex items-center justify-between">
+<span class="font-label-md text-label-md uppercase tracking-wider text-on-surface-variant">Arrivals</span>
+<span class="w-7 h-7 rounded-lg bg-primary-fixed flex items-center justify-center text-primary">
+<span class="material-symbols-outlined text-[18px]">login</span>
+</span>
+</div>
+<div class="mt-space-sm flex items-baseline gap-2">
+<span class="font-metric-kpi text-metric-kpi text-on-surface">7</span>
+<span class="font-body-sm-medium text-body-sm-medium text-primary">3 Checked in</span>
+</div>
+<div class="mt-2 w-full bg-surface-container-high rounded-full h-1.5 overflow-hidden">
+<div class="bg-primary h-full rounded-full" style="width: 42.8%;"></div>
+</div>
+<span class="mt-1.5 font-label-xs text-label-xs text-on-surface-variant">4 expected today</span>
+</div>
+<!-- Departures -->
+<div class="bg-surface-container-lowest rounded-xl p-space-md flex flex-col justify-between shadow-sm relative overflow-hidden group hover:shadow-md transition-shadow">
+<div class="absolute -right-3 -top-3 w-16 h-16 rounded-full bg-secondary-fixed/30 blur-xl pointer-events-none"></div>
+<div class="flex items-center justify-between">
+<span class="font-label-md text-label-md uppercase tracking-wider text-on-surface-variant">Departures</span>
+<span class="w-7 h-7 rounded-lg bg-secondary-fixed flex items-center justify-center text-secondary">
+<span class="material-symbols-outlined text-[18px]">logout</span>
+</span>
+</div>
+<div class="mt-space-sm flex items-baseline gap-2">
+<span class="font-metric-kpi text-metric-kpi text-on-surface">5</span>
+<span class="font-body-sm-medium text-body-sm-medium text-secondary">2 Out</span>
+</div>
+<div class="mt-2 w-full bg-surface-container-high rounded-full h-1.5 overflow-hidden">
+<div class="bg-secondary h-full rounded-full" style="width: 40%;"></div>
+</div>
+<span class="mt-1.5 font-label-xs text-label-xs text-on-surface-variant">3 folios pending settlement</span>
+</div>
+<!-- In-House Guests -->
+<div class="bg-surface-container-lowest rounded-xl p-space-md flex flex-col justify-between shadow-sm relative overflow-hidden group hover:shadow-md transition-shadow">
+<div class="absolute -right-3 -top-3 w-16 h-16 rounded-full bg-surface-container-high blur-xl pointer-events-none"></div>
+<div class="flex items-center justify-between">
+<span class="font-label-md text-label-md uppercase tracking-wider text-on-surface-variant">In-House</span>
+<span class="w-7 h-7 rounded-lg bg-surface-container-high flex items-center justify-center text-primary">
+<span class="material-symbols-outlined text-[18px]">hotel</span>
+</span>
+</div>
+<div class="mt-space-sm flex items-baseline gap-2">
+<span class="font-metric-kpi text-metric-kpi text-on-surface">34</span>
+<span class="font-body-sm text-body-sm text-on-surface-variant">Rooms</span>
+</div>
+<div class="mt-2 flex items-center justify-between text-on-surface font-body-sm-medium text-body-sm-medium">
+<span>54 Adults</span>
+<span class="text-on-surface-variant">•</span>
+<span>8 Kids</span>
+</div>
+<span class="mt-1.5 font-label-xs text-label-xs text-on-surface-variant">62 breakfast tokens valid</span>
+</div>
+<!-- Available Rooms -->
+<div class="bg-surface-container-lowest rounded-xl p-space-md flex flex-col justify-between shadow-sm relative overflow-hidden group hover:shadow-md transition-shadow">
+<div class="absolute -right-3 -top-3 w-16 h-16 rounded-full bg-primary-fixed/20 blur-xl pointer-events-none"></div>
+<div class="flex items-center justify-between">
+<span class="font-label-md text-label-md uppercase tracking-wider text-on-surface-variant">Available</span>
+<span class="w-7 h-7 rounded-lg bg-primary-fixed flex items-center justify-center text-primary">
+<span class="material-symbols-outlined text-[18px]">meeting_room</span>
+</span>
+</div>
+<div class="mt-space-sm flex items-baseline gap-2">
+<span class="font-metric-kpi text-metric-kpi text-primary">6</span>
+<span class="font-body-sm-medium text-body-sm-medium text-on-surface">Vacant</span>
+</div>
+<div class="mt-2 flex items-center gap-1 font-label-xs text-label-xs text-primary">
+<span class="material-symbols-outlined text-[14px]">check_circle</span>
+<span>Clean &amp; Inspected</span>
+</div>
+<span class="mt-1.5 font-label-xs text-label-xs text-on-surface-variant">Ready for instant sale</span>
+</div>
+<!-- Out of Order -->
+<div class="bg-surface-container-lowest rounded-xl p-space-md flex flex-col justify-between shadow-sm relative overflow-hidden group hover:shadow-md transition-shadow">
+<div class="absolute -right-3 -top-3 w-16 h-16 rounded-full bg-tertiary-fixed/30 blur-xl pointer-events-none"></div>
+<div class="flex items-center justify-between">
+<span class="font-label-md text-label-md uppercase tracking-wider text-on-surface-variant">Out of Order</span>
+<span class="w-7 h-7 rounded-lg bg-tertiary-fixed flex items-center justify-center text-tertiary">
+<span class="material-symbols-outlined text-[18px]">build</span>
+</span>
+</div>
+<div class="mt-space-sm flex items-baseline gap-2">
+<span class="font-metric-kpi text-metric-kpi text-tertiary">2</span>
+<span class="font-body-sm text-body-sm text-on-surface-variant">Rooms</span>
+</div>
+<div class="mt-2 flex items-center gap-1 font-label-xs text-label-xs text-tertiary">
+<span class="material-symbols-outlined text-[14px]">engineering</span>
+<span>Plumbing / AC Service</span>
+</div>
+<span class="mt-1.5 font-label-xs text-label-xs text-on-surface-variant">Est. ready tomorrow 11 AM</span>
+</div>
+<!-- Occupancy -->
+<div class="bg-surface-container-lowest rounded-xl p-space-md flex flex-col justify-between shadow-sm relative overflow-hidden group hover:shadow-md transition-shadow">
+<div class="absolute -right-3 -top-3 w-16 h-16 rounded-full bg-primary/10 blur-xl pointer-events-none"></div>
+<div class="flex items-center justify-between">
+<span class="font-label-md text-label-md uppercase tracking-wider text-on-surface-variant">Occupancy</span>
+<span class="w-7 h-7 rounded-lg bg-surface-container-high flex items-center justify-center text-primary">
+<span class="material-symbols-outlined text-[18px]">donut_large</span>
+</span>
+</div>
+<div class="mt-space-sm flex items-baseline gap-2">
+<span class="font-metric-kpi text-metric-kpi text-on-surface">81%</span>
+<span class="font-body-sm-medium text-body-sm-medium text-primary">Target: 85%</span>
+</div>
+<div class="mt-2 flex items-center gap-1 font-label-xs text-label-xs text-primary">
+<span class="material-symbols-outlined text-[14px]">trending_up</span>
+<span>+6% vs last week</span>
+</div>
+<span class="mt-1.5 font-label-xs text-label-xs text-on-surface-variant">RevPAR ₹4,120</span>
+</div>
+</div>
+<!-- Operational Workspace Split View -->
+<div class="grid grid-cols-12 gap-space-lg">
+<!-- Left Workspace Area: 70% width (approx 8.5 cols) -->
+<div class="col-span-12 xl:col-span-8 flex flex-col gap-space-md">
+<!-- Tabs Container -->
+<div class="bg-surface-container-lowest rounded-xl shadow-sm flex flex-col overflow-hidden">
+<div class="flex items-center justify-between px-space-md bg-surface-container-low">
+<div class="flex items-center gap-space-xs">
+<button class="relative py-3.5 px-space-md font-headline-sm text-headline-sm text-primary flex items-center gap-2">
+<span>Arrivals</span>
+<span class="px-2 py-0.5 rounded-full bg-primary text-on-primary font-label-xs text-label-xs">7</span>
+<div class="absolute bottom-0 left-0 right-0 h-0.5 bg-primary"></div>
+</button>
+<button class="py-3.5 px-space-md font-body-md-medium text-body-md-medium text-on-surface-variant hover:text-on-surface flex items-center gap-2 transition-colors">
+<span>Departures</span>
+<span class="px-2 py-0.5 rounded-full bg-surface-container-high text-on-surface-variant font-label-xs text-label-xs">5</span>
+</button>
+<button class="py-3.5 px-space-md font-body-md-medium text-body-md-medium text-on-surface-variant hover:text-on-surface flex items-center gap-2 transition-colors">
+<span>In-House</span>
+<span class="px-2 py-0.5 rounded-full bg-surface-container-high text-on-surface-variant font-label-xs text-label-xs">34</span>
+</button>
+<button class="py-3.5 px-space-md font-body-md-medium text-body-md-medium text-on-surface-variant hover:text-on-surface flex items-center gap-2 transition-colors">
+<span>Walk-In Desk</span>
+<span class="w-2 h-2 rounded-full bg-secondary"></span>
+</button>
+</div>
+<div class="flex items-center gap-2 text-on-surface-variant font-label-xs text-label-xs">
+<span class="material-symbols-outlined text-[16px] text-primary">bolt</span>
+<span>Fast-Key: [Enter] Check In</span>
+</div>
+</div>
+<!-- Filter & Search Sub-Bar -->
+<div class="p-space-md flex flex-wrap items-center justify-between gap-space-sm bg-surface-container-lowest">
+<div class="flex items-center gap-space-sm flex-1 min-w-[280px]">
+<div class="relative flex-1 flex items-center h-9 bg-surface-container-low rounded-lg px-space-md">
+<span class="material-symbols-outlined text-outline text-[18px] mr-2">search</span>
+<input class="w-full bg-transparent font-body-sm text-body-sm text-on-surface placeholder:text-outline focus:outline-none" placeholder="Search guest name, #booking ID, mobile..." type="text"/>
+<kbd class="px-1.5 py-0.5 rounded bg-surface-container-highest text-on-surface-variant font-kbd-shortcut text-kbd-shortcut">Ctrl+F</kbd>
+</div>
+</div>
+<div class="flex items-center gap-space-xs">
+<div class="relative">
+<select class="h-9 px-space-md rounded-lg bg-surface-container-low text-on-surface font-body-sm text-body-sm pr-8 focus:outline-none appearance-none cursor-pointer">
+<option>Room Type: All (4 Types)</option>
+<option>Deluxe King (18)</option>
+<option>Sea View Suite (8)</option>
+<option>Premium Twin (10)</option>
+<option>Executive Suite (6)</option>
+</select>
+<span class="material-symbols-outlined absolute right-2.5 top-2.5 text-[16px] pointer-events-none text-outline">unfold_more</span>
+</div>
+<div class="relative">
+<select class="h-9 px-space-md rounded-lg bg-surface-container-low text-on-surface font-body-sm text-body-sm pr-8 focus:outline-none appearance-none cursor-pointer">
+<option>Channel: All Sources</option>
+<option>Direct Web &amp; App</option>
+<option>MakeMyTrip / Goibibo</option>
+<option>Booking.com</option>
+<option>Walk-In</option>
+<option>Phone / Front Desk</option>
+</select>
+<span class="material-symbols-outlined absolute right-2.5 top-2.5 text-[16px] pointer-events-none text-outline">unfold_more</span>
+</div>
+<button class="h-9 w-9 rounded-lg bg-surface-container-low flex items-center justify-center text-on-surface-variant hover:bg-surface-container-high transition-colors" title="Toggle Compact View">
+<span class="material-symbols-outlined text-[18px]">density_medium</span>
+</button>
+</div>
+</div>
+<!-- Arrivals Data Table -->
+<div class="overflow-x-auto">
+<table class="w-full text-left">
+<thead>
+<tr class="bg-surface-container-low text-on-surface-variant font-label-md text-label-md uppercase tracking-wider h-10">
+<th class="py-2 px-space-md font-semibold">Guest Details</th>
+<th class="py-2 px-space-sm font-semibold">Booking Ref</th>
+<th class="py-2 px-space-sm font-semibold">Room &amp; Stay</th>
+<th class="py-2 px-space-sm font-semibold">Room Status</th>
+<th class="py-2 px-space-sm font-semibold">ETA / Window</th>
+<th class="py-2 px-space-sm font-semibold">Billing Status</th>
+<th class="py-2 px-space-sm font-semibold">Source</th>
+<th class="py-2 px-space-md text-right font-semibold">Action</th>
+</tr>
+</thead>
+<tbody class="divide-y divide-surface-container-high font-body-md text-body-md text-on-surface">
+<!-- Guest 1: Ananya Sahoo (VIP Gold) -->
+<tr class="hover:bg-surface-container-low/60 transition-colors">
+<td class="py-2.5 px-space-md">
+<div class="flex items-center gap-space-sm">
+<div class="w-8 h-8 rounded-full bg-secondary-fixed text-on-secondary-fixed flex items-center justify-center font-headline-sm text-headline-sm shrink-0">
+                      AS
+                    </div>
+<div class="flex flex-col min-w-0">
+<div class="flex items-center gap-1.5">
+<span class="font-body-md-medium text-body-md-medium text-on-surface truncate">Ananya Sahoo</span>
+<span class="px-1.5 py-0.5 rounded bg-secondary-fixed text-on-secondary-fixed font-label-xs text-label-xs flex items-center gap-0.5">
+<span class="material-symbols-outlined text-[12px]">star</span> VIP Gold
+                        </span>
+</div>
+<span class="font-tabular-data text-tabular-data text-on-surface-variant text-[12px]">+91 98301 22910</span>
+</div>
+</div>
+</td>
+<td class="py-2.5 px-space-sm">
+<div class="flex flex-col">
+<span class="font-tabular-data text-tabular-data font-semibold text-on-surface">#HTL-9402</span>
+<span class="font-label-xs text-label-xs text-on-surface-variant">Booked 02 Oct</span>
+</div>
+</td>
+<td class="py-2.5 px-space-sm">
+<div class="flex flex-col">
+<span class="font-body-sm-medium text-body-sm-medium text-on-surface">Sea View Suite</span>
+<span class="font-label-xs text-label-xs text-on-surface-variant">3 Nights • 14–17 Oct</span>
+</div>
+</td>
+<td class="py-2.5 px-space-sm">
+<div class="flex items-center gap-1.5">
+<span class="px-2 py-1 rounded bg-primary-fixed text-primary font-tabular-data text-tabular-data font-bold">
+                      Room 208
+                    </span>
+<span class="material-symbols-outlined text-[16px] text-primary" title="Inspected &amp; Clean">verified</span>
+</div>
+</td>
+<td class="py-2.5 px-space-sm">
+<div class="flex flex-col">
+<span class="font-tabular-data text-tabular-data font-bold text-secondary">Now (At Desk)</span>
+<span class="font-label-xs text-label-xs text-on-surface-variant">Luggage stored #08</span>
+</div>
+</td>
+<td class="py-2.5 px-space-sm">
+<div class="flex flex-col">
+<span class="inline-flex items-center px-2 py-0.5 rounded-full bg-primary-fixed text-primary font-label-xs text-label-xs w-fit">
+                      Paid ₹24,500
+                    </span>
+<span class="font-label-xs text-label-xs text-on-surface-variant">Card Ending 4410</span>
+</div>
+</td>
+<td class="py-2.5 px-space-sm">
+<span class="font-label-xs text-label-xs px-2 py-0.5 rounded bg-surface-container-high text-on-surface truncate">
+                    Direct Web
+                  </span>
+</td>
+<td class="py-2.5 px-space-md text-right">
+<div class="flex items-center justify-end gap-1">
+<button class="h-8 px-3 rounded-lg bg-primary text-on-primary font-body-sm-medium text-body-sm-medium hover:bg-primary-container transition-colors shadow-sm flex items-center gap-1">
+<span>Check In</span>
+<kbd class="text-[10px] opacity-75 font-mono">↵</kbd>
+</button>
+<button class="p-1 rounded text-on-surface-variant hover:bg-surface-container-high hover:text-on-surface">
+<span class="material-symbols-outlined text-[18px]">more_vert</span>
+</button>
+</div>
+</td>
+</tr>
+<!-- Guest 2: Capt. Subrat Mohanty -->
+<tr class="hover:bg-surface-container-low/60 transition-colors">
+<td class="py-2.5 px-space-md">
+<div class="flex items-center gap-space-sm">
+<div class="w-8 h-8 rounded-full bg-surface-container-high text-on-surface flex items-center justify-center font-headline-sm text-headline-sm shrink-0">
+                      SM
+                    </div>
+<div class="flex flex-col min-w-0">
+<span class="font-body-md-medium text-body-md-medium text-on-surface truncate">Capt. Subrat Mohanty</span>
+<span class="font-tabular-data text-tabular-data text-on-surface-variant text-[12px]">+91 94370 18239</span>
+</div>
+</div>
+</td>
+<td class="py-2.5 px-space-sm">
+<div class="flex flex-col">
+<span class="font-tabular-data text-tabular-data font-semibold text-on-surface">#HTL-9411</span>
+<span class="font-label-xs text-label-xs text-on-surface-variant">Booked Yesterday</span>
+</div>
+</td>
+<td class="py-2.5 px-space-sm">
+<div class="flex flex-col">
+<span class="font-body-sm-medium text-body-sm-medium text-on-surface">Deluxe King</span>
+<span class="font-label-xs text-label-xs text-on-surface-variant">1 Night • 14–15 Oct</span>
+</div>
+</td>
+<td class="py-2.5 px-space-sm">
+<span class="px-2 py-1 rounded bg-primary-fixed text-primary font-tabular-data text-tabular-data font-bold">
+                    Room 104
+                  </span>
+</td>
+<td class="py-2.5 px-space-sm">
+<div class="flex flex-col">
+<span class="font-tabular-data text-tabular-data font-medium text-on-surface">14:30</span>
+<span class="font-label-xs text-label-xs text-primary font-medium">In ~45 mins</span>
+</div>
+</td>
+<td class="py-2.5 px-space-sm">
+<div class="flex flex-col">
+<span class="inline-flex items-center px-2 py-0.5 rounded-full bg-secondary-fixed text-on-secondary-fixed font-label-xs text-label-xs w-fit">
+                      Due ₹4,200
+                    </span>
+<span class="font-label-xs text-label-xs text-on-surface-variant">Pay At Desk</span>
+</div>
+</td>
+<td class="py-2.5 px-space-sm">
+<span class="font-label-xs text-label-xs px-2 py-0.5 rounded bg-surface-container-high text-on-surface truncate">
+                    Corporate (HAL)
+                  </span>
+</td>
+<td class="py-2.5 px-space-md text-right">
+<div class="flex items-center justify-end gap-1">
+<button class="h-8 px-2.5 rounded-lg bg-surface-container-low text-on-surface font-body-sm-medium text-body-sm-medium hover:bg-surface-container-high transition-colors">
+                      Pre-Register
+                    </button>
+<button class="p-1 rounded text-on-surface-variant hover:bg-surface-container-high hover:text-on-surface">
+<span class="material-symbols-outlined text-[18px]">more_vert</span>
+</button>
+</div>
+</td>
+</tr>
+<!-- Guest 3: Priya Sharma (UNASSIGNED ROOM HIGHLIGHT) -->
+<tr class="bg-secondary-fixed/15 hover:bg-secondary-fixed/25 transition-colors">
+<td class="py-2.5 px-space-md">
+<div class="flex items-center gap-space-sm">
+<div class="w-8 h-8 rounded-full bg-surface-container-high text-on-surface flex items-center justify-center font-headline-sm text-headline-sm shrink-0">
+                      PS
+                    </div>
+<div class="flex flex-col min-w-0">
+<span class="font-body-md-medium text-body-md-medium text-on-surface truncate">Priya Sharma</span>
+<span class="font-tabular-data text-tabular-data text-on-surface-variant text-[12px]">+91 88729 44102</span>
+</div>
+</div>
+</td>
+<td class="py-2.5 px-space-sm">
+<div class="flex flex-col">
+<span class="font-tabular-data text-tabular-data font-semibold text-on-surface">OTA-MMT-8812</span>
+<span class="font-label-xs text-label-xs text-on-surface-variant">MakeMyTrip</span>
+</div>
+</td>
+<td class="py-2.5 px-space-sm">
+<div class="flex flex-col">
+<span class="font-body-sm-medium text-body-sm-medium text-on-surface">Executive Suite</span>
+<span class="font-label-xs text-label-xs text-on-surface-variant">2 Nights • 14–16 Oct</span>
+</div>
+</td>
+<td class="py-2.5 px-space-sm">
+<!-- Prompt Mandate: prominent dashed/amber button '+ Assign Room' -->
+<button class="px-2.5 py-1 rounded bg-secondary-fixed text-on-secondary-fixed hover:bg-secondary-fixed-dim transition-colors font-body-sm-medium text-body-sm-medium flex items-center gap-1 shadow-sm">
+<span class="material-symbols-outlined text-[15px]">add_home</span>
+<span>+ Assign Room</span>
+</button>
+</td>
+<td class="py-2.5 px-space-sm">
+<div class="flex flex-col">
+<span class="font-tabular-data text-tabular-data font-medium text-on-surface">16:00</span>
+<span class="font-label-xs text-label-xs text-on-surface-variant">Standard Slot</span>
+</div>
+</td>
+<td class="py-2.5 px-space-sm">
+<div class="flex flex-col">
+<span class="inline-flex items-center px-2 py-0.5 rounded-full bg-primary-fixed text-primary font-label-xs text-label-xs w-fit">
+                      Paid ₹12,400
+                    </span>
+<span class="font-label-xs text-label-xs text-on-surface-variant">OTA Collect</span>
+</div>
+</td>
+<td class="py-2.5 px-space-sm">
+<span class="font-label-xs text-label-xs px-2 py-0.5 rounded bg-tertiary-fixed text-on-tertiary-fixed truncate font-semibold">
+                    MakeMyTrip
+                  </span>
+</td>
+<td class="py-2.5 px-space-md text-right">
+<div class="flex items-center justify-end gap-1">
+<button class="h-8 px-2.5 rounded-lg bg-surface-container-high text-on-surface font-body-sm-medium text-body-sm-medium hover:bg-surface-container-highest transition-colors">
+                      Assign &amp; Check In
+                    </button>
+<button class="p-1 rounded text-on-surface-variant hover:bg-surface-container-high hover:text-on-surface">
+<span class="material-symbols-outlined text-[18px]">more_vert</span>
+</button>
+</div>
+</td>
+</tr>
+<!-- Guest 4: Meera Das (Family) -->
+<tr class="hover:bg-surface-container-low/60 transition-colors">
+<td class="py-2.5 px-space-md">
+<div class="flex items-center gap-space-sm">
+<div class="w-8 h-8 rounded-full bg-surface-container-high text-on-surface flex items-center justify-center font-headline-sm text-headline-sm shrink-0">
+                      MD
+                    </div>
+<div class="flex flex-col min-w-0">
+<div class="flex items-center gap-1.5">
+<span class="font-body-md-medium text-body-md-medium text-on-surface truncate">Meera Das</span>
+<span class="px-1.5 py-0.5 rounded bg-surface-container-high text-on-surface font-label-xs text-label-xs">
+                          Family (2A+2C)
+                        </span>
+</div>
+<span class="font-tabular-data text-tabular-data text-on-surface-variant text-[12px]">+91 97771 90841</span>
+</div>
+</div>
+</td>
+<td class="py-2.5 px-space-sm">
+<div class="flex flex-col">
+<span class="font-tabular-data text-tabular-data font-semibold text-on-surface">#HTL-9388</span>
+<span class="font-label-xs text-label-xs text-on-surface-variant">Direct Call</span>
+</div>
+</td>
+<td class="py-2.5 px-space-sm">
+<div class="flex flex-col">
+<span class="font-body-sm-medium text-body-sm-medium text-on-surface">Premium Twin</span>
+<span class="font-label-xs text-label-xs text-on-surface-variant">4 Nights • 14–18 Oct</span>
+</div>
+</td>
+<td class="py-2.5 px-space-sm">
+<span class="px-2 py-1 rounded bg-surface-container-high text-on-surface font-tabular-data text-tabular-data font-semibold">
+                    Room 112
+                  </span>
+</td>
+<td class="py-2.5 px-space-sm">
+<div class="flex flex-col">
+<span class="font-tabular-data text-tabular-data font-medium text-tertiary">18:30 (Late)</span>
+<span class="font-label-xs text-label-xs text-on-surface-variant">Flight arriving 17:15</span>
+</div>
+</td>
+<td class="py-2.5 px-space-sm">
+<div class="flex flex-col">
+<span class="inline-flex items-center px-2 py-0.5 rounded-full bg-secondary-fixed text-on-secondary-fixed font-label-xs text-label-xs w-fit">
+                      Advance ₹3,000
+                    </span>
+<span class="font-label-xs text-label-xs text-on-surface-variant">Bal: ₹11,000 due</span>
+</div>
+</td>
+<td class="py-2.5 px-space-sm">
+<span class="font-label-xs text-label-xs px-2 py-0.5 rounded bg-surface-container-high text-on-surface truncate">
+                    Front Desk Call
+                  </span>
+</td>
+<td class="py-2.5 px-space-md text-right">
+<div class="flex items-center justify-end gap-1">
+<button class="h-8 px-2.5 rounded-lg bg-surface-container-low text-on-surface font-body-sm-medium text-body-sm-medium hover:bg-surface-container-high transition-colors">
+                      Express Reg
+                    </button>
+<button class="p-1 rounded text-on-surface-variant hover:bg-surface-container-high hover:text-on-surface">
+<span class="material-symbols-outlined text-[18px]">more_vert</span>
+</button>
+</div>
+</td>
+</tr>
+<!-- Guest 5: Rahul Patnaik -->
+<tr class="hover:bg-surface-container-low/60 transition-colors">
+<td class="py-2.5 px-space-md">
+<div class="flex items-center gap-space-sm">
+<div class="w-8 h-8 rounded-full bg-surface-container-high text-on-surface flex items-center justify-center font-headline-sm text-headline-sm shrink-0">
+                      RP
+                    </div>
+<div class="flex flex-col min-w-0">
+<span class="font-body-md-medium text-body-md-medium text-on-surface truncate">Rahul Patnaik</span>
+<span class="font-tabular-data text-tabular-data text-on-surface-variant text-[12px]">+91 91240 55182</span>
+</div>
+</div>
+</td>
+<td class="py-2.5 px-space-sm">
+<div class="flex flex-col">
+<span class="font-tabular-data text-tabular-data font-semibold text-on-surface">BKNG-61920</span>
+<span class="font-label-xs text-label-xs text-on-surface-variant">Booking.com</span>
+</div>
+</td>
+<td class="py-2.5 px-space-sm">
+<div class="flex flex-col">
+<span class="font-body-sm-medium text-body-sm-medium text-on-surface">Deluxe King</span>
+<span class="font-label-xs text-label-xs text-on-surface-variant">2 Nights • 14–16 Oct</span>
+</div>
+</td>
+<td class="py-2.5 px-space-sm">
+<span class="px-2 py-1 rounded bg-primary-fixed text-primary font-tabular-data text-tabular-data font-bold">
+                    Room 203
+                  </span>
+</td>
+<td class="py-2.5 px-space-sm">
+<div class="flex flex-col">
+<span class="font-tabular-data text-tabular-data font-medium text-on-surface">15:00</span>
+<span class="font-label-xs text-label-xs text-on-surface-variant">On Schedule</span>
+</div>
+</td>
+<td class="py-2.5 px-space-sm">
+<div class="flex flex-col">
+<span class="inline-flex items-center px-2 py-0.5 rounded-full bg-secondary-fixed text-on-secondary-fixed font-label-xs text-label-xs w-fit">
+                      Pay at Desk
+                    </span>
+<span class="font-label-xs text-label-xs text-on-surface-variant">₹8,500 due</span>
+</div>
+</td>
+<td class="py-2.5 px-space-sm">
+<span class="font-label-xs text-label-xs px-2 py-0.5 rounded bg-surface-container-high text-on-surface truncate">
+                    Booking.com
+                  </span>
+</td>
+<td class="py-2.5 px-space-md text-right">
+<div class="flex items-center justify-end gap-1">
+<button class="h-8 px-2.5 rounded-lg bg-surface-container-low text-on-surface font-body-sm-medium text-body-sm-medium hover:bg-surface-container-high transition-colors">
+                      Review
+                    </button>
+<button class="p-1 rounded text-on-surface-variant hover:bg-surface-container-high hover:text-on-surface">
+<span class="material-symbols-outlined text-[18px]">more_vert</span>
+</button>
+</div>
+</td>
+</tr>
+<!-- Guest 6: Rajesh Agrawal -->
+<tr class="hover:bg-surface-container-low/60 transition-colors">
+<td class="py-2.5 px-space-md">
+<div class="flex items-center gap-space-sm">
+<div class="w-8 h-8 rounded-full bg-surface-container-high text-on-surface flex items-center justify-center font-headline-sm text-headline-sm shrink-0">
+                      RA
+                    </div>
+<div class="flex flex-col min-w-0">
+<span class="font-body-md-medium text-body-md-medium text-on-surface truncate">Rajesh Agrawal</span>
+<span class="font-tabular-data text-tabular-data text-on-surface-variant text-[12px]">+91 99370 77621</span>
+</div>
+</div>
+</td>
+<td class="py-2.5 px-space-sm">
+<div class="flex flex-col">
+<span class="font-tabular-data text-tabular-data font-semibold text-on-surface">#HTL-9428</span>
+<span class="font-label-xs text-label-xs text-on-surface-variant">Direct Web</span>
+</div>
+</td>
+<td class="py-2.5 px-space-sm">
+<div class="flex flex-col">
+<span class="font-body-sm-medium text-body-sm-medium text-on-surface">Deluxe King</span>
+<span class="font-label-xs text-label-xs text-on-surface-variant">1 Night • 14–15 Oct</span>
+</div>
+</td>
+<td class="py-2.5 px-space-sm">
+<span class="px-2 py-1 rounded bg-primary-fixed text-primary font-tabular-data text-tabular-data font-bold">
+                    Room 214
+                  </span>
+</td>
+<td class="py-2.5 px-space-sm">
+<div class="flex flex-col">
+<span class="font-tabular-data text-tabular-data font-medium text-on-surface">17:00</span>
+<span class="font-label-xs text-label-xs text-on-surface-variant">Late Evening</span>
+</div>
+</td>
+<td class="py-2.5 px-space-sm">
+<div class="flex flex-col">
+<span class="inline-flex items-center px-2 py-0.5 rounded-full bg-primary-fixed text-primary font-label-xs text-label-xs w-fit">
+                      Paid ₹4,800
+                    </span>
+<span class="font-label-xs text-label-xs text-on-surface-variant">UPI #99210</span>
+</div>
+</td>
+<td class="py-2.5 px-space-sm">
+<span class="font-label-xs text-label-xs px-2 py-0.5 rounded bg-surface-container-high text-on-surface truncate">
+                    Direct App
+                  </span>
+</td>
+<td class="py-2.5 px-space-md text-right">
+<div class="flex items-center justify-end gap-1">
+<button class="h-8 px-2.5 rounded-lg bg-surface-container-low text-on-surface font-body-sm-medium text-body-sm-medium hover:bg-surface-container-high transition-colors">
+                      Pre-Register
+                    </button>
+<button class="p-1 rounded text-on-surface-variant hover:bg-surface-container-high hover:text-on-surface">
+<span class="material-symbols-outlined text-[18px]">more_vert</span>
+</button>
+</div>
+</td>
+</tr>
+<!-- Guest 7: Vikram Singhania -->
+<tr class="hover:bg-surface-container-low/60 transition-colors">
+<td class="py-2.5 px-space-md">
+<div class="flex items-center gap-space-sm">
+<div class="w-8 h-8 rounded-full bg-surface-container-high text-on-surface flex items-center justify-center font-headline-sm text-headline-sm shrink-0">
+                      VS
+                    </div>
+<div class="flex flex-col min-w-0">
+<div class="flex items-center gap-1.5">
+<span class="font-body-md-medium text-body-md-medium text-on-surface truncate">Vikram Singhania</span>
+<span class="px-1.5 py-0.5 rounded bg-surface-container-high text-on-surface font-label-xs text-label-xs">
+                          Repeat Guest (4x)
+                        </span>
+</div>
+<span class="font-tabular-data text-tabular-data text-on-surface-variant text-[12px]">+91 98110 33409</span>
+</div>
+</div>
+</td>
+<td class="py-2.5 px-space-sm">
+<div class="flex flex-col">
+<span class="font-tabular-data text-tabular-data font-semibold text-on-surface">#HTL-9430</span>
+<span class="font-label-xs text-label-xs text-on-surface-variant">Phone Resv</span>
+</div>
+</td>
+<td class="py-2.5 px-space-sm">
+<div class="flex flex-col">
+<span class="font-body-sm-medium text-body-sm-medium text-on-surface">Sea View Suite</span>
+<span class="font-label-xs text-label-xs text-on-surface-variant">5 Nights • 14–19 Oct</span>
+</div>
+</td>
+<td class="py-2.5 px-space-sm">
+<span class="px-2 py-1 rounded bg-primary-fixed text-primary font-tabular-data text-tabular-data font-bold">
+                    Room 302
+                  </span>
+</td>
+<td class="py-2.5 px-space-sm">
+<div class="flex flex-col">
+<span class="font-tabular-data text-tabular-data font-medium text-on-surface">19:30</span>
+<span class="font-label-xs text-label-xs text-on-surface-variant">Airport cab assigned</span>
+</div>
+</td>
+<td class="py-2.5 px-space-sm">
+<div class="flex flex-col">
+<span class="inline-flex items-center px-2 py-0.5 rounded-full bg-primary-fixed text-primary font-label-xs text-label-xs w-fit">
+                      Paid ₹38,000
+                    </span>
+<span class="font-label-xs text-label-xs text-on-surface-variant">Net Banking</span>
+</div>
+</td>
+<td class="py-2.5 px-space-sm">
+<span class="font-label-xs text-label-xs px-2 py-0.5 rounded bg-surface-container-high text-on-surface truncate">
+                    Direct Front Desk
+                  </span>
+</td>
+<td class="py-2.5 px-space-md text-right">
+<div class="flex items-center justify-end gap-1">
+<button class="h-8 px-2.5 rounded-lg bg-surface-container-low text-on-surface font-body-sm-medium text-body-sm-medium hover:bg-surface-container-high transition-colors">
+                      Pre-Register
+                    </button>
+<button class="p-1 rounded text-on-surface-variant hover:bg-surface-container-high hover:text-on-surface">
+<span class="material-symbols-outlined text-[18px]">more_vert</span>
+</button>
+</div>
+</td>
+</tr>
+</tbody>
+</table>
+</div>
+<!-- Table Pagination and Stats Footer -->
+<div class="h-12 px-space-md bg-surface-container-low flex items-center justify-between">
+<div class="flex items-center gap-space-sm text-on-surface-variant font-label-xs text-label-xs">
+<span>Showing 7 of 7 Arrivals</span>
+<span class="text-outline">•</span>
+<span>Unassigned Room Alerts: <strong class="text-secondary font-bold">1 reservation</strong></span>
+</div>
+<div class="flex items-center gap-2">
+<span class="font-label-xs text-label-xs text-on-surface-variant">Autorefresh in 42s</span>
+<button class="p-1 rounded text-primary hover:bg-surface-container-high transition-colors">
+<span class="material-symbols-outlined text-[18px]">refresh</span>
+</button>
+</div>
+</div>
+</div>
+<!-- Quick Operational Highlights & Live Activity Bar -->
+<div class="grid grid-cols-1 md:grid-cols-2 gap-space-md">
+<!-- Live Front Desk Intercom & Task Notes -->
+<div class="bg-surface-container-lowest rounded-xl p-space-md shadow-sm flex flex-col justify-between">
+<div class="flex items-center justify-between mb-2">
+<span class="font-headline-sm text-headline-sm text-on-surface flex items-center gap-2">
+<span class="material-symbols-outlined text-primary text-[20px]">notifications_active</span>
+              Desk Duty Noticeboard
+            </span>
+<span class="font-label-xs text-label-xs px-2 py-0.5 rounded-full bg-secondary-fixed text-on-secondary-fixed font-semibold">Shift B (Evening)</span>
+</div>
+<p class="font-body-sm text-body-sm text-on-surface-variant mb-space-sm">
+            VIP Guest Ananya Sahoo (Room 208) requested beach-facing sunrise setup &amp; extra feather pillows. Housekeeping supervisor notified.
+          </p>
+<div class="flex items-center justify-between pt-2">
+<div class="flex items-center gap-1.5 font-label-xs text-label-xs text-on-surface-variant">
+<span class="material-symbols-outlined text-[16px] text-primary">person</span>
+<span>Logged by Rakesh (Proprietor)</span>
+</div>
+<button class="font-label-xs text-label-xs text-primary font-bold hover:underline">
+              + Add Log Entry
+            </button>
+</div>
+</div>
+<!-- Identity Compliance & Form-C Tracker -->
+<div class="bg-surface-container-lowest rounded-xl p-space-md shadow-sm flex flex-col justify-between">
+<div class="flex items-center justify-between mb-2">
+<span class="font-headline-sm text-headline-sm text-on-surface flex items-center gap-2">
+<span class="material-symbols-outlined text-secondary text-[20px]">policy</span>
+              Regulatory Compliance
+            </span>
+<span class="font-label-xs text-label-xs px-2 py-0.5 rounded-full bg-surface-container-high text-primary font-bold">Puri Police Sync</span>
+</div>
+<div class="space-y-1.5">
+<div class="flex items-center justify-between font-body-sm text-body-sm">
+<span class="text-on-surface">Aadhaar Verification</span>
+<span class="font-tabular-data text-tabular-data text-primary font-semibold">31 / 34 Validated</span>
+</div>
+<div class="w-full bg-surface-container-high rounded-full h-1.5 overflow-hidden">
+<div class="bg-primary h-full rounded-full" style="width: 91%;"></div>
+</div>
+<p class="font-label-xs text-label-xs text-tertiary flex items-center gap-1 pt-1">
+<span class="material-symbols-outlined text-[14px]">warning</span>
+              Foreign national Form-C e-filing pending for Room 302
+            </p>
+</div>
+<div class="pt-2 text-right">
+<button class="font-label-xs text-label-xs text-primary font-bold hover:underline">
+              Open Compliance Desk →
+            </button>
+</div>
+</div>
+</div>
+</div>
+<!-- Right Side Panel: 30% width (approx 3.5 cols) -->
+<div class="col-span-12 xl:col-span-4 flex flex-col gap-space-md">
+<!-- Section A: Room Status Summary by Floor -->
+<div class="bg-surface-container-lowest rounded-xl shadow-sm p-space-md flex flex-col">
+<div class="flex items-center justify-between pb-space-sm">
+<div class="flex items-center gap-2">
+<span class="w-7 h-7 rounded-lg bg-surface-container-high flex items-center justify-center text-primary">
+<span class="material-symbols-outlined text-[18px]">domain</span>
+</span>
+<div>
+<h2 class="font-headline-sm text-headline-sm text-on-surface">Room Status by Floor</h2>
+<span class="font-label-xs text-label-xs text-on-surface-variant">Real-time Housekeeping View</span>
+</div>
+</div>
+<button class="p-1 rounded text-on-surface-variant hover:bg-surface-container-high hover:text-on-surface">
+<span class="material-symbols-outlined text-[18px]">more_horiz</span>
+</button>
+</div>
+<!-- Color Legend for Housekeeping -->
+<div class="grid grid-cols-4 gap-1 py-2 px-space-xs bg-surface-container-low rounded-lg my-2 font-label-xs text-label-xs">
+<div class="flex items-center gap-1 text-on-surface">
+<span class="w-2.5 h-2.5 rounded-full bg-primary shrink-0"></span>
+<span>Clean</span>
+</div>
+<div class="flex items-center gap-1 text-on-surface">
+<span class="w-2.5 h-2.5 rounded-full bg-secondary shrink-0"></span>
+<span>Dirty</span>
+</div>
+<div class="flex items-center gap-1 text-on-surface">
+<span class="w-2.5 h-2.5 rounded-full bg-primary-fixed-dim shrink-0"></span>
+<span>Inspected</span>
+</div>
+<div class="flex items-center gap-1 text-on-surface">
+<span class="w-2.5 h-2.5 rounded-full bg-tertiary shrink-0"></span>
+<span>OOO</span>
+</div>
+</div>
+<!-- Floors List -->
+<div class="space-y-space-md my-space-xs">
+<!-- Floor 1 -->
+<div class="p-space-sm rounded-lg bg-surface-container-low/70 flex flex-col gap-1.5">
+<div class="flex items-center justify-between">
+<span class="font-body-md-medium text-body-md-medium text-on-surface">Floor 1 • Ground &amp; Garden</span>
+<span class="font-tabular-data text-tabular-data font-bold text-on-surface">14 Rooms</span>
+</div>
+<!-- Visual Bar Segment -->
+<div class="w-full h-2.5 rounded-full bg-surface-container-high flex overflow-hidden">
+<div class="bg-primary h-full" style="width: 71.4%;" title="Clean: 10"></div>
+<div class="bg-secondary h-full" style="width: 14.3%;" title="Dirty: 2"></div>
+<div class="bg-primary-fixed-dim h-full" style="width: 7.1%;" title="Inspected: 1"></div>
+<div class="bg-tertiary h-full" style="width: 7.2%;" title="OOO: 1"></div>
+</div>
+<div class="flex items-center justify-between text-[11px] font-tabular-data text-on-surface-variant pt-0.5">
+<span>Clean: 10</span>
+<span>Dirty: 2</span>
+<span>Inspected: 1</span>
+<span class="text-tertiary font-medium">OOO: 1</span>
+</div>
+<div class="mt-0.5 px-2 py-1 rounded bg-tertiary-fixed/40 text-on-tertiary-fixed font-label-xs text-label-xs flex items-center justify-between">
+<span class="flex items-center gap-1">
+<span class="material-symbols-outlined text-[13px]">handyman</span> Room 107 (Plumbing repair)
+              </span>
+<span>Est. 18:00</span>
+</div>
+</div>
+<!-- Floor 2 -->
+<div class="p-space-sm rounded-lg bg-surface-container-low/70 flex flex-col gap-1.5">
+<div class="flex items-center justify-between">
+<span class="font-body-md-medium text-body-md-medium text-on-surface">Floor 2 • Sea View &amp; Deluxe</span>
+<span class="font-tabular-data text-tabular-data font-bold text-on-surface">16 Rooms</span>
+</div>
+<!-- Visual Bar Segment -->
+<div class="w-full h-2.5 rounded-full bg-surface-container-high flex overflow-hidden">
+<div class="bg-primary h-full" style="width: 75%;" title="Clean: 12"></div>
+<div class="bg-secondary h-full" style="width: 18.75%;" title="Dirty: 3"></div>
+<div class="bg-primary-fixed-dim h-full" style="width: 6.25%;" title="Inspected: 1"></div>
+</div>
+<div class="flex items-center justify-between text-[11px] font-tabular-data text-on-surface-variant pt-0.5">
+<span>Clean: 12</span>
+<span>Dirty: 3</span>
+<span>Inspected: 1</span>
+<span class="text-on-surface-variant">OOO: 0</span>
+</div>
+</div>
+<!-- Floor 3 -->
+<div class="p-space-sm rounded-lg bg-surface-container-low/70 flex flex-col gap-1.5">
+<div class="flex items-center justify-between">
+<span class="font-body-md-medium text-body-md-medium text-on-surface">Floor 3 • Suites &amp; Executive</span>
+<span class="font-tabular-data text-tabular-data font-bold text-on-surface">12 Rooms</span>
+</div>
+<!-- Visual Bar Segment -->
+<div class="w-full h-2.5 rounded-full bg-surface-container-high flex overflow-hidden">
+<div class="bg-primary h-full" style="width: 66.6%;" title="Clean: 8"></div>
+<div class="bg-secondary h-full" style="width: 16.7%;" title="Dirty: 2"></div>
+<div class="bg-primary-fixed-dim h-full" style="width: 8.3%;" title="Inspected: 1"></div>
+<div class="bg-tertiary h-full" style="width: 8.4%;" title="OOO: 1"></div>
+</div>
+<div class="flex items-center justify-between text-[11px] font-tabular-data text-on-surface-variant pt-0.5">
+<span>Clean: 8</span>
+<span>Dirty: 2</span>
+<span>Inspected: 1</span>
+<span class="text-tertiary font-medium">OOO: 1</span>
+</div>
+<div class="mt-0.5 px-2 py-1 rounded bg-tertiary-fixed/40 text-on-tertiary-fixed font-label-xs text-label-xs flex items-center justify-between">
+<span class="flex items-center gap-1">
+<span class="material-symbols-outlined text-[13px]">ac_unit</span> Room 304 (AC Service)
+              </span>
+<span>Est. Tomorrow</span>
+</div>
+</div>
+</div>
+<!-- Floor Quick Actions -->
+<div class="mt-space-sm flex items-center gap-2">
+<button class="flex-1 h-9 rounded-lg bg-primary text-on-primary font-body-sm-medium text-body-sm-medium hover:bg-primary-container transition-colors shadow-sm flex items-center justify-center gap-1.5">
+<span class="material-symbols-outlined text-[18px]">mop</span>
+<span>Dispatch Housekeeping</span>
+<kbd class="px-1 py-0.5 rounded bg-primary-container text-on-primary-container font-kbd-shortcut text-kbd-shortcut">H</kbd>
+</button>
+<button class="h-9 px-space-md rounded-lg bg-surface-container-low text-on-surface font-body-sm-medium text-body-sm-medium hover:bg-surface-container-high transition-colors" title="View Housekeeping Roster">
+<span class="material-symbols-outlined text-[18px]">calendar_view_week</span>
+</button>
+</div>
+</div>
+<!-- Section B: Night Audit & Operations Reminder Box -->
+<div class="bg-surface-container-lowest rounded-xl shadow-sm p-space-md flex flex-col justify-between relative overflow-hidden">
+<div class="absolute top-0 left-0 right-0 h-1 bg-gradient-to-r from-secondary to-tertiary"></div>
+<div>
+<div class="flex items-center justify-between mb-space-sm">
+<div class="flex items-center gap-2">
+<span class="w-8 h-8 rounded-lg bg-secondary-fixed flex items-center justify-center text-secondary">
+<span class="material-symbols-outlined text-[18px]">bedtime</span>
+</span>
+<div>
+<h2 class="font-headline-sm text-headline-sm text-on-surface">Night Audit System</h2>
+<span class="font-label-xs text-label-xs text-on-surface-variant">Automated Close of Day</span>
+</div>
+</div>
+<span class="px-2 py-0.5 rounded-full bg-secondary-fixed text-on-secondary-fixed font-label-xs text-label-xs font-bold">
+              Stage 1 of 4
+            </span>
+</div>
+<!-- Audit Countdown Box -->
+<div class="p-space-sm rounded-lg bg-surface-container-low flex items-center justify-between mb-space-md">
+<div class="flex items-center gap-2.5">
+<span class="material-symbols-outlined text-secondary text-[22px]">timer</span>
+<div class="flex flex-col">
+<span class="font-label-xs text-label-xs text-on-surface-variant uppercase">Audit Countdown</span>
+<span class="font-tabular-data text-tabular-data font-bold text-on-surface">5 hrs 18 mins</span>
+</div>
+</div>
+<span class="font-label-xs text-label-xs text-on-surface-variant">Scheduled 02:00 AM IST</span>
+</div>
+<!-- Pending Actions Checklist -->
+<div class="flex flex-col gap-space-sm mb-space-md">
+<span class="font-label-md text-label-md uppercase tracking-wider text-on-surface font-bold">
+              Pending Actions Before Audit
+            </span>
+<!-- Checklist Item 1 -->
+<div class="flex items-start gap-2.5 p-2 rounded-lg bg-surface-container-low/50 hover:bg-surface-container-low transition-colors">
+<span class="material-symbols-outlined text-tertiary text-[18px] shrink-0 mt-0.5">pending_actions</span>
+<div class="flex flex-col min-w-0">
+<span class="font-body-sm-medium text-body-sm-medium text-on-surface">3 Pending Departures</span>
+<span class="font-label-xs text-label-xs text-on-surface-variant">Require settlement or folio extension to avoid rollover penalty</span>
+</div>
+</div>
+<!-- Checklist Item 2 -->
+<div class="flex items-start gap-2.5 p-2 rounded-lg bg-surface-container-low/50 hover:bg-surface-container-low transition-colors">
+<span class="material-symbols-outlined text-secondary text-[18px] shrink-0 mt-0.5">account_balance_wallet</span>
+<div class="flex flex-col min-w-0">
+<span class="font-body-sm-medium text-body-sm-medium text-on-surface">1 Unallocated Advance</span>
+<span class="font-label-xs text-label-xs text-on-surface-variant">₹5,000 received from OTA-MMT without voucher tagging</span>
+</div>
+</div>
+<!-- Checklist Item 3 -->
+<div class="flex items-start gap-2.5 p-2 rounded-lg bg-surface-container-low/50 hover:bg-surface-container-low transition-colors">
+<span class="material-symbols-outlined text-tertiary text-[18px] shrink-0 mt-0.5">fingerprint</span>
+<div class="flex flex-col min-w-0">
+<span class="font-body-sm-medium text-body-sm-medium text-on-surface">2 ID Verifications Pending</span>
+<span class="font-label-xs text-label-xs text-on-surface-variant">Aadhaar / Foreigner Form-C registration incomplete</span>
+</div>
+</div>
+</div>
+</div>
+<!-- Audit Action Button -->
+<div class="pt-space-xs">
+<button class="w-full h-10 rounded-lg bg-surface-container-high hover:bg-surface-container-highest text-on-surface transition-colors font-body-sm-medium text-body-sm-medium flex items-center justify-center gap-2 shadow-sm">
+<span class="material-symbols-outlined text-primary text-[18px]">fact_check</span>
+<span>Run Pre-Audit Health Check</span>
+</button>
+</div>
+</div>
+<!-- Quick Desk Metrics & Revenue Widget -->
+<div class="bg-surface-container-lowest rounded-xl shadow-sm p-space-md flex flex-col justify-between">
+<div class="flex items-center justify-between mb-space-sm">
+<span class="font-headline-sm text-headline-sm text-on-surface flex items-center gap-1.5">
+<span class="material-symbols-outlined text-primary text-[20px]">currency_rupee</span>
+            Cash Drawer &amp; POS
+          </span>
+<span class="font-label-xs text-label-xs text-primary font-bold">Terminal #01 Active</span>
+</div>
+<div class="grid grid-cols-2 gap-space-sm mb-space-sm">
+<div class="p-2.5 rounded-lg bg-surface-container-low">
+<span class="font-label-xs text-label-xs text-on-surface-variant uppercase">Cash in Till</span>
+<div class="font-tabular-data text-tabular-data font-bold text-on-surface mt-0.5">₹18,450.00</div>
+</div>
+<div class="p-2.5 rounded-lg bg-surface-container-low">
+<span class="font-label-xs text-label-xs text-on-surface-variant uppercase">UPI / Card Settled</span>
+<div class="font-tabular-data text-tabular-data font-bold text-on-surface mt-0.5">₹78,210.00</div>
+</div>
+</div>
+<div class="flex items-center justify-between font-label-xs text-label-xs text-on-surface-variant">
+<span>Shift Cashier: Rakesh</span>
+<button class="text-primary font-bold hover:underline">Reconcile Cash →</button>
+</div>
+</div>
+</div>
+</div>
+<!-- Inline Script for Tab & Shortcut Micro-interactions -->
+<script>
+    document.addEventListener('keydown', function(e) {
+      // Hotkey 'N' for New Reservation
+      if ((e.key === 'n' || e.key === 'N') && !['INPUT', 'TEXTAREA'].includes(document.activeElement.tagName)) {
+        e.preventDefault();
+        alert('Quick Action: Open New Reservation Modal');
+      }
+      // Hotkey 'W' for Quick Walk-In
+      if ((e.key === 'w' || e.key === 'W') && !['INPUT', 'TEXTAREA'].includes(document.activeElement.tagName)) {
+        e.preventDefault();
+        alert('Quick Action: Open Walk-In Guest Form');
+      }
+      // Hotkey 'H' for Dispatch Housekeeping
+      if ((e.key === 'h' || e.key === 'H') && !['INPUT', 'TEXTAREA'].includes(document.activeElement.tagName)) {
+        e.preventDefault();
+        alert('Housekeeping Roster: Dispatch Alert Broadcasted');
+      }
+    });
+  </script>
+</div></main></div></body></html>

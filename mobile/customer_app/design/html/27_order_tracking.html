@@ -1,0 +1,308 @@
+<!DOCTYPE html>
+
+<html lang="en"><head><meta charset="utf-8"/><meta content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" name="viewport"/><meta content="mobile_stack" name="shell-type"/><link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:opsz,wght,FILL,GRAD@20..48,100..700,0..1,-50..200" rel="stylesheet"/><link href="https://fonts.googleapis.com" rel="preconnect"/><link crossorigin="" href="https://fonts.gstatic.com" rel="preconnect"/><link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&amp;family=Plus+Jakarta+Sans:wght@600;700&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/><style>@layer base{html,body{width:100vw;margin:0;padding:0;}body{overscroll-behavior:none;}.pb-safe{padding-bottom:env(safe-area-inset-bottom,0px);}.pt-safe{padding-top:env(safe-area-inset-top,0px);}main>:first-child{margin-top:0!important;}main>:last-child{margin-bottom:0!important;}}::-webkit-scrollbar{display:none;}</style><script src="https://cdn.tailwindcss.com"></script><script id="tailwind-config">tailwind.config = { darkMode: "class", theme: { extend: { colors: { "on-secondary": "#ffffff", "primary-container": "#0f766e", "on-surface": "#1a1c1b", "on-tertiary": "#ffffff", "primary-fixed": "#9cf2e8", "inverse-primary": "#80d5cb", "secondary-container": "#fea619", "tertiary-fixed": "#ffdad8", "on-primary-fixed": "#00201d", "on-secondary-fixed": "#2a1700", "outline-variant": "#bdc9c6", "on-tertiary-fixed-variant": "#92011a", "surface-container-lowest": "#ffffff", "secondary": "#855300", "on-primary-container": "#a3faef", "surface-dim": "#dadad7", "primary": "#005c55", "surface-variant": "#e2e3e0", "on-error": "#ffffff", "surface-bright": "#f9f9f6", "on-secondary-container": "#684000", "on-primary-fixed-variant": "#00504a", "on-secondary-fixed-variant": "#653e00", "background": "#f9f9f6", "outline": "#6e7977", "surface-container-high": "#e8e8e5", "primary-fixed-dim": "#80d5cb", "on-surface-variant": "#3e4947", "tertiary-fixed-dim": "#ffb3b0", "surface-container": "#eeeeeb", "on-primary": "#ffffff", "tertiary": "#a11323", "surface": "#f9f9f6", "error-container": "#ffdad6", "error": "#ba1a1a", "surface-container-highest": "#e2e3e0", "secondary-fixed-dim": "#ffb95f", "surface-tint": "#006a63", "surface-container-low": "#f4f4f1", "on-tertiary-fixed": "#410006", "inverse-surface": "#2f312f", "on-tertiary-container": "#ffe4e2", "inverse-on-surface": "#f1f1ee", "secondary-fixed": "#ffddb8", "on-error-container": "#93000a", "tertiary-container": "#c43038", "on-background": "#1a1c1b" }, borderRadius: { "DEFAULT": "0.25rem", "lg": "0.5rem", "xl": "0.75rem", "full": "9999px" }, spacing: { "space-xxs": "0.25rem", "space-2xl": "3rem", "space-sm": "0.75rem", "margin": "1rem", "space-lg": "1.5rem", "gutter-compact": "0.75rem", "margin-expanded": "1.5rem", "gutter": "1rem", "space-xl": "2rem", "space-md": "1rem", "space-xs": "0.5rem" }, fontFamily: { "body-sm": ["Inter"], "body-lg": ["Inter"], "headline-lg": ["Plus Jakarta Sans"], "label-md": ["Inter"], "headline-md": ["Plus Jakarta Sans"], "body-md": ["Inter"], "display-lg": ["Plus Jakarta Sans"], "headline-sm": ["Plus Jakarta Sans"], "display-md": ["Plus Jakarta Sans"], "numeric-currency-md": ["Inter"], "label-lg": ["Inter"], "numeric-currency-lg": ["Inter"], "label-sm": ["Inter"], "title-lg": ["Plus Jakarta Sans"] }, fontSize: { "body-sm": ["12px", { "lineHeight": "16px", "fontWeight": "400" }], "body-lg": ["16px", { "lineHeight": "24px", "fontWeight": "400" }], "headline-lg": ["24px", { "lineHeight": "32px", "letterSpacing": "-0.01em", "fontWeight": "700" }], "label-md": ["12px", { "lineHeight": "16px", "letterSpacing": "0.02em", "fontWeight": "600" }], "headline-md": ["20px", { "lineHeight": "28px", "fontWeight": "600" }], "body-md": ["14px", { "lineHeight": "20px", "fontWeight": "400" }], "display-lg": ["32px", { "lineHeight": "40px", "letterSpacing": "-0.02em", "fontWeight": "700" }], "headline-sm": ["18px", { "lineHeight": "24px", "fontWeight": "600" }], "display-md": ["28px", { "lineHeight": "36px", "letterSpacing": "-0.01em", "fontWeight": "700" }], "numeric-currency-md": ["16px", { "lineHeight": "20px", "fontWeight": "600" }], "label-lg": ["14px", { "lineHeight": "20px", "fontWeight": "600" }], "numeric-currency-lg": ["24px", { "lineHeight": "28px", "letterSpacing": "-0.01em", "fontWeight": "700" }], "label-sm": ["11px", { "lineHeight": "14px", "letterSpacing": "0.04em", "fontWeight": "600" }], "title-lg": ["16px", { "lineHeight": "22px", "fontWeight": "600" }] } } } };</script><style>
+    body {
+      min-height: max(884px, 100dvh);
+    }
+  </style>
+  </head><body class="bg-surface font-body-md text-body-md text-on-surface antialiased flex flex-col min-h-screen"><header class="fixed top-0 inset-x-0 z-50 bg-surface/85 backdrop-blur-xl pt-safe shadow-[0_1px_8px_rgba(0,0,0,0.04)]"><div class="h-16 px-margin flex items-center justify-between"><div class="flex items-center gap-space-xs"><button aria-label="Go back" class="w-12 h-12 flex items-center justify-center rounded-full text-on-surface hover:bg-surface-container-high transition-colors" onclick="history.back()" type="button"><span class="material-symbols-outlined text-[24px]">arrow_back</span></button><div class="flex flex-col"><h1 class="font-title-lg text-title-lg text-on-surface truncate">Order Tracking</h1><span class="font-label-sm text-label-sm text-on-surface-variant flex items-center gap-1"><span class="w-1.5 h-1.5 rounded-full bg-primary-container inline-block"></span>Table T4</span></div></div><div class="flex items-center gap-space-xxs"><button aria-label="Search menu" class="w-12 h-12 flex items-center justify-center rounded-full text-on-surface-variant hover:text-on-surface hover:bg-surface-container-high transition-colors" type="button"><span class="material-symbols-outlined text-[22px]">search</span></button><button aria-label="Café information" class="w-12 h-12 flex items-center justify-center rounded-full text-on-surface-variant hover:text-on-surface hover:bg-surface-container-high transition-colors" type="button"><span class="material-symbols-outlined text-[22px]">info</span></button><div class="w-8 h-8 rounded-full bg-primary flex items-center justify-center ml-space-xxs"><span class="material-symbols-outlined text-on-primary text-[18px]">person</span></div></div></div></header><main class="flex-1 flex flex-col relative w-full pt-16 bg-surface pb-safe"><div class="flex flex-col w-full pb-8">
+<div class="px-margin flex flex-col gap-space-lg">
+<!-- Hero Order Status Card -->
+<section class="relative overflow-hidden rounded-xl bg-surface-container-lowest p-space-lg shadow-sm">
+<div class="absolute -right-8 -top-8 w-32 h-32 rounded-full bg-primary/5 pointer-events-none"></div>
+<!-- Order ID & Live Pulse Chip -->
+<div class="flex items-center justify-between gap-space-sm mb-space-md">
+<span class="font-label-md text-label-md tracking-wider uppercase px-3 py-1 rounded-full bg-surface-container font-mono text-on-surface">
+          Order #MB-4092
+        </span>
+<div class="flex items-center gap-1.5 px-3 py-1 rounded-full bg-primary/10 text-primary">
+<span class="relative flex h-2 w-2">
+<span class="animate-ping absolute inline-flex h-full w-full rounded-full bg-primary opacity-75"></span>
+<span class="relative inline-flex rounded-full h-2 w-2 bg-primary"></span>
+</span>
+<span class="font-label-sm text-label-sm font-semibold">Kitchen Active</span>
+</div>
+</div>
+<!-- Chef / Cooking Pot Visual & Status Header -->
+<div class="flex items-start gap-space-md mb-space-lg">
+<div class="relative w-16 h-16 rounded-xl bg-primary/10 flex items-center justify-center shrink-0">
+<span class="material-symbols-outlined text-[36px] text-primary select-none animate-bounce" style="animation-duration: 2.2s;">soup_kitchen</span>
+<div class="absolute -bottom-1 -right-1 w-5 h-5 rounded-full bg-secondary-container flex items-center justify-center">
+<span class="material-symbols-outlined text-on-secondary text-[14px]">local_fire_department</span>
+</div>
+</div>
+<div class="flex flex-col min-w-0">
+<h2 class="font-headline-md text-headline-md text-on-surface leading-tight">
+            Order is Being Prepared
+          </h2>
+<p class="font-body-md text-body-md text-on-surface-variant mt-0.5">
+            The chef is handcrafting your freshly brewed chai and toasts.
+          </p>
+</div>
+</div>
+<!-- Estimated Time Box -->
+<div class="rounded-lg bg-surface-container-low p-space-md mb-space-md flex items-center justify-between">
+<div class="flex items-center gap-space-xs">
+<div class="w-10 h-10 rounded-full bg-primary/10 flex items-center justify-center text-primary shrink-0">
+<span class="material-symbols-outlined text-[20px]">timer</span>
+</div>
+<div class="flex flex-col">
+<span class="font-label-sm text-label-sm text-on-surface-variant">Estimated wait</span>
+<span class="font-display-md text-display-md text-primary leading-none tracking-tight">about 12 min</span>
+</div>
+</div>
+<div class="text-right">
+<span class="font-label-sm text-label-sm text-on-surface-variant block">Serving by</span>
+<span class="font-label-lg text-label-lg text-on-surface font-semibold">~ 4:38 PM</span>
+</div>
+</div>
+<!-- Progress Meter (65%) -->
+<div class="flex flex-col gap-1.5">
+<div class="flex justify-between items-center text-on-surface-variant font-label-sm text-label-sm">
+<span>Kitchen Stage 3 of 5</span>
+<span class="text-primary font-semibold">65% Ready</span>
+</div>
+<div class="w-full h-2.5 rounded-full bg-surface-container overflow-hidden relative">
+<div class="h-full rounded-full bg-primary transition-all duration-700 ease-out relative overflow-hidden" style="width: 65%;">
+<div class="absolute inset-0 bg-gradient-to-r from-transparent via-white/30 to-transparent animate-[shimmer_2s_infinite]"></div>
+</div>
+</div>
+</div>
+</section>
+<!-- Live 5-Step Order Status Timeline -->
+<section class="rounded-xl bg-surface-container-lowest p-space-lg shadow-sm">
+<div class="flex items-center justify-between mb-space-md">
+<h3 class="font-headline-sm text-headline-sm text-on-surface">Kitchen Tracker</h3>
+<span class="font-label-sm text-label-sm text-on-surface-variant">Live updates</span>
+</div>
+<div class="flex flex-col">
+<!-- Step 1: Placed (Completed) -->
+<div class="flex gap-space-md relative pb-6">
+<div class="absolute left-4 top-8 -bottom-0 w-0.5 bg-primary"></div>
+<div class="w-8 h-8 rounded-full bg-primary text-on-primary flex items-center justify-center shrink-0 z-10 shadow-sm">
+<span class="material-symbols-outlined text-[18px]">check</span>
+</div>
+<div class="flex flex-col flex-1 min-w-0 pt-1">
+<div class="flex items-center justify-between">
+<span class="font-label-lg text-label-lg text-on-surface font-semibold">Placed</span>
+<span class="font-label-sm text-label-sm text-on-surface-variant">16:22</span>
+</div>
+<p class="font-body-sm text-body-sm text-on-surface-variant">Token #MB-4092 received digitally</p>
+</div>
+</div>
+<!-- Step 2: Accepted (Completed) -->
+<div class="flex gap-space-md relative pb-6">
+<div class="absolute left-4 top-8 -bottom-0 w-0.5 bg-primary"></div>
+<div class="w-8 h-8 rounded-full bg-primary text-on-primary flex items-center justify-center shrink-0 z-10 shadow-sm">
+<span class="material-symbols-outlined text-[18px]">check</span>
+</div>
+<div class="flex flex-col flex-1 min-w-0 pt-1">
+<div class="flex items-center justify-between">
+<span class="font-label-lg text-label-lg text-on-surface font-semibold">Accepted</span>
+<span class="font-label-sm text-label-sm text-on-surface-variant">16:23</span>
+</div>
+<p class="font-body-sm text-body-sm text-on-surface-variant">Captain confirmed items for Table T4</p>
+</div>
+</div>
+<!-- Step 3: Preparing (In Progress - Active) -->
+<div class="flex gap-space-md relative pb-6">
+<div class="absolute left-4 top-8 -bottom-0 w-0.5 bg-surface-container-high"></div>
+<div class="relative w-8 h-8 rounded-full bg-surface-container-lowest flex items-center justify-center shrink-0 z-10">
+<span class="animate-ping absolute inline-flex h-8 w-8 rounded-full bg-primary/30"></span>
+<div class="w-8 h-8 rounded-full bg-primary text-on-primary flex items-center justify-center relative">
+<span class="material-symbols-outlined text-[18px]">skillet</span>
+</div>
+</div>
+<div class="flex flex-col flex-1 min-w-0 pt-0.5">
+<div class="flex items-center justify-between">
+<div class="flex items-center gap-2">
+<span class="font-label-lg text-label-lg text-primary font-bold">Preparing</span>
+<span class="px-2 py-0.5 rounded-full bg-secondary-container/20 text-on-secondary-container font-label-sm text-label-sm font-semibold">In oven &amp; brew</span>
+</div>
+<span class="font-label-sm text-label-sm text-primary font-semibold">Current</span>
+</div>
+<div class="mt-1.5 p-space-xs rounded-lg bg-surface-container-low flex items-center gap-space-xs">
+<span class="material-symbols-outlined text-primary text-[18px]">restaurant_menu</span>
+<span class="font-body-sm text-body-sm text-on-surface font-medium">Chef is making your items right now</span>
+</div>
+</div>
+</div>
+<!-- Step 4: Ready (Upcoming) -->
+<div class="flex gap-space-md relative pb-6">
+<div class="absolute left-4 top-8 -bottom-0 w-0.5 bg-surface-container-high"></div>
+<div class="w-8 h-8 rounded-full bg-surface-container-high text-on-surface-variant flex items-center justify-center shrink-0 z-10">
+<span class="material-symbols-outlined text-[18px]">notifications</span>
+</div>
+<div class="flex flex-col flex-1 min-w-0 pt-1">
+<div class="flex items-center justify-between">
+<span class="font-label-lg text-label-lg text-on-surface-variant">Ready</span>
+<span class="font-label-sm text-label-sm text-on-surface-variant">Pending</span>
+</div>
+<p class="font-body-sm text-body-sm text-on-surface-variant">Barista dispatch table tray</p>
+</div>
+</div>
+<!-- Step 5: Served (Upcoming) -->
+<div class="flex gap-space-md relative">
+<div class="w-8 h-8 rounded-full bg-surface-container-high text-on-surface-variant flex items-center justify-center shrink-0 z-10">
+<span class="material-symbols-outlined text-[18px]">table_bar</span>
+</div>
+<div class="flex flex-col flex-1 min-w-0 pt-1">
+<div class="flex items-center justify-between">
+<span class="font-label-lg text-label-lg text-on-surface-variant">Served</span>
+<span class="font-label-sm text-label-sm text-on-surface-variant">Pending</span>
+</div>
+<p class="font-body-sm text-body-sm text-on-surface-variant">Delivered fresh to Table T4</p>
+</div>
+</div>
+</div>
+</section>
+<!-- Ordered Items Summary -->
+<section class="rounded-xl bg-surface-container-lowest p-space-lg shadow-sm">
+<div class="flex items-center justify-between pb-space-sm">
+<div class="flex items-center gap-space-xs">
+<span class="material-symbols-outlined text-primary text-[22px]">receipt_long</span>
+<h3 class="font-headline-sm text-headline-sm text-on-surface">3 items for Table T4</h3>
+</div>
+<span class="font-label-sm text-label-sm px-2 py-0.5 rounded-full bg-surface-container text-on-surface-variant font-medium">Dine-in</span>
+</div>
+<!-- Item List -->
+<div class="flex flex-col divide-y divide-transparent gap-space-xs mt-space-xs">
+<!-- Item 1 -->
+<div class="flex items-center justify-between py-2.5">
+<div class="flex items-center gap-space-sm min-w-0">
+<div class="w-12 h-12 rounded-lg overflow-hidden shrink-0 bg-surface-container">
+<img class="w-full h-full object-cover" data-alt="Traditional Indian hot masala chai served in two warm glass cups with rich spices like cardamom and ginger, atmospheric warm café setting" src="https://lh3.googleusercontent.com/aida-public/AB6AXuAqt0I40hD1uTaDPEY5j6YgpeOrkxaAsr_y8HVKOqfAezDyfW7H5Y3g6oD4H-B2zxrKp2NEtmTemZyG7jhwe0CQR7fw86MG96KRbxsCMtChYMegJDy99G-jThWa-LvE9uyS_wLtpelCG2xoMkO5p8K20ZAZCVq1so3sYpcGUGtx5cMqpnxVgPKYEoOXZtI706v_NFGeuGbOxI30-1ukvf5r1IeTYVffxj6Ah2yfe0-c248v1aCaKbTEAQ"/>
+</div>
+<div class="flex flex-col min-w-0">
+<div class="flex items-center gap-1.5">
+<span class="w-3.5 h-3.5 rounded-sm bg-surface-container flex items-center justify-center shrink-0">
+<span class="w-1.5 h-1.5 rounded-full bg-primary"></span>
+</span>
+<span class="font-label-lg text-label-lg text-on-surface font-semibold truncate">Masala Chai</span>
+</div>
+<span class="font-body-sm text-body-sm text-on-surface-variant">Qty: 2 · Cutting special</span>
+</div>
+</div>
+<span class="font-numeric-currency-md text-numeric-currency-md text-on-surface shrink-0">₹80</span>
+</div>
+<!-- Item 2 -->
+<div class="flex items-center justify-between py-2.5">
+<div class="flex items-center gap-space-sm min-w-0">
+<div class="w-12 h-12 rounded-lg overflow-hidden shrink-0 bg-surface-container">
+<img class="w-full h-full object-cover" data-alt="Golden crisp vegetable grilled sandwich loaded with melted cheese, capsicum, mint chutney, toasted grill lines on rustic ceramic plate" src="https://lh3.googleusercontent.com/aida-public/AB6AXuAtaRiYy7fkFjANQbNET-z7Qevov2lNHtVgs2O3eJcnzobcElZe_ZokdQDxSFo0hKv7TXCkNq7wtTWbIPM4IkUaTZ-w_UsGaDEcZqj5qXGLBZ9MAibAxAEXyCD1SgAcdlDB3JuTSAJcgp3n4XBeumK4raochDFi49CLyiJWTFYd9juqLToUmhnMAv6xSIKZoDQJEf2hQTYFOZ3qpykEB60cKymxbvh8TsENEtLcV056Op1v-_2zk0rn_g"/>
+</div>
+<div class="flex flex-col min-w-0">
+<div class="flex items-center gap-1.5">
+<span class="w-3.5 h-3.5 rounded-sm bg-surface-container flex items-center justify-center shrink-0">
+<span class="w-1.5 h-1.5 rounded-full bg-primary"></span>
+</span>
+<span class="font-label-lg text-label-lg text-on-surface font-semibold truncate">Veg Grilled Sandwich</span>
+</div>
+<span class="font-body-sm text-body-sm text-on-surface-variant">Qty: 1 · Extra cheese</span>
+</div>
+</div>
+<span class="font-numeric-currency-md text-numeric-currency-md text-on-surface shrink-0">₹110</span>
+</div>
+<!-- Item 3 -->
+<div class="flex items-center justify-between py-2.5">
+<div class="flex items-center gap-space-sm min-w-0">
+<div class="w-12 h-12 rounded-lg overflow-hidden shrink-0 bg-surface-container">
+<img class="w-full h-full object-cover" data-alt="Chilled creamy frothy cold coffee in tall ribbed glass with gentle cocoa dusting, cafe ambiance, natural soft light" src="https://lh3.googleusercontent.com/aida-public/AB6AXuDTA_fgWiwQ-bk63apAfMFwklVEgNeham5TIpOI1d4mGWblEdstIzz2XhwUY-93ghRZvWN5HU-aCJfv3moRTpK9tLIIS2paF34t4-ScP-t7l7vSpxtUXl4jYRgHx0HIE8A8tawhhXo-N70Qbohmf-ewcATGpfQppeyr-92w-yWHSI0aYT5M2kFPeFkcq3uHZCf9IEJc8FDpH1uWFAEpE8qwVK6OMojYCYAXT08g2FIDZsi6QI7CDhkSoA"/>
+</div>
+<div class="flex flex-col min-w-0">
+<div class="flex items-center gap-1.5">
+<span class="w-3.5 h-3.5 rounded-sm bg-surface-container flex items-center justify-center shrink-0">
+<span class="w-1.5 h-1.5 rounded-full bg-primary"></span>
+</span>
+<span class="font-label-lg text-label-lg text-on-surface font-semibold truncate">Cold Coffee</span>
+</div>
+<span class="font-body-sm text-body-sm text-on-surface-variant">Qty: 1 · Less sugar</span>
+</div>
+</div>
+<span class="font-numeric-currency-md text-numeric-currency-md text-on-surface shrink-0">₹80</span>
+</div>
+</div>
+<!-- Total Bill Row -->
+<div class="mt-space-sm pt-space-md border-t border-transparent rounded-lg bg-surface-container-low p-space-md flex items-center justify-between">
+<div class="flex flex-col">
+<span class="font-label-sm text-label-sm text-on-surface-variant">Payment Status</span>
+<span class="font-label-md text-label-md text-secondary font-semibold flex items-center gap-1">
+<span class="material-symbols-outlined text-[16px]">storefront</span>
+            Pay at counter
+          </span>
+</div>
+<div class="flex flex-col items-end">
+<span class="font-label-sm text-label-sm text-on-surface-variant">Total Bill</span>
+<span class="font-numeric-currency-lg text-numeric-currency-lg text-on-surface font-bold">₹270</span>
+</div>
+</div>
+</section>
+<!-- Loyalty Reward Incentive Card -->
+<section class="rounded-xl bg-secondary-container/15 p-space-md flex gap-space-md items-start shadow-sm">
+<div class="w-11 h-11 rounded-full bg-secondary-container flex items-center justify-center shrink-0 text-on-secondary shadow-sm">
+<span class="material-symbols-outlined text-[24px]">monetization_on</span>
+</div>
+<div class="flex flex-col flex-1 min-w-0">
+<div class="flex items-center gap-1">
+<span class="font-title-lg text-title-lg text-on-surface font-bold">
+            ✨ You’ll earn ~27 points
+          </span>
+</div>
+<p class="font-body-sm text-body-sm text-on-surface-variant mt-0.5 leading-snug">
+          Present your BharatPerks member QR or registered mobile at the cashier counter during billing.
+        </p>
+</div>
+</section>
+<!-- Quick Assistance & Actions -->
+<section class="flex flex-col gap-space-sm">
+<div class="grid grid-cols-1 sm:grid-cols-2 gap-space-sm">
+<!-- Call Staff Button -->
+<button class="h-12 px-6 rounded-full bg-primary text-on-primary font-label-lg text-label-lg font-semibold flex items-center justify-center gap-2 shadow-md hover:bg-primary/90 active:scale-[0.98] transition-all" id="callStaffBtn" type="button">
+<span class="material-symbols-outlined text-[20px]" id="callStaffIcon">notifications_active</span>
+<span id="callStaffText">Call staff to Table T4</span>
+</button>
+<!-- Order More Items Button -->
+<button class="h-12 px-6 rounded-full bg-surface-container-lowest text-primary font-label-lg text-label-lg font-semibold flex items-center justify-center gap-2 shadow-sm hover:bg-surface-container active:scale-[0.98] transition-all" type="button">
+<span class="material-symbols-outlined text-[20px]">add_circle</span>
+<span>Order more items</span>
+</button>
+</div>
+<!-- Staff assistance prompt feedback pill (Hidden initially) -->
+<div class="hidden rounded-lg bg-primary-fixed text-on-primary-fixed p-3 flex items-center justify-between text-body-sm transition-all duration-300" id="staffNotifiedBanner">
+<div class="flex items-center gap-2">
+<span class="material-symbols-outlined text-primary text-[18px]">done_all</span>
+<span class="font-medium">Captain Rajiv notified for Table T4. Approaching shortly!</span>
+</div>
+<button class="text-on-primary-fixed/70 hover:text-on-primary-fixed" onclick="document.getElementById('staffNotifiedBanner').classList.add('hidden')" type="button">
+<span class="material-symbols-outlined text-[16px]">close</span>
+</button>
+</div>
+<p class="font-body-sm text-body-sm text-on-surface-variant text-center pt-space-xs">
+        Need quick water, napkins or assistance? Tap <strong class="text-on-surface">Call staff</strong> or walk up to the barista counter.
+      </p>
+</section>
+</div>
+</div>
+<script>
+  // Simple micro-interaction for calling table staff
+  const callStaffBtn = document.getElementById('callStaffBtn');
+  const staffNotifiedBanner = document.getElementById('staffNotifiedBanner');
+  const callStaffText = document.getElementById('callStaffText');
+  const callStaffIcon = document.getElementById('callStaffIcon');
+
+  if (callStaffBtn && staffNotifiedBanner) {
+    callStaffBtn.addEventListener('click', () => {
+      callStaffText.textContent = 'Staff Summoned!';
+      callStaffIcon.textContent = 'check_circle';
+      callStaffBtn.classList.add('opacity-90');
+      staffNotifiedBanner.classList.remove('hidden');
+
+      setTimeout(() => {
+        callStaffText.textContent = 'Call staff to Table T4';
+        callStaffIcon.textContent = 'notifications_active';
+        callStaffBtn.classList.remove('opacity-90');
+      }, 7000);
+    });
+  }
+</script></main></body></html>

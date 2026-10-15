@@ -1,0 +1,1040 @@
+<!DOCTYPE html>
+
+<html lang="en"><head><meta charset="utf-8"/><meta content="width=device-width, initial-scale=1.0" name="viewport"/><meta content="web_dashboard" name="shell-type"/><link href="https://fonts.googleapis.com" rel="preconnect"/><link crossorigin="" href="https://fonts.gstatic.com" rel="preconnect"/><link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;family=Plus_Jakarta_Sans:wght@500;600;700;800&amp;display=swap" rel="stylesheet"/><link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:opsz,wght,FILL,GRAD@20..48,100..700,0..1,-50..200" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/><style>@layer base{html,body{margin:0;padding:0;}body{overscroll-behavior:none;}main>:first-child{margin-top:0!important;}main>:last-child{margin-bottom:0!important;}}::-webkit-scrollbar{display:none;}</style><script src="https://cdn.tailwindcss.com"></script><script id="tailwind-config">tailwind.config = {
+  darkMode: "class",
+  theme: {
+    extend: {
+      "colors": {
+        "primary-fixed": "#9cf2e8",
+        "surface-container-highest": "#dce2f7",
+        "outline-variant": "#bdc9c6",
+        "tertiary-container": "#c43038",
+        "on-tertiary-fixed-variant": "#92011a",
+        "on-tertiary-container": "#ffe4e2",
+        "inverse-on-surface": "#edf0ff",
+        "secondary-fixed": "#ffddb8",
+        "secondary": "#855300",
+        "on-surface-variant": "#3e4947",
+        "on-secondary-fixed": "#2a1700",
+        "on-tertiary-fixed": "#410006",
+        "tertiary-fixed": "#ffdad8",
+        "surface-bright": "#f9f9ff",
+        "on-primary-fixed": "#00201d",
+        "background": "#f9f9ff",
+        "on-error": "#ffffff",
+        "on-background": "#141b2b",
+        "error": "#ba1a1a",
+        "tertiary-fixed-dim": "#ffb3b0",
+        "surface-tint": "#006a63",
+        "secondary-container": "#fea619",
+        "on-error-container": "#93000a",
+        "on-secondary-container": "#684000",
+        "surface-variant": "#dce2f7",
+        "primary": "#005c55",
+        "error-container": "#ffdad6",
+        "on-tertiary": "#ffffff",
+        "on-primary": "#ffffff",
+        "surface-dim": "#d3daef",
+        "surface-container": "#e9edff",
+        "inverse-primary": "#80d5cb",
+        "on-primary-container": "#a3faef",
+        "on-secondary-fixed-variant": "#653e00",
+        "surface-container-lowest": "#ffffff",
+        "primary-fixed-dim": "#80d5cb",
+        "inverse-surface": "#293040",
+        "tertiary": "#a11323",
+        "surface-container-low": "#f1f3ff",
+        "surface": "#f9f9ff",
+        "on-secondary": "#ffffff",
+        "surface-container-high": "#e1e8fd",
+        "on-primary-fixed-variant": "#00504a",
+        "secondary-fixed-dim": "#ffb95f",
+        "on-surface": "#141b2b",
+        "primary-container": "#0f766e",
+        "outline": "#6e7977"
+      },
+      "borderRadius": {
+        "DEFAULT": "0.25rem",
+        "lg": "0.5rem",
+        "xl": "0.75rem",
+        "full": "9999px"
+      },
+      "spacing": {
+        "space-xl": "1.5rem",
+        "space-lg": "1rem",
+        "space-sm": "0.5rem",
+        "space-xs": "0.25rem",
+        "space-md": "0.75rem",
+        "margin": "1.5rem",
+        "gutter": "1rem"
+      },
+      "fontFamily": {
+        "label-xs": [
+          "Inter"
+        ],
+        "headline-md": [
+          "Plus Jakarta Sans"
+        ],
+        "headline-sm": [
+          "Plus Jakarta Sans"
+        ],
+        "metric-kpi": [
+          "Plus Jakarta Sans"
+        ],
+        "body-lg": [
+          "Inter"
+        ],
+        "body-sm": [
+          "Inter"
+        ],
+        "label-md": [
+          "Inter"
+        ],
+        "tabular-data": [
+          "Inter"
+        ],
+        "headline-xl": [
+          "Plus Jakarta Sans"
+        ],
+        "headline-lg": [
+          "Plus Jakarta Sans"
+        ],
+        "body-sm-medium": [
+          "Inter"
+        ],
+        "body-md-medium": [
+          "Inter"
+        ],
+        "kbd-shortcut": [
+          "Inter"
+        ],
+        "body-md": [
+          "Inter"
+        ]
+      },
+      "fontSize": {
+        "label-xs": [
+          "0.6875rem",
+          {
+            "lineHeight": "0.875rem",
+            "letterSpacing": "0.04em",
+            "fontWeight": "600"
+          }
+        ],
+        "headline-md": [
+          "1.25rem",
+          {
+            "lineHeight": "1.75rem",
+            "letterSpacing": "-0.01em",
+            "fontWeight": "600"
+          }
+        ],
+        "headline-sm": [
+          "1.125rem",
+          {
+            "lineHeight": "1.5rem",
+            "letterSpacing": "-0.01em",
+            "fontWeight": "600"
+          }
+        ],
+        "metric-kpi": [
+          "1.75rem",
+          {
+            "lineHeight": "2.25rem",
+            "letterSpacing": "-0.02em",
+            "fontWeight": "700"
+          }
+        ],
+        "body-lg": [
+          "1rem",
+          {
+            "lineHeight": "1.5rem",
+            "letterSpacing": "0em",
+            "fontWeight": "400"
+          }
+        ],
+        "body-sm": [
+          "0.75rem",
+          {
+            "lineHeight": "1rem",
+            "letterSpacing": "0em",
+            "fontWeight": "400"
+          }
+        ],
+        "label-md": [
+          "0.75rem",
+          {
+            "lineHeight": "1rem",
+            "letterSpacing": "0.02em",
+            "fontWeight": "600"
+          }
+        ],
+        "tabular-data": [
+          "0.875rem",
+          {
+            "lineHeight": "1.25rem",
+            "letterSpacing": "0em",
+            "fontWeight": "500"
+          }
+        ],
+        "headline-xl": [
+          "2rem",
+          {
+            "lineHeight": "2.5rem",
+            "letterSpacing": "-0.02em",
+            "fontWeight": "700"
+          }
+        ],
+        "headline-lg": [
+          "1.5rem",
+          {
+            "lineHeight": "2rem",
+            "letterSpacing": "-0.02em",
+            "fontWeight": "700"
+          }
+        ],
+        "body-sm-medium": [
+          "0.75rem",
+          {
+            "lineHeight": "1rem",
+            "letterSpacing": "0em",
+            "fontWeight": "500"
+          }
+        ],
+        "body-md-medium": [
+          "0.875rem",
+          {
+            "lineHeight": "1.25rem",
+            "letterSpacing": "0em",
+            "fontWeight": "500"
+          }
+        ],
+        "kbd-shortcut": [
+          "0.6875rem",
+          {
+            "lineHeight": "0.875rem",
+            "letterSpacing": "0.02em",
+            "fontWeight": "500"
+          }
+        ],
+        "body-md": [
+          "0.875rem",
+          {
+            "lineHeight": "1.25rem",
+            "letterSpacing": "0em",
+            "fontWeight": "400"
+          }
+        ]
+      }
+    }
+  }
+}</script></head><body class="bg-surface font-body-md text-on-surface antialiased"><aside class="fixed left-0 top-0 h-screen w-64 bg-surface-container-lowest shadow-[0_1px_8px_rgba(0,0,0,0.04)] z-50 flex flex-col justify-between overflow-y-auto"><div class="flex flex-col"><div class="h-14 px-space-md flex items-center justify-between bg-surface-container-lowest"><div class="flex items-center gap-space-xs"><div class="w-7 h-7 rounded-lg bg-primary-container flex items-center justify-center"><span class="material-symbols-outlined text-on-primary text-[18px]">storefront</span></div><div class="flex flex-col"><span class="font-headline-sm text-headline-sm tracking-tight text-on-surface font-bold leading-none">KLYRO<span class="text-primary-container ml-1 font-label-xs text-label-xs bg-primary-fixed text-on-primary-fixed px-1 py-0.5 rounded">PRO</span></span></div></div></div><div class="p-space-md"><div class="bg-surface-container-low p-space-sm rounded-lg flex items-center justify-between"><div class="flex items-center gap-space-xs"><span class="material-symbols-outlined text-primary text-[20px]">corporate_fare</span><div class="flex flex-col"><span class="font-body-sm-medium text-body-sm-medium text-on-surface leading-tight">Puri Multi-Unit</span><span class="font-body-sm text-body-sm text-on-surface-variant leading-tight">All 3 outlets connected</span></div></div><span class="material-symbols-outlined text-outline text-[16px]">unfold_more</span></div></div><nav class="px-space-md flex flex-col gap-space-xs pb-space-lg" data-active-classes="bg-primary-container text-on-primary font-body-md-medium rounded-lg"><a class="flex items-center gap-space-sm px-space-sm py-space-xs text-on-surface-variant hover:bg-surface-container-high hover:text-on-surface rounded-lg transition-colors" data-path="dashboard" href="#"><span class="material-symbols-outlined text-[20px]">grid_view</span><span class="font-body-md text-body-md">Dashboard</span></a><a class="flex items-center gap-space-sm px-space-sm py-space-xs text-on-surface-variant hover:bg-surface-container-high hover:text-on-surface rounded-lg transition-colors" data-path="billing-pos" href="#"><span class="material-symbols-outlined text-[20px]">point_of_sale</span><span class="font-body-md text-body-md">Billing / POS</span></a><a class="flex items-center gap-space-sm px-space-sm py-space-xs text-on-surface-variant hover:bg-surface-container-high hover:text-on-surface rounded-lg transition-colors" data-path="live-orders-kitchen" href="#"><span class="material-symbols-outlined text-[20px]">restaurant</span><span class="font-body-md text-body-md">Live Orders &amp; Kitchen</span></a><div class="flex flex-col"><button class="w-full flex items-center justify-between px-space-sm py-space-xs text-on-surface-variant hover:bg-surface-container-high hover:text-on-surface rounded-lg transition-colors" type="button"><div class="flex items-center gap-space-sm"><span class="material-symbols-outlined text-[20px]">hotel</span><span class="font-body-md text-body-md">Hotel Rooms</span></div><span class="material-symbols-outlined text-[16px]">expand_more</span></button></div><a class="flex items-center gap-space-sm px-space-sm py-space-xs text-on-surface-variant hover:bg-surface-container-high hover:text-on-surface rounded-lg transition-colors" data-path="stock-levels" href="#"><span class="material-symbols-outlined text-[20px]">inventory_2</span><span class="font-body-md text-body-md">Stock Levels</span></a><a class="flex items-center gap-space-sm px-space-sm py-space-xs text-on-surface-variant hover:bg-surface-container-high hover:text-on-surface rounded-lg transition-colors" data-path="purchase-orders" href="#"><span class="material-symbols-outlined text-[20px]">receipt_long</span><span class="font-body-md text-body-md">Purchase Orders</span></a><div class="flex flex-col gap-space-xs pt-space-xs"><div class="flex items-center justify-between px-space-sm py-space-xs text-on-surface font-body-sm-medium text-body-sm-medium"><div class="flex items-center gap-space-sm"><span class="material-symbols-outlined text-[20px] text-primary">loyalty</span><span>Customers &amp; Loyalty</span></div><span class="material-symbols-outlined text-[16px] text-outline">expand_less</span></div><div class="pl-space-xl flex flex-col gap-space-xs"><a class="px-space-sm py-space-xs text-on-surface-variant hover:bg-surface-container-high hover:text-on-surface rounded-lg font-body-sm text-body-sm transition-colors" data-path="customers" href="#">Customers</a><a class="px-space-sm py-space-xs text-on-surface-variant hover:bg-surface-container-high hover:text-on-surface rounded-lg font-body-sm text-body-sm transition-colors" data-path="loyalty-settings" href="#">Loyalty Settings</a><a class="px-space-sm py-space-xs text-on-surface-variant hover:bg-surface-container-high hover:text-on-surface rounded-lg font-body-sm text-body-sm transition-colors flex items-center justify-between" data-path="approvals-queue" href="#"><span>Approvals Queue</span><span class="bg-secondary-fixed text-on-secondary-fixed font-label-xs text-label-xs px-1.5 py-0.5 rounded-full">3</span></a><a class="px-space-sm py-space-xs text-on-surface-variant hover:bg-surface-container-high hover:text-on-surface rounded-lg font-body-sm text-body-sm transition-colors" data-path="rewards-catalogue" href="#">Rewards Catalogue</a><a class="px-space-sm py-space-xs text-on-surface-variant hover:bg-surface-container-high hover:text-on-surface rounded-lg font-body-sm text-body-sm transition-colors" data-path="offers-coupons" href="#">Offers &amp; Coupons</a><a aria-current="page" class="px-space-sm py-space-xs transition-colors bg-primary-container text-on-primary font-body-md-medium rounded-lg" data-path="campaigns" href="#">Campaigns</a><a class="px-space-sm py-space-xs text-on-surface-variant hover:bg-surface-container-high hover:text-on-surface rounded-lg font-body-sm text-body-sm transition-colors" data-path="feedback-reviews" href="#">Feedback &amp; Reviews</a></div></div><div class="my-space-xs h-px bg-surface-container-high"></div><a class="flex items-center gap-space-sm px-space-sm py-space-xs text-on-surface-variant hover:bg-surface-container-high hover:text-on-surface rounded-lg transition-colors" data-path="reports" href="#"><span class="material-symbols-outlined text-[20px]">bar_chart</span><span class="font-body-md text-body-md">Reports</span></a><a class="flex items-center gap-space-sm px-space-sm py-space-xs text-on-surface-variant hover:bg-surface-container-high hover:text-on-surface rounded-lg transition-colors" data-path="settings" href="#"><span class="material-symbols-outlined text-[20px]">settings</span><span class="font-body-md text-body-md">Settings</span></a></nav></div><div class="p-space-md bg-surface-container-lowest"><div class="p-space-sm bg-surface-container-low rounded-lg flex items-center gap-space-xs"><span class="w-2 h-2 rounded-full bg-primary animate-pulse"></span><div class="flex flex-col"><span class="font-label-xs text-label-xs text-primary font-bold">Online</span><span class="font-body-sm text-body-sm text-on-surface-variant leading-tight">All 3 Terminals Connected</span></div></div></div></aside><div class="pl-64"><header class="fixed top-0 left-64 right-0 h-14 bg-surface-container-lowest shadow-[0_1px_8px_rgba(0,0,0,0.04)] z-40 flex items-center justify-between px-space-md"><div class="flex items-center gap-space-md"><button class="flex items-center gap-space-xs bg-surface-container-low hover:bg-surface-container-high px-space-sm py-space-xs rounded-lg transition-colors" type="button"><span class="material-symbols-outlined text-primary text-[18px]">store</span><span class="font-body-sm-medium text-body-sm-medium text-on-surface">Kalinga Residency Puri &amp; Sanjeevani</span><span class="material-symbols-outlined text-on-surface-variant text-[16px]">arrow_drop_down</span></button><div class="flex items-center gap-space-xs text-on-surface-variant"><span class="material-symbols-outlined text-[16px]">hub</span><span class="font-body-sm text-body-sm">Multi-Unit POS</span><span class="text-outline-variant font-label-xs text-label-xs">/</span><span class="font-body-sm-medium text-body-sm-medium text-on-surface">Operations</span></div></div><div class="flex items-center gap-space-md"><div class="relative flex items-center"><span class="material-symbols-outlined text-on-surface-variant absolute left-2.5 text-[18px]">search</span><input class="w-80 h-9 pl-9 pr-14 bg-surface-container-low rounded-lg font-body-sm text-body-sm text-on-surface placeholder:text-outline focus:outline-none focus:bg-surface-container-lowest focus:ring-1 focus:ring-primary" placeholder="Search guests, bills, campaigns... (Ctrl+K)" type="text"/><kbd class="absolute right-2 font-kbd-shortcut text-kbd-shortcut bg-surface-container-highest text-on-surface-variant px-1.5 py-0.5 rounded shadow-sm">Ctrl+K</kbd></div><div class="flex items-center gap-space-xs px-space-sm py-space-xs bg-surface-container-low rounded-lg"><span class="material-symbols-outlined text-outline text-[16px]">schedule</span><span class="font-tabular-data text-tabular-data text-on-surface-variant">14 Oct • 19:42 IST</span></div><div class="relative"><button class="w-8 h-8 rounded-lg flex items-center justify-center hover:bg-surface-container-high text-on-surface-variant transition-colors" type="button"><span class="material-symbols-outlined text-[20px]">notifications</span><span class="absolute top-1.5 right-1.5 w-2 h-2 rounded-full bg-error"></span></button></div><div class="flex items-center gap-space-xs pl-space-xs"><div class="flex flex-col text-right"><span class="font-body-sm-medium text-body-sm-medium text-on-surface leading-tight">Rakesh Proprietor</span><span class="font-label-xs text-label-xs text-primary leading-tight font-semibold">Admin</span></div><div class="w-8 h-8 rounded-full bg-primary flex items-center justify-center"><span class="material-symbols-outlined text-on-primary text-[18px]">person</span></div></div></div></header><main class="relative pt-14 w-full bg-surface min-h-screen px-margin py-margin"><div class="flex flex-col w-full">
+<!-- Top Command & Action Bar -->
+<div class="flex flex-col lg:flex-row lg:items-center justify-between gap-space-md mb-space-xl">
+<div class="flex flex-col">
+<div class="flex items-center gap-space-xs mb-1">
+<span class="font-label-xs text-label-xs uppercase tracking-wider text-primary font-bold">Omnichannel Growth Engine</span>
+<span class="w-1.5 h-1.5 rounded-full bg-outline-variant"></span>
+<span class="font-label-xs text-label-xs text-on-surface-variant flex items-center gap-1">
+<span class="w-2 h-2 rounded-full bg-primary animate-pulse"></span>
+          Meta WhatsApp Cloud API Connected
+        </span>
+</div>
+<h1 class="font-headline-xl text-headline-xl text-on-surface tracking-tight">Marketing Campaigns &amp; Automations</h1>
+<p class="font-body-md text-body-md text-on-surface-variant max-w-3xl mt-0.5">
+        Engage customers via WhatsApp, SMS, and App Push notifications with automated lifecycle triggers and tracked footfall attribution.
+      </p>
+</div>
+<div class="flex items-center gap-space-sm self-start lg:self-auto shrink-0">
+<button class="h-9 px-space-md bg-surface-container-lowest hover:bg-surface-container-low text-on-surface rounded-lg font-body-sm-medium text-body-sm-medium shadow-sm transition-all flex items-center gap-space-xs" type="button">
+<span class="material-symbols-outlined text-[18px] text-on-surface-variant">analytics</span>
+<span>Campaign Analytics Report</span>
+</button>
+<button class="h-9 px-space-md bg-primary-container hover:bg-primary text-on-primary rounded-lg font-body-sm-medium text-body-sm-medium shadow-sm transition-all flex items-center gap-space-xs group" id="btn-create-campaign" type="button">
+<span class="material-symbols-outlined text-[18px] transition-transform group-hover:rotate-90">add</span>
+<span>+ Create Broadcast Campaign</span>
+<kbd class="font-kbd-shortcut text-kbd-shortcut bg-on-primary/20 text-on-primary px-1.5 py-0.5 rounded ml-1">C</kbd>
+</button>
+</div>
+</div>
+<!-- KPI Pulse Ribbon -->
+<div class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-space-md mb-space-xl">
+<div class="bg-surface-container-lowest rounded-xl p-space-md shadow-sm relative overflow-hidden flex flex-col justify-between">
+<div class="flex items-center justify-between">
+<span class="font-label-xs text-label-xs uppercase font-semibold text-on-surface-variant">Attributed Revenue (30d)</span>
+<div class="w-7 h-7 rounded-lg bg-primary-fixed flex items-center justify-center text-on-primary-fixed">
+<span class="material-symbols-outlined text-[18px]">currency_rupee</span>
+</div>
+</div>
+<div class="mt-space-sm">
+<div class="font-metric-kpi text-metric-kpi text-on-surface tracking-tight">₹4,84,200</div>
+<div class="flex items-center gap-1 font-body-sm text-body-sm text-primary mt-0.5">
+<span class="material-symbols-outlined text-[16px]">trending_up</span>
+<span class="font-body-sm-medium text-body-sm-medium">+22.4%</span>
+<span class="text-on-surface-variant">vs previous cycle</span>
+</div>
+</div>
+<div class="w-full bg-surface-container-high h-1 rounded-full mt-space-sm overflow-hidden">
+<div class="bg-primary-container h-full rounded-full" style="width: 78%"></div>
+</div>
+</div>
+<div class="bg-surface-container-lowest rounded-xl p-space-md shadow-sm relative overflow-hidden flex flex-col justify-between">
+<div class="flex items-center justify-between">
+<span class="font-label-xs text-label-xs uppercase font-semibold text-on-surface-variant">Footfall Converted</span>
+<div class="w-7 h-7 rounded-lg bg-surface-container-high flex items-center justify-center text-on-surface">
+<span class="material-symbols-outlined text-[18px]">directions_walk</span>
+</div>
+</div>
+<div class="mt-space-sm">
+<div class="font-metric-kpi text-metric-kpi text-on-surface tracking-tight">468 <span class="text-headline-sm font-normal text-on-surface-variant">Guests</span></div>
+<div class="flex items-center gap-1 font-body-sm text-body-sm text-primary mt-0.5">
+<span class="material-symbols-outlined text-[16px]">verified</span>
+<span class="font-body-sm-medium text-body-sm-medium">32.8%</span>
+<span class="text-on-surface-variant">average conversion rate</span>
+</div>
+</div>
+<div class="w-full bg-surface-container-high h-1 rounded-full mt-space-sm overflow-hidden">
+<div class="bg-primary h-full rounded-full" style="width: 64%"></div>
+</div>
+</div>
+<div class="bg-surface-container-lowest rounded-xl p-space-md shadow-sm relative overflow-hidden flex flex-col justify-between">
+<div class="flex items-center justify-between">
+<span class="font-label-xs text-label-xs uppercase font-semibold text-on-surface-variant">Automations Active</span>
+<div class="w-7 h-7 rounded-lg bg-secondary-fixed flex items-center justify-center text-on-secondary-fixed">
+<span class="material-symbols-outlined text-[18px]">bolt</span>
+</div>
+</div>
+<div class="mt-space-sm">
+<div class="font-metric-kpi text-metric-kpi text-on-surface tracking-tight">4 <span class="text-headline-sm font-normal text-on-surface-variant">Always-On</span></div>
+<div class="flex items-center gap-1 font-body-sm text-body-sm text-on-surface-variant mt-0.5">
+<span class="w-2 h-2 rounded-full bg-primary"></span>
+<span>1,080 messages triggered this month</span>
+</div>
+</div>
+<div class="w-full bg-surface-container-high h-1 rounded-full mt-space-sm overflow-hidden">
+<div class="bg-secondary-container h-full rounded-full" style="width: 100%"></div>
+</div>
+</div>
+<div class="bg-surface-container-lowest rounded-xl p-space-md shadow-sm relative overflow-hidden flex flex-col justify-between">
+<div class="flex items-center justify-between">
+<span class="font-label-xs text-label-xs uppercase font-semibold text-on-surface-variant">Credits Balance</span>
+<div class="w-7 h-7 rounded-lg bg-tertiary-container flex items-center justify-center text-on-tertiary-container">
+<span class="material-symbols-outlined text-[18px]">account_balance_wallet</span>
+</div>
+</div>
+<div class="mt-space-sm">
+<div class="font-metric-kpi text-metric-kpi text-on-surface tracking-tight">₹8,450.00</div>
+<div class="flex items-center justify-between font-body-sm text-body-sm mt-0.5">
+<span class="text-on-surface-variant">~11,736 WhatsApp credits</span>
+<a class="text-tertiary font-body-sm-medium text-body-sm-medium hover:underline" href="#">Recharge</a>
+</div>
+</div>
+<div class="w-full bg-surface-container-high h-1 rounded-full mt-space-sm overflow-hidden">
+<div class="bg-tertiary h-full rounded-full" style="width: 48%"></div>
+</div>
+</div>
+</div>
+<!-- SECTION 1: Automated Lifecycle Campaigns (Always-On Triggers) -->
+<div class="flex flex-col mb-space-xl">
+<div class="flex items-center justify-between mb-space-md">
+<div class="flex items-center gap-space-sm">
+<div class="w-8 h-8 rounded-lg bg-primary-container text-on-primary flex items-center justify-center shadow-sm">
+<span class="material-symbols-outlined text-[20px]">sync_saved_locally</span>
+</div>
+<div>
+<h2 class="font-headline-md text-headline-md text-on-surface tracking-tight">Automated Lifecycle Triggers</h2>
+<p class="font-body-sm text-body-sm text-on-surface-variant">Self-running rules triggered by guest milestones, POS visits, and loyalty tier transitions</p>
+</div>
+</div>
+<div class="flex items-center gap-2">
+<span class="font-label-xs text-label-xs bg-primary-fixed text-on-primary-fixed px-2 py-1 rounded-md font-semibold flex items-center gap-1">
+<span class="w-1.5 h-1.5 rounded-full bg-primary"></span> 4 of 4 Live
+        </span>
+</div>
+</div>
+<!-- 4 Automations Grid -->
+<div class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-4 gap-space-md">
+<!-- Card 1: Birthday Wish -->
+<div class="bg-surface-container-lowest rounded-xl p-space-md shadow-sm flex flex-col justify-between hover:shadow-md transition-shadow">
+<div>
+<div class="flex items-start justify-between gap-2 mb-space-sm">
+<div class="flex items-center gap-1.5">
+<span class="font-label-xs text-label-xs bg-surface-container-high text-primary px-2 py-0.5 rounded font-medium flex items-center gap-1">
+<span class="material-symbols-outlined text-[14px]">cake</span> Birthday
+              </span>
+<span class="font-label-xs text-label-xs bg-surface-container-low text-on-surface-variant px-1.5 py-0.5 rounded">WA + SMS</span>
+</div>
+<!-- Interactive Switch -->
+<label class="relative inline-flex items-center cursor-pointer">
+<input checked="" class="sr-only peer" type="checkbox"/>
+<div class="w-9 h-5 bg-surface-container-highest peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:rounded-full after:h-4 after:w-4 after:transition-all peer-checked:bg-primary-container"></div>
+</label>
+</div>
+<h3 class="font-headline-sm text-headline-sm text-on-surface font-semibold mb-1">Birthday Wish + Perk</h3>
+<p class="font-body-sm text-body-sm text-on-surface-variant mb-space-sm">
+            Dispatches automated personalized blessing 2 days prior to guest's recorded date of birth at 10:00 AM IST.
+          </p>
+<div class="bg-surface-container-low p-space-sm rounded-lg mb-space-md">
+<div class="font-label-xs text-label-xs text-on-surface-variant uppercase font-medium">Linked Reward Voucher</div>
+<div class="flex items-center justify-between mt-0.5">
+<span class="font-body-sm-medium text-body-sm-medium text-on-surface">Complimentary Dessert / ₹200</span>
+<span class="font-kbd-shortcut text-kbd-shortcut bg-surface-container-highest px-1.5 py-0.5 rounded text-primary font-bold">BDAYGIFT</span>
+</div>
+</div>
+</div>
+<div class="pt-space-sm bg-surface-container-low/50 rounded-lg p-2.5">
+<div class="flex items-center justify-between text-on-surface-variant font-body-sm text-body-sm">
+<span>Sent (30d): <strong class="text-on-surface font-tabular-data text-tabular-data">68</strong></span>
+<span class="text-primary font-body-sm-medium text-body-sm-medium">61.7% Conv.</span>
+</div>
+<div class="flex items-center justify-between mt-1 text-on-surface-variant font-body-sm text-body-sm">
+<span>Footfall visits: <strong class="text-on-surface font-tabular-data text-tabular-data">42</strong></span>
+<span class="text-on-surface font-tabular-data text-tabular-data font-bold">₹36,400</span>
+</div>
+</div>
+</div>
+<!-- Card 2: Win-Back Dormant Customers -->
+<div class="bg-surface-container-lowest rounded-xl p-space-md shadow-sm flex flex-col justify-between hover:shadow-md transition-shadow">
+<div>
+<div class="flex items-start justify-between gap-2 mb-space-sm">
+<div class="flex items-center gap-1.5">
+<span class="font-label-xs text-label-xs bg-tertiary-fixed text-on-tertiary-fixed px-2 py-0.5 rounded font-medium flex items-center gap-1">
+<span class="material-symbols-outlined text-[14px]">replay</span> Dormant (45d)
+              </span>
+<span class="font-label-xs text-label-xs bg-surface-container-low text-on-surface-variant px-1.5 py-0.5 rounded">WhatsApp</span>
+</div>
+<label class="relative inline-flex items-center cursor-pointer">
+<input checked="" class="sr-only peer" type="checkbox"/>
+<div class="w-9 h-5 bg-surface-container-highest peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:rounded-full after:h-4 after:w-4 after:transition-all peer-checked:bg-primary-container"></div>
+</label>
+</div>
+<h3 class="font-headline-sm text-headline-sm text-on-surface font-semibold mb-1">Win-Back Dormant Diners</h3>
+<p class="font-body-sm text-body-sm text-on-surface-variant mb-space-sm">
+            Fires when a registered phone number logs zero dining or room bookings for 45 consecutive days. Includes chef specials.
+          </p>
+<div class="bg-surface-container-low p-space-sm rounded-lg mb-space-md">
+<div class="font-label-xs text-label-xs text-on-surface-variant uppercase font-medium">Linked Reward Voucher</div>
+<div class="flex items-center justify-between mt-0.5">
+<span class="font-body-sm-medium text-body-sm-medium text-on-surface">Flat 15% Off Comeback Dine</span>
+<span class="font-kbd-shortcut text-kbd-shortcut bg-surface-container-highest px-1.5 py-0.5 rounded text-tertiary font-bold">WE-MISS-YOU</span>
+</div>
+</div>
+</div>
+<div class="pt-space-sm bg-surface-container-low/50 rounded-lg p-2.5">
+<div class="flex items-center justify-between text-on-surface-variant font-body-sm text-body-sm">
+<span>Sent (30d): <strong class="text-on-surface font-tabular-data text-tabular-data">142</strong></span>
+<span class="text-tertiary font-body-sm-medium text-body-sm-medium">19.7% Win-back</span>
+</div>
+<div class="flex items-center justify-between mt-1 text-on-surface-variant font-body-sm text-body-sm">
+<span>Recovered Visits: <strong class="text-on-surface font-tabular-data text-tabular-data">28</strong></span>
+<span class="text-on-surface font-tabular-data text-tabular-data font-bold">₹41,200</span>
+</div>
+</div>
+</div>
+<!-- Card 3: Welcome Message -->
+<div class="bg-surface-container-lowest rounded-xl p-space-md shadow-sm flex flex-col justify-between hover:shadow-md transition-shadow">
+<div>
+<div class="flex items-start justify-between gap-2 mb-space-sm">
+<div class="flex items-center gap-1.5">
+<span class="font-label-xs text-label-xs bg-secondary-fixed text-on-secondary-fixed px-2 py-0.5 rounded font-medium flex items-center gap-1">
+<span class="material-symbols-outlined text-[14px]">waving_hand</span> First Visit
+              </span>
+<span class="font-label-xs text-label-xs bg-surface-container-low text-on-surface-variant px-1.5 py-0.5 rounded">WhatsApp</span>
+</div>
+<label class="relative inline-flex items-center cursor-pointer">
+<input checked="" class="sr-only peer" type="checkbox"/>
+<div class="w-9 h-5 bg-surface-container-highest peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:rounded-full after:h-4 after:w-4 after:transition-all peer-checked:bg-primary-container"></div>
+</label>
+</div>
+<h3 class="font-headline-sm text-headline-sm text-on-surface font-semibold mb-1">Welcome First-Time Guest</h3>
+<p class="font-body-sm text-body-sm text-on-surface-variant mb-space-sm">
+            Delivered exactly 1 hour post checkout bill generation. Enrolls customer into KLYRO Club with digital stamp card pass.
+          </p>
+<div class="bg-surface-container-low p-space-sm rounded-lg mb-space-md">
+<div class="font-label-xs text-label-xs text-on-surface-variant uppercase font-medium">Perk &amp; Onboarding Link</div>
+<div class="flex items-center justify-between mt-0.5">
+<span class="font-body-sm-medium text-body-sm-medium text-on-surface">50 Bonus Points + Pass</span>
+<span class="font-kbd-shortcut text-kbd-shortcut bg-surface-container-highest px-1.5 py-0.5 rounded text-secondary font-bold">DIGI-PASS</span>
+</div>
+</div>
+</div>
+<div class="pt-space-sm bg-surface-container-low/50 rounded-lg p-2.5">
+<div class="flex items-center justify-between text-on-surface-variant font-body-sm text-body-sm">
+<span>Sent (30d): <strong class="text-on-surface font-tabular-data text-tabular-data">380</strong></span>
+<span class="text-primary font-body-sm-medium text-body-sm-medium">29.5% Retention</span>
+</div>
+<div class="flex items-center justify-between mt-1 text-on-surface-variant font-body-sm text-body-sm">
+<span>Repeat in 14d: <strong class="text-on-surface font-tabular-data text-tabular-data">112</strong></span>
+<span class="text-on-surface font-tabular-data text-tabular-data font-bold">Active Funnel</span>
+</div>
+</div>
+</div>
+<!-- Card 4: Review Request -->
+<div class="bg-surface-container-lowest rounded-xl p-space-md shadow-sm flex flex-col justify-between hover:shadow-md transition-shadow">
+<div>
+<div class="flex items-start justify-between gap-2 mb-space-sm">
+<div class="flex items-center gap-1.5">
+<span class="font-label-xs text-label-xs bg-primary-fixed text-on-primary-fixed px-2 py-0.5 rounded font-medium flex items-center gap-1">
+<span class="material-symbols-outlined text-[14px]">star</span> &gt;= 4 Star Rating
+              </span>
+<span class="font-label-xs text-label-xs bg-surface-container-low text-on-surface-variant px-1.5 py-0.5 rounded">SMS + WA</span>
+</div>
+<label class="relative inline-flex items-center cursor-pointer">
+<input checked="" class="sr-only peer" type="checkbox"/>
+<div class="w-9 h-5 bg-surface-container-highest peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:rounded-full after:h-4 after:w-4 after:transition-all peer-checked:bg-primary-container"></div>
+</label>
+</div>
+<h3 class="font-headline-sm text-headline-sm text-on-surface font-semibold mb-1">Post-Meal Google Review</h3>
+<p class="font-body-sm text-body-sm text-on-surface-variant mb-space-sm">
+            Triggers 45 minutes after payment settlement whenever terminal feedback or steward rating is 4 or 5 stars.
+          </p>
+<div class="bg-surface-container-low p-space-sm rounded-lg mb-space-md">
+<div class="font-label-xs text-label-xs text-on-surface-variant uppercase font-medium">Reputation Target</div>
+<div class="flex items-center justify-between mt-0.5">
+<span class="font-body-sm-medium text-body-sm-medium text-on-surface">Spice Route Google Maps</span>
+<span class="material-symbols-outlined text-[18px] text-secondary">open_in_new</span>
+</div>
+</div>
+</div>
+<div class="pt-space-sm bg-surface-container-low/50 rounded-lg p-2.5">
+<div class="flex items-center justify-between text-on-surface-variant font-body-sm text-body-sm">
+<span>Sent (30d): <strong class="text-on-surface font-tabular-data text-tabular-data">490</strong></span>
+<span class="text-secondary font-body-sm-medium text-body-sm-medium">138 Review Clicks</span>
+</div>
+<div class="flex items-center justify-between mt-1 text-on-surface-variant font-body-sm text-body-sm">
+<span>Avg Rating Impact:</span>
+<span class="text-primary font-body-sm-medium text-body-sm-medium font-bold flex items-center gap-0.5">
+<span class="material-symbols-outlined text-[16px] text-secondary">star</span> +0.2★ Boost
+            </span>
+</div>
+</div>
+</div>
+</div>
+</div>
+<!-- SECTION 2: Broadcast Campaigns List -->
+<div class="flex flex-col mb-space-xl">
+<div class="flex flex-col sm:flex-row sm:items-center justify-between gap-space-sm mb-space-md">
+<div>
+<h2 class="font-headline-md text-headline-md text-on-surface tracking-tight">Recent Broadcast Campaigns</h2>
+<p class="font-body-sm text-body-sm text-on-surface-variant">Scheduled and dispatched promotional broadcasts across target segments</p>
+</div>
+<!-- Filters & Search -->
+<div class="flex items-center gap-space-xs">
+<div class="relative">
+<span class="material-symbols-outlined text-[18px] text-outline absolute left-2.5 top-2">search</span>
+<input class="h-8 pl-8 pr-3 text-body-sm font-body-sm bg-surface-container-lowest rounded-lg shadow-sm focus:outline-none focus:ring-1 focus:ring-primary w-48 text-on-surface placeholder:text-outline" placeholder="Filter broadcasts..." type="text"/>
+</div>
+<select class="h-8 px-2 bg-surface-container-lowest text-body-sm font-body-sm text-on-surface rounded-lg shadow-sm focus:outline-none cursor-pointer">
+<option>All Channels</option>
+<option>WhatsApp</option>
+<option>SMS</option>
+<option>App Push</option>
+</select>
+</div>
+</div>
+<!-- Data Table Container -->
+<div class="bg-surface-container-lowest rounded-xl shadow-sm overflow-hidden">
+<div class="overflow-x-auto">
+<table class="w-full text-left border-collapse">
+<thead>
+<tr class="bg-surface-container-low text-on-surface-variant font-label-xs text-label-xs uppercase tracking-wider h-10">
+<th class="px-space-md font-semibold">Campaign Name &amp; Channel</th>
+<th class="px-space-md font-semibold">Audience Segment</th>
+<th class="px-space-md font-semibold">Status</th>
+<th class="px-space-md font-semibold text-right">Delivered</th>
+<th class="px-space-md font-semibold text-right">Attributed Visits</th>
+<th class="px-space-md font-semibold text-right">Gross Revenue</th>
+<th class="px-space-md font-semibold text-center">Actions</th>
+</tr>
+</thead>
+<tbody class="divide-y divide-surface-container-low font-body-sm text-body-sm">
+<!-- Row 1 -->
+<tr class="hover:bg-surface-container-low/40 transition-colors h-14">
+<td class="px-space-md">
+<div class="flex items-center gap-space-xs">
+<div class="w-2.5 h-2.5 rounded-full bg-primary shrink-0"></div>
+<div>
+<span class="font-body-sm-medium text-body-sm-medium text-on-surface block leading-tight">Diwali Grand Feast Early Bird</span>
+<div class="flex items-center gap-1.5 mt-0.5">
+<span class="bg-primary-fixed text-on-primary-fixed font-label-xs text-label-xs px-1.5 py-0.5 rounded font-semibold flex items-center gap-1">
+<span class="material-symbols-outlined text-[12px]">chat</span> WhatsApp
+                      </span>
+<span class="text-on-surface-variant font-label-xs text-label-xs">ID: #BC-8891</span>
+</div>
+</div>
+</div>
+</td>
+<td class="px-space-md">
+<span class="font-body-sm-medium text-body-sm-medium text-on-surface">VIP Gold &amp; Platinum</span>
+<span class="block text-on-surface-variant font-label-xs text-label-xs">480 high-spending patrons</span>
+</td>
+<td class="px-space-md">
+<span class="inline-flex items-center gap-1 bg-surface-container-high text-on-surface px-2 py-0.5 rounded-full font-label-xs text-label-xs font-medium">
+<span class="w-1.5 h-1.5 rounded-full bg-primary"></span> Completed
+                </span>
+</td>
+<td class="px-space-md text-right">
+<div class="font-tabular-data text-tabular-data text-on-surface font-semibold">98.4%</div>
+<div class="text-on-surface-variant font-label-xs text-label-xs">472 of 480 delivered</div>
+</td>
+<td class="px-space-md text-right">
+<div class="font-tabular-data text-tabular-data text-primary font-bold">184 guests</div>
+<div class="text-on-surface-variant font-label-xs text-label-xs">38.9% dine-in footfall</div>
+</td>
+<td class="px-space-md text-right">
+<div class="font-tabular-data text-tabular-data text-on-surface font-bold text-base">₹1,98,400</div>
+<div class="text-on-surface-variant font-label-xs text-label-xs">Avg ticket ₹1,078</div>
+</td>
+<td class="px-space-md text-center">
+<button class="w-8 h-8 rounded-lg hover:bg-surface-container-high text-on-surface-variant inline-flex items-center justify-center transition-colors" title="View Detailed Report" type="button">
+<span class="material-symbols-outlined text-[18px]">query_stats</span>
+</button>
+</td>
+</tr>
+<!-- Row 2 -->
+<tr class="hover:bg-surface-container-low/40 transition-colors h-14">
+<td class="px-space-md">
+<div class="flex items-center gap-space-xs">
+<div class="w-2.5 h-2.5 rounded-full bg-tertiary shrink-0"></div>
+<div>
+<span class="font-body-sm-medium text-body-sm-medium text-on-surface block leading-tight">Weekend Seafood Special Buffet</span>
+<div class="flex items-center gap-1.5 mt-0.5">
+<!-- Coral badge for App Push -->
+<span class="bg-tertiary-fixed text-on-tertiary-fixed font-label-xs text-label-xs px-1.5 py-0.5 rounded font-semibold flex items-center gap-1">
+<span class="material-symbols-outlined text-[12px]">notifications_active</span> App Push
+                      </span>
+<span class="text-on-surface-variant font-label-xs text-label-xs">ID: #BC-8874</span>
+</div>
+</div>
+</div>
+</td>
+<td class="px-space-md">
+<span class="font-body-sm-medium text-body-sm-medium text-on-surface">Regular Diners</span>
+<span class="block text-on-surface-variant font-label-xs text-label-xs">2,140 verified devices</span>
+</td>
+<td class="px-space-md">
+<span class="inline-flex items-center gap-1 bg-surface-container-high text-on-surface px-2 py-0.5 rounded-full font-label-xs text-label-xs font-medium">
+<span class="w-1.5 h-1.5 rounded-full bg-primary"></span> Completed
+                </span>
+</td>
+<td class="px-space-md text-right">
+<div class="font-tabular-data text-tabular-data text-on-surface font-semibold">94.2%</div>
+<div class="text-on-surface-variant font-label-xs text-label-xs">2,015 device impressions</div>
+</td>
+<td class="px-space-md text-right">
+<div class="font-tabular-data text-tabular-data text-primary font-bold">96 guests</div>
+<div class="text-on-surface-variant font-label-xs text-label-xs">4.7% app booking conv.</div>
+</td>
+<td class="px-space-md text-right">
+<div class="font-tabular-data text-tabular-data text-on-surface font-bold text-base">₹88,200</div>
+<div class="text-on-surface-variant font-label-xs text-label-xs">Buffet covers sold</div>
+</td>
+<td class="px-space-md text-center">
+<button class="w-8 h-8 rounded-lg hover:bg-surface-container-high text-on-surface-variant inline-flex items-center justify-center transition-colors" title="View Detailed Report" type="button">
+<span class="material-symbols-outlined text-[18px]">query_stats</span>
+</button>
+</td>
+</tr>
+<!-- Row 3 -->
+<tr class="hover:bg-surface-container-low/40 transition-colors h-14">
+<td class="px-space-md">
+<div class="flex items-center gap-space-xs">
+<div class="w-2.5 h-2.5 rounded-full bg-primary shrink-0"></div>
+<div>
+<span class="font-body-sm-medium text-body-sm-medium text-on-surface block leading-tight">Monsoon Hotel Staycation Promo</span>
+<div class="flex items-center gap-1.5 mt-0.5">
+<span class="bg-primary-fixed text-on-primary-fixed font-label-xs text-label-xs px-1.5 py-0.5 rounded font-semibold flex items-center gap-1">
+<span class="material-symbols-outlined text-[12px]">chat</span> WhatsApp
+                      </span>
+<span class="bg-surface-container-highest text-on-surface-variant font-label-xs text-label-xs px-1.5 py-0.5 rounded font-semibold flex items-center gap-1">
+<span class="material-symbols-outlined text-[12px]">sms</span> SMS
+                      </span>
+<span class="text-on-surface-variant font-label-xs text-label-xs">ID: #BC-8860</span>
+</div>
+</div>
+</div>
+</td>
+<td class="px-space-md">
+<span class="font-body-sm-medium text-body-sm-medium text-on-surface">Past Hotel Guests</span>
+<span class="block text-on-surface-variant font-label-xs text-label-xs">890 residency stays</span>
+</td>
+<td class="px-space-md">
+<span class="inline-flex items-center gap-1 bg-surface-container-high text-on-surface px-2 py-0.5 rounded-full font-label-xs text-label-xs font-medium">
+<span class="w-1.5 h-1.5 rounded-full bg-primary"></span> Completed
+                </span>
+</td>
+<td class="px-space-md text-right">
+<div class="font-tabular-data text-tabular-data text-on-surface font-semibold">99.1%</div>
+<div class="text-on-surface-variant font-label-xs text-label-xs">882 delivered</div>
+</td>
+<td class="px-space-md text-right">
+<div class="font-tabular-data text-tabular-data text-primary font-bold">34 bookings</div>
+<div class="text-on-surface-variant font-label-xs text-label-xs">3.8% reservation conv.</div>
+</td>
+<td class="px-space-md text-right">
+<div class="font-tabular-data text-tabular-data text-on-surface font-bold text-base">₹1,56,000</div>
+<div class="text-on-surface-variant font-label-xs text-label-xs">Deluxe room packages</div>
+</td>
+<td class="px-space-md text-center">
+<button class="w-8 h-8 rounded-lg hover:bg-surface-container-high text-on-surface-variant inline-flex items-center justify-center transition-colors" title="View Detailed Report" type="button">
+<span class="material-symbols-outlined text-[18px]">query_stats</span>
+</button>
+</td>
+</tr>
+<!-- Row 4 -->
+<tr class="hover:bg-surface-container-low/40 transition-colors h-14 bg-surface-container-low/15">
+<td class="px-space-md">
+<div class="flex items-center gap-space-xs">
+<div class="w-2.5 h-2.5 rounded-full bg-secondary shrink-0"></div>
+<div>
+<span class="font-body-sm-medium text-body-sm-medium text-on-surface block leading-tight">Thursday 2x Points Announcement</span>
+<div class="flex items-center gap-1.5 mt-0.5">
+<span class="bg-surface-container-highest text-on-surface-variant font-label-xs text-label-xs px-1.5 py-0.5 rounded font-semibold flex items-center gap-1">
+<span class="material-symbols-outlined text-[12px]">sms</span> SMS Trans
+                      </span>
+<span class="text-on-surface-variant font-label-xs text-label-xs">ID: #BC-8902</span>
+</div>
+</div>
+</div>
+</td>
+<td class="px-space-md">
+<span class="font-body-sm-medium text-body-sm-medium text-on-surface">All Enrolled Loyalty</span>
+<span class="block text-on-surface-variant font-label-xs text-label-xs">3,140 opted-in members</span>
+</td>
+<td class="px-space-md">
+<span class="inline-flex items-center gap-1 bg-secondary-fixed text-on-secondary-fixed px-2 py-0.5 rounded-full font-label-xs text-label-xs font-semibold">
+<span class="material-symbols-outlined text-[12px]">schedule</span> Scheduled
+                </span>
+</td>
+<td class="px-space-md text-right">
+<div class="font-tabular-data text-tabular-data text-on-surface-variant">—</div>
+<div class="text-on-surface-variant font-label-xs text-label-xs">Queued in carrier gateway</div>
+</td>
+<td class="px-space-md text-right">
+<div class="font-tabular-data text-tabular-data text-on-surface-variant">—</div>
+<div class="text-on-surface-variant font-label-xs text-label-xs">Tomorrow 11:00 AM IST</div>
+</td>
+<td class="px-space-md text-right">
+<div class="font-tabular-data text-tabular-data text-on-surface-variant">—</div>
+<div class="text-on-surface-variant font-label-xs text-label-xs">Pending launch</div>
+</td>
+<td class="px-space-md text-center">
+<div class="flex items-center justify-center gap-1">
+<button class="w-8 h-8 rounded-lg hover:bg-surface-container-high text-on-surface-variant inline-flex items-center justify-center transition-colors" title="Edit Schedule" type="button">
+<span class="material-symbols-outlined text-[18px]">edit_calendar</span>
+</button>
+<button class="w-8 h-8 rounded-lg hover:bg-surface-container-high text-tertiary inline-flex items-center justify-center transition-colors" title="Cancel Queue" type="button">
+<span class="material-symbols-outlined text-[18px]">cancel</span>
+</button>
+</div>
+</td>
+</tr>
+</tbody>
+</table>
+</div>
+<!-- Table Footer / Pagination -->
+<div class="h-12 bg-surface-container-low/60 px-space-md flex items-center justify-between text-body-sm font-body-sm text-on-surface-variant">
+<div class="flex items-center gap-space-sm">
+<span>Showing 4 of 28 campaigns</span>
+<span class="text-outline-variant">|</span>
+<span class="flex items-center gap-1 text-primary font-medium">
+<span class="material-symbols-outlined text-[16px]">insights</span> WhatsApp Open Rate 88.4%
+          </span>
+</div>
+<div class="flex items-center gap-1">
+<button class="px-2 py-1 rounded hover:bg-surface-container-high text-on-surface-variant disabled:opacity-50" disabled="" type="button">
+<span class="material-symbols-outlined text-[18px]">chevron_left</span>
+</button>
+<span class="font-tabular-data text-tabular-data px-2 font-medium text-on-surface">1</span>
+<button class="px-2 py-1 rounded hover:bg-surface-container-high text-on-surface-variant" type="button">
+<span class="material-symbols-outlined text-[18px]">chevron_right</span>
+</button>
+</div>
+</div>
+</div>
+</div>
+<!-- SECTION 3: Campaign Editor & Live Mobile Phone Preview -->
+<div class="flex flex-col">
+<div class="flex items-center justify-between mb-space-md">
+<div class="flex items-center gap-space-sm">
+<div class="w-8 h-8 rounded-lg bg-surface-container-highest text-primary flex items-center justify-center shadow-sm">
+<span class="material-symbols-outlined text-[20px]">edit_note</span>
+</div>
+<div>
+<h2 class="font-headline-md text-headline-md text-on-surface tracking-tight">Interactive Campaign Composer &amp; Simulation</h2>
+<p class="font-body-sm text-body-sm text-on-surface-variant">Craft high-impact promotional copy, preview verified WhatsApp badges, and calculate bulk transmission charges</p>
+</div>
+</div>
+<div class="hidden sm:flex items-center gap-2">
+<span class="font-label-xs text-label-xs bg-surface-container-lowest px-2 py-1 rounded-md text-on-surface-variant shadow-sm font-mono">
+          Gateway: Meta v19.0 Cloud API
+        </span>
+</div>
+</div>
+<!-- Composer Workspace Grid: Left Form 58%, Right Simulation 42% -->
+<div class="grid grid-cols-1 xl:grid-cols-12 gap-space-lg items-start">
+<!-- Editor Panel (Left 58%) -->
+<div class="xl:col-span-7 bg-surface-container-lowest rounded-xl p-space-lg shadow-sm flex flex-col gap-space-md">
+<!-- Header row of editor -->
+<div class="flex items-center justify-between pb-space-sm border-b border-surface-container-low">
+<div class="flex items-center gap-space-xs">
+<span class="w-3 h-3 rounded-full bg-secondary"></span>
+<span class="font-body-sm-medium text-body-sm-medium text-on-surface">Draft: FESTIVE-OCT-2026</span>
+</div>
+<span class="font-label-xs text-label-xs text-on-surface-variant">Auto-saved 2 mins ago</span>
+</div>
+<!-- 1. Campaign Title -->
+<div class="flex flex-col gap-1">
+<label class="font-label-xs text-label-xs font-semibold text-on-surface uppercase">Campaign Name</label>
+<input class="h-9 px-3 bg-surface-container-low text-on-surface font-body-sm text-body-sm rounded-lg focus:outline-none focus:ring-1 focus:ring-primary w-full" id="campaign-title-input" type="text" value="Durga Puja &amp; Diwali Festive Preview"/>
+</div>
+<!-- 2. Channel Selector -->
+<div class="flex flex-col gap-1.5">
+<label class="font-label-xs text-label-xs font-semibold text-on-surface uppercase">Transmission Channels</label>
+<div class="grid grid-cols-3 gap-space-xs">
+<!-- Option 1: WhatsApp -->
+<button class="h-10 px-space-sm rounded-lg bg-primary-fixed text-on-primary-fixed font-body-sm-medium text-body-sm-medium flex items-center justify-center gap-1.5 shadow-sm transition-all" type="button">
+<span class="material-symbols-outlined text-[18px]">chat</span>
+<span class="truncate">WhatsApp API</span>
+<span class="material-symbols-outlined text-[16px] text-primary">check_circle</span>
+</button>
+<!-- Option 2: SMS -->
+<button class="h-10 px-space-sm rounded-lg bg-surface-container-low hover:bg-surface-container-high text-on-surface-variant font-body-sm-medium text-body-sm-medium flex items-center justify-center gap-1.5 transition-all" type="button">
+<span class="material-symbols-outlined text-[18px]">sms</span>
+<span class="truncate">Fast SMS Trans</span>
+</button>
+<!-- Option 3: App Push (Coral highlight option) -->
+<button class="h-10 px-space-sm rounded-lg bg-surface-container-low hover:bg-tertiary-fixed/30 text-on-surface-variant hover:text-on-tertiary-fixed font-body-sm-medium text-body-sm-medium flex items-center justify-center gap-1.5 transition-all" type="button">
+<span class="material-symbols-outlined text-[18px] text-tertiary">notifications_active</span>
+<span class="truncate">App Push</span>
+</button>
+</div>
+</div>
+<!-- 3. Target Audience Selector -->
+<div class="flex flex-col gap-1">
+<div class="flex items-center justify-between">
+<label class="font-label-xs text-label-xs font-semibold text-on-surface uppercase">Target Audience Cohort</label>
+<a class="font-label-xs text-label-xs text-primary font-semibold hover:underline" href="#">+ New Segment Rule</a>
+</div>
+<select class="h-9 px-3 bg-surface-container-low text-on-surface font-body-sm text-body-sm rounded-lg focus:outline-none focus:ring-1 focus:ring-primary w-full cursor-pointer">
+<option selected="">VIP Members (480) + Regular Diners (2,140) — Combined: 2,620 contacts</option>
+<option>All Enrolled Loyalty Members (3,140 contacts)</option>
+<option>Dormant Diners (&gt; 45 days) (412 contacts)</option>
+<option>High Spenders &gt; ₹5,000 Average Bill (380 contacts)</option>
+<option>Hotel Guests Only (890 contacts)</option>
+</select>
+</div>
+<!-- 4. Attached Header Media / Image -->
+<div class="flex flex-col gap-1.5">
+<label class="font-label-xs text-label-xs font-semibold text-on-surface uppercase flex items-center justify-between">
+<span>Header Media (Rich Message Banner)</span>
+<span class="text-on-surface-variant font-normal">Optimal 1200 × 628px JPG/PNG</span>
+</label>
+<div class="flex items-center gap-space-sm p-space-sm bg-surface-container-low rounded-lg">
+<div class="w-20 h-14 rounded-md overflow-hidden bg-surface-container-high shrink-0 relative">
+<img class="w-full h-full object-cover" data-alt="Exquisite royal Indian festive thali spread illuminated by warm brass diyas and marigold garlands for Diwali festival celebration at an upscale dining room, rich textures and vivid teal accents." src="https://lh3.googleusercontent.com/aida-public/AB6AXuDw2sQ9QCfnRDggEFqtZYTXzqqd0W5C2zf_v8uR_6vofqklaTZyWS2DUdAtUw6wqUCiaRdm4SyiWABz9n2VK591FI6RIGWofeiwH_iC0HYhAvki6pXSnBCg3W-EWoHp_aU3ppSTXfsXyWEdOv3ZzcfkWDV54T-ZCBcp2V2IwkRR7_ai8q6r0f68MH5BpQzUqhMEFBbNZEE8gMAdKle4uYWp7Ompy-V8FCXv25jmd4U9W7gbpPi1mXy9"/>
+</div>
+<div class="flex flex-col min-w-0 flex-1">
+<span class="font-body-sm-medium text-body-sm-medium text-on-surface truncate">festive_thali_delight_oct2026.jpg</span>
+<span class="font-label-xs text-label-xs text-on-surface-variant">1.4 MB • 1200 x 628 px • Approved Template</span>
+</div>
+<button class="h-8 px-2.5 bg-surface-container-lowest text-on-surface hover:bg-surface-container-highest rounded text-body-sm font-body-sm shadow-sm transition-colors" type="button">
+              Change
+            </button>
+</div>
+</div>
+<!-- 5. Message Body / Copy Template -->
+<div class="flex flex-col gap-1">
+<div class="flex items-center justify-between">
+<label class="font-label-xs text-label-xs font-semibold text-on-surface uppercase">WhatsApp Template Content</label>
+<div class="flex items-center gap-1">
+<button class="font-label-xs text-label-xs text-primary bg-primary-fixed/50 hover:bg-primary-fixed px-1.5 py-0.5 rounded font-medium" type="button">+ {{Customer_Name}}</button>
+<button class="font-label-xs text-label-xs text-primary bg-primary-fixed/50 hover:bg-primary-fixed px-1.5 py-0.5 rounded font-medium" type="button">+ {{Voucher_Code}}</button>
+</div>
+</div>
+<textarea class="w-full p-space-sm bg-surface-container-low text-on-surface font-body-sm text-body-sm rounded-lg focus:outline-none focus:ring-1 focus:ring-primary leading-relaxed resize-none" id="campaign-copy-editor" rows="4">Namaste {{Customer_Name}}! 🪔 Celebrate the festive season at Spice Route Dining &amp; Kalinga Residency. Enjoy a special chef's thali with 20% off using code FESTIVE20. Valid till 31 Oct. Tap below to reserve your table or order now!</textarea>
+<div class="flex items-center justify-between text-on-surface-variant font-label-xs text-label-xs mt-0.5">
+<span>Dynamic parameters: 1 detected (Will personalize per guest)</span>
+<span>218 / 1024 characters</span>
+</div>
+</div>
+<!-- 6. Quick Action Buttons (CTAs) -->
+<div class="grid grid-cols-1 sm:grid-cols-2 gap-space-sm">
+<div class="flex flex-col gap-1">
+<label class="font-label-xs text-label-xs font-semibold text-on-surface uppercase">Primary Button (Link CTA)</label>
+<div class="flex items-center gap-1 bg-surface-container-low px-2 py-1.5 rounded-lg">
+<span class="material-symbols-outlined text-[16px] text-primary">link</span>
+<input class="bg-transparent text-body-sm font-body-sm text-on-surface w-full focus:outline-none" type="text" value="Reserve Table [klyro.link/dine]"/>
+</div>
+</div>
+<div class="flex flex-col gap-1">
+<label class="font-label-xs text-label-xs font-semibold text-on-surface uppercase">Secondary Button (Call CTA)</label>
+<div class="flex items-center gap-1 bg-surface-container-low px-2 py-1.5 rounded-lg">
+<span class="material-symbols-outlined text-[16px] text-primary">call</span>
+<input class="bg-transparent text-body-sm font-body-sm text-on-surface w-full focus:outline-none" type="text" value="Call Manager (+91 94370 12345)"/>
+</div>
+</div>
+</div>
+<!-- 7. Schedule & Delivery Timing -->
+<div class="bg-surface-container-low p-space-sm rounded-lg flex flex-col sm:flex-row sm:items-center justify-between gap-space-sm">
+<div class="flex items-center gap-space-xs">
+<span class="material-symbols-outlined text-primary text-[20px]">event_upcoming</span>
+<div class="flex flex-col">
+<span class="font-body-sm-medium text-body-sm-medium text-on-surface">Scheduled Send Window</span>
+<span class="font-label-xs text-label-xs text-on-surface-variant">18 Oct 2026, 11:30 AM IST (Optimal open rate)</span>
+</div>
+</div>
+<button class="h-8 px-3 bg-surface-container-lowest text-on-surface hover:bg-surface-container-highest rounded text-body-sm font-body-sm shadow-sm transition-colors self-start sm:self-auto" type="button">
+            Change Time
+          </button>
+</div>
+</div>
+<!-- Live Smartphone WhatsApp Simulation (Right 42%) -->
+<div class="xl:col-span-5 flex flex-col items-center">
+<!-- Phone Frame Wrapper -->
+<div class="w-full max-w-[360px] bg-inverse-surface rounded-[40px] p-3 shadow-xl relative">
+<!-- Speaker Ear Piece & Camera Notch -->
+<div class="w-28 h-4 bg-inverse-surface mx-auto rounded-b-xl flex items-center justify-center gap-2 mb-1">
+<div class="w-2.5 h-2.5 rounded-full bg-surface-variant/20"></div>
+<div class="w-10 h-1 bg-surface-variant/20 rounded-full"></div>
+</div>
+<!-- Phone Screen Interior -->
+<div class="w-full bg-[#EFEAE2] rounded-[30px] overflow-hidden flex flex-col shadow-inner" style="min-height: 580px;">
+<!-- WhatsApp Green App Header -->
+<div class="bg-[#075E54] text-white p-space-sm flex items-center justify-between shadow-sm">
+<div class="flex items-center gap-2">
+<span class="material-symbols-outlined text-[18px]">arrow_back</span>
+<div class="w-8 h-8 rounded-full bg-white flex items-center justify-center p-0.5 overflow-hidden">
+<div class="w-full h-full rounded-full bg-primary flex items-center justify-center text-on-primary">
+<span class="material-symbols-outlined text-[18px]">restaurant</span>
+</div>
+</div>
+<div class="flex flex-col">
+<div class="flex items-center gap-1">
+<span class="font-body-sm-medium text-[13px] font-bold leading-tight">Spice Route &amp; Kalinga</span>
+<!-- Meta Official Green Tick Badge -->
+<span class="material-symbols-outlined text-[14px] text-[#25D366]" style="font-variation-settings: 'FILL' 1;">verified</span>
+</div>
+<span class="text-[10px] text-white/80 leading-none">Official Business Account</span>
+</div>
+</div>
+<div class="flex items-center gap-2 text-white">
+<span class="material-symbols-outlined text-[18px]">videocam</span>
+<span class="material-symbols-outlined text-[18px]">call</span>
+<span class="material-symbols-outlined text-[18px]">more_vert</span>
+</div>
+</div>
+<!-- WhatsApp Encrypted Notice -->
+<div class="p-2 flex justify-center">
+<span class="bg-[#FCF4CB] text-[#54656F] text-[9px] px-2 py-0.5 rounded shadow-sm text-center max-w-[280px]">
+                🔒 Messages and calls are end-to-end encrypted. No one outside of this chat can read them.
+              </span>
+</div>
+<!-- Chat Date Tag -->
+<div class="flex justify-center mb-1">
+<span class="bg-[#FFFFFF]/90 text-[#54656F] text-[10px] font-semibold px-2 py-0.5 rounded shadow-sm">
+                TODAY • 11:30 AM
+              </span>
+</div>
+<!-- Simulated WhatsApp Message Bubble -->
+<div class="p-2.5 flex-1 flex flex-col justify-start">
+<div class="bg-white rounded-lg shadow-sm overflow-hidden max-w-[94%] self-start flex flex-col">
+<!-- Attached Media Banner in bubble -->
+<div class="w-full h-36 bg-surface-container-high overflow-hidden relative">
+<img class="w-full h-full object-cover" data-alt="Traditional Indian festive thali adorned with aromatic curries, saffron pulao, gulab jamun, accompanied by traditional clay lamps and floral marigold decorations in celebratory festive lighting." src="https://lh3.googleusercontent.com/aida-public/AB6AXuDMS1PeIUiz8F6yN5W0yIa1i80FMMA0pPgiPwVFek6_lT3SAXqG-73Aellig0FpjeQ0_cXo9ZPrtkWlB6ha_gwL3_zCAToF5b5qxgfXuXb_tJ_9LFqeOqUnxjhKRx59nWU6gTwSlLrrsuiAp9NLCBoG8XOfIkQnNJSc4bfdXNBIAOBgF6PYlxgBd9BOvOMxq9uW9hsbpLdGCWRyhEyZLjnBVyxdz-zwbkPj6j3Ao_zQPbyswJ7BdDG2"/>
+<div class="absolute bottom-2 right-2 bg-black/60 text-white font-label-xs text-[10px] px-1.5 py-0.5 rounded">
+                    Festive 2026 Special
+                  </div>
+</div>
+<!-- Bubble Copy -->
+<div class="p-2.5 flex flex-col">
+<p class="text-[12.5px] leading-relaxed text-[#111B21]" id="preview-copy-text">
+                    Namaste <strong>Rahul Patnaik</strong>! 🪔 Celebrate the festive season at Spice Route Dining &amp; Kalinga Residency. Enjoy a special chef's thali with <strong>20% off</strong> using code <span class="bg-[#FFF4E5] text-[#D97706] font-mono px-1 py-0.5 rounded font-bold">FESTIVE20</span>. Valid till 31 Oct. Tap below to reserve your table or order now!
+                  </p>
+<!-- Message Timestamp & ticks -->
+<div class="self-end flex items-center gap-1 mt-1 text-[10px] text-[#667781]">
+<span>11:30 AM</span>
+<span class="material-symbols-outlined text-[12px] text-[#53BDEB]">done_all</span>
+</div>
+</div>
+<!-- WhatsApp Quick Action Buttons -->
+<div class="border-t border-[#E9EDEF] flex flex-col">
+<button class="w-full py-2 px-3 text-[#00A884] text-[12px] font-semibold hover:bg-black/5 flex items-center justify-center gap-1.5 border-b border-[#E9EDEF] transition-colors" type="button">
+<span class="material-symbols-outlined text-[15px]">table_restaurant</span>
+<span>Reserve Table</span>
+</button>
+<button class="w-full py-2 px-3 text-[#00A884] text-[12px] font-semibold hover:bg-black/5 flex items-center justify-center gap-1.5 transition-colors" type="button">
+<span class="material-symbols-outlined text-[15px]">call</span>
+<span>Call Manager</span>
+</button>
+</div>
+</div>
+</div>
+<!-- WhatsApp Chat Bar Mockup -->
+<div class="p-2 bg-[#F0F2F5] flex items-center gap-2">
+<span class="material-symbols-outlined text-[20px] text-[#54656F]">mood</span>
+<div class="flex-1 bg-white h-7 rounded-full px-3 flex items-center text-[11px] text-[#8696A0]">
+                Quick reply unavailable
+              </div>
+<span class="material-symbols-outlined text-[20px] text-[#54656F]">mic</span>
+</div>
+</div>
+</div>
+<!-- Transmission Cost & Final Dispatch Bar -->
+<div class="w-full max-w-[360px] bg-surface-container-lowest rounded-xl p-space-md shadow-sm mt-space-md flex flex-col gap-space-sm">
+<div class="flex items-center justify-between text-body-sm font-body-sm">
+<span class="text-on-surface-variant">Estimated Gateway Charge:</span>
+<span class="font-tabular-data text-tabular-data text-on-surface font-bold">₹1,886.40</span>
+</div>
+<div class="flex items-center justify-between text-label-xs font-label-xs text-on-surface-variant bg-surface-container-low p-2 rounded-lg">
+<span>2,620 msgs × ₹0.72 / WhatsApp utility</span>
+<span class="text-primary font-bold">Balance: ₹8,450.00</span>
+</div>
+<div class="grid grid-cols-2 gap-space-xs mt-1">
+<button class="h-9 px-3 bg-surface-container-high hover:bg-surface-container-highest text-on-surface rounded-lg font-body-sm-medium text-body-sm-medium transition-colors" type="button">
+              Save Draft
+            </button>
+<button class="h-9 px-3 bg-primary-container hover:bg-primary text-on-primary rounded-lg font-body-sm-medium text-body-sm-medium transition-colors flex items-center justify-center gap-1 shadow-sm" type="button">
+<span class="material-symbols-outlined text-[16px]">send</span>
+<span>Schedule [Ctrl+↵]</span>
+</button>
+</div>
+</div>
+</div>
+</div>
+</div>
+<!-- Interactive Composer Script -->
+<script>
+    (function initCampaignComposer() {
+      const copyEditor = document.getElementById('campaign-copy-editor');
+      const previewText = document.getElementById('preview-copy-text');
+      const titleInput = document.getElementById('campaign-title-input');
+      const createBtn = document.getElementById('btn-create-campaign');
+
+      // Realtime text sync from editor to preview
+      if (copyEditor && previewText) {
+        copyEditor.addEventListener('input', (e) => {
+          let text = e.target.value;
+          // Substitute template var for preview
+          text = text.replace(/\{\{Customer_Name\}\}/g, '<strong>Rahul Patnaik</strong>');
+          text = text.replace(/FESTIVE20/g, '<span class="bg-[#FFF4E5] text-[#D97706] font-mono px-1 py-0.5 rounded font-bold">FESTIVE20</span>');
+          text = text.replace(/20% off/g, '<strong>20% off</strong>');
+          previewText.innerHTML = text;
+        });
+      }
+
+      // Keyboard Shortcut 'C' for Create Campaign
+      document.addEventListener('keydown', (e) => {
+        if ((e.key === 'c' || e.key === 'C') && !['INPUT', 'TEXTAREA'].includes(document.activeElement.tagName)) {
+          e.preventDefault();
+          if (titleInput) {
+            titleInput.scrollIntoView({ behavior: 'smooth', block: 'center' });
+            titleInput.focus();
+            titleInput.select();
+          }
+        }
+      });
+    })();
+  </script>
+</div></main></div></body></html>

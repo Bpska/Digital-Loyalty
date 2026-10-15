@@ -1,0 +1,12 @@
+import { Type } from 'class-transformer';
+import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
+import { GstExportType } from '@prisma/client';
+import { ArrayMaxSize, ArrayMinSize, IsArray, IsEnum, IsISO8601, IsObject, IsOptional, IsString, IsUUID, Length, Matches, Max, Min, IsInt, ValidateNested } from 'class-validator';
+import { FinalizeSaleDto } from '../sales/dto/finalize-sale.dto';
+export class RegisterOfflineTerminalDto { @ApiProperty() @IsUUID() branchId!:string; @ApiProperty() @IsUUID() terminalId!:string; @ApiProperty() @IsString() @Length(1,160) deviceId!:string; @ApiProperty() @IsString() @Length(1,160) label!:string; }
+export class OfflineOperationDto { @ApiProperty() @IsUUID() clientOperationId!:string; @ApiProperty({example:'FINALIZE_SALE'}) @IsString() operationType!:string; @ApiProperty() @IsISO8601() occurredAt!:string; @ApiProperty({type:FinalizeSaleDto}) @IsObject() @ValidateNested() @Type(()=>FinalizeSaleDto) payload!:FinalizeSaleDto; }
+export class SyncOfflineDto { @ApiProperty() @IsUUID() offlineTerminalId!:string; @ApiProperty() @IsString() @Length(32,200) terminalSecret!:string; @ApiProperty({type:[OfflineOperationDto]}) @IsArray() @ArrayMinSize(1) @ArrayMaxSize(100) @ValidateNested({each:true}) @Type(()=>OfflineOperationDto) operations!:OfflineOperationDto[]; }
+export class GenerateGstExportDto { @ApiProperty({enum:GstExportType}) @IsEnum(GstExportType) type!:GstExportType; @ApiProperty({example:'2026-10-01'}) @Matches(/^\d{4}-\d{2}-\d{2}$/) from!:string; @ApiProperty({example:'2026-10-31'}) @Matches(/^\d{4}-\d{2}-\d{2}$/) to!:string; }
+export class ConfigureLoyaltyDto { @ApiProperty() @IsString() @Length(1,120) name!:string; @ApiProperty({example:'1.0000'}) @Matches(/^\d+(\.\d{1,4})?$/) earnPointsPerRupee!:string; @ApiProperty({example:'0.2500'}) @Matches(/^\d+(\.\d{1,4})?$/) redemptionValuePerPoint!:string; @ApiProperty() @IsInt() @Min(0) minRedeemPoints!:number; @ApiProperty() @Matches(/^\d+(\.\d{1,2})?$/) maxRedeemPercent!:string; @ApiPropertyOptional() @IsOptional() @IsInt() @Min(1) @Max(3650) pointsValidityDays?:number; }
+export class AdjustLoyaltyDto { @ApiProperty() @IsUUID() customerId!:string; @ApiProperty() @IsInt() points!:number; @ApiProperty() @IsString() @Length(3,300) reason!:string; }
+export class RedeemLoyaltyDto { @ApiProperty() @IsUUID() customerId!:string; @ApiProperty() @IsInt() @Min(1) points!:number; @ApiProperty() @IsUUID() sourceId!:string; @ApiProperty({example:'500.00'}) @Matches(/^\d+(\.\d{1,2})?$/) invoiceTotal!:string; }

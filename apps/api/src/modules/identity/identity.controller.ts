@@ -1,0 +1,123 @@
+import { Body, Controller, Delete, Get, Param, Post, Req } from '@nestjs/common';
+import { ApiBearerAuth, ApiOperation, ApiTags } from '@nestjs/swagger';
+import type { FastifyRequest } from 'fastify';
+import { CurrentPrincipal } from '../../common/auth/current-principal.decorator';
+import { Public } from '../../common/auth/public.decorator';
+import type { AuthPrincipal } from '../../common/http/request-context';
+import { ChangePasswordDto } from './dto/change-password.dto';
+import { ForgotPasswordDto } from './dto/forgot-password.dto';
+import { LoginDto } from './dto/login.dto';
+import { RefreshDto } from './dto/refresh.dto';
+import { RegisterBusinessDto } from './dto/register-business.dto';
+import { RegisterCustomerDto } from './dto/register-customer.dto';
+import { ResetPasswordDto } from './dto/reset-password.dto';
+import { IdentityService } from './identity.service';
+
+@ApiTags('identity')
+@Controller(['auth', 'identity'])
+export class IdentityController {
+  constructor(private readonly identity: IdentityService) {}
+
+  @Public()
+  @Post('register/customer')
+  @ApiOperation({ summary: 'Create a customer account and mobile device session' })
+  registerCustomer(@Body() dto: RegisterCustomerDto, @Req() request: FastifyRequest) {
+    return this.identity.registerCustomer(dto, {
+      ...(request.ip === undefined ? {} : { ipAddress: request.ip }),
+      ...(request.headers['user-agent'] === undefined ? {} : { userAgent: request.headers['user-agent'] }),
+    });
+  }
+
+  @Public()
+  @Post('register/business')
+  @ApiOperation({ summary: 'Create a business owner, business, membership, and device session' })
+  registerBusiness(@Body() dto: RegisterBusinessDto, @Req() request: FastifyRequest) {
+    return this.identity.registerBusiness(dto, {
+      ...(request.ip === undefined ? {} : { ipAddress: request.ip }),
+      ...(request.headers['user-agent'] === undefined ? {} : { userAgent: request.headers['user-agent'] }),
+    });
+  }
+
+  @Public()
+  @Post('login')
+  @ApiOperation({ summary: 'Authenticate with email and password' })
+  login(@Body() dto: LoginDto, @Req() request: FastifyRequest) {
+    return this.identity.login(dto, {
+      ...(request.ip === undefined ? {} : { ipAddress: request.ip }),
+      ...(request.headers['user-agent'] === undefined ? {} : { userAgent: request.headers['user-agent'] }),
+    });
+  }
+
+  @Public()
+  @Post('refresh')
+  @ApiOperation({ summary: 'Rotate an opaque refresh token and issue a new access token' })
+  refresh(@Body() dto: RefreshDto) {
+    return this.identity.refresh(dto);
+  }
+
+  // ─── Forgot / Reset password (unauthenticated) ──────────────────────────────
+
+  @Public()
+  @Post('forgot-password')
+  @ApiOperation({ summary: 'Send a 6-digit OTP to the registered email for password reset' })
+  forgotPassword(@Body() dto: ForgotPasswordDto) {
+    return this.identity.forgotPassword(dto);
+  }
+
+  @Public()
+  @Post('reset-password')
+  @ApiOperation({ summary: 'Verify OTP + reset token and set a new password, revoking all sessions' })
+  resetPassword(@Body() dto: ResetPasswordDto) {
+    return this.identity.resetPassword(dto);
+  }
+
+  // ─── Authenticated account operations ───────────────────────────────────────
+
+  @Get('me')
+  @ApiBearerAuth()
+  @ApiOperation({ summary: 'Get the current authenticated user profile' })
+  me(@CurrentPrincipal() principal: AuthPrincipal) {
+    return this.identity.me(principal.userId);
+  }
+
+  @Post('change-password')
+  @ApiBearerAuth()
+  @ApiOperation({ summary: 'Change password while authenticated (requires current password)' })
+  changePassword(@CurrentPrincipal() principal: AuthPrincipal, @Body() dto: ChangePasswordDto) {
+    return this.identity.changePassword(principal.userId, dto);
+  }
+
+  @Delete('me')
+  @ApiBearerAuth()
+  @ApiOperation({ summary: 'Soft-delete the current user account and revoke all sessions' })
+  deleteAccount(@CurrentPrincipal() principal: AuthPrincipal): Promise<{ deleted: true }> {
+    return this.identity.deleteAccount(principal.userId);
+  }
+
+  // ─── Session management ──────────────────────────────────────────────────────
+
+  @Get('sessions')
+  @ApiBearerAuth()
+  @ApiOperation({ summary: 'List the current user active device sessions' })
+  listSessions(@CurrentPrincipal() principal: AuthPrincipal) {
+    return this.identity.listSessions(principal.userId);
+  }
+
+  @Delete('sessions/:sessionId')
+  @ApiBearerAuth()
+  @ApiOperation({ summary: 'Revoke one device session' })
+  async revokeSession(
+    @CurrentPrincipal() principal: AuthPrincipal,
+    @Param('sessionId') sessionId: string,
+  ): Promise<{ revoked: true }> {
+    await this.identity.revokeSession(principal.userId, sessionId);
+    return { revoked: true };
+  }
+
+  @Post('logout-everywhere')
+  @ApiBearerAuth()
+  @ApiOperation({ summary: 'Revoke all device sessions for the current user' })
+  async logoutEverywhere(@CurrentPrincipal() principal: AuthPrincipal): Promise<{ revokedSessions: number }> {
+    return { revokedSessions: await this.identity.logoutEverywhere(principal.userId) };
+  }
+}

@@ -1,0 +1,670 @@
+<!DOCTYPE html>
+
+<html lang="en"><head><meta charset="utf-8"/><meta content="width=device-width, initial-scale=1.0" name="viewport"/><meta content="web_dashboard" name="shell-type"/><link href="https://fonts.googleapis.com" rel="preconnect"/><link crossorigin="" href="https://fonts.gstatic.com" rel="preconnect"/><link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;family=Plus+Jakarta+Sans:wght@600;700&amp;display=swap" rel="stylesheet"/><link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:opsz,wght,FILL,GRAD@20..48,100..700,0..1,-50..200" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/><style>@layer base{html,body{margin:0;padding:0;}body{overscroll-behavior:none;}main>:first-child{margin-top:0!important;}main>:last-child{margin-bottom:0!important;}}::-webkit-scrollbar{display:none;}</style><script src="https://cdn.tailwindcss.com"></script><script id="tailwind-config">tailwind.config = { darkMode: "class", theme: { extend: { "colors": { "on-secondary-container": "#684000", "tertiary-container": "#c43038", "surface": "#f9f9ff", "on-tertiary-container": "#ffe4e2", "on-secondary-fixed": "#2a1700", "surface-dim": "#d3daef", "on-secondary-fixed-variant": "#653e00", "error": "#ba1a1a", "secondary-container": "#fea619", "on-primary": "#ffffff", "inverse-surface": "#293040", "on-primary-container": "#a3faef", "on-tertiary": "#ffffff", "surface-variant": "#dce2f7", "on-primary-fixed": "#00201d", "primary": "#005c55", "surface-bright": "#f9f9ff", "primary-container": "#0f766e", "secondary": "#855300", "inverse-on-surface": "#edf0ff", "on-tertiary-fixed": "#410006", "on-surface": "#141b2b", "primary-fixed": "#9cf2e8", "inverse-primary": "#80d5cb", "outline": "#6e7977", "surface-container": "#e9edff", "on-surface-variant": "#3e4947", "surface-container-low": "#f1f3ff", "on-error-container": "#93000a", "on-background": "#141b2b", "primary-fixed-dim": "#80d5cb", "secondary-fixed": "#ffddb8", "on-error": "#ffffff", "on-tertiary-fixed-variant": "#92011a", "surface-tint": "#006a63", "outline-variant": "#bdc9c6", "surface-container-lowest": "#ffffff", "error-container": "#ffdad6", "background": "#f9f9ff", "on-secondary": "#ffffff", "on-primary-fixed-variant": "#00504a", "surface-container-high": "#e1e8fd", "tertiary-fixed-dim": "#ffb3b0", "surface-container-highest": "#dce2f7", "tertiary-fixed": "#ffdad8", "secondary-fixed-dim": "#ffb95f", "tertiary": "#a11323" }, "borderRadius": { "DEFAULT": "0.25rem", "lg": "0.5rem", "xl": "0.75rem", "full": "9999px" }, "spacing": { "gutter": "1rem", "space-sm": "0.5rem", "margin": "1.5rem", "space-lg": "1rem", "space-md": "0.75rem", "space-xl": "1.5rem", "space-xs": "0.25rem" }, "fontFamily": { "body-sm-medium": [ "Inter" ], "label-xs": [ "Inter" ], "body-md-medium": [ "Inter" ], "body-sm": [ "Inter" ], "headline-sm": [ "Plus Jakarta Sans" ], "body-md": [ "Inter" ], "headline-xl": [ "Plus Jakarta Sans" ], "tabular-data": [ "Inter" ], "headline-lg": [ "Plus Jakarta Sans" ], "body-lg": [ "Inter" ], "label-md": [ "Inter" ], "metric-kpi": [ "Plus Jakarta Sans" ], "kbd-shortcut": [ "Inter" ], "headline-md": [ "Plus Jakarta Sans" ] }, "fontSize": { "body-sm-medium": [ "0.75rem", { "lineHeight": "1rem", "letterSpacing": "0em", "fontWeight": "500" } ], "label-xs": [ "0.6875rem", { "lineHeight": "0.875rem", "letterSpacing": "0.04em", "fontWeight": "600" } ], "body-md-medium": [ "0.875rem", { "lineHeight": "1.25rem", "letterSpacing": "0em", "fontWeight": "500" } ], "body-sm": [ "0.75rem", { "lineHeight": "1rem", "letterSpacing": "0em", "fontWeight": "400" } ], "headline-sm": [ "1.125rem", { "lineHeight": "1.5rem", "letterSpacing": "-0.01em", "fontWeight": "600" } ], "body-md": [ "0.875rem", { "lineHeight": "1.25rem", "letterSpacing": "0em", "fontWeight": "400" } ], "headline-xl": [ "2rem", { "lineHeight": "2.5rem", "letterSpacing": "-0.02em", "fontWeight": "700" } ], "tabular-data": [ "0.875rem", { "lineHeight": "1.25rem", "letterSpacing": "0em", "fontWeight": "500" } ], "headline-lg": [ "1.5rem", { "lineHeight": "2rem", "letterSpacing": "-0.02em", "fontWeight": "700" } ], "body-lg": [ "1rem", { "lineHeight": "1.5rem", "letterSpacing": "0em", "fontWeight": "400" } ], "label-md": [ "0.75rem", { "lineHeight": "1rem", "letterSpacing": "0.02em", "fontWeight": "600" } ], "metric-kpi": [ "1.75rem", { "lineHeight": "2.25rem", "letterSpacing": "-0.02em", "fontWeight": "700" } ], "kbd-shortcut": [ "0.6875rem", { "lineHeight": "0.875rem", "letterSpacing": "0.02em", "fontWeight": "500" } ], "headline-md": [ "1.25rem", { "lineHeight": "1.75rem", "letterSpacing": "-0.01em", "fontWeight": "600" } ] } } } };</script></head><body class="bg-surface font-body-md text-on-surface antialiased"><aside class="fixed left-0 top-0 h-full w-[248px] bg-surface-container-lowest shadow-[0_1px_8px_rgba(0,0,0,0.04)] z-50 flex flex-col justify-between select-none"><div class="flex flex-col"><div class="h-14 px-margin flex items-center justify-between border-b border-surface-variant/40"><div class="flex items-center gap-space-sm"><img alt="KLYRO Business Logo" class="h-8 w-auto object-contain" src="https://lh3.googleusercontent.com/aida/AEtjO1XSgZqZExgksRoM1026yfYeaGp6AvI5xC7hiy6NHf-vjQ4ndijihhZ_hpHFxga4OXV0lqR01r4CQdN_YYEFeceyTo9w_s1SBH_sdt9r0y6SknbD62DWGA_id3jH1iTK8W1ydeurW9g0-Jz5ghaomJhB6hb76Z7hZrGRaeGW54iuv3zspBYNjrLWu7r79Zfyd23UjpQ5VrqgycUSfRp96suZG-QEm4oeJw8yojzdAqg5BKBSB9oFk5TzFw"/><span class="font-headline-sm text-headline-sm font-bold tracking-tight text-primary">KLYRO</span></div><button class="w-8 h-8 rounded-lg flex items-center justify-center text-on-surface-variant hover:bg-surface-container-low hover:text-on-surface transition-colors" type="button"><span class="material-symbols-outlined text-[18px]">first_page</span></button></div><div class="p-space-md border-b border-surface-variant/40"><div class="w-full p-space-sm rounded-lg bg-surface-container-low flex flex-col gap-space-xs cursor-pointer hover:bg-surface-container transition-colors"><div class="flex items-center justify-between"><span class="font-body-sm-medium text-body-sm-medium text-on-surface truncate">Kalinga Residency – Puri</span><span class="material-symbols-outlined text-[16px] text-on-surface-variant">arrow_drop_down</span></div><span class="font-label-xs text-label-xs text-on-surface-variant truncate">Hotel &amp; Restaurant (Kalinga Hospitality group)</span></div></div><nav class="flex flex-col gap-space-xs px-space-sm py-space-md overflow-y-auto max-h-[calc(100vh-270px)]" data-active-classes="bg-primary-container text-on-primary font-body-md-medium"><a class="flex items-center justify-between px-space-md py-space-sm rounded-lg text-on-surface-variant hover:bg-surface-container hover:text-on-surface transition-colors group" data-path="dashboard" href="#"><div class="flex items-center gap-space-md"><span class="material-symbols-outlined text-[20px]">grid_view</span><span class="font-body-sm text-body-sm group-hover:font-body-sm-medium">Dashboard</span></div><span class="font-kbd-shortcut text-kbd-shortcut px-1.5 py-0.5 rounded bg-surface-container text-on-surface-variant">G D</span></a><a class="flex items-center justify-between px-space-md py-space-sm rounded-lg text-on-surface-variant hover:bg-surface-container hover:text-on-surface transition-colors group" data-path="billing-pos" href="#"><div class="flex items-center gap-space-md"><span class="material-symbols-outlined text-[20px]">point_of_sale</span><span class="font-body-sm text-body-sm group-hover:font-body-sm-medium">Billing / POS</span></div><span class="font-kbd-shortcut text-kbd-shortcut px-1.5 py-0.5 rounded bg-surface-container text-on-surface-variant">F2</span></a><a class="flex items-center justify-between px-space-md py-space-sm rounded-lg text-on-surface-variant hover:bg-surface-container hover:text-on-surface transition-colors group" data-path="live-orders-kitchen" href="#"><div class="flex items-center gap-space-md"><span class="material-symbols-outlined text-[20px]">restaurant</span><span class="font-body-sm text-body-sm group-hover:font-body-sm-medium">Live Orders &amp; Kitchen</span></div><span class="font-label-xs text-label-xs px-space-xs py-0.5 rounded bg-secondary-container text-on-secondary-container font-semibold">6 active</span></a><a class="flex items-center justify-between px-space-md py-space-sm rounded-lg text-on-surface-variant hover:bg-surface-container hover:text-on-surface transition-colors group" data-path="inventory" href="#"><div class="flex items-center gap-space-md"><span class="material-symbols-outlined text-[20px]">inventory_2</span><span class="font-body-sm text-body-sm group-hover:font-body-sm-medium">Inventory</span></div><span class="material-symbols-outlined text-[16px] text-outline">chevron_right</span></a><a class="flex items-center justify-between px-space-md py-space-sm rounded-lg text-on-surface-variant hover:bg-surface-container hover:text-on-surface transition-colors group" data-path="hotel-operations" href="#"><div class="flex items-center gap-space-md"><span class="material-symbols-outlined text-[20px]">hotel</span><span class="font-body-sm text-body-sm group-hover:font-body-sm-medium">Hotel Front Desk</span></div><span class="material-symbols-outlined text-[16px] text-outline">chevron_right</span></a><a class="flex items-center justify-between px-space-md py-space-sm rounded-lg text-on-surface-variant hover:bg-surface-container hover:text-on-surface transition-colors group" data-path="customers-loyalty" href="#"><div class="flex items-center gap-space-md"><span class="material-symbols-outlined text-[20px]">group</span><span class="font-body-sm text-body-sm group-hover:font-body-sm-medium">Customers &amp; Loyalty</span></div><span class="material-symbols-outlined text-[16px] text-outline">chevron_right</span></a><a class="flex items-center justify-between px-space-md py-space-sm rounded-lg text-on-surface-variant hover:bg-surface-container hover:text-on-surface transition-colors group" data-path="reports" href="#"><div class="flex items-center gap-space-md"><span class="material-symbols-outlined text-[20px]">bar_chart</span><span class="font-body-sm text-body-sm group-hover:font-body-sm-medium">Reports</span></div></a><a class="flex items-center justify-between px-space-md py-space-sm rounded-lg text-on-surface-variant hover:bg-surface-container hover:text-on-surface transition-colors group" data-path="settings" href="#"><div class="flex items-center gap-space-md"><span class="material-symbols-outlined text-[20px]">settings</span><span class="font-body-sm text-body-sm group-hover:font-body-sm-medium">Settings</span></div></a></nav></div><div class="border-t border-surface-variant/40 p-space-sm flex flex-col gap-space-xs bg-surface-container-lowest"><a class="flex items-center gap-space-md px-space-md py-space-xs rounded-lg text-on-surface-variant hover:bg-surface-container-low hover:text-on-surface transition-colors" data-path="help-documentation" href="#"><span class="material-symbols-outlined text-[18px]">help_outline</span><span class="font-body-sm text-body-sm">Quick Help &amp; Docs</span></a><div class="px-space-md py-space-xs flex items-center justify-between rounded-lg bg-surface-container-low/60"><div class="flex items-center gap-space-xs"><span class="w-2 h-2 rounded-full bg-primary animate-pulse"></span><span class="font-label-xs text-label-xs text-on-surface-variant">Online • Synced</span></div><span class="font-label-xs text-label-xs text-on-surface-variant font-mono">v4.2</span></div><div class="flex items-center justify-between px-space-md py-space-sm rounded-lg hover:bg-surface-container transition-colors cursor-pointer mt-space-xs"><div class="flex items-center gap-space-sm min-w-0"><div class="w-8 h-8 rounded-full bg-primary-fixed flex items-center justify-center font-bold text-on-primary-fixed text-label-md shrink-0">RO</div><div class="flex flex-col min-w-0"><span class="font-body-sm-medium text-body-sm-medium text-on-surface truncate">Rakesh</span><span class="font-label-xs text-label-xs text-on-surface-variant capitalize truncate">Proprietor (Owner)</span></div></div><span class="material-symbols-outlined text-[18px] text-on-surface-variant">unfold_more</span></div></div></aside><div class="pl-[248px]"><header class="fixed top-0 left-[248px] right-0 h-14 bg-surface-container-lowest/90 backdrop-blur-md shadow-[0_1px_8px_rgba(0,0,0,0.04)] z-40 flex items-center justify-between px-margin border-b border-surface-variant/30"><div class="flex items-center gap-space-md"><div class="flex items-center gap-space-xs text-on-surface-variant font-body-sm"><span class="hover:text-on-surface cursor-pointer">KLYRO</span><span class="text-outline-variant">/</span><span class="hover:text-on-surface cursor-pointer">Dashboard</span><span class="text-outline-variant">/</span><span class="text-on-surface font-body-sm-medium">Overview</span></div></div><div class="flex items-center justify-center flex-1 max-w-[480px] px-margin"><div class="relative w-full flex items-center"><span class="material-symbols-outlined absolute left-3 text-on-surface-variant text-[18px]">search</span><input class="w-full h-9 pl-9 pr-14 rounded-lg bg-surface-container-low border border-transparent font-body-sm text-on-surface placeholder:text-outline focus:bg-surface-container-lowest focus:border-primary focus:outline-none transition-all" placeholder="Search bills, items, customers, bookings…" type="text"/><div class="absolute right-2 flex items-center"><kbd class="font-kbd-shortcut text-kbd-shortcut px-1.5 py-0.5 rounded bg-surface-container text-on-surface-variant">Ctrl K</kbd></div></div></div><div class="flex items-center gap-space-md"><div class="hidden xl:flex items-center gap-space-xs font-body-sm text-on-surface-variant"><span class="material-symbols-outlined text-[16px]">calendar_today</span><span>Thu, 9 Oct 2026</span></div><div class="relative"><button class="h-9 px-space-md rounded-lg bg-primary text-on-primary font-body-sm-medium flex items-center gap-space-xs hover:bg-primary-container transition-colors shadow-sm" type="button"><span class="material-symbols-outlined text-[18px]">add</span><span>New</span><span class="material-symbols-outlined text-[16px]">expand_more</span></button></div><button aria-label="Notifications" class="relative w-9 h-9 rounded-lg flex items-center justify-center text-on-surface-variant hover:bg-surface-container-low hover:text-on-surface transition-colors" type="button"><span class="material-symbols-outlined text-[20px]">notifications</span><span class="absolute top-1.5 right-1.5 w-4 h-4 rounded-full bg-error text-on-error font-label-xs text-[10px] flex items-center justify-center">3</span></button><div class="flex items-center gap-space-sm pl-space-xs border-l border-surface-variant/40"><div class="relative"><img alt="Profile" class="w-8 h-8 rounded-full object-cover" src="https://lh3.googleusercontent.com/aida-public/AB6AXuB84W-vX3cAkqsbN7pKOm46MUUGs13Xc7-a1ue4BPV689eMUFXZ6SD1DhFQ7Jlg-Q-VtrIcrqhVwu6jwGY51W8d5gJBnFCOAKl7QLZo0vBCDozNY06rxnyZDrgE6oimJmHYq5LNtI8ZFpjcjqRCjvGj3mfcqQwB5R8usyGBE9M8f4DgU6UN67dcQ7uBdVIlTJEVjLUM2mD0PSZHnWdawbeuOmVTnv2fthBbvDVHs0ovoEfcxOOExHb3"/><span class="absolute bottom-0 right-0 w-2.5 h-2.5 rounded-full bg-primary border-2 border-surface-container-lowest"></span></div></div></div></header><main class="relative pt-14 bg-background min-h-screen px-margin py-margin"><div class="flex flex-col w-full gap-space-lg">
+<!-- Header / Filter & View Switcher Bar -->
+<div class="flex flex-col gap-space-md">
+<!-- Breadcrumb & Primary Actions Row -->
+<div class="flex flex-wrap items-center justify-between gap-space-md">
+<div class="flex flex-col">
+<div class="flex items-center gap-space-xs font-body-sm text-on-surface-variant">
+<span>KLYRO</span>
+<span>/</span>
+<span>Dashboard</span>
+<span>/</span>
+<span class="font-body-sm-medium text-on-surface">Branch Comparison</span>
+</div>
+<div class="flex items-center gap-space-sm mt-space-xs">
+<h1 class="font-headline-lg text-headline-lg text-on-surface tracking-tight">Branch Performance &amp; Comparison</h1>
+<span class="px-space-sm py-0.5 rounded-full bg-primary-fixed text-on-primary-fixed font-label-xs text-label-xs">Multi-Unit Live</span>
+</div>
+</div>
+<!-- Action Controls -->
+<div class="flex items-center gap-space-sm flex-wrap">
+<div class="flex items-center rounded-lg bg-surface-container-lowest shadow-sm p-0.5">
+<button class="flex items-center gap-space-xs px-space-md py-1.5 rounded-md hover:bg-surface-container-low text-on-surface-variant hover:text-on-surface font-body-sm-medium transition-colors" type="button">
+<span class="material-symbols-outlined text-[18px]">file_download</span>
+<span>Export CSV / PDF</span>
+<kbd class="font-kbd-shortcut text-kbd-shortcut px-1 py-0.2 rounded bg-surface-container text-on-surface-variant ml-1">Ctrl P</kbd>
+</button>
+<button class="flex items-center gap-space-xs px-space-md py-1.5 rounded-md hover:bg-surface-container-low text-on-surface-variant hover:text-on-surface font-body-sm-medium transition-colors" type="button">
+<span class="material-symbols-outlined text-[18px]">tune</span>
+<span>Branch Settings</span>
+</button>
+</div>
+<button class="h-9 px-space-md rounded-lg bg-primary-container text-on-primary font-body-sm-medium flex items-center gap-space-xs hover:bg-primary transition-colors shadow-sm" type="button">
+<span class="material-symbols-outlined text-[18px]">add_business</span>
+<span>Add New Branch</span>
+</button>
+</div>
+</div>
+<!-- Navigation Tabs & Segment Selectors -->
+<div class="flex flex-wrap items-center justify-between gap-space-md pt-space-xs">
+<!-- View Tabs -->
+<div class="flex items-center gap-space-xs bg-surface-container-low p-1 rounded-lg">
+<a class="px-space-md py-1.5 rounded-md font-body-sm-medium text-on-surface-variant hover:text-on-surface hover:bg-surface-container-lowest/50 transition-colors" href="#">Overview (Today)</a>
+<a class="px-space-md py-1.5 rounded-md font-body-sm-medium bg-primary-container text-on-primary shadow-sm transition-colors flex items-center gap-1.5" href="#">
+<span class="w-1.5 h-1.5 rounded-full bg-on-primary animate-pulse"></span>
+<span>Branch Comparison</span>
+</a>
+<a class="px-space-md py-1.5 rounded-md font-body-sm-medium text-on-surface-variant hover:text-on-surface hover:bg-surface-container-lowest/50 transition-colors" href="#">Category Analytics</a>
+<a class="px-space-md py-1.5 rounded-md font-body-sm-medium text-on-surface-variant hover:text-on-surface hover:bg-surface-container-lowest/50 transition-colors" href="#">Tax &amp; GST Filing</a>
+</div>
+<!-- Filters & Selectors -->
+<div class="flex items-center gap-space-sm flex-wrap">
+<!-- Branch Group Selector -->
+<div class="flex items-center gap-space-xs px-space-md py-1.5 rounded-lg bg-surface-container-lowest shadow-sm cursor-pointer hover:bg-surface-container-low transition-colors">
+<span class="material-symbols-outlined text-[18px] text-primary">corporate_fare</span>
+<div class="flex flex-col">
+<span class="font-label-xs text-label-xs text-on-surface-variant leading-none">Operating Group</span>
+<span class="font-body-sm-medium text-body-sm-medium text-on-surface">All Operating Units (3 Branches)</span>
+</div>
+<span class="material-symbols-outlined text-[16px] text-on-surface-variant ml-1">expand_more</span>
+</div>
+<!-- Date Range Filter -->
+<div class="flex items-center gap-space-xs px-space-md py-1.5 rounded-lg bg-surface-container-lowest shadow-sm cursor-pointer hover:bg-surface-container-low transition-colors">
+<span class="material-symbols-outlined text-[18px] text-primary">calendar_month</span>
+<div class="flex flex-col">
+<span class="font-label-xs text-label-xs text-on-surface-variant leading-none">Time Horizon</span>
+<span class="font-body-sm-medium text-body-sm-medium text-on-surface">Last 7 Days (3 Oct – 9 Oct 2026)</span>
+</div>
+<span class="material-symbols-outlined text-[16px] text-on-surface-variant ml-1">arrow_drop_down</span>
+</div>
+</div>
+</div>
+</div>
+<!-- Key Comparative Summary Metrics (4 Bento Cards) -->
+<div class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-4 gap-space-md">
+<!-- Card 1: Top Revenue -->
+<div class="bg-surface-container-lowest rounded-xl p-space-md shadow-sm flex flex-col justify-between hover:shadow-md transition-shadow">
+<div class="flex items-start justify-between">
+<div>
+<span class="font-label-xs text-label-xs text-on-surface-variant uppercase tracking-wider">Top Performing Branch</span>
+<h3 class="font-headline-sm text-headline-sm text-on-surface mt-1 truncate">Kalinga Residency</h3>
+<p class="font-body-sm text-body-sm text-on-surface-variant">Puri Beach Rd · Hospitality</p>
+</div>
+<div class="w-9 h-9 rounded-lg bg-primary/10 text-primary flex items-center justify-center shrink-0">
+<span class="material-symbols-outlined text-[20px]">hotel</span>
+</div>
+</div>
+<div class="pt-space-md mt-space-sm flex items-end justify-between bg-surface-container-low/40 p-2.5 rounded-lg">
+<div>
+<span class="font-label-xs text-label-xs text-on-surface-variant">7-Day Gross Contribution</span>
+<div class="font-headline-md text-headline-md font-bold text-on-surface font-tabular-data">₹9,24,500<span class="text-body-sm text-on-surface-variant">.00</span></div>
+</div>
+<div class="flex flex-col items-end">
+<span class="font-label-xs text-label-xs px-1.5 py-0.5 rounded bg-primary-fixed text-on-primary-fixed font-bold">62.3% Share</span>
+<span class="font-body-sm text-body-sm text-on-surface-variant mt-0.5">₹1.32L / day avg</span>
+</div>
+</div>
+</div>
+<!-- Card 2: Highest Growth -->
+<div class="bg-surface-container-lowest rounded-xl p-space-md shadow-sm flex flex-col justify-between hover:shadow-md transition-shadow">
+<div class="flex items-start justify-between">
+<div>
+<span class="font-label-xs text-label-xs text-on-surface-variant uppercase tracking-wider">Highest Growth Velocity</span>
+<h3 class="font-headline-sm text-headline-sm text-on-surface mt-1 truncate">Masala Brew Café</h3>
+<p class="font-body-sm text-body-sm text-on-surface-variant">Patia IT Corridor · F&amp;B</p>
+</div>
+<div class="w-9 h-9 rounded-lg bg-secondary-container/20 text-secondary flex items-center justify-center shrink-0">
+<span class="material-symbols-outlined text-[20px]">trending_up</span>
+</div>
+</div>
+<div class="pt-space-md mt-space-sm flex items-end justify-between bg-surface-container-low/40 p-2.5 rounded-lg">
+<div>
+<span class="font-label-xs text-label-xs text-on-surface-variant">WoW Expansion</span>
+<div class="font-headline-md text-headline-md font-bold text-on-surface font-tabular-data">₹3,12,800<span class="text-body-sm text-on-surface-variant">.00</span></div>
+</div>
+<div class="flex flex-col items-end">
+<span class="font-label-xs text-label-xs px-1.5 py-0.5 rounded bg-emerald-100 text-emerald-800 font-bold flex items-center gap-0.5">
+<span class="material-symbols-outlined text-[12px]">north_east</span>+24.8% WoW
+          </span>
+<span class="font-body-sm text-body-sm text-on-surface-variant mt-0.5">1,840 bills total</span>
+</div>
+</div>
+</div>
+<!-- Card 3: Best Retention -->
+<div class="bg-surface-container-lowest rounded-xl p-space-md shadow-sm flex flex-col justify-between hover:shadow-md transition-shadow">
+<div class="flex items-start justify-between">
+<div>
+<span class="font-label-xs text-label-xs text-on-surface-variant uppercase tracking-wider">Patient &amp; Client Retention</span>
+<h3 class="font-headline-sm text-headline-sm text-on-surface mt-1 truncate">Sanjeevani Clinic</h3>
+<p class="font-body-sm text-body-sm text-on-surface-variant">Saheed Nagar · Healthcare</p>
+</div>
+<div class="w-9 h-9 rounded-lg bg-blue-100 text-blue-700 flex items-center justify-center shrink-0">
+<span class="material-symbols-outlined text-[20px]">local_pharmacy</span>
+</div>
+</div>
+<div class="pt-space-md mt-space-sm flex items-end justify-between bg-surface-container-low/40 p-2.5 rounded-lg">
+<div>
+<span class="font-label-xs text-label-xs text-on-surface-variant">Repeat Patient Ratio</span>
+<div class="font-headline-md text-headline-md font-bold text-on-surface font-tabular-data">78.4%</div>
+</div>
+<div class="flex flex-col items-end">
+<span class="font-label-xs text-label-xs px-1.5 py-0.5 rounded bg-blue-50 text-blue-800 font-bold">Chronic OPD</span>
+<span class="font-body-sm text-body-sm text-on-surface-variant mt-0.5">533 repeat visits</span>
+</div>
+</div>
+</div>
+<!-- Card 4: Ticket Size Benchmark -->
+<div class="bg-surface-container-lowest rounded-xl p-space-md shadow-sm flex flex-col justify-between hover:shadow-md transition-shadow">
+<div class="flex items-start justify-between">
+<div>
+<span class="font-label-xs text-label-xs text-on-surface-variant uppercase tracking-wider">Consolidated Ticket Size</span>
+<h3 class="font-headline-sm text-headline-sm text-on-surface mt-1 truncate">Group Blended</h3>
+<p class="font-body-sm text-body-sm text-on-surface-variant">Across 3 Operating Units</p>
+</div>
+<div class="w-9 h-9 rounded-lg bg-purple-100 text-purple-700 flex items-center justify-center shrink-0">
+<span class="material-symbols-outlined text-[20px]">receipt_long</span>
+</div>
+</div>
+<div class="pt-space-md mt-space-sm flex items-end justify-between bg-surface-container-low/40 p-2.5 rounded-lg">
+<div>
+<span class="font-label-xs text-label-xs text-on-surface-variant">Average Bill Value</span>
+<div class="font-headline-md text-headline-md font-bold text-on-surface font-tabular-data">₹642<span class="text-body-sm text-on-surface-variant">.00</span></div>
+</div>
+<div class="flex flex-col items-end">
+<span class="font-label-xs text-label-xs px-1.5 py-0.5 rounded bg-surface-container-high text-on-surface font-semibold">Peak: Puri @ ₹1,120</span>
+<span class="font-body-sm text-body-sm text-on-surface-variant mt-0.5">3,940 total orders</span>
+</div>
+</div>
+</div>
+</div>
+<!-- Top Visual Section: 7-Day Sales Comparative Bar Chart & Visual Breakdown -->
+<div class="bg-surface-container-lowest rounded-xl p-space-lg shadow-sm flex flex-col gap-space-md">
+<div class="flex flex-wrap items-start justify-between gap-space-md">
+<div class="flex flex-col">
+<div class="flex items-center gap-space-sm">
+<h2 class="font-headline-md text-headline-md text-on-surface">Sales Comparison by Branch (Last 7 Days)</h2>
+<span class="px-space-sm py-0.5 rounded-full bg-surface-container-low text-on-surface-variant font-label-xs text-label-xs">Consolidated Multi-Series</span>
+</div>
+<p class="font-body-sm text-body-sm text-on-surface-variant mt-0.5">Daily consolidated gross revenue across all retail, restaurant, hotel folios, and medical dispensary billing counters.</p>
+</div>
+<!-- Total 7-day volume pill & Legend -->
+<div class="flex flex-wrap items-center gap-space-md">
+<div class="flex items-center gap-space-md bg-surface-container-low px-space-md py-1.5 rounded-lg">
+<div class="flex items-center gap-1.5 font-label-xs text-label-xs">
+<span class="w-3 h-3 rounded-sm bg-[#0F766E]"></span>
+<span class="text-on-surface font-medium">Kalinga Residency</span>
+</div>
+<div class="flex items-center gap-1.5 font-label-xs text-label-xs">
+<span class="w-3 h-3 rounded-sm bg-[#0D9488]"></span>
+<span class="text-on-surface font-medium">Masala Brew Café</span>
+</div>
+<div class="flex items-center gap-1.5 font-label-xs text-label-xs">
+<span class="w-3 h-3 rounded-sm bg-[#2563EB]"></span>
+<span class="text-on-surface font-medium">Sanjeevani Clinic</span>
+</div>
+</div>
+<div class="px-space-md py-1.5 rounded-lg bg-primary-fixed/30 text-on-primary-fixed font-body-sm-medium flex items-center gap-space-xs">
+<span class="material-symbols-outlined text-[18px] text-primary">analytics</span>
+<span>7-Day Total: <strong>₹14,82,400.00</strong></span>
+<span class="text-emerald-700 font-bold ml-1">(+14.2% WoW)</span>
+</div>
+</div>
+</div>
+<!-- Comparative Bar Chart Canvas (Inline Responsive SVG) -->
+<div class="relative w-full bg-surface rounded-lg p-space-md overflow-hidden">
+<!-- Active Tooltip Highlight Box for Today (Thu 9 Oct) -->
+<div class="hidden lg:flex absolute top-4 right-12 bg-surface-container-lowest/95 backdrop-blur-sm p-3 rounded-lg shadow-md flex flex-col gap-1 z-10 text-on-surface pointer-events-none">
+<div class="flex items-center justify-between gap-4 font-label-xs text-label-xs text-on-surface-variant">
+<span class="font-bold text-on-surface">Thu, 9 Oct 2026 (Today)</span>
+<span class="px-1.5 py-0.2 rounded bg-emerald-50 text-emerald-700 font-semibold">Active Influx</span>
+</div>
+<div class="font-body-md-medium text-body-md-medium font-bold text-primary">Consolidated: ₹2,14,350.00</div>
+<div class="flex items-center gap-3 text-label-xs font-tabular-data pt-1">
+<span class="flex items-center gap-1"><span class="w-2 h-2 rounded-full bg-[#0F766E]"></span> Puri: ₹1,34,500</span>
+<span class="flex items-center gap-1"><span class="w-2 h-2 rounded-full bg-[#0D9488]"></span> Brew: ₹46,200</span>
+<span class="flex items-center gap-1"><span class="w-2 h-2 rounded-full bg-[#2563EB]"></span> Clinic: ₹33,650</span>
+</div>
+</div>
+<!-- SVG Grouped/Stacked Bar Chart Visual -->
+<div class="w-full h-64 overflow-x-auto">
+<svg class="w-full h-full min-w-[720px]" fill="none" viewbox="0 0 880 230" xmlns="http://www.w3.org/2000/svg">
+<!-- Horizontal Guide Lines -->
+<line stroke="#E2E8F0" stroke-dasharray="4 4" stroke-width="1" x1="40" x2="860" y1="30" y2="30"></line>
+<text fill="#94A3B8" font-family="Inter" font-size="10" text-anchor="end" x="32" y="34">₹2.5L</text>
+<line stroke="#E2E8F0" stroke-dasharray="4 4" stroke-width="1" x1="40" x2="860" y1="80" y2="80"></line>
+<text fill="#94A3B8" font-family="Inter" font-size="10" text-anchor="end" x="32" y="84">₹1.8L</text>
+<line stroke="#E2E8F0" stroke-dasharray="4 4" stroke-width="1" x1="40" x2="860" y1="130" y2="130"></line>
+<text fill="#94A3B8" font-family="Inter" font-size="10" text-anchor="end" x="32" y="134">₹1.0L</text>
+<line stroke="#CBD5E1" stroke-width="1" x1="40" x2="860" y1="180" y2="180"></line>
+<text fill="#94A3B8" font-family="Inter" font-size="10" text-anchor="end" x="32" y="184">₹0</text>
+<!-- Day 1: Fri 3 Oct -->
+<g class="transition-opacity hover:opacity-85 cursor-pointer">
+<rect fill="#0F766E" height="95" rx="3" width="22" x="75" y="85"></rect>
+<rect fill="#0D9488" height="45" rx="3" width="22" x="100" y="135"></rect>
+<rect fill="#2563EB" height="35" rx="3" width="22" x="125" y="145"></rect>
+<text fill="#64748B" font-family="Inter" font-size="11" font-weight="500" text-anchor="middle" x="111" y="200">Fri 3 Oct</text>
+<text fill="#94A3B8" font-family="Inter" font-size="10" text-anchor="middle" x="111" y="214">₹1.82L</text>
+</g>
+<!-- Day 2: Sat 4 Oct (Weekend Peak) -->
+<g class="transition-opacity hover:opacity-85 cursor-pointer">
+<rect fill="#0F766E" height="128" rx="3" width="22" x="185" y="52"></rect>
+<rect fill="#0D9488" height="60" rx="3" width="22" x="210" y="120"></rect>
+<rect fill="#2563EB" height="32" rx="3" width="22" x="235" y="148"></rect>
+<text fill="#64748B" font-family="Inter" font-size="11" font-weight="500" text-anchor="middle" x="221" y="200">Sat 4 Oct</text>
+<text fill="#94A3B8" font-family="Inter" font-size="10" text-anchor="middle" x="221" y="214">₹2.34L</text>
+</g>
+<!-- Day 3: Sun 5 Oct (Highest Peak) -->
+<g class="transition-opacity hover:opacity-85 cursor-pointer">
+<rect fill="#0F766E" height="135" rx="3" width="22" x="295" y="45"></rect>
+<rect fill="#0D9488" height="65" rx="3" width="22" x="320" y="115"></rect>
+<rect fill="#2563EB" height="28" rx="3" width="22" x="345" y="152"></rect>
+<text fill="#64748B" font-family="Inter" font-size="11" font-weight="600" text-anchor="middle" x="331" y="200">Sun 5 Oct</text>
+<text fill="#94A3B8" font-family="Inter" font-size="10" text-anchor="middle" x="331" y="214">₹2.41L</text>
+</g>
+<!-- Day 4: Mon 6 Oct -->
+<g class="transition-opacity hover:opacity-85 cursor-pointer">
+<rect fill="#0F766E" height="82" rx="3" width="22" x="405" y="98"></rect>
+<rect fill="#0D9488" height="40" rx="3" width="22" x="430" y="140"></rect>
+<rect fill="#2563EB" height="42" rx="3" width="22" x="455" y="138"></rect>
+<text fill="#64748B" font-family="Inter" font-size="11" font-weight="500" text-anchor="middle" x="441" y="200">Mon 6 Oct</text>
+<text fill="#94A3B8" font-family="Inter" font-size="10" text-anchor="middle" x="441" y="214">₹1.68L</text>
+</g>
+<!-- Day 5: Tue 7 Oct -->
+<g class="transition-opacity hover:opacity-85 cursor-pointer">
+<rect fill="#0F766E" height="92" rx="3" width="22" x="515" y="88"></rect>
+<rect fill="#0D9488" height="42" rx="3" width="22" x="540" y="138"></rect>
+<rect fill="#2563EB" height="38" rx="3" width="22" x="565" y="142"></rect>
+<text fill="#64748B" font-family="Inter" font-size="11" font-weight="500" text-anchor="middle" x="551" y="200">Tue 7 Oct</text>
+<text fill="#94A3B8" font-family="Inter" font-size="10" text-anchor="middle" x="551" y="214">₹1.74L</text>
+</g>
+<!-- Day 6: Wed 8 Oct -->
+<g class="transition-opacity hover:opacity-85 cursor-pointer">
+<rect fill="#0F766E" height="98" rx="3" width="22" x="625" y="82"></rect>
+<rect fill="#0D9488" height="48" rx="3" width="22" x="650" y="132"></rect>
+<rect fill="#2563EB" height="36" rx="3" width="22" x="675" y="144"></rect>
+<text fill="#64748B" font-family="Inter" font-size="11" font-weight="500" text-anchor="middle" x="661" y="200">Wed 8 Oct</text>
+<text fill="#94A3B8" font-family="Inter" font-size="10" text-anchor="middle" x="661" y="214">₹1.88L</text>
+</g>
+<!-- Day 7: Thu 9 Oct (Today - Highlighted) -->
+<g class="transition-opacity hover:opacity-95 cursor-pointer">
+<!-- Subtle background column tint for today -->
+<rect fill="#0F766E" fill-opacity="0.05" height="170" rx="6" width="105" x="725" y="20"></rect>
+<rect fill="#0F766E" height="112" rx="3" width="22" x="735" y="68"></rect>
+<rect fill="#0D9488" height="52" rx="3" width="22" x="760" y="128"></rect>
+<rect fill="#2563EB" height="34" rx="3" width="22" x="785" y="146"></rect>
+<text fill="#0F766E" font-family="Inter" font-size="11" font-weight="700" text-anchor="middle" x="771" y="200">Today (Thu)</text>
+<text fill="#0F766E" font-family="Inter" font-size="10" font-weight="600" text-anchor="middle" x="771" y="214">₹2.14L</text>
+</g>
+</svg>
+</div>
+</div>
+</div>
+<!-- Main Section: Detailed Branch Comparison Table -->
+<div class="bg-surface-container-lowest rounded-xl shadow-sm overflow-hidden flex flex-col">
+<!-- Table Toolbar Header -->
+<div class="p-space-md flex flex-wrap items-center justify-between gap-space-sm bg-surface-container-lowest">
+<div class="flex items-center gap-space-sm">
+<h3 class="font-headline-sm text-headline-sm text-on-surface">Operational Performance Matrix</h3>
+<span class="px-space-xs py-0.5 rounded bg-surface-container font-label-xs text-label-xs text-on-surface-variant">3 Entities Active</span>
+</div>
+<div class="flex items-center gap-space-sm">
+<div class="relative">
+<input class="h-8 pl-8 pr-3 rounded-md bg-surface-container-low text-on-surface font-body-sm placeholder:text-outline focus:outline-none focus:bg-surface-container-lowest" placeholder="Filter metrics, managers…" type="text"/>
+<span class="material-symbols-outlined text-[16px] text-on-surface-variant absolute left-2 top-2">search</span>
+</div>
+<button class="h-8 px-space-sm rounded-md bg-surface-container-low text-on-surface-variant hover:text-on-surface font-body-sm-medium flex items-center gap-1" type="button">
+<span class="material-symbols-outlined text-[16px]">filter_list</span>
+<span>Columns</span>
+</button>
+</div>
+</div>
+<!-- Data Table Container -->
+<div class="w-full overflow-x-auto">
+<table class="w-full text-left border-collapse min-w-[1100px]">
+<thead>
+<tr class="bg-surface-container-low/70 text-on-surface-variant font-label-md text-label-md uppercase tracking-wider">
+<th class="py-2.5 px-space-md font-semibold">Branch Name &amp; Vertical</th>
+<th class="py-2.5 px-space-md font-semibold">Location &amp; Manager</th>
+<th class="py-2.5 px-space-md font-semibold text-right">7-Day Gross Sales (₹)</th>
+<th class="py-2.5 px-space-md font-semibold text-right">Total Bills</th>
+<th class="py-2.5 px-space-md font-semibold text-right">Avg Bill (₹)</th>
+<th class="py-2.5 px-space-md font-semibold">Occupancy / Capacity</th>
+<th class="py-2.5 px-space-md font-semibold text-right">Repeat Cust %</th>
+<th class="py-2.5 px-space-md font-semibold text-center">7-Day Trend</th>
+<th class="py-2.5 px-space-md font-semibold">Operational Health</th>
+<th class="py-2.5 px-space-md font-semibold text-right">Quick Actions</th>
+</tr>
+</thead>
+<tbody class="divide-y divide-surface-container-low">
+<!-- Row 1: Kalinga Residency – Puri -->
+<tr class="hover:bg-surface-container-low/40 transition-colors group">
+<td class="py-3 px-space-md">
+<div class="flex items-center gap-space-sm">
+<div class="w-8 h-8 rounded-lg bg-teal-50 text-primary flex items-center justify-center shrink-0">
+<span class="material-symbols-outlined text-[20px]">apartment</span>
+</div>
+<div class="flex flex-col min-w-0">
+<span class="font-body-md-medium text-body-md-medium text-on-surface group-hover:text-primary transition-colors truncate">Kalinga Residency – Puri</span>
+<span class="font-body-sm text-body-sm text-on-surface-variant truncate">Hotel (42 Rooms) + Spice Route Dining</span>
+</div>
+</div>
+</td>
+<td class="py-3 px-space-md">
+<div class="flex flex-col">
+<span class="font-body-sm-medium text-body-sm-medium text-on-surface">Puri Beachfront</span>
+<span class="font-label-xs text-label-xs text-on-surface-variant">Priya Sharma (Mgr) · Rakesh (Proprietor)</span>
+</div>
+</td>
+<td class="py-3 px-space-md text-right font-tabular-data">
+<div class="flex flex-col items-end">
+<span class="font-body-md-medium text-body-md-medium font-bold text-on-surface">₹9,24,500.00</span>
+<span class="font-label-xs text-label-xs text-emerald-700">Today: ₹1,34,500.00</span>
+</div>
+</td>
+<td class="py-3 px-space-md text-right font-tabular-data">
+<span class="font-body-sm-medium text-body-sm-medium text-on-surface">1,420</span>
+<span class="font-label-xs text-label-xs text-on-surface-variant block">bills</span>
+</td>
+<td class="py-3 px-space-md text-right font-tabular-data">
+<span class="font-body-sm-medium text-body-sm-medium font-bold text-on-surface">₹1,120.00</span>
+<span class="font-label-xs text-label-xs text-on-surface-variant block">folios + meals</span>
+</td>
+<td class="py-3 px-space-md">
+<div class="flex flex-col gap-1 w-36">
+<div class="flex items-center justify-between font-label-xs text-label-xs">
+<span class="text-on-surface-variant font-medium">81.0% Occupancy</span>
+<span class="text-on-surface font-bold">34/42</span>
+</div>
+<div class="w-full bg-surface-container h-1.5 rounded-full overflow-hidden">
+<div class="bg-primary h-full rounded-full" style="width: 81%"></div>
+</div>
+</div>
+</td>
+<td class="py-3 px-space-md text-right font-tabular-data">
+<span class="font-body-sm-medium text-body-sm-medium text-on-surface font-semibold">44.2%</span>
+<span class="font-label-xs text-label-xs text-secondary-container block">Loyalty Active</span>
+</td>
+<!-- Mini Sparkline Wave (Puri) -->
+<td class="py-3 px-space-md text-center">
+<div class="inline-flex items-center justify-center">
+<svg fill="none" height="26" viewbox="0 0 84 26" width="84">
+<path d="M2 18L15 15L28 6L42 16L56 12L70 4L82 8" stroke="#0F766E" stroke-linecap="round" stroke-linejoin="round" stroke-width="2"></path>
+<path d="M2 18L15 15L28 6L42 16L56 12L70 4L82 8V24H2V18Z" fill="#0F766E" fill-opacity="0.12"></path>
+<circle cx="82" cy="8" fill="#0F766E" r="2.5"></circle>
+</svg>
+</div>
+</td>
+<td class="py-3 px-space-md">
+<div class="flex items-center gap-1.5">
+<span class="w-2 h-2 rounded-full bg-emerald-500 animate-pulse"></span>
+<span class="font-label-xs text-label-xs text-on-surface-variant font-medium">3 POS · 1 EDC · 2 KOT</span>
+</div>
+<span class="font-label-xs text-label-xs text-emerald-800 font-semibold block">Synced · Offline Buffer 0</span>
+</td>
+<td class="py-3 px-space-md text-right">
+<div class="flex items-center justify-end gap-1">
+<button class="px-2.5 py-1 rounded bg-surface-container-low hover:bg-primary hover:text-on-primary text-on-surface-variant text-label-xs font-body-sm-medium transition-colors" title="View Branch Dashboard" type="button">
+                  Dashboard →
+                </button>
+<button class="p-1 rounded hover:bg-surface-container-low text-on-surface-variant" title="Audit Cash Drawer" type="button">
+<span class="material-symbols-outlined text-[18px]">payments</span>
+</button>
+</div>
+</td>
+</tr>
+<!-- Row 2: Masala Brew Café – Bhubaneswar -->
+<tr class="hover:bg-surface-container-low/40 transition-colors group">
+<td class="py-3 px-space-md">
+<div class="flex items-center gap-space-sm">
+<div class="w-8 h-8 rounded-lg bg-teal-50 text-[#0D9488] flex items-center justify-center shrink-0">
+<span class="material-symbols-outlined text-[20px]">local_cafe</span>
+</div>
+<div class="flex flex-col min-w-0">
+<span class="font-body-md-medium text-body-md-medium text-on-surface group-hover:text-primary transition-colors truncate">Masala Brew Café – BBSR</span>
+<span class="font-body-sm text-body-sm text-on-surface-variant truncate">Specialty Coffee &amp; QSR Bakery</span>
+</div>
+</div>
+</td>
+<td class="py-3 px-space-md">
+<div class="flex flex-col">
+<span class="font-body-sm-medium text-body-sm-medium text-on-surface">Infocity Road, Patia</span>
+<span class="font-label-xs text-label-xs text-on-surface-variant">Amit Patel (Shift Lead / Cashier)</span>
+</div>
+</td>
+<td class="py-3 px-space-md text-right font-tabular-data">
+<div class="flex flex-col items-end">
+<span class="font-body-md-medium text-body-md-medium font-bold text-on-surface">₹3,12,800.00</span>
+<span class="font-label-xs text-label-xs text-emerald-700">Today: ₹46,200.00</span>
+</div>
+</td>
+<td class="py-3 px-space-md text-right font-tabular-data">
+<span class="font-body-sm-medium text-body-sm-medium text-on-surface">1,840</span>
+<span class="font-label-xs text-label-xs text-on-surface-variant block">high-vol orders</span>
+</td>
+<td class="py-3 px-space-md text-right font-tabular-data">
+<span class="font-body-sm-medium text-body-sm-medium font-bold text-on-surface">₹170.00</span>
+<span class="font-label-xs text-label-xs text-on-surface-variant block">fast counter turn</span>
+</td>
+<td class="py-3 px-space-md">
+<div class="flex flex-col gap-1 w-36">
+<div class="flex items-center justify-between font-label-xs text-label-xs">
+<span class="text-on-surface-variant font-medium">92% Table Turn</span>
+<span class="text-on-surface font-bold">4.6 turns/day</span>
+</div>
+<div class="w-full bg-surface-container h-1.5 rounded-full overflow-hidden">
+<div class="bg-[#0D9488] h-full rounded-full" style="width: 92%"></div>
+</div>
+</div>
+</td>
+<td class="py-3 px-space-md text-right font-tabular-data">
+<span class="font-body-sm-medium text-body-sm-medium text-on-surface font-semibold">68.5%</span>
+<span class="font-label-xs text-label-xs text-on-surface-variant block">IT Park Regulars</span>
+</td>
+<!-- Mini Sparkline Wave (Masala Brew) -->
+<td class="py-3 px-space-md text-center">
+<div class="inline-flex items-center justify-center">
+<svg fill="none" height="26" viewbox="0 0 84 26" width="84">
+<path d="M2 16L15 14L28 12L42 14L56 10L70 8L82 5" stroke="#0D9488" stroke-linecap="round" stroke-linejoin="round" stroke-width="2"></path>
+<path d="M2 16L15 14L28 12L42 14L56 10L70 8L82 5V24H2V16Z" fill="#0D9488" fill-opacity="0.12"></path>
+<circle cx="82" cy="5" fill="#0D9488" r="2.5"></circle>
+</svg>
+</div>
+</td>
+<td class="py-3 px-space-md">
+<div class="flex items-center gap-1.5">
+<span class="w-2 h-2 rounded-full bg-emerald-500 animate-pulse"></span>
+<span class="font-label-xs text-label-xs text-on-surface-variant font-medium">2 KOT Printers Live</span>
+</div>
+<span class="font-label-xs text-label-xs text-emerald-800 font-semibold block">Swiggy/Zomato Auto-Sync</span>
+</td>
+<td class="py-3 px-space-md text-right">
+<div class="flex items-center justify-end gap-1">
+<button class="px-2.5 py-1 rounded bg-surface-container-low hover:bg-primary hover:text-on-primary text-on-surface-variant text-label-xs font-body-sm-medium transition-colors" title="View Branch Dashboard" type="button">
+                  Dashboard →
+                </button>
+<button class="p-1 rounded hover:bg-surface-container-low text-on-surface-variant" title="Audit Cash Drawer" type="button">
+<span class="material-symbols-outlined text-[18px]">payments</span>
+</button>
+</div>
+</td>
+</tr>
+<!-- Row 3: Sanjeevani Pharmacy & Clinic – Bhubaneswar -->
+<tr class="hover:bg-surface-container-low/40 transition-colors group">
+<td class="py-3 px-space-md">
+<div class="flex items-center gap-space-sm">
+<div class="w-8 h-8 rounded-lg bg-blue-50 text-blue-700 flex items-center justify-center shrink-0">
+<span class="material-symbols-outlined text-[20px]">medical_services</span>
+</div>
+<div class="flex flex-col min-w-0">
+<span class="font-body-md-medium text-body-md-medium text-on-surface group-hover:text-primary transition-colors truncate">Sanjeevani Clinic &amp; Rx</span>
+<span class="font-body-sm text-body-sm text-on-surface-variant truncate">Retail Pharmacy &amp; OPD Consultation</span>
+</div>
+</div>
+</td>
+<td class="py-3 px-space-md">
+<div class="flex flex-col">
+<span class="font-body-sm-medium text-body-sm-medium text-on-surface">Saheed Nagar Hub</span>
+<span class="font-label-xs text-label-xs text-on-surface-variant">Sunita Mohanty (Chief Pharmacist &amp; Admin)</span>
+</div>
+</td>
+<td class="py-3 px-space-md text-right font-tabular-data">
+<div class="flex flex-col items-end">
+<span class="font-body-md-medium text-body-md-medium font-bold text-on-surface">₹2,45,100.00</span>
+<span class="font-label-xs text-label-xs text-emerald-700">Today: ₹33,650.00</span>
+</div>
+</td>
+<td class="py-3 px-space-md text-right font-tabular-data">
+<span class="font-body-sm-medium text-body-sm-medium text-on-surface">680</span>
+<span class="font-label-xs text-label-xs text-on-surface-variant block">prescriptions</span>
+</td>
+<td class="py-3 px-space-md text-right font-tabular-data">
+<span class="font-body-sm-medium text-body-sm-medium font-bold text-on-surface">₹360.00</span>
+<span class="font-label-xs text-label-xs text-on-surface-variant block">meds + consult</span>
+</td>
+<td class="py-3 px-space-md">
+<div class="flex flex-col gap-1 w-36">
+<div class="flex items-center justify-between font-label-xs text-label-xs">
+<span class="text-on-surface-variant font-medium">80.0% OPD Slots</span>
+<span class="text-on-surface font-bold">32/40</span>
+</div>
+<div class="w-full bg-surface-container h-1.5 rounded-full overflow-hidden">
+<div class="bg-blue-600 h-full rounded-full" style="width: 80%"></div>
+</div>
+</div>
+</td>
+<td class="py-3 px-space-md text-right font-tabular-data">
+<span class="font-body-sm-medium text-body-sm-medium text-on-surface font-semibold text-blue-700">78.4%</span>
+<span class="font-label-xs text-label-xs text-on-surface-variant block">Chronic OPD Base</span>
+</td>
+<!-- Mini Sparkline Wave (Sanjeevani) -->
+<td class="py-3 px-space-md text-center">
+<div class="inline-flex items-center justify-center">
+<svg fill="none" height="26" viewbox="0 0 84 26" width="84">
+<path d="M2 13L15 12L28 14L42 11L56 13L70 12L82 11" stroke="#2563EB" stroke-linecap="round" stroke-linejoin="round" stroke-width="2"></path>
+<path d="M2 13L15 12L28 14L42 11L56 13L70 12L82 11V24H2V13Z" fill="#2563EB" fill-opacity="0.12"></path>
+<circle cx="82" cy="11" fill="#2563EB" r="2.5"></circle>
+</svg>
+</div>
+</td>
+<td class="py-3 px-space-md">
+<div class="flex items-center gap-1.5">
+<span class="w-2 h-2 rounded-full bg-emerald-500 animate-pulse"></span>
+<span class="font-label-xs text-label-xs text-on-surface-variant font-medium">GST e-Invoicing Live</span>
+</div>
+<span class="font-label-xs text-label-xs text-emerald-800 font-semibold block">Schedule H1 Tracked</span>
+</td>
+<td class="py-3 px-space-md text-right">
+<div class="flex items-center justify-end gap-1">
+<button class="px-2.5 py-1 rounded bg-surface-container-low hover:bg-primary hover:text-on-primary text-on-surface-variant text-label-xs font-body-sm-medium transition-colors" title="View Branch Dashboard" type="button">
+                  Dashboard →
+                </button>
+<button class="p-1 rounded hover:bg-surface-container-low text-on-surface-variant" title="Audit Cash Drawer" type="button">
+<span class="material-symbols-outlined text-[18px]">payments</span>
+</button>
+</div>
+</td>
+</tr>
+</tbody>
+</table>
+</div>
+<!-- Consolidated Group Totals Footer Row -->
+<div class="p-space-md bg-surface-container-low/80 flex flex-wrap items-center justify-between gap-space-md">
+<div class="flex items-center gap-space-md flex-wrap">
+<span class="font-headline-sm text-headline-sm text-on-surface">Group Consolidated Total</span>
+<div class="flex items-center gap-space-lg font-tabular-data">
+<div class="flex flex-col">
+<span class="font-label-xs text-label-xs text-on-surface-variant">Consolidated Revenue</span>
+<span class="font-headline-md text-headline-md font-bold text-primary">₹14,82,400.00</span>
+</div>
+<div class="flex flex-col">
+<span class="font-label-xs text-label-xs text-on-surface-variant">Consolidated Volume</span>
+<span class="font-body-md-medium text-body-md-medium font-bold text-on-surface">3,940 Bills</span>
+</div>
+<div class="flex flex-col">
+<span class="font-label-xs text-label-xs text-on-surface-variant">Avg Ticket</span>
+<span class="font-body-md-medium text-body-md-medium font-bold text-on-surface">₹642.00</span>
+</div>
+<div class="flex flex-col">
+<span class="font-label-xs text-label-xs text-on-surface-variant">Weighted Retention</span>
+<span class="font-body-md-medium text-body-md-medium font-bold text-on-surface">58.1%</span>
+</div>
+</div>
+</div>
+<div class="flex items-center gap-space-xs text-on-surface-variant font-body-sm">
+<span class="material-symbols-outlined text-[18px] text-emerald-600">verified</span>
+<span>Reconciled across all 3 GSTIN accounts</span>
+</div>
+</div>
+</div>
+<!-- Operational Benchmark & Settlement Footer Cards -->
+<div class="grid grid-cols-1 lg:grid-cols-3 gap-space-md">
+<!-- Settlement & Banking Card -->
+<div class="bg-surface-container-lowest rounded-xl p-space-md shadow-sm flex flex-col justify-between">
+<div class="flex items-center justify-between">
+<div class="flex items-center gap-2">
+<span class="material-symbols-outlined text-[20px] text-primary">account_balance</span>
+<h4 class="font-body-md-medium text-body-md-medium text-on-surface">Consolidated Bank Settlement</h4>
+</div>
+<span class="px-2 py-0.5 rounded bg-emerald-50 text-emerald-700 font-label-xs text-label-xs font-semibold">T+1 Auto Payout</span>
+</div>
+<div class="mt-3 flex flex-col gap-1">
+<div class="flex items-center justify-between font-body-sm text-body-sm">
+<span class="text-on-surface-variant">Primary Account</span>
+<span class="font-tabular-data font-medium text-on-surface">HDFC Bank Current ···4891</span>
+</div>
+<div class="flex items-center justify-between font-body-sm text-body-sm">
+<span class="text-on-surface-variant">Next Expected Settlement</span>
+<span class="font-tabular-data font-bold text-on-surface">₹2,14,350.00 (by 06:00 AM)</span>
+</div>
+</div>
+<div class="mt-3 pt-2 bg-surface-container-low/40 p-2 rounded-lg flex items-center justify-between font-label-xs text-label-xs text-on-surface-variant">
+<span>Payment Gateway MDR: 0.85%</span>
+<a class="text-primary font-body-sm-medium hover:underline" href="#">View Ledger →</a>
+</div>
+</div>
+<!-- GST & Multi-Entity Reporting Insight -->
+<div class="bg-surface-container-lowest rounded-xl p-space-md shadow-sm flex flex-col justify-between">
+<div class="flex items-center justify-between">
+<div class="flex items-center gap-2">
+<span class="material-symbols-outlined text-[20px] text-secondary">receipt</span>
+<h4 class="font-body-md-medium text-body-md-medium text-on-surface">Multi-Entity GST Filing Ready</h4>
+</div>
+<span class="px-2 py-0.5 rounded bg-amber-50 text-amber-800 font-label-xs text-label-xs font-semibold">GSTR-1 Q3</span>
+</div>
+<div class="mt-3 flex flex-col gap-1 font-body-sm text-body-sm">
+<div class="flex items-center justify-between">
+<span class="text-on-surface-variant">Odisha State GSTIN (21AABC...)</span>
+<span class="font-tabular-data font-medium text-on-surface">₹1,77,888.00 IGST/CGST</span>
+</div>
+<div class="flex items-center justify-between">
+<span class="text-on-surface-variant">B2C vs B2B Invoices</span>
+<span class="font-tabular-data font-medium text-on-surface">3,892 B2C / 48 B2B (E-Way OK)</span>
+</div>
+</div>
+<div class="mt-3 pt-2 bg-surface-container-low/40 p-2 rounded-lg flex items-center justify-between font-label-xs text-label-xs text-on-surface-variant">
+<span>IRN Generation: 100% Success</span>
+<a class="text-primary font-body-sm-medium hover:underline" href="#">Export GSTR Json →</a>
+</div>
+</div>
+<!-- Live Operational Diagnostics -->
+<div class="bg-surface-container-lowest rounded-xl p-space-md shadow-sm flex flex-col justify-between">
+<div class="flex items-center justify-between">
+<div class="flex items-center gap-2">
+<span class="material-symbols-outlined text-[20px] text-primary">cloud_sync</span>
+<h4 class="font-body-md-medium text-body-md-medium text-on-surface">Hardware &amp; Gateway Diagnostics</h4>
+</div>
+<span class="flex items-center gap-1 font-label-xs text-label-xs text-emerald-700 font-semibold">
+<span class="w-1.5 h-1.5 rounded-full bg-emerald-600"></span> All Nominal
+        </span>
+</div>
+<div class="mt-3 flex flex-col gap-1 font-body-sm text-body-sm">
+<div class="flex items-center justify-between">
+<span class="text-on-surface-variant">Connected Terminals</span>
+<span class="font-tabular-data font-medium text-on-surface">6 active (Puri 3, BBSR 3)</span>
+</div>
+<div class="flex items-center justify-between">
+<span class="text-on-surface-variant">Last DB Cloud Sync</span>
+<span class="font-tabular-data font-medium text-on-surface">Just now (latency 28ms)</span>
+</div>
+</div>
+<div class="mt-3 pt-2 bg-surface-container-low/40 p-2 rounded-lg flex items-center justify-between font-label-xs text-label-xs text-on-surface-variant">
+<span>Offline Transaction Queue: 0</span>
+<button class="text-primary font-body-sm-medium hover:underline" type="button">Sync Force</button>
+</div>
+</div>
+</div>
+</div></main></div></body></html>

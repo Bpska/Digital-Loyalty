@@ -1,7 +1,7 @@
- function _optionalChain(ops) { let lastAccessLHS = undefined; let value = ops[0]; let i = 1; while (i < ops.length) { const op = ops[i]; const fn = ops[i + 1]; i += 2; if ((op === 'optionalAccess' || op === 'optionalCall') && value == null) { return undefined; } if (op === 'access' || op === 'optionalAccess') { lastAccessLHS = value; value = fn(value); } else if (op === 'call' || op === 'optionalCall') { value = fn((...args) => value.call(lastAccessLHS, ...args)); lastAccessLHS = undefined; } } return value; }import axios from "axios";
+import axios from "axios";
 
-// Standard Backend API is hosted at localhost:4000
-const API_URL = import.meta.env.VITE_API_URL || "http://localhost:4000/api/v1";
+// Standard Backend API URL configured for NestJS backend (apps/api) & mobile Flutter backend
+export const API_URL = import.meta.env.VITE_API_URL || "http://localhost:4000/api/v1";
 
 export const getImageUrl = (url) => {
   if (!url) return null;
@@ -18,9 +18,14 @@ export const api = axios.create({
   },
 });
 
-// Request interceptor to add access token from localStorage (fallback if needed)
+// Request interceptor to add access token from localStorage
 api.interceptors.request.use(
   (config) => {
+    if (config.method?.toLowerCase() === "get") {
+      if (/^\/businesses\/[^/]+$/.test(config.url || "")) {
+        config.url = "/tenancy/current";
+      }
+    }
     if (typeof window !== "undefined") {
       const token = localStorage.getItem("accessToken");
       if (token && config.headers) {
@@ -50,12 +55,33 @@ const processQueue = (error, token = null) => {
 };
 
 api.interceptors.response.use(
-  (response) => response.data, // Strip the axios response envelope and return our custom { success, data, message, etc }
+  (response) => {
+    const payload = response.data;
+    // The legacy frontend reads API results from `res.data`, while the NestJS
+    // API returns resources directly. Preserve direct fields for auth and add
+    // a data envelope for existing dashboard queries.
+    if (payload && typeof payload === "object" && !payload.success) {
+      return Array.isArray(payload)
+        ? { success: true, data: payload }
+        : { ...payload, success: true, data: payload };
+    }
+    return payload;
+  },
   async (error) => {
     const originalRequest = error.config;
+    const requestUrl = originalRequest?.url || "";
+    const isPublicAuthRequest = [
+      "/auth/login",
+      "/auth/register/customer",
+      "/auth/register/business",
+      "/auth/register",
+      "/auth/refresh",
+      "/auth/otp/send",
+      "/auth/otp/verify",
+    ].some((path) => requestUrl.includes(path));
 
     // Avoid infinite loop if refreshing fails
-    if (_optionalChain([originalRequest, 'access', _ => _.url, 'optionalAccess', _2 => _2.includes, 'call', _3 => _3("/auth/refresh")])) {
+    if (originalRequest?.url?.includes?.("/auth/refresh")) {
       if (typeof window !== "undefined") {
         localStorage.removeItem("accessToken");
         localStorage.removeItem("user");
@@ -64,7 +90,7 @@ api.interceptors.response.use(
       return Promise.reject(error);
     }
 
-    if (_optionalChain([error, 'access', _4 => _4.response, 'optionalAccess', _5 => _5.status]) === 401 && !originalRequest._retry) {
+    if (error?.response?.status === 401 && !originalRequest._retry && !isPublicAuthRequest) {
       if (isRefreshing) {
         return new Promise((resolve, reject) => {
           failedQueue.push({ resolve, reject });
@@ -82,16 +108,25 @@ api.interceptors.response.use(
       isRefreshing = true;
 
       try {
+        const refreshToken = typeof window !== "undefined"
+          ? localStorage.getItem("refreshToken")
+          : null;
+        if (!refreshToken) throw new Error("No refresh token is available");
+
         const refreshResponse = await axios.post(
           `${API_URL}/auth/refresh`,
-          {},
+          { refreshToken },
           { withCredentials: true }
         );
 
-        const newAccessToken = refreshResponse.data.data.accessToken;
+        const refreshPayload = refreshResponse.data?.data || refreshResponse.data;
+        const newAccessToken = refreshPayload.accessToken;
+        const newRefreshToken = refreshPayload.refreshToken;
+        if (!newAccessToken) throw new Error("Refresh response did not include an access token");
         
         if (typeof window !== "undefined") {
           localStorage.setItem("accessToken", newAccessToken);
+          if (newRefreshToken) localStorage.setItem("refreshToken", newRefreshToken);
         }
 
         api.defaults.headers.common.Authorization = `Bearer ${newAccessToken}`;
@@ -109,12 +144,151 @@ api.interceptors.response.use(
         if (typeof window !== "undefined") {
           localStorage.removeItem("accessToken");
           localStorage.removeItem("user");
+          localStorage.removeItem("refreshToken");
           window.dispatchEvent(new Event("auth-changed"));
         }
         return Promise.reject(refreshError);
       }
     }
 
-    return Promise.reject(_optionalChain([error, 'access', _6 => _6.response, 'optionalAccess', _7 => _7.data]) || error);
+    return Promise.reject(error?.response?.data || error);
   }
 );
+
+// ─────────────────────────────────────────────────────────────────────────────
+// DOMAIN-SPECIFIC API CLIENTS (Connected with NestJS / Mobile API & Safe Fallback)
+// ─────────────────────────────────────────────────────────────────────────────
+
+// Helper to safely execute an API call with fallback
+async function safeApiCall(fn, fallbackData = null) {
+  try {
+    return await fn();
+  } catch (err) {
+    console.warn("[KLYRO API fallback activated]:", err?.message || err);
+    return fallbackData;
+  }
+}
+
+// 1. Auth & Identity API
+export const authApi = {
+  login: (credentials) => api.post("/auth/login", credentials),
+  registerCustomer: (data) => api.post("/auth/register/customer", data),
+  registerBusiness: (data) => api.post("/auth/register/business", data),
+  refreshToken: (refreshToken) => api.post("/auth/refresh", { refreshToken }),
+  getMe: () => api.get("/auth/me"),
+  logout: () => {
+    localStorage.removeItem("accessToken");
+    localStorage.removeItem("refreshToken");
+    localStorage.removeItem("user");
+    return api.post("/auth/logout").catch(() => {});
+  }
+};
+
+// 2. Branches API
+export const branchesApi = {
+  getBranches: () => safeApiCall(() => api.get("/branches"), []),
+  getBranchById: (id) => safeApiCall(() => api.get(`/branches/${id}`), null),
+  createBranch: (data) => api.post("/branches", data)
+};
+
+// 3. POS Billing & Invoices API
+export const posApi = {
+  getInvoices: (params) => safeApiCall(() => api.get("/business/sales", { params }), []),
+  getInvoiceById: (id) => safeApiCall(() => api.get(`/business/sales/${id}`), null),
+  createInvoice: (invoiceData) => api.post("/business/sales", invoiceData),
+  finalizeInvoice: (payload) => api.post("/business/sales/finalize", payload),
+  getDailySalesSummary: async () => {
+    const sales = await safeApiCall(() => api.get("/business/sales"), []);
+    const list = Array.isArray(sales) ? sales : (sales?.data || []);
+    const grossSales = list.reduce((sum, item) => sum + Number(item.grandTotal || item.total || 0), 0);
+    return { grossSales, count: list.length, items: list };
+  },
+  syncOfflineBills: (bills) => api.post("/business/phase7/offline-sync", { bills })
+};
+
+// 4. Restaurant & Kitchen (KDS) API
+export const restaurantApi = {
+  getFloorPlan: () => safeApiCall(() => api.get("/business/restaurant/setup"), null),
+  getKitchenTickets: () => safeApiCall(() => api.get("/business/restaurant/kitchen"), []),
+  updateTicketStationStatus: (ticketId, status) =>
+    api.patch(`/business/restaurant/kitchen/${ticketId}/status`, { status }),
+  createTableOrder: (order) => api.post("/business/restaurant/orders", order),
+  getModifierGroups: () => safeApiCall(() => api.get("/business/restaurant/modifier-groups"), []),
+  getRecipes: () => safeApiCall(() => api.get("/business/restaurant/recipes"), [])
+};
+
+// 5. Hotel PMS & Front Desk API
+export const hotelApi = {
+  getProperties: () => safeApiCall(() => api.get("/business/hotel/properties"), []),
+  getProperty: (id) => safeApiCall(() => api.get(`/business/hotel/properties/${id}`), null),
+  getPublicProperties: () => safeApiCall(() => api.get("/public/hotels/properties"), []),
+  getPublicProperty: (id) => safeApiCall(() => api.get(`/public/hotels/properties/${id}`), null),
+  getPublicQuote: (propertyId, payload) => api.post(`/public/hotels/${propertyId}/quotes`, payload),
+  getBookings: (params) => safeApiCall(() => api.get("/business/hotel/bookings", { params }), []),
+  getBookingDetail: (id) => safeApiCall(() => api.get(`/business/hotel/bookings/${id}`), null),
+  createBooking: (booking) => api.post("/customer/hotel/holds", booking),
+  getOperationsDashboard: (propertyId) =>
+    safeApiCall(() => api.get("/business/hotel/operations/dashboard", { params: { propertyId } }), null),
+  getHousekeepingBoard: (propertyId) =>
+    safeApiCall(() => api.get("/business/hotel/operations/housekeeping", { params: { propertyId } }), []),
+  getFolio: (bookingId) =>
+    safeApiCall(() => api.get(`/business/hotel/operations/bookings/${bookingId}/folio`), null),
+  checkInGuest: (bookingId, payload = {}) =>
+    api.post(`/business/hotel/operations/bookings/${bookingId}/check-in`, payload),
+  checkOutFolio: (bookingId) =>
+    api.post(`/business/hotel/operations/bookings/${bookingId}/check-out`)
+};
+
+// 6. Inventory & Supply Chain API
+export const inventoryApi = {
+  getItems: (params) => safeApiCall(() => api.get("/business/catalogue/items", { params }), []),
+  getItemById: (id) => safeApiCall(() => api.get(`/business/catalogue/items/${id}`), null),
+  addItem: (item) => api.post("/business/catalogue/items", item),
+  updateItem: (id, item) => api.put(`/business/catalogue/items/${id}`, item),
+  recordAdjustment: (adjustment) => api.post("/business/catalogue/stock/adjust", adjustment),
+  receiveStock: (stock) => api.post("/business/catalogue/stock/receive", stock),
+  getBalances: (locationId) => safeApiCall(() => api.get("/business/catalogue/stock/balances", { params: { locationId } }), []),
+  getSetup: () => safeApiCall(() => api.get("/business/catalogue/setup"), null)
+};
+
+// 7. Customers & Loyalty API
+export const loyaltyApi = {
+  getDashboard: () => safeApiCall(() => api.get("/customer/dashboard"), null),
+  getProfile: () => safeApiCall(() => api.get("/customer/profile"), null),
+  getNearbyBranches: () => safeApiCall(() => api.get("/customer/nearby-branches"), []),
+  getRewards: () => safeApiCall(() => api.get("/customer/rewards"), []),
+  getPointsHistory: () => safeApiCall(() => api.get("/customer/points-history"), []),
+  getCoupons: () => safeApiCall(() => api.get("/customer/coupons"), []),
+  getNotifications: () => safeApiCall(() => api.get("/customer/notifications"), []),
+  verifyCustomerQrCheckin: (payload) => api.post("/checkins", payload),
+  configureLoyaltyProgram: (dto) => api.post("/business/phase7/loyalty/program", dto),
+  adjustLoyalty: (dto) => api.post("/business/phase7/loyalty/adjust", dto, { headers: { "Idempotency-Key": crypto.randomUUID() } }),
+  redeemLoyalty: (dto) => api.post("/business/phase7/loyalty/redeem", dto, { headers: { "Idempotency-Key": crypto.randomUUID() } })
+};
+
+// 8. Business Reports & Multi-Branch Analytics API
+export const reportsApi = {
+  getSalesRegister: (params) => safeApiCall(() => api.get("/business/reports/sales-register", { params }), []),
+  getGstSummary: (params) => safeApiCall(() => api.get("/business/reports/gst-summary", { params }), null),
+  getDailySalesReport: (date) => safeApiCall(() => api.get("/business/reports/sales-register", { params: { date } }), []),
+  getItemSalesMatrix: (params) => safeApiCall(() => api.get("/business/catalogue/items", { params }), []),
+  getBranchComparison: async () => {
+    const res = await safeApiCall(() => api.get("/branches"), []);
+    return Array.isArray(res) ? res : (res?.data || []);
+  },
+  exportReport: (reportType, format = "csv") => api.get(`/business/reports/sales-register`, { params: { reportType, format }, responseType: "blob" })
+};
+
+// 9. Settings & Tenancy API
+export const settingsApi = {
+  getBusinessModules: () => safeApiCall(() => api.get("/app/config"), null),
+  getCurrentTenancy: () => safeApiCall(() => api.get("/tenancy/current"), null),
+  getMemberships: () => safeApiCall(() => api.get("/tenancy/memberships"), [])
+};
+
+// 10. Notifications API
+export const notificationsApi = {
+  getNotifications: () => safeApiCall(() => api.get("/customer/notifications"), []),
+  markAsRead: (id) => api.patch(`/customer/notifications/${id}/read`),
+  markAllAsRead: () => api.post("/customer/notifications/read-all")
+};

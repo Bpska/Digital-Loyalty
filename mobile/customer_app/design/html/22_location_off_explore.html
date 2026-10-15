@@ -1,0 +1,291 @@
+<!DOCTYPE html>
+
+<html class="h-full" lang="en"><head><meta charset="utf-8"/><meta content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" name="viewport"/><meta content="mobile_tab" name="shell-type"/><title>BharatPerks</title><link href="https://fonts.googleapis.com" rel="preconnect"/><link crossorigin="" href="https://fonts.gstatic.com" rel="preconnect"/><link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&amp;family=Plus+Jakarta+Sans:wght@600;700&amp;display=swap" rel="stylesheet"/><link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:opsz,wght,FILL,GRAD@20..48,100..700,0..1,-50..200" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/><style>@layer base{html,body{width:100%;min-height:100%;margin:0;padding:0;}body{overscroll-behavior-y:none;-webkit-tap-highlight-color:transparent;}.pb-safe{padding-bottom:env(safe-area-inset-bottom,0px);}.pt-safe{padding-top:env(safe-area-inset-top,0px);}main>:first-child{margin-top:0!important;}main>:last-child{margin-bottom:0!important;}}::-webkit-scrollbar{display:none;}</style><script src="https://cdn.tailwindcss.com"></script><script id="tailwind-config">tailwind.config={darkMode:"class",theme:{extend:{colors:{"surface-dim":"#dadad7","surface-container-lowest":"#ffffff","on-error-container":"#93000a","surface-bright":"#f9f9f6","on-background":"#1a1c1b","secondary":"#855300","surface-container-high":"#e8e8e5","tertiary-fixed":"#ffdad8","on-secondary":"#ffffff","on-primary-fixed":"#00201d","on-tertiary-container":"#ffe4e2","inverse-surface":"#2f312f","error-container":"#ffdad6","primary-container":"#0f766e","on-tertiary-fixed":"#410006","surface-tint":"#006a63","on-surface-variant":"#3e4947","error":"#ba1a1a","tertiary":"#a11323","background":"#f9f9f6","on-tertiary-fixed-variant":"#92011a","on-surface":"#1a1c1b","secondary-fixed":"#ffddb8","primary-fixed":"#9cf2e8","primary":"#005c55","surface-variant":"#e2e3e0","on-secondary-fixed":"#2a1700","secondary-fixed-dim":"#ffb95f","secondary-container":"#fea619","primary-fixed-dim":"#80d5cb","inverse-primary":"#80d5cb","on-primary-fixed-variant":"#00504a","on-primary-container":"#a3faef","tertiary-fixed-dim":"#ffb3b0","surface-container-highest":"#e2e3e0","outline":"#6e7977","on-secondary-container":"#684000","on-secondary-fixed-variant":"#653e00","inverse-on-surface":"#f1f1ee","on-error":"#ffffff","outline-variant":"#bdc9c6","surface-container":"#eeeeeb","surface":"#f9f9f6","surface-container-low":"#f4f4f1","tertiary-container":"#c43038","on-tertiary":"#ffffff","on-primary":"#ffffff"},borderRadius:{DEFAULT:"0.25rem",lg:"0.5rem",xl:"0.75rem",full:"9999px"},spacing:{"space-xl":"2rem","margin-expanded":"1.5rem","gutter-compact":"0.75rem","space-md":"1rem","space-2xl":"3rem","space-xxs":"0.25rem",gutter:"1rem","space-xs":"0.5rem","space-sm":"0.75rem",margin:"1rem","space-lg":"1.5rem"},fontFamily:{"label-md":["Inter"],"body-sm":["Inter"],"label-sm":["Inter"],"numeric-currency-md":["Inter"],"title-lg":["Plus Jakarta Sans"],"display-lg":["Plus Jakarta Sans"],"headline-md":["Plus Jakarta Sans"],"label-lg":["Inter"],"body-lg":["Inter"],"headline-sm":["Plus Jakarta Sans"],"body-md":["Inter"],"display-md":["Plus Jakarta Sans"],"headline-lg":["Plus Jakarta Sans"],"numeric-currency-lg":["Inter"]},fontSize:{"label-md":["12px",{lineHeight:"16px",letterSpacing:"0.02em",fontWeight:"600"}],"body-sm":["12px",{lineHeight:"16px",fontWeight:"400"}],"label-sm":["11px",{lineHeight:"14px",letterSpacing:"0.04em",fontWeight:"600"}],"numeric-currency-md":["16px",{lineHeight:"20px",fontWeight:"600"}],"title-lg":["16px",{lineHeight:"22px",fontWeight:"600"}],"display-lg":["32px",{lineHeight:"40px",letterSpacing:"-0.02em",fontWeight:"700"}],"headline-md":["20px",{lineHeight:"28px",fontWeight:"600"}],"label-lg":["14px",{lineHeight:"20px",fontWeight:"600"}],"body-lg":["16px",{lineHeight:"24px",fontWeight:"400"}],"headline-sm":["18px",{lineHeight:"24px",fontWeight:"600"}],"body-md":["14px",{lineHeight:"20px",fontWeight:"400"}],"display-md":["28px",{lineHeight:"36px",letterSpacing:"-0.01em",fontWeight:"700"}],"headline-lg":["24px",{lineHeight:"32px",letterSpacing:"-0.01em",fontWeight:"700"}],"numeric-currency-lg":["24px",{lineHeight:"28px",letterSpacing:"-0.01em",fontWeight:"700"}]}}}};</script><style>
+    body {
+      min-height: max(884px, 100dvh);
+    }
+  </style>
+  </head><body class="bg-surface font-body-md text-on-surface antialiased flex flex-col min-h-screen"><header class="fixed top-0 inset-x-0 z-50 bg-surface/85 backdrop-blur-xl shadow-[0_1px_8px_rgba(0,0,0,0.04)] pt-safe"><div class="h-16 px-margin flex items-center justify-between gap-space-sm"><div class="flex items-center min-w-0 flex-1"><h1 class="font-headline-sm text-headline-sm text-on-surface truncate">Location Off Explore</h1></div><div class="flex items-center gap-space-xs"><button aria-label="Notifications" class="min-w-[48px] min-h-[48px] flex items-center justify-center rounded-full text-on-surface-variant hover:bg-surface-container transition-colors"><span class="material-symbols-outlined text-[24px]">notifications</span></button><div class="w-8 h-8 rounded-full bg-primary flex items-center justify-center shrink-0"><span class="material-symbols-outlined text-on-primary text-[18px]">person</span></div></div></div></header><main class="flex-1 w-full bg-surface pt-16 pb-24"><div class="flex flex-col w-full px-margin pb-space-lg">
+<!-- Search & Disabled Location Header Bar -->
+<div class="flex flex-col gap-space-xs mt-space-xs mb-space-md">
+<div class="flex items-center gap-space-xs bg-surface-container-lowest rounded-full shadow-sm px-space-md py-space-xs">
+<span class="material-symbols-outlined text-primary text-[22px] shrink-0">search</span>
+<input aria-label="Search places" class="flex-1 bg-transparent border-0 outline-none font-body-md text-body-md text-on-surface placeholder:text-outline text-ellipsis" placeholder="Search cafes, stays, restaurants..." type="text"/>
+<!-- Disabled Location Chip -->
+<button class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-error-container text-on-error-container shrink-0 min-h-[36px] transition-transform active:scale-95" id="location-badge-btn" title="Tap to enable location access">
+<span class="material-symbols-outlined text-[16px]">location_off</span>
+<span class="font-label-sm text-label-sm">Location off</span>
+</button>
+</div>
+</div>
+<!-- Engaging Permission Empty State Container -->
+<div class="relative bg-surface-container-lowest rounded-xl shadow-md p-space-lg flex flex-col items-center text-center overflow-hidden mb-space-lg">
+<!-- Playful Ambient Glow Behind Illustration -->
+<div class="absolute -top-12 -left-12 w-44 h-44 rounded-full bg-primary-fixed/20 blur-2xl pointer-events-none"></div>
+<div class="absolute -bottom-10 -right-10 w-36 h-36 rounded-full bg-secondary-fixed/30 blur-2xl pointer-events-none"></div>
+<!-- Soft Tonal Illustration Container -->
+<div class="relative w-28 h-28 mb-space-md flex items-center justify-center">
+<!-- Animated Ripples -->
+<div class="absolute inset-0 rounded-full bg-primary-container/10 animate-ping opacity-60"></div>
+<div class="absolute inset-2 rounded-full bg-surface-container-high"></div>
+<div class="relative w-20 h-20 rounded-full bg-surface-container flex items-center justify-center shadow-inner">
+<!-- Multi-layered custom pin & radar icon -->
+<div class="relative flex items-center justify-center">
+<span class="material-symbols-outlined text-primary text-[42px]">location_on</span>
+<span class="material-symbols-outlined text-error absolute text-[30px] font-bold">block</span>
+</div>
+</div>
+<!-- Tiny Badge Sparkle -->
+<div class="absolute top-1 right-2 w-7 h-7 rounded-full bg-secondary-container text-on-secondary-container flex items-center justify-center shadow-sm">
+<span class="material-symbols-outlined text-[16px]" style="font-variation-settings: 'FILL' 1;">stars</span>
+</div>
+</div>
+<!-- Primary Copy -->
+<h2 class="font-headline-md text-headline-md text-on-surface mb-space-xs font-bold leading-tight">
+      Turn on location to see places near you
+    </h2>
+<p class="font-body-md text-body-md text-on-surface-variant max-w-sm mb-space-lg">
+      BharatPerks uses your location to discover neighborhood cafes, exclusive stamp cards, and hotel stays in your vicinity.
+    </p>
+<!-- CTAs Stack -->
+<div class="w-full flex flex-col gap-space-xs max-w-xs">
+<button class="w-full min-h-[48px] px-space-lg rounded-full bg-primary text-on-primary font-label-lg text-label-lg flex items-center justify-center gap-2 shadow-sm transition-all active:scale-[0.98] hover:bg-surface-tint" id="enable-location-cta">
+<span class="material-symbols-outlined text-[20px]">my_location</span>
+<span>Turn on Location</span>
+</button>
+<button class="w-full min-h-[48px] px-space-lg rounded-full bg-surface-container text-primary font-label-lg text-label-lg flex items-center justify-center gap-2 transition-all active:scale-[0.98] hover:bg-surface-container-high" id="choose-city-cta">
+<span class="material-symbols-outlined text-[20px]">travel_explore</span>
+<span>Choose city instead</span>
+</button>
+</div>
+</div>
+<!-- City Quick Selector Section -->
+<div class="flex flex-col gap-space-sm mb-space-lg">
+<div class="flex items-center justify-between">
+<div>
+<p class="font-label-md text-label-md text-secondary uppercase tracking-wider">Odisha &amp; India Hubs</p>
+<h3 class="font-title-lg text-title-lg text-on-surface">Or pick a popular hub to browse local perks:</h3>
+</div>
+</div>
+<!-- Horizontally Scrollable City Chips -->
+<div class="flex items-center gap-space-xs overflow-x-auto pb-space-xxs pt-1 -mx-margin px-margin no-scrollbar">
+<!-- Bhubaneswar Pill -->
+<button class="city-selector-btn active group flex flex-col items-start p-space-sm rounded-xl bg-primary text-on-primary shrink-0 min-w-[190px] shadow-sm transition-all active:scale-95 text-left" data-city="Bhubaneswar" data-partners="42+" data-top-spot="Masala Brew Café">
+<div class="flex items-center justify-between w-full mb-1">
+<span class="font-label-lg text-label-lg font-bold">Bhubaneswar</span>
+<span class="material-symbols-outlined text-[18px] text-primary-fixed">check_circle</span>
+</div>
+<span class="font-body-sm text-body-sm text-primary-fixed-dim line-clamp-1">Saheed Nagar, Patia, Jaydev Vihar</span>
+</button>
+<!-- Puri Pill -->
+<button class="city-selector-btn group flex flex-col items-start p-space-sm rounded-xl bg-surface-container-lowest text-on-surface shrink-0 min-w-[180px] shadow-sm transition-all active:scale-95 text-left hover:bg-surface-container" data-city="Puri" data-partners="28+" data-top-spot="Blue Wave Roasters &amp; Beach Shack">
+<div class="flex items-center justify-between w-full mb-1">
+<span class="font-label-lg text-label-lg font-bold">Puri</span>
+<span class="material-symbols-outlined text-[18px] text-outline opacity-0 group-hover:opacity-100 transition-opacity">arrow_forward</span>
+</div>
+<span class="font-body-sm text-body-sm text-on-surface-variant line-clamp-1">Marine Drive, Grand Road</span>
+</button>
+<!-- Cuttack Pill -->
+<button class="city-selector-btn group flex flex-col items-start p-space-sm rounded-xl bg-surface-container-lowest text-on-surface shrink-0 min-w-[180px] shadow-sm transition-all active:scale-95 text-left hover:bg-surface-container" data-city="Cuttack" data-partners="31+" data-top-spot="Silver City Sweets &amp; Bistro">
+<div class="flex items-center justify-between w-full mb-1">
+<span class="font-label-lg text-label-lg font-bold">Cuttack</span>
+<span class="material-symbols-outlined text-[18px] text-outline opacity-0 group-hover:opacity-100 transition-opacity">arrow_forward</span>
+</div>
+<span class="font-body-sm text-body-sm text-on-surface-variant line-clamp-1">CDA, College Square</span>
+</button>
+<!-- Rourkela Pill -->
+<button class="city-selector-btn group flex flex-col items-start p-space-sm rounded-xl bg-surface-container-lowest text-on-surface shrink-0 min-w-[150px] shadow-sm transition-all active:scale-95 text-left hover:bg-surface-container" data-city="Rourkela" data-partners="19+" data-top-spot="Steel Valley Bakers">
+<div class="flex items-center justify-between w-full mb-1">
+<span class="font-label-lg text-label-lg font-bold">Rourkela</span>
+<span class="material-symbols-outlined text-[18px] text-outline opacity-0 group-hover:opacity-100 transition-opacity">arrow_forward</span>
+</div>
+<span class="font-body-sm text-body-sm text-on-surface-variant line-clamp-1">Panposh, Koel Nagar</span>
+</button>
+<!-- Bengaluru Pill -->
+<button class="city-selector-btn group flex flex-col items-start p-space-sm rounded-xl bg-surface-container-lowest text-on-surface shrink-0 min-w-[160px] shadow-sm transition-all active:scale-95 text-left hover:bg-surface-container" data-city="Bengaluru" data-partners="95+" data-top-spot="Filter Coffee Works Indiranagar">
+<div class="flex items-center justify-between w-full mb-1">
+<span class="font-label-lg text-label-lg font-bold">Bengaluru</span>
+<span class="material-symbols-outlined text-[18px] text-outline opacity-0 group-hover:opacity-100 transition-opacity">arrow_forward</span>
+</div>
+<span class="font-body-sm text-body-sm text-on-surface-variant line-clamp-1">Koramangala, Indiranagar</span>
+</button>
+</div>
+</div>
+<!-- Preview Teaser Hero Card -->
+<div class="relative bg-surface-container-lowest rounded-xl shadow-md p-space-md overflow-hidden">
+<!-- Top badge & category -->
+<div class="flex items-center justify-between mb-space-xs">
+<span class="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-secondary-fixed text-on-secondary-fixed font-label-sm text-label-sm">
+<span class="material-symbols-outlined text-[14px]">local_fire_department</span>
+        Trending Spot
+      </span>
+<span class="inline-flex items-center gap-1 font-numeric-currency-md text-numeric-currency-md text-secondary">
+<span class="material-symbols-outlined text-[16px] text-secondary-container" style="font-variation-settings: 'FILL' 1;">monetization_on</span>
+        Earn 5x Coins
+      </span>
+</div>
+<!-- Partner Teaser Main Layout -->
+<div class="flex gap-space-sm items-center">
+<div class="w-20 h-20 rounded-xl overflow-hidden shrink-0 bg-surface-container-high relative">
+<img alt="Masala Brew Café preview" class="w-full h-full object-cover" data-alt="Modern Indian specialty artisan coffee shop interior in Bhubaneswar with warm ambient lighting, espresso machine, wooden textures, and comfortable seating in deep teal accents" src="https://lh3.googleusercontent.com/aida-public/AB6AXuDZNMjXLDNi2-OJhKdSg-2zaneDrDXlLcvgl4yksiGDS2Ne78gBFVexWAqeG0aNdD558DPDgIQlJ3VaK1dGPzvzgfQBDMosOQ_qHCyjhzxJelIPym7Ug5uFsv3at35I0h15ZoevbZ7qkGrTakTTdMOiJsBF75zd3qtToLsZzgWofe_f8YQNFHntpTm4cX9CvzQeLSyevYx6i_-yDzu-7uydkNP785wmW9bKE6iYIjdsOtb-t_SNUtRabg"/>
+<div class="absolute bottom-1 right-1 px-1.5 py-0.5 rounded bg-inverse-surface/80 text-inverse-on-surface font-label-sm text-[10px]">
+          4.9 ★
+        </div>
+</div>
+<div class="flex flex-col min-w-0 flex-1">
+<h4 class="font-title-lg text-title-lg text-on-surface truncate" id="preview-headline">
+          Explore Masala Brew Café and 42+ partner stores
+        </h4>
+<p class="font-body-sm text-body-sm text-on-surface-variant line-clamp-2 mt-0.5" id="preview-subtext">
+          Specialty pour-overs, artisan breakfasts, and 20% cashback rewards when browsing Bhubaneswar.
+        </p>
+</div>
+</div>
+<!-- Stamp Card Reward Sneak Peek -->
+<div class="mt-space-sm p-space-xs bg-surface-container rounded-lg flex items-center justify-between">
+<div class="flex items-center gap-2">
+<div class="w-7 h-7 rounded-full bg-secondary-container text-on-secondary-container flex items-center justify-center font-bold text-xs">
+          5
+        </div>
+<span class="font-label-sm text-label-sm text-on-surface">5th visit unlocks a free artisanal brew</span>
+</div>
+<a class="font-label-sm text-label-sm text-primary flex items-center gap-0.5 min-h-[36px] px-2 py-1" href="#">
+<span>Preview</span>
+<span class="material-symbols-outlined text-[16px]">chevron_right</span>
+</a>
+</div>
+</div>
+<!-- Additional Neighborhood Mini Highlights -->
+<div class="mt-space-lg flex flex-col gap-space-xs">
+<div class="flex items-center justify-between px-space-xxs">
+<span class="font-title-lg text-title-lg text-on-surface">How Location Unlocks BharatPerks</span>
+<span class="material-symbols-outlined text-outline text-[20px]">info</span>
+</div>
+<div class="grid grid-cols-2 gap-space-xs">
+<div class="bg-surface-container-low rounded-xl p-space-sm flex flex-col gap-1">
+<span class="material-symbols-outlined text-primary text-[24px]">verified</span>
+<span class="font-label-md text-label-md text-on-surface">Geo-Verified Deals</span>
+<span class="font-body-sm text-body-sm text-on-surface-variant">Redeem in-store instantly without coupon codes.</span>
+</div>
+<div class="bg-surface-container-low rounded-xl p-space-sm flex flex-col gap-1">
+<span class="material-symbols-outlined text-secondary text-[24px]">loyalty</span>
+<span class="font-label-md text-label-md text-on-surface">Auto Stamp Punch</span>
+<span class="font-body-sm text-body-sm text-on-surface-variant">Collect visit credits as soon as UPI bill is paid.</span>
+</div>
+</div>
+</div>
+</div>
+<script>
+  (function initExploreLocationOff() {
+    // 1. Ensure explore tab in shell bottom navigation displays as active
+    try {
+      const navLinks = document.querySelectorAll('nav a');
+      navLinks.forEach(link => {
+        const isExplore = link.getAttribute('data-path') === 'location-off-explore' || link.innerText.includes('Explore');
+        if (isExplore) {
+          link.classList.add('text-primary', 'font-bold');
+          link.classList.remove('text-on-surface-variant');
+          const icon = link.querySelector('.material-symbols-outlined');
+          if (icon) {
+            icon.style.fontVariationSettings = "'FILL' 1";
+          }
+        }
+      });
+    } catch (e) {
+      // safe fallback
+    }
+
+    // 2. Interactive City Selector updates the preview teaser dynamically
+    const cityButtons = document.querySelectorAll('.city-selector-btn');
+    const previewHeadline = document.getElementById('preview-headline');
+    const previewSubtext = document.getElementById('preview-subtext');
+
+    cityButtons.forEach(btn => {
+      btn.addEventListener('click', () => {
+        cityButtons.forEach(b => {
+          b.classList.remove('bg-primary', 'text-on-primary');
+          b.classList.add('bg-surface-container-lowest', 'text-on-surface');
+          const sub = b.querySelector('.line-clamp-1');
+          if (sub) {
+            sub.classList.remove('text-primary-fixed-dim');
+            sub.classList.add('text-on-surface-variant');
+          }
+        });
+
+        btn.classList.add('bg-primary', 'text-on-primary');
+        btn.classList.remove('bg-surface-container-lowest', 'text-on-surface');
+        const sub = btn.querySelector('.line-clamp-1');
+        if (sub) {
+          sub.classList.remove('text-on-surface-variant');
+          sub.classList.add('text-primary-fixed-dim');
+        }
+
+        const city = btn.dataset.city;
+        const partners = btn.dataset.partners;
+        const topSpot = btn.dataset.topSpot;
+
+        if (previewHeadline) {
+          previewHeadline.textContent = `Explore ${topSpot} and ${partners} partner stores`;
+        }
+        if (previewSubtext) {
+          previewSubtext.textContent = `Specialty rewards, dining vouchers, and authentic neighborhood spots when browsing ${city}.`;
+        }
+      });
+    });
+
+    // 3. Location turn-on button feedback
+    const enableBtn = document.getElementById('enable-location-cta');
+    const badgeBtn = document.getElementById('location-badge-btn');
+
+    function triggerPermissionPrompt() {
+      if (!navigator.geolocation) {
+        alert("Geolocation is not supported by your browser/device.");
+        return;
+      }
+      
+      const originalText = enableBtn ? enableBtn.innerHTML : '';
+      if (enableBtn) {
+        enableBtn.innerHTML = `<span class="material-symbols-outlined animate-spin text-[20px]">sync</span><span>Checking permissions...</span>`;
+        enableBtn.disabled = true;
+      }
+
+      navigator.geolocation.getCurrentPosition(
+        (position) => {
+          if (enableBtn) {
+            enableBtn.innerHTML = `<span class="material-symbols-outlined text-[20px]">check</span><span>Location Detected!</span>`;
+            enableBtn.classList.remove('bg-primary');
+            enableBtn.classList.add('bg-surface-container-highest', 'text-primary');
+          }
+          if (badgeBtn) {
+            badgeBtn.className = 'inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-primary-fixed text-on-primary-fixed shrink-0 min-h-[36px]';
+            badgeBtn.innerHTML = `<span class="material-symbols-outlined text-[16px]">location_on</span><span class="font-label-sm text-label-sm">Near you</span>`;
+          }
+        },
+        (error) => {
+          if (enableBtn) {
+            enableBtn.innerHTML = originalText;
+            enableBtn.disabled = false;
+          }
+          alert("Permission was declined or unavailable. You can browse curated hubs like Bhubaneswar, Puri, and Cuttack below!");
+        },
+        { timeout: 8000 }
+      );
+    }
+
+    if (enableBtn) enableBtn.addEventListener('click', triggerPermissionPrompt);
+    if (badgeBtn) badgeBtn.addEventListener('click', triggerPermissionPrompt);
+
+    // 4. Secondary button smooth scroll down to cities
+    const chooseCityBtn = document.getElementById('choose-city-cta');
+    if (chooseCityBtn) {
+      chooseCityBtn.addEventListener('click', () => {
+        const firstCity = document.querySelector('.city-selector-btn');
+        if (firstCity) {
+          firstCity.scrollIntoView({ behavior: 'smooth', block: 'center' });
+          firstCity.focus();
+        }
+      });
+    }
+  })();
+</script></main><nav class="fixed bottom-0 inset-x-0 z-50 pb-safe bg-surface/90 backdrop-blur-xl shadow-[0_-2px_12px_rgba(0,0,0,0.06)]" data-active-classes="text-primary font-bold"><div class="flex justify-around items-center h-16 px-space-xs"><a class="flex flex-col items-center justify-center min-w-[48px] min-h-[48px] flex-1 text-on-surface-variant hover:text-on-surface transition-colors" data-path="home-skeleton-loading" href="#"><span class="material-symbols-outlined text-[24px]">home</span><span class="font-label-sm text-label-sm mt-0.5">Home</span></a><a aria-current="page" class="flex flex-col items-center justify-center min-w-[48px] min-h-[48px] flex-1 transition-colors text-primary font-bold" data-path="location-off-explore" href="#"><span class="material-symbols-outlined text-[24px]">explore</span><span class="font-label-sm text-label-sm mt-0.5">Explore</span></a><a class="flex flex-col items-center justify-center min-w-[48px] min-h-[48px] flex-1 text-on-surface-variant hover:text-on-surface transition-colors" data-path="scan-qr" href="#"><div class="w-11 h-11 rounded-full bg-primary flex items-center justify-center shadow-[0_4px_10px_rgba(0,92,85,0.28)] -mt-4 text-on-primary"><span class="material-symbols-outlined text-[26px]">qr_code_scanner</span></div><span class="font-label-sm text-label-sm mt-0.5">Scan</span></a><a class="flex flex-col items-center justify-center min-w-[48px] min-h-[48px] flex-1 text-on-surface-variant hover:text-on-surface transition-colors" data-path="offline-wallet" href="#"><span class="material-symbols-outlined text-[24px]">account_balance_wallet</span><span class="font-label-sm text-label-sm mt-0.5">Wallet</span></a><a class="flex flex-col items-center justify-center min-w-[48px] min-h-[48px] flex-1 text-on-surface-variant hover:text-on-surface transition-colors" data-path="network-error" href="#"><span class="material-symbols-outlined text-[24px]">local_offer</span><span class="font-label-sm text-label-sm mt-0.5">Offers</span></a></div></nav></body></html>

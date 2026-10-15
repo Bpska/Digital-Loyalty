@@ -1,0 +1,334 @@
+<!DOCTYPE html>
+
+<html lang="en"><head><meta charset="utf-8"/><meta content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" name="viewport"/><meta content="mobile_stack" name="shell-type"/><link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:opsz,wght,FILL,GRAD@20..48,100..700,0..1,-50..200" rel="stylesheet"/><link href="https://fonts.googleapis.com" rel="preconnect"/><link crossorigin="" href="https://fonts.gstatic.com" rel="preconnect"/><link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&amp;family=Plus+Jakarta+Sans:wght@600;700&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/><style>@layer base{html,body{width:100%;margin:0;padding:0;}body{overscroll-behavior:none;}.pb-safe{padding-bottom:env(safe-area-inset-bottom,0px);}.pt-safe{padding-top:env(safe-area-inset-top,0px);}main>:first-child{margin-top:0!important;}main>:last-child{margin-bottom:0!important;}}::-webkit-scrollbar{display:none;}</style><script src="https://cdn.tailwindcss.com"></script><script id="tailwind-config">tailwind.config = { darkMode: "class", theme: { extend: { "colors": { "inverse-surface": "#2f312f", "on-primary": "#ffffff", "secondary-fixed": "#ffddb8", "surface-container-high": "#e8e8e5", "secondary-container": "#fea619", "surface-container-low": "#f4f4f1", "tertiary-fixed": "#ffdad8", "on-tertiary-fixed": "#410006", "tertiary": "#a11323", "error": "#ba1a1a", "surface-dim": "#dadad7", "primary-container": "#0f766e", "tertiary-fixed-dim": "#ffb3b0", "error-container": "#ffdad6", "primary-fixed": "#9cf2e8", "surface-bright": "#f9f9f6", "on-tertiary-fixed-variant": "#92011a", "surface-tint": "#006a63", "outline-variant": "#bdc9c6", "on-background": "#1a1c1b", "on-secondary": "#ffffff", "surface-container": "#eeeeeb", "secondary": "#855300", "on-tertiary-container": "#ffe4e2", "background": "#f9f9f6", "on-secondary-fixed": "#2a1700", "outline": "#6e7977", "primary": "#005c55", "on-error": "#ffffff", "on-error-container": "#93000a", "on-secondary-fixed-variant": "#653e00", "tertiary-container": "#c43038", "on-primary-fixed-variant": "#00504a", "surface-variant": "#e2e3e0", "inverse-primary": "#80d5cb", "on-surface-variant": "#3e4947", "on-primary-container": "#a3faef", "inverse-on-surface": "#f1f1ee", "on-primary-fixed": "#00201d", "surface-container-lowest": "#ffffff", "on-tertiary": "#ffffff", "surface": "#f9f9f6", "on-secondary-container": "#684000", "on-surface": "#1a1c1b", "primary-fixed-dim": "#80d5cb", "secondary-fixed-dim": "#ffb95f", "surface-container-highest": "#e2e3e0" }, "borderRadius": { "DEFAULT": "0.25rem", "lg": "0.5rem", "xl": "0.75rem", "full": "9999px" }, "spacing": { "space-md": "1rem", "space-xxs": "0.25rem", "space-sm": "0.75rem", "gutter": "1rem", "margin-expanded": "1.5rem", "margin": "1rem", "space-lg": "1.5rem", "gutter-compact": "0.75rem", "space-xs": "0.5rem", "space-2xl": "3rem", "space-xl": "2rem" }, "fontFamily": { "numeric-currency-lg": ["Inter"], "label-md": ["Inter"], "body-md": ["Inter"], "headline-lg": ["Plus Jakarta Sans"], "headline-sm": ["Plus Jakarta Sans"], "display-lg": ["Plus Jakarta Sans"], "label-sm": ["Inter"], "display-md": ["Plus Jakarta Sans"], "body-sm": ["Inter"], "body-lg": ["Inter"], "headline-md": ["Plus Jakarta Sans"], "title-lg": ["Plus Jakarta Sans"], "label-lg": ["Inter"], "numeric-currency-md": ["Inter"] }, "fontSize": { "numeric-currency-lg": ["24px", {"lineHeight": "28px", "letterSpacing": "-0.01em", "fontWeight": "700"}], "label-md": ["12px", {"lineHeight": "16px", "letterSpacing": "0.02em", "fontWeight": "600"}], "body-md": ["14px", {"lineHeight": "20px", "fontWeight": "400"}], "headline-lg": ["24px", {"lineHeight": "32px", "letterSpacing": "-0.01em", "fontWeight": "700"}], "headline-sm": ["18px", {"lineHeight": "24px", "fontWeight": "600"}], "display-lg": ["32px", {"lineHeight": "40px", "letterSpacing": "-0.02em", "fontWeight": "700"}], "label-sm": ["11px", {"lineHeight": "14px", "letterSpacing": "0.04em", "fontWeight": "600"}], "display-md": ["28px", {"lineHeight": "36px", "letterSpacing": "-0.01em", "fontWeight": "700"}], "body-sm": ["12px", {"lineHeight": "16px", "fontWeight": "400"}], "body-lg": ["16px", {"lineHeight": "24px", "fontWeight": "400"}], "headline-md": ["20px", {"lineHeight": "28px", "fontWeight": "600"}], "title-lg": ["16px", {"lineHeight": "22px", "fontWeight": "600"}], "label-lg": ["14px", {"lineHeight": "20px", "fontWeight": "600"}], "numeric-currency-md": ["16px", {"lineHeight": "20px", "fontWeight": "600"}] } } } }</script><style>
+    body {
+      min-height: max(884px, 100dvh);
+    }
+  </style>
+  </head><body class="bg-surface font-body-md text-on-surface flex flex-col min-h-screen"><header class="fixed top-0 inset-x-0 z-50 bg-surface/80 backdrop-blur-xl pt-safe shadow-[0_1px_8px_rgba(0,0,0,0.04)]"><div class="h-16 px-gutter flex items-center justify-between"><div class="flex items-center gap-space-xs"><button aria-label="Go back" class="w-12 h-12 rounded-full flex items-center justify-center text-on-surface hover:bg-surface-container active:bg-surface-container-high transition-colors" onclick="history.back()" type="button"><span class="material-symbols-outlined text-[24px]">arrow_back</span></button><h1 class="font-headline-sm text-headline-sm text-on-surface line-clamp-1">Payment</h1></div><div class="flex items-center gap-space-xxs"><button aria-label="Customer Support" class="w-12 h-12 rounded-full flex items-center justify-center text-primary hover:bg-surface-container active:bg-surface-container-high transition-colors" type="button"><span class="material-symbols-outlined text-[24px]">support_agent</span></button><div class="w-8 h-8 rounded-full bg-primary flex items-center justify-center shadow-sm"><span class="material-symbols-outlined text-on-primary text-[18px]">person</span></div></div></div></header><main class="flex flex-col relative w-full pt-16 pb-safe bg-surface min-h-screen"><div class="flex flex-col w-full pb-32">
+<!-- Top Amount & Merchant Card -->
+<div class="px-gutter pt-space-xs pb-space-sm">
+<div class="bg-surface-container-lowest rounded-xl p-space-md shadow-sm relative overflow-hidden flex flex-col gap-space-sm">
+<div class="flex items-center justify-between">
+<!-- Hold Timer Pill -->
+<div class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-secondary-fixed text-on-secondary-fixed">
+<span class="material-symbols-outlined text-[15px] animate-pulse" style="font-variation-settings: 'FILL' 1;">timer</span>
+<span class="font-label-sm text-label-sm tracking-wide" id="timer-display">Price locked for 13:45</span>
+</div>
+<span class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-primary-fixed text-on-primary-fixed font-label-sm text-label-sm">
+<span class="material-symbols-outlined text-[14px]">verified</span>
+          Verified Stay
+        </span>
+</div>
+<div class="flex flex-col">
+<span class="font-label-md text-label-md text-outline">Payable Total</span>
+<div class="flex items-baseline gap-2">
+<span class="font-headline-lg text-headline-lg text-primary tracking-tight" id="display-total-amount">₹6,494</span>
+<span class="font-body-sm text-body-sm text-outline line-through" id="strike-amount">₹7,200</span>
+<span class="font-label-sm text-label-sm text-secondary-container bg-surface-container px-2 py-0.5 rounded-full">Save ₹706</span>
+</div>
+</div>
+<div class="bg-surface-container-low rounded-lg p-space-sm flex items-start gap-space-sm">
+<div class="w-10 h-10 rounded-lg bg-primary/10 flex items-center justify-center shrink-0">
+<span class="material-symbols-outlined text-primary text-[22px]">hotel</span>
+</div>
+<div class="flex flex-col min-w-0">
+<h2 class="font-title-lg text-title-lg text-on-surface truncate">Hotel Kalinga Residency via BharatPerks Stays</h2>
+<p class="font-body-sm text-body-sm text-on-surface-variant flex items-center gap-1 mt-0.5">
+<span class="material-symbols-outlined text-[14px] text-primary">bookmark</span>
+            Ref: KR-24-10582 • 2 Nights Stay
+          </p>
+</div>
+</div>
+</div>
+</div>
+<!-- BharatPerks Coins Loyalty Perks Slider / Toggle -->
+<div class="px-gutter mb-space-sm">
+<div class="bg-secondary-fixed/30 rounded-xl p-space-md shadow-sm relative overflow-hidden">
+<div class="flex items-center justify-between">
+<div class="flex items-center gap-space-xs">
+<div class="w-9 h-9 rounded-full bg-secondary-container flex items-center justify-center text-on-secondary-container shadow-xs shrink-0">
+<span class="material-symbols-outlined text-[20px]" style="font-variation-settings: 'FILL' 1;">monetization_on</span>
+</div>
+<div class="flex flex-col">
+<div class="flex items-center gap-1.5">
+<span class="font-label-lg text-label-lg text-on-surface">Use 200 BP Coins</span>
+<span class="bg-secondary-container text-on-secondary-container font-label-sm text-label-sm px-1.5 py-0.5 rounded-full">Max ₹20</span>
+</div>
+<p class="font-body-sm text-body-sm text-on-surface-variant">Available balance: 1,420 Coins</p>
+</div>
+</div>
+<!-- Native-styled Toggle switch (48x48 hit zone) -->
+<label class="relative inline-flex items-center justify-center w-12 h-12 cursor-pointer select-none">
+<input class="sr-only peer" id="coins-toggle" type="checkbox"/>
+<div class="w-11 h-6 bg-surface-container-highest peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[14px] after:start-[9px] after:bg-surface-container-lowest after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-primary-container"></div>
+</label>
+</div>
+<div class="hidden mt-2 pt-2 flex items-center gap-1 text-primary font-label-sm text-label-sm" id="coin-applied-banner">
+<span class="material-symbols-outlined text-[16px]">celebration</span>
+<span>Coins applied! Instant ₹20 cashback discount added.</span>
+</div>
+</div>
+</div>
+<!-- UPI Apps Section -->
+<div class="px-gutter mb-space-sm">
+<div class="bg-surface-container-lowest rounded-xl p-space-md shadow-sm flex flex-col gap-space-md">
+<div class="flex items-center justify-between">
+<div class="flex items-center gap-2">
+<span class="material-symbols-outlined text-primary text-[20px]">account_balance_wallet</span>
+<h3 class="font-title-lg text-title-lg text-on-surface">UPI Options</h3>
+</div>
+<span class="font-label-sm text-label-sm bg-primary-fixed text-on-primary-fixed px-2.5 py-1 rounded-full flex items-center gap-1">
+<span class="material-symbols-outlined text-[13px]">bolt</span> Fastest • 0% Fee
+        </span>
+</div>
+<!-- Quick UPI Grid -->
+<div class="grid grid-cols-4 gap-2">
+<!-- Google Pay -->
+<button class="group flex flex-col items-center justify-center p-2.5 rounded-xl bg-surface-container-low hover:bg-surface-container transition-all text-center min-h-[76px] relative active:scale-95" onclick="selectUpiApp('gpay')" type="button">
+<div class="w-10 h-10 rounded-full bg-surface-container-lowest shadow-xs flex items-center justify-center mb-1 group-hover:scale-105 transition-transform">
+<span class="font-headline-sm text-headline-sm font-bold text-primary">G</span>
+</div>
+<span class="font-label-sm text-label-sm text-on-surface truncate w-full">Google Pay</span>
+</button>
+<!-- PhonePe -->
+<button class="group flex flex-col items-center justify-center p-2.5 rounded-xl bg-surface-container-low hover:bg-surface-container transition-all text-center min-h-[76px] relative active:scale-95" onclick="selectUpiApp('phonepe')" type="button">
+<div class="w-10 h-10 rounded-full bg-surface-container-lowest shadow-xs flex items-center justify-center mb-1 group-hover:scale-105 transition-transform">
+<span class="font-headline-sm text-headline-sm font-bold text-secondary">Pe</span>
+</div>
+<span class="font-label-sm text-label-sm text-on-surface truncate w-full">PhonePe</span>
+</button>
+<!-- Paytm -->
+<button class="group flex flex-col items-center justify-center p-2.5 rounded-xl bg-surface-container-low hover:bg-surface-container transition-all text-center min-h-[76px] relative active:scale-95" onclick="selectUpiApp('paytm')" type="button">
+<div class="w-10 h-10 rounded-full bg-surface-container-lowest shadow-xs flex items-center justify-center mb-1 group-hover:scale-105 transition-transform">
+<span class="font-headline-sm text-headline-sm font-bold text-primary-container">Pay</span>
+</div>
+<span class="font-label-sm text-label-sm text-on-surface truncate w-full">Paytm</span>
+</button>
+<!-- BHIM -->
+<button class="group flex flex-col items-center justify-center p-2.5 rounded-xl bg-surface-container-low hover:bg-surface-container transition-all text-center min-h-[76px] relative active:scale-95" onclick="selectUpiApp('bhim')" type="button">
+<div class="w-10 h-10 rounded-full bg-surface-container-lowest shadow-xs flex items-center justify-center mb-1 group-hover:scale-105 transition-transform">
+<span class="font-headline-sm text-headline-sm font-bold text-secondary-container">🇮🇳</span>
+</div>
+<span class="font-label-sm text-label-sm text-on-surface truncate w-full">BHIM</span>
+</button>
+</div>
+<!-- Enter UPI ID / VPA Input Section -->
+<div class="bg-surface-container-low rounded-xl p-space-sm flex flex-col gap-2">
+<label class="font-label-sm text-label-sm text-on-surface-variant flex items-center justify-between" for="upi-vpa-input">
+<span>Enter UPI ID / VPA</span>
+<span class="text-primary font-label-sm text-label-sm">Supports @okhdfc, @ybl, etc.</span>
+</label>
+<div class="flex items-center gap-2">
+<div class="relative flex-1">
+<input class="w-full h-12 bg-surface-container-lowest rounded-lg px-3 text-on-surface font-body-md text-body-md placeholder:text-outline focus:outline-none shadow-xs" id="upi-vpa-input" placeholder="e.g. name@oksbi" type="text"/>
+</div>
+<button class="h-12 px-4 rounded-full bg-primary-container text-on-primary font-label-md text-label-md shrink-0 flex items-center justify-center shadow-xs active:opacity-90 min-w-[110px]" onclick="verifyAndPayUPI()" type="button">
+            Verify &amp; Pay
+          </button>
+</div>
+</div>
+</div>
+</div>
+<!-- Credit / Debit Cards Section -->
+<div class="px-gutter mb-space-sm">
+<div class="bg-surface-container-lowest rounded-xl p-space-md shadow-sm flex flex-col gap-space-md">
+<div class="flex items-center justify-between">
+<div class="flex items-center gap-2">
+<span class="material-symbols-outlined text-primary text-[20px]">credit_card</span>
+<h3 class="font-title-lg text-title-lg text-on-surface">Credit / Debit Cards</h3>
+</div>
+<div class="flex items-center gap-1.5">
+<span class="px-2 py-0.5 rounded bg-surface-container text-on-surface font-label-sm text-label-sm font-bold">VISA</span>
+<span class="px-2 py-0.5 rounded bg-surface-container text-on-surface font-label-sm text-label-sm font-bold">MC</span>
+<span class="px-2 py-0.5 rounded bg-surface-container text-on-surface font-label-sm text-label-sm font-bold">RuPay</span>
+</div>
+</div>
+<!-- Card Form -->
+<div class="flex flex-col gap-3">
+<!-- Card Number -->
+<div class="flex flex-col gap-1">
+<label class="font-label-sm text-label-sm text-on-surface-variant" for="card-num">Card Number</label>
+<div class="relative flex items-center">
+<input class="w-full h-12 bg-surface-container-low rounded-lg px-3 text-on-surface font-body-md text-body-md tracking-wider placeholder:text-outline focus:outline-none" id="card-num" inputmode="numeric" maxlength="19" placeholder="4532 •••• •••• 8901" type="text"/>
+<span class="material-symbols-outlined absolute right-3 text-outline text-[20px]">contactless</span>
+</div>
+</div>
+<!-- Expiry & CVV Row -->
+<div class="grid grid-cols-2 gap-3">
+<div class="flex flex-col gap-1">
+<label class="font-label-sm text-label-sm text-on-surface-variant" for="card-expiry">Expiry Date</label>
+<input class="w-full h-12 bg-surface-container-low rounded-lg px-3 text-on-surface font-body-md text-body-md placeholder:text-outline focus:outline-none" id="card-expiry" inputmode="numeric" maxlength="5" placeholder="MM / YY" type="text"/>
+</div>
+<div class="flex flex-col gap-1">
+<div class="flex items-center justify-between">
+<label class="font-label-sm text-label-sm text-on-surface-variant" for="card-cvv">CVV</label>
+<button aria-label="CVV information" class="w-5 h-5 flex items-center justify-center text-outline" onclick="alert('3 or 4-digit code located on the back of your card.')" type="button">
+<span class="material-symbols-outlined text-[15px]">info</span>
+</button>
+</div>
+<input class="w-full h-12 bg-surface-container-low rounded-lg px-3 text-on-surface font-body-md text-body-md placeholder:text-outline focus:outline-none" id="card-cvv" inputmode="numeric" maxlength="4" placeholder="•••" type="password"/>
+</div>
+</div>
+<!-- Name on Card -->
+<div class="flex flex-col gap-1">
+<label class="font-label-sm text-label-sm text-on-surface-variant" for="card-name">Name on Card</label>
+<input class="w-full h-12 bg-surface-container-low rounded-lg px-3 text-on-surface font-body-md text-body-md placeholder:text-outline focus:outline-none" id="card-name" placeholder="As printed on card" type="text"/>
+</div>
+<!-- RBI Guideline Checkbox (48px min touch target) -->
+<label class="flex items-center gap-2.5 min-h-[48px] py-1 cursor-pointer select-none">
+<input checked="" class="w-5 h-5 rounded accent-primary-container" type="checkbox"/>
+<span class="font-body-sm text-body-sm text-on-surface-variant">Save card securely as per RBI guidelines with tokenization</span>
+</label>
+</div>
+</div>
+</div>
+<!-- Other Payment Methods: Net Banking -->
+<div class="px-gutter mb-space-sm">
+<div class="bg-surface-container-lowest rounded-xl p-space-md shadow-sm flex flex-col gap-3">
+<div class="flex items-center justify-between">
+<div class="flex items-center gap-2">
+<span class="material-symbols-outlined text-primary text-[20px]">account_balance</span>
+<h3 class="font-title-lg text-title-lg text-on-surface">Net Banking</h3>
+</div>
+<span class="font-label-sm text-label-sm text-primary">All Indian Banks</span>
+</div>
+<!-- Bank Icons Selection -->
+<div class="grid grid-cols-4 gap-2 pt-1">
+<button class="bank-pill flex flex-col items-center justify-center p-2 rounded-lg bg-surface-container-low hover:bg-surface-container transition-colors min-h-[60px] active:scale-95" onclick="selectBank('SBI')" type="button">
+<span class="font-label-sm text-label-sm font-bold text-on-surface">SBI</span>
+<span class="font-label-sm text-label-sm text-outline mt-0.5">State Bank</span>
+</button>
+<button class="bank-pill flex flex-col items-center justify-center p-2 rounded-lg bg-surface-container-low hover:bg-surface-container transition-colors min-h-[60px] active:scale-95" onclick="selectBank('HDFC')" type="button">
+<span class="font-label-sm text-label-sm font-bold text-on-surface">HDFC</span>
+<span class="font-label-sm text-label-sm text-outline mt-0.5">Bank</span>
+</button>
+<button class="bank-pill flex flex-col items-center justify-center p-2 rounded-lg bg-surface-container-low hover:bg-surface-container transition-colors min-h-[60px] active:scale-95" onclick="selectBank('ICICI')" type="button">
+<span class="font-label-sm text-label-sm font-bold text-on-surface">ICICI</span>
+<span class="font-label-sm text-label-sm text-outline mt-0.5">Bank</span>
+</button>
+<button class="bank-pill flex flex-col items-center justify-center p-2 rounded-lg bg-surface-container-low hover:bg-surface-container transition-colors min-h-[60px] active:scale-95" onclick="selectBank('AXIS')" type="button">
+<span class="font-label-sm text-label-sm font-bold text-on-surface">AXIS</span>
+<span class="font-label-sm text-label-sm text-outline mt-0.5">Bank</span>
+</button>
+</div>
+<button class="w-full min-h-[48px] px-3 rounded-lg bg-surface-container-low text-on-surface flex items-center justify-between text-left hover:bg-surface-container transition-colors" onclick="alert('Opening bank directory list...')" type="button">
+<span class="font-body-md text-body-md">More Banks (50+ options)</span>
+<span class="material-symbols-outlined text-[18px] text-outline">chevron_right</span>
+</button>
+</div>
+</div>
+<!-- Security & Trust Note -->
+<div class="px-gutter mb-space-md">
+<div class="bg-surface-container-low rounded-xl p-space-sm flex items-start gap-space-xs">
+<div class="w-8 h-8 rounded-full bg-primary/10 flex items-center justify-center shrink-0 mt-0.5">
+<span class="material-symbols-outlined text-primary text-[18px]">verified_user</span>
+</div>
+<div class="flex flex-col min-w-0">
+<div class="flex items-center gap-1.5">
+<span class="font-label-md text-label-md text-on-surface font-semibold">100% Safe &amp; 256-bit Encrypted</span>
+<span class="w-1.5 h-1.5 rounded-full bg-primary"></span>
+<span class="font-label-sm text-label-sm text-primary">RBI Compliant</span>
+</div>
+<p class="font-body-sm text-body-sm text-on-surface-variant mt-0.5">
+          Protected by RBI compliant payment gateway. Instant refund guarantee on eligible hotel cancellations.
+        </p>
+</div>
+</div>
+</div>
+<!-- Sticky Bottom Action Bar -->
+<div class="fixed bottom-0 inset-x-0 z-40 bg-surface-container-lowest/95 backdrop-blur-md shadow-[0_-4px_16px_rgba(0,0,0,0.06)] px-gutter py-space-sm pb-safe">
+<div class="max-w-md mx-auto flex items-center justify-between gap-space-sm">
+<div class="flex flex-col">
+<span class="font-label-sm text-label-sm text-outline">Total Payable</span>
+<div class="flex items-baseline gap-1">
+<span class="font-headline-sm text-headline-sm text-on-surface" id="sticky-amount">₹6,494</span>
+<span class="material-symbols-outlined text-[16px] text-outline" onclick="alert('Base tariff ₹5,503 + GST (18%) ₹991. Total ₹6,494')">info</span>
+</div>
+</div>
+<!-- Primary Action Button (Deep Teal #0F766E styling) -->
+<button class="flex-1 max-w-[240px] min-h-[48px] h-12 px-space-md rounded-full bg-primary-container text-on-primary font-label-lg text-label-lg flex items-center justify-center gap-2 shadow-md hover:opacity-95 active:scale-[0.98] transition-all" id="pay-submit-btn" onclick="executePayment()" type="button">
+<span>Pay</span>
+<span id="btn-amount-text">₹6,494</span>
+<span>securely</span>
+<span class="material-symbols-outlined text-[18px]">lock</span>
+</button>
+</div>
+</div>
+</div>
+<script>
+  let baseAmount = 6494;
+  let coinDiscount = 20;
+  let isCoinApplied = false;
+
+  const coinsToggle = document.getElementById('coins-toggle');
+  const coinAppliedBanner = document.getElementById('coin-applied-banner');
+  const displayTotal = document.getElementById('display-total-amount');
+  const stickyAmount = document.getElementById('sticky-amount');
+  const btnAmountText = document.getElementById('btn-amount-text');
+
+  coinsToggle.addEventListener('change', function() {
+    isCoinApplied = this.checked;
+    const finalAmount = isCoinApplied ? (baseAmount - coinDiscount) : baseAmount;
+    const formatted = '₹' + finalAmount.toLocaleString('en-IN');
+    
+    displayTotal.textContent = formatted;
+    stickyAmount.textContent = formatted;
+    btnAmountText.textContent = formatted;
+
+    if (isCoinApplied) {
+      coinAppliedBanner.classList.remove('hidden');
+    } else {
+      coinAppliedBanner.classList.add('hidden');
+    }
+  });
+
+  function selectUpiApp(app) {
+    const appNames = {
+      'gpay': 'Google Pay',
+      'phonepe': 'PhonePe',
+      'paytm': 'Paytm',
+      'bhim': 'BHIM UPI'
+    };
+    alert('Handing off to ' + appNames[app] + ' for instant checkout...');
+  }
+
+  function verifyAndPayUPI() {
+    const input = document.getElementById('upi-vpa-input');
+    if (!input.value || !input.value.includes('@')) {
+      alert('Please enter a valid UPI ID (e.g., yourname@oksbi)');
+      return;
+    }
+    alert('UPI ID verified! Initiating collect request to: ' + input.value);
+  }
+
+  function selectBank(bankName) {
+    alert('Selected ' + bankName + ' Net Banking. Redirecting to authentic bank gateway upon click on Pay.');
+  }
+
+  function executePayment() {
+    const btn = document.getElementById('pay-submit-btn');
+    const originalText = btn.innerHTML;
+    btn.innerHTML = '<span class="material-symbols-outlined text-[20px] animate-spin">refresh</span> Processing...';
+    btn.disabled = true;
+
+    setTimeout(() => {
+      alert('Payment processing verified by Bank! Reservation confirmed for Hotel Kalinga Residency.');
+      btn.innerHTML = originalText;
+      btn.disabled = false;
+    }, 1500);
+  }
+
+  // Countdown timer logic
+  let timeLeft = 13 * 60 + 45;
+  const timerDisplay = document.getElementById('timer-display');
+  setInterval(() => {
+    if (timeLeft > 0) {
+      timeLeft--;
+      const minutes = Math.floor(timeLeft / 60);
+      const seconds = timeLeft % 60;
+      timerDisplay.textContent = 'Price locked for ' + minutes + ':' + (seconds < 10 ? '0' : '') + seconds;
+    }
+  }, 1000);
+</script></main></body></html>

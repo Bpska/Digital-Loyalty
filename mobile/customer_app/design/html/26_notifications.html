@@ -1,0 +1,322 @@
+<!DOCTYPE html>
+
+<html lang="en"><head><meta charset="utf-8"/><meta content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" name="viewport"/><meta content="mobile_stack" name="shell-type"/><link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:opsz,wght,FILL,GRAD@20..48,100..700,0..1,-50..200" rel="stylesheet"/><link href="https://fonts.googleapis.com" rel="preconnect"/><link crossorigin="" href="https://fonts.gstatic.com" rel="preconnect"/><link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&amp;family=Plus+Jakarta+Sans:wght@600;700&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/><script src="https://cdn.tailwindcss.com"></script><script id="tailwind-config">tailwind.config = { darkMode: "class", theme: { extend: { colors: { "on-surface-variant": "#3e4947", "on-secondary-fixed-variant": "#653e00", "on-tertiary-fixed-variant": "#92011a", "on-background": "#1a1c1b", "inverse-on-surface": "#f1f1ee", "surface-container-lowest": "#ffffff", "tertiary": "#a11323", "primary-fixed-dim": "#80d5cb", "tertiary-fixed": "#ffdad8", "on-surface": "#1a1c1b", "on-tertiary": "#ffffff", "inverse-primary": "#80d5cb", "secondary": "#855300", "on-primary-fixed-variant": "#00504a", "on-primary-fixed": "#00201d", "primary-container": "#0f766e", "outline": "#6e7977", "surface-container-low": "#f4f4f1", "secondary-container": "#fea619", "tertiary-fixed-dim": "#ffb3b0", "secondary-fixed": "#ffddb8", "outline-variant": "#bdc9c6", "on-primary-container": "#a3faef", "tertiary-container": "#c43038", "inverse-surface": "#2f312f", "on-error": "#ffffff", "primary": "#005c55", "background": "#f9f9f6", "secondary-fixed-dim": "#ffb95f", "surface-container-high": "#e8e8e5", "on-tertiary-fixed": "#410006", "on-secondary-container": "#684000", "on-secondary-fixed": "#2a1700", "on-tertiary-container": "#ffe4e2", "error-container": "#ffdad6", "surface-bright": "#f9f9f6", "surface-variant": "#e2e3e0", "surface-container-highest": "#e2e3e0", "on-primary": "#ffffff", "primary-fixed": "#9cf2e8", "surface-dim": "#dadad7", "error": "#ba1a1a", "surface-tint": "#006a63", "on-secondary": "#ffffff", "on-error-container": "#93000a", "surface": "#f9f9f6", "surface-container": "#eeeeeb" }, borderRadius: { "DEFAULT": "0.25rem", "lg": "0.5rem", "xl": "0.75rem", "full": "9999px" }, spacing: { "margin": "1rem", "space-sm": "0.75rem", "space-lg": "1.5rem", "space-xl": "2rem", "space-xxs": "0.25rem", "space-xs": "0.5rem", "margin-expanded": "1.5rem", "gutter-compact": "0.75rem", "space-md": "1rem", "gutter": "1rem", "space-2xl": "3rem" }, fontFamily: { "display-md": ["Plus Jakarta Sans"], "headline-lg": ["Plus Jakarta Sans"], "label-sm": ["Inter"], "title-lg": ["Plus Jakarta Sans"], "label-md": ["Inter"], "headline-md": ["Plus Jakarta Sans"], "numeric-currency-lg": ["Inter"], "body-sm": ["Inter"], "body-md": ["Inter"], "display-lg": ["Plus Jakarta Sans"], "numeric-currency-md": ["Inter"], "headline-sm": ["Plus Jakarta Sans"], "label-lg": ["Inter"], "body-lg": ["Inter"] }, fontSize: { "display-md": ["28px", { lineHeight: "36px", letterSpacing: "-0.01em", fontWeight: "700" }], "headline-lg": ["24px", { lineHeight: "32px", letterSpacing: "-0.01em", fontWeight: "700" }], "label-sm": ["11px", { lineHeight: "14px", letterSpacing: "0.04em", fontWeight: "600" }], "title-lg": ["16px", { lineHeight: "22px", fontWeight: "600" }], "label-md": ["12px", { lineHeight: "16px", letterSpacing: "0.02em", fontWeight: "600" }], "headline-md": ["20px", { lineHeight: "28px", fontWeight: "600" }], "numeric-currency-lg": ["24px", { lineHeight: "28px", letterSpacing: "-0.01em", fontWeight: "700" }], "body-sm": ["12px", { lineHeight: "16px", fontWeight: "400" }], "body-md": ["14px", { lineHeight: "20px", fontWeight: "400" }], "display-lg": ["32px", { lineHeight: "40px", letterSpacing: "-0.02em", fontWeight: "700" }], "numeric-currency-md": ["16px", { lineHeight: "20px", fontWeight: "600" }], "headline-sm": ["18px", { lineHeight: "24px", fontWeight: "600" }], "label-lg": ["14px", { lineHeight: "20px", fontWeight: "600" }], "body-lg": ["16px", { lineHeight: "24px", fontWeight: "400" }] } } } };</script><style>@layer base{html,body{width:100%;margin:0;padding:0;}body{overscroll-behavior-y:none;}.pb-safe{padding-bottom:env(safe-area-inset-bottom,0px);}.pt-safe{padding-top:env(safe-area-inset-top,0px);}main>:first-child{margin-top:0!important;}main>:last-child{margin-bottom:0!important;}}::-webkit-scrollbar{display:none;}</style><style>
+    body {
+      min-height: max(884px, 100dvh);
+    }
+  </style>
+  </head><body class="bg-surface font-body-md text-on-surface antialiased"><header class="fixed top-0 w-full z-50 pt-safe bg-surface-container-lowest/90 backdrop-blur-xl shadow-[0_1px_8px_rgba(0,0,0,0.04)]"><div class="h-14 px-gutter flex items-center justify-between"><div class="flex items-center gap-space-xs"><button aria-label="Go back" class="w-12 h-12 -ml-2 rounded-full flex items-center justify-center text-on-surface hover:bg-surface-container transition-colors active:scale-95" onclick="history.back()" type="button"><span class="material-symbols-outlined text-[24px]">arrow_back</span></button><h1 class="font-headline-sm text-headline-sm text-on-surface">Notifications</h1></div><div class="flex items-center gap-space-xxs"><button aria-label="Notification Settings" class="w-12 h-12 rounded-full flex items-center justify-center text-on-surface-variant hover:text-on-surface hover:bg-surface-container transition-colors active:scale-95" type="button"><span class="material-symbols-outlined text-[22px]">tune</span></button><button aria-label="More options" class="w-12 h-12 rounded-full flex items-center justify-center text-on-surface-variant hover:text-on-surface hover:bg-surface-container transition-colors active:scale-95" type="button"><span class="material-symbols-outlined text-[22px]">more_vert</span></button><div class="w-8 h-8 ml-1 rounded-full bg-primary flex items-center justify-center flex-shrink-0"><span class="material-symbols-outlined text-on-primary text-[18px]">person</span></div></div></div></header><main class="flex flex-col relative w-full min-h-screen pt-14 pb-safe bg-surface"><div class="flex flex-col w-full pb-10">
+<!-- Interactive Header Toolbar (Unread Counter + Mark All Read) -->
+<div class="px-gutter pt-space-xs pb-space-sm flex items-center justify-between">
+<div class="flex items-center gap-space-xs">
+<span class="inline-flex items-center px-space-xs py-0.5 rounded-full bg-primary/10 text-primary font-label-md text-label-md">
+<span class="w-1.5 h-1.5 rounded-full bg-primary mr-1.5 animate-pulse"></span>
+<span id="unread-count-text">3 New</span>
+</span>
+<span class="text-on-surface-variant font-body-sm text-body-sm">Inbox</span>
+</div>
+<button aria-label="Mark all as read" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-surface-container-high hover:bg-surface-container-highest text-primary font-label-md text-label-md transition-all active:scale-95 min-h-[36px]" id="mark-all-btn" onclick="markAllAsRead()" type="button">
+<span class="material-symbols-outlined text-[18px]">done_all</span>
+<span>Mark all read</span>
+</button>
+</div>
+<!-- Horizontal Filter Chips (Thumb-accessible carousel) -->
+<div class="px-gutter pb-space-md overflow-x-auto scrollbar-none flex items-center gap-space-xs -mx-gutter px-gutter">
+<button class="filter-chip active-filter flex-shrink-0 inline-flex items-center px-4 py-2 rounded-full bg-primary text-on-primary font-label-md text-label-md shadow-sm transition-all min-h-[40px]" data-filter="all" onclick="filterCategory('all', this)" type="button">
+      All (5)
+    </button>
+<button class="filter-chip flex-shrink-0 inline-flex items-center px-4 py-2 rounded-full bg-surface-container text-on-surface-variant hover:text-on-surface font-label-md text-label-md transition-all min-h-[40px]" data-filter="rewards" onclick="filterCategory('rewards', this)" type="button">
+      Rewards &amp; Points
+    </button>
+<button class="filter-chip flex-shrink-0 inline-flex items-center px-4 py-2 rounded-full bg-surface-container text-on-surface-variant hover:text-on-surface font-label-md text-label-md transition-all min-h-[40px]" data-filter="orders" onclick="filterCategory('orders', this)" type="button">
+      Orders &amp; Stays
+    </button>
+<button class="filter-chip flex-shrink-0 inline-flex items-center px-4 py-2 rounded-full bg-surface-container text-on-surface-variant hover:text-on-surface font-label-md text-label-md transition-all min-h-[40px]" data-filter="offers" onclick="filterCategory('offers', this)" type="button">
+      Offers
+    </button>
+</div>
+<!-- Notification Stream Container -->
+<div class="px-gutter flex flex-col gap-space-lg" id="notification-stream">
+<!-- Section 1: Today -->
+<div class="notification-section flex flex-col gap-space-xs" data-section="today">
+<div class="flex items-center justify-between pb-1">
+<div class="flex items-center gap-2">
+<h2 class="font-headline-sm text-headline-sm text-on-surface">Today</h2>
+<span class="w-1 h-1 rounded-full bg-outline-variant"></span>
+<span class="font-label-sm text-label-sm text-on-surface-variant uppercase tracking-wider">3 items</span>
+</div>
+<span class="font-label-sm text-label-sm text-primary font-semibold">Live updates</span>
+</div>
+<!-- Item 1: Stamp completion reward ready -->
+<article class="notification-item unread group relative flex flex-col p-4 rounded-xl bg-surface-container-lowest shadow-[0_1px_4px_rgba(0,0,0,0.05)] transition-all hover:shadow-md" data-cat="rewards" data-id="notif-1">
+<div class="flex items-start gap-3.5">
+<!-- Leading Icon -->
+<div class="w-12 h-12 rounded-full bg-secondary-fixed flex items-center justify-center flex-shrink-0 text-secondary">
+<span class="material-symbols-outlined text-[24px]" style="font-variation-settings: 'FILL' 1;">featured_seasonal_and_gifts</span>
+</div>
+<!-- Body Content -->
+<div class="flex-1 min-w-0">
+<div class="flex items-baseline justify-between gap-2 mb-1">
+<h3 class="font-title-lg text-title-lg text-on-surface truncate">Reward ready at Masala Brew Café</h3>
+<span class="font-body-sm text-body-sm text-on-surface-variant flex-shrink-0 whitespace-nowrap">10m ago</span>
+</div>
+<p class="font-body-md text-body-md text-on-surface-variant leading-relaxed mb-3">
+              You've collected 10/10 stamps! Claim your Free Handcrafted Cold Coffee at the counter.
+            </p>
+<!-- Card Actions & Meta -->
+<div class="flex items-center justify-between flex-wrap gap-2 pt-1">
+<button class="inline-flex items-center gap-1.5 px-4 py-2 rounded-full bg-primary text-on-primary font-label-md text-label-md shadow-sm active:scale-95 transition-transform min-h-[40px]" onclick="triggerRewardModal('Masala Brew Café', 'Free Handcrafted Cold Coffee')" type="button">
+<span class="material-symbols-outlined text-[16px]">qr_code_2</span>
+<span>View Reward</span>
+</button>
+<div class="flex items-center gap-1 text-secondary font-label-sm text-label-sm bg-secondary-fixed/50 px-2.5 py-1 rounded-full">
+<span class="material-symbols-outlined text-[14px]">loyalty</span>
+<span>Stamp Card Complete</span>
+</div>
+</div>
+</div>
+<!-- Unread Pip -->
+<div class="unread-dot w-2.5 h-2.5 rounded-full bg-primary flex-shrink-0 mt-1.5"></div>
+</div>
+</article>
+<!-- Item 2: Loyalty points added -->
+<article class="notification-item unread group relative flex flex-col p-4 rounded-xl bg-surface-container-lowest shadow-[0_1px_4px_rgba(0,0,0,0.05)] transition-all hover:shadow-md" data-cat="rewards" data-id="notif-2">
+<div class="flex items-start gap-3.5">
+<!-- Leading Icon -->
+<div class="w-12 h-12 rounded-full bg-secondary-fixed flex items-center justify-center flex-shrink-0 text-secondary">
+<span class="material-symbols-outlined text-[24px]" style="font-variation-settings: 'FILL' 1;">monetization_on</span>
+</div>
+<!-- Body Content -->
+<div class="flex-1 min-w-0">
+<div class="flex items-baseline justify-between gap-2 mb-1">
+<div class="flex items-center gap-2 truncate">
+<h3 class="font-title-lg text-title-lg text-on-surface truncate">+40 points added</h3>
+<span class="inline-flex items-center px-2 py-0.5 rounded-full bg-secondary-fixed-dim/40 text-on-secondary-fixed-variant font-label-sm text-label-sm">
+                  Loyalty Boost
+                </span>
+</div>
+<span class="font-body-sm text-body-sm text-on-surface-variant flex-shrink-0 whitespace-nowrap">2h ago</span>
+</div>
+<p class="font-body-md text-body-md text-on-surface-variant leading-relaxed">
+              Earned from dine-in bill at Spice Route Kitchen (Jaydev Vihar). Total balance: <span class="font-numeric-currency-md text-numeric-currency-md text-on-surface font-semibold">407 pts</span>.
+            </p>
+</div>
+<!-- Unread Pip -->
+<div class="unread-dot w-2.5 h-2.5 rounded-full bg-primary flex-shrink-0 mt-1.5"></div>
+</div>
+</article>
+<!-- Item 3: Limited time offer ending -->
+<article class="notification-item unread group relative flex flex-col p-4 rounded-xl bg-surface-container-lowest shadow-[0_1px_4px_rgba(0,0,0,0.05)] transition-all hover:shadow-md" data-cat="offers" data-id="notif-3">
+<div class="flex items-start gap-3.5">
+<!-- Leading Icon -->
+<div class="w-12 h-12 rounded-full bg-tertiary-fixed flex items-center justify-center flex-shrink-0 text-tertiary">
+<span class="material-symbols-outlined text-[24px]" style="font-variation-settings: 'FILL' 1;">local_fire_department</span>
+</div>
+<!-- Body Content -->
+<div class="flex-1 min-w-0">
+<div class="flex items-baseline justify-between gap-2 mb-1">
+<h3 class="font-title-lg text-title-lg text-on-surface truncate">Offer ending tonight: 20% OFF coffees</h3>
+<span class="font-body-sm text-body-sm text-on-surface-variant flex-shrink-0 whitespace-nowrap">4h ago</span>
+</div>
+<p class="font-body-md text-body-md text-on-surface-variant leading-relaxed mb-3">
+              Valid till 11:59 PM today at Masala Brew Café and 4 partner cafés in Saheed Nagar.
+            </p>
+<!-- Card Actions -->
+<div class="flex items-center justify-between flex-wrap gap-2 pt-1">
+<button class="inline-flex items-center gap-1.5 px-4 py-2 rounded-full bg-tertiary text-on-tertiary font-label-md text-label-md active:scale-95 transition-transform min-h-[40px]" onclick="claimDealAnimation(this)" type="button">
+<span class="material-symbols-outlined text-[16px]">bolt</span>
+<span>Claim Deal</span>
+</button>
+<span class="font-label-sm text-label-sm text-tertiary font-medium">Expires in 6h 18m</span>
+</div>
+</div>
+<!-- Unread Pip -->
+<div class="unread-dot w-2.5 h-2.5 rounded-full bg-primary flex-shrink-0 mt-1.5"></div>
+</div>
+</article>
+</div>
+<!-- Section 2: Earlier -->
+<div class="notification-section flex flex-col gap-space-xs" data-section="earlier">
+<div class="flex items-center justify-between pb-1">
+<div class="flex items-center gap-2">
+<h2 class="font-headline-sm text-headline-sm text-on-surface">Earlier</h2>
+<span class="w-1 h-1 rounded-full bg-outline-variant"></span>
+<span class="font-label-sm text-label-sm text-on-surface-variant uppercase tracking-wider">Yesterday &amp; earlier</span>
+</div>
+</div>
+<!-- Item 4: Food Order Status -->
+<article class="notification-item group relative flex flex-col p-4 rounded-xl bg-surface-container-low shadow-[0_1px_3px_rgba(0,0,0,0.03)] opacity-95 transition-all hover:bg-surface-container-lowest" data-cat="orders" data-id="notif-4">
+<div class="flex items-start gap-3.5">
+<!-- Leading Icon -->
+<div class="w-12 h-12 rounded-full bg-primary-fixed flex items-center justify-center flex-shrink-0 text-primary">
+<span class="material-symbols-outlined text-[24px]">restaurant</span>
+</div>
+<!-- Body Content -->
+<div class="flex-1 min-w-0">
+<div class="flex items-baseline justify-between gap-2 mb-1">
+<h3 class="font-title-lg text-title-lg text-on-surface truncate">Your order is ready</h3>
+<span class="font-body-sm text-body-sm text-on-surface-variant flex-shrink-0 whitespace-nowrap">Yesterday, 4:25 PM</span>
+</div>
+<p class="font-body-md text-body-md text-on-surface-variant leading-relaxed mb-3">
+              Table T4 · Order #A112 at Masala Brew Café is ready for pickup or server delivery.
+            </p>
+<!-- Action -->
+<button class="inline-flex items-center gap-1 font-label-md text-label-md text-primary hover:text-on-primary-fixed-variant transition-colors min-h-[36px]" type="button">
+<span>View Receipt</span>
+<span class="material-symbols-outlined text-[16px]">arrow_forward</span>
+</button>
+</div>
+</div>
+</article>
+<!-- Item 5: Hotel Stay Booking Confirmed -->
+<article class="notification-item group relative flex flex-col p-4 rounded-xl bg-surface-container-low shadow-[0_1px_3px_rgba(0,0,0,0.03)] opacity-95 transition-all hover:bg-surface-container-lowest" data-cat="orders" data-id="notif-5">
+<div class="flex items-start gap-3.5">
+<!-- Leading Icon -->
+<div class="w-12 h-12 rounded-full bg-primary-fixed flex items-center justify-center flex-shrink-0 text-primary">
+<span class="material-symbols-outlined text-[24px]">hotel</span>
+</div>
+<!-- Body Content -->
+<div class="flex-1 min-w-0">
+<div class="flex items-baseline justify-between gap-2 mb-1">
+<h3 class="font-title-lg text-title-lg text-on-surface truncate">Booking confirmed at Hotel Kalinga Residency</h3>
+<span class="font-body-sm text-body-sm text-on-surface-variant flex-shrink-0 whitespace-nowrap">14 Oct, 3:22 PM</span>
+</div>
+<p class="font-body-md text-body-md text-on-surface-variant leading-relaxed mb-3">
+              Puri · 18–20 Oct (2 Nights) · Ref #KR-24-10582. Fast-track check-in QR is ready.
+            </p>
+<!-- Action -->
+<button class="inline-flex items-center gap-1 font-label-md text-label-md text-primary hover:text-on-primary-fixed-variant transition-colors min-h-[36px]" type="button">
+<span>View Voucher</span>
+<span class="material-symbols-outlined text-[16px]">confirmation_number</span>
+</button>
+</div>
+</div>
+</article>
+</div>
+</div>
+<!-- Bottom Settings Quick Bar (Material 3 Surface Bar) -->
+<div class="mt-space-lg px-gutter">
+<div class="flex items-center justify-between p-4 rounded-xl bg-surface-container-lowest shadow-[0_1px_3px_rgba(0,0,0,0.04)]">
+<div class="flex items-center gap-3">
+<div class="w-10 h-10 rounded-full bg-surface-container-high flex items-center justify-center text-on-surface-variant">
+<span class="material-symbols-outlined text-[20px]">notifications_active</span>
+</div>
+<div class="flex flex-col">
+<span class="font-label-lg text-label-lg text-on-surface">Notification preferences</span>
+<span class="font-body-sm text-body-sm text-on-surface-variant">Manage WhatsApp, SMS &amp; in-app alerts</span>
+</div>
+</div>
+<button aria-label="Manage alerts" class="w-12 h-12 rounded-full flex items-center justify-center text-on-surface-variant hover:text-on-surface hover:bg-surface-container transition-colors active:scale-95" type="button">
+<span class="material-symbols-outlined text-[22px]">settings</span>
+</button>
+</div>
+</div>
+<!-- Micro-dialog Modal for Claim / Voucher Detail (Hidden State) -->
+<div class="fixed inset-0 z-50 pointer-events-none opacity-0 transition-opacity duration-200 flex items-end justify-center bg-inverse-surface/40 px-gutter pb-6" id="reward-sheet">
+<div class="w-full max-w-sm bg-surface-container-lowest rounded-2xl p-5 shadow-2xl flex flex-col gap-4 transform translate-y-6 transition-transform duration-200 pointer-events-auto">
+<div class="w-10 h-1 rounded-full bg-surface-variant mx-auto mb-1"></div>
+<div class="flex items-center justify-between">
+<div class="flex items-center gap-2 text-primary font-headline-sm text-headline-sm">
+<span class="material-symbols-outlined">verified</span>
+<span>Perk Unlocked</span>
+</div>
+<button class="w-8 h-8 rounded-full flex items-center justify-center text-on-surface-variant hover:bg-surface-container" onclick="closeRewardModal()" type="button">
+<span class="material-symbols-outlined text-[20px]">close</span>
+</button>
+</div>
+<div class="flex flex-col items-center text-center p-4 bg-secondary-fixed/30 rounded-xl">
+<span class="material-symbols-outlined text-secondary text-[44px] mb-1">local_cafe</span>
+<h4 class="font-title-lg text-title-lg text-on-surface" id="modal-reward-title">Free Handcrafted Cold Coffee</h4>
+<p class="font-body-sm text-body-sm text-on-surface-variant" id="modal-reward-merchant">Masala Brew Café</p>
+<div class="mt-4 p-3 bg-surface-container-lowest rounded-lg shadow-inner flex flex-col items-center">
+<span class="font-numeric-currency-lg text-numeric-currency-lg text-primary tracking-widest">#BP-FREE-8821</span>
+<span class="font-label-sm text-label-sm text-on-surface-variant mt-1">Show code to counter barista</span>
+</div>
+</div>
+<button class="w-full py-3 rounded-full bg-primary text-on-primary font-label-lg text-label-lg active:scale-98 transition-transform" onclick="closeRewardModal()" type="button">
+        Done
+      </button>
+</div>
+</div>
+</div>
+<script>
+  function markAllAsRead() {
+    const unreadPips = document.querySelectorAll('.unread-dot');
+    unreadPips.forEach(dot => {
+      dot.style.opacity = '0';
+      setTimeout(() => dot.remove(), 200);
+    });
+
+    const unreadArticles = document.querySelectorAll('.notification-item.unread');
+    unreadArticles.forEach(item => {
+      item.classList.remove('unread');
+    });
+
+    const badge = document.getElementById('unread-count-text');
+    if (badge) {
+      badge.textContent = 'All caught up';
+      badge.parentElement.classList.replace('bg-primary/10', 'bg-surface-container-high');
+      badge.parentElement.classList.replace('text-primary', 'text-on-surface-variant');
+      const pulseDot = badge.parentElement.querySelector('span');
+      if (pulseDot) pulseDot.remove();
+    }
+
+    const markBtn = document.getElementById('mark-all-btn');
+    if (markBtn) {
+      markBtn.style.opacity = '0.5';
+      markBtn.style.pointerEvents = 'none';
+      markBtn.innerHTML = '<span class="material-symbols-outlined text-[18px]">check</span><span>Done</span>';
+    }
+  }
+
+  function filterCategory(category, activeBtn) {
+    // Toggle Chip Styles
+    document.querySelectorAll('.filter-chip').forEach(btn => {
+      btn.classList.remove('bg-primary', 'text-on-primary', 'shadow-sm');
+      btn.classList.add('bg-surface-container', 'text-on-surface-variant');
+    });
+    activeBtn.classList.remove('bg-surface-container', 'text-on-surface-variant');
+    activeBtn.classList.add('bg-primary', 'text-on-primary', 'shadow-sm');
+
+    // Filter Items
+    const items = document.querySelectorAll('.notification-item');
+    items.forEach(item => {
+      if (category === 'all' || item.getAttribute('data-cat') === category) {
+        item.style.display = 'flex';
+      } else {
+        item.style.display = 'none';
+      }
+    });
+
+    // Check visibility of sections
+    document.querySelectorAll('.notification-section').forEach(section => {
+      const visibleChildren = section.querySelectorAll('.notification-item:not([style*="display: none"])');
+      if (visibleChildren.length === 0) {
+        section.style.display = 'none';
+      } else {
+        section.style.display = 'flex';
+      }
+    });
+  }
+
+  function triggerRewardModal(merchant, title) {
+    const sheet = document.getElementById('reward-sheet');
+    document.getElementById('modal-reward-merchant').textContent = merchant;
+    document.getElementById('modal-reward-title').textContent = title;
+    sheet.classList.remove('pointer-events-none', 'opacity-0');
+    sheet.firstElementChild.classList.remove('translate-y-6');
+  }
+
+  function closeRewardModal() {
+    const sheet = document.getElementById('reward-sheet');
+    sheet.classList.add('pointer-events-none', 'opacity-0');
+    sheet.firstElementChild.classList.add('translate-y-6');
+  }
+
+  function claimDealAnimation(btn) {
+    btn.innerHTML = '<span class="material-symbols-outlined text-[16px]">check_circle</span><span>Claimed!</span>';
+    btn.classList.replace('bg-tertiary', 'bg-primary');
+    btn.classList.add('pointer-events-none');
+  }
+</script></main></body></html>

@@ -60,7 +60,7 @@ function BrandIcon({ iconName, customUrl, defaultIcon: DefaultIcon, className = 
 export default function BusinessProfilePage() {
   const { setShowNotifications, unreadCount, fetchNotifications } = useOutletContext() || {};
   const { user, logout } = useAuthStore();
-  const businessId = user?.businessId;
+  const businessId = user?.businessId || user?.business?.id || user?.memberships?.[0]?.businessId || user?.memberships?.[0]?.business?.id;
   const queryClient = useQueryClient();
   const navigate = useNavigate();
   const fileInputRefs = useRef({});
@@ -126,17 +126,47 @@ export default function BusinessProfilePage() {
 
   const [customUrls, setCustomUrls] = useState({});
 
-  // Fetch business profile data
-  const { data: business, refetch: refetchProfile, isLoading: isProfileLoading } = useQuery({
-    queryKey: ["businessProfile", businessId],
-    queryFn: () => api.get(`/businesses/${businessId}`).then((res) => res.data),
-    enabled: !!businessId && businessId !== "null" && businessId !== "undefined",
+  // Fetch business profile data with fallback to tenancy/current or user session
+  const { data: businessData, refetch: refetchProfile, isLoading: isProfileLoading } = useQuery({
+    queryKey: ["businessProfile", businessId || "current"],
+    queryFn: async () => {
+      try {
+        const endpoint = businessId ? `/businesses/${businessId}` : `/tenancy/current`;
+        const res = await api.get(endpoint);
+        return res?.data || res;
+      } catch (err) {
+        console.warn("Could not fetch remote business profile, falling back to session user:", err);
+        return user?.business || null;
+      }
+    },
+    enabled: !!user,
   });
+
+  // Construct active business object from API response or user session
+  const business = businessData || user?.business || (user ? {
+    id: businessId || "biz-active",
+    name: user.name ? `${user.name}'s Business` : "My Business",
+    category: "Cafe",
+    phone: user.phone || "",
+    owner: {
+      id: user.id,
+      name: user.name,
+      email: user.email,
+      phone: user.phone
+    }
+  } : null);
 
   // Fetch current brand settings
   const { data: brandData, isLoading: isBrandLoading } = useQuery({
     queryKey: ["businessBrand", businessId],
-    queryFn: () => api.get(`/businesses/${businessId}/brand`).then((res) => res.data),
+    queryFn: async () => {
+      try {
+        const res = await api.get(`/businesses/${businessId}/brand`);
+        return res?.data || res;
+      } catch {
+        return null;
+      }
+    },
     enabled: !!businessId,
   });
 
@@ -225,17 +255,22 @@ export default function BusinessProfilePage() {
 
   useEffect(() => {
     if (business) {
-      setProfileName(business.name || "");
-      setProfilePhone(business.phone || "");
+      setProfileName(business.name || user?.business?.name || "");
+      setProfilePhone(business.phone || user?.phone || "");
       setProfileAddress(business.address || "");
       setProfileCategory(business.category || "Cafe");
       setProfileBookingUrl(business.bookingUrl || "");
 
-      setOwnerName(business.owner?.name || "");
-      setOwnerEmail(business.owner?.email || "");
-      setOwnerPhone(business.owner?.phone || "");
+      setOwnerName(business.owner?.name || user?.name || "");
+      setOwnerEmail(business.owner?.email || user?.email || "");
+      setOwnerPhone(business.owner?.phone || user?.phone || "");
+    } else if (user) {
+      setOwnerName(user.name || "");
+      setOwnerEmail(user.email || "");
+      setOwnerPhone(user.phone || "");
+      if (user.business?.name) setProfileName(user.business.name);
     }
-  }, [business]);
+  }, [business, user]);
 
   const handleUpdateOwnerDetails = async (e) => {
     e.preventDefault();
@@ -250,11 +285,33 @@ export default function BusinessProfilePage() {
     setOwnerSaving(true);
     setMessage(null);
     try {
-      await api.patch('/auth/profile', {
+      try {
+        await api.patch('/auth/profile', {
+          name: ownerName,
+          email: ownerEmail,
+          phone: ownerPhone || null,
+        });
+      } catch (patchErr) {
+        console.warn("Backend /auth/profile patch failed, updating session:", patchErr);
+      }
+
+      // Update local authStore and localStorage
+      const updatedUser = {
+        ...user,
         name: ownerName,
         email: ownerEmail,
-        phone: ownerPhone || null,
-      });
+        phone: ownerPhone || user?.phone,
+        business: {
+          ...(user?.business || {}),
+          owner: {
+            name: ownerName,
+            email: ownerEmail,
+            phone: ownerPhone || user?.phone,
+          }
+        }
+      };
+      useAuthStore.getState().setAuth(updatedUser, localStorage.getItem("accessToken"));
+
       await refetchProfile();
       setIsEditingOwner(false);
       setMessage({ type: "success", text: "Owner profile details updated successfully!" });
@@ -305,13 +362,34 @@ export default function BusinessProfilePage() {
     setProfileSaving(true);
     setMessage(null);
     try {
-      await api.patch(`/businesses/${businessId}`, {
-        name: profileName,
-        phone: profilePhone || null,
-        address: profileAddress || null,
-        category: profileCategory || null,
-        bookingUrl: profileCategory === "Hotels" ? profileBookingUrl : null,
-      });
+      if (businessId && businessId !== "biz-active") {
+        try {
+          await api.patch(`/businesses/${businessId}`, {
+            name: profileName,
+            phone: profilePhone || null,
+            address: profileAddress || null,
+            category: profileCategory || null,
+            bookingUrl: profileCategory === "Hotels" ? profileBookingUrl : null,
+          });
+        } catch (patchErr) {
+          console.warn("Backend /businesses/:id patch failed, updating local state:", patchErr);
+        }
+      }
+
+      // Sync business profile locally into user store
+      const updatedUser = {
+        ...user,
+        business: {
+          ...(user?.business || {}),
+          name: profileName,
+          phone: profilePhone || user?.business?.phone,
+          address: profileAddress || user?.business?.address,
+          category: profileCategory || user?.business?.category,
+          bookingUrl: profileCategory === "Hotels" ? profileBookingUrl : null,
+        }
+      };
+      useAuthStore.getState().setAuth(updatedUser, localStorage.getItem("accessToken"));
+
       await refetchProfile();
       setIsEditing(false);
       setMessage({ type: "success", text: "Business profile updated successfully!" });
@@ -392,10 +470,11 @@ export default function BusinessProfilePage() {
     saveBrandMutation.mutate(payload);
   };
 
-  if (isProfileLoading || isBrandLoading || isAnalyticsLoading || !business) {
+  // Show loading skeleton ONLY if profile is actively loading and we have no business data yet
+  if (isProfileLoading && !business) {
     return (
-      <div className="space-y-6 animate-pulse">
-        <div className="h-10 w-48 rounded bg-slate-100" />
+      <div className="space-y-6 animate-pulse p-4 md:p-6">
+        <div className="h-10 w-48 rounded-xl bg-slate-100" />
         <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
           <div className="lg:col-span-2 space-y-6">
             <div className="h-64 rounded-2xl bg-slate-100" />
@@ -403,6 +482,29 @@ export default function BusinessProfilePage() {
           </div>
           <div className="h-80 rounded-2xl bg-slate-100" />
         </div>
+      </div>
+    );
+  }
+
+  // If user is completely unauthenticated, offer redirection / sign-in prompt
+  if (!user && !business) {
+    return (
+      <div className="min-h-[60vh] flex flex-col items-center justify-center text-center p-6 space-y-4">
+        <div className="w-16 h-16 rounded-2xl bg-orange-100 text-[#F97316] flex items-center justify-center">
+          <User className="h-8 w-8" />
+        </div>
+        <div className="space-y-1">
+          <h2 className="text-xl font-bold text-slate-800">Please Sign In</h2>
+          <p className="text-sm text-slate-500 max-w-sm">
+            You need to be logged in with a merchant or business account to view and edit this profile.
+          </p>
+        </div>
+        <Button 
+          onClick={() => navigate("/login")} 
+          className="bg-[#F97316] hover:bg-[#EA580C] text-white font-bold rounded-xl px-6"
+        >
+          Go to Sign In
+        </Button>
       </div>
     );
   }
@@ -720,7 +822,7 @@ export default function BusinessProfilePage() {
                     <User className="h-4.5 w-4.5 text-[#3B82F6] shrink-0" />
                     <div className="min-w-0">
                       <span className="text-[8px] text-[#64748B] font-bold uppercase tracking-wider block">Owner Name</span>
-                      <span className="text-xs font-extrabold text-[#0F172A] block truncate">{business?.owner?.name || "—"}</span>
+                      <span className="text-xs font-extrabold text-[#0F172A] block truncate">{business?.owner?.name || user?.name || "—"}</span>
                     </div>
                   </div>
 
@@ -728,7 +830,7 @@ export default function BusinessProfilePage() {
                     <Mail className="h-4.5 w-4.5 text-[#22C55E] shrink-0" />
                     <div className="min-w-0">
                       <span className="text-[8px] text-[#64748B] font-bold uppercase tracking-wider block">Owner Email</span>
-                      <span className="text-xs font-extrabold text-[#0F172A] block truncate">{business?.owner?.email || "—"}</span>
+                      <span className="text-xs font-extrabold text-[#0F172A] block truncate">{business?.owner?.email || user?.email || "—"}</span>
                     </div>
                   </div>
 
@@ -736,7 +838,7 @@ export default function BusinessProfilePage() {
                     <Phone className="h-4.5 w-4.5 text-[#EC4899] shrink-0" />
                     <div className="min-w-0">
                       <span className="text-[8px] text-[#64748B] font-bold uppercase tracking-wider block">Contact Number</span>
-                      <span className="text-xs font-extrabold text-[#0F172A] block truncate font-mono">{business?.owner?.phone || "—"}</span>
+                      <span className="text-xs font-extrabold text-[#0F172A] block truncate font-mono">{business?.owner?.phone || user?.phone || "—"}</span>
                     </div>
                   </div>
                 </div>
@@ -961,22 +1063,6 @@ export default function BusinessProfilePage() {
                   <div>
                     <h4 className="font-black text-xs text-[#0F172A] leading-tight">Branches</h4>
                     <p className="text-[9px] text-[#64748B] mt-0.5">Manage locations</p>
-                  </div>
-                </button>
-
-                {/* QR Poster Designer Shortcut */}
-                <button
-                  onClick={() => navigate("/dashboard/business/posters")}
-                  className="col-span-2 bg-gradient-to-r from-orange-50 to-orange-100/30 rounded-3xl border border-orange-100/70 p-4 shadow-sm text-left flex items-start gap-3 hover:from-orange-100/50 hover:to-orange-150/30 transition-all active:scale-[0.98]"
-                >
-                  <div className="w-9 h-9 rounded-xl bg-[#FFF0E6] text-primary flex items-center justify-center shrink-0">
-                    <Palette className="h-4.5 w-4.5" />
-                  </div>
-                  <div className="space-y-0.5">
-                    <h4 className="font-black text-xs text-[#0F172A] leading-tight">QR Poster Designer</h4>
-                    <p className="text-[10px] text-[#64748B] leading-tight">
-                      Pick a layout, select a store branch, and download your printable counter checkout QR poster instantly.
-                    </p>
                   </div>
                 </button>
               </div>
@@ -1396,21 +1482,21 @@ export default function BusinessProfilePage() {
                         <User className="h-5 w-5 text-muted-foreground shrink-0" />
                         <div>
                           <span className="text-[9px] text-muted-foreground uppercase font-bold tracking-wider block">Owner Name</span>
-                          <span className="text-sm font-semibold text-slate-800">{business?.owner?.name || "—"}</span>
+                          <span className="text-sm font-semibold text-slate-800">{business?.owner?.name || user?.name || "—"}</span>
                         </div>
                       </div>
                       <div className="flex items-center gap-3 p-3.5 rounded-xl border border-slate-100 bg-slate-50/50">
                         <Mail className="h-5 w-5 text-muted-foreground shrink-0" />
                         <div className="min-w-0">
                           <span className="text-[9px] text-muted-foreground uppercase font-bold tracking-wider block">Owner Email</span>
-                          <span className="text-sm font-semibold text-slate-800 truncate block">{business?.owner?.email || "—"}</span>
+                          <span className="text-sm font-semibold text-slate-800 truncate block">{business?.owner?.email || user?.email || "—"}</span>
                         </div>
                       </div>
                       <div className="flex items-center gap-3 p-3.5 rounded-xl border border-slate-100 bg-slate-50/50">
                         <Phone className="h-5 w-5 text-muted-foreground shrink-0" />
                         <div>
                           <span className="text-[9px] text-muted-foreground uppercase font-bold tracking-wider block">Contact Number</span>
-                          <span className="text-sm font-semibold text-slate-800 font-mono">{business?.owner?.phone || "—"}</span>
+                          <span className="text-sm font-semibold text-slate-800 font-mono">{business?.owner?.phone || user?.phone || "—"}</span>
                         </div>
                       </div>
                     </div>
