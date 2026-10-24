@@ -1,10 +1,19 @@
+import 'dart:convert';
+import 'package:dio/dio.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:go_router/go_router.dart';
 import 'package:scanloyal_customer/core/theme/app_colors.dart';
 import 'package:scanloyal_customer/core/theme/app_radius.dart';
 import 'package:scanloyal_customer/core/theme/app_spacing.dart';
 import 'package:scanloyal_customer/core/theme/app_typography.dart';
 import 'package:scanloyal_customer/core/widgets/app_scaffold.dart';
+import 'package:scanloyal_customer/features/ordering/domain/ordering_models.dart';
+import 'package:scanloyal_customer/features/ordering/presentation/ordering_controller.dart';
+import 'package:uuid/uuid.dart';
+
+enum _SubmissionState { idle, submitting, pendingConfirmation, success, failed }
 
 final class CartItemData {
   final String id;
@@ -24,7 +33,7 @@ final class CartItemData {
   int get totalPrice => unitPrice * quantity;
 }
 
-final class OrderCartScreen extends StatefulWidget {
+final class OrderCartScreen extends ConsumerStatefulWidget {
   final String tableId;
 
   const OrderCartScreen({
@@ -33,14 +42,17 @@ final class OrderCartScreen extends StatefulWidget {
   });
 
   @override
-  State<OrderCartScreen> createState() => _OrderCartScreenState();
+  ConsumerState<OrderCartScreen> createState() => _OrderCartScreenState();
 }
 
-final class _OrderCartScreenState extends State<OrderCartScreen> {
+final class _OrderCartScreenState extends ConsumerState<OrderCartScreen> {
   final TextEditingController _cookingInstructionsController =
       TextEditingController();
   bool _couponApplied = true;
-  bool _isPlacingOrder = false;
+  _SubmissionState _submissionState = _SubmissionState.idle;
+  String? _submissionMessage;
+  static const _pendingOrderKey = 'pending_order_operation.v1';
+  static const _secureStorage = FlutterSecureStorage();
 
   final List<CartItemData> _items = [
     CartItemData(
@@ -99,11 +111,84 @@ final class _OrderCartScreenState extends State<OrderCartScreen> {
   }
 
   void _handlePlaceOrder() async {
-    setState(() => _isPlacingOrder = true);
-    await Future.delayed(const Duration(milliseconds: 600));
-    if (!mounted) return;
-    setState(() => _isPlacingOrder = false);
-    context.go('/order/tracking/MB-4092');
+    if (_submissionState == _SubmissionState.submitting || _items.isEmpty) return;
+    setState(() {
+      _submissionState = _SubmissionState.submitting;
+      _submissionMessage = null;
+    });
+    final lines = _items.map((item) => OrderCartItem(
+      menuItem: RestaurantMenuItem(
+        id: item.id, name: item.name, description: item.options,
+        price: item.unitPrice.toDouble(),
+      ),
+      quantity: item.quantity,
+      instructions: item.options,
+    )).toList(growable: false);
+    try {
+      final payloadFingerprint = jsonEncode({
+        'table': widget.tableId,
+        'instructions': _cookingInstructionsController.text.trim(),
+        'items': lines.map((line) => line.toJson()).toList(),
+      });
+      final operationId = await _operationIdFor(payloadFingerprint);
+      final order = await ref.read(orderingRepositoryProvider).placeOrder(
+        tableNumber: widget.tableId,
+        items: lines,
+        instructions: _cookingInstructionsController.text.trim(),
+        operationId: operationId,
+      );
+      if (!mounted) return;
+      await _secureStorage.delete(key: _pendingOrderKey);
+      if (!mounted) return;
+      setState(() {
+        _submissionState = _SubmissionState.success;
+        _submissionMessage = 'Order ${order.orderNumber} confirmed.';
+      });
+      context.go('/order/tracking/${order.id}');
+    } on DioException catch (error) {
+      if (!mounted) return;
+      final body = error.response?.data;
+      final errorBody = body is Map<String, dynamic> ? body['error'] : null;
+      final code = errorBody is Map<String, dynamic> ? errorBody['code']?.toString() : null;
+      final pending = code == 'IDEMPOTENCY_KEY_IN_PROGRESS' || error.response == null || (error.response?.statusCode ?? 500) >= 500;
+      if (!pending) await _secureStorage.delete(key: _pendingOrderKey);
+      if (!mounted) return;
+      setState(() {
+        _submissionState = pending ? _SubmissionState.pendingConfirmation : _SubmissionState.failed;
+        _submissionMessage = pending
+            ? 'Confirmation was not received. Keep this cart open and retry to reconcile the same operation.'
+            : 'The order was rejected. Your cart is unchanged.';
+      });
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(
+        content: Text(_submissionMessage!),
+        action: SnackBarAction(label: 'Retry', onPressed: _handlePlaceOrder),
+        duration: const Duration(seconds: 8),
+      ));
+    } catch (_) {
+      if (!mounted) return;
+      setState(() {
+        _submissionState = _SubmissionState.failed;
+        _submissionMessage = 'The order could not be placed. Your cart is unchanged.';
+      });
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text(_submissionMessage!), duration: const Duration(seconds: 6)),
+      );
+    }
+  }
+
+  Future<String> _operationIdFor(String payload) async {
+    final stored = await _secureStorage.read(key: _pendingOrderKey);
+    if (stored != null) {
+      final value = jsonDecode(stored) as Map<String, dynamic>;
+      if (value['payload'] == payload && value['id'] is String) return value['id'] as String;
+      throw StateError('Resolve the pending order before changing and submitting the cart.');
+    }
+    final id = const Uuid().v4();
+    await _secureStorage.write(
+      key: _pendingOrderKey,
+      value: jsonEncode({'id': id, 'payload': payload, 'createdAt': DateTime.now().toUtc().toIso8601String()}),
+    );
+    return id;
   }
 
   @override
@@ -1053,13 +1138,13 @@ final class _OrderCartScreenState extends State<OrderCartScreen> {
             child: SizedBox(
               height: 48,
               child: FilledButton(
-                onPressed: _isPlacingOrder ? null : _handlePlaceOrder,
+                onPressed: _submissionState == _SubmissionState.submitting ? null : _handlePlaceOrder,
                 style: FilledButton.styleFrom(
                   backgroundColor: AppColors.primary,
                   foregroundColor: Colors.white,
                   shape: const StadiumBorder(),
                 ),
-                child: _isPlacingOrder
+                child: _submissionState == _SubmissionState.submitting
                     ? const SizedBox(
                         width: 20,
                         height: 20,
@@ -1072,16 +1157,20 @@ final class _OrderCartScreenState extends State<OrderCartScreen> {
                         mainAxisAlignment: MainAxisAlignment.spaceBetween,
                         children: [
                           Row(
-                            children: const [
+                            children: [
                               Text(
-                                'Place Order',
+                                _submissionState == _SubmissionState.pendingConfirmation
+                                    ? 'Check confirmation'
+                                    : _submissionState == _SubmissionState.failed
+                                        ? 'Retry order'
+                                        : 'Place Order',
                                 style: TextStyle(
                                   fontWeight: FontWeight.bold,
                                   fontSize: 14,
                                 ),
                               ),
-                              SizedBox(width: 4),
-                              Icon(Icons.arrow_forward_rounded, size: 16),
+                              const SizedBox(width: 4),
+                              const Icon(Icons.arrow_forward_rounded, size: 16),
                             ],
                           ),
                           Text(

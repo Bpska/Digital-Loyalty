@@ -203,8 +203,7 @@ export default function BusinessDashboard() {
   // Dialog and input states
   const [showSocialModal, setShowSocialModal] = React.useState(false);
   const [showUpgradeModal, setShowUpgradeModal] = React.useState(false);
-  const [showDemoCheckout, setShowDemoCheckout] = React.useState(false);
-  const [demoOrder, setDemoOrder] = React.useState(null);
+
   const [showQrModal, setShowQrModal] = React.useState(false);
   const [pdfLoading, setPdfLoading] = React.useState(false);
 
@@ -278,8 +277,7 @@ export default function BusinessDashboard() {
   const [pricing, setPricing] = React.useState(null);
   const [pricingLoading, setPricingLoading] = React.useState(false);
   const [paymentLoading, setPaymentLoading] = React.useState(false);
-  const [demoPayLoading, setDemoPayLoading] = React.useState(false);
-  const [demoPaySuccess, setDemoPaySuccess] = React.useState(false);
+
 
   const handleStatusChange = async (checkInId, newStatus) => {
     setStatusLoading(prev => ({ ...prev, [checkInId]: true }));
@@ -504,28 +502,7 @@ export default function BusinessDashboard() {
     }
   };
 
-  const handleDemoConfirmPay = async () => {
-    if (!demoOrder) return;
-    setDemoPayLoading(true);
-    try {
-      await api.post("/subscriptions/verify-payment", {
-        businessId,
-        razorpayOrderId: demoOrder.orderId,
-        razorpayPaymentId: `mock-pay-${Date.now()}`,
-      });
-      setDemoPaySuccess(true);
-      await refetchProfile();
-      setTimeout(() => {
-        setShowDemoCheckout(false);
-        setDemoOrder(null);
-        setDemoPaySuccess(false);
-      }, 2500);
-    } catch (err) {
-      alert(err.message || "Demo payment failed.");
-    } finally {
-      setDemoPayLoading(false);
-    }
-  };
+
 
   // 2. Fetch business analytics
   const { data: analytics, isLoading: analyticsLoading } = useQuery({
@@ -1416,30 +1393,7 @@ export default function BusinessDashboard() {
         )
       )
 
-      /* Demo Checkout Modal */
-      , showDemoCheckout && demoOrder && (
-        React.createElement(Dialog, { open: showDemoCheckout, onOpenChange: (open) => { if (!open && !demoPayLoading) setShowDemoCheckout(false); } }
-          , React.createElement(DialogContent, { className: "max-w-[400px] bg-white border-0 shadow-2xl rounded-3xl overflow-hidden p-0" }
-            , React.createElement('div', { className: "bg-[#072654] px-6 pt-6 pb-5 text-white" }
-              , React.createElement('h3', { className: "text-2xl font-black mt-1" }, "₹", (demoOrder.amount / 100).toLocaleString("en-IN", { minimumFractionDigits: 2 }))
-              , React.createElement('p', { className: "text-[10px] opacity-60 mt-0.5" }, "Launch Year Special · Demo Mode")
-            )
-            , React.createElement('div', { className: "px-6 py-5 space-y-4" }
-              , demoPaySuccess
-                ? React.createElement('div', { className: "flex flex-col items-center py-8 space-y-3" }
-                  , React.createElement('h3', { className: "text-base font-black text-emerald-700" }, "Payment Successful!")
-                )
-                : React.createElement('div', { className: "flex gap-3" }
-                  , React.createElement(Button, { variant: "outline", className: "flex-1 text-xs rounded-xl", onClick: () => setShowDemoCheckout(false) }, "Cancel")
-                  , React.createElement(Button, { className: "flex-1 text-xs font-bold h-10 bg-[#006AFF] text-white rounded-xl", onClick: handleDemoConfirmPay, disabled: demoPayLoading }
-                    , demoPayLoading ? React.createElement(Loader2, { className: "mr-1.5 h-3.5 w-3.5 animate-spin" }) : null
-                    , demoPayLoading ? "Processing..." : "Pay ₹" + (demoOrder.amount / 100).toLocaleString("en-IN", { minimumFractionDigits: 2 })
-                  )
-                )
-            )
-          )
-        )
-      )
+
 
 
 

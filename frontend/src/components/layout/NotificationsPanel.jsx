@@ -68,7 +68,7 @@ const FALLBACK_NOTIFICATIONS = [
 ];
 
 export default function NotificationsPanel({ isOpen, onClose }) {
-  const [notifications, setNotifications] = useState(FALLBACK_NOTIFICATIONS);
+  const [notifications, setNotifications] = useState([]);
   const [activeTab, setActiveTab] = useState('all');
   const [loading, setLoading] = useState(false);
   const navigate = useNavigate();

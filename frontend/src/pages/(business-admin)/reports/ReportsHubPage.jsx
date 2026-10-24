@@ -19,7 +19,7 @@ import {
   X,
   FileSpreadsheet
 } from 'lucide-react';
-import { STARRED_REPORTS, REPORT_CATEGORIES, SCHEDULED_DISPATCHES } from './reportsMockData';
+import { REPORT_CATEGORIES } from './reportsMockData';
 import { reportsApi } from '@/lib/api';
 
 export default function ReportsHubPage() {
@@ -51,7 +51,7 @@ export default function ReportsHubPage() {
         <div>
           <div className="flex items-center gap-1.5 text-xs font-bold uppercase tracking-widest text-teal-800 mb-1">
             <TrendingUp className="w-4 h-4 text-teal-700" />
-            <span>Analytics Engine • Multi-Cluster Puri</span>
+            <span>Analytics Engine • Business Intelligence</span>
           </div>
           <h1 className="text-2xl md:text-3xl font-bold tracking-tight text-slate-900">
             Reports & Business Intelligence Hub
@@ -113,7 +113,7 @@ export default function ReportsHubPage() {
         </div>
 
         <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4">
-          {STARRED_REPORTS.map((rep) => (
+          {[].map((rep) => (
             <div
               key={rep.id}
               className="bg-white rounded-xl border border-slate-200 shadow-sm p-5 flex flex-col justify-between hover:shadow-md transition-shadow relative overflow-hidden group"
@@ -247,7 +247,7 @@ export default function ReportsHubPage() {
             </p>
 
             <div className="space-y-3">
-              {SCHEDULED_DISPATCHES.map((d) => (
+              {[].map((d) => (
                 <div key={d.id} className="p-3 rounded-lg border border-slate-200 bg-slate-50 space-y-1">
                   <div className="flex items-center justify-between">
                     <strong className="text-slate-900">{d.name}</strong>

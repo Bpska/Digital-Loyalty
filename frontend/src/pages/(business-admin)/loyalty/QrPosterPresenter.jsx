@@ -145,7 +145,7 @@ export default function QrPosterPresenter() {
             <ShieldCheck className="h-4 w-4 text-teal-400" />
             <span>Anti-Fraud GPS Validation</span>
           </span>
-          <span>Powered by <strong>ScanLoyal by LogiSaar</strong></span>
+          <span>Powered by <strong>HeyLane</strong></span>
         </div>
       </div>
     </div>

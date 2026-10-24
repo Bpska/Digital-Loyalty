@@ -102,7 +102,7 @@ export default function KitchenDisplaySystemPage() {
 
   const [currentTime, setCurrentTime] = useState(new Date().toLocaleTimeString());
   const [selectedStation, setSelectedStation] = useState('HOT_KITCHEN');
-  const [tickets, setTickets] = useState(INITIAL_KDS_TICKETS);
+  const [tickets, setTickets] = useState([]);
   const [chimeEnabled, setChimeEnabled] = useState(true);
   const [recalledTicket, setRecalledTicket] = useState(null);
 

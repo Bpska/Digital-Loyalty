@@ -16,7 +16,7 @@ const CustomerLayout     = React.lazy(() => import('./pages/(customer)/layout.js
 const BusinessAdminLayout = React.lazy(() => import('./pages/(business-admin)/layout.js'));
 const SuperAdminLayout   = React.lazy(() => import('./pages/(super-admin)/layout.js'));
 
-const PublicLanding      = React.lazy(() => import('./pages/page.jsx'));
+const MarketingSite     = React.lazy(() => import('./marketing/MarketingSite.jsx'));
 const Login              = React.lazy(() => import('./pages/(auth)/login/page.jsx'));
 const VerifyEmail        = React.lazy(() => import('./pages/(auth)/verify-email/page.js'));
 const ForgotPassword     = React.lazy(() => import('./pages/(auth)/forgot-password/page.js'));
@@ -88,9 +88,15 @@ function LandingGuard() {
   const user = useAuthStore((state) => state.user);
 
   if (user) {
+    const isBusiness =
+      user.role === 'BUSINESS_ADMIN' ||
+      !!user.businessId ||
+      ['OWNER', 'ADMIN', 'MANAGER', 'CASHIER', 'KITCHEN', 'STAFF'].includes(user.role) ||
+      ['OWNER', 'ADMIN', 'MANAGER', 'CASHIER', 'KITCHEN', 'STAFF'].includes(user.membershipRole);
+
     if (user.role === 'SUPER_ADMIN') {
       return <Navigate to="/dashboard/super" replace />;
-    } else if (user.role === 'BUSINESS_ADMIN') {
+    } else if (isBusiness) {
       return <Navigate to="/dashboard/business" replace />;
     } else {
       if (typeof window !== 'undefined') {
@@ -105,11 +111,11 @@ function LandingGuard() {
           }
         }
       }
-      return <Navigate to="/dashboard" replace />;
+      return <Navigate to="/customer/dashboard" replace />;
     }
   }
 
-  return <PublicLanding />;
+  return <MarketingSite path="/" />;
 }
 
 // ── Loading fallback shown while a lazy chunk is downloading ─────
@@ -131,6 +137,19 @@ export default function App() {
           <Route element={<RootLayout />}>
             {/* Public Routes */}
             <Route path="/" element={<LandingGuard />} />
+            <Route path="/platform" element={<MarketingSite path="/platform" />} />
+            <Route path="/platform/customer-inbox" element={<MarketingSite path="/platform/customer-inbox" />} />
+            <Route path="/industries" element={<MarketingSite path="/industries" />} />
+            <Route path="/industries/grocery-kirana" element={<MarketingSite path="/industries/grocery-kirana" />} />
+            <Route path="/industries/retail" element={<MarketingSite path="/industries/retail" />} />
+            <Route path="/industries/restaurants" element={<MarketingSite path="/industries/restaurants" />} />
+            <Route path="/industries/hotels" element={<MarketingSite path="/industries/hotels" />} />
+            <Route path="/industries/pharmacies" element={<MarketingSite path="/industries/pharmacies" />} />
+            <Route path="/industries/clinics" element={<MarketingSite path="/industries/clinics" />} />
+            <Route path="/about" element={<MarketingSite path="/about" />} />
+            <Route path="/customer-app" element={<MarketingSite path="/customer-app" />} />
+            <Route path="/book-demo" element={<MarketingSite path="/book-demo" />} />
+            <Route path="/get-started" element={<MarketingSite path="/get-started" />} />
             <Route path="/login" element={<Login />} />
             <Route path="/verify-email" element={<VerifyEmail />} />
             <Route path="/forgot-password" element={<ForgotPassword />} />
@@ -144,7 +163,7 @@ export default function App() {
 
             {/* Customer Routes */}
             <Route element={<CustomerLayout />}>
-              <Route path="/dashboard" element={<CustomerDashboard />} />
+              <Route path="/customer/dashboard" element={<CustomerDashboard />} />
               <Route path="/history" element={<CustomerHistory />} />
               <Route path="/profile" element={<CustomerProfile />} />
               <Route path="/checkin" element={<CustomerCheckin />} />
@@ -154,7 +173,6 @@ export default function App() {
             </Route>
 
             {/* Legacy Business Admin route aliases redirecting to unified KLYRO routes */}
-            <Route path="/dashboard/business" element={<Navigate to="/dashboard" replace />} />
             <Route path="/dashboard/business/billing" element={<Navigate to="/pos/counter" replace />} />
             <Route path="/dashboard/business/inventory" element={<Navigate to="/inventory/items" replace />} />
             <Route path="/dashboard/business/restaurant" element={<Navigate to="/restaurant/tables" replace />} />
@@ -194,6 +212,9 @@ export default function App() {
             {/* Creator Program Routes */}
             <Route path="/partner-program" element={<CreatorAuth />} />
             <Route path="/dashboard/creator" element={<CreatorDashboard />} />
+            <Route path="*" element={<MarketingSite path={window.location.pathname} />} />
+            <Route path="*" element={<MarketingSite path={window.location.pathname} />} />
+            <Route path="*" element={<MarketingSite path={window.location.pathname} />} />
           </Route>
         </Routes>
       </Suspense>

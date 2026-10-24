@@ -3,7 +3,7 @@ import { StockMovementType } from '@prisma/client';
 import { IsEnum, IsOptional, IsString, IsUUID, Length, Matches } from 'class-validator';
 
 export class StockAdjustmentDto {
-  @ApiProperty() @IsUUID() locationId!: string;
+  @ApiPropertyOptional() @IsOptional() @IsUUID() locationId?: string;
   @ApiProperty() @IsUUID() variantId!: string;
   @ApiPropertyOptional() @IsOptional() @IsUUID() batchId?: string;
   @ApiProperty({ description: 'Positive or negative quantity adjustment' })
@@ -13,5 +13,5 @@ export class StockAdjustmentDto {
   @IsOptional()
   @IsEnum(StockMovementType)
   movementType?: StockMovementType;
-  @ApiProperty() @IsString() @Length(1, 500) reason!: string;
+  @ApiPropertyOptional() @IsOptional() @IsString() @Length(1, 500) reason?: string;
 }

@@ -5,12 +5,24 @@ part 'notifications_controller.g.dart';
 
 @riverpod
 class NotificationsController extends _$NotificationsController {
+  bool _disposed = false;
+
   @override
-  Future<NotificationSnapshot> build() =>
-      ref.read(notificationsRepositoryProvider).load();
-  Future<void> refresh() async => state = await AsyncValue.guard(
-    () => ref.read(notificationsRepositoryProvider).load(forceRefresh: true),
-  );
+  Future<NotificationSnapshot> build() {
+    _disposed = false;
+    ref.onDispose(() => _disposed = true);
+    return ref.read(notificationsRepositoryProvider).load();
+  }
+
+  Future<void> refresh() async {
+    final next = await AsyncValue.guard(
+      () => ref.read(notificationsRepositoryProvider).load(forceRefresh: true),
+    );
+    if (!_disposed) {
+      state = next;
+    }
+  }
+
   Future<void> read(String id) async {
     await ref.read(notificationsRepositoryProvider).markRead(id);
     await refresh();

@@ -338,7 +338,7 @@ export default function ProfilePage() {
             { icon: Headphones, title: "Help & Support", desc: "Get help and support", color: "bg-[#DCFCE7] text-emerald-600", key: "support" },
             { icon: ShieldAlert, title: "Privacy & Security", desc: "Manage your privacy", color: "bg-[#EDE9FE] text-purple-600", key: "privacy" },
             { icon: FileText, title: "Terms & Conditions", desc: "Read our terms", color: "bg-[#FEF3C7] text-amber-500", key: "terms" },
-            { icon: Info, title: "About ScanLoyal", desc: "App information", color: "bg-[#CCFBF1] text-teal-600", key: "about" }
+            { icon: Info, title: "About HeyLane", desc: "App information", color: "bg-[#CCFBF1] text-teal-600", key: "about" }
           ].map((card, i) => {
             const CardIcon = card.icon;
             return React.createElement('div', { key: i, onClick: () => setActiveModal(card.key), className: "bg-white border border-slate-100 p-4 rounded-2xl shadow-[0_8px_30px_rgb(0,0,0,0.01)] hover:scale-[1.01] transition-transform flex flex-col justify-between h-28 relative cursor-pointer" }
@@ -556,7 +556,7 @@ export default function ProfilePage() {
             React.createElement("div", { className: "max-h-[300px] overflow-y-auto space-y-4 py-3 text-[11px] text-[#5A4E46] leading-relaxed border-y border-slate-100 my-2 pr-1" },
               React.createElement("div", { className: "space-y-1.5" },
                 React.createElement("span", { className: "font-black text-[#0F172A] block text-xs" }, "1. Data Collected"),
-                React.createElement("p", null, "The ScanLoyal solution collects Name, Mobile Number, Email Address, Visit/Redemption history, and device parameters to operate campaign check-ins and rewards.")
+                React.createElement("p", null, "The HeyLane solution collects Name, Mobile Number, Email Address, Visit/Redemption history, and device parameters to operate campaign check-ins and rewards.")
               ),
               React.createElement("div", { className: "space-y-1.5" },
                 React.createElement("span", { className: "font-black text-[#0F172A] block text-xs" }, "2. Purpose"),
@@ -564,7 +564,7 @@ export default function ProfilePage() {
               ),
               React.createElement("div", { className: "space-y-1.5" },
                 React.createElement("span", { className: "font-black text-[#0F172A] block text-xs" }, "3. Google Integration & Disclosures"),
-                React.createElement("p", null, "ScanLoyal implements Google Sign-in to enable secure OAuth logins. We retrieve your name, email, and avatar picture. We do not sell or trade this info.")
+                React.createElement("p", null, "HeyLane implements Google Sign-in to enable secure OAuth logins. We retrieve your name, email, and avatar picture. We do not sell or trade this info.")
               )
             ),
             React.createElement(DialogFooter, {},
@@ -604,20 +604,19 @@ export default function ProfilePage() {
           )
         )
 
-      /* About ScanLoyal Dialog */
+      /* About HeyLane Dialog */
       , activeModal === "about" && React.createElement(
           Dialog, { open: activeModal === "about", onOpenChange: (open) => !open && setActiveModal(null) },
           React.createElement(DialogContent, { className: "max-w-[340px] bg-white border border-border p-5 rounded-3xl text-center" },
             React.createElement(DialogHeader, { className: "flex flex-col items-center" },
-              React.createElement("img", { src: "/new.png", alt: "Logo", className: "h-14 w-auto object-contain mb-3" }),
-              React.createElement(DialogTitle, { className: "text-lg font-black text-[#0F172A]" }, "ScanLoyal"),
-              React.createElement(DialogDescription, { className: "text-[10px] text-[#FF6A00] font-black uppercase tracking-widest" }, "Version 1.5.0")
+              React.createElement("img", { src: "/brand/01-SVG/HeyLane-Master.svg", alt: "HeyLane", className: "h-12 w-auto object-contain mb-3" }),
+              React.createElement(DialogDescription, { className: "text-[10px] text-[#007F5F] font-black uppercase tracking-widest" }, "Version 2.0.0")
             ),
             React.createElement("div", { className: "py-4 space-y-3 text-xs text-[#5A4E46]" },
-              React.createElement("p", { className: "leading-relaxed" }, "A premium Digital Loyalty Voucher SaaS platform that powers check-ins, stamps, and automated reward redemptions."),
+              React.createElement("p", { className: "leading-relaxed" }, "Unified business management, POS billing, hotel PMS, and customer loyalty retention platform."),
               React.createElement("div", { className: "pt-3 border-t border-slate-100 text-[10px] text-slate-400 font-semibold" },
-                React.createElement("p", null, "Powered by Logisaar Technologies"),
-                React.createElement("p", null, "© 2026 Logisaar. All rights reserved.")
+                React.createElement("p", null, "Powered by HeyLane"),
+                React.createElement("p", null, "© 2026 HeyLane. All rights reserved.")
               )
             ),
             React.createElement(DialogFooter, {},

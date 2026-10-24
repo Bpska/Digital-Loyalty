@@ -4,6 +4,7 @@
   "private": true,
   "type": "commonjs",
   "scripts": {
+    "dev": "nest start --watch",
     "build": "nest build",
     "start": "node dist/src/main.js",
     "start:dev": "nest start --watch",

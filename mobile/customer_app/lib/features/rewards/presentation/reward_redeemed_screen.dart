@@ -1,9 +1,11 @@
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
+import 'package:scanloyal_customer/core/image/image_url_optimizer.dart';
 import 'package:scanloyal_customer/core/theme/app_colors.dart';
 import 'package:scanloyal_customer/core/theme/app_radius.dart';
 import 'package:scanloyal_customer/core/theme/app_spacing.dart';
 import 'package:scanloyal_customer/core/theme/app_typography.dart';
+import 'package:scanloyal_customer/core/widgets/app_network_image.dart';
 import 'package:scanloyal_customer/core/widgets/app_scaffold.dart';
 
 final class RewardRedeemedScreen extends StatefulWidget {
@@ -251,17 +253,12 @@ final class _RewardRedeemedScreenState extends State<RewardRedeemedScreen> {
         child: Stack(
           fit: StackFit.expand,
           children: [
-            Image.network(
-              'https://images.unsplash.com/photo-1517256064527-09c73fc73e38?auto=format&fit=crop&w=600&q=80',
+            const AppNetworkImage(
+              imageUrl:
+                  'https://images.unsplash.com/photo-1517256064527-09c73fc73e38?auto=format&fit=crop&w=600&q=80',
               fit: BoxFit.cover,
-              errorBuilder: (_, __, ___) => Container(
-                color: AppColors.surfaceContainer,
-                child: const Icon(
-                  Icons.local_cafe_rounded,
-                  size: 40,
-                  color: AppColors.primary,
-                ),
-              ),
+              category: ImageCategory.merchantCard,
+              fallbackIcon: Icons.local_cafe_rounded,
             ),
             Container(
               decoration: BoxDecoration(

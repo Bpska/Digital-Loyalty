@@ -115,6 +115,7 @@ class _WalletScreenState extends State<WalletScreen> {
         ],
       ),
       body: SingleChildScrollView(
+        key: const PageStorageKey('wallet_screen_scroll_key'),
         padding: const EdgeInsets.symmetric(
           horizontal: AppSpacing.screenMargin,
           vertical: AppSpacing.sm,
@@ -140,7 +141,13 @@ class _WalletScreenState extends State<WalletScreen> {
             // Tab Content
             if (_selectedTabIndex == 0) ...[
               // Loyalty Cards List
-              ..._cards.map((card) => _buildLoyaltyCard(context, card)),
+              ListView.builder(
+                shrinkWrap: true,
+                physics: const NeverScrollableScrollPhysics(),
+                itemCount: _cards.length,
+                itemBuilder: (context, index) =>
+                    _buildLoyaltyCard(context, _cards[index]),
+              ),
             ] else if (_selectedTabIndex == 1) ...[
               _buildRewardsTabPlaceholder(context),
             ] else ...[

@@ -1,4 +1,5 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:scanloyal_customer/core/cache/local_first_resource.dart';
 import 'package:scanloyal_customer/features/ordering/domain/ordering_models.dart';
 import 'package:scanloyal_customer/features/ordering/domain/ordering_repository.dart';
 
@@ -9,6 +10,11 @@ final orderingRepositoryProvider = Provider<OrderingRepository>((ref) {
 final menuItemsProvider = FutureProvider.autoDispose.family<List<RestaurantMenuItem>, String?>((ref, category) async {
   final repo = ref.watch(orderingRepositoryProvider);
   return repo.getMenuItems(category: category);
+});
+
+final menuItemsResourceProvider = StreamProvider.autoDispose.family<ResourceState<List<RestaurantMenuItem>>, String?>((ref, category) {
+  final repo = ref.watch(orderingRepositoryProvider);
+  return repo.watchMenuItems(category: category);
 });
 
 final class CartState {

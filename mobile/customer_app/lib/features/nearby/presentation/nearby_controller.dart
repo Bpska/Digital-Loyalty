@@ -1,5 +1,7 @@
+import 'dart:async';
 import 'package:riverpod_annotation/riverpod_annotation.dart';
 import 'package:scanloyal_customer/core/location/location_service.dart';
+import 'package:scanloyal_customer/core/performance/performance_tracker.dart';
 import 'package:scanloyal_customer/features/checkin/presentation/checkin_controller.dart';
 import 'package:scanloyal_customer/features/nearby/domain/nearby_models.dart';
 import 'package:scanloyal_customer/features/nearby/domain/nearby_repository.dart';
@@ -7,11 +9,25 @@ part 'nearby_controller.g.dart';
 
 @riverpod
 class NearbyController extends _$NearbyController {
+  Timer? _viewportDebounce;
+  int _requestRevision = 0;
+  String? locationIssue;
+  bool _disposed = false;
+
   @override
-  Future<NearbySnapshot> build() => ref.read(nearbyRepositoryProvider).load();
+  Future<NearbySnapshot> build() {
+    _disposed = false;
+    ref.onDispose(() {
+      _disposed = true;
+      _viewportDebounce?.cancel();
+      _requestRevision++;
+    });
+    return ref.read(nearbyRepositoryProvider).load();
+  }
+
   Future<void> refresh() async {
     final location = await _location();
-    state = await AsyncValue.guard(
+    final next = await AsyncValue.guard(
       () => ref
           .read(nearbyRepositoryProvider)
           .load(
@@ -20,14 +36,49 @@ class NearbyController extends _$NearbyController {
             forceRefresh: true,
           ),
     );
+    if (!_disposed) {
+      state = next;
+    }
   }
 
   Future<LocationCoordinates?> _location() async {
     try {
-      return await ref.read(locationServiceProvider).currentPosition();
-    } catch (_) {
+      final value = await ref.read(locationServiceProvider).currentPosition();
+      locationIssue = null;
+      return value;
+    } on Exception catch (error) {
+      locationIssue = error.toString().contains('locationServicesDisabled')
+          ? 'Location services are unavailable. Showing the selected map area.'
+          : 'Location permission is denied. Showing the selected map area.';
       return null;
     }
+  }
+
+  void loadVisibleBounds({
+    required double north,
+    required double south,
+    required double east,
+    required double west,
+  }) {
+    _viewportDebounce?.cancel();
+    final revision = ++_requestRevision;
+    _viewportDebounce = Timer(const Duration(milliseconds: 350), () async {
+      PerformanceTracker.instance.resourceStarted('mapViewportRequests');
+      try {
+        final result = await ref.read(nearbyRepositoryProvider).load(
+          north: north, south: south, east: east, west: west, forceRefresh: true,
+        );
+        if (!_disposed && revision == _requestRevision) {
+          state = AsyncData(result);
+        }
+      } catch (error, stackTrace) {
+        if (!_disposed && revision == _requestRevision) {
+          state = AsyncError(error, stackTrace);
+        }
+      } finally {
+        PerformanceTracker.instance.resourceStopped('mapViewportRequests');
+      }
+    });
   }
 }
 

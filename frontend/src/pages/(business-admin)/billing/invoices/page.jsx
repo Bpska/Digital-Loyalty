@@ -81,7 +81,7 @@ export default function TaxInvoicesMasterPage() {
   const [showDrugLic, setShowDrugLic] = useState(true);
   const [showLoyaltyQr, setShowLoyaltyQr] = useState(true);
   const [footerTerms, setFooterTerms] = useState(
-    'Goods once sold cannot be returned. Please retain this invoice for ScanLoyal voucher rewards.'
+    'Goods once sold cannot be returned. Please retain this invoice for HeyLane voucher rewards.'
   );
 
   // Sample Invoice Preview Modal
@@ -468,7 +468,7 @@ export default function TaxInvoicesMasterPage() {
               </label>
 
               <label className="flex items-center justify-between cursor-pointer">
-                <span className="text-slate-700 dark:text-slate-300 font-medium">Emboss ScanLoyal Points QR</span>
+                <span className="text-slate-700 dark:text-slate-300 font-medium">Emboss HeyLane Points QR</span>
                 <input
                   type="checkbox"
                   checked={showLoyaltyQr}
@@ -575,7 +575,7 @@ export default function TaxInvoicesMasterPage() {
                     <QrCode className="w-16 h-16 text-slate-900 dark:text-white" />
                   </div>
                   <span className="text-[9px] text-teal-600 dark:text-teal-400 font-bold mt-1">
-                    Scan for 24 ScanLoyal Points
+                    Scan for 24 HeyLane Points
                   </span>
                 </div>
               )}

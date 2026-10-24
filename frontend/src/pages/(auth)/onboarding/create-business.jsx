@@ -73,16 +73,16 @@ export default function CreateBusinessWizardPage() {
 
   const [step, setStep] = useState(2); // Step 2 (Type)
   const [selectedVerticals, setSelectedVerticals] = useState({
-    restaurant: true,
-    hotel: true,
+    restaurant: false,
+    hotel: false,
     retail: false,
     pharmacy: false,
     clinic: false
   });
 
-  const [businessName, setBusinessName] = useState('Kalinga Residency & Grand Dine');
-  const [gstin, setGstin] = useState('29AABCK1234F1Z5');
-  const [city, setCity] = useState('Bengaluru');
+  const [businessName, setBusinessName] = useState('');
+  const [gstin, setGstin] = useState('');
+  const [city, setCity] = useState('');
 
   const toggleSelection = (id) => {
     setSelectedVerticals((prev) => ({
@@ -362,9 +362,6 @@ export default function CreateBusinessWizardPage() {
                   onChange={(e) => setGstin(e.target.value.toUpperCase())}
                   className="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 font-mono text-xs text-slate-900 focus:outline-none focus:ring-2 focus:ring-teal-500/20 focus:border-teal-600 uppercase"
                 />
-                <span className="absolute right-3 top-2.5 px-1.5 py-0.5 rounded bg-emerald-50 text-emerald-700 border border-emerald-200 text-[10px] font-bold">
-                  Active Verified
-                </span>
               </div>
             </div>
 
@@ -372,7 +369,6 @@ export default function CreateBusinessWizardPage() {
               <label className="text-xs font-bold text-slate-700">Primary Branch / Outlet</label>
               <input
                 type="text"
-                defaultValue="Indiranagar Flagship Cafe & Suites"
                 className="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-xs text-slate-900 focus:outline-none focus:ring-2 focus:ring-teal-500/20 focus:border-teal-600"
               />
             </div>

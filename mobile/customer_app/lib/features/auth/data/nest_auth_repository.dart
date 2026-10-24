@@ -23,7 +23,9 @@ final class NestAuthRepository implements AuthRepository {
       data: {
         'name': name.trim(),
         'email': email.trim().toLowerCase(),
-        'phone': phone.trim(),
+        'phone': phone.trim().startsWith('+')
+            ? phone.trim()
+            : '+91${phone.replaceAll(RegExp(r'\D'), '')}',
         'password': password,
         'deviceId': deviceId,
         'platform': 'ANDROID',
@@ -72,7 +74,10 @@ final class NestAuthRepository implements AuthRepository {
 
   @override
   Future<void> logoutEverywhere() async {
-    await _api.dio.post<void>('/auth/logout-everywhere');
-    await _api.clearSession();
+    try {
+      await _api.dio.post<void>('/auth/logout-everywhere');
+    } finally {
+      await _api.clearSession();
+    }
   }
 }

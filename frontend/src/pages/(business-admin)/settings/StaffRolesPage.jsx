@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import { initialStaffMembers, staffRolesMatrix } from './settingsMockData';
+import { staffRolesMatrix } from './settingsMockData';
 import { settingsApi } from '@/lib/api';
 import {
   Users,
@@ -23,14 +23,7 @@ import {
 } from 'lucide-react';
 
 export default function StaffRolesPage() {
-  const [staffList, setStaffList] = useState(() => {
-    try {
-      const saved = localStorage.getItem('klyro_staff');
-      return saved ? JSON.parse(saved) : initialStaffMembers;
-    } catch {
-      return initialStaffMembers;
-    }
-  });
+  const [staffList, setStaffList] = useState([]);
   const [roles, setRoles] = useState(staffRolesMatrix);
   const [activeTab, setActiveTab] = useState('directory'); // 'directory' | 'matrix'
   const [showInviteDrawer, setShowInviteDrawer] = useState(false);
@@ -46,31 +39,41 @@ export default function StaffRolesPage() {
   };
 
   useEffect(() => {
-    async function loadMemberships() {
+    async function loadStaff() {
       try {
-        const res = await settingsApi.getMemberships();
-        const list = Array.isArray(res) ? res : (res?.data || []);
-        if (list && list.length > 0) {
-          const mapped = list.map((m, idx) => ({
-            id: m.id || `STF-${idx + 1}`,
-            name: m.user?.name || m.name || 'Staff Member',
-            email: m.user?.email || m.email || 'staff@logisaar.com',
-            phone: m.user?.phone || m.phone || '+91 98000 00000',
-            role: m.role || 'Cashier',
-            branch: m.branch?.name || 'Main Branch',
-            status: m.isActive ? 'Active' : 'Invited',
-            pinSet: true,
-            lastActive: 'Active',
-            avatarBg: 'bg-teal-600 text-white'
-          }));
-          setStaffList(mapped);
-          localStorage.setItem('klyro_staff', JSON.stringify(mapped));
-        }
+        const res = await settingsApi.getStaff();
+        const members = res?.members || [];
+        const invites = res?.invites || [];
+        const mappedMembers = members.map((m) => ({
+          id: m.id,
+          name: m.name || 'Staff Member',
+          email: m.email || '',
+          phone: m.phone || '',
+          role: m.role,
+          branch: 'Main Branch',
+          status: m.isActive ? 'Active' : 'Suspended',
+          pinSet: true,
+          lastActive: 'Active',
+          avatarBg: 'bg-teal-600 text-white'
+        }));
+        const mappedInvites = invites.map((inv) => ({
+          id: inv.id,
+          name: inv.email?.split('@')[0] || 'Invited Staff',
+          email: inv.email || '',
+          phone: inv.phone || '',
+          role: inv.role,
+          branch: 'Main Branch',
+          status: 'Invited',
+          pinSet: false,
+          lastActive: 'Pending Acceptance',
+          avatarBg: 'bg-amber-600 text-white'
+        }));
+        setStaffList([...mappedMembers, ...mappedInvites]);
       } catch (e) {
-        console.warn('Memberships load fallback:', e);
+        console.warn('Staff load fallback:', e);
       }
     }
-    loadMemberships();
+    loadStaff();
   }, []);
 
   // Form state for invite
@@ -78,8 +81,8 @@ export default function StaffRolesPage() {
     name: '',
     email: '',
     phone: '',
-    role: 'Cashier',
-    branch: 'Spice Route Café',
+    role: 'CASHIER',
+    branch: 'Main Branch',
     quickPin: '1234'
   });
 
@@ -99,34 +102,43 @@ export default function StaffRolesPage() {
     showToast('Permission matrix updated in session');
   };
 
-  const handleInviteSubmit = (e) => {
+  const handleInviteSubmit = async (e) => {
     e.preventDefault();
     if (!newStaff.name || !newStaff.email) return;
 
-    const created = {
-      id: `STF-0${staffList.length + 1}`,
-      name: newStaff.name,
-      email: newStaff.email,
-      phone: newStaff.phone || '+91 98765 00000',
-      role: newStaff.role,
-      branch: newStaff.branch,
-      status: 'Invited',
-      pinSet: true,
-      lastActive: 'Just invited',
-      avatarBg: 'bg-teal-600 text-white'
-    };
+    try {
+      const res = await settingsApi.inviteStaff({
+        name: newStaff.name,
+        email: newStaff.email,
+        phone: newStaff.phone,
+        role: newStaff.role.toUpperCase()
+      });
+      const created = {
+        id: res?.id || `STF-0${staffList.length + 1}`,
+        name: res?.name || newStaff.name,
+        email: res?.email || newStaff.email,
+        phone: res?.phone || newStaff.phone || '',
+        role: res?.role || newStaff.role,
+        branch: newStaff.branch || 'Main Branch',
+        status: 'Active',
+        pinSet: true,
+        lastActive: 'Active',
+        avatarBg: 'bg-teal-600 text-white'
+      };
+      setStaffList((prev) => [created, ...prev]);
+      showToast(`Team member ${newStaff.name} successfully registered in database!`);
+    } catch (err) {
+      console.error('Failed to invite staff:', err);
+      showToast('Error saving staff member to database');
+    }
 
-    const updated = [created, ...staffList];
-    setStaffList(updated);
-    localStorage.setItem('klyro_staff', JSON.stringify(updated));
     setShowInviteDrawer(false);
-    showToast(`Invitation and setup link sent to ${newStaff.email}`);
     setNewStaff({
       name: '',
       email: '',
       phone: '',
-      role: 'Cashier',
-      branch: 'Spice Route Café',
+      role: 'CASHIER',
+      branch: 'Main Branch',
       quickPin: '1234'
     });
   };

@@ -25,8 +25,10 @@ export default function StockAdjustmentModal({ isOpen, onClose, onSuccess, item,
 
   const handleSubmit = async (e) => {
     e.preventDefault();
-    if (!variant) return setError('Item variant not found');
-    if (!locationId) return setError('Please select a stock location');
+    const resolvedVariantId = variant?.id || item.id;
+    if (!resolvedVariantId) return setError('Item variant not found');
+    const targetLocationId = locationId || setupData?.locations?.[0]?.id;
+    if (!targetLocationId) return setError('Please select a stock location');
 
     setBusy(true);
     setError('');
@@ -35,8 +37,8 @@ export default function StockAdjustmentModal({ isOpen, onClose, onSuccess, item,
       if (mode === 'RECEIVE') {
         if (Number(qty) <= 0) throw new Error('Quantity must be greater than 0');
         await billingApi.receiveStock({
-          locationId,
-          variantId: variant.id,
+          locationId: targetLocationId,
+          variantId: resolvedVariantId,
           qty: String(qty),
           ...(unitCost && { unitCost: String(unitCost) }),
           ...(batchNo.trim() && { batchNo: batchNo.trim() }),
@@ -44,8 +46,8 @@ export default function StockAdjustmentModal({ isOpen, onClose, onSuccess, item,
         });
       } else {
         await billingApi.adjustStock({
-          locationId,
-          variantId: variant.id,
+          locationId: targetLocationId,
+          variantId: resolvedVariantId,
           qtyDelta: String(qty),
           movementType,
           reason: reason.trim() || 'Manual stock adjustment',

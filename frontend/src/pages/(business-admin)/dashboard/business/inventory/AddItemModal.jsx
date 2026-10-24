@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import {
   Boxes,
   Building2,
@@ -55,6 +55,15 @@ export default function AddItemModal({ isOpen, onClose, onSuccess, setupData, bu
   const [requiresPrescription, setRequiresPrescription] = useState(false);
   const [drugSchedule, setDrugSchedule] = useState('');
 
+  useEffect(() => {
+    if (!baseUnitId && setupData?.units?.length) {
+      setBaseUnitId(setupData.units[0].id);
+    }
+    if (!locationId && setupData?.locations?.length) {
+      setLocationId(setupData.locations[0].id);
+    }
+  }, [setupData, baseUnitId, locationId]);
+
   if (!isOpen) return null;
 
   const handleSubmit = async (e) => {
@@ -86,9 +95,9 @@ export default function AddItemModal({ isOpen, onClose, onSuccess, setupData, bu
         ...(drugSchedule.trim() && { drugSchedule: drugSchedule.trim() }),
         tracksBatches,
         tracksExpiry: tracksBatches || !!expiryDate,
-        ...(openingStock && Number(openingStock) > 0 && locationId && {
+        ...(openingStock && Number(openingStock) > 0 && {
           openingStock,
-          locationId,
+          ...( (locationId || setupData?.locations?.[0]?.id) && { locationId: locationId || setupData?.locations?.[0]?.id } ),
           ...(batchNo.trim() && { batchNo: batchNo.trim() }),
           ...(expiryDate && { expiryDate }),
           ...(purchaseRate && { purchaseRate }),
@@ -99,7 +108,14 @@ export default function AddItemModal({ isOpen, onClose, onSuccess, setupData, bu
       onSuccess?.();
       onClose();
     } catch (err) {
-      setError(err?.message || 'Failed to create item. Check inputs.');
+      const apiError = err?.error || err?.response?.data?.error;
+      const details = apiError?.details;
+      setError(
+        (Array.isArray(details) && details.length ? details.join(' ') : apiError?.message) ||
+        err?.response?.data?.message ||
+        err?.message ||
+        'Failed to create item. Check inputs.'
+      );
     } finally {
       setBusy(false);
     }

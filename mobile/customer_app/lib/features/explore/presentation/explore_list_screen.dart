@@ -1,9 +1,12 @@
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
+import 'package:scanloyal_customer/core/image/image_url_optimizer.dart';
 import 'package:scanloyal_customer/core/theme/app_colors.dart';
 import 'package:scanloyal_customer/core/theme/app_radius.dart';
 import 'package:scanloyal_customer/core/theme/app_spacing.dart';
 import 'package:scanloyal_customer/core/theme/app_typography.dart';
+import 'package:scanloyal_customer/core/utils/debouncer.dart';
+import 'package:scanloyal_customer/core/widgets/app_network_image.dart';
 import 'package:scanloyal_customer/core/widgets/app_scaffold.dart';
 import 'package:scanloyal_customer/features/explore/data/sample_explore_data.dart';
 import 'package:scanloyal_customer/features/explore/domain/explore_models.dart';
@@ -17,6 +20,8 @@ final class ExploreListScreen extends StatefulWidget {
 
 final class _ExploreListScreenState extends State<ExploreListScreen> {
   final TextEditingController _searchController = TextEditingController();
+  final Debouncer _searchDebouncer = Debouncer(duration: const Duration(milliseconds: 250));
+  String _debouncedSearchQuery = '';
   String _selectedCategory = 'All';
   String _selectedCity = 'Bhubaneswar';
   String _sortBy = 'Rating';
@@ -33,6 +38,7 @@ final class _ExploreListScreenState extends State<ExploreListScreen> {
 
   @override
   void dispose() {
+    _searchDebouncer.dispose();
     _searchController.dispose();
     super.dispose();
   }
@@ -49,7 +55,7 @@ final class _ExploreListScreenState extends State<ExploreListScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final query = _searchController.text.trim().toLowerCase();
+    final query = _debouncedSearchQuery;
     final merchants = SampleExploreData.merchants.where((m) {
       if (_selectedCategory == 'Cafés' && !m.category.contains('Café')) {
         return false;
@@ -246,7 +252,15 @@ final class _ExploreListScreenState extends State<ExploreListScreen> {
                         Expanded(
                           child: TextField(
                             controller: _searchController,
-                            onChanged: (_) => setState(() {}),
+                            onChanged: (val) {
+                              _searchDebouncer.run(() {
+                                if (mounted) {
+                                  setState(() {
+                                    _debouncedSearchQuery = val.trim().toLowerCase();
+                                  });
+                                }
+                              });
+                            },
                             style: AppTypography.bodyMedium,
                             decoration: InputDecoration(
                               hintText: 'Search cafés, dining, stores...',
@@ -265,7 +279,10 @@ final class _ExploreListScreenState extends State<ExploreListScreen> {
                             color: AppColors.outline,
                             onPressed: () {
                               _searchController.clear();
-                              setState(() {});
+                              _searchDebouncer.cancel();
+                              setState(() {
+                                _debouncedSearchQuery = '';
+                              });
                             },
                           )
                         else
@@ -553,12 +570,13 @@ final class _ExploreListScreenState extends State<ExploreListScreen> {
                   height: 160,
                   width: double.infinity,
                   color: AppColors.surfaceContainerHigh,
-                  child: Center(
-                    child: Icon(
-                      merchant.icon,
-                      size: 48,
-                      color: AppColors.outline,
-                    ),
+                  child: AppNetworkImage(
+                    imageUrl: merchant.coverUrl,
+                    height: 160,
+                    width: double.infinity,
+                    category: ImageCategory.merchantCard,
+                    fit: BoxFit.cover,
+                    fallbackIcon: merchant.icon,
                   ),
                 ),
 

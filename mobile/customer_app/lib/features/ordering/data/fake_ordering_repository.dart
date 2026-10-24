@@ -1,3 +1,4 @@
+import 'package:scanloyal_customer/core/cache/local_first_resource.dart';
 import 'package:scanloyal_customer/features/ordering/domain/ordering_models.dart';
 import 'package:scanloyal_customer/features/ordering/domain/ordering_repository.dart';
 import 'package:uuid/uuid.dart';
@@ -64,10 +65,26 @@ final class FakeOrderingRepository implements OrderingRepository {
   }
 
   @override
+  Stream<ResourceState<List<RestaurantMenuItem>>> watchMenuItems({
+    String? branchId,
+    String? category,
+    bool forceRefresh = false,
+  }) async* {
+    yield const ResourceState(status: ResourceStatus.loading);
+    final items = await getMenuItems(branchId: branchId, category: category);
+    yield ResourceState(
+      data: items,
+      status: ResourceStatus.fresh,
+      lastUpdated: DateTime.now(),
+    );
+  }
+
+  @override
   Future<RestaurantOrder> placeOrder({
     required String tableNumber,
     required List<OrderCartItem> items,
     String? instructions,
+    String? operationId,
   }) async {
     await Future.delayed(const Duration(milliseconds: 400));
     final subtotal = items.fold<double>(0.0, (sum, i) => sum + i.totalPrice);
@@ -101,5 +118,10 @@ final class FakeOrderingRepository implements OrderingRepository {
       status: 'PREPARING',
       createdAt: DateTime.now().subtract(const Duration(minutes: 5)),
     );
+  }
+
+  @override
+  Stream<RestaurantOrder> watchOrder(String orderId) async* {
+    yield await getOrder(orderId);
   }
 }

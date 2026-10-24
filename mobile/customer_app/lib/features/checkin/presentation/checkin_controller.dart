@@ -11,12 +11,18 @@ part 'checkin_controller.g.dart';
 
 @riverpod
 class CheckInController extends _$CheckInController {
+  bool _disposed = false;
+
   @override
-  FutureOr<CheckInResult?> build() => null;
+  FutureOr<CheckInResult?> build() {
+    _disposed = false;
+    ref.onDispose(() => _disposed = true);
+    return null;
+  }
 
   Future<bool> scanAndSubmit(String rawValue) async {
     state = const AsyncLoading();
-    state = await AsyncValue.guard(() async {
+    final next = await AsyncValue.guard(() async {
       final parsed = QrPayloadParser.parse(rawValue);
       final location = await ref
           .read(locationServiceProvider)
@@ -29,13 +35,23 @@ class CheckInController extends _$CheckInController {
               longitude: location.longitude,
             ),
           );
-      ref.invalidate(dashboardControllerProvider);
+      try {
+        ref.invalidate(dashboardControllerProvider);
+      } catch (_) {}
       return result;
     });
-    return !state.hasError;
+    if (!_disposed) {
+      state = next;
+      return !state.hasError;
+    }
+    return false;
   }
 
-  void reset() => state = const AsyncData(null);
+  void reset() {
+    if (!_disposed) {
+      state = const AsyncData(null);
+    }
+  }
 }
 
 @Riverpod(keepAlive: true)

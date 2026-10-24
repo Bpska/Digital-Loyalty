@@ -1,3 +1,4 @@
+import 'package:scanloyal_customer/core/cache/local_first_resource.dart';
 import 'package:scanloyal_customer/features/dashboard/domain/dashboard_models.dart';
 import 'package:scanloyal_customer/features/dashboard/domain/dashboard_repository.dart';
 
@@ -59,6 +60,19 @@ final class FakeDashboardRepository implements DashboardRepository {
           summary: '+1 stamp',
         ),
       ],
+    );
+  }
+
+  @override
+  Stream<ResourceState<CustomerDashboard>> watchDashboard({
+    bool forceRefresh = false,
+  }) async* {
+    yield const ResourceState(status: ResourceStatus.loading);
+    final data = await loadDashboard(forceRefresh: forceRefresh);
+    yield ResourceState(
+      data: data,
+      status: ResourceStatus.fresh,
+      lastUpdated: DateTime.now(),
     );
   }
 }

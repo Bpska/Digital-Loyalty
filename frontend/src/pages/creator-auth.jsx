@@ -124,8 +124,10 @@ export default function CreatorAuth() {
       <div className="max-w-7xl mx-auto px-4 sm:px-6 h-16 sm:h-20 flex items-center justify-between">
         {/* Logo */}
         <Link to="/" className="flex items-center space-x-2.5 shrink-0">
-          <div className="w-9 h-9 bg-black rounded-lg flex items-center justify-center font-bold text-white text-sm">SL</div>
-          <span className="text-lg font-bold text-[#0F172A] tracking-tight hidden sm:block">Scanloyal</span>
+          <div className="w-9 h-9 bg-slate-950 border border-slate-700/80 rounded-lg p-1 flex items-center justify-center shrink-0">
+            <img src="/brand/01-SVG/HeyLane-Symbol.svg" alt="HeyLane" className="w-full h-full object-contain" />
+          </div>
+          <img src="/brand/01-SVG/HeyLane-Master.svg" alt="HeyLane" className="h-6 w-auto object-contain hidden sm:block" />
         </Link>
 
         {/* Center Tag */}
@@ -235,7 +237,7 @@ export default function CreatorAuth() {
         <h1 className="mt-3 text-2xl sm:text-3xl font-black text-[#0F172A] tracking-tight">
           Earn <span className="text-[#F97316]">10% Commission</span>
         </h1>
-        <p className="text-xs sm:text-sm text-[#64748B] mt-1">Refer businesses to Scanloyal and get paid for every conversion.</p>
+        <p className="text-xs sm:text-sm text-[#64748B] mt-1">Refer businesses to HeyLane and get paid for every conversion.</p>
       </div>
 
       {/* Card */}
@@ -506,7 +508,7 @@ export default function CreatorAuth() {
 
         {/* Footer Note */}
         <p className="text-center text-[10px] text-[#64748B] mt-5 px-4">
-          By applying, you agree to Scanloyal's{" "}
+          By applying, you agree to HeyLane's{" "}
           <Link to="/partner-program" className="text-[#F97316] font-semibold hover:underline">
             Partner Program Terms
           </Link>

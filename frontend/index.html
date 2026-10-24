@@ -1,70 +1,39 @@
-<!DOCTYPE html>
-<html lang="en">
-
+<!doctype html>
+<html lang="en-IN">
 <head>
   <meta charset="UTF-8" />
-  <link rel="icon" type="image/jpeg" href="/Logo.jpeg" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <meta name="theme-color" content="#FF6A00" />
-  <link rel="apple-touch-icon" href="/Logo.jpeg" />
+  <meta name="theme-color" content="#007F5F" />
+  <link rel="icon" type="image/svg+xml" href="/assets/brand/HeyLane-Symbol.svg" />
+  <link rel="apple-touch-icon" href="/assets/social/heylane-social.png" />
   <link rel="manifest" href="/manifest.json" />
-  <title>Logisaar Loyalty | ScanLoyal - Digital Loyalty Voucher</title>
-  <meta name="description" content="Logisaar Loyalty presents ScanLoyal - a premium digital loyalty stamp card platform. Boost customer retention with secure QR check-ins, automated rewards, and real-time retail analytics by Logisaar." />
-  <meta name="keywords" content="Logisaar, Logisaar Loyalty, ScanLoyal, loyalty program, digital stamp card, customer retention, QR code check-in, retail analytics, SaaS loyalty, customer reward program" />
-  <meta name="author" content="Logisaar Technologies Private Limited" />
-  <meta property="og:title" content="Logisaar Loyalty | ScanLoyal - Digital Loyalty Voucher" />
-  <meta property="og:description" content="Logisaar Loyalty presents ScanLoyal - a premium digital loyalty stamp card platform. Boost customer retention with secure QR check-ins, automated rewards, and real-time retail analytics by Logisaar." />
-  <meta property="og:image" content="/new.png" />
+  <title>HeyLane | Billing, Business Tools &amp; Customer Connections</title>
+  <meta name="description" content="Bring billing, stock, daily operations, loyalty and customer conversations together. Explore HeyLane for grocery, retail, restaurants and more." />
+  <meta name="robots" content="index,follow" />
+  <meta name="author" content="HeyLane" />
+  <link rel="canonical" href="https://heylane.in/" />
+  <meta property="og:title" content="HeyLane | Billing, Business Tools &amp; Customer Connections" />
+  <meta property="og:description" content="Bring billing, stock, daily operations, loyalty and customer conversations together." />
+  <meta property="og:image" content="https://heylane.in/assets/social/heylane-social.png" />
   <meta name="twitter:card" content="summary_large_image" />
-
-  <!-- Preconnect to Google Fonts to eliminate DNS lookup latency -->
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <!-- Non-blocking font load: media=print swapped to all on load (no render block) -->
-  <link
-    rel="stylesheet"
-    href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&family=Plus+Jakarta+Sans:wght@500;600;700;800&family=JetBrains+Mono:wght@400;500&display=swap"
-    media="print"
-    onload="this.media='all'"
-  />
-  <noscript>
-    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&family=Plus+Jakarta+Sans:wght@500;600;700;800&family=JetBrains+Mono:wght@400;500&display=swap" />
-  </noscript>
-
-  <!-- Google Sign-In (async defer — does not block page render) -->
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&amp;family=Plus+Jakarta+Sans:wght@500;600;700;800&amp;family=JetBrains+Mono:wght@400;500&amp;display=swap" media="print" onload="this.media='all'" />
+  <noscript><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&amp;display=swap" /></noscript>
+  <script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"Organization","@id":"https://heylane.in/#organization","name":"HeyLane","url":"https://heylane.in/","logo":{"@type":"ImageObject","url":"https://heylane.in/assets/brand/HeyLane-Master.svg"}},{"@type":"WebSite","@id":"https://heylane.in/#website","url":"https://heylane.in/","name":"HeyLane","publisher":{"@id":"https://heylane.in/#organization"},"inLanguage":"en-IN"}]}</script>
   <script src="https://accounts.google.com/gsi/client" async defer></script>
-  <!-- Razorpay (async defer — loaded only when payment flow starts) -->
   <script src="https://checkout.razorpay.com/v1/checkout.js" async defer></script>
 </head>
-
 <body>
-  <noscript>
-    <h1>ScanLoyal - Digital Loyalty Voucher SaaS</h1>
-    <p>Modern digital stamp cards and GPS location verification for storefront customer retention. Subsidiary of Logisaar Technologies Private Limited.</p>
-  </noscript>
+  <noscript><main><h1>HeyLane</h1><p>Billing, stock, daily operations, loyalty and customer conversations in one connected platform.</p></main></noscript>
   <div id="root"></div>
   <script type="module" src="/src/main.jsx"></script>
-
   <script>
-    // Register lightweight service worker for native mobile notifications
     if ('serviceWorker' in navigator) {
       window.addEventListener('load', function () {
-        navigator.serviceWorker.register('/sw.js').then(function (registration) {
-          console.log('ServiceWorker registration successful with scope: ', registration.scope);
-        }).catch(function (err) {
-          console.log('ServiceWorker registration failed: ', err);
-        });
-      });
-    }
-    // Clear cache storage to ensure browser fetches the latest bundles
-    if ('caches' in window) {
-      caches.keys().then(function (names) {
-        for (let name of names) {
-          caches.delete(name);
-        }
+        navigator.serviceWorker.register('/sw.js').catch(function () {});
       });
     }
   </script>
 </body>
-
 </html>

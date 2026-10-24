@@ -1,22 +1,26 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import 'package:scanloyal_customer/core/image/image_url_optimizer.dart';
 import 'package:scanloyal_customer/core/theme/app_colors.dart';
 import 'package:scanloyal_customer/core/theme/app_radius.dart';
 import 'package:scanloyal_customer/core/theme/app_spacing.dart';
 import 'package:scanloyal_customer/core/theme/app_typography.dart';
+import 'package:scanloyal_customer/core/widgets/app_network_image.dart';
+import 'package:scanloyal_customer/features/auth/presentation/session_controller.dart';
 
 /// Screen 53 — Profile Hub
 /// High-density user profile overview featuring tier status,
 /// engagement metrics, milestone progress, quick activity links,
 /// preferences, support shortcuts, and logout.
-final class ProfileHubScreen extends StatefulWidget {
+final class ProfileHubScreen extends ConsumerStatefulWidget {
   const ProfileHubScreen({super.key});
 
   @override
-  State<ProfileHubScreen> createState() => _ProfileHubScreenState();
+  ConsumerState<ProfileHubScreen> createState() => _ProfileHubScreenState();
 }
 
-final class _ProfileHubScreenState extends State<ProfileHubScreen> {
+final class _ProfileHubScreenState extends ConsumerState<ProfileHubScreen> {
   void _confirmLogout() {
     showDialog<void>(
       context: context,
@@ -34,8 +38,9 @@ final class _ProfileHubScreenState extends State<ProfileHubScreen> {
             child: Text('Cancel', style: AppTypography.labelLarge.copyWith(color: AppColors.onSurfaceVariant)),
           ),
           FilledButton(
-            onPressed: () {
+            onPressed: () async {
               Navigator.of(dialogCtx).pop();
+              await ref.read(sessionControllerProvider.notifier).logout();
               if (mounted) {
                 ScaffoldMessenger.of(context).showSnackBar(
                   const SnackBar(
@@ -43,7 +48,7 @@ final class _ProfileHubScreenState extends State<ProfileHubScreen> {
                     behavior: SnackBarBehavior.floating,
                   ),
                 );
-                context.go('/auth/login');
+                context.go('/login');
               }
             },
             style: FilledButton.styleFrom(
@@ -107,10 +112,21 @@ final class _ProfileHubScreenState extends State<ProfileHubScreen> {
                             border: Border.all(color: AppColors.primaryFixed, width: 2),
                           ),
                           clipBehavior: Clip.antiAlias,
-                          child: Image.network(
-                            'https://lh3.googleusercontent.com/aida-public/AB6AXuAfXsLUle8wqjYzgc3HhMFVcIdzGcAqTLgxvOppqvx9j_PNrCZqkSh-9y642mgKGyANOpYHiNO8ML-BRqnZO_mqi1uDMVYXGoxh-WHWGrwZnDMps_ecQNYb6aGQZkgWjb-lgrlvWFIia6XW9Gp3ArRauHN63RUdDFDW7H7KM0GcpJQxhouIFLKexIZMd9NfRZEx6xceZnJwwOJJVckk3tKNuODMWfH-tn3lenf_dgu5MCmmIYqERft9vw',
+                          child: AppNetworkImage(
+                            imageUrl:
+                                'https://lh3.googleusercontent.com/aida-public/AB6AXuAfXsLUle8wqjYzgc3HhMFVcIdzGcAqTLgxvOppqvx9j_PNrCZqkSh-9y642mgKGyANOpYHiNO8ML-BRqnZO_mqi1uDMVYXGoxh-WHWGrwZnDMps_ecQNYb6aGQZkgWjb-lgrlvWFIia6XW9Gp3ArRauHN63RUdDFDW7H7KM0GcpJQxhouIFLKexIZMd9NfRZEx6xceZnJwwOJJVckk3tKNuODMWfH-tn3lenf_dgu5MCmmIYqERft9vw',
                             fit: BoxFit.cover,
-                            errorBuilder: (_, __, ___) => Center(
+                            category: ImageCategory.logo,
+                            placeholder: (_) => Center(
+                              child: Text(
+                                'RM',
+                                style: AppTypography.headlineSmall.copyWith(
+                                  color: AppColors.primary,
+                                  fontWeight: FontWeight.bold,
+                                ),
+                              ),
+                            ),
+                            errorWidget: (_) => Center(
                               child: Text(
                                 'RM',
                                 style: AppTypography.headlineSmall.copyWith(

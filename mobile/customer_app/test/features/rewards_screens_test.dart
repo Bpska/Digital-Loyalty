@@ -1,10 +1,13 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:scanloyal_customer/core/theme/app_theme.dart';
+import 'package:scanloyal_customer/features/rewards/data/fake_rewards_repository.dart';
 import 'package:scanloyal_customer/features/rewards/presentation/bharatperks_loyalty_rewards_screen.dart';
 import 'package:scanloyal_customer/features/rewards/presentation/reward_redeemed_screen.dart';
 import 'package:scanloyal_customer/features/rewards/presentation/rewards_screen.dart';
+import 'package:scanloyal_customer/features/rewards/presentation/rewards_controller.dart';
 
 Widget _wrap(Widget child) {
   final router = GoRouter(
@@ -23,23 +26,22 @@ Widget _wrap(Widget child) {
         path: '/coupons/:id/counter',
         builder: (_, __) => const SizedBox(),
       ),
-      GoRoute(
-        path: '/wallet/cards/:id',
-        builder: (_, __) => const SizedBox(),
-      ),
+      GoRoute(path: '/wallet/cards/:id', builder: (_, __) => const SizedBox()),
     ],
   );
 
-  return MaterialApp.router(
-    theme: AppTheme.lightTheme,
-    routerConfig: router,
+  return ProviderScope(
+    overrides: [
+      rewardsRepositoryProvider.overrideWithValue(FakeRewardsRepository()),
+    ],
+    child: MaterialApp.router(theme: AppTheme.lightTheme, routerConfig: router),
   );
 }
 
 void main() {
   group('Batch 8 — Rewards & Milestones Screens', () {
     testWidgets(
-      'RewardsScreen renders categories, status filters, active rewards, and almost-ready milestones',
+      'RewardsScreen renders live repository rewards and points activity',
       (tester) async {
         tester.view.physicalSize = const Size(1080, 2400);
         tester.view.devicePixelRatio = 2.0;
@@ -51,35 +53,11 @@ void main() {
         await tester.pumpWidget(_wrap(const RewardsScreen()));
         await tester.pumpAndSettle();
 
-        // 1. Header & Top category tabs
-        expect(find.text('Rewards'), findsWidgets);
-        expect(find.text('Loyalty cards (4)'), findsOneWidget);
-        expect(find.text('Rewards (2)'), findsOneWidget);
-        expect(find.text('Coupons (5)'), findsOneWidget);
-
-        // 2. Status filters
-        expect(find.text('Ready'), findsOneWidget);
-        expect(find.text('Redeemed'), findsOneWidget);
-        expect(find.text('Expired'), findsOneWidget);
-
-        // 3. Dual unlocked reward cards
-        expect(find.text('Masala Brew Café'), findsWidgets);
-        expect(find.text('Free Cold Coffee'), findsOneWidget);
-        expect(find.text('Spice Route Kitchen'), findsOneWidget);
-        expect(find.text('Free Starter or Dessert'), findsOneWidget);
-
-        // 4. Milestone tracker card
-        expect(find.text('Almost Ready'), findsOneWidget);
-        expect(find.text('Glow Studio'), findsOneWidget);
-        expect(find.text('Complimentary Hair Spa'), findsOneWidget);
-
-        // 5. Help tip
-        expect(find.text('How to use rewards'), findsOneWidget);
-
-        // 6. Test filter switching
-        await tester.tap(find.text('Redeemed'));
-        await tester.pumpAndSettle();
-        expect(find.text('Past Redeemed Rewards'), findsOneWidget);
+        expect(find.text('Rewards'), findsOneWidget);
+        expect(find.text('Available rewards'), findsOneWidget);
+        expect(find.text('Free signature coffee'), findsOneWidget);
+        expect(find.text('Points activity'), findsOneWidget);
+        expect(find.textContaining('Visit reward - '), findsOneWidget);
       },
     );
 
@@ -93,9 +71,7 @@ void main() {
           tester.view.resetDevicePixelRatio();
         });
 
-        await tester.pumpWidget(
-          _wrap(const BharatPerksLoyaltyRewardsScreen()),
-        );
+        await tester.pumpWidget(_wrap(const BharatPerksLoyaltyRewardsScreen()));
         // Note: Screen uses an infinite repeating pulse animation; pump with explicit duration
         await tester.pump();
         await tester.pump(const Duration(milliseconds: 300));
@@ -146,7 +122,10 @@ void main() {
 
         // 2. Fresh Stamp Cycle (10-stamp grid)
         expect(find.text('FRESH CYCLE INITIATED'), findsOneWidget);
-        expect(find.text('Your new card has started — 0/10 stamps'), findsOneWidget);
+        expect(
+          find.text('Your new card has started — 0/10 stamps'),
+          findsOneWidget,
+        );
         expect(find.text('0/10 completed'), findsOneWidget);
         expect(find.text('10 visits to next reward'), findsOneWidget);
 

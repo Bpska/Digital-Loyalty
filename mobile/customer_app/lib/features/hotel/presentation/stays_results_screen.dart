@@ -1,9 +1,11 @@
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
+import 'package:scanloyal_customer/core/image/image_url_optimizer.dart';
 import 'package:scanloyal_customer/core/theme/app_colors.dart';
 import 'package:scanloyal_customer/core/theme/app_radius.dart';
 import 'package:scanloyal_customer/core/theme/app_spacing.dart';
 import 'package:scanloyal_customer/core/theme/app_typography.dart';
+import 'package:scanloyal_customer/core/widgets/app_network_image.dart';
 import 'package:scanloyal_customer/core/widgets/app_scaffold.dart';
 
 final class StaysResultsScreen extends StatefulWidget {
@@ -103,6 +105,7 @@ final class _StaysResultsScreenState extends State<StaysResultsScreen> {
       body: Stack(
         children: [
           CustomScrollView(
+            key: const PageStorageKey('stays_results_scroll_key'),
             slivers: [
               // 1. App Bar Header
               SliverAppBar(
@@ -610,14 +613,13 @@ final class _StaysResultsScreenState extends State<StaysResultsScreen> {
                 height: 190,
                 width: double.infinity,
                 color: AppColors.surfaceContainer,
-                child: Image.network(
-                  hotel['image'] as String,
+                child: AppNetworkImage(
+                  imageUrl: hotel['image'] as String,
+                  height: 190,
+                  width: double.infinity,
+                  category: ImageCategory.hotelResult,
                   fit: BoxFit.cover,
-                  errorBuilder: (_, __, ___) => Container(
-                    color: AppColors.surfaceContainer,
-                    child: const Icon(Icons.hotel_rounded,
-                        size: 48, color: AppColors.outline),
-                  ),
+                  fallbackIcon: Icons.hotel_rounded,
                 ),
               ),
 

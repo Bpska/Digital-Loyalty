@@ -13,8 +13,6 @@ import type { LoginDto } from './dto/login.dto';
 import type { RefreshDto } from './dto/refresh.dto';
 import type { RegisterBusinessDto } from './dto/register-business.dto';
 import type { RegisterCustomerDto } from './dto/register-customer.dto';
-import type { ForgotPasswordDto } from './dto/forgot-password.dto';
-import type { ResetPasswordDto } from './dto/reset-password.dto';
 import type { ChangePasswordDto } from './dto/change-password.dto';
 import type {
   AuthenticationResult,
@@ -250,112 +248,26 @@ export class IdentityService {
     return result.count;
   }
 
-  // ─── Forgot-password flow ───────────────────────────────────────────────────
-
-  /**
-   * Step 1: User submits their email → we create an OTP challenge and return a
-   * short-lived signed reset token. In production, the OTP must be sent via
-   * email/SMS. The reset token is returned in the response ONLY for development
-   * convenience — in production, only the OTP reaches the user inbox.
-   */
-  async forgotPassword(dto: ForgotPasswordDto): Promise<{ message: string; resetToken?: string }> {
-    const email = dto.email.trim().toLowerCase();
+  async me(userId: string) {
     const user = await this.prisma.user.findUnique({
-      where: { email },
-      select: { id: true, isActive: true, deletedAt: true },
-    });
-
-    // Always return success to prevent user-enumeration attacks.
-    if (!user || !user.isActive || user.deletedAt) {
-      return { message: 'If the email is registered you will receive a reset code shortly.' };
-    }
-
-    const otp = String(Math.floor(100_000 + Math.random() * 900_000));
-    const expiresAt = new Date(Date.now() + 15 * 60 * 1_000); // 15 minutes
-
-    // Invalidate any existing password-reset OTPs for this user.
-    await this.prisma.otpChallenge.updateMany({
-      where: { userId: user.id, purpose: 'PASSWORD_RESET', usedAt: null, expiresAt: { gt: new Date() } },
-      data: { usedAt: new Date() },
-    });
-
-    const challenge = await this.prisma.otpChallenge.create({
-      data: {
-        id: randomBytes(16).toString('hex'),
-        userId: user.id,
-        purpose: 'PASSWORD_RESET',
-        code: await argon2.hash(otp, { type: argon2.argon2id }),
-        expiresAt,
+      where: { id: userId },
+      select: {
+        id: true,
+        email: true,
+        name: true,
+        phone: true,
+        platformRole: true,
+        createdAt: true,
+        memberships: {
+          where: { deletedAt: null },
+          include: { business: true },
+        },
       },
     });
-
-    // TODO (production): send OTP via email/SMS here.
-    // e.g., await this.mailerService.sendPasswordReset(email, otp);
-
-    // Sign a short-lived reset token embedding the challenge ID.
-    const resetToken = this.signResetToken(challenge.id, user.id);
-
-    const isProduction = this.config.get('NODE_ENV', { infer: true }) === 'production';
-    return {
-      message: 'If the email is registered you will receive a reset code shortly.',
-      // Expose token only in development for easy testing.
-      ...(!isProduction ? { resetToken } : {}),
-    };
-  }
-
-  /**
-   * Step 2: User submits OTP from their inbox + the reset token → we verify
-   * both and then re-hash the new password.
-   */
-  async resetPassword(dto: ResetPasswordDto): Promise<{ success: true }> {
-    let payload: { sub: string; challengeId: string };
-    try {
-      payload = this.verifyResetToken(dto.resetToken);
-    } catch {
-      throw new DomainException(ErrorCode.AUTH_TOKEN_INVALID, 'Invalid or expired reset token', HttpStatus.BAD_REQUEST);
+    if (!user) {
+      throw new DomainException(ErrorCode.RESOURCE_NOT_FOUND, 'User not found', HttpStatus.NOT_FOUND);
     }
-
-    const challenge = await this.prisma.otpChallenge.findUnique({
-      where: { id: payload.challengeId },
-      select: { id: true, userId: true, code: true, expiresAt: true, usedAt: true, resendCount: true },
-    });
-
-    if (
-      !challenge ||
-      challenge.userId !== payload.sub ||
-      challenge.usedAt ||
-      challenge.expiresAt <= new Date()
-    ) {
-      throw new DomainException(ErrorCode.AUTH_TOKEN_INVALID, 'Reset code is invalid or has expired', HttpStatus.BAD_REQUEST);
-    }
-
-    const isOtpValid = await argon2.verify(challenge.code, dto.otp);
-    if (!isOtpValid) {
-      // Increment failed attempts; invalidate after 5.
-      const newCount = (challenge.resendCount ?? 0) + 1;
-      if (newCount >= 5) {
-        await this.prisma.otpChallenge.update({ where: { id: challenge.id }, data: { usedAt: new Date() } });
-        throw new DomainException(ErrorCode.AUTH_TOKEN_INVALID, 'Too many incorrect attempts. Request a new reset code.', HttpStatus.BAD_REQUEST);
-      }
-      await this.prisma.otpChallenge.update({ where: { id: challenge.id }, data: { resendCount: newCount } });
-      throw new DomainException(ErrorCode.AUTH_TOKEN_INVALID, 'Incorrect reset code', HttpStatus.BAD_REQUEST);
-    }
-
-    const newHash = await argon2.hash(dto.newPassword, { type: argon2.argon2id });
-
-    await this.prisma.$transaction([
-      // Mark OTP as consumed.
-      this.prisma.otpChallenge.update({ where: { id: challenge.id }, data: { usedAt: new Date() } }),
-      // Update password.
-      this.prisma.user.update({ where: { id: challenge.userId }, data: { passwordHash: newHash } }),
-      // Revoke ALL sessions — force re-login on new password.
-      this.prisma.authSession.updateMany({
-        where: { userId: challenge.userId, revokedAt: null },
-        data: { revokedAt: new Date(), revokeReason: 'PASSWORD_RESET' },
-      }),
-    ]);
-
-    return { success: true };
+    return user;
   }
 
   // ─── Authenticated password change ──────────────────────────────────────────
@@ -400,29 +312,6 @@ export class IdentityService {
       }),
     ]);
     return { deleted: true };
-  }
-
-  // ─── Reset-token signing (HMAC-SHA256, not JWT to avoid DB lookup) ──────────
-
-  private signResetToken(challengeId: string, userId: string): string {
-    const secret = this.config.get('JWT_ACCESS_SECRET', { infer: true });
-    const expiresAt = Date.now() + 15 * 60 * 1_000;
-    const payload = `${challengeId}.${userId}.${expiresAt}`;
-    const sig = createHmac('sha256', secret).update(payload).digest('base64url');
-    return Buffer.from(`${payload}.${sig}`).toString('base64url');
-  }
-
-  private verifyResetToken(token: string): { sub: string; challengeId: string } {
-    const decoded = Buffer.from(token, 'base64url').toString();
-    const parts = decoded.split('.');
-    if (parts.length !== 4) throw new Error('Malformed');
-    const [challengeId, userId, expiresAtStr, sig] = parts;
-    const secret = this.config.get('JWT_ACCESS_SECRET', { infer: true });
-    const payload = `${challengeId}.${userId}.${expiresAtStr}`;
-    const expected = createHmac('sha256', secret).update(payload).digest('base64url');
-    if (expected !== sig) throw new Error('Invalid signature');
-    if (Date.now() > Number(expiresAtStr)) throw new Error('Expired');
-    return { sub: userId, challengeId };
   }
 
   private async createSession(

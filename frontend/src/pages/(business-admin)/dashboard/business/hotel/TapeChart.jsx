@@ -196,95 +196,37 @@ export default function TapeChartPage() {
                         ></div>
                       ))}
 
-                      {/* Mock Booking Bars overlaying the grid */}
-                      {room.number === '302' && (
-                        <div
-                          onClick={() =>
-                            setSelectedBooking({
-                              id: 'HTL-9402',
-                              guest: 'Ramesh Kothari',
-                              room: '302',
-                              span: '09 Oct – 11 Oct (2N)',
-                              balance: 4794,
-                              source: 'Direct Walk-in'
-                            })
-                          }
-                          style={{ left: '7.14%', width: '14.28%' }}
-                          className="absolute top-1.5 bottom-1.5 rounded-lg bg-teal-600 text-white px-2 py-1 text-[11px] font-bold shadow-sm flex items-center justify-between cursor-pointer hover:bg-teal-700 transition-all z-5"
-                        >
-                          <span className="truncate">Ramesh Kothari (2N)</span>
-                          <span className="text-[9px] bg-teal-800 px-1 rounded">₹4,794</span>
-                        </div>
-                      )}
-
-                      {room.number === '105' && (
-                        <div
-                          onClick={() =>
-                            setSelectedBooking({
-                              id: 'HTL-9403',
-                              guest: 'Priya Sundaram',
-                              room: '105',
-                              span: '08 Oct – 11 Oct (3N)',
-                              balance: 0,
-                              source: 'MakeMyTrip'
-                            })
-                          }
-                          style={{ left: '0%', width: '21.42%' }}
-                          className="absolute top-1.5 bottom-1.5 rounded-lg bg-rose-600 text-white px-2 py-1 text-[11px] font-bold shadow-sm flex items-center justify-between cursor-pointer hover:bg-rose-700 transition-all z-5"
-                        >
-                          <span className="truncate">Priya Sundaram (MMT - 3N)</span>
-                          <span className="text-[9px] bg-rose-800 px-1 rounded">Paid</span>
-                        </div>
-                      )}
-
-                      {room.number === '109' && (
-                        <div
-                          onClick={() =>
-                            setSelectedBooking({
-                              id: 'HTL-9404',
-                              guest: 'Dr. Arvind Rao',
-                              room: '109',
-                              span: '09 Oct – 12 Oct (3N)',
-                              balance: 0,
-                              source: 'Website Engine'
-                            })
-                          }
-                          style={{ left: '7.14%', width: '21.42%' }}
-                          className="absolute top-1.5 bottom-1.5 rounded-lg bg-indigo-600 text-white px-2 py-1 text-[11px] font-bold shadow-sm flex items-center justify-between cursor-pointer hover:bg-indigo-700 transition-all z-5"
-                        >
-                          <span className="truncate">Dr. Arvind Rao (3N)</span>
-                          <span className="text-[9px] bg-indigo-800 px-1 rounded">Paid</span>
-                        </div>
-                      )}
-
-                      {room.number === '307' && (
-                        <div
-                          onClick={() =>
-                            setSelectedBooking({
-                              id: 'HTL-9418',
-                              guest: 'Aditya Singhania',
-                              room: '307',
-                              span: '09 Oct – 14 Oct (5N)',
-                              balance: 0,
-                              source: 'Corporate VIP'
-                            })
-                          }
-                          style={{ left: '7.14%', width: '35.7%' }}
-                          className="absolute top-1.5 bottom-1.5 rounded-lg bg-purple-600 text-white px-2 py-1 text-[11px] font-bold shadow-sm flex items-center justify-between cursor-pointer hover:bg-purple-700 transition-all z-5"
-                        >
-                          <span className="truncate">Aditya Singhania (Royal Penthouse - 5N)</span>
-                          <span className="text-[9px] bg-purple-800 px-1 rounded">VIP</span>
-                        </div>
-                      )}
-
-                      {room.number === '204' && (
-                        <div
-                          style={{ left: '7.14%', width: '14.28%' }}
-                          className="absolute top-1.5 bottom-1.5 rounded-lg bg-teal-600 text-white px-2 py-1 text-[11px] font-bold shadow-sm flex items-center justify-between cursor-pointer hover:bg-teal-700 transition-all z-5"
-                        >
-                          <span className="truncate">Manish Verma (2N)</span>
-                        </div>
-                      )}
+                      {/* Live Booking Bars overlaying the grid */}
+                      {bookings
+                        .filter(
+                          (b) =>
+                            b.roomId === room.id ||
+                            b.roomNumber === room.number ||
+                            b.room?.roomNumber === room.number ||
+                            b.room?.id === room.id
+                        )
+                        .map((b) => (
+                          <div
+                            key={b.id || b.bookingNumber}
+                            onClick={() =>
+                              setSelectedBooking({
+                                id: b.bookingNumber || b.id,
+                                guest: b.guestName || b.customerName || 'Hotel Guest',
+                                room: room.number,
+                                span: `${b.checkInDate || 'Today'} – ${b.checkOutDate || 'Stay'}`,
+                                balance: Number(b.balanceAmount || b.totalAmount || 0),
+                                source: b.source || 'Direct Walk-in'
+                              })
+                            }
+                            style={{ left: '0%', width: '21.42%' }}
+                            className="absolute top-1.5 bottom-1.5 rounded-lg bg-teal-600 text-white px-2 py-1 text-[11px] font-bold shadow-sm flex items-center justify-between cursor-pointer hover:bg-teal-700 transition-all z-5"
+                          >
+                            <span className="truncate">{b.guestName || b.customerName || 'Guest'}</span>
+                            <span className="text-[9px] bg-teal-800 px-1 rounded">
+                              {b.balanceAmount ? `₹${Number(b.balanceAmount).toLocaleString('en-IN')}` : 'Active'}
+                            </span>
+                          </div>
+                        ))}
                     </div>
                   </div>
                 );

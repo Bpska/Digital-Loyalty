@@ -7,6 +7,10 @@ final class FakeNearbyRepository implements NearbyRepository {
   Future<NearbySnapshot> load({
     double? latitude,
     double? longitude,
+    double? north,
+    double? south,
+    double? east,
+    double? west,
     bool forceRefresh = false,
   }) async {
     const source = [
@@ -33,8 +37,13 @@ final class FakeNearbyRepository implements NearbyRepository {
         category: 'Salon',
       ),
     ];
+    final visible = source.where((item) =>
+      (north == null || item.latitude <= north) &&
+      (south == null || item.latitude >= south) &&
+      (east == null || item.longitude <= east) &&
+      (west == null || item.longitude >= west));
     final items =
-        source
+        visible
             .map(
               (item) => latitude == null || longitude == null
                   ? item

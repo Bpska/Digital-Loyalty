@@ -1,13 +1,16 @@
 import 'package:dio/dio.dart';
 import 'package:scanloyal_customer/core/api/api_client.dart';
+import 'package:scanloyal_customer/core/cache/local_first_resource.dart';
+import 'package:scanloyal_customer/features/hotel/data/drift_hotel_cache.dart';
 import 'package:scanloyal_customer/features/hotel/domain/hotel_models.dart';
 import 'package:scanloyal_customer/features/hotel/domain/hotel_repository.dart';
 import 'package:uuid/uuid.dart';
 
 final class NestHotelRepository implements HotelRepository {
-  NestHotelRepository(this._api);
+  NestHotelRepository(this._api, [this._cache]);
 
   final ApiClient _api;
+  final DriftHotelCache? _cache;
   static const _uuid = Uuid();
 
   static const String defaultPropertyId = '9b1deb4d-3b7d-4bad-9bdd-2b0d7b3dcb6d';
@@ -22,6 +25,12 @@ final class NestHotelRepository implements HotelRepository {
     DateTime? checkOut,
     int? guests,
   }) async {
+    if (_cache != null) {
+      final cached = await _cache.readProperties(destination: destination);
+      if (cached != null && cached.status == ResourceStatus.fresh && cached.data != null) {
+        return cached.data!;
+      }
+    }
     try {
       final response = await _api.dio.get<dynamic>(
         '/public/hotels/properties',
@@ -30,7 +39,7 @@ final class NestHotelRepository implements HotelRepository {
       if (response.data is List) {
         final list = response.data as List<dynamic>;
         if (list.isNotEmpty) {
-          return list.map((item) {
+          final properties = list.map((item) {
             final map = item as Map<String, dynamic>;
             final amenities = (map['amenities'] as List<dynamic>?)
                     ?.map((a) => (a['amenity']?['name'] ?? a['name'])?.toString() ?? '')
@@ -57,10 +66,19 @@ final class NestHotelRepository implements HotelRepository {
                     ],
             );
           }).toList();
+          if (_cache != null && properties.isNotEmpty) {
+            await _cache.writeProperties(destination: destination, properties: properties);
+          }
+          return properties;
         }
       }
     } catch (_) {
-      // Graceful fallback to database seed properties
+      if (_cache != null) {
+        final cached = await _cache.readProperties(destination: destination);
+        if (cached != null && cached.data != null && cached.data!.isNotEmpty) {
+          return cached.data!;
+        }
+      }
     }
 
     return [

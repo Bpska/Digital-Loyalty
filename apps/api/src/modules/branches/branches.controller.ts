@@ -15,6 +15,12 @@ import { UpdateBranchDto } from './dto/update-branch.dto';
 export class BranchesController {
   constructor(private readonly branches: BranchesService) {}
 
+  @Get()
+  @ApiOperation({ summary: 'List branches for the authenticated business' })
+  listCurrent(@CurrentPrincipal() principal: AuthPrincipal) {
+    return this.branches.list(this.business(principal));
+  }
+
   @Get('business/:businessId')
   @ApiOperation({ summary: 'List branches for the authenticated business' })
   list(@CurrentPrincipal() principal: AuthPrincipal, @Param('businessId') businessId: string) {

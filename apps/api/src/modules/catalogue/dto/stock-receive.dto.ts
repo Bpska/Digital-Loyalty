@@ -2,7 +2,7 @@ import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
 import { IsOptional, IsString, IsUUID, Length, Matches } from 'class-validator';
 
 export class StockReceiveDto {
-  @ApiProperty() @IsUUID() locationId!: string;
+  @ApiPropertyOptional() @IsOptional() @IsUUID() locationId?: string;
   @ApiProperty() @IsUUID() variantId!: string;
   @ApiProperty() @Matches(/^\d+(\.\d{1,4})?$/) qty!: string;
   @ApiPropertyOptional() @IsOptional() @Matches(/^\d+(\.\d{1,2})?$/) unitCost?: string;

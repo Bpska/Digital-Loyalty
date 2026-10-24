@@ -15,12 +15,12 @@ class LoginScreen extends ConsumerStatefulWidget {
 }
 
 class _LoginScreenState extends ConsumerState<LoginScreen> {
-  final _phoneController = TextEditingController(text: '9876543210');
+  final _phoneController = TextEditingController();
   final _emailController = TextEditingController();
   final _passwordController = TextEditingController();
   final _formKey = GlobalKey<FormState>();
 
-  bool _useEmailLogin = false;
+  bool _useEmailLogin = true;
   bool _obscurePassword = true;
   bool _submitting = false;
 
@@ -53,13 +53,29 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
     if (!_formKey.currentState!.validate()) return;
     setState(() => _submitting = true);
     final success = await ref.read(sessionControllerProvider.notifier).login(
-          email: _emailController.text,
+          email: _emailController.text.trim(),
           password: _passwordController.text,
         );
     if (mounted) {
       setState(() => _submitting = false);
       if (success) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(
+            content: Text('Logged in successfully!'),
+            backgroundColor: AppColors.deepTeal,
+          ),
+        );
         context.go('/home');
+      } else {
+        final errorMsg =
+            ref.read(sessionControllerProvider.notifier).errorMessage ??
+                'Invalid email or password. Please try again.';
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text(errorMsg),
+            backgroundColor: Colors.red.shade700,
+          ),
+        );
       }
     }
   }
@@ -83,6 +99,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
           _useEmailLogin ? 'Email Login' : 'Mobile Number Login',
           style: theme.textTheme.titleMedium?.copyWith(
             fontWeight: FontWeight.bold,
+            color: AppColors.textPrimary,
           ),
         ),
         actions: [
@@ -247,30 +264,71 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                             TextFormField(
                               controller: _emailController,
                               keyboardType: TextInputType.emailAddress,
+                              style: const TextStyle(
+                                color: Color(0xFF1E242B),
+                                fontSize: 15,
+                                fontWeight: FontWeight.w500,
+                              ),
+                              cursorColor: AppColors.deepTeal,
                               decoration: InputDecoration(
                                 labelText: 'Email address',
-                                prefixIcon: const Icon(Icons.email_outlined),
+                                labelStyle: const TextStyle(color: AppColors.textSecondary),
+                                hintText: 'name@example.com',
+                                hintStyle: const TextStyle(color: AppColors.textMuted),
+                                prefixIcon: const Icon(Icons.email_outlined, color: AppColors.deepTeal),
+                                filled: true,
+                                fillColor: AppColors.surfaceLight,
                                 border: OutlineInputBorder(
                                   borderRadius:
                                       BorderRadius.circular(AppRadius.lg),
+                                  borderSide: const BorderSide(color: AppColors.outlineVariant),
+                                ),
+                                enabledBorder: OutlineInputBorder(
+                                  borderRadius:
+                                      BorderRadius.circular(AppRadius.lg),
+                                  borderSide: const BorderSide(color: AppColors.outlineVariant),
+                                ),
+                                focusedBorder: OutlineInputBorder(
+                                  borderRadius:
+                                      BorderRadius.circular(AppRadius.lg),
+                                  borderSide: const BorderSide(color: AppColors.deepTeal, width: 2),
                                 ),
                               ),
-                              validator: (val) => val == null || !val.contains('@')
-                                  ? 'Enter a valid email'
-                                  : null,
+                              validator: (val) {
+                                if (val == null || val.trim().isEmpty) {
+                                  return 'Email is required';
+                                }
+                                if (!RegExp(r'^[\w\.\-]+@[\w\-]+(\.[a-zA-Z]{2,})+$')
+                                    .hasMatch(val.trim())) {
+                                  return 'Enter a valid email address';
+                                }
+                                return null;
+                              },
                             ),
                             const SizedBox(height: AppSpacing.sm),
                             TextFormField(
                               controller: _passwordController,
                               obscureText: _obscurePassword,
+                              style: const TextStyle(
+                                color: Color(0xFF1E242B),
+                                fontSize: 15,
+                                fontWeight: FontWeight.w500,
+                              ),
+                              cursorColor: AppColors.deepTeal,
                               decoration: InputDecoration(
                                 labelText: 'Password',
-                                prefixIcon: const Icon(Icons.lock_outline),
+                                labelStyle: const TextStyle(color: AppColors.textSecondary),
+                                hintText: '••••••••',
+                                hintStyle: const TextStyle(color: AppColors.textMuted),
+                                prefixIcon: const Icon(Icons.lock_outline, color: AppColors.deepTeal),
+                                filled: true,
+                                fillColor: AppColors.surfaceLight,
                                 suffixIcon: IconButton(
                                   icon: Icon(
                                     _obscurePassword
                                         ? Icons.visibility_outlined
                                         : Icons.visibility_off_outlined,
+                                    color: AppColors.textSecondary,
                                   ),
                                   onPressed: () => setState(
                                     () => _obscurePassword = !_obscurePassword,
@@ -279,11 +337,28 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                                 border: OutlineInputBorder(
                                   borderRadius:
                                       BorderRadius.circular(AppRadius.lg),
+                                  borderSide: const BorderSide(color: AppColors.outlineVariant),
+                                ),
+                                enabledBorder: OutlineInputBorder(
+                                  borderRadius:
+                                      BorderRadius.circular(AppRadius.lg),
+                                  borderSide: const BorderSide(color: AppColors.outlineVariant),
+                                ),
+                                focusedBorder: OutlineInputBorder(
+                                  borderRadius:
+                                      BorderRadius.circular(AppRadius.lg),
+                                  borderSide: const BorderSide(color: AppColors.deepTeal, width: 2),
                                 ),
                               ),
-                              validator: (val) => val == null || val.length < 6
-                                  ? 'Password must be at least 6 characters'
-                                  : null,
+                              validator: (val) {
+                                if (val == null || val.isEmpty) {
+                                  return 'Password is required';
+                                }
+                                if (val.length < 8) {
+                                  return 'Password must be at least 8 characters';
+                                }
+                                return null;
+                              },
                             ),
                             Align(
                               alignment: Alignment.centerRight,
@@ -391,6 +466,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                                         style: TextStyle(
                                           fontWeight: FontWeight.bold,
                                           fontSize: 14,
+                                          color: Color(0xFF1E242B),
                                         ),
                                       ),
                                       Icon(
@@ -416,13 +492,17 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                                       FilteringTextInputFormatter.digitsOnly,
                                       LengthLimitingTextInputFormatter(10),
                                     ],
-                                    style: theme.textTheme.titleMedium?.copyWith(
+                                    style: const TextStyle(
+                                      color: Color(0xFF1E242B),
+                                      fontSize: 16,
                                       fontWeight: FontWeight.w600,
                                       letterSpacing: 1.2,
                                     ),
+                                    cursorColor: AppColors.deepTeal,
                                     decoration: const InputDecoration(
                                       border: InputBorder.none,
                                       hintText: '98765 43210',
+                                      hintStyle: TextStyle(color: AppColors.textMuted, fontSize: 15),
                                     ),
                                   ),
                                 ),

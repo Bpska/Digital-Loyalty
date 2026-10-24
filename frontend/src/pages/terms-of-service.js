@@ -12,11 +12,7 @@ export default function TermsOfService() {
       , React.createElement('header', { className: "sticky top-0 z-50 w-full border-b border-[#EAE3DF]/50 bg-white/75 backdrop-blur-md" }
         , React.createElement('div', { className: "max-w-7xl mx-auto px-6 h-16 flex items-center justify-between" }
           , React.createElement(Link, { to: "/", className: "flex items-center space-x-3" }
-            , React.createElement('img', { src: "/new.png", alt: "LogiSaar Logo", className: "h-8 w-auto object-contain" })
-            , React.createElement('div', { className: "flex flex-col justify-center" }
-              , React.createElement('span', { className: "text-sm font-black tracking-tight text-[#2B201A] leading-tight" }, "LogiSaar")
-              , React.createElement('span', { className: "text-[9px] font-black text-[#FF6A00] uppercase tracking-wider leading-none" }, "ScanLoyal")
-            )
+            , React.createElement('img', { src: "/brand/01-SVG/HeyLane-Master.svg", alt: "HeyLane Logo", className: "h-8 w-auto object-contain" })
           )
           , React.createElement(Link, { to: "/" }
             , React.createElement(Button, { variant: "ghost", size: "sm", className: "text-[#5A4E46] hover:text-[#2B201A] font-bold text-xs uppercase tracking-wider flex items-center gap-1.5" }
@@ -61,7 +57,7 @@ export default function TermsOfService() {
                   , React.createElement(ShieldAlert, { className: "h-4 w-4 text-[#FF6A00]" })
                   , "1. Merchant Responsibilities"
                 )
-                , React.createElement('p', null, "All merchants utilizing the ScanLoyal SaaS platform must adhere to the following responsibilities:")
+                , React.createElement('p', null, "All merchants utilizing the HeyLane SaaS platform must adhere to the following responsibilities:")
                 , React.createElement('ul', { className: "list-disc pl-5 space-y-1.5 mt-2 font-medium text-[#2B201A]" }
                   , React.createElement('li', null, "Provide accurate business information")
                   , React.createElement('li', null, "Comply with consumer laws")

@@ -14,10 +14,11 @@ final class _ScanLoyalAppState extends State<ScanLoyalApp> {
   late final _router = createRouter();
   @override
   Widget build(BuildContext context) => MaterialApp.router(
-    title: 'ScanLoyal',
+    title: 'HeyLane',
     debugShowCheckedModeBanner: false,
     theme: AppTheme.light(),
     darkTheme: AppTheme.dark(),
+    themeMode: ThemeMode.light,
     routerConfig: _router,
     localizationsDelegates: const [
       AppLocalizations.delegate,

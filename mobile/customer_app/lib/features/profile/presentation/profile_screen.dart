@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:image_picker/image_picker.dart';
+import 'package:scanloyal_customer/core/image/image_url_optimizer.dart';
 import 'package:scanloyal_customer/core/l10n/app_localizations.dart';
 import 'package:scanloyal_customer/features/auth/presentation/session_controller.dart';
 import 'package:scanloyal_customer/features/profile/presentation/profile_controller.dart';
@@ -57,7 +58,12 @@ final class _ProfileScreenState extends ConsumerState<ProfileScreen> {
                       radius: 44,
                       backgroundImage: profile.avatarUrl == null
                           ? null
-                          : NetworkImage(profile.avatarUrl!),
+                          : NetworkImage(
+                              ImageUrlOptimizer.getThumbnailUrl(
+                                profile.avatarUrl!,
+                                category: ImageCategory.logo,
+                              ),
+                            ),
                       child: profile.avatarUrl == null
                           ? Text(profile.name.substring(0, 1).toUpperCase())
                           : null,

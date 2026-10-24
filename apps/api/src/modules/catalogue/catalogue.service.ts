@@ -68,14 +68,83 @@ export class CatalogueService {
   }
 
   setup(businessId: string) {
-    return this.tenantDb.forTenant(businessId, async (tx) => ({
-      units: await tx.unit.findMany({ where: { businessId }, orderBy: { code: 'asc' } }),
-      taxRates: await tx.taxRate.findMany({ where: { OR: [{ businessId }, { businessId: null }], effectiveTo: null }, orderBy: { rate: 'asc' } }),
-      categories: await tx.itemCategory.findMany({ where: { businessId, isActive: true }, orderBy: { name: 'asc' } }),
-      locations: await tx.stockLocation.findMany({ where: { businessId, isActive: true }, orderBy: { name: 'asc' } }),
-      terminals: await tx.billingTerminal.findMany({ where: { businessId, isActive: true }, orderBy: { name: 'asc' } }),
-      packs: await tx.businessIndustryPack.findMany({ where: { businessId, enabled: true } }),
-    }));
+    return this.tenantDb.forTenant(businessId, async (tx) => {
+      // 1. Ensure default units exist
+      let units = await tx.unit.findMany({ where: { businessId }, orderBy: { code: 'asc' } });
+      if (units.length === 0) {
+        const defaultUnits = [
+          { code: 'PCS', name: 'Pieces', decimalPlaces: 0 },
+          { code: 'KG', name: 'Kilograms', decimalPlaces: 3 },
+          { code: 'LTR', name: 'Litres', decimalPlaces: 2 },
+          { code: 'BOX', name: 'Box / Pack', decimalPlaces: 0 },
+          { code: 'PORTION', name: 'Portion', decimalPlaces: 0 },
+        ];
+        for (const u of defaultUnits) {
+          await tx.unit.upsert({
+            where: { businessId_code: { businessId, code: u.code } },
+            create: { id: randomUUID(), businessId, ...u },
+            update: {},
+          });
+        }
+        units = await tx.unit.findMany({ where: { businessId }, orderBy: { code: 'asc' } });
+      }
+
+      // 2. Ensure stock location exists
+      let locations = await tx.stockLocation.findMany({ where: { businessId, isActive: true }, orderBy: { name: 'asc' } });
+      if (locations.length === 0) {
+        let branch = await tx.branch.findFirst({ where: { businessId, isActive: true, deletedAt: null } });
+        if (!branch) {
+          branch = await tx.branch.create({
+            data: {
+              id: randomUUID(),
+              businessId,
+              name: 'Main Flagship Branch',
+              code: 'MAIN-01',
+              city: 'Main City',
+              state: 'State',
+              addressLine1: 'Main Market Road',
+              postalCode: '751001',
+              phone: '+919876500000',
+              isPrimary: true,
+              isActive: true,
+            },
+          });
+        }
+        await tx.stockLocation.create({
+          data: {
+            id: randomUUID(),
+            businessId,
+            branchId: branch.id,
+            name: 'Main Store',
+            kind: 'STORE',
+            isSellable: true,
+            allowNegative: false,
+          },
+        });
+        locations = await tx.stockLocation.findMany({ where: { businessId, isActive: true }, orderBy: { name: 'asc' } });
+      }
+
+      // 3. Ensure categories exist
+      let categories = await tx.itemCategory.findMany({ where: { businessId, isActive: true }, orderBy: { name: 'asc' } });
+      if (categories.length === 0) {
+        const defaultCats = ['General', 'Beverages', 'Food & Snacks', 'Pharmaceuticals', 'Household'];
+        for (const catName of defaultCats) {
+          await tx.itemCategory.create({
+            data: { id: randomUUID(), businessId, name: catName, isActive: true },
+          });
+        }
+        categories = await tx.itemCategory.findMany({ where: { businessId, isActive: true }, orderBy: { name: 'asc' } });
+      }
+
+      return {
+        units,
+        taxRates: await tx.taxRate.findMany({ where: { OR: [{ businessId }, { businessId: null }], effectiveTo: null }, orderBy: { rate: 'asc' } }),
+        categories,
+        locations,
+        terminals: await tx.billingTerminal.findMany({ where: { businessId, isActive: true }, orderBy: { name: 'asc' } }),
+        packs: await tx.businessIndustryPack.findMany({ where: { businessId, enabled: true } }),
+      };
+    });
   }
 
   create(businessId: string, dto: CreateItemDto) {
@@ -159,8 +228,14 @@ export class CatalogueService {
         });
       }
 
-      // Handle opening stock if specified and stock location is provided
-      if (dto.openingStock && Number(dto.openingStock) > 0 && dto.locationId) {
+      // Handle opening stock if specified
+      let targetLocationId = dto.locationId;
+      if (!targetLocationId && dto.openingStock && Number(dto.openingStock) > 0) {
+        const defaultLoc = await tx.stockLocation.findFirst({ where: { businessId, isActive: true } });
+        targetLocationId = defaultLoc?.id;
+      }
+
+      if (dto.openingStock && Number(dto.openingStock) > 0 && targetLocationId) {
         const openingQty = new Prisma.Decimal(dto.openingStock);
         let batchId: string | null = null;
         if (dto.batchNo?.trim()) {
@@ -183,7 +258,7 @@ export class CatalogueService {
           data: {
             id: balanceId,
             businessId,
-            locationId: dto.locationId,
+            locationId: targetLocationId,
             variantId,
             batchId,
             onHand: openingQty,
@@ -195,7 +270,7 @@ export class CatalogueService {
           data: {
             id: randomUUID(),
             businessId,
-            locationId: dto.locationId,
+            locationId: targetLocationId,
             balanceId: balance.id,
             variantId,
             batchId,
@@ -368,15 +443,27 @@ export class CatalogueService {
 
   adjustStock(businessId: string, userId: string, dto: StockAdjustmentDto) {
     return this.tenantDb.forTenant(businessId, async (tx) => {
-      const variant = await tx.itemVariant.findFirst({ where: { id: dto.variantId, businessId } });
+      let variant = await tx.itemVariant.findFirst({ where: { id: dto.variantId, businessId } });
+      if (!variant) {
+        variant = await tx.itemVariant.findFirst({ where: { itemId: dto.variantId, businessId } });
+      }
       if (!variant) throw new DomainException(ErrorCode.RESOURCE_NOT_FOUND, 'Variant not found', HttpStatus.NOT_FOUND);
 
-      const location = await tx.stockLocation.findFirst({ where: { id: dto.locationId, businessId } });
+      let locationId: string | undefined = dto.locationId;
+      if (!locationId) {
+        const defaultLoc = await tx.stockLocation.findFirst({ where: { businessId, isActive: true } });
+        locationId = defaultLoc?.id;
+      }
+      if (!locationId) throw new DomainException(ErrorCode.RESOURCE_NOT_FOUND, 'No stock location found', HttpStatus.NOT_FOUND);
+      const targetLocationId: string = locationId;
+
+      const location = await tx.stockLocation.findFirst({ where: { id: targetLocationId, businessId } });
       if (!location) throw new DomainException(ErrorCode.RESOURCE_NOT_FOUND, 'Location not found', HttpStatus.NOT_FOUND);
 
+      const resolvedVariantId = variant.id;
       const delta = new Prisma.Decimal(dto.qtyDelta);
       let balance = await tx.stockBalance.findFirst({
-        where: { businessId, locationId: dto.locationId, variantId: dto.variantId, batchId: dto.batchId ?? null },
+        where: { businessId, locationId: targetLocationId, variantId: resolvedVariantId, batchId: dto.batchId ?? null },
       });
 
       if (!balance) {
@@ -384,8 +471,8 @@ export class CatalogueService {
           data: {
             id: randomUUID(),
             businessId,
-            locationId: dto.locationId,
-            variantId: dto.variantId,
+            locationId: targetLocationId,
+            variantId: resolvedVariantId,
             batchId: dto.batchId ?? null,
             onHand: delta,
           },
@@ -405,9 +492,9 @@ export class CatalogueService {
         data: {
           id: randomUUID(),
           businessId,
-          locationId: dto.locationId,
+          locationId: targetLocationId,
           balanceId: balance.id,
-          variantId: dto.variantId,
+          variantId: resolvedVariantId,
           batchId: dto.batchId ?? null,
           qtyDelta: delta,
           unitCost: balance.avgCost,
@@ -424,9 +511,24 @@ export class CatalogueService {
 
   receiveStock(businessId: string, userId: string, dto: StockReceiveDto) {
     return this.tenantDb.forTenant(businessId, async (tx) => {
-      const variant = await tx.itemVariant.findFirst({ where: { id: dto.variantId, businessId } });
+      let variant = await tx.itemVariant.findFirst({ where: { id: dto.variantId, businessId } });
+      if (!variant) {
+        variant = await tx.itemVariant.findFirst({ where: { itemId: dto.variantId, businessId } });
+      }
       if (!variant) throw new DomainException(ErrorCode.RESOURCE_NOT_FOUND, 'Variant not found', HttpStatus.NOT_FOUND);
 
+      let locationId: string | undefined = dto.locationId;
+      if (!locationId) {
+        const defaultLoc = await tx.stockLocation.findFirst({ where: { businessId, isActive: true } });
+        locationId = defaultLoc?.id;
+      }
+      if (!locationId) throw new DomainException(ErrorCode.RESOURCE_NOT_FOUND, 'No stock location found', HttpStatus.NOT_FOUND);
+      const targetLocationId: string = locationId;
+
+      const location = await tx.stockLocation.findFirst({ where: { id: targetLocationId, businessId } });
+      if (!location) throw new DomainException(ErrorCode.RESOURCE_NOT_FOUND, 'Location not found', HttpStatus.NOT_FOUND);
+
+      const resolvedVariantId = variant.id;
       const qty = new Prisma.Decimal(dto.qty);
       const unitCost = dto.unitCost ? new Prisma.Decimal(dto.unitCost) : new Prisma.Decimal(0);
 
@@ -437,11 +539,11 @@ export class CatalogueService {
         if (dto.mrp !== undefined) batchUpdate.mrp = dto.mrp ? new Prisma.Decimal(dto.mrp) : null;
 
         const batch = await tx.stockBatch.upsert({
-          where: { businessId_variantId_batchNo: { businessId, variantId: dto.variantId, batchNo: dto.batchNo.trim() } },
+          where: { businessId_variantId_batchNo: { businessId, variantId: resolvedVariantId, batchNo: dto.batchNo.trim() } },
           create: {
             id: randomUUID(),
             businessId,
-            variantId: dto.variantId,
+            variantId: resolvedVariantId,
             batchNo: dto.batchNo.trim(),
             expiryDate: dto.expiryDate ? new Date(dto.expiryDate) : null,
             mrp: dto.mrp ? new Prisma.Decimal(dto.mrp) : null,
@@ -451,11 +553,10 @@ export class CatalogueService {
           update: batchUpdate,
         });
         batchId = batch.id;
-
       }
 
       let balance = await tx.stockBalance.findFirst({
-        where: { businessId, locationId: dto.locationId, variantId: dto.variantId, batchId },
+        where: { businessId, locationId: targetLocationId, variantId: resolvedVariantId, batchId },
       });
 
       if (!balance) {
@@ -463,8 +564,8 @@ export class CatalogueService {
           data: {
             id: randomUUID(),
             businessId,
-            locationId: dto.locationId,
-            variantId: dto.variantId,
+            locationId: targetLocationId,
+            variantId: resolvedVariantId,
             batchId,
             onHand: qty,
             avgCost: unitCost,
@@ -490,9 +591,9 @@ export class CatalogueService {
         data: {
           id: randomUUID(),
           businessId,
-          locationId: dto.locationId,
+          locationId: targetLocationId,
           balanceId: balance.id,
-          variantId: dto.variantId,
+          variantId: resolvedVariantId,
           batchId,
           qtyDelta: qty,
           unitCost,
@@ -564,11 +665,12 @@ export class CatalogueService {
     defaultLocationId?: string,
   ) {
     const lines = csvContent.replace(/\r\n/g, '\n').replace(/\r/g, '\n').split('\n').filter((l) => l.trim());
-    if (lines.length < 2) {
+    const headerLine = lines[0];
+    if (!headerLine || lines.length < 2) {
       throw new DomainException(ErrorCode.VALIDATION_FAILED, 'CSV must have a header row and at least one data row', 400);
     }
 
-    const headers = lines[0].split(',').map((h) => h.trim().toLowerCase());
+    const headers = headerLine.split(',').map((h) => h.trim().toLowerCase());
     const rows = lines.slice(1);
 
     const required: string[] = ['name', 'kind'];
@@ -581,7 +683,9 @@ export class CatalogueService {
 
     for (let i = 0; i < rows.length; i++) {
       const rowNum = i + 2;
-      const cols = rows[i].split(',').map((c) => c.trim().replace(/^"|"$/g, ''));
+      const rowText = rows[i];
+      if (!rowText) continue;
+      const cols = rowText.split(',').map((c) => c.trim().replace(/^"|"$/g, ''));
       const get = (col: string) => (headers.includes(col) ? cols[headers.indexOf(col)] || undefined : undefined);
 
       try {

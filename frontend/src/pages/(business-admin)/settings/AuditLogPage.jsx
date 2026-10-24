@@ -1,6 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import { auditLogEvents } from './settingsMockData';
-import { posApi } from '@/lib/api';
+import { posApi, settingsApi } from '@/lib/api';
 import {
   ShieldCheck,
   History,
@@ -24,14 +23,7 @@ import {
 } from 'lucide-react';
 
 export default function AuditLogPage() {
-  const [events, setEvents] = useState(() => {
-    try {
-      const saved = localStorage.getItem('klyro_audit_events');
-      return saved ? JSON.parse(saved) : auditLogEvents;
-    } catch {
-      return auditLogEvents;
-    }
-  });
+  const [events, setEvents] = useState([]);
   const [searchTerm, setSearchTerm] = useState('');
   const [selectedCategory, setSelectedCategory] = useState('all');
   const [selectedSeverity, setSelectedSeverity] = useState('all');
@@ -45,32 +37,33 @@ export default function AuditLogPage() {
   };
 
   useEffect(() => {
-    async function loadAuditFromSales() {
+    async function loadAuditLogs() {
       try {
-        const sales = await posApi.getInvoices();
-        const list = Array.isArray(sales) ? sales : (sales?.data || []);
+        const logs = await settingsApi.getAuditLogs();
+        const list = Array.isArray(logs) ? logs : (logs?.data || []);
         if (list && list.length > 0) {
-          const liveEvents = list.map((inv, idx) => ({
-            id: `LOG-INV-${inv.id ? inv.id.slice(0, 6) : idx}`,
-            timestamp: inv.finalizedAt ? inv.finalizedAt.replace('T', ' ').slice(0, 19) + ' IST' : 'Today • Recent',
-            category: 'Billing & POS',
-            action: `Tax Invoice Finalized (${inv.docNo || 'INV'})`,
-            authorizer: 'Cashier Terminal',
-            terminal: 'POS Counter 01 • Main Outlet',
-            targetRef: `${inv.docNo || inv.id} (₹${inv.grandTotal || 0})`,
+          const liveEvents = list.map((log, idx) => ({
+            id: log.id ? `LOG-${log.id.slice(0, 8)}` : `LOG-${idx + 1}`,
+            timestamp: log.createdAt ? log.createdAt.replace('T', ' ').slice(0, 19) + ' UTC' : 'Recent',
+            category: log.entityType || 'Security & System',
+            action: log.action || 'System Action',
+            authorizer: log.actorId ? `User (${log.actorId.slice(0, 6)})` : 'System Service',
+            terminal: log.ipAddress ? `IP: ${log.ipAddress}` : 'App API Server',
+            targetRef: log.entityId ? `${log.entityType} #${log.entityId.slice(0, 6)}` : 'System Event',
             severity: 'Info',
-            ipAddress: '192.168.1.10',
-            hash: `sha256:${(inv.id || idx).toString().slice(0, 16)}...`,
-            notes: `Verified sale settlement completed via ${inv.paymentMethod || 'CASH'}. Cryptographic payload verified against store receipt sequence.`
+            ipAddress: log.ipAddress || '127.0.0.1',
+            hash: `sha256:${(log.requestId || log.id || idx).toString().slice(0, 16)}...`,
+            notes: log.after ? JSON.stringify(log.after) : 'System activity logged.'
           }));
-          const combined = [...liveEvents, ...auditLogEvents];
-          setEvents(combined);
+          setEvents(liveEvents);
+        } else {
+          setEvents([]);
         }
       } catch (err) {
-        console.warn('Audit logs load fallback:', err);
+        console.warn('Audit logs load error:', err);
       }
     }
-    loadAuditFromSales();
+    loadAuditLogs();
   }, []);
 
   const filteredEvents = events.filter(evt => {

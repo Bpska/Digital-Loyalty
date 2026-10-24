@@ -1,9 +1,11 @@
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
+import 'package:scanloyal_customer/core/image/image_url_optimizer.dart';
 import 'package:scanloyal_customer/core/theme/app_colors.dart';
 import 'package:scanloyal_customer/core/theme/app_radius.dart';
 import 'package:scanloyal_customer/core/theme/app_spacing.dart';
 import 'package:scanloyal_customer/core/theme/app_typography.dart';
+import 'package:scanloyal_customer/core/widgets/app_network_image.dart';
 import 'package:scanloyal_customer/core/widgets/app_scaffold.dart';
 
 final class MenuItemData {
@@ -166,9 +168,9 @@ final class _TableMenuScreenState extends State<TableMenuScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final query = _searchController.text.trim().toLowerCase();
     final filteredItems = _menuItems.where((item) {
       final matchesCategory = item.category == _selectedCategory;
-      final query = _searchController.text.trim().toLowerCase();
       final matchesSearch =
           query.isEmpty || item.name.toLowerCase().contains(query);
       return matchesCategory && matchesSearch;
@@ -179,6 +181,7 @@ final class _TableMenuScreenState extends State<TableMenuScreen> {
       body: Stack(
         children: [
           CustomScrollView(
+            key: const PageStorageKey('table_menu_scroll_key'),
             slivers: [
               // 1. App Bar
               SliverAppBar(
@@ -761,17 +764,13 @@ final class _TableMenuScreenState extends State<TableMenuScreen> {
                   width: 90,
                   height: 75,
                   color: AppColors.surfaceContainerLow,
-                  child: Image.network(
-                    item.imageUrl,
+                  child: AppNetworkImage(
+                    imageUrl: item.imageUrl,
+                    width: 90,
+                    height: 75,
+                    category: ImageCategory.menuItem,
                     fit: BoxFit.cover,
-                    errorBuilder: (_, __, ___) => Container(
-                      color: AppColors.surfaceContainer,
-                      child: const Icon(
-                        Icons.fastfood_rounded,
-                        color: AppColors.primary,
-                        size: 30,
-                      ),
-                    ),
+                    fallbackIcon: Icons.fastfood_rounded,
                   ),
                 ),
               ),

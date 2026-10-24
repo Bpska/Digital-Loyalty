@@ -7,92 +7,15 @@ import HotelNavHeader from './HotelNavHeader';
 
 const money = (v) => new Intl.NumberFormat('en-IN', { style: 'currency', currency: 'INR' }).format(Number(v || 0));
 
-const MOCK_HOTEL_PAYMENTS = [
-  {
-    id: 'pay_01',
-    booking: { bookingNumber: 'HTL-9402', guestName: 'Ramesh Kothari', property: { name: 'Kalinga Residency – Puri' } },
-    amount: 4000,
-    status: 'CAPTURED',
-    method: 'UPI / Google Pay',
-    date: '09 Oct 2026, 14:15',
-    refunds: []
-  },
-  {
-    id: 'pay_02',
-    booking: { bookingNumber: 'HTL-9403', guestName: 'Priya Sundaram', property: { name: 'Kalinga Residency – Puri' } },
-    amount: 6400,
-    status: 'CAPTURED',
-    method: 'HDFC Credit Card',
-    date: '09 Oct 2026, 11:30',
-    refunds: []
-  },
-  {
-    id: 'pay_03',
-    booking: { bookingNumber: 'HTL-9407', guestName: 'Ramesh Mohanty', property: { name: 'Kalinga Residency – Puri' } },
-    amount: 3200,
-    status: 'CAPTURED',
-    method: 'Cash at Front Desk',
-    date: '08 Oct 2026, 16:45',
-    refunds: []
-  },
-  {
-    id: 'pay_04',
-    booking: { bookingNumber: 'HTL-9411', guestName: 'Vikramaditya Rao', property: { name: 'Kalinga Residency – Puri' } },
-    amount: 13000,
-    status: 'CAPTURED',
-    method: 'Razorpay NetBanking',
-    date: '08 Oct 2026, 10:20',
-    refunds: []
-  },
-  {
-    id: 'pay_05',
-    booking: { bookingNumber: 'HTL-9412', guestName: 'Siddharth Sen', property: { name: 'Kalinga Residency – Puri' } },
-    amount: 5000,
-    status: 'PARTIALLY_REFUNDED',
-    method: 'ICICI Debit Card',
-    date: '07 Oct 2026, 19:10',
-    refunds: [{ amount: 1500 }]
-  },
-  {
-    id: 'pay_06',
-    booking: { bookingNumber: 'HTL-9418', guestName: 'Aditya Singhania (VIP)', property: { name: 'Kalinga Residency – Puri' } },
-    amount: 25000,
-    status: 'CAPTURED',
-    method: 'Corporate Wire / RTGS',
-    date: '07 Oct 2026, 12:00',
-    refunds: []
-  },
-  {
-    id: 'pay_07',
-    booking: { bookingNumber: 'HTL-9421', guestName: 'Sunita Behera', property: { name: 'Kalinga Residency – Puri' } },
-    amount: 3200,
-    status: 'AUTHORIZED',
-    method: 'Pre-auth Card Hold',
-    date: '09 Oct 2026, 15:05',
-    refunds: []
-  },
-  {
-    id: 'pay_08',
-    booking: { bookingNumber: 'HTL-9390', guestName: 'Kunal Kapoor', property: { name: 'Kalinga Residency – Puri' } },
-    amount: 4500,
-    status: 'REFUNDED',
-    method: 'Razorpay UPI',
-    date: '06 Oct 2026, 18:22',
-    refunds: [{ amount: 4500 }]
-  }
-];
-
 export default function HotelPayments() {
   const [status, setStatus] = useState('');
 
   const { data: serverPayments, isLoading } = useQuery({
     queryKey: ['hotel-payments', status],
-    queryFn: () => api.get('/business/hotel/payments', { params: status ? { status } : {} }).then((r) => r.data).catch(() => null)
+    queryFn: () => api.get('/business/hotel/payments', { params: status ? { status } : {} }).then((r) => r.data).catch(() => [])
   });
 
-  const rawPayments = (serverPayments && Array.isArray(serverPayments) && serverPayments.length > 0)
-    ? serverPayments
-    : MOCK_HOTEL_PAYMENTS;
+  const rawPayments = Array.isArray(serverPayments) ? serverPayments : [];
 
   const payments = status ? rawPayments.filter((p) => p.status === status) : rawPayments;
 

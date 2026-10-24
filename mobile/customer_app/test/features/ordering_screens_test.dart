@@ -1,10 +1,13 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
 import 'package:scanloyal_customer/core/theme/app_theme.dart';
+import 'package:scanloyal_customer/features/ordering/data/fake_ordering_repository.dart';
 import 'package:scanloyal_customer/features/ordering/presentation/order_cart_screen.dart';
 import 'package:scanloyal_customer/features/ordering/presentation/order_receipt_detail_screen.dart';
 import 'package:scanloyal_customer/features/ordering/presentation/order_tracking_screen.dart';
+import 'package:scanloyal_customer/features/ordering/presentation/ordering_controller.dart';
 import 'package:scanloyal_customer/features/ordering/presentation/table_menu_screen.dart';
 
 Widget _wrap(Widget child) {
@@ -29,9 +32,14 @@ Widget _wrap(Widget child) {
     ],
   );
 
-  return MaterialApp.router(
-    theme: AppTheme.lightTheme,
-    routerConfig: router,
+  return ProviderScope(
+    overrides: [
+      orderingRepositoryProvider.overrideWithValue(FakeOrderingRepository()),
+    ],
+    child: MaterialApp.router(
+      theme: AppTheme.lightTheme,
+      routerConfig: router,
+    ),
   );
 }
 
@@ -128,11 +136,12 @@ void main() {
             ),
           ),
         );
+        await tester.pump(const Duration(milliseconds: 250));
         await tester.pumpAndSettle();
 
         expect(find.text('Order Tracking'), findsOneWidget);
-        expect(find.text('Order #MB-4092'), findsOneWidget);
-        expect(find.text('Kitchen Active'), findsOneWidget);
+        expect(find.text('Order #ORD-72918'), findsOneWidget);
+        expect(find.text('PREPARING'), findsOneWidget);
         expect(find.text('Order is Being Prepared'), findsOneWidget);
         expect(find.text('about 12 min'), findsOneWidget);
         expect(find.text('65% Ready'), findsOneWidget);

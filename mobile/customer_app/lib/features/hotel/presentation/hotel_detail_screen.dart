@@ -1,9 +1,11 @@
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
+import 'package:scanloyal_customer/core/image/image_url_optimizer.dart';
 import 'package:scanloyal_customer/core/theme/app_colors.dart';
 import 'package:scanloyal_customer/core/theme/app_radius.dart';
 import 'package:scanloyal_customer/core/theme/app_spacing.dart';
 import 'package:scanloyal_customer/core/theme/app_typography.dart';
+import 'package:scanloyal_customer/core/widgets/app_network_image.dart';
 import 'package:scanloyal_customer/core/widgets/app_scaffold.dart';
 
 final class HotelDetailScreen extends StatefulWidget {
@@ -179,15 +181,12 @@ final class _HotelDetailScreenState extends State<HotelDetailScreen> {
       child: Stack(
         fit: StackFit.expand,
         children: [
-          Image.network(
-            'https://images.unsplash.com/photo-1566073771259-6a8506099945?auto=format&fit=crop&w=1200&q=80',
+          const AppNetworkImage(
+            imageUrl:
+                'https://images.unsplash.com/photo-1566073771259-6a8506099945?auto=format&fit=crop&w=1200&q=80',
             fit: BoxFit.cover,
-            errorBuilder: (_, __, ___) => Container(
-              color: AppColors.surfaceContainerHigh,
-              child: const Center(
-                child: Icon(Icons.hotel, size: 48, color: AppColors.outline),
-              ),
-            ),
+            category: ImageCategory.heroBanner,
+            fallbackIcon: Icons.hotel,
           ),
           Container(
             decoration: BoxDecoration(
@@ -445,12 +444,12 @@ final class _HotelDetailScreenState extends State<HotelDetailScreen> {
             child: Stack(
               fit: StackFit.expand,
               children: [
-                Image.network(
-                  'https://images.unsplash.com/photo-1524661135-423995f22d0b?auto=format&fit=crop&w=600&q=80',
+                const AppNetworkImage(
+                  imageUrl:
+                      'https://images.unsplash.com/photo-1524661135-423995f22d0b?auto=format&fit=crop&w=600&q=80',
                   fit: BoxFit.cover,
-                  errorBuilder: (_, __, ___) => Container(
-                    color: AppColors.surfaceContainerHigh,
-                  ),
+                  category: ImageCategory.merchantCard,
+                  fallbackIcon: Icons.map_rounded,
                 ),
                 Container(
                   color: AppColors.primary.withValues(alpha: 0.18),

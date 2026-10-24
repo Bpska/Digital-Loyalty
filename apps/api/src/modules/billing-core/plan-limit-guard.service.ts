@@ -58,20 +58,13 @@ export class PlanLimitGuardService {
   // ─── Private helpers ─────────────────────────────────────────────────────────
 
   private async getEntitlements(businessId: string) {
-    const subscription = await this.prisma.subscription.findFirst({
+    return this.prisma.featureEntitlement.findMany({
       where: {
         businessId,
-        status: { in: ['ACTIVE', 'PAST_DUE'] },
+        enabled: true,
+        OR: [{ expiresAt: null }, { expiresAt: { gt: new Date() } }],
       },
-      include: {
-        plan: {
-          include: { entitlements: true },
-        },
-      },
-      orderBy: { createdAt: 'desc' },
     });
-
-    return subscription?.plan?.entitlements ?? null;
   }
 
   private async getCurrentUsage(

@@ -4,6 +4,7 @@ import 'package:image_picker/image_picker.dart';
 import 'package:mobile_scanner/mobile_scanner.dart';
 import 'package:permission_handler/permission_handler.dart';
 import 'package:scanloyal_customer/core/l10n/app_localizations.dart';
+import 'package:scanloyal_customer/core/performance/performance_tracker.dart';
 import 'package:scanloyal_customer/features/checkin/domain/checkin_models.dart';
 import 'package:scanloyal_customer/features/checkin/presentation/checkin_controller.dart';
 
@@ -15,16 +16,20 @@ final class CheckInScreen extends ConsumerStatefulWidget {
   ConsumerState<CheckInScreen> createState() => _CheckInScreenState();
 }
 
-final class _CheckInScreenState extends ConsumerState<CheckInScreen> {
+final class _CheckInScreenState extends ConsumerState<CheckInScreen>
+    with WidgetsBindingObserver {
   final _scanner = MobileScannerController(autoStart: false);
   final _manualController = TextEditingController();
   bool _cameraReady = false;
   bool _permanentlyDenied = false;
   bool _handledDetection = false;
+  bool _appActive = true;
+  bool _cameraRunning = false;
 
   @override
   void initState() {
     super.initState();
+    WidgetsBinding.instance.addObserver(this);
     WidgetsBinding.instance.addPostFrameCallback((_) async {
       final payload = widget.initialPayload;
       if (payload != null && payload.isNotEmpty) {
@@ -37,9 +42,25 @@ final class _CheckInScreenState extends ConsumerState<CheckInScreen> {
 
   @override
   void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
+    if (_cameraRunning) {
+      _cameraRunning = false;
+      PerformanceTracker.instance.resourceStopped('scannerCameras');
+    }
     _scanner.dispose();
     _manualController.dispose();
     super.dispose();
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    _appActive = state == AppLifecycleState.resumed;
+    if (!_cameraReady) return;
+    if (!_appActive) {
+      _stopCamera();
+    } else if (!_handledDetection && mounted) {
+      _startCamera();
+    }
   }
 
   Future<void> _requestCamera() async {
@@ -49,13 +70,33 @@ final class _CheckInScreenState extends ConsumerState<CheckInScreen> {
       _cameraReady = status.isGranted;
       _permanentlyDenied = status.isPermanentlyDenied;
     });
-    if (status.isGranted) await _scanner.start();
+    if (status.isGranted) await _startCamera();
+  }
+
+  Future<void> _startCamera() async {
+    if (_cameraRunning || !_cameraReady || !_appActive || !mounted) return;
+    _cameraRunning = true;
+    PerformanceTracker.instance.resourceStarted('scannerCameras');
+    try {
+      await _scanner.start();
+    } catch (_) {
+      _cameraRunning = false;
+      PerformanceTracker.instance.resourceStopped('scannerCameras');
+      rethrow;
+    }
+  }
+
+  Future<void> _stopCamera() async {
+    if (!_cameraRunning) return;
+    _cameraRunning = false;
+    PerformanceTracker.instance.resourceStopped('scannerCameras');
+    await _scanner.stop();
   }
 
   Future<void> _submit(String raw) async {
     if (_handledDetection) return;
-    _handledDetection = true;
-    await _scanner.stop();
+    setState(() => _handledDetection = true);
+    await _stopCamera();
     final success = await ref
         .read(checkInControllerProvider.notifier)
         .scanAndSubmit(raw);
@@ -63,8 +104,12 @@ final class _CheckInScreenState extends ConsumerState<CheckInScreen> {
   }
 
   Future<void> _pickQrImage() async {
+    await _stopCamera();
     final image = await ImagePicker().pickImage(source: ImageSource.gallery);
-    if (image == null) return;
+    if (image == null) {
+      if (_cameraReady && _appActive && !_handledDetection) await _startCamera();
+      return;
+    }
     final capture = await _scanner.analyzeImage(image.path);
     final raw = capture?.barcodes.firstOrNull?.rawValue;
     if (raw == null && mounted) {
@@ -112,9 +157,16 @@ final class _CheckInScreenState extends ConsumerState<CheckInScreen> {
             ),
           if (_cameraReady) const _ScannerOverlay(),
           if (state.isLoading)
-            const ColoredBox(
+            ColoredBox(
               color: Color(0x99000000),
-              child: Center(child: CircularProgressIndicator()),
+              child: Center(child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  const CircularProgressIndicator(),
+                  const SizedBox(height: 16),
+                  Text('QR captured. Validating check-in…', style: Theme.of(context).textTheme.titleMedium?.copyWith(color: Colors.white)),
+                ],
+              )),
             ),
           if (state.hasError)
             Align(
@@ -154,10 +206,12 @@ final class _CheckInScreenState extends ConsumerState<CheckInScreen> {
   Future<void> _scanAgain() async {
     ref.read(checkInControllerProvider.notifier).reset();
     _handledDetection = false;
-    if (_cameraReady) await _scanner.start();
+    if (_cameraReady && _appActive) await _startCamera();
   }
 
   Future<void> _showManualEntry() async {
+    await _stopCamera();
+    if (!mounted) return;
     final value = await showModalBottomSheet<String>(
       context: context,
       isScrollControlled: true,
@@ -195,7 +249,11 @@ final class _CheckInScreenState extends ConsumerState<CheckInScreen> {
         ),
       ),
     );
-    if (value != null && value.isNotEmpty) await _submit(value);
+    if (value != null && value.isNotEmpty) {
+      await _submit(value);
+    } else if (_cameraReady && _appActive && !_handledDetection) {
+      await _startCamera();
+    }
   }
 }
 

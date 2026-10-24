@@ -40,7 +40,7 @@ export default function TableOrderTakingPage() {
   const [pureVegOnly, setPureVegOnly] = useState(true);
   const [selectedCategory, setSelectedCategory] = useState('All');
   const [searchQuery, setSearchQuery] = useState('');
-  const [menu, setMenu] = useState(RESTAURANT_MENU);
+  const [menu, setMenu] = useState([]);
 
   useEffect(() => {
     async function loadMenu() {

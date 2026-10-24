@@ -20,15 +20,27 @@ final class _RewardCodeScreenState extends ConsumerState<RewardCodeScreen> {
   @override
   void initState() {
     super.initState();
-    WakelockPlus.enable();
-    ScreenBrightness().setApplicationScreenBrightness(1);
+    _enableScreenTorch();
+  }
+
+  Future<void> _enableScreenTorch() async {
+    try {
+      await WakelockPlus.enable();
+      await ScreenBrightness().setApplicationScreenBrightness(1);
+    } catch (_) {}
   }
 
   @override
   void dispose() {
-    WakelockPlus.disable();
-    ScreenBrightness().resetApplicationScreenBrightness();
+    _disableScreenTorch();
     super.dispose();
+  }
+
+  Future<void> _disableScreenTorch() async {
+    try {
+      await WakelockPlus.disable();
+      await ScreenBrightness().resetApplicationScreenBrightness();
+    } catch (_) {}
   }
 
   @override

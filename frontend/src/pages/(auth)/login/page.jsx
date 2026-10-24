@@ -21,19 +21,20 @@ import {
   FileCheck2
 } from 'lucide-react';
 import { KeyHint } from '@/components/ui/KeyHint';
+import { marketingHomeUrl } from '@/config/siteUrls';
 
 export default function LoginPage() {
   const navigate = useNavigate();
   const { setRole } = useMockSessionStore();
   const { loginWithPassword, verifyOtp, sendOtp, clearError } = useAuthStore();
 
-  const [authMode, setAuthMode] = useState('phone'); // 'phone' | 'password'
-  const [phone, setPhone] = useState('9845012345');
-  const [email, setEmail] = useState('ramesh.mohanty@puriestate.in');
-  const [password, setPassword] = useState('Password@123');
+  const [authMode, setAuthMode] = useState('password'); // 'phone' | 'password'
+  const [phone, setPhone] = useState('');
+  const [email, setEmail] = useState('');
+  const [password, setPassword] = useState('');
   const [showPassword, setShowPassword] = useState(false);
   const [otpSent, setOtpSent] = useState(false);
-  const [otp, setOtp] = useState(['4', '8', '2', '6', '1', '9']);
+  const [otp, setOtp] = useState(['', '', '', '', '', '']);
   const [loading, setLoading] = useState(false);
   const [errorMessage, setErrorMessage] = useState('');
   const [selectedRole, setSelectedRole] = useState('OWNER');
@@ -75,8 +76,23 @@ export default function LoginPage() {
       if (authMode === 'password') {
         const result = await loginWithPassword(email.trim(), password);
         if (result === true) {
-          setRole(selectedRole || 'OWNER');
-          navigate('/dashboard');
+          const authenticatedUser = useAuthStore.getState().user;
+          const membershipRole = authenticatedUser?.membershipRole || selectedRole || 'OWNER';
+          setRole(membershipRole);
+          const isBusiness =
+            authenticatedUser?.role === 'BUSINESS_ADMIN' ||
+            !!authenticatedUser?.businessId ||
+            ['OWNER', 'ADMIN', 'MANAGER', 'CASHIER', 'KITCHEN', 'STAFF'].includes(authenticatedUser?.role) ||
+            ['OWNER', 'ADMIN', 'MANAGER', 'CASHIER', 'KITCHEN', 'STAFF'].includes(authenticatedUser?.membershipRole);
+
+          navigate(
+            authenticatedUser?.role === 'SUPER_ADMIN'
+              ? '/dashboard/super'
+              : isBusiness
+                ? '/dashboard/business'
+                : '/customer/dashboard',
+            { replace: true }
+          );
           return;
         } else if (result && result.requiresVerification) {
           navigate('/verify-email', {
@@ -95,8 +111,23 @@ export default function LoginPage() {
         }
         const success = await verifyOtp(phone, otpCode);
         if (success) {
-          setRole(selectedRole || 'OWNER');
-          navigate('/dashboard');
+          const authenticatedUser = useAuthStore.getState().user;
+          const membershipRole = authenticatedUser?.membershipRole || selectedRole || 'OWNER';
+          setRole(membershipRole);
+          const isBusiness =
+            authenticatedUser?.role === 'BUSINESS_ADMIN' ||
+            !!authenticatedUser?.businessId ||
+            ['OWNER', 'ADMIN', 'MANAGER', 'CASHIER', 'KITCHEN', 'STAFF'].includes(authenticatedUser?.role) ||
+            ['OWNER', 'ADMIN', 'MANAGER', 'CASHIER', 'KITCHEN', 'STAFF'].includes(authenticatedUser?.membershipRole);
+
+          navigate(
+            authenticatedUser?.role === 'SUPER_ADMIN'
+              ? '/dashboard/super'
+              : isBusiness
+                ? '/dashboard/business'
+                : '/customer/dashboard',
+            { replace: true }
+          );
           return;
         } else {
           setErrorMessage(useAuthStore.getState().error || 'Invalid OTP verification code.');
@@ -109,13 +140,7 @@ export default function LoginPage() {
     }
   };
 
-  const applyPreset = (presetEmail, presetPass, presetRole = 'OWNER') => {
-    setAuthMode('password');
-    setEmail(presetEmail);
-    setPassword(presetPass);
-    setSelectedRole(presetRole);
-    setErrorMessage('');
-  };
+
 
   return (
     <div className="w-full max-w-6xl mx-auto rounded-3xl bg-white shadow-2xl border border-slate-200 overflow-hidden font-sans text-slate-800 grid grid-cols-1 lg:grid-cols-12 min-h-[620px] animate-in fade-in duration-200">
@@ -135,19 +160,25 @@ export default function LoginPage() {
 
         {/* Top Branding Pill */}
         <div className="relative z-10 space-y-4">
-          <div className="flex items-center gap-3">
-            <div className="h-10 w-10 rounded-xl bg-teal-600 text-white flex items-center justify-center font-black text-xl shadow-lg shadow-teal-900/40">
-              K
+          <a href={marketingHomeUrl} className="flex items-center gap-3 rounded-lg focus:outline-none focus-visible:ring-2 focus-visible:ring-teal-400" aria-label="Back to HeyLane home">
+            <div className="h-10 w-10 rounded-xl bg-slate-950 border border-slate-700/80 p-1 flex items-center justify-center shrink-0 shadow-lg shadow-emerald-950/40">
+              <img
+                src="/brand/01-SVG/HeyLane-Symbol.svg"
+                alt="HeyLane"
+                className="w-full h-full object-contain"
+              />
             </div>
             <div>
-              <div className="font-bold text-white text-lg tracking-tight leading-none">
-                KLYRO <span className="text-teal-400 font-semibold text-xs">Business</span>
-              </div>
-              <div className="text-[10px] text-teal-300 font-medium tracking-wider uppercase mt-0.5">
+              <img
+                src="/brand/01-SVG/HeyLane-Business-Reverse.svg"
+                alt="HeyLane Business"
+                className="h-6 w-auto object-contain"
+              />
+              <div className="text-[10px] text-emerald-400 font-medium tracking-wider uppercase mt-0.5">
                 Unified Commercial ERP & POS
               </div>
             </div>
-          </div>
+          </a>
 
           <div className="pt-2">
             <span className="text-[11px] font-semibold text-teal-400 uppercase tracking-widest block mb-1">
@@ -226,7 +257,7 @@ export default function LoginPage() {
             <span className="text-[11px] text-slate-300">GST Ready · ISO 27001 Certified</span>
           </div>
           <div className="text-[11px] font-mono text-slate-400">
-            KLYRO Core v4.2
+            HeyLane Core v4.2
           </div>
         </div>
       </div>
@@ -249,76 +280,6 @@ export default function LoginPage() {
             </p>
           </div>
 
-          {/* Quick Simulated Role Picker for Testing */}
-          <div className="mb-6 p-3 rounded-2xl bg-slate-50 border border-slate-200">
-            <div className="flex items-center justify-between mb-2">
-              <span className="text-[11px] font-bold text-slate-700 uppercase tracking-wider">
-                Simulate Role Login
-              </span>
-              <span className="text-[10px] text-teal-700 font-mono font-semibold">
-                Dev Session Preset
-              </span>
-            </div>
-            <div className="grid grid-cols-2 sm:grid-cols-4 gap-1.5">
-              {['OWNER', 'MANAGER', 'CASHIER', 'FRONT_DESK'].map((rId) => {
-                const r = ROLES[rId];
-                const active = selectedRole === rId;
-                return (
-                  <button
-                    key={rId}
-                    type="button"
-                    onClick={() => setSelectedRole(rId)}
-                    className={`px-2 py-1.5 rounded-xl text-[11px] font-semibold border transition-all truncate text-center ${
-                      active
-                        ? 'bg-teal-600 text-white border-teal-600 shadow-xs'
-                        : 'bg-white text-slate-600 border-slate-200 hover:border-slate-300'
-                    }`}
-                  >
-                    {r.badge.split(' ')[0]}
-                  </button>
-                );
-              })}
-            </div>
-          </div>
-
-          {/* Quick Demo Business Accounts Presets */}
-          <div className="mb-4 p-2.5 rounded-xl bg-teal-50/70 border border-teal-200/60 text-xs">
-            <div className="flex items-center justify-between mb-1.5">
-              <span className="font-bold text-teal-900 text-[11px] flex items-center gap-1">
-                <Sparkles className="w-3 h-3 text-teal-600" /> Demo Business Credentials
-              </span>
-              <span className="text-[10px] text-teal-700 font-medium">1-Click Test</span>
-            </div>
-            <div className="flex flex-wrap gap-1.5">
-              <button
-                type="button"
-                onClick={() => applyPreset('ramesh.mohanty@puriestate.in', 'Password@123', 'OWNER')}
-                className="px-2 py-1 rounded-lg bg-white border border-teal-200 text-[10px] font-semibold text-slate-700 hover:bg-teal-100/50 hover:text-teal-900 transition-colors shadow-2xs"
-              >
-                🏨 Puri Grand Estate (Ramesh)
-              </button>
-              <button
-                type="button"
-                onClick={() => applyPreset('owner@kalingaresidency.com', 'Password@123', 'OWNER')}
-                className="px-2 py-1 rounded-lg bg-white border border-teal-200 text-[10px] font-semibold text-slate-700 hover:bg-teal-100/50 hover:text-teal-900 transition-colors shadow-2xs"
-              >
-                👑 Kalinga Residency (Vikram)
-              </button>
-              <button
-                type="button"
-                onClick={() => {
-                  setAuthMode('phone');
-                  setPhone('9845012345');
-                  setOtp(['4', '8', '2', '6', '1', '9']);
-                  setOtpSent(true);
-                  setErrorMessage('');
-                }}
-                className="px-2 py-1 rounded-lg bg-white border border-teal-200 text-[10px] font-semibold text-slate-700 hover:bg-teal-100/50 hover:text-teal-900 transition-colors shadow-2xs"
-              >
-                📱 Demo OTP (482619)
-              </button>
-            </div>
-          </div>
 
           {/* Error Banner */}
           {errorMessage && (
@@ -426,17 +387,14 @@ export default function LoginPage() {
                       />
                     ))}
                   </div>
-                  <div className="flex items-center justify-between mt-1.5">
-                    <p className="text-[11px] text-emerald-600 flex items-center gap-1 font-medium">
-                      <CheckCircle2 className="w-3.5 h-3.5" />
-                      Demo OTP: enter any 6 digits
-                    </p>
+                  <div className="flex items-center justify-between mt-1.5 text-xs text-slate-500">
+                    <span>Enter 6-digit verification code</span>
                     <button
                       type="button"
-                      onClick={() => setOtp(['4', '8', '2', '6', '1', '9'])}
-                      className="text-[10px] bg-emerald-50 text-emerald-700 px-2 py-0.5 rounded border border-emerald-200 hover:bg-emerald-100 font-semibold transition-colors"
+                      onClick={handleSendOtp}
+                      className="text-[11px] text-teal-700 hover:underline font-semibold"
                     >
-                      Fill 482619
+                      Resend code
                     </button>
                   </div>
                 </div>

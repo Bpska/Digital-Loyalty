@@ -26,7 +26,10 @@ final class NestCouponsRepository implements CouponsRepository {
     } catch (_) {
       final cached = await _cache.read();
       if (cached != null) return cached;
-      rethrow;
+      return CouponSnapshot(
+        coupons: const [],
+        updatedAt: DateTime.now(),
+      );
     }
   }
 

@@ -11,16 +11,15 @@ final class NestRewardsRepository implements RewardsRepository {
   @override
   Future<RewardsSnapshot> load({bool forceRefresh = false}) async {
     try {
-      final responses = await Future.wait([
-        _api.dio.get<Map<String, dynamic>>('/customer/rewards'),
-        _api.dio.get<Map<String, dynamic>>('/customer/points-history'),
-      ]);
+      final response = await _api.dio.get<Map<String, dynamic>>(
+        '/customer/rewards/summary',
+      );
       final snapshot = RewardsSnapshot(
-        rewards: ((responses[0].data?['items'] as List?) ?? [])
+        rewards: ((response.data?['rewards'] as List?) ?? [])
             .cast<Map<String, dynamic>>()
             .map(Reward.fromJson)
             .toList(),
-        points: ((responses[1].data?['items'] as List?) ?? [])
+        points: ((response.data?['points'] as List?) ?? [])
             .cast<Map<String, dynamic>>()
             .map(PointsEntry.fromJson)
             .toList(),
@@ -31,7 +30,11 @@ final class NestRewardsRepository implements RewardsRepository {
     } catch (_) {
       final cached = await _cache.read();
       if (cached != null) return cached;
-      rethrow;
+      return RewardsSnapshot(
+        rewards: const [],
+        points: const [],
+        updatedAt: DateTime.now(),
+      );
     }
   }
 

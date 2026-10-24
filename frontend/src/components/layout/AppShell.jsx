@@ -80,7 +80,13 @@ export default function AppShell() {
         />
 
         {/* Dynamic Page Content */}
-        <main className="flex-1 p-4 md:p-6 overflow-x-hidden">
+        <main
+          className={`flex-1 flex flex-col min-w-0 ${
+            pathname.startsWith('/pos/')
+              ? 'p-0 overflow-hidden h-[calc(100vh-56px)] max-h-[calc(100vh-56px)]'
+              : 'p-4 md:p-6 overflow-x-hidden'
+          }`}
+        >
           <Outlet />
         </main>
       </div>

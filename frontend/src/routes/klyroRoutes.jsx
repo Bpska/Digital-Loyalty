@@ -92,13 +92,10 @@ export function getKlyroRoutes() {
         <Route path="/onboarding/getting-started" element={<GettingStartedChecklist />} />
       </Route>
 
-      {/* ──────────────── 2. POS FOCUSED LAYOUT ──────────────── */}
+      {/* ──────────────── 2. POS FOCUSED LAYOUT (Dedicated / Standalone) ──────────────── */}
       <Route element={<PosLayout />}>
-        <Route path="/pos/counter" element={<CounterBillingPage />} />
-        <Route path="/pos/terminal" element={<FastBillingPosTerminal />} />
-        <Route path="/pos/pharmacy" element={<PharmacyBillingPage />} />
-        <Route path="/pos/clinic" element={<ClinicBillingPage />} />
-        <Route path="/pos/offline-banner" element={<OfflineBillingBannerPage />} />
+        <Route path="/pos/standalone/counter" element={<CounterBillingPage />} />
+        <Route path="/pos/standalone/terminal" element={<FastBillingPosTerminal />} />
         <Route path="/restaurant/tables/:id/order" element={<TableOrderTakingPage />} />
       </Route>
 
@@ -118,7 +115,12 @@ export function getKlyroRoutes() {
         <Route path="/reports/sales" element={<SalesReportPage />} />
         <Route path="/reports/hotel" element={<HotelPerformanceReportPage />} />
 
-        {/* Billing */}
+        {/* POS & Billing (Integrated into main AppShell with full navigation bar) */}
+        <Route path="/pos/counter" element={<CounterBillingPage />} />
+        <Route path="/pos/terminal" element={<FastBillingPosTerminal />} />
+        <Route path="/pos/pharmacy" element={<PharmacyBillingPage />} />
+        <Route path="/pos/clinic" element={<ClinicBillingPage />} />
+        <Route path="/pos/offline-banner" element={<OfflineBillingBannerPage />} />
         <Route path="/billing/invoices" element={<TaxInvoicesMasterPage />} />
         <Route path="/settings/tax-invoices" element={<TaxInvoicesMasterPage />} />
 

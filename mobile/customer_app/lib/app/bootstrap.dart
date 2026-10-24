@@ -1,9 +1,11 @@
-import 'package:flutter/widgets.dart';
+import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
+import 'package:drift/native.dart';
 import 'package:scanloyal_customer/app/app.dart';
 import 'package:scanloyal_customer/core/api/api_client.dart';
 import 'package:scanloyal_customer/core/auth/secure_session_store.dart';
+import 'package:scanloyal_customer/core/cache/local_first_resource.dart';
 import 'package:scanloyal_customer/core/config/app_environment.dart';
 import 'package:scanloyal_customer/core/database/app_database.dart';
 import 'package:scanloyal_customer/features/auth/data/fake_auth_repository.dart';
@@ -15,6 +17,7 @@ import 'package:scanloyal_customer/features/coupons/data/fake_coupons_repository
 import 'package:scanloyal_customer/features/coupons/data/nest_coupons_repository.dart';
 import 'package:scanloyal_customer/features/coupons/domain/coupons_repository.dart';
 import 'package:scanloyal_customer/features/coupons/presentation/coupons_controller.dart';
+import 'package:scanloyal_customer/features/dashboard/data/drift_dashboard_cache.dart';
 import 'package:scanloyal_customer/features/dashboard/data/fake_dashboard_repository.dart';
 import 'package:scanloyal_customer/features/dashboard/data/nest_dashboard_repository.dart';
 import 'package:scanloyal_customer/features/dashboard/domain/dashboard_repository.dart';
@@ -51,10 +54,12 @@ import 'package:scanloyal_customer/features/rewards/data/fake_rewards_repository
 import 'package:scanloyal_customer/features/rewards/data/nest_rewards_repository.dart';
 import 'package:scanloyal_customer/features/rewards/domain/rewards_repository.dart';
 import 'package:scanloyal_customer/features/rewards/presentation/rewards_controller.dart';
+import 'package:scanloyal_customer/features/hotel/data/drift_hotel_cache.dart';
 import 'package:scanloyal_customer/features/hotel/data/fake_hotel_repository.dart';
 import 'package:scanloyal_customer/features/hotel/data/nest_hotel_repository.dart';
 import 'package:scanloyal_customer/features/hotel/domain/hotel_repository.dart';
 import 'package:scanloyal_customer/features/hotel/presentation/hotel_booking_controller.dart';
+import 'package:scanloyal_customer/features/ordering/data/drift_ordering_cache.dart';
 import 'package:scanloyal_customer/features/ordering/data/fake_ordering_repository.dart';
 import 'package:scanloyal_customer/features/ordering/data/nest_ordering_repository.dart';
 import 'package:scanloyal_customer/features/ordering/domain/ordering_repository.dart';
@@ -63,11 +68,64 @@ import 'package:scanloyal_customer/features/support/data/fake_support_repository
 import 'package:scanloyal_customer/features/support/data/nest_support_repository.dart';
 import 'package:scanloyal_customer/features/support/domain/support_repository.dart';
 import 'package:scanloyal_customer/features/support/presentation/support_controller.dart';
+import 'package:scanloyal_customer/core/image/app_image_cache_config.dart';
+import 'package:scanloyal_customer/core/performance/performance_tracker.dart';
 import 'package:uuid/uuid.dart';
 
 Future<void> bootstrap(AppEnvironment environment) async {
   WidgetsFlutterBinding.ensureInitialized();
-  const storage = FlutterSecureStorage();
+  PerformanceTracker.instance.startFrameTracking();
+  AppImageCacheConfig.configureBoundedImageCache();
+
+  FlutterError.onError = (details) {
+    FlutterError.presentError(details);
+    debugPrint('Flutter Error: ${details.exceptionAsString()}');
+  };
+
+  ErrorWidget.builder = (FlutterErrorDetails details) {
+    return Material(
+      color: const Color(0xFFFBF9F5),
+      child: SafeArea(
+        child: Padding(
+          padding: const EdgeInsets.all(24.0),
+          child: Column(
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: [
+              const Icon(
+                Icons.error_outline_rounded,
+                color: Color(0xFFE05A47),
+                size: 48,
+              ),
+              const SizedBox(height: 16),
+              const Text(
+                'Something went wrong',
+                style: TextStyle(
+                  fontSize: 18,
+                  fontWeight: FontWeight.bold,
+                  color: Color(0xFF1E242B),
+                ),
+              ),
+              const SizedBox(height: 8),
+              Text(
+                details.exceptionAsString(),
+                textAlign: TextAlign.center,
+                maxLines: 4,
+                overflow: TextOverflow.ellipsis,
+                style: const TextStyle(
+                  fontSize: 12,
+                  color: Color(0xFF6B7280),
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  };
+
+  const storage = FlutterSecureStorage(
+    aOptions: AndroidOptions(resetOnError: true),
+  );
   final sessionStore = SecureSessionStore(storage);
   final api = ApiClient(
     environment: environment,
@@ -77,25 +135,55 @@ Future<void> bootstrap(AppEnvironment environment) async {
   final AuthRepository repository = environment.allowFakeRepositories
       ? FakeAuthRepository()
       : NestAuthRepository(api, sessionStore);
-  final DashboardRepository dashboardRepository =
-      environment.allowFakeRepositories
-      ? FakeDashboardRepository()
-      : NestDashboardRepository(api);
-  final CheckInRepository checkInRepository = environment.allowFakeRepositories
-      ? FakeCheckInRepository()
-      : NestCheckInRepository(api);
+
   const databaseKeyName = 'encrypted_database_key';
-  var databaseKey = await storage.read(key: databaseKeyName);
-  if (databaseKey == null) {
-    databaseKey = const Uuid().v4() + const Uuid().v4();
-    await storage.write(key: databaseKeyName, value: databaseKey);
+  var databaseKey = 'default_secure_vault_key_fallback';
+  try {
+    final existing = await storage.read(key: databaseKeyName);
+    if (existing != null && existing.isNotEmpty) {
+      databaseKey = existing;
+    } else {
+      databaseKey = const Uuid().v4() + const Uuid().v4();
+      await storage.write(key: databaseKeyName, value: databaseKey);
+    }
+  } catch (e) {
+    debugPrint('SecureStorage read/write warning (using fallback key): $e');
   }
-  final database = await AppDatabase.open(encryptionKey: databaseKey);
+
+  AppDatabase database;
+  try {
+    database = await AppDatabase.open(encryptionKey: databaseKey);
+  } catch (e) {
+    debugPrint('AppDatabase open failed ($e), falling back to memory database');
+    database = AppDatabase.forTesting(NativeDatabase.memory());
+  }
+
+  // Scoped context tracker and request deduplicator
+  final scopeTracker = ScopedContextTracker();
+  final deduplicator = ConcurrentRequestDeduplicator();
+
+  // Local-first Drift caches
+  final dashboardCache = DriftDashboardCache(database);
+  final orderingCache = DriftOrderingCache(database);
+  final hotelCache = DriftHotelCache(database);
   final rewardsCache = DriftRewardsCache(database);
   final couponsCache = DriftCouponsCache(database);
   final historyCache = DriftHistoryCache(database);
   final nearbyCache = DriftNearbyCache(database);
   final notificationCache = DriftNotificationsCache(database);
+
+  final DashboardRepository dashboardRepository =
+      environment.allowFakeRepositories
+      ? FakeDashboardRepository()
+      : NestDashboardRepository(
+          api,
+          dashboardCache,
+          deduplicator: deduplicator,
+          scopeTracker: scopeTracker,
+        );
+  final CheckInRepository checkInRepository = environment.allowFakeRepositories
+      ? FakeCheckInRepository()
+      : NestCheckInRepository(api);
   final ReviewsRepository reviewsRepository = environment.allowFakeRepositories
       ? FakeReviewsRepository()
       : NestReviewsRepository(api);
@@ -111,7 +199,11 @@ Future<void> bootstrap(AppEnvironment environment) async {
       : NestNearbyRepository(api, nearbyCache);
   final HistoryRepository historyRepository = environment.allowFakeRepositories
       ? FakeHistoryRepository()
-      : NestHistoryRepository(api, historyCache);
+      : NestHistoryRepository(
+          api,
+          historyCache,
+          scopeTracker: scopeTracker,
+        );
   final CouponsRepository couponsRepository = environment.allowFakeRepositories
       ? FakeCouponsRepository()
       : NestCouponsRepository(api, couponsCache);
@@ -120,16 +212,24 @@ Future<void> bootstrap(AppEnvironment environment) async {
       : NestRewardsRepository(api, rewardsCache);
   final HotelRepository hotelRepository = environment.allowFakeRepositories
       ? FakeHotelRepository()
-      : NestHotelRepository(api);
+      : NestHotelRepository(api, hotelCache);
   final SupportRepository supportRepository = environment.allowFakeRepositories
       ? FakeSupportRepository()
       : NestSupportRepository(api);
   final OrderingRepository orderingRepository = environment.allowFakeRepositories
       ? FakeOrderingRepository()
-      : NestOrderingRepository(api);
+      : NestOrderingRepository(
+          api,
+          orderingCache,
+          deduplicator: deduplicator,
+          scopeTracker: scopeTracker,
+        );
+
   runApp(
     ProviderScope(
       overrides: [
+        appDatabaseProvider.overrideWithValue(database),
+        scopedContextTrackerProvider.overrideWithValue(scopeTracker),
         authRepositoryProvider.overrideWithValue(repository),
         dashboardRepositoryProvider.overrideWithValue(dashboardRepository),
         checkInRepositoryProvider.overrideWithValue(checkInRepository),

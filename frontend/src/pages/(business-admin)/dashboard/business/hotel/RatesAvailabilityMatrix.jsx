@@ -20,10 +20,9 @@ import {
 } from 'lucide-react';
 import HotelNavHeader from './HotelNavHeader';
 import { hotelApi } from '@/lib/api';
-import { INITIAL_RATES_MATRIX } from './hotelMockData';
 
 export default function RatesAvailabilityMatrixPage({ isModalOpenInitially = false }) {
-  const [matrixData, setMatrixData] = useState(INITIAL_RATES_MATRIX);
+  const [matrixData, setMatrixData] = useState([]);
   const [isBulkModalOpen, setIsBulkModalOpen] = useState(isModalOpenInitially);
   const [toastMessage, setToastMessage] = useState(null);
   const [loading, setLoading] = useState(true);
@@ -169,9 +168,9 @@ export default function RatesAvailabilityMatrixPage({ isModalOpenInitially = fal
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 rounded-2xl bg-white p-4 shadow-sm border border-slate-200">
         <div className="flex items-center gap-2">
           <span className="rounded-lg bg-teal-100 px-2.5 py-1 text-xs font-black text-teal-900">
-            Current Range: 09 Oct 2026 – 18 Oct 2026 (10 Days)
+            Current Range: {new Date().toLocaleDateString('en-IN', { day: '2-digit', month: 'short' })} – {new Date(Date.now() + 9 * 86400000).toLocaleDateString('en-IN', { day: '2-digit', month: 'short', year: 'numeric' })} (10 Days)
           </span>
-          <span className="text-xs font-bold text-slate-500">Puri Oceanfront Flagship</span>
+          <span className="text-xs font-bold text-slate-500">Live Rate Calendar</span>
         </div>
 
         {/* Legend */}
@@ -381,11 +380,10 @@ export default function RatesAvailabilityMatrixPage({ isModalOpenInitially = fal
                 </div>
               </div>
 
-              {/* Target Room Categories */}
               <div className="space-y-1.5">
                 <label className="text-xs font-bold text-slate-700">Select Room Categories</label>
                 <div className="grid grid-cols-2 gap-2">
-                  {['Deluxe Room', 'Sea View Suite', 'Executive Superior', 'Royal Penthouse'].map((c) => {
+                  {(matrixData.length > 0 ? matrixData.map((m) => m.roomType) : ['Standard Room', 'Deluxe Room']).map((c) => {
                     const isChecked = bulkForm.categories.includes(c);
                     return (
                       <label

@@ -1,10 +1,12 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:go_router/go_router.dart';
+import 'package:scanloyal_customer/core/image/image_url_optimizer.dart';
 import 'package:scanloyal_customer/core/theme/app_colors.dart';
 import 'package:scanloyal_customer/core/theme/app_radius.dart';
 import 'package:scanloyal_customer/core/theme/app_spacing.dart';
 import 'package:scanloyal_customer/core/theme/app_typography.dart';
+import 'package:scanloyal_customer/core/widgets/app_network_image.dart';
 import 'package:scanloyal_customer/core/widgets/app_scaffold.dart';
 import 'package:scanloyal_customer/features/hotel/presentation/cancel_booking_sheet.dart';
 
@@ -351,18 +353,14 @@ final class _BookingConfirmedScreenState extends State<BookingConfirmedScreen> {
                 borderRadius: const BorderRadius.vertical(
                   top: Radius.circular(AppRadius.card),
                 ),
-                child: Image.network(
-                  'https://images.unsplash.com/photo-1566073771259-6a8506099945?auto=format&fit=crop&w=800&q=80',
+                child: const AppNetworkImage(
+                  imageUrl:
+                      'https://images.unsplash.com/photo-1566073771259-6a8506099945?auto=format&fit=crop&w=800&q=80',
                   height: 140,
                   width: double.infinity,
+                  category: ImageCategory.hotelResult,
                   fit: BoxFit.cover,
-                  errorBuilder: (_, __, ___) => Container(
-                    height: 140,
-                    color: AppColors.surfaceContainerHigh,
-                    child: const Center(
-                      child: Icon(Icons.hotel, size: 40, color: AppColors.outline),
-                    ),
-                  ),
+                  fallbackIcon: Icons.hotel,
                 ),
               ),
               Container(

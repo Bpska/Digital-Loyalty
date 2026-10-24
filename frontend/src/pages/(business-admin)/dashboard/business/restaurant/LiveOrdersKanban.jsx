@@ -90,7 +90,7 @@ export default function LiveOrdersKanbanPage() {
   const { getActiveBranch } = useMockSessionStore();
   const activeBranch = getActiveBranch();
 
-  const [orders, setOrders] = useState(INITIAL_ORDERS);
+  const [orders, setOrders] = useState([]);
   const [selectedSource, setSelectedSource] = useState('ALL');
   const [audioChimeOn, setAudioChimeOn] = useState(true);
   const [showAudioBanner, setShowAudioBanner] = useState(true);

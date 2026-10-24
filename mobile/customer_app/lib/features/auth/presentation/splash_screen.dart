@@ -6,6 +6,8 @@ import 'package:scanloyal_customer/core/theme/app_shadows.dart';
 import 'package:scanloyal_customer/core/theme/app_spacing.dart';
 import 'package:scanloyal_customer/core/theme/custom_theme_extension.dart';
 
+import 'package:flutter_secure_storage/flutter_secure_storage.dart';
+
 class SplashScreen extends StatefulWidget {
   const SplashScreen({super.key});
 
@@ -24,11 +26,11 @@ class _SplashScreenState extends State<SplashScreen>
     super.initState();
     _animController = AnimationController(
       vsync: this,
-      duration: const Duration(milliseconds: 1200),
+      duration: const Duration(milliseconds: 350),
     );
 
-    _scaleAnimation = Tween<double>(begin: 0.85, end: 1.0).animate(
-      CurvedAnimation(parent: _animController, curve: Curves.easeOutBack),
+    _scaleAnimation = Tween<double>(begin: 0.88, end: 1.0).animate(
+      CurvedAnimation(parent: _animController, curve: Curves.easeOutCubic),
     );
 
     _fadeAnimation = Tween<double>(begin: 0.0, end: 1.0).animate(
@@ -36,13 +38,26 @@ class _SplashScreenState extends State<SplashScreen>
     );
 
     _animController.forward();
+    _checkSessionAndNavigate();
+  }
 
-    // Auto-navigate after splash delay
-    Future.delayed(const Duration(milliseconds: 2200), () {
+  Future<void> _checkSessionAndNavigate() async {
+    try {
+      final token =
+          await const FlutterSecureStorage().read(key: 'refresh_token');
+      await Future.delayed(const Duration(milliseconds: 350));
+      if (!mounted) return;
+      if (token != null && token.isNotEmpty) {
+        context.go('/home');
+      } else {
+        context.go('/onboarding');
+      }
+    } catch (e) {
+      debugPrint('SplashScreen session check fallback: $e');
       if (mounted) {
         context.go('/onboarding');
       }
-    });
+    }
   }
 
   @override

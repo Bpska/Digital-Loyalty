@@ -36,7 +36,7 @@ export default function CustomerLayout({
       try {
         new Notification(title, {
           body,
-          icon: "/new.png",
+          icon: "/brand/02-PNG/HeyLane-App-Icon-128.png",
           vibrate: [200, 100, 200],
         });
       } catch (e) {
@@ -45,7 +45,7 @@ export default function CustomerLayout({
           navigator.serviceWorker.ready.then((registration) => {
             registration.showNotification(title, {
               body,
-              icon: "/new.png",
+              icon: "/brand/02-PNG/HeyLane-App-Icon-128.png",
               vibrate: [200, 100, 200],
             });
           }).catch(err => console.error("SW notification error:", err));
@@ -69,7 +69,7 @@ export default function CustomerLayout({
           const updatedIds = new Set(notifiedIds);
           newUnread.forEach(n => {
             updatedIds.add(n.id);
-            triggerMobileNotification("ScanLoyal Notification", n.message);
+            triggerMobileNotification("HeyLane Notification", n.message);
           });
           setNotifiedIds(updatedIds);
         }
@@ -115,7 +115,7 @@ export default function CustomerLayout({
 
   useEffect(() => {
     if (!loading) {
-      if (!user || user.role !== "CUSTOMER") {
+      if (!user) {
         if (typeof window !== "undefined") {
           const searchParams = new URLSearchParams(window.location.search);
           const businessId = searchParams.get("businessId");
@@ -126,6 +126,8 @@ export default function CustomerLayout({
           }
         }
         navigate("/login");
+      } else if (user.role !== "CUSTOMER") {
+        navigate(user.role === "SUPER_ADMIN" ? "/dashboard/super" : "/dashboard/business", { replace: true });
       } else {
         setAuthorized(true);
       }
@@ -169,12 +171,9 @@ export default function CustomerLayout({
         /* Header Bar */
         , React.createElement('header', { className: "sticky top-0 z-30 flex items-center justify-between border-b border-border bg-white/80 p-4 backdrop-blur-md" }
           , React.createElement('div', { className: "flex items-center space-x-2.5" }
-            , React.createElement('img', { src: "/new.png", alt: "Logo", className: "w-10 h-10 object-contain shrink-0" })
+            , React.createElement('img', { src: "/brand/01-SVG/HeyLane-Symbol.svg", alt: "HeyLane", className: "w-8 h-8 object-contain shrink-0" })
             , React.createElement('div', { className: "flex flex-col justify-center" }
-              , React.createElement('div', { className: "flex items-baseline font-bold leading-none" }
-                , React.createElement('span', { className: "text-[#0F172A] text-sm font-black" }, "Scan")
-                , React.createElement('span', { className: "text-[#F97316] text-sm font-black" }, "Loyal")
-              )
+              , React.createElement('img', { src: "/brand/01-SVG/HeyLane-Master.svg", alt: "HeyLane", className: "h-5 w-auto object-contain" })
               , React.createElement('span', { className: "text-[8px] font-medium text-slate-500 tracking-wider mt-0.5" }, getSubtext())
             )
           )

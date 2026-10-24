@@ -81,9 +81,12 @@ export function hasPermission(userOrRole, permission) {
   if (!userOrRole) return false;
   const role = typeof userOrRole === 'string'
     ? userOrRole
-    : userOrRole.role || userOrRole.membership?.role || userOrRole.membershipRole;
+    : userOrRole.membershipRole || userOrRole.membership?.role || userOrRole.business?.role || userOrRole.role;
   if (!role) return false;
-  const upperRole = String(role).toUpperCase();
+  const rawRole = String(role).toUpperCase();
+  // Older cached sessions used BUSINESS_ADMIN instead of the membership role.
+  // The API still performs the authoritative permission check.
+  const upperRole = rawRole === 'BUSINESS_ADMIN' ? ROLES.OWNER : rawRole;
   return ROLE_PERMISSIONS[upperRole]?.has(permission) ?? false;
 }
 

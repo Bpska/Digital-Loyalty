@@ -1,5 +1,5 @@
-﻿import { HttpStatus, Injectable } from '@nestjs/common';
-import { PaymentStatus, Prisma, SalesDocumentStatus, SalesDocumentType, StockMovementType } from '@prisma/client';
+import { HttpStatus, Injectable } from '@nestjs/common';
+import { PaymentStatus, Prisma, SalesChannel, SalesDocumentStatus, SalesDocumentType, StockMovementType } from '@prisma/client';
 import { v7 as uuidv7 } from 'uuid';
 import { createHash } from 'node:crypto';
 import { DomainException } from '../../common/errors/domain.exception';
@@ -29,7 +29,14 @@ export class SalesService {
       if (storedKey && storedKey.requestHash !== requestHash) throw new DomainException(ErrorCode.IDEMPOTENCY_KEY_CONFLICT, 'Idempotency key was already used with a different request', HttpStatus.CONFLICT);
       const replay = await tx.salesDocument.findUnique({ where: { businessId_idempotencyKey: { businessId, idempotencyKey } }, include: { lines: true, payments: true } });
       if (replay) return replay;
-      if (!storedKey) await tx.idempotencyKey.create({ data: { id: uuidv7(), businessId, key: idempotencyKey, requestHash, lockedUntil: new Date(Date.now() + 30_000), expiresAt: new Date(Date.now() + 24 * 60 * 60 * 1000) } });
+      if (storedKey && storedKey.lockedUntil && storedKey.lockedUntil > new Date() && !storedKey.statusCode) {
+        throw new DomainException(ErrorCode.IDEMPOTENCY_KEY_IN_PROGRESS, 'Order creation is currently in progress. Please wait for confirmation.', HttpStatus.CONFLICT);
+      }
+      if (!storedKey) {
+        await tx.idempotencyKey.create({ data: { id: uuidv7(), businessId, key: idempotencyKey, requestHash, lockedUntil: new Date(Date.now() + 30_000), expiresAt: new Date(Date.now() + 24 * 60 * 60 * 1000) } });
+      } else {
+        await tx.idempotencyKey.update({ where: { id: storedKey.id }, data: { lockedUntil: new Date(Date.now() + 30_000) } });
+      }
 
       const terminal = await tx.billingTerminal.findFirst({ where: { id: dto.terminalId, businessId, branchId: dto.branchId, isActive: true }, include: { defaultLocation: true } });
       if (!terminal) throw new DomainException(ErrorCode.RESOURCE_NOT_FOUND, 'Active terminal not found for branch', HttpStatus.NOT_FOUND);
@@ -152,7 +159,252 @@ export class SalesService {
       ]);
       return { seller: { ...business, taxProfile }, invoice, documentLabel: taxProfile?.registration === 'COMPOSITION' ? 'BILL OF SUPPLY' : 'TAX INVOICE' };
     });
-  }}
+  }
+
+  reconcile(businessId: string, idempotencyKey: string) {
+    return this.tenantDb.forTenant(businessId, async (tx) => {
+      const existing = await tx.salesDocument.findUnique({
+        where: { businessId_idempotencyKey: { businessId, idempotencyKey } },
+        include: { lines: true, payments: true },
+      });
+      if (existing) {
+        return { status: 'CONFIRMED', document: existing };
+      }
+      const keyRecord = await tx.idempotencyKey.findUnique({
+        where: { businessId_key: { businessId, key: idempotencyKey } },
+      });
+      if (!keyRecord) {
+        return { status: 'NOT_FOUND' };
+      }
+      if (keyRecord.lockedUntil && keyRecord.lockedUntil > new Date() && !keyRecord.statusCode) {
+        return { status: 'IN_PROGRESS', lockedUntil: keyRecord.lockedUntil };
+      }
+      if (keyRecord.statusCode) {
+        return { status: 'CONFIRMED', response: keyRecord.responseBody };
+      }
+      return { status: 'UNKNOWN' };
+    });
+  }
+
+  createQuickSale(businessId: string, actorId: string, dto: any, idempotencyKey?: string) {
+    if (idempotencyKey && idempotencyKey.length > 128) {
+      throw new DomainException(ErrorCode.IDEMPOTENCY_KEY_REQUIRED, 'Idempotency-Key must not exceed 128 characters', HttpStatus.BAD_REQUEST);
+    }
+    const requestHash = idempotencyKey ? createHash('sha256').update(JSON.stringify(dto)).digest('hex') : null;
+
+    return this.tenantDb.forTenant(businessId, async (tx) => {
+      // 1. Idempotency Check & In-Progress Lock
+      if (idempotencyKey && requestHash) {
+        const storedKey = await tx.idempotencyKey.findUnique({
+          where: { businessId_key: { businessId, key: idempotencyKey } },
+        });
+        if (storedKey && storedKey.requestHash !== requestHash) {
+          throw new DomainException(ErrorCode.IDEMPOTENCY_KEY_CONFLICT, 'Idempotency-Key was already used with a different request', HttpStatus.CONFLICT);
+        }
+        const replay = await tx.salesDocument.findUnique({
+          where: { businessId_idempotencyKey: { businessId, idempotencyKey } },
+          include: { lines: true, payments: true },
+        });
+        if (replay) return replay;
+        if (storedKey?.statusCode && storedKey.responseBody) {
+          return storedKey.responseBody;
+        }
+        if (storedKey && storedKey.lockedUntil && storedKey.lockedUntil > new Date() && !storedKey.statusCode) {
+          throw new DomainException(ErrorCode.IDEMPOTENCY_KEY_IN_PROGRESS, 'Order creation is currently in progress. Please wait for confirmation.', HttpStatus.CONFLICT);
+        }
+
+        if (!storedKey) {
+          await tx.idempotencyKey.create({
+            data: {
+              id: uuidv7(),
+              businessId,
+              key: idempotencyKey,
+              requestHash,
+              lockedUntil: new Date(Date.now() + 30_000),
+              expiresAt: new Date(Date.now() + 86_400_000),
+            },
+          });
+        } else {
+          await tx.idempotencyKey.update({
+            where: { id: storedKey.id },
+            data: { lockedUntil: new Date(Date.now() + 30_000) },
+          });
+        }
+      }
+
+      // 2. Transactional Validation: Stock & Prices
+      if (Array.isArray(dto.lines) && dto.lines.length > 0) {
+        const itemIds = dto.lines.map((l: any) => l.itemId || l.id).filter(Boolean);
+        if (itemIds.length > 0) {
+          const dbItems = await tx.item.findMany({
+            where: { businessId, id: { in: itemIds } },
+            include: { variants: true },
+          });
+          const itemMap = new Map(dbItems.map((i) => [i.id, i]));
+
+          for (const line of dto.lines) {
+            const qty = Number(line.quantity || line.qty || 1);
+            const price = Number(line.unitPrice || line.price || 0);
+            if (price < 0 || qty <= 0) {
+              throw new DomainException(ErrorCode.VALIDATION_FAILED, 'Invalid line price or quantity', HttpStatus.BAD_REQUEST);
+            }
+            const dbItem = itemMap.get(line.itemId || line.id);
+            if (!dbItem) {
+              throw new DomainException(ErrorCode.RESOURCE_NOT_FOUND, 'Sale item not found', HttpStatus.NOT_FOUND);
+            }
+            if (dbItem && dbItem.tracksStock) {
+              const variantId = dbItem.variants[0]?.id || dbItem.id;
+              const balance = await tx.stockBalance.findFirst({
+                where: { businessId, variantId },
+              });
+              if (balance && balance.onHand.lt(qty)) {
+                throw new DomainException(
+                  ErrorCode.INSUFFICIENT_STOCK,
+                  `Insufficient stock for "${dbItem.name}". Available: ${balance.onHand}, requested: ${qty}`,
+                  HttpStatus.CONFLICT,
+                );
+              }
+              if (balance) {
+                const stockUpdate = await tx.stockBalance.updateMany({
+                  where: { id: balance.id, businessId, version: balance.version, onHand: { gte: qty } },
+                  data: { onHand: { decrement: qty }, version: { increment: 1 } },
+                });
+                if (stockUpdate.count !== 1) {
+                  throw new DomainException(
+                    ErrorCode.INSUFFICIENT_STOCK,
+                    `Stock for ${dbItem.name} changed while the sale was being submitted`,
+                    HttpStatus.CONFLICT,
+                  );
+                }
+              }
+            }
+          }
+        }
+      }
+
+      // 3. Transactional Validation: Points Redemption
+      const pointsToRedeem = Number(dto.pointsRedeemed || 0);
+      if (pointsToRedeem > 0 && dto.customerId) {
+        const wallet = await tx.loyaltyWallet.findUnique({
+          where: { businessId_customerId: { businessId, customerId: dto.customerId } },
+        });
+        if (!wallet || wallet.pointsBalance < pointsToRedeem) {
+          throw new DomainException(
+            ErrorCode.INSUFFICIENT_POINTS,
+            `Insufficient loyalty points. Available: ${wallet?.pointsBalance ?? 0}, requested redemption: ${pointsToRedeem}`,
+            HttpStatus.CONFLICT,
+          );
+        }
+        const walletUpdate = await tx.loyaltyWallet.updateMany({
+          where: { id: wallet.id, version: wallet.version, pointsBalance: { gte: pointsToRedeem } },
+          data: {
+            pointsBalance: { decrement: pointsToRedeem },
+            lifetimeRedeemed: { increment: pointsToRedeem },
+            version: { increment: 1 },
+          },
+        });
+        if (walletUpdate.count !== 1) {
+          throw new DomainException(
+            ErrorCode.INSUFFICIENT_POINTS,
+            'Loyalty balance changed while the sale was being submitted',
+            HttpStatus.CONFLICT,
+          );
+        }
+      }
+
+      // 4. Branch & Document Creation
+      let branch = await tx.branch.findFirst({
+        where: { businessId, isActive: true },
+        orderBy: { isPrimary: 'desc' },
+      });
+      if (!branch) {
+        branch = await tx.branch.create({
+          data: {
+            id: uuidv7(),
+            businessId,
+            name: 'Main Outlet',
+            code: 'MAIN-01',
+            addressLine1: 'Main Street',
+            city: 'Bhubaneswar',
+            state: 'Odisha',
+            postalCode: '751001',
+            isPrimary: true,
+            isActive: true,
+          },
+        });
+      }
+
+      const total = new Prisma.Decimal(dto.grandTotal || 0);
+      const sub = new Prisma.Decimal(dto.subtotal || total);
+      const docId = uuidv7();
+      const docNo = dto.docNo || `INV-${Date.now().toString().slice(-6)}`;
+      const effectiveIdKey = idempotencyKey || `pos-sale-${docId}`;
+
+      const document = await tx.salesDocument.create({
+        data: {
+          id: docId,
+          businessId,
+          branchId: branch.id,
+          docType: SalesDocumentType.INVOICE,
+          channel: SalesChannel.COUNTER,
+          status: SalesDocumentStatus.PAID,
+          placeOfSupply: '21',
+          docNo,
+          subtotal: sub,
+          discountTotal: new Prisma.Decimal(dto.discount || 0),
+          taxableTotal: sub,
+          cgst: new Prisma.Decimal(dto.cgst || 0),
+          sgst: new Prisma.Decimal(dto.sgst || 0),
+          igst: zero(),
+          cess: zero(),
+          roundOff: zero(),
+          grandTotal: total,
+          paidTotal: total,
+          balanceDue: zero(),
+          idempotencyKey: effectiveIdKey,
+          createdBy: actorId,
+          finalizedAt: new Date(),
+        },
+      });
+
+      // 5. Database Outbox Event (guarantees transactional persistence)
+      await tx.outboxEvent.create({
+        data: {
+          id: uuidv7(),
+          businessId,
+          branchId: branch.id,
+          eventType: 'invoice.paid',
+          aggregateId: docId,
+          payload: {
+            documentId: docId,
+            docNo,
+            grandTotal: total.toFixed(2),
+            method: dto.paymentMethod || dto.method || 'CASH',
+          },
+        },
+      });
+
+      // 6. Complete Idempotency Key
+      if (idempotencyKey) {
+        await tx.idempotencyKey.update({
+          where: { businessId_key: { businessId, key: idempotencyKey } },
+          data: {
+            statusCode: 201,
+            responseBody: {
+              id: document.id,
+              docNo: document.docNo,
+              grandTotal: total.toFixed(2),
+              status: 'PAID',
+            },
+            lockedUntil: null,
+          },
+        });
+      }
+
+      return document;
+    });
+  }
+}
 
 
 

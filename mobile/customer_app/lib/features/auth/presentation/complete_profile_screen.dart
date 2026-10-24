@@ -272,14 +272,29 @@ class _CompleteProfileScreenState extends ConsumerState<CompleteProfileScreen> {
               const SizedBox(height: 4),
               TextField(
                 controller: _nameController,
+                style: const TextStyle(
+                  color: Color(0xFF1E242B),
+                  fontSize: 15,
+                  fontWeight: FontWeight.w500,
+                ),
+                cursorColor: AppColors.deepTeal,
                 decoration: InputDecoration(
                   hintText: 'Enter your legal full name',
-                  prefixIcon: const Icon(Icons.badge_outlined),
+                  hintStyle: const TextStyle(color: AppColors.textMuted, fontSize: 14),
+                  prefixIcon: const Icon(Icons.badge_outlined, color: AppColors.deepTeal),
                   filled: true,
                   fillColor: AppColors.surfaceLight,
                   border: OutlineInputBorder(
                     borderRadius: BorderRadius.circular(AppRadius.lg),
-                    borderSide: BorderSide(color: AppColors.outlineVariant),
+                    borderSide: const BorderSide(color: AppColors.outlineVariant),
+                  ),
+                  enabledBorder: OutlineInputBorder(
+                    borderRadius: BorderRadius.circular(AppRadius.lg),
+                    borderSide: const BorderSide(color: AppColors.outlineVariant),
+                  ),
+                  focusedBorder: OutlineInputBorder(
+                    borderRadius: BorderRadius.circular(AppRadius.lg),
+                    borderSide: const BorderSide(color: AppColors.deepTeal, width: 2),
                   ),
                 ),
               ),
@@ -320,14 +335,29 @@ class _CompleteProfileScreenState extends ConsumerState<CompleteProfileScreen> {
               TextField(
                 controller: _emailController,
                 keyboardType: TextInputType.emailAddress,
+                style: const TextStyle(
+                  color: Color(0xFF1E242B),
+                  fontSize: 15,
+                  fontWeight: FontWeight.w500,
+                ),
+                cursorColor: AppColors.deepTeal,
                 decoration: InputDecoration(
                   hintText: 'name@domain.com',
-                  prefixIcon: const Icon(Icons.mail_outline_rounded),
+                  hintStyle: const TextStyle(color: AppColors.textMuted, fontSize: 14),
+                  prefixIcon: const Icon(Icons.mail_outline_rounded, color: AppColors.deepTeal),
                   filled: true,
                   fillColor: AppColors.surfaceLight,
                   border: OutlineInputBorder(
                     borderRadius: BorderRadius.circular(AppRadius.lg),
-                    borderSide: BorderSide(color: AppColors.outlineVariant),
+                    borderSide: const BorderSide(color: AppColors.outlineVariant),
+                  ),
+                  enabledBorder: OutlineInputBorder(
+                    borderRadius: BorderRadius.circular(AppRadius.lg),
+                    borderSide: const BorderSide(color: AppColors.outlineVariant),
+                  ),
+                  focusedBorder: OutlineInputBorder(
+                    borderRadius: BorderRadius.circular(AppRadius.lg),
+                    borderSide: const BorderSide(color: AppColors.deepTeal, width: 2),
                   ),
                 ),
               ),
@@ -353,9 +383,16 @@ class _CompleteProfileScreenState extends ConsumerState<CompleteProfileScreen> {
               const SizedBox(height: 4),
               TextField(
                 controller: _birthdayController,
+                style: const TextStyle(
+                  color: Color(0xFF1E242B),
+                  fontSize: 15,
+                  fontWeight: FontWeight.w500,
+                ),
+                cursorColor: AppColors.deepTeal,
                 decoration: InputDecoration(
                   hintText: 'DD / MM / YYYY',
-                  prefixIcon: const Icon(Icons.cake_outlined),
+                  hintStyle: const TextStyle(color: AppColors.textMuted, fontSize: 14),
+                  prefixIcon: const Icon(Icons.cake_outlined, color: AppColors.deepTeal),
                   suffixIcon: IconButton(
                     icon: const Icon(Icons.calendar_today_outlined, size: 20),
                     onPressed: () async {

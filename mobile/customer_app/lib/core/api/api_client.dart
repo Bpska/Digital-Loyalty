@@ -4,6 +4,7 @@ import 'package:dio/dio.dart';
 import 'package:scanloyal_customer/core/auth/secure_session_store.dart';
 import 'package:scanloyal_customer/core/config/app_environment.dart';
 import 'package:scanloyal_customer/features/auth/domain/auth_models.dart';
+import 'package:scanloyal_customer/core/network/retry_interceptor.dart';
 import 'package:uuid/uuid.dart';
 
 typedef SessionExpired = Future<void> Function();
@@ -13,18 +14,21 @@ final class ApiClient {
     required AppEnvironment environment,
     required SecureSessionStore sessionStore,
     required SessionExpired onSessionExpired,
-  }) : dio = Dio(
-         BaseOptions(
-           baseUrl: environment.apiBaseUrl.toString(),
-           connectTimeout: const Duration(seconds: 15),
-           receiveTimeout: const Duration(seconds: 20),
-           sendTimeout: const Duration(seconds: 20),
-           headers: const {'Accept': 'application/json'},
-         ),
-       ),
+    Dio? customDio,
+  }) : dio = customDio ??
+           Dio(
+             BaseOptions(
+               baseUrl: environment.apiBaseUrl.toString(),
+               connectTimeout: const Duration(seconds: 10),
+               receiveTimeout: const Duration(seconds: 15),
+               sendTimeout: const Duration(seconds: 15),
+               headers: const {'Accept': 'application/json'},
+             ),
+           ),
        _sessionStore = sessionStore,
        _onSessionExpired = onSessionExpired {
     dio.interceptors.add(InterceptorsWrapper(onRequest: _onRequest));
+    dio.interceptors.add(SafeRetryInterceptor(dio: dio));
     dio.interceptors.add(
       _AuthInterceptor(
         dio: dio,
@@ -47,7 +51,7 @@ final class ApiClient {
         options.headers['Idempotency-Key'] == null) {
       options.headers['Idempotency-Key'] = const Uuid().v4();
     }
-    final token = accessToken;
+    final token = options.extra['skipAuth'] == true ? null : accessToken;
     if (token != null) options.headers['Authorization'] = 'Bearer $token';
     handler.next(options);
   }
@@ -87,6 +91,7 @@ final class _AuthInterceptor extends Interceptor {
   ) async {
     final request = error.requestOptions;
     if (error.response?.statusCode != 401 ||
+        request.extra['skipAuth'] == true ||
         request.extra['retriedAfterRefresh'] == true ||
         request.path.endsWith('/auth/refresh')) {
       handler.next(error);

@@ -28,6 +28,7 @@ import {
   Check
 } from "lucide-react";
 import { useAuthStore } from "@/store/authStore";
+import { marketingHomeUrl } from "@/config/siteUrls";
 
 // ── Business category definitions ──────────────────────────────
 const CATEGORIES = [
@@ -178,19 +179,25 @@ export default function RegisterBusinessPage() {
 
           {/* Top Branding */}
           <div className="relative z-10 space-y-4">
-            <div className="flex items-center gap-3">
-              <div className="h-10 w-10 rounded-xl bg-gradient-to-br from-[#FF6A00] to-[#EA5A00] text-white flex items-center justify-center font-black text-xl shadow-lg shadow-orange-900/40">
-                S
+            <a href={marketingHomeUrl} className="flex items-center gap-3 rounded-lg focus:outline-none focus-visible:ring-2 focus-visible:ring-orange-400" aria-label="Back to HeyLane home">
+              <div className="h-10 w-10 rounded-xl bg-slate-950 border border-slate-700/80 p-1 flex items-center justify-center shrink-0 shadow-lg shadow-emerald-950/40">
+                <img
+                  src="/brand/01-SVG/HeyLane-Symbol.svg"
+                  alt="HeyLane"
+                  className="w-full h-full object-contain"
+                />
               </div>
               <div>
-                <div className="font-bold text-white text-lg tracking-tight leading-none">
-                  Scan<span className="text-[#FF6A00]">Loyal</span> <span className="text-orange-400 font-semibold text-xs">Business</span>
-                </div>
-                <div className="text-[10px] text-slate-400 font-medium tracking-wider uppercase mt-0.5">
+                <img
+                  src="/brand/01-SVG/HeyLane-Business-Reverse.svg"
+                  alt="HeyLane Business"
+                  className="h-6 w-auto object-contain"
+                />
+                <div className="text-[10px] text-emerald-400 font-medium tracking-wider uppercase mt-0.5">
                   Unified Commercial ERP & POS
                 </div>
               </div>
-            </div>
+            </a>
 
             <div className="pt-2">
               <span className="text-[11px] font-bold text-orange-400 uppercase tracking-widest block mb-1">
@@ -266,7 +273,7 @@ export default function RegisterBusinessPage() {
               <span className="text-[11px] text-slate-300">GST Ready · ISO 27001 Certified</span>
             </div>
             <div className="text-[11px] font-mono text-slate-400">
-              ScanLoyal Core v4.2
+              HeyLane Core v4.2
             </div>
           </div>
         </div>
@@ -546,7 +553,7 @@ export default function RegisterBusinessPage() {
 
           {/* Footer Support Notice */}
           <div className="pt-6 flex items-center justify-between text-[11px] text-slate-400">
-            <span>Need setup help? Call 1800-KLYRO-99</span>
+            <span>Need setup help? Call 1800-HEYLANE</span>
             <Link to="/onboarding/getting-started" className="hover:text-slate-600">
               Hardware Checklist
             </Link>

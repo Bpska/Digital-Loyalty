@@ -1,5 +1,6 @@
 import { createHash } from 'node:crypto';
 import { PrismaClient } from '@prisma/client';
+import * as argon2 from 'argon2';
 
 const prisma = new PrismaClient();
 
@@ -11,6 +12,8 @@ function deterministicUuid(seed: string): string {
 
 async function main() {
   console.log('🌱 Starting comprehensive database seed for Logisaar API...');
+
+  const defaultPasswordHash = await argon2.hash('Password123!', { type: argon2.argon2id });
 
   const businessId = 'b0000000-0000-4000-8000-000000000001';
   const branchId = 'b0000000-0000-4000-8000-000000000002';
@@ -29,10 +32,12 @@ async function main() {
       name: 'Vikramaditya Mohapatra',
       platformRole: 'NONE',
       personRole: 'CUSTOMER',
+      passwordHash: defaultPasswordHash,
     },
     update: {
       email: 'owner@kalingaresidency.com',
       name: 'Vikramaditya Mohapatra',
+      passwordHash: defaultPasswordHash,
     },
   });
 

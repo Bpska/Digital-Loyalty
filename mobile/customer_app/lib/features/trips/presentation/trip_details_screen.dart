@@ -1,10 +1,12 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:go_router/go_router.dart';
+import 'package:scanloyal_customer/core/image/image_url_optimizer.dart';
 import 'package:scanloyal_customer/core/theme/app_colors.dart';
 import 'package:scanloyal_customer/core/theme/app_radius.dart';
 import 'package:scanloyal_customer/core/theme/app_spacing.dart';
 import 'package:scanloyal_customer/core/theme/app_typography.dart';
+import 'package:scanloyal_customer/core/widgets/app_network_image.dart';
 
 /// Screen 15 — Trip Details
 /// Full booking detail: QR fast-track check-in, itinerary, price summary,
@@ -72,19 +74,15 @@ final class _TripDetailsScreenState extends State<TripDetailsScreen> {
           // ambient hotel image
           Stack(
             children: [
-              SizedBox(
+              const SizedBox(
                 height: 176,
                 width: double.infinity,
-                child: Image.network(
-                  'https://lh3.googleusercontent.com/aida-public/AB6AXuAMQXpwgZJ4iMwn2qznBvW-EZpPu1w9gSKTDo-Pyct90folmMRuYIaHqPMd0XXjnQCxg2rSe1ypuL64GibmoonL99z3NC54KU1sf9cZESf2D5uX7Z1W8lLGIY-dJ3bOP8uSDojrZgDnsYhFHgTZOMFjqK2KoUooxJoYE09JmvUd_GoT8AWa1tnoLCEquoGq9NxGc8fW1SDmg3mBg15Uf24ZNQApJ9RxkGg9aHW2ifrEJbmJWmeuale2aA',
+                child: AppNetworkImage(
+                  imageUrl:
+                      'https://lh3.googleusercontent.com/aida-public/AB6AXuAMQXpwgZJ4iMwn2qznBvW-EZpPu1w9gSKTDo-Pyct90folmMRuYIaHqPMd0XXjnQCxg2rSe1ypuL64GibmoonL99z3NC54KU1sf9cZESf2D5uX7Z1W8lLGIY-dJ3bOP8uSDojrZgDnsYhFHgTZOMFjqK2KoUooxJoYE09JmvUd_GoT8AWa1tnoLCEquoGq9NxGc8fW1SDmg3mBg15Uf24ZNQApJ9RxkGg9aHW2ifrEJbmJWmeuale2aA',
                   fit: BoxFit.cover,
-                  errorBuilder: (_, __, ___) => Container(
-                    color: AppColors.surfaceContainer,
-                    child: const Center(
-                      child: Icon(Icons.hotel_outlined,
-                          size: 48, color: AppColors.onSurfaceVariant),
-                    ),
-                  ),
+                  category: ImageCategory.heroBanner,
+                  fallbackIcon: Icons.hotel_outlined,
                 ),
               ),
               Positioned.fill(

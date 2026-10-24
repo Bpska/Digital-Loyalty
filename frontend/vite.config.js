@@ -12,6 +12,12 @@ export default defineConfig({
   },
   server: {
     port: 3000,
+    proxy: {
+      '/api': {
+        target: process.env.VITE_API_PROXY_TARGET || 'http://127.0.0.1:4000',
+        changeOrigin: true,
+      },
+    },
   },
   build: {
     // Target modern browsers — smaller, faster output

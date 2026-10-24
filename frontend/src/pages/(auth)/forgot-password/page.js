@@ -123,9 +123,8 @@ export default function ForgotPasswordPage() {
   return React.createElement("div", { className: "relative flex min-h-screen flex-col items-center justify-center overflow-hidden bg-background px-4 py-12", __self: this, __source: { fileName: _jsxFileName, lineNumber: 1 } },
     /* Header Brand */
     React.createElement("div", { className: "mb-8 flex flex-col items-center text-center animate-fade-in" },
-      React.createElement("img", { src: "/new.png", alt: "LogiSaar Logo", className: "h-11 w-auto object-contain mb-3" }),
-      React.createElement("h1", { className: "text-3xl font-extrabold tracking-tight text-foreground sm:text-4xl" }, "ScanLoyal"),
-      React.createElement("p", { className: "mt-2 text-sm text-muted-foreground max-w-sm" }, "Digital Loyalty Voucher Platform")
+      React.createElement("img", { src: "/brand/01-SVG/HeyLane-Master.svg", alt: "HeyLane Logo", className: "h-11 w-auto object-contain mb-3" }),
+      React.createElement("p", { className: "mt-1 text-sm text-muted-foreground max-w-sm" }, "Unified Business ERP & Customer Retention")
     ),
 
     React.createElement(Card, { className: "w-full max-w-[440px] glass animate-fade-in", glass: true },

@@ -14,10 +14,37 @@ import {
 } from 'lucide-react';
 import HotelNavHeader from './HotelNavHeader';
 import { hotelApi } from '@/lib/api';
-import { INITIAL_HOTEL_PROPERTY } from './hotelMockData';
+
+const EMPTY_HOTEL_PROPERTY = {
+  id: '',
+  name: '',
+  group: '',
+  tagline: '',
+  starRating: 3,
+  gstin: '',
+  pan: '',
+  hsnSac: '996311',
+  address: '',
+  phone: '',
+  frontDeskPhone: '',
+  email: '',
+  checkInTime: '14:00',
+  checkOutTime: '11:00',
+  earlyCheckInFee: '',
+  lateCheckOutGraceMinutes: 60,
+  wifiSsid: '',
+  wifiPassword: '',
+  totalRooms: 0,
+  floorsCount: 1,
+  taxSlabs: [
+    { threshold: 'Below ₹1,000/night', gstRate: '0%' },
+    { threshold: '₹1,001 to ₹7,500/night', gstRate: '12% (6% CGST + 6% SGST)' },
+    { threshold: 'Above ₹7,500/night', gstRate: '18% (9% CGST + 9% SGST)' }
+  ]
+};
 
 export default function PropertySettingsPage() {
-  const [form, setForm] = useState(INITIAL_HOTEL_PROPERTY);
+  const [form, setForm] = useState(EMPTY_HOTEL_PROPERTY);
   const [toastMessage, setToastMessage] = useState(null);
   const [propertyId, setPropertyId] = useState(null);
   const [loading, setLoading] = useState(true);
@@ -47,7 +74,7 @@ export default function PropertySettingsPage() {
               lateCheckOutGraceMinutes: full.lateCheckOutGraceMinutes || prev.lateCheckOutGraceMinutes || 60,
               wifiSsid: full.wifiSsid || prev.wifiSsid || '',
               wifiPassword: full.wifiPassword || prev.wifiPassword || '',
-              taxSlabs: full.taxSlabs || prev.taxSlabs || INITIAL_HOTEL_PROPERTY.taxSlabs
+              taxSlabs: full.taxSlabs || prev.taxSlabs || EMPTY_HOTEL_PROPERTY.taxSlabs
             }));
           }
         }

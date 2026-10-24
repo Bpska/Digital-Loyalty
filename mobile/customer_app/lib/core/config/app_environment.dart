@@ -20,6 +20,8 @@ final class AppEnvironment {
   static String get defaultDevBaseUrl {
     if (kIsWeb) return 'http://localhost:4000/api/v1';
     try {
+      // 10.0.2.2 is the Android emulator alias for the development host.
+      // Physical devices should provide API_BASE_URL with the host LAN address.
       if (Platform.isAndroid) return 'http://10.0.2.2:4000/api/v1';
     } catch (_) {}
     return 'http://localhost:4000/api/v1';

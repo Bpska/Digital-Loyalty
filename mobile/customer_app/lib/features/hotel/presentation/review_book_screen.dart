@@ -1,9 +1,11 @@
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
+import 'package:scanloyal_customer/core/image/image_url_optimizer.dart';
 import 'package:scanloyal_customer/core/theme/app_colors.dart';
 import 'package:scanloyal_customer/core/theme/app_radius.dart';
 import 'package:scanloyal_customer/core/theme/app_spacing.dart';
 import 'package:scanloyal_customer/core/theme/app_typography.dart';
+import 'package:scanloyal_customer/core/widgets/app_network_image.dart';
 import 'package:scanloyal_customer/core/widgets/app_scaffold.dart';
 
 final class ReviewBookScreen extends StatefulWidget {
@@ -320,19 +322,14 @@ final class _ReviewBookScreenState extends State<ReviewBookScreen> {
               children: [
                 ClipRRect(
                   borderRadius: AppRadius.mdBorder,
-                  child: Image.network(
-                    'https://images.unsplash.com/photo-1590490360182-c33d57733427?auto=format&fit=crop&w=300&q=80',
+                  child: const AppNetworkImage(
+                    imageUrl:
+                        'https://images.unsplash.com/photo-1590490360182-c33d57733427?auto=format&fit=crop&w=300&q=80',
                     width: 70,
                     height: 70,
+                    category: ImageCategory.menuItem,
                     fit: BoxFit.cover,
-                    errorBuilder: (_, __, ___) => Container(
-                      width: 70,
-                      height: 70,
-                      color: AppColors.surfaceContainerHigh,
-                      child: const Center(
-                        child: Icon(Icons.hotel, size: 24, color: AppColors.outline),
-                      ),
-                    ),
+                    fallbackIcon: Icons.hotel,
                   ),
                 ),
                 const SizedBox(width: 12),

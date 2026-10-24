@@ -1,9 +1,11 @@
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
+import 'package:scanloyal_customer/core/image/image_url_optimizer.dart';
 import 'package:scanloyal_customer/core/theme/app_colors.dart';
 import 'package:scanloyal_customer/core/theme/app_radius.dart';
 import 'package:scanloyal_customer/core/theme/app_spacing.dart';
 import 'package:scanloyal_customer/core/theme/app_typography.dart';
+import 'package:scanloyal_customer/core/widgets/app_network_image.dart';
 
 /// Screen 04 — My Trips
 /// Tabbed view: Upcoming / Completed / Cancelled hotel bookings.
@@ -408,16 +410,12 @@ final class _UpcomingTripCard extends StatelessWidget {
               SizedBox(
                 height: 192,
                 width: double.infinity,
-                child: Image.network(
-                  'https://lh3.googleusercontent.com/aida-public/AB6AXuBMKkrTOEzIJsrwltZWyz-zyHatq0z-n5FbvYHrrl0oGYdoSFuJ8glq4j8tU8MTZknT_g3ZkLGIX-TLWgXy6aSfVa7w6-jc3GLGvnjPl_CPD05DttJdFu1Oa-6yMp4xKujG4Tn1jq3gwjArlZFPOlCDgmq0-brbBbTjz2M9VZ9EkzFRLxBpBV8qaX5oHTMk111Va3YkmfoSk1VhMbgxQLegp3hzktrFglODXvSicIa_wQKt4HT6-xOVaQ',
+                child: const AppNetworkImage(
+                  imageUrl:
+                      'https://lh3.googleusercontent.com/aida-public/AB6AXuBMKkrTOEzIJsrwltZWyz-zyHatq0z-n5FbvYHrrl0oGYdoSFuJ8glq4j8tU8MTZknT_g3ZkLGIX-TLWgXy6aSfVa7w6-jc3GLGvnjPl_CPD05DttJdFu1Oa-6yMp4xKujG4Tn1jq3gwjArlZFPOlCDgmq0-brbBbTjz2M9VZ9EkzFRLxBpBV8qaX5oHTMk111Va3YkmfoSk1VhMbgxQLegp3hzktrFglODXvSicIa_wQKt4HT6-xOVaQ',
                   fit: BoxFit.cover,
-                  errorBuilder: (_, __, ___) => Container(
-                    color: AppColors.surfaceContainer,
-                    child: const Center(
-                      child: Icon(Icons.hotel_outlined,
-                          size: 48, color: AppColors.onSurfaceVariant),
-                    ),
-                  ),
+                  category: ImageCategory.heroBanner,
+                  fallbackIcon: Icons.hotel_outlined,
                 ),
               ),
               Positioned.fill(
@@ -786,17 +784,11 @@ final class _CompletedTripCard extends StatelessWidget {
                   SizedBox(
                     width: 140,
                     height: 136,
-                    child: Image.network(
-                      imageUrl,
+                    child: AppNetworkImage(
+                      imageUrl: imageUrl,
                       fit: BoxFit.cover,
-                      errorBuilder: (_, __, ___) => Container(
-                        color: AppColors.surfaceContainer,
-                        child: const Center(
-                          child: Icon(Icons.hotel_outlined,
-                              size: 36,
-                              color: AppColors.onSurfaceVariant),
-                        ),
-                      ),
+                      category: ImageCategory.merchantCard,
+                      fallbackIcon: Icons.hotel_outlined,
                     ),
                   ),
                   Positioned(

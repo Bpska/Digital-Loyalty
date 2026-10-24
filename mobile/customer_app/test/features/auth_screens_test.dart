@@ -75,12 +75,12 @@ void main() {
       expect(find.text('Skip for now'), findsOneWidget);
     });
 
-    testWidgets('LoginScreen renders phone input, send OTP and badges', (
+    testWidgets('LoginScreen renders email/password input, log in and badges', (
       tester,
     ) async {
       await tester.pumpWidget(_wrap(const LoginScreen()));
       expect(find.text('Welcome back'), findsOneWidget);
-      expect(find.text('Send OTP'), findsOneWidget);
+      expect(find.text('Log In'), findsOneWidget);
       expect(find.text('Continue with Google'), findsOneWidget);
       expect(find.text('+50 🪙'), findsOneWidget);
     });
@@ -96,13 +96,13 @@ void main() {
       expect(find.text('Auto-reading OTP from SMS...'), findsOneWidget);
     });
 
-    testWidgets('RegisterScreen renders form inputs and bakery showcase', (
+    testWidgets('RegisterScreen renders form inputs and member privileges showcase', (
       tester,
     ) async {
       await tester.pumpWidget(_wrap(const RegisterScreen()));
       expect(find.text('Create Account'), findsOneWidget);
       expect(find.text('Full Name'), findsOneWidget);
-      expect(find.text('Odisha Bakery & Sweets'), findsOneWidget);
+      expect(find.text('Member Privileges'), findsOneWidget);
     });
 
     testWidgets('CompleteProfileScreen renders steps, avatar and chips', (

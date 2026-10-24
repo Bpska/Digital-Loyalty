@@ -4,7 +4,7 @@ import 'package:go_router/go_router.dart';
 import 'package:scanloyal_customer/core/theme/app_colors.dart';
 import 'package:scanloyal_customer/core/theme/app_radius.dart';
 import 'package:scanloyal_customer/core/theme/app_spacing.dart';
-import 'package:scanloyal_customer/core/widgets/money_text.dart';
+import 'package:scanloyal_customer/core/widgets/local_first_status_banner.dart';
 import 'package:scanloyal_customer/core/widgets/search_field.dart';
 import 'package:scanloyal_customer/core/widgets/section_header.dart';
 import 'package:scanloyal_customer/features/dashboard/presentation/dashboard_controller.dart';
@@ -20,16 +20,7 @@ class CustomerDashboardScreen extends ConsumerStatefulWidget {
 
 class _CustomerDashboardScreenState
     extends ConsumerState<CustomerDashboardScreen> {
-  String _selectedCategory = 'Cafés';
   final _searchController = TextEditingController();
-
-  final _categories = [
-    ('Cafés', '☕', Icons.local_cafe_rounded),
-    ('Restaurants', '🍽️', Icons.restaurant_rounded),
-    ('Kirana', '🛒', Icons.storefront_rounded),
-    ('Hotels', '🏨', Icons.hotel_rounded),
-    ('Salons', '✂️', Icons.content_cut_rounded),
-  ];
 
   @override
   void dispose() {
@@ -37,175 +28,165 @@ class _CustomerDashboardScreenState
     super.dispose();
   }
 
+  Future<void> _refreshDashboard() async {
+    ref.invalidate(dashboardResourceProvider);
+    try {
+      await ref.read(dashboardResourceProvider.future);
+    } catch (e) {
+      debugPrint('Dashboard refresh error: $e');
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    final dashboardAsync = ref.watch(dashboardControllerProvider);
+    final resourceAsync = ref.watch(dashboardResourceProvider);
+    final resource = resourceAsync.value;
+
+    if (resourceAsync.isLoading ||
+        resource == null ||
+        (resource.isLoading && !resource.hasData)) {
+      return const Scaffold(
+        backgroundColor: AppColors.canvas,
+        body: SafeArea(child: HomeSkeletonScreen(asChild: true)),
+      );
+    }
+
+    if (!resource.hasData) {
+      return Scaffold(
+        backgroundColor: AppColors.canvas,
+        body: SafeArea(
+          child: _buildErrorState(
+            context,
+            resource.errorMessage ?? resourceAsync.error?.toString(),
+          ),
+        ),
+      );
+    }
+
+    final data = resource.data!;
 
     return Scaffold(
       backgroundColor: AppColors.canvas,
       body: SafeArea(
-        child: dashboardAsync.when(
-          loading: () => const HomeSkeletonScreen(asChild: true),
-          error: (_, __) => _buildErrorState(context),
-          data: (data) => RefreshIndicator(
-            onRefresh: () =>
-                ref.read(dashboardControllerProvider.notifier).refresh(),
-            color: AppColors.deepTeal,
-            child: SingleChildScrollView(
-              padding: const EdgeInsets.only(bottom: 100),
-              physics: const AlwaysScrollableScrollPhysics(),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  // 1. Top Bar / Header
-                  Padding(
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: AppSpacing.gutter,
-                      vertical: AppSpacing.xs,
-                    ),
-                    child: Row(
-                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                      children: [
-                        Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Row(
-                              children: [
-                                Text(
-                                  'Hi ${data.customerName}',
-                                  style: theme.textTheme.headlineSmall?.copyWith(
-                                    fontWeight: FontWeight.bold,
-                                    color: AppColors.textPrimary,
-                                  ),
-                                ),
-                                const SizedBox(width: 4),
-                                const Text('👋', style: TextStyle(fontSize: 20)),
-                              ],
-                            ),
-                            InkWell(
-                              onTap: () {
-                                ScaffoldMessenger.of(context).showSnackBar(
-                                  const SnackBar(
-                                    content: Text('Location picker: Bhubaneswar'),
-                                  ),
-                                );
-                              },
-                              borderRadius:
-                                  BorderRadius.circular(AppRadius.full),
-                              child: Padding(
-                                padding: const EdgeInsets.symmetric(vertical: 2),
-                                child: Row(
-                                  children: [
-                                    const Icon(
-                                      Icons.location_on_rounded,
-                                      size: 16,
-                                      color: AppColors.deepTeal,
-                                    ),
-                                    const SizedBox(width: 4),
-                                    Text(
-                                      'Bhubaneswar',
-                                      style: theme.textTheme.labelMedium?.copyWith(
-                                        fontWeight: FontWeight.bold,
-                                        color: AppColors.textPrimary,
-                                      ),
-                                    ),
-                                    const Icon(
-                                      Icons.expand_more_rounded,
-                                      size: 16,
-                                      color: AppColors.textSecondary,
-                                    ),
-                                  ],
+        child: RefreshIndicator(
+          onRefresh: _refreshDashboard,
+          color: AppColors.deepTeal,
+          child: SingleChildScrollView(
+            key: const PageStorageKey('customer_dashboard_scroll_key'),
+            padding: const EdgeInsets.only(bottom: 100),
+            physics: const AlwaysScrollableScrollPhysics(),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                LocalFirstStatusBanner(
+                  status: resource.status,
+                  lastUpdated: resource.lastUpdated,
+                  onRefresh: _refreshDashboard,
+                ),
+                // 1. Top Bar / Header
+                Padding(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: AppSpacing.gutter,
+                    vertical: AppSpacing.xs,
+                  ),
+                  child: Row(
+                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                    children: [
+                      Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Row(
+                            children: [
+                              Text(
+                                data.customerName.isNotEmpty
+                                    ? 'Hi ${data.customerName}'
+                                    : 'Welcome',
+                                style: theme.textTheme.headlineSmall?.copyWith(
+                                  fontWeight: FontWeight.bold,
+                                  color: AppColors.textPrimary,
                                 ),
                               ),
-                            ),
-                          ],
-                        ),
-
-                        // Notification Badge Button
-                        IconButton(
-                          onPressed: () => context.push('/notifications'),
-                          icon: Badge(
-                            label: const Text('3'),
-                            backgroundColor: AppColors.coral,
-                            child: Container(
-                              width: 40,
-                              height: 40,
-                              decoration: BoxDecoration(
-                                color: AppColors.surfaceContainerLow,
-                                shape: BoxShape.circle,
-                              ),
-                              child: const Icon(
-                                Icons.notifications_outlined,
-                                color: AppColors.textPrimary,
-                                size: 22,
+                              const SizedBox(width: 4),
+                              const Text('👋', style: TextStyle(fontSize: 20)),
+                            ],
+                          ),
+                          InkWell(
+                            onTap: () => context.push('/explore/map'),
+                            borderRadius: BorderRadius.circular(AppRadius.full),
+                            child: Padding(
+                              padding: const EdgeInsets.symmetric(vertical: 2),
+                              child: Row(
+                                children: [
+                                  const Icon(
+                                    Icons.location_on_rounded,
+                                    size: 16,
+                                    color: AppColors.deepTeal,
+                                  ),
+                                  const SizedBox(width: 4),
+                                  Text(
+                                    'Discover nearby stores',
+                                    style: theme.textTheme.labelMedium
+                                        ?.copyWith(
+                                          fontWeight: FontWeight.bold,
+                                          color: AppColors.textPrimary,
+                                        ),
+                                  ),
+                                  const Icon(
+                                    Icons.chevron_right_rounded,
+                                    size: 16,
+                                    color: AppColors.textSecondary,
+                                  ),
+                                ],
                               ),
                             ),
                           ),
-                        ),
-                      ],
-                    ),
-                  ),
+                        ],
+                      ),
 
-                  // 2. Search Bar
-                  Padding(
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: AppSpacing.gutter,
-                      vertical: AppSpacing.xs,
-                    ),
-                    child: SearchField(
-                      hintText: 'Search cafés, offers, hotels...',
-                      controller: _searchController,
-                      onChanged: (_) {},
-                    ),
-                  ),
-
-                  const SizedBox(height: AppSpacing.xs),
-
-                  // 3. Category Filter Chips
-                  SingleChildScrollView(
-                    scrollDirection: Axis.horizontal,
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: AppSpacing.gutter,
-                    ),
-                    child: Row(
-                      children: _categories.map((cat) {
-                        final isSelected = _selectedCategory == cat.$1;
-                        return Padding(
-                          padding: const EdgeInsets.only(right: 8),
-                          child: ChoiceChip(
-                            avatar: Text(cat.$2, style: const TextStyle(fontSize: 14)),
-                            label: Text(cat.$1),
-                            selected: isSelected,
-                            selectedColor: AppColors.deepTeal,
-                            backgroundColor: AppColors.surfaceLight,
-                            labelStyle: TextStyle(
-                              color: isSelected
-                                  ? Colors.white
-                                  : AppColors.textPrimary,
-                              fontWeight: isSelected
-                                  ? FontWeight.bold
-                                  : FontWeight.normal,
-                              fontSize: 13,
-                            ),
-                            onSelected: (selected) {
-                              if (selected) {
-                                if (cat.$1 == 'Hotels') {
-                                  context.push('/hotel/search');
-                                } else {
-                                  setState(() => _selectedCategory = cat.$1);
-                                }
-                              }
-                            },
+                      // Notification Button
+                      IconButton(
+                        onPressed: () => context.push('/notifications'),
+                        icon: Container(
+                          width: 40,
+                          height: 40,
+                          decoration: const BoxDecoration(
+                            color: AppColors.surfaceContainerLow,
+                            shape: BoxShape.circle,
                           ),
-                        );
-                      }).toList(),
-                    ),
+                          child: const Icon(
+                            Icons.notifications_outlined,
+                            color: AppColors.textPrimary,
+                            size: 22,
+                          ),
+                        ),
+                      ),
+                    ],
                   ),
+                ),
 
-                  const SizedBox(height: AppSpacing.md),
+                // 2. Search Bar
+                Padding(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: AppSpacing.gutter,
+                    vertical: AppSpacing.xs,
+                  ),
+                  child: SearchField(
+                    hintText: 'Search cafés, stores, offers...',
+                    controller: _searchController,
+                    onChanged: (_) {},
+                  ),
+                ),
 
-                  // 4. Saffron Reward Strip (High Priority Alert)
+                const SizedBox(height: AppSpacing.xs),
+
+                // 3. Category Filter Chips
+                const _DashboardCategoryFilterChips(),
+
+                const SizedBox(height: AppSpacing.md),
+
+                // 4. Rewards Strip (renders only when rewards exist)
+                if (data.rewards.isNotEmpty)
                   Padding(
                     padding: const EdgeInsets.symmetric(
                       horizontal: AppSpacing.gutter,
@@ -233,7 +214,8 @@ class _CustomerDashboardScreenState
                                     BorderRadius.circular(AppRadius.md),
                               ),
                               child: const Center(
-                                child: Text('🎁', style: TextStyle(fontSize: 20)),
+                                child:
+                                    Text('🎁', style: TextStyle(fontSize: 20)),
                               ),
                             ),
                             const SizedBox(width: AppSpacing.sm),
@@ -242,7 +224,7 @@ class _CustomerDashboardScreenState
                                 crossAxisAlignment: CrossAxisAlignment.start,
                                 children: [
                                   Text(
-                                    '2 rewards ready to use',
+                                    '${data.rewards.length} ${data.rewards.length == 1 ? 'reward' : 'rewards'} ready to use',
                                     style: theme.textTheme.titleSmall?.copyWith(
                                       fontWeight: FontWeight.bold,
                                       color: AppColors.saffronDark,
@@ -250,7 +232,7 @@ class _CustomerDashboardScreenState
                                   ),
                                   const SizedBox(height: 2),
                                   Text(
-                                    'Free Cold Coffee at Masala Brew + ₹50 OFF Kirana',
+                                    '${data.rewards.first.title} at ${data.rewards.first.businessName}',
                                     style: theme.textTheme.bodySmall?.copyWith(
                                       color: AppColors.textPrimary,
                                     ),
@@ -279,344 +261,126 @@ class _CustomerDashboardScreenState
                     ),
                   ),
 
+                if (data.rewards.isNotEmpty)
                   const SizedBox(height: AppSpacing.lg),
 
-                  // 5. Section: My Loyalty Cards
-                  SectionHeader(
-                    title: 'My loyalty cards',
-                    actionLabel: 'View all (4)',
-                    onAction: () => context.push('/loyalty-history'),
-                  ),
+                // 5. Section: My Loyalty Cards (dynamic)
+                SectionHeader(
+                  title: 'My loyalty cards',
+                  actionLabel: data.wallets.isNotEmpty
+                      ? 'View all (${data.wallets.length})'
+                      : '',
+                  onAction: data.wallets.isNotEmpty
+                      ? () => context.push('/loyalty-history')
+                      : null,
+                ),
 
-                  const SizedBox(height: AppSpacing.xs),
+                const SizedBox(height: AppSpacing.xs),
 
-                  // Horizontal Stamp Cards
+                if (data.wallets.isNotEmpty)
                   SingleChildScrollView(
                     scrollDirection: Axis.horizontal,
                     padding: const EdgeInsets.symmetric(
                       horizontal: AppSpacing.gutter,
                     ),
                     child: Row(
-                      children: [
-                        _buildLoyaltyStampCard(
-                          title: 'Masala Brew Café',
-                          distance: '0.8 km',
-                          rating: '4.5',
-                          points: '+340 pts',
-                          currentStamps: 7,
-                          totalStamps: 10,
-                          perkText: '3 stamps to free Cold Coffee',
-                          icon: Icons.local_cafe_rounded,
-                        ),
-                        const SizedBox(width: 14),
-                        _buildLoyaltyStampCard(
-                          title: 'Fresh Basket Mart',
-                          distance: '0.5 km',
-                          rating: '4.8',
-                          points: '+180 pts',
-                          currentStamps: 3,
-                          totalStamps: 8,
-                          perkText: '5 stamps to ₹100 grocery voucher',
-                          icon: Icons.shopping_basket_rounded,
-                        ),
-                        const SizedBox(width: 14),
-                        _buildLoyaltyStampCard(
-                          title: 'Spice Route Kitchen',
-                          distance: '1.2 km',
-                          rating: '4.3',
-                          points: '+520 pts',
-                          currentStamps: 5,
-                          totalStamps: 6,
-                          perkText: 'Reward almost ready! (1 left)',
-                          icon: Icons.dinner_dining_rounded,
-                        ),
-                      ],
+                      children: data.wallets.map((wallet) {
+                        final total =
+                            wallet.target > 0 ? wallet.target : 10;
+                        return Padding(
+                          padding: const EdgeInsets.only(right: 14),
+                          child: InkWell(
+                            onTap: () => context.push(
+                              '/wallet/cards/${wallet.businessId}',
+                            ),
+                            borderRadius:
+                                BorderRadius.circular(AppRadius.lg),
+                            child: _buildLoyaltyStampCard(
+                              title: wallet.businessName,
+                              distance: 'Member',
+                              rating: '★ 4.8',
+                              points: '+${wallet.points} pts',
+                              currentStamps: wallet.stamps,
+                              totalStamps: total,
+                              perkText: wallet.rewardTitle.isNotEmpty
+                                  ? wallet.rewardTitle
+                                  : 'Collect stamps to unlock reward',
+                              icon: wallet.loyaltyType == 'STAMPS'
+                                  ? Icons.local_cafe_rounded
+                                  : Icons.stars_rounded,
+                            ),
+                          ),
+                        );
+                      }).toList(),
                     ),
-                  ),
+                  )
+                else
+                  _buildEmptyWalletsCard(context),
 
-                  const SizedBox(height: AppSpacing.lg),
+                const SizedBox(height: AppSpacing.lg),
 
-                  // 6. Section: Offers near you
-                  SectionHeader(
-                    title: 'Offers near you',
-                    actionLabel: 'See all',
-                    onAction: () => context.push('/coupons'),
-                  ),
+                // 6. Section: Offers & Coupons (dynamic)
+                SectionHeader(
+                  title: 'Offers & coupons',
+                  actionLabel:
+                      data.coupons.isNotEmpty ? 'See all' : 'Browse',
+                  onAction: () => context.push('/coupons'),
+                ),
 
-                  const SizedBox(height: AppSpacing.xs),
+                const SizedBox(height: AppSpacing.xs),
 
+                if (data.coupons.isNotEmpty)
                   Padding(
                     padding: const EdgeInsets.symmetric(
                       horizontal: AppSpacing.gutter,
                     ),
                     child: Column(
-                      children: [
-                        _buildOfferTile(
-                          badge: 'Ends today',
-                          title: '20% OFF on all coffees',
-                          merchant: 'Masala Brew Café',
-                          meta: '0.8 km • Saheed Nagar',
-                          icon: Icons.coffee_rounded,
-                          onTap: () => context.push('/coupons/1'),
-                        ),
-                        const SizedBox(height: 10),
-                        _buildOfferTile(
-                          badge: 'Valid till 11 PM',
-                          title: 'Flat ₹150 OFF on dinner combos',
-                          merchant: 'Spice Route Kitchen',
-                          meta: '1.2 km • Jaydev Vihar',
-                          icon: Icons.restaurant_rounded,
-                          onTap: () => context.push('/coupons/2'),
-                        ),
-                        const SizedBox(height: 10),
-                        _buildOfferTile(
-                          badge: 'Weekend Special',
-                          title: 'Free hair spa on bill above ₹799',
-                          merchant: 'Glow Studio',
-                          meta: '2.1 km • Patia',
-                          icon: Icons.spa_rounded,
-                          onTap: () => context.push('/coupons/3'),
-                        ),
-                      ],
-                    ),
-                  ),
-
-                  const SizedBox(height: AppSpacing.lg),
-
-                  // 7. Section: Book a Stay Banner
-                  SectionHeader(
-                    title: 'Hotel stays & getaways',
-                    actionLabel: 'Explore all',
-                    onAction: () => context.push('/hotel/search'),
-                  ),
-
-                  const SizedBox(height: AppSpacing.xs),
-
-                  Padding(
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: AppSpacing.gutter,
-                    ),
-                    child: Container(
-                      decoration: BoxDecoration(
-                        color: AppColors.surfaceLight,
-                        borderRadius: BorderRadius.circular(AppRadius.lg),
-                        border: Border.all(color: AppColors.outlineVariant),
-                        boxShadow: [
-                          BoxShadow(
-                            color: Colors.black.withValues(alpha: 0.05),
-                            blurRadius: 10,
-                            offset: const Offset(0, 3),
+                      children: data.coupons.map((coupon) {
+                        return Padding(
+                          padding: const EdgeInsets.only(bottom: 10),
+                          child: _buildOfferTile(
+                            badge: coupon.claimed
+                                ? 'Claimed'
+                                : 'Special Offer',
+                            title: coupon.title,
+                            merchant: coupon.businessName,
+                            meta: coupon.description,
+                            icon: Icons.local_offer_rounded,
+                            onTap: () =>
+                                context.push('/coupons/${coupon.id}'),
                           ),
-                        ],
-                      ),
-                      child: InkWell(
-                        onTap: () => context.push('/hotel/detail/hotel_kalinga_residency'),
-                        borderRadius: BorderRadius.circular(AppRadius.lg),
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                          // Top Banner Image / Graphic
-                          Container(
-                            height: 150,
-                            decoration: BoxDecoration(
-                              color: AppColors.deepTeal.withValues(alpha: 0.85),
-                              borderRadius: const BorderRadius.vertical(
-                                top: Radius.circular(AppRadius.lg),
-                              ),
-                            ),
-                            child: Stack(
-                              children: [
-                                Positioned(
-                                  right: 12,
-                                  top: 12,
-                                  child: Container(
-                                    padding: const EdgeInsets.symmetric(
-                                      horizontal: 8,
-                                      vertical: 3,
-                                    ),
-                                    decoration: BoxDecoration(
-                                      color: Colors.white,
-                                      borderRadius: BorderRadius.circular(
-                                        AppRadius.full,
-                                      ),
-                                    ),
-                                    child: const Row(
-                                      children: [
-                                        Icon(
-                                          Icons.star_rounded,
-                                          size: 14,
-                                          color: AppColors.saffronDark,
-                                        ),
-                                        SizedBox(width: 2),
-                                        Text(
-                                          '4.2',
-                                          style: TextStyle(
-                                            fontSize: 11,
-                                            fontWeight: FontWeight.bold,
-                                          ),
-                                        ),
-                                      ],
-                                    ),
-                                  ),
-                                ),
-                                Positioned(
-                                  bottom: 12,
-                                  left: 14,
-                                  right: 14,
-                                  child: Column(
-                                    crossAxisAlignment: CrossAxisAlignment.start,
-                                    children: [
-                                      Container(
-                                        padding: const EdgeInsets.symmetric(
-                                          horizontal: 6,
-                                          vertical: 2,
-                                        ),
-                                        decoration: BoxDecoration(
-                                          color: AppColors.saffron,
-                                          borderRadius: BorderRadius.circular(
-                                            AppRadius.sm,
-                                          ),
-                                        ),
-                                        child: const Text(
-                                          'WEEKEND GETAWAY',
-                                          style: TextStyle(
-                                            fontSize: 9,
-                                            fontWeight: FontWeight.bold,
-                                            color: Colors.black,
-                                          ),
-                                        ),
-                                      ),
-                                      const SizedBox(height: 4),
-                                      const Text(
-                                        'Hotel Kalinga Residency, Puri',
-                                        style: TextStyle(
-                                          color: Colors.white,
-                                          fontSize: 17,
-                                          fontWeight: FontWeight.bold,
-                                        ),
-                                      ),
-                                    ],
-                                  ),
-                                ),
-                              ],
-                            ),
-                          ),
-
-                          // Details & Book CTA
-                          Padding(
-                            padding: const EdgeInsets.all(AppSpacing.md),
-                            child: Column(
-                              crossAxisAlignment: CrossAxisAlignment.start,
-                              children: [
-                                const Row(
-                                  children: [
-                                    Icon(
-                                      Icons.stars_rounded,
-                                      color: AppColors.saffronDark,
-                                      size: 18,
-                                    ),
-                                    SizedBox(width: 6),
-                                    Text(
-                                      'Earn 5x BharatPerks points on weekend getaways',
-                                      style: TextStyle(
-                                        fontSize: 12,
-                                        fontWeight: FontWeight.bold,
-                                        color: AppColors.saffronDark,
-                                      ),
-                                    ),
-                                  ],
-                                ),
-                                const SizedBox(height: 8),
-                                Row(
-                                  mainAxisAlignment:
-                                      MainAxisAlignment.spaceBetween,
-                                  children: [
-                                    Column(
-                                      crossAxisAlignment:
-                                          CrossAxisAlignment.start,
-                                      children: [
-                                        Text(
-                                          'Starting from',
-                                          style: theme.textTheme.bodySmall
-                                              ?.copyWith(
-                                                color: AppColors.textSecondary,
-                                              ),
-                                        ),
-                                        const Row(
-                                          crossAxisAlignment:
-                                              CrossAxisAlignment.baseline,
-                                          textBaseline:
-                                              TextBaseline.alphabetic,
-                                          children: [
-                                            MoneyText(
-                                              amount: 2499,
-                                              fontSize: 22,
-                                            ),
-                                            Text(
-                                              '/night',
-                                              style: TextStyle(
-                                                fontSize: 12,
-                                                color: AppColors.textSecondary,
-                                              ),
-                                            ),
-                                          ],
-                                        ),
-                                      ],
-                                    ),
-                                    FilledButton(
-                                      onPressed: () {
-                                        ScaffoldMessenger.of(context)
-                                            .showSnackBar(
-                                              const SnackBar(
-                                                content: Text(
-                                                  'Opening Hotel Kalinga booking...',
-                                                ),
-                                              ),
-                                            );
-                                      },
-                                      style: FilledButton.styleFrom(
-                                        backgroundColor: AppColors.deepTeal,
-                                        foregroundColor: Colors.white,
-                                        shape: RoundedRectangleBorder(
-                                          borderRadius: BorderRadius.circular(
-                                            AppRadius.full,
-                                          ),
-                                        ),
-                                      ),
-                                      child: const Row(
-                                        mainAxisSize: MainAxisSize.min,
-                                        children: [
-                                          Text('Book Stay'),
-                                          SizedBox(width: 4),
-                                          Icon(
-                                            Icons.arrow_forward_rounded,
-                                            size: 16,
-                                          ),
-                                        ],
-                                      ),
-                                    ),
-                                  ],
-                                ),
-                              ],
-                            ),
-                          ),
-                        ],
-                      ),
+                        );
+                      }).toList(),
                     ),
-                  ),
+                  )
+                else
+                  _buildEmptyCouponsCard(context),
+
+                const SizedBox(height: AppSpacing.lg),
+
+                // 7. Section: Hotel Stays & Getaways
+                SectionHeader(
+                  title: 'Hotel stays & getaways',
+                  actionLabel: 'Explore all',
+                  onAction: () => context.push('/hotel/search'),
                 ),
 
-                  const SizedBox(height: AppSpacing.lg),
+                const SizedBox(height: AppSpacing.xs),
 
-                  // 8. Section: Recently Visited
-                  SectionHeader(
-                    title: 'Recently visited',
-                    actionLabel: '',
-                    onAction: null,
-                  ),
+                _buildHotelPromoCard(context),
 
-                  const SizedBox(height: AppSpacing.xs),
+                const SizedBox(height: AppSpacing.lg),
 
+                // 8. Section: Recent Activity (dynamic)
+                SectionHeader(
+                  title: 'Recent activity',
+                  actionLabel: '',
+                  onAction: null,
+                ),
+
+                const SizedBox(height: AppSpacing.xs),
+
+                if (data.recentVisits.isNotEmpty)
                   Padding(
                     padding: const EdgeInsets.symmetric(
                       horizontal: AppSpacing.gutter,
@@ -628,30 +392,24 @@ class _CustomerDashboardScreenState
                         border: Border.all(color: AppColors.outlineVariant),
                       ),
                       child: Column(
-                        children: [
-                          _buildRecentVisitRow(
-                            icon: Icons.shopping_cart_rounded,
+                        children: data.recentVisits.map((visit) {
+                          return _buildRecentVisitRow(
+                            icon: Icons.storefront_rounded,
                             iconColor: AppColors.deepTeal,
-                            title: 'Fresh Basket Mart',
-                            subtitle: 'Checked in yesterday • 2 items scanned',
-                            pointsBadge: '+30 pts',
-                          ),
-                          const Divider(height: 1, indent: 16, endIndent: 16),
-                          _buildRecentVisitRow(
-                            icon: Icons.coffee_rounded,
-                            iconColor: AppColors.saffronDark,
-                            title: 'Masala Brew Café',
-                            subtitle: 'Checked in 3 days ago • Table 4',
-                            pointsBadge: '1 stamp added',
-                          ),
-                        ],
+                            title: visit.businessName,
+                            subtitle:
+                                '${visit.branchName} • ${visit.summary}',
+                            pointsBadge: 'Visited',
+                          );
+                        }).toList(),
                       ),
                     ),
-                  ),
+                  )
+                else
+                  _buildEmptyVisitsCard(context),
 
-                  const SizedBox(height: AppSpacing.xl),
-                ],
-              ),
+                const SizedBox(height: AppSpacing.xl),
+              ],
             ),
           ),
         ),
@@ -716,7 +474,10 @@ class _CustomerDashboardScreenState
                             color: AppColors.textSecondary,
                           ),
                         ),
-                        const Text('•', style: TextStyle(color: AppColors.textSecondary)),
+                        const Text(
+                          '•',
+                          style: TextStyle(color: AppColors.textSecondary),
+                        ),
                         const Icon(
                           Icons.star_rounded,
                           size: 14,
@@ -798,8 +559,8 @@ class _CustomerDashboardScreenState
                         color: isFilled
                             ? AppColors.saffron
                             : isTarget
-                                ? AppColors.saffron.withValues(alpha: 0.2)
-                                : AppColors.surfaceContainerHigh,
+                            ? AppColors.saffron.withValues(alpha: 0.2)
+                            : AppColors.surfaceContainerHigh,
                         shape: BoxShape.circle,
                       ),
                       child: Center(
@@ -810,15 +571,15 @@ class _CustomerDashboardScreenState
                                 color: Colors.black,
                               )
                             : isTarget
-                                ? Icon(icon, size: 14, color: AppColors.saffronDark)
-                                : Container(
-                                    width: 4,
-                                    height: 4,
-                                    decoration: BoxDecoration(
-                                      color: AppColors.outlineVariant,
-                                      shape: BoxShape.circle,
-                                    ),
-                                  ),
+                            ? Icon(icon, size: 14, color: AppColors.saffronDark)
+                            : Container(
+                                width: 4,
+                                height: 4,
+                                decoration: BoxDecoration(
+                                  color: AppColors.outlineVariant,
+                                  shape: BoxShape.circle,
+                                ),
+                              ),
                       ),
                     );
                   }),
@@ -1034,7 +795,255 @@ class _CustomerDashboardScreenState
     );
   }
 
-  Widget _buildErrorState(BuildContext context) {
+  Widget _buildEmptyWalletsCard(BuildContext context) {
+    return Padding(
+      padding: const EdgeInsets.symmetric(horizontal: AppSpacing.gutter),
+      child: Container(
+        padding: const EdgeInsets.all(AppSpacing.lg),
+        decoration: BoxDecoration(
+          color: AppColors.surfaceLight,
+          borderRadius: BorderRadius.circular(AppRadius.lg),
+          border: Border.all(color: AppColors.outlineVariant),
+        ),
+        child: Column(
+          children: [
+            Container(
+              width: 52,
+              height: 52,
+              decoration: BoxDecoration(
+                color: AppColors.saffron.withValues(alpha: 0.15),
+                shape: BoxShape.circle,
+              ),
+              child: const Icon(
+                Icons.qr_code_scanner_rounded,
+                size: 28,
+                color: AppColors.saffronDark,
+              ),
+            ),
+            const SizedBox(height: AppSpacing.sm),
+            const Text(
+              'Collect Your First Stamp',
+              style: TextStyle(
+                fontSize: 16,
+                fontWeight: FontWeight.bold,
+                color: AppColors.textPrimary,
+              ),
+            ),
+            const SizedBox(height: 4),
+            const Text(
+              'Scan a QR code at any participating café or store to earn loyalty stamps and unlock free perks.',
+              textAlign: TextAlign.center,
+              style: TextStyle(
+                fontSize: 13,
+                color: AppColors.textSecondary,
+              ),
+            ),
+            const SizedBox(height: AppSpacing.md),
+            FilledButton.icon(
+              onPressed: () => context.push('/scan'),
+              style: FilledButton.styleFrom(
+                backgroundColor: AppColors.deepTeal,
+                padding: const EdgeInsets.symmetric(
+                  horizontal: AppSpacing.lg,
+                  vertical: 10,
+                ),
+              ),
+              icon: const Icon(Icons.qr_code_scanner_rounded, size: 18),
+              label: const Text('Scan Store QR'),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _buildEmptyCouponsCard(BuildContext context) {
+    return Padding(
+      padding: const EdgeInsets.symmetric(horizontal: AppSpacing.gutter),
+      child: Container(
+        padding: const EdgeInsets.all(AppSpacing.md),
+        decoration: BoxDecoration(
+          color: AppColors.surfaceLight,
+          borderRadius: BorderRadius.circular(AppRadius.lg),
+          border: Border.all(color: AppColors.outlineVariant),
+        ),
+        child: Row(
+          children: [
+            Container(
+              width: 44,
+              height: 44,
+              decoration: BoxDecoration(
+                color: AppColors.coral.withValues(alpha: 0.12),
+                borderRadius: BorderRadius.circular(AppRadius.md),
+              ),
+              child: const Icon(
+                Icons.discount_rounded,
+                color: AppColors.coral,
+                size: 24,
+              ),
+            ),
+            const SizedBox(width: AppSpacing.sm),
+            const Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    'Exclusive Member Deals',
+                    style: TextStyle(
+                      fontSize: 14,
+                      fontWeight: FontWeight.bold,
+                      color: AppColors.textPrimary,
+                    ),
+                  ),
+                  SizedBox(height: 2),
+                  Text(
+                    'Special merchant vouchers and discounts will appear here.',
+                    style: TextStyle(
+                      fontSize: 12,
+                      color: AppColors.textSecondary,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+            const SizedBox(width: AppSpacing.xs),
+            OutlinedButton(
+              onPressed: () => context.push('/coupons'),
+              style: OutlinedButton.styleFrom(
+                padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+                side: const BorderSide(color: AppColors.deepTeal),
+              ),
+              child: const Text('Browse', style: TextStyle(fontSize: 12)),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _buildHotelPromoCard(BuildContext context) {
+    return Padding(
+      padding: const EdgeInsets.symmetric(horizontal: AppSpacing.gutter),
+      child: InkWell(
+        onTap: () => context.push('/hotel/search'),
+        borderRadius: BorderRadius.circular(AppRadius.lg),
+        child: Container(
+          padding: const EdgeInsets.all(AppSpacing.md),
+          decoration: BoxDecoration(
+            gradient: const LinearGradient(
+              colors: [AppColors.deepTeal, Color(0xFF0D5C58)],
+              begin: Alignment.topLeft,
+              end: Alignment.bottomRight,
+            ),
+            borderRadius: BorderRadius.circular(AppRadius.lg),
+          ),
+          child: Row(
+            children: [
+              Container(
+                width: 48,
+                height: 48,
+                decoration: BoxDecoration(
+                  color: Colors.white.withValues(alpha: 0.15),
+                  shape: BoxShape.circle,
+                ),
+                child: const Icon(
+                  Icons.hotel_rounded,
+                  color: Colors.white,
+                  size: 26,
+                ),
+              ),
+              const SizedBox(width: AppSpacing.sm),
+              const Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      'Boutique Stays & Getaways',
+                      style: TextStyle(
+                        fontSize: 14,
+                        fontWeight: FontWeight.bold,
+                        color: Colors.white,
+                      ),
+                    ),
+                    SizedBox(height: 2),
+                    Text(
+                      'Book verified resorts and earn extra loyalty points.',
+                      style: TextStyle(
+                        fontSize: 12,
+                        color: Colors.white70,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              const Icon(
+                Icons.arrow_forward_ios_rounded,
+                color: Colors.white70,
+                size: 16,
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget _buildEmptyVisitsCard(BuildContext context) {
+    return Padding(
+      padding: const EdgeInsets.symmetric(horizontal: AppSpacing.gutter),
+      child: Container(
+        padding: const EdgeInsets.all(AppSpacing.md),
+        decoration: BoxDecoration(
+          color: AppColors.surfaceLight,
+          borderRadius: BorderRadius.circular(AppRadius.lg),
+          border: Border.all(color: AppColors.outlineVariant),
+        ),
+        child: Row(
+          children: [
+            Container(
+              width: 38,
+              height: 38,
+              decoration: BoxDecoration(
+                color: AppColors.surfaceContainerHigh,
+                shape: BoxShape.circle,
+              ),
+              child: const Icon(
+                Icons.receipt_long_rounded,
+                color: AppColors.textSecondary,
+                size: 20,
+              ),
+            ),
+            const SizedBox(width: AppSpacing.sm),
+            const Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    'No check-ins yet',
+                    style: TextStyle(
+                      fontSize: 13,
+                      fontWeight: FontWeight.bold,
+                      color: AppColors.textPrimary,
+                    ),
+                  ),
+                  SizedBox(height: 2),
+                  Text(
+                    'Your store visits and redemptions will show up here.',
+                    style: TextStyle(
+                      fontSize: 11,
+                      color: AppColors.textSecondary,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _buildErrorState(BuildContext context, String? technicalMessage) {
     return Center(
       child: Padding(
         padding: const EdgeInsets.all(AppSpacing.gutter),
@@ -1057,18 +1066,98 @@ class _CustomerDashboardScreenState
               textAlign: TextAlign.center,
               style: TextStyle(color: AppColors.textSecondary),
             ),
-            const SizedBox(height: AppSpacing.lg),
-            FilledButton.icon(
-              onPressed: () =>
-                  ref.read(dashboardControllerProvider.notifier).refresh(),
-              style: FilledButton.styleFrom(
-                backgroundColor: AppColors.deepTeal,
+            if (technicalMessage != null && technicalMessage.isNotEmpty) ...[
+              const SizedBox(height: AppSpacing.sm),
+              Text(
+                technicalMessage,
+                textAlign: TextAlign.center,
+                maxLines: 3,
+                overflow: TextOverflow.ellipsis,
+                style: const TextStyle(
+                  fontSize: 11,
+                  color: AppColors.textSecondary,
+                ),
               ),
-              icon: const Icon(Icons.refresh_rounded),
-              label: const Text('Retry'),
+            ],
+            Row(
+              mainAxisAlignment: MainAxisAlignment.center,
+              children: [
+                FilledButton.icon(
+                  onPressed: _refreshDashboard,
+                  style: FilledButton.styleFrom(
+                    backgroundColor: AppColors.deepTeal,
+                  ),
+                  icon: const Icon(Icons.refresh_rounded),
+                  label: const Text('Retry'),
+                ),
+                const SizedBox(width: 12),
+                OutlinedButton.icon(
+                  onPressed: () => context.push('/login'),
+                  icon: const Icon(Icons.login_rounded),
+                  label: const Text('Log In'),
+                ),
+              ],
             ),
           ],
         ),
+      ),
+    );
+  }
+}
+
+final class _DashboardCategoryFilterChips extends StatefulWidget {
+  const _DashboardCategoryFilterChips();
+
+  @override
+  State<_DashboardCategoryFilterChips> createState() =>
+      _DashboardCategoryFilterChipsState();
+}
+
+final class _DashboardCategoryFilterChipsState
+    extends State<_DashboardCategoryFilterChips> {
+  String _selectedCategory = 'Cafés';
+
+  static const _categories = [
+    ('Cafés', '☕', Icons.local_cafe_rounded),
+    ('Restaurants', '🍽️', Icons.restaurant_rounded),
+    ('Kirana', '🛒', Icons.storefront_rounded),
+    ('Hotels', '🏨', Icons.hotel_rounded),
+    ('Salons', '✂️', Icons.content_cut_rounded),
+  ];
+
+  @override
+  Widget build(BuildContext context) {
+    return SingleChildScrollView(
+      scrollDirection: Axis.horizontal,
+      padding: const EdgeInsets.symmetric(horizontal: AppSpacing.gutter),
+      child: Row(
+        children: _categories.map((cat) {
+          final isSelected = _selectedCategory == cat.$1;
+          return Padding(
+            padding: const EdgeInsets.only(right: 8),
+            child: ChoiceChip(
+              avatar: Text(cat.$2, style: const TextStyle(fontSize: 14)),
+              label: Text(cat.$1),
+              selected: isSelected,
+              selectedColor: AppColors.deepTeal,
+              backgroundColor: AppColors.surfaceLight,
+              labelStyle: TextStyle(
+                color: isSelected ? Colors.white : AppColors.textPrimary,
+                fontWeight: isSelected ? FontWeight.bold : FontWeight.normal,
+                fontSize: 13,
+              ),
+              onSelected: (selected) {
+                if (selected) {
+                  if (cat.$1 == 'Hotels') {
+                    context.push('/hotel/search');
+                  } else {
+                    setState(() => _selectedCategory = cat.$1);
+                  }
+                }
+              },
+            ),
+          );
+        }).toList(),
       ),
     );
   }

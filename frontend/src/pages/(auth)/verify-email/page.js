@@ -10,10 +10,10 @@ export default function VerifyEmailPage() {
   const location = useLocation();
   const { verifyEmailOtp, resendEmailOtp, loading, error, clearError } = useAuthStore();
 
-  const userId = location.state?.userId || useAuthStore.getState().user?.id || "demo_user";
-  const email = location.state?.email || useAuthStore.getState().user?.email || "new.user@example.com";
+  const userId = location.state?.userId || useAuthStore.getState().user?.id || "";
+  const email = location.state?.email || useAuthStore.getState().user?.email || "";
 
-  const [otp, setOtp] = useState(["1", "2", "3", "4", "5", "6"]);
+  const [otp, setOtp] = useState(["", "", "", "", "", ""]);
   const [timer, setTimer] = useState(60);
   const [resendStatus, setResendStatus] = useState(null); // 'success', 'error', or null
   const [verificationSuccess, setVerificationSuccess] = useState(false);
@@ -73,10 +73,7 @@ export default function VerifyEmailPage() {
     inputRefs[5].current.focus();
   };
 
-  const fillDemoOtp = () => {
-    clearError();
-    setOtp(["1", "2", "3", "4", "5", "6"]);
-  };
+
 
   const handleVerify = async (e) => {
     if (e) e.preventDefault();
@@ -122,8 +119,10 @@ export default function VerifyEmailPage() {
   return React.createElement("div", { className: "relative flex min-h-screen flex-col items-center justify-center overflow-hidden bg-[#F8FAFC] px-4 py-12 font-sans", __self: this, __source: { fileName: _jsxFileName, lineNumber: 1 } },
     /* Header Brand */
     React.createElement("div", { className: "mb-8 flex flex-col items-center text-center animate-fade-in" },
-      React.createElement("div", { className: "h-12 w-12 rounded-2xl bg-gradient-to-br from-[#FF6A00] to-[#EA5A00] text-white flex items-center justify-center font-black text-2xl shadow-lg shadow-orange-500/30 mb-3" }, "S"),
-      React.createElement("h1", { className: "text-2xl font-extrabold tracking-tight text-slate-900 sm:text-3xl" }, "ScanLoyal"),
+      React.createElement("div", { className: "h-12 w-12 rounded-2xl bg-slate-950 border border-slate-700/80 p-1 flex items-center justify-center shadow-lg shadow-emerald-950/40 mb-3" },
+        React.createElement("img", { src: "/brand/01-SVG/HeyLane-Symbol.svg", alt: "HeyLane", className: "w-full h-full object-contain" })
+      ),
+      React.createElement("img", { src: "/brand/01-SVG/HeyLane-Business.svg", alt: "HeyLane Business", className: "h-7 w-auto object-contain" }),
       React.createElement("p", { className: "mt-1 text-xs text-slate-500 font-medium" }, "Unified Commercial ERP & POS")
     ),
 
@@ -137,18 +136,7 @@ export default function VerifyEmailPage() {
           "We sent a 6-digit verification code to:",
           React.createElement("div", { className: "font-semibold text-slate-800 mt-1 break-all" }, email || "your registered email")
         ),
-        /* Demo Mode Badge */
-        React.createElement("div", { className: "mt-2 p-2.5 rounded-xl bg-orange-50 border border-orange-200/80 text-orange-950 text-xs flex items-center justify-between" },
-          React.createElement("span", { className: "font-semibold flex items-center gap-1.5 text-xs text-orange-800" },
-            React.createElement(CheckCircle2, { className: "h-4 w-4 text-[#FF6A00] shrink-0" }),
-            "Demo Mode: Any 6 digits accepted"
-          ),
-          React.createElement("button", {
-            type: "button",
-            onClick: fillDemoOtp,
-            className: "text-[11px] font-bold text-[#FF6A00] bg-white px-2.5 py-1 rounded-lg border border-orange-200 shadow-2xs hover:bg-orange-100/50 transition-colors"
-          }, "Fill 123456")
-        )
+
       ),
 
       React.createElement(CardContent, { className: "space-y-6" },

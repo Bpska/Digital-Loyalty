@@ -1,5 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { initialBusinessArchetypes, initialOperationalModules } from './settingsMockData';
+import { settingsApi } from '@/lib/api';
 import {
   Coffee,
   UtensilsCrossed,
@@ -65,6 +66,28 @@ export default function BusinessModulesPage() {
   const activeArchetypesCount = archetypes.filter(a => a.active).length;
   const activeModulesCount = modules.filter(m => m.enabled).length;
 
+  useEffect(() => {
+    async function loadBackendModules() {
+      try {
+        const modMap = await settingsApi.getBusinessModules();
+        if (modMap && typeof modMap === 'object') {
+          setModules((prev) =>
+            prev.map((m) => {
+              const key = m.id.replace('mod_', '');
+              if (modMap[key] !== undefined) {
+                return { ...m, enabled: modMap[key] };
+              }
+              return m;
+            })
+          );
+        }
+      } catch (err) {
+        console.warn('Failed to load modules from API:', err);
+      }
+    }
+    loadBackendModules();
+  }, []);
+
   const toggleArchetype = (id) => {
     setArchetypes(prev => prev.map(item => item.id === id ? { ...item, active: !item.active } : item));
   };
@@ -73,12 +96,21 @@ export default function BusinessModulesPage() {
     setModules(prev => prev.map(item => item.id === id ? { ...item, enabled: !item.enabled } : item));
   };
 
-  const handleSave = () => {
+  const handleSave = async () => {
+    try {
+      for (const m of modules) {
+        const key = m.id.replace('mod_', '');
+        await settingsApi.toggleBusinessModule(key, m.enabled);
+      }
+      setToastMessage('Module configuration successfully saved to PostgreSQL database.');
+    } catch (err) {
+      console.error('Failed to save modules to API:', err);
+      setToastMessage('Configuration updated locally.');
+    }
     localStorage.setItem('klyro_archetypes', JSON.stringify(archetypes));
     localStorage.setItem('klyro_modules', JSON.stringify(modules));
     const timeStr = new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) + ' IST';
     setSaveTime(timeStr);
-    setToastMessage('Module configuration updated and synchronized with backend API.');
     setShowToast(true);
     setTimeout(() => {
       setShowToast(false);

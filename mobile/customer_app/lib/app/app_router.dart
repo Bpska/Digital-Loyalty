@@ -10,6 +10,7 @@ import 'package:scanloyal_customer/features/auth/presentation/planned_auth_scree
 import 'package:scanloyal_customer/features/auth/presentation/register_screen.dart';
 import 'package:scanloyal_customer/features/auth/presentation/splash_screen.dart';
 import 'package:scanloyal_customer/features/coupons/presentation/coupon_code_screen.dart';
+import 'package:scanloyal_customer/features/coupons/presentation/coupons_screen.dart';
 import 'package:scanloyal_customer/features/dashboard/presentation/customer_dashboard_screen.dart';
 import 'package:scanloyal_customer/features/dashboard/presentation/home_new_user_screen.dart';
 import 'package:scanloyal_customer/features/dashboard/presentation/home_skeleton_screen.dart';
@@ -57,6 +58,7 @@ import 'package:scanloyal_customer/features/trips/presentation/my_trips_screen.d
 import 'package:scanloyal_customer/features/trips/presentation/trip_details_screen.dart';
 import 'package:scanloyal_customer/features/trips/presentation/activity_feed_screen.dart';
 import 'package:scanloyal_customer/features/profile/presentation/profile_hub_screen.dart';
+import 'package:scanloyal_customer/features/profile/presentation/profile_screen.dart';
 import 'package:scanloyal_customer/features/profile/presentation/edit_profile_screen.dart';
 import 'package:scanloyal_customer/features/settings/presentation/settings_screen.dart';
 import 'package:scanloyal_customer/features/settings/presentation/delete_account_screen.dart';
@@ -71,7 +73,10 @@ GoRouter createRouter() => GoRouter(
   initialLocation: '/splash',
   routes: [
     GoRoute(path: '/splash', builder: (_, __) => const SplashScreen()),
-    GoRoute(path: '/onboarding', builder: (_, __) => const IntroCarouselScreen()),
+    GoRoute(
+      path: '/onboarding',
+      builder: (_, __) => const IntroCarouselScreen(),
+    ),
     GoRoute(
       path: '/onboarding/language',
       builder: (_, __) => const LanguageSelectionScreen(),
@@ -87,18 +92,14 @@ GoRouter createRouter() => GoRouter(
     GoRoute(
       path: '/auth/otp',
       builder: (_, state) => OtpVerificationScreen(
-        phoneNumber:
-            state.uri.queryParameters['phone'] ?? '+91 98765 43210',
+        phoneNumber: state.uri.queryParameters['phone'] ?? '+91 98765 43210',
       ),
     ),
     GoRoute(
       path: '/auth/complete-profile',
       builder: (_, __) => const CompleteProfileScreen(),
     ),
-    GoRoute(
-      path: '/home/new',
-      builder: (_, __) => const HomeNewUserScreen(),
-    ),
+    GoRoute(path: '/home/new', builder: (_, __) => const HomeNewUserScreen()),
     GoRoute(
       path: '/states/home-skeleton',
       builder: (_, __) => const HomeSkeletonScreen(),
@@ -115,21 +116,21 @@ GoRouter createRouter() => GoRouter(
       path: '/dev/screens',
       builder: (_, __) => const ScreenCatalogScreen(),
     ),
-    GoRoute(
-      path: '/catalog',
-      builder: (_, __) => const ScreenCatalogScreen(),
-    ),
+    GoRoute(path: '/catalog', builder: (_, __) => const ScreenCatalogScreen()),
     GoRoute(
       path: '/auth/login-email',
-      builder: (_, __) => const PlannedAuthScreen(title: 'Email Login & Forgot Password'),
+      builder: (_, __) =>
+          const PlannedAuthScreen(title: 'Email Login & Forgot Password'),
     ),
     GoRoute(
       path: '/states/force-update',
-      builder: (_, __) => const PlannedAuthScreen(title: 'App Force Update Available'),
+      builder: (_, __) =>
+          const PlannedAuthScreen(title: 'App Force Update Available'),
     ),
     GoRoute(
       path: '/states/network-error',
-      builder: (_, __) => const PlannedAuthScreen(title: 'No Internet Connection'),
+      builder: (_, __) =>
+          const PlannedAuthScreen(title: 'No Internet Connection'),
     ),
     GoRoute(
       path: '/notifications/empty',
@@ -167,7 +168,7 @@ GoRouter createRouter() => GoRouter(
           routes: [
             GoRoute(
               path: '/coupons',
-              builder: (_, __) => const OffersFeedScreen(),
+              builder: (_, __) => const CouponsScreen(),
             ),
           ],
         ),
@@ -175,7 +176,7 @@ GoRouter createRouter() => GoRouter(
           routes: [
             GoRoute(
               path: '/profile',
-              builder: (_, __) => const ProfileHubScreen(),
+              builder: (_, __) => const ProfileScreen(),
             ),
           ],
         ),
@@ -226,10 +227,7 @@ GoRouter createRouter() => GoRouter(
       builder: (_, state) =>
           CheckInScreen(initialPayload: state.uri.queryParameters['payload']),
     ),
-    GoRoute(
-      path: '/wallet',
-      builder: (_, __) => const WalletScreen(),
-    ),
+    GoRoute(path: '/wallet', builder: (_, __) => const WalletScreen()),
     GoRoute(
       path: '/wallet/cards/:id',
       builder: (_, state) => BusinessLoyaltyCardDetailScreen(
@@ -244,10 +242,7 @@ GoRouter createRouter() => GoRouter(
       path: '/wallet/offline',
       builder: (_, __) => const OfflineWalletScreen(),
     ),
-    GoRoute(
-      path: '/offers',
-      builder: (_, __) => const OffersFeedScreen(),
-    ),
+    GoRoute(path: '/offers', builder: (_, __) => const OffersFeedScreen()),
     GoRoute(
       path: '/offers/:id',
       builder: (_, state) => OfferDetailScreen(
@@ -270,18 +265,12 @@ GoRouter createRouter() => GoRouter(
       path: '/general/show_at_counter',
       builder: (_, __) => const ShowAtCounterScreen(),
     ),
-    GoRoute(
-      path: '/explore',
-      builder: (_, __) => const ExploreListScreen(),
-    ),
+    GoRoute(path: '/explore', builder: (_, __) => const ExploreListScreen()),
     GoRoute(
       path: '/explore/list',
       builder: (_, __) => const ExploreListScreen(),
     ),
-    GoRoute(
-      path: '/explore/map',
-      builder: (_, __) => const ExploreMapScreen(),
-    ),
+    GoRoute(path: '/explore/map', builder: (_, __) => const ExploreMapScreen()),
     GoRoute(
       path: '/explore/business/:id',
       builder: (_, state) => BusinessPageScreen(
@@ -296,10 +285,7 @@ GoRouter createRouter() => GoRouter(
       path: '/explore/location-off',
       builder: (_, __) => const LocationOffExploreScreen(),
     ),
-    GoRoute(
-      path: '/scan',
-      builder: (_, __) => const LoyaltyQrScannerScreen(),
-    ),
+    GoRoute(path: '/scan', builder: (_, __) => const LoyaltyQrScannerScreen()),
     GoRoute(
       path: '/scan/loyalty_qr_scanner',
       builder: (_, __) => const LoyaltyQrScannerScreen(),
@@ -326,18 +312,11 @@ GoRouter createRouter() => GoRouter(
     ),
     GoRoute(
       path: '/order/menu/:tableId',
-      builder: (_, state) => TableMenuScreen(
-        tableId: state.pathParameters['tableId'] ?? 'T4',
-      ),
+      builder: (_, state) =>
+          TableMenuScreen(tableId: state.pathParameters['tableId'] ?? 'T4'),
     ),
-    GoRoute(
-      path: '/order/menu',
-      builder: (_, __) => const TableMenuScreen(),
-    ),
-    GoRoute(
-      path: '/order/cart',
-      builder: (_, __) => const OrderCartScreen(),
-    ),
+    GoRoute(path: '/order/menu', builder: (_, __) => const TableMenuScreen()),
+    GoRoute(path: '/order/cart', builder: (_, __) => const OrderCartScreen()),
     GoRoute(
       path: '/order/tracking/:orderId',
       builder: (_, state) => OrderTrackingScreen(
@@ -423,14 +402,8 @@ GoRouter createRouter() => GoRouter(
       ),
     ),
     // ── Batch 11: Trips & Activity ──────────────────────────────────────────
-    GoRoute(
-      path: '/trips',
-      builder: (_, __) => const MyTripsScreen(),
-    ),
-    GoRoute(
-      path: '/my-trips',
-      builder: (_, __) => const MyTripsScreen(),
-    ),
+    GoRoute(path: '/trips', builder: (_, __) => const MyTripsScreen()),
+    GoRoute(path: '/my-trips', builder: (_, __) => const MyTripsScreen()),
     GoRoute(
       path: '/trips/:tripId',
       builder: (_, state) => TripDetailsScreen(
@@ -441,45 +414,32 @@ GoRouter createRouter() => GoRouter(
       path: '/general/trip_details',
       builder: (_, __) => const TripDetailsScreen(),
     ),
-    GoRoute(
-      path: '/activity',
-      builder: (_, __) => const ActivityFeedScreen(),
-    ),
+    GoRoute(path: '/activity', builder: (_, __) => const ActivityFeedScreen()),
     GoRoute(
       path: '/activity/history',
       builder: (_, __) => const ActivityFeedScreen(),
     ),
     // ── Batch 12: Profile & Account Settings ────────────────────────────────
-    GoRoute(
-      path: '/profile/hub',
-      builder: (_, __) => const ProfileHubScreen(),
-    ),
+    GoRoute(path: '/profile/hub', builder: (_, __) => const ProfileHubScreen()),
     GoRoute(
       path: '/profile/edit',
       builder: (_, __) => const EditProfileScreen(),
     ),
-    GoRoute(
-      path: '/settings',
-      builder: (_, __) => const SettingsScreen(),
-    ),
+    GoRoute(path: '/settings', builder: (_, __) => const SettingsScreen()),
     GoRoute(
       path: '/settings/delete-account',
       builder: (_, __) => const DeleteAccountScreen(),
     ),
     // ── Batch 13: Support, Reviews, Feedback & Payment Screens ───────────────
-    GoRoute(
-      path: '/support',
-      builder: (_, __) => const HelpSupportScreen(),
-    ),
+    GoRoute(path: '/support', builder: (_, __) => const HelpSupportScreen()),
     GoRoute(
       path: '/support/contact',
       builder: (_, __) => const ContactSupportScreen(),
     ),
     GoRoute(
       path: '/reviews/visit/:id',
-      builder: (_, state) => RateYourVisitScreen(
-        visitId: state.pathParameters['id'],
-      ),
+      builder: (_, state) =>
+          RateYourVisitScreen(visitId: state.pathParameters['id']),
     ),
     GoRoute(
       path: '/reviews/rate-visit',
@@ -487,9 +447,8 @@ GoRouter createRouter() => GoRouter(
     ),
     GoRoute(
       path: '/reviews/stay/:id',
-      builder: (_, state) => RateYourStayScreen(
-        bookingId: state.pathParameters['id'],
-      ),
+      builder: (_, state) =>
+          RateYourStayScreen(bookingId: state.pathParameters['id']),
     ),
     GoRoute(
       path: '/reviews/rate-stay',
@@ -499,10 +458,7 @@ GoRouter createRouter() => GoRouter(
       path: '/general/payment',
       builder: (_, __) => const PaymentScreen(),
     ),
-    GoRoute(
-      path: '/payment',
-      builder: (_, __) => const PaymentScreen(),
-    ),
+    GoRoute(path: '/payment', builder: (_, __) => const PaymentScreen()),
     GoRoute(
       path: '/settings/privacy',
       builder: (_, __) => const PrivacySecurityScreen(),

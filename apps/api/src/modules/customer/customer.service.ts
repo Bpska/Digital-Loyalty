@@ -6,9 +6,12 @@ import { v7 as uuidv7 } from 'uuid';
 import { DomainException } from '../../common/errors/domain.exception';
 import { ErrorCode } from '../../common/errors/error-codes';
 import { PrismaService } from '../../database/prisma.service';
+import { RedisCacheService } from '../../infrastructure/redis/redis-cache.service';
 import type {
   ChangeCustomerPasswordDto,
+  CustomerPageDto,
   GenerateReviewDto,
+  NearbyBranchesQueryDto,
   RegisterPushDeviceDto,
   SubmitCheckInDto,
   UpdateCustomerProfileDto,
@@ -16,7 +19,7 @@ import type {
 
 @Injectable()
 export class CustomerService {
-  constructor(private readonly prisma: PrismaService) {}
+  constructor(private readonly prisma: PrismaService, private readonly cache: RedisCacheService) {}
 
   async profile(userId: string) {
     const user = await this.requireUser(userId);
@@ -32,6 +35,7 @@ export class CustomerService {
       data: { name: dto.name.trim(), email },
       select: this.profileSelect(),
     });
+    await this.cache.delPattern(`customer:${userId}:*`);
     return this.toProfile(user);
   }
 
@@ -50,32 +54,51 @@ export class CustomerService {
       this.prisma.authSession.updateMany({ where: { userId, revokedAt: null }, data: { revokedAt: now, revokeReason: 'account_deleted' } }),
       this.prisma.user.update({ where: { id: userId }, data: { isActive: false, deletedAt: now, purgeAfter: new Date(now.getTime() + 30 * 86400000) } }),
     ]);
+    await this.cache.delPattern(`customer:${userId}:*`);
   }
 
   async dashboard(userId: string) {
-    const user = await this.requireUser(userId);
-    const [businesses, loyaltyWallets] = await Promise.all([
-      this.prisma.business.findMany({ where: { status: 'ACTIVE', deletedAt: null }, orderBy: { name: 'asc' }, take: 100 }),
-      this.prisma.loyaltyWallet.findMany({ where: { customerId: userId } }),
-    ]);
-    const walletByBusiness = new Map(loyaltyWallets.map((wallet) => [wallet.businessId, wallet]));
-    return {
-      customerName: user.name,
-      wallets: businesses.map((business) => ({
-        businessId: business.id, businessName: business.name, points: walletByBusiness.get(business.id)?.pointsBalance ?? 0, stamps: 0,
-        target: 0, loyaltyType: walletByBusiness.has(business.id) ? 'POINTS' : 'NONE',
-        rewardTitle: business.category ?? 'Registered business', icons: {},
-      })),
-      rewards: [], coupons: [], recentVisits: [], bannerUrls: [], updatedAt: new Date().toISOString(),
-    };
+    return this.cache.wrap(`customer:${userId}:dashboard:v2`, 60, async () => {
+      const user = await this.requireUser(userId);
+      const loyaltyWallets = await this.prisma.loyaltyWallet.findMany({
+        where: { customerId: userId }, orderBy: { updatedAt: 'desc' }, take: 50,
+        select: { businessId: true, pointsBalance: true },
+      });
+      const businessIds = loyaltyWallets.map((wallet) => wallet.businessId);
+      const businesses = businessIds.length ? await this.prisma.business.findMany({
+        where: { id: { in: businessIds }, status: 'ACTIVE', deletedAt: null },
+        select: { id: true, name: true, category: true },
+      }) : [];
+      const businessById = new Map(businesses.map((business) => [business.id, business]));
+      return {
+        customerName: user.name,
+        wallets: loyaltyWallets.flatMap((wallet) => {
+          const business = businessById.get(wallet.businessId);
+          return business ? [{ businessId: business.id, businessName: business.name, points: wallet.pointsBalance, stamps: 0,
+            target: 0, loyaltyType: 'POINTS', rewardTitle: business.category ?? 'Registered business', icons: {} }] : [];
+        }),
+        rewards: [], coupons: [], recentVisits: [], bannerUrls: [], updatedAt: new Date().toISOString(),
+      };
+    });
   }
 
-  async nearby(latitude?: number, longitude?: number) {
-    const branches = await this.prisma.branch.findMany({
-      where: { isActive: true, deletedAt: null, business: { status: 'ACTIVE', deletedAt: null } },
-      include: { business: true }, orderBy: [{ business: { name: 'asc' } }, { name: 'asc' }], take: 100,
+  async nearby(query: NearbyBranchesQueryDto) {
+    const { latitude, longitude, limit, north, south, east, west } = query;
+    const hasBounds = north !== undefined && south !== undefined && east !== undefined && west !== undefined && north >= south;
+    const locationScope = latitude === undefined || longitude === undefined ? 'all' : `${latitude.toFixed(2)}:${longitude.toFixed(2)}`;
+    const boundsScope = hasBounds ? `${north.toFixed(5)}:${south.toFixed(5)}:${east.toFixed(5)}:${west.toFixed(5)}` : 'unbounded';
+    return this.cache.wrap(`public:nearby:v3:${locationScope}:${boundsScope}:limit:${limit}`, 120, async () => {
+      const branches = await this.prisma.branch.findMany({
+      where: { isActive: true, deletedAt: null,
+        latitude: hasBounds ? { gte: south, lte: north } : { not: null },
+        longitude: hasBounds && west <= east ? { gte: west, lte: east } : { not: null },
+        ...(hasBounds && west > east ? { OR: [{ longitude: { gte: west } }, { longitude: { lte: east } }] } : {}),
+        business: { status: 'ACTIVE', deletedAt: null } },
+      select: { id: true, businessId: true, name: true, phone: true, addressLine1: true, addressLine2: true, city: true,
+        state: true, postalCode: true, latitude: true, longitude: true, business: { select: { name: true, category: true } } },
+      orderBy: [{ business: { name: 'asc' } }, { name: 'asc' }], take: limit,
     });
-    return { items: branches.filter((b) => b.latitude !== null && b.longitude !== null).map((b) => {
+    return { items: branches.map((b) => {
       const branchLatitude = Number(b.latitude);
       const branchLongitude = Number(b.longitude);
       return {
@@ -86,6 +109,91 @@ export class CustomerService {
         ...(latitude === undefined || longitude === undefined ? {} : { distanceKm: this.distanceKm(latitude, longitude, branchLatitude, branchLongitude) }),
       };
     }) };
+    });
+  }
+
+  async rewardsSummary(userId: string, query: CustomerPageDto) {
+    const page = await this.pointsHistory(userId, query);
+    return { rewards: [], points: page.items, pointsCursor: page.nextCursor, updatedAt: new Date().toISOString() };
+  }
+
+  async historySummary(userId: string, query: CustomerPageDto) {
+    const key = `customer:${userId}:history:v2:${query.business ?? 'all'}:${query.cursor ?? 'first'}:${query.limit}`;
+    return this.cache.wrap(key, 30, async () => {
+      const [visits, loyalty] = await Promise.all([this.checkInHistory(userId, query, false), this.loyaltyHistory(userId, query, false)]);
+      return { visits: visits.items, loyalty: loyalty.items, visitsCursor: visits.nextCursor, loyaltyCursor: loyalty.nextCursor,
+        updatedAt: new Date().toISOString() };
+    });
+  }
+
+  async checkInHistory(userId: string, query: CustomerPageDto, useCache = true) {
+    const key = `customer:${userId}:checkins:v2:${query.business ?? 'all'}:${query.cursor ?? 'first'}:${query.limit}`;
+    const fetcher = async () => {
+      const rows = await this.prisma.auditLog.findMany({
+        where: { actorId: userId, action: 'customer.checkin', ...(query.business ? { businessId: query.business } : {}) },
+        orderBy: [{ createdAt: 'desc' }, { id: 'desc' }], take: query.limit + 1,
+        ...(query.cursor ? { cursor: { id: query.cursor }, skip: 1 } : {}),
+        select: { id: true, businessId: true, after: true, createdAt: true },
+      });
+      const page = rows.slice(0, query.limit);
+      const afterValues = page.map((row) => this.jsonObject(row.after));
+      const branchIds = afterValues.map((value) => value.branchId).filter((id): id is string => typeof id === 'string');
+      const [businesses, branches] = await Promise.all([
+        this.businessNames(page.map((row) => row.businessId).filter((id): id is string => id !== null)),
+        branchIds.length ? this.prisma.branch.findMany({ where: { id: { in: branchIds } }, select: { id: true, name: true } }) : [],
+      ]);
+      const branchNames = new Map(branches.map((branch) => [branch.id, branch.name]));
+      return { items: page.map((row, index) => ({ id: row.id, businessName: businesses.get(row.businessId ?? '') ?? 'Business',
+        branchName: branchNames.get(String(afterValues[index]?.branchId)) ?? 'Branch', occurredAt: row.createdAt.toISOString(),
+        summary: 'Check-in recorded', status: 'completed' })), nextCursor: rows.length > query.limit ? page.at(-1)!.id : null };
+    };
+    return useCache ? this.cache.wrap(key, 30, fetcher) : fetcher();
+  }
+
+  async loyaltyHistory(userId: string, query: CustomerPageDto, useCache = true) {
+    const key = `customer:${userId}:loyalty:v2:${query.business ?? 'all'}:${query.cursor ?? 'first'}:${query.limit}`;
+    const fetcher = async () => {
+      const wallets = await this.prisma.loyaltyWallet.findMany({
+        where: { customerId: userId, ...(query.business ? { businessId: query.business } : {}) }, select: { id: true, businessId: true },
+      });
+      if (!wallets.length) return { items: [], nextCursor: null };
+      const rows = await this.prisma.loyaltyTransaction.findMany({
+        where: { walletId: { in: wallets.map((wallet) => wallet.id) } }, orderBy: [{ createdAt: 'desc' }, { id: 'desc' }],
+        take: query.limit + 1, ...(query.cursor ? { cursor: { id: query.cursor }, skip: 1 } : {}),
+        select: { id: true, businessId: true, type: true, points: true, createdAt: true },
+      });
+      const page = rows.slice(0, query.limit);
+      const businesses = await this.businessNames(page.map((row) => row.businessId));
+      return { items: page.map((row) => ({ id: row.id, businessName: businesses.get(row.businessId) ?? 'Business',
+        occurredAt: row.createdAt.toISOString(), status: 'approved', requestedPoints: Math.abs(row.points),
+        approvedPoints: row.type === 'EARN' ? row.points : -Math.abs(row.points), stamps: 0 })),
+        nextCursor: rows.length > query.limit ? page.at(-1)!.id : null };
+    };
+    return useCache ? this.cache.wrap(key, 30, fetcher) : fetcher();
+  }
+
+  async pointsHistory(userId: string, query: CustomerPageDto) {
+    const result = await this.loyaltyHistory(userId, query);
+    return { items: result.items.map((item) => ({ id: item.id, businessName: item.businessName, delta: item.approvedPoints,
+      reason: item.approvedPoints >= 0 ? 'Points earned' : 'Points redeemed', occurredAt: item.occurredAt })), nextCursor: result.nextCursor };
+  }
+
+  async order(userId: string, id: string) {
+    const order = await this.prisma.salesDocument.findFirst({
+      where: { id, createdBy: userId, docType: 'ORDER' },
+      select: { id: true, docNo: true, status: true, version: true, subtotal: true, grandTotal: true,
+        createdAt: true, diningTableId: true,
+        lines: { select: { id: true, kitchenStatus: true } } },
+    });
+    if (!order) throw new DomainException(ErrorCode.RESOURCE_NOT_FOUND, 'Order not found', HttpStatus.NOT_FOUND);
+    const kitchenStatuses = order.lines.map((line) => line.kitchenStatus).filter(Boolean);
+    const status = kitchenStatuses.includes('READY') ? 'READY'
+      : kitchenStatuses.includes('PREPARING') ? 'PREPARING'
+      : kitchenStatuses.length && kitchenStatuses.every((value) => value === 'SERVED') ? 'SERVED'
+      : order.status;
+    return { id: order.id, orderNumber: order.docNo ?? order.id, tableNumber: order.diningTableId ?? '', status,
+      version: order.version, subtotal: order.subtotal, tax: order.grandTotal.minus(order.subtotal), grandTotal: order.grandTotal,
+      createdAt: order.createdAt.toISOString() };
   }
 
   async registerDevice(userId: string, dto: RegisterPushDeviceDto) {
@@ -124,6 +232,7 @@ export class CustomerService {
       id: uuidv7(), businessId: branch.businessId, actorId: userId, action: 'customer.checkin', entityType: 'checkin',
       entityId: checkInId, requestId: uuidv7(), after: { branchId: branch.id, tokenAccepted: true, occurredAt: occurredAt.toISOString() },
     } });
+    await this.cache.delPattern(`customer:${userId}:*`);
     return { checkInId, businessId: branch.businessId, businessName: branch.business.name, branchName: branch.name,
       message: 'Check-in recorded', pointsEarned: 0, stampsEarned: 0, approvalPending: false, occurredAt: occurredAt.toISOString() };
   }
@@ -148,5 +257,16 @@ export class CustomerService {
     const rad = Math.PI / 180;
     const a = Math.sin((lat2 - lat1) * rad / 2) ** 2 + Math.cos(lat1 * rad) * Math.cos(lat2 * rad) * Math.sin((lon2 - lon1) * rad / 2) ** 2;
     return 6371 * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
+  }
+
+  private async businessNames(ids: string[]) {
+    const uniqueIds = [...new Set(ids)];
+    if (!uniqueIds.length) return new Map<string, string>();
+    const rows = await this.prisma.business.findMany({ where: { id: { in: uniqueIds }, status: 'ACTIVE', deletedAt: null }, select: { id: true, name: true } });
+    return new Map(rows.map((row) => [row.id, row.name]));
+  }
+
+  private jsonObject(value: Prisma.JsonValue | null): Record<string, Prisma.JsonValue> {
+    return value && typeof value === 'object' && !Array.isArray(value) ? value as Record<string, Prisma.JsonValue> : {};
   }
 }

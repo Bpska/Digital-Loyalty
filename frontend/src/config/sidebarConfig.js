@@ -244,6 +244,13 @@ export const SIDEBAR_GROUPS = [
         path: '/inventory/purchases',
         icon: Boxes,
         permission: 'inventory:manage'
+      },
+      {
+        id: 'inventory-grn',
+        label: 'Goods Receipt (GRN)',
+        path: '/inventory/grn',
+        icon: Boxes,
+        permission: 'inventory:manage'
       }
     ]
   },

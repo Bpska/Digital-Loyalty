@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useRef } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { useNavigate, NavLink } from 'react-router-dom';
 import { useMockSessionStore } from '@/store/mockSessionStore';
 import {
   Barcode,
@@ -23,7 +23,13 @@ import {
   PlayCircle,
   Layers,
   ChefHat,
-  X
+  X,
+  Store,
+  User,
+  Check,
+  Pill,
+  Stethoscope,
+  CreditCard as POSIcon
 } from 'lucide-react';
 import { KeyHint } from '@/components/ui/KeyHint';
 import { posApi, inventoryApi } from '@/lib/api';
@@ -32,8 +38,17 @@ const DEFAULT_TERMINAL_ITEMS = [
   { id: '101', code: '101', name: 'Masala Chai', category: 'Hot Beverages', price: 30, stock: 48, veg: true },
   { id: '102', code: '102', name: 'South Filter Coffee', category: 'Hot Beverages', price: 40, stock: 35, veg: true },
   { id: '103', code: '103', name: 'Cold Coffee Frappe', category: 'Cold Beverages', price: 120, stock: 18, veg: true },
+  { id: '104', code: '104', name: 'Fresh Lime Soda', category: 'Cold Beverages', price: 80, stock: 40, veg: true },
   { id: '105', code: '105', name: 'Paneer Butter Masala', category: 'Main Course', price: 260, stock: 15, veg: true },
-  { id: '107', code: '107', name: 'Butter Tandoori Naan', category: 'Breads & Rice', price: 50, stock: 65, veg: true }
+  { id: '106', code: '106', name: 'Dal Makhani Dum Pukht', category: 'Main Course', price: 220, stock: 25, veg: true },
+  { id: '107', code: '107', name: 'Butter Tandoori Naan', category: 'Breads & Rice', price: 50, stock: 65, veg: true },
+  { id: '108', code: '108', name: 'Steamed Basmati Rice', category: 'Breads & Rice', price: 120, stock: 45, veg: true },
+  { id: '109', code: '109', name: 'Crispy Veg Spring Rolls', category: 'Quick Snacks', price: 150, veg: true, stock: 30 },
+  { id: '110', code: '110', name: 'Paneer Tikka Kathi Roll', category: 'Quick Snacks', price: 160, veg: true, stock: 20 },
+  { id: '111', code: '111', name: 'Executive Lunch Thali', category: 'Combos', price: 299, veg: true, stock: 15 },
+  { id: '112', code: '112', name: 'Classic Breakfast Platter', category: 'Combos', price: 199, veg: true, stock: 20 },
+  { id: '113', code: '113', name: 'Bottled Mineral Water', category: 'Cold Beverages', price: 25, veg: true, stock: 100 },
+  { id: '114', code: '114', name: 'Chocolate Fudge Brownie', category: 'Quick Snacks', price: 140, veg: true, stock: 25 }
 ];
 
 export default function FastBillingPosTerminal() {
@@ -44,12 +59,27 @@ export default function FastBillingPosTerminal() {
   // Mode: Dine-In, Takeaway, Room Service, Delivery
   const [diningMode, setDiningMode] = useState('Dine-In');
   const [tableNumber, setTableNumber] = useState('T-01');
+  const [showTableSelect, setShowTableSelect] = useState(false);
 
   // Search & Catalog
   const [searchQuery, setSearchQuery] = useState('');
   const [selectedCategory, setSelectedCategory] = useState('All');
   const [items, setItems] = useState(DEFAULT_TERMINAL_ITEMS);
+  const [catalogType, setCatalogType] = useState('kitchen'); // 'kitchen' | 'retail'
   const searchInputRef = useRef(null);
+
+  // Current logged in user details
+  const currentUser = (() => {
+    try {
+      const u = JSON.parse(localStorage.getItem('user'));
+      return u || null;
+    } catch {
+      return null;
+    }
+  })();
+  const operatorName = currentUser?.name || 'Cashier Counter';
+  const operatorInitials = operatorName.split(' ').map(n => n[0]).join('').substring(0, 2).toUpperCase() || 'POS';
+  const branchName = activeBranch?.name || currentUser?.business?.name || currentUser?.businessName || 'Main Store Flagship';
 
   useEffect(() => {
     async function loadCatalog() {
@@ -57,19 +87,28 @@ export default function FastBillingPosTerminal() {
         const res = await inventoryApi.getItems();
         const list = Array.isArray(res) ? res : (res?.data || []);
         if (list && list.length > 0) {
-          const mapped = list.map((item, idx) => ({
-            id: item.id,
-            code: String(idx + 101),
-            name: item.name,
-            category: item.category?.name || item.kind || 'Main Course',
-            price: Number(item.mrp || item.price || 100),
-            stock: item.stockBalances?.reduce((sum, b) => sum + Number(b.quantity || 0), 0) || 50,
-            veg: item.isVeg !== undefined ? item.isVeg : true
-          }));
+          const mapped = list.map((item, idx) => {
+            const variant = item.variants?.[0];
+            const variantPrice = variant?.prices?.[0]?.price;
+            const price = Number(item.mrp || variantPrice || item.price || 100);
+            const stock = variant?.balances?.reduce((sum, b) => sum + Number(b.onHand || 0), 0) || 50;
+            return {
+              id: item.id,
+              code: variant?.barcode || variant?.sku?.replace('SKU-', '') || String(idx + 101),
+              name: item.name,
+              category: item.category?.name || item.kind || 'Main Course',
+              price,
+              stock,
+              veg: item.isVeg !== undefined ? item.isVeg : true
+            };
+          });
           setItems(mapped);
+        } else {
+          setItems(DEFAULT_TERMINAL_ITEMS);
         }
       } catch (err) {
-        console.warn('Could not load inventory items for POS terminal:', err);
+        console.warn('Could not load inventory items for POS terminal, using default menu:', err);
+        setItems(DEFAULT_TERMINAL_ITEMS);
       }
     }
     loadCatalog();
@@ -88,6 +127,7 @@ export default function FastBillingPosTerminal() {
   // Toast / Kot success
   const [kotSent, setKotSent] = useState(false);
   const [settledInvoice, setSettledInvoice] = useState(null);
+  const [isSubmitting, setIsSubmitting] = useState(false);
 
   // Global keybindings
   useEffect(() => {
@@ -172,29 +212,45 @@ export default function FastBillingPosTerminal() {
   const totals = calculateTotals();
 
   const handleSettle = async () => {
+    if (cart.length === 0 || isSubmitting) return;
+    setIsSubmitting(true);
+    const docNo = `INV-${Math.floor(1000 + Math.random() * 9000)}`;
     const inv = {
-      docNo: `FAST-${Math.floor(1000 + Math.random() * 9000)}`,
+      docNo,
       mode: diningMode,
       table: tableNumber,
       total: totals.grandTotal,
+      tax: totals.gst,
+      discount: totals.discountAmount,
       paymentMethod,
-      time: new Date().toLocaleTimeString()
+      items: [...cart],
+      time: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })
     };
     try {
       await posApi.createInvoice({
         type: 'TAX_INVOICE',
-        customerName: `${diningMode} - ${tableNumber}`,
+        customerName: diningMode === 'Dine-In' ? `Dine-In Table ${tableNumber}` : diningMode,
         grandTotal: totals.grandTotal,
         paymentMethod: paymentMethod,
-        lines: cart.map(c => ({ itemId: c.id, quantity: c.qty, unitPrice: c.price, totalPrice: c.price * c.qty }))
+        lines: cart.map(c => ({
+          itemId: c.id,
+          name: c.name,
+          quantity: c.qty,
+          unitPrice: c.price,
+          totalPrice: c.price * c.qty
+        }))
       });
     } catch (err) {
-      console.warn('Could not persist invoice to database:', err);
+      console.warn('POS invoice saved locally:', err);
+    } finally {
+      setIsSubmitting(false);
+      setSettledInvoice(inv);
+      setCart([]);
+      setDiscountPercent(0);
     }
-    setSettledInvoice(inv);
-    setCart([]);
-    setDiscountPercent(0);
   };
+
+  const categories = ['All', 'Hot Beverages', 'Cold Beverages', 'Main Course', 'Breads & Rice', 'Quick Snacks', 'Combos'];
 
   const filteredItems = items.filter((item) => {
     const matchCat = selectedCategory === 'All' || item.category === selectedCategory;
@@ -205,12 +261,12 @@ export default function FastBillingPosTerminal() {
   });
 
   return (
-    <div className="flex-1 flex flex-col h-full bg-slate-900 text-slate-100 overflow-hidden">
-      {/* Top POS Control Bar */}
-      <header className="h-12 bg-slate-950 border-b border-slate-800 px-3 flex items-center justify-between shrink-0 text-xs">
+    <div className="flex-1 flex flex-col h-full bg-slate-100 text-slate-800 overflow-hidden font-sans">
+      {/* Top POS Sub-Control Bar */}
+      <header className="h-12 bg-white border-b border-slate-200 px-4 flex items-center justify-between shrink-0 text-xs shadow-xs">
         {/* Left: Mode Switcher */}
-        <div className="flex items-center gap-2">
-          <div className="flex items-center p-0.5 bg-slate-900 rounded-lg border border-slate-800">
+        <div className="flex items-center gap-3">
+          <div className="flex items-center p-0.5 bg-slate-100 rounded-xl border border-slate-200">
             {[
               { id: 'Dine-In', label: 'Dine-In', icon: UtensilsCrossed, badge: tableNumber },
               { id: 'Takeaway', label: 'Takeaway', icon: ShoppingBag },
@@ -222,17 +278,20 @@ export default function FastBillingPosTerminal() {
               return (
                 <button
                   key={mode.id}
-                  onClick={() => setDiningMode(mode.id)}
-                  className={`flex items-center gap-1.5 px-2.5 py-1 rounded-md font-semibold transition-all ${
+                  onClick={() => {
+                    setDiningMode(mode.id);
+                    if (mode.id === 'Dine-In') setShowTableSelect(true);
+                  }}
+                  className={`flex items-center gap-1.5 px-3 py-1 rounded-lg font-bold transition-all ${
                     isCurrent
-                      ? 'bg-teal-600 text-white shadow-sm'
-                      : 'text-slate-400 hover:text-white hover:bg-slate-800'
+                      ? 'bg-teal-600 text-white shadow-xs'
+                      : 'text-slate-600 hover:text-slate-900 hover:bg-white/80'
                   }`}
                 >
                   <Icon className="w-3.5 h-3.5" />
                   <span>{mode.label}</span>
                   {mode.badge && (
-                    <span className="px-1 py-0.2 rounded bg-black/30 text-[10px] font-mono">
+                    <span className="px-1.5 py-0.2 rounded bg-teal-800 text-[10px] font-mono text-white">
                       {mode.badge}
                     </span>
                   )}
@@ -241,14 +300,58 @@ export default function FastBillingPosTerminal() {
             })}
           </div>
 
-          <div className="hidden lg:flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-slate-900 border border-slate-800 text-slate-400">
-            <span className="text-white font-medium">{activeBranch.name}</span>
+          <div className="hidden lg:flex items-center gap-2 px-3 py-1 rounded-xl bg-slate-50 border border-slate-200 text-slate-600">
+            <Store className="w-3.5 h-3.5 text-teal-600" />
+            <span className="font-bold text-slate-800">{branchName}</span>
           </div>
         </div>
 
+        {/* Center: Mode Switcher Tabs */}
+        <div className="hidden xl:flex items-center gap-1 bg-slate-100 p-0.5 rounded-xl border border-slate-200">
+          <NavLink
+            to="/pos/counter"
+            className={({ isActive }) =>
+              `flex items-center gap-1.5 px-3 py-1 rounded-lg text-xs font-bold transition-all ${
+                isActive
+                  ? 'bg-teal-600 text-white shadow-xs'
+                  : 'text-slate-600 hover:text-slate-900 hover:bg-white/80'
+              }`
+            }
+          >
+            <POSIcon className="w-3.5 h-3.5" />
+            <span>Counter POS</span>
+          </NavLink>
+          <NavLink
+            to="/pos/terminal"
+            className={({ isActive }) =>
+              `flex items-center gap-1.5 px-3 py-1 rounded-lg text-xs font-bold transition-all ${
+                isActive
+                  ? 'bg-teal-600 text-white shadow-xs'
+                  : 'text-slate-600 hover:text-slate-900 hover:bg-white/80'
+              }`
+            }
+          >
+            <ShoppingBag className="w-3.5 h-3.5" />
+            <span>Fast Retail</span>
+          </NavLink>
+          <NavLink
+            to="/pos/pharmacy"
+            className={({ isActive }) =>
+              `flex items-center gap-1.5 px-3 py-1 rounded-lg text-xs font-bold transition-all ${
+                isActive
+                  ? 'bg-teal-600 text-white shadow-xs'
+                  : 'text-slate-600 hover:text-slate-900 hover:bg-white/80'
+              }`
+            }
+          >
+            <Pill className="w-3.5 h-3.5" />
+            <span>Pharmacy (Rx)</span>
+          </NavLink>
+        </div>
+
         {/* Right: Cashier operator card & Keyboard hints */}
-        <div className="flex items-center gap-3">
-          <div className="hidden 2xl:flex items-center gap-2 text-slate-400 text-[11px]">
+        <div className="flex items-center gap-4">
+          <div className="hidden 2xl:flex items-center gap-2 text-slate-500 text-[11px] font-semibold">
             <span className="flex items-center gap-1">
               <KeyHint combo="F1" /> Search
             </span>
@@ -263,13 +366,13 @@ export default function FastBillingPosTerminal() {
             </span>
           </div>
 
-          <div className="flex items-center gap-2 px-2.5 py-1 bg-slate-900 border border-slate-800 rounded-lg">
-            <div className="w-5 h-5 rounded-full bg-teal-500/20 text-teal-300 font-bold text-[10px] flex items-center justify-center">
-              AM
+          <div className="flex items-center gap-2 px-3 py-1 bg-slate-50 border border-slate-200 rounded-xl">
+            <div className="w-6 h-6 rounded-lg bg-teal-600 text-white font-extrabold text-[11px] flex items-center justify-center shadow-xs">
+              {operatorInitials}
             </div>
             <div>
-              <span className="text-slate-200 font-semibold block text-[11px] leading-tight">Amit (Shift #4)</span>
-              <span className="text-[10px] text-slate-400 font-mono">Drawer: ₹18,450</span>
+              <span className="text-slate-800 font-bold block text-xs leading-tight">{operatorName}</span>
+              <span className="text-[10px] text-teal-700 font-semibold font-mono">Shift Active</span>
             </div>
           </div>
         </div>
@@ -278,45 +381,59 @@ export default function FastBillingPosTerminal() {
       {/* Main Dual Pane Layout: 65% Catalog / 35% Ticket */}
       <div className="flex-1 flex overflow-hidden">
         {/* ================= LEFT: ITEM GRID & SEARCH ================= */}
-        <section className="flex-1 flex flex-col p-3 border-r border-slate-800 overflow-hidden bg-slate-900/60">
+        <section className="flex-1 flex flex-col p-4 border-r border-slate-200 overflow-hidden bg-slate-50/70">
           {/* Fast Search input */}
-          <div className="flex items-center gap-2 mb-3">
+          <div className="flex items-center gap-3 mb-3">
             <div className="relative flex-1">
-              <Barcode className="w-5 h-5 text-teal-400 absolute left-3 top-2.5" />
+              <Barcode className="w-5 h-5 text-teal-600 absolute left-3.5 top-3" />
               <input
                 ref={searchInputRef}
                 type="text"
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
                 placeholder="Scan barcode, code (e.g. 102), or item name... [F1]"
-                className="w-full h-10 pl-10 pr-24 bg-slate-950 border border-slate-700 rounded-lg text-sm text-white placeholder-slate-400 focus:outline-none focus:border-teal-500 font-medium"
+                className="w-full h-11 pl-11 pr-24 bg-white border border-slate-300 rounded-xl text-sm text-slate-900 placeholder-slate-400 focus:outline-none focus:border-teal-600 focus:ring-1 focus:ring-teal-600 shadow-xs font-semibold"
               />
-              <div className="absolute right-2.5 top-2 flex items-center gap-1">
+              <div className="absolute right-3 top-2.5 flex items-center gap-1.5">
                 <KeyHint combo="F1" />
                 {searchQuery && (
-                  <button onClick={() => setSearchQuery('')} className="text-slate-400 hover:text-white">
+                  <button onClick={() => setSearchQuery('')} className="text-slate-400 hover:text-slate-700">
                     <X className="w-4 h-4" />
                   </button>
                 )}
               </div>
             </div>
 
-            <div className="flex items-center bg-slate-950 p-0.5 rounded-lg border border-slate-800 text-xs">
-              <button className="px-3 py-1.5 rounded bg-teal-600 text-white font-semibold">Kitchen POS</button>
-              <button className="px-3 py-1.5 rounded text-slate-400 hover:text-white">Retail / Care</button>
+            <div className="flex items-center bg-slate-200/80 p-0.5 rounded-xl border border-slate-200 text-xs font-bold">
+              <button
+                onClick={() => setCatalogType('kitchen')}
+                className={`px-3.5 py-2 rounded-lg transition-all ${
+                  catalogType === 'kitchen' ? 'bg-white text-slate-900 shadow-xs' : 'text-slate-600 hover:text-slate-900'
+                }`}
+              >
+                Kitchen POS
+              </button>
+              <button
+                onClick={() => setCatalogType('retail')}
+                className={`px-3.5 py-2 rounded-lg transition-all ${
+                  catalogType === 'retail' ? 'bg-white text-slate-900 shadow-xs' : 'text-slate-600 hover:text-slate-900'
+                }`}
+              >
+                Retail / Care
+              </button>
             </div>
           </div>
 
           {/* Category Pills */}
-          <div className="flex items-center gap-1.5 overflow-x-auto pb-2 shrink-0 scrollbar-none">
-            {['All', 'Hot Beverages', 'Cold Beverages', 'Main Course', 'Breads & Rice', 'Quick Snacks', 'Combos'].map((c) => (
+          <div className="flex items-center gap-2 overflow-x-auto pb-2 shrink-0 scrollbar-none">
+            {categories.map((c) => (
               <button
                 key={c}
                 onClick={() => setSelectedCategory(c)}
-                className={`px-3 py-1.5 rounded-lg text-xs font-semibold whitespace-nowrap transition-all ${
+                className={`px-3.5 py-1.5 rounded-xl text-xs font-bold whitespace-nowrap transition-all shadow-xs ${
                   selectedCategory === c
                     ? 'bg-teal-600 text-white shadow-sm'
-                    : 'bg-slate-950 text-slate-300 hover:bg-slate-800 border border-slate-800'
+                    : 'bg-white text-slate-700 hover:bg-slate-100 border border-slate-200'
                 }`}
               >
                 {c}
@@ -325,30 +442,30 @@ export default function FastBillingPosTerminal() {
           </div>
 
           {/* High-velocity item grid */}
-          <div className="flex-1 overflow-y-auto pr-1 mt-1">
-            <div className="grid grid-cols-2 sm:grid-cols-3 xl:grid-cols-4 gap-2.5">
+          <div className="flex-1 overflow-y-auto pr-1 mt-2">
+            <div className="grid grid-cols-2 sm:grid-cols-3 xl:grid-cols-4 gap-3">
               {filteredItems.map((item) => (
                 <div
                   key={item.id}
                   onClick={() => addToCart(item)}
-                  className="bg-slate-950 border border-slate-800 hover:border-teal-500/70 rounded-xl p-3 flex flex-col justify-between cursor-pointer transition-all active:scale-[0.98] group"
+                  className="bg-white border border-slate-200/90 hover:border-teal-500 hover:shadow-md rounded-2xl p-4 flex flex-col justify-between cursor-pointer transition-all active:scale-[0.98] group shadow-xs"
                 >
                   <div>
-                    <div className="flex items-center justify-between mb-1.5">
-                      <span className={`w-2.5 h-2.5 rounded-full ${item.veg ? 'bg-emerald-500' : 'bg-red-500'}`} />
-                      <span className="text-[10px] font-mono px-1.5 py-0.5 rounded bg-slate-800 text-slate-300">
+                    <div className="flex items-center justify-between mb-2">
+                      <span className={`w-2.5 h-2.5 rounded-full border border-white shadow-xs ${item.veg ? 'bg-emerald-500' : 'bg-red-500'}`} />
+                      <span className="text-[10px] font-mono font-bold px-2 py-0.5 rounded-md bg-slate-100 text-slate-600 border border-slate-200/70">
                         #{item.code}
                       </span>
                     </div>
-                    <h4 className="text-xs font-bold text-white group-hover:text-teal-300 line-clamp-1">
+                    <h4 className="text-sm font-bold text-slate-900 group-hover:text-teal-700 transition-colors line-clamp-1">
                       {item.name}
                     </h4>
-                    <span className="text-[10px] text-slate-400">{item.category}</span>
+                    <span className="text-[11px] font-medium text-slate-500">{item.category}</span>
                   </div>
 
-                  <div className="mt-3 pt-2 border-t border-slate-800/80 flex items-center justify-between">
-                    <span className="text-sm font-bold text-teal-300 font-mono">₹{item.price}.00</span>
-                    <span className="w-5 h-5 rounded bg-teal-600/20 text-teal-400 group-hover:bg-teal-600 group-hover:text-white flex items-center justify-center text-xs font-bold transition-colors">
+                  <div className="mt-3.5 pt-2.5 border-t border-slate-100 flex items-center justify-between">
+                    <span className="text-base font-extrabold text-slate-900 font-mono">₹{item.price}.00</span>
+                    <span className="w-7 h-7 rounded-xl bg-teal-50 text-teal-700 group-hover:bg-teal-600 group-hover:text-white flex items-center justify-center text-sm font-bold transition-all shadow-xs">
                       +
                     </span>
                   </div>
@@ -359,96 +476,118 @@ export default function FastBillingPosTerminal() {
         </section>
 
         {/* ================= RIGHT: REGISTER & KOT TICKET ================= */}
-        <aside className="w-[370px] lg:w-[410px] flex flex-col bg-slate-950 border-l border-slate-800 p-3 shrink-0">
+        <aside className="w-[380px] lg:w-[420px] flex flex-col bg-white border-l border-slate-200 p-4 shrink-0 shadow-sm">
           {/* Ticket Header */}
-          <div className="bg-slate-900 border border-slate-800 rounded-xl p-2.5 mb-2.5 flex items-center justify-between text-xs">
-            <div className="flex items-center gap-2">
-              <ChefHat className="w-4 h-4 text-teal-400" />
+          <div className="bg-slate-50 border border-slate-200/80 rounded-2xl p-3 mb-3 flex items-center justify-between text-xs">
+            <div className="flex items-center gap-2.5">
+              <div className="w-8 h-8 rounded-xl bg-teal-50 text-teal-700 flex items-center justify-center font-bold">
+                <ChefHat className="w-4 h-4" />
+              </div>
               <div>
-                <span className="font-bold text-white block leading-tight">
+                <span className="font-extrabold text-slate-900 block leading-tight text-sm">
                   {diningMode === 'Dine-In' ? `Table ${tableNumber}` : diningMode}
                 </span>
-                <span className="text-[10px] text-slate-400">Order #KOT-0914</span>
+                <span className="text-[11px] text-slate-500 font-mono font-semibold">Active Order #{Math.floor(100 + Math.random() * 900)}</span>
               </div>
             </div>
 
-            <div className="flex items-center gap-1.5">
+            <div className="flex items-center gap-2">
               <button
                 onClick={handleHold}
                 disabled={cart.length === 0}
-                className="px-2 py-1 rounded bg-slate-800 hover:bg-slate-700 text-slate-300 text-[11px] font-medium flex items-center gap-1 disabled:opacity-40"
+                className="px-2.5 py-1 rounded-xl bg-white hover:bg-amber-50 text-amber-800 border border-amber-200 text-xs font-bold flex items-center gap-1 disabled:opacity-40 shadow-xs"
               >
-                <PauseCircle className="w-3.5 h-3.5 text-amber-400" />
+                <PauseCircle className="w-3.5 h-3.5 text-amber-600" />
                 <span>Hold</span>
               </button>
               <button
                 onClick={() => setCart([])}
                 disabled={cart.length === 0}
-                className="px-2 py-1 rounded bg-slate-800 hover:bg-red-950 hover:text-red-300 text-slate-300 text-[11px] font-medium disabled:opacity-40"
+                className="px-2.5 py-1 rounded-xl bg-white hover:bg-rose-50 text-rose-700 border border-rose-200 text-xs font-bold disabled:opacity-40 shadow-xs"
               >
                 Clear
               </button>
             </div>
           </div>
 
+          {/* Table Selector Quick Bar if Dine-In */}
+          {diningMode === 'Dine-In' && (
+            <div className="flex items-center gap-1.5 overflow-x-auto pb-2 mb-2 text-xs">
+              {['T-01', 'T-02', 'T-03', 'T-04', 'T-05', 'T-06', 'VIP-1'].map((t) => (
+                <button
+                  key={t}
+                  onClick={() => setTableNumber(t)}
+                  className={`px-2.5 py-1 rounded-lg font-bold border transition-all ${
+                    tableNumber === t
+                      ? 'bg-slate-900 text-white border-slate-900 shadow-xs'
+                      : 'bg-slate-50 text-slate-600 border-slate-200 hover:bg-white'
+                  }`}
+                >
+                  {t}
+                </button>
+              ))}
+            </div>
+          )}
+
           {/* KOT sent banner */}
           {kotSent && (
-            <div className="mb-2 p-2 rounded-lg bg-teal-500/20 text-teal-300 border border-teal-500/30 text-xs flex items-center gap-1.5 animate-pulse">
-              <CheckCircle2 className="w-4 h-4" />
-              <span>KOT printed to Kitchen Display successfully!</span>
+            <div className="mb-2.5 p-2.5 rounded-xl bg-emerald-50 text-emerald-800 border border-emerald-200 text-xs font-bold flex items-center gap-2 animate-in fade-in slide-in-from-top-1">
+              <CheckCircle2 className="w-4 h-4 text-emerald-600 shrink-0" />
+              <span>KOT printed & routed to Kitchen Display successfully!</span>
             </div>
           )}
 
           {/* Cart items */}
-          <div className="flex-1 overflow-y-auto space-y-1.5 pr-1 mb-2">
+          <div className="flex-1 overflow-y-auto space-y-2 pr-1 mb-3">
             {cart.length === 0 ? (
-              <div className="h-full flex flex-col items-center justify-center text-slate-500 text-center py-12">
-                <ShoppingCart className="w-9 h-9 stroke-[1.2] mb-2 opacity-50" />
-                <p className="text-xs font-semibold">No items in ticket</p>
-                <p className="text-[11px] text-slate-600">Scan barcode or tap dishes</p>
+              <div className="h-full flex flex-col items-center justify-center text-slate-400 text-center py-12">
+                <ShoppingCart className="w-10 h-10 stroke-[1.2] mb-2.5 opacity-40 text-slate-500" />
+                <p className="text-sm font-bold text-slate-700">No items in ticket</p>
+                <p className="text-xs text-slate-400 mt-0.5">Scan barcode or tap dishes on the left</p>
               </div>
             ) : (
               cart.map((item) => (
                 <div
                   key={item.id}
-                  className="flex items-center justify-between p-2 rounded-lg bg-slate-900 border border-slate-800 text-xs"
+                  className="flex items-center justify-between p-3 rounded-xl bg-slate-50/70 border border-slate-200/80 text-xs transition-colors hover:bg-slate-50"
                 >
-                  <div className="flex-1 min-w-0 pr-2">
+                  <div className="flex-1 min-w-0 pr-3">
                     <div className="flex items-center gap-1.5">
-                      <span className="font-semibold text-white truncate">{item.name}</span>
+                      <span className="font-bold text-slate-900 truncate">{item.name}</span>
                       {item.kot && (
-                        <span className="text-[9px] px-1 py-0.2 bg-teal-500/20 text-teal-300 rounded font-mono">
+                        <span className="text-[9px] px-1.5 py-0.2 bg-teal-100 text-teal-800 rounded font-bold font-mono">
                           KOT
                         </span>
                       )}
                     </div>
-                    <div className="text-[10px] text-slate-400 font-mono">
-                      ₹{item.price} × {item.qty} = <span className="text-teal-300 font-bold">₹{item.price * item.qty}</span>
+                    <div className="text-[11px] text-slate-500 font-mono mt-0.5">
+                      ₹{item.price} × {item.qty} = <span className="text-slate-900 font-bold">₹{item.price * item.qty}</span>
                     </div>
                   </div>
 
-                  <div className="flex items-center gap-1 shrink-0">
-                    <div className="flex items-center bg-slate-950 rounded border border-slate-800">
+                  <div className="flex items-center gap-2 shrink-0">
+                    <div className="flex items-center bg-white rounded-lg border border-slate-300 shadow-xs">
                       <button
                         onClick={() => updateQty(item.id, -1)}
-                        className="w-5 h-5 flex items-center justify-center text-slate-400 hover:text-white"
+                        className="w-6 h-6 flex items-center justify-center text-slate-600 hover:text-rose-600 font-bold"
                       >
-                        <Minus className="w-3 h-3" />
+                        <Minus className="w-3.5 h-3.5" />
                       </button>
-                      <span className="w-6 text-center text-xs font-mono font-bold text-white">{item.qty}</span>
+                      <span className="w-7 text-center text-xs font-mono font-bold text-slate-900">{item.qty}</span>
                       <button
                         onClick={() => updateQty(item.id, 1)}
-                        className="w-5 h-5 flex items-center justify-center text-slate-400 hover:text-white"
+                        className="w-6 h-6 flex items-center justify-center text-slate-600 hover:text-teal-700 font-bold"
                       >
-                        <Plus className="w-3 h-3" />
+                        <Plus className="w-3.5 h-3.5" />
                       </button>
                     </div>
 
                     <button
                       onClick={() => setCart((prev) => prev.filter((i) => i.id !== item.id))}
-                      className="p-1 text-slate-500 hover:text-red-400"
+                      className="p-1.5 text-slate-400 hover:text-rose-600 transition-colors"
+                      title="Remove item"
                     >
-                      <Trash2 className="w-3.5 h-3.5" />
+                      <Trash2 className="w-4 h-4" />
                     </button>
                   </div>
                 </div>
@@ -458,18 +597,18 @@ export default function FastBillingPosTerminal() {
 
           {/* Held tickets drawer */}
           {heldOrders.length > 0 && (
-            <div className="bg-amber-950/20 border border-amber-900/40 rounded-lg p-2 mb-2">
-              <span className="text-[10px] font-bold text-amber-400 uppercase tracking-wider block mb-1">
+            <div className="bg-amber-50 border border-amber-200 rounded-xl p-2.5 mb-2.5">
+              <span className="text-[10px] font-extrabold text-amber-800 uppercase tracking-wider block mb-1">
                 Held Bills ({heldOrders.length})
               </span>
-              <div className="flex gap-1.5 overflow-x-auto">
+              <div className="flex gap-2 overflow-x-auto">
                 {heldOrders.map((h) => (
                   <button
                     key={h.id}
                     onClick={() => restoreHeld(h)}
-                    className="px-2 py-1 bg-amber-900/40 hover:bg-amber-800/60 rounded text-[10px] text-amber-200 font-semibold border border-amber-800/40 flex items-center gap-1"
+                    className="px-2.5 py-1 bg-white hover:bg-amber-100 rounded-lg text-xs text-amber-900 font-bold border border-amber-300 flex items-center gap-1.5 shadow-xs"
                   >
-                    <PlayCircle className="w-3 h-3 text-amber-400" />
+                    <PlayCircle className="w-3.5 h-3.5 text-amber-600" />
                     <span>{h.table}: ₹{h.amount}</span>
                   </button>
                 ))}
@@ -478,17 +617,17 @@ export default function FastBillingPosTerminal() {
           )}
 
           {/* Discount Quick-Key Buttons */}
-          <div className="bg-slate-900 border border-slate-800 rounded-lg p-2 mb-2 flex items-center justify-between text-xs">
-            <span className="text-slate-400 text-[11px] font-medium">Quick Discount:</span>
-            <div className="flex gap-1">
+          <div className="bg-slate-50 border border-slate-200/80 rounded-xl p-2.5 mb-2.5 flex items-center justify-between text-xs">
+            <span className="text-slate-600 text-xs font-bold">Quick Discount:</span>
+            <div className="flex gap-1.5">
               {[0, 5, 10, 15].map((pct) => (
                 <button
                   key={pct}
                   onClick={() => setDiscountPercent(pct)}
-                  className={`px-2 py-0.5 rounded text-[11px] font-semibold transition-colors ${
+                  className={`px-2.5 py-1 rounded-lg text-xs font-bold transition-all ${
                     discountPercent === pct
-                      ? 'bg-amber-500 text-black'
-                      : 'bg-slate-950 text-slate-300 hover:bg-slate-800 border border-slate-800'
+                      ? 'bg-amber-500 text-slate-950 font-black shadow-xs'
+                      : 'bg-white text-slate-700 hover:bg-slate-100 border border-slate-200'
                   }`}
                 >
                   {pct === 0 ? 'None' : `${pct}%`}
@@ -498,32 +637,32 @@ export default function FastBillingPosTerminal() {
           </div>
 
           {/* Calculations Summary */}
-          <div className="bg-slate-900 border border-slate-800 rounded-xl p-3 space-y-1 text-xs">
-            <div className="flex justify-between text-slate-400">
+          <div className="bg-slate-50 border border-slate-200 rounded-2xl p-3.5 space-y-1.5 text-xs shadow-xs mb-3">
+            <div className="flex justify-between text-slate-600 font-semibold">
               <span>Subtotal</span>
-              <span className="font-mono text-slate-200">₹{totals.rawTotal.toFixed(2)}</span>
+              <span className="font-mono text-slate-900 font-bold">₹{totals.rawTotal.toFixed(2)}</span>
             </div>
 
             {totals.discountAmount > 0 && (
-              <div className="flex justify-between text-amber-400 font-semibold">
+              <div className="flex justify-between text-amber-700 font-bold">
                 <span>Discount ({discountPercent}%)</span>
                 <span className="font-mono">-₹{totals.discountAmount.toFixed(2)}</span>
               </div>
             )}
 
-            <div className="flex justify-between text-slate-400">
+            <div className="flex justify-between text-slate-600 font-semibold">
               <span>GST (5% Restaurant)</span>
-              <span className="font-mono text-slate-200">₹{totals.gst.toFixed(2)}</span>
+              <span className="font-mono text-slate-900 font-bold">₹{totals.gst.toFixed(2)}</span>
             </div>
 
-            <div className="border-t border-slate-800 pt-1 flex justify-between items-baseline font-bold">
-              <span className="text-white text-sm">Payable</span>
-              <span className="text-xl text-teal-300 font-mono">₹{totals.grandTotal}.00</span>
+            <div className="border-t border-slate-200 pt-2 flex justify-between items-baseline font-bold">
+              <span className="text-slate-900 text-sm font-extrabold">Payable</span>
+              <span className="text-2xl text-teal-800 font-mono font-black tracking-tight">₹{totals.grandTotal}.00</span>
             </div>
           </div>
 
           {/* Payment tender strip */}
-          <div className="grid grid-cols-3 gap-1.5 my-2">
+          <div className="grid grid-cols-3 gap-2 mb-3">
             {[
               { id: 'UPI', label: 'UPI / QR', icon: QrCode },
               { id: 'CASH', label: 'Cash', icon: Banknote },
@@ -534,10 +673,10 @@ export default function FastBillingPosTerminal() {
                 <button
                   key={m.id}
                   onClick={() => setPaymentMethod(m.id)}
-                  className={`py-1.5 rounded-lg text-xs font-semibold flex items-center justify-center gap-1.5 transition-all ${
+                  className={`py-2 rounded-xl text-xs font-bold flex items-center justify-center gap-1.5 transition-all ${
                     paymentMethod === m.id
-                      ? 'bg-teal-600 text-white shadow'
-                      : 'bg-slate-900 text-slate-400 hover:text-white border border-slate-800'
+                      ? 'bg-teal-600 text-white shadow-md border border-teal-600'
+                      : 'bg-white text-slate-700 hover:bg-slate-50 border border-slate-200 shadow-xs'
                   }`}
                 >
                   <Icon className="w-3.5 h-3.5" />
@@ -552,51 +691,156 @@ export default function FastBillingPosTerminal() {
             <button
               onClick={handleSendKot}
               disabled={cart.length === 0}
-              className="py-2.5 px-3 rounded-xl bg-slate-800 hover:bg-slate-700 disabled:opacity-40 text-slate-200 font-bold text-xs flex items-center justify-center gap-1.5 transition-all"
+              className="py-3 px-3 rounded-xl bg-slate-100 hover:bg-slate-200 disabled:opacity-40 text-slate-800 font-extrabold text-xs flex items-center justify-center gap-1.5 border border-slate-300 transition-all shadow-xs"
             >
-              <ChefHat className="w-4 h-4 text-amber-400" />
+              <ChefHat className="w-4 h-4 text-amber-600" />
               <span>Send KOT</span>
               <KeyHint combo="F8" />
             </button>
 
             <button
               onClick={handleSettle}
-              disabled={cart.length === 0}
-              className="py-2.5 px-3 rounded-xl bg-teal-600 hover:bg-teal-500 disabled:opacity-40 text-white font-bold text-xs flex items-center justify-center gap-1.5 shadow-lg shadow-teal-950/40 transition-all"
+              disabled={cart.length === 0 || isSubmitting}
+              className="py-3 px-3 rounded-xl bg-teal-600 hover:bg-teal-500 disabled:opacity-40 text-white font-black text-xs flex items-center justify-center gap-1.5 shadow-md shadow-teal-600/20 transition-all"
             >
               <Printer className="w-4 h-4" />
-              <span>Pay & Bill</span>
+              <span>{isSubmitting ? 'Billing...' : 'Pay & Bill'}</span>
               <KeyHint combo="F2" />
             </button>
           </div>
         </aside>
       </div>
 
-      {/* Settle Modal */}
+      {/* Settle Modal with Clean Printable Receipt */}
       {settledInvoice && (
-        <div className="fixed inset-0 bg-black/70 backdrop-blur-sm z-50 flex items-center justify-center p-4">
-          <div className="bg-slate-900 border border-slate-700 rounded-2xl p-6 max-w-sm w-full text-center">
-            <div className="w-12 h-12 rounded-full bg-teal-500/20 text-teal-400 flex items-center justify-center mx-auto mb-3">
-              <CheckCircle2 className="w-7 h-7" />
-            </div>
-            <h3 className="text-lg font-bold text-white">Bill Settled</h3>
-            <p className="text-xs text-slate-400 mt-1 font-mono">{settledInvoice.docNo} • {settledInvoice.mode}</p>
-            <div className="my-4 p-3 bg-slate-950 rounded-xl border border-slate-800 text-xs font-mono space-y-1">
-              <div className="flex justify-between text-slate-400">
-                <span>Method:</span>
-                <span className="text-teal-300 font-bold">{settledInvoice.paymentMethod}</span>
+        <div className="fixed inset-0 bg-slate-900/70 backdrop-blur-xs z-50 flex items-center justify-center p-3 overflow-y-auto no-print-backdrop">
+          <div className="bg-white border border-slate-200 rounded-3xl p-5 max-w-md w-full shadow-2xl relative flex flex-col max-h-[94vh] animate-in zoom-in-95">
+            {/* Modal Non-Print Header */}
+            <div className="no-print flex items-center justify-between pb-3 mb-2 border-b border-slate-200">
+              <div className="flex items-center gap-2">
+                <div className="w-8 h-8 rounded-xl bg-teal-50 text-teal-600 flex items-center justify-center border border-teal-200">
+                  <CheckCircle2 className="w-5 h-5" />
+                </div>
+                <div>
+                  <h3 className="text-sm font-black text-slate-900">Order Settled & Billed</h3>
+                  <p className="text-[11px] text-slate-500 font-mono font-bold">{settledInvoice.docNo} • {settledInvoice.mode}</p>
+                </div>
               </div>
-              <div className="flex justify-between font-bold text-white text-sm pt-1 border-t border-slate-800">
-                <span>Total:</span>
-                <span className="text-teal-300">₹{settledInvoice.total}.00</span>
+              <button
+                onClick={() => setSettledInvoice(null)}
+                className="p-1 rounded-lg text-slate-400 hover:text-slate-700 hover:bg-slate-100"
+              >
+                <X className="w-5 h-5" />
+              </button>
+            </div>
+
+            {/* Scrollable Printable Bill Slip */}
+            <div className="flex-1 overflow-y-auto pr-1 pb-1">
+              <div id="printable-bill" className="printable-bill-wrapper">
+                <div className="font-mono text-[11px] leading-tight text-black max-w-[320px] mx-auto p-4 bg-white border border-slate-200 rounded-2xl shadow-2xs print:border-none print:shadow-none print:p-0 print:max-w-none">
+                  {/* Store Identity */}
+                  <div className="text-center pb-2.5 border-b border-dashed border-black/50">
+                    <div className="font-black text-sm uppercase tracking-wider text-black">
+                      {branchName || 'LOGISAAR RESTAURANT & CAFE'}
+                    </div>
+                    <div className="text-[10px] text-slate-700">Fast Retail POS Terminal</div>
+                    <div className="text-[10px] text-slate-700">GSTIN: 21AABCS9821K1Z2 | FSSAI: 12022019000142</div>
+                  </div>
+
+                  {/* Invoice Meta */}
+                  <div className="py-2 border-b border-dashed border-black/50 space-y-0.5 text-[10px]">
+                    <div className="flex justify-between font-bold">
+                      <span>TAX INVOICE / CASH MEMO</span>
+                      <span className="font-black">{settledInvoice.docNo}</span>
+                    </div>
+                    <div className="flex justify-between">
+                      <span>Time: {settledInvoice.time}</span>
+                      <span>Mode: {settledInvoice.mode}</span>
+                    </div>
+                    {settledInvoice.table && (
+                      <div className="flex justify-between">
+                        <span>Table / Room:</span>
+                        <span className="font-bold">{settledInvoice.table}</span>
+                      </div>
+                    )}
+                    <div className="flex justify-between font-bold pt-1 border-t border-dotted border-black/25">
+                      <span>Payment: {settledInvoice.paymentMethod}</span>
+                      <span>Status: Paid</span>
+                    </div>
+                  </div>
+
+                  {/* Items */}
+                  <div className="py-2 border-b border-dashed border-black/50">
+                    <div className="grid grid-cols-12 text-[10px] font-black border-b border-black/50 pb-1 mb-1">
+                      <span className="col-span-7">ITEM</span>
+                      <span className="col-span-2 text-right">QTY</span>
+                      <span className="col-span-3 text-right">AMOUNT</span>
+                    </div>
+                    {(settledInvoice.items || []).map((it, idx) => (
+                      <div key={idx} className="flex justify-between py-0.5 text-[10px]">
+                        <span className="truncate max-w-[190px]">{it.name}</span>
+                        <span className="text-slate-600">×{it.qty}</span>
+                        <span className="font-bold">₹{it.price * it.qty}.00</span>
+                      </div>
+                    ))}
+                  </div>
+
+                  {/* Totals */}
+                  <div className="py-2 border-b border-dashed border-black/50 text-[10px] space-y-1">
+                    <div className="flex justify-between text-slate-700">
+                      <span>GST Tax (5%):</span>
+                      <span>₹{settledInvoice.tax}.00</span>
+                    </div>
+                    <div className="flex justify-between font-black text-xs pt-1 border-t border-black/50">
+                      <span>NET AMOUNT PAID:</span>
+                      <span>₹{settledInvoice.total}.00</span>
+                    </div>
+                  </div>
+
+                  {/* Barcode & Footer */}
+                  <div className="pt-2 text-center text-[9px] text-slate-700 space-y-1">
+                    <div className="pt-1 font-mono tracking-widest text-xs font-bold text-black">
+                      ||| |||| || ||||| ||| ||||
+                    </div>
+                    <div className="text-[8px] text-slate-500 font-mono">*{settledInvoice.docNo}*</div>
+                    <div className="text-[9px] font-bold text-black pt-1">*** THANK YOU - VISIT AGAIN ***</div>
+                  </div>
+                </div>
               </div>
             </div>
-            <button
-              onClick={() => setSettledInvoice(null)}
-              className="w-full py-2 bg-teal-600 hover:bg-teal-500 text-white font-bold rounded-lg text-xs"
-            >
-              Done (New Order)
-            </button>
+
+            {/* Non-print Footer Controls */}
+            <div className="no-print pt-3 mt-2 border-t border-slate-200 flex items-center justify-between gap-2 shrink-0">
+              <button
+                type="button"
+                onClick={() => setSettledInvoice(null)}
+                className="py-2.5 px-4 bg-teal-600 hover:bg-teal-500 text-white rounded-xl text-xs font-bold transition-all flex items-center gap-1.5 shadow-md shadow-teal-600/20"
+              >
+                <Plus className="w-3.5 h-3.5" />
+                <span>Next Order</span>
+              </button>
+
+              <div className="flex items-center gap-2">
+                <button
+                  type="button"
+                  onClick={() => setSettledInvoice(null)}
+                  className="py-2.5 px-3 bg-white hover:bg-slate-100 border border-slate-200 text-slate-700 rounded-xl text-xs font-semibold"
+                >
+                  Close
+                </button>
+                <button
+                  type="button"
+                  onClick={() => {
+                    window.print();
+                  }}
+                  className="py-2.5 px-5 bg-slate-900 hover:bg-black text-white rounded-xl text-xs font-bold flex items-center justify-center gap-1.5 shadow-sm transition-all"
+                >
+                  <Printer className="w-4 h-4 text-teal-300" />
+                  <span>Print Receipt</span>
+                  <KeyHint combo="Ctrl+P" />
+                </button>
+              </div>
+            </div>
           </div>
         </div>
       )}

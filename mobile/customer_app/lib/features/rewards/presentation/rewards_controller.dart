@@ -6,12 +6,23 @@ part 'rewards_controller.g.dart';
 
 @riverpod
 class RewardsController extends _$RewardsController {
-  @override
-  Future<RewardsSnapshot> build() => ref.read(rewardsRepositoryProvider).load();
+  bool _disposed = false;
 
-  Future<void> refresh() async => state = await AsyncValue.guard(
-    () => ref.read(rewardsRepositoryProvider).load(forceRefresh: true),
-  );
+  @override
+  Future<RewardsSnapshot> build() {
+    _disposed = false;
+    ref.onDispose(() => _disposed = true);
+    return ref.read(rewardsRepositoryProvider).load();
+  }
+
+  Future<void> refresh() async {
+    final next = await AsyncValue.guard(
+      () => ref.read(rewardsRepositoryProvider).load(forceRefresh: true),
+    );
+    if (!_disposed) {
+      state = next;
+    }
+  }
 }
 
 @Riverpod(keepAlive: true)

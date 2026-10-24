@@ -1,4 +1,21 @@
+import { Type } from 'class-transformer';
 import { IsEmail, IsInt, IsLatitude, IsLongitude, IsOptional, IsString, IsUUID, Length, MaxLength, Min, Max } from 'class-validator';
+
+export class CustomerPageDto {
+  @IsOptional() @IsUUID() cursor?: string;
+  @IsOptional() @Type(() => Number) @IsInt() @Min(1) @Max(50) limit = 25;
+  @IsOptional() @IsUUID() business?: string;
+}
+
+export class NearbyBranchesQueryDto {
+  @IsOptional() @Type(() => Number) @IsLatitude() latitude?: number;
+  @IsOptional() @Type(() => Number) @IsLongitude() longitude?: number;
+  @IsOptional() @Type(() => Number) @IsInt() @Min(1) @Max(100) limit = 50;
+  @IsOptional() @Type(() => Number) @IsLatitude() north?: number;
+  @IsOptional() @Type(() => Number) @IsLatitude() south?: number;
+  @IsOptional() @Type(() => Number) @IsLongitude() east?: number;
+  @IsOptional() @Type(() => Number) @IsLongitude() west?: number;
+}
 
 export class UpdateCustomerProfileDto {
   @IsString() @Length(1, 160) name!: string;

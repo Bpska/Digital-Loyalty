@@ -1,7 +1,9 @@
 import axios from "axios";
 
 // Standard Backend API URL configured for NestJS backend (apps/api) & mobile Flutter backend
-export const API_URL = import.meta.env.VITE_API_URL || "http://localhost:4000/api/v1";
+// Same-origin by default. Vite proxies /api to the Nest API during development.
+// VITE_API_URL remains available for intentionally separate production origins.
+export const API_URL = import.meta.env.VITE_API_URL || "/api/v1";
 
 export const getImageUrl = (url) => {
   if (!url) return null;
@@ -176,11 +178,16 @@ export const authApi = {
   registerBusiness: (data) => api.post("/auth/register/business", data),
   refreshToken: (refreshToken) => api.post("/auth/refresh", { refreshToken }),
   getMe: () => api.get("/auth/me"),
-  logout: () => {
-    localStorage.removeItem("accessToken");
-    localStorage.removeItem("refreshToken");
-    localStorage.removeItem("user");
-    return api.post("/auth/logout").catch(() => {});
+  logout: async () => {
+    try {
+      await api.post("/auth/logout-everywhere");
+    } catch (_) {
+      // Local logout must still succeed when the API is unavailable.
+    } finally {
+      localStorage.removeItem("accessToken");
+      localStorage.removeItem("refreshToken");
+      localStorage.removeItem("user");
+    }
   }
 };
 
@@ -195,8 +202,12 @@ export const branchesApi = {
 export const posApi = {
   getInvoices: (params) => safeApiCall(() => api.get("/business/sales", { params }), []),
   getInvoiceById: (id) => safeApiCall(() => api.get(`/business/sales/${id}`), null),
-  createInvoice: (invoiceData) => api.post("/business/sales", invoiceData),
-  finalizeInvoice: (payload) => api.post("/business/sales/finalize", payload),
+  createInvoice: (invoiceData, idempotencyKey) =>
+    api.post("/business/sales", invoiceData, idempotencyKey ? { headers: { "Idempotency-Key": idempotencyKey } } : undefined),
+  finalizeInvoice: (payload, idempotencyKey) =>
+    api.post("/business/sales/finalize", payload, idempotencyKey ? { headers: { "Idempotency-Key": idempotencyKey } } : undefined),
+  reconcileInvoice: (idempotencyKey) =>
+    api.get(`/business/sales/reconcile/${idempotencyKey}`),
   getDailySalesSummary: async () => {
     const sales = await safeApiCall(() => api.get("/business/sales"), []);
     const list = Array.isArray(sales) ? sales : (sales?.data || []);
@@ -262,9 +273,38 @@ export const loyaltyApi = {
   getNotifications: () => safeApiCall(() => api.get("/customer/notifications"), []),
   verifyCustomerQrCheckin: (payload) => api.post("/checkins", payload),
   configureLoyaltyProgram: (dto) => api.post("/business/phase7/loyalty/program", dto),
-  adjustLoyalty: (dto) => api.post("/business/phase7/loyalty/adjust", dto, { headers: { "Idempotency-Key": crypto.randomUUID() } }),
-  redeemLoyalty: (dto) => api.post("/business/phase7/loyalty/redeem", dto, { headers: { "Idempotency-Key": crypto.randomUUID() } })
+  adjustLoyalty: (dto, idempotencyKey) =>
+    api.post("/business/phase7/loyalty/adjust", dto, {
+      headers: { "Idempotency-Key": idempotencyKey || (typeof crypto !== "undefined" && crypto.randomUUID ? crypto.randomUUID() : `adjust-${Date.now()}`) },
+    }),
+  redeemLoyalty: (dto, idempotencyKey) =>
+    api.post("/business/phase7/loyalty/redeem", dto, {
+      headers: { "Idempotency-Key": idempotencyKey || (typeof crypto !== "undefined" && crypto.randomUUID ? crypto.randomUUID() : `redeem-${Date.now()}`) },
+    }),
 };
+
+/**
+ * Bounded exponential backoff retry runner for network operations.
+ */
+export async function executeWithRetry(operationFn, options = {}) {
+  const { maxRetries = 3, initialDelayMs = 800, maxDelayMs = 4000, shouldRetry = null } = options;
+  let attempt = 0;
+  while (true) {
+    try {
+      return await operationFn();
+    } catch (err) {
+      attempt++;
+      const isRetryable = shouldRetry
+        ? shouldRetry(err)
+        : (!err.response || err.response.status >= 500 || err.code === 'ECONNABORTED' || err.message?.includes('timeout'));
+      if (attempt >= maxRetries || !isRetryable) {
+        throw err;
+      }
+      const delay = Math.min(maxDelayMs, initialDelayMs * Math.pow(2, attempt - 1) + Math.random() * 200);
+      await new Promise((res) => setTimeout(res, delay));
+    }
+  }
+}
 
 // 8. Business Reports & Multi-Branch Analytics API
 export const reportsApi = {
@@ -281,9 +321,20 @@ export const reportsApi = {
 
 // 9. Settings & Tenancy API
 export const settingsApi = {
-  getBusinessModules: () => safeApiCall(() => api.get("/app/config"), null),
+  getBusinessModules: () => safeApiCall(() => api.get("/tenancy/modules"), {
+    restaurant: true,
+    hotel: true,
+    retail: true,
+    pharmacy: true,
+    clinic: false
+  }),
+  toggleBusinessModule: (moduleKey, enabled) => api.post("/tenancy/modules", { moduleKey, enabled }),
   getCurrentTenancy: () => safeApiCall(() => api.get("/tenancy/current"), null),
-  getMemberships: () => safeApiCall(() => api.get("/tenancy/memberships"), [])
+  getMemberships: () => safeApiCall(() => api.get("/tenancy/memberships"), []),
+  getStaff: () => safeApiCall(() => api.get("/tenancy/staff"), { members: [], invites: [] }),
+  inviteStaff: (data) => api.post("/tenancy/staff/invite", data),
+  removeStaff: (membershipId) => api.delete(`/tenancy/staff/${membershipId}`),
+  getAuditLogs: (params) => safeApiCall(() => api.get("/tenancy/audit-logs", { params }), [])
 };
 
 // 10. Notifications API

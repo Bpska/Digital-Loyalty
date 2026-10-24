@@ -80,7 +80,7 @@ export default function TodayDashboard() {
       <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4 bg-white p-5 rounded-3xl border border-slate-200 shadow-sm">
         <div>
           <div className="flex items-center gap-2 text-xs font-bold text-slate-400 uppercase tracking-wider mb-1">
-            <span>KLYRO</span>
+            <span>HeyLane</span>
             <span>/</span>
             <span>Dashboard</span>
             <span>/</span>

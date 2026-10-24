@@ -4,6 +4,10 @@ abstract interface class NearbyRepository {
   Future<NearbySnapshot> load({
     double? latitude,
     double? longitude,
+    double? north,
+    double? south,
+    double? east,
+    double? west,
     bool forceRefresh = false,
   });
 }

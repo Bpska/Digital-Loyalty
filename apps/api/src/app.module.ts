@@ -9,6 +9,7 @@ import { GlobalExceptionFilter } from './common/http/global-exception.filter';
 import { validateEnvironment } from './config/environment';
 import { DatabaseModule } from './database/database.module';
 import { RedisModule } from './infrastructure/redis/redis.module';
+import { OutboxModule } from './infrastructure/outbox/outbox.module';
 import { AppConfigModule } from './modules/app-config/app-config.module';
 import { BranchesModule } from './modules/branches/branches.module';
 import { BillingReportsModule } from './modules/billing-reports/billing-reports.module';
@@ -22,6 +23,7 @@ import { CustomerModule } from './modules/customer/customer.module';
 import { HotelModule } from './modules/hotel/hotel.module';
 import { Phase7Module } from './modules/phase7/phase7.module';
 import { BillingCoreModule } from './modules/billing-core/billing-core.module';
+import { InventoryModule } from './modules/inventory/inventory.module';
 import { PushNotificationModule } from './infrastructure/push/push-notification.module';
 
 @Module({
@@ -44,12 +46,14 @@ import { PushNotificationModule } from './infrastructure/push/push-notification.
     }),
     DatabaseModule,
     RedisModule,
+    OutboxModule,
     IdentityModule,
     TenancyModule,
     HealthModule,
     AppConfigModule,
     BranchesModule,
     CatalogueModule,
+    InventoryModule,
     SalesModule,
     BillingReportsModule,
     RestaurantModule,
@@ -67,7 +71,3 @@ import { PushNotificationModule } from './infrastructure/push/push-notification.
   ],
 })
 export class AppModule {}
-
-
-
-

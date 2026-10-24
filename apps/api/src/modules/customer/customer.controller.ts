@@ -5,7 +5,7 @@ import { CurrentPrincipal } from '../../common/auth/current-principal.decorator'
 import { DomainException } from '../../common/errors/domain.exception';
 import { ErrorCode } from '../../common/errors/error-codes';
 import type { AuthPrincipal } from '../../common/http/request-context';
-import { ChangeCustomerPasswordDto, GenerateReviewDto, RegisterPushDeviceDto, SubmitCheckInDto, SupportMessageDto, TrackReviewDto, UpdateCustomerProfileDto } from './customer.dto';
+import { ChangeCustomerPasswordDto, CustomerPageDto, GenerateReviewDto, NearbyBranchesQueryDto, RegisterPushDeviceDto, SubmitCheckInDto, SupportMessageDto, TrackReviewDto, UpdateCustomerProfileDto } from './customer.dto';
 import { CustomerService } from './customer.service';
 
 @ApiTags('customer')
@@ -22,16 +22,17 @@ export class CustomerController {
   @Post('change-password') @HttpCode(HttpStatus.NO_CONTENT) async changePassword(@CurrentPrincipal() p: AuthPrincipal, @Body() dto: ChangeCustomerPasswordDto) { await this.customer.changePassword(p.userId, dto); }
   @Delete('account') @HttpCode(HttpStatus.NO_CONTENT) async deleteAccount(@CurrentPrincipal() p: AuthPrincipal) { await this.customer.deleteAccount(p.userId); }
 
-  @Get('nearby-branches') nearby(@Query('latitude') latitude?: string, @Query('longitude') longitude?: string) {
-    return this.customer.nearby(this.numberOrUndefined(latitude), this.numberOrUndefined(longitude));
-  }
+  @Get('nearby-branches') nearby(@Query() query: NearbyBranchesQueryDto) { return this.customer.nearby(query); }
   @Get('rewards') rewards() { return this.customer.emptyItems(); }
-  @Get('points-history') pointsHistory() { return this.customer.emptyItems(); }
+  @Get('rewards/summary') rewardsSummary(@CurrentPrincipal() p: AuthPrincipal, @Query() query: CustomerPageDto) { return this.customer.rewardsSummary(p.userId, query); }
+  @Get('points-history') pointsHistory(@CurrentPrincipal() p: AuthPrincipal, @Query() query: CustomerPageDto) { return this.customer.pointsHistory(p.userId, query); }
   @Get('coupons') coupons() { return this.customer.emptyItems(); }
   @Post('coupons/:id/claim') claimCoupon(@Param('id') _id: string): never { throw new DomainException(ErrorCode.RESOURCE_NOT_FOUND, 'Coupon not found', HttpStatus.NOT_FOUND); }
-  @Get('checkins/history') checkInHistory() { return { items: [], nextCursor: null }; }
-  @Get('loyalty-history') loyaltyHistory() { return { items: [], nextCursor: null }; }
+  @Get('history/summary') historySummary(@CurrentPrincipal() p: AuthPrincipal, @Query() query: CustomerPageDto) { return this.customer.historySummary(p.userId, query); }
+  @Get('checkins/history') checkInHistory(@CurrentPrincipal() p: AuthPrincipal, @Query() query: CustomerPageDto) { return this.customer.checkInHistory(p.userId, query); }
+  @Get('loyalty-history') loyaltyHistory(@CurrentPrincipal() p: AuthPrincipal, @Query() query: CustomerPageDto) { return this.customer.loyaltyHistory(p.userId, query); }
   @Get('notifications') notifications() { return this.customer.emptyItems(); }
+  @Get('orders/:id') order(@CurrentPrincipal() p: AuthPrincipal, @Param('id') id: string) { return this.customer.order(p.userId, id); }
   @Post('notifications/:id/read') markRead(@Param('id') _id: string) { return { updated: true }; }
   @Post('notifications/read-all') markAllRead() { return { updated: true }; }
   @Delete('notifications') clearNotifications() { return { deleted: 0 }; }
@@ -39,12 +40,6 @@ export class CustomerController {
   @Post('reviews/generate') generateReview(@Body() dto: GenerateReviewDto) { return this.customer.generateReview(dto); }
   @Post('reviews/track-selection') @HttpCode(HttpStatus.ACCEPTED) trackSelection(@Body() _dto: TrackReviewDto) { return { accepted: true }; }
   @Post('reviews/track-click') @HttpCode(HttpStatus.ACCEPTED) trackClick(@Body() _dto: TrackReviewDto) { return { accepted: true }; }
-
-  private numberOrUndefined(value?: string): number | undefined {
-    if (value === undefined || value.trim() === '') return undefined;
-    const parsed = Number(value);
-    return Number.isFinite(parsed) ? parsed : undefined;
-  }
 }
 
 @ApiTags('customer-checkins')

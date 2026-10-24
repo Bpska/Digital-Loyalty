@@ -11,6 +11,10 @@ final class NestNearbyRepository implements NearbyRepository {
   Future<NearbySnapshot> load({
     double? latitude,
     double? longitude,
+    double? north,
+    double? south,
+    double? east,
+    double? west,
     bool forceRefresh = false,
   }) async {
     try {
@@ -19,6 +23,11 @@ final class NestNearbyRepository implements NearbyRepository {
         queryParameters: {
           if (latitude != null) 'latitude': latitude,
           if (longitude != null) 'longitude': longitude,
+          if (north != null) 'north': north,
+          if (south != null) 'south': south,
+          if (east != null) 'east': east,
+          if (west != null) 'west': west,
+          'limit': 100,
         },
       );
       final result = NearbySnapshot(
@@ -32,6 +41,7 @@ final class NestNearbyRepository implements NearbyRepository {
       await _cache.write(result);
       return result;
     } catch (_) {
+      if (north != null || south != null || east != null || west != null) rethrow;
       final cached = await _cache.read();
       if (cached != null) return cached;
       rethrow;

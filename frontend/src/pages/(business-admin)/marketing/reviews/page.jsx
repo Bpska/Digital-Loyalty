@@ -37,7 +37,7 @@ const REVIEWS_DATA = [
     channel: 'Google My Business',
     rating: 5,
     date: 'Yesterday',
-    comment: 'Best dining experience in Puri! Loved the authentic Odia and North Indian delicacies. Fast billing with ScanLoyal points was seamless.',
+    comment: 'Best dining experience in Puri! Loved the authentic Odia and North Indian delicacies. Fast billing with HeyLane points was seamless.',
     tags: ['Food Quality', 'Loyalty Rewards'],
     voucherSent: true
   },
@@ -78,7 +78,7 @@ export default function FeedbackReviewsPage() {
   const { getActiveBranch } = useMockSessionStore();
   const activeBranch = getActiveBranch();
 
-  const [reviews, setReviews] = useState(REVIEWS_DATA);
+  const [reviews, setReviews] = useState([]);
   const [filterRating, setFilterRating] = useState('ALL');
   const [searchQuery, setSearchQuery] = useState('');
 
@@ -94,7 +94,7 @@ export default function FeedbackReviewsPage() {
         r.id === selectedReviewForVoucher.id ? { ...r, voucherSent: true } : r
       )
     );
-    setVoucherSuccessToast(`₹${voucherAmount} ScanLoyal voucher sent to ${selectedReviewForVoucher.author} via SMS!`);
+    setVoucherSuccessToast(`₹${voucherAmount} HeyLane voucher sent to ${selectedReviewForVoucher.author} via SMS!`);
     setSelectedReviewForVoucher(null);
     setTimeout(() => setVoucherSuccessToast(''), 4000);
   };
@@ -125,7 +125,7 @@ export default function FeedbackReviewsPage() {
               Guest Sentiment & Reputation
             </span>
             <span className="text-slate-500">•</span>
-            <span className="text-[11px] text-slate-400">ScanLoyal Dine Feedback Engine</span>
+            <span className="text-[11px] text-slate-400">HeyLane Dine Feedback Engine</span>
           </div>
           <h1 className="text-xl lg:text-2xl font-bold text-slate-900 dark:text-white">
             Guest Feedback & Dining Reviews
@@ -178,7 +178,7 @@ export default function FeedbackReviewsPage() {
         </div>
 
         <div className="p-4 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl shadow-sm space-y-1">
-          <span className="text-[11px] text-slate-500 uppercase tracking-wider font-semibold">ScanLoyal Incentives</span>
+          <span className="text-[11px] text-slate-500 uppercase tracking-wider font-semibold">HeyLane Incentives</span>
           <div className="flex items-baseline gap-2 mt-1">
             <span className="text-3xl font-extrabold text-amber-500 font-mono">64</span>
             <span className="text-xs text-amber-400 font-semibold">Vouchers Claimed</span>
@@ -291,7 +291,7 @@ export default function FeedbackReviewsPage() {
             <div className="flex items-center justify-between pb-2 border-b border-slate-200 dark:border-slate-800">
               <div className="flex items-center gap-2">
                 <Gift className="w-5 h-5 text-amber-500" />
-                <h3 className="font-bold text-sm text-slate-900 dark:text-white">Dispatch ScanLoyal Voucher</h3>
+                <h3 className="font-bold text-sm text-slate-900 dark:text-white">Dispatch HeyLane Voucher</h3>
               </div>
               <button
                 onClick={() => setSelectedReviewForVoucher(null)}

@@ -660,3 +660,44 @@
 .animate-step {
   animation: step-pop 0.6s cubic-bezier(0.16, 1, 0.3, 1) both;
 }
+
+/* ── POS Bill & Thermal Print Styles ── */
+@media print {
+  html, body {
+    background: #ffffff !important;
+    color: #000000 !important;
+    margin: 0 !important;
+    padding: 0 !important;
+  }
+
+  .no-print,
+  nav,
+  aside:not(.printable-bill-wrapper),
+  header:not(.printable-bill-wrapper header),
+  footer,
+  #app-sidebar,
+  #app-topbar,
+  .app-sidebar,
+  .app-topbar {
+    display: none !important;
+  }
+
+  .printable-bill-wrapper {
+    display: block !important;
+    position: absolute !important;
+    top: 0 !important;
+    left: 0 !important;
+    width: 100% !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    background: #ffffff !important;
+    z-index: 99999999 !important;
+    box-shadow: none !important;
+    border: none !important;
+  }
+
+  @page {
+    margin: 3mm;
+    size: auto;
+  }
+}

@@ -5,12 +5,10 @@ import { CurrentPrincipal } from '../../common/auth/current-principal.decorator'
 import { Public } from '../../common/auth/public.decorator';
 import type { AuthPrincipal } from '../../common/http/request-context';
 import { ChangePasswordDto } from './dto/change-password.dto';
-import { ForgotPasswordDto } from './dto/forgot-password.dto';
 import { LoginDto } from './dto/login.dto';
 import { RefreshDto } from './dto/refresh.dto';
 import { RegisterBusinessDto } from './dto/register-business.dto';
 import { RegisterCustomerDto } from './dto/register-customer.dto';
-import { ResetPasswordDto } from './dto/reset-password.dto';
 import { IdentityService } from './identity.service';
 
 @ApiTags('identity')
@@ -53,22 +51,6 @@ export class IdentityController {
   @ApiOperation({ summary: 'Rotate an opaque refresh token and issue a new access token' })
   refresh(@Body() dto: RefreshDto) {
     return this.identity.refresh(dto);
-  }
-
-  // ─── Forgot / Reset password (unauthenticated) ──────────────────────────────
-
-  @Public()
-  @Post('forgot-password')
-  @ApiOperation({ summary: 'Send a 6-digit OTP to the registered email for password reset' })
-  forgotPassword(@Body() dto: ForgotPasswordDto) {
-    return this.identity.forgotPassword(dto);
-  }
-
-  @Public()
-  @Post('reset-password')
-  @ApiOperation({ summary: 'Verify OTP + reset token and set a new password, revoking all sessions' })
-  resetPassword(@Body() dto: ResetPasswordDto) {
-    return this.identity.resetPassword(dto);
   }
 
   // ─── Authenticated account operations ───────────────────────────────────────

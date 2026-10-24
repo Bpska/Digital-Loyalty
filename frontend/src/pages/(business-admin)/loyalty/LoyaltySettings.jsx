@@ -67,7 +67,7 @@ export default function LoyaltySettingsPage() {
       return DEFAULT_PROGRAM_RULES;
     }
   });
-  const [tiers, setTiers] = useState(DEFAULT_LOYALTY_TIERS);
+  const [tiers, setTiers] = useState([]);
   const [toastMessage, setToastMessage] = useState(null);
   const [saving, setSaving] = useState(false);
 
@@ -100,7 +100,7 @@ export default function LoyaltySettingsPage() {
 
   const handleReset = () => {
     setRules(DEFAULT_PROGRAM_RULES);
-    setTiers(DEFAULT_LOYALTY_TIERS);
+    setTiers([]);
     localStorage.removeItem('klyro_loyalty_rules');
     showToast('Reset program configuration to system defaults.');
   };
@@ -360,7 +360,7 @@ export default function LoyaltySettingsPage() {
           <div className="rounded-2xl bg-gradient-to-br from-amber-400 via-yellow-500 to-amber-600 p-5 text-slate-950 shadow-lg space-y-4">
             <div className="flex items-center justify-between">
               <div>
-                <span className="text-[10px] font-black uppercase tracking-wider text-slate-800">ScanLoyal Member Pass</span>
+                <span className="text-[10px] font-black uppercase tracking-wider text-slate-800">HeyLane Member Pass</span>
                 <h4 className="font-black text-base">Rahul Patnaik</h4>
               </div>
               <span className="rounded-full bg-slate-950 px-2.5 py-0.5 text-[10px] font-black text-yellow-300">

@@ -1,21 +1,2 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
-  <url>
-    <loc>https://loyalty.logisaar.in/</loc>
-    <lastmod>2026-07-10</lastmod>
-    <changefreq>weekly</changefreq>
-    <priority>1.0</priority>
-  </url>
-  <url>
-    <loc>https://loyalty.logisaar.in/privacy-policy</loc>
-    <lastmod>2026-07-10</lastmod>
-    <changefreq>monthly</changefreq>
-    <priority>0.5</priority>
-  </url>
-  <url>
-    <loc>https://loyalty.logisaar.in/terms-of-service</loc>
-    <lastmod>2026-07-10</lastmod>
-    <changefreq>monthly</changefreq>
-    <priority>0.5</priority>
-  </url>
-</urlset>
+<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9"><url><loc>https://heylane.in/</loc></url><url><loc>https://heylane.in/platform</loc></url><url><loc>https://heylane.in/platform/customer-inbox</loc></url><url><loc>https://heylane.in/industries</loc></url><url><loc>https://heylane.in/industries/grocery-kirana</loc></url><url><loc>https://heylane.in/industries/retail</loc></url><url><loc>https://heylane.in/industries/restaurants</loc></url><url><loc>https://heylane.in/industries/hotels</loc></url><url><loc>https://heylane.in/industries/pharmacies</loc></url><url><loc>https://heylane.in/industries/clinics</loc></url><url><loc>https://heylane.in/about</loc></url><url><loc>https://heylane.in/customer-app</loc></url><url><loc>https://heylane.in/book-demo</loc></url></urlset>

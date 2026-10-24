@@ -31,8 +31,107 @@ export const billingApi = {
     return res?.data ?? res;
   },
 
+  async duplicateItem(itemId) {
+    const res = await api.post(`/business/catalogue/items/${itemId}/duplicate`);
+    return res?.data ?? res;
+  },
+
+  async bulkImportItems(csvContent, defaultLocationId) {
+    const res = await api.post('/business/catalogue/items/bulk-import', { csvContent, defaultLocationId });
+    return res?.data ?? res;
+  },
+
+  async exportItemsCsv() {
+    const res = await api.get('/business/catalogue/items/export-csv');
+    return res?.data?.csv ?? res?.csv ?? res;
+  },
+
   async provisionRetailSetup(payload) {
     const res = await api.post('/business/catalogue/setup/retail', payload);
+    return res?.data ?? res;
+  },
+
+  // --- Suppliers Master ---
+  async getSuppliers(params = {}) {
+    const res = await api.get('/business/inventory/suppliers', { params });
+    return res?.data ?? res ?? [];
+  },
+
+  async createSupplier(payload) {
+    const res = await api.post('/business/inventory/suppliers', payload);
+    return res?.data ?? res;
+  },
+
+  async getSupplier(supplierId) {
+    const res = await api.get(`/business/inventory/suppliers/${supplierId}`);
+    return res?.data ?? res;
+  },
+
+  async updateSupplier(supplierId, payload) {
+    const res = await api.put(`/business/inventory/suppliers/${supplierId}`, payload);
+    return res?.data ?? res;
+  },
+
+  async deleteSupplier(supplierId) {
+    const res = await api.delete(`/business/inventory/suppliers/${supplierId}`);
+    return res?.data ?? res;
+  },
+
+  async recordSupplierPayment(supplierId, payload) {
+    const res = await api.post(`/business/inventory/suppliers/${supplierId}/payments`, payload);
+    return res?.data ?? res;
+  },
+
+  async getSupplierPayments(supplierId) {
+    const res = await api.get(`/business/inventory/suppliers/${supplierId}/payments`);
+    return res?.data ?? res ?? [];
+  },
+
+  // --- Purchase Orders ---
+  async getPurchaseOrders(params = {}) {
+    const res = await api.get('/business/inventory/purchase-orders', { params });
+    return res?.data ?? res ?? [];
+  },
+
+  async createPurchaseOrder(payload) {
+    const res = await api.post('/business/inventory/purchase-orders', payload);
+    return res?.data ?? res;
+  },
+
+  async getPurchaseOrder(orderId) {
+    const res = await api.get(`/business/inventory/purchase-orders/${orderId}`);
+    return res?.data ?? res;
+  },
+
+  async updatePurchaseOrderStatus(orderId, status) {
+    const res = await api.put(`/business/inventory/purchase-orders/${orderId}/status`, { status });
+    return res?.data ?? res;
+  },
+
+  // --- Goods Receipts (GRN) ---
+  async getGoodsReceipts(params = {}) {
+    const res = await api.get('/business/inventory/goods-receipts', { params });
+    return res?.data ?? res ?? [];
+  },
+
+  async createGoodsReceipt(payload) {
+    const res = await api.post('/business/inventory/goods-receipts', payload);
+    return res?.data ?? res;
+  },
+
+  // --- Batches & Expiry ---
+  async getStockBatches() {
+    const res = await api.get('/business/inventory/batches');
+    return res?.data ?? res ?? [];
+  },
+
+  async quarantineBatch(batchId) {
+    const res = await api.post(`/business/inventory/batches/${batchId}/quarantine`);
+    return res?.data ?? res;
+  },
+
+  async rtvBatch(batchId, payload) {
+    const res = await api.post(`/business/inventory/batches/${batchId}/rtv`, payload);
     return res?.data ?? res;
   },
 

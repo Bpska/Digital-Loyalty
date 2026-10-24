@@ -94,6 +94,7 @@ final class RestaurantOrder {
     required this.grandTotal,
     this.status = 'SENT_TO_KITCHEN',
     this.createdAt,
+    this.version = 0,
   });
 
   final String id;
@@ -105,6 +106,7 @@ final class RestaurantOrder {
   final double grandTotal;
   final String status;
   final DateTime? createdAt;
+  final int version;
 
   factory RestaurantOrder.fromJson(Map<String, dynamic> json) {
     return RestaurantOrder(
@@ -119,6 +121,7 @@ final class RestaurantOrder {
       createdAt: json['createdAt'] != null
           ? DateTime.tryParse(json['createdAt'].toString())
           : DateTime.now(),
+      version: (json['version'] as num?)?.toInt() ?? 0,
     );
   }
 }

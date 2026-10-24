@@ -1,8 +1,10 @@
 import 'package:flutter/material.dart';
+import 'package:scanloyal_customer/core/image/image_url_optimizer.dart';
 import 'package:scanloyal_customer/core/theme/app_colors.dart';
 import 'package:scanloyal_customer/core/theme/app_radius.dart';
 import 'package:scanloyal_customer/core/theme/app_shadows.dart';
 import 'package:scanloyal_customer/core/theme/app_spacing.dart';
+import 'package:scanloyal_customer/core/widgets/app_network_image.dart';
 import 'package:scanloyal_customer/core/widgets/offer_badge.dart';
 
 class OfferCard extends StatelessWidget {
@@ -45,11 +47,20 @@ class OfferCard extends StatelessWidget {
                   color: AppColors.primaryContainer,
                   borderRadius: AppRadius.smBorder,
                 ),
-                child: const Icon(
-                  Icons.store_rounded,
-                  color: AppColors.primary,
-                  size: 20,
-                ),
+                clipBehavior: Clip.antiAlias,
+                child: merchantLogoUrl != null && merchantLogoUrl!.isNotEmpty
+                    ? AppNetworkImage(
+                        imageUrl: merchantLogoUrl,
+                        width: 36,
+                        height: 36,
+                        category: ImageCategory.logo,
+                        fallbackIcon: Icons.store_rounded,
+                      )
+                    : const Icon(
+                        Icons.store_rounded,
+                        color: AppColors.primary,
+                        size: 20,
+                      ),
               ),
               const SizedBox(width: AppSpacing.sm),
               Expanded(

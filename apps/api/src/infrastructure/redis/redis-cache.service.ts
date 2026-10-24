@@ -5,6 +5,9 @@ import { REDIS_CACHE } from './redis.tokens';
 @Injectable()
 export class RedisCacheService {
   private readonly logger = new Logger(RedisCacheService.name);
+  private hits = 0;
+  private misses = 0;
+  private errors = 0;
 
   constructor(@Inject(REDIS_CACHE) private readonly redis: Redis) {}
 
@@ -12,14 +15,22 @@ export class RedisCacheService {
    * Fetch item from cache by key.
    */
   async get<T>(key: string): Promise<T | null> {
+    const startedAt = performance.now();
     try {
       if (this.redis.status === 'wait') {
         await this.redis.connect();
       }
       const raw = await this.redis.get(key);
-      if (!raw) return null;
+      if (!raw) {
+        this.misses++;
+        this.logger.debug({ event: 'cache_access', result: 'miss', durationMs: performance.now() - startedAt, keySpace: this.keySpace(key) });
+        return null;
+      }
+      this.hits++;
+      this.logger.debug({ event: 'cache_access', result: 'hit', durationMs: performance.now() - startedAt, keySpace: this.keySpace(key) });
       return JSON.parse(raw) as T;
     } catch (err) {
+      this.errors++;
       this.logger.warn(`Redis get failed for key "${key}": ${(err as Error).message}`);
       return null;
     }
@@ -69,10 +80,12 @@ export class RedisCacheService {
       if (this.redis.status === 'wait') {
         await this.redis.connect();
       }
-      const keys = await this.redis.keys(pattern);
-      if (keys.length > 0) {
-        await this.redis.del(...keys);
-      }
+      let cursor = '0';
+      do {
+        const [next, keys] = await this.redis.scan(cursor, 'MATCH', pattern, 'COUNT', 100);
+        cursor = next;
+        if (keys.length > 0) await this.redis.unlink(...keys);
+      } while (cursor !== '0');
     } catch (err) {
       this.logger.warn(`Redis delPattern failed for "${pattern}": ${(err as Error).message}`);
     }
@@ -92,5 +105,14 @@ export class RedisCacheService {
       await this.set(key, fresh, ttlSeconds);
     }
     return fresh;
+  }
+
+  effectiveness(): { hits: number; misses: number; errors: number; hitRate: number } {
+    const attempts = this.hits + this.misses;
+    return { hits: this.hits, misses: this.misses, errors: this.errors, hitRate: attempts ? this.hits / attempts : 0 };
+  }
+
+  private keySpace(key: string): string {
+    return key.split(':').slice(0, 2).join(':');
   }
 }

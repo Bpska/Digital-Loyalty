@@ -52,7 +52,7 @@ export default function DevToolbar() {
           <span className="font-semibold text-teal-300">Dev Shell</span>
           <span className="text-slate-400">|</span>
           <span className="font-medium text-slate-200">{currentRole.badge}</span>
-          <span className="text-slate-500 text-[11px]">({currentBranch.name.split(' ')[0]})</span>
+          <span className="text-slate-500 text-[11px]">({currentBranch?.name?.split(' ')[0] || 'No branch'})</span>
           <SlidersHorizontal className="w-3.5 h-3.5 text-slate-400 ml-0.5" />
         </button>
       )}

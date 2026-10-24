@@ -1,0 +1,213 @@
+{
+  "version": "2.0.0",
+  "pages": {
+    "/": {
+      "product_previews": [
+        "billing",
+        "customers",
+        "inbox",
+        "inventory",
+        "loyalty",
+        "reports"
+      ],
+      "source_of_text": "content/pages.json#home",
+      "reference_image": "references/home.png",
+      "hero_key": "home",
+      "hero_svg_faithful": "assets/illustrations/svg-faithful/home.svg",
+      "width": 1774,
+      "height": 887,
+      "responsive": "Same approved scene at responsive resolutions; contain, never crop. HTML reflows independently."
+    },
+    "/platform": {
+      "product_previews": [
+        "billing",
+        "customers",
+        "inbox",
+        "inventory",
+        "loyalty",
+        "reports"
+      ],
+      "source_of_text": "content/pages.json#platform",
+      "reference_image": "references/platform.png",
+      "hero_key": "platform",
+      "hero_svg_faithful": "assets/illustrations/svg-faithful/platform.svg",
+      "width": 1774,
+      "height": 887,
+      "responsive": "Same approved scene at responsive resolutions; contain, never crop. HTML reflows independently."
+    },
+    "/platform/customer-inbox": {
+      "product_previews": [
+        "inbox"
+      ],
+      "source_of_text": "content/pages.json#inbox",
+      "reference_image": "references/inbox.png",
+      "hero_key": "inbox",
+      "hero_svg_faithful": "assets/illustrations/svg-faithful/inbox.svg",
+      "width": 1536,
+      "height": 1024,
+      "responsive": "Same approved scene at responsive resolutions; contain, never crop. HTML reflows independently."
+    },
+    "/industries": {
+      "product_previews": [],
+      "source_of_text": "content/pages.json#industries",
+      "reference_image": "references/industries.png",
+      "hero_key": "industries",
+      "hero_svg_faithful": "assets/illustrations/svg-faithful/industries.svg",
+      "width": 1774,
+      "height": 887,
+      "responsive": "Same approved scene at responsive resolutions; contain, never crop. HTML reflows independently."
+    },
+    "/industries/grocery-kirana": {
+      "product_previews": [
+        "billing",
+        "inbox",
+        "inventory",
+        "loyalty"
+      ],
+      "source_of_text": "content/pages.json#grocery-kirana",
+      "reference_image": "references/grocery-kirana.png",
+      "hero_key": "grocery",
+      "hero_svg_faithful": "assets/illustrations/svg-faithful/grocery.svg",
+      "width": 1536,
+      "height": 1024,
+      "responsive": "Same approved scene at responsive resolutions; contain, never crop. HTML reflows independently."
+    },
+    "/industries/retail": {
+      "product_previews": [
+        "billing",
+        "customers",
+        "inbox",
+        "inventory",
+        "reports"
+      ],
+      "source_of_text": "content/pages.json#retail",
+      "reference_image": "references/retail.png",
+      "hero_key": "retail",
+      "hero_svg_faithful": "assets/illustrations/svg-faithful/retail.svg",
+      "width": 1536,
+      "height": 1024,
+      "responsive": "Same approved scene at responsive resolutions; contain, never crop. HTML reflows independently."
+    },
+    "/industries/restaurants": {
+      "product_previews": [
+        "billing",
+        "inbox",
+        "kitchen",
+        "loyalty",
+        "tables"
+      ],
+      "source_of_text": "content/pages.json#restaurants",
+      "reference_image": "references/restaurants.png",
+      "hero_key": "restaurant",
+      "hero_svg_faithful": "assets/illustrations/svg-faithful/restaurant.svg",
+      "width": 1536,
+      "height": 1024,
+      "responsive": "Same approved scene at responsive resolutions; contain, never crop. HTML reflows independently."
+    },
+    "/industries/hotels": {
+      "product_previews": [
+        "folio",
+        "housekeeping",
+        "inbox",
+        "reservations"
+      ],
+      "source_of_text": "content/pages.json#hotels",
+      "reference_image": "references/hotels.png",
+      "hero_key": "hotel",
+      "hero_svg_faithful": "assets/illustrations/svg-faithful/hotel.svg",
+      "width": 1536,
+      "height": 1024,
+      "responsive": "Same approved scene at responsive resolutions; contain, never crop. HTML reflows independently."
+    },
+    "/industries/pharmacies": {
+      "product_previews": [
+        "batches",
+        "billing",
+        "inbox",
+        "inventory"
+      ],
+      "source_of_text": "content/pages.json#pharmacies",
+      "reference_image": "references/pharmacies.png",
+      "hero_key": "pharmacy",
+      "hero_svg_faithful": "assets/illustrations/svg-faithful/pharmacy.svg",
+      "width": 1536,
+      "height": 1024,
+      "responsive": "Same approved scene at responsive resolutions; contain, never crop. HTML reflows independently."
+    },
+    "/industries/clinics": {
+      "product_previews": [
+        "billing",
+        "customers",
+        "inbox",
+        "reports",
+        "visits"
+      ],
+      "source_of_text": "content/pages.json#clinics",
+      "reference_image": "references/clinics.png",
+      "hero_key": "clinic",
+      "hero_svg_faithful": "assets/illustrations/svg-faithful/clinic.svg",
+      "width": 1536,
+      "height": 1024,
+      "responsive": "Same approved scene at responsive resolutions; contain, never crop. HTML reflows independently."
+    },
+    "/about": {
+      "product_previews": [
+        "inbox"
+      ],
+      "source_of_text": "content/pages.json#about",
+      "reference_image": "references/about.png",
+      "hero_key": "about",
+      "hero_svg_faithful": "assets/illustrations/svg-faithful/about.svg",
+      "width": 1568,
+      "height": 1003,
+      "responsive": "Same approved scene at responsive resolutions; contain, never crop. HTML reflows independently."
+    },
+    "/customer-app": {
+      "product_previews": [
+        "inbox",
+        "loyalty"
+      ],
+      "source_of_text": "content/pages.json#customer-app",
+      "reference_image": "references/customer-app.png",
+      "hero_key": "customer-app",
+      "hero_svg_faithful": "assets/illustrations/svg-faithful/customer-app.svg",
+      "width": 1536,
+      "height": 1024,
+      "responsive": "Same approved scene at responsive resolutions; contain, never crop. HTML reflows independently."
+    },
+    "/book-demo": {
+      "product_previews": [],
+      "source_of_text": "content/pages.json#book-demo",
+      "reference_image": "references/book-demo.png",
+      "hero_key": "book-demo",
+      "hero_svg_faithful": "assets/illustrations/svg-faithful/book-demo.svg",
+      "width": 1536,
+      "height": 1024,
+      "responsive": "Same approved scene at responsive resolutions; contain, never crop. HTML reflows independently."
+    },
+    "/get-started": {
+      "product_previews": [],
+      "source_of_text": "content/pages.json#get-started",
+      "reference_image": "references/get-started.png",
+      "hero_key": "get-started",
+      "hero_svg_faithful": "assets/illustrations/svg-faithful/get-started.svg",
+      "width": 1536,
+      "height": 1024,
+      "responsive": "Same approved scene at responsive resolutions; contain, never crop. HTML reflows independently."
+    }
+  },
+  "preview_location": "assets/product-previews/{key}.svg",
+  "implementation": "Use the route-specific svg-faithful asset. These files preserve the approved appearance by embedding the source PNG inside SVG. Never restore v1 geometric architecture.",
+  "supplemental_ui": {
+    "home_overlay": "assets/product-previews/hero-inbox-badge.svg",
+    "messaging": "assets/product-previews/messaging-pair.svg",
+    "billing_to_loyalty": [
+      "assets/product-previews/billing-compact.svg",
+      "assets/product-previews/loyalty-card.svg"
+    ],
+    "customer_app": [
+      "assets/product-previews/customer-phone-discovery.svg",
+      "assets/product-previews/customer-phone-chat.svg"
+    ]
+  }
+}

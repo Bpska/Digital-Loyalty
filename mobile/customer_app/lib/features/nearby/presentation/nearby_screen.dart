@@ -3,6 +3,7 @@ import 'package:flutter_map/flutter_map.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:latlong2/latlong.dart';
 import 'package:url_launcher/url_launcher.dart';
+import 'package:scanloyal_customer/core/image/image_url_optimizer.dart';
 import 'package:scanloyal_customer/core/l10n/app_localizations.dart';
 import 'package:scanloyal_customer/features/nearby/domain/nearby_models.dart';
 import 'package:scanloyal_customer/features/nearby/presentation/nearby_controller.dart';
@@ -30,7 +31,13 @@ final class _NearbyScreenState extends ConsumerState<NearbyScreen> {
           ),
         ],
       ),
-      body: state.when(
+      body: Column(children: [
+        if (ref.read(nearbyControllerProvider.notifier).locationIssue case final issue?)
+          MaterialBanner(
+            content: Text(issue),
+            actions: [TextButton(onPressed: () => ref.read(nearbyControllerProvider.notifier).refresh(), child: Text(l10n.retry))],
+          ),
+        Expanded(child: state.when(
         loading: () => const Center(child: CircularProgressIndicator()),
         error: (_, __) => Center(
           child: FilledButton(
@@ -43,10 +50,16 @@ final class _NearbyScreenState extends ConsumerState<NearbyScreen> {
           onRefresh: () =>
               ref.read(nearbyControllerProvider.notifier).refresh(),
           child: mapMode
-              ? _Map(branches: data.branches)
+              ? _Map(
+                  branches: data.branches,
+                  onBoundsChanged: ({required north, required south, required east, required west}) =>
+                      ref.read(nearbyControllerProvider.notifier).loadVisibleBounds(
+                        north: north, south: south, east: east, west: west,
+                      ),
+                )
               : _List(branches: data.branches),
         ),
-      ),
+      ))]),
     );
   }
 }
@@ -91,7 +104,12 @@ final class _BranchCard extends StatelessWidget {
                 CircleAvatar(
                   backgroundImage: branch.logoUrl == null
                       ? null
-                      : NetworkImage(branch.logoUrl!),
+                      : NetworkImage(
+                          ImageUrlOptimizer.getThumbnailUrl(
+                            branch.logoUrl!,
+                            category: ImageCategory.logo,
+                          ),
+                        ),
                   child: branch.logoUrl == null
                       ? const Icon(Icons.storefront)
                       : null,
@@ -144,41 +162,106 @@ final class _BranchCard extends StatelessWidget {
   }
 }
 
-final class _Map extends StatelessWidget {
-  const _Map({required this.branches});
+typedef BoundsChanged = void Function({required double north, required double south, required double east, required double west});
+
+final class _Map extends StatefulWidget {
+  const _Map({required this.branches, required this.onBoundsChanged});
   final List<NearbyBranch> branches;
+  final BoundsChanged onBoundsChanged;
+
+  @override
+  State<_Map> createState() => _MapState();
+}
+
+final class _MapState extends State<_Map> {
+  final MapController _mapController = MapController();
+  double _zoom = 12;
+
+  @override
+  void dispose() {
+    _mapController.dispose();
+    super.dispose();
+  }
+
+  void _requestVisibleBounds() {
+    final bounds = _mapController.camera.visibleBounds;
+    widget.onBoundsChanged(
+      north: bounds.north,
+      south: bounds.south,
+      east: bounds.east,
+      west: bounds.west,
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
-    final center = branches.isEmpty
+    final center = widget.branches.isEmpty
         ? const LatLng(20.2961, 85.8245)
-        : LatLng(branches.first.latitude, branches.first.longitude);
-    return FlutterMap(
-      options: MapOptions(initialCenter: center, initialZoom: 12),
+        : LatLng(widget.branches.first.latitude, widget.branches.first.longitude);
+    final markers = _clusteredMarkers(widget.branches, _zoom);
+    return RepaintBoundary(child: FlutterMap(
+      mapController: _mapController,
+      options: MapOptions(
+        initialCenter: center,
+        initialZoom: 12,
+        onMapReady: _requestVisibleBounds,
+        onPositionChanged: (camera, hasGesture) {
+          if (_zoom != camera.zoom) setState(() => _zoom = camera.zoom);
+          if (!hasGesture) return;
+          final bounds = camera.visibleBounds;
+          widget.onBoundsChanged(
+            north: bounds.north, south: bounds.south,
+            east: bounds.east, west: bounds.west,
+          );
+        },
+      ),
       children: [
         TileLayer(
           urlTemplate: 'https://tile.openstreetmap.org/{z}/{x}/{y}.png',
           userAgentPackageName: 'com.scanloyal.customer',
+          maxNativeZoom: 19,
         ),
         MarkerLayer(
-          markers: branches
-              .map(
-                (branch) => Marker(
-                  point: LatLng(branch.latitude, branch.longitude),
-                  width: 52,
-                  height: 52,
-                  child: Tooltip(
-                    message: branch.businessName,
-                    child: const Icon(
-                      Icons.location_on,
-                      color: Colors.deepOrange,
-                      size: 40,
-                    ),
-                  ),
-                ),
-              )
-              .toList(),
+          markers: markers,
+        ),
+        RichAttributionWidget(
+          attributions: [TextSourceAttribution('OpenStreetMap contributors')],
         ),
       ],
-    );
+    ));
   }
+
+  List<Marker> _clusteredMarkers(List<NearbyBranch> branches, double zoom) {
+    if (branches.length < 20 || zoom >= 15) {
+      return branches.map(_branchMarker).toList(growable: false);
+    }
+    final cellSize = zoom < 10 ? 1.0 : zoom < 13 ? 0.2 : 0.05;
+    final groups = <String, List<NearbyBranch>>{};
+    for (final branch in branches) {
+      final key = '${(branch.latitude / cellSize).floor()}:${(branch.longitude / cellSize).floor()}';
+      groups.putIfAbsent(key, () => []).add(branch);
+    }
+    return groups.values.map((group) {
+      if (group.length == 1) return _branchMarker(group.single);
+      final latitude = group.fold<double>(0, (sum, item) => sum + item.latitude) / group.length;
+      final longitude = group.fold<double>(0, (sum, item) => sum + item.longitude) / group.length;
+      return Marker(
+        point: LatLng(latitude, longitude), width: 48, height: 48,
+        child: CircleAvatar(
+          backgroundColor: Colors.deepOrange,
+          foregroundColor: Colors.white,
+          child: Text('${group.length}', style: const TextStyle(fontWeight: FontWeight.bold)),
+        ),
+      );
+    }).toList(growable: false);
+  }
+
+  Marker _branchMarker(NearbyBranch branch) => Marker(
+    point: LatLng(branch.latitude, branch.longitude),
+    width: 52, height: 52,
+    child: Tooltip(
+      message: branch.businessName,
+      child: const Icon(Icons.location_on, color: Colors.deepOrange, size: 40),
+    ),
+  );
 }

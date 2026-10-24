@@ -44,7 +44,7 @@ export default function AppTopBar({ onOpenMobile, onOpenCommand, onOpenNotificat
 
   // Real authenticated user details with safe fallbacks
   const userName = user?.name || user?.business?.name || 'Business Owner';
-  const userEmail = user?.email || (user?.phone ? user.phone : 'owner@scanloyal.com');
+  const userEmail = user?.email || (user?.phone ? user.phone : 'owner@heylane.com');
   const userInitials = userName
     .trim()
     .split(/\s+/)
@@ -55,9 +55,17 @@ export default function AppTopBar({ onOpenMobile, onOpenCommand, onOpenNotificat
 
   // Derive breadcrumbs from path
   const pathParts = pathname.split('/').filter(Boolean);
-  const pageTitle = pathParts.length > 0
+  const customTitles = {
+    '/pos/counter': 'Counter Billing',
+    '/pos/terminal': 'Fast POS Terminal',
+    '/pos/pharmacy': 'Pharmacy Billing',
+    '/pos/clinic': 'Clinic Billing',
+    '/billing/invoices': 'Tax & Invoices Ledger'
+  };
+  const pageTitle = customTitles[pathname] || (pathParts.length > 0
     ? pathParts[pathParts.length - 1].replace(/-/g, ' ').replace(/\b\w/g, (c) => c.toUpperCase())
-    : 'Dashboard';
+    : 'Dashboard');
+  const categoryName = pathParts[0] === 'pos' || pathParts[0] === 'billing' ? 'POS & Billing' : pathParts[0];
 
   return (
     <header className="h-14 bg-white border-b border-slate-200 px-4 flex items-center justify-between sticky top-0 z-30 font-sans shadow-xs">
@@ -79,7 +87,7 @@ export default function AppTopBar({ onOpenMobile, onOpenCommand, onOpenNotificat
           {pathParts.length > 1 && (
             <span className="hidden sm:inline-flex items-center gap-1 text-[11px] text-slate-400">
               <span className="text-slate-300">/</span>
-              <span className="capitalize">{pathParts[0]}</span>
+              <span>{categoryName}</span>
             </span>
           )}
         </div>
@@ -124,7 +132,7 @@ export default function AppTopBar({ onOpenMobile, onOpenCommand, onOpenNotificat
             className="flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl border border-slate-200 hover:border-slate-300 bg-white text-xs font-medium text-slate-700 transition-colors"
           >
             <Building2 className="w-3.5 h-3.5 text-teal-600" />
-            <span className="hidden lg:inline truncate max-w-[140px]">{activeBranch.name}</span>
+            <span className="hidden lg:inline truncate max-w-[140px]">{activeBranch?.name || 'No branch configured'}</span>
             <ChevronDown className="w-3.5 h-3.5 text-slate-400" />
           </button>
 

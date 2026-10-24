@@ -95,8 +95,6 @@ export default function CsvImportModal({ isOpen, onClose, onSuccess, setupData }
     }
   };
 
-  const sampleCsv = `name,sku,price,unit,stock\nOrganic Whole Wheat Bread,BREAD-01,45.00,PCS,50\nFresh Farm Milk 1L,MILK-01,65.00,PCS,100\nGreen Tea Box 25s,TEA-01,150.00,PCS,30`;
-
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/60 p-4 backdrop-blur-sm">
       <div className="flex max-h-[90vh] w-full max-w-2xl flex-col rounded-2xl bg-white shadow-2xl">
@@ -119,15 +117,6 @@ export default function CsvImportModal({ isOpen, onClose, onSuccess, setupData }
             <code className="mt-1 block text-xs font-mono text-orange-600 bg-white p-2 rounded border border-slate-200">
               name, sku, price, unit, stock
             </code>
-            <button
-              type="button"
-              onClick={() => {
-                setCsvText(sampleCsv);
-              }}
-              className="mt-2 text-xs font-bold text-orange-600 hover:underline"
-            >
-              Load sample CSV data
-            </button>
           </div>
 
           <div className="space-y-1">

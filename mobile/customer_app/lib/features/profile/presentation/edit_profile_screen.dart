@@ -1,9 +1,11 @@
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
+import 'package:scanloyal_customer/core/image/image_url_optimizer.dart';
 import 'package:scanloyal_customer/core/theme/app_colors.dart';
 import 'package:scanloyal_customer/core/theme/app_radius.dart';
 import 'package:scanloyal_customer/core/theme/app_spacing.dart';
 import 'package:scanloyal_customer/core/theme/app_typography.dart';
+import 'package:scanloyal_customer/core/widgets/app_network_image.dart';
 
 /// Screen 44 — Edit Profile
 /// Interactive form for user personal details, profile completion meter,
@@ -89,10 +91,21 @@ final class _EditProfileScreenState extends State<EditProfileScreen> {
                 ],
               ),
               clipBehavior: Clip.antiAlias,
-              child: Image.network(
-                'https://lh3.googleusercontent.com/aida-public/AB6AXuDrgg-ix3LR33MB0elRy-JUb31eTdErmLg0Gmw1r_HCsOY1S4YAkq2WdSuuiqAN_tRL0lk0DEYtZk_oiXBpcmHaOfH1AzjR25Y-7_OIVrYS4HRTYzyFpWOgS1fqt50arGmlxViJYf3cbHYvMfAR1fNUTs8MP7krln83rO8BRRxninWB4kn9La8nUG5Xd8kVwcVX4APb4QEMWcLGqSN8S8pgau6nMiKpBuuSNz0IdSCwsylm8vXgFASRAg',
+              child: AppNetworkImage(
+                imageUrl:
+                    'https://lh3.googleusercontent.com/aida-public/AB6AXuDrgg-ix3LR33MB0elRy-JUb31eTdErmLg0Gmw1r_HCsOY1S4YAkq2WdSuuiqAN_tRL0lk0DEYtZk_oiXBpcmHaOfH1AzjR25Y-7_OIVrYS4HRTYzyFpWOgS1fqt50arGmlxViJYf3cbHYvMfAR1fNUTs8MP7krln83rO8BRRxninWB4kn9La8nUG5Xd8kVwcVX4APb4QEMWcLGqSN8S8pgau6nMiKpBuuSNz0IdSCwsylm8vXgFASRAg',
                 fit: BoxFit.cover,
-                errorBuilder: (_, __, ___) => Center(
+                category: ImageCategory.logo,
+                placeholder: (_) => Center(
+                  child: Text(
+                    'RM',
+                    style: AppTypography.headlineMedium.copyWith(
+                      color: AppColors.primary,
+                      fontWeight: FontWeight.bold,
+                    ),
+                  ),
+                ),
+                errorWidget: (_) => Center(
                   child: Text(
                     'RM',
                     style: AppTypography.headlineMedium.copyWith(

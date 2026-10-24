@@ -12,11 +12,7 @@ export default function PrivacyPolicy() {
       , React.createElement('header', { className: "sticky top-0 z-50 w-full border-b border-[#EAE3DF]/50 bg-white/75 backdrop-blur-md" }
         , React.createElement('div', { className: "max-w-7xl mx-auto px-6 h-16 flex items-center justify-between" }
           , React.createElement(Link, { to: "/", className: "flex items-center space-x-3" }
-            , React.createElement('img', { src: "/new.png", alt: "LogiSaar Logo", className: "h-8 w-auto object-contain" })
-            , React.createElement('div', { className: "flex flex-col justify-center" }
-              , React.createElement('span', { className: "text-sm font-black tracking-tight text-[#2B201A] leading-tight" }, "LogiSaar")
-              , React.createElement('span', { className: "text-[9px] font-black text-[#FF6A00] uppercase tracking-wider leading-none" }, "ScanLoyal")
-            )
+            , React.createElement('img', { src: "/brand/01-SVG/HeyLane-Master.svg", alt: "HeyLane Logo", className: "h-8 w-auto object-contain" })
           )
           , React.createElement(Link, { to: "/" }
             , React.createElement(Button, { variant: "ghost", size: "sm", className: "text-[#5A4E46] hover:text-[#2B201A] font-bold text-xs uppercase tracking-wider flex items-center gap-1.5" }
@@ -95,7 +91,7 @@ export default function PrivacyPolicy() {
               /* Section 3: Google Integration & OAuth Scopes */
               , React.createElement('section', { className: "space-y-3 bg-[#FAF7F5] border border-[#EAE3DF] rounded-2xl p-4" }
                 , React.createElement('h3', { className: "text-xs font-black text-[#FF6A00] uppercase tracking-wider" }, "Google OAuth User Data disclosures")
-                , React.createElement('p', null, "To facilitate frictionless account creation and secure customer/merchant login, ScanLoyal allows authentication using Google Sign-In. By utilizing this integration, we retrieve your Google Profile details (Name, Email, and Profile Avatar picture).")
+                , React.createElement('p', null, "To facilitate frictionless account creation and secure customer/merchant login, HeyLane allows authentication using Google Sign-In. By utilizing this integration, we retrieve your Google Profile details (Name, Email, and Profile Avatar picture).")
                 , React.createElement('p', null, "Our use and transfer of information received from Google APIs to any other app will adhere to the Google API Services User Data Policy, including the Limited Use requirements. We do not sell or share Google OAuth credentials or profile information with third parties for commercial marketing.")
               )
 

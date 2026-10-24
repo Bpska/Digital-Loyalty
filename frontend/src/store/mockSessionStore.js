@@ -94,24 +94,7 @@ export const ROLES = {
 
 import { branchesApi, settingsApi } from '@/lib/api';
 
-export const BRANCHES = [
-  {
-    id: 'b0000000-0000-4000-8000-000000000002',
-    name: 'Puri Sea Beach Resort',
-    city: 'Puri',
-    gstin: '21AAAAA0000A1Z5',
-    type: 'Hotel PMS & Luxury Dining',
-    activeRegisters: 2
-  },
-  {
-    id: 'b0000000-0000-4000-8000-000000000004',
-    name: 'Indiranagar Flagship',
-    city: 'Bengaluru',
-    gstin: '29ABCDE1234F1Z5',
-    type: 'Café & Multi-Cuisine Dine-in',
-    activeRegisters: 3
-  }
-];
+export const BRANCHES = [];
 
 const DEFAULT_MODULES = {
   restaurant: true,
@@ -160,7 +143,7 @@ const initialSaved = getStoredSession();
 export const useMockSessionStore = create((set, get) => ({
   role: initialSaved?.role || 'OWNER',
   modules: initialSaved?.modules || DEFAULT_MODULES,
-  activeBranchId: initialSaved?.activeBranchId || BRANCHES[0].id,
+  activeBranchId: initialSaved?.activeBranchId || null,
   branches: BRANCHES,
   isOnline: initialSaved?.isOnline !== undefined ? initialSaved.isOnline : true,
   queuedBillsCount: 0,
@@ -175,10 +158,10 @@ export const useMockSessionStore = create((set, get) => ({
         const formatted = list.map((b) => ({
           id: b.id,
           name: b.name,
-          city: b.city || b.location || 'Central',
-          gstin: b.gstin || '21AAAAA0000A1Z5',
-          type: b.type || 'Flagship Branch',
-          activeRegisters: 1
+          city: b.city || b.location || '',
+          gstin: b.gstin || '',
+          type: b.type || '',
+          activeRegisters: b.activeRegisters || 0
         }));
         set({ branches: formatted });
         if (!list.some((b) => b.id === get().activeBranchId)) {

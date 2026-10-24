@@ -142,18 +142,24 @@ export default function AppSidebar({
             isExpanded ? 'gap-2.5' : 'justify-center'
           }`}
           onClick={() => navigate('/dashboard')}
-          title="KLYRO Business Dashboard"
+          title="HeyLane Business Dashboard"
         >
-          <div className="h-9 w-9 rounded-xl bg-teal-600 text-white flex items-center justify-center font-black text-sm tracking-tight shadow-md shadow-teal-900/30 shrink-0 transition-transform duration-200 group-hover:scale-105 group-hover:rotate-[-2deg]">
-            K
+          <div className="h-9 w-9 rounded-xl bg-slate-950 border border-slate-700/80 p-1 flex items-center justify-center shrink-0 transition-transform duration-200 group-hover:scale-105 shadow-md shadow-emerald-950/40">
+            <img
+              src="/brand/01-SVG/HeyLane-Symbol.svg"
+              alt="HeyLane"
+              className="w-full h-full object-contain"
+            />
           </div>
           {isExpanded && (
-            <div className="truncate animate-in fade-in duration-200">
-              <h1 className="font-bold text-white text-sm tracking-tight leading-none transition-colors duration-200 group-hover:text-teal-300">
-                KLYRO <span className="text-teal-400 font-semibold text-xs">Business</span>
-              </h1>
+            <div className="truncate animate-in fade-in duration-200 flex flex-col justify-center">
+              <img
+                src="/brand/01-SVG/HeyLane-Business-Reverse.svg"
+                alt="HeyLane Business"
+                className="h-6 w-auto object-contain object-left"
+              />
               <p className="text-[10px] text-slate-400 truncate mt-0.5 font-medium">
-                {activeBranch.name}
+                {activeBranch?.name || 'No branch configured'}
               </p>
             </div>
           )}

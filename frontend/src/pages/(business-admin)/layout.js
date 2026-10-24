@@ -156,14 +156,10 @@ export default function BusinessAdminLayout({
 
   const isPending = _optionalChain([business, 'optionalAccess', _ => _.status]) === "PENDING";
 
-  // Checkout page states
   const [pricing, setPricing] = useState(null);
   const [pricingLoading, setPricingLoading] = useState(false);
   const [paymentLoading, setPaymentLoading] = useState(false);
-  const [showDemoCheckout, setShowDemoCheckout] = useState(false);
-  const [demoOrder, setDemoOrder] = useState(null);
-  const [demoPayLoading, setDemoPayLoading] = useState(false);
-  const [demoPaySuccess, setDemoPaySuccess] = useState(false);
+
 
   // Coupon state
   const [couponInput, setCouponInput] = useState("");
@@ -230,9 +226,9 @@ export default function BusinessAdminLayout({
         key: order.keyId,
         amount: order.amount,
         currency: order.currency,
-        name: "ScanLoyal SaaS",
+        name: "HeyLane Business",
         description: "Launch Year Special — Yearly Subscription",
-        image: "/new.png",
+        image: "/brand/02-PNG/HeyLane-Master.png",
         order_id: order.orderId,
         handler: async (response) => {
           try {
@@ -266,29 +262,7 @@ export default function BusinessAdminLayout({
     }
   };
 
-  const handleDemoConfirmPay = async () => {
-    if (!demoOrder) return;
-    setDemoPayLoading(true);
-    try {
-      await api.post("/subscriptions/verify-payment", {
-        businessId,
-        razorpayOrderId: demoOrder.orderId,
-        razorpayPaymentId: `mock-pay-${Date.now()}`,
-        couponCode: appliedCoupon?.code,
-      });
-      setDemoPaySuccess(true);
-      await refetchProfile();
-      setTimeout(() => {
-        setShowDemoCheckout(false);
-        setDemoOrder(null);
-        setDemoPaySuccess(false);
-      }, 2500);
-    } catch (err) {
-      alert(err.message || "Demo payment failed.");
-    } finally {
-      setDemoPayLoading(false);
-    }
-  };
+
 
   const [showRedeemModal, setShowRedeemModal] = useState(false);
   const [redeemCode, setRedeemCode] = useState("");
@@ -538,7 +512,13 @@ export default function BusinessAdminLayout({
 
   useEffect(() => {
     if (!loading) {
-      if (!user || user.role !== "BUSINESS_ADMIN") {
+      const isBusiness =
+        user?.role === "BUSINESS_ADMIN" ||
+        !!user?.businessId ||
+        ['OWNER', 'ADMIN', 'MANAGER', 'CASHIER', 'KITCHEN', 'STAFF'].includes(user?.role) ||
+        ['OWNER', 'ADMIN', 'MANAGER', 'CASHIER', 'KITCHEN', 'STAFF'].includes(user?.membershipRole);
+
+      if (!user || !isBusiness) {
         navigate("/login");
       } else {
         setAuthorized(true);
@@ -571,8 +551,7 @@ export default function BusinessAdminLayout({
               )
             )
             , React.createElement('div', { className: "flex items-center gap-2 mb-2" }
-              , React.createElement('img', { src: "/new.png", alt: "ScanLoyal", className: "h-7 w-auto object-contain" })
-              , React.createElement('span', { className: "text-xs font-black uppercase tracking-widest opacity-80" }, "ScanLoyal")
+              , React.createElement('img', { src: "/brand/01-SVG/HeyLane-Reverse.svg", alt: "HeyLane", className: "h-7 w-auto object-contain" })
             )
             , React.createElement('h2', { className: "text-2xl font-black tracking-tight mt-3" }, "Activate Your Business")
             , React.createElement('p', { className: "text-xs opacity-85 mt-1" }, "Complete payment to unlock your digital loyalty dashboard")
@@ -686,88 +665,7 @@ export default function BusinessAdminLayout({
               React.createElement('div', { className: "text-center text-xs text-red-500 py-6" }, "Failed to load pricing information. Please contact support.")
             )
           )
-        )
-        , showDemoCheckout && demoOrder && (
-            React.createElement(Dialog, { open: showDemoCheckout, onOpenChange: () => {} }
-              , React.createElement(DialogContent, { className: "max-w-[400px] bg-white border-0 shadow-2xl rounded-3xl overflow-hidden p-0 text-slate-800" }
-                , React.createElement('div', { className: "bg-[#072654] px-6 pt-6 pb-5 text-white relative" }
-                  , React.createElement('div', { className: "flex items-center justify-between mb-4" }
-                    , React.createElement('div', { className: "flex items-center gap-2" }
-                      , React.createElement('div', { className: "w-6 h-6 bg-[#006AFF] rounded-full flex items-center justify-center" }
-                        , React.createElement('span', { className: "text-white text-[9px] font-black" }, "R")
-                      )
-                      , React.createElement('span', { className: "text-xs font-bold opacity-80" }, "Razorpay Checkout")
-                    )
-                    , React.createElement('span', { className: "text-[10px] bg-white/10 px-2 py-0.5 rounded-full" }, "DEMO MODE")
-                  )
-                  , React.createElement('div', null
-                    , React.createElement('p', { className: "text-xs opacity-70" }, "ScanLoyal SaaS")
-                    , React.createElement('h3', { className: "text-2xl font-black mt-1" }, "₹", (demoOrder.amount / 100).toLocaleString("en-IN", { minimumFractionDigits: 2 }))
-                    , React.createElement('p', { className: "text-[10px] opacity-60 mt-0.5" }, "Launch Year Special · Yearly Subscription")
-                  )
-                )
-                , React.createElement('div', { className: "px-6 py-5 space-y-4" }
-                  , demoPaySuccess ? (
-                    React.createElement('div', { className: "flex flex-col items-center justify-center py-8 space-y-3" }
-                      , React.createElement('div', { className: "w-16 h-16 bg-emerald-50 rounded-full flex items-center justify-center" }
-                        , React.createElement('svg', { xmlns: "http://www.w3.org/2000/svg", className: "h-8 w-8 text-emerald-600", fill: "none", viewBox: "0 0 24 24", stroke: "currentColor" }
-                          , React.createElement('path', { strokeLinecap: "round", strokeLinejoin: "round", strokeWidth: 2, d: "M5 13l4 4L19 7" })
-                        )
-                      )
-                      , React.createElement('h3', { className: "text-base font-black text-emerald-700" }, "Payment Successful!")
-                      , React.createElement('p', { className: "text-xs text-slate-500 text-center" }, "Your yearly subscription is now active. Welcome to ScanLoyal!")
-                    )
-                  ) : (
-                    React.createElement(React.Fragment, null
-                      , React.createElement('div', { className: "rounded-2xl border border-slate-200 overflow-hidden" }
-                        , React.createElement('div', { className: "bg-[#006AFF]/5 border-b border-slate-200 px-4 py-2.5" }
-                          , React.createElement('p', { className: "text-[10px] font-bold text-slate-600 uppercase tracking-wider" }, "Payment Method")
-                        )
-                        , React.createElement('div', { className: "px-4 py-3 space-y-3" }
-                          , React.createElement('div', { className: "flex items-center gap-3 p-2.5 rounded-xl bg-[#006AFF]/5 border border-[#006AFF]/20 cursor-pointer" }
-                            , React.createElement('div', { className: "w-3.5 h-3.5 rounded-full border-2 border-[#006AFF] flex items-center justify-center" }
-                              , React.createElement('div', { className: "w-2 h-2 rounded-full bg-[#006AFF]" })
-                            )
-                            , React.createElement('div', null
-                              , React.createElement('p', { className: "text-xs font-bold text-slate-800" }, "UPI / Net Banking / Cards")
-                              , React.createElement('p', { className: "text-[10px] text-slate-500" }, "All payment methods via Razorpay")
-                            )
-                          )
-                        )
-                      )
-                      , React.createElement('div', { className: "rounded-xl border border-slate-200 bg-slate-50 px-4 py-3 space-y-1.5 text-xs text-slate-600" }
-                        , React.createElement('div', { className: "flex justify-between" }
-                          , React.createElement('span', { className: "text-slate-500" }, "Business:")
-                          , React.createElement('span', { className: "font-semibold" }, business?.name || "—")
-                        )
-                        , React.createElement('div', { className: "flex justify-between" }
-                          , React.createElement('span', { className: "text-slate-500" }, "Owner:")
-                          , React.createElement('span', { className: "font-semibold" }, user?.name || "—")
-                        )
-                        , React.createElement('div', { className: "flex justify-between" }
-                          , React.createElement('span', { className: "text-slate-500" }, "Contact:")
-                          , React.createElement('span', { className: "font-mono text-[11px]" }, user?.phone || "—")
-                        )
-                      )
-                      , React.createElement('div', { className: "text-[10px] text-amber-700 bg-amber-50 border border-amber-200 rounded-xl px-3 py-2 text-center" }
-                        , "⚡ Demo Mode — Add RAZORPAY_KEY_ID & RAZORPAY_KEY_SECRET in backend/.env for live payments"
-                      )
-                      , React.createElement('div', { className: "flex gap-3" }
-                        , React.createElement(Button, {
-                            className: "w-full text-xs font-bold h-10 bg-[#006AFF] hover:bg-[#0052CC] text-white rounded-xl border-0 shadow-lg shadow-blue-500/20" ,
-                            onClick: handleDemoConfirmPay,
-                            disabled: demoPayLoading
-                          }
-                            , demoPayLoading ? React.createElement(Loader2, { className: "mr-1.5 h-3.5 w-3.5 animate-spin" }) : null
-                            , demoPayLoading ? "Processing..." : "Pay ₹" + (demoOrder.amount / 100).toLocaleString("en-IN", { minimumFractionDigits: 2 })
-                          )
-                      )
-                    )
-                  )
-                )
-              )
-            )
-          )
+      )
       )
     );
   }
@@ -965,8 +863,7 @@ export default function BusinessAdminLayout({
         , React.createElement('div', { className: "h-20 px-5 border-b border-slate-100 flex items-center gap-3"     , __self: this, __source: {fileName: _jsxFileName, lineNumber: 66}}
           , business?.logoUrl 
             ? React.createElement('img', { src: getImageUrl(business.logoUrl), alt: business.name, className: "h-10 w-10 rounded-xl object-cover border border-slate-200 shadow-sm shrink-0" })
-            : React.createElement('img', { src: "/new.png", alt: "LogiSaar Logo", className: "h-9 w-9 rounded-xl object-contain shrink-0" })
-          , React.createElement('span', { className: "text-base font-black text-slate-900 tracking-tight whitespace-nowrap"   , __self: this, __source: {fileName: _jsxFileName, lineNumber: 70}}, "Business" )
+            : React.createElement('img', { src: "/brand/01-SVG/HeyLane-Business.svg", alt: "HeyLane Business", className: "h-9 w-auto object-contain shrink-0" })
         )
         , React.createElement('nav', { className: "flex-1 px-3 py-4 space-y-1 overflow-y-auto scrollbar-thin"   , __self: this, __source: {fileName: _jsxFileName, lineNumber: 72}}
           , renderPrimaryMenu(false)
@@ -1016,8 +913,7 @@ export default function BusinessAdminLayout({
           , React.createElement('div', { className: "flex items-center space-x-2"  , __self: this, __source: {fileName: _jsxFileName, lineNumber: 118}}
             , business?.logoUrl 
               ? React.createElement('img', { src: getImageUrl(business.logoUrl), alt: business.name, className: "h-10 w-10 rounded-xl object-cover border border-slate-200 shadow-sm shrink-0" })
-              : React.createElement('img', { src: "/new.png", alt: "LogiSaar Logo", className: "h-7 w-auto object-contain" })
-            , React.createElement('span', { className: "text-base font-bold text-foreground"  , __self: this, __source: {fileName: _jsxFileName, lineNumber: 122}}, "Business" )
+              : React.createElement('img', { src: "/brand/01-SVG/HeyLane-Business.svg", alt: "HeyLane Business", className: "h-8 w-auto object-contain" })
           )
           , React.createElement('button', { onClick: () => setMobileOpen(false), className: "text-muted-foreground", __self: this, __source: {fileName: _jsxFileName, lineNumber: 124}}
             , React.createElement(X, { className: "h-5 w-5" , __self: this, __source: {fileName: _jsxFileName, lineNumber: 125}} )

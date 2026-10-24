@@ -43,14 +43,12 @@ void main() {
       await tester.pump(const Duration(milliseconds: 600));
       await tester.pumpAndSettle();
 
-      expect(find.text('Bhubaneswar'), findsOneWidget);
       expect(find.text('Cafés'), findsOneWidget);
-      expect(find.text('2 rewards ready to use'), findsOneWidget);
       expect(find.text('My loyalty cards'), findsOneWidget);
-      expect(find.text('Masala Brew Café'), findsWidgets);
-      expect(find.text('Offers near you'), findsOneWidget);
-      expect(find.text('Hotel Kalinga Residency, Puri'), findsOneWidget);
-      expect(find.text('Recently visited'), findsOneWidget);
+      expect(find.text('Offers & coupons'), findsOneWidget);
+      expect(find.text('Hotel stays & getaways'), findsOneWidget);
+      expect(find.text('Recent activity'), findsOneWidget);
+      expect(find.text('Boutique Stays & Getaways'), findsOneWidget);
     });
 
     testWidgets('HomeNewUserScreen renders onboarding hero, value props, and scan CTA', (

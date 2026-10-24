@@ -1,12 +1,17 @@
+import 'dart:async';
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import 'package:scanloyal_customer/core/performance/performance_tracker.dart';
 import 'package:scanloyal_customer/core/theme/app_colors.dart';
 import 'package:scanloyal_customer/core/theme/app_radius.dart';
 import 'package:scanloyal_customer/core/theme/app_spacing.dart';
 import 'package:scanloyal_customer/core/theme/app_typography.dart';
 import 'package:scanloyal_customer/core/widgets/app_scaffold.dart';
+import 'package:scanloyal_customer/features/ordering/domain/ordering_models.dart';
+import 'package:scanloyal_customer/features/ordering/presentation/ordering_controller.dart';
 
-final class OrderTrackingScreen extends StatefulWidget {
+final class OrderTrackingScreen extends ConsumerStatefulWidget {
   final String orderId;
   final String tableId;
 
@@ -17,11 +22,57 @@ final class OrderTrackingScreen extends StatefulWidget {
   });
 
   @override
-  State<OrderTrackingScreen> createState() => _OrderTrackingScreenState();
+  ConsumerState<OrderTrackingScreen> createState() => _OrderTrackingScreenState();
 }
 
-final class _OrderTrackingScreenState extends State<OrderTrackingScreen> {
+final class _OrderTrackingScreenState extends ConsumerState<OrderTrackingScreen>
+    with WidgetsBindingObserver {
   bool _staffSummoned = false;
+  RestaurantOrder? _order;
+  StreamSubscription<RestaurantOrder>? _orderSubscription;
+
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addObserver(this);
+    _startTracking();
+  }
+
+  void _startTracking() {
+    if (_orderSubscription != null) return;
+    PerformanceTracker.instance.resourceStarted('orderTrackingSubscriptions');
+    _orderSubscription = ref.read(orderingRepositoryProvider).watchOrder(widget.orderId).listen((snapshot) {
+      if (!mounted) return;
+      final current = _order;
+      if (current == null || snapshot.version > current.version || snapshot.status != current.status) {
+        setState(() => _order = snapshot);
+      }
+    });
+  }
+
+  Future<void> _stopTracking() async {
+    final subscription = _orderSubscription;
+    if (subscription == null) return;
+    _orderSubscription = null;
+    PerformanceTracker.instance.resourceStopped('orderTrackingSubscriptions');
+    await subscription.cancel();
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state == AppLifecycleState.resumed) {
+      _startTracking();
+    } else {
+      _stopTracking();
+    }
+  }
+
+  @override
+  void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
+    _stopTracking();
+    super.dispose();
+  }
 
   void _callStaff() {
     setState(() => _staffSummoned = true);
@@ -183,7 +234,7 @@ final class _OrderTrackingScreenState extends State<OrderTrackingScreen> {
                   borderRadius: AppRadius.fullBorder,
                 ),
                 child: Text(
-                  'Order #${widget.orderId}',
+                  'Order #${_order?.orderNumber ?? widget.orderId}',
                   style: AppTypography.labelSmall.copyWith(
                     fontWeight: FontWeight.bold,
                     letterSpacing: 0.8,
@@ -209,7 +260,7 @@ final class _OrderTrackingScreenState extends State<OrderTrackingScreen> {
                     ),
                     const SizedBox(width: 5),
                     Text(
-                      'Kitchen Active',
+                      _order?.status.replaceAll('_', ' ') ?? 'Connecting…',
                       style: AppTypography.labelSmall.copyWith(
                         color: AppColors.primary,
                         fontWeight: FontWeight.bold,
@@ -242,7 +293,7 @@ final class _OrderTrackingScreenState extends State<OrderTrackingScreen> {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Text(
-                      'Order is Being Prepared',
+                      _statusTitle(_order?.status),
                       style: AppTypography.titleLarge.copyWith(
                         fontWeight: FontWeight.bold,
                       ),
@@ -365,6 +416,15 @@ final class _OrderTrackingScreenState extends State<OrderTrackingScreen> {
       ),
     );
   }
+
+  String _statusTitle(String? status) => switch (status) {
+    'READY' => 'Order is Ready',
+    'SERVED' => 'Order Served',
+    'CANCELLED' => 'Order Cancelled',
+    'OPEN' || 'SENT_TO_KITCHEN' => 'Order Received',
+    'PREPARING' => 'Order is Being Prepared',
+    _ => 'Fetching Latest Status',
+  };
 
   Widget _buildKitchenTracker() {
     return Container(

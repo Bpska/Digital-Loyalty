@@ -50,7 +50,6 @@ export default function BusinessInventoryPage() {
     }
   }, []);
 
-  const canCreateItem = hasPermission(user, PERMISSIONS.INVENTORY_CREATE);
   const canAdjustStock = hasPermission(user, PERMISSIONS.INVENTORY_ADJUST);
 
   // Load Inventory Items
@@ -94,17 +93,28 @@ export default function BusinessInventoryPage() {
 
   const handleDuplicate = async (itemId) => {
     try {
-      await billingApi.createItem?.(); // Fallback or direct duplicate
-      const res = await fetch(`/api/v1/business/catalogue/items/${itemId}/duplicate`, {
-        method: "POST",
-        headers: { Authorization: `Bearer ${localStorage.getItem("accessToken")}` },
-      });
-      if (res.ok) {
-        setActionMessage("Item duplicated successfully.");
-        refetch();
-      }
-    } catch {
-      setActionMessage("Could not duplicate item.");
+      await billingApi.duplicateItem(itemId);
+      setActionMessage("Item duplicated successfully.");
+      refetch();
+    } catch (err) {
+      setActionMessage(err?.response?.data?.message || err?.message || "Could not duplicate item.");
+    }
+  };
+
+  const handleExportCsv = async () => {
+    try {
+      const csv = await billingApi.exportItemsCsv();
+      const blob = new Blob([csv], { type: "text/csv;charset=utf-8;" });
+      const url = URL.createObjectURL(blob);
+      const link = document.createElement("a");
+      link.setAttribute("href", url);
+      link.setAttribute("download", `catalogue-export-${Date.now()}.csv`);
+      document.body.appendChild(link);
+      link.click();
+      document.body.removeChild(link);
+      setActionMessage("Catalogue exported to CSV.");
+    } catch (err) {
+      setActionMessage("Failed to export items CSV.");
     }
   };
 
@@ -135,6 +145,14 @@ export default function BusinessInventoryPage() {
         <div className="flex flex-wrap items-center gap-2">
           <Button
             variant="outline"
+            onClick={handleExportCsv}
+            className="border-slate-200 text-xs font-bold text-slate-700 hover:bg-slate-50"
+          >
+            <ArrowUpDown className="mr-2 h-4 w-4 text-blue-600" /> Export CSV
+          </Button>
+
+          <Button
+            variant="outline"
             onClick={() => setIsCsvModalOpen(true)}
             className="border-slate-200 text-xs font-bold text-slate-700 hover:bg-slate-50"
           >
@@ -143,8 +161,7 @@ export default function BusinessInventoryPage() {
 
           <Button
             onClick={() => setIsAddModalOpen(true)}
-            disabled={!canCreateItem}
-            title={!canCreateItem ? "Permission 'inventory:create' required" : ""}
+            title="Add a new inventory item or product"
             className="bg-orange-500 text-xs font-bold hover:bg-orange-600 shadow-md shadow-orange-500/20"
           >
             <Plus className="mr-1.5 h-4 w-4" /> Add Item / Product
@@ -246,11 +263,9 @@ export default function BusinessInventoryPage() {
             <p className="mt-1 text-xs text-slate-500">
               {search ? `No items matched "${search}"` : "Get started by adding your first product or importing a CSV catalogue."}
             </p>
-            {canCreateItem && (
-              <Button onClick={() => setIsAddModalOpen(true)} className="mt-4 bg-orange-500 text-xs font-bold hover:bg-orange-600">
-                <Plus className="mr-1.5 h-4 w-4" /> Add Item Now
-              </Button>
-            )}
+            <Button onClick={() => setIsAddModalOpen(true)} className="mt-4 bg-orange-500 text-xs font-bold hover:bg-orange-600">
+              <Plus className="mr-1.5 h-4 w-4" /> Add Item Now
+            </Button>
           </div>
         ) : (
           <div className="overflow-x-auto">
@@ -313,7 +328,7 @@ export default function BusinessInventoryPage() {
 
                       {/* Tax */}
                       <td className="px-4 py-3.5 text-slate-600">
-                        {item.taxRate ? `${(Number(item.taxRate.rate) * 100).toFixed(0)}%` : "0% (Exempt)"}
+                        {item.taxRate ? (Number(item.taxRate.rate) > 1 ? `${item.taxRate.rate}%` : `${(Number(item.taxRate.rate) * 100).toFixed(0)}%`) : "0% (Exempt)"}
                       </td>
 
                       {/* Stock */}
@@ -382,15 +397,17 @@ export default function BusinessInventoryPage() {
       </div>
 
       {/* Add Item Modal */}
-      <AddItemModal
-        isOpen={isAddModalOpen}
-        onClose={() => setIsAddModalOpen(false)}
-        onSuccess={() => {
-          refetch();
-          setActionMessage("Item added successfully to inventory!");
-        }}
-        setupData={setupData}
-      />
+      {isAddModalOpen && (
+        <AddItemModal
+          isOpen
+          onClose={() => setIsAddModalOpen(false)}
+          onSuccess={() => {
+            refetch();
+            setActionMessage("Item added successfully to inventory!");
+          }}
+          setupData={setupData}
+        />
+      )}
 
       {/* Stock Adjustment Modal */}
       <StockAdjustmentModal

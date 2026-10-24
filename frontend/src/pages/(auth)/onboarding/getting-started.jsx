@@ -24,9 +24,9 @@ const INITIAL_TASKS = [
     id: 't1',
     title: 'Business Profile & GSTIN Verification',
     category: 'compliance',
-    status: 'completed',
+    status: 'pending',
     estimate: '2 mins',
-    description: 'GSTIN 29AABCK1234F1Z5 verified with Karnataka Tax Office. Auto-e-invoicing rule 48(4) active.',
+    description: 'Add your verified business identity and tax details before enabling invoicing.',
     actionLabel: 'View Details',
     link: '/settings/modules',
     icon: Building2

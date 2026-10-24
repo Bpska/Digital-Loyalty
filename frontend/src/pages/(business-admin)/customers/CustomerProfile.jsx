@@ -28,7 +28,6 @@ import {
   Gift
 } from 'lucide-react';
 import { loyaltyApi } from '@/lib/api';
-import { INITIAL_CUSTOMERS } from './customersMockData';
 
 const money = (v) => new Intl.NumberFormat('en-IN', { style: 'currency', currency: 'INR', maximumFractionDigits: 0 }).format(Number(v || 0));
 

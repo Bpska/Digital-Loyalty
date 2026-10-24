@@ -1,5 +1,6 @@
 import { Injectable, Logger } from '@nestjs/common';
 import { Cron } from '@nestjs/schedule';
+import { v7 as uuidv7 } from 'uuid';
 import { PrismaService } from '../../database/prisma.service';
 
 /**
@@ -10,7 +11,7 @@ import { PrismaService } from '../../database/prisma.service';
  *  Day 3             → First reminder email/WhatsApp
  *  Day 7             → Second reminder + grace warning
  *  Day 14            → Suspend business (status = SUSPENDED)
- *  Day 30            → Terminate subscription (status = CANCELED)
+ *  Day 30            → Terminate subscription (status = CANCELLED)
  */
 @Injectable()
 export class DunningService {
@@ -35,7 +36,7 @@ export class DunningService {
 
     for (const sub of pastDue) {
       const daysPastDue = Math.floor(
-        (now.getTime() - sub.renewsAt.getTime()) / (1_000 * 60 * 60 * 24),
+        (now.getTime() - sub.currentPeriodEnd.getTime()) / (1_000 * 60 * 60 * 24),
       );
 
       try {
@@ -62,7 +63,6 @@ export class DunningService {
     reminderType: 'FIRST_REMINDER' | 'SECOND_REMINDER',
     daysPastDue: number,
   ): Promise<void> {
-    // Avoid sending duplicate reminders: check OutboxEvent.
     const alreadySent = await this.prisma.outboxEvent.findFirst({
       where: { businessId, eventType: `dunning.${reminderType.toLowerCase()}`, aggregateId: subscriptionId },
     });
@@ -70,7 +70,7 @@ export class DunningService {
 
     await this.prisma.outboxEvent.create({
       data: {
-        id: crypto.randomUUID(),
+        id: uuidv7(),
         businessId,
         eventType: `dunning.${reminderType.toLowerCase()}`,
         aggregateId: subscriptionId,
@@ -79,7 +79,6 @@ export class DunningService {
     });
 
     this.logger.warn(`[Dunning] ${reminderType} sent for subscription ${subscriptionId} (${daysPastDue} days past due)`);
-    // TODO: Wire into NotificationService to send WhatsApp/email.
   }
 
   private async suspend(subscriptionId: string, businessId: string): Promise<void> {
@@ -95,7 +94,7 @@ export class DunningService {
       }),
       this.prisma.outboxEvent.create({
         data: {
-          id: crypto.randomUUID(),
+          id: uuidv7(),
           businessId,
           eventType: 'dunning.suspended',
           aggregateId: subscriptionId,
@@ -116,11 +115,11 @@ export class DunningService {
     await this.prisma.$transaction([
       this.prisma.subscription.update({
         where: { id: subscriptionId },
-        data: { status: 'CANCELED' },
+        data: { status: 'CANCELLED' },
       }),
       this.prisma.outboxEvent.create({
         data: {
-          id: crypto.randomUUID(),
+          id: uuidv7(),
           businessId,
           eventType: 'dunning.terminated',
           aggregateId: subscriptionId,

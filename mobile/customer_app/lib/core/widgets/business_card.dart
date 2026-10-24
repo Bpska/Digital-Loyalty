@@ -3,6 +3,8 @@ import 'package:scanloyal_customer/core/theme/app_colors.dart';
 import 'package:scanloyal_customer/core/theme/app_radius.dart';
 import 'package:scanloyal_customer/core/theme/app_shadows.dart';
 import 'package:scanloyal_customer/core/theme/app_spacing.dart';
+import 'package:scanloyal_customer/core/image/image_url_optimizer.dart';
+import 'package:scanloyal_customer/core/widgets/app_network_image.dart';
 import 'package:scanloyal_customer/core/widgets/offer_badge.dart';
 
 class BusinessCard extends StatelessWidget {
@@ -49,16 +51,15 @@ class BusinessCard extends StatelessWidget {
               color: AppColors.primaryContainer,
               child: Stack(
                 children: [
-                  if (imageUrl != null && imageUrl!.isNotEmpty)
-                    Image.network(
-                      imageUrl!,
-                      width: double.infinity,
-                      height: 120,
-                      fit: BoxFit.cover,
-                      errorBuilder: (_, __, ___) => _buildPlaceholder(),
-                    )
-                  else
-                    _buildPlaceholder(),
+                  AppNetworkImage(
+                    imageUrl: imageUrl,
+                    width: double.infinity,
+                    height: 120,
+                    category: ImageCategory.merchantCard,
+                    fallbackIcon: Icons.storefront_rounded,
+                    placeholder: (_) => _buildPlaceholder(),
+                    errorWidget: (_) => _buildPlaceholder(),
+                  ),
                   if (activeOffer != null)
                     Positioned(
                       top: 10,

@@ -36,7 +36,7 @@ import {
   Bar
 } from 'recharts';
 import { KeyHint } from '@/components/ui/KeyHint';
-import { posApi, restaurantApi } from '@/lib/api';
+import { posApi, restaurantApi, hotelApi, loyaltyApi } from '@/lib/api';
 
 export default function ExecutiveDashboard() {
   const navigate = useNavigate();
@@ -52,6 +52,18 @@ export default function ExecutiveDashboard() {
   const [refreshing, setRefreshing] = useState(false);
   const [salesSummary, setSalesSummary] = useState({ grossSales: 0, count: 0, items: [] });
   const [activeTables, setActiveTables] = useState([]);
+  const [totalTablesCount, setTotalTablesCount] = useState(0);
+  const [hotelStats, setHotelStats] = useState({ totalRooms: 0, occupiedRooms: 0, revPar: 0, adr: 0, pendingCheckIns: 0 });
+  const [loyaltyStats, setLoyaltyStats] = useState({ members: 0, claims: 0, coupons: 0 });
+
+  const currentUser = React.useMemo(() => {
+    try {
+      const u = localStorage.getItem('user');
+      return u ? JSON.parse(u) : null;
+    } catch (e) {
+      return null;
+    }
+  }, []);
 
   const loadData = async () => {
     try {
@@ -60,6 +72,7 @@ export default function ExecutiveDashboard() {
 
       const floorPlan = await restaurantApi.getFloorPlan();
       if (floorPlan?.tables && Array.isArray(floorPlan.tables)) {
+        setTotalTablesCount(floorPlan.tables.length);
         const liveTables = floorPlan.tables
           .filter(t => t.activeSession || t.status === 'OCCUPIED')
           .map(t => ({
@@ -73,7 +86,45 @@ export default function ExecutiveDashboard() {
           }));
         setActiveTables(liveTables);
       } else {
+        setTotalTablesCount(0);
         setActiveTables([]);
+      }
+
+      if (modules.hotel) {
+        try {
+          const props = await hotelApi.getProperties();
+          const propList = Array.isArray(props) ? props : (props?.data || []);
+          if (propList.length > 0) {
+            const ops = await hotelApi.getOperationsDashboard(propList[0].id);
+            if (ops) {
+              setHotelStats({
+                totalRooms: ops.totalRooms || 0,
+                occupiedRooms: ops.occupiedRooms || 0,
+                revPar: ops.revPar || 0,
+                adr: ops.adr || 0,
+                pendingCheckIns: ops.pendingCheckIns || 0
+              });
+            }
+          }
+        } catch (he) {
+          // Graceful fallback to zeros
+        }
+      }
+
+      try {
+        const [rewards, coupons] = await Promise.all([
+          loyaltyApi.getRewards().catch(() => []),
+          loyaltyApi.getCoupons().catch(() => [])
+        ]);
+        const rewardList = Array.isArray(rewards) ? rewards : (rewards?.data || []);
+        const couponList = Array.isArray(coupons) ? coupons : (coupons?.data || []);
+        setLoyaltyStats({
+          members: rewardList.length,
+          claims: 0,
+          coupons: couponList.length
+        });
+      } catch (le) {
+        // Graceful fallback to zeros
       }
     } catch (e) {
       console.warn('Error loading executive data:', e);
@@ -92,6 +143,37 @@ export default function ExecutiveDashboard() {
 
   const grossSales = salesSummary.grossSales || 0;
   const billCount = salesSummary.count || 0;
+  const avgTicket = billCount > 0 ? Math.round(grossSales / billCount) : 0;
+
+  const dineInTotal = activeTables.reduce((acc, t) => acc + (t.amount || 0), 0);
+  const counterTotal = Math.max(0, grossSales - dineInTotal);
+  const dineInPct = grossSales > 0 ? Math.min(100, Math.round((dineInTotal / grossSales) * 100)) : (activeTables.length > 0 ? 100 : 0);
+  const counterPct = grossSales > 0 ? 100 - dineInPct : 0;
+
+  const totalTables = totalTablesCount || (activeTables.length > 0 ? activeTables.length : 0);
+  const tableOccRate = totalTables > 0 ? ((activeTables.length / totalTables) * 100).toFixed(1) : '0.0';
+  const totalCovers = activeTables.reduce((acc, t) => acc + (t.covers || 0), 0);
+  const totalKots = activeTables.reduce((acc, t) => acc + (t.kot || 0), 0);
+
+  const cashTenders = (salesSummary.items || [])
+    .filter(i => (i.paymentMethod || i.tender || '').toUpperCase() === 'CASH')
+    .reduce((acc, i) => acc + Number(i.grandTotal || i.total || i.amount || 0), 0);
+
+  const upiTenders = (salesSummary.items || [])
+    .filter(i => {
+      const m = (i.paymentMethod || i.tender || '').toUpperCase();
+      return m.includes('UPI') || m.includes('DIGITAL') || m.includes('ONLINE');
+    })
+    .reduce((acc, i) => acc + Number(i.grandTotal || i.total || i.amount || 0), 0);
+
+  const cardTenders = (salesSummary.items || [])
+    .filter(i => (i.paymentMethod || i.tender || '').toUpperCase().includes('CARD'))
+    .reduce((acc, i) => acc + Number(i.grandTotal || i.total || i.amount || 0), 0);
+
+  const hotelOccupancyRate = hotelStats.totalRooms > 0
+    ? ((hotelStats.occupiedRooms / hotelStats.totalRooms) * 100).toFixed(1)
+    : '0.0';
+
   const hourlySalesData = salesSummary.hourlyData && Array.isArray(salesSummary.hourlyData) && salesSummary.hourlyData.length > 0
     ? salesSummary.hourlyData
     : [
@@ -131,7 +213,7 @@ export default function ExecutiveDashboard() {
           <div className="flex items-center gap-2 px-3 py-1.5 rounded-2xl bg-teal-50 border border-teal-200 text-teal-900 text-xs">
             <span className="w-2 h-2 rounded-full bg-teal-600 animate-ping" />
             <span className="font-bold">Shift Active:</span>
-            <span className="text-teal-700">Amit (Cashier #02) · Since 07:30 AM IST</span>
+            <span className="text-teal-700">{currentUser?.name || 'Administrator'} · {currentUser?.role || 'Active Session'}</span>
           </div>
         </div>
 
@@ -210,12 +292,12 @@ export default function ExecutiveDashboard() {
               <span className="flex items-center gap-1">
                 <span className="w-2 h-2 rounded-full bg-amber-500" /> Dine-in Resto
               </span>
-              <span className="font-mono font-semibold text-slate-800">₹46,300</span>
+              <span className="font-mono font-semibold text-slate-800">₹{dineInTotal.toLocaleString('en-IN')}</span>
             </div>
             {/* Split Bar */}
             <div className="w-full h-1.5 rounded-full bg-slate-100 overflow-hidden flex mt-1">
-              <div className="h-full bg-teal-600 w-[63%]" />
-              <div className="h-full bg-amber-500 w-[37%]" />
+              <div className="h-full bg-teal-600 transition-all duration-300" style={{ width: `${counterPct}%` }} />
+              <div className="h-full bg-amber-500 transition-all duration-300" style={{ width: `${dineInPct}%` }} />
             </div>
           </div>
         </div>
@@ -228,26 +310,26 @@ export default function ExecutiveDashboard() {
                 Hotel Room Grid
               </span>
               <div className="text-2xl font-black text-slate-900 tracking-tight mt-1 flex items-baseline gap-1">
-                <span>38</span>
-                <span className="text-sm font-normal text-slate-400">/ 42 Rooms</span>
+                <span>{hotelStats.occupiedRooms}</span>
+                <span className="text-sm font-normal text-slate-400">/ {hotelStats.totalRooms} Rooms</span>
               </div>
             </div>
             <span className="px-2 py-0.5 rounded-full bg-teal-50 text-teal-700 font-bold text-[10px]">
-              90.5%
+              {hotelOccupancyRate}%
             </span>
           </div>
 
           <div className="mt-4 pt-3 border-t border-slate-100 space-y-1 text-[11px] text-slate-500">
             <div className="flex justify-between">
               <span>RevPAR:</span>
-              <span className="font-mono font-semibold text-slate-800">₹2,057</span>
+              <span className="font-mono font-semibold text-slate-800">₹{hotelStats.revPar.toLocaleString('en-IN')}</span>
             </div>
             <div className="flex justify-between">
               <span>Average Daily Rate (ADR):</span>
-              <span className="font-mono font-semibold text-slate-800">₹2,274</span>
+              <span className="font-mono font-semibold text-slate-800">₹{hotelStats.adr.toLocaleString('en-IN')}</span>
             </div>
             <div className="flex justify-between">
-              <span>4 Check-ins Pending</span>
+              <span>{hotelStats.pendingCheckIns} Check-ins Pending</span>
             </div>
           </div>
         </div>
@@ -260,27 +342,27 @@ export default function ExecutiveDashboard() {
                 Restaurant Dine-In
               </span>
               <div className="text-2xl font-black text-slate-900 tracking-tight mt-1 flex items-baseline gap-1">
-                <span>16</span>
-                <span className="text-sm font-normal text-slate-400">/ 22 Tables</span>
+                <span>{activeTables.length}</span>
+                <span className="text-sm font-normal text-slate-400">/ {totalTables} Tables</span>
               </div>
             </div>
             <span className="px-2 py-0.5 rounded-full bg-amber-50 text-amber-700 font-bold text-[10px]">
-              72.7%
+              {tableOccRate}%
             </span>
           </div>
 
           <div className="mt-4 pt-3 border-t border-slate-100 space-y-1 text-[11px] text-slate-500">
             <div className="flex justify-between">
               <span>Active KOT Tickets:</span>
-              <span className="font-mono font-bold text-amber-600">6 Kitchen</span>
+              <span className="font-mono font-bold text-amber-600">{totalKots} Kitchen</span>
             </div>
             <div className="flex justify-between">
-              <span>Average Table Turn:</span>
-              <span className="font-mono font-semibold text-slate-800">44 mins</span>
+              <span>Table Status:</span>
+              <span className="font-mono font-semibold text-slate-800">{activeTables.length > 0 ? 'Active Service' : 'Ready'}</span>
             </div>
             <div className="flex justify-between">
               <span>Today&apos;s Covers:</span>
-              <span className="font-mono font-semibold text-slate-800">142 Guests</span>
+              <span className="font-mono font-semibold text-slate-800">{totalCovers} Guests</span>
             </div>
           </div>
         </div>
@@ -293,27 +375,27 @@ export default function ExecutiveDashboard() {
                 Point of Sale Bills
               </span>
               <div className="text-2xl font-black text-slate-900 tracking-tight mt-1 flex items-baseline gap-1">
-                <span>142</span>
+                <span>{billCount}</span>
                 <span className="text-sm font-normal text-slate-400">receipts</span>
               </div>
             </div>
             <span className="px-2 py-0.5 rounded-full bg-blue-50 text-blue-700 font-bold text-[10px]">
-              Peak 48/hr
+              {billCount > 0 ? `${billCount} bills` : 'Live'}
             </span>
           </div>
 
           <div className="mt-4 pt-3 border-t border-slate-100 space-y-1 text-[11px] text-slate-500">
             <div className="flex justify-between">
               <span>Avg Ticket Size:</span>
-              <span className="font-mono font-semibold text-slate-800">₹326</span>
+              <span className="font-mono font-semibold text-slate-800">₹{avgTicket.toLocaleString('en-IN')}</span>
             </div>
             <div className="flex justify-between">
               <span>Cash Tenders:</span>
-              <span className="font-mono font-semibold text-slate-800">₹18,400</span>
+              <span className="font-mono font-semibold text-slate-800">₹{cashTenders.toLocaleString('en-IN')}</span>
             </div>
             <div className="flex justify-between">
               <span>UPI Instant Pay:</span>
-              <span className="font-mono font-semibold text-teal-700">₹28,150</span>
+              <span className="font-mono font-semibold text-teal-700">₹{upiTenders.toLocaleString('en-IN')}</span>
             </div>
           </div>
         </div>
@@ -326,27 +408,27 @@ export default function ExecutiveDashboard() {
                 Loyalty & Retention
               </span>
               <div className="text-2xl font-black text-slate-900 tracking-tight mt-1 flex items-baseline gap-1">
-                <span>1,280</span>
-                <span className="text-sm font-normal text-slate-400">members</span>
+                <span>{loyaltyStats.members}</span>
+                <span className="text-sm font-normal text-slate-400">rewards</span>
               </div>
             </div>
             <span className="px-2 py-0.5 rounded-full bg-purple-50 text-purple-700 font-bold text-[10px]">
-              +42 Today
+              {loyaltyStats.coupons} Coupons
             </span>
           </div>
 
           <div className="mt-4 pt-3 border-t border-slate-100 space-y-1 text-[11px] text-slate-500">
             <div className="flex justify-between">
-              <span>WhatsApp Receipts:</span>
-              <span className="font-mono font-semibold text-slate-800">94.2%</span>
+              <span>Available Coupons:</span>
+              <span className="font-mono font-semibold text-slate-800">{loyaltyStats.coupons} Offers</span>
             </div>
             <div className="flex justify-between">
               <span>Redeemed Vouchers:</span>
-              <span className="font-mono font-semibold text-slate-800">18 Claims</span>
+              <span className="font-mono font-semibold text-slate-800">{loyaltyStats.claims} Claims</span>
             </div>
             <div className="flex justify-between">
-              <span>Repeat Customer Rate:</span>
-              <span className="font-mono font-bold text-purple-700">62.8%</span>
+              <span>Loyalty Sync:</span>
+              <span className="font-mono font-bold text-purple-700">Realtime</span>
             </div>
           </div>
         </div>
@@ -417,10 +499,42 @@ export default function ExecutiveDashboard() {
                     <span className="w-2.5 h-2.5 rounded-full bg-teal-600" />
                     UPI / Digital Pay
                   </span>
-                  <span className="font-mono text-slate-900 font-bold">100% · ₹{grossSales.toLocaleString('en-IN')}</span>
+                  <span className="font-mono text-slate-900 font-bold">
+                    {grossSales > 0 ? Math.round((upiTenders / grossSales) * 100) : 0}% · ₹{upiTenders.toLocaleString('en-IN')}
+                  </span>
                 </div>
                 <div className="w-full h-2 rounded-full bg-slate-100 overflow-hidden">
-                  <div className="h-full bg-teal-600 rounded-full" style={{ width: grossSales > 0 ? '100%' : '0%' }} />
+                  <div className="h-full bg-teal-600 rounded-full transition-all duration-300" style={{ width: grossSales > 0 ? `${Math.round((upiTenders / grossSales) * 100)}%` : '0%' }} />
+                </div>
+              </div>
+
+              <div>
+                <div className="flex items-center justify-between text-xs font-semibold mb-1">
+                  <span className="flex items-center gap-1.5 text-slate-700">
+                    <span className="w-2.5 h-2.5 rounded-full bg-emerald-600" />
+                    Cash Tenders
+                  </span>
+                  <span className="font-mono text-slate-900 font-bold">
+                    {grossSales > 0 ? Math.round((cashTenders / grossSales) * 100) : 0}% · ₹{cashTenders.toLocaleString('en-IN')}
+                  </span>
+                </div>
+                <div className="w-full h-2 rounded-full bg-slate-100 overflow-hidden">
+                  <div className="h-full bg-emerald-600 rounded-full transition-all duration-300" style={{ width: grossSales > 0 ? `${Math.round((cashTenders / grossSales) * 100)}%` : '0%' }} />
+                </div>
+              </div>
+
+              <div>
+                <div className="flex items-center justify-between text-xs font-semibold mb-1">
+                  <span className="flex items-center gap-1.5 text-slate-700">
+                    <span className="w-2.5 h-2.5 rounded-full bg-blue-600" />
+                    Cards & Other
+                  </span>
+                  <span className="font-mono text-slate-900 font-bold">
+                    {grossSales > 0 ? Math.round((cardTenders / grossSales) * 100) : 0}% · ₹{cardTenders.toLocaleString('en-IN')}
+                  </span>
+                </div>
+                <div className="w-full h-2 rounded-full bg-slate-100 overflow-hidden">
+                  <div className="h-full bg-blue-600 rounded-full transition-all duration-300" style={{ width: grossSales > 0 ? `${Math.round((cardTenders / grossSales) * 100)}%` : '0%' }} />
                 </div>
               </div>
             </div>
