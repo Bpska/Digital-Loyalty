@@ -230,7 +230,7 @@ class _AskAiModalState extends State<AskAiModal> {
                   const SizedBox(width: 8),
                   IconButton.filled(
                     onPressed: () => _sendQuery(_promptController.text),
-                    style: IconButton.filled(
+                    style: IconButton.styleFrom(
                       backgroundColor: SuperAppTheme.primaryEmerald,
                       foregroundColor: Colors.white,
                     ),

@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:scanloyal_customer/core/theme/app_colors.dart';
 import 'package:scanloyal_customer/core/theme/app_radius.dart';
@@ -6,15 +7,16 @@ import 'package:scanloyal_customer/core/theme/app_shadows.dart';
 import 'package:scanloyal_customer/core/theme/app_spacing.dart';
 import 'package:scanloyal_customer/core/theme/app_typography.dart';
 import 'package:scanloyal_customer/core/theme/custom_theme_extension.dart';
+import 'package:scanloyal_customer/features/dashboard/presentation/dashboard_controller.dart';
 
-class WalletScreen extends StatefulWidget {
+class WalletScreen extends ConsumerStatefulWidget {
   const WalletScreen({super.key});
 
   @override
-  State<WalletScreen> createState() => _WalletScreenState();
+  ConsumerState<WalletScreen> createState() => _WalletScreenState();
 }
 
-class _WalletScreenState extends State<WalletScreen> {
+class _WalletScreenState extends ConsumerState<WalletScreen> {
   int _selectedTabIndex = 0;
   String _selectedFilter = 'closest';
 
@@ -88,6 +90,33 @@ class _WalletScreenState extends State<WalletScreen> {
   @override
   Widget build(BuildContext context) {
     final customColors = context.customColors;
+    final dashboardAsync = ref.watch(dashboardControllerProvider);
+    final userWallets = dashboardAsync.value?.wallets ?? [];
+
+    final displayCards = userWallets.isNotEmpty
+        ? userWallets.map((w) {
+            final pts = w.points;
+            final stamps = (pts ~/ 50).clamp(1, 10);
+            return _LoyaltyCardData(
+              id: w.businessId,
+              businessName: w.businessName,
+              distance: '0.8 km',
+              category: w.rewardTitle.isNotEmpty ? w.rewardTitle : 'Restaurant',
+              locality: 'Local Area',
+              points: pts,
+              collectedStamps: stamps,
+              totalStamps: 10,
+              rewardText: '${10 - stamps} more visits to reward voucher',
+              targetPerkIcon: Icons.loyalty_rounded,
+              daysToReset: 30,
+              progressPercentage: (stamps * 10).clamp(10, 100),
+              icon: Icons.storefront_rounded,
+              iconColor: AppColors.primary,
+            );
+          }).toList()
+        : _cards;
+
+    final totalPoints = displayCards.fold<int>(0, (sum, c) => sum + c.points);
 
     return Scaffold(
       backgroundColor: AppColors.background,
@@ -124,7 +153,7 @@ class _WalletScreenState extends State<WalletScreen> {
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
             // Top Passbook Banner (Saffron Gradient)
-            _buildPassbookBanner(context, customColors),
+            _buildPassbookBanner(context, customColors, totalPoints, displayCards.length),
 
             const SizedBox(height: AppSpacing.md),
 
@@ -144,9 +173,9 @@ class _WalletScreenState extends State<WalletScreen> {
               ListView.builder(
                 shrinkWrap: true,
                 physics: const NeverScrollableScrollPhysics(),
-                itemCount: _cards.length,
+                itemCount: displayCards.length,
                 itemBuilder: (context, index) =>
-                    _buildLoyaltyCard(context, _cards[index]),
+                    _buildLoyaltyCard(context, displayCards[index]),
               ),
             ] else if (_selectedTabIndex == 1) ...[
               _buildRewardsTabPlaceholder(context),
@@ -173,8 +202,10 @@ class _WalletScreenState extends State<WalletScreen> {
 
   Widget _buildPassbookBanner(
     BuildContext context,
-    AppCustomColors customColors,
-  ) {
+    AppCustomColors customColors, [
+    int totalPoints = 1240,
+    int spotCount = 4,
+  ]) {
     return Container(
       decoration: BoxDecoration(
         gradient: const LinearGradient(
@@ -254,7 +285,7 @@ class _WalletScreenState extends State<WalletScreen> {
               ),
               const SizedBox(height: AppSpacing.xs),
               Text(
-                'Total balance across 4 local spots',
+                'Total balance across $spotCount local spots',
                 style: AppTypography.bodySmall.copyWith(
                   color: Colors.white.withValues(alpha: 0.9),
                 ),
@@ -265,7 +296,7 @@ class _WalletScreenState extends State<WalletScreen> {
                 textBaseline: TextBaseline.alphabetic,
                 children: [
                   Text(
-                    '1,240',
+                    totalPoints.toString(),
                     style: AppTypography.displayLarge.copyWith(
                       color: Colors.white,
                       fontWeight: FontWeight.w800,

@@ -292,7 +292,19 @@ GoRouter createRouter() => GoRouter(
     ),
     GoRoute(
       path: '/scan/success',
-      builder: (_, __) => const CheckInSuccessScreen(),
+      builder: (_, state) {
+        final extra = state.extra;
+        if (extra is Map<String, dynamic>) {
+          return CheckInSuccessScreen(
+            merchantName: extra['businessName'] as String? ?? 'Masala Brew Café',
+            location: extra['branchName'] as String? ?? 'Saheed Nagar, Bhubaneswar',
+            tableNumber: extra['tableNumber'] as String? ?? 'Table 4',
+            pointsEarned: extra['pointsEarned'] as int? ?? 25,
+            totalPoints: extra['totalPoints'] as int? ?? 365,
+          );
+        }
+        return const CheckInSuccessScreen();
+      },
     ),
     GoRoute(
       path: '/scan/check_in_pending_approval',

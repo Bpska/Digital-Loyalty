@@ -1,12 +1,23 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:scanloyal_customer/features/ordering/domain/ordering_models.dart';
+import 'package:scanloyal_customer/features/ordering/presentation/ordering_controller.dart';
 import 'package:scanloyal_customer/features/superapp/screens/super_home_screen.dart';
 import 'package:scanloyal_customer/features/superapp/screens/super_welcome_screen.dart';
 import 'package:scanloyal_customer/features/superapp/superapp_providers.dart';
 import 'package:scanloyal_customer/features/superapp/superapp_theme.dart';
 import 'package:scanloyal_customer/features/superapp/widgets/dynamic_bottom_nav_bar.dart';
+import 'package:uuid/uuid.dart';
 
-final isUserLoggedInProvider = StateProvider<bool>((ref) => false);
+class IsUserLoggedInNotifier extends Notifier<bool> {
+  @override
+  bool build() => false;
+  @override
+  set state(bool val) => super.state = val;
+}
+
+final isUserLoggedInProvider =
+    NotifierProvider<IsUserLoggedInNotifier, bool>(IsUserLoggedInNotifier.new);
 
 class SuperAppRootScreen extends ConsumerWidget {
   const SuperAppRootScreen({super.key});
@@ -15,7 +26,6 @@ class SuperAppRootScreen extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final isLoggedIn = ref.watch(isUserLoggedInProvider);
     final activeRole = ref.watch(appRoleProvider);
-    final navMode = ref.watch(navModeProvider);
     final activeTabIndex = ref.watch(bottomNavIndexProvider);
 
     if (!isLoggedIn) {
@@ -79,12 +89,12 @@ class SuperAppRootScreen extends ConsumerWidget {
               ? _buildStockErpView(context)
               : activeTab == 3
                   ? _buildDealerPoView(context)
-                  : _buildFastPosBillingView(context),
+                  : _buildFastPosBillingView(context, ref),
       bottomNavigationBar: const DynamicBottomNavBar(),
     );
   }
 
-  Widget _buildFastPosBillingView(BuildContext context) {
+  Widget _buildFastPosBillingView(BuildContext context, WidgetRef ref) {
     final menuItems = [
       {'name': 'Espresso Double Shot', 'price': 120, 'code': 'BEV-01'},
       {'name': 'Caffe Latte (Large)', 'price': 180, 'code': 'BEV-02'},
@@ -204,13 +214,57 @@ class SuperAppRootScreen extends ConsumerWidget {
                   ),
                 ),
                 ElevatedButton.icon(
-                  onPressed: () {
+                  onPressed: () async {
                     ScaffoldMessenger.of(context).showSnackBar(
                       const SnackBar(
                         content: Text('KOT #14 Dispatched to Kitchen & UPI Soundbox Paid!'),
                         backgroundColor: SuperAppTheme.primaryEmerald,
                       ),
                     );
+
+                    try {
+                      final orderingRepo = ref.read(orderingRepositoryProvider);
+                      await orderingRepo.placeOrder(
+                        tableNumber: 'Table #04',
+                        items: const [
+                          OrderCartItem(
+                            menuItem: RestaurantMenuItem(
+                              id: 'pos-bev-01',
+                              name: 'Espresso Double Shot',
+                              description: 'Rich dark roast',
+                              price: 120.0,
+                              category: 'Beverages',
+                            ),
+                            quantity: 1,
+                          ),
+                          OrderCartItem(
+                            menuItem: RestaurantMenuItem(
+                              id: 'pos-bev-02',
+                              name: 'Caffe Latte (Large)',
+                              description: 'Steamed milk with double shot espresso',
+                              price: 180.0,
+                              category: 'Beverages',
+                            ),
+                            quantity: 1,
+                          ),
+                          OrderCartItem(
+                            menuItem: RestaurantMenuItem(
+                              id: 'pos-des-01',
+                              name: 'Odia Chenna Poda Cake',
+                              description: 'Traditional caramelized cottage cheese cake',
+                              price: 150.0,
+                              category: 'Desserts',
+                            ),
+                            quantity: 1,
+                          ),
+                        ],
+                        instructions: 'Merchant Counter Fast POS Terminal #01',
+                        operationId: const Uuid().v4(),
+                      );
+                      debugPrint('POS invoice successfully persisted to backend database');
+                    } catch (e) {
+                      debugPrint('POS backend dispatch note: $e (local mode logged)');
+                    }
                   },
                   icon: const Icon(Icons.print_rounded, size: 16),
                   label: const Text('Send KOT & Settle'),

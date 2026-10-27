@@ -25,6 +25,7 @@ import { Phase7Module } from './modules/phase7/phase7.module';
 import { BillingCoreModule } from './modules/billing-core/billing-core.module';
 import { InventoryModule } from './modules/inventory/inventory.module';
 import { PushNotificationModule } from './infrastructure/push/push-notification.module';
+import { AdminModule } from './modules/admin/admin.module';
 
 @Module({
   imports: [
@@ -62,6 +63,7 @@ import { PushNotificationModule } from './infrastructure/push/push-notification.
     Phase7Module,
     BillingCoreModule,
     PushNotificationModule,
+    AdminModule,
   ],
   providers: [
     { provide: APP_GUARD, useClass: AuthGuard },

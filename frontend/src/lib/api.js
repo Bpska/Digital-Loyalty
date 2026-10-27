@@ -1,175 +1,15 @@
-import axios from "axios";
+import { httpClient, API_URL, getImageUrl, safeApiCall, executeWithRetry } from '@/core/api/httpClient';
 
-// Standard Backend API URL configured for NestJS backend (apps/api) & mobile Flutter backend
-// Same-origin by default. Vite proxies /api to the Nest API during development.
-// VITE_API_URL remains available for intentionally separate production origins.
-export const API_URL = import.meta.env.VITE_API_URL || "/api/v1";
+export { API_URL, getImageUrl, safeApiCall, executeWithRetry };
+export const api = httpClient;
+export const apiClient = httpClient;
+export default httpClient;
 
-export const getImageUrl = (url) => {
-  if (!url) return null;
-  if (url.startsWith("http://") || url.startsWith("https://")) return url;
-  const baseUrl = API_URL.replace("/api/v1", "");
-  return `${baseUrl}${url}`;
-};
-
-export const api = axios.create({
-  baseURL: API_URL,
-  withCredentials: true, // Crucial for sending httpOnly cookies (Access and Refresh Tokens)
-  headers: {
-    "Content-Type": "application/json",
-  },
-});
-
-// Request interceptor to add access token from localStorage
-api.interceptors.request.use(
-  (config) => {
-    if (config.method?.toLowerCase() === "get") {
-      if (/^\/businesses\/[^/]+$/.test(config.url || "")) {
-        config.url = "/tenancy/current";
-      }
-    }
-    if (typeof window !== "undefined") {
-      const token = localStorage.getItem("accessToken");
-      if (token && config.headers) {
-        config.headers.Authorization = `Bearer ${token}`;
-      }
-    }
-    return config;
-  },
-  (error) => {
-    return Promise.reject(error);
-  }
-);
-
-// Response interceptor to handle token refresh automatically on 401
-let isRefreshing = false;
-let failedQueue = [];
-
-const processQueue = (error, token = null) => {
-  failedQueue.forEach((prom) => {
-    if (error) {
-      prom.reject(error);
-    } else {
-      prom.resolve(token);
-    }
-  });
-  failedQueue = [];
-};
-
-api.interceptors.response.use(
-  (response) => {
-    const payload = response.data;
-    // The legacy frontend reads API results from `res.data`, while the NestJS
-    // API returns resources directly. Preserve direct fields for auth and add
-    // a data envelope for existing dashboard queries.
-    if (payload && typeof payload === "object" && !payload.success) {
-      return Array.isArray(payload)
-        ? { success: true, data: payload }
-        : { ...payload, success: true, data: payload };
-    }
-    return payload;
-  },
-  async (error) => {
-    const originalRequest = error.config;
-    const requestUrl = originalRequest?.url || "";
-    const isPublicAuthRequest = [
-      "/auth/login",
-      "/auth/register/customer",
-      "/auth/register/business",
-      "/auth/register",
-      "/auth/refresh",
-      "/auth/otp/send",
-      "/auth/otp/verify",
-    ].some((path) => requestUrl.includes(path));
-
-    // Avoid infinite loop if refreshing fails
-    if (originalRequest?.url?.includes?.("/auth/refresh")) {
-      if (typeof window !== "undefined") {
-        localStorage.removeItem("accessToken");
-        localStorage.removeItem("user");
-        window.dispatchEvent(new Event("auth-changed"));
-      }
-      return Promise.reject(error);
-    }
-
-    if (error?.response?.status === 401 && !originalRequest._retry && !isPublicAuthRequest) {
-      if (isRefreshing) {
-        return new Promise((resolve, reject) => {
-          failedQueue.push({ resolve, reject });
-        })
-          .then((token) => {
-            originalRequest.headers.Authorization = `Bearer ${token}`;
-            return api(originalRequest);
-          })
-          .catch((err) => {
-            return Promise.reject(err);
-          });
-      }
-
-      originalRequest._retry = true;
-      isRefreshing = true;
-
-      try {
-        const refreshToken = typeof window !== "undefined"
-          ? localStorage.getItem("refreshToken")
-          : null;
-        if (!refreshToken) throw new Error("No refresh token is available");
-
-        const refreshResponse = await axios.post(
-          `${API_URL}/auth/refresh`,
-          { refreshToken },
-          { withCredentials: true }
-        );
-
-        const refreshPayload = refreshResponse.data?.data || refreshResponse.data;
-        const newAccessToken = refreshPayload.accessToken;
-        const newRefreshToken = refreshPayload.refreshToken;
-        if (!newAccessToken) throw new Error("Refresh response did not include an access token");
-        
-        if (typeof window !== "undefined") {
-          localStorage.setItem("accessToken", newAccessToken);
-          if (newRefreshToken) localStorage.setItem("refreshToken", newRefreshToken);
-        }
-
-        api.defaults.headers.common.Authorization = `Bearer ${newAccessToken}`;
-        originalRequest.headers.Authorization = `Bearer ${newAccessToken}`;
-
-        processQueue(null, newAccessToken);
-        isRefreshing = false;
-
-        return api(originalRequest);
-      } catch (refreshError) {
-        processQueue(refreshError, null);
-        isRefreshing = false;
-
-        // Clear local storage and redirect if auth fails
-        if (typeof window !== "undefined") {
-          localStorage.removeItem("accessToken");
-          localStorage.removeItem("user");
-          localStorage.removeItem("refreshToken");
-          window.dispatchEvent(new Event("auth-changed"));
-        }
-        return Promise.reject(refreshError);
-      }
-    }
-
-    return Promise.reject(error?.response?.data || error);
-  }
-);
 
 // ─────────────────────────────────────────────────────────────────────────────
 // DOMAIN-SPECIFIC API CLIENTS (Connected with NestJS / Mobile API & Safe Fallback)
 // ─────────────────────────────────────────────────────────────────────────────
 
-// Helper to safely execute an API call with fallback
-async function safeApiCall(fn, fallbackData = null) {
-  try {
-    return await fn();
-  } catch (err) {
-    console.warn("[KLYRO API fallback activated]:", err?.message || err);
-    return fallbackData;
-  }
-}
 
 // 1. Auth & Identity API
 export const authApi = {
@@ -232,22 +72,49 @@ export const restaurantApi = {
 export const hotelApi = {
   getProperties: () => safeApiCall(() => api.get("/business/hotel/properties"), []),
   getProperty: (id) => safeApiCall(() => api.get(`/business/hotel/properties/${id}`), null),
+  createProperty: (data) => api.post("/business/hotel/properties", data),
+  updateProperty: (id, data) => api.patch(`/business/hotel/properties/${id}`, data),
   getPublicProperties: () => safeApiCall(() => api.get("/public/hotels/properties"), []),
   getPublicProperty: (id) => safeApiCall(() => api.get(`/public/hotels/properties/${id}`), null),
   getPublicQuote: (propertyId, payload) => api.post(`/public/hotels/${propertyId}/quotes`, payload),
+  verifyQuote: (quoteId, signature) => api.post(`/public/hotels/quotes/${quoteId}/verify`, { signature }),
+  createHold: (payload) => api.post("/customer/hotel/holds", payload),
+  confirmBooking: (holdId, payload) => api.post(`/customer/hotel/holds/${holdId}/confirm`, payload),
   getBookings: (params) => safeApiCall(() => api.get("/business/hotel/bookings", { params }), []),
   getBookingDetail: (id) => safeApiCall(() => api.get(`/business/hotel/bookings/${id}`), null),
-  createBooking: (booking) => api.post("/customer/hotel/holds", booking),
+  updateBookingStatus: (id, payload) => api.patch(`/business/hotel/bookings/${id}/status`, payload),
+  createRoomType: (propertyId, data) => api.post(`/business/hotel/properties/${propertyId}/room-types`, data),
+  updateRoomType: (id, data) => api.patch(`/business/hotel/room-types/${id}`, data),
+  createRoom: (propertyId, data) => api.post(`/business/hotel/properties/${propertyId}/rooms`, data),
+  updateRoom: (id, data) => api.patch(`/business/hotel/rooms/${id}`, data),
+  createRatePlan: (propertyId, data) => api.post(`/business/hotel/properties/${propertyId}/rate-plans`, data),
+  updateRatePlan: (id, data) => api.patch(`/business/hotel/rate-plans/${id}`, data),
   getOperationsDashboard: (propertyId) =>
     safeApiCall(() => api.get("/business/hotel/operations/dashboard", { params: { propertyId } }), null),
-  getHousekeepingBoard: (propertyId) =>
-    safeApiCall(() => api.get("/business/hotel/operations/housekeeping", { params: { propertyId } }), []),
+  assignRooms: (bookingId, assignments) =>
+    api.post(`/business/hotel/operations/bookings/${bookingId}/assign-rooms`, { assignments }),
+  checkInGuest: (bookingId, payload = { identityVerified: true }) =>
+    api.post(`/business/hotel/operations/bookings/${bookingId}/check-in`, payload),
   getFolio: (bookingId) =>
     safeApiCall(() => api.get(`/business/hotel/operations/bookings/${bookingId}/folio`), null),
-  checkInGuest: (bookingId, payload = {}) =>
-    api.post(`/business/hotel/operations/bookings/${bookingId}/check-in`, payload),
+  addCharge: (bookingId, charge) =>
+    api.post(`/business/hotel/operations/bookings/${bookingId}/folio/charges`, charge),
+  addPayment: (bookingId, payment) =>
+    api.post(`/business/hotel/operations/bookings/${bookingId}/folio/payments`, payment),
   checkOutFolio: (bookingId) =>
-    api.post(`/business/hotel/operations/bookings/${bookingId}/check-out`)
+    api.post(`/business/hotel/operations/bookings/${bookingId}/check-out`),
+  getHousekeepingBoard: (propertyId) =>
+    safeApiCall(() => api.get("/business/hotel/operations/housekeeping", { params: { propertyId } }), []),
+  updateHousekeepingTask: (id, update) =>
+    api.put(`/business/hotel/operations/housekeeping/${id}`, update),
+  getAriCalendar: (propertyId, params) =>
+    safeApiCall(() => api.get(`/business/hotel/properties/${propertyId}/ari`, { params }), null),
+  bulkUpdateAri: (propertyId, payload) =>
+    api.post(`/business/hotel/properties/${propertyId}/ari/bulk`, payload),
+  undoLastAri: (propertyId) =>
+    api.post(`/business/hotel/properties/${propertyId}/ari/undo-last`),
+  generateAri: (propertyId, days = 400) =>
+    api.post(`/business/hotel/properties/${propertyId}/ari/generate`, { days }),
 };
 
 // 6. Inventory & Supply Chain API
@@ -272,7 +139,9 @@ export const loyaltyApi = {
   getCoupons: () => safeApiCall(() => api.get("/customer/coupons"), []),
   getNotifications: () => safeApiCall(() => api.get("/customer/notifications"), []),
   verifyCustomerQrCheckin: (payload) => api.post("/checkins", payload),
+  getLoyaltyProgram: () => safeApiCall(() => api.get("/business/phase7/loyalty/program"), null),
   configureLoyaltyProgram: (dto) => api.post("/business/phase7/loyalty/program", dto),
+  getLoyaltyWallets: () => safeApiCall(() => api.get("/business/phase7/loyalty/wallets"), []),
   adjustLoyalty: (dto, idempotencyKey) =>
     api.post("/business/phase7/loyalty/adjust", dto, {
       headers: { "Idempotency-Key": idempotencyKey || (typeof crypto !== "undefined" && crypto.randomUUID ? crypto.randomUUID() : `adjust-${Date.now()}`) },
@@ -283,28 +152,6 @@ export const loyaltyApi = {
     }),
 };
 
-/**
- * Bounded exponential backoff retry runner for network operations.
- */
-export async function executeWithRetry(operationFn, options = {}) {
-  const { maxRetries = 3, initialDelayMs = 800, maxDelayMs = 4000, shouldRetry = null } = options;
-  let attempt = 0;
-  while (true) {
-    try {
-      return await operationFn();
-    } catch (err) {
-      attempt++;
-      const isRetryable = shouldRetry
-        ? shouldRetry(err)
-        : (!err.response || err.response.status >= 500 || err.code === 'ECONNABORTED' || err.message?.includes('timeout'));
-      if (attempt >= maxRetries || !isRetryable) {
-        throw err;
-      }
-      const delay = Math.min(maxDelayMs, initialDelayMs * Math.pow(2, attempt - 1) + Math.random() * 200);
-      await new Promise((res) => setTimeout(res, delay));
-    }
-  }
-}
 
 // 8. Business Reports & Multi-Branch Analytics API
 export const reportsApi = {

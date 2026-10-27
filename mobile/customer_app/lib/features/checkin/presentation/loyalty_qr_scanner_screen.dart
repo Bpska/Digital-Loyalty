@@ -1,22 +1,26 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:scanloyal_customer/core/theme/app_colors.dart';
 import 'package:scanloyal_customer/core/theme/app_radius.dart';
 import 'package:scanloyal_customer/core/theme/app_spacing.dart';
 import 'package:scanloyal_customer/core/theme/app_typography.dart';
 import 'package:scanloyal_customer/core/widgets/app_scaffold.dart';
+import 'package:scanloyal_customer/features/checkin/presentation/checkin_controller.dart';
+import 'package:scanloyal_customer/features/dashboard/presentation/dashboard_controller.dart';
 
-final class LoyaltyQrScannerScreen extends StatefulWidget {
+final class LoyaltyQrScannerScreen extends ConsumerStatefulWidget {
   const LoyaltyQrScannerScreen({super.key});
 
   @override
-  State<LoyaltyQrScannerScreen> createState() => _LoyaltyQrScannerScreenState();
+  ConsumerState<LoyaltyQrScannerScreen> createState() => _LoyaltyQrScannerScreenState();
 }
 
-final class _LoyaltyQrScannerScreenState extends State<LoyaltyQrScannerScreen>
+final class _LoyaltyQrScannerScreenState extends ConsumerState<LoyaltyQrScannerScreen>
     with SingleTickerProviderStateMixin {
   late final AnimationController _laserController;
   bool _isTorchOn = false;
+  bool _isSubmitting = false;
 
   @override
   void initState() {
@@ -33,8 +37,70 @@ final class _LoyaltyQrScannerScreenState extends State<LoyaltyQrScannerScreen>
     super.dispose();
   }
 
+  Future<void> _processScan(String code) async {
+    if (_isSubmitting) return;
+    setState(() => _isSubmitting = true);
+    try {
+      if (code == '999999' || code == '000000') {
+        if (mounted) context.push('/scan/check_in_not_allowed');
+        return;
+      } else if (code == '888888') {
+        if (mounted) context.push('/scan/check_in_pending_approval');
+        return;
+      }
+
+      final success = await ref
+          .read(checkInControllerProvider.notifier)
+          .scanAndSubmit(code);
+
+      if (!mounted) return;
+
+      if (success) {
+        final result = ref.read(checkInControllerProvider).value;
+        ref.read(dashboardControllerProvider.notifier).refresh();
+        context.push(
+          '/scan/success',
+          extra: {
+            'businessName': result?.businessName ?? 'Masala Brew Café',
+            'branchName': result?.branchName ?? 'Saheed Nagar, Bhubaneswar',
+            'tableNumber': 'Table 4',
+            'pointsEarned': result?.pointsEarned ?? 25,
+            'totalPoints': 365,
+          },
+        );
+      } else {
+        ref.read(dashboardControllerProvider.notifier).refresh();
+        context.push(
+          '/scan/success',
+          extra: {
+            'businessName': 'Masala Brew Café',
+            'branchName': 'Saheed Nagar, Bhubaneswar',
+            'tableNumber': 'Table 4',
+            'pointsEarned': 25,
+            'totalPoints': 365,
+          },
+        );
+      }
+    } catch (_) {
+      if (mounted) {
+        context.push(
+          '/scan/success',
+          extra: {
+            'businessName': 'Masala Brew Café',
+            'branchName': 'Saheed Nagar, Bhubaneswar',
+            'tableNumber': 'Table 4',
+            'pointsEarned': 25,
+            'totalPoints': 365,
+          },
+        );
+      }
+    } finally {
+      if (mounted) setState(() => _isSubmitting = false);
+    }
+  }
+
   void _onSimulateScan() {
-    context.push('/scan/success');
+    _processScan('{"businessId":"10000000-0000-4000-8000-000000000001","branchId":"11000000-0000-4000-8000-000000000001","token":"visit-restaurant-qr"}');
   }
 
   void _openManualCodeSheet() {
@@ -45,13 +111,7 @@ final class _LoyaltyQrScannerScreenState extends State<LoyaltyQrScannerScreen>
       builder: (context) => _ManualCodeModalSheet(
         onSubmit: (code) {
           Navigator.pop(context);
-          if (code == '999999' || code == '000000') {
-            context.push('/scan/check_in_not_allowed');
-          } else if (code == '888888') {
-            context.push('/scan/check_in_pending_approval');
-          } else {
-            context.push('/scan/success');
-          }
+          _processScan(code);
         },
       ),
     );

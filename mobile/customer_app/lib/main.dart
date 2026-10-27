@@ -1,12 +1,13 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
-import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:scanloyal_customer/app/bootstrap.dart';
+import 'package:scanloyal_customer/core/config/app_environment.dart';
 import 'package:scanloyal_customer/features/superapp/superapp_root_screen.dart';
 import 'package:scanloyal_customer/features/superapp/superapp_theme.dart';
 
 /// Entry point for the Unified Super Application (Grab Super-App DNA).
-/// Combines Consumer Services, Merchant POS/ERP Mode, and Driver Partner Mode.
-void main() {
+/// Bootstraps backend API client, SecureSessionStore, Drift DB, and all Nest repositories.
+Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
   SystemChrome.setSystemUIOverlayStyle(
     const SystemUiOverlayStyle(
@@ -15,10 +16,9 @@ void main() {
     ),
   );
 
-  runApp(
-    const ProviderScope(
-      child: UnifiedSuperApp(),
-    ),
+  await bootstrap(
+    AppEnvironment.dev(),
+    rootWidget: const UnifiedSuperApp(),
   );
 }
 

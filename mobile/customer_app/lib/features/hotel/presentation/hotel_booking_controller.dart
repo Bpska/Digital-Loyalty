@@ -16,6 +16,11 @@ final hotelPropertyDetailsProvider = FutureProvider.autoDispose.family<HotelProp
   return repo.getPropertyDetails(id);
 });
 
+final publicHotelPropertiesProvider = FutureProvider.autoDispose<List<HotelProperty>>((ref) async {
+  final repo = ref.watch(hotelRepositoryProvider);
+  return repo.searchProperties();
+});
+
 final class HotelBookingState {
   const HotelBookingState({
     this.isLoading = false,

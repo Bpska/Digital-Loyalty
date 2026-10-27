@@ -228,13 +228,110 @@ export class CustomerService {
     if (!branch) throw new DomainException(ErrorCode.RESOURCE_NOT_FOUND, 'Business branch not found', HttpStatus.NOT_FOUND);
     const checkInId = uuidv7();
     const occurredAt = new Date();
+
+    // 1. Check Redis for visit check-in deduplication (1 visit reward per business per day)
+    const todayStr = occurredAt.toISOString().slice(0, 10);
+    const visitKey = `loyalty:visit:${userId}:${branch.businessId}:${todayStr}`;
+    const alreadyVisitedToday = await this.cache.get<boolean>(visitKey);
+
+    // 2. Fetch business Loyalty Program
+    const program = await this.prisma.loyaltyProgram.findUnique({
+      where: { businessId: branch.businessId },
+    });
+
+    // 3. Loyalty point calculation
+    const earnRate = program?.earnPointsPerRupee ? Number(program.earnPointsPerRupee) : 0.10;
+    const spendPoints = dto.billAmount && dto.billAmount > 0 ? Math.floor(dto.billAmount * earnRate) : 0;
+    const visitPoints = alreadyVisitedToday ? 0 : 25;
+    const totalPointsEarned = spendPoints + visitPoints;
+
+    // 4. Update or Upsert customer LoyaltyWallet and create LoyaltyTransaction
+    let wallet = await this.prisma.loyaltyWallet.findUnique({
+      where: { businessId_customerId: { businessId: branch.businessId, customerId: userId } },
+    });
+
+    if (totalPointsEarned > 0) {
+      if (!wallet) {
+        wallet = await this.prisma.loyaltyWallet.create({
+          data: {
+            id: uuidv7(),
+            businessId: branch.businessId,
+            customerId: userId,
+            pointsBalance: totalPointsEarned,
+            lifetimeEarned: totalPointsEarned,
+            lifetimeRedeemed: 0,
+            version: 1,
+          },
+        });
+      } else {
+        wallet = await this.prisma.loyaltyWallet.update({
+          where: { id: wallet.id },
+          data: {
+            pointsBalance: { increment: totalPointsEarned },
+            lifetimeEarned: { increment: totalPointsEarned },
+            version: { increment: 1 },
+          },
+        });
+      }
+
+      const redemptionVal = program?.redemptionValuePerPoint
+        ? new Prisma.Decimal(totalPointsEarned).mul(program.redemptionValuePerPoint)
+        : new Prisma.Decimal(totalPointsEarned * 0.25);
+
+      await this.prisma.loyaltyTransaction.create({
+        data: {
+          id: uuidv7(),
+          businessId: branch.businessId,
+          walletId: wallet.id,
+          type: 'EARN',
+          points: totalPointsEarned,
+          balanceAfter: wallet.pointsBalance,
+          monetaryValue: redemptionVal,
+          sourceType: dto.billAmount ? 'RESTAURANT_BILL' : 'QR_CHECKIN',
+          sourceId: checkInId,
+          idempotencyKey: `checkin:${checkInId}:earn`,
+          ...(program?.pointsValidityDays ? { expiresAt: new Date(Date.now() + program.pointsValidityDays * 86400000) } : {}),
+        },
+      });
+
+      // Mark visit in Redis for today (24 hr TTL)
+      await this.cache.set(visitKey, true, 86400);
+
+      // Fast Redis cache for wallet points
+      await this.cache.set(`customer:${userId}:wallet:${branch.businessId}`, wallet.pointsBalance, 3600);
+    }
+
     await this.prisma.auditLog.create({ data: {
       id: uuidv7(), businessId: branch.businessId, actorId: userId, action: 'customer.checkin', entityType: 'checkin',
-      entityId: checkInId, requestId: uuidv7(), after: { branchId: branch.id, tokenAccepted: true, occurredAt: occurredAt.toISOString() },
+      entityId: checkInId, requestId: uuidv7(), after: {
+        branchId: branch.id,
+        tokenAccepted: true,
+        pointsEarned: totalPointsEarned,
+        occurredAt: occurredAt.toISOString(),
+      },
     } });
+
+    // Invalidate customer caches so wallet and dashboard update immediately
     await this.cache.delPattern(`customer:${userId}:*`);
-    return { checkInId, businessId: branch.businessId, businessName: branch.business.name, branchName: branch.name,
-      message: 'Check-in recorded', pointsEarned: 0, stampsEarned: 0, approvalPending: false, occurredAt: occurredAt.toISOString() };
+
+    const pointsBalance = wallet?.pointsBalance ?? 0;
+    const message = totalPointsEarned > 0
+      ? `🎉 Check-in verified! +${totalPointsEarned} points credited to your wallet.`
+      : `Welcome to ${branch.business.name}! You have already claimed today's visit bonus.`;
+
+    return {
+      checkInId,
+      businessId: branch.businessId,
+      businessName: branch.business.name,
+      branchName: branch.name,
+      message,
+      pointsEarned: totalPointsEarned,
+      totalPoints: pointsBalance,
+      stampsEarned: 1,
+      rewardTitle: program?.name ?? 'Loyalty Rewards Program',
+      approvalPending: false,
+      occurredAt: occurredAt.toISOString(),
+    };
   }
 
   emptyItems() { return { items: [] }; }

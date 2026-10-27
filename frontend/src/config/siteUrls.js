@@ -1,3 +1,6 @@
-const configuredMarketingSiteUrl = (import.meta.env.VITE_MARKETING_SITE_URL || '').trim().replace(/\/+$/, '');
+import { ENV } from '@/core/config/env';
 
-export const marketingHomeUrl = configuredMarketingSiteUrl || (import.meta.env.DEV ? 'http://localhost:4173' : '/');
+const configuredMarketingSiteUrl = ENV.VITE_MARKETING_SITE_URL;
+
+export const marketingHomeUrl =
+  configuredMarketingSiteUrl || (ENV.DEV ? 'http://localhost:4173' : '/');

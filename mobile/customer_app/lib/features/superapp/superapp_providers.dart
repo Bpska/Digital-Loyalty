@@ -32,33 +32,84 @@ enum FulfillmentMode {
   const FulfillmentMode(this.label, this.tag);
 }
 
-/// App Role State Provider
-final appRoleProvider = StateProvider<AppRole>((ref) => AppRole.customer);
+/// App Role State Notifier
+class AppRoleNotifier extends Notifier<AppRole> {
+  @override
+  AppRole build() => AppRole.customer;
 
-/// Active Nav Mode Provider
-final navModeProvider = StateProvider<NavMode>((ref) {
-  final role = ref.watch(appRoleProvider);
-  switch (role) {
-    case AppRole.merchantPos:
-      return NavMode.merchantPos;
-    case AppRole.driverPartner:
-      return NavMode.driverPartner;
-    case AppRole.customer:
-      return NavMode.superHome;
+  @override
+  set state(AppRole val) => super.state = val;
+}
+
+final appRoleProvider = NotifierProvider<AppRoleNotifier, AppRole>(AppRoleNotifier.new);
+
+/// Active Nav Mode Notifier
+class NavModeNotifier extends Notifier<NavMode> {
+  @override
+  NavMode build() {
+    final role = ref.watch(appRoleProvider);
+    switch (role) {
+      case AppRole.merchantPos:
+        return NavMode.merchantPos;
+      case AppRole.driverPartner:
+        return NavMode.driverPartner;
+      case AppRole.customer:
+        return NavMode.superHome;
+    }
   }
-});
+
+  @override
+  set state(NavMode val) => super.state = val;
+}
+
+final navModeProvider = NotifierProvider<NavModeNotifier, NavMode>(NavModeNotifier.new);
 
 /// Bottom Nav Bar active index per mode
-final bottomNavIndexProvider = StateProvider<int>((ref) => 0);
+class BottomNavIndexNotifier extends Notifier<int> {
+  @override
+  int build() => 0;
+
+  @override
+  set state(int val) => super.state = val;
+}
+
+final bottomNavIndexProvider =
+    NotifierProvider<BottomNavIndexNotifier, int>(BottomNavIndexNotifier.new);
 
 /// Active Fulfillment Mode
-final fulfillmentModeProvider = StateProvider<FulfillmentMode>((ref) => FulfillmentMode.delivery);
+class FulfillmentModeNotifier extends Notifier<FulfillmentMode> {
+  @override
+  FulfillmentMode build() => FulfillmentMode.delivery;
 
-/// Active Bhubaneswar Location
-final locationProvider = StateProvider<String>((ref) => 'Patia, Bhubaneswar');
+  @override
+  set state(FulfillmentMode val) => super.state = val;
+}
+
+final fulfillmentModeProvider =
+    NotifierProvider<FulfillmentModeNotifier, FulfillmentMode>(FulfillmentModeNotifier.new);
+
+/// Active Location
+class LocationNotifier extends Notifier<String> {
+  @override
+  String build() => 'Patia, Bhubaneswar';
+
+  @override
+  set state(String val) => super.state = val;
+}
+
+final locationProvider = NotifierProvider<LocationNotifier, String>(LocationNotifier.new);
 
 /// Selected Language
-final selectedLanguageProvider = StateProvider<String>((ref) => 'English');
+class SelectedLanguageNotifier extends Notifier<String> {
+  @override
+  String build() => 'English';
+
+  @override
+  set state(String val) => super.state = val;
+}
+
+final selectedLanguageProvider =
+    NotifierProvider<SelectedLanguageNotifier, String>(SelectedLanguageNotifier.new);
 
 /// Live Balances State
 class UserBalanceState {
@@ -85,21 +136,46 @@ class UserBalanceState {
   }
 }
 
-final userBalanceProvider = StateProvider<UserBalanceState>((ref) {
-  return const UserBalanceState(
-    walletBalance: 450.00,
-    activeToken: 'Token #14 | Table #04',
-    loyaltyCoins: 1250,
-  );
-});
+class UserBalanceNotifier extends Notifier<UserBalanceState> {
+  @override
+  UserBalanceState build() {
+    return const UserBalanceState(
+      walletBalance: 450.00,
+      activeToken: 'Token #14 | Table #04',
+      loyaltyCoins: 1250,
+    );
+  }
 
-/// Flash deal live countdown timer provider (in seconds, starts at 14m 48s = 888s)
-class FlashDealTimerNotifier extends StateNotifier<int> {
+  @override
+  set state(UserBalanceState val) => super.state = val;
+
+  void updateBalance({double? walletBalance, String? activeToken, int? loyaltyCoins}) {
+    state = state.copyWith(
+      walletBalance: walletBalance,
+      activeToken: activeToken,
+      loyaltyCoins: loyaltyCoins,
+    );
+  }
+}
+
+final userBalanceProvider =
+    NotifierProvider<UserBalanceNotifier, UserBalanceState>(UserBalanceNotifier.new);
+
+/// Flash deal live countdown timer notifier (in seconds, starts at 14m 48s = 888s)
+class FlashDealTimerNotifier extends Notifier<int> {
   Timer? _timer;
 
-  FlashDealTimerNotifier() : super(888) {
+  @override
+  int build() {
+    ref.onDispose(() {
+      _timer?.cancel();
+    });
     _startTimer();
+    return 888;
   }
+
+  @override
+  set state(int val) => super.state = val;
 
   void _startTimer() {
     _timer?.cancel();
@@ -111,17 +187,10 @@ class FlashDealTimerNotifier extends StateNotifier<int> {
       }
     });
   }
-
-  @override
-  void dispose() {
-    _timer?.cancel();
-    super.dispose();
-  }
 }
 
-final flashDealTimerProvider = StateNotifierProvider<FlashDealTimerNotifier, int>((ref) {
-  return FlashDealTimerNotifier();
-});
+final flashDealTimerProvider =
+    NotifierProvider<FlashDealTimerNotifier, int>(FlashDealTimerNotifier.new);
 
 /// Formatted mm : ss string from the live timer
 final formattedFlashTimerProvider = Provider<String>((ref) {

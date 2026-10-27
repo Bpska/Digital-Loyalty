@@ -10,12 +10,16 @@ final class CheckInSuccessScreen extends StatelessWidget {
   final String merchantName;
   final String location;
   final String tableNumber;
+  final int pointsEarned;
+  final int totalPoints;
 
   const CheckInSuccessScreen({
     super.key,
     this.merchantName = 'Masala Brew Café',
     this.location = 'Saheed Nagar, Bhubaneswar',
     this.tableNumber = 'Table 4',
+    this.pointsEarned = 25,
+    this.totalPoints = 365,
   });
 
   @override
@@ -395,7 +399,7 @@ final class CheckInSuccessScreen extends StatelessWidget {
                       ),
                       const SizedBox(width: 2),
                       Text(
-                        '+40',
+                        '+$pointsEarned',
                         style: AppTypography.titleLarge.copyWith(
                           color: AppColors.loyalty,
                           fontWeight: FontWeight.bold,

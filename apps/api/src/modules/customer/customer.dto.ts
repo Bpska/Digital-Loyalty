@@ -52,4 +52,5 @@ export class SubmitCheckInDto {
   @IsString() @Length(1, 512) token!: string;
   @IsOptional() @IsLatitude() latitude?: number;
   @IsOptional() @IsLongitude() longitude?: number;
+  @IsOptional() @Type(() => Number) @IsInt() @Min(0) billAmount?: number;
 }

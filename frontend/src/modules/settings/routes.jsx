@@ -1,0 +1,22 @@
+import React from 'react';
+import { Route } from 'react-router-dom';
+
+const BusinessModulesPage = React.lazy(() => import('./pages/BusinessModulesPage.jsx'));
+const StaffRolesPage = React.lazy(() => import('./pages/StaffRolesPage.jsx'));
+const AuditLogPage = React.lazy(() => import('./pages/AuditLogPage.jsx'));
+const NotificationsPanelPage = React.lazy(() => import('./pages/NotificationsPanelPage.jsx'));
+const CommandPalettePage = React.lazy(() => import('./pages/CommandPalettePage.jsx'));
+const PrintersTerminalsPage = React.lazy(() => import('./pages/PrintersTerminalsPage.jsx'));
+
+export function getSettingsRoutes() {
+  return (
+    <>
+      <Route path="/settings/modules" element={<BusinessModulesPage />} />
+      <Route path="/settings/staff" element={<StaffRolesPage />} />
+      <Route path="/settings/printers" element={<PrintersTerminalsPage />} />
+      <Route path="/settings/audit" element={<AuditLogPage />} />
+      <Route path="/account/notifications" element={<NotificationsPanelPage />} />
+      <Route path="/shared/command-palette" element={<CommandPalettePage />} />
+    </>
+  );
+}

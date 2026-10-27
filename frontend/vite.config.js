@@ -6,9 +6,16 @@ export default defineConfig({
   base: '/',
   plugins: [react()],
   resolve: {
-    alias: {
-      '@': path.resolve(__dirname, './src'),
-    },
+    alias: [
+      { find: '@/components', replacement: path.resolve(__dirname, './src/shared/components') },
+      { find: '@/store', replacement: path.resolve(__dirname, './src/shared/store') },
+      { find: '@/hooks', replacement: path.resolve(__dirname, './src/shared/hooks') },
+      { find: '@core', replacement: path.resolve(__dirname, './src/core') },
+      { find: '@shared', replacement: path.resolve(__dirname, './src/shared') },
+      { find: '@modules', replacement: path.resolve(__dirname, './src/modules') },
+      { find: '@features', replacement: path.resolve(__dirname, './src/features') },
+      { find: '@', replacement: path.resolve(__dirname, './src') },
+    ],
   },
   server: {
     port: 3000,

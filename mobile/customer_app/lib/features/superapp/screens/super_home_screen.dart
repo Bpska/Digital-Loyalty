@@ -1,5 +1,12 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:scanloyal_customer/features/superapp/screens/activity_orders_screen.dart';
+import 'package:scanloyal_customer/features/superapp/screens/food_discover_screen.dart';
+import 'package:scanloyal_customer/features/superapp/screens/local_mart_screen.dart';
+import 'package:scanloyal_customer/features/superapp/screens/messages_support_screen.dart';
+import 'package:scanloyal_customer/features/superapp/screens/payment_upi_screen.dart';
+import 'package:scanloyal_customer/features/superapp/screens/rides_booking_screen.dart';
+import 'package:scanloyal_customer/features/superapp/screens/stays_clinics_screen.dart';
 import 'package:scanloyal_customer/features/superapp/superapp_providers.dart';
 import 'package:scanloyal_customer/features/superapp/superapp_theme.dart';
 import 'package:scanloyal_customer/features/superapp/widgets/ask_ai_modal.dart';
@@ -179,282 +186,31 @@ class _SuperHomeScreenState extends ConsumerState<SuperHomeScreen> {
     final activeRole = ref.watch(appRoleProvider);
     final balances = ref.watch(userBalanceProvider);
     final fulfillmentMode = ref.watch(fulfillmentModeProvider);
+    final navMode = ref.watch(navModeProvider);
+    final activeTabIndex = ref.watch(bottomNavIndexProvider);
+
+    Widget content;
+    switch (activeTabIndex) {
+      case 1:
+        content = const PaymentUpiScreen();
+        break;
+      case 2:
+        content = const ActivityOrdersScreen();
+        break;
+      case 3:
+        content = const MessagesSupportScreen();
+        break;
+      case 0:
+      default:
+        content = _buildHomeFeed(context, location, activeRole, balances, fulfillmentMode);
+        break;
+    }
 
     return Scaffold(
       backgroundColor: SuperAppTheme.backgroundLight,
       body: Stack(
         children: [
-          CustomScrollView(
-            physics: const BouncingScrollPhysics(),
-            slivers: [
-              // SECTION 1: PINNED TEAL SLIVER APP BAR (#E0F7FA)
-              SliverAppBar(
-                pinned: true,
-                floating: false,
-                backgroundColor: SuperAppTheme.topBarPastelTeal,
-                surfaceTintColor: Colors.transparent,
-                expandedHeight: 140.0,
-                collapsedHeight: 80.0,
-                elevation: 0,
-                flexibleSpace: FlexibleSpaceBar(
-                  collapseMode: CollapseMode.pin,
-                  background: SafeArea(
-                    bottom: false,
-                    child: Padding(
-                      padding: const EdgeInsets.fromLTRB(16, 6, 16, 8),
-                      child: Column(
-                        mainAxisAlignment: MainAxisAlignment.end,
-                        children: [
-                          // Top row: Location dropdown pin & Profile avatar
-                          Row(
-                            children: [
-                              // Location Dropdown Pin
-                              InkWell(
-                                onTap: _showLocationPicker,
-                                borderRadius: BorderRadius.circular(20),
-                                child: Container(
-                                  padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
-                                  decoration: BoxDecoration(
-                                    color: Colors.white.withOpacity(0.85),
-                                    borderRadius: BorderRadius.circular(20),
-                                    boxShadow: [
-                                      BoxShadow(
-                                        color: Colors.black.withOpacity(0.04),
-                                        blurRadius: 6,
-                                      ),
-                                    ],
-                                  ),
-                                  child: Row(
-                                    mainAxisSize: MainAxisSize.min,
-                                    children: [
-                                      const Icon(
-                                        Icons.location_on_rounded,
-                                        color: SuperAppTheme.primaryEmerald,
-                                        size: 16,
-                                      ),
-                                      const SizedBox(width: 4),
-                                      Text(
-                                        location,
-                                        style: SuperAppTheme.titleMedium.copyWith(fontSize: 13),
-                                      ),
-                                      const Icon(
-                                        Icons.arrow_drop_down_rounded,
-                                        color: SuperAppTheme.textDark,
-                                        size: 20,
-                                      ),
-                                    ],
-                                  ),
-                                ),
-                              ),
-                              const Spacer(),
-
-                              // Favorites Heart Icon
-                              IconButton(
-                                onPressed: () {
-                                  ScaffoldMessenger.of(context).showSnackBar(
-                                    const SnackBar(
-                                      content: Text('Favorites list opened'),
-                                      duration: Duration(seconds: 1),
-                                    ),
-                                  );
-                                },
-                                icon: const Icon(
-                                  Icons.favorite_border_rounded,
-                                  color: Color(0xFF004D40),
-                                  size: 24,
-                                ),
-                              ),
-
-                              // Role-Switcher Profile Avatar
-                              GestureDetector(
-                                onTap: _showRoleSwitcher,
-                                child: Stack(
-                                  children: [
-                                    Container(
-                                      decoration: BoxDecoration(
-                                        shape: BoxShape.circle,
-                                        border: Border.all(
-                                          color: SuperAppTheme.primaryEmerald,
-                                          width: 2,
-                                        ),
-                                      ),
-                                      child: CircleAvatar(
-                                        radius: 17,
-                                        backgroundColor: SuperAppTheme.primaryEmerald,
-                                        child: Text(
-                                          activeRole == AppRole.customer
-                                              ? '👤'
-                                              : activeRole == AppRole.merchantPos
-                                                  ? '🏪'
-                                                  : '🚖',
-                                          style: const TextStyle(fontSize: 16),
-                                        ),
-                                      ),
-                                    ),
-                                    Positioned(
-                                      right: 0,
-                                      bottom: 0,
-                                      child: Container(
-                                        width: 10,
-                                        height: 10,
-                                        decoration: BoxDecoration(
-                                          color: SuperAppTheme.warmYellowDeal,
-                                          shape: BoxShape.circle,
-                                          border: Border.all(color: Colors.white, width: 1.5),
-                                        ),
-                                      ),
-                                    ),
-                                  ],
-                                ),
-                              ),
-                            ],
-                          ),
-                          const SizedBox(height: 8),
-
-                          // Bottom row: White pill-shaped search bar with "✨ Ask AI" pill button
-                          Container(
-                            height: 48,
-                            decoration: BoxDecoration(
-                              color: Colors.white,
-                              borderRadius: BorderRadius.circular(26),
-                              boxShadow: [
-                                BoxShadow(
-                                  color: Colors.black.withOpacity(0.06),
-                                  blurRadius: 10,
-                                  offset: const Offset(0, 3),
-                                ),
-                              ],
-                            ),
-                            padding: const EdgeInsets.symmetric(horizontal: 14),
-                            child: Row(
-                              children: [
-                                const Icon(
-                                  Icons.search_rounded,
-                                  color: SuperAppTheme.textMuted,
-                                  size: 22,
-                                ),
-                                const SizedBox(width: 8),
-                                Expanded(
-                                  child: Text(
-                                    'Search food, cafés, hotels, clinics, rides...',
-                                    maxLines: 1,
-                                    overflow: TextOverflow.ellipsis,
-                                    style: SuperAppTheme.bodySmall.copyWith(
-                                      fontSize: 12.5,
-                                      color: SuperAppTheme.textMuted,
-                                    ),
-                                  ),
-                                ),
-                                const SizedBox(width: 6),
-
-                                // Glowing blue/emerald bordered "✨ Ask AI" pill button
-                                GestureDetector(
-                                  onTap: () => AskAiModal.show(context),
-                                  child: Container(
-                                    padding: const EdgeInsets.symmetric(
-                                      horizontal: 12,
-                                      vertical: 6,
-                                    ),
-                                    decoration: BoxDecoration(
-                                      gradient: const LinearGradient(
-                                        colors: [
-                                          Color(0xFFE8F5E9),
-                                          Color(0xFFE1F5FE),
-                                        ],
-                                      ),
-                                      borderRadius: BorderRadius.circular(20),
-                                      border: Border.all(
-                                        color: const Color(0xFF00B14F),
-                                        width: 1.5,
-                                      ),
-                                      boxShadow: [
-                                        BoxShadow(
-                                          color: const Color(0xFF00B14F).withOpacity(0.2),
-                                          blurRadius: 6,
-                                          offset: const Offset(0, 1),
-                                        ),
-                                      ],
-                                    ),
-                                    child: Row(
-                                      mainAxisSize: MainAxisSize.min,
-                                      children: [
-                                        const Text('✨', style: TextStyle(fontSize: 13)),
-                                        const SizedBox(width: 3),
-                                        Text(
-                                          'Ask AI',
-                                          style: SuperAppTheme.labelSmall.copyWith(
-                                            color: const Color(0xFF00796B),
-                                            fontWeight: FontWeight.w800,
-                                          ),
-                                        ),
-                                      ],
-                                    ),
-                                  ),
-                                ),
-                              ],
-                            ),
-                          ),
-                        ],
-                      ),
-                    ),
-                  ),
-                ),
-              ),
-
-              // Slivers content padding
-              SliverPadding(
-                padding: const EdgeInsets.fromLTRB(16, 12, 16, 120),
-                sliver: SliverList(
-                  delegate: SliverChildListDelegate([
-                    // SECTION 2: 4x2 SERVICE SQUIRCLE GRID
-                    _buildServiceSquircleGrid(context, ref),
-
-                    const SizedBox(height: 14),
-
-                    // SECTION 3: 3-CARD LIVE STATUS STRIP
-                    _buildLiveStatusStrip(balances),
-
-                    const SizedBox(height: 16),
-
-                    // SECTION 4: 3-MODE FULFILLMENT TOGGLE PILLS
-                    _buildFulfillmentToggleRow(ref, fulfillmentMode),
-
-                    const SizedBox(height: 16),
-
-                    // SECTION 5: PROMOTIONAL 3D HERO BANNER & HORIZONTAL YELLOW DEAL CARDS
-                    _buildPromoSection(context),
-
-                    const SizedBox(height: 20),
-
-                    // SECTION 6 Header: Featured Merchants & Stays in Bhubaneswar
-                    Row(
-                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                      children: [
-                        Text(
-                          'Top Spots in Bhubaneswar',
-                          style: SuperAppTheme.titleLarge.copyWith(fontSize: 17),
-                        ),
-                        Text(
-                          'See All (48)',
-                          style: SuperAppTheme.bodySmall.copyWith(
-                            color: SuperAppTheme.primaryEmerald,
-                            fontWeight: FontWeight.w700,
-                          ),
-                        ),
-                      ],
-                    ),
-                    const SizedBox(height: 12),
-                  ]),
-                ),
-              ),
-
-              // SECTION 6: 2-COLUMN MASONRY MERCHANT & SPONSORED AD GRID
-              SliverPadding(
-                padding: const EdgeInsets.fromLTRB(16, 0, 16, 130),
-                sliver: _buildStoreGrid(context),
-              ),
-            ],
-          ),
+          content,
 
           // SECTION 7: STICKY ORANGE FLASH-DEAL BAR & DYNAMIC BOTTOM NAV BAR
           Positioned(
@@ -464,24 +220,337 @@ class _SuperHomeScreenState extends ConsumerState<SuperHomeScreen> {
             child: Column(
               mainAxisSize: MainAxisSize.min,
               children: [
-                // Flash Deal Bar (docked right above bottom nav bar)
-                FlashDealBar(
-                  onTap: () {
-                    ScaffoldMessenger.of(context).showSnackBar(
-                      const SnackBar(
-                        content: Text('⚡ Flash voucher 25% OFF auto-applied at checkout!'),
-                        backgroundColor: SuperAppTheme.vibrantOrangeDeal,
-                      ),
-                    );
+                if (navMode == NavMode.superHome && activeTabIndex == 0)
+                  FlashDealBar(
+                    onTap: () {
+                      ScaffoldMessenger.of(context).showSnackBar(
+                        const SnackBar(
+                          content: Text('⚡ Flash voucher 25% OFF auto-applied at checkout!'),
+                          backgroundColor: SuperAppTheme.vibrantOrangeDeal,
+                        ),
+                      );
+                    },
+                  ),
+                DynamicBottomNavBar(
+                  onTabSelected: (index) {
+                    if (navMode != NavMode.superHome && index == 0) {
+                      ref.read(navModeProvider.notifier).state = NavMode.superHome;
+                      ref.read(bottomNavIndexProvider.notifier).state = 0;
+                    }
                   },
                 ),
-                // Reusable Dynamic Context-Aware Bottom Bar
-                const DynamicBottomNavBar(),
               ],
             ),
           ),
         ],
       ),
+    );
+  }
+
+  Widget _buildHomeFeed(
+    BuildContext context,
+    String location,
+    AppRole activeRole,
+    UserBalanceState balances,
+    FulfillmentMode fulfillmentMode,
+  ) {
+    return CustomScrollView(
+      physics: const BouncingScrollPhysics(),
+      slivers: [
+        // SECTION 1: PINNED TEAL SLIVER APP BAR (#E0F7FA)
+        SliverAppBar(
+          pinned: true,
+          floating: false,
+          backgroundColor: SuperAppTheme.topBarPastelTeal,
+          surfaceTintColor: Colors.transparent,
+          expandedHeight: 140.0,
+          collapsedHeight: 80.0,
+          elevation: 0,
+          flexibleSpace: FlexibleSpaceBar(
+            collapseMode: CollapseMode.pin,
+            background: SafeArea(
+              bottom: false,
+              child: Padding(
+                padding: const EdgeInsets.fromLTRB(16, 6, 16, 8),
+                child: Column(
+                  mainAxisAlignment: MainAxisAlignment.end,
+                  children: [
+                    // Top row: Location dropdown pin & Profile avatar
+                    Row(
+                      children: [
+                        // Location Dropdown Pin
+                        InkWell(
+                          onTap: _showLocationPicker,
+                          borderRadius: BorderRadius.circular(20),
+                          child: Container(
+                            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
+                            decoration: BoxDecoration(
+                              color: Colors.white.withOpacity(0.85),
+                              borderRadius: BorderRadius.circular(20),
+                              boxShadow: [
+                                BoxShadow(
+                                  color: Colors.black.withOpacity(0.04),
+                                  blurRadius: 6,
+                                ),
+                              ],
+                            ),
+                            child: Row(
+                              mainAxisSize: MainAxisSize.min,
+                              children: [
+                                const Icon(
+                                  Icons.location_on_rounded,
+                                  color: SuperAppTheme.primaryEmerald,
+                                  size: 16,
+                                ),
+                                const SizedBox(width: 4),
+                                Text(
+                                  location,
+                                  style: SuperAppTheme.titleMedium.copyWith(fontSize: 13),
+                                ),
+                                const Icon(
+                                  Icons.arrow_drop_down_rounded,
+                                  color: SuperAppTheme.textDark,
+                                  size: 20,
+                                ),
+                              ],
+                            ),
+                          ),
+                        ),
+                        const SizedBox(width: 8),
+                        Container(
+                          padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+                          decoration: BoxDecoration(
+                            color: Colors.white.withOpacity(0.9),
+                            borderRadius: BorderRadius.circular(12),
+                            border: Border.all(color: SuperAppTheme.primaryEmerald.withOpacity(0.3)),
+                          ),
+                          child: Row(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              Container(
+                                width: 6,
+                                height: 6,
+                                decoration: const BoxDecoration(
+                                  color: Color(0xFF00C853),
+                                  shape: BoxShape.circle,
+                                ),
+                              ),
+                              const SizedBox(width: 4),
+                              const Text(
+                                'Backend Live',
+                                style: TextStyle(
+                                  fontSize: 10,
+                                  fontWeight: FontWeight.w700,
+                                  color: SuperAppTheme.darkHeaderGreen,
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                        const Spacer(),
+
+                        // Favorites Heart Icon
+                        IconButton(
+                          onPressed: () {
+                            ref.read(navModeProvider.notifier).state = NavMode.hotelsClinics;
+                            ref.read(bottomNavIndexProvider.notifier).state = 3;
+                          },
+                          icon: const Icon(
+                            Icons.favorite_border_rounded,
+                            color: Color(0xFF004D40),
+                            size: 24,
+                          ),
+                        ),
+
+                        // Role-Switcher Profile Avatar
+                        GestureDetector(
+                          onTap: _showRoleSwitcher,
+                          child: Stack(
+                            children: [
+                              Container(
+                                decoration: BoxDecoration(
+                                  shape: BoxShape.circle,
+                                  border: Border.all(
+                                    color: SuperAppTheme.primaryEmerald,
+                                    width: 2,
+                                  ),
+                                ),
+                                child: CircleAvatar(
+                                  radius: 17,
+                                  backgroundColor: SuperAppTheme.primaryEmerald,
+                                  child: Text(
+                                    activeRole == AppRole.customer
+                                        ? '👤'
+                                        : activeRole == AppRole.merchantPos
+                                            ? '🏪'
+                                            : '🚖',
+                                    style: const TextStyle(fontSize: 16),
+                                  ),
+                                ),
+                              ),
+                              Positioned(
+                                right: 0,
+                                bottom: 0,
+                                child: Container(
+                                  width: 10,
+                                  height: 10,
+                                  decoration: BoxDecoration(
+                                    color: SuperAppTheme.warmYellowDeal,
+                                    shape: BoxShape.circle,
+                                    border: Border.all(color: Colors.white, width: 1.5),
+                                  ),
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                      ],
+                    ),
+                    const SizedBox(height: 8),
+
+                    // Bottom row: White pill-shaped search bar with "✨ Ask AI" pill button
+                    Container(
+                      height: 48,
+                      decoration: BoxDecoration(
+                        color: Colors.white,
+                        borderRadius: BorderRadius.circular(26),
+                        boxShadow: [
+                          BoxShadow(
+                            color: Colors.black.withOpacity(0.06),
+                            blurRadius: 10,
+                            offset: const Offset(0, 3),
+                          ),
+                        ],
+                      ),
+                      padding: const EdgeInsets.symmetric(horizontal: 14),
+                      child: Row(
+                        children: [
+                          const Icon(
+                            Icons.search_rounded,
+                            color: SuperAppTheme.textMuted,
+                            size: 22,
+                          ),
+                          const SizedBox(width: 8),
+                          Expanded(
+                            child: Text(
+                              'Search food, cafés, hotels, clinics, rides...',
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: SuperAppTheme.bodySmall.copyWith(
+                                fontSize: 12.5,
+                                color: SuperAppTheme.textMuted,
+                              ),
+                            ),
+                          ),
+                          const SizedBox(width: 6),
+
+                          // Glowing blue/emerald bordered "✨ Ask AI" pill button
+                          GestureDetector(
+                            onTap: () => AskAiModal.show(context),
+                            child: Container(
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 12,
+                                vertical: 6,
+                              ),
+                              decoration: BoxDecoration(
+                                gradient: const LinearGradient(
+                                  colors: [
+                                    Color(0xFFE8F5E9),
+                                    Color(0xFFE1F5FE),
+                                  ],
+                                ),
+                                borderRadius: BorderRadius.circular(20),
+                                border: Border.all(
+                                  color: const Color(0xFF00B14F),
+                                  width: 1.5,
+                                ),
+                                boxShadow: [
+                                  BoxShadow(
+                                    color: const Color(0xFF00B14F).withOpacity(0.2),
+                                    blurRadius: 6,
+                                    offset: const Offset(0, 1),
+                                  ),
+                                ],
+                              ),
+                              child: Row(
+                                mainAxisSize: MainAxisSize.min,
+                                children: [
+                                  const Text('✨', style: TextStyle(fontSize: 13)),
+                                  const SizedBox(width: 3),
+                                  Text(
+                                    'Ask AI',
+                                    style: SuperAppTheme.labelSmall.copyWith(
+                                      color: const Color(0xFF00796B),
+                                      fontWeight: FontWeight.w800,
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          ),
+        ),
+
+        // Slivers content padding
+        SliverPadding(
+          padding: const EdgeInsets.fromLTRB(16, 12, 16, 120),
+          sliver: SliverList(
+            delegate: SliverChildListDelegate([
+              // SECTION 2: 4x2 SERVICE SQUIRCLE GRID
+              _buildServiceSquircleGrid(context, ref),
+
+              const SizedBox(height: 14),
+
+              // SECTION 3: 3-CARD LIVE STATUS STRIP
+              _buildLiveStatusStrip(balances),
+
+              const SizedBox(height: 16),
+
+              // SECTION 4: 3-MODE FULFILLMENT TOGGLE PILLS
+              _buildFulfillmentToggleRow(ref, fulfillmentMode),
+
+              const SizedBox(height: 16),
+
+              // SECTION 5: PROMOTIONAL 3D HERO BANNER & HORIZONTAL YELLOW DEAL CARDS
+              _buildPromoSection(context),
+
+              const SizedBox(height: 20),
+
+              // SECTION 6 Header: Featured Merchants & Stays in Bhubaneswar
+              Row(
+                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                children: [
+                  Text(
+                    'Top Spots in Bhubaneswar',
+                    style: SuperAppTheme.titleLarge.copyWith(fontSize: 17),
+                  ),
+                  Text(
+                    'See All (48)',
+                    style: SuperAppTheme.bodySmall.copyWith(
+                      color: SuperAppTheme.primaryEmerald,
+                      fontWeight: FontWeight.w700,
+                    ),
+                  ),
+                ],
+              ),
+              const SizedBox(height: 12),
+            ]),
+          ),
+        ),
+
+        // SECTION 6: 2-COLUMN MASONRY MERCHANT & SPONSORED AD GRID
+        SliverPadding(
+          padding: const EdgeInsets.fromLTRB(16, 0, 16, 130),
+          sliver: _buildStoreGrid(context),
+        ),
+      ],
     );
   }
 
@@ -496,9 +565,8 @@ class _SuperHomeScreenState extends ConsumerState<SuperHomeScreen> {
         'emoji': '🚖',
         'color': const Color(0xFF00B14F),
         'onTap': () {
-          ref.read(navModeProvider.notifier).state = NavMode.superHome;
-          ScaffoldMessenger.of(context).showSnackBar(
-            const SnackBar(content: Text('🚖 Rides: Searching nearest Cab/Auto in Bhubaneswar...')),
+          Navigator.of(context).push(
+            MaterialPageRoute(builder: (_) => const RidesBookingScreen()),
           );
         },
       },
@@ -508,10 +576,8 @@ class _SuperHomeScreenState extends ConsumerState<SuperHomeScreen> {
         'emoji': '🍔',
         'color': const Color(0xFFFF5722),
         'onTap': () {
-          ref.read(navModeProvider.notifier).state = NavMode.foodDineIn;
-          ref.read(bottomNavIndexProvider.notifier).state = 0;
-          ScaffoldMessenger.of(context).showSnackBar(
-            const SnackBar(content: Text('🍽️ Food & Dine-In Mode Activated!')),
+          Navigator.of(context).push(
+            MaterialPageRoute(builder: (_) => const FoodDiscoverScreen()),
           );
         },
       },
@@ -522,8 +588,8 @@ class _SuperHomeScreenState extends ConsumerState<SuperHomeScreen> {
         'color': const Color(0xFF2979FF),
         'onTap': () {
           ref.read(fulfillmentModeProvider.notifier).state = FulfillmentMode.scanTableQr;
-          ScaffoldMessenger.of(context).showSnackBar(
-            const SnackBar(content: Text('📷 Ready to Scan Table QR code')),
+          Navigator.of(context).push(
+            MaterialPageRoute(builder: (_) => const FoodDiscoverScreen()),
           );
         },
       },
@@ -533,10 +599,8 @@ class _SuperHomeScreenState extends ConsumerState<SuperHomeScreen> {
         'emoji': '🏨',
         'color': const Color(0xFF00693E),
         'onTap': () {
-          ref.read(navModeProvider.notifier).state = NavMode.hotelsClinics;
-          ref.read(bottomNavIndexProvider.notifier).state = 2;
-          ScaffoldMessenger.of(context).showSnackBar(
-            const SnackBar(content: Text('🏨 Hotels & Clinics Mode Activated!')),
+          Navigator.of(context).push(
+            MaterialPageRoute(builder: (_) => const StaysClinicsScreen(initialTab: 0)),
           );
         },
       },
@@ -546,10 +610,8 @@ class _SuperHomeScreenState extends ConsumerState<SuperHomeScreen> {
         'emoji': '🩺',
         'color': const Color(0xFF00897B),
         'onTap': () {
-          ref.read(navModeProvider.notifier).state = NavMode.hotelsClinics;
-          ref.read(bottomNavIndexProvider.notifier).state = 2;
-          ScaffoldMessenger.of(context).showSnackBar(
-            const SnackBar(content: Text('🩺 Token #14 active at Apollo Jaydev Vihar')),
+          Navigator.of(context).push(
+            MaterialPageRoute(builder: (_) => const StaysClinicsScreen(initialTab: 1)),
           );
         },
       },
@@ -559,8 +621,8 @@ class _SuperHomeScreenState extends ConsumerState<SuperHomeScreen> {
         'emoji': '🥦',
         'color': const Color(0xFF43A047),
         'onTap': () {
-          ScaffoldMessenger.of(context).showSnackBar(
-            const SnackBar(content: Text('🥦 Local Mart: Patia Hub delivering in 15 mins')),
+          Navigator.of(context).push(
+            MaterialPageRoute(builder: (_) => const LocalMartScreen()),
           );
         },
       },
@@ -570,9 +632,8 @@ class _SuperHomeScreenState extends ConsumerState<SuperHomeScreen> {
         'emoji': '🪙',
         'color': const Color(0xFFFFB300),
         'onTap': () {
-          ScaffoldMessenger.of(context).showSnackBar(
-            const SnackBar(content: Text('🪙 Universal Loyalty Coins: 1,250 (Worth ₹125)')),
-          );
+          ref.read(navModeProvider.notifier).state = NavMode.superHome;
+          ref.read(bottomNavIndexProvider.notifier).state = 1;
         },
       },
       {
@@ -585,7 +646,10 @@ class _SuperHomeScreenState extends ConsumerState<SuperHomeScreen> {
           ref.read(navModeProvider.notifier).state = NavMode.merchantPos;
           ref.read(bottomNavIndexProvider.notifier).state = 0;
           ScaffoldMessenger.of(context).showSnackBar(
-            const SnackBar(content: Text('🧾 Switched to Merchant POS & ERP Mode!')),
+            const SnackBar(
+              content: Text('🧾 Switched to Merchant POS & ERP Mode!'),
+              backgroundColor: SuperAppTheme.darkHeaderGreen,
+            ),
           );
         },
       },

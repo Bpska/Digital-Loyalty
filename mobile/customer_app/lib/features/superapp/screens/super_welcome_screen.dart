@@ -34,7 +34,6 @@ class SuperWelcomeScreen extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final selectedLang = ref.watch(selectedLanguageProvider);
-    final size = MediaQuery.of(context).size;
 
     return Scaffold(
       backgroundColor: SuperAppTheme.primaryEmerald,

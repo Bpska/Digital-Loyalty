@@ -72,7 +72,7 @@ import 'package:scanloyal_customer/core/image/app_image_cache_config.dart';
 import 'package:scanloyal_customer/core/performance/performance_tracker.dart';
 import 'package:uuid/uuid.dart';
 
-Future<void> bootstrap(AppEnvironment environment) async {
+Future<void> bootstrap(AppEnvironment environment, {Widget? rootWidget}) async {
   WidgetsFlutterBinding.ensureInitialized();
   PerformanceTracker.instance.startFrameTracking();
   AppImageCacheConfig.configureBoundedImageCache();
@@ -246,7 +246,7 @@ Future<void> bootstrap(AppEnvironment environment) async {
         supportRepositoryProvider.overrideWithValue(supportRepository),
         orderingRepositoryProvider.overrideWithValue(orderingRepository),
       ],
-      child: const ScanLoyalApp(),
+      child: rootWidget ?? const ScanLoyalApp(),
     ),
   );
 }
