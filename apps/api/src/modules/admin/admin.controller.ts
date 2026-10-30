@@ -1,11 +1,12 @@
-import { Body, Controller, Get, Param, Patch, Post, Query } from '@nestjs/common';
-import { ApiTags, ApiOperation } from '@nestjs/swagger';
-import { Public } from '../../common/auth/public.decorator';
+import { Body, Controller, Get, Param, Patch, Post, Query, UseGuards } from '@nestjs/common';
+import { ApiTags, ApiOperation, ApiBearerAuth } from '@nestjs/swagger';
+import { SuperAdminGuard } from '../../common/auth/super-admin.guard';
 import { AdminService } from './admin.service';
 import { BusinessStatus } from '@prisma/client';
 
 @ApiTags('super-admin')
-@Public()
+@ApiBearerAuth()
+@UseGuards(SuperAdminGuard)
 @Controller('admin')
 export class AdminController {
   constructor(private readonly admin: AdminService) {}

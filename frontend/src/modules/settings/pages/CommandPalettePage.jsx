@@ -1,7 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { commandPaletteSearchData } from '../data/settingsMockData';
-import { inventoryApi, hotelApi, posApi } from '@/modules/settings/api/settingsApi';
+import { settingsApi } from '@/modules/settings/api/settingsApi';
 
 export default function CommandPalettePage() {
   const navigate = useNavigate();

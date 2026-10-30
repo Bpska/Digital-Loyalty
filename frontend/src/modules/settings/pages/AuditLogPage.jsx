@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import { posApi, settingsApi } from '@/modules/settings/api/settingsApi';
+import { settingsApi } from '@/modules/settings/api/settingsApi';
 import {
   ShieldCheck,
   History,

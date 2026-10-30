@@ -13,6 +13,7 @@ export class PermissionGuard implements CanActivate {
     const required = this.reflector.getAllAndOverride<Permission[] | undefined>(REQUIRED_PERMISSIONS, [context.getHandler(), context.getClass()]) ?? [];
     if (required.length === 0) return true;
     const principal = context.switchToHttp().getRequest<ContextualRequest>().context.principal;
+    if (principal?.platformRole === 'SUPER_ADMIN') return true;
     if (!principal?.membershipRole || !Object.values(MembershipRole).includes(principal.membershipRole as MembershipRole) || !required.every((permission) => roleHasPermission(principal.membershipRole as MembershipRole, permission))) {
       throw new DomainException(ErrorCode.AUTH_FORBIDDEN, 'Permission denied', HttpStatus.FORBIDDEN);
     }

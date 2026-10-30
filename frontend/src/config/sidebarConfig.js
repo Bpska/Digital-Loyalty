@@ -19,7 +19,10 @@ import {
   Shield,
   Layers,
   Send,
-  MessageSquare
+  MessageSquare,
+  Coffee,
+  Scale,
+  Monitor
 } from 'lucide-react';
 
 export const SIDEBAR_GROUPS = [
@@ -107,6 +110,14 @@ export const SIDEBAR_GROUPS = [
         permission: 'restaurant:tables'
       },
       {
+        id: 'restaurant-pos',
+        label: 'Cafe & Restro POS',
+        path: '/restaurant/pos',
+        icon: Coffee,
+        shortcut: 'F4',
+        permission: 'restaurant:orders'
+      },
+      {
         id: 'live-orders',
         label: 'Live Orders Kanban',
         path: '/restaurant/live-orders',
@@ -121,6 +132,29 @@ export const SIDEBAR_GROUPS = [
         path: '/restaurant/kds',
         icon: ChefHat,
         permission: 'restaurant:kds'
+      },
+      {
+        id: 'recipes',
+        label: 'Recipe & BOM Costing',
+        path: '/restaurant/recipes',
+        icon: Scale,
+        permission: 'restaurant:tables'
+      },
+      {
+        id: 'erp-sync',
+        label: 'ERP Bridge & Z-Report',
+        path: '/restaurant/erp-sync',
+        icon: Layers,
+        badgeKey: 'erpStatus',
+        badgeVariant: 'amber',
+        permission: 'settings:manage'
+      },
+      {
+        id: 'customer-display',
+        label: 'Customer Display',
+        path: '/restaurant/customer-display',
+        icon: Monitor,
+        permission: 'restaurant:orders'
       }
     ]
   },

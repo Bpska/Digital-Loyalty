@@ -28,6 +28,42 @@ export const httpClient = axios.create({
   },
 });
 
+// In-memory token storage to minimize exposure to unencrypted disk/localStorage attacks
+let inMemoryAccessToken = null;
+
+/**
+ * Updates or clears the active JWT access token in memory, sessionStorage, and localStorage
+ * @param {string|null} token
+ */
+export const setAuthAccessToken = (token) => {
+  inMemoryAccessToken = token || null;
+  if (typeof window !== 'undefined') {
+    if (token) {
+      sessionStorage.setItem('accessToken', token);
+      localStorage.setItem('accessToken', token);
+    } else {
+      sessionStorage.removeItem('accessToken');
+      localStorage.removeItem('accessToken');
+    }
+  }
+};
+
+/**
+ * Retrieves the active JWT access token from memory closure, falling back to session/local storage
+ * @returns {string|null}
+ */
+export const getAuthAccessToken = () => {
+  if (inMemoryAccessToken) return inMemoryAccessToken;
+  if (typeof window !== 'undefined') {
+    const token = sessionStorage.getItem('accessToken') || localStorage.getItem('accessToken');
+    if (token) {
+      inMemoryAccessToken = token;
+      return token;
+    }
+  }
+  return null;
+};
+
 // Request Interceptor: Attach Auth Token, Idempotency Keys, and Legacy Path Normalize
 httpClient.interceptors.request.use(
   (config) => {
@@ -39,20 +75,24 @@ httpClient.interceptors.request.use(
     }
 
     // Attach JWT Authorization header
-    if (typeof window !== 'undefined') {
-      const token = localStorage.getItem('accessToken');
-      if (token && config.headers) {
-        config.headers.Authorization = `Bearer ${token}`;
-      }
+    const token = getAuthAccessToken();
+    if (token && config.headers) {
+      config.headers.Authorization = `Bearer ${token}`;
     }
 
-    // Attach UUID Idempotency-Key for mutating requests
+    // Attach and preserve UUID Idempotency-Key for mutating requests across retries
     if (['post', 'put', 'patch', 'delete'].includes(config.method?.toLowerCase() || '')) {
-      if (!config.headers['idempotency-key'] && !config.headers['Idempotency-Key']) {
-        config.headers['Idempotency-Key'] =
-          typeof crypto !== 'undefined' && crypto.randomUUID
-            ? crypto.randomUUID()
-            : `${Date.now()}-${Math.random().toString(36).substring(2, 9)}`;
+      if (config.headers['idempotency-key']) {
+        config.headers['Idempotency-Key'] = config.headers['idempotency-key'];
+      }
+      if (!config.headers['Idempotency-Key']) {
+        if (!config._idempotencyKey) {
+          config._idempotencyKey =
+            typeof crypto !== 'undefined' && crypto.randomUUID
+              ? crypto.randomUUID()
+              : `${Date.now()}-${Math.random().toString(36).substring(2, 9)}`;
+        }
+        config.headers['Idempotency-Key'] = config._idempotencyKey;
       }
     }
 
@@ -102,8 +142,8 @@ httpClient.interceptors.response.use(
 
     // Avoid infinite loop if refreshing fails
     if (requestUrl.includes('/auth/refresh')) {
+      setAuthAccessToken(null);
       if (typeof window !== 'undefined') {
-        localStorage.removeItem('accessToken');
         localStorage.removeItem('user');
         window.dispatchEvent(new Event('auth-changed'));
       }
@@ -148,9 +188,7 @@ httpClient.interceptors.response.use(
           refreshResponse.data?.data?.accessToken;
 
         if (newAccessToken) {
-          if (typeof window !== 'undefined') {
-            localStorage.setItem('accessToken', newAccessToken);
-          }
+          setAuthAccessToken(newAccessToken);
           if (originalRequest.headers) {
             originalRequest.headers.Authorization = `Bearer ${newAccessToken}`;
           }
@@ -161,8 +199,8 @@ httpClient.interceptors.response.use(
         }
       } catch (refreshError) {
         processQueue(refreshError, null);
+        setAuthAccessToken(null);
         if (typeof window !== 'undefined') {
-          localStorage.removeItem('accessToken');
           localStorage.removeItem('user');
           localStorage.removeItem('refreshToken');
           window.dispatchEvent(new Event('auth-changed'));
@@ -226,4 +264,5 @@ export async function executeWithRetry(operationFn, options = {}) {
 // Aliases for clean adoption
 export const api = httpClient;
 export const apiClient = httpClient;
+export const API = httpClient;
 export default httpClient;

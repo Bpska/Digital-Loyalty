@@ -100,7 +100,7 @@ async function main() {
 
   // 3. Mark Room 103 and 302 as Dirty with Housekeeping Tasks
   await prisma.hotelRoom.update({
-    where: { id: createdDeluxeRooms[2].id }, // 103
+    where: { id: createdDeluxeRooms[2]!.id }, // 103
     data: { housekeepingStatus: 'DIRTY' },
   });
 
@@ -110,7 +110,7 @@ async function main() {
       id: deterministicUuid('hk-task-103'),
       businessId,
       propertyId,
-      roomId: createdDeluxeRooms[2].id,
+      roomId: createdDeluxeRooms[2]!.id,
       priority: 'HIGH',
       taskType: 'CHECKOUT_CLEAN',
       status: 'TODO',
@@ -120,7 +120,7 @@ async function main() {
   });
 
   await prisma.hotelRoom.update({
-    where: { id: createdSuiteRooms[1].id }, // 302
+    where: { id: createdSuiteRooms[1]!.id }, // 302
     data: { housekeepingStatus: 'DIRTY' },
   });
 
@@ -130,7 +130,7 @@ async function main() {
       id: deterministicUuid('hk-task-302'),
       businessId,
       propertyId,
-      roomId: createdSuiteRooms[1].id,
+      roomId: createdSuiteRooms[1]!.id,
       priority: 'NORMAL',
       taskType: 'STAYOVER_CLEAN',
       status: 'IN_PROGRESS',
@@ -198,10 +198,10 @@ async function main() {
       adults: 2,
       childAges: [],
       nightlyBreakdown: [{ date: today.toISOString().slice(0, 10), price: 2499 }, { date: tomorrow.toISOString().slice(0, 10), price: 2499 }],
-      assignedRoomId: createdDeluxeRooms[0].id, // 101
+      assignedRoomId: createdDeluxeRooms[0]!.id, // 101
     },
     update: {
-      assignedRoomId: createdDeluxeRooms[0].id,
+      assignedRoomId: createdDeluxeRooms[0]!.id,
       adults: 2,
     },
   });
@@ -214,7 +214,7 @@ async function main() {
       propertyId,
       bookingId: booking1Id,
       bookingRoomId: bookingRoom1Id,
-      roomId: createdDeluxeRooms[0].id,
+      roomId: createdDeluxeRooms[0]!.id,
       checkIn: today,
       checkOut: dayAfter,
       status: 'ACTIVE',
@@ -308,10 +308,10 @@ async function main() {
       adults: 2,
       childAges: [6],
       nightlyBreakdown: [{ date: today.toISOString().slice(0, 10), price: 2999 }],
-      assignedRoomId: createdDeluxeRooms[1].id, // 102
+      assignedRoomId: createdDeluxeRooms[1]!.id, // 102
     },
     update: {
-      assignedRoomId: createdDeluxeRooms[1].id,
+      assignedRoomId: createdDeluxeRooms[1]!.id,
       adults: 2,
     },
   });
@@ -324,7 +324,7 @@ async function main() {
       propertyId,
       bookingId: booking2Id,
       bookingRoomId: bookingRoom2Id,
-      roomId: createdDeluxeRooms[1].id,
+      roomId: createdDeluxeRooms[1]!.id,
       checkIn: today,
       checkOut: tomorrow,
       status: 'ACTIVE',
@@ -381,10 +381,10 @@ async function main() {
       adults: 3,
       childAges: [],
       nightlyBreakdown: [{ date: tomorrow.toISOString().slice(0, 10), price: 5499 }, { date: dayAfter.toISOString().slice(0, 10), price: 5499 }],
-      assignedRoomId: createdSuiteRooms[0].id, // 301
+      assignedRoomId: createdSuiteRooms[0]!.id, // 301
     },
     update: {
-      assignedRoomId: createdSuiteRooms[0].id,
+      assignedRoomId: createdSuiteRooms[0]!.id,
       adults: 3,
     },
   });
@@ -397,7 +397,7 @@ async function main() {
       propertyId,
       bookingId: booking3Id,
       bookingRoomId: bookingRoom3Id,
-      roomId: createdSuiteRooms[0].id,
+      roomId: createdSuiteRooms[0]!.id,
       checkIn: tomorrow,
       checkOut: threeDaysLater,
       status: 'ACTIVE',

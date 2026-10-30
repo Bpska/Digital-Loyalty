@@ -28,6 +28,17 @@ const environmentSchema = z.object({
   EMAIL_SMTP_USER: z.string().optional(),
   EMAIL_SMTP_PASS: z.string().optional(),
   EMAIL_FROM: z.string().optional(),
+}).refine((data) => {
+  if (data.NODE_ENV === 'production') {
+    const secret = data.JWT_ACCESS_SECRET.toLowerCase();
+    if (secret.includes('replace') || secret.includes('change-me') || secret.includes('placeholder')) {
+      return false;
+    }
+  }
+  return true;
+}, {
+  message: 'JWT_ACCESS_SECRET cannot use insecure placeholder values in production',
+  path: ['JWT_ACCESS_SECRET'],
 });
 
 export type Environment = z.infer<typeof environmentSchema>;

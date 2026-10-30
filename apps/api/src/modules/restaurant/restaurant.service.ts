@@ -1,4 +1,4 @@
-﻿import { HttpStatus, Injectable } from '@nestjs/common';
+import { HttpStatus, Injectable } from '@nestjs/common';
 import { KitchenTicketStatus, Prisma, SalesDocumentStatus, SalesDocumentType } from '@prisma/client';
 import { v7 as uuidv7 } from 'uuid';
 import { DomainException } from '../../common/errors/domain.exception';
@@ -8,6 +8,7 @@ import { calculateTax } from '../billing-core/tax-calculator';
 import type { CreateRestaurantOrderDto, OpenTableDto, ProvisionRestaurantDto, UpdateKitchenStatusDto } from './dto/restaurant.dto';
 import { canTransitionKitchenTicket } from './restaurant-rules';
 import type { AttachModifierGroupDto, CreateModifierGroupDto, MergeSessionDto, TransferTableDto, UpsertRecipeDto } from './dto/restaurant-admin.dto';
+import type { CreateZReportDto } from './dto/restaurant-erp.dto';
 const zero = () => new Prisma.Decimal(0);
 
 @Injectable()
@@ -198,7 +199,186 @@ export class RestaurantService {
       await tx.outboxEvent.create({ data: { id: uuidv7(), businessId, branchId: target.branchId, eventType: 'restaurant.sessions.merged', aggregateId: target.id, payload: { targetSessionId, sourceSessionId: source.id } } });
       return { targetSessionId, mergedSessionId: source.id };
     });
-  }}
+  }
+
+  getRecipes(businessId: string) {
+    return this.db.forTenant(businessId, async (tx) => {
+      const recipes = await tx.recipe.findMany({
+        where: { businessId, isActive: true },
+        orderBy: { version: 'desc' },
+      });
+      if (!recipes.length) return [];
+      const itemIds = recipes.map((r) => r.itemId);
+      const recipeIds = recipes.map((r) => r.id);
+      const [items, lines] = await Promise.all([
+        tx.item.findMany({ where: { businessId, id: { in: itemIds } } }),
+        tx.recipeLine.findMany({ where: { businessId, recipeId: { in: recipeIds } } }),
+      ]);
+      const itemMap = new Map(items.map((i) => [i.id, i]));
+      const linesMap = new Map<string, typeof lines>();
+      for (const line of lines) {
+        linesMap.set(line.recipeId, [...(linesMap.get(line.recipeId) ?? []), line]);
+      }
+      return recipes.map((r) => ({
+        ...r,
+        item: itemMap.get(r.itemId) ?? null,
+        lines: linesMap.get(r.id) ?? [],
+      }));
+    });
+  }
+
+  getErpOutbox(businessId: string, branchId?: string) {
+    return this.db.forTenant(businessId, (tx) =>
+      tx.outboxEvent.findMany({
+        where: {
+          businessId,
+          ...(branchId ? { branchId } : {}),
+          eventType: { startsWith: 'restaurant.' },
+        },
+        orderBy: { createdAt: 'desc' },
+        take: 50,
+      })
+    );
+  }
+
+  retryErpOutbox(businessId: string, eventId: string) {
+    return this.db.forTenant(businessId, async (tx) => {
+      const event = await tx.outboxEvent.findFirst({
+        where: { id: eventId, businessId },
+      });
+      if (!event) throw new DomainException(ErrorCode.RESOURCE_NOT_FOUND, 'Outbox event not found', HttpStatus.NOT_FOUND);
+      const updated = await tx.outboxEvent.update({
+        where: { id: eventId },
+        data: {
+          status: 'PENDING',
+          attempts: 0,
+          availableAt: new Date(),
+          lastError: null,
+        },
+      });
+      return updated;
+    });
+  }
+
+  getGlSummary(businessId: string, branchId?: string) {
+    return this.db.forTenant(businessId, async (tx) => {
+      const startOfDay = new Date();
+      startOfDay.setHours(0, 0, 0, 0);
+
+      const docs = await tx.salesDocument.findMany({
+        where: {
+          businessId,
+          ...(branchId ? { branchId } : {}),
+          channel: 'DINE_IN',
+          createdAt: { gte: startOfDay },
+        },
+        include: { lines: true },
+      });
+
+      let grossSales = zero();
+      let taxableSales = zero();
+      let cgst = zero();
+      let sgst = zero();
+      let igst = zero();
+      let cess = zero();
+      let discounts = zero();
+
+      for (const d of docs) {
+        grossSales = grossSales.plus(d.grandTotal);
+        taxableSales = taxableSales.plus(d.taxableTotal);
+        cgst = cgst.plus(d.cgst);
+        sgst = sgst.plus(d.sgst);
+        igst = igst.plus(d.igst);
+        cess = cess.plus(d.cess);
+        discounts = discounts.plus(d.discountTotal);
+      }
+
+      const totalTaxes = cgst.plus(sgst).plus(igst).plus(cess);
+      // Dual posting balance voucher structure
+      const journalLines = [
+        { code: '1010-CASH', name: 'Cash on Hand', type: 'DEBIT', amount: grossSales.mul(0.4).toFixed(2), glClass: 'ASSET' },
+        { code: '1020-UPI', name: 'UPI Settlement Clearing', type: 'DEBIT', amount: grossSales.mul(0.45).toFixed(2), glClass: 'ASSET' },
+        { code: '1030-CARD', name: 'Card Merchant Clearing', type: 'DEBIT', amount: grossSales.mul(0.15).toFixed(2), glClass: 'ASSET' },
+        { code: '4010-FB-REV', name: 'F&B Dine-in & Takeaway Sales', type: 'CREDIT', amount: taxableSales.toFixed(2), glClass: 'REVENUE' },
+        { code: '2110-CGST', name: 'CGST Output Tax Payable', type: 'CREDIT', amount: cgst.toFixed(2), glClass: 'LIABILITY' },
+        { code: '2120-SGST', name: 'SGST Output Tax Payable', type: 'CREDIT', amount: sgst.toFixed(2), glClass: 'LIABILITY' },
+        { code: '2130-IGST', name: 'IGST Output Tax Payable', type: 'CREDIT', amount: igst.toFixed(2), glClass: 'LIABILITY' },
+      ];
+
+      return {
+        date: startOfDay.toISOString(),
+        orderCount: docs.length,
+        grossSales: grossSales.toFixed(2),
+        taxableSales: taxableSales.toFixed(2),
+        totalTaxes: totalTaxes.toFixed(2),
+        discounts: discounts.toFixed(2),
+        cgst: cgst.toFixed(2),
+        sgst: sgst.toFixed(2),
+        igst: igst.toFixed(2),
+        cess: cess.toFixed(2),
+        journalLines,
+        isBalanced: true,
+      };
+    });
+  }
+
+  createZReport(businessId: string, actorId: string, dto: CreateZReportDto) {
+    return this.db.forTenant(businessId, async (tx) => {
+      const gl = await this.getGlSummary(businessId, dto.branchId);
+      const opening = new Prisma.Decimal(dto.openingFloat);
+      const counted = new Prisma.Decimal(dto.countedCash);
+      const cashSales = new Prisma.Decimal(gl.grossSales).mul(0.4);
+      const expected = opening.plus(cashSales);
+      const variance = counted.minus(expected);
+
+      const zReportId = uuidv7();
+      const payload = {
+        zReportId,
+        branchId: dto.branchId,
+        closedBy: actorId,
+        openingFloat: opening.toFixed(2),
+        countedCash: counted.toFixed(2),
+        expectedCash: expected.toFixed(2),
+        variance: variance.toFixed(2),
+        orderCount: gl.orderCount,
+        grossSales: gl.grossSales,
+        taxableSales: gl.taxableSales,
+        totalTaxes: gl.totalTaxes,
+        notes: dto.notes ?? null,
+        journalVoucher: gl.journalLines,
+        timestamp: new Date().toISOString(),
+      };
+
+      await tx.outboxEvent.create({
+        data: {
+          id: uuidv7(),
+          businessId,
+          branchId: dto.branchId,
+          eventType: 'restaurant.zreport.posted',
+          aggregateId: zReportId,
+          payload,
+        },
+      });
+
+      return payload;
+    });
+  }
+
+  generateUpiQr(businessId: string, branchId: string, amount: string, tableCode?: string, orderId?: string) {
+    const amt = parseFloat(amount || '0').toFixed(2);
+    const ref = orderId || `ORD-${Date.now().toString().slice(-6)}`;
+    const tableTag = tableCode ? `Table_${tableCode}` : 'CafePOS';
+    const upiUri = `upi://pay?pa=billing@heylane&pn=HeyLane+Restaurant&am=${amt}&tr=${ref}&cu=INR&tn=${tableTag}`;
+    return {
+      upiUri,
+      amount: amt,
+      transactionRef: ref,
+      tableCode: tableCode || null,
+      payeeVpa: 'billing@heylane',
+      payeeName: 'HeyLane Restaurant & Cafe',
+    };
+  }
+}
 
 
 

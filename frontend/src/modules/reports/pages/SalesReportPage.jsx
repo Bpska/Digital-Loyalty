@@ -18,7 +18,7 @@ import {
   CheckCircle2,
   Printer
 } from 'lucide-react';
-import { posApi } from '@/modules/reports/api/reportsApi';
+import { reportsApi } from '@/modules/reports/api/reportsApi';
 
 export default function SalesReportPage() {
   const navigate = useNavigate();
