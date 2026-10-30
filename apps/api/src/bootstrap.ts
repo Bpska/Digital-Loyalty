@@ -44,12 +44,21 @@ export async function createApplication(): Promise<NestFastifyApplication> {
     .split(',')
     .map((origin) => origin.trim())
     .filter(Boolean);
+  const isDev = process.env.NODE_ENV !== 'production';
   app.enableCors({
     origin: (origin, callback) => {
-      if (!origin || origins.includes(origin) || origin.startsWith('http://localhost') || origin.startsWith('http://127.0.0.1')) {
+      // Allow non-browser requests (mobile native apps, curl, backend-to-backend)
+      if (!origin) {
+        callback(null, true);
+        return;
+      }
+      if (
+        origins.includes(origin) ||
+        (isDev && (origin.startsWith('http://localhost') || origin.startsWith('http://127.0.0.1')))
+      ) {
         callback(null, true);
       } else {
-        callback(null, true);
+        callback(new Error(`Origin ${origin} not allowed by CORS`), false);
       }
     },
     credentials: true,

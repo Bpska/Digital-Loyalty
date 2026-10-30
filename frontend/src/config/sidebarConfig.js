@@ -31,7 +31,10 @@ import {
   Stethoscope,
   HeartHandshake,
   Clock,
-  AlertTriangle
+  AlertTriangle,
+  MessageSquare,
+  Scale,
+  Monitor
 } from 'lucide-react';
 
 // ── 1. CAFE BUSINESS PANEL (5 Exact Sections Requested) ──────────

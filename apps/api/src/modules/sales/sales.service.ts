@@ -84,15 +84,47 @@ export class SalesService {
 
       type StockRequirement = { variantId: string; batchId: string | null; quantity: Prisma.Decimal; movement: StockMovementType; label: string };
       const requirements: StockRequirement[] = [];
+
+      // Pre-fetch all recipes, recipe lines, and ingredients in batch to eliminate N+1 query loop
+      const recipeItemIds = [...new Set(prepared.filter((l) => l.variant.item.kind === 'RECIPE').map((l) => l.variant.item.id))];
+      const batchRecipes = recipeItemIds.length
+        ? await tx.recipe.findMany({
+            where: { businessId, itemId: { in: recipeItemIds }, isActive: true },
+          })
+        : [];
+      const recipeByItemId = new Map(batchRecipes.map((r) => [r.itemId, r]));
+
+      const recipeIds = batchRecipes.map((r) => r.id);
+      const batchRecipeLines = recipeIds.length
+        ? await tx.recipeLine.findMany({
+            where: { businessId, recipeId: { in: recipeIds } },
+          })
+        : [];
+      const linesByRecipeId = new Map<string, typeof batchRecipeLines>();
+      for (const line of batchRecipeLines) {
+        const existing = linesByRecipeId.get(line.recipeId) || [];
+        existing.push(line);
+        linesByRecipeId.set(line.recipeId, existing);
+      }
+
+      const ingredientIds = [...new Set(batchRecipeLines.map((l) => l.ingredientVariantId))];
+      const batchIngredients = ingredientIds.length
+        ? await tx.itemVariant.findMany({
+            where: { businessId, id: { in: ingredientIds } },
+            include: { item: true, conversions: true },
+          })
+        : [];
+      const ingredientById = new Map(batchIngredients.map((i) => [i.id, i]));
+
       for (const line of prepared) {
         if (line.variant.item.kind === 'RECIPE') {
-          const recipe = await tx.recipe.findFirst({ where: { businessId, itemId: line.variant.item.id, isActive: true } });
+          const recipe = recipeByItemId.get(line.variant.item.id);
           if (!recipe) throw new DomainException(ErrorCode.VALIDATION_FAILED, `Active recipe missing for ${line.variant.item.name}`, HttpStatus.CONFLICT);
-          const recipeLines = await tx.recipeLine.findMany({ where: { businessId, recipeId: recipe.id } });
+          const recipeLines = linesByRecipeId.get(recipe.id) || [];
           if (!recipeLines.length) throw new DomainException(ErrorCode.VALIDATION_FAILED, `Recipe has no ingredients for ${line.variant.item.name}`, HttpStatus.CONFLICT);
-          const ingredients = await tx.itemVariant.findMany({ where: { businessId, id: { in: recipeLines.map((entry) => entry.ingredientVariantId) } }, include: { item: true, conversions: true } });
+
           for (const recipeLine of recipeLines) {
-            const ingredient = ingredients.find((entry) => entry.id === recipeLine.ingredientVariantId);
+            const ingredient = ingredientById.get(recipeLine.ingredientVariantId);
             if (!ingredient) throw new DomainException(ErrorCode.RESOURCE_NOT_FOUND, 'Recipe ingredient is unavailable', HttpStatus.CONFLICT);
             const factor = recipeLine.unitId === ingredient.item.baseUnitId ? new Prisma.Decimal(1) : ingredient.conversions.find((entry) => entry.unitId === recipeLine.unitId)?.factorToBase;
             if (!factor) throw new DomainException(ErrorCode.VALIDATION_FAILED, `Recipe unit conversion missing for ${ingredient.item.name}`, HttpStatus.CONFLICT);

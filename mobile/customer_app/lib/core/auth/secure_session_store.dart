@@ -1,3 +1,4 @@
+import 'dart:developer' as developer;
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:uuid/uuid.dart';
 
@@ -11,7 +12,8 @@ final class SecureSessionStore {
   Future<String?> readRefreshToken() async {
     try {
       return await _storage.read(key: _refreshTokenKey);
-    } catch (_) {
+    } catch (e, st) {
+      developer.log('Failed to read refresh token from secure storage: $e', stackTrace: st, error: e);
       return null;
     }
   }
@@ -19,7 +21,9 @@ final class SecureSessionStore {
   Future<void> writeRefreshToken(String token) async {
     try {
       await _storage.write(key: _refreshTokenKey, value: token);
-    } catch (_) {}
+    } catch (e, st) {
+      developer.log('Failed to write refresh token to secure storage: $e', stackTrace: st, error: e);
+    }
   }
 
   Future<String> readOrCreateDeviceId() async {
@@ -29,7 +33,8 @@ final class SecureSessionStore {
       final value = const Uuid().v4();
       await _storage.write(key: _deviceIdKey, value: value);
       return value;
-    } catch (_) {
+    } catch (e, st) {
+      developer.log('Failed to access deviceId in secure storage: $e', stackTrace: st, error: e);
       return const Uuid().v4();
     }
   }
@@ -37,6 +42,8 @@ final class SecureSessionStore {
   Future<void> clearSession() async {
     try {
       await _storage.delete(key: _refreshTokenKey);
-    } catch (_) {}
+    } catch (e, st) {
+      developer.log('Failed to clear session in secure storage: $e', stackTrace: st, error: e);
+    }
   }
 }

@@ -968,6 +968,7 @@ model ItemVariant {
 
   @@unique([businessId, sku])
   @@index([businessId, barcode])
+  @@index([businessId, itemId])
   @@map("item_variants")
 }
 
@@ -1058,6 +1059,7 @@ model StockBalance {
   ledger     StockLedger[]
 
   @@index([businessId, locationId, variantId])
+  @@index([businessId, locationId, variantId, batchId])
   @@map("stock_balances")
 }
 
@@ -1126,6 +1128,8 @@ model SalesDocument {
   @@unique([businessId, idempotencyKey])
   @@unique([businessId, docNo])
   @@index([businessId, branchId, createdAt, id])
+  @@index([businessId, status, createdAt])
+  @@index([businessId, customerId, createdAt])
   @@map("sales_documents")
 }
 

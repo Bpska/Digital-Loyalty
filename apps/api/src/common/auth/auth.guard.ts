@@ -1,4 +1,4 @@
-﻿import {
+import {
   CanActivate,
   ExecutionContext,
   HttpStatus,
@@ -10,6 +10,7 @@ import { ConfigService } from '@nestjs/config';
 import type { FastifyRequest } from 'fastify';
 import type { Environment } from '../../config/environment';
 import { PrismaService } from '../../database/prisma.service';
+import { RedisCacheService } from '../../infrastructure/redis/redis-cache.service';
 import { DomainException } from '../errors/domain.exception';
 import { ErrorCode } from '../errors/error-codes';
 import type { AuthPrincipal, ContextualRequest } from '../http/request-context';
@@ -32,6 +33,7 @@ export class AuthGuard implements CanActivate {
     private readonly jwt: JwtService,
     private readonly config: ConfigService<Environment, true>,
     private readonly prisma: PrismaService,
+    private readonly cache: RedisCacheService,
   ) {}
 
   async canActivate(context: ExecutionContext): Promise<boolean> {
@@ -56,6 +58,14 @@ export class AuthGuard implements CanActivate {
       });
     } catch {
       throw new DomainException(ErrorCode.AUTH_TOKEN_INVALID, 'Access token is invalid or expired', HttpStatus.UNAUTHORIZED);
+    }
+
+    // Fast-path: Check Redis cache for validated session principal (5-min TTL)
+    const cacheKey = `auth:principal:${claims.sessionId}:${claims.sub}:${claims.businessId || 'none'}`;
+    const cached = await this.cache.get<AuthPrincipal>(cacheKey);
+    if (cached) {
+      request.context.principal = cached;
+      return true;
     }
 
     const session = await this.prisma.authSession.findFirst({
@@ -102,6 +112,9 @@ export class AuthGuard implements CanActivate {
       principal.businessId = claims.businessId;
       principal.membershipRole = membership.role;
     }
+
+    // Cache verified principal for 300 seconds to eliminate DB hammer
+    await this.cache.set(cacheKey, principal, 300);
 
     request.context.principal = principal;
     return true;

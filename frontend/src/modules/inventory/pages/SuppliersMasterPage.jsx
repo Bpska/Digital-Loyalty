@@ -26,6 +26,9 @@ import {
   Pencil
 } from 'lucide-react';
 import { billingApi } from '@/modules/inventory/api/inventoryApi';
+import { AddSupplierModal } from '@/modules/inventory/components/AddSupplierModal';
+import { EditSupplierModal } from '@/modules/inventory/components/EditSupplierModal';
+import { RecordSupplierPaymentModal } from '@/modules/inventory/components/RecordSupplierPaymentModal';
 
 const SUPPLIER_CATEGORIES = [
   'Kirana / Grocery', 'Pharmacy', 'Pharmacy / Medicines', 'F&B / Dairy', 'Fruits & Vegetables',
@@ -721,288 +724,58 @@ export default function SuppliersMasterPage() {
         </div>
       </div>
 
-      {/* Record Payment Modal */}
-      {editingSupplier && selectedSupplier && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/40 backdrop-blur-sm p-4">
-          <form onSubmit={handleUpdateSupplier} className="bg-white rounded-xl shadow-2xl max-w-2xl w-full max-h-[92vh] overflow-y-auto border border-slate-200 p-6 space-y-4">
-            <div className="flex items-center justify-between pb-2 border-b border-slate-100">
-              <h3 className="font-bold text-slate-900">Edit Supplier / Vendor</h3>
-              <button type="button" onClick={() => setEditingSupplier(null)}><X className="w-5 h-5 text-slate-400" /></button>
-            </div>
-            <div className="grid grid-cols-2 gap-3 text-xs">
-              <label className="col-span-2 space-y-1 font-semibold text-slate-700 uppercase">Vendor Name *
-                <input required minLength={2} maxLength={180} value={editingSupplier.name} onChange={(e) => setEditingSupplier({ ...editingSupplier, name: e.target.value })} className="w-full h-9 px-3 rounded-lg border border-slate-200 font-medium normal-case" />
-              </label>
-              <label className="space-y-1 font-semibold text-slate-700 uppercase">Category
-                <select value={editingSupplier.category} onChange={(e) => setEditingSupplier({ ...editingSupplier, category: e.target.value })} className="w-full h-9 px-2.5 rounded-lg border border-slate-200 bg-white normal-case">
-                  {SUPPLIER_CATEGORIES.map((category) => <option key={category} value={category}>{category}</option>)}
-                </select>
-              </label>
-              <label className="space-y-1 font-semibold text-slate-700 uppercase">Contact Person
-                <input value={editingSupplier.contactName} onChange={(e) => setEditingSupplier({ ...editingSupplier, contactName: e.target.value })} className="w-full h-9 px-3 rounded-lg border border-slate-200 normal-case" />
-              </label>
-              <label className="space-y-1 font-semibold text-slate-700 uppercase">Phone Number
-                <input minLength={5} maxLength={20} value={editingSupplier.phone} onChange={(e) => setEditingSupplier({ ...editingSupplier, phone: e.target.value })} className="w-full h-9 px-3 rounded-lg border border-slate-200 normal-case" />
-              </label>
-              <label className="space-y-1 font-semibold text-slate-700 uppercase">Email Address
-                <input type="email" value={editingSupplier.email} onChange={(e) => setEditingSupplier({ ...editingSupplier, email: e.target.value })} className="w-full h-9 px-3 rounded-lg border border-slate-200 normal-case" />
-              </label>
-              <label className="space-y-1 font-semibold text-slate-700 uppercase">GSTIN <span className="font-normal text-slate-400 normal-case">(Optional)</span>
-                <input minLength={15} maxLength={15} pattern="[0-9]{2}[A-Z]{5}[0-9]{4}[A-Z][1-9A-Z]Z[0-9A-Z]" value={editingSupplier.gstin} onChange={(e) => setEditingSupplier({ ...editingSupplier, gstin: e.target.value.toUpperCase() })} className="w-full h-9 px-3 rounded-lg border border-slate-200 font-mono normal-case" />
-              </label>
-              <label className="space-y-1 font-semibold text-slate-700 uppercase">Drug Lic / FSSAI No <span className="font-normal text-slate-400 normal-case">(Optional)</span>
-                <input value={editingSupplier.drugLicenceNo} onChange={(e) => setEditingSupplier({ ...editingSupplier, drugLicenceNo: e.target.value })} className="w-full h-9 px-3 rounded-lg border border-slate-200 font-mono normal-case" />
-              </label>
-              <label className="col-span-2 space-y-1 font-semibold text-slate-700 uppercase">Payment Terms (Days)
-                <input type="number" min="0" max="365" value={editingSupplier.paymentTermsDays} onChange={(e) => setEditingSupplier({ ...editingSupplier, paymentTermsDays: e.target.value })} className="w-full h-9 px-3 rounded-lg border border-slate-200 font-mono normal-case" />
-              </label>
-            </div>
-            <div className="flex justify-end gap-2 pt-2">
-              <button type="button" onClick={() => setEditingSupplier(null)} className="px-4 py-2 rounded-lg bg-slate-100 text-slate-700 text-xs font-semibold">Cancel</button>
-              <button type="submit" disabled={submitting} className="px-4 py-2 rounded-lg bg-teal-700 text-white text-xs font-semibold hover:bg-teal-800 flex items-center gap-1.5 disabled:opacity-50">
-                {submitting && <Loader2 className="w-3.5 h-3.5 animate-spin" />} Save Changes
-              </button>
-            </div>
-          </form>
-        </div>
-      )}
+      {/* Modular Modals */}
+      <EditSupplierModal
+        editingSupplier={editingSupplier}
+        setEditingSupplier={setEditingSupplier}
+        onSubmit={handleUpdateSupplier}
+        submitting={submitting}
+        categories={SUPPLIER_CATEGORIES}
+      />
 
-      {/* Record Payment Modal */}
-      {showPaymentModal && selectedSupplier && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/40 backdrop-blur-sm p-4">
-          <form onSubmit={handleRecordPayment} className="bg-white rounded-xl shadow-2xl max-w-md w-full border border-slate-200 p-6 space-y-4">
-            <div className="flex items-center justify-between pb-2 border-b border-slate-100">
-              <h3 className="font-bold text-slate-900">Record Vendor Payment</h3>
-              <button type="button" onClick={() => setShowPaymentModal(false)}>
-                <X className="w-5 h-5 text-slate-400" />
-              </button>
-            </div>
-            <div className="text-xs text-slate-600">
-              Supplier: <strong className="text-slate-900">{selectedSupplier.name}</strong>
-              <div className="mt-1 text-slate-500">
-                Outstanding Balance: <strong className="text-teal-800 font-mono">₹{Number(selectedSupplier.outstandingBalance || 0).toFixed(2)}</strong>
-              </div>
-            </div>
+      <RecordSupplierPaymentModal
+        isOpen={showPaymentModal}
+        onClose={() => setShowPaymentModal(false)}
+        selectedSupplier={selectedSupplier}
+        onSubmit={handleRecordPayment}
+        submitting={submitting}
+        paymentAmount={paymentAmount}
+        setPaymentAmount={setPaymentAmount}
+        paymentMethod={paymentMethod}
+        setPaymentMethod={setPaymentMethod}
+        paymentReference={paymentReference}
+        setPaymentReference={setPaymentReference}
+      />
 
-            <div className="space-y-1.5">
-              <label className="text-xs font-semibold text-slate-700 uppercase">
-                Payment Amount (₹) *
-              </label>
-              <input
-                type="number"
-                step="0.01"
-                min="0.01"
-                required
-                value={paymentAmount}
-                onChange={(e) => setPaymentAmount(e.target.value)}
-                placeholder="Enter amount to pay"
-                className="w-full h-10 px-3 rounded-lg border border-slate-200 text-sm font-mono font-bold focus:outline-none focus:ring-1 focus:ring-teal-600"
-              />
-            </div>
-
-            <div className="space-y-1.5">
-              <label className="text-xs font-semibold text-slate-700 uppercase">Payment Method</label>
-              <select
-                value={paymentMethod}
-                onChange={(e) => setPaymentMethod(e.target.value)}
-                className="w-full h-9 px-2.5 rounded-lg border border-slate-200 bg-white text-xs"
-              >
-                <option value="UPI">UPI / Net Banking</option>
-                <option value="CARD">Debit / Credit Card</option>
-                <option value="CASH">Cash</option>
-                <option value="OTHER">Bank Transfer / Cheque</option>
-              </select>
-            </div>
-
-            <div className="space-y-1.5">
-              <label className="text-xs font-semibold text-slate-700 uppercase">Reference / Transaction ID</label>
-              <input
-                type="text"
-                value={paymentReference}
-                onChange={(e) => setPaymentReference(e.target.value)}
-                placeholder="UTR / Cheque No / NEFT ref"
-                className="w-full h-9 px-3 rounded-lg border border-slate-200 text-xs font-mono"
-              />
-            </div>
-
-            <div className="flex justify-end gap-2 pt-2">
-              <button
-                type="button"
-                onClick={() => setShowPaymentModal(false)}
-                className="px-4 py-2 rounded-lg bg-slate-100 text-slate-700 text-xs font-semibold"
-              >
-                Cancel
-              </button>
-              <button
-                type="submit"
-                disabled={submitting}
-                className="px-4 py-2 rounded-lg bg-teal-700 text-white text-xs font-semibold hover:bg-teal-800 flex items-center gap-1.5"
-              >
-                {submitting && <Loader2 className="w-3.5 h-3.5 animate-spin" />}
-                <span>Post Payment</span>
-              </button>
-            </div>
-          </form>
-        </div>
-      )}
-
-      {/* Add New Supplier Modal */}
-      {showNewSupplierModal && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/40 backdrop-blur-sm p-4">
-          <form onSubmit={handleAddSupplier} className="bg-white rounded-xl shadow-2xl max-w-lg w-full border border-slate-200 p-6 space-y-4">
-            <div className="flex items-center justify-between pb-2 border-b border-slate-100">
-              <h3 className="font-bold text-slate-900">Add New Supplier / Vendor</h3>
-              <button type="button" onClick={() => setShowNewSupplierModal(false)}>
-                <X className="w-5 h-5 text-slate-400" />
-              </button>
-            </div>
-
-            <div className="grid grid-cols-2 gap-3 text-xs">
-              <div className="col-span-2 space-y-1">
-                <label className="font-semibold text-slate-700 uppercase">Supplier / Vendor Shop Name *</label>
-                <input
-                  type="text"
-                  required
-                  minLength={2}
-                  maxLength={180}
-                  value={newSupName}
-                  onChange={(e) => setNewSupName(e.target.value)}
-                  className="w-full h-9 px-3 rounded-lg border border-slate-200 font-medium"
-                  placeholder="e.g. Sharma Kirana Store"
-                />
-              </div>
-
-              <div className="space-y-1">
-                <label className="font-semibold text-slate-700 uppercase">Category</label>
-                <select
-                  value={newSupCat}
-                  onChange={(e) => setNewSupCat(e.target.value)}
-                  className="w-full h-9 px-2.5 rounded-lg border border-slate-200 bg-white"
-                >
-                  {SUPPLIER_CATEGORIES.map((category) => (
-                    <option key={category} value={category}>{category}</option>
-                  ))}
-                </select>
-              </div>
-
-              <div className="space-y-1">
-                <label className="font-semibold text-slate-700 uppercase">Contact Person</label>
-                <input
-                  type="text"
-                  value={newSupContact}
-                  onChange={(e) => setNewSupContact(e.target.value)}
-                  className="w-full h-9 px-3 rounded-lg border border-slate-200"
-                  placeholder="Manager name"
-                />
-              </div>
-
-              <div className="space-y-1">
-                <label className="font-semibold text-slate-700 uppercase">Phone Number</label>
-                <input
-                  type="text"
-                  minLength={5}
-                  maxLength={20}
-                  value={newSupPhone}
-                  onChange={(e) => setNewSupPhone(e.target.value)}
-                  className="w-full h-9 px-3 rounded-lg border border-slate-200"
-                  placeholder="+91 98765 00000"
-                />
-              </div>
-
-              <div className="space-y-1">
-                <label className="font-semibold text-slate-700 uppercase">Email Address</label>
-                <input
-                  type="email"
-                  value={newSupEmail}
-                  onChange={(e) => setNewSupEmail(e.target.value)}
-                  className="w-full h-9 px-3 rounded-lg border border-slate-200"
-                  placeholder="vendor@company.com"
-                />
-              </div>
-
-              <div className="space-y-1">
-                <label className="font-semibold text-slate-700 uppercase">GSTIN <span className="font-normal text-slate-400 normal-case">(Optional)</span></label>
-                <input
-                  type="text"
-                  value={newSupGstin}
-                  onChange={(e) => setNewSupGstin(e.target.value.toUpperCase())}
-                  minLength={15}
-                  maxLength={15}
-                  pattern="[0-9]{2}[A-Z]{5}[0-9]{4}[A-Z][1-9A-Z]Z[0-9A-Z]"
-                  title="Enter a valid 15-character GSTIN, for example 21ABCDE1234F1Z5"
-                  className="w-full h-9 px-3 rounded-lg border border-slate-200 font-mono"
-                  placeholder="21ABCDE1234F1Z5"
-                />
-              </div>
-
-              <div className="space-y-1">
-                <label className="font-semibold text-slate-700 uppercase">Drug Lic / FSSAI No <span className="font-normal text-slate-400 normal-case">(Optional)</span></label>
-                <input
-                  type="text"
-                  value={newSupDrugLic}
-                  onChange={(e) => setNewSupDrugLic(e.target.value)}
-                  className="w-full h-9 px-3 rounded-lg border border-slate-200 font-mono"
-                  placeholder="DL-20B-12345"
-                />
-              </div>
-
-              <div className="col-span-2 space-y-1">
-                <label className="font-semibold text-slate-700 uppercase">Payment Terms (Days)</label>
-                <input
-                  type="number"
-                  min="0"
-                  max="365"
-                  value={newSupTermsDays}
-                  onChange={(e) => setNewSupTermsDays(e.target.value)}
-                  className="w-full h-9 px-3 rounded-lg border border-slate-200 font-mono"
-                  placeholder="30"
-                />
-              </div>
-              <div className="col-span-2 mt-1 rounded-xl border border-teal-100 bg-teal-50/60 p-3">
-                <div className="mb-3">
-                  <div className="font-bold text-teal-900 uppercase">Opening Payment</div>
-                  <div className="mt-0.5 text-[11px] text-teal-700 normal-case">Add any previous payable and payment for this vendor. Leave amounts blank if there is no opening balance.</div>
-                </div>
-                <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
-                  <label className="space-y-1 font-semibold text-slate-700 uppercase">Total Payable (?)
-                    <input type="number" min="0" step="0.01" value={newSupOpeningAmount} onChange={(e) => setNewSupOpeningAmount(e.target.value)} className="w-full h-9 px-3 rounded-lg border border-slate-200 bg-white font-mono normal-case" placeholder="0.00" />
-                  </label>
-                  <label className="space-y-1 font-semibold text-slate-700 uppercase">Paid Now (?)
-                    <input type="number" min="0" max={openingAmount || undefined} step="0.01" value={newSupPaidAmount} onChange={(e) => setNewSupPaidAmount(e.target.value)} className="w-full h-9 px-3 rounded-lg border border-slate-200 bg-white font-mono normal-case" placeholder="0.00" />
-                  </label>
-                  <label className="space-y-1 font-semibold text-slate-700 uppercase">Payment Method
-                    <select value={newSupPaymentMethod} onChange={(e) => setNewSupPaymentMethod(e.target.value)} disabled={initiallyPaidAmount <= 0} className="w-full h-9 px-2.5 rounded-lg border border-slate-200 bg-white normal-case disabled:bg-slate-100 disabled:text-slate-400">
-                      <option value="CASH">Cash</option><option value="UPI">UPI</option>
-                    </select>
-                  </label>
-                </div>
-                <div className="mt-3 flex items-center justify-between rounded-lg bg-white border border-teal-100 px-3 py-2">
-                  <span className="font-semibold text-slate-600 uppercase">Remaining Amount</span>
-                  <strong className="text-base text-teal-800 font-mono">?{remainingAmount.toLocaleString('en-IN', { minimumFractionDigits: 2 })}</strong>
-                </div>
-              </div>
-            </div>
-
-            <div className="flex justify-end gap-2 pt-2">
-              <button
-                type="button"
-                onClick={() => setShowNewSupplierModal(false)}
-                className="px-4 py-2 rounded-lg bg-slate-100 text-slate-700 text-xs font-semibold"
-              >
-                Cancel
-              </button>
-              <button
-                type="submit"
-                disabled={submitting}
-                className="px-4 py-2 rounded-lg bg-teal-700 text-white text-xs font-semibold hover:bg-teal-800 flex items-center gap-1.5"
-              >
-                {submitting && <Loader2 className="w-3.5 h-3.5 animate-spin" />}
-                <span>Create Supplier Record</span>
-              </button>
-            </div>
-          </form>
-        </div>
-      )}
+      <AddSupplierModal
+        isOpen={showNewSupplierModal}
+        onClose={() => setShowNewSupplierModal(false)}
+        onSubmit={handleAddSupplier}
+        submitting={submitting}
+        categories={SUPPLIER_CATEGORIES}
+        name={newSupName}
+        setName={setNewSupName}
+        category={newSupCat}
+        setCategory={setNewSupCat}
+        contact={newSupContact}
+        setContact={setNewSupContact}
+        phone={newSupPhone}
+        setPhone={setNewSupPhone}
+        email={newSupEmail}
+        setEmail={setNewSupEmail}
+        gstin={newSupGstin}
+        setGstin={setNewSupGstin}
+        drugLic={newSupDrugLic}
+        setDrugLic={setNewSupDrugLic}
+        termsDays={newSupTermsDays}
+        setTermsDays={setNewSupTermsDays}
+        openingAmount={newSupOpeningAmount}
+        setOpeningAmount={setNewSupOpeningAmount}
+        paidAmount={newSupPaidAmount}
+        setPaidAmount={setNewSupPaidAmount}
+        paymentMethod={newSupPaymentMethod}
+        setPaymentMethod={setNewSupPaymentMethod}
+      />
     </div>
   );
 }

@@ -37,6 +37,8 @@ import {
 } from 'lucide-react';
 import { KeyHint } from '@/shared/components/ui/KeyHint';
 import { posApi } from '@/modules/pos/api/posApi';
+import { PharmacyInvoicePrintModal } from '@/modules/pos/components/PharmacyInvoicePrintModal';
+import { TenderMethodSelector } from '@/modules/pos/components/TenderMethodSelector';
 
 const PHARMACY_CATEGORIES = [
   'All Medicines',
@@ -871,63 +873,14 @@ export default function PharmacyBillingPage() {
             </div>
           </div>
 
-          {/* Payment Method */}
-          <div className="grid grid-cols-4 gap-1.5 mb-2.5">
-            {[
-              { id: 'UPI', label: 'UPI / QR', icon: QrCode },
-              { id: 'CASH', label: 'Cash', icon: Banknote },
-              { id: 'CARD', label: 'Card', icon: CreditCard },
-              { id: 'SPLIT', label: 'Split', icon: Split }
-            ].map((m) => {
-              const Icon = m.icon;
-              return (
-                <button
-                  key={m.id}
-                  onClick={() => setTenderMethod(m.id)}
-                  className={`py-2 px-1 rounded-xl text-xs font-bold flex flex-col items-center justify-center gap-1 transition-all ${
-                    tenderMethod === m.id
-                      ? 'bg-teal-600 text-white shadow-sm'
-                      : 'bg-white text-slate-700 hover:bg-slate-100 border border-slate-200 shadow-2xs'
-                  }`}
-                >
-                  <Icon className="w-4 h-4" />
-                  <span className="text-[10px]">{m.label}</span>
-                </button>
-              );
-            })}
-          </div>
-
-          {/* Cash Tender Calculator Strip (if Cash selected) */}
-          {tenderMethod === 'CASH' && (
-            <div className="bg-slate-50 border border-slate-200 rounded-xl p-2.5 mb-2 text-xs flex items-center justify-between shadow-2xs">
-              <div className="flex items-center gap-1.5">
-                <span className="text-slate-600 text-[11px] font-bold">Recd:</span>
-                <input
-                  type="number"
-                  value={cashReceived}
-                  onChange={(e) => setCashReceived(Number(e.target.value))}
-                  className="w-16 h-7 px-1.5 bg-white border border-slate-300 rounded-lg text-right font-mono font-bold text-slate-900 text-xs shadow-2xs"
-                />
-              </div>
-
-              <div className="flex gap-1">
-                {[100, 200, 500].map((note) => (
-                  <button
-                    key={note}
-                    onClick={() => setCashReceived(note)}
-                    className="px-2 py-0.5 rounded-md bg-white hover:bg-slate-100 border border-slate-200 text-[10px] font-mono font-bold text-slate-700 shadow-2xs"
-                  >
-                    ₹{note}
-                  </button>
-                ))}
-              </div>
-
-              <div className="text-right">
-                <span className="text-[10px] text-slate-500 block font-medium">Change:</span>
-                <span className="font-mono font-extrabold text-teal-700">₹{changeDue}</span>
-              </div>
-            </div>
-          )}
+          {/* Payment Method & Tender Drawer */}
+          <TenderMethodSelector
+            tenderMethod={tenderMethod}
+            setTenderMethod={setTenderMethod}
+            cashReceived={cashReceived}
+            setCashReceived={setCashReceived}
+            changeDue={changeDue}
+          />
 
           {/* Active Bill Ribbon */}
           <div className="flex items-center justify-between bg-teal-50/70 border border-teal-200/80 rounded-xl px-3 py-2 mb-2 text-xs">
@@ -974,315 +927,16 @@ export default function PharmacyBillingPage() {
         </aside>
       </div>
 
-      {/* ================= FULL TAX INVOICE & PRINT MODAL ================= */}
-      {showPrintModal && lastGeneratedBill && (
-        <div className="fixed inset-0 bg-slate-900/70 backdrop-blur-xs z-50 flex items-center justify-center p-3 overflow-y-auto no-print-backdrop">
-          <div className="bg-white border border-slate-200 rounded-3xl p-5 max-w-2xl w-full shadow-2xl relative flex flex-col max-h-[94vh] animate-in fade-in zoom-in-95 duration-150">
-            {/* Modal Top Bar (Hidden during print) */}
-            <div className="no-print flex items-center justify-between pb-3 mb-3 border-b border-slate-200 shrink-0">
-              <div className="flex items-center gap-2.5">
-                <div className="w-9 h-9 rounded-xl bg-teal-50 text-teal-700 flex items-center justify-center border border-teal-200">
-                  <Receipt className="w-5 h-5" />
-                </div>
-                <div>
-                  <h3 className="text-sm font-black text-slate-900 flex items-center gap-2">
-                    <span>Tax Invoice & Cash Memo</span>
-                    <span className="font-mono text-teal-700 bg-teal-50 border border-teal-200 px-2 py-0.5 rounded text-xs font-bold">
-                      {lastGeneratedBill.rxDocNo}
-                    </span>
-                  </h3>
-                  <p className="text-[11px] text-slate-500">
-                    Ready to print thermal receipt or A4 invoice
-                  </p>
-                </div>
-              </div>
-
-              {/* Format Switcher */}
-              <div className="flex items-center gap-2">
-                <div className="bg-slate-100 p-0.5 rounded-xl border border-slate-200 flex text-xs font-bold">
-                  <button
-                    onClick={() => setPrintFormat('80MM')}
-                    className={`px-3 py-1 rounded-lg transition-all ${
-                      printFormat === '80MM'
-                        ? 'bg-teal-600 text-white shadow-xs'
-                        : 'text-slate-600 hover:text-slate-900'
-                    }`}
-                  >
-                    80mm Thermal
-                  </button>
-                  <button
-                    onClick={() => setPrintFormat('A4')}
-                    className={`px-3 py-1 rounded-lg transition-all ${
-                      printFormat === 'A4'
-                        ? 'bg-teal-600 text-white shadow-xs'
-                        : 'text-slate-600 hover:text-slate-900'
-                    }`}
-                  >
-                    A4 Tax Invoice
-                  </button>
-                </div>
-
-                <button
-                  onClick={() => setShowPrintModal(false)}
-                  className="p-1.5 rounded-xl text-slate-400 hover:text-slate-700 hover:bg-slate-100 transition-colors"
-                >
-                  <X className="w-5 h-5" />
-                </button>
-              </div>
-            </div>
-
-            {/* Scrollable Printable Bill Preview Area */}
-            <div className="flex-1 overflow-y-auto pr-1 pb-2">
-              <div id="printable-bill" className="printable-bill-wrapper">
-                {printFormat === '80MM' ? (
-                  /* ── 80mm POS Thermal Receipt Slip ── */
-                  <div className="font-mono text-[11px] leading-tight text-black max-w-[340px] mx-auto p-4 bg-white border border-slate-200 rounded-2xl shadow-xs print:border-none print:shadow-none print:p-0 print:max-w-none">
-                    {/* Header */}
-                    <div className="text-center pb-2.5 border-b border-dashed border-black/50">
-                      <div className="font-black text-sm uppercase tracking-wider text-black">
-                        LOGISAAR HEALTHCARE & PHARMACY
-                      </div>
-                      <div className="text-[10px] text-slate-700">Retail Chemist & Druggist (24x7)</div>
-                      <div className="text-[10px] text-slate-700">Unit 4, Station Square, Bhubaneswar - 751001</div>
-                      <div className="text-[10px] text-slate-700">Ph: +91 674 291 4820 | Mob: +91 98765 43210</div>
-                      <div className="text-[10px] font-bold mt-1 text-black">
-                        DL: DL-20B/3142, DL-21B/3143
-                      </div>
-                      <div className="text-[10px] font-bold text-black">
-                        GSTIN: 21AABCS9821K1Z2 | FSSAI: 12022019000142
-                      </div>
-                    </div>
-
-                    {/* Bill Info */}
-                    <div className="py-2 border-b border-dashed border-black/50 space-y-0.5 text-[10px]">
-                      <div className="flex justify-between font-bold">
-                        <span>RETAIL CASH MEMO</span>
-                        <span className="font-black">{lastGeneratedBill.rxDocNo}</span>
-                      </div>
-                      <div className="flex justify-between">
-                        <span>Date: {lastGeneratedBill.date}</span>
-                        <span>Time: {lastGeneratedBill.time}</span>
-                      </div>
-                      <div className="flex justify-between">
-                        <span>Pharmacist: Sunita Mohanty</span>
-                        <span>Reg #PH-98214</span>
-                      </div>
-                      <div className="flex justify-between font-bold pt-1 border-t border-dotted border-black/25">
-                        <span>Patient: {lastGeneratedBill.patient}</span>
-                        <span>Ph: {lastGeneratedBill.patientPhone}</span>
-                      </div>
-                      <div className="flex justify-between text-slate-800">
-                        <span>Prescriber: {lastGeneratedBill.doctor}</span>
-                        <span>Reg: {lastGeneratedBill.doctorReg}</span>
-                      </div>
-                    </div>
-
-                    {/* Itemized Table */}
-                    <div className="py-2 border-b border-dashed border-black/50">
-                      <div className="grid grid-cols-12 text-[10px] font-black border-b border-black/50 pb-1 mb-1">
-                        <span className="col-span-6">ITEM / BATCH</span>
-                        <span className="col-span-2 text-right">QTY</span>
-                        <span className="col-span-2 text-right">RATE</span>
-                        <span className="col-span-2 text-right">AMT</span>
-                      </div>
-                      {lastGeneratedBill.items.map((it, idx) => (
-                        <div key={idx} className="py-1 border-b border-dotted border-black/20 text-[10px]">
-                          <div className="flex justify-between font-bold">
-                            <span className="truncate max-w-[210px]">{idx + 1}. {it.name}</span>
-                            <span>₹{(it.rate * it.qtyStrips).toFixed(2)}</span>
-                          </div>
-                          <div className="flex justify-between text-[9px] text-slate-600 pl-2">
-                            <span>Batch: {it.batchNo} • Exp: {it.exp}</span>
-                            <span>{it.qtyStrips} × ₹{it.rate}</span>
-                          </div>
-                        </div>
-                      ))}
-                    </div>
-
-                    {/* Totals & Tax Breakdown */}
-                    <div className="py-2 border-b border-dashed border-black/50 text-[10px] space-y-1">
-                      <div className="flex justify-between">
-                        <span>Taxable Subtotal:</span>
-                        <span>₹{lastGeneratedBill.subtotal.toFixed(2)}</span>
-                      </div>
-                      <div className="flex justify-between">
-                        <span>CGST (6.0%):</span>
-                        <span>₹{(lastGeneratedBill.gstAmount / 2).toFixed(2)}</span>
-                      </div>
-                      <div className="flex justify-between">
-                        <span>SGST (6.0%):</span>
-                        <span>₹{(lastGeneratedBill.gstAmount / 2).toFixed(2)}</span>
-                      </div>
-                      <div className="flex justify-between font-black text-xs pt-1 border-t border-black/50">
-                        <span>NET PAYABLE:</span>
-                        <span>₹{lastGeneratedBill.total}.00</span>
-                      </div>
-                      <div className="flex justify-between text-[10px] text-slate-800 pt-0.5">
-                        <span>Payment Mode ({lastGeneratedBill.method}):</span>
-                        <span>₹{lastGeneratedBill.cashReceived || lastGeneratedBill.total}.00</span>
-                      </div>
-                      {lastGeneratedBill.changeDue > 0 && (
-                        <div className="flex justify-between text-[10px] text-slate-800 font-bold">
-                          <span>Change Returned:</span>
-                          <span>₹{lastGeneratedBill.changeDue}.00</span>
-                        </div>
-                      )}
-                    </div>
-
-                    {/* Regulatory Caution Notice */}
-                    <div className="pt-2 text-center text-[9px] text-slate-700 space-y-1">
-                      <div className="font-bold text-black uppercase">
-                        SCHEDULE H PRESCRIPTION DRUG - CAUTION:
-                      </div>
-                      <div>To be sold by retail on prescription of a Registered Medical Practitioner only.</div>
-                      <div className="pt-2 flex justify-between items-end text-[9px] px-1 font-semibold">
-                        <div>Customer: _____________</div>
-                        <div>Pharmacist: _____________</div>
-                      </div>
-                      <div className="pt-2 font-mono tracking-widest text-xs font-bold text-black">
-                        ||| || |||| ||| ||||| || |||
-                      </div>
-                      <div className="text-[8px] text-slate-500 font-mono">*{lastGeneratedBill.rxDocNo}*</div>
-                      <div className="text-[9px] font-bold text-black pt-1">*** GET WELL SOON - VISIT AGAIN ***</div>
-                    </div>
-                  </div>
-                ) : (
-                  /* ── Full Page A4 Tax Invoice ── */
-                  <div className="p-6 bg-white border border-slate-300 rounded-2xl text-slate-900 font-sans print:border-none print:p-0">
-                    <div className="border-b-2 border-slate-900 pb-4 mb-4 flex justify-between items-start">
-                      <div>
-                        <h2 className="text-xl font-black text-slate-900 tracking-tight">LOGISAAR HEALTHCARE & PHARMACY</h2>
-                        <p className="text-xs text-slate-600">Unit 4, Station Square, Bhubaneswar - 751001, Odisha</p>
-                        <p className="text-xs text-slate-600">Phone: +91 674 291 4820 | Mobile: +91 98765 43210</p>
-                        <p className="text-xs font-mono font-bold mt-1">
-                          DL: DL-20B/3142, DL-21B/3143 | GSTIN: 21AABCS9821K1Z2
-                        </p>
-                      </div>
-                      <div className="text-right">
-                        <span className="inline-block px-3 py-1 bg-slate-900 text-white font-bold text-xs rounded uppercase tracking-wider mb-1">
-                          TAX INVOICE
-                        </span>
-                        <div className="text-xs font-mono font-bold text-slate-800">Invoice: {lastGeneratedBill.rxDocNo}</div>
-                        <div className="text-xs text-slate-600">Date: {lastGeneratedBill.date} {lastGeneratedBill.time}</div>
-                      </div>
-                    </div>
-
-                    <div className="grid grid-cols-2 gap-4 p-3 bg-slate-50 rounded-xl mb-4 text-xs">
-                      <div>
-                        <div className="font-bold text-slate-500 uppercase text-[10px]">Patient Details</div>
-                        <div className="font-bold text-slate-900">{lastGeneratedBill.patient}</div>
-                        <div className="text-slate-600 font-mono">Phone: {lastGeneratedBill.patientPhone}</div>
-                      </div>
-                      <div>
-                        <div className="font-bold text-slate-500 uppercase text-[10px]">Prescriber Info</div>
-                        <div className="font-bold text-slate-900">{lastGeneratedBill.doctor}</div>
-                        <div className="text-slate-600 font-mono">Reg No: {lastGeneratedBill.doctorReg}</div>
-                      </div>
-                    </div>
-
-                    {/* Table */}
-                    <table className="w-full text-xs mb-4 border border-slate-200">
-                      <thead className="bg-slate-100 border-b border-slate-200 font-bold text-slate-700">
-                        <tr>
-                          <th className="p-2 text-left">#</th>
-                          <th className="p-2 text-left">Medicine Description</th>
-                          <th className="p-2 text-left">Batch</th>
-                          <th className="p-2 text-left">Exp</th>
-                          <th className="p-2 text-right">Qty</th>
-                          <th className="p-2 text-right">Rate</th>
-                          <th className="p-2 text-right">GST</th>
-                          <th className="p-2 text-right">Total</th>
-                        </tr>
-                      </thead>
-                      <tbody>
-                        {lastGeneratedBill.items.map((it, idx) => (
-                          <tr key={idx} className="border-b border-slate-100">
-                            <td className="p-2 font-mono">{idx + 1}</td>
-                            <td className="p-2 font-semibold text-slate-900">{it.name}</td>
-                            <td className="p-2 font-mono text-slate-600">{it.batchNo}</td>
-                            <td className="p-2 text-slate-600">{it.exp}</td>
-                            <td className="p-2 text-right font-bold">{it.qtyStrips}</td>
-                            <td className="p-2 text-right font-mono">₹{it.rate}</td>
-                            <td className="p-2 text-right font-mono">{it.gst || 12}%</td>
-                            <td className="p-2 text-right font-mono font-bold">₹{(it.rate * it.qtyStrips).toFixed(2)}</td>
-                          </tr>
-                        ))}
-                      </tbody>
-                    </table>
-
-                    <div className="flex justify-end mb-4">
-                      <div className="w-64 space-y-1.5 text-xs">
-                        <div className="flex justify-between text-slate-600">
-                          <span>Subtotal:</span>
-                          <span className="font-mono font-bold">₹{lastGeneratedBill.subtotal.toFixed(2)}</span>
-                        </div>
-                        <div className="flex justify-between text-slate-600">
-                          <span>CGST (6%):</span>
-                          <span className="font-mono">₹{(lastGeneratedBill.gstAmount / 2).toFixed(2)}</span>
-                        </div>
-                        <div className="flex justify-between text-slate-600">
-                          <span>SGST (6%):</span>
-                          <span className="font-mono">₹{(lastGeneratedBill.gstAmount / 2).toFixed(2)}</span>
-                        </div>
-                        <div className="flex justify-between border-t-2 border-slate-900 pt-1 font-bold text-sm">
-                          <span>Grand Total:</span>
-                          <span className="font-mono text-teal-800 font-black">₹{lastGeneratedBill.total}.00</span>
-                        </div>
-                      </div>
-                    </div>
-
-                    <div className="pt-4 border-t border-slate-200 flex justify-between items-end text-[11px] text-slate-600">
-                      <div>
-                        <div className="font-bold text-slate-800">Schedule H Caution:</div>
-                        <div>To be sold by retail on prescription only.</div>
-                      </div>
-                      <div className="text-right">
-                        <div className="font-bold text-slate-800">For Logisaar Healthcare</div>
-                        <div className="mt-8">Authorized Signatory</div>
-                      </div>
-                    </div>
-                  </div>
-                )}
-              </div>
-            </div>
-
-            {/* Modal Bottom Action Controls (Hidden during printing) */}
-            <div className="no-print pt-3 mt-2 border-t border-slate-200 flex items-center justify-between gap-3 shrink-0">
-              <button
-                type="button"
-                onClick={() => {
-                  generateNewBill();
-                }}
-                className="py-2.5 px-4 bg-slate-100 hover:bg-slate-200 text-slate-800 rounded-xl text-xs font-bold transition-all flex items-center gap-2 active:scale-95 shadow-2xs"
-              >
-                <Plus className="w-4 h-4 text-teal-700" />
-                <span>+ Generate Next Bill</span>
-                <KeyHint combo="F4" />
-              </button>
-
-              <div className="flex items-center gap-2">
-                <button
-                  type="button"
-                  onClick={() => setShowPrintModal(false)}
-                  className="py-2.5 px-4 bg-white hover:bg-slate-100 border border-slate-200 text-slate-700 rounded-xl text-xs font-semibold transition-colors"
-                >
-                  Close
-                </button>
-
-                <button
-                  type="button"
-                  onClick={handlePrintNow}
-                  className="py-2.5 px-6 bg-teal-600 hover:bg-teal-700 text-white rounded-xl text-xs font-bold flex items-center justify-center gap-2 shadow-md shadow-teal-600/30 transition-all active:scale-95"
-                >
-                  <Printer className="w-4 h-4" />
-                  <span>Print Bill Now</span>
-                  <KeyHint combo="Ctrl+P" />
-                </button>
-              </div>
-            </div>
-          </div>
-        </div>
-      )}
+      {/* Modular Tax Invoice & Thermal Print Modal */}
+      <PharmacyInvoicePrintModal
+        isOpen={showPrintModal}
+        onClose={() => setShowPrintModal(false)}
+        lastGeneratedBill={lastGeneratedBill}
+        printFormat={printFormat}
+        setPrintFormat={setPrintFormat}
+        onGenerateNewBill={generateNewBill}
+        onPrintNow={handlePrintNow}
+      />
     </div>
   );
 }

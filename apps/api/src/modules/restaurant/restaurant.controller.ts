@@ -1,4 +1,4 @@
-﻿import { Body, Controller, Get, Headers, Param, ParseUUIDPipe, Post, Query } from '@nestjs/common';
+import { Body, Controller, Get, Headers, Param, ParseUUIDPipe, Post, Query } from '@nestjs/common';
 import { ApiBearerAuth, ApiHeader, ApiTags } from '@nestjs/swagger';
 import { CurrentPrincipal } from '../../common/auth/current-principal.decorator';
 import { RequirePermission } from '../../common/auth/require-permission.decorator';
@@ -7,22 +7,135 @@ import type { AuthPrincipal } from '../../common/http/request-context';
 import { CreateRestaurantOrderDto, OpenTableDto, ProvisionRestaurantDto, UpdateKitchenStatusDto } from './dto/restaurant.dto';
 import { RestaurantService } from './restaurant.service';
 import { AttachModifierGroupDto, CreateModifierGroupDto, MergeSessionDto, TransferTableDto, UpsertRecipeDto } from './dto/restaurant-admin.dto';
+import { CreateZReportDto } from './dto/restaurant-erp.dto';
 
-@ApiTags('business-restaurant') @ApiBearerAuth() @RequirePack('RESTAURANT','CAFE') @Controller('business/restaurant')
+@ApiTags('business-restaurant')
+@ApiBearerAuth()
+@RequirePack('RESTAURANT', 'CAFE')
+@Controller('business/restaurant')
 export class RestaurantController {
   constructor(private readonly service: RestaurantService) {}
-  @Post('setup') @RequirePack() @RequirePermission('settings:manage') provision(@CurrentPrincipal() p: AuthPrincipal, @Body() dto: ProvisionRestaurantDto) { return this.service.provision(p.businessId!, dto); }
-  @Get('setup') @RequirePermission('orders:read') setup(@CurrentPrincipal() p: AuthPrincipal, @Query('branchId', new ParseUUIDPipe()) branchId: string) { return this.service.setup(p.businessId!, branchId); }
-  @Post('tables/:tableId/open') @RequirePermission('orders:update') open(@CurrentPrincipal() p: AuthPrincipal, @Param('tableId', new ParseUUIDPipe()) tableId: string, @Body() dto: OpenTableDto) { return this.service.openTable(p.businessId!, p.userId, tableId, dto); }
-  @Post('sessions/:sessionId/close') @RequirePermission('orders:update') close(@CurrentPrincipal() p: AuthPrincipal, @Param('sessionId', new ParseUUIDPipe()) sessionId: string) { return this.service.closeTable(p.businessId!, p.userId, sessionId); }
-  @Post('orders') @RequirePermission('orders:update') @ApiHeader({ name:'Idempotency-Key', required:true }) order(@CurrentPrincipal() p: AuthPrincipal, @Headers('idempotency-key') key: string, @Body() dto: CreateRestaurantOrderDto) { return this.service.createOrder(p.businessId!, p.userId, key, dto); }
-  @Post('orders/:documentId/kot') @RequirePermission('orders:update') kot(@CurrentPrincipal() p: AuthPrincipal, @Param('documentId', new ParseUUIDPipe()) id: string) { return this.service.sendToKitchen(p.businessId!, p.userId, id); }
-  @Get('kitchen') @RequirePermission('orders:read') kitchen(@CurrentPrincipal() p: AuthPrincipal, @Query('branchId', new ParseUUIDPipe()) branchId: string) { return this.service.kitchen(p.businessId!, branchId); }
-  @Post('kitchen/:ticketId/status') @RequirePermission('orders:update') status(@CurrentPrincipal() p: AuthPrincipal, @Param('ticketId', new ParseUUIDPipe()) id: string, @Body() dto: UpdateKitchenStatusDto) { return this.service.updateTicket(p.businessId!, id, dto); }
-  @Post('modifier-groups') @RequirePermission('catalogue:manage') modifierGroup(@CurrentPrincipal() p: AuthPrincipal, @Body() dto: CreateModifierGroupDto) { return this.service.createModifierGroup(p.businessId!, dto); }
-  @Post('items/:itemId/modifier-groups') @RequirePermission('catalogue:manage') attachGroup(@CurrentPrincipal() p: AuthPrincipal, @Param('itemId', new ParseUUIDPipe()) itemId: string, @Body() dto: AttachModifierGroupDto) { return this.service.attachModifierGroup(p.businessId!, itemId, dto); }
-  @Post('recipes') @RequirePermission('catalogue:manage') recipe(@CurrentPrincipal() p: AuthPrincipal, @Body() dto: UpsertRecipeDto) { return this.service.upsertRecipe(p.businessId!, dto); }
-  @Post('sessions/:sessionId/transfer') @RequirePermission('orders:update') transfer(@CurrentPrincipal() p: AuthPrincipal, @Param('sessionId', new ParseUUIDPipe()) sessionId: string, @Body() dto: TransferTableDto) { return this.service.transferTable(p.businessId!, sessionId, dto); }
-  @Post('sessions/:sessionId/merge') @RequirePermission('orders:update') merge(@CurrentPrincipal() p: AuthPrincipal, @Param('sessionId', new ParseUUIDPipe()) sessionId: string, @Body() dto: MergeSessionDto) { return this.service.mergeSession(p.businessId!, sessionId, dto); }}
 
+  @Post('setup')
+  @RequirePack()
+  @RequirePermission('settings:manage')
+  provision(@CurrentPrincipal() p: AuthPrincipal, @Body() dto: ProvisionRestaurantDto) {
+    return this.service.provision(p.businessId!, dto);
+  }
 
+  @Get('setup')
+  @RequirePermission('orders:read')
+  setup(@CurrentPrincipal() p: AuthPrincipal, @Query('branchId', new ParseUUIDPipe()) branchId: string) {
+    return this.service.setup(p.businessId!, branchId);
+  }
+
+  @Post('tables/:tableId/open')
+  @RequirePermission('orders:update')
+  open(@CurrentPrincipal() p: AuthPrincipal, @Param('tableId', new ParseUUIDPipe()) tableId: string, @Body() dto: OpenTableDto) {
+    return this.service.openTable(p.businessId!, p.userId, tableId, dto);
+  }
+
+  @Post('sessions/:sessionId/close')
+  @RequirePermission('orders:update')
+  close(@CurrentPrincipal() p: AuthPrincipal, @Param('sessionId', new ParseUUIDPipe()) sessionId: string) {
+    return this.service.closeTable(p.businessId!, p.userId, sessionId);
+  }
+
+  @Post('orders')
+  @RequirePermission('orders:update')
+  @ApiHeader({ name: 'Idempotency-Key', required: true })
+  order(@CurrentPrincipal() p: AuthPrincipal, @Headers('idempotency-key') key: string, @Body() dto: CreateRestaurantOrderDto) {
+    return this.service.createOrder(p.businessId!, p.userId, key, dto);
+  }
+
+  @Post('orders/:documentId/kot')
+  @RequirePermission('orders:update')
+  kot(@CurrentPrincipal() p: AuthPrincipal, @Param('documentId', new ParseUUIDPipe()) id: string) {
+    return this.service.sendToKitchen(p.businessId!, p.userId, id);
+  }
+
+  @Get('kitchen')
+  @RequirePermission('orders:read')
+  kitchen(@CurrentPrincipal() p: AuthPrincipal, @Query('branchId', new ParseUUIDPipe()) branchId: string) {
+    return this.service.kitchen(p.businessId!, branchId);
+  }
+
+  @Post('kitchen/:ticketId/status')
+  @RequirePermission('orders:update')
+  status(@CurrentPrincipal() p: AuthPrincipal, @Param('ticketId', new ParseUUIDPipe()) id: string, @Body() dto: UpdateKitchenStatusDto) {
+    return this.service.updateTicket(p.businessId!, id, dto);
+  }
+
+  @Post('modifier-groups')
+  @RequirePermission('catalogue:manage')
+  modifierGroup(@CurrentPrincipal() p: AuthPrincipal, @Body() dto: CreateModifierGroupDto) {
+    return this.service.createModifierGroup(p.businessId!, dto);
+  }
+
+  @Post('items/:itemId/modifier-groups')
+  @RequirePermission('catalogue:manage')
+  attachGroup(@CurrentPrincipal() p: AuthPrincipal, @Param('itemId', new ParseUUIDPipe()) itemId: string, @Body() dto: AttachModifierGroupDto) {
+    return this.service.attachModifierGroup(p.businessId!, itemId, dto);
+  }
+
+  @Get('recipes')
+  @RequirePermission('catalogue:manage')
+  recipes(@CurrentPrincipal() p: AuthPrincipal) {
+    return this.service.getRecipes(p.businessId!);
+  }
+
+  @Post('recipes')
+  @RequirePermission('catalogue:manage')
+  recipe(@CurrentPrincipal() p: AuthPrincipal, @Body() dto: UpsertRecipeDto) {
+    return this.service.upsertRecipe(p.businessId!, dto);
+  }
+
+  @Post('sessions/:sessionId/transfer')
+  @RequirePermission('orders:update')
+  transfer(@CurrentPrincipal() p: AuthPrincipal, @Param('sessionId', new ParseUUIDPipe()) sessionId: string, @Body() dto: TransferTableDto) {
+    return this.service.transferTable(p.businessId!, sessionId, dto);
+  }
+
+  @Post('sessions/:sessionId/merge')
+  @RequirePermission('orders:update')
+  merge(@CurrentPrincipal() p: AuthPrincipal, @Param('sessionId', new ParseUUIDPipe()) sessionId: string, @Body() dto: MergeSessionDto) {
+    return this.service.mergeSession(p.businessId!, sessionId, dto);
+  }
+
+  // ── ERP Integration, Outbox & Z-Report Endpoints ─────────────────────────
+  @Get('erp/outbox')
+  @RequirePermission('orders:read')
+  erpOutbox(@CurrentPrincipal() p: AuthPrincipal, @Query('branchId') branchId?: string) {
+    return this.service.getErpOutbox(p.businessId!, branchId);
+  }
+
+  @Post('erp/outbox/:id/retry')
+  @RequirePermission('settings:manage')
+  retryOutbox(@CurrentPrincipal() p: AuthPrincipal, @Param('id', new ParseUUIDPipe()) id: string) {
+    return this.service.retryErpOutbox(p.businessId!, id);
+  }
+
+  @Get('erp/gl-summary')
+  @RequirePermission('orders:read')
+  glSummary(@CurrentPrincipal() p: AuthPrincipal, @Query('branchId') branchId?: string) {
+    return this.service.getGlSummary(p.businessId!, branchId);
+  }
+
+  @Post('erp/z-report')
+  @RequirePermission('orders:update')
+  zReport(@CurrentPrincipal() p: AuthPrincipal, @Body() dto: CreateZReportDto) {
+    return this.service.createZReport(p.businessId!, p.userId, dto);
+  }
+
+  @Get('upi-qr')
+  @RequirePermission('orders:read')
+  upiQr(
+    @CurrentPrincipal() p: AuthPrincipal,
+    @Query('amount') amount: string,
+    @Query('branchId') branchId?: string,
+    @Query('tableCode') tableCode?: string,
+    @Query('orderId') orderId?: string,
+  ) {
+    return this.service.generateUpiQr(p.businessId!, branchId || '', amount, tableCode, orderId);
+  }
+}

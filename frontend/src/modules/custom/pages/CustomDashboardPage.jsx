@@ -102,23 +102,31 @@ export default function CustomDashboardPage() {
   const [selectedFeatureIds, setSelectedFeatureIds] = useState(() => getStoredCustomFeatures());
   const [createSuccess, setCreateSuccess] = useState(false);
   const [searchQuery, setSearchQuery] = useState('');
+  const [selectedCategoryTab, setSelectedCategoryTab] = useState('ALL');
 
   // Convert array of selected feature IDs to Set for quick checks
   const selectedSet = useMemo(() => new Set(selectedFeatureIds), [selectedFeatureIds]);
 
-  // Filtered features based on search query
+  // Categories list derived from all features
+  const categoriesList = useMemo(() => {
+    const cats = [...new Set(ALL_CUSTOM_FEATURES.map((f) => f.category))];
+    return ['ALL', ...cats];
+  }, []);
+
+  // Filtered features based on tab and search
   const filteredFeatures = useMemo(() => {
-    const q = searchQuery.toLowerCase().trim();
-    if (!q) return ALL_CUSTOM_FEATURES;
     return ALL_CUSTOM_FEATURES.filter((f) => {
-      return (
+      const matchesTab = selectedCategoryTab === 'ALL' || f.category === selectedCategoryTab;
+      const q = searchQuery.toLowerCase().trim();
+      const matchesSearch =
+        !q ||
         f.name.toLowerCase().includes(q) ||
         f.category.toLowerCase().includes(q) ||
         f.description.toLowerCase().includes(q) ||
-        f.path.toLowerCase().includes(q)
-      );
+        f.path.toLowerCase().includes(q);
+      return matchesTab && matchesSearch;
     });
-  }, [searchQuery]);
+  }, [selectedCategoryTab, searchQuery]);
 
   // Auto-detect location handler
   const handleAutoLocate = useCallback(() => {
@@ -501,6 +509,41 @@ export default function CustomDashboardPage() {
                 Clear
               </button>
             )}
+          </div>
+
+          {/* Category Tabs */}
+          <div className="flex items-center gap-1.5 overflow-x-auto pb-1 scrollbar-none">
+            {categoriesList.map((cat) => {
+              const count = cat === 'ALL'
+                ? ALL_CUSTOM_FEATURES.length
+                : ALL_CUSTOM_FEATURES.filter((f) => f.category === cat).length;
+              const activeCountInCat = cat === 'ALL'
+                ? selectedCount
+                : ALL_CUSTOM_FEATURES.filter((f) => f.category === cat && selectedSet.has(f.id)).length;
+              const isActive = selectedCategoryTab === cat;
+
+              return (
+                <button
+                  key={cat}
+                  type="button"
+                  onClick={() => setSelectedCategoryTab(cat)}
+                  className={`px-3 py-1.5 rounded-xl text-xs font-bold whitespace-nowrap transition-all flex items-center gap-1.5 shrink-0 ${
+                    isActive
+                      ? 'bg-slate-900 text-white shadow-sm'
+                      : 'bg-slate-100 text-slate-600 hover:bg-slate-200'
+                  }`}
+                >
+                  <span>{cat === 'ALL' ? 'All Features' : cat}</span>
+                  <span
+                    className={`text-[10px] px-1.5 py-0.2 rounded-full font-bold ${
+                      isActive ? 'bg-[#FF6A00] text-white' : 'bg-white text-slate-600'
+                    }`}
+                  >
+                    {activeCountInCat}/{count}
+                  </span>
+                </button>
+              );
+            })}
           </div>
         </div>
 

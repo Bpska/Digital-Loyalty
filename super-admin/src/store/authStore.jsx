@@ -1,4 +1,5 @@
 import React, { createContext, useContext, useState } from 'react';
+import { api } from '../lib/api';
 
 const AuthContext = createContext(null);
 
@@ -6,50 +7,62 @@ export function AuthProvider({ children }) {
   const [user, setUser] = useState(() => {
     try {
       const stored = localStorage.getItem('heylane_superadmin_user');
-      return stored
-        ? JSON.parse(stored)
-        : {
-            id: 'SA-001',
-            fullName: 'Prakash Mahali',
-            name: 'Prakash Mahali',
-            email: 'root@heylane.com',
-            role: 'SUPER_ADMIN',
-            avatar: 'https://images.unsplash.com/photo-1534528741775-53994a69daeb?w=100&auto=format&fit=crop&q=80',
-          };
+      return stored ? JSON.parse(stored) : null;
     } catch {
       return null;
     }
   });
 
   const [token, setToken] = useState(() => {
-    return localStorage.getItem('heylane_superadmin_token') || 'mock_sa_token_2026';
+    return localStorage.getItem('heylane_superadmin_token') || null;
   });
 
   const [loading, setLoading] = useState(false);
 
   const login = async (emailOrUserData, passwordOrToken) => {
-    let userData;
-    let authToken;
+    setLoading(true);
+    try {
+      let userData;
+      let authToken;
 
-    if (typeof emailOrUserData === 'string') {
-      userData = {
-        id: 'SA-001',
-        fullName: 'Prakash Mahali',
-        name: 'Prakash Mahali',
-        email: emailOrUserData,
-        role: 'SUPER_ADMIN',
-      };
-      authToken = 'mock_sa_jwt_token_' + Date.now();
-    } else {
-      userData = emailOrUserData;
-      authToken = passwordOrToken;
+      if (typeof emailOrUserData === 'string') {
+        const email = emailOrUserData.trim().toLowerCase();
+        const password = passwordOrToken;
+        const res = await api.post('/auth/login', {
+          email,
+          password,
+          deviceId: typeof window !== 'undefined' ? (window.navigator?.userAgent || 'super-admin-web') : 'super-admin-web',
+          platform: 'WEB',
+        });
+        const resData = res?.data || res;
+        const authUser = resData?.user;
+        const authTokens = resData?.tokens;
+
+        if (!authTokens?.accessToken) {
+          throw new Error('Authentication succeeded but no access token was returned');
+        }
+        if (authUser?.platformRole !== 'SUPER_ADMIN') {
+          throw new Error('Access denied. Super Administrator privileges required.');
+        }
+
+        userData = {
+          ...authUser,
+          role: authUser.platformRole,
+        };
+        authToken = authTokens.accessToken;
+      } else {
+        userData = emailOrUserData;
+        authToken = passwordOrToken;
+      }
+
+      setUser(userData);
+      setToken(authToken);
+      localStorage.setItem('heylane_superadmin_user', JSON.stringify(userData));
+      localStorage.setItem('heylane_superadmin_token', authToken);
+      return userData;
+    } finally {
+      setLoading(false);
     }
-
-    setUser(userData);
-    setToken(authToken);
-    localStorage.setItem('heylane_superadmin_user', JSON.stringify(userData));
-    localStorage.setItem('heylane_superadmin_token', authToken);
-    return userData;
   };
 
   const logout = () => {
@@ -59,6 +72,8 @@ export function AuthProvider({ children }) {
     localStorage.removeItem('heylane_superadmin_token');
   };
 
+  const isSuperAdmin = user?.role === 'SUPER_ADMIN' || user?.platformRole === 'SUPER_ADMIN';
+
   return (
     <AuthContext.Provider
       value={{
@@ -67,8 +82,8 @@ export function AuthProvider({ children }) {
         login,
         logout,
         loading,
-        isAuthenticated: !!token && user?.role === 'SUPER_ADMIN',
-        isSuperAdmin: user?.role === 'SUPER_ADMIN',
+        isAuthenticated: !!token && isSuperAdmin,
+        isSuperAdmin,
       }}
     >
       {children}

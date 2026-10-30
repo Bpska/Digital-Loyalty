@@ -20,6 +20,7 @@ export const restaurantApi = {
   // ── Modifiers & Recipes ───────────────────────────────────────────
   getModifierGroups: () => safeApiCall(() => apiClient.get('/business/restaurant/modifier-groups'), []),
   getRecipes: () => safeApiCall(() => apiClient.get('/business/restaurant/recipes'), []),
+  createRecipe: (recipe) => apiClient.post('/business/restaurant/recipes', recipe),
 
   // ── Menu Items (restaurant calls backend API directly) ──
   getItems: (params = {}) => safeApiCall(() => apiClient.get('/business/catalogue/items', { params }), []),
@@ -27,4 +28,11 @@ export const restaurantApi = {
     const res = await apiClient.get('/business/catalogue/items', { params: { ...params, type: 'menu' } });
     return res?.data ?? res ?? [];
   },
+
+  // ── ERP Integration, Outbox & Z-Report ────────────────────────────
+  getErpOutbox: (params = {}) => safeApiCall(() => apiClient.get('/business/restaurant/erp/outbox', { params }), []),
+  retryErpOutbox: (id) => apiClient.post(`/business/restaurant/erp/outbox/${id}/retry`),
+  getGlSummary: (params = {}) => safeApiCall(() => apiClient.get('/business/restaurant/erp/gl-summary', { params }), null),
+  submitZReport: (data) => apiClient.post('/business/restaurant/erp/z-report', data),
+  getUpiQr: (params) => safeApiCall(() => apiClient.get('/business/restaurant/upi-qr', { params }), null),
 };

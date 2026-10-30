@@ -391,19 +391,30 @@ export class InventoryService {
       let subtotal = new Prisma.Decimal(0);
       let taxTotal = new Prisma.Decimal(0);
 
+      // Pre-fetch all line variants in a single batch query to eliminate N+1 loops
+      const lineVariantIds = [...new Set(dto.lines.map((l) => l.variantId))];
+      const batchVariants = await tx.itemVariant.findMany({
+        where: {
+          businessId,
+          OR: [
+            { id: { in: lineVariantIds } },
+            { itemId: { in: lineVariantIds } },
+          ],
+        },
+        include: { item: true },
+      });
+      const variantMap = new Map<string, typeof batchVariants[0]>();
+      for (const v of batchVariants) {
+        variantMap.set(v.id, v);
+        if (!variantMap.has(v.itemId)) {
+          variantMap.set(v.itemId, v);
+        }
+      }
+
       const lineCreates: Prisma.PurchaseOrderLineCreateManyInput[] = [];
 
       for (const line of dto.lines) {
-        let variant = await tx.itemVariant.findFirst({
-          where: { id: line.variantId, businessId },
-          include: { item: true },
-        });
-        if (!variant) {
-          variant = await tx.itemVariant.findFirst({
-            where: { itemId: line.variantId, businessId },
-            include: { item: true },
-          });
-        }
+        const variant = variantMap.get(line.variantId);
         if (!variant) {
           throw new DomainException(ErrorCode.RESOURCE_NOT_FOUND, `Item variant '${line.variantId}' not found`, HttpStatus.NOT_FOUND);
         }
@@ -600,17 +611,28 @@ export class InventoryService {
 
       const processedLines = [];
 
-      for (const line of dto.lines) {
-        let variant = await tx.itemVariant.findFirst({
-          where: { id: line.variantId, businessId },
-          include: { item: true },
-        });
-        if (!variant) {
-          variant = await tx.itemVariant.findFirst({
-            where: { itemId: line.variantId, businessId },
-            include: { item: true },
-          });
+      // Pre-fetch all line variants in a single batch query to eliminate N+1 loops
+      const lineVariantIds = [...new Set(dto.lines.map((l) => l.variantId))];
+      const batchVariants = await tx.itemVariant.findMany({
+        where: {
+          businessId,
+          OR: [
+            { id: { in: lineVariantIds } },
+            { itemId: { in: lineVariantIds } },
+          ],
+        },
+        include: { item: true },
+      });
+      const variantMap = new Map<string, typeof batchVariants[0]>();
+      for (const v of batchVariants) {
+        variantMap.set(v.id, v);
+        if (!variantMap.has(v.itemId)) {
+          variantMap.set(v.itemId, v);
         }
+      }
+
+      for (const line of dto.lines) {
+        const variant = variantMap.get(line.variantId);
         if (!variant) continue;
 
         const resolvedVariantId = variant.id;

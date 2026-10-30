@@ -8,20 +8,24 @@ import { Input } from '../../components/ui/Input';
 export const LoginPage = () => {
   const navigate = useNavigate();
   const { login } = useAuth();
-  const [email, setEmail] = useState('root@heylane.com');
-  const [password, setPassword] = useState('••••••••••••');
+  const [email, setEmail] = useState('admin@heylane.in');
+  const [password, setPassword] = useState('');
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
 
   const handleSubmit = async (e) => {
     e.preventDefault();
+    if (!password) {
+      setError('Please enter your root password.');
+      return;
+    }
     try {
       setLoading(true);
       setError('');
       await login(email, password);
       navigate('/dashboard');
     } catch (err) {
-      setError('Invalid root credentials or authorization denied.');
+      setError(err?.response?.data?.message || err?.message || 'Invalid root credentials or authorization denied.');
     } finally {
       setLoading(false);
     }

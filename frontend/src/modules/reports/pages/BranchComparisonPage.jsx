@@ -16,7 +16,7 @@ import {
   Award,
   X
 } from 'lucide-react';
-import { branchesApi } from '@/modules/reports/api/reportsApi';
+import { reportsApi, branchesApi } from '@/modules/reports/api/reportsApi';
 
 export default function BranchComparisonPage() {
   const navigate = useNavigate();

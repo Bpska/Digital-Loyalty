@@ -87,6 +87,18 @@ services:
     depends_on:
       - backend
 
+  # ── HeyLane Marketing Sites (Customer & Business) ──────────────────────
+  heylane-site:
+    build:
+      context: ./heylane-site
+      dockerfile: Dockerfile
+    container_name: heylane_site
+    restart: unless-stopped
+    ports:
+      - '2997:80'
+      - '2999:3000'
+      - '2998:3001'
+
 volumes:
   postgres_data:
   redis_cache_data:
