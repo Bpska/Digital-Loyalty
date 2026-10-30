@@ -10,7 +10,7 @@
     "typecheck": "npm run typecheck --workspaces --if-present",
     "test": "npm run test --workspaces --if-present",
     "test:integration": "npm run test:integration --workspace=@logisaar/api",
-    "prisma:generate": "npm run prisma:generate --workspace=@logisaar/api",
+    "prisma:generate": "node scripts/gen-prisma.js",
     "prisma:migrate:deploy": "npm run prisma:migrate:deploy --workspace=@logisaar/api",
     "openapi:generate": "npm run openapi:generate --workspace=@logisaar/api",
     "dev:api": "npm run start:dev --workspace=@logisaar/api",

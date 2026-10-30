@@ -2,7 +2,7 @@ import React, { useState, useEffect } from 'react';
 import { NavLink, useLocation, useNavigate } from 'react-router-dom';
 import { useMockSessionStore, ROLES } from '@/store/mockSessionStore';
 import { useAuthStore } from '@/store/authStore';
-import { SIDEBAR_GROUPS } from '@/config/sidebarConfig';
+import { getSidebarGroupsForCategory, INDUSTRY_PANELS, SIDEBAR_GROUPS } from '@/config/sidebarConfig';
 import {
   ChevronDown,
   ChevronRight,
@@ -27,6 +27,8 @@ export default function AppSidebar({
   const {
     role,
     modules,
+    businessCategory: storeCategory,
+    setBusinessCategory,
     getActiveBranch,
     checkAccess,
     hasPermission,
@@ -36,12 +38,46 @@ export default function AppSidebar({
   const [isHovered, setIsHovered] = useState(false);
   const isExpanded = mobileOpen || isPinned || isHovered;
 
+  // Real-time synchronization for Custom Workspace sections
+  const [customVersion, setCustomVersion] = useState(0);
+  useEffect(() => {
+    const handleCustomChange = () => setCustomVersion((v) => v + 1);
+    window.addEventListener('klyro_custom_sections_updated', handleCustomChange);
+    window.addEventListener('storage', handleCustomChange);
+    return () => {
+      window.removeEventListener('klyro_custom_sections_updated', handleCustomChange);
+      window.removeEventListener('storage', handleCustomChange);
+    };
+  }, []);
+
   const currentRole = ROLES[role] || ROLES.OWNER;
   const activeBranch = getActiveBranch();
 
+  // Determine active business category (CAFE, RESTAURANT, HOTEL, PHARMACY, KIRANA)
+  const activeCategory = (
+    user?.businessCategory ||
+    user?.business?.category ||
+    user?.memberships?.[0]?.business?.category ||
+    storeCategory ||
+    (typeof window !== 'undefined' ? localStorage.getItem('klyro_business_category') : null) ||
+    'CAFE'
+  ).toUpperCase();
+
+  // Keep store in sync if activeCategory from authenticated user differs from storeCategory
+  useEffect(() => {
+    if (activeCategory && storeCategory !== activeCategory) {
+      setBusinessCategory(activeCategory);
+    }
+  }, [activeCategory, storeCategory, setBusinessCategory]);
+
+  const panelInfo = INDUSTRY_PANELS[activeCategory] || INDUSTRY_PANELS.CAFE;
+  const sidebarGroups = getSidebarGroupsForCategory(activeCategory, modules);
+
   // Dynamic user & business details
   const userName = user?.name || user?.business?.name || 'Business Owner';
-  const businessName = user?.business?.name || activeBranch?.city || 'My Store';
+  const customShop = typeof window !== 'undefined' ? localStorage.getItem('klyro_custom_shop_details') : null;
+  const parsedShop = customShop ? (() => { try { return JSON.parse(customShop); } catch (_) { return null; } })() : null;
+  const businessName = parsedShop?.shopName || user?.business?.name || activeBranch?.city || 'My Store';
   const userInitials = userName
     .trim()
     .split(/\s+/)
@@ -50,38 +86,50 @@ export default function AppSidebar({
     .join('')
     .toUpperCase() || 'BO';
 
-  // Collapsible nav groups default state - all open so user can always see items
+  // Collapsible nav groups default state - all 5 sections open for Cafe
   const [openSections, setOpenSections] = useState(() => {
     try {
       const saved = localStorage.getItem('klyro_sidebar_sections');
       if (saved) {
         const parsed = JSON.parse(saved);
         return {
-          core: true,
-          billing: true,
-          restaurant: true,
-          hotel: true,
           inventory: true,
+          billing: true,
+          loyalty: true,
+          dining: true,
           settings: true,
-          ...parsed,
-          loyalty: true
+          hotel: true,
+          restaurant: true,
+          'add-room': true,
+          'booking-list': true,
+          'hotel-loyalty': true,
+          'hotel-bill': true,
+          'feature-booking': true,
+          'hotel-config': true,
+          ...parsed
         };
       }
     } catch {}
     return {
-      core: true,
-      billing: true,
-      restaurant: true,
-      hotel: true,
       inventory: true,
+      billing: true,
       loyalty: true,
-      settings: true
+      dining: true,
+      settings: true,
+      hotel: true,
+      restaurant: true,
+      'add-room': true,
+      'booking-list': true,
+      'hotel-loyalty': true,
+      'hotel-bill': true,
+      'feature-booking': true,
+      'hotel-config': true
     };
   });
 
   // Always auto-expand the section containing the current active route
   useEffect(() => {
-    SIDEBAR_GROUPS.forEach((group) => {
+    sidebarGroups.forEach((group) => {
       const hasActive = group.items.some(
         (item) =>
           pathname === item.path ||
@@ -101,7 +149,7 @@ export default function AppSidebar({
         });
       }
     });
-  }, [pathname]);
+  }, [pathname, sidebarGroups]);
 
   const toggleSection = (key) => {
     setOpenSections((prev) => {
@@ -213,9 +261,37 @@ export default function AppSidebar({
         )}
       </div>
 
+      {/* Dedicated Business Vertical Indicator */}
+      <div className="px-2 pt-2 pb-1">
+        <div className={`rounded-xl bg-slate-950/80 border border-slate-800/90 flex items-center transition-all duration-200 ${
+          isExpanded ? 'px-2.5 py-2 justify-between' : 'p-2 justify-center'
+        }`}>
+          <div className="flex items-center gap-2 min-w-0">
+            <div className="w-6 h-6 rounded-lg bg-amber-500/15 border border-amber-500/30 flex items-center justify-center text-amber-300 shrink-0">
+              {React.createElement(panelInfo.icon, { className: 'w-3.5 h-3.5' })}
+            </div>
+            {isExpanded && (
+              <div className="flex flex-col truncate">
+                <span className="text-[11px] font-bold text-amber-300 tracking-tight truncate">
+                  {panelInfo.label}
+                </span>
+                <span className="text-[9px] text-slate-400 font-medium">
+                  {activeCategory === 'CAFE' ? '5 Dedicated Sections' : activeCategory === 'HOTEL' ? '6 Dedicated Sections' : 'Vertical Mode'}
+                </span>
+              </div>
+            )}
+          </div>
+          {isExpanded && (
+            <span className="text-[9px] font-mono px-1.5 py-0.5 rounded bg-amber-500/20 text-amber-300 border border-amber-500/30 font-bold uppercase shrink-0">
+              {panelInfo.shortLabel}
+            </span>
+          )}
+        </div>
+      </div>
+
       {/* Navigation Groups */}
-      <div className="flex-1 overflow-y-auto px-2 py-3 space-y-3 scrollbar-thin scrollbar-thumb-slate-800">
-        {SIDEBAR_GROUPS.map((group) => {
+      <div className="flex-1 overflow-y-auto px-2 py-2 space-y-3 scrollbar-thin scrollbar-thumb-slate-800">
+        {sidebarGroups.map((group) => {
           if (group.module && !modules[group.module]) return null;
 
           const visibleItems = group.items.filter((item) => {
@@ -235,9 +311,12 @@ export default function AppSidebar({
                   onClick={() => toggleSection(group.id)}
                   className="w-full flex items-center justify-between px-2.5 py-1.5 rounded-lg text-[11px] font-bold text-slate-400 uppercase tracking-wider hover:text-slate-200 hover:bg-slate-800/40 transition-all duration-200 group/hdr"
                 >
-                  <span className="transition-colors duration-200 group-hover/hdr:text-slate-200 truncate">
-                    {group.title}
-                  </span>
+                  <div className="flex items-center gap-2 truncate">
+                    {group.icon && React.createElement(group.icon, { className: 'w-3.5 h-3.5 text-slate-400 group-hover/hdr:text-teal-400 shrink-0' })}
+                    <span className="transition-colors duration-200 group-hover/hdr:text-slate-200 truncate">
+                      {group.title}
+                    </span>
+                  </div>
                   <ChevronDown
                     className={`w-3.5 h-3.5 text-slate-500 group-hover/hdr:text-teal-400 transition-transform duration-200 shrink-0 ${
                       isOpen ? 'rotate-0' : '-rotate-90'

@@ -25,6 +25,7 @@ export interface AuthenticatedUser {
     id: string;
     name: string;
     role: MembershipRole;
+    category?: string | null;
   } | null;
 }
 

@@ -1,0 +1,2 @@
+export { getPharmacyRoutes } from './routes';
+

@@ -1,728 +1,1203 @@
-import React, { useState, useMemo, useEffect } from 'react';
-import { useNavigate } from 'react-router-dom';
+import React, { useState, useEffect, useMemo } from 'react';
+import { useNavigate, useSearchParams } from 'react-router-dom';
 import {
-  Package,
-  Soup,
-  Wrench,
-  Hotel,
-  CheckCircle2,
-  Save,
-  ArrowLeft,
-  Sparkles,
-  Barcode,
-  Percent,
-  TrendingUp,
-  Boxes,
-  Pill,
-  UtensilsCrossed,
-  Eye,
-  Info,
-  Warehouse,
-  AlertCircle,
-  Calendar,
   Layers,
-  Loader2
+  Plus,
+  Search,
+  CheckCircle2,
+  Trash2,
+  Edit3,
+  Coffee,
+  Check,
+  AlertCircle,
+  Tag,
+  X,
+  Image as ImageIcon,
+  Upload,
+  Calendar,
+  Eye,
+  Utensils,
+  ShoppingBag,
+  Globe,
+  Hash,
+  ChevronRight,
+  PackagePlus,
+  Clock,
+  Sparkles,
+  ArrowRight,
+  FolderPlus,
+  Sliders,
+  DollarSign
 } from 'lucide-react';
-import { billingApi } from '@/modules/inventory/api/inventoryApi';
+import { inventoryApi } from '../api/inventoryApi';
+
+const DEFAULT_SAMPLE_ITEMS = [
+  {
+    id: 'item-001',
+    categoryId: 'cat-001',
+    categoryName: 'Coffee & Hot Beverages',
+    name: 'Cappuccino',
+    image: '',
+    icon: '☕',
+    description: 'Freshly brewed espresso blended with steamed milk and creamy milk foam, served hot.',
+    itemType: 'Beverage',
+    foodPreference: 'Vegetarian',
+    servingSize: '180 ml',
+    sellingPrice: 120,
+    discountedPrice: 100,
+    ingredients: ['Coffee beans', 'Milk', 'Drinking water'],
+    customizations: ['Extra Shot', 'Extra Hot', 'Alternative Milk', 'Sugar Level'],
+    status: 'Available',
+    availableChannels: ['Dine-in', 'Takeaway', 'Online Ordering'],
+    createdAt: '2026-10-27T08:45:00.000Z'
+  },
+  {
+    id: 'item-002',
+    categoryId: 'cat-001',
+    categoryName: 'Coffee & Hot Beverages',
+    name: 'Signature Vanilla Latte',
+    image: '',
+    icon: '☕',
+    description: 'Rich dark espresso with velvety textured milk and natural Madagascar vanilla syrup.',
+    itemType: 'Beverage',
+    foodPreference: 'Vegetarian',
+    servingSize: '240 ml',
+    sellingPrice: 160,
+    discountedPrice: 140,
+    ingredients: ['Espresso roast', 'Fresh milk', 'Vanilla syrup'],
+    customizations: ['Oat Milk (+₹40)', 'Less Sweet', 'Extra Shot (+₹35)'],
+    status: 'Available',
+    availableChannels: ['Dine-in', 'Takeaway', 'Online Ordering'],
+    createdAt: '2026-10-27T09:00:00.000Z'
+  },
+  {
+    id: 'item-003',
+    categoryId: 'cat-002',
+    categoryName: 'Cold Brews & Frappes',
+    name: 'Classic Cold Brew Over Ice',
+    image: '',
+    icon: '🥤',
+    description: '16-hour steeped Arabica cold brew served over crystalline ice spheres.',
+    itemType: 'Beverage',
+    foodPreference: 'Vegan',
+    servingSize: '300 ml',
+    sellingPrice: 150,
+    discountedPrice: null,
+    ingredients: ['Arabica beans', 'Filtered cold water', 'Ice'],
+    customizations: ['Sweet Cream Top', 'Vanilla Splash', 'Black (No Sugar)'],
+    status: 'Available',
+    availableChannels: ['Dine-in', 'Takeaway', 'Online Ordering'],
+    createdAt: '2026-10-27T09:30:00.000Z'
+  },
+  {
+    id: 'item-004',
+    categoryId: 'cat-003',
+    categoryName: 'Artisan Bakery & Croissants',
+    name: 'French Butter Croissant',
+    image: '',
+    icon: '🥐',
+    description: 'Flaky 72-layer pure butter croissant freshly baked daily.',
+    itemType: 'Bakery',
+    foodPreference: 'Vegetarian',
+    servingSize: '1 Piece (85g)',
+    sellingPrice: 110,
+    discountedPrice: 95,
+    ingredients: ['Flour', 'French butter', 'Yeast', 'Sea salt'],
+    customizations: ['Warm / Toasted', 'Add Berry Jam (+₹20)'],
+    status: 'Available',
+    availableChannels: ['Dine-in', 'Takeaway'],
+    createdAt: '2026-10-27T10:10:00.000Z'
+  }
+];
 
 export default function AddItemPage() {
   const navigate = useNavigate();
+  const [searchParams] = useSearchParams();
 
-  // Loading and Setup Data
-  const [loadingSetup, setLoadingSetup] = useState(true);
-  const [setupData, setSetupData] = useState({
-    units: [],
-    categories: [],
-    locations: [],
-    taxRates: []
-  });
-  const [submitting, setSubmitting] = useState(false);
-  const [errorMessage, setErrorMessage] = useState('');
-  const [savedSuccess, setSavedSuccess] = useState(false);
+  const [categories, setCategories] = useState([]);
+  const [items, setItems] = useState([]);
+  const [selectedCategoryId, setSelectedCategoryId] = useState('');
+  const [loading, setLoading] = useState(true);
+  const [searchQuery, setSearchQuery] = useState('');
 
-  // Form State
-  const [itemType, setItemType] = useState('GOODS'); // GOODS | RECIPE | SERVICE | ROOM_CHARGE
+  // Modal State
+  const [isModalOpen, setIsModalOpen] = useState(false);
+  const [isEditing, setIsEditing] = useState(false);
+  const [editingId, setEditingId] = useState(null);
+
+  // Form Fields (Exact 4 Sections from Prompt)
+  // Section 1: Basic Information
   const [itemName, setItemName] = useState('');
-  const [categoryId, setCategoryId] = useState('');
-  const [baseUnitId, setBaseUnitId] = useState('');
-  const [sku, setSku] = useState('');
-  const [barcode, setBarcode] = useState('');
+  const [itemImage, setItemImage] = useState('');
+  const [itemCategory, setItemCategory] = useState('');
+  const [itemDescription, setItemDescription] = useState('');
+  const [itemType, setItemType] = useState('Beverage'); // 'Beverage' | 'Food' | 'Bakery' | 'Snacks' | 'Dessert'
+  const [foodPreference, setFoodPreference] = useState('Vegetarian'); // 'Vegetarian' | 'Non-Vegetarian' | 'Vegan' | 'Contains Egg'
+  const [servingSize, setServingSize] = useState('180 ml');
 
-  // Pricing & Tax
-  const [costPrice, setCostPrice] = useState('');
-  const [sellingPrice, setSellingPrice] = useState('');
-  const [taxRateId, setTaxRateId] = useState('');
-  const [gstPercent, setGstPercent] = useState(5);
-  const [hsnCode, setHsnCode] = useState('');
-  const [priceIncludesTax, setPriceIncludesTax] = useState(true);
+  // Section 2: Pricing Details
+  const [sellingPrice, setSellingPrice] = useState('120');
+  const [discountedPrice, setDiscountedPrice] = useState('100');
 
-  // Inventory & Stock Controls
-  const [tracksStock, setTracksStock] = useState(true);
-  const [locationId, setLocationId] = useState('');
-  const [openingStock, setOpeningStock] = useState('');
-  const [tracksBatches, setTracksBatches] = useState(false);
-  const [batchNo, setBatchNo] = useState('');
-  const [expiryDate, setExpiryDate] = useState('');
+  // Section 3: Ingredients & Customization
+  const [ingredientInput, setIngredientInput] = useState('');
+  const [ingredientsList, setIngredientsList] = useState(['Coffee beans', 'Milk', 'Drinking water']);
+  const [customizationsList, setCustomizationsList] = useState(['Extra Shot', 'Extra Hot', 'Alternative Milk', 'Sugar Level']);
+  const [customizationInput, setCustomizationInput] = useState('');
 
-  // Vertical specific
-  const [foodDiet, setFoodDiet] = useState('VEG'); // VEG | NON_VEG | NONE
-  const [requiresRx, setRequiresRx] = useState(false);
+  // Section 4: Availability
+  const [itemStatus, setItemStatus] = useState('Available'); // 'Available' | 'Unavailable'
+  const [availableFor, setAvailableFor] = useState(['Dine-in', 'Takeaway', 'Online Ordering']);
 
-  // Fetch Catalogue Setup
+  const [isSubmitting, setIsSubmitting] = useState(false);
+  const [toastMessage, setToastMessage] = useState('');
+  const [errorMessage, setErrorMessage] = useState('');
+
+  const channelOptions = ['Dine-in', 'Takeaway', 'Online Ordering'];
+  const commonCustomizations = [
+    'Extra Shot',
+    'Extra Hot',
+    'Alternative Milk (Oat/Almond)',
+    'Sugar Level (0%/50%/100%)',
+    'Vanilla Syrup',
+    'Caramel Drizzle',
+    'Whipped Cream',
+    'Ice Level (Less/Normal)'
+  ];
+
   useEffect(() => {
-    async function fetchSetup() {
-      setLoadingSetup(true);
-      try {
-        const setup = await billingApi.getCatalogueSetup();
-        if (setup) {
-          setSetupData({
-            units: setup.units || [],
-            categories: setup.categories || [],
-            locations: setup.locations || [],
-            taxRates: setup.taxRates || []
-          });
+    loadData();
+  }, [searchParams]);
 
-          // Set defaults
-          if (setup.units?.length > 0) {
-            setBaseUnitId(setup.units[0].id);
-          }
-          if (setup.locations?.length > 0) {
-            setLocationId(setup.locations[0].id);
-          }
-          if (setup.categories?.length > 0) {
-            setCategoryId(setup.categories[0].id);
-          }
-          if (setup.taxRates?.length > 0) {
-            const defaultTax = setup.taxRates.find(t => Number(t.rate) === 5) || setup.taxRates[0];
-            setTaxRateId(defaultTax.id);
-            setGstPercent(Number(defaultTax.rate || 0));
-          }
-        }
-      } catch (err) {
-        console.warn('Failed to load setup:', err);
-      } finally {
-        setLoadingSetup(false);
+  const loadData = async () => {
+    setLoading(true);
+    try {
+      // 1. Fetch Categories
+      const cats = await inventoryApi.getCategories();
+      let activeCats = [];
+      if (Array.isArray(cats) && cats.length > 0) {
+        activeCats = cats;
+      } else {
+        const local = JSON.parse(localStorage.getItem('klyro_item_categories') || '[]');
+        activeCats = local.length > 0 ? local : [
+          { id: 'cat-001', code: 'CAT-001', name: 'Coffee & Hot Beverages', icon: '☕' },
+          { id: 'cat-002', code: 'CAT-002', name: 'Cold Brews & Frappes', icon: '🥤' },
+          { id: 'cat-003', code: 'CAT-003', name: 'Artisan Bakery & Croissants', icon: '🥐' },
+          { id: 'cat-004', code: 'CAT-004', name: 'Gourmet Sandwiches & Toasties', icon: '🥪' }
+        ];
       }
-    }
-    fetchSetup();
-  }, []);
+      setCategories(activeCats);
 
-  // Handle tax rate selection
-  const handleTaxChange = (rateId) => {
-    setTaxRateId(rateId);
-    const selected = setupData.taxRates.find(t => t.id === rateId);
-    if (selected) {
-      setGstPercent(Number(selected.rate || 0));
+      // Determine initial active category
+      const paramCatId = searchParams.get('categoryId');
+      const paramCatName = searchParams.get('categoryName');
+      const match = activeCats.find(
+        (c) => c.id === paramCatId || (paramCatName && c.name?.toLowerCase().includes(paramCatName.toLowerCase()))
+      );
+
+      if (match) {
+        setSelectedCategoryId(match.id);
+      } else if (activeCats.length > 0) {
+        setSelectedCategoryId(activeCats[0].id);
+      }
+
+      // 2. Fetch Items
+      const savedItems = await inventoryApi.getItems();
+      if (Array.isArray(savedItems) && savedItems.length > 0) {
+        setItems(savedItems);
+      } else {
+        setItems(DEFAULT_SAMPLE_ITEMS);
+        try {
+          localStorage.setItem('klyro_cafe_items', JSON.stringify(DEFAULT_SAMPLE_ITEMS));
+        } catch {}
+      }
+    } catch (err) {
+      console.warn('Error loading item data:', err);
+      setItems(DEFAULT_SAMPLE_ITEMS);
+    } finally {
+      setLoading(false);
     }
   };
 
-  // Profit & Margin calculations
-  const { grossProfit, grossMarginPercent, taxAmount, netRevenue } = useMemo(() => {
-    const cp = Number(costPrice) || 0;
-    const sp = Number(sellingPrice) || 0;
-    const gst = Number(gstPercent) || 0;
+  const activeCategory = useMemo(() => {
+    return categories.find((c) => c.id === selectedCategoryId) || categories[0] || null;
+  }, [categories, selectedCategoryId]);
 
-    let base = sp;
-    let tax = 0;
-    if (priceIncludesTax) {
-      base = sp / (1 + gst / 100);
-      tax = sp - base;
-    } else {
-      tax = sp * (gst / 100);
-      base = sp;
+  const itemsInActiveCategory = useMemo(() => {
+    if (!activeCategory) return [];
+    return items.filter((it) => {
+      const matchCat =
+        it.categoryId === activeCategory.id ||
+        it.categoryName?.toLowerCase() === activeCategory.name?.toLowerCase() ||
+        (it.categoryId && activeCategory.id && it.categoryId.toLowerCase().includes(activeCategory.id.toLowerCase()));
+
+      const matchSearch =
+        !searchQuery.trim() ||
+        it.name?.toLowerCase().includes(searchQuery.toLowerCase()) ||
+        it.description?.toLowerCase().includes(searchQuery.toLowerCase());
+
+      return matchCat && matchSearch;
+    });
+  }, [items, activeCategory, searchQuery]);
+
+  // Open Modal to Add Item
+  const handleOpenAddModal = () => {
+    setIsEditing(false);
+    setEditingId(null);
+    setItemName('');
+    setItemImage('');
+    setItemCategory(activeCategory?.name || (categories[0]?.name ?? 'Coffee & Hot Beverages'));
+    setItemDescription('');
+    setItemType('Beverage');
+    setFoodPreference('Vegetarian');
+    setServingSize('180 ml');
+    setSellingPrice('120');
+    setDiscountedPrice('100');
+    setIngredientsList(['Coffee beans', 'Milk', 'Drinking water']);
+    setCustomizationsList(['Extra Shot', 'Extra Hot', 'Alternative Milk', 'Sugar Level']);
+    setItemStatus('Available');
+    setAvailableFor(['Dine-in', 'Takeaway', 'Online Ordering']);
+    setErrorMessage('');
+    setIsModalOpen(true);
+  };
+
+  // Open Modal to Edit Item
+  const handleOpenEditModal = (it) => {
+    setIsEditing(true);
+    setEditingId(it.id);
+    setItemName(it.name || '');
+    setItemImage(it.image || '');
+    setItemCategory(it.categoryName || activeCategory?.name || '');
+    setItemDescription(it.description || '');
+    setItemType(it.itemType || 'Beverage');
+    setFoodPreference(it.foodPreference || 'Vegetarian');
+    setServingSize(it.servingSize || '180 ml');
+    setSellingPrice(String(it.sellingPrice || 120));
+    setDiscountedPrice(it.discountedPrice ? String(it.discountedPrice) : '');
+    setIngredientsList(it.ingredients || []);
+    setCustomizationsList(it.customizations || []);
+    setItemStatus(it.status || 'Available');
+    setAvailableFor(it.availableChannels || ['Dine-in', 'Takeaway', 'Online Ordering']);
+    setErrorMessage('');
+    setIsModalOpen(true);
+  };
+
+  const handleImageFileChange = (e) => {
+    const file = e.target.files?.[0];
+    if (file) {
+      const reader = new FileReader();
+      reader.onload = () => {
+        setItemImage(reader.result);
+      };
+      reader.readAsDataURL(file);
     }
+  };
 
-    const profit = base - cp;
-    const margin = base > 0 ? (profit / base) * 100 : 0;
+  const toggleAvailableChannel = (ch) => {
+    if (availableFor.includes(ch)) {
+      if (availableFor.length === 1) {
+        setErrorMessage('At least one ordering channel must remain selected.');
+        return;
+      }
+      setAvailableFor(availableFor.filter((c) => c !== ch));
+    } else {
+      setAvailableFor([...availableFor, ch]);
+    }
+  };
 
-    return {
-      grossProfit: profit,
-      grossMarginPercent: margin,
-      taxAmount: tax,
-      netRevenue: base
-    };
-  }, [costPrice, sellingPrice, gstPercent, priceIncludesTax]);
+  const handleAddIngredient = (e) => {
+    e.preventDefault();
+    if (!ingredientInput.trim()) return;
+    if (!ingredientsList.includes(ingredientInput.trim())) {
+      setIngredientsList([...ingredientsList, ingredientInput.trim()]);
+    }
+    setIngredientInput('');
+  };
 
-  const selectedUnit = useMemo(() => {
-    return setupData.units.find(u => u.id === baseUnitId)?.code || 'PCS';
-  }, [setupData.units, baseUnitId]);
+  const handleRemoveIngredient = (ing) => {
+    setIngredientsList(ingredientsList.filter((i) => i !== ing));
+  };
 
-  const selectedCategoryName = useMemo(() => {
-    return setupData.categories.find(c => c.id === categoryId)?.name || 'General';
-  }, [setupData.categories, categoryId]);
+  const handleAddCustomization = (cust) => {
+    if (!customizationsList.includes(cust)) {
+      setCustomizationsList([...customizationsList, cust]);
+    }
+  };
 
-  // Form Submit (Save Item & Add Opening Stock)
-  const handleSave = async (e) => {
+  const handleRemoveCustomization = (cust) => {
+    setCustomizationsList(customizationsList.filter((c) => c !== cust));
+  };
+
+  const handleSubmitItem = async (e) => {
     e.preventDefault();
     if (!itemName.trim()) {
-      setErrorMessage('Item title is required.');
+      setErrorMessage('Item Name is required.');
       return;
     }
-    if (!baseUnitId) {
-      setErrorMessage('Please select a base unit of measure.');
-      return;
-    }
-    if (!sellingPrice || Number(sellingPrice) < 0) {
+    if (!sellingPrice || Number(sellingPrice) <= 0) {
       setErrorMessage('Please enter a valid selling price.');
       return;
     }
 
-    setSubmitting(true);
+    setIsSubmitting(true);
     setErrorMessage('');
 
-    try {
-      const payload = {
-        name: itemName.trim(),
-        kind: itemType,
-        baseUnitId,
-        ...(categoryId && { categoryId }),
-        ...(taxRateId && { taxRateId }),
-        ...(sku.trim() && { sku: sku.trim().toUpperCase() }),
-        ...(barcode.trim() && { barcode: barcode.trim() }),
-        ...(hsnCode.trim() && { hsnSac: hsnCode.trim() }),
-        sellingPrice: String(sellingPrice),
-        mrp: String(sellingPrice),
-        priceIncludesTax,
-        tracksStock: itemType === 'SERVICE' ? false : tracksStock,
-        sellsByWeight: false,
-        isVeg: foodDiet === 'VEG' ? true : (foodDiet === 'NON_VEG' ? false : null),
-        requiresPrescription: requiresRx,
-        tracksBatches,
-        tracksExpiry: tracksBatches || !!expiryDate,
-        ...(openingStock && Number(openingStock) > 0 && {
-          openingStock: String(openingStock),
-          locationId: locationId || undefined,
-          batchNo: batchNo.trim() || undefined,
-          expiryDate: expiryDate || undefined,
-          purchaseRate: costPrice ? String(costPrice) : undefined
-        })
-      };
+    const targetCat =
+      categories.find((c) => c.name === itemCategory) ||
+      activeCategory ||
+      categories[0];
 
-      await billingApi.createItem(payload);
-      setSavedSuccess(true);
-      setTimeout(() => {
-        navigate('/inventory/stock');
-      }, 1200);
+    const payload = {
+      name: itemName.trim(),
+      image: itemImage,
+      icon: targetCat?.icon || '☕',
+      categoryId: targetCat?.id || 'cat-001',
+      categoryName: targetCat?.name || itemCategory,
+      description: itemDescription.trim(),
+      itemType,
+      foodPreference,
+      servingSize: servingSize.trim() || 'Standard Portion',
+      sellingPrice: Number(sellingPrice),
+      discountedPrice: discountedPrice ? Number(discountedPrice) : null,
+      ingredients: ingredientsList,
+      customizations: customizationsList,
+      status: itemStatus,
+      availableChannels: availableFor,
+      updatedAt: new Date().toISOString()
+    };
+
+    try {
+      if (isEditing && editingId) {
+        await inventoryApi.updateItem(editingId, payload);
+        setItems((prev) => prev.map((it) => (it.id === editingId ? { ...it, ...payload } : it)));
+        showToast(`Item "${payload.name}" updated successfully!`);
+      } else {
+        const saved = await inventoryApi.addItem(payload);
+        setItems((prev) => [{ ...payload, id: saved.id || `item-${Date.now()}` }, ...prev]);
+        showToast(`"${payload.name}" added to ${payload.categoryName} successfully!`);
+      }
+      setIsModalOpen(false);
     } catch (err) {
-      setErrorMessage(err?.response?.data?.message || err?.message || 'Failed to save inventory item');
+      setErrorMessage(err?.message || 'Could not save item.');
     } finally {
-      setSubmitting(false);
+      setIsSubmitting(false);
     }
   };
 
+  const handleDeleteItem = async (it) => {
+    if (!window.confirm(`Are you sure you want to delete "${it.name}"?`)) return;
+    try {
+      await inventoryApi.deleteItem(it.id);
+      setItems((prev) => prev.filter((i) => i.id !== it.id));
+      showToast(`Item "${it.name}" removed.`);
+    } catch (err) {
+      setErrorMessage('Failed to delete item.');
+    }
+  };
+
+  const showToast = (msg) => {
+    setToastMessage(msg);
+    setTimeout(() => setToastMessage(''), 4500);
+  };
+
   return (
-    <div className="w-full min-h-screen bg-slate-50 text-slate-800 p-6 md:p-8 space-y-6">
-      {/* Top Ribbon & Actions */}
-      <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 pb-4 border-b border-slate-200">
-        <div>
-          <button
-            onClick={() => navigate('/inventory/stock')}
-            className="inline-flex items-center gap-1.5 text-xs text-slate-500 hover:text-teal-700 font-semibold uppercase tracking-wider mb-2 transition-colors"
-          >
-            <ArrowLeft className="w-3.5 h-3.5" />
-            <span>Back to Stock Overview</span>
-          </button>
-          <div className="flex items-center gap-3">
-            <h1 className="text-2xl md:text-3xl font-bold tracking-tight text-slate-900">
-              Create New Inventory Item
+    <div className="min-h-screen bg-[#FBF8F3] text-[#291F18] p-4 md:p-6 lg:p-8 font-sans">
+      <div className="max-w-7xl mx-auto space-y-6">
+        {/* Header Breadcrumbs */}
+        <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 pb-4 border-b border-[#EAE1D5]">
+          <div>
+            <div className="flex items-center gap-2 text-xs text-[#9B5123] font-semibold mb-1 uppercase tracking-wider">
+              <span>☕ Café Panel</span>
+              <span className="text-[#C5B7A8]">/</span>
+              <span>1. Inventory System</span>
+              <span className="text-[#C5B7A8]">/</span>
+              <span className="text-[#645347]">Add Item</span>
+            </div>
+            <h1 className="text-2xl md:text-3xl font-extrabold tracking-tight text-[#231812] flex items-center gap-2.5">
+              <Coffee className="w-7 h-7 text-[#B45F28]" />
+              <span>Café Menu Items</span>
             </h1>
-            <span className="px-2.5 py-0.5 rounded-full bg-slate-200 text-slate-700 text-xs font-semibold">
-              Live Catalogue
-            </span>
-            <span className="px-2.5 py-0.5 rounded-md bg-teal-100 text-teal-800 text-xs font-semibold flex items-center gap-1">
-              <Sparkles className="w-3 h-3 text-teal-600" /> Multi-Vertical SKU
-            </span>
+            <p className="text-xs text-[#6B5B50] mt-1 max-w-2xl">
+              First select any category below to view its items, then click <strong>+ Add Item</strong> to add new menu creations under that category.
+            </p>
           </div>
-          <p className="text-sm text-slate-500 mt-1">
-            Configure product catalog metadata, pricing, tax rate, and initialize opening warehouse stock.
-          </p>
+
+          <div className="flex items-center gap-3">
+            <button
+              onClick={() => navigate('/inventory/categories')}
+              className="px-3.5 py-2 rounded-xl bg-white hover:bg-[#F7F2EA] border border-[#DECFC0] text-[#5A4B40] hover:text-[#231812] font-semibold text-xs flex items-center gap-1.5 transition-colors shadow-2xs"
+            >
+              <FolderPlus className="w-4 h-4 text-[#B45F28]" />
+              <span>Manage Categories</span>
+            </button>
+          </div>
         </div>
 
-        <div className="flex items-center gap-3">
-          <button
-            type="button"
-            onClick={() => navigate('/inventory/stock')}
-            className="px-4 py-2 rounded-lg border border-slate-200 text-slate-700 hover:bg-slate-100 text-sm font-semibold transition-colors"
-          >
-            Discard
-          </button>
-          <button
-            onClick={handleSave}
-            disabled={submitting || savedSuccess}
-            className="px-5 py-2.5 rounded-lg bg-teal-700 hover:bg-teal-800 text-white text-sm font-semibold shadow flex items-center gap-2 transition-all disabled:opacity-50"
-          >
-            {savedSuccess ? (
-              <>
-                <CheckCircle2 className="w-4 h-4 text-emerald-300" />
-                <span>Saved & Stock Added!</span>
-              </>
-            ) : submitting ? (
-              <>
-                <Loader2 className="w-4 h-4 animate-spin text-white" />
-                <span>Saving Item & Stock...</span>
-              </>
-            ) : (
-              <>
-                <Save className="w-4 h-4" />
-                <span>Save & Activate Item</span>
-              </>
-            )}
-          </button>
+        {/* Notifications Toast */}
+        {toastMessage && (
+          <div className="p-3.5 rounded-xl bg-[#EAF7ED] border border-[#BCE8C6] text-[#1E6B35] text-xs font-semibold flex items-center gap-2.5 shadow-sm animate-in fade-in duration-200">
+            <CheckCircle2 className="w-4 h-4 text-[#1E6B35] shrink-0" />
+            <span>{toastMessage}</span>
+          </div>
+        )}
+
+        {errorMessage && (
+          <div className="p-3.5 rounded-xl bg-[#FDF0EE] border border-[#F8C8C1] text-[#9A2D23] text-xs font-semibold flex items-center gap-2.5 shadow-sm animate-in fade-in duration-200">
+            <AlertCircle className="w-4 h-4 text-[#9A2D23] shrink-0" />
+            <span>{errorMessage}</span>
+          </div>
+        )}
+
+        {/* ── STEP 1: CATEGORY SELECTION CARDS (All Categories Shown First) ── */}
+        <div className="space-y-3">
+          <div className="flex items-center justify-between">
+            <div className="flex items-center gap-2">
+              <span className="text-xs font-bold text-[#9B5123] uppercase tracking-wider">
+                Step 1: Select Category
+              </span>
+              <span className="text-[10px] text-[#7E6D62]">({categories.length} Categories Available)</span>
+            </div>
+            <button
+              onClick={() => navigate('/inventory/categories')}
+              className="text-[11px] text-[#A7541E] hover:text-[#883E10] hover:underline font-semibold flex items-center gap-1"
+            >
+              <span>+ Add New Category</span>
+              <ArrowRight className="w-3 h-3" />
+            </button>
+          </div>
+
+          <div className="grid grid-cols-2 sm:grid-cols-2 lg:grid-cols-4 gap-3">
+            {categories.map((cat) => {
+              const isSelected = selectedCategoryId === cat.id;
+              const count = items.filter(
+                (it) => it.categoryId === cat.id || it.categoryName?.toLowerCase() === cat.name?.toLowerCase()
+              ).length;
+
+              return (
+                <button
+                  key={cat.id}
+                  type="button"
+                  onClick={() => setSelectedCategoryId(cat.id)}
+                  className={`p-3.5 rounded-2xl border text-left transition-all duration-200 flex items-center justify-between gap-3 ${
+                    isSelected
+                      ? 'bg-gradient-to-br from-[#FFF8EE] to-[#FDF3E5] border-[#C87941] shadow-md ring-2 ring-[#C87941]/40 scale-[1.02]'
+                      : 'bg-white border-[#EBE2D5] hover:border-[#D5C6B5] hover:bg-[#FAF6EF] shadow-2xs'
+                  }`}
+                >
+                  <div className="flex items-center gap-3 min-w-0">
+                    <div className={`w-10 h-10 rounded-xl flex items-center justify-center text-xl shrink-0 transition-colors ${
+                      isSelected ? 'bg-[#F6EDE2] border border-[#DE9463] text-[#8D4B20]' : 'bg-[#FAF7F2] border border-[#EBE2D5] text-[#4A3B32]'
+                    }`}>
+                      {cat.icon || '☕'}
+                    </div>
+                    <div className="min-w-0">
+                      <div className="flex items-center gap-1.5 mb-0.5">
+                        <span className="px-1.5 py-0.5 rounded font-mono font-bold text-[9px] bg-[#F6EDE2] text-[#A7541E] border border-[#E9D9C7] shrink-0">
+                          {cat.code || 'CAT'}
+                        </span>
+                        <p className={`text-xs font-bold truncate ${isSelected ? 'text-[#8D4B20]' : 'text-[#231812]'}`}>
+                          {cat.name}
+                        </p>
+                      </div>
+                      <p className="text-[10px] text-[#7E6D62]">
+                        {count} item{count === 1 ? '' : 's'} registered
+                      </p>
+                    </div>
+                  </div>
+
+                  {isSelected && (
+                    <span className="w-2.5 h-2.5 rounded-full bg-[#A7541E] shadow-xs shrink-0"></span>
+                  )}
+                </button>
+              );
+            })}
+          </div>
+        </div>
+
+        {/* ── STEP 2: ACTIVE CATEGORY WORKSPACE & ADD ITEM ACTION ── */}
+        <div className="rounded-3xl bg-white border border-[#EBE2D5] p-5 md:p-6 space-y-5 shadow-xs">
+          {/* Active Category Header Banner */}
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-4 border-b border-[#EAE1D5]">
+            <div className="flex items-center gap-3">
+              <div className="w-12 h-12 rounded-2xl bg-[#F6EDE2] border border-[#E8DAC8] text-[#A7541E] flex items-center justify-center text-2xl shrink-0">
+                {activeCategory?.icon || '☕'}
+              </div>
+              <div>
+                <div className="flex items-center gap-2">
+                  <h2 className="text-base md:text-lg font-bold text-[#231812]">
+                    {activeCategory?.name || 'Selected Category'}
+                  </h2>
+                  <span className="px-2.5 py-0.5 rounded-lg text-[10px] font-mono font-bold bg-[#F6EDE2] text-[#A7541E] border border-[#E9D9C7]">
+                    {activeCategory?.code || 'ACTIVE'}
+                  </span>
+                </div>
+                <p className="text-xs text-[#6B5B50] mt-0.5">
+                  {activeCategory?.description || 'Showing all products configured under this menu category.'}
+                </p>
+              </div>
+            </div>
+
+            {/* THE PROMINENT ADD ITEM BUTTON AS REQUESTED IN AUDIO */}
+            <div className="flex items-center gap-2">
+              <button
+                onClick={handleOpenAddModal}
+                className="px-5 py-2.5 rounded-xl bg-gradient-to-r from-[#A7541E] to-[#C46D32] hover:from-[#924515] hover:to-[#AF5D26] text-white font-bold text-xs tracking-wide shadow-md shadow-[#924515]/20 flex items-center gap-2 transition-all hover:scale-[1.02] ring-1 ring-[#DE9463]/40"
+              >
+                <Plus className="w-4 h-4 stroke-[2.5]" />
+                <span>Add Item</span>
+              </button>
+            </div>
+          </div>
+
+          {/* Search within this Category */}
+          <div className="flex items-center justify-between gap-3">
+            <div className="relative flex-1 max-w-sm">
+              <Search className="w-4 h-4 text-[#9C8C80] absolute left-3 top-2.5" />
+              <input
+                type="text"
+                value={searchQuery}
+                onChange={(e) => setSearchQuery(e.target.value)}
+                placeholder={`Search in ${activeCategory?.name || 'category'}...`}
+                className="w-full pl-9 pr-3 py-2 rounded-xl bg-[#FAF7F2] border border-[#DECFC0] text-xs text-[#231812] placeholder-[#A49488] focus:outline-none focus:border-[#A7541E] focus:bg-white font-medium"
+              />
+            </div>
+            <span className="text-xs text-[#7E6D62] font-medium">
+              Showing {itemsInActiveCategory.length} item{itemsInActiveCategory.length === 1 ? '' : 's'}
+            </span>
+          </div>
+
+          {/* Items Grid */}
+          {itemsInActiveCategory.length === 0 ? (
+            <div className="py-12 text-center space-y-3 border border-dashed border-[#DECFC0] rounded-2xl bg-[#FAF7F2]/60">
+              <div className="w-12 h-12 rounded-2xl bg-[#F6EDE2] border border-[#E8DAC8] text-[#A7541E] flex items-center justify-center mx-auto">
+                <Coffee className="w-6 h-6" />
+              </div>
+              <h3 className="text-sm font-bold text-[#231812]">No Items in this Category Yet</h3>
+              <p className="text-xs text-[#6B5B50] max-w-sm mx-auto">
+                Click the <strong>Add Item</strong> button to add a new product under "{activeCategory?.name}".
+              </p>
+              <button
+                onClick={handleOpenAddModal}
+                className="mt-2 px-4 py-2 rounded-xl bg-[#A7541E] hover:bg-[#8F4414] text-white font-semibold text-xs inline-flex items-center gap-1.5 shadow-sm transition-all"
+              >
+                <Plus className="w-3.5 h-3.5" />
+                <span>Add First Item</span>
+              </button>
+            </div>
+          ) : (
+            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+              {itemsInActiveCategory.map((it) => {
+                const hasDiscount = it.discountedPrice && Number(it.discountedPrice) < Number(it.sellingPrice);
+                return (
+                  <div
+                    key={it.id}
+                    className="p-4 rounded-2xl bg-[#FCFAF7] hover:bg-white border border-[#EBE2D5] hover:border-[#D5C6B5] transition-all shadow-2xs hover:shadow-sm flex flex-col justify-between gap-3 group"
+                  >
+                    <div>
+                      {/* Top Bar: Food Preference & Status */}
+                      <div className="flex items-center justify-between mb-2">
+                        <div className="flex items-center gap-1.5">
+                          {it.foodPreference === 'Vegetarian' && (
+                            <span className="px-1.5 py-0.5 rounded text-[10px] font-bold bg-[#EAF7ED] text-[#1E6B35] border border-[#BCE8C6] flex items-center gap-1">
+                              <span className="w-1.5 h-1.5 rounded-full bg-[#1E6B35]"></span>
+                              Veg
+                            </span>
+                          )}
+                          {it.foodPreference === 'Non-Vegetarian' && (
+                            <span className="px-1.5 py-0.5 rounded text-[10px] font-bold bg-[#FDF0EE] text-[#9A2D23] border border-[#F8C8C1] flex items-center gap-1">
+                              <span className="w-1.5 h-1.5 rounded-full bg-[#9A2D23]"></span>
+                              Non-Veg
+                            </span>
+                          )}
+                          {it.foodPreference === 'Vegan' && (
+                            <span className="px-1.5 py-0.5 rounded text-[10px] font-bold bg-[#E8F5F2] text-[#0D6E6E] border border-[#B9E1DC] flex items-center gap-1">
+                              🌿 Vegan
+                            </span>
+                          )}
+                          {it.foodPreference === 'Contains Egg' && (
+                            <span className="px-1.5 py-0.5 rounded text-[10px] font-bold bg-[#FFF6E9] text-[#975B10] border border-[#F4DCB6]">
+                              🥚 Egg
+                            </span>
+                          )}
+
+                          <span className="px-1.5 py-0.5 rounded text-[9px] font-mono text-[#69584C] bg-[#F4EDE2] border border-[#EAE0D2]">
+                            {it.servingSize || 'Standard'}
+                          </span>
+                        </div>
+
+                        <span className={`px-2 py-0.5 rounded-full text-[9px] font-bold ${
+                          it.status === 'Available'
+                            ? 'bg-[#EAF7ED] text-[#1E6B35] border border-[#BCE8C6]'
+                            : 'bg-[#F1EBE4] text-[#7A695C] border border-[#DFD3C6]'
+                        }`}>
+                          {it.status}
+                        </span>
+                      </div>
+
+                      {/* Image / Icon + Title */}
+                      <div className="flex items-start gap-3">
+                        {it.image ? (
+                          <img
+                            src={it.image}
+                            alt={it.name}
+                            className="w-12 h-12 rounded-xl object-cover border border-[#DECFC0] shrink-0"
+                          />
+                        ) : (
+                          <div className="w-12 h-12 rounded-xl bg-[#F6EDE2] border border-[#E8DAC8] text-[#A7541E] flex items-center justify-center text-2xl shrink-0">
+                            {it.icon || '☕'}
+                          </div>
+                        )}
+                        <div className="min-w-0">
+                          <h4 className="font-bold text-[#231812] text-sm truncate">{it.name}</h4>
+                          <p className="text-[11px] text-[#6B5B50] line-clamp-2 mt-0.5 leading-snug">
+                            {it.description || 'Delicious handcrafted café creation.'}
+                          </p>
+                        </div>
+                      </div>
+
+                      {/* Pricing Display */}
+                      <div className="mt-3 flex items-baseline gap-2">
+                        {hasDiscount ? (
+                          <>
+                            <span className="text-base font-extrabold text-[#231812]">
+                              ₹{it.discountedPrice}
+                            </span>
+                            <span className="text-xs text-[#9C8C80] line-through">
+                              ₹{it.sellingPrice}
+                            </span>
+                            <span className="text-[10px] font-bold text-[#1E6B35] bg-[#EAF7ED] border border-[#BCE8C6] px-1.5 py-0.5 rounded">
+                              SAVE ₹{it.sellingPrice - it.discountedPrice}
+                            </span>
+                          </>
+                        ) : (
+                          <span className="text-base font-extrabold text-[#231812]">
+                            ₹{it.sellingPrice}
+                          </span>
+                        )}
+                      </div>
+
+                      {/* Ingredients & Customizations Preview */}
+                      {it.ingredients?.length > 0 && (
+                        <div className="mt-2 text-[10px] text-[#6B5B50] truncate">
+                          <span className="text-[#7E6D62] font-semibold">Ingredients: </span>
+                          <span>{it.ingredients.join(', ')}</span>
+                        </div>
+                      )}
+
+                      {it.customizations?.length > 0 && (
+                        <div className="mt-2 flex flex-wrap gap-1">
+                          {it.customizations.slice(0, 3).map((cust) => (
+                            <span
+                              key={cust}
+                              className="px-1.5 py-0.5 rounded text-[9px] bg-[#F6EDE2] text-[#8D4B20] border border-[#E8DAC8]"
+                            >
+                              +{cust}
+                            </span>
+                          ))}
+                          {it.customizations.length > 3 && (
+                            <span className="px-1.5 py-0.5 rounded text-[9px] bg-[#F1EBE4] text-[#7A695C]">
+                              +{it.customizations.length - 3} more
+                            </span>
+                          )}
+                        </div>
+                      )}
+                    </div>
+
+                    {/* Bottom Actions */}
+                    <div className="pt-2 border-t border-[#EAE1D5] flex items-center justify-between">
+                      <div className="flex items-center gap-1 text-[10px] text-[#7E6D62]">
+                        {(it.availableChannels || ['Dine-in']).map((ch) => (
+                          <span key={ch} className="px-1 rounded bg-[#F4EDE2] border border-[#EAE0D2]">
+                            {ch === 'Dine-in' && '🍽️'}
+                            {ch === 'Takeaway' && '🥡'}
+                            {ch === 'Online Ordering' && '🌐'}
+                          </span>
+                        ))}
+                      </div>
+
+                      <div className="flex items-center gap-1">
+                        <button
+                          onClick={() => handleOpenEditModal(it)}
+                          className="p-1.5 rounded-lg text-[#7E6D62] hover:text-[#231812] hover:bg-[#F2EAE0] transition-colors"
+                          title="Edit Item"
+                        >
+                          <Edit3 className="w-3.5 h-3.5" />
+                        </button>
+                        <button
+                          onClick={() => handleDeleteItem(it)}
+                          className="p-1.5 rounded-lg text-[#7E6D62] hover:text-[#9A2D23] hover:bg-[#FDF0EE] transition-colors"
+                          title="Delete Item"
+                        >
+                          <Trash2 className="w-3.5 h-3.5" />
+                        </button>
+                      </div>
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
+          )}
         </div>
       </div>
 
-      {/* Error Alert */}
-      {errorMessage && (
-        <div className="flex items-center gap-3 rounded-xl border border-rose-200 bg-rose-50 p-4 text-sm text-rose-800 font-medium shadow-sm">
-          <AlertCircle className="w-5 h-5 shrink-0 text-rose-600" />
-          <div className="flex-1">{errorMessage}</div>
-          <button onClick={() => setErrorMessage('')} className="text-xs font-bold text-rose-700 hover:underline">
-            Dismiss
-          </button>
-        </div>
-      )}
-
-      {/* Main Form Split */}
-      <div className="grid grid-cols-1 xl:grid-cols-12 gap-8 items-start">
-        {/* Left Form Column (8 of 12) */}
-        <div className="xl:col-span-8 space-y-6">
-          {/* Section 1: Basic Details */}
-          <div className="bg-white rounded-xl border border-slate-200 shadow-sm p-6 space-y-5">
-            <div className="flex items-center justify-between pb-3 border-b border-slate-100">
+      {/* ── ADD / EDIT ITEM MODAL (Creamy Light Theme, 4 Sections) ── */}
+      {isModalOpen && (
+        <div className="fixed inset-0 z-50 bg-[#1A120D]/60 backdrop-blur-xs flex items-center justify-center p-4 overflow-y-auto animate-in fade-in duration-150">
+          <div className="w-full max-w-2xl bg-[#FCFAF7] border border-[#E2D5C3] rounded-3xl shadow-2xl overflow-hidden my-8">
+            {/* Modal Header */}
+            <div className="p-5 border-b border-[#EAE0D2] bg-[#F7F1E7] flex items-center justify-between">
               <div className="flex items-center gap-3">
-                <div className="w-8 h-8 rounded-lg bg-teal-50 flex items-center justify-center text-teal-700">
-                  <Package className="w-5 h-5" />
+                <div className="w-10 h-10 rounded-2xl bg-[#EFE3D3] border border-[#E2D2BE] flex items-center justify-center text-[#8D4B20]">
+                  <Coffee className="w-5 h-5" />
                 </div>
                 <div>
-                  <h2 className="font-bold text-slate-900 text-base">1. Basic Item Details</h2>
-                  <p className="text-xs text-slate-500">Classification, item title, unit of measure, and SKU.</p>
+                  <h2 className="text-base font-extrabold text-[#231812]">
+                    {isEditing ? 'Edit Menu Item' : `Add Item to "${activeCategory?.name}"`}
+                  </h2>
+                  <p className="text-[11px] text-[#69584C]">
+                    Fill in item information, pricing, ingredients, and availability channels.
+                  </p>
                 </div>
               </div>
-              <span className="text-[11px] font-mono px-2 py-0.5 rounded bg-slate-100 text-slate-500">SEC-01</span>
+
+              <button
+                onClick={() => setIsModalOpen(false)}
+                className="p-2 rounded-xl text-[#7A695C] hover:text-[#231812] hover:bg-[#EAE0D2] transition-colors"
+              >
+                <X className="w-5 h-5" />
+              </button>
             </div>
 
-            {/* Item Type Radios */}
-            <div className="space-y-2">
-              <label className="text-xs font-semibold text-slate-700 uppercase tracking-wider">
-                Item Nature / Type <span className="text-rose-500">*</span>
-              </label>
-              <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
-                {[
-                  { id: 'GOODS', label: 'Goods', desc: 'Standard physical stock', icon: Package },
-                  { id: 'RECIPE', label: 'Recipe / BOM', desc: 'F&B prepared dish', icon: Soup },
-                  { id: 'SERVICE', label: 'Service / Charge', desc: 'Consultation & labor', icon: Wrench },
-                  { id: 'ROOM_CHARGE', label: 'Room Charge', desc: 'Tariff & accommodations', icon: Hotel },
-                ].map((type) => {
-                  const Icon = type.icon;
-                  const isSelected = itemType === type.id;
-                  return (
-                    <button
-                      key={type.id}
-                      type="button"
-                      onClick={() => setItemType(type.id)}
-                      className={`p-3.5 rounded-xl border text-left transition-all flex flex-col justify-between ${
-                        isSelected
-                          ? 'border-teal-600 bg-teal-50/50 shadow-sm'
-                          : 'border-slate-200 hover:border-slate-300 bg-white'
-                      }`}
-                    >
-                      <div className="flex items-center justify-between mb-2">
-                        <Icon className={`w-5 h-5 ${isSelected ? 'text-teal-700' : 'text-slate-400'}`} />
-                        {isSelected && <CheckCircle2 className="w-4 h-4 text-teal-700" />}
-                      </div>
-                      <div>
-                        <div className={`font-semibold text-sm ${isSelected ? 'text-teal-900' : 'text-slate-800'}`}>
-                          {type.label}
-                        </div>
-                        <div className="text-[11px] text-slate-500 mt-0.5">{type.desc}</div>
-                      </div>
-                    </button>
-                  );
-                })}
-              </div>
-            </div>
+            {/* Modal Form with 4 Sections */}
+            <form onSubmit={handleSubmitItem} className="p-6 space-y-6 max-h-[75vh] overflow-y-auto scrollbar-thin scrollbar-thumb-[#D8C9B8]">
+              {errorMessage && (
+                <div className="p-3.5 rounded-xl bg-[#FDF0EE] border border-[#F8C8C1] text-[#9A2D23] text-xs font-semibold flex items-center gap-2">
+                  <AlertCircle className="w-4 h-4 shrink-0" />
+                  <span>{errorMessage}</span>
+                </div>
+              )}
 
-            {/* Name and Category */}
-            <div className="grid grid-cols-1 md:grid-cols-12 gap-4">
-              <div className="md:col-span-7 space-y-1.5">
-                <label className="text-xs font-semibold text-slate-700 uppercase">
-                  Item Title / Display Name <span className="text-rose-500">*</span>
-                </label>
-                <input
-                  type="text"
-                  value={itemName}
-                  onChange={(e) => setItemName(e.target.value)}
-                  className="w-full h-10 px-3.5 rounded-lg border border-slate-200 text-sm focus:outline-none focus:ring-1 focus:ring-teal-600 font-medium"
-                  placeholder="e.g. Amul Salted Butter 500g"
-                  required
-                />
-              </div>
+              {/* ── 1. BASIC INFORMATION ── */}
+              <div className="space-y-4 p-4 rounded-2xl bg-[#F7F2EA]/60 border border-[#E8DEC8]">
+                <div className="flex items-center justify-between pb-2 border-b border-[#E8DEC8]">
+                  <span className="text-xs font-extrabold text-[#9B5123] uppercase tracking-wider">
+                    1. Basic Information
+                  </span>
+                  <span className="text-[10px] text-[#7E6D62]">Core item details</span>
+                </div>
 
-              <div className="md:col-span-5 space-y-1.5">
-                <label className="text-xs font-semibold text-slate-700 uppercase">
-                  Category
-                </label>
-                <select
-                  value={categoryId}
-                  onChange={(e) => setCategoryId(e.target.value)}
-                  className="w-full h-10 px-3 rounded-lg border border-slate-200 text-sm focus:outline-none focus:ring-1 focus:ring-teal-600 bg-white"
-                >
-                  <option value="">-- Select Category --</option>
-                  {setupData.categories.map((cat) => (
-                    <option key={cat.id} value={cat.id}>
-                      {cat.name}
-                    </option>
-                  ))}
-                </select>
-              </div>
-            </div>
-
-            {/* Base Unit, SKU and Barcode */}
-            <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-              <div className="space-y-1.5">
-                <label className="text-xs font-semibold text-slate-700 uppercase">
-                  Base Unit (UOM) <span className="text-rose-500">*</span>
-                </label>
-                <select
-                  value={baseUnitId}
-                  onChange={(e) => setBaseUnitId(e.target.value)}
-                  className="w-full h-10 px-3 rounded-lg border border-slate-200 text-sm focus:outline-none focus:ring-1 focus:ring-teal-600 bg-white font-medium"
-                  required
-                >
-                  {setupData.units.map((unit) => (
-                    <option key={unit.id} value={unit.id}>
-                      {unit.code} ({unit.name})
-                    </option>
-                  ))}
-                </select>
-              </div>
-
-              <div className="space-y-1.5">
-                <div className="flex items-center justify-between">
-                  <label className="text-xs font-semibold text-slate-700 uppercase">
-                    SKU Code
+                {/* Item Name */}
+                <div className="space-y-1">
+                  <label className="text-xs font-bold text-[#231812] uppercase tracking-wider">
+                    Item Name <span className="text-rose-500">*</span>
                   </label>
-                  <button
-                    type="button"
-                    onClick={() => setSku(`SKU-${Math.floor(1000 + Math.random() * 9000)}`)}
-                    className="text-[11px] text-teal-700 hover:underline font-semibold"
-                  >
-                    Auto
-                  </button>
-                </div>
-                <input
-                  type="text"
-                  value={sku}
-                  onChange={(e) => setSku(e.target.value)}
-                  placeholder="e.g. BUT-500"
-                  className="w-full h-10 px-3.5 rounded-lg border border-slate-200 text-sm font-mono focus:outline-none focus:ring-1 focus:ring-teal-600"
-                />
-              </div>
-
-              <div className="space-y-1.5">
-                <label className="text-xs font-semibold text-slate-700 uppercase">
-                  Barcode / EAN-13
-                </label>
-                <div className="relative">
-                  <Barcode className="w-4 h-4 text-slate-400 absolute left-3 top-3" />
                   <input
                     type="text"
-                    value={barcode}
-                    onChange={(e) => setBarcode(e.target.value)}
-                    className="w-full h-10 pl-9 pr-3 rounded-lg border border-slate-200 text-sm font-mono focus:outline-none focus:ring-1 focus:ring-teal-600"
-                    placeholder="e.g. 8901262010053"
-                  />
-                </div>
-              </div>
-            </div>
-          </div>
-
-          {/* Section 2: Pricing & Tax */}
-          <div className="bg-white rounded-xl border border-slate-200 shadow-sm p-6 space-y-5">
-            <div className="flex items-center justify-between pb-3 border-b border-slate-100">
-              <div className="flex items-center gap-3">
-                <div className="w-8 h-8 rounded-lg bg-teal-50 flex items-center justify-center text-teal-700">
-                  <TrendingUp className="w-5 h-5" />
-                </div>
-                <div>
-                  <h2 className="font-bold text-slate-900 text-base">2. Pricing & Taxation</h2>
-                  <p className="text-xs text-slate-500">Retail price, cost estimation, and GST tax slabs.</p>
-                </div>
-              </div>
-              <span className="text-[11px] font-mono px-2 py-0.5 rounded bg-slate-100 text-slate-500">SEC-02</span>
-            </div>
-
-            <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-              <div className="space-y-1.5">
-                <label className="text-xs font-semibold text-slate-700 uppercase">
-                  Purchase / Cost Rate (₹)
-                </label>
-                <div className="relative">
-                  <span className="text-slate-400 absolute left-3 top-2.5 text-sm font-semibold">₹</span>
-                  <input
-                    type="number"
-                    value={costPrice}
-                    onChange={(e) => setCostPrice(e.target.value)}
-                    placeholder="0.00"
-                    className="w-full h-10 pl-7 pr-3 rounded-lg border border-slate-200 text-sm font-mono font-semibold text-slate-800 focus:outline-none focus:ring-1 focus:ring-teal-600"
-                  />
-                </div>
-              </div>
-
-              <div className="space-y-1.5">
-                <label className="text-xs font-semibold text-slate-700 uppercase">
-                  Selling Price / MRP (₹) <span className="text-rose-500">*</span>
-                </label>
-                <div className="relative">
-                  <span className="text-teal-700 absolute left-3 top-2.5 text-sm font-semibold">₹</span>
-                  <input
-                    type="number"
-                    value={sellingPrice}
-                    onChange={(e) => setSellingPrice(e.target.value)}
-                    placeholder="0.00"
-                    className="w-full h-10 pl-7 pr-3 rounded-lg border border-teal-300 text-sm font-mono font-bold text-teal-900 bg-teal-50/20 focus:outline-none focus:ring-1 focus:ring-teal-600"
+                    value={itemName}
+                    onChange={(e) => setItemName(e.target.value)}
+                    placeholder="e.g. Cappuccino"
+                    className="w-full px-3.5 py-2.5 rounded-xl bg-white border border-[#D8CABA] text-xs font-semibold text-[#231812] placeholder-[#A49488] focus:outline-none focus:ring-2 focus:ring-[#A7541E]/30 focus:border-[#A7541E] shadow-2xs"
                     required
                   />
                 </div>
-              </div>
 
-              <div className="space-y-1.5">
-                <label className="text-xs font-semibold text-slate-700 uppercase">
-                  GST Tax Slab
-                </label>
-                <select
-                  value={taxRateId}
-                  onChange={(e) => handleTaxChange(e.target.value)}
-                  className="w-full h-10 px-3 rounded-lg border border-slate-200 text-sm focus:outline-none focus:ring-1 focus:ring-teal-600 bg-white font-medium"
-                >
-                  <option value="">0% (Non-GST / Exempt)</option>
-                  {setupData.taxRates.map((t) => (
-                    <option key={t.id} value={t.id}>
-                      {t.rate}% ({t.name})
-                    </option>
-                  ))}
-                </select>
-              </div>
-            </div>
+                {/* Category & Item Type */}
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                  <div className="space-y-1">
+                    <label className="text-xs font-bold text-[#231812] uppercase tracking-wider">
+                      Category <span className="text-rose-500">*</span>
+                    </label>
+                    <select
+                      value={itemCategory}
+                      onChange={(e) => setItemCategory(e.target.value)}
+                      className="w-full px-3.5 py-2.5 rounded-xl bg-white border border-[#D8CABA] text-xs font-semibold text-[#231812] focus:outline-none focus:ring-2 focus:ring-[#A7541E]/30 focus:border-[#A7541E] shadow-2xs"
+                      required
+                    >
+                      {categories.map((cat) => (
+                        <option key={cat.id} value={cat.name}>
+                          {cat.name}
+                        </option>
+                      ))}
+                    </select>
+                  </div>
 
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-4 pt-2 border-t border-slate-100">
-              <div className="space-y-1.5">
-                <label className="text-xs font-semibold text-slate-700 uppercase">
-                  HSN / SAC Code
-                </label>
-                <input
-                  type="text"
-                  value={hsnCode}
-                  onChange={(e) => setHsnCode(e.target.value)}
-                  className="w-full h-10 px-3.5 rounded-lg border border-slate-200 text-sm font-mono focus:outline-none focus:ring-1 focus:ring-teal-600"
-                  placeholder="e.g. 04022990"
-                />
-              </div>
-
-              <div className="flex items-center justify-between p-3 rounded-lg bg-slate-50 border border-slate-200 self-end">
-                <div>
-                  <div className="text-xs font-semibold text-slate-800">Price Includes Tax</div>
-                  <div className="text-[11px] text-slate-500">Tax is already baked into Selling Price</div>
+                  <div className="space-y-1">
+                    <label className="text-xs font-bold text-[#231812] uppercase tracking-wider">
+                      Item Type <span className="text-rose-500">*</span>
+                    </label>
+                    <select
+                      value={itemType}
+                      onChange={(e) => setItemType(e.target.value)}
+                      className="w-full px-3.5 py-2.5 rounded-xl bg-white border border-[#D8CABA] text-xs font-semibold text-[#231812] focus:outline-none focus:ring-2 focus:ring-[#A7541E]/30 focus:border-[#A7541E] shadow-2xs"
+                      required
+                    >
+                      <option value="Beverage">Beverage</option>
+                      <option value="Food / Prepared Dish">Food / Prepared Dish</option>
+                      <option value="Bakery">Bakery</option>
+                      <option value="Snacks">Snacks</option>
+                      <option value="Dessert">Dessert</option>
+                    </select>
+                  </div>
                 </div>
-                <input
-                  type="checkbox"
-                  checked={priceIncludesTax}
-                  onChange={(e) => setPriceIncludesTax(e.target.checked)}
-                  className="w-4 h-4 rounded text-teal-600 accent-teal-600"
-                />
-              </div>
-            </div>
-          </div>
 
-          {/* Section 3: Opening Stock & Warehouse Location */}
-          <div className="bg-white rounded-xl border border-teal-200 shadow-sm p-6 space-y-5">
-            <div className="flex items-center justify-between pb-3 border-b border-teal-100">
-              <div className="flex items-center gap-3">
-                <div className="w-8 h-8 rounded-lg bg-teal-100 flex items-center justify-center text-teal-800">
-                  <Warehouse className="w-5 h-5" />
+                {/* Item Image Upload */}
+                <div className="space-y-1.5">
+                  <label className="text-xs font-bold text-[#231812] uppercase tracking-wider">
+                    Item Image <span className="text-rose-500">*</span>
+                  </label>
+                  <div className="flex items-center gap-3">
+                    <label className="cursor-pointer px-3.5 py-2 rounded-xl bg-white hover:bg-[#F7F2EA] border border-[#D8CABA] text-xs text-[#4A3B32] font-semibold flex items-center gap-2 transition-colors shadow-2xs">
+                      <Upload className="w-3.5 h-3.5 text-[#A7541E]" />
+                      <span>Upload Cappuccino Photo</span>
+                      <input
+                        type="file"
+                        accept="image/*"
+                        onChange={handleImageFileChange}
+                        className="hidden"
+                      />
+                    </label>
+                    {itemImage ? (
+                      <div className="flex items-center gap-2">
+                        <img
+                          src={itemImage}
+                          alt="Preview"
+                          className="w-9 h-9 rounded-lg object-cover border border-[#A7541E]/50"
+                        />
+                        <button
+                          type="button"
+                          onClick={() => setItemImage('')}
+                          className="text-[10px] text-rose-600 hover:underline"
+                        >
+                          Remove
+                        </button>
+                      </div>
+                    ) : (
+                      <span className="text-[11px] text-[#8C7D72] italic">No file chosen (Category icon will represent this item)</span>
+                    )}
+                  </div>
                 </div>
-                <div>
-                  <h2 className="font-bold text-slate-900 text-base">3. Add Stock / Opening Inventory</h2>
-                  <p className="text-xs text-slate-500">Initialize on-hand quantity directly into your store location.</p>
-                </div>
-              </div>
-              <span className="text-[11px] font-bold px-2 py-0.5 rounded bg-teal-50 text-teal-700 border border-teal-200">
-                Live Stock Sync
-              </span>
-            </div>
 
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-              <div className="space-y-1.5">
-                <label className="text-xs font-bold text-slate-900 uppercase">
-                  Initial Stock Quantity
-                </label>
-                <div className="relative">
-                  <input
-                    type="number"
-                    min="0"
-                    step="any"
-                    value={openingStock}
-                    onChange={(e) => setOpeningStock(e.target.value)}
-                    placeholder="e.g. 50"
-                    className="w-full h-10 px-3.5 rounded-lg border border-teal-300 bg-teal-50/20 text-sm font-mono font-bold text-teal-900 focus:outline-none focus:ring-2 focus:ring-teal-600"
+                {/* Item Description */}
+                <div className="space-y-1">
+                  <label className="text-xs font-bold text-[#231812] uppercase tracking-wider">
+                    Item Description
+                  </label>
+                  <textarea
+                    rows={2}
+                    value={itemDescription}
+                    onChange={(e) => setItemDescription(e.target.value)}
+                    placeholder="Freshly brewed espresso blended with steamed milk and creamy milk foam, served hot."
+                    className="w-full px-3.5 py-2 rounded-xl bg-white border border-[#D8CABA] text-xs text-[#231812] placeholder-[#A49488] focus:outline-none focus:ring-2 focus:ring-[#A7541E]/30 focus:border-[#A7541E] resize-none font-normal shadow-2xs"
                   />
-                  <span className="absolute right-3 top-2.5 text-xs font-bold text-slate-500">
-                    {selectedUnit}
-                  </span>
                 </div>
-                <p className="text-[11px] text-slate-500">
-                  Stock ledger entry will be posted upon saving.
-                </p>
-              </div>
 
-              <div className="space-y-1.5">
-                <label className="text-xs font-semibold text-slate-700 uppercase">
-                  Target Stock Location
-                </label>
-                <select
-                  value={locationId}
-                  onChange={(e) => setLocationId(e.target.value)}
-                  className="w-full h-10 px-3 rounded-lg border border-slate-200 text-sm focus:outline-none focus:ring-1 focus:ring-teal-600 bg-white font-medium"
-                >
-                  {setupData.locations.map((loc) => (
-                    <option key={loc.id} value={loc.id}>
-                      {loc.name}
-                    </option>
-                  ))}
-                </select>
-                <p className="text-[11px] text-slate-500">
-                  Physical warehouse or outlet where this stock is placed.
-                </p>
-              </div>
-            </div>
+                {/* Food Preference & Serving Size */}
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                  <div className="space-y-1">
+                    <label className="text-xs font-bold text-[#231812] uppercase tracking-wider">
+                      Food Preference
+                    </label>
+                    <div className="grid grid-cols-2 gap-1.5 pt-0.5">
+                      {['Vegetarian', 'Non-Vegetarian', 'Vegan', 'Contains Egg'].map((pref) => {
+                        const isSel = foodPreference === pref;
+                        return (
+                          <button
+                            key={pref}
+                            type="button"
+                            onClick={() => setFoodPreference(pref)}
+                            className={`py-1.5 px-2 rounded-lg text-[11px] font-semibold border transition-all text-center ${
+                              isSel
+                                ? 'bg-[#F6EDE2] border-2 border-[#A7541E] text-[#8D4B20] font-bold shadow-2xs'
+                                : 'bg-white border-[#D8CABA] text-[#69584C] hover:text-[#231812] hover:bg-[#FAF7F2]'
+                            }`}
+                          >
+                            {pref === 'Vegetarian' && '🟢 '}
+                            {pref === 'Non-Vegetarian' && '🔴 '}
+                            {pref === 'Vegan' && '🌿 '}
+                            {pref === 'Contains Egg' && '🥚 '}
+                            <span>{pref}</span>
+                          </button>
+                        );
+                      })}
+                    </div>
+                  </div>
 
-            {/* Batch & Expiry optional details */}
-            <div className="pt-3 border-t border-slate-100 space-y-3">
-              <div className="flex items-center justify-between">
-                <div>
-                  <div className="text-xs font-semibold text-slate-800">Track Batches / Lots & Expiry</div>
-                  <div className="text-[11px] text-slate-500">Useful for food expiry dates and pharmaceutical medicines</div>
-                </div>
-                <input
-                  type="checkbox"
-                  checked={tracksBatches}
-                  onChange={(e) => setTracksBatches(e.target.checked)}
-                  className="w-4 h-4 rounded text-teal-600 accent-teal-600"
-                />
-              </div>
-
-              {tracksBatches && (
-                <div className="grid grid-cols-1 md:grid-cols-2 gap-4 p-3 bg-slate-50 border border-slate-200 rounded-lg">
-                  <div className="space-y-1.5">
-                    <label className="text-xs font-semibold text-slate-700">Batch / Lot Number</label>
+                  <div className="space-y-1">
+                    <div className="flex items-center justify-between">
+                      <label className="text-xs font-bold text-[#231812] uppercase tracking-wider">
+                        Serving Size
+                      </label>
+                      <span className="text-[10px] text-[#7E6D62]">e.g. 180 ml, 250 ml, 1 Pc</span>
+                    </div>
                     <input
                       type="text"
-                      value={batchNo}
-                      onChange={(e) => setBatchNo(e.target.value)}
-                      placeholder="e.g. LOT-2026-01"
-                      className="w-full h-9 px-3 rounded-md border border-slate-200 text-xs font-mono"
+                      value={servingSize}
+                      onChange={(e) => setServingSize(e.target.value)}
+                      placeholder="180 ml"
+                      className="w-full px-3.5 py-2 rounded-xl bg-white border border-[#D8CABA] text-xs font-semibold text-[#231812] placeholder-[#A49488] focus:outline-none focus:ring-2 focus:ring-[#A7541E]/30 focus:border-[#A7541E] shadow-2xs"
                     />
+                    <div className="flex gap-1 pt-1">
+                      {['180 ml', '240 ml', '300 ml', '1 Piece', 'Regular'].map((sz) => (
+                        <button
+                          key={sz}
+                          type="button"
+                          onClick={() => setServingSize(sz)}
+                          className="px-1.5 py-0.5 rounded text-[10px] bg-white text-[#69584C] hover:text-[#231812] border border-[#D8CABA] hover:border-[#C4B4A4]"
+                        >
+                          {sz}
+                        </button>
+                      ))}
+                    </div>
                   </div>
-                  <div className="space-y-1.5">
-                    <label className="text-xs font-semibold text-slate-700">Expiry Date</label>
+                </div>
+              </div>
+
+              {/* ── 2. PRICING DETAILS ── */}
+              <div className="space-y-3 p-4 rounded-2xl bg-[#F7F2EA]/60 border border-[#E8DEC8]">
+                <div className="flex items-center justify-between pb-2 border-b border-[#E8DEC8]">
+                  <span className="text-xs font-extrabold text-[#9B5123] uppercase tracking-wider">
+                    2. Pricing Details
+                  </span>
+                  <span className="text-[10px] text-[#7E6D62]">Customer tariff in INR (₹)</span>
+                </div>
+
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                  <div className="space-y-1">
+                    <label className="text-xs font-bold text-[#231812] uppercase tracking-wider">
+                      Selling Price (₹) <span className="text-rose-500">*</span>
+                    </label>
+                    <div className="relative">
+                      <span className="absolute left-3.5 top-2.5 text-xs text-[#7E6D62] font-bold">₹</span>
+                      <input
+                        type="number"
+                        min="0"
+                        step="1"
+                        value={sellingPrice}
+                        onChange={(e) => setSellingPrice(e.target.value)}
+                        placeholder="120"
+                        className="w-full pl-8 pr-3 py-2.5 rounded-xl bg-white border border-[#D8CABA] text-sm font-bold text-[#231812] focus:outline-none focus:ring-2 focus:ring-[#A7541E]/30 focus:border-[#A7541E] shadow-2xs"
+                        required
+                      />
+                    </div>
+                  </div>
+
+                  <div className="space-y-1">
+                    <div className="flex items-center justify-between">
+                      <label className="text-xs font-bold text-[#231812] uppercase tracking-wider">
+                        Discounted Price (₹)
+                      </label>
+                      <span className="text-[10px] text-[#7E6D62]">Optional promo rate</span>
+                    </div>
+                    <div className="relative">
+                      <span className="absolute left-3.5 top-2.5 text-xs text-[#7E6D62] font-bold">₹</span>
+                      <input
+                        type="number"
+                        min="0"
+                        step="1"
+                        value={discountedPrice}
+                        onChange={(e) => setDiscountedPrice(e.target.value)}
+                        placeholder="100"
+                        className="w-full pl-8 pr-3 py-2.5 rounded-xl bg-white border border-[#D8CABA] text-sm font-bold text-[#1E6B35] focus:outline-none focus:ring-2 focus:ring-[#A7541E]/30 focus:border-[#A7541E] shadow-2xs"
+                      />
+                    </div>
+                  </div>
+                </div>
+              </div>
+
+              {/* ── 3. INGREDIENTS (OPTIONAL) & CUSTOMIZATION OPTIONS ── */}
+              <div className="space-y-4 p-4 rounded-2xl bg-[#F7F2EA]/60 border border-[#E8DEC8]">
+                <div className="flex items-center justify-between pb-2 border-b border-[#E8DEC8]">
+                  <span className="text-xs font-extrabold text-[#9B5123] uppercase tracking-wider">
+                    3. Ingredients & Customization Options (Optional)
+                  </span>
+                  <span className="text-[10px] text-[#7E6D62]">Recipe notes & barista modifiers</span>
+                </div>
+
+                {/* Ingredients Tag Input */}
+                <div className="space-y-1.5">
+                  <label className="text-xs font-bold text-[#231812] uppercase tracking-wider">
+                    Ingredients
+                  </label>
+                  <div className="flex gap-2">
                     <input
-                      type="date"
-                      value={expiryDate}
-                      onChange={(e) => setExpiryDate(e.target.value)}
-                      className="w-full h-9 px-3 rounded-md border border-slate-200 text-xs"
+                      type="text"
+                      value={ingredientInput}
+                      onChange={(e) => setIngredientInput(e.target.value)}
+                      onKeyDown={(e) => {
+                        if (e.key === 'Enter') {
+                          e.preventDefault();
+                          handleAddIngredient(e);
+                        }
+                      }}
+                      placeholder="e.g. Coffee beans, Milk, Drinking water (Press Enter to add)"
+                      className="flex-1 px-3.5 py-2 rounded-xl bg-white border border-[#D8CABA] text-xs text-[#231812] placeholder-[#A49488] focus:outline-none focus:ring-2 focus:ring-[#A7541E]/30 focus:border-[#A7541E] shadow-2xs"
                     />
+                    <button
+                      type="button"
+                      onClick={handleAddIngredient}
+                      className="px-3.5 py-2 rounded-xl bg-[#EFE3D3] hover:bg-[#E5D7C4] text-[#8D4B20] text-xs font-bold border border-[#DFCFC0] transition-colors"
+                    >
+                      + Add
+                    </button>
+                  </div>
+
+                  <div className="flex flex-wrap gap-1.5 pt-1">
+                    {ingredientsList.map((ing) => (
+                      <span
+                        key={ing}
+                        className="px-2.5 py-1 rounded-lg text-xs bg-white text-[#4A3B32] border border-[#D8CABA] flex items-center gap-1.5 shadow-2xs"
+                      >
+                        <span>• {ing}</span>
+                        <button
+                          type="button"
+                          onClick={() => handleRemoveIngredient(ing)}
+                          className="hover:text-rose-600 font-bold ml-1 text-[#8C7D72]"
+                        >
+                          ×
+                        </button>
+                      </span>
+                    ))}
                   </div>
                 </div>
-              )}
-            </div>
+
+                {/* Customization Options */}
+                <div className="space-y-1.5 pt-2 border-t border-[#E8DEC8]">
+                  <label className="text-xs font-bold text-[#231812] uppercase tracking-wider block">
+                    Customization Options
+                  </label>
+                  <p className="text-[11px] text-[#69584C]">
+                    Modifiers offered on billing and dine-in tablet ordering:
+                  </p>
+
+                  <div className="flex flex-wrap gap-1.5 pt-1">
+                    {customizationsList.map((cust) => (
+                      <span
+                        key={cust}
+                        className="px-2.5 py-1 rounded-lg text-xs bg-[#F6EDE2] text-[#8D4B20] border border-[#E8DAC8] flex items-center gap-1.5 font-medium shadow-2xs"
+                      >
+                        <span>{cust}</span>
+                        <button
+                          type="button"
+                          onClick={() => handleRemoveCustomization(cust)}
+                          className="hover:text-rose-600 font-bold ml-1 text-[#8D4B20]"
+                        >
+                          ×
+                        </button>
+                      </span>
+                    ))}
+                  </div>
+
+                  {/* Quick Preset Buttons for Customizations */}
+                  <div className="pt-1 flex flex-wrap gap-1">
+                    {commonCustomizations.map((c) => (
+                      <button
+                        key={c}
+                        type="button"
+                        onClick={() => handleAddCustomization(c)}
+                        className="px-2 py-0.5 rounded text-[10px] bg-white text-[#69584C] hover:text-[#231812] border border-[#D8CABA] hover:bg-[#FAF7F2] transition-colors"
+                      >
+                        + {c}
+                      </button>
+                    ))}
+                  </div>
+                </div>
+              </div>
+
+              {/* ── 4. AVAILABILITY ── */}
+              <div className="space-y-4 p-4 rounded-2xl bg-[#F7F2EA]/60 border border-[#E8DEC8]">
+                <div className="flex items-center justify-between pb-2 border-b border-[#E8DEC8]">
+                  <span className="text-xs font-extrabold text-[#9B5123] uppercase tracking-wider">
+                    4. Availability
+                  </span>
+                  <span className="text-[10px] text-[#7E6D62]">Stock status & sales channels</span>
+                </div>
+
+                {/* Item Status */}
+                <div className="space-y-1.5">
+                  <label className="text-xs font-bold text-[#231812] uppercase tracking-wider">
+                    Item Status <span className="text-rose-500">*</span>
+                  </label>
+                  <div className="grid grid-cols-2 gap-2">
+                    <button
+                      type="button"
+                      onClick={() => setItemStatus('Available')}
+                      className={`py-2 rounded-xl text-xs font-bold border transition-all flex items-center justify-center gap-1.5 ${
+                        itemStatus === 'Available'
+                          ? 'bg-[#1E6B35] text-white border-[#175429] shadow-sm'
+                          : 'bg-white border-[#D8CABA] text-[#69584C] hover:text-[#231812]'
+                      }`}
+                    >
+                      <Check className="w-3.5 h-3.5" />
+                      <span>Available</span>
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setItemStatus('Unavailable')}
+                      className={`py-2 rounded-xl text-xs font-bold border transition-all flex items-center justify-center gap-1.5 ${
+                        itemStatus === 'Unavailable'
+                          ? 'bg-[#7A695C] text-white border-[#66574C] shadow-sm'
+                          : 'bg-white border-[#D8CABA] text-[#69584C] hover:text-[#231812]'
+                      }`}
+                    >
+                      <X className="w-3.5 h-3.5" />
+                      <span>Unavailable</span>
+                    </button>
+                  </div>
+                </div>
+
+                {/* Available For (Channels) */}
+                <div className="space-y-1.5">
+                  <label className="text-xs font-bold text-[#231812] uppercase tracking-wider">
+                    Available For
+                  </label>
+                  <div className="grid grid-cols-3 gap-2">
+                    {channelOptions.map((ch) => {
+                      const isChecked = availableFor.includes(ch);
+                      return (
+                        <button
+                          key={ch}
+                          type="button"
+                          onClick={() => toggleAvailableChannel(ch)}
+                          className={`p-2.5 rounded-xl border text-xs font-semibold text-center transition-all flex items-center justify-center gap-1.5 ${
+                            isChecked
+                              ? 'bg-[#F6EDE2] text-[#8D4B20] border-2 border-[#A7541E] font-bold shadow-xs'
+                              : 'bg-white border-[#D8CABA] text-[#69584C] hover:text-[#231812]'
+                          }`}
+                        >
+                          {ch === 'Dine-in' && '🍽️'}
+                          {ch === 'Takeaway' && '🥡'}
+                          {ch === 'Online Ordering' && '🌐'}
+                          <span>{ch}</span>
+                          {isChecked && <Check className="w-3 h-3 text-[#A7541E] shrink-0 ml-1" />}
+                        </button>
+                      );
+                    })}
+                  </div>
+                </div>
+              </div>
+
+              {/* Form Action Buttons */}
+              <div className="pt-3 border-t border-[#EAE0D2] flex items-center justify-end gap-3">
+                <button
+                  type="button"
+                  onClick={() => setIsModalOpen(false)}
+                  className="px-4 py-2.5 rounded-xl border border-[#D8CABA] hover:bg-[#EFE3D3] text-[#5A4B40] text-xs font-semibold transition-colors"
+                >
+                  Cancel
+                </button>
+                <button
+                  type="submit"
+                  disabled={isSubmitting}
+                  className="px-6 py-2.5 rounded-xl bg-gradient-to-r from-[#A7541E] to-[#C46D32] hover:from-[#924515] hover:to-[#AF5D26] text-white text-xs font-bold shadow-md shadow-[#924515]/20 flex items-center gap-2 transition-all hover:scale-[1.01] ring-1 ring-[#DE9463]/40"
+                >
+                  <Check className="w-4 h-4 stroke-[2.5]" />
+                  <span>{isSubmitting ? 'Saving Item...' : isEditing ? 'Update Item' : 'Save Item'}</span>
+                </button>
+              </div>
+            </form>
           </div>
         </div>
-
-        {/* Right Rail Preview Column (4 of 12) */}
-        <div className="xl:col-span-4 space-y-6 sticky top-20">
-          {/* Real-time POS Preview Card */}
-          <div className="bg-white rounded-xl border border-slate-200 shadow-sm p-5 space-y-4">
-            <div className="flex items-center justify-between pb-2 border-b border-slate-100">
-              <span className="text-xs font-bold uppercase tracking-wider text-teal-800 flex items-center gap-1.5">
-                <Eye className="w-3.5 h-3.5 text-teal-600" /> Live Terminal Preview
-              </span>
-              <span className="text-[10px] bg-teal-50 text-teal-700 font-semibold px-2 py-0.5 rounded">
-                POS Ready
-              </span>
-            </div>
-
-            {/* Simulated Menu/POS Item Card */}
-            <div className="p-4 rounded-xl border border-slate-200 bg-slate-50/60 shadow-sm space-y-3">
-              <div className="flex items-start justify-between">
-                <div>
-                  <div className="flex items-center gap-2">
-                    <span className="w-2.5 h-2.5 rounded-full bg-emerald-600"></span>
-                    <span className="font-bold text-slate-900 text-base">{itemName || 'Untitled Product'}</span>
-                  </div>
-                  <div className="text-xs text-slate-500 font-mono mt-0.5">
-                    {sku || 'AUTO-SKU'} • {selectedCategoryName}
-                  </div>
-                </div>
-                <div className="text-right">
-                  <div className="text-lg font-bold text-teal-800 font-mono">
-                    ₹{Number(sellingPrice || 0).toFixed(2)}
-                  </div>
-                  <div className="text-[10px] text-slate-400">
-                    {priceIncludesTax ? 'incl. GST' : '+ GST extra'}
-                  </div>
-                </div>
-              </div>
-
-              <div className="flex items-center justify-between pt-2 border-t border-slate-200/60 text-xs">
-                <span className="text-slate-500">Unit: <strong className="text-slate-700">{selectedUnit}</strong></span>
-                <span className="text-slate-500">Stock: <strong className="text-emerald-700 font-bold">{openingStock || 0}</strong></span>
-                <span className="text-slate-500">GST: <strong className="text-slate-700">{gstPercent}%</strong></span>
-              </div>
-            </div>
-
-            {/* Profit Margin Breakdown Widget */}
-            <div className="bg-teal-900 text-white p-4 rounded-xl space-y-3 shadow-sm">
-              <div className="flex items-center justify-between text-xs font-semibold text-teal-200">
-                <span>MARGIN METRICS</span>
-                <span className="font-mono text-emerald-300 font-bold">{grossMarginPercent.toFixed(1)}% MARGIN</span>
-              </div>
-
-              <div className="space-y-1.5 text-xs">
-                <div className="flex justify-between text-teal-100">
-                  <span>Gross Selling Rate:</span>
-                  <span className="font-mono">₹{Number(sellingPrice || 0).toFixed(2)}</span>
-                </div>
-                <div className="flex justify-between text-teal-200">
-                  <span>Estimated GST ({gstPercent}%):</span>
-                  <span className="font-mono">- ₹{taxAmount.toFixed(2)}</span>
-                </div>
-                <div className="flex justify-between text-teal-100">
-                  <span>Net Revenue Realized:</span>
-                  <span className="font-mono font-semibold">₹{netRevenue.toFixed(2)}</span>
-                </div>
-                <div className="flex justify-between text-teal-200">
-                  <span>Base Purchase Cost:</span>
-                  <span className="font-mono">- ₹{Number(costPrice || 0).toFixed(2)}</span>
-                </div>
-                <div className="pt-2 border-t border-teal-800 flex justify-between font-bold text-emerald-300 text-sm">
-                  <span>Gross Profit per {selectedUnit}:</span>
-                  <span className="font-mono">₹{grossProfit.toFixed(2)}</span>
-                </div>
-              </div>
-            </div>
-
-            {/* Barcode Simulator */}
-            <div className="p-3 bg-slate-50 border border-slate-200 rounded-lg text-center">
-              <div className="font-mono text-xs tracking-widest text-slate-700 font-semibold mb-1">
-                || | |||| | ||| |||| | ||
-              </div>
-              <div className="text-[11px] font-mono text-slate-500">
-                {barcode || sku || 'AUTO-BARCODE'}
-              </div>
-            </div>
-          </div>
-        </div>
-      </div>
+      )}
     </div>
   );
 }

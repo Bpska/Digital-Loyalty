@@ -22,6 +22,7 @@ import {
 } from 'lucide-react';
 import { KeyHint } from '@/shared/components/ui/KeyHint';
 import { marketingHomeUrl } from '@/config/siteUrls';
+import { getCategoryLandingRoute } from '@/config/sidebarConfig';
 
 export default function LoginPage() {
   const navigate = useNavigate();
@@ -85,11 +86,13 @@ export default function LoginPage() {
             ['OWNER', 'ADMIN', 'MANAGER', 'CASHIER', 'KITCHEN', 'STAFF'].includes(authenticatedUser?.role) ||
             ['OWNER', 'ADMIN', 'MANAGER', 'CASHIER', 'KITCHEN', 'STAFF'].includes(authenticatedUser?.membershipRole);
 
+          const userCat = authenticatedUser?.businessCategory || authenticatedUser?.business?.category || (typeof window !== 'undefined' ? localStorage.getItem('klyro_business_category') : null) || 'CAFE';
+          const businessLanding = getCategoryLandingRoute(userCat);
           navigate(
             authenticatedUser?.role === 'SUPER_ADMIN'
               ? '/dashboard/super'
               : isBusiness
-                ? '/dashboard/business'
+                ? businessLanding
                 : '/customer/dashboard',
             { replace: true }
           );
@@ -120,11 +123,13 @@ export default function LoginPage() {
             ['OWNER', 'ADMIN', 'MANAGER', 'CASHIER', 'KITCHEN', 'STAFF'].includes(authenticatedUser?.role) ||
             ['OWNER', 'ADMIN', 'MANAGER', 'CASHIER', 'KITCHEN', 'STAFF'].includes(authenticatedUser?.membershipRole);
 
+          const userCat = authenticatedUser?.businessCategory || authenticatedUser?.business?.category || (typeof window !== 'undefined' ? localStorage.getItem('klyro_business_category') : null) || 'CAFE';
+          const businessLanding = getCategoryLandingRoute(userCat);
           navigate(
             authenticatedUser?.role === 'SUPER_ADMIN'
               ? '/dashboard/super'
               : isBusiness
-                ? '/dashboard/business'
+                ? businessLanding
                 : '/customer/dashboard',
             { replace: true }
           );
@@ -455,6 +460,28 @@ export default function LoginPage() {
                     {showPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
                   </button>
                 </div>
+              </div>
+
+              {/* Quick fill Vikramaditya Cafe Owner credentials */}
+              <div className="p-2.5 rounded-xl bg-orange-50/80 border border-orange-200/60 flex items-center justify-between text-xs">
+                <div className="flex items-center gap-2">
+                  <span className="text-base">☕</span>
+                  <div className="text-left">
+                    <p className="font-semibold text-slate-800 text-[11px]">Vikramaditya Mohapatra (Café Owner)</p>
+                    <p className="text-[10px] text-slate-500 font-mono">owner@kalingaresidency.com</p>
+                  </div>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setEmail('owner@kalingaresidency.com');
+                    setPassword('Owner@123');
+                    setSelectedRole('OWNER');
+                  }}
+                  className="px-2.5 py-1 rounded-lg bg-orange-600 hover:bg-orange-700 text-white font-semibold text-[11px] shadow-xs transition-colors"
+                >
+                  Quick Fill
+                </button>
               </div>
 
               <button

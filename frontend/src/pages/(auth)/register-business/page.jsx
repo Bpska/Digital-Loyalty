@@ -23,11 +23,13 @@ import {
   Coffee,
   ShoppingBag,
   Pill,
-  Scissors,
+  Sliders,
   Building2,
   Check
 } from "lucide-react";
 import { useAuthStore } from "@/store/authStore";
+import { useMockSessionStore } from "@/store/mockSessionStore";
+import { getCategoryLandingRoute } from "@/config/sidebarConfig";
 import { marketingHomeUrl } from "@/config/siteUrls";
 
 // ── Business category definitions ──────────────────────────────
@@ -35,10 +37,10 @@ const CATEGORIES = [
   { id: "Restaurant", label: "Restaurant", Icon: Utensils },
   { id: "Cafe",       label: "Café",       Icon: Coffee },
   { id: "Hotel",      label: "Hotel",      Icon: Hotel },
+  { id: "Kirana",     label: "Kirana",     Icon: ShoppingBag },
   { id: "Retail",     label: "Retail",     Icon: ShoppingBag },
   { id: "Pharmacy",   label: "Pharmacy",   Icon: Pill },
-  { id: "Salon",      label: "Salon",      Icon: Scissors },
-  { id: "Other",      label: "Other Store", Icon: Store },
+  { id: "Custom",     label: "Costume",    Icon: Sliders },
 ];
 
 // ── Password strength helper ───────────────────────────────────
@@ -112,13 +114,16 @@ export default function RegisterBusinessPage() {
     if (!name.trim() || name.length < 2) errs.name = "Full name must be at least 2 characters";
     if (!/^\d{10}$/.test(phone.replace(/\D/g, ""))) errs.phone = "Enter a valid 10-digit mobile number";
     if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) errs.email = "Enter a valid email address";
-    if (!businessName.trim() || businessName.length < 2) errs.businessName = "Business name must be at least 2 characters";
+    if (selectedCategory !== "Custom") {
+      if (!businessName.trim() || businessName.length < 2) errs.businessName = "Business name must be at least 2 characters";
+    }
     if (password.length < 8) errs.password = "Password must be at least 8 characters";
     if (password !== confirmPassword) errs.confirmPassword = "Passwords do not match";
     return errs;
   }, [selectedCategory, name, phone, email, businessName, password, confirmPassword]);
 
   const pwStrength = getPasswordStrength(password);
+  const isCustom = selectedCategory === "Custom" || selectedCategory === "Costume";
 
   // ── Submit ───────────────────────────────────────────────
   const handleSubmit = async (e) => {
@@ -144,7 +149,21 @@ export default function RegisterBusinessPage() {
     );
 
     if (result === true) {
-      navigate("/dashboard/business", { replace: true });
+      const cat = (finalCategory || selectedCategory || 'Cafe').toUpperCase();
+      if (typeof window !== 'undefined') {
+        localStorage.setItem('klyro_business_category', cat);
+        // Clean start: clear old confirmed custom features so a newly registered Custom/Costume owner starts clean!
+        if (cat === 'CUSTOM' || cat === 'COSTUME') {
+          localStorage.removeItem('klyro_custom_confirmed');
+          localStorage.setItem('klyro_custom_selected_features', JSON.stringify([]));
+          localStorage.removeItem('klyro_custom_shop_details');
+        }
+      }
+      try {
+        useMockSessionStore.getState().setBusinessCategory(cat);
+      } catch (_) {}
+      const targetRoute = getCategoryLandingRoute(cat);
+      navigate(targetRoute, { replace: true });
     } else if (result && result.requiresVerification) {
       navigate("/verify-email", {
         state: { userId: result.userId, email: result.email },
@@ -335,29 +354,17 @@ export default function RegisterBusinessPage() {
                 )}
               </div>
 
-              {/* Business Name & Owner Name */}
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-1">
-                <div>
-                  <label className="block text-xs font-bold text-slate-700 mb-1">
-                    Store / Business Name
-                  </label>
-                  <div className="relative">
-                    <Store className="w-4 h-4 text-slate-400 absolute left-3 top-3" />
-                    <input
-                      type="text"
-                      value={businessName}
-                      onChange={(e) => setBusinessName(e.target.value)}
-                      placeholder="e.g. Masala Brew Café"
-                      className="w-full pl-9 pr-3 py-2 rounded-xl border border-slate-300 text-xs text-slate-900 placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-[#FF6A00]/20 focus:border-[#FF6A00] transition-all"
-                      required
-                    />
-                  </div>
-                  {errors.businessName && (
-                    <p className="text-[10px] text-red-500 font-semibold mt-0.5">{errors.businessName}</p>
-                  )}
+              {/* Custom Mode Notice */}
+              {isCustom && (
+                <div className="p-2.5 rounded-xl bg-purple-50 border border-purple-200 text-purple-900 text-xs flex items-center gap-2">
+                  <Sliders className="w-4 h-4 text-purple-600 shrink-0" />
+                  <span><strong>Custom Mode:</strong> Enter your owner credentials below. You can select your workspace sections right on your Custom Dashboard.</span>
                 </div>
+              )}
 
-                <div>
+              {/* Business Name & Owner Name (Custom hides Store Name) */}
+              {isCustom ? (
+                <div className="pt-1">
                   <label className="block text-xs font-bold text-slate-700 mb-1">
                     Owner Full Name
                   </label>
@@ -376,7 +383,49 @@ export default function RegisterBusinessPage() {
                     <p className="text-[10px] text-red-500 font-semibold mt-0.5">{errors.name}</p>
                   )}
                 </div>
-              </div>
+              ) : (
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-1">
+                  <div>
+                    <label className="block text-xs font-bold text-slate-700 mb-1">
+                      Store / Business Name
+                    </label>
+                    <div className="relative">
+                      <Store className="w-4 h-4 text-slate-400 absolute left-3 top-3" />
+                      <input
+                        type="text"
+                        value={businessName}
+                        onChange={(e) => setBusinessName(e.target.value)}
+                        placeholder="e.g. Masala Brew Café"
+                        className="w-full pl-9 pr-3 py-2 rounded-xl border border-slate-300 text-xs text-slate-900 placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-[#FF6A00]/20 focus:border-[#FF6A00] transition-all"
+                        required
+                      />
+                    </div>
+                    {errors.businessName && (
+                      <p className="text-[10px] text-red-500 font-semibold mt-0.5">{errors.businessName}</p>
+                    )}
+                  </div>
+
+                  <div>
+                    <label className="block text-xs font-bold text-slate-700 mb-1">
+                      Owner Full Name
+                    </label>
+                    <div className="relative">
+                      <User className="w-4 h-4 text-slate-400 absolute left-3 top-3" />
+                      <input
+                        type="text"
+                        value={name}
+                        onChange={(e) => setName(e.target.value)}
+                        placeholder="e.g. Ramesh Mohanty"
+                        className="w-full pl-9 pr-3 py-2 rounded-xl border border-slate-300 text-xs text-slate-900 placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-[#FF6A00]/20 focus:border-[#FF6A00] transition-all"
+                        required
+                      />
+                    </div>
+                    {errors.name && (
+                      <p className="text-[10px] text-red-500 font-semibold mt-0.5">{errors.name}</p>
+                    )}
+                  </div>
+                </div>
+              )}
 
               {/* Mobile Number & Email */}
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
@@ -488,33 +537,35 @@ export default function RegisterBusinessPage() {
                 </div>
               </div>
 
-              {/* Address with Auto-Locate */}
-              <div>
-                <div className="flex items-center justify-between mb-1">
-                  <label className="block text-xs font-bold text-slate-700">
-                    Store Location / City
-                  </label>
-                  <button
-                    type="button"
-                    onClick={handleLocate}
-                    disabled={locating}
-                    className="text-[10px] text-[#FF6A00] hover:underline font-bold flex items-center gap-1"
-                  >
-                    <Crosshair className={`w-3 h-3 ${locating ? "animate-spin" : ""}`} />
-                    <span>{locating ? "Locating..." : "Auto Detect Location"}</span>
-                  </button>
+              {/* Address with Auto-Locate (hidden when Custom) */}
+              {!isCustom && (
+                <div>
+                  <div className="flex items-center justify-between mb-1">
+                    <label className="block text-xs font-bold text-slate-700">
+                      Store Location / City
+                    </label>
+                    <button
+                      type="button"
+                      onClick={handleLocate}
+                      disabled={locating}
+                      className="text-[10px] text-[#FF6A00] hover:underline font-bold flex items-center gap-1"
+                    >
+                      <Crosshair className={`w-3 h-3 ${locating ? "animate-spin" : ""}`} />
+                      <span>{locating ? "Locating..." : "Auto Detect Location"}</span>
+                    </button>
+                  </div>
+                  <div className="relative">
+                    <MapPin className="w-4 h-4 text-slate-400 absolute left-3 top-3" />
+                    <input
+                      type="text"
+                      value={address}
+                      onChange={(e) => setAddress(e.target.value)}
+                      placeholder="e.g. Indiranagar, Bengaluru or Puri Sea Beach"
+                      className="w-full pl-9 pr-3 py-2 rounded-xl border border-slate-300 text-xs text-slate-900 placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-[#FF6A00]/20 focus:border-[#FF6A00] transition-all"
+                    />
+                  </div>
                 </div>
-                <div className="relative">
-                  <MapPin className="w-4 h-4 text-slate-400 absolute left-3 top-3" />
-                  <input
-                    type="text"
-                    value={address}
-                    onChange={(e) => setAddress(e.target.value)}
-                    placeholder="e.g. Indiranagar, Bengaluru or Puri Sea Beach"
-                    className="w-full pl-9 pr-3 py-2 rounded-xl border border-slate-300 text-xs text-slate-900 placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-[#FF6A00]/20 focus:border-[#FF6A00] transition-all"
-                  />
-                </div>
-              </div>
+              )}
 
               {/* Submit CTA Button */}
               <div className="pt-2">
@@ -530,7 +581,7 @@ export default function RegisterBusinessPage() {
                     </>
                   ) : (
                     <>
-                      <span>Launch Store & Loyalty (Free 14-Day Trial)</span>
+                      <span>{isCustom ? "Launch Custom Panel & Dashboard" : "Launch Store & Loyalty (Free 14-Day Trial)"}</span>
                       <ArrowRight className="w-4 h-4" />
                     </>
                   )}

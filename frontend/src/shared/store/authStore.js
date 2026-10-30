@@ -54,9 +54,35 @@ const getDeviceId = () => {
 };
 
 const normalizeNestUser = (user) => {
+  if (!user) return null;
   const isSuperAdmin = user.platformRole === "SUPER_ADMIN" || user.role === "SUPER_ADMIN";
-  const hasBusiness = !!(user.business?.id || user.businessId || user.business?.role || user.membershipRole);
-  const membershipRole = user.business?.role || user.membershipRole || (hasBusiness ? "OWNER" : null);
+  const firstMembership = Array.isArray(user.memberships) && user.memberships.length > 0 ? user.memberships[0] : null;
+  const business = user.business || firstMembership?.business || null;
+  const hasBusiness = !!(business?.id || user.businessId || user.membershipRole || firstMembership?.role);
+  const membershipRole = business?.role || user.membershipRole || firstMembership?.role || (hasBusiness ? "OWNER" : null);
+
+  const rawCat =
+    business?.category ||
+    firstMembership?.business?.category ||
+    user.businessCategory ||
+    user.category ||
+    (typeof window !== 'undefined' ? localStorage.getItem('klyro_business_category') : null) ||
+    'CAFE';
+
+  const businessCategory = String(rawCat).trim().toUpperCase();
+
+  if (typeof window !== "undefined") {
+    localStorage.setItem("klyro_business_category", businessCategory);
+  }
+
+  const normalizedBusiness = business
+    ? {
+        id: business.id,
+        name: business.name || 'My Store',
+        role: membershipRole || "OWNER",
+        category: businessCategory,
+      }
+    : null;
 
   return {
     ...user,
@@ -65,7 +91,9 @@ const normalizeNestUser = (user) => {
       : hasBusiness
         ? "BUSINESS_ADMIN"
         : "CUSTOMER",
-    businessId: user.business?.id || user.businessId || null,
+    businessId: business?.id || user.businessId || null,
+    business: normalizedBusiness,
+    businessCategory,
     membershipRole: membershipRole || (isSuperAdmin ? "SUPER_ADMIN" : "CUSTOMER"),
   };
 };
@@ -126,6 +154,32 @@ export const useAuthStore = create((set, get) => {
     error: null,
     otpSent: false,
     phoneForOtp: null,
+
+    fetchCurrentUser: async () => {
+      const token = get().accessToken || (typeof window !== "undefined" ? localStorage.getItem("accessToken") : null);
+      if (!token) return null;
+      try {
+        const response = await api.get("/auth/me");
+        const userData = response.user || response.data?.user || response;
+        if (userData && userData.id) {
+          const user = normalizeNestUser(userData);
+          if (typeof window !== "undefined") {
+            localStorage.setItem("user", JSON.stringify(user));
+          }
+          try {
+            const { useMockSessionStore } = await import("./mockSessionStore");
+            if (user.businessCategory) {
+              useMockSessionStore.getState().setBusinessCategory(user.businessCategory);
+            }
+          } catch (_) {}
+          set({ user, initialized: true });
+          return user;
+        }
+      } catch (err) {
+        console.warn("Could not refresh current user session:", err);
+      }
+      return null;
+    },
 
     setAuth: (user, accessToken) => {
       if (typeof window !== "undefined") {
@@ -211,6 +265,9 @@ export const useAuthStore = create((set, get) => {
           try {
             const { useMockSessionStore } = await import("./mockSessionStore");
             useMockSessionStore.getState().setRole("OWNER");
+            if (user.businessCategory) {
+              useMockSessionStore.getState().setBusinessCategory(user.businessCategory);
+            }
           } catch (_) {}
 
           set({ user, accessToken, loading: false, error: null });
@@ -237,6 +294,9 @@ export const useAuthStore = create((set, get) => {
           try {
             const { useMockSessionStore } = await import("./mockSessionStore");
             useMockSessionStore.getState().setRole("OWNER");
+            if (user.businessCategory) {
+              useMockSessionStore.getState().setBusinessCategory(user.businessCategory);
+            }
           } catch (_) {}
 
           set({ user, accessToken, loading: false, error: null });
@@ -329,6 +389,9 @@ export const useAuthStore = create((set, get) => {
           try {
             const { useMockSessionStore } = await import("./mockSessionStore");
             useMockSessionStore.getState().setRole("OWNER");
+            if (user.businessCategory) {
+              useMockSessionStore.getState().setBusinessCategory(user.businessCategory);
+            }
           } catch (_) {}
 
           set({ user, accessToken, loading: false, error: null });

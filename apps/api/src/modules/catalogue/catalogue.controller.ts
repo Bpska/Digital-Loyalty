@@ -42,6 +42,24 @@ export class CatalogueController {
     return this.service.setup(p.businessId!);
   }
 
+  @Get('categories')
+  @RequirePermission('catalogue:read')
+  listCategories(@CurrentPrincipal() p: AuthPrincipal) {
+    return this.service.listCategories(p.businessId!);
+  }
+
+  @Post('categories')
+  @RequirePermission('catalogue:manage')
+  createCategory(@CurrentPrincipal() p: AuthPrincipal, @Body() body: { name: string; parentId?: string }) {
+    return this.service.createCategory(p.businessId!, body.name, body.parentId);
+  }
+
+  @Delete('categories/:id')
+  @RequirePermission('catalogue:manage')
+  deleteCategory(@CurrentPrincipal() p: AuthPrincipal, @Param('id', ParseUUIDPipe) id: string) {
+    return this.service.deleteCategory(p.businessId!, id);
+  }
+
   @Post('setup/retail')
   @RequirePermission('settings:manage')
   provision(@CurrentPrincipal() p: AuthPrincipal, @Body() dto: ProvisionRetailDto) {

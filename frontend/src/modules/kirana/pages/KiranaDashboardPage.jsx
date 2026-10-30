@@ -1,0 +1,690 @@
+import React, { useState } from 'react';
+import { useNavigate, Link } from 'react-router-dom';
+import {
+  ShoppingBag,
+  Store,
+  LayoutDashboard,
+  CreditCard,
+  Receipt,
+  FileText,
+  Boxes,
+  Layers,
+  PlusCircle,
+  Truck,
+  BarChart3,
+  TrendingUp,
+  Award,
+  Users,
+  Ticket,
+  Send,
+  Sliders,
+  DollarSign,
+  AlertTriangle,
+  CheckCircle2,
+  ScanLine,
+  ArrowRight,
+  ChevronRight,
+  Clock,
+  QrCode,
+  ShieldCheck,
+  PhoneCall,
+  Search,
+  Sparkles
+} from 'lucide-react';
+import { useAuthStore } from '@/shared/store/authStore';
+import { useMockSessionStore } from '@/shared/store/mockSessionStore';
+
+export default function KiranaDashboardPage() {
+  const navigate = useNavigate();
+  const { user } = useAuthStore();
+  const { getActiveBranch } = useMockSessionStore();
+  const activeBranch = getActiveBranch();
+
+  const businessName = user?.business?.name || 'Shree Ganesh Kirana & Supermarket';
+  const branchName = activeBranch?.name || 'Main Counter • K-01';
+
+  // Live Store Metrics
+  const [stats, setStats] = useState({
+    todaySales: 18450,
+    billCount: 64,
+    cashAmount: 11200,
+    upiAmount: 7250,
+    lowStockCount: 4,
+    totalProducts: 142,
+    khataDueTotal: 4320,
+    khataCustomersCount: 8,
+    inventoryValue: 384500,
+    loyaltyPointsIssued: 740,
+    repeatCustomersCount: 24
+  });
+
+  // Top selling Kirana FMCG items for 1-Click Billing or Quick Dispatch
+  const [quickItems, setQuickItems] = useState([
+    { code: '8901030383742', name: 'Aashirvaad Shudh Chakki Atta 5kg', category: 'Flour & Grains', price: 245, mrp: 260, stock: 12, unit: 'PACK' },
+    { code: '8906007280014', name: 'Fortune Kachi Ghani Mustard Oil 1L', category: 'Edible Oils', price: 140, mrp: 155, stock: 8, unit: 'BOTTLE' },
+    { code: '8901058852305', name: 'Tata Salt Vacuum Evaporated 1kg', category: 'Salt & Spices', price: 28, mrp: 30, stock: 35, unit: 'PACK' },
+    { code: '8901058862625', name: 'Maggi 2-Minute Masala Noodles 4-Pack', category: 'Instant Food', price: 56, mrp: 60, stock: 22, unit: 'PACK' },
+    { code: '8901396112348', name: 'India Gate Basmati Rice Feast Rozzana 1kg', category: 'Rice & Pulses', price: 110, mrp: 125, stock: 14, unit: 'PACK' },
+    { code: '8901030012017', name: 'Tata Tea Gold 500g Pouch', category: 'Beverages', price: 290, mrp: 310, stock: 6, unit: 'PACK' },
+    { code: '8901030704400', name: 'Dettol Original Bathing Soap 3x125g', category: 'Personal Care', price: 135, mrp: 150, stock: 15, unit: 'PACK' },
+    { code: '8901030368329', name: 'Surf Excel Quick Wash Detergent 1kg', category: 'Cleaning & Home', price: 145, mrp: 160, stock: 9, unit: 'PACK' }
+  ]);
+
+  // Customer Khata (Udhar Book) preview
+  const khataList = [
+    { name: 'Ramesh Chandra (Teacher)', phone: '+91 98231-44512', due: 1250, lastPaid: '3 days ago', status: 'DUE' },
+    { name: 'Sunita Devi (Block B-4)', phone: '+91 97112-88401', due: 640, lastPaid: 'Yesterday', status: 'DUE' },
+    { name: 'Dr. Alok Mohanty', phone: '+91 94371-22904', due: 1580, lastPaid: '5 days ago', status: 'OVERDUE' },
+    { name: 'Pooja Verma (Flat 202)', phone: '+91 98711-66320', due: 850, lastPaid: 'Today', status: 'DUE' }
+  ];
+
+  // ── 6 Main Sections of Kirana Business Panel Requested by User ──
+  const KIRANA_SECTIONS = [
+    {
+      number: '1',
+      id: 'kirana-dashboard',
+      title: '1. Dashboard',
+      subtitle: 'Kirana Command Center & Daily Counter Pulse',
+      icon: LayoutDashboard,
+      color: 'blue',
+      badge: 'Counter Active',
+      description:
+        'Live summary of today’s grocery sales, cash vs UPI collections, fast scanner checkout shortcut, and urgent low-stock restock alerts.',
+      primaryAction: {
+        label: 'Open Fast POS (F2)',
+        path: '/pos/terminal',
+        icon: ScanLine,
+        primary: true
+      },
+      subsections: [
+        { label: 'Kirana Store Overview', path: '/kirana/dashboard', icon: LayoutDashboard },
+        { label: 'Fast Barcode Terminal (F2)', path: '/pos/terminal', icon: ScanLine },
+        { label: 'Low Stock Restock Monitor', path: '/inventory/stock', icon: AlertTriangle }
+      ],
+      kpis: [
+        { label: "Today's Gross Sales", value: `₹${stats.todaySales.toLocaleString('en-IN')}`, highlight: 'emerald' },
+        { label: 'Total Bills Settled', value: `${stats.billCount} Bills`, highlight: 'blue' },
+        { label: 'Cash Drawer', value: `₹${stats.cashAmount.toLocaleString('en-IN')}` },
+        { label: 'UPI / QR Payments', value: `₹${stats.upiAmount.toLocaleString('en-IN')}`, highlight: 'purple' }
+      ]
+    },
+    {
+      number: '2',
+      id: 'kirana-billing',
+      title: '2. Billing',
+      subtitle: 'High-Speed Barcode POS, Express Counter & GST Invoices',
+      icon: CreditCard,
+      color: 'emerald',
+      badge: 'F2 Barcode POS',
+      description:
+        'Rapid 3-second barcode scanning billing, weigh scale integration, cash drawer change calculator, multi-payment split, and thermal receipt printing.',
+      primaryAction: {
+        label: 'Launch POS Terminal (F2)',
+        path: '/pos/terminal',
+        icon: CreditCard,
+        primary: true
+      },
+      subsections: [
+        { label: 'Fast Barcode POS Terminal (F2)', path: '/pos/terminal', icon: CreditCard },
+        { label: 'Express Counter Billing', path: '/pos/counter', icon: Receipt },
+        { label: 'GST Invoices & Bill History', path: '/billing/invoices', icon: FileText }
+      ],
+      kpis: [
+        { label: 'Bills Today', value: stats.billCount },
+        { label: 'Average Bill Value', value: `₹${Math.round(stats.todaySales / (stats.billCount || 1))}` },
+        { label: 'Cash Share', value: '61%', highlight: 'emerald' },
+        { label: 'UPI / Card Share', value: '39%', highlight: 'blue' }
+      ]
+    },
+    {
+      number: '3',
+      id: 'kirana-products',
+      title: '3. Product & Stocks',
+      subtitle: 'FMCG Catalogue, Barcodes, Inventory & Expiry Tracking',
+      icon: Boxes,
+      color: 'amber',
+      badge: `${stats.lowStockCount} Low Stock Alerts`,
+      description:
+        'Manage thousands of branded FMCG and loose grocery items, auto-generate EAN barcodes, configure MRP vs selling price, batch expiry alerts, and stock adjustments.',
+      primaryAction: {
+        label: '+ Add New Product',
+        path: '/inventory/items/new',
+        icon: PlusCircle,
+        primary: true
+      },
+      subsections: [
+        { label: 'Product Catalogue & Barcodes', path: '/inventory/items', icon: Boxes },
+        { label: '+ Add Product / Barcode Item', path: '/inventory/items/new', icon: PlusCircle },
+        { label: 'Grocery Categories', path: '/inventory/categories', icon: Layers },
+        { label: 'Stock Balances & Reorders', path: '/inventory/stock', icon: Boxes },
+        { label: 'Stock Adjustments & Expiry', path: '/inventory/stock/adjust', icon: Sliders }
+      ],
+      kpis: [
+        { label: 'Total Products', value: `${stats.totalProducts} Items` },
+        { label: 'Low Stock Alerts', value: `${stats.lowStockCount} Items`, highlight: 'rose' },
+        { label: 'Total Stock Value', value: `₹${(stats.inventoryValue / 100000).toFixed(2)} Lakhs`, highlight: 'emerald' },
+        { label: 'Active Categories', value: '8 Sections' }
+      ]
+    },
+    {
+      number: '4',
+      id: 'kirana-suppliers',
+      title: '4. Suppliers',
+      subtitle: 'FMCG Distributors, Mandi Wholesalers, POs & GRN Inward',
+      icon: Truck,
+      color: 'indigo',
+      badge: '3 Key Distributors',
+      description:
+        'Manage local grain traders, HUL/ITC distributors, Metro wholesale accounts, purchase orders, inwards goods receipt notes (GRN), and supplier payment ledgers.',
+      primaryAction: {
+        label: 'Suppliers Directory',
+        path: '/inventory/suppliers',
+        icon: Truck,
+        primary: true
+      },
+      subsections: [
+        { label: 'Suppliers & FMCG Distributors', path: '/inventory/suppliers', icon: Truck },
+        { label: 'Purchase Orders (PO)', path: '/inventory/purchases', icon: FileText },
+        { label: 'Goods Receipt Note (GRN)', path: '/inventory/grn', icon: Boxes }
+      ],
+      kpis: [
+        { label: 'Active Distributors', value: '3 Linked' },
+        { label: 'Open Purchase Orders', value: '2 Pending' },
+        { label: 'GRN Received This Month', value: '18 Inward', highlight: 'emerald' },
+        { label: 'Payment Terms', value: '7-15 Days Net' }
+      ]
+    },
+    {
+      number: '5',
+      id: 'kirana-reports',
+      title: '5. Expenses and Reports',
+      subtitle: 'Daily Sales Ledger, P&L, Shop Expenses & GST Tax Hub',
+      icon: BarChart3,
+      color: 'rose',
+      badge: 'Profit & Sales Insights',
+      description:
+        'Track daily shop expenses (electricity, rent, tea/snacks, transport), calculate daily gross profit margins, view top-selling items, and export monthly GST GSTR-1 summaries.',
+      primaryAction: {
+        label: 'View Daily Sales Report',
+        path: '/reports/sales',
+        icon: TrendingUp,
+        primary: true
+      },
+      subsections: [
+        { label: 'Daily Sales Report', path: '/reports/sales', icon: TrendingUp },
+        { label: 'Analytics & Business Hub', path: '/reports', icon: BarChart3 },
+        { label: 'Store Expenses & Shift Audit', path: '/settings/audit', icon: FileText },
+        { label: 'GST Tax & Invoices Ledger', path: '/billing/invoices', icon: Receipt }
+      ],
+      kpis: [
+        { label: 'Estimated Gross Margin', value: '18.4%', highlight: 'emerald' },
+        { label: 'Avg Daily Revenue', value: '₹19,200' },
+        { label: 'Monthly GST Taxable', value: '₹4.85 Lakhs' },
+        { label: 'Store Shift Status', value: 'Balanced', highlight: 'blue' }
+      ]
+    },
+    {
+      number: '6',
+      id: 'kirana-loyalty',
+      title: '6. Loyalty',
+      subtitle: 'Customer Khata (Udhar Book), Loyalty Points & WhatsApp Offers',
+      icon: Award,
+      color: 'purple',
+      badge: `${stats.khataCustomersCount} Khata Accounts`,
+      description:
+        'Maintain local customer Khata book (credit/udhar ledger), send 1-click WhatsApp payment reminders with UPI QR codes, reward points on every ₹100 spent, and broadcast festive specials.',
+      primaryAction: {
+        label: 'Customer Khata Book',
+        path: '/customers',
+        icon: Users,
+        primary: true
+      },
+      subsections: [
+        { label: 'Customer Khata & Directory', path: '/customers', icon: Users },
+        { label: 'Loyalty Tiers & Points', path: '/customers/loyalty', icon: Award },
+        { label: 'Discount Coupons & Offers', path: '/loyalty/coupons', icon: Ticket },
+        { label: 'Rewards Catalogue', path: '/loyalty/rewards', icon: Award },
+        { label: 'Festive WhatsApp Campaigns', path: '/marketing/campaigns', icon: Send }
+      ],
+      kpis: [
+        { label: 'Total Khata Due', value: `₹${stats.khataDueTotal.toLocaleString('en-IN')}`, highlight: 'amber' },
+        { label: 'Khata Accounts', value: `${stats.khataCustomersCount} Shoppers` },
+        { label: 'Repeat Customers Today', value: `${stats.repeatCustomersCount} Families`, highlight: 'emerald' },
+        { label: 'Points Rewarded', value: `${stats.loyaltyPointsIssued} pts` }
+      ]
+    }
+  ];
+
+  return (
+    <div className="space-y-6 pb-12">
+      {/* ── Top Executive Banner ── */}
+      <div className="bg-gradient-to-r from-slate-900 via-blue-950 to-slate-900 rounded-2xl p-6 text-white shadow-xl relative overflow-hidden border border-blue-900/40">
+        <div className="absolute right-0 top-0 bottom-0 w-96 opacity-10 pointer-events-none bg-[radial-gradient(circle_at_center,_var(--tw-gradient-stops))] from-blue-400 via-transparent to-transparent" />
+
+        <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-6 relative z-10">
+          <div>
+            <div className="flex items-center gap-2 mb-2">
+              <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-semibold bg-blue-500/20 text-blue-300 border border-blue-500/30">
+                <ShoppingBag className="w-3.5 h-3.5" />
+                KIRANA & SUPERMARKET BUSINESS PANEL
+              </span>
+              <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-medium bg-emerald-500/20 text-emerald-300 border border-emerald-500/30">
+                <span className="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse" />
+                Store Counter Open
+              </span>
+              <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-medium bg-purple-500/20 text-purple-300 border border-purple-500/30">
+                <ScanLine className="w-3 h-3" />
+                Barcode Scanner Active
+              </span>
+            </div>
+
+            <h1 className="text-2xl md:text-3xl font-bold tracking-tight text-white flex items-center gap-3">
+              {businessName}
+              <span className="text-sm font-normal px-2.5 py-0.5 rounded-md bg-white/10 text-slate-300 border border-white/10">
+                {branchName}
+              </span>
+            </h1>
+            <p className="text-slate-300 text-sm mt-1 max-w-2xl">
+              Complete FMCG retail system featuring high-speed barcode checkout, live inventory tracking, supplier purchasing, expense management, and customer Khata (udhar) credit ledger.
+            </p>
+          </div>
+
+          {/* Quick Actions Launcher */}
+          <div className="flex flex-wrap items-center gap-2.5">
+            <Link
+              to="/pos/terminal"
+              className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-blue-600 hover:bg-blue-500 text-white font-medium text-sm shadow-md shadow-blue-600/30 transition-all hover:scale-105 active:scale-95"
+            >
+              <ScanLine className="w-4 h-4" />
+              <span>Fast Barcode POS (F2)</span>
+            </Link>
+
+            <Link
+              to="/pos/counter"
+              className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-white/10 hover:bg-white/20 text-white font-medium text-sm border border-white/20 transition-all"
+            >
+              <CreditCard className="w-4 h-4 text-emerald-400" />
+              <span>Express Counter</span>
+            </Link>
+
+            <Link
+              to="/inventory/items/new"
+              className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-white/10 hover:bg-white/20 text-white font-medium text-sm border border-white/20 transition-all"
+            >
+              <PlusCircle className="w-4 h-4 text-amber-400" />
+              <span>+ Add Product</span>
+            </Link>
+
+            <Link
+              to="/customers"
+              className="inline-flex items-center gap-2 px-3.5 py-2.5 rounded-xl bg-white/10 hover:bg-white/20 text-white font-medium text-sm border border-white/20 transition-all"
+            >
+              <Users className="w-4 h-4 text-purple-300" />
+              <span>Khata Book</span>
+            </Link>
+          </div>
+        </div>
+      </div>
+
+      {/* ── Operational KPIs Matrix ── */}
+      <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-6 gap-3.5">
+        <div className="bg-white rounded-xl p-4 border border-slate-200/80 shadow-xs">
+          <div className="flex items-center justify-between text-slate-500 text-xs font-medium">
+            <span>Today's Total Sales</span>
+            <DollarSign className="w-4 h-4 text-emerald-600" />
+          </div>
+          <div className="mt-2 text-2xl font-bold text-emerald-600">
+            ₹{stats.todaySales.toLocaleString('en-IN')}
+          </div>
+          <div className="text-xs text-slate-500 mt-0.5">{stats.billCount} Invoices Settled</div>
+        </div>
+
+        <div className="bg-white rounded-xl p-4 border border-slate-200/80 shadow-xs">
+          <div className="flex items-center justify-between text-slate-500 text-xs font-medium">
+            <span>Cash in Drawer</span>
+            <CreditCard className="w-4 h-4 text-emerald-600" />
+          </div>
+          <div className="mt-2 text-2xl font-bold text-slate-900">
+            ₹{stats.cashAmount.toLocaleString('en-IN')}
+          </div>
+          <div className="text-xs text-emerald-600 font-medium mt-0.5">61% of Total Sales</div>
+        </div>
+
+        <div className="bg-white rounded-xl p-4 border border-slate-200/80 shadow-xs">
+          <div className="flex items-center justify-between text-slate-500 text-xs font-medium">
+            <span>UPI / QR Received</span>
+            <QrCode className="w-4 h-4 text-purple-600" />
+          </div>
+          <div className="mt-2 text-2xl font-bold text-purple-700">
+            ₹{stats.upiAmount.toLocaleString('en-IN')}
+          </div>
+          <div className="text-xs text-purple-600 font-medium mt-0.5">Instant Soundbox Sync</div>
+        </div>
+
+        <div className="bg-white rounded-xl p-4 border border-slate-200/80 shadow-xs">
+          <div className="flex items-center justify-between text-slate-500 text-xs font-medium">
+            <span>Customer Khata Due</span>
+            <Users className="w-4 h-4 text-amber-600" />
+          </div>
+          <div className="mt-2 text-2xl font-bold text-amber-600">
+            ₹{stats.khataDueTotal.toLocaleString('en-IN')}
+          </div>
+          <div className="text-xs text-slate-500 mt-0.5">{stats.khataCustomersCount} Active Udhar Accounts</div>
+        </div>
+
+        <div className="bg-white rounded-xl p-4 border border-slate-200/80 shadow-xs">
+          <div className="flex items-center justify-between text-slate-500 text-xs font-medium">
+            <span>Low Stock Alert</span>
+            <AlertTriangle className="w-4 h-4 text-rose-600" />
+          </div>
+          <div className="mt-2 text-2xl font-bold text-rose-600">{stats.lowStockCount} Items</div>
+          <div className="text-xs text-rose-600 font-medium mt-0.5">Requires Restock Order</div>
+        </div>
+
+        <div className="bg-white rounded-xl p-4 border border-slate-200/80 shadow-xs">
+          <div className="flex items-center justify-between text-slate-500 text-xs font-medium">
+            <span>Stock on Shelves</span>
+            <Boxes className="w-4 h-4 text-blue-600" />
+          </div>
+          <div className="mt-2 text-2xl font-bold text-slate-900">
+            ₹{(stats.inventoryValue / 100000).toFixed(2)}L
+          </div>
+          <div className="text-xs text-slate-500 mt-0.5">{stats.totalProducts} Barcode SKUs</div>
+        </div>
+      </div>
+
+      {/* ── 6 Main Sections Requested by User (1. Dashboard, 2. Billing, 3. Product & Stocks, 4. Suppliers, 5. Expenses and Reports, 6. Loyalty) ── */}
+      <div>
+        <div className="mb-4">
+          <h2 className="text-xl font-bold text-slate-900 flex items-center gap-2">
+            <Store className="w-5 h-5 text-blue-600" />
+            6 Core Kirana Store Hubs
+          </h2>
+          <p className="text-sm text-slate-500">
+            Dedicated functional sections configured for Indian Kirana stores, FMCG supermarkets, and retail counters.
+          </p>
+        </div>
+
+        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
+          {KIRANA_SECTIONS.map((sec) => {
+            const Icon = sec.icon;
+
+            const colorClasses = {
+              blue: {
+                badge: 'bg-blue-50 text-blue-700 border-blue-200',
+                iconBg: 'bg-blue-100 text-blue-700',
+                border: 'hover:border-blue-300',
+                btn: 'bg-blue-600 hover:bg-blue-700 text-white'
+              },
+              emerald: {
+                badge: 'bg-emerald-50 text-emerald-700 border-emerald-200',
+                iconBg: 'bg-emerald-100 text-emerald-700',
+                border: 'hover:border-emerald-300',
+                btn: 'bg-emerald-600 hover:bg-emerald-700 text-white'
+              },
+              amber: {
+                badge: 'bg-amber-50 text-amber-700 border-amber-200',
+                iconBg: 'bg-amber-100 text-amber-700',
+                border: 'hover:border-amber-300',
+                btn: 'bg-amber-600 hover:bg-amber-700 text-white'
+              },
+              indigo: {
+                badge: 'bg-indigo-50 text-indigo-700 border-indigo-200',
+                iconBg: 'bg-indigo-100 text-indigo-700',
+                border: 'hover:border-indigo-300',
+                btn: 'bg-indigo-600 hover:bg-indigo-700 text-white'
+              },
+              rose: {
+                badge: 'bg-rose-50 text-rose-700 border-rose-200',
+                iconBg: 'bg-rose-100 text-rose-700',
+                border: 'hover:border-rose-300',
+                btn: 'bg-rose-600 hover:bg-rose-700 text-white'
+              },
+              purple: {
+                badge: 'bg-purple-50 text-purple-700 border-purple-200',
+                iconBg: 'bg-purple-100 text-purple-700',
+                border: 'hover:border-purple-300',
+                btn: 'bg-purple-600 hover:bg-purple-700 text-white'
+              }
+            }[sec.color];
+
+            return (
+              <div
+                key={sec.id}
+                className={`bg-white rounded-2xl border border-slate-200 shadow-xs hover:shadow-md transition-all flex flex-col justify-between overflow-hidden group ${colorClasses.border}`}
+              >
+                <div className="p-5">
+                  {/* Card Header */}
+                  <div className="flex items-start justify-between gap-3 mb-3">
+                    <div className="flex items-center gap-3">
+                      <div className={`w-11 h-11 rounded-xl flex items-center justify-center font-bold ${colorClasses.iconBg}`}>
+                        <Icon className="w-5 h-5" />
+                      </div>
+                      <div>
+                        <div className="flex items-center gap-2">
+                          <h3 className="font-bold text-slate-900 group-hover:text-blue-600 transition-colors">
+                            {sec.title}
+                          </h3>
+                        </div>
+                        <p className="text-xs text-slate-500 font-medium line-clamp-1">{sec.subtitle}</p>
+                      </div>
+                    </div>
+
+                    <span className={`text-[11px] font-semibold px-2 py-0.5 rounded-full border shrink-0 ${colorClasses.badge}`}>
+                      {sec.badge}
+                    </span>
+                  </div>
+
+                  {/* Description */}
+                  <p className="text-xs text-slate-600 leading-relaxed mb-4">
+                    {sec.description}
+                  </p>
+
+                  {/* Section KPIs */}
+                  <div className="grid grid-cols-2 gap-2 bg-slate-50/80 rounded-xl p-2.5 mb-4 border border-slate-100">
+                    {sec.kpis.map((k, idx) => (
+                      <div key={idx} className="px-1.5 py-0.5">
+                        <div className="text-[10px] font-medium text-slate-500 uppercase tracking-wider">{k.label}</div>
+                        <div
+                          className={`text-sm font-bold ${
+                            k.highlight === 'emerald'
+                              ? 'text-emerald-600'
+                              : k.highlight === 'rose'
+                              ? 'text-rose-600'
+                              : k.highlight === 'blue'
+                              ? 'text-blue-600'
+                              : k.highlight === 'amber'
+                              ? 'text-amber-600'
+                              : k.highlight === 'purple'
+                              ? 'text-purple-600'
+                              : 'text-slate-800'
+                          }`}
+                        >
+                          {k.value}
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+
+                  {/* Subsections List */}
+                  <div className="space-y-1.5 pt-1">
+                    <div className="text-[11px] font-semibold text-slate-400 uppercase tracking-wider mb-1">
+                      Direct Modules:
+                    </div>
+                    {sec.subsections.map((sub, sIdx) => {
+                      const SubIcon = sub.icon;
+                      return (
+                        <Link
+                          key={sIdx}
+                          to={sub.path}
+                          className="flex items-center justify-between px-3 py-1.5 rounded-lg text-xs font-medium text-slate-700 hover:bg-slate-100/80 hover:text-blue-600 transition-colors"
+                        >
+                          <span className="flex items-center gap-2">
+                            <SubIcon className="w-3.5 h-3.5 text-slate-400 group-hover:text-blue-500" />
+                            {sub.label}
+                          </span>
+                          <ChevronRight className="w-3.5 h-3.5 text-slate-400" />
+                        </Link>
+                      );
+                    })}
+                  </div>
+                </div>
+
+                {/* Primary Card Action Footer */}
+                <div className="p-3.5 bg-slate-50 border-t border-slate-100">
+                  <Link
+                    to={sec.primaryAction.path}
+                    className={`w-full py-2 px-3 rounded-xl text-xs font-semibold flex items-center justify-center gap-1.5 transition-all shadow-xs ${colorClasses.btn}`}
+                  >
+                    <span>{sec.primaryAction.label}</span>
+                    <ArrowRight className="w-3.5 h-3.5" />
+                  </Link>
+                </div>
+              </div>
+            );
+          })}
+        </div>
+      </div>
+
+      {/* ── Fast Barcode / FMCG Essentials Quick Bill Grid ── */}
+      <div className="bg-white rounded-2xl border border-slate-200/90 shadow-sm p-5">
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-4 border-b border-slate-100">
+          <div>
+            <div className="flex items-center gap-2">
+              <h2 className="text-lg font-bold text-slate-900 flex items-center gap-2">
+                <ScanLine className="w-5 h-5 text-blue-600" />
+                Fast Counter Bestsellers & Barcode Quick Bill
+              </h2>
+              <span className="text-xs px-2.5 py-0.5 rounded-full font-semibold bg-blue-50 text-blue-800 border border-blue-200">
+                FMCG Top Movers
+              </span>
+            </div>
+            <p className="text-xs text-slate-500 mt-0.5">
+              Instant 1-click counter dispatch for frequent daily essentials.
+            </p>
+          </div>
+
+          <div className="flex items-center gap-2">
+            <Link
+              to="/pos/terminal"
+              className="px-3 py-1.5 rounded-lg bg-blue-600 hover:bg-blue-700 text-white font-medium text-xs flex items-center gap-1.5 transition-colors"
+            >
+              <ScanLine className="w-3.5 h-3.5" />
+              Open Scanner (F2)
+            </Link>
+            <Link
+              to="/inventory/items"
+              className="px-3 py-1.5 rounded-lg border border-slate-200 text-slate-700 hover:bg-slate-50 font-medium text-xs flex items-center gap-1 transition-colors"
+            >
+              Full Products Catalogue <ArrowRight className="w-3.5 h-3.5" />
+            </Link>
+          </div>
+        </div>
+
+        {/* Quick Items Grid */}
+        <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-3 mt-4">
+          {quickItems.map((item, idx) => (
+            <div
+              key={idx}
+              className="p-3 rounded-xl border border-slate-200/80 hover:border-blue-300 bg-slate-50/50 hover:bg-blue-50/20 flex flex-col justify-between transition-all"
+            >
+              <div>
+                <div className="flex items-center justify-between">
+                  <span className="text-[10px] font-mono text-slate-400 bg-slate-100 px-1.5 py-0.5 rounded">
+                    {item.code}
+                  </span>
+                  <span
+                    className={`text-[10px] font-bold px-1.5 py-0.5 rounded ${
+                      item.stock <= 8 ? 'bg-rose-100 text-rose-700' : 'bg-emerald-100 text-emerald-700'
+                    }`}
+                  >
+                    Stock: {item.stock} {item.unit}
+                  </span>
+                </div>
+
+                <h4 className="font-bold text-sm text-slate-900 mt-1.5 line-clamp-1">{item.name}</h4>
+                <div className="text-xs text-slate-500 mt-0.5">{item.category}</div>
+              </div>
+
+              <div className="flex items-center justify-between mt-3 pt-2 border-t border-slate-200/60">
+                <div>
+                  <span className="text-sm font-bold text-slate-900">₹{item.price}</span>
+                  <span className="text-xs text-slate-400 line-through ml-1.5">₹{item.mrp}</span>
+                </div>
+                <Link
+                  to="/pos/terminal"
+                  className="px-2.5 py-1 rounded-lg text-xs font-semibold bg-blue-600 hover:bg-blue-700 text-white inline-flex items-center gap-1 transition-colors"
+                >
+                  + Add to Bill
+                </Link>
+              </div>
+            </div>
+          ))}
+        </div>
+      </div>
+
+      {/* ── Customer Khata (Udhar Ledger) Quick View ── */}
+      <div className="bg-white rounded-2xl border border-slate-200/90 shadow-sm p-5">
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-4 border-b border-slate-100">
+          <div>
+            <div className="flex items-center gap-2">
+              <h2 className="text-lg font-bold text-slate-900 flex items-center gap-2">
+                <Users className="w-5 h-5 text-purple-600" />
+                Customer Khata (Udhar & Credit Ledger)
+              </h2>
+              <span className="text-xs px-2.5 py-0.5 rounded-full font-semibold bg-amber-50 text-amber-800 border border-amber-200">
+                ₹{stats.khataDueTotal.toLocaleString('en-IN')} Total Outstanding
+              </span>
+            </div>
+            <p className="text-xs text-slate-500 mt-0.5">
+              Record credits, collect dues, and send instant WhatsApp payment reminders with UPI QR codes.
+            </p>
+          </div>
+
+          <Link
+            to="/customers"
+            className="text-xs font-semibold text-purple-600 hover:text-purple-700 inline-flex items-center gap-1"
+          >
+            View Full Khata Directory <ArrowRight className="w-3.5 h-3.5" />
+          </Link>
+        </div>
+
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3.5 mt-4">
+          {khataList.map((k, idx) => (
+            <div key={idx} className="p-3.5 rounded-xl border border-slate-200 bg-slate-50/50 flex flex-col justify-between">
+              <div>
+                <div className="flex items-center justify-between">
+                  <h4 className="font-bold text-sm text-slate-900">{k.name}</h4>
+                  <span
+                    className={`text-[10px] font-bold px-2 py-0.5 rounded-full ${
+                      k.status === 'OVERDUE' ? 'bg-rose-100 text-rose-700' : 'bg-amber-100 text-amber-700'
+                    }`}
+                  >
+                    {k.status}
+                  </span>
+                </div>
+                <div className="text-xs text-slate-500 mt-1">{k.phone}</div>
+                <div className="text-xs text-slate-400 mt-0.5">Last Payment: {k.lastPaid}</div>
+              </div>
+
+              <div className="mt-3 pt-2.5 border-t border-slate-200 flex items-center justify-between">
+                <div>
+                  <div className="text-[10px] text-slate-500 uppercase font-semibold">Due Amount</div>
+                  <div className="text-base font-bold text-rose-600">₹{k.due}</div>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => navigate('/customers')}
+                  className="px-2.5 py-1 rounded-lg text-xs font-semibold bg-purple-600 hover:bg-purple-700 text-white transition-colors"
+                >
+                  Collect
+                </button>
+              </div>
+            </div>
+          ))}
+        </div>
+      </div>
+    </div>
+  );
+}
+

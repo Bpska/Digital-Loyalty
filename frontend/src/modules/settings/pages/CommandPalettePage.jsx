@@ -1,7 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { commandPaletteSearchData } from '../data/settingsMockData';
-import { inventoryApi, hotelApi, posApi } from '@/modules/settings/api/settingsApi';
+import { settingsApi } from '@/modules/settings/api/settingsApi';
 
 export default function CommandPalettePage() {
   const navigate = useNavigate();
@@ -279,11 +279,23 @@ export default function CommandPalettePage() {
                   }`}
                 >
                   <div className="flex items-center gap-3 min-w-0">
-                    <span className={`material-symbols-outlined text-[20px] shrink-0 ${
-                      isSelected ? 'text-on-primary' : 'text-primary'
-                    }`}>
-                      {item.icon}
-                    </span>
+                    {typeof item.icon === 'string' ? (
+                      <span className={`material-symbols-outlined text-[20px] shrink-0 ${
+                        isSelected ? 'text-on-primary' : 'text-primary'
+                      }`}>
+                        {item.icon}
+                      </span>
+                    ) : item.icon ? (
+                      React.isValidElement(item.icon) ? (
+                        item.icon
+                      ) : (
+                        React.createElement(item.icon, {
+                          className: `w-5 h-5 shrink-0 ${isSelected ? 'text-on-primary' : 'text-primary'}`
+                        })
+                      )
+                    ) : (
+                      <span className="material-symbols-outlined text-[20px] shrink-0">star</span>
+                    )}
                     <div className="flex flex-col min-w-0">
                       <div className="flex items-center gap-2 truncate">
                         <span className={`text-xs font-bold truncate ${isSelected ? 'text-on-primary' : 'text-on-surface'}`}>

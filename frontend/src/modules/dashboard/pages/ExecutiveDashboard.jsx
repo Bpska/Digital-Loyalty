@@ -65,6 +65,19 @@ export default function ExecutiveDashboard() {
     }
   }, []);
 
+  const activeCategory = (
+    currentUser?.business?.category ||
+    currentUser?.businessCategory ||
+    (typeof window !== 'undefined' ? localStorage.getItem('klyro_business_category') : null) ||
+    'CAFE'
+  ).toUpperCase();
+
+  React.useEffect(() => {
+    if (activeCategory === 'HOTEL' || activeCategory.includes('HOTEL')) {
+      navigate('/hotel/dashboard', { replace: true });
+    }
+  }, [activeCategory, navigate]);
+
   const loadData = async () => {
     try {
       const sales = await dashboardApi.getDailySalesSummary();

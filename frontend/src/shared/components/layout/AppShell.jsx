@@ -6,17 +6,88 @@ import DevToolbar from './DevToolbar';
 import CommandPalette from './CommandPalette';
 import NotificationsPanel from './NotificationsPanel';
 import { useMockSessionStore } from '@/store/mockSessionStore';
+import { useAuthStore } from '@/store/authStore';
+import { useNavigate } from 'react-router-dom';
 
 export default function AppShell() {
   const [mobileOpen, setMobileOpen] = useState(false);
   const [commandOpen, setCommandOpen] = useState(false);
   const [notificationsOpen, setNotificationsOpen] = useState(false);
   const { pathname } = useLocation();
-  const { checkAccess, loadBranches } = useMockSessionStore();
+  const navigate = useNavigate();
+  const { checkAccess, loadBranches, businessCategory, setBusinessCategory } = useMockSessionStore();
+  const { user, fetchCurrentUser } = useAuthStore();
 
   useEffect(() => {
     loadBranches?.();
-  }, [loadBranches]);
+    fetchCurrentUser?.();
+  }, [loadBranches, fetchCurrentUser]);
+
+  // Determine active category directly from user profile, store or storage
+  const activeCategory = (
+    user?.businessCategory ||
+    user?.business?.category ||
+    user?.memberships?.[0]?.business?.category ||
+    businessCategory ||
+    (typeof window !== 'undefined' ? localStorage.getItem('klyro_business_category') : null) ||
+    'CAFE'
+  ).toUpperCase();
+
+  // Keep mock session store in sync
+  useEffect(() => {
+    if (activeCategory && businessCategory !== activeCategory) {
+      setBusinessCategory(activeCategory);
+    }
+  }, [activeCategory, businessCategory, setBusinessCategory]);
+
+  // If user is a Hotel or Restaurant business owner but currently on a generic/cafe route, route to their dedicated dashboard
+  useEffect(() => {
+    if (activeCategory === 'HOTEL' || activeCategory.includes('HOTEL')) {
+      const isCafeOnlyRoute =
+        pathname === '/dashboard' ||
+        pathname === '/dashboard/business' ||
+        pathname === '/inventory/categories' ||
+        pathname === '/inventory/items/new';
+      if (isCafeOnlyRoute) {
+        navigate('/hotel/dashboard', { replace: true });
+      }
+    } else if (activeCategory === 'RESTAURANT' || activeCategory.includes('REST') || activeCategory.includes('DINE')) {
+      const isGenericRoute =
+        pathname === '/dashboard' ||
+        pathname === '/dashboard/business';
+      if (isGenericRoute) {
+        navigate('/restaurant/dashboard', { replace: true });
+      }
+    } else if (
+      activeCategory === 'KIRANA' ||
+      activeCategory === 'RETAIL' ||
+      activeCategory.includes('KIRANA') ||
+      activeCategory.includes('GROCERY') ||
+      activeCategory.includes('SUPERMARKET')
+    ) {
+      const isGenericRoute =
+        pathname === '/dashboard' ||
+        pathname === '/dashboard/business' ||
+        pathname === '/inventory/categories';
+      if (isGenericRoute) {
+        navigate('/kirana/dashboard', { replace: true });
+      }
+    } else if (
+      activeCategory === 'PHARMACY' ||
+      activeCategory.includes('PHARM') ||
+      activeCategory.includes('CHEMIST') ||
+      activeCategory.includes('DRUG') ||
+      activeCategory.includes('CLINIC')
+    ) {
+      const isGenericRoute =
+        pathname === '/dashboard' ||
+        pathname === '/dashboard/business' ||
+        pathname === '/inventory/categories';
+      if (isGenericRoute) {
+        navigate('/pharmacy/dashboard', { replace: true });
+      }
+    }
+  }, [activeCategory, pathname, navigate]);
 
   const [sidebarPinned, setSidebarPinned] = useState(() => {
     try {

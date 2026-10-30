@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from 'react';
+import { useSearchParams } from 'react-router-dom';
 import {
   BedDouble,
   Layers,
@@ -27,9 +28,19 @@ export default function RoomsTypesPage() {
   const [selectedPropertyId, setSelectedPropertyId] = useState('');
   const [selectedCategoryCode, setSelectedCategoryCode] = useState('ALL');
   const [isAddCategoryOpen, setIsAddCategoryOpen] = useState(false);
-  const [isAddUnitOpen, setIsAddUnitOpen] = useState(false);
+  const [searchParams] = useSearchParams();
+  const [isAddUnitOpen, setIsAddUnitOpen] = useState(() => searchParams.get('action') === 'add-room' || searchParams.get('action') === 'add-unit');
   const [toastMessage, setToastMessage] = useState(null);
   const [loading, setLoading] = useState(true);
+
+  useEffect(() => {
+    const action = searchParams.get('action');
+    if (action === 'add-room' || action === 'add-unit') {
+      setIsAddUnitOpen(true);
+    } else if (action === 'add-category' || action === 'add-type') {
+      setIsAddCategoryOpen(true);
+    }
+  }, [searchParams]);
 
   useEffect(() => {
     async function loadData() {

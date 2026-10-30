@@ -147,6 +147,72 @@ export class CatalogueService {
     });
   }
 
+  listCategories(businessId: string) {
+    return this.tenantDb.forTenant(businessId, async (tx) => {
+      let categories = await tx.itemCategory.findMany({
+        where: { businessId, isActive: true },
+        include: {
+          _count: { select: { items: true } },
+        },
+        orderBy: { name: 'asc' },
+      });
+
+      if (categories.length === 0) {
+        const defaultCats = [
+          'Espresso & Hot Brews',
+          'Cold Coffee & Frappes',
+          'Artisan Bakery & Croissants',
+          'Sandwiches & Wraps',
+          'Desserts & Cakes',
+          'Beverages & Shakes',
+        ];
+        for (const catName of defaultCats) {
+          await tx.itemCategory.create({
+            data: { id: randomUUID(), businessId, name: catName, isActive: true },
+          });
+        }
+        categories = await tx.itemCategory.findMany({
+          where: { businessId, isActive: true },
+          include: {
+            _count: { select: { items: true } },
+          },
+          orderBy: { name: 'asc' },
+        });
+      }
+
+      return categories;
+    });
+  }
+
+  createCategory(businessId: string, name: string, parentId?: string) {
+    return this.tenantDb.forTenant(businessId, async (tx) => {
+      const existing = await tx.itemCategory.findFirst({
+        where: { businessId, name: name.trim(), isActive: true },
+      });
+      if (existing) {
+        return existing;
+      }
+      return tx.itemCategory.create({
+        data: {
+          id: randomUUID(),
+          businessId,
+          name: name.trim(),
+          parentId: parentId || null,
+          isActive: true,
+        },
+      });
+    });
+  }
+
+  deleteCategory(businessId: string, id: string) {
+    return this.tenantDb.forTenant(businessId, async (tx) => {
+      return tx.itemCategory.update({
+        where: { id, businessId },
+        data: { isActive: false },
+      });
+    });
+  }
+
   create(businessId: string, dto: CreateItemDto) {
     return this.tenantDb.forTenant(businessId, async (tx) => {
       const unit = await tx.unit.findFirst({ where: { id: dto.baseUnitId, businessId }, select: { id: true } });

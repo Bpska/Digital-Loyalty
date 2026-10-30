@@ -9,6 +9,9 @@ import AuthLayout from '@/shared/components/layout/AuthLayout';
 import { getAuthRoutes } from '@/modules/auth/routes';
 import { getPosStandaloneRoutes, getPosRoutes } from '@/modules/pos/routes';
 import { getRestaurantPosRoutes, getRestaurantFullscreenRoutes, getRestaurantAppRoutes } from '@/modules/restaurant/routes';
+import { getKiranaRoutes } from '@/modules/kirana/routes';
+import { getPharmacyRoutes } from '@/modules/pharmacy/routes';
+import { getCustomRoutes } from '@/modules/custom/routes';
 import { getDashboardRoutes } from '@/modules/dashboard/routes';
 import { getInventoryRoutes } from '@/modules/inventory/routes';
 import { getHotelRoutes } from '@/modules/hotel/routes';
@@ -33,7 +36,7 @@ export function getKlyroRoutes() {
         {getAuthRoutes()}
       </Route>
 
-      {/* ──────────────── 2. POS FOCUSED LAYOUT ──────────────── */}
+      {/* ──────────────── 2. DEDICATED POS TERMINAL LAYOUT ──────────────── */}
       <Route
         element={
           <ErrorBoundary>
@@ -45,7 +48,7 @@ export function getKlyroRoutes() {
         {getRestaurantPosRoutes()}
       </Route>
 
-      {/* ──────────────── 3. FULLSCREEN LAYOUT ──────────────── */}
+      {/* ──────────────── 3. FULLSCREEN KDS & TAPE CHART LAYOUT ──────────── */}
       <Route
         element={
           <ErrorBoundary>
@@ -68,6 +71,9 @@ export function getKlyroRoutes() {
         {getReportsRoutes()}
         {getPosRoutes()}
         {getRestaurantAppRoutes()}
+        {getKiranaRoutes()}
+        {getPharmacyRoutes()}
+        {getCustomRoutes()}
         {getHotelRoutes()}
         {getInventoryRoutes()}
         {getCustomersRoutes()}

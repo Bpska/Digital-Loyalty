@@ -1,0 +1,2 @@
+export { getKiranaRoutes } from './routes';
+

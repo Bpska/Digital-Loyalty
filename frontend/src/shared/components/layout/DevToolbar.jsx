@@ -24,6 +24,8 @@ export default function DevToolbar() {
   const {
     role,
     setRole,
+    businessCategory,
+    setBusinessCategory,
     modules,
     toggleModule,
     activeBranchId,
@@ -35,6 +37,7 @@ export default function DevToolbar() {
 
   const currentRole = ROLES[role] || ROLES.OWNER;
   const currentBranch = branches.find((b) => b.id === activeBranchId) || branches[0];
+  const activeVertical = (businessCategory || 'CAFE').toUpperCase();
 
   return (
     <div className="fixed bottom-3 right-3 z-50 print:hidden font-sans">
@@ -49,26 +52,27 @@ export default function DevToolbar() {
             <span className={`animate-ping absolute inline-flex h-full w-full rounded-full opacity-75 ${isOnline ? 'bg-emerald-400' : 'bg-amber-400'}`}></span>
             <span className={`relative inline-flex rounded-full h-2 w-2 ${isOnline ? 'bg-emerald-500' : 'bg-amber-500'}`}></span>
           </span>
-          <span className="font-semibold text-teal-300">Dev Shell</span>
+          <span className="font-semibold text-amber-300">
+            {activeVertical === 'CAFE' ? '☕ Café Panel' : `${activeVertical} Panel`}
+          </span>
           <span className="text-slate-400">|</span>
           <span className="font-medium text-slate-200">{currentRole.badge}</span>
-          <span className="text-slate-500 text-[11px]">({currentBranch?.name?.split(' ')[0] || 'No branch'})</span>
           <SlidersHorizontal className="w-3.5 h-3.5 text-slate-400 ml-0.5" />
         </button>
       )}
 
       {/* Expanded Dev Panel */}
       {isOpen && (
-        <div className="w-96 rounded-2xl bg-slate-900/95 text-slate-100 shadow-2xl border border-slate-700/80 backdrop-blur-md p-4 animate-in fade-in zoom-in-95 duration-150">
+        <div className="w-96 rounded-2xl bg-slate-900/95 text-slate-100 shadow-2xl border border-slate-700/80 backdrop-blur-md p-4 animate-in fade-in zoom-in-95 duration-150 max-h-[90vh] overflow-y-auto">
           {/* Header */}
           <div className="flex items-center justify-between pb-3 border-b border-slate-800">
             <div className="flex items-center gap-2">
-              <div className="h-6 w-6 rounded-lg bg-teal-500/20 text-teal-400 flex items-center justify-center font-bold text-xs">
-                K
+              <div className="h-6 w-6 rounded-lg bg-amber-500/20 text-amber-300 flex items-center justify-center font-bold text-xs">
+                ☕
               </div>
               <div>
-                <h4 className="text-xs font-bold text-white tracking-wide">KLYRO Dev Session</h4>
-                <p className="text-[10px] text-slate-400">Test roles, branches & module toggles</p>
+                <h4 className="text-xs font-bold text-white tracking-wide">Business Panel Switcher</h4>
+                <p className="text-[10px] text-slate-400">Switch vertical panels (Cafe, Restro, Hotel, Rx, Kirana)</p>
               </div>
             </div>
             <div className="flex items-center gap-1.5">
@@ -90,6 +94,43 @@ export default function DevToolbar() {
               >
                 <X className="w-4 h-4" />
               </button>
+            </div>
+          </div>
+
+          {/* Business Vertical Panel Switcher */}
+          <div className="mt-3 p-2.5 rounded-xl bg-slate-950/80 border border-slate-800">
+            <div className="flex items-center justify-between mb-2">
+              <label className="text-[11px] font-bold text-amber-300 uppercase tracking-wider flex items-center gap-1.5">
+                <span>Select Business Panel</span>
+              </label>
+              <span className="text-[10px] font-mono px-1.5 py-0.5 rounded bg-amber-500/20 text-amber-300 border border-amber-500/30 font-bold">
+                Active: {activeVertical}
+              </span>
+            </div>
+            <div className="grid grid-cols-2 gap-1.5">
+              {[
+                { id: 'CAFE', label: '☕ Café (5 Sections)', color: 'text-amber-300' },
+                { id: 'RESTAURANT', label: '🍽️ Restaurant & F&B', color: 'text-rose-300' },
+                { id: 'HOTEL', label: '🏨 Hotel PMS', color: 'text-indigo-300' },
+                { id: 'PHARMACY', label: '💊 Pharmacy & Rx', color: 'text-emerald-300' },
+                { id: 'KIRANA', label: '🛒 Kirana / Retail', color: 'text-blue-300' }
+              ].map((panel) => {
+                const isSelected = activeVertical === panel.id;
+                return (
+                  <button
+                    key={panel.id}
+                    onClick={() => setBusinessCategory(panel.id)}
+                    className={`flex items-center justify-between px-2.5 py-2 rounded-lg text-xs font-semibold border transition-all text-left ${
+                      isSelected
+                        ? 'bg-amber-500/20 border-amber-500 text-white shadow-sm ring-1 ring-amber-400/40'
+                        : 'bg-slate-800/60 border-slate-700/60 text-slate-300 hover:bg-slate-800 hover:border-slate-600'
+                    }`}
+                  >
+                    <span className="truncate">{panel.label}</span>
+                    {isSelected && <Check className="w-3.5 h-3.5 text-amber-400 shrink-0 ml-1" />}
+                  </button>
+                );
+              })}
             </div>
           </div>
 

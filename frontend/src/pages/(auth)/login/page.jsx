@@ -22,6 +22,7 @@ import {
 } from 'lucide-react';
 import { KeyHint } from '@/components/ui/KeyHint';
 import { marketingHomeUrl } from '@/config/siteUrls';
+import { getCategoryLandingRoute } from '@/config/sidebarConfig';
 
 export default function LoginPage() {
   const navigate = useNavigate();
@@ -85,11 +86,13 @@ export default function LoginPage() {
             ['OWNER', 'ADMIN', 'MANAGER', 'CASHIER', 'KITCHEN', 'STAFF'].includes(authenticatedUser?.role) ||
             ['OWNER', 'ADMIN', 'MANAGER', 'CASHIER', 'KITCHEN', 'STAFF'].includes(authenticatedUser?.membershipRole);
 
+          const userCat = authenticatedUser?.businessCategory || authenticatedUser?.business?.category || (typeof window !== 'undefined' ? localStorage.getItem('klyro_business_category') : null) || 'CAFE';
+          const businessLanding = getCategoryLandingRoute(userCat);
           navigate(
             authenticatedUser?.role === 'SUPER_ADMIN'
               ? '/dashboard/super'
               : isBusiness
-                ? '/dashboard/business'
+                ? businessLanding
                 : '/customer/dashboard',
             { replace: true }
           );
@@ -120,11 +123,13 @@ export default function LoginPage() {
             ['OWNER', 'ADMIN', 'MANAGER', 'CASHIER', 'KITCHEN', 'STAFF'].includes(authenticatedUser?.role) ||
             ['OWNER', 'ADMIN', 'MANAGER', 'CASHIER', 'KITCHEN', 'STAFF'].includes(authenticatedUser?.membershipRole);
 
+          const userCat = authenticatedUser?.businessCategory || authenticatedUser?.business?.category || (typeof window !== 'undefined' ? localStorage.getItem('klyro_business_category') : null) || 'CAFE';
+          const businessLanding = getCategoryLandingRoute(userCat);
           navigate(
             authenticatedUser?.role === 'SUPER_ADMIN'
               ? '/dashboard/super'
               : isBusiness
-                ? '/dashboard/business'
+                ? businessLanding
                 : '/customer/dashboard',
             { replace: true }
           );

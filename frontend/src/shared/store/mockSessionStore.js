@@ -130,19 +130,65 @@ const saveSession = (state) => {
       'klyro_dev_session',
       JSON.stringify({
         role: state.role,
+        businessCategory: state.businessCategory,
         modules: state.modules,
         activeBranchId: state.activeBranchId,
         isOnline: state.isOnline
       })
     );
+    if (state.businessCategory) {
+      localStorage.setItem('klyro_business_category', state.businessCategory);
+    }
   } catch (e) {}
 };
 
+const getStoredUserCategory = () => {
+  if (typeof window === 'undefined') return null;
+  try {
+    const raw = localStorage.getItem('user');
+    if (raw && raw !== 'null' && raw !== 'undefined') {
+      const u = JSON.parse(raw);
+      const cat = u?.businessCategory || u?.business?.category || u?.memberships?.[0]?.business?.category || u?.category;
+      if (cat) return String(cat).trim().toUpperCase();
+    }
+  } catch (e) {}
+  return null;
+};
+
+const getCategoryModules = (cat) => {
+  const norm = String(cat || '').toUpperCase();
+  if (norm === 'HOTEL' || norm.includes('HOTEL') || norm.includes('RESORT') || norm.includes('LODGE')) {
+    return { restaurant: false, hotel: true, retail: false, pharmacy: false, clinic: false };
+  }
+  if (norm === 'RESTAURANT' || norm.includes('REST') || norm.includes('DINE')) {
+    return { restaurant: true, hotel: false, retail: false, pharmacy: false, clinic: false };
+  }
+  if (norm === 'PHARMACY' || norm.includes('PHARM')) {
+    return { restaurant: false, hotel: false, retail: false, pharmacy: true, clinic: true };
+  }
+  if (norm === 'KIRANA' || norm === 'RETAIL' || norm.includes('KIRANA') || norm.includes('RETAIL')) {
+    return { restaurant: false, hotel: false, retail: true, pharmacy: false, clinic: false };
+  }
+  return { restaurant: true, hotel: false, retail: false, pharmacy: false, clinic: false };
+};
+
+const userCategory = getStoredUserCategory();
+const explicitCategory = typeof window !== 'undefined' ? localStorage.getItem('klyro_business_category') : null;
 const initialSaved = getStoredSession();
+
+const initialCategory = (
+  userCategory ||
+  (explicitCategory && explicitCategory !== 'CAFE' ? explicitCategory : null) ||
+  initialSaved?.businessCategory ||
+  'CAFE'
+).toUpperCase();
+
+const initialModules = getCategoryModules(initialCategory);
 
 export const useMockSessionStore = create((set, get) => ({
   role: initialSaved?.role || 'OWNER',
-  modules: initialSaved?.modules || DEFAULT_MODULES,
+  businessCategory: initialCategory,
+  modules: initialModules,
   activeBranchId: initialSaved?.activeBranchId || null,
   branches: BRANCHES,
   isOnline: initialSaved?.isOnline !== undefined ? initialSaved.isOnline : true,
@@ -175,6 +221,26 @@ export const useMockSessionStore = create((set, get) => ({
 
   setRole: (role) => {
     set({ role });
+    saveSession(get());
+  },
+
+  setBusinessCategory: (rawCategory) => {
+    const category = String(rawCategory || 'CAFE').trim().toUpperCase();
+    let tunedModules = { ...get().modules };
+    if (category === 'CAFE' || category.includes('CAFE')) {
+      tunedModules = { restaurant: true, hotel: false, retail: false, pharmacy: false, clinic: false };
+    } else if (category === 'CUSTOM') {
+      tunedModules = { restaurant: true, hotel: true, retail: true, pharmacy: true, clinic: false };
+    } else if (category === 'HOTEL' || category.includes('HOTEL')) {
+      tunedModules = { restaurant: false, hotel: true, retail: false, pharmacy: false, clinic: false };
+    } else if (category === 'PHARMACY' || category.includes('PHARMACY')) {
+      tunedModules = { restaurant: false, hotel: false, retail: false, pharmacy: true, clinic: true };
+    } else if (category === 'KIRANA' || category === 'RETAIL' || category.includes('KIRANA')) {
+      tunedModules = { restaurant: false, hotel: false, retail: true, pharmacy: false, clinic: false };
+    } else if (category === 'RESTAURANT') {
+      tunedModules = { restaurant: true, hotel: false, retail: false, pharmacy: false, clinic: false };
+    }
+    set({ businessCategory: category, modules: tunedModules });
     saveSession(get());
   },
 

@@ -3,7 +3,8 @@ dist/
 build/
 .next/
 .env
-*.env.local
+.env*.local
+**/.env
 *.env.production
 uploads/*
 !uploads/.gitkeep

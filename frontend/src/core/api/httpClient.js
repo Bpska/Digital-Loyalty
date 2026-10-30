@@ -226,4 +226,5 @@ export async function executeWithRetry(operationFn, options = {}) {
 // Aliases for clean adoption
 export const api = httpClient;
 export const apiClient = httpClient;
+export const API = httpClient;
 export default httpClient;

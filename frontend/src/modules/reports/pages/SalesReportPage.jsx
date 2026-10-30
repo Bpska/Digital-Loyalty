@@ -1,4 +1,4 @@
-import React, { useState, useMemo } from 'react';
+import React, { useState, useMemo, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import {
   TrendingUp,
@@ -18,7 +18,7 @@ import {
   CheckCircle2,
   Printer
 } from 'lucide-react';
-import { posApi } from '@/modules/reports/api/reportsApi';
+import { reportsApi } from '@/modules/reports/api/reportsApi';
 
 export default function SalesReportPage() {
   const navigate = useNavigate();
