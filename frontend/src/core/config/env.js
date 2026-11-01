@@ -20,11 +20,16 @@ const envSchema = z.object({
 
 function getRawEnv() {
   const metaEnv = typeof import.meta !== 'undefined' && import.meta.env ? import.meta.env : {};
+  let defaultApiUrl = '/api/v1';
+  if (typeof window !== 'undefined' && (window.location.hostname === 'app.heylane.in' || window.location.hostname === 'app.heylane.com')) {
+    // On production frontend subdomain, default to dedicated API subdomain
+    defaultApiUrl = metaEnv.VITE_API_URL || 'https://api.heylane.in/api/v1';
+  }
   return {
     MODE: metaEnv.MODE || 'development',
     DEV: Boolean(metaEnv.DEV),
     PROD: Boolean(metaEnv.PROD),
-    VITE_API_URL: metaEnv.VITE_API_URL || '/api/v1',
+    VITE_API_URL: metaEnv.VITE_API_URL || defaultApiUrl,
     VITE_MARKETING_SITE_URL: metaEnv.VITE_MARKETING_SITE_URL || '',
   };
 }

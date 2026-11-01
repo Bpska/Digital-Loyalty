@@ -7,11 +7,13 @@ import { useAuthStore } from '@/shared/store/authStore';
  */
 export function AuthGuard({ children, redirectTo = '/login' }) {
   const user = useAuthStore((state) => state.user);
+  const initialized = useAuthStore((state) => state.initialized);
+  const accessToken = useAuthStore((state) => state.accessToken);
   const location = useLocation();
 
-  const token = typeof window !== 'undefined' ? localStorage.getItem('accessToken') : null;
+  if (!initialized) return null;
 
-  if (!user && !token) {
+  if (!user || !accessToken) {
     return <Navigate to={redirectTo} state={{ from: location }} replace />;
   }
 

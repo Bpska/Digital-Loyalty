@@ -37,6 +37,7 @@ api.interceptors.response.use(
       if (typeof window !== 'undefined' && !window.location.pathname.includes('/login')) {
         localStorage.removeItem('heylane_superadmin_token');
         localStorage.removeItem('heylane_superadmin_user');
+        window.dispatchEvent(new Event('heylane-superadmin-session-expired'));
       }
     }
     return Promise.reject(error);

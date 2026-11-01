@@ -38,12 +38,7 @@ export default function ClientProviders({
     applyTheme();
 
     const handleAuthChanged = () => {
-      const userStr = localStorage.getItem("user");
-      const user = userStr ? JSON.parse(userStr) : null;
-      const accessToken = localStorage.getItem("accessToken");
-      
-      // Update the Zustand store directly to avoid hitting the backend in an infinite loop
-      useAuthStore.setState({ user, accessToken });
+      checkSession();
     };
 
     window.addEventListener("auth-changed", handleAuthChanged);

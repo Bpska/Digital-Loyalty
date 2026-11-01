@@ -54,6 +54,10 @@ export async function createApplication(): Promise<NestFastifyApplication> {
       }
       if (
         origins.includes(origin) ||
+        origin === 'https://app.heylane.in' ||
+        origin === 'https://api.heylane.in' ||
+        origin.endsWith('.heylane.in') ||
+        origin.endsWith('.heylane.com') ||
         (isDev && (origin.startsWith('http://localhost') || origin.startsWith('http://127.0.0.1')))
       ) {
         callback(null, true);
