@@ -98,14 +98,7 @@ export default function AppSidebar({
           loyalty: true,
           dining: true,
           settings: true,
-          hotel: true,
           restaurant: true,
-          'add-room': true,
-          'booking-list': true,
-          'hotel-loyalty': true,
-          'hotel-bill': true,
-          'feature-booking': true,
-          'hotel-config': true,
           ...parsed
         };
       }
@@ -116,14 +109,7 @@ export default function AppSidebar({
       loyalty: true,
       dining: true,
       settings: true,
-      hotel: true,
       restaurant: true,
-      'add-room': true,
-      'booking-list': true,
-      'hotel-loyalty': true,
-      'hotel-bill': true,
-      'feature-booking': true,
-      'hotel-config': true
     };
   });
 
@@ -276,7 +262,7 @@ export default function AppSidebar({
                   {panelInfo.label}
                 </span>
                 <span className="text-[9px] text-slate-400 font-medium">
-                  {activeCategory === 'CAFE' ? '5 Dedicated Sections' : activeCategory === 'HOTEL' ? '6 Dedicated Sections' : 'Vertical Mode'}
+                  {activeCategory === 'CAFE' ? '5 Dedicated Sections' : 'Vertical Mode'}
                 </span>
               </div>
             )}

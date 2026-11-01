@@ -31,6 +31,36 @@ console.log(`${YELLOW}Press Ctrl+C at any time to gracefully stop all services.$
 const isWindows = process.platform === 'win32';
 const npmCmd = isWindows ? 'npm.cmd' : 'npm';
 
+// Automatically free ports 4000 & 3000 if an orphan node process is holding them
+function freePortIfBusy(port) {
+  try {
+    if (isWindows) {
+      const output = execSync(`netstat -ano -p tcp | findstr :${port}`, {
+        encoding: 'utf8',
+        stdio: ['ignore', 'pipe', 'ignore']
+      });
+      const lines = output.trim().split('\n');
+      for (const line of lines) {
+        if (line.includes('LISTENING') || line.includes('Listen')) {
+          const parts = line.trim().split(/\s+/);
+          const pid = parts[parts.length - 1];
+          if (pid && pid !== '0' && pid !== String(process.pid)) {
+            console.log(`${YELLOW}Freeing busy port ${port} held by orphan PID ${pid}...${RESET}`);
+            try {
+              execSync(`taskkill /pid ${pid} /T /F`, { stdio: 'ignore' });
+            } catch (e) {}
+          }
+        }
+      }
+    }
+  } catch (err) {
+    // Port not in use, proceed
+  }
+}
+
+freePortIfBusy(4000);
+freePortIfBusy(3000);
+
 const processes = [];
 
 function killProcessTree(pid) {

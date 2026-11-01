@@ -23,30 +23,19 @@ import {
 } from 'lucide-react';
 import HotelNavHeader from '@/modules/hotel/components/HotelNavHeader';
 import { hotelApi } from '@/modules/hotel/api/hotelApi';
+import HotelQuickActionDrawer from '../components/HotelQuickActionDrawer';
 
 export default function BookingDetailPage() {
   const { id } = useParams();
   const navigate = useNavigate();
-  const bookingId = id || 'HTL-9402';
+  const bookingId = id;
 
-  const [booking, setBooking] = useState({
-    id: bookingId,
-    guestName: 'Hotel Guest',
-    guestPhone: '+91 98000 00000',
-    guestEmail: 'guest@example.com',
-    roomNumber: 'Auto',
-    nights: 1,
-    balanceDue: 0,
-    checkInDate: 'Today',
-    checkOutDate: 'Tomorrow',
-    status: 'CONFIRMED',
-    folioCharges: [],
-    payments: []
-  });
-
+  const [booking, setBooking] = useState(null);
+  const [error, setError] = useState('');
   const [charges, setCharges] = useState([]);
   const [payments, setPayments] = useState([]);
   const [isAddChargeOpen, setIsAddChargeOpen] = useState(false);
+  const [isQuickActionOpen, setIsQuickActionOpen] = useState(false);
   const [toastMessage, setToastMessage] = useState(null);
   const [loading, setLoading] = useState(true);
 
@@ -55,19 +44,41 @@ export default function BookingDetailPage() {
       setLoading(true);
       try {
         const res = await hotelApi.getBookingDetail(bookingId);
-        if (res) {
-          setBooking(prev => ({
-            ...prev,
-            ...res,
-            id: res.id || bookingId,
-            guestName: res.guestName || res.customer?.name || prev.guestName,
-            status: res.status || prev.status
-          }));
-          if (res.folioCharges) setCharges(res.folioCharges);
-          if (res.payments) setPayments(res.payments);
-        }
+        if (!res) throw new Error('Booking was not found.');
+        const firstRoom = res.rooms?.[0];
+        setBooking({
+          ...res,
+          id: res.id || bookingId,
+          phone: res.guestPhone || '',
+          email: res.guestEmail || '',
+          roomNumber: firstRoom?.assignment?.room?.number || 'Unassigned',
+          roomType: firstRoom?.assignment?.room?.roomType?.name || '',
+          nights: res.nightsCount || 0,
+          adults: firstRoom?.adults || 0,
+          checkInDate: String(res.checkIn || '').slice(0, 10),
+          checkOutDate: String(res.checkOut || '').slice(0, 10),
+          source: res.channel || '',
+          notes: res.specialRequests || '',
+        });
+        const folio = await hotelApi.getFolio(bookingId);
+        setCharges((folio?.charges || []).map((charge) => ({
+          id: charge.id,
+          date: String(charge.createdAt || '').slice(0, 10),
+          desc: charge.description,
+          code: '',
+          amount: Number(charge.taxableValue),
+          gst: Number(charge.taxAmount),
+          total: Number(charge.total),
+        })));
+        setPayments((folio?.payments || []).map((payment) => ({
+          id: payment.id,
+          method: payment.method,
+          ref: payment.reference || '',
+          date: String(payment.createdAt || '').slice(0, 10),
+          amount: Number(payment.amount),
+        })));
       } catch (e) {
-        console.warn('Booking detail fallback:', e);
+        setError(e?.message || 'Booking detail could not be loaded.');
       } finally {
         setLoading(false);
       }
@@ -77,10 +88,10 @@ export default function BookingDetailPage() {
 
   // New charge form state
   const [newCharge, setNewCharge] = useState({
-    desc: 'Airport Taxi Transfer (Innova Crysta)',
-    amount: '1200',
-    gst: '60',
-    code: 'SAC 996412'
+    desc: '',
+    amount: '',
+    gst: '',
+    code: ''
   });
 
   const showToast = (msg) => {
@@ -88,28 +99,43 @@ export default function BookingDetailPage() {
     setTimeout(() => setToastMessage(null), 3500);
   };
 
-  const handleAddCharge = (e) => {
+  const handleAddCharge = async (e) => {
     e.preventDefault();
-    const chargeItem = {
-      id: `fc_${Date.now()}`,
-      date: 'Today, Just now',
-      desc: newCharge.desc,
-      code: newCharge.code,
-      amount: Number(newCharge.amount),
-      gst: Number(newCharge.gst),
-      total: Number(newCharge.amount) + Number(newCharge.gst)
-    };
-    setCharges([...charges, chargeItem]);
-    showToast(`Added charge: ₹${chargeItem.total} to folio.`);
-    setIsAddChargeOpen(false);
+    try {
+      await hotelApi.addCharge(bookingId, {
+        type: 'OTHER',
+        description: newCharge.desc,
+        quantity: 1,
+        unitPrice: Number(newCharge.amount),
+        taxAmount: Number(newCharge.gst || 0),
+      });
+      const folio = await hotelApi.getFolio(bookingId);
+      setCharges((folio?.charges || []).map((charge) => ({
+        id: charge.id,
+        date: String(charge.createdAt || '').slice(0, 10),
+        desc: charge.description,
+        code: '',
+        amount: Number(charge.taxableValue),
+        gst: Number(charge.taxAmount),
+        total: Number(charge.total),
+      })));
+      showToast('Charge added to the hotel folio.');
+      setIsAddChargeOpen(false);
+    } catch (err) {
+      setError(err?.message || 'The charge could not be saved.');
+    }
   };
 
   const totalCharges = charges.reduce((acc, c) => acc + (c.total || c.amount), 0);
   const totalPaid = payments.reduce((acc, p) => acc + p.amount, 0);
   const netBalance = Math.max(0, totalCharges - totalPaid);
 
+  if (loading) return <div className="p-6">Loading booking...</div>;
+  if (!booking) return <div role="alert" className="p-6 text-rose-700">{error || 'Booking was not found.'}</div>;
+
   return (
     <div className="space-y-6 pb-12">
+      {error && <div role="alert" className="rounded-xl border border-rose-200 bg-rose-50 p-3 text-rose-800">{error}</div>}
       {/* Toast */}
       {toastMessage && (
         <div className="fixed top-20 right-8 z-50 flex items-center gap-2 rounded-xl bg-slate-900 px-4 py-3 text-sm font-semibold text-white shadow-2xl border border-teal-500/30 animate-in fade-in slide-in-from-top-4">
@@ -149,6 +175,13 @@ export default function BookingDetailPage() {
         </div>
 
         <div className="flex flex-wrap items-center gap-2">
+          <button
+            onClick={() => setIsQuickActionOpen(true)}
+            className="inline-flex items-center gap-1.5 rounded-xl bg-teal-500 hover:bg-teal-400 text-slate-900 px-3.5 py-2 text-xs font-black shadow-md transition-all"
+          >
+            <FileText className="h-4 w-4" />
+            <span>Quick Actions</span>
+          </button>
           <button
             onClick={() => showToast('Printing GRC / Form C Guest Registration Card...')}
             className="inline-flex items-center gap-1.5 rounded-xl bg-slate-800 px-3.5 py-2 text-xs font-bold text-white hover:bg-slate-700 border border-slate-700 transition-colors"
@@ -192,11 +225,11 @@ export default function BookingDetailPage() {
             <div className="space-y-2.5 text-xs">
               <div className="flex items-center justify-between">
                 <span className="text-slate-400 font-bold">Document Type:</span>
-                <span className="font-extrabold text-slate-900">{booking.idType || 'Aadhaar Card'}</span>
+                <span className="font-extrabold text-slate-900">{booking.idType || 'Not provided'}</span>
               </div>
               <div className="flex items-center justify-between">
                 <span className="text-slate-400 font-bold">Document Number:</span>
-                <span className="font-mono font-bold text-slate-900">{booking.idNumber || 'XXXX-XXXX-4819'}</span>
+                <span className="font-mono font-bold text-slate-900">{booking.idNumber || 'Not provided'}</span>
               </div>
               <div className="flex items-center justify-between">
                 <span className="text-slate-400 font-bold">Contact Phone:</span>
@@ -428,6 +461,13 @@ export default function BookingDetailPage() {
           </div>
         </div>
       )}
+      {/* Quick Action Drawer */}
+      <HotelQuickActionDrawer
+        isOpen={isQuickActionOpen}
+        onClose={() => setIsQuickActionOpen(false)}
+        booking={booking}
+        initialTab="grc"
+      />
     </div>
   );
 }

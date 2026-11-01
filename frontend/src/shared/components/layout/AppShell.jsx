@@ -42,13 +42,12 @@ export default function AppShell() {
 
   // If user is a Hotel or Restaurant business owner but currently on a generic/cafe route, route to their dedicated dashboard
   useEffect(() => {
-    if (activeCategory === 'HOTEL' || activeCategory.includes('HOTEL')) {
-      const isCafeOnlyRoute =
+    if (activeCategory === 'HOTEL' || activeCategory.includes('HOTEL') || activeCategory.includes('RESORT') || activeCategory.includes('LODGE')) {
+      const isGenericRoute =
         pathname === '/dashboard' ||
         pathname === '/dashboard/business' ||
-        pathname === '/inventory/categories' ||
-        pathname === '/inventory/items/new';
-      if (isCafeOnlyRoute) {
+        pathname === '/inventory/categories';
+      if (isGenericRoute) {
         navigate('/hotel/dashboard', { replace: true });
       }
     } else if (activeCategory === 'RESTAURANT' || activeCategory.includes('REST') || activeCategory.includes('DINE')) {

@@ -129,7 +129,7 @@ export default function AppTopBar({ onOpenMobile, onOpenCommand, onOpenNotificat
 
         {/* New Bill Button */}
         <button
-          onClick={() => navigate(activeCategory === 'HOTEL' ? '/hotel/payments' : '/pos/terminal')}
+          onClick={() => navigate('/pos/terminal')}
           className="flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-teal-600 hover:bg-teal-700 text-white text-xs font-semibold shadow-xs shadow-teal-700/20 transition-all hover:scale-[1.02]"
         >
           <Plus className="w-3.5 h-3.5 stroke-[2.5]" />

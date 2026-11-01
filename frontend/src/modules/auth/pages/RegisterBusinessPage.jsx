@@ -6,7 +6,7 @@ import {
   ShieldCheck,
   CheckCircle2,
   CreditCard,
-  Hotel,
+  ChefHat,
   Award,
   Store,
   User,
@@ -36,7 +36,6 @@ import { marketingHomeUrl } from "@/config/siteUrls";
 const CATEGORIES = [
   { id: "Restaurant", label: "Restaurant", Icon: Utensils },
   { id: "Cafe",       label: "Café",       Icon: Coffee },
-  { id: "Hotel",      label: "Hotel",      Icon: Hotel },
   { id: "Kirana",     label: "Kirana",     Icon: ShoppingBag },
   { id: "Retail",     label: "Retail",     Icon: ShoppingBag },
   { id: "Pharmacy",   label: "Pharmacy",   Icon: Pill },
@@ -252,17 +251,17 @@ export default function RegisterBusinessPage() {
 
             <div className="p-3.5 rounded-2xl bg-slate-800/60 border border-slate-700/60 backdrop-blur-sm flex items-start gap-3">
               <div className="p-2 rounded-xl bg-teal-500/20 text-teal-300 shrink-0 mt-0.5">
-                <Hotel className="w-4 h-4" />
+                <ChefHat className="w-4 h-4" />
               </div>
               <div>
                 <div className="flex items-center gap-2">
-                  <h3 className="text-xs font-bold text-white">Hotel PMS & Room Tape Chart</h3>
+                  <h3 className="text-xs font-bold text-white">Kitchen Display (KDS) & KOT</h3>
                   <span className="text-[10px] px-1.5 py-0.2 rounded bg-teal-500/20 text-teal-300 font-semibold">
-                    Live Grid
+                    Real-Time
                   </span>
                 </div>
                 <p className="text-[11px] text-slate-300 mt-0.5 leading-relaxed">
-                  Real-time occupancy matrix, 45-second digital check-in, and consolidated dining checkout folios.
+                  Instant station ticket routing, item bump progress, prep SLAs, and waiter call bell notifications.
                 </p>
               </div>
             </div>

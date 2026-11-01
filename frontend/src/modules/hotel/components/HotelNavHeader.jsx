@@ -98,6 +98,7 @@ export default function HotelNavHeader({
   subtitle,
   children,
   actionSlot,
+  showTabs = false,
 }) {
   const { pathname } = useLocation();
 
@@ -124,32 +125,6 @@ export default function HotelNavHeader({
             {actionSlot}
           </div>
         )}
-      </div>
-
-      {/* Navigation Tabs Bar */}
-      <div className="overflow-x-auto pb-1 scrollbar-thin">
-        <div className="inline-flex min-w-full md:min-w-0 p-1.5 bg-white border border-slate-200/80 rounded-2xl shadow-xs gap-1.5">
-          {HOTEL_TABS.map((tab) => {
-            const isActive = pathname === tab.href || pathname === tab.altHref || (tab.href !== '/hotel/front-desk' && pathname.startsWith(tab.href));
-            const Icon = tab.icon;
-            return (
-              <Link
-                key={tab.href}
-                to={tab.href}
-                className={cn(
-                  "flex items-center gap-2 px-3.5 py-2 rounded-xl text-xs font-bold transition-all whitespace-nowrap",
-                  isActive
-                    ? "bg-teal-600 text-white shadow-sm font-extrabold"
-                    : "text-slate-600 hover:text-slate-900 hover:bg-slate-100"
-                )}
-                title={tab.description}
-              >
-                <Icon className={cn("h-4 w-4 shrink-0", isActive ? "text-white" : "text-slate-500")} />
-                <span>{tab.label}</span>
-              </Link>
-            );
-          })}
-        </div>
       </div>
 
       {children}

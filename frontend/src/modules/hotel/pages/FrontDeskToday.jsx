@@ -22,6 +22,7 @@ import {
 } from 'lucide-react';
 import HotelNavHeader from '@/modules/hotel/components/HotelNavHeader';
 import { hotelApi } from '@/modules/hotel/api/hotelApi';
+import HotelQuickActionDrawer from '../components/HotelQuickActionDrawer';
 
 export default function FrontDeskTodayPage() {
   const [activeTab, setActiveTab] = useState('ARRIVALS');
@@ -29,6 +30,9 @@ export default function FrontDeskTodayPage() {
   const [toastMessage, setToastMessage] = useState(null);
   const [bookings, setBookings] = useState([]);
   const [loading, setLoading] = useState(true);
+  const [error, setError] = useState('');
+  const [drawerBooking, setDrawerBooking] = useState(null);
+  const [drawerTab, setDrawerTab] = useState('grc');
 
   useEffect(() => {
     async function loadBookings() {
@@ -72,7 +76,7 @@ export default function FrontDeskTodayPage() {
           setBookings(formatted);
         }
       } catch (err) {
-        console.warn('FrontDeskToday bookings fallback:', err);
+        setError(err?.message || 'Bookings could not be loaded.');
       } finally {
         setLoading(false);
       }
@@ -97,13 +101,7 @@ export default function FrontDeskTodayPage() {
       );
       showToast(`Checked in ${bookingId} to Room #${roomNumber}. Keycard issued!`);
     } catch (e) {
-      console.warn('Check in fallback:', e);
-      setBookings((prev) =>
-        prev.map((b) =>
-          (b.id === bookingId || b.actualBookingId === bookingId) ? { ...b, status: 'CHECKED_IN', roomNumber } : b
-        )
-      );
-      showToast(`Checked in ${bookingId} to Room #${roomNumber}.`);
+      setError(e?.message || 'Check-in failed. The booking was not changed.');
     }
   };
 
@@ -119,6 +117,7 @@ export default function FrontDeskTodayPage() {
 
   return (
     <div className="space-y-6 pb-12">
+      {error && <div role="alert" className="rounded-xl border border-rose-200 bg-rose-50 p-3 text-rose-800">{error}</div>}
       {/* Toast */}
       {toastMessage && (
         <div className="fixed top-20 right-8 z-50 flex items-center gap-2 rounded-xl bg-slate-900 px-4 py-3 text-sm font-semibold text-white shadow-2xl border border-teal-500/30 animate-in fade-in slide-in-from-top-4">
@@ -313,6 +312,14 @@ export default function FrontDeskTodayPage() {
                     </div>
 
                     <div className="flex items-center gap-2">
+                      <button
+                        type="button"
+                        onClick={() => { setDrawerBooking(item); setDrawerTab('grc'); }}
+                        className="rounded-xl border border-teal-200 bg-teal-50 px-3 py-2 text-xs font-bold text-teal-700 hover:bg-teal-100 transition-colors flex items-center gap-1"
+                      >
+                        <FileText className="h-3.5 w-3.5" />
+                        <span>Quick Actions</span>
+                      </button>
                       <Link
                         to={`/hotel/bookings/${item.id}`}
                         className="rounded-xl border border-slate-200 px-3 py-2 text-xs font-bold text-slate-700 hover:bg-slate-100 transition-colors"
@@ -380,6 +387,14 @@ export default function FrontDeskTodayPage() {
                       </div>
                     </div>
 
+                    <button
+                      type="button"
+                      onClick={() => { setDrawerBooking(item); setDrawerTab('claim'); }}
+                      className="rounded-xl border border-rose-200 bg-rose-50 px-3 py-2 text-xs font-bold text-rose-700 hover:bg-rose-100 transition-colors flex items-center gap-1"
+                    >
+                      <AlertTriangle className="h-3.5 w-3.5" />
+                      <span>Damage Claim</span>
+                    </button>
                     <Link
                       to={`/hotel/bookings/${item.id}/folio`}
                       className="flex items-center gap-1.5 rounded-xl bg-teal-600 px-4 py-2 text-xs font-extrabold text-white shadow-sm hover:bg-teal-500 transition-all"
@@ -451,6 +466,13 @@ export default function FrontDeskTodayPage() {
           </div>
         </div>
       )}
+      {/* Quick Action Drawer */}
+      <HotelQuickActionDrawer
+        isOpen={Boolean(drawerBooking)}
+        onClose={() => setDrawerBooking(null)}
+        booking={drawerBooking}
+        initialTab={drawerTab}
+      />
     </div>
   );
 }

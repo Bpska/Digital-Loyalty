@@ -1,5 +1,8 @@
 # Digital Loyalty Voucher SaaS
 
+For the current GitHub Actions build and VPS deployment instructions, see
+[GitHub Actions CI/CD](docs/github-actions-cicd.md).
+
 ## Project Structure
 ```
 /

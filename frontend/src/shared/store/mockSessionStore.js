@@ -57,13 +57,53 @@ export const ROLES = {
     badge: 'Front Desk',
     color: 'amber',
     permissions: [
+      'hotel:view',
       'hotel:front-desk',
       'hotel:bookings',
+      'hotel:inbox',
+      'hotel:kyc',
+      'hotel:billing',
+      'hotel:disputes',
       'hotel:housekeeping',
       'customers:view',
       'pos:access',
       'loyalty:view',
       'loyalty:checkin'
+    ]
+  },
+  NIGHT_AUDITOR: {
+    id: 'NIGHT_AUDITOR',
+    label: 'Night Auditor & Cashier',
+    badge: 'Night Auditor',
+    color: 'indigo',
+    permissions: [
+      'hotel:view',
+      'hotel:front-desk',
+      'hotel:night_audit',
+      'hotel:shift_handover',
+      'hotel:billing',
+      'billing:invoices',
+      'pos:access',
+      'hotel:bookings'
+    ]
+  },
+  HOUSEKEEPING: {
+    id: 'HOUSEKEEPING',
+    label: 'Housekeeping Supervisor',
+    badge: 'Housekeeping',
+    color: 'teal',
+    permissions: [
+      'hotel:housekeeping',
+      'hotel:maintenance'
+    ]
+  },
+  MAINTENANCE: {
+    id: 'MAINTENANCE',
+    label: 'Maintenance Technician',
+    badge: 'Maintenance',
+    color: 'slate',
+    permissions: [
+      'hotel:maintenance'
     ]
   },
   KITCHEN: {
@@ -98,7 +138,7 @@ export const BRANCHES = [];
 
 const DEFAULT_MODULES = {
   restaurant: true,
-  hotel: true,
+  hotel: false,
   retail: true,
   pharmacy: true,
   clinic: false
@@ -109,7 +149,8 @@ const DEFAULT_BADGES = {
   liveOrders: 0,
   checkins: 0,
   expiryAlerts: 0,
-  hotelPending: 0,
+  hotelPending: 3,
+  hotelInboxUnread: 1,
   unreadNotifications: 0
 };
 
@@ -176,12 +217,16 @@ const userCategory = getStoredUserCategory();
 const explicitCategory = typeof window !== 'undefined' ? localStorage.getItem('klyro_business_category') : null;
 const initialSaved = getStoredSession();
 
-const initialCategory = (
+let rawCategory = (
   userCategory ||
   (explicitCategory && explicitCategory !== 'CAFE' ? explicitCategory : null) ||
   initialSaved?.businessCategory ||
   'CAFE'
 ).toUpperCase();
+
+// Hotel business category preserved without overriding
+
+const initialCategory = rawCategory;
 
 const initialModules = getCategoryModules(initialCategory);
 
@@ -230,8 +275,8 @@ export const useMockSessionStore = create((set, get) => ({
     if (category === 'CAFE' || category.includes('CAFE')) {
       tunedModules = { restaurant: true, hotel: false, retail: false, pharmacy: false, clinic: false };
     } else if (category === 'CUSTOM') {
-      tunedModules = { restaurant: true, hotel: true, retail: true, pharmacy: true, clinic: false };
-    } else if (category === 'HOTEL' || category.includes('HOTEL')) {
+      tunedModules = { restaurant: true, hotel: false, retail: true, pharmacy: true, clinic: false };
+    } else if (category === 'HOTEL' || category.includes('HOTEL') || category.includes('RESORT') || category.includes('LODGE')) {
       tunedModules = { restaurant: false, hotel: true, retail: false, pharmacy: false, clinic: false };
     } else if (category === 'PHARMACY' || category.includes('PHARMACY')) {
       tunedModules = { restaurant: false, hotel: false, retail: false, pharmacy: true, clinic: true };

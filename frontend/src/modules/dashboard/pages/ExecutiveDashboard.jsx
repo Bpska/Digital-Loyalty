@@ -73,7 +73,7 @@ export default function ExecutiveDashboard() {
   ).toUpperCase();
 
   React.useEffect(() => {
-    if (activeCategory === 'HOTEL' || activeCategory.includes('HOTEL')) {
+    if (activeCategory === 'HOTEL' || activeCategory.includes('HOTEL') || activeCategory.includes('RESORT') || activeCategory.includes('LODGE')) {
       navigate('/hotel/dashboard', { replace: true });
     }
   }, [activeCategory, navigate]);
@@ -315,34 +315,35 @@ export default function ExecutiveDashboard() {
           </div>
         </div>
 
-        {/* Metric 2: Live Room Occupancy */}
+        {/* Metric 2: Kitchen Display (KDS) Queue */}
         <div className="bg-white rounded-3xl p-5 border border-slate-200 shadow-sm flex flex-col justify-between">
           <div className="flex items-start justify-between">
             <div>
               <span className="text-[11px] font-bold text-slate-400 uppercase tracking-wider">
-                Hotel Room Grid
+                Kitchen Display (KDS)
               </span>
               <div className="text-2xl font-black text-slate-900 tracking-tight mt-1 flex items-baseline gap-1">
-                <span>{hotelStats.occupiedRooms}</span>
-                <span className="text-sm font-normal text-slate-400">/ {hotelStats.totalRooms} Rooms</span>
+                <span>{totalKots}</span>
+                <span className="text-sm font-normal text-slate-400">Active KOTs</span>
               </div>
             </div>
-            <span className="px-2 py-0.5 rounded-full bg-teal-50 text-teal-700 font-bold text-[10px]">
-              {hotelOccupancyRate}%
+            <span className="px-2 py-0.5 rounded-full bg-amber-50 text-amber-700 font-bold text-[10px]">
+              {totalKots > 0 ? 'Cooking' : 'Idle'}
             </span>
           </div>
 
           <div className="mt-4 pt-3 border-t border-slate-100 space-y-1 text-[11px] text-slate-500">
             <div className="flex justify-between">
-              <span>RevPAR:</span>
-              <span className="font-mono font-semibold text-slate-800">₹{hotelStats.revPar.toLocaleString('en-IN')}</span>
+              <span>Kitchen Stations:</span>
+              <span className="font-mono font-semibold text-slate-800">Hot Kitchen & Bar</span>
             </div>
             <div className="flex justify-between">
-              <span>Average Daily Rate (ADR):</span>
-              <span className="font-mono font-semibold text-slate-800">₹{hotelStats.adr.toLocaleString('en-IN')}</span>
+              <span>Avg Prep Time:</span>
+              <span className="font-mono font-semibold text-slate-800">~12 mins</span>
             </div>
             <div className="flex justify-between">
-              <span>{hotelStats.pendingCheckIns} Check-ins Pending</span>
+              <span>Active Tables:</span>
+              <span className="font-mono font-semibold text-slate-800">{activeTables.length} Dining</span>
             </div>
           </div>
         </div>
@@ -652,7 +653,7 @@ export default function ExecutiveDashboard() {
             <CheckCircle2 className="w-8 h-8 text-emerald-500 mx-auto mb-1" />
             <h4 className="text-xs font-bold text-slate-800">No Pending Operational Alerts</h4>
             <p className="text-[11px] text-slate-400 leading-relaxed">
-              All shift terminals, kitchen counters, and hotel folios are balanced and running smoothly.
+              All shift terminals, kitchen counters, are balanced and running smoothly.
             </p>
           </div>
         </div>

@@ -37,19 +37,11 @@ export default function HotelDashboardPage() {
   const [loading, setLoading] = useState(true);
   const [properties, setProperties] = useState([]);
   const [selectedPropertyId, setSelectedPropertyId] = useState('');
+  const [error, setError] = useState('');
   const [stats, setStats] = useState({
-    totalRooms: 24,
-    occupiedRooms: 15,
-    vacantRooms: 7,
-    maintenanceRooms: 2,
-    todayArrivals: 6,
-    todayDepartures: 4,
-    occupancyPct: 62.5,
-    revPar: 2150,
-    adr: 3440,
-    todayRevenue: 51600,
-    vipGuestsCount: 18,
-    activeBookingsCount: 19
+    totalRooms: 0, occupiedRooms: 0, vacantRooms: 0, maintenanceRooms: 0,
+    todayArrivals: 0, todayDepartures: 0, occupancyPct: 0, revPar: null,
+    adr: null, todayRevenue: null, vipGuestsCount: null, activeBookingsCount: 0
   });
 
   useEffect(() => {
@@ -64,24 +56,28 @@ export default function HotelDashboardPage() {
           setSelectedPropertyId(propId);
 
           const ops = await hotelApi.getOperationsDashboard(propId);
-          if (ops) {
-            const tot = ops.totalRooms || 24;
-            const occ = ops.occupiedRooms || 0;
-            const vac = Math.max(0, tot - occ);
-            setStats(prev => ({
-              ...prev,
-              totalRooms: tot,
-              occupiedRooms: occ,
-              vacantRooms: vac,
-              occupancyPct: tot > 0 ? Number(((occ / tot) * 100).toFixed(1)) : 0,
-              revPar: ops.revPar || prev.revPar,
-              adr: ops.adr || prev.adr,
-              todayArrivals: ops.pendingCheckIns || prev.todayArrivals
-            }));
-          }
+          const rooms = ops?.rooms || [];
+          const occupied = rooms.filter((room) =>
+            room.assignments?.some((assignment) => assignment.status === 'ACTIVE')).length;
+          const unavailable = rooms.filter((room) => room.status === 'OUT_OF_ORDER').length;
+          const total = rooms.length;
+          setStats({
+            totalRooms: total,
+            occupiedRooms: occupied,
+            vacantRooms: Math.max(0, total - occupied - unavailable),
+            maintenanceRooms: unavailable,
+            todayArrivals: ops?.arrivals?.length || 0,
+            todayDepartures: ops?.departures?.length || 0,
+            occupancyPct: total ? Number(((occupied / total) * 100).toFixed(1)) : 0,
+            revPar: null,
+            adr: null,
+            todayRevenue: null,
+            vipGuestsCount: null,
+            activeBookingsCount: (ops?.arrivals?.length || 0) + (ops?.inHouse?.length || 0)
+          });
         }
       } catch (err) {
-        console.warn('Using default hotel PMS dashboard metrics:', err);
+        setError(err?.message || 'Hotel dashboard could not be loaded.');
       } finally {
         setLoading(false);
       }
@@ -168,10 +164,10 @@ export default function HotelDashboardPage() {
         { label: 'Loyalty Rewards Config', path: '/loyalty/settings', icon: Ticket }
       ],
       kpis: [
-        { label: 'VIP Members', value: stats.vipGuestsCount },
-        { label: 'Repeat Stay Rate', value: '42%' },
+        { label: 'VIP Members', value: stats.vipGuestsCount ?? '—' },
+        { label: 'Repeat Stay Rate', value: '?' },
         { label: 'Points Ratio', value: '1 Pt / ₹100' },
-        { label: 'Active Tier', value: 'Silver / Gold' }
+        { label: 'Active Tier', value: '?' }
       ]
     },
     {
@@ -195,10 +191,10 @@ export default function HotelDashboardPage() {
         { label: 'Tax & Invoices Ledger', path: '/billing/invoices', icon: FileText }
       ],
       kpis: [
-        { label: "Today's Collections", value: `₹${stats.todayRevenue.toLocaleString()}` },
+        { label: "Today's Collections", value: stats.todayRevenue == null ? '—' : `₹${stats.todayRevenue.toLocaleString()}` },
         { label: 'Pending Dues', value: '₹4,850' },
-        { label: 'GST Rate', value: '12% / 18%' },
-        { label: 'Tenders', value: 'UPI / Card / Cash' }
+        { label: 'GST Rate', value: '?' },
+        { label: 'Tenders', value: '?' }
       ]
     },
     {
@@ -222,8 +218,8 @@ export default function HotelDashboardPage() {
         { label: 'Hotel Performance Report', path: '/reports/hotel', icon: TrendingUp }
       ],
       kpis: [
-        { label: 'RevPAR', value: `₹${stats.revPar}` },
-        { label: 'ADR', value: `₹${stats.adr}` },
+        { label: 'RevPAR', value: stats.revPar == null ? '—' : `₹${stats.revPar}` },
+        { label: 'ADR', value: stats.adr == null ? '—' : `₹${stats.adr}` },
         { label: 'Calendar Window', value: '400 Days' },
         { label: 'Bulk Rule', value: 'Dynamic' }
       ]
@@ -259,6 +255,7 @@ export default function HotelDashboardPage() {
 
   return (
     <div className="space-y-6 pb-12 font-sans">
+      {error && <div role="alert" className="rounded-xl border border-rose-200 bg-rose-50 p-3 text-rose-800">{error}</div>}
       {/* ── Top Header Banner ── */}
       <HotelNavHeader
         title={`${user?.business?.name || 'Hotel Property'} — Operations Dashboard`}
@@ -355,15 +352,15 @@ export default function HotelDashboardPage() {
         <div className="rounded-2xl border border-slate-200 bg-white p-3.5 shadow-sm">
           <div className="text-[11px] font-semibold uppercase tracking-wider text-slate-500">Today's RevPAR</div>
           <div className="mt-1 flex items-baseline gap-1">
-            <span className="text-2xl font-black text-slate-900">₹{stats.revPar}</span>
-            <span className="text-[10px] text-slate-500 font-medium">ADR: ₹{stats.adr}</span>
+            <span className="text-2xl font-black text-slate-900">{stats.revPar == null ? '—' : `₹${stats.revPar}`}</span>
+            <span className="text-[10px] text-slate-500 font-medium">ADR: {stats.adr == null ? '—' : `₹${stats.adr}`}</span>
           </div>
         </div>
 
         <div className="rounded-2xl border border-slate-200 bg-white p-3.5 shadow-sm">
           <div className="text-[11px] font-semibold uppercase tracking-wider text-slate-500">Day Collections</div>
           <div className="mt-1 flex items-baseline gap-2">
-            <span className="text-2xl font-black text-emerald-700">₹{(stats.todayRevenue / 1000).toFixed(1)}k</span>
+            <span className="text-2xl font-black text-emerald-700">{stats.todayRevenue == null ? '—' : `₹${(stats.todayRevenue / 1000).toFixed(1)}k`}</span>
             <span className="text-[11px] font-medium text-slate-400">Settled</span>
           </div>
         </div>
