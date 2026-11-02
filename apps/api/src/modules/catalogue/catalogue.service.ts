@@ -69,78 +69,11 @@ export class CatalogueService {
 
   setup(businessId: string) {
     return this.tenantDb.forTenant(businessId, async (tx) => {
-      // 1. Ensure default units exist
-      let units = await tx.unit.findMany({ where: { businessId }, orderBy: { code: 'asc' } });
-      if (units.length === 0) {
-        const defaultUnits = [
-          { code: 'PCS', name: 'Pieces', decimalPlaces: 0 },
-          { code: 'KG', name: 'Kilograms', decimalPlaces: 3 },
-          { code: 'LTR', name: 'Litres', decimalPlaces: 2 },
-          { code: 'BOX', name: 'Box / Pack', decimalPlaces: 0 },
-          { code: 'PORTION', name: 'Portion', decimalPlaces: 0 },
-        ];
-        for (const u of defaultUnits) {
-          await tx.unit.upsert({
-            where: { businessId_code: { businessId, code: u.code } },
-            create: { id: randomUUID(), businessId, ...u },
-            update: {},
-          });
-        }
-        units = await tx.unit.findMany({ where: { businessId }, orderBy: { code: 'asc' } });
-      }
-
-      // 2. Ensure stock location exists
-      let locations = await tx.stockLocation.findMany({ where: { businessId, isActive: true }, orderBy: { name: 'asc' } });
-      if (locations.length === 0) {
-        let branch = await tx.branch.findFirst({ where: { businessId, isActive: true, deletedAt: null } });
-        if (!branch) {
-          branch = await tx.branch.create({
-            data: {
-              id: randomUUID(),
-              businessId,
-              name: 'Main Flagship Branch',
-              code: 'MAIN-01',
-              city: 'Main City',
-              state: 'State',
-              addressLine1: 'Main Market Road',
-              postalCode: '751001',
-              phone: '+919876500000',
-              isPrimary: true,
-              isActive: true,
-            },
-          });
-        }
-        await tx.stockLocation.create({
-          data: {
-            id: randomUUID(),
-            businessId,
-            branchId: branch.id,
-            name: 'Main Store',
-            kind: 'STORE',
-            isSellable: true,
-            allowNegative: false,
-          },
-        });
-        locations = await tx.stockLocation.findMany({ where: { businessId, isActive: true }, orderBy: { name: 'asc' } });
-      }
-
-      // 3. Ensure categories exist
-      let categories = await tx.itemCategory.findMany({ where: { businessId, isActive: true }, orderBy: { name: 'asc' } });
-      if (categories.length === 0) {
-        const defaultCats = ['General', 'Beverages', 'Food & Snacks', 'Pharmaceuticals', 'Household'];
-        for (const catName of defaultCats) {
-          await tx.itemCategory.create({
-            data: { id: randomUUID(), businessId, name: catName, isActive: true },
-          });
-        }
-        categories = await tx.itemCategory.findMany({ where: { businessId, isActive: true }, orderBy: { name: 'asc' } });
-      }
-
       return {
-        units,
+        units: await tx.unit.findMany({ where: { businessId }, orderBy: { code: 'asc' } }),
         taxRates: await tx.taxRate.findMany({ where: { OR: [{ businessId }, { businessId: null }], effectiveTo: null }, orderBy: { rate: 'asc' } }),
-        categories,
-        locations,
+        categories: await tx.itemCategory.findMany({ where: { businessId, isActive: true }, orderBy: { name: 'asc' } }),
+        locations: await tx.stockLocation.findMany({ where: { businessId, isActive: true }, orderBy: { name: 'asc' } }),
         terminals: await tx.billingTerminal.findMany({ where: { businessId, isActive: true }, orderBy: { name: 'asc' } }),
         packs: await tx.businessIndustryPack.findMany({ where: { businessId, enabled: true } }),
       };
@@ -149,7 +82,7 @@ export class CatalogueService {
 
   listCategories(businessId: string) {
     return this.tenantDb.forTenant(businessId, async (tx) => {
-      let categories = await tx.itemCategory.findMany({
+      return tx.itemCategory.findMany({
         where: { businessId, isActive: true },
         include: {
           _count: { select: { items: true } },
@@ -157,30 +90,6 @@ export class CatalogueService {
         orderBy: { name: 'asc' },
       });
 
-      if (categories.length === 0) {
-        const defaultCats = [
-          'Espresso & Hot Brews',
-          'Cold Coffee & Frappes',
-          'Artisan Bakery & Croissants',
-          'Sandwiches & Wraps',
-          'Desserts & Cakes',
-          'Beverages & Shakes',
-        ];
-        for (const catName of defaultCats) {
-          await tx.itemCategory.create({
-            data: { id: randomUUID(), businessId, name: catName, isActive: true },
-          });
-        }
-        categories = await tx.itemCategory.findMany({
-          where: { businessId, isActive: true },
-          include: {
-            _count: { select: { items: true } },
-          },
-          orderBy: { name: 'asc' },
-        });
-      }
-
-      return categories;
     });
   }
 
@@ -202,6 +111,19 @@ export class CatalogueService {
         },
       });
     });
+  }
+
+  updateCategory(businessId: string, id: string, name: string, parentId?: string | null) {
+    const trimmedName = name?.trim();
+    if (!trimmedName) {
+      throw new DomainException(ErrorCode.VALIDATION_FAILED, 'Category name is required', HttpStatus.BAD_REQUEST);
+    }
+    return this.tenantDb.forTenant(businessId, (tx) =>
+      tx.itemCategory.update({
+        where: { id, businessId },
+        data: { name: trimmedName, ...(parentId === undefined ? {} : { parentId }) },
+      }),
+    );
   }
 
   deleteCategory(businessId: string, id: string) {

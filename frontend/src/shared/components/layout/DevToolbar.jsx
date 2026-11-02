@@ -39,6 +39,8 @@ export default function DevToolbar() {
   const currentBranch = branches.find((b) => b.id === activeBranchId) || branches[0];
   const activeVertical = (businessCategory || 'CAFE').toUpperCase();
 
+  if (!import.meta.env.DEV) return null;
+
   return (
     <div className="fixed bottom-3 right-3 z-50 print:hidden font-sans">
       {/* Minimized Pill */}

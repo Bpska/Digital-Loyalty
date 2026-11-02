@@ -28,7 +28,7 @@ export default function HotelMaintenancePage() {
   // New ticket modal
   const [showTicketModal, setShowTicketModal] = useState(false);
   const [ticketForm, setTicketForm] = useState({
-    roomNumber: '104',
+    roomNumber: '',
     issueDescription: '',
     severity: 'MEDIUM',
     isOutOfOrder: false,
@@ -39,10 +39,10 @@ export default function HotelMaintenancePage() {
   // New lost & found modal
   const [showLfModal, setShowLfModal] = useState(false);
   const [lfForm, setLfForm] = useState({
-    roomNumber: '101',
+    roomNumber: '',
     itemName: '',
-    locationFound: 'Bedside Table',
-    foundBy: 'Housekeeping',
+    locationFound: '',
+    foundBy: '',
   });
 
   const [notification, setNotification] = useState(null);
@@ -119,22 +119,13 @@ export default function HotelMaintenancePage() {
     e.preventDefault();
     try {
       await hotelApi.createLostFound(lfForm);
-      setLostFoundItems((prev) => [
-        {
-          id: 'lf-' + Date.now(),
-          ...lfForm,
-          status: 'FOUND',
-          guestName: null,
-          guestPhone: null,
-        },
-        ...prev,
-      ]);
+      await loadData();
       setShowLfModal(false);
       setLfForm({
-        roomNumber: '101',
+        roomNumber: '',
         itemName: '',
-        locationFound: 'Bedside Table',
-        foundBy: 'Housekeeping',
+        locationFound: '',
+        foundBy: '',
       });
       showNotice('Lost item cataloged into register successfully!');
     } catch (err) {
@@ -143,21 +134,7 @@ export default function HotelMaintenancePage() {
   };
 
   const handleClaimLostFound = (id, itemName) => {
-    const guestName = prompt(`Enter Guest Name claiming "${itemName}":`, 'Capt. Vikramaditya Rath');
-    if (!guestName) return;
-    setLostFoundItems((prev) =>
-      prev.map((item) =>
-        item.id === id
-          ? {
-              ...item,
-              status: 'CLAIMED',
-              guestName,
-              claimedAt: new Date().toISOString().replace('T', ' ').substring(0, 16),
-            }
-          : item
-      )
-    );
-    showNotice(`Item handover recorded to guest ${guestName}.`);
+    showNotice('Lost item claim updates are unavailable until the hotel API supports them.');
   };
 
   return (

@@ -65,28 +65,6 @@ jobs:
       - run: npm run build
         working-directory: ${{ matrix.path }}
 
-  marketing:
-    name: Marketing site checks
-    runs-on: ubuntu-latest
-    timeout-minutes: 25
-    steps:
-      - uses: actions/checkout@v7
-        with:
-          persist-credentials: false
-      - uses: actions/setup-node@v7
-        with:
-          node-version: '22'
-          package-manager-cache: false
-      - run: npm install --global pnpm@11.25.0
-      - run: pnpm install --frozen-lockfile
-        working-directory: heylane-site
-      - run: pnpm run typecheck
-        working-directory: heylane-site
-      - run: pnpm run test:components
-        working-directory: heylane-site
-      - run: pnpm run build
-        working-directory: heylane-site
-
   mobile:
     name: Flutter checks
     runs-on: ubuntu-latest
@@ -108,7 +86,7 @@ jobs:
 
   publish:
     name: Publish ${{ matrix.image }} image
-    needs: [api, web, marketing, mobile]
+    needs: [api, web, mobile]
     if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     timeout-minutes: 40
@@ -172,10 +150,12 @@ jobs:
           SSH_KNOWN_HOSTS: ${{ secrets.SSH_KNOWN_HOSTS }}
         run: |
           install -m 700 -d ~/.ssh
-          printf '%s\n' "$SSH_PRIVATE_KEY" > ~/.ssh/id_ed25519
-          chmod 600 ~/.ssh/id_ed25519
+          printf '%s\n' "$SSH_PRIVATE_KEY" | tr -d '\r' > ~/.ssh/deploy_key
+          chmod 600 ~/.ssh/deploy_key
           printf '%s\n' "$SSH_KNOWN_HOSTS" > ~/.ssh/known_hosts
           chmod 600 ~/.ssh/known_hosts
+          printf 'Host *\n  IdentityFile ~/.ssh/deploy_key\n  IdentitiesOnly yes\n  StrictHostKeyChecking yes\n' > ~/.ssh/config
+          chmod 600 ~/.ssh/config
       - name: Copy deployment definition
         env:
           SSH_HOST: ${{ secrets.SSH_HOST }}

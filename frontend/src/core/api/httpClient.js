@@ -186,9 +186,15 @@ httpClient.interceptors.response.use(
           refreshResponse.data?.accessToken ||
           refreshResponse.data?.token ||
           refreshResponse.data?.data?.accessToken;
+        const newRefreshToken =
+          refreshResponse.data?.refreshToken ||
+          refreshResponse.data?.data?.refreshToken;
 
         if (newAccessToken) {
           setAuthAccessToken(newAccessToken);
+          if (newRefreshToken && typeof window !== 'undefined') {
+            localStorage.setItem('refreshToken', newRefreshToken);
+          }
           if (originalRequest.headers) {
             originalRequest.headers.Authorization = `Bearer ${newAccessToken}`;
           }

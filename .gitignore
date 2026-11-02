@@ -19,3 +19,11 @@ prisma/migrations/
 *.pem
 
 testsprite_tests\tmp\config.json
+
+# SSH deploy keys (never commit)
+private
+private.pub
+*.pem
+id_rsa*
+id_ed25519*
+heylane_deploy*

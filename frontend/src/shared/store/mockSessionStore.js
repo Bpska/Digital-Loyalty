@@ -1,4 +1,5 @@
 import { create } from 'zustand';
+import { useAuthStore } from './authStore';
 
 export const ROLES = {
   OWNER: {
@@ -231,7 +232,7 @@ const initialCategory = rawCategory;
 const initialModules = getCategoryModules(initialCategory);
 
 export const useMockSessionStore = create((set, get) => ({
-  role: initialSaved?.role || 'OWNER',
+  role: import.meta.env.DEV ? (initialSaved?.role || 'STAFF') : 'STAFF',
   businessCategory: initialCategory,
   modules: initialModules,
   activeBranchId: initialSaved?.activeBranchId || null,
@@ -265,7 +266,10 @@ export const useMockSessionStore = create((set, get) => ({
   },
 
   setRole: (role) => {
-    set({ role });
+    const authenticatedRole = useAuthStore.getState().user?.membershipRole;
+    const nextRole = import.meta.env.DEV ? role : authenticatedRole;
+    if (!nextRole || !ROLES[nextRole]) return;
+    set({ role: nextRole });
     saveSession(get());
   },
 

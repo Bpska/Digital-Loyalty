@@ -5,6 +5,7 @@ import AppShell from '@/shared/components/layout/AppShell';
 import PosLayout from '@/shared/components/layout/PosLayout';
 import FullscreenLayout from '@/shared/components/layout/FullscreenLayout';
 import AuthLayout from '@/shared/components/layout/AuthLayout';
+import { AuthGuard } from '@/app/routes/guards/AuthGuard';
 
 import { getAuthRoutes } from '@/modules/auth/routes';
 import { getPosStandaloneRoutes, getPosRoutes } from '@/modules/pos/routes';
@@ -39,9 +40,11 @@ export function getKlyroRoutes() {
       {/* ──────────────── 2. DEDICATED POS TERMINAL LAYOUT ──────────────── */}
       <Route
         element={
-          <ErrorBoundary>
-            <PosLayout />
-          </ErrorBoundary>
+          <AuthGuard requireBusiness>
+            <ErrorBoundary>
+              <PosLayout />
+            </ErrorBoundary>
+          </AuthGuard>
         }
       >
         {getPosStandaloneRoutes()}
@@ -51,9 +54,11 @@ export function getKlyroRoutes() {
       {/* ──────────────── 3. FULLSCREEN KDS & TAPE CHART LAYOUT ──────────── */}
       <Route
         element={
-          <ErrorBoundary>
-            <FullscreenLayout />
-          </ErrorBoundary>
+          <AuthGuard requireBusiness>
+            <ErrorBoundary>
+              <FullscreenLayout />
+            </ErrorBoundary>
+          </AuthGuard>
         }
       >
         {getRestaurantFullscreenRoutes()}
@@ -62,9 +67,11 @@ export function getKlyroRoutes() {
       {/* ──────────────── 4. MAIN APP SHELL LAYOUT ──────────────── */}
       <Route
         element={
-          <ErrorBoundary>
-            <AppShell />
-          </ErrorBoundary>
+          <AuthGuard requireBusiness>
+            <ErrorBoundary>
+              <AppShell />
+            </ErrorBoundary>
+          </AuthGuard>
         }
       >
         {getDashboardRoutes()}

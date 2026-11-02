@@ -1,6 +1,5 @@
 import React, { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { commandPaletteSearchData } from '../data/settingsMockData';
 import { settingsApi } from '@/modules/settings/api/settingsApi';
 
 export default function CommandPalettePage() {
@@ -8,7 +7,7 @@ export default function CommandPalettePage() {
   const [query, setQuery] = useState('');
   const [filterType, setFilterType] = useState('all'); // 'all' | 'invoice' | 'item' | 'guest' | 'booking' | 'quick-action'
   const [selectedIndex, setSelectedIndex] = useState(0);
-  const [searchItems, setSearchItems] = useState(commandPaletteSearchData);
+  const [searchItems, setSearchItems] = useState([]);
 
   useEffect(() => {
     async function loadLiveEntities() {
@@ -26,7 +25,7 @@ export default function CommandPalettePage() {
             id: item.id,
             type: 'item',
             title: item.name,
-            subtitle: `SKU: ${item.sku || item.shortName || item.id.slice(0, 8)} • Price: ₹${item.mrp || 100}`,
+            subtitle: `SKU: ${item.sku || item.shortName || item.id.slice(0, 8)} • Price: ₹${item.mrp ?? 'Unavailable'}`,
             badge: 'Live Catalogue',
             icon: 'inventory_2',
             action: '/inventory/stock'
@@ -39,7 +38,7 @@ export default function CommandPalettePage() {
             id: b.id,
             type: 'booking',
             title: b.guestName || `Booking #${b.id}`,
-            subtitle: `Room: ${b.roomNumber || 'Assigned'} • Status: ${b.status || 'Active'}`,
+            subtitle: `Room: ${b.roomNumber || 'Unassigned'} • Status: ${b.status || 'Unavailable'}`,
             badge: 'Live Hotel PMS',
             icon: 'hotel',
             action: `/hotel/bookings/${b.id}`
@@ -52,7 +51,7 @@ export default function CommandPalettePage() {
             id: inv.id,
             type: 'invoice',
             title: `Invoice #${inv.docNo || inv.id.slice(0, 8)}`,
-            subtitle: `Amount: ₹${inv.grandTotal || 0} • ${inv.paymentMethod || 'PAID'}`,
+            subtitle: `Amount: ₹${inv.grandTotal ?? 'Unavailable'} • ${inv.paymentMethod || 'Unknown'}`,
             badge: 'Live Billing',
             icon: 'receipt_long',
             action: '/billing/invoices'
@@ -60,7 +59,7 @@ export default function CommandPalettePage() {
         });
 
         if (extra.length > 0) {
-          setSearchItems([...extra, ...commandPaletteSearchData]);
+          setSearchItems(extra);
         }
       } catch (err) {
         console.warn('Live command palette entities fallback:', err);
@@ -219,7 +218,7 @@ export default function CommandPalettePage() {
               }`}
             >
               <span>All Results</span>
-              <span className="text-[10px] opacity-80">{commandPaletteSearchData.length}</span>
+              <span className="text-[10px] opacity-80">{searchItems.length}</span>
             </button>
             <button
               onClick={() => { setFilterType('invoice'); setSelectedIndex(0); }}
