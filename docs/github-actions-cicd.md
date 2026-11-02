@@ -79,10 +79,10 @@ already holds production data, migrate or point the deployment to the existing
 data before the first run. Back up the database before changing deployments.
 Do not run the old root `docker-compose.yml`: its backend build path is stale.
 
-The containers listen only on `127.0.0.1:6003` (API) and
-`127.0.0.1:3004` (panel). Configure your host Nginx or another HTTPS
+The containers listen only on `127.0.0.1:6003` (API, `API_PORT`) and
+`127.0.0.1:6004` (panel, `PANEL_PORT`; both overridable in `/opt/heylane/.env`). Configure your host Nginx or another HTTPS
 reverse proxy to forward the API domain to `http://127.0.0.1:6003` and
-the panel domain to `http://127.0.0.1:3004`. The panel's Nginx container
+the panel domain to `http://127.0.0.1:6004`. The panel's Nginx container
 proxies `/api/` to the API container, so its build uses
 `VITE_API_URL=/api/v1`. Point DNS and TLS certificates at the VPS.
 
