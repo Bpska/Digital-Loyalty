@@ -4,8 +4,8 @@ The workflow is in [.github/workflows/pipeline.yml](../.github/workflows/pipelin
 It checks every pull request and every push to `dev` or `main`. A successful
 `main` run publishes two commit-tagged images to GitHub Container Registry:
 `ghcr.io/<owner>/<repo>/api:<commit-sha>` and
-`ghcr.io/<owner>/<repo>/hotel-panel:<commit-sha>`. A manual run on `main`
-with **deploy = true** also deploys those images to a Linux VPS.
+`ghcr.io/<owner>/<repo>/hotel-panel:<commit-sha>` and then deploys them to
+a Linux VPS. A manual run on `main` with **deploy = true** redeploys.
 
 ## What is checked
 
@@ -92,9 +92,10 @@ proxies `/api/` to the API container, so its build uses
    must pass before merging to `main`.
 2. Merge to `main`. The workflow repeats checks and publishes images tagged
    with the exact commit SHA. See the **Packages** page for the images.
-3. For production, open **Actions → CI and delivery → Run workflow**. Choose
-   `main`, set **deploy** to `true`, and start the run. Approve the
-   `production` environment if a reviewer is configured. The deploy job
+3. The deploy job then runs automatically (approve the `production`
+   environment if a reviewer is configured). To redeploy without a new
+   commit, open **Actions → CI and delivery → Run workflow**, choose `main`
+   and set **deploy** to `true`. The deploy job
    copies [compose.production.yml](../deploy/compose.production.yml), pulls the
    images, applies Prisma migrations, starts the API and panel, then checks
    `/api/v1/health/ready` and the panel home page.
