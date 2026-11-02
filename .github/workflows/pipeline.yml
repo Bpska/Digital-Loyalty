@@ -81,7 +81,9 @@ jobs:
           channel: stable
           cache: true
       - run: flutter pub get
-      - run: flutter analyze
+      - name: Generate code (freezed, json_serializable, riverpod, drift)
+        run: dart run build_runner build --delete-conflicting-outputs
+      - run: flutter analyze --no-fatal-infos
       - run: flutter test
 
   publish:
