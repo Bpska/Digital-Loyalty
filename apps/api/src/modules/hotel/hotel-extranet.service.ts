@@ -1,4 +1,4 @@
-import { HttpStatus, Injectable } from '@nestjs/common';
+import { HttpStatus, Injectable, NotImplementedException } from '@nestjs/common';
 import { v7 as uuidv7 } from 'uuid';
 import { DomainException } from '../../common/errors/domain.exception';
 import { ErrorCode } from '../../common/errors/error-codes';
@@ -348,6 +348,8 @@ export class HotelExtranetService {
 
   async updateKycStatus(businessId: string, id: string, dto: UpdateKycStatusDto, actorName: string) {
     return this.db.forTenant(businessId, async (tx) => {
+      const record = await tx.hotelGuestKycRecord.findFirst({ where: { id, property: { businessId } }, select: { id: true } });
+      if (!record) throw new DomainException(ErrorCode.RESOURCE_NOT_FOUND, 'KYC record not found', HttpStatus.NOT_FOUND);
       return tx.hotelGuestKycRecord.update({
         where: { id },
         data: {
@@ -452,6 +454,8 @@ export class HotelExtranetService {
 
   async replyReview(businessId: string, id: string, dto: ReplyReviewDto) {
     return this.db.forTenant(businessId, async (tx) => {
+      const review = await tx.hotelPropertyReview.findFirst({ where: { id, property: { businessId } }, select: { id: true } });
+      if (!review) throw new DomainException(ErrorCode.RESOURCE_NOT_FOUND, 'Review not found', HttpStatus.NOT_FOUND);
       return tx.hotelPropertyReview.update({
         where: { id },
         data: {
@@ -464,6 +468,8 @@ export class HotelExtranetService {
 
   async reportReview(businessId: string, id: string, dto: ReportReviewDto) {
     return this.db.forTenant(businessId, async (tx) => {
+      const review = await tx.hotelPropertyReview.findFirst({ where: { id, property: { businessId } }, select: { id: true } });
+      if (!review) throw new DomainException(ErrorCode.RESOURCE_NOT_FOUND, 'Review not found', HttpStatus.NOT_FOUND);
       return tx.hotelPropertyReview.update({
         where: { id },
         data: {
@@ -488,6 +494,10 @@ export class HotelExtranetService {
   async markNoShow(businessId: string, propertyId: string | undefined, dto: MarkNoShowDto) {
     return this.db.forTenant(businessId, async (tx) => {
       const propId = await this.getActivePropertyId(tx, businessId, propertyId);
+      const booking = await tx.hotelBooking.findFirst({ where: { id: dto.bookingId, businessId, propertyId: propId }, select: { id: true, status: true } });
+      if (!booking) throw new DomainException(ErrorCode.RESOURCE_NOT_FOUND, 'Booking not found', HttpStatus.NOT_FOUND);
+      if (booking.status !== 'CONFIRMED') throw new DomainException(ErrorCode.VALIDATION_FAILED, 'Only confirmed bookings can be marked no-show', HttpStatus.CONFLICT);
+      await tx.hotelBooking.update({ where: { id: booking.id }, data: { status: 'NO_SHOW' } });
       const claim = await tx.hotelBookingDisputeClaim.create({
         data: {
           id: uuidv7(),
@@ -500,11 +510,6 @@ export class HotelExtranetService {
         },
       });
 
-      await tx.hotelBooking.update({
-        where: { id: dto.bookingId },
-        data: { status: 'NO_SHOW' as any },
-      }).catch(() => null);
-
       return claim;
     });
   }
@@ -512,6 +517,8 @@ export class HotelExtranetService {
   async createDamageClaim(businessId: string, propertyId: string | undefined, dto: CreateDamageClaimDto) {
     return this.db.forTenant(businessId, async (tx) => {
       const propId = await this.getActivePropertyId(tx, businessId, propertyId);
+      const booking = await tx.hotelBooking.findFirst({ where: { id: dto.bookingId, businessId, propertyId: propId }, select: { id: true } });
+      if (!booking) throw new DomainException(ErrorCode.RESOURCE_NOT_FOUND, 'Booking not found', HttpStatus.NOT_FOUND);
       return tx.hotelBookingDisputeClaim.create({
         data: {
           id: uuidv7(),
@@ -529,46 +536,8 @@ export class HotelExtranetService {
   }
 
   // ── M17 OPERATIONS & RBAC ───────────────────────────────────────
-  async executeNightAudit(businessId: string, propertyId: string | undefined, dto: ExecuteNightAuditDto, userId: string) {
-    return this.db.forTenant(businessId, async (tx) => {
-      const propId = await this.getActivePropertyId(tx, businessId, propertyId);
-      const auditDate = new Date(dto.businessDate);
-
-      return tx.hotelNightAuditLog.upsert({
-        where: {
-          propertyId_businessDate: {
-            propertyId: propId,
-            businessDate: auditDate,
-          },
-        },
-        create: {
-          id: uuidv7(),
-          propertyId: propId,
-          businessDate: auditDate,
-          totalRevenue: 54200,
-          roomRevenue: 48500,
-          taxCollected: 5700,
-          arrivalsProcessed: 6,
-          departuresSettled: 4,
-          noShowsProcessed: 1,
-          isLocked: true,
-          lockedBy: userId,
-          lockedAt: new Date(),
-          summaryJson: {
-            auditStatus: 'COMPLETED',
-            step1PendingArrivalsResolved: true,
-            step2OverdueDeparturesSettled: true,
-            step3NightlyTariffPosted: dto.postNightlyTariff ?? true,
-            step4DateLocked: true,
-          },
-        },
-        update: {
-          isLocked: true,
-          lockedBy: userId,
-          lockedAt: new Date(),
-        },
-      });
-    });
+  async executeNightAudit(_businessId: string, _propertyId: string | undefined, _dto: ExecuteNightAuditDto, _userId: string) {
+    throw new NotImplementedException('Night audit is unavailable until booking and folio totals are reconciled.');
   }
 
   async getNightAuditLogs(businessId: string, propertyId?: string) {

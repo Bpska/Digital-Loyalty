@@ -7,23 +7,23 @@ import { apiClient, safeApiCall } from '@/shared/api/client';
 
 export const restaurantApi = {
   // ── Floor Plan & Tables ───────────────────────────────────────────
-  getFloorPlan: () => safeApiCall(() => apiClient.get('/business/restaurant/setup'), null),
+  getFloorPlan: (branchId) => apiClient.get('/business/restaurant/setup', { params: { branchId } }),
 
   // ── Kitchen Display System (KDS) ─────────────────────────────────
-  getKitchenTickets: () => safeApiCall(() => apiClient.get('/business/restaurant/kitchen'), []),
+  getKitchenTickets: (branchId) => apiClient.get('/business/restaurant/kitchen', { params: { branchId } }),
   updateTicketStationStatus: (ticketId, status) =>
-    apiClient.patch(`/business/restaurant/kitchen/${ticketId}/status`, { status }),
+    apiClient.post(`/business/restaurant/kitchen/${ticketId}/status`, { status }),
 
   // ── Orders ────────────────────────────────────────────────────────
   createTableOrder: (order) => apiClient.post('/business/restaurant/orders', order),
 
   // ── Modifiers & Recipes ───────────────────────────────────────────
   getModifierGroups: () => safeApiCall(() => apiClient.get('/business/restaurant/modifier-groups'), []),
-  getRecipes: () => safeApiCall(() => apiClient.get('/business/restaurant/recipes'), []),
+  getRecipes: () => apiClient.get('/business/restaurant/recipes'),
   createRecipe: (recipe) => apiClient.post('/business/restaurant/recipes', recipe),
 
   // ── Menu Items (restaurant calls backend API directly) ──
-  getItems: (params = {}) => safeApiCall(() => apiClient.get('/business/catalogue/items', { params }), []),
+  getItems: (params = {}) => apiClient.get('/business/catalogue/items', { params }),
   getMenuItems: async (params = {}) => {
     const res = await apiClient.get('/business/catalogue/items', { params: { ...params, type: 'menu' } });
     return res?.data ?? res ?? [];

@@ -29,77 +29,6 @@ import {
 } from 'lucide-react';
 import { inventoryApi } from '../api/inventoryApi';
 
-const DEFAULT_SAMPLE_CATEGORIES = [
-  {
-    id: 'cat-001',
-    code: 'CAT-001',
-    name: 'Coffee & Hot Beverages',
-    icon: '☕',
-    image: '',
-    description:
-      'A collection of freshly prepared hot coffee and hot beverages, including Espresso, Cappuccino, Latte, Americano, and Hot Chocolate.',
-    parentId: null,
-    parentName: 'None (Main Category)',
-    displayOrder: 1,
-    isActive: true,
-    availableChannels: ['Dine-in', 'Takeaway', 'Online Ordering'],
-    createdAt: '2026-10-27T08:30:00.000Z',
-    updatedAt: '2026-10-27T08:30:00.000Z',
-    _count: { items: 6 }
-  },
-  {
-    id: 'cat-002',
-    code: 'CAT-002',
-    name: 'Cold Brews & Frappes',
-    icon: '🥤',
-    image: '',
-    description:
-      'Slow-steeped 16-hour cold brews, blended ice frappes, and flavored iced coffees.',
-    parentId: null,
-    parentName: 'None (Main Category)',
-    displayOrder: 2,
-    isActive: true,
-    availableChannels: ['Dine-in', 'Takeaway', 'Online Ordering'],
-    createdAt: '2026-10-27T09:15:00.000Z',
-    updatedAt: '2026-10-27T09:15:00.000Z',
-    _count: { items: 4 }
-  },
-  {
-    id: 'cat-003',
-    code: 'CAT-003',
-    name: 'Artisan Bakery & Croissants',
-    icon: '🥐',
-    image: '',
-    description:
-      'Freshly baked pure butter croissants, pain au chocolat, sourdough loaves, and cinnamon rolls.',
-    parentId: null,
-    parentName: 'None (Main Category)',
-    displayOrder: 3,
-    isActive: true,
-    availableChannels: ['Dine-in', 'Takeaway'],
-    createdAt: '2026-10-27T10:00:00.000Z',
-    updatedAt: '2026-10-27T10:00:00.000Z',
-    _count: { items: 5 }
-  },
-  {
-    id: 'cat-004',
-    code: 'CAT-004',
-    name: 'Gourmet Sandwiches & Toasties',
-    icon: '🥪',
-    image: '',
-    description:
-      'Warm toasted paninis, herb sourdough toasties, wraps, and savory cafe bites.',
-    parentId: null,
-    parentName: 'None (Main Category)',
-    displayOrder: 4,
-    isActive: true,
-    availableChannels: ['Dine-in', 'Takeaway', 'Online Ordering'],
-    createdAt: '2026-10-27T11:20:00.000Z',
-    updatedAt: '2026-10-27T11:20:00.000Z',
-    _count: { items: 3 }
-  }
-];
-
 export default function AddCategoryPage() {
   const navigate = useNavigate();
 
@@ -161,14 +90,11 @@ export default function AddCategoryPage() {
         }));
         setCategories(normalized);
       } else {
-        setCategories(DEFAULT_SAMPLE_CATEGORIES);
-        try {
-          localStorage.setItem('klyro_item_categories', JSON.stringify(DEFAULT_SAMPLE_CATEGORIES));
-        } catch {}
+        setCategories([]);
       }
     } catch (err) {
-      console.warn('Error loading categories:', err);
-      setCategories(DEFAULT_SAMPLE_CATEGORIES);
+      setCategories([]);
+      setErrorMessage(err?.message || 'Could not load categories.');
     } finally {
       setLoading(false);
     }
@@ -299,22 +225,11 @@ export default function AddCategoryPage() {
     try {
       if (isEditing && editingId) {
         await inventoryApi.updateCategory(editingId, payload);
-        setCategories((prev) =>
-          prev.map((c) => (c.id === editingId ? { ...c, ...payload } : c))
-        );
-        showToast(`Category "${payload.code} - ${categoryName}" updated successfully!`);
       } else {
-        const saved = await inventoryApi.createCategory(payload);
-        setCategories((prev) => [
-          {
-            ...payload,
-            id: saved.id || `cat-${Date.now()}`,
-            _count: { items: 0 }
-          },
-          ...prev
-        ]);
-        showToast(`New category "${payload.code} - ${categoryName}" added to Café panel!`);
+        await inventoryApi.createCategory(payload);
       }
+      await loadCategories();
+      showToast('Category saved.');
       setIsModalOpen(false);
     } catch (err) {
       setErrorMessage(err?.message || 'Could not save category');

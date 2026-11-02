@@ -14,7 +14,7 @@ export const customersApi = {
   getCustomerProfile: (id) => safeApiCall(() => apiClient.get(`/customer/profile/${id}`), null),
 
   // ── Loyalty Wallets (customer view of loyalty data) ───────────────
-  getLoyaltyWallets: () => safeApiCall(() => apiClient.get('/business/phase7/loyalty/wallets'), []),
+  getLoyaltyWallets: () => apiClient.get('/business/phase7/loyalty/wallets'),
   adjustLoyalty: (payload) => safeApiCall(() => apiClient.post('/business/loyalty/adjust', payload), null),
 
   // ── Points & History ──────────────────────────────────────────────

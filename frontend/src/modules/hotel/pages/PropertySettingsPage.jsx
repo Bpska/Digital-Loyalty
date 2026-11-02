@@ -23,7 +23,7 @@ const EMPTY_HOTEL_PROPERTY = {
   starRating: 3,
   gstin: '',
   pan: '',
-  hsnSac: '996311',
+  hsnSac: '',
   address: '',
   phone: '',
   frontDeskPhone: '',
@@ -36,11 +36,7 @@ const EMPTY_HOTEL_PROPERTY = {
   wifiPassword: '',
   totalRooms: 0,
   floorsCount: 1,
-  taxSlabs: [
-    { threshold: 'Below ₹1,000/night', gstRate: '0%' },
-    { threshold: '₹1,001 to ₹7,500/night', gstRate: '12% (6% CGST + 6% SGST)' },
-    { threshold: 'Above ₹7,500/night', gstRate: '18% (9% CGST + 9% SGST)' }
-  ]
+  taxSlabs: []
 };
 
 export default function PropertySettingsPage() {
@@ -94,7 +90,24 @@ export default function PropertySettingsPage() {
 
   const handleSave = async (e) => {
     e.preventDefault();
-    showToast('Hotel property policies and GST settings saved successfully to database!');
+    if (!propertyId) {
+      showToast('Select a property before saving.');
+      return;
+    }
+    try {
+      await hotelApi.updateProperty(propertyId, {
+        name: form.name,
+        starRating: Number(form.starRating),
+        gstin: form.gstin,
+        checkInTime: form.checkInTime,
+        checkOutTime: form.checkOutTime,
+        contactPhone: form.phone,
+        contactEmail: form.email,
+      });
+      showToast('Supported property settings saved.');
+    } catch (error) {
+      showToast(error?.message || 'Could not save property settings.');
+    }
   };
 
   return (

@@ -15,13 +15,17 @@ export default function AppShell() {
   const [notificationsOpen, setNotificationsOpen] = useState(false);
   const { pathname } = useLocation();
   const navigate = useNavigate();
-  const { checkAccess, loadBranches, businessCategory, setBusinessCategory } = useMockSessionStore();
+  const { checkAccess, loadBranches, businessCategory, setBusinessCategory, setRole } = useMockSessionStore();
   const { user, fetchCurrentUser } = useAuthStore();
 
   useEffect(() => {
     loadBranches?.();
     fetchCurrentUser?.();
   }, [loadBranches, fetchCurrentUser]);
+
+  useEffect(() => {
+    if (user?.membershipRole) setRole(user.membershipRole);
+  }, [user?.membershipRole, setRole]);
 
   // Determine active category directly from user profile, store or storage
   const activeCategory = (

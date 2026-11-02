@@ -40,7 +40,7 @@ export function getKlyroRoutes() {
       {/* ──────────────── 2. DEDICATED POS TERMINAL LAYOUT ──────────────── */}
       <Route
         element={
-          <AuthGuard>
+          <AuthGuard requireBusiness>
             <ErrorBoundary>
               <PosLayout />
             </ErrorBoundary>
@@ -54,7 +54,7 @@ export function getKlyroRoutes() {
       {/* ──────────────── 3. FULLSCREEN KDS & TAPE CHART LAYOUT ──────────── */}
       <Route
         element={
-          <AuthGuard>
+          <AuthGuard requireBusiness>
             <ErrorBoundary>
               <FullscreenLayout />
             </ErrorBoundary>
@@ -67,7 +67,7 @@ export function getKlyroRoutes() {
       {/* ──────────────── 4. MAIN APP SHELL LAYOUT ──────────────── */}
       <Route
         element={
-          <AuthGuard>
+          <AuthGuard requireBusiness>
             <ErrorBoundary>
               <AppShell />
             </ErrorBoundary>

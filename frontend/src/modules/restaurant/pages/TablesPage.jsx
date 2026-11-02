@@ -37,7 +37,8 @@ export default function RestaurantTablesFloorPlan() {
   useEffect(() => {
     async function loadFloorPlan() {
       try {
-        const setup = await restaurantApi.getFloorPlan();
+        if (!activeBranch?.id) return;
+        const setup = await restaurantApi.getFloorPlan(activeBranch.id);
         if (setup?.tables && setup.tables.length > 0) {
           const list = setup.tables.map((t) => ({
             id: t.id,

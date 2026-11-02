@@ -7,7 +7,7 @@ import { apiClient, safeApiCall } from '@/shared/api/client';
 
 export const loyaltyApi = {
   // ── Loyalty Program Configuration ─────────────────────────────────
-  getLoyaltyProgram: () => safeApiCall(() => apiClient.get('/business/phase7/loyalty/program'), null),
+  getLoyaltyProgram: () => apiClient.get('/business/phase7/loyalty/program'),
   configureLoyaltyProgram: (dto) => apiClient.post('/business/phase7/loyalty/program', dto),
 
   // ── Wallets & Points ──────────────────────────────────────────────

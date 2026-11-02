@@ -37,11 +37,11 @@ export default function StorefrontPage() {
     addressLine1: '',
     city: '',
     postalCode: '',
-    latitude: 19.805562,
-    longitude: 85.831512,
-    railwayDistanceKm: 1.8,
-    busStandDistanceKm: 2.1,
-    airportDistanceKm: 60.5,
+    latitude: '',
+    longitude: '',
+    railwayDistanceKm: '',
+    busStandDistanceKm: '',
+    airportDistanceKm: '',
     arrivalInstructions: ''
   });
 
@@ -54,13 +54,13 @@ export default function StorefrontPage() {
         if (res?.property || res?.profile) {
           setLocationForm({
             addressLine1: res.property?.addressLine1 || '',
-            city: res.property?.city || 'Puri',
-            postalCode: res.property?.postalCode || '752002',
-            latitude: Number(res.property?.latitude) || 19.805562,
-            longitude: Number(res.property?.longitude) || 85.831512,
-            railwayDistanceKm: Number(res.profile?.railwayDistanceKm) || 1.8,
-            busStandDistanceKm: Number(res.profile?.busStandDistanceKm) || 2.1,
-            airportDistanceKm: Number(res.profile?.airportDistanceKm) || 60.5,
+            city: res.property?.city || '',
+            postalCode: res.property?.postalCode || '',
+            latitude: res.property?.latitude ?? '',
+            longitude: res.property?.longitude ?? '',
+            railwayDistanceKm: res.profile?.railwayDistanceKm ?? '',
+            busStandDistanceKm: res.profile?.busStandDistanceKm ?? '',
+            airportDistanceKm: res.profile?.airportDistanceKm ?? '',
             arrivalInstructions: res.profile?.arrivalInstructions || ''
           });
         }
@@ -81,43 +81,59 @@ export default function StorefrontPage() {
   const handleAddPhoto = async (e) => {
     e.preventDefault();
     if (!newPhotoUrl) return;
-    const newMedia = {
-      id: `m-${Date.now()}`,
-      url: newPhotoUrl,
-      tag: newPhotoTag,
-      caption: newPhotoCaption || `${newPhotoTag} View`,
-      isCover: false,
-      sortOrder: (data?.media?.length || 0) + 1
-    };
-
-    setData(prev => ({
-      ...prev,
-      media: [...(prev?.media || []), newMedia]
-    }));
-    setNewPhotoUrl('');
-    setNewPhotoCaption('');
-    showToast('Photo uploaded and published to User App Storefront!');
-    hotelRealtimeBus.emit(HOTEL_EVENTS.RESTRICTION_CHANGED, { action: 'PHOTO_ADDED' });
+    try {
+      await hotelApi.addMediaAsset({ url: newPhotoUrl, tag: newPhotoTag, caption: newPhotoCaption }, data?.property?.id);
+      setData(await hotelApi.getStorefront(data?.property?.id));
+      setNewPhotoUrl('');
+      setNewPhotoCaption('');
+      showToast('Photo saved.');
+    } catch (error) {
+      showToast(error?.message || 'Could not add photo.');
+    }
   };
 
-  const handleDeletePhoto = (id) => {
-    setData(prev => ({
-      ...prev,
-      media: prev.media.filter(m => m.id !== id)
-    }));
-    showToast('Photo removed from storefront.');
+  const handleDeletePhoto = async (id) => {
+    try {
+      await hotelApi.deleteMediaAsset(id);
+      setData(await hotelApi.getStorefront(data?.property?.id));
+      showToast('Photo removed.');
+    } catch (error) {
+      showToast(error?.message || 'Could not remove photo.');
+    }
   };
 
-  const handleSetCover = (id) => {
-    setData(prev => ({
-      ...prev,
-      media: prev.media.map(m => ({ ...m, isCover: m.id === id }))
-    }));
-    showToast('Set as main cover image for User Booking App!');
+  const handleSetCover = async (id) => {
+    const media = data?.media?.find((item) => item.id === id);
+    if (!media) return;
+    try {
+      await hotelApi.updateStorefrontProfile({ coverImage: media.url }, data?.property?.id);
+      setData(await hotelApi.getStorefront(data?.property?.id));
+      showToast('Cover image saved.');
+    } catch (error) {
+      showToast(error?.message || 'Could not set cover image.');
+    }
   };
 
   const handleSaveLocation = async () => {
-    showToast('Location coordinates and transit distances updated successfully!');
+    try {
+      await hotelApi.updateProperty(data?.property?.id, {
+        addressLine1: locationForm.addressLine1,
+        city: locationForm.city,
+        postalCode: locationForm.postalCode,
+        ...(locationForm.latitude !== '' ? { latitude: Number(locationForm.latitude) } : {}),
+        ...(locationForm.longitude !== '' ? { longitude: Number(locationForm.longitude) } : {}),
+      });
+      await hotelApi.updateStorefrontProfile({
+        railwayDistanceKm: Number(locationForm.railwayDistanceKm || 0),
+        busStandDistanceKm: Number(locationForm.busStandDistanceKm || 0),
+        airportDistanceKm: Number(locationForm.airportDistanceKm || 0),
+        arrivalInstructions: locationForm.arrivalInstructions,
+      }, data?.property?.id);
+      setData(await hotelApi.getStorefront(data?.property?.id));
+      showToast('Location saved.');
+    } catch (error) {
+      showToast(error?.message || 'Could not save location.');
+    }
   };
 
   const tagsList = ['Exterior', 'Lobby', 'Bedroom', 'Washroom', 'Surroundings'];

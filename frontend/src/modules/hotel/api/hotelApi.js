@@ -155,7 +155,7 @@ export const hotelApi = {
 
   // ── M17 Operations: Night Audit, Shifts, Expenses, Maintenance ───
   getNightAudit: (propertyId) =>
-    safeApiCall(() => apiClient.get('/business/hotel/operations/night-audit', { params: { propertyId } })),
+    apiClient.get('/business/hotel/operations/night-audit', { params: { propertyId } }),
   executeNightAudit: (data, propertyId) =>
     apiClient.post('/business/hotel/operations/night-audit/execute', data, { params: { propertyId } }),
 

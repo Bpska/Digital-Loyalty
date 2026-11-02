@@ -6,18 +6,19 @@ import {
 import { hotelApi } from '../api/hotelApi';
 
 export default function ShiftHandoverPage() {
-  const [openingCash, setOpeningCash] = useState(5000);
-  const [cashCollected, setCashCollected] = useState(8400);
-  const [upiCollected, setUpiCollected] = useState(16200);
-  const [cardCollected, setCardCollected] = useState(9800);
-  const [pettyCashPaid, setPettyCashPaid] = useState(450);
+  const [openingCash, setOpeningCash] = useState(0);
+  const [cashCollected, setCashCollected] = useState(0);
+  const [upiCollected, setUpiCollected] = useState(0);
+  const [cardCollected, setCardCollected] = useState(0);
+  const [pettyCashPaid, setPettyCashPaid] = useState(0);
 
-  const [actualCashEntered, setActualCashEntered] = useState(12950);
+  const [actualCashEntered, setActualCashEntered] = useState(0);
   const [varianceReason, setVarianceReason] = useState('');
 
-  const [outgoingStaff, setOutgoingStaff] = useState('Pooja (Morning Shift)');
-  const [incomingStaff, setIncomingStaff] = useState('Rajesh (Evening / Night Shift)');
-  const [shiftNotes, setShiftNotes] = useState('Room 201 requested wakeup call at 6 AM. Room 104 AC serviced.');
+  const [outgoingStaff, setOutgoingStaff] = useState('');
+  const [incomingStaff, setIncomingStaff] = useState('');
+  const [shiftNotes, setShiftNotes] = useState('');
+  const [error, setError] = useState('');
 
   const [submitted, setSubmitted] = useState(false);
   const [saving, setSaving] = useState(false);
@@ -45,8 +46,7 @@ export default function ShiftHandoverPage() {
       });
       setSubmitted(true);
     } catch (err) {
-      console.error(err);
-      setSubmitted(true); // Fallback success for offline/demo
+      setError(err?.message || 'Could not save shift handover');
     } finally {
       setSaving(false);
     }
@@ -76,6 +76,7 @@ export default function ShiftHandoverPage() {
         </button>
       </div>
 
+      {error && <p role="alert" className="rounded bg-rose-50 p-3 text-rose-800">{error}</p>}
       {submitted && (
         <div className="p-5 bg-emerald-50 border border-emerald-200 text-emerald-800 rounded-2xl flex items-center justify-between">
           <div className="flex items-center gap-3">

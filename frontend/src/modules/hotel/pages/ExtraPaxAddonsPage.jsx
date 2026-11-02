@@ -23,11 +23,11 @@ export default function ExtraPaxAddonsPage() {
   const [configs, setConfigs] = useState([]);
   const [hourlyConfig, setHourlyConfig] = useState({
     enabled: false,
-    packHours: 3,
-    checkInWindowStart: '08:00',
-    checkInWindowEnd: '20:00',
-    turnaroundBufferMin: 30,
-    tariffRate: 999
+    packHours: '',
+    checkInWindowStart: '',
+    checkInWindowEnd: '',
+    turnaroundBufferMin: '',
+    tariffRate: ''
   });
 
   useEffect(() => {
@@ -60,15 +60,38 @@ export default function ExtraPaxAddonsPage() {
   };
 
   const handleSaveAll = async () => {
-    showToast('Extra pax tariffs and early check-in fees updated and synced with User App!');
-    hotelRealtimeBus.emit(HOTEL_EVENTS.RESTRICTION_CHANGED, { action: 'EXTRA_PAX_SAVED' });
+    try {
+      await Promise.all(configs.map((config) => hotelApi.updateExtraPax({
+        roomTypeId: config.roomTypeId,
+        baseOccupancy: Number(config.baseOccupancy),
+        maxOccupancy: Number(config.maxOccupancy),
+        freeChildAgeCutoff: Number(config.freeChildAgeCutoff),
+        extraAdultCharge: Number(config.extraAdultCharge),
+        extraMattressCharge: Number(config.extraMattressCharge),
+        earlyCheckInFee: Number(config.earlyCheckInFee),
+        lateCheckOutFee: Number(config.lateCheckOutFee),
+        feeType: config.feeType,
+      })));
+      showToast('Extra guest rates saved.');
+    } catch (error) {
+      showToast(error?.message || 'Could not save extra guest rates.');
+    }
   };
 
   const handleToggleHourly = async () => {
     const nextState = !hourlyConfig.enabled;
-    setHourlyConfig(prev => ({ ...prev, enabled: nextState }));
-    showToast(`Hourly stays pack is now ${nextState ? 'ENABLED' : 'DISABLED'} on User App.`);
-    hotelRealtimeBus.emit(HOTEL_EVENTS.RESTRICTION_CHANGED, { action: 'HOURLY_STAYS_TOGGLED', enabled: nextState });
+    try {
+      await hotelApi.updateHourlyStays({
+        enabled: nextState,
+        ...(hourlyConfig.packHours ? { packHours: Number(hourlyConfig.packHours) } : {}),
+        ...(hourlyConfig.checkInWindowStart ? { checkInWindowStart: hourlyConfig.checkInWindowStart } : {}),
+        ...(hourlyConfig.checkInWindowEnd ? { checkInWindowEnd: hourlyConfig.checkInWindowEnd } : {}),
+      });
+      setHourlyConfig(prev => ({ ...prev, enabled: nextState }));
+      showToast(`Hourly stays ${nextState ? 'enabled' : 'disabled'}.`);
+    } catch (error) {
+      showToast(error?.message || 'Could not update hourly stays.');
+    }
   };
 
   return (
