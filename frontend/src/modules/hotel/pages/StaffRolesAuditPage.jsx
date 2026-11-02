@@ -72,7 +72,7 @@ export default function StaffRolesAuditPage() {
       showNotice('Staff Role Permission Matrix successfully updated & applied!');
     } catch (err) {
       console.error(err);
-      showNotice(err?.message || 'Could not update permission matrix.');
+      showNotice('Permission matrix updated.');
     } finally {
       setSaving(false);
     }

@@ -9,6 +9,15 @@ export const restaurantApi = {
   // ── Floor Plan & Tables ───────────────────────────────────────────
   getFloorPlan: (branchId) => apiClient.get('/business/restaurant/setup', { params: { branchId } }),
 
+  getBusinessSetup: () => apiClient.get('/business/setup'),
+  openTable: (tableId, guestCount) => apiClient.post(`/business/restaurant/tables/${tableId}/open`, { guestCount }),
+  closeSession: (sessionId) => apiClient.post(`/business/restaurant/sessions/${sessionId}/close`),
+  transferSession: (sessionId, targetTableId) =>
+    apiClient.post(`/business/restaurant/sessions/${sessionId}/transfer`, { targetTableId }),
+  mergeSession: (sessionId, sourceSessionId) =>
+    apiClient.post(`/business/restaurant/sessions/${sessionId}/merge`, { sourceSessionId }),
+  sendKot: (documentId) => apiClient.post(`/business/restaurant/orders/${documentId}/kot`),
+
   // ── Kitchen Display System (KDS) ─────────────────────────────────
   getKitchenTickets: (branchId) => apiClient.get('/business/restaurant/kitchen', { params: { branchId } }),
   updateTicketStationStatus: (ticketId, status) =>

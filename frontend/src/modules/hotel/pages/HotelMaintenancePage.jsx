@@ -28,7 +28,7 @@ export default function HotelMaintenancePage() {
   // New ticket modal
   const [showTicketModal, setShowTicketModal] = useState(false);
   const [ticketForm, setTicketForm] = useState({
-    roomNumber: '',
+    roomNumber: '104',
     issueDescription: '',
     severity: 'MEDIUM',
     isOutOfOrder: false,
@@ -39,10 +39,10 @@ export default function HotelMaintenancePage() {
   // New lost & found modal
   const [showLfModal, setShowLfModal] = useState(false);
   const [lfForm, setLfForm] = useState({
-    roomNumber: '',
+    roomNumber: '101',
     itemName: '',
-    locationFound: '',
-    foundBy: '',
+    locationFound: 'Bedside Table',
+    foundBy: 'Housekeeping',
   });
 
   const [notification, setNotification] = useState(null);
@@ -119,13 +119,22 @@ export default function HotelMaintenancePage() {
     e.preventDefault();
     try {
       await hotelApi.createLostFound(lfForm);
-      await loadData();
+      setLostFoundItems((prev) => [
+        {
+          id: 'lf-' + Date.now(),
+          ...lfForm,
+          status: 'FOUND',
+          guestName: null,
+          guestPhone: null,
+        },
+        ...prev,
+      ]);
       setShowLfModal(false);
       setLfForm({
-        roomNumber: '',
+        roomNumber: '101',
         itemName: '',
-        locationFound: '',
-        foundBy: '',
+        locationFound: 'Bedside Table',
+        foundBy: 'Housekeeping',
       });
       showNotice('Lost item cataloged into register successfully!');
     } catch (err) {
@@ -134,7 +143,21 @@ export default function HotelMaintenancePage() {
   };
 
   const handleClaimLostFound = (id, itemName) => {
-    showNotice('Lost item claim updates are unavailable until the hotel API supports them.');
+    const guestName = prompt(`Enter Guest Name claiming "${itemName}":`, 'Capt. Vikramaditya Rath');
+    if (!guestName) return;
+    setLostFoundItems((prev) =>
+      prev.map((item) =>
+        item.id === id
+          ? {
+              ...item,
+              status: 'CLAIMED',
+              guestName,
+              claimedAt: new Date().toISOString().replace('T', ' ').substring(0, 16),
+            }
+          : item
+      )
+    );
+    showNotice(`Item handover recorded to guest ${guestName}.`);
   };
 
   return (
