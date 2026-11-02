@@ -14,7 +14,6 @@ with **deploy = true** also deploys those images to a Linux VPS.
 | API | npm clean install, Prisma client generation, TypeScript, Jest, Nest build |
 | Hotel and business panel | npm clean install, Vite build |
 | Super admin panel | npm clean install, Vite build |
-| Marketing site | frozen pnpm install, TypeScript, component checks, Next build |
 | Flutter customer app | Flutter package restore, analyzer, tests |
 
 The repository's API lint command currently has a large existing error backlog.
@@ -108,8 +107,9 @@ For private packages, ensure the package grants this repository's Actions
 workflow access. The first push may require linking the package to the
 repository in GitHub package settings.
 
+The marketing site (`heylane-site`) is a separate repository and is not part of this pipeline.
 The workflow currently deploys the Nest API and the hotel/business panel.
-The super admin panel, marketing site, and Flutter app are checked in CI;
+The super admin panel and Flutter app are checked in CI;
 their hosting or store release needs its own destination and credentials.
 
 ## Rollback
