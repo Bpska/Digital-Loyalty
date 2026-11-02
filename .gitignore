@@ -27,3 +27,6 @@ private.pub
 id_rsa*
 id_ed25519*
 heylane_deploy*
+
+# Marketing site lives in its own repo (Hey-Lane/heylane-site)
+heylane-site/
