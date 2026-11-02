@@ -9,6 +9,7 @@ import type { Environment } from '../../config/environment';
 import { PrismaService } from '../../database/prisma.service';
 import { DomainException } from '../../common/errors/domain.exception';
 import { ErrorCode } from '../../common/errors/error-codes';
+import { SetupService } from '../setup/setup.service';
 import type { LoginDto } from './dto/login.dto';
 import type { RefreshDto } from './dto/refresh.dto';
 import type { RegisterBusinessDto } from './dto/register-business.dto';
@@ -27,6 +28,7 @@ export class IdentityService {
     private readonly prisma: PrismaService,
     private readonly jwt: JwtService,
     private readonly config: ConfigService<Environment, true>,
+    private readonly setup: SetupService,
   ) {}
 
   async registerCustomer(
@@ -112,6 +114,8 @@ export class IdentityService {
       });
       return createdUser;
     });
+    // Branch, stock location, billing terminal and industry pack; address and GST come from the setup wizard.
+    await this.setup.provisionDefaults(businessId);
 
     const client = this.clientMetadata(dto, network);
     const tokens = await this.createSession(user.id, businessId, 'OWNER', user.platformRole, client);

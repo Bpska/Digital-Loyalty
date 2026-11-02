@@ -1,23 +1,59 @@
 import React, { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { settingsApi } from '@/modules/settings/api/settingsApi';
+import { apiClient } from '@/shared/api/client';
+
+// Navigation shortcuts (static app routes, not business data)
+const QUICK_ACTIONS = [
+  {
+    id: 'qa-pos',
+    type: 'quick-action',
+    badge: 'Quick Action',
+    title: 'Open Fast Billing POS Terminal',
+    subtitle: 'Launch high-speed keyboard counter billing (F2 / Ctrl+N)',
+    action: '/pos/terminal',
+    icon: 'point_of_sale'
+  },
+  {
+    id: 'qa-kds',
+    type: 'quick-action',
+    badge: 'Quick Action',
+    title: 'Live Kitchen Display (KDS)',
+    subtitle: 'Monitor kitchen station orders and preparation tickets',
+    action: '/restaurant/kds',
+    icon: 'soup_kitchen'
+  },
+  {
+    id: 'qa-audit',
+    type: 'quick-action',
+    badge: 'Quick Action',
+    title: 'System Audit Log',
+    subtitle: 'Inspect immutable manager overrides and event ledger',
+    action: '/settings/audit',
+    icon: 'verified_user'
+  }
+];
 
 export default function CommandPalettePage() {
   const navigate = useNavigate();
   const [query, setQuery] = useState('');
   const [filterType, setFilterType] = useState('all'); // 'all' | 'invoice' | 'item' | 'guest' | 'booking' | 'quick-action'
   const [selectedIndex, setSelectedIndex] = useState(0);
-  const [searchItems, setSearchItems] = useState([]);
+  const [searchItems, setSearchItems] = useState(QUICK_ACTIONS);
+  const [error, setError] = useState('');
 
   useEffect(() => {
     async function loadLiveEntities() {
       try {
-        const [itemsRes, bkRes, invRes] = await Promise.all([
-          settingsApi.searchCatalogueItems(),
-          settingsApi.searchHotelBookings(),
-          settingsApi.searchInvoices()
+        const settled = await Promise.allSettled([
+          apiClient.get('/business/catalogue/items'),
+          apiClient.get('/business/hotel/bookings'),
+          apiClient.get('/business/sales')
         ]);
-
+        const failed = settled.filter((r) => r.status === 'rejected');
+        if (failed.length > 0) {
+          setError(`Some live results could not be loaded: ${failed[0].reason?.message || 'request failed'}`);
+        }
+        const [itemsRes, bkRes, invRes] = settled.map((r) => (r.status === 'fulfilled' ? r.value : []));
         const extra = [];
         const items = Array.isArray(itemsRes) ? itemsRes : (itemsRes?.data || []);
         items.forEach(item => {
@@ -25,7 +61,7 @@ export default function CommandPalettePage() {
             id: item.id,
             type: 'item',
             title: item.name,
-            subtitle: `SKU: ${item.sku || item.shortName || item.id.slice(0, 8)} • Price: ₹${item.mrp ?? 'Unavailable'}`,
+            subtitle: `${item.shortName || item.id.slice(0, 8)} • MRP: ₹${Number(item.mrp || 0)}`,
             badge: 'Live Catalogue',
             icon: 'inventory_2',
             action: '/inventory/stock'
@@ -38,7 +74,7 @@ export default function CommandPalettePage() {
             id: b.id,
             type: 'booking',
             title: b.guestName || `Booking #${b.id}`,
-            subtitle: `Room: ${b.roomNumber || 'Unassigned'} • Status: ${b.status || 'Unavailable'}`,
+            subtitle: `Room: ${b.roomNumber || 'Assigned'} • Status: ${b.status || 'Active'}`,
             badge: 'Live Hotel PMS',
             icon: 'hotel',
             action: `/hotel/bookings/${b.id}`
@@ -51,18 +87,16 @@ export default function CommandPalettePage() {
             id: inv.id,
             type: 'invoice',
             title: `Invoice #${inv.docNo || inv.id.slice(0, 8)}`,
-            subtitle: `Amount: ₹${inv.grandTotal ?? 'Unavailable'} • ${inv.paymentMethod || 'Unknown'}`,
+            subtitle: `Amount: ₹${inv.grandTotal || 0} • ${inv.paymentMethod || 'PAID'}`,
             badge: 'Live Billing',
             icon: 'receipt_long',
             action: '/billing/invoices'
           });
         });
 
-        if (extra.length > 0) {
-          setSearchItems(extra);
-        }
+        setSearchItems([...extra, ...QUICK_ACTIONS]);
       } catch (err) {
-        console.warn('Live command palette entities fallback:', err);
+        setError(err?.message || 'Could not load live search data');
       }
     }
     loadLiveEntities();
@@ -105,72 +139,6 @@ export default function CommandPalettePage() {
 
   return (
     <div className="relative min-h-screen w-full bg-background font-body-md text-on-surface overflow-hidden">
-      {/* Underlying Executive Dashboard Surface (Blurred & Dimmed for Spotlight Focus) */}
-      <div className="w-full p-6 lg:p-8 space-y-6 filter blur-[3px] opacity-40 select-none pointer-events-none transition-all">
-        {/* Top KPI Highlights Row */}
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-          <div className="bg-surface-container-lowest p-5 rounded-2xl shadow-sm border border-outline-variant/20 flex flex-col justify-between">
-            <div className="flex items-center justify-between">
-              <span className="text-xs uppercase tracking-wider text-on-surface-variant font-semibold">Gross Sales (Today)</span>
-              <span className="w-8 h-8 rounded-lg bg-surface-container flex items-center justify-center text-primary">
-                <span className="material-symbols-outlined text-[18px]">payments</span>
-              </span>
-            </div>
-            <div className="mt-4">
-              <div className="text-3xl font-bold text-on-surface">₹2,84,910</div>
-              <div className="flex items-center gap-1 mt-1 text-xs text-primary font-semibold">
-                <span className="material-symbols-outlined text-[14px]">arrow_upward</span>
-                <span>+18.4% vs yesterday</span>
-              </div>
-            </div>
-          </div>
-
-          <div className="bg-surface-container-lowest p-5 rounded-2xl shadow-sm border border-outline-variant/20 flex flex-col justify-between">
-            <div className="flex items-center justify-between">
-              <span className="text-xs uppercase tracking-wider text-on-surface-variant font-semibold">Occupancy Rate</span>
-              <span className="w-8 h-8 rounded-lg bg-surface-container flex items-center justify-center text-secondary">
-                <span className="material-symbols-outlined text-[18px]">bed</span>
-              </span>
-            </div>
-            <div className="mt-4">
-              <div className="text-3xl font-bold text-on-surface">88.5%</div>
-              <div className="text-xs text-on-surface-variant mt-1">46 of 52 keys locked</div>
-            </div>
-          </div>
-
-          <div className="bg-surface-container-lowest p-5 rounded-2xl shadow-sm border border-outline-variant/20 flex flex-col justify-between">
-            <div className="flex items-center justify-between">
-              <span className="text-xs uppercase tracking-wider text-on-surface-variant font-semibold">Open Dining KOTs</span>
-              <span className="w-8 h-8 rounded-lg bg-surface-container flex items-center justify-center text-primary-container">
-                <span className="material-symbols-outlined text-[18px]">soup_kitchen</span>
-              </span>
-            </div>
-            <div className="mt-4">
-              <div className="text-3xl font-bold text-on-surface">19 Tickets</div>
-              <div className="text-xs text-on-surface-variant mt-1">Avg prep 14m 20s</div>
-            </div>
-          </div>
-
-          <div className="bg-surface-container-lowest p-5 rounded-2xl shadow-sm border border-outline-variant/20 flex flex-col justify-between">
-            <div className="flex items-center justify-between">
-              <span className="text-xs uppercase tracking-wider text-on-surface-variant font-semibold">Pharma Counter Dispense</span>
-              <span className="w-8 h-8 rounded-lg bg-surface-container flex items-center justify-center text-tertiary">
-                <span className="material-symbols-outlined text-[18px]">medication</span>
-              </span>
-            </div>
-            <div className="mt-4">
-              <div className="text-3xl font-bold text-on-surface">₹42,180</div>
-              <div className="text-xs text-on-surface-variant mt-1">128 Prescriptions</div>
-            </div>
-          </div>
-        </div>
-
-        {/* Mock Chart */}
-        <div className="bg-surface-container-lowest p-6 rounded-2xl border border-outline-variant/20 h-64 flex items-center justify-center text-on-surface-variant">
-          Live telemetry stream running in background...
-        </div>
-      </div>
-
       {/* Command Palette Spotlight Modal Backdrop */}
       <div 
         onClick={(e) => {
@@ -218,7 +186,7 @@ export default function CommandPalettePage() {
               }`}
             >
               <span>All Results</span>
-              <span className="text-[10px] opacity-80">{searchItems.length}</span>
+              <span className="text-[10px] opacity-80">{commandPaletteSearchData.length}</span>
             </button>
             <button
               onClick={() => { setFilterType('invoice'); setSelectedIndex(0); }}
@@ -264,6 +232,9 @@ export default function CommandPalettePage() {
 
           {/* Search Results Area */}
           <div className="max-h-[460px] overflow-y-auto p-3 space-y-1">
+            {error && (
+              <div className="mb-2 rounded-lg border border-rose-200 bg-rose-50 px-3 py-2 text-xs text-rose-700">{error}</div>
+            )}
             {filteredItems.map((item, idx) => {
               const isSelected = selectedIndex === idx;
               return (

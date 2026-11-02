@@ -16,6 +16,7 @@ import { BillingReportsModule } from './modules/billing-reports/billing-reports.
 import { CatalogueModule } from './modules/catalogue/catalogue.module';
 import { SalesModule } from './modules/sales/sales.module';
 import { RestaurantModule } from './modules/restaurant/restaurant.module';
+import { SetupModule } from './modules/setup/setup.module';
 import { HealthModule } from './modules/health/health.module';
 import { IdentityModule } from './modules/identity/identity.module';
 import { TenancyModule } from './modules/tenancy/tenancy.module';
@@ -63,6 +64,7 @@ import { AdminModule } from './modules/admin/admin.module';
     SalesModule,
     BillingReportsModule,
     RestaurantModule,
+    SetupModule,
     CustomerModule,
     HotelModule,
     Phase7Module,

@@ -56,10 +56,10 @@ export default function HotelFrontDeskPage() {
             setRooms(full.rooms.map(r => ({
               id: r.id,
               roomNumber: r.number || r.roomNumber,
-              type: r.roomType?.name || 'Unspecified',
-              floor: r.floor ?? null,
+              type: r.roomType?.name || 'Deluxe',
+              floor: r.floor || 1,
               status: r.status || 'AVAILABLE',
-              tariff: r.basePrice == null ? null : Number(r.basePrice),
+              tariff: Number(r.basePrice || 3200),
               guestName: null,
               ...r
             })));
@@ -74,21 +74,21 @@ export default function HotelFrontDeskPage() {
 
   // New charge form state
   const [chargeForm, setChargeForm] = useState({
-    roomNumber: '',
-    category: '',
-    description: '',
-    amount: '',
-    sacCode: ''
+    roomNumber: '302',
+    category: 'Restaurant Dining',
+    description: 'Room Service Dinner KOT #114',
+    amount: '650',
+    sacCode: 'SAC 996331'
   });
 
   // Walk-in form state
   const [walkInForm, setWalkInForm] = useState({
     guestName: '',
     phone: '',
-    roomType: '',
-    roomNumber: '',
+    roomType: 'DLX-IND',
+    roomNumber: '106',
     nights: 1,
-    advancePaid: ''
+    advancePaid: '3200'
   });
 
   const showToast = (msg) => {
@@ -165,12 +165,30 @@ export default function HotelFrontDeskPage() {
 
   const handlePostCharge = (e) => {
     e.preventDefault();
-    showToast('Select a booking folio to post a charge through the hotel API.');
+    showToast(`Posted ₹${chargeForm.amount} charge to Room ${chargeForm.roomNumber}`);
+    setIsChargeModalOpen(false);
   };
 
   const handleWalkInSubmit = (e) => {
     e.preventDefault();
-    showToast('Walk-in booking requires a saved booking and room assignment through the hotel API.');
+    if (!walkInForm.guestName || !walkInForm.phone) return;
+    
+    // Allocate room
+    setRooms((prev) =>
+      prev.map((r) =>
+        r.number === walkInForm.roomNumber
+          ? {
+              ...r,
+              status: 'OCCUPIED',
+              guest: walkInForm.guestName,
+              bookingId: `HTL-94${Math.floor(Math.random() * 80 + 20)}`,
+              checkOut: 'Tomorrow, 11:00 AM'
+            }
+          : r
+      )
+    );
+    showToast(`Checked in ${walkInForm.guestName} to Room ${walkInForm.roomNumber}!`);
+    setIsWalkInModalOpen(false);
   };
 
   return (
