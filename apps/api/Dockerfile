@@ -9,6 +9,7 @@ COPY apps/api/package.json apps/api/package.json
 COPY packages/contracts/package.json packages/contracts/package.json
 RUN npm ci
 
+COPY tsconfig.base.json ./
 COPY apps/api apps/api
 COPY packages/contracts packages/contracts
 RUN npm run prisma:generate --workspace=@logisaar/api && npm run build --workspace=@logisaar/api
