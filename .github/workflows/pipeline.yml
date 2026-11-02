@@ -180,35 +180,67 @@ jobs:
           exit "$missing"
       - name: Configure SSH
         env:
+          SSH_HOST: ${{ secrets.SSH_HOST || vars.SSH_HOST }}
+          SSH_USER: ${{ secrets.SSH_USER || vars.SSH_USER }}
           SSH_PRIVATE_KEY: ${{ secrets.SSH_PRIVATE_KEY }}
           SSH_KNOWN_HOSTS: ${{ secrets.SSH_KNOWN_HOSTS || vars.SSH_KNOWN_HOSTS }}
         run: |
+          # Strip whitespace, newlines and quotes that often sneak in when pasting secrets.
+          clean() { printf '%s' "$1" | tr -d " \t\r\n\"'\`"; }
+          user=$(clean "$SSH_USER")
+          host=$(clean "$SSH_HOST")
+          # Accept "user@host" in either field.
+          case "$user" in *@*) [ -z "$host" ] && host="${user#*@}"; user="${user%%@*}";; esac
+          case "$host" in *@*) host="${host#*@}";; esac
+          # Accept "ssh://host", "https://host/", "host:2222".
+          host="${host#*://}"; host="${host%%/*}"
+          port=22
+          case "$host" in *:*) port="${host##*:}"; host="${host%:*}";; esac
+          if ! printf '%s' "$user" | grep -Eq '^[a-z_][a-z0-9_.-]*$'; then
+            echo "::error::SSH_USER must be a plain Linux username such as root (got ${#user} characters after cleanup). Re-enter the secret with only the username."
+            exit 1
+          fi
+          if ! printf '%s' "$host" | grep -Eq '^[A-Za-z0-9.-]+$'; then
+            echo "::error::SSH_HOST must be an IP or hostname such as 72.61.169.195. Re-enter the secret with only the address."
+            exit 1
+          fi
+          echo "Connecting as '$user' to port $port"
           install -m 700 -d ~/.ssh
           printf '%s\n' "$SSH_PRIVATE_KEY" | tr -d '\r' > ~/.ssh/deploy_key
           chmod 600 ~/.ssh/deploy_key
-          printf '%s\n' "$SSH_KNOWN_HOSTS" > ~/.ssh/known_hosts
+          printf '%s\n' "$SSH_KNOWN_HOSTS" | tr -d '\r' > ~/.ssh/known_hosts
           chmod 600 ~/.ssh/known_hosts
-          printf 'Host *\n  IdentityFile ~/.ssh/deploy_key\n  IdentitiesOnly yes\n  StrictHostKeyChecking yes\n' > ~/.ssh/config
+          if ! ssh-keygen -y -f ~/.ssh/deploy_key > /dev/null 2>&1; then
+            echo "::error::SSH_PRIVATE_KEY is not a valid private key. Paste the whole file including the BEGIN and END lines."
+            exit 1
+          fi
+          cat > ~/.ssh/config <<EOF
+          Host vps
+            HostName $host
+            User $user
+            Port $port
+            IdentityFile ~/.ssh/deploy_key
+            IdentitiesOnly yes
+            StrictHostKeyChecking yes
+            BatchMode yes
+            ConnectTimeout 20
+            ServerAliveInterval 30
+          EOF
           chmod 600 ~/.ssh/config
       - name: Copy deployment definition
-        env:
-          SSH_HOST: ${{ secrets.SSH_HOST || vars.SSH_HOST }}
-          SSH_USER: ${{ secrets.SSH_USER || vars.SSH_USER }}
         run: |
-          ssh -o BatchMode=yes -o ConnectTimeout=20 "$SSH_USER@$SSH_HOST" 'echo "SSH OK as $(whoami) on $(hostname)"; mkdir -p /opt/heylane'
-          scp -o BatchMode=yes deploy/compose.production.yml "$SSH_USER@$SSH_HOST:/opt/heylane/compose.production.yml"
+          ssh vps 'echo "SSH OK as $(whoami) on $(hostname)"; mkdir -p /opt/heylane'
+          scp deploy/compose.production.yml vps:/opt/heylane/compose.production.yml
       - name: Pull, migrate and deploy
         env:
-          SSH_HOST: ${{ secrets.SSH_HOST || vars.SSH_HOST }}
-          SSH_USER: ${{ secrets.SSH_USER || vars.SSH_USER }}
           GHCR_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
           IMAGE_PREFIX="ghcr.io/${GITHUB_REPOSITORY,,}"
           printf 'IMAGE_PREFIX=%s\nIMAGE_TAG=%s\n' "$IMAGE_PREFIX" "$GITHUB_SHA" |
-            ssh -o BatchMode=yes "$SSH_USER@$SSH_HOST" 'cat > /opt/heylane/.release.env.next'
+            ssh vps 'cat > /opt/heylane/.release.env.next'
           printf '%s' "$GHCR_TOKEN" |
-            ssh -o BatchMode=yes "$SSH_USER@$SSH_HOST" "docker login ghcr.io -u '$GITHUB_ACTOR' --password-stdin"
-          ssh -o BatchMode=yes "$SSH_USER@$SSH_HOST" 'bash -s' <<'REMOTE'
+            ssh vps "docker login ghcr.io -u '$GITHUB_ACTOR' --password-stdin"
+          ssh vps 'bash -s' <<'REMOTE'
           set -euo pipefail
           cd /opt/heylane
           if [ ! -s .env ]; then
