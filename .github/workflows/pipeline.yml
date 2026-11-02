@@ -207,17 +207,26 @@ jobs:
           if ! docker compose version >/dev/null 2>&1; then
             echo "::error::'docker compose' is not available for user $(whoami). Install Docker + Compose plugin and add the user to the docker group."; exit 1
           fi
+          set -a; . ./.env; set +a
+          API_PORT="${API_PORT:-6003}"
+          PANEL_PORT="${PANEL_PORT:-6004}"
           dc() { docker compose --env-file .env --env-file .release.env.next -f compose.production.yml "$@"; }
+          for port in "$API_PORT" "$PANEL_PORT"; do
+            owner=$(docker ps --filter "publish=$port" --format '{{.Names}}' | grep -vE '^(dlv_backend|heylane-(api|frontend)-[0-9]+)$' || true)
+            if [ -n "$owner" ]; then
+              echo "::error::Port $port is already used by container '$owner'. Set API_PORT / PANEL_PORT in /opt/heylane/.env to a free port."; exit 1
+            fi
+          done
           echo "== Validate compose";      dc config --quiet
           echo "== Pull images";           dc pull
           echo "== Start data services";   dc up -d postgres redis-cache redis-queue
           echo "== Run migrations";        dc run --rm --no-deps api npm run prisma:migrate:deploy
           echo "== Start api + frontend";  dc up -d api frontend
           echo "== Health checks"
-          if ! curl -fsS --retry 12 --retry-delay 5 --retry-connrefused http://127.0.0.1:6003/api/v1/health/ready; then
+          if ! curl -fsS --retry 12 --retry-delay 5 --retry-connrefused "http://127.0.0.1:$API_PORT/api/v1/health/ready"; then
             echo "::error::API health check failed. Last API logs:"; dc logs --tail 80 api; exit 1
           fi
-          if ! curl -fsS -o /dev/null --retry 12 --retry-delay 5 --retry-connrefused http://127.0.0.1:3004/; then
+          if ! curl -fsS -o /dev/null --retry 12 --retry-delay 5 --retry-connrefused "http://127.0.0.1:$PANEL_PORT/"; then
             echo "::error::Panel health check failed. Last frontend logs:"; dc logs --tail 80 frontend; exit 1
           fi
           mv .release.env.next .release.env

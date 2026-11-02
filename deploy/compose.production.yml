@@ -41,7 +41,7 @@ services:
       REDIS_CACHE_URL: redis://redis-cache:6379/0
       REDIS_QUEUE_URL: redis://redis-queue:6379/0
     ports:
-      - "127.0.0.1:6003:4000"
+      - "127.0.0.1:${API_PORT:-6003}:4000"
     depends_on:
       postgres:
         condition: service_healthy
@@ -54,7 +54,7 @@ services:
     image: ${IMAGE_PREFIX:?}/hotel-panel:${IMAGE_TAG:?}
     restart: unless-stopped
     ports:
-      - "127.0.0.1:3004:80"
+      - "127.0.0.1:${PANEL_PORT:-6004}:80"
     depends_on:
       - api
 
