@@ -24,6 +24,20 @@ jobs:
     name: API checks
     runs-on: ubuntu-latest
     timeout-minutes: 20
+    services:
+      postgres:
+        image: postgres:16-alpine
+        env:
+          POSTGRES_USER: heylane
+          POSTGRES_PASSWORD: heylane
+          POSTGRES_DB: heylane_ci
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U heylane -d heylane_ci"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 20
     steps:
       - uses: actions/checkout@v7
         with:
@@ -35,6 +49,11 @@ jobs:
           cache-dependency-path: package-lock.json
       - run: npm ci
       - run: npm run prisma:generate --workspace=@logisaar/api
+      - name: Apply all migrations to an empty database
+        env:
+          DATABASE_URL: postgresql://heylane:heylane@localhost:5432/heylane_ci
+          DIRECT_URL: postgresql://heylane:heylane@localhost:5432/heylane_ci
+        run: npm run prisma:migrate:deploy --workspace=@logisaar/api
       - run: npm run typecheck --workspace=@logisaar/api
       - run: npm test --workspace=@logisaar/api
       - run: npm run build --workspace=@logisaar/api

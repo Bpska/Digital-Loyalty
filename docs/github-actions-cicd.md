@@ -122,3 +122,19 @@ published SHA, then run `docker compose --env-file .env --env-file
 `docker compose --env-file .env --env-file .release.env -f
 compose.production.yml up -d api frontend`. Database schema changes need a
 separate migration/restore plan; changing image tags does not undo migrations.
+
+## Database baseline
+
+`apps/api/prisma/migrations/20261001000000_baseline` creates the platform core
+tables (`businesses`, `branches`, `users`, `memberships`, `plans`,
+`subscriptions`, auth, outbox and audit tables) that every later migration
+depends on. A new, empty database gets everything from
+`prisma migrate deploy`; CI checks this on every run.
+
+A database that already has those tables (for example a developer's local
+database created before the baseline existed) must record the baseline once,
+without running it:
+
+```sh
+npx prisma migrate resolve --applied 20261001000000_baseline --schema apps/api/prisma/schema.prisma
+```

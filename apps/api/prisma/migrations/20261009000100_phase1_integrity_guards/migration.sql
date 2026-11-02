@@ -1,4 +1,4 @@
-﻿-- Phase 1 integrity guards. Business services still apply tenant predicates and
+-- Phase 1 integrity guards. Business services still apply tenant predicates and
 -- transactions; these constraints are defense in depth.
 
 CREATE UNIQUE INDEX "cash_drawer_one_open_per_terminal"
