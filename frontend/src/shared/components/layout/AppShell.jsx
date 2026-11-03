@@ -97,6 +97,31 @@ export default function AppShell() {
     }
   });
 
+  // Active staff panel simulation listener
+  const [activeStaffPanel, setActiveStaffPanel] = useState(() => {
+    try {
+      const saved = localStorage.getItem('heylane_active_staff_panel');
+      return saved ? JSON.parse(saved) : null;
+    } catch {
+      return null;
+    }
+  });
+
+  useEffect(() => {
+    const handleSync = () => {
+      try {
+        const saved = localStorage.getItem('heylane_active_staff_panel');
+        setActiveStaffPanel(saved ? JSON.parse(saved) : null);
+      } catch {}
+    };
+    window.addEventListener('storage', handleSync);
+    window.addEventListener('heylane_staff_panel_changed', handleSync);
+    return () => {
+      window.removeEventListener('storage', handleSync);
+      window.removeEventListener('heylane_staff_panel_changed', handleSync);
+    };
+  }, []);
+
   const togglePin = () => {
     setSidebarPinned((prev) => {
       const next = !prev;
@@ -153,9 +178,11 @@ export default function AppShell() {
         {/* Dynamic Page Content */}
         <main
           className={`flex-1 flex flex-col min-w-0 ${
-            pathname.startsWith('/pos/')
+            pathname === '/pos/terminal' || pathname === '/pos/counter'
               ? 'p-0 overflow-hidden h-[calc(100vh-56px)] max-h-[calc(100vh-56px)]'
-              : 'p-4 md:p-6 overflow-x-hidden'
+              : pathname.startsWith('/pos/') || pathname.startsWith('/billing/')
+              ? 'p-0 overflow-y-auto overflow-x-hidden flex-1 h-[calc(100vh-56px)]'
+              : 'p-4 md:p-6 overflow-y-auto overflow-x-hidden flex-1'
           }`}
         >
           <Outlet />

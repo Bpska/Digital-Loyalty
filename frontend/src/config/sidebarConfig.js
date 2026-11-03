@@ -4,6 +4,7 @@ import {
   CreditCard,
   FileText,
   Users,
+  UserPlus,
   Award,
   Ticket,
   Send,
@@ -62,21 +63,27 @@ export const CAFE_SIDEBAR_GROUPS = [
   },
   {
     id: 'billing',
-    title: '2. POS & Billing',
+    title: '2. POS & Billing System',
     icon: CreditCard,
     items: [
       {
-        id: 'pos-terminal',
-        label: 'Fast POS Terminal',
-        path: '/pos/terminal',
-        icon: CreditCard,
-        shortcut: 'F2',
+        id: 'billing-tables',
+        label: 'Tables',
+        path: '/pos/tables',
+        icon: UtensilsCrossed,
         permission: 'pos:access'
       },
       {
-        id: 'pos-counter',
-        label: 'Counter Billing',
-        path: '/pos/counter',
+        id: 'billing-items',
+        label: 'Items',
+        path: '/pos/items',
+        icon: ShoppingBag,
+        permission: 'pos:access'
+      },
+      {
+        id: 'billing-bill',
+        label: 'Bill',
+        path: '/pos/bill',
         icon: Receipt,
         permission: 'pos:access'
       },
@@ -139,20 +146,26 @@ export const CAFE_SIDEBAR_GROUPS = [
     ]
   },
   {
-    id: 'dining',
-    title: '4. Table & Food Plan',
+    id: 'table-management',
+    title: '4. Table Management',
     icon: UtensilsCrossed,
     items: [
       {
-        id: 'tables',
-        label: 'Tables & Floor Plan',
-        path: '/restaurant/tables',
+        id: 'create-table',
+        label: 'Create Table',
+        path: '/cafe/tables',
+        icon: PlusCircle,
+        permission: 'restaurant:tables'
+      },
+      {
+        id: 'tables-floor',
+        label: 'Table & Orders', path: '/restaurant/tables',
         icon: UtensilsCrossed,
         permission: 'restaurant:tables'
       },
       {
         id: 'live-orders',
-        label: 'Live Orders Kanban',
+        label: 'Live Orders Board',
         path: '/restaurant/live-orders',
         icon: UtensilsCrossed,
         badgeKey: 'liveOrders',
@@ -169,22 +182,29 @@ export const CAFE_SIDEBAR_GROUPS = [
     ]
   },
   {
-    id: 'settings',
-    title: '5. Configuration',
-    icon: Settings,
+    id: 'staff-roles',
+    title: '5. Staff & Roles Management',
+    icon: Shield,
     items: [
       {
-        id: 'settings-modules',
-        label: 'Business Modules',
-        path: '/settings/modules',
-        icon: Layers,
+        id: 'create-staff-panel',
+        label: 'Create Staff Panel',
+        path: '/settings/staff-panels',
+        icon: UserPlus,
         permission: 'settings:manage'
       },
       {
         id: 'settings-staff',
         label: 'Staff & Roles Matrix',
         path: '/settings/staff',
-        icon: Shield,
+        icon: Users,
+        permission: 'settings:manage'
+      },
+      {
+        id: 'settings-modules',
+        label: 'Business Modules',
+        path: '/settings/modules',
+        icon: Layers,
         permission: 'settings:manage'
       },
       {
@@ -222,20 +242,26 @@ export const RESTAURANT_SIDEBAR_GROUPS = [
     ]
   },
   {
-    id: 'dining',
-    title: '1. Dining & Floor Plan',
+    id: 'table-management',
+    title: '1. Table Management',
     icon: UtensilsCrossed,
     items: [
       {
-        id: 'tables',
-        label: 'Tables & Floor Plan',
-        path: '/restaurant/tables',
+        id: 'create-table',
+        label: 'Create Table',
+        path: '/cafe/tables',
+        icon: PlusCircle,
+        permission: 'restaurant:tables'
+      },
+      {
+        id: 'tables-floor',
+        label: 'Table & Orders', path: '/restaurant/tables',
         icon: UtensilsCrossed,
         permission: 'restaurant:tables'
       },
       {
         id: 'live-orders',
-        label: 'Live Orders Kanban',
+        label: 'Live Orders Board',
         path: '/restaurant/live-orders',
         icon: UtensilsCrossed,
         badgeKey: 'liveOrders',
@@ -257,17 +283,23 @@ export const RESTAURANT_SIDEBAR_GROUPS = [
     icon: CreditCard,
     items: [
       {
-        id: 'pos-terminal',
-        label: 'Fast Terminal POS',
-        path: '/pos/terminal',
-        icon: CreditCard,
-        shortcut: 'F2',
+        id: 'billing-tables',
+        label: 'Tables',
+        path: '/pos/tables',
+        icon: UtensilsCrossed,
         permission: 'pos:access'
       },
       {
-        id: 'pos-counter',
-        label: 'Counter Billing',
-        path: '/pos/counter',
+        id: 'billing-items',
+        label: 'Items',
+        path: '/pos/items',
+        icon: ShoppingBag,
+        permission: 'pos:access'
+      },
+      {
+        id: 'billing-bill',
+        label: 'Bill',
+        path: '/pos/bill',
         icon: Receipt,
         permission: 'pos:access'
       },
@@ -358,22 +390,29 @@ export const RESTAURANT_SIDEBAR_GROUPS = [
     ]
   },
   {
-    id: 'settings',
-    title: '5. Configuration & Operations',
-    icon: Settings,
+    id: 'staff-roles',
+    title: '5. Staff & Roles Management',
+    icon: Shield,
     items: [
       {
-        id: 'settings-modules',
-        label: 'Business Modules',
-        path: '/settings/modules',
-        icon: Layers,
+        id: 'create-staff-panel',
+        label: 'Create Staff Panel',
+        path: '/settings/staff-panels',
+        icon: UserPlus,
         permission: 'settings:manage'
       },
       {
         id: 'settings-staff',
         label: 'Captain & Chef Roles',
         path: '/settings/staff',
-        icon: Shield,
+        icon: Users,
+        permission: 'settings:manage'
+      },
+      {
+        id: 'settings-modules',
+        label: 'Business Modules',
+        path: '/settings/modules',
+        icon: Layers,
         permission: 'settings:manage'
       },
       {

@@ -130,6 +130,22 @@ export default function CounterBillingPage() {
   const [customerPhone, setCustomerPhone] = useState('9876543210');
   const [customerInfo, setCustomerInfo] = useState({ name: 'Rajesh Kumar', points: 240, tier: 'Gold' });
   const [pointsRedeemed, setPointsRedeemed] = useState(0);
+  const [gstRate, setGstRate] = useState(() => {
+    try {
+      const saved = localStorage.getItem('heylane_pos_default_gst');
+      return saved !== null ? Number(saved) : 5;
+    } catch {
+      return 5;
+    }
+  });
+
+  const handleGstRateChange = (val) => {
+    const rate = Math.max(0, Number(val) || 0);
+    setGstRate(rate);
+    try {
+      localStorage.setItem('heylane_pos_default_gst', String(rate));
+    } catch {}
+  };
 
   // Payment Tender & Operation State Machine
   const [tenderMethod, setTenderMethod] = useState('UPI'); // CASH, UPI, CARD, SPLIT
@@ -228,7 +244,7 @@ export default function CounterBillingPage() {
     const subtotal = cart.reduce((sum, item) => sum + item.price * item.qty, 0);
     const discount = pointsRedeemed * 1; // 1 point = ₹1
     const taxable = Math.max(0, subtotal - discount);
-    const tax = taxable * 0.05; // 5% GST (2.5% CGST + 2.5% SGST)
+    const tax = (taxable * (Number(gstRate) || 0)) / 100;
     const grandTotal = Math.round(taxable + tax);
     return { subtotal, discount, tax, grandTotal };
   };
@@ -725,6 +741,33 @@ export default function CounterBillingPage() {
 
           {/* Bill Summary Calculations */}
           <div className="bg-slate-50 border border-slate-200 rounded-2xl p-3.5 space-y-1.5 text-xs shadow-2xs">
+            <div className="pt-2 border-t border-slate-100 flex items-center justify-between text-xs">
+              <span className="font-bold text-slate-700">Manual GST %:</span>
+              <div className="flex items-center gap-1">
+                {[0, 5, 12, 18].map((r) => (
+                  <button
+                    key={r}
+                    type="button"
+                    onClick={() => handleGstRateChange(r)}
+                    className={`px-1.5 py-0.5 rounded text-[10px] font-bold ${
+                      Number(gstRate) === r ? 'bg-slate-900 text-white' : 'bg-slate-100 text-slate-700'
+                    }`}
+                  >
+                    {r}%
+                  </button>
+                ))}
+                <input
+                  type="number"
+                  min="0"
+                  max="100"
+                  value={gstRate}
+                  onChange={(e) => handleGstRateChange(e.target.value)}
+                  className="w-12 px-1 py-0.5 bg-slate-50 border border-slate-200 rounded text-[11px] font-mono font-bold text-center"
+                />
+                <span className="text-slate-400 text-xs">%</span>
+              </div>
+            </div>
+
             <div className="flex justify-between text-slate-600 font-medium">
               <span>Item Subtotal ({cart.reduce((s, i) => s + i.qty, 0)} items)</span>
               <span className="font-mono text-slate-900 font-bold">₹{subtotal.toFixed(2)}</span>
@@ -737,8 +780,35 @@ export default function CounterBillingPage() {
               </div>
             )}
 
+            <div className="pt-2 border-t border-slate-100 flex items-center justify-between text-xs">
+              <span className="font-bold text-slate-700">Manual GST %:</span>
+              <div className="flex items-center gap-1">
+                {[0, 5, 12, 18].map((r) => (
+                  <button
+                    key={r}
+                    type="button"
+                    onClick={() => handleGstRateChange(r)}
+                    className={`px-1.5 py-0.5 rounded text-[10px] font-bold ${
+                      Number(gstRate) === r ? 'bg-slate-900 text-white' : 'bg-slate-100 text-slate-700'
+                    }`}
+                  >
+                    {r}%
+                  </button>
+                ))}
+                <input
+                  type="number"
+                  min="0"
+                  max="100"
+                  value={gstRate}
+                  onChange={(e) => handleGstRateChange(e.target.value)}
+                  className="w-12 px-1 py-0.5 bg-slate-50 border border-slate-200 rounded text-[11px] font-mono font-bold text-center"
+                />
+                <span className="text-slate-400 text-xs">%</span>
+              </div>
+            </div>
+
             <div className="flex justify-between text-slate-600 font-medium">
-              <span>GST (2.5% CGST + 2.5% SGST)</span>
+              <span>GST ({gstRate}%)</span>
               <span className="font-mono text-slate-900 font-bold">₹{tax.toFixed(2)}</span>
             </div>
 

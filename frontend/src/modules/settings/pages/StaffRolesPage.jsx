@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from 'react';
+import { useNavigate } from 'react-router-dom';
 import { staffRolesMatrix } from '../data/settingsMockData';
 import { settingsApi } from '@/modules/settings/api/settingsApi';
 import {
@@ -23,6 +24,7 @@ import {
 } from 'lucide-react';
 
 export default function StaffRolesPage() {
+  const navigate = useNavigate();
   const [staffList, setStaffList] = useState([]);
   const [roles, setRoles] = useState(staffRolesMatrix);
   const [activeTab, setActiveTab] = useState('directory'); // 'directory' | 'matrix'
@@ -406,6 +408,13 @@ export default function StaffRolesPage() {
             >
               <SlidersHorizontal className="h-3.5 w-3.5 text-slate-500" />
               <span>{activeTab === 'directory' ? 'View Permissions Matrix' : 'View Staff Roster'}</span>
+            </button>
+            <button
+              onClick={() => navigate('/settings/staff-panels')}
+              className="h-10 px-4 rounded-xl bg-emerald-600 text-white hover:bg-emerald-500 transition-all flex items-center gap-2 shadow-md shadow-emerald-600/20 text-xs font-bold active:scale-95"
+            >
+              <ShieldCheck className="h-4 w-4" />
+              <span>Create Staff Panel →</span>
             </button>
             <button
               onClick={() => setShowInviteDrawer(true)}
