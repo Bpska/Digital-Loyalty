@@ -7,7 +7,13 @@ import { apiClient, safeApiCall } from '@/shared/api/client';
 
 export const restaurantApi = {
   // ── Floor Plan & Tables ───────────────────────────────────────────
-  getFloorPlan: (branchId) => apiClient.get('/business/restaurant/setup', { params: { branchId } }),
+  getFloorPlan: (params = {}) => safeApiCall(() => apiClient.get('/business/restaurant/setup', { params }), null),
+  getTables: (params = {}) => safeApiCall(() => apiClient.get('/business/restaurant/tables', { params }), []),
+  createTable: (data) => apiClient.post('/business/restaurant/tables', data),
+  updateTableStatus: (tableId, status) => apiClient.patch(`/business/restaurant/tables/${tableId}/status`, { status }),
+  updateTable: (tableId, data) => apiClient.patch(`/business/restaurant/tables/${tableId}`, data),
+  deleteTable: (tableId) => apiClient.delete(`/business/restaurant/tables/${tableId}`),
+  getTableQr: (tableId) => safeApiCall(() => apiClient.get(`/business/restaurant/tables/${tableId}/qr`), null),
 
   getBusinessSetup: () => apiClient.get('/business/setup'),
   openTable: (tableId, guestCount) => apiClient.post(`/business/restaurant/tables/${tableId}/open`, { guestCount }),
@@ -19,7 +25,7 @@ export const restaurantApi = {
   sendKot: (documentId) => apiClient.post(`/business/restaurant/orders/${documentId}/kot`),
 
   // ── Kitchen Display System (KDS) ─────────────────────────────────
-  getKitchenTickets: (branchId) => apiClient.get('/business/restaurant/kitchen', { params: { branchId } }),
+  getKitchenTickets: (params = {}) => safeApiCall(() => apiClient.get('/business/restaurant/kitchen', { params }), []),
   updateTicketStationStatus: (ticketId, status) =>
     apiClient.post(`/business/restaurant/kitchen/${ticketId}/status`, { status }),
 

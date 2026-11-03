@@ -5,7 +5,7 @@ import { DomainException } from '../../common/errors/domain.exception';
 import { ErrorCode } from '../../common/errors/error-codes';
 import { TenantPrismaService } from '../../database/tenant-prisma.service';
 import { calculateTax } from '../billing-core/tax-calculator';
-import type { CreateRestaurantOrderDto, OpenTableDto, ProvisionRestaurantDto, UpdateKitchenStatusDto } from './dto/restaurant.dto';
+import type { CreateRestaurantOrderDto, CreateTableDto, OpenTableDto, ProvisionRestaurantDto, UpdateKitchenStatusDto, UpdateTableDto } from './dto/restaurant.dto';
 import { canTransitionKitchenTicket } from './restaurant-rules';
 import type { AttachModifierGroupDto, CreateModifierGroupDto, MergeSessionDto, TransferTableDto, UpsertRecipeDto } from './dto/restaurant-admin.dto';
 import type { CreateZReportDto } from './dto/restaurant-erp.dto';
@@ -13,7 +13,14 @@ const zero = () => new Prisma.Decimal(0);
 
 @Injectable()
 export class RestaurantService {
-  constructor(private readonly db: TenantPrismaService) {}
+  constructor(private readonly db: TenantPrismaService) { }
+
+  async resolveBranchId(tx: Prisma.TransactionClient, businessId: string, branchId?: string): Promise<string> {
+    if (branchId) return branchId;
+    const branch = await tx.branch.findFirst({ where: { businessId, isActive: true, deletedAt: null }, orderBy: { createdAt: 'asc' } });
+    if (!branch) throw new DomainException(ErrorCode.RESOURCE_NOT_FOUND, 'Active branch not found', HttpStatus.NOT_FOUND);
+    return branch.id;
+  }
 
   provision(businessId: string, dto: ProvisionRestaurantDto) {
     return this.db.forTenant(businessId, async (tx) => {
@@ -33,9 +40,159 @@ export class RestaurantService {
     });
   }
 
-  setup(businessId: string, branchId: string) { return this.db.forTenant(businessId, (tx) => this.setupWithin(tx, businessId, branchId)); }
+  setup(businessId: string, branchId?: string) {
+    return this.db.forTenant(businessId, async (tx) => {
+      const bId = await this.resolveBranchId(tx, businessId, branchId);
+      return this.setupWithin(tx, businessId, bId);
+    });
+  }
+
   private async setupWithin(tx: Prisma.TransactionClient, businessId: string, branchId: string) {
-    return { tables: await tx.diningTable.findMany({ where: { businessId, branchId, isActive: true }, orderBy: [{ area: 'asc' }, { code: 'asc' }] }), stations: await tx.kitchenStation.findMany({ where: { businessId, branchId, isActive: true }, orderBy: { name: 'asc' } }), sessions: await tx.tableSession.findMany({ where: { businessId, branchId, status: 'OPEN' }, orderBy: { openedAt: 'asc' } }) };
+    return {
+      tables: await tx.diningTable.findMany({ where: { businessId, branchId, isActive: true }, orderBy: [{ area: 'asc' }, { code: 'asc' }] }),
+      stations: await tx.kitchenStation.findMany({ where: { businessId, branchId, isActive: true }, orderBy: { name: 'asc' } }),
+      sessions: await tx.tableSession.findMany({ where: { businessId, branchId, status: 'OPEN' }, orderBy: { openedAt: 'asc' } })
+    };
+  }
+
+  listTables(businessId: string, branchId?: string) {
+    return this.db.forTenant(businessId, async (tx) => {
+      const bId = await this.resolveBranchId(tx, businessId, branchId);
+      const tables = await tx.diningTable.findMany({
+        where: { businessId, branchId: bId, isActive: true },
+        orderBy: [{ area: 'asc' }, { code: 'asc' }]
+      });
+      const sessions = await tx.tableSession.findMany({
+        where: { businessId, branchId: bId, status: 'OPEN' },
+        orderBy: { openedAt: 'asc' }
+      });
+      return tables.map((t) => {
+        const session = sessions.find((s) => s.tableId === t.id);
+        return {
+          ...t,
+          activeSession: session || null
+        };
+      });
+    });
+  }
+
+  createTable(businessId: string, dto: { name: string; code?: string; capacity?: number; area?: string; branchId?: string }) {
+    return this.db.forTenant(businessId, async (tx) => {
+      const bId = await this.resolveBranchId(tx, businessId, dto.branchId);
+      let code = (dto.code || dto.name.replace(/[^a-zA-Z0-9]/g, '').slice(0, 10)).toUpperCase();
+      if (!code) code = `T${Date.now().toString().slice(-4)}`;
+
+      const existing = await tx.diningTable.findFirst({
+        where: { businessId, branchId: bId, code }
+      });
+      if (existing) {
+        if (!existing.isActive) {
+          return tx.diningTable.update({
+            where: { id: existing.id },
+            data: {
+              isActive: true,
+              name: dto.name.trim(),
+              capacity: dto.capacity || 4,
+              area: dto.area?.trim() || 'Main Floor',
+              status: 'AVAILABLE'
+            }
+          });
+        }
+        code = `${code}_${Math.floor(Math.random() * 90 + 10)}`;
+      }
+
+      return tx.diningTable.create({
+        data: {
+          id: uuidv7(),
+          businessId,
+          branchId: bId,
+          code,
+          name: dto.name.trim(),
+          capacity: dto.capacity || 4,
+          area: dto.area?.trim() || 'Main Floor',
+          status: 'AVAILABLE',
+          isActive: true
+        }
+      });
+    });
+  }
+
+  updateTableStatus(businessId: string, tableId: string, status: string) {
+    return this.db.forTenant(businessId, async (tx) => {
+      const table = await tx.diningTable.findFirst({ where: { id: tableId, businessId, isActive: true } });
+      if (!table) throw new DomainException(ErrorCode.RESOURCE_NOT_FOUND, 'Table not found', HttpStatus.NOT_FOUND);
+
+      const upper = (status || '').toUpperCase();
+      let dbStatus: 'AVAILABLE' | 'OCCUPIED' | 'RESERVED' | 'OUT_OF_SERVICE' = 'AVAILABLE';
+      if (upper === 'OCCUPIED') dbStatus = 'OCCUPIED';
+      else if (upper === 'RESERVED') dbStatus = 'RESERVED';
+      else if (upper === 'OUT_OF_SERVICE' || upper === 'CLEANING') dbStatus = 'OUT_OF_SERVICE';
+      else dbStatus = 'AVAILABLE';
+
+      return tx.diningTable.update({
+        where: { id: tableId },
+        data: { status: dbStatus }
+      });
+    });
+  }
+
+  updateTable(businessId: string, tableId: string, dto: { name?: string; code?: string; capacity?: number; area?: string; status?: string }) {
+    return this.db.forTenant(businessId, async (tx) => {
+      const table = await tx.diningTable.findFirst({ where: { id: tableId, businessId, isActive: true } });
+      if (!table) throw new DomainException(ErrorCode.RESOURCE_NOT_FOUND, 'Table not found', HttpStatus.NOT_FOUND);
+
+      const data: any = {};
+      if (dto.name) data.name = dto.name.trim();
+      if (dto.code) data.code = dto.code.trim().toUpperCase();
+      if (dto.capacity !== undefined) data.capacity = Number(dto.capacity);
+      if (dto.area !== undefined) data.area = dto.area.trim();
+      if (dto.status) {
+        const upper = dto.status.toUpperCase();
+        if (upper === 'OCCUPIED') data.status = 'OCCUPIED';
+        else if (upper === 'RESERVED') data.status = 'RESERVED';
+        else if (upper === 'OUT_OF_SERVICE' || upper === 'CLEANING') data.status = 'OUT_OF_SERVICE';
+        else data.status = 'AVAILABLE';
+      }
+
+      return tx.diningTable.update({
+        where: { id: tableId },
+        data
+      });
+    });
+  }
+
+  deleteTable(businessId: string, tableId: string) {
+    return this.db.forTenant(businessId, async (tx) => {
+      const table = await tx.diningTable.findFirst({ where: { id: tableId, businessId, isActive: true } });
+      if (!table) throw new DomainException(ErrorCode.RESOURCE_NOT_FOUND, 'Table not found', HttpStatus.NOT_FOUND);
+
+      return tx.diningTable.update({
+        where: { id: tableId },
+        data: { isActive: false }
+      });
+    });
+  }
+
+  getTableQr(businessId: string, tableId: string) {
+    return this.db.forTenant(businessId, async (tx) => {
+      const table = await tx.diningTable.findFirst({ where: { id: tableId, businessId, isActive: true } });
+      if (!table) throw new DomainException(ErrorCode.RESOURCE_NOT_FOUND, 'Table not found', HttpStatus.NOT_FOUND);
+
+      const orderUrl = `http://localhost:3000/dine-in/order?table=${encodeURIComponent(table.code)}&businessId=${businessId}&branchId=${table.branchId}`;
+      const upiUri = `upi://pay?pa=billing@heylane&pn=HeyLane+Cafe&am=0&tr=TBL-${table.code}&cu=INR&tn=Table_${table.code}`;
+
+      return {
+        tableId: table.id,
+        tableCode: table.code,
+        tableName: table.name,
+        capacity: table.capacity,
+        area: table.area,
+        status: table.status,
+        orderUrl,
+        upiUri,
+        qrPayload: orderUrl
+      };
+    });
   }
 
   openTable(businessId: string, actorId: string, tableId: string, dto: OpenTableDto) {
@@ -54,7 +211,7 @@ export class RestaurantService {
     return this.db.forTenant(businessId, async (tx) => {
       const session = await tx.tableSession.findFirst({ where: { id: sessionId, businessId, status: 'OPEN' } });
       if (!session) throw new DomainException(ErrorCode.RESOURCE_NOT_FOUND, 'Open table session not found', HttpStatus.NOT_FOUND);
-      const openDocuments = await tx.salesDocument.count({ where: { businessId, tableSessionId: sessionId, status: { in: ['OPEN','DRAFT','PARTIALLY_PAID'] } } });
+      const openDocuments = await tx.salesDocument.count({ where: { businessId, tableSessionId: sessionId, status: { in: ['OPEN', 'DRAFT', 'PARTIALLY_PAID'] } } });
       if (openDocuments) throw new DomainException(ErrorCode.VALIDATION_FAILED, 'Settle or cancel open orders before closing the table', HttpStatus.CONFLICT);
       await tx.tableSession.update({ where: { id: sessionId }, data: { status: 'CLOSED', closedBy: actorId, closedAt: new Date() } });
       await tx.diningTable.update({ where: { id: session.tableId }, data: { status: 'AVAILABLE' } });
@@ -118,13 +275,13 @@ export class RestaurantService {
     });
   }
 
-  kitchen(businessId: string, branchId: string) { return this.db.forTenant(businessId, async (tx) => { const tickets = await tx.kitchenOrderTicket.findMany({ where: { businessId, branchId, status: { in: ['NEW','ACCEPTED','PREPARING','READY'] } }, orderBy: { createdAt: 'asc' } }); const lines = await tx.kitchenOrderTicketLine.findMany({ where: { businessId, ticketId: { in: tickets.map((ticket) => ticket.id) } } }); return tickets.map((ticket) => ({ ...ticket, lines: lines.filter((line) => line.ticketId === ticket.id) })); }); }
+  kitchen(businessId: string, branchId: string) { return this.db.forTenant(businessId, async (tx) => { const tickets = await tx.kitchenOrderTicket.findMany({ where: { businessId, branchId, status: { in: ['NEW', 'ACCEPTED', 'PREPARING', 'READY'] } }, orderBy: { createdAt: 'asc' } }); const lines = await tx.kitchenOrderTicketLine.findMany({ where: { businessId, ticketId: { in: tickets.map((ticket) => ticket.id) } } }); return tickets.map((ticket) => ({ ...ticket, lines: lines.filter((line) => line.ticketId === ticket.id) })); }); }
   updateTicket(businessId: string, ticketId: string, dto: UpdateKitchenStatusDto) {
     return this.db.forTenant(businessId, async (tx) => {
       const ticket = await tx.kitchenOrderTicket.findFirst({ where: { id: ticketId, businessId } });
       if (!ticket) throw new DomainException(ErrorCode.RESOURCE_NOT_FOUND, 'Kitchen ticket not found', HttpStatus.NOT_FOUND);
       const status = dto.status as KitchenTicketStatus;
-      const allowed: Record<KitchenTicketStatus, KitchenTicketStatus[]> = { NEW:['ACCEPTED','CANCELLED'], ACCEPTED:['PREPARING','CANCELLED'], PREPARING:['READY','CANCELLED'], READY:['SERVED'], SERVED:[], CANCELLED:[] };
+      const allowed: Record<KitchenTicketStatus, KitchenTicketStatus[]> = { NEW: ['ACCEPTED', 'CANCELLED'], ACCEPTED: ['PREPARING', 'CANCELLED'], PREPARING: ['READY', 'CANCELLED'], READY: ['SERVED'], SERVED: [], CANCELLED: [] };
       if (!allowed[ticket.status].includes(status)) throw new DomainException(ErrorCode.VALIDATION_FAILED, `Cannot move ticket from ${ticket.status} to ${status}`, HttpStatus.CONFLICT);
       const now = new Date();
       const updated = await tx.kitchenOrderTicket.update({ where: { id: ticketId }, data: { status, ...(status === 'ACCEPTED' ? { acceptedAt: now } : {}), ...(status === 'READY' ? { readyAt: now } : {}), ...(status === 'SERVED' ? { servedAt: now } : {}) } });
@@ -294,7 +451,6 @@ export class RestaurantService {
       }
 
       const totalTaxes = cgst.plus(sgst).plus(igst).plus(cess);
-      // Dual posting balance voucher structure
       const journalLines = [
         { code: '1010-CASH', name: 'Cash on Hand', type: 'DEBIT', amount: grossSales.mul(0.4).toFixed(2), glClass: 'ASSET' },
         { code: '1020-UPI', name: 'UPI Settlement Clearing', type: 'DEBIT', amount: grossSales.mul(0.45).toFixed(2), glClass: 'ASSET' },
@@ -379,10 +535,3 @@ export class RestaurantService {
     };
   }
 }
-
-
-
-
-
-
-

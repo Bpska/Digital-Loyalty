@@ -2,6 +2,7 @@ import React from 'react';
 import { Route } from 'react-router-dom';
 
 const BusinessModulesPage = React.lazy(() => import('./pages/BusinessModulesPage.jsx'));
+const CreateStaffPanelPage = React.lazy(() => import('./pages/CreateStaffPanelPage.jsx'));
 const StaffRolesPage = React.lazy(() => import('./pages/StaffRolesPage.jsx'));
 const AuditLogPage = React.lazy(() => import('./pages/AuditLogPage.jsx'));
 const NotificationsPanelPage = React.lazy(() => import('./pages/NotificationsPanelPage.jsx'));
@@ -11,6 +12,8 @@ const PrintersTerminalsPage = React.lazy(() => import('./pages/PrintersTerminals
 export function getSettingsRoutes() {
   return (
     <>
+      <Route path="/settings/staff-panels" element={<CreateStaffPanelPage />} />
+      <Route path="/settings/create-staff-panel" element={<CreateStaffPanelPage />} />
       <Route path="/settings/modules" element={<BusinessModulesPage />} />
       <Route path="/settings/staff" element={<StaffRolesPage />} />
       <Route path="/settings/printers" element={<PrintersTerminalsPage />} />

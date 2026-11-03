@@ -71,7 +71,40 @@ export default function AppSidebar({
   }, [activeCategory, storeCategory, setBusinessCategory]);
 
   const panelInfo = INDUSTRY_PANELS[activeCategory] || INDUSTRY_PANELS.CAFE;
-  const sidebarGroups = getSidebarGroupsForCategory(activeCategory, modules);
+  const rawSidebarGroups = getSidebarGroupsForCategory(activeCategory, modules);
+
+  // Active Staff Panel listener (Filters sidebar when logged in as cashier, kitchen chef, etc.)
+  const [activeStaffPanel, setActiveStaffPanel] = useState(() => {
+    try {
+      const saved = localStorage.getItem('heylane_active_staff_panel');
+      return saved ? JSON.parse(saved) : null;
+    } catch {
+      return null;
+    }
+  });
+
+  useEffect(() => {
+    const handlePanelChange = () => {
+      try {
+        const saved = localStorage.getItem('heylane_active_staff_panel');
+        setActiveStaffPanel(saved ? JSON.parse(saved) : null);
+      } catch {}
+    };
+    window.addEventListener('storage', handlePanelChange);
+    window.addEventListener('heylane_staff_panel_changed', handlePanelChange);
+    return () => {
+      window.removeEventListener('storage', handlePanelChange);
+      window.removeEventListener('heylane_staff_panel_changed', handlePanelChange);
+    };
+  }, []);
+
+  // Filter sidebar groups based on active staff panel allowed sections!
+  const sidebarGroups = React.useMemo(() => {
+    if (!activeStaffPanel || !Array.isArray(activeStaffPanel.allowedSections) || activeStaffPanel.allowedSections.length === 0) {
+      return rawSidebarGroups;
+    }
+    return rawSidebarGroups.filter((group) => activeStaffPanel.allowedSections.includes(group.id));
+  }, [rawSidebarGroups, activeStaffPanel]);
 
   // Dynamic user & business details
   const userName = user?.name || user?.business?.name || 'Business Owner';
@@ -223,7 +256,7 @@ export default function AppSidebar({
         )}
       </div>
 
-      {/* Role Pill Banner */}
+      {/* Role Pill Banner / Active Staff Panel Banner */}
       <div
         className={`py-2 bg-slate-850 border-b border-slate-800/80 flex items-center transition-all duration-200 ${
           isExpanded ? 'px-3 justify-between text-xs' : 'px-0 justify-center'
@@ -231,18 +264,22 @@ export default function AppSidebar({
       >
         <div
           className="flex items-center gap-1.5 truncate"
-          title={`Role: ${currentRole.label}`}
+          title={`Role: ${activeStaffPanel ? activeStaffPanel.panelName : currentRole.label}`}
         >
-          <Shield className="w-3.5 h-3.5 text-teal-400 shrink-0" />
+          <Shield className={`w-3.5 h-3.5 shrink-0 ${activeStaffPanel ? 'text-amber-400' : 'text-teal-400'}`} />
           {isExpanded && (
             <span className="text-[11px] font-semibold text-slate-300 truncate animate-in fade-in duration-150">
-              {currentRole.label}
+              {activeStaffPanel ? `${activeStaffPanel.panelName} (${activeStaffPanel.staffName})` : currentRole.label}
             </span>
           )}
         </div>
         {isExpanded && (
-          <span className="text-[10px] font-mono px-1.5 py-0.5 rounded bg-teal-500/20 text-teal-300 font-semibold border border-teal-500/30 animate-in fade-in duration-150">
-            {role}
+          <span className={`text-[10px] font-mono px-1.5 py-0.5 rounded font-semibold border animate-in fade-in duration-150 ${
+            activeStaffPanel
+              ? 'bg-amber-500/20 text-amber-300 border-amber-500/30'
+              : 'bg-teal-500/20 text-teal-300 border-teal-500/30'
+          }`}>
+            {activeStaffPanel ? 'STAFF' : role}
           </span>
         )}
       </div>

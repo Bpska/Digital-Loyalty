@@ -14,7 +14,7 @@ const SuperAdminLayout = React.lazy(() => import('./pages/(super-admin)/layout.j
 
 // ── Auth & Public ──────────────────────────────────────────────────
 const MarketingSite = React.lazy(() => import('./marketing/MarketingSite.jsx'));
-const Login = React.lazy(() => import('./pages/(auth)/login/page.jsx'));
+const Login = React.lazy(() => import('./modules/auth/pages/LoginPage.jsx'));
 const VerifyEmail = React.lazy(() => import('./pages/(auth)/verify-email/page.js'));
 const ForgotPassword = React.lazy(() => import('./pages/(auth)/forgot-password/page.js'));
 const RegisterBusiness = React.lazy(() => import('./pages/(auth)/register-business/page.jsx'));
