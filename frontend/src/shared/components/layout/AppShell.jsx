@@ -28,13 +28,15 @@ export default function AppShell() {
   }, [user?.membershipRole, setRole]);
 
   // Determine active category directly from user profile, store or storage
+  const isHotelPath = pathname.startsWith('/hotel') || pathname.startsWith('/reports/hotel');
   const activeCategory = (
+    (isHotelPath ? 'HOTEL' : null) ||
     user?.businessCategory ||
     user?.business?.category ||
     user?.memberships?.[0]?.business?.category ||
     businessCategory ||
     (typeof window !== 'undefined' ? localStorage.getItem('klyro_business_category') : null) ||
-    'CAFE'
+    'HOTEL'
   ).toUpperCase();
 
   // Keep mock session store in sync

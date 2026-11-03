@@ -54,13 +54,15 @@ export default function AppSidebar({
   const activeBranch = getActiveBranch();
 
   // Determine active business category (CAFE, RESTAURANT, HOTEL, PHARMACY, KIRANA)
+  const isHotelPath = pathname.startsWith('/hotel') || pathname.startsWith('/reports/hotel');
   const activeCategory = (
+    (isHotelPath ? 'HOTEL' : null) ||
     user?.businessCategory ||
     user?.business?.category ||
     user?.memberships?.[0]?.business?.category ||
     storeCategory ||
     (typeof window !== 'undefined' ? localStorage.getItem('klyro_business_category') : null) ||
-    'CAFE'
+    'HOTEL'
   ).toUpperCase();
 
   // Keep store in sync if activeCategory from authenticated user differs from storeCategory
@@ -253,23 +255,33 @@ export default function AppSidebar({
           isExpanded ? 'px-2.5 py-2 justify-between' : 'p-2 justify-center'
         }`}>
           <div className="flex items-center gap-2 min-w-0">
-            <div className="w-6 h-6 rounded-lg bg-amber-500/15 border border-amber-500/30 flex items-center justify-center text-amber-300 shrink-0">
+            <div className={`w-6 h-6 rounded-lg flex items-center justify-center shrink-0 ${
+              activeCategory === 'HOTEL'
+                ? 'bg-teal-500/20 border border-teal-500/40 text-teal-300'
+                : 'bg-amber-500/15 border border-amber-500/30 text-amber-300'
+            }`}>
               {React.createElement(panelInfo.icon, { className: 'w-3.5 h-3.5' })}
             </div>
             {isExpanded && (
               <div className="flex flex-col truncate">
-                <span className="text-[11px] font-bold text-amber-300 tracking-tight truncate">
-                  {panelInfo.label}
+                <span className={`text-[11px] font-bold tracking-tight truncate ${
+                  activeCategory === 'HOTEL' ? 'text-teal-300' : 'text-amber-300'
+                }`}>
+                  {activeCategory === 'HOTEL' ? 'Hotel PMS Suite' : panelInfo.label}
                 </span>
                 <span className="text-[9px] text-slate-400 font-medium">
-                  {activeCategory === 'CAFE' ? '5 Dedicated Sections' : 'Vertical Mode'}
+                  {activeCategory === 'HOTEL' ? '6 Operational Sections' : 'Vertical Mode'}
                 </span>
               </div>
             )}
           </div>
           {isExpanded && (
-            <span className="text-[9px] font-mono px-1.5 py-0.5 rounded bg-amber-500/20 text-amber-300 border border-amber-500/30 font-bold uppercase shrink-0">
-              {panelInfo.shortLabel}
+            <span className={`text-[9px] font-mono px-1.5 py-0.5 rounded font-bold uppercase shrink-0 ${
+              activeCategory === 'HOTEL'
+                ? 'bg-teal-500/25 text-teal-200 border border-teal-500/40'
+                : 'bg-amber-500/20 text-amber-300 border border-amber-500/30'
+            }`}>
+              {activeCategory === 'HOTEL' ? 'HOTEL PMS' : panelInfo.shortLabel}
             </span>
           )}
         </div>

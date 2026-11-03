@@ -36,13 +36,15 @@ export default function AppTopBar({ onOpenMobile, onOpenCommand, onOpenNotificat
     businessCategory
   } = useMockSessionStore();
 
+  const isHotelPath = pathname.startsWith('/hotel') || pathname.startsWith('/reports/hotel');
   const activeCategory = (
+    (isHotelPath ? 'HOTEL' : null) ||
     user?.businessCategory ||
     user?.business?.category ||
     user?.memberships?.[0]?.business?.category ||
     businessCategory ||
     (typeof window !== 'undefined' ? localStorage.getItem('klyro_business_category') : null) ||
-    'CAFE'
+    'HOTEL'
   ).toUpperCase();
   const activeIndustry = INDUSTRY_PANELS[activeCategory?.toUpperCase?.()] || INDUSTRY_PANELS.CAFE;
 
@@ -128,24 +130,47 @@ export default function AppTopBar({ onOpenMobile, onOpenCommand, onOpenNotificat
         </button>
 
         {/* New Bill Button */}
-        <button
-          onClick={() => navigate('/pos/terminal')}
-          className="flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-teal-600 hover:bg-teal-700 text-white text-xs font-semibold shadow-xs shadow-teal-700/20 transition-all hover:scale-[1.02]"
-        >
-          <Plus className="w-3.5 h-3.5 stroke-[2.5]" />
-          <span className="hidden sm:inline">New Bill</span>
-          <KeyHint combo="F2" />
-        </button>
+        {activeCategory === 'HOTEL' ? (
+          <button
+            onClick={() => navigate('/hotel/front-desk/today')}
+            className="flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-teal-600 hover:bg-teal-700 text-white text-xs font-black shadow-xs shadow-teal-700/20 transition-all hover:scale-[1.02]"
+            title="Create walk-in reservation or check-in"
+          >
+            <Plus className="w-3.5 h-3.5 stroke-[2.5]" />
+            <span className="hidden sm:inline">New Reservation</span>
+            <KeyHint combo="Alt N" />
+          </button>
+        ) : (
+          <button
+            onClick={() => navigate('/pos/terminal')}
+            className="flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-teal-600 hover:bg-teal-700 text-white text-xs font-semibold shadow-xs shadow-teal-700/20 transition-all hover:scale-[1.02]"
+          >
+            <Plus className="w-3.5 h-3.5 stroke-[2.5]" />
+            <span className="hidden sm:inline">New Bill</span>
+            <KeyHint combo="F2" />
+          </button>
+        )}
 
         {/* Industry Panel Badge */}
-        <div className="hidden sm:inline-flex items-center gap-1.5 px-2.5 py-1 rounded-xl bg-orange-50 border border-orange-200/90 text-orange-900 text-xs font-semibold shadow-xs">
-          {activeIndustry?.icon ? (
-            React.createElement(activeIndustry.icon, { className: 'w-3.5 h-3.5 text-orange-600 shrink-0' })
-          ) : (
-            <span className="text-xs">☕</span>
-          )}
-          <span className="font-bold">{activeIndustry?.label || 'Café Panel'}</span>
-        </div>
+        {activeCategory === 'HOTEL' ? (
+          <div className="hidden sm:inline-flex items-center gap-1.5 px-2.5 py-1 rounded-xl bg-teal-50 border border-teal-200/90 text-teal-900 text-xs font-bold shadow-xs">
+            {activeIndustry?.icon ? (
+              React.createElement(activeIndustry.icon, { className: 'w-3.5 h-3.5 text-teal-600 shrink-0' })
+            ) : (
+              <span className="text-xs">🏨</span>
+            )}
+            <span>Hotel PMS Suite</span>
+          </div>
+        ) : (
+          <div className="hidden sm:inline-flex items-center gap-1.5 px-2.5 py-1 rounded-xl bg-orange-50 border border-orange-200/90 text-orange-900 text-xs font-semibold shadow-xs">
+            {activeIndustry?.icon ? (
+              React.createElement(activeIndustry.icon, { className: 'w-3.5 h-3.5 text-orange-600 shrink-0' })
+            ) : (
+              <span className="text-xs">☕</span>
+            )}
+            <span className="font-bold">{activeIndustry?.label || 'Café Panel'}</span>
+          </div>
+        )}
 
         {/* Branch Switcher Dropdown */}
         <div className="relative">
