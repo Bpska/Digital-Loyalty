@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { useNavigate, Link } from 'react-router-dom';
 import {
   ShoppingBag,
@@ -20,18 +20,13 @@ import {
   Sliders,
   DollarSign,
   AlertTriangle,
-  CheckCircle2,
   ScanLine,
   ArrowRight,
   ChevronRight,
-  Clock,
-  QrCode,
-  ShieldCheck,
-  PhoneCall,
-  Search,
-  Sparkles
+  QrCode
 } from 'lucide-react';
 import { useAuthStore } from '@/shared/store/authStore';
+import { getStoreSnapshot, LOW_STOCK_THRESHOLD } from '@/modules/dashboard/api/dashboardApi';
 import { useMockSessionStore } from '@/shared/store/mockSessionStore';
 
 export default function KiranaDashboardPage() {
@@ -40,43 +35,61 @@ export default function KiranaDashboardPage() {
   const { getActiveBranch } = useMockSessionStore();
   const activeBranch = getActiveBranch();
 
-  const businessName = user?.business?.name || 'Shree Ganesh Kirana & Supermarket';
-  const branchName = activeBranch?.name || 'Main Counter • K-01';
+  const businessName = user?.business?.name || 'Your Business';
+  const branchName = activeBranch?.name || 'Main Branch';
 
-  // Live Store Metrics
-  const [stats, setStats] = useState({
-    todaySales: 18450,
-    billCount: 64,
-    cashAmount: 11200,
-    upiAmount: 7250,
-    lowStockCount: 4,
-    totalProducts: 142,
-    khataDueTotal: 4320,
-    khataCustomersCount: 8,
-    inventoryValue: 384500,
-    loyaltyPointsIssued: 740,
-    repeatCustomersCount: 24
+  const [snap, setSnap] = useState(null);
+  const [error, setError] = useState('');
+
+  useEffect(() => {
+    let alive = true;
+    getStoreSnapshot()
+      .then((data) => alive && setSnap(data))
+      .catch((err) => alive && setError(err?.message || 'Failed to load store data'));
+    return () => {
+      alive = false;
+    };
+  }, []);
+
+  // Live Store Metrics (all computed from real endpoints; zero when there is no data yet)
+  const stats = {
+    todaySales: snap?.todayTotal || 0,
+    billCount: snap?.billCount || 0,
+    cashAmount: snap?.cash || 0,
+    upiAmount: snap?.upi || 0,
+    lowStockCount: snap?.lowStock.length || 0,
+    totalProducts: snap?.itemCount || 0,
+    khataDueTotal: snap?.creditDue || 0,
+    khataCustomersCount: snap?.creditCustomerCount || 0,
+    inventoryValue: snap?.inventoryValue || 0,
+    loyaltyPointsIssued: snap?.pointsIssued || 0,
+    loyaltyMembers: snap?.walletCount || 0,
+    categories: snap?.categoryCount || 0,
+    suppliers: snap?.supplierCount || 0,
+    openPos: snap?.openPoCount || 0,
+    grns: snap?.grnCount || 0
+  };
+  const cashPct = stats.todaySales > 0 ? Math.round((stats.cashAmount / stats.todaySales) * 100) : 0;
+  const digitalPct = stats.todaySales > 0 ? Math.round(((stats.upiAmount + (snap?.card || 0)) / stats.todaySales) * 100) : 0;
+
+  // Catalogue items for quick billing (first items from the real catalogue)
+  const quickItems = (snap?.items || []).slice(0, 8).map((it) => {
+    const variant = it.variants?.[0];
+    const stock = (variant?.balances || []).reduce((sum, bal) => sum + Number(bal.onHand || 0), 0);
+    return {
+      id: it.id,
+      code: variant?.barcode || variant?.sku || '-',
+      name: it.name,
+      category: it.category?.name || 'Uncategorised',
+      price: Number(variant?.prices?.[0]?.price ?? it.mrp ?? 0),
+      mrp: Number(it.mrp || 0),
+      stock,
+      unit: it.baseUnit?.code || ''
+    };
   });
 
-  // Top selling Kirana FMCG items for 1-Click Billing or Quick Dispatch
-  const [quickItems, setQuickItems] = useState([
-    { code: '8901030383742', name: 'Aashirvaad Shudh Chakki Atta 5kg', category: 'Flour & Grains', price: 245, mrp: 260, stock: 12, unit: 'PACK' },
-    { code: '8906007280014', name: 'Fortune Kachi Ghani Mustard Oil 1L', category: 'Edible Oils', price: 140, mrp: 155, stock: 8, unit: 'BOTTLE' },
-    { code: '8901058852305', name: 'Tata Salt Vacuum Evaporated 1kg', category: 'Salt & Spices', price: 28, mrp: 30, stock: 35, unit: 'PACK' },
-    { code: '8901058862625', name: 'Maggi 2-Minute Masala Noodles 4-Pack', category: 'Instant Food', price: 56, mrp: 60, stock: 22, unit: 'PACK' },
-    { code: '8901396112348', name: 'India Gate Basmati Rice Feast Rozzana 1kg', category: 'Rice & Pulses', price: 110, mrp: 125, stock: 14, unit: 'PACK' },
-    { code: '8901030012017', name: 'Tata Tea Gold 500g Pouch', category: 'Beverages', price: 290, mrp: 310, stock: 6, unit: 'PACK' },
-    { code: '8901030704400', name: 'Dettol Original Bathing Soap 3x125g', category: 'Personal Care', price: 135, mrp: 150, stock: 15, unit: 'PACK' },
-    { code: '8901030368329', name: 'Surf Excel Quick Wash Detergent 1kg', category: 'Cleaning & Home', price: 145, mrp: 160, stock: 9, unit: 'PACK' }
-  ]);
-
-  // Customer Khata (Udhar Book) preview
-  const khataList = [
-    { name: 'Ramesh Chandra (Teacher)', phone: '+91 98231-44512', due: 1250, lastPaid: '3 days ago', status: 'DUE' },
-    { name: 'Sunita Devi (Block B-4)', phone: '+91 97112-88401', due: 640, lastPaid: 'Yesterday', status: 'DUE' },
-    { name: 'Dr. Alok Mohanty', phone: '+91 94371-22904', due: 1580, lastPaid: '5 days ago', status: 'OVERDUE' },
-    { name: 'Pooja Verma (Flat 202)', phone: '+91 98711-66320', due: 850, lastPaid: 'Today', status: 'DUE' }
-  ];
+  // Credit (khata) invoices with an outstanding balance
+  const khataList = (snap?.creditDocs || []).slice(0, 4);
 
   // ── 6 Main Sections of Kirana Business Panel Requested by User ──
   const KIRANA_SECTIONS = [
@@ -132,8 +145,8 @@ export default function KiranaDashboardPage() {
       kpis: [
         { label: 'Bills Today', value: stats.billCount },
         { label: 'Average Bill Value', value: `₹${Math.round(stats.todaySales / (stats.billCount || 1))}` },
-        { label: 'Cash Share', value: '61%', highlight: 'emerald' },
-        { label: 'UPI / Card Share', value: '39%', highlight: 'blue' }
+        { label: 'Cash Share', value: `${cashPct}%`, highlight: 'emerald' },
+        { label: 'UPI / Card Share', value: `${digitalPct}%`, highlight: 'blue' }
       ]
     },
     {
@@ -163,7 +176,7 @@ export default function KiranaDashboardPage() {
         { label: 'Total Products', value: `${stats.totalProducts} Items` },
         { label: 'Low Stock Alerts', value: `${stats.lowStockCount} Items`, highlight: 'rose' },
         { label: 'Total Stock Value', value: `₹${(stats.inventoryValue / 100000).toFixed(2)} Lakhs`, highlight: 'emerald' },
-        { label: 'Active Categories', value: '8 Sections' }
+        { label: 'Active Categories', value: `${stats.categories} Sections` }
       ]
     },
     {
@@ -173,7 +186,7 @@ export default function KiranaDashboardPage() {
       subtitle: 'FMCG Distributors, Mandi Wholesalers, POs & GRN Inward',
       icon: Truck,
       color: 'indigo',
-      badge: '3 Key Distributors',
+      badge: `${stats.suppliers} Distributors`,
       description:
         'Manage local grain traders, HUL/ITC distributors, Metro wholesale accounts, purchase orders, inwards goods receipt notes (GRN), and supplier payment ledgers.',
       primaryAction: {
@@ -188,10 +201,10 @@ export default function KiranaDashboardPage() {
         { label: 'Goods Receipt Note (GRN)', path: '/inventory/grn', icon: Boxes }
       ],
       kpis: [
-        { label: 'Active Distributors', value: '3 Linked' },
-        { label: 'Open Purchase Orders', value: '2 Pending' },
-        { label: 'GRN Received This Month', value: '18 Inward', highlight: 'emerald' },
-        { label: 'Payment Terms', value: '7-15 Days Net' }
+        { label: 'Active Distributors', value: `${stats.suppliers} Linked` },
+        { label: 'Open Purchase Orders', value: `${stats.openPos} Pending` },
+        { label: 'GRN Received', value: `${stats.grns} Inward`, highlight: 'emerald' },
+        { label: 'Low Stock Items', value: `${stats.lowStockCount} Items` }
       ]
     },
     {
@@ -217,10 +230,10 @@ export default function KiranaDashboardPage() {
         { label: 'GST Tax & Invoices Ledger', path: '/billing/invoices', icon: Receipt }
       ],
       kpis: [
-        { label: 'Estimated Gross Margin', value: '18.4%', highlight: 'emerald' },
-        { label: 'Avg Daily Revenue', value: '₹19,200' },
-        { label: 'Monthly GST Taxable', value: '₹4.85 Lakhs' },
-        { label: 'Store Shift Status', value: 'Balanced', highlight: 'blue' }
+        { label: "Today's Sales", value: `₹${stats.todaySales.toLocaleString('en-IN')}`, highlight: 'emerald' },
+        { label: 'Avg Bill Value', value: `₹${Math.round(stats.todaySales / (stats.billCount || 1))}` },
+        { label: 'Open Purchase Orders', value: `${stats.openPos}` },
+        { label: 'Credit Outstanding', value: `₹${stats.khataDueTotal.toLocaleString('en-IN')}`, highlight: 'blue' }
       ]
     },
     {
@@ -249,7 +262,7 @@ export default function KiranaDashboardPage() {
       kpis: [
         { label: 'Total Khata Due', value: `₹${stats.khataDueTotal.toLocaleString('en-IN')}`, highlight: 'amber' },
         { label: 'Khata Accounts', value: `${stats.khataCustomersCount} Shoppers` },
-        { label: 'Repeat Customers Today', value: `${stats.repeatCustomersCount} Families`, highlight: 'emerald' },
+        { label: 'Loyalty Members', value: `${stats.loyaltyMembers} Families`, highlight: 'emerald' },
         { label: 'Points Rewarded', value: `${stats.loyaltyPointsIssued} pts` }
       ]
     }
@@ -257,6 +270,11 @@ export default function KiranaDashboardPage() {
 
   return (
     <div className="space-y-6 pb-12">
+      {error && (
+        <div className="rounded-xl border border-rose-200 bg-rose-50 px-4 py-3 text-sm text-rose-700">
+          Could not load live store data: {error}
+        </div>
+      )}
       {/* ── Top Executive Banner ── */}
       <div className="bg-gradient-to-r from-slate-900 via-blue-950 to-slate-900 rounded-2xl p-6 text-white shadow-xl relative overflow-hidden border border-blue-900/40">
         <div className="absolute right-0 top-0 bottom-0 w-96 opacity-10 pointer-events-none bg-[radial-gradient(circle_at_center,_var(--tw-gradient-stops))] from-blue-400 via-transparent to-transparent" />
@@ -347,7 +365,7 @@ export default function KiranaDashboardPage() {
           <div className="mt-2 text-2xl font-bold text-slate-900">
             ₹{stats.cashAmount.toLocaleString('en-IN')}
           </div>
-          <div className="text-xs text-emerald-600 font-medium mt-0.5">61% of Total Sales</div>
+          <div className="text-xs text-emerald-600 font-medium mt-0.5">{cashPct}% of Total Sales</div>
         </div>
 
         <div className="bg-white rounded-xl p-4 border border-slate-200/80 shadow-xs">
@@ -556,11 +574,11 @@ export default function KiranaDashboardPage() {
                 Fast Counter Bestsellers & Barcode Quick Bill
               </h2>
               <span className="text-xs px-2.5 py-0.5 rounded-full font-semibold bg-blue-50 text-blue-800 border border-blue-200">
-                FMCG Top Movers
+                Catalogue Items
               </span>
             </div>
             <p className="text-xs text-slate-500 mt-0.5">
-              Instant 1-click counter dispatch for frequent daily essentials.
+              Instant 1-click counter dispatch from your product catalogue.
             </p>
           </div>
 
@@ -581,11 +599,17 @@ export default function KiranaDashboardPage() {
           </div>
         </div>
 
+        {snap && quickItems.length === 0 && (
+          <div className="mt-4 rounded-xl border border-dashed border-slate-300 p-6 text-center text-sm text-slate-500">
+            No products yet. <Link to="/inventory/items/new" className="font-semibold text-blue-600">Add your first product</Link> to see it here.
+          </div>
+        )}
+
         {/* Quick Items Grid */}
         <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-3 mt-4">
-          {quickItems.map((item, idx) => (
+          {quickItems.map((item) => (
             <div
-              key={idx}
+              key={item.id}
               className="p-3 rounded-xl border border-slate-200/80 hover:border-blue-300 bg-slate-50/50 hover:bg-blue-50/20 flex flex-col justify-between transition-all"
             >
               <div>
@@ -595,7 +619,7 @@ export default function KiranaDashboardPage() {
                   </span>
                   <span
                     className={`text-[10px] font-bold px-1.5 py-0.5 rounded ${
-                      item.stock <= 8 ? 'bg-rose-100 text-rose-700' : 'bg-emerald-100 text-emerald-700'
+                      item.stock <= LOW_STOCK_THRESHOLD ? 'bg-rose-100 text-rose-700' : 'bg-emerald-100 text-emerald-700'
                     }`}
                   >
                     Stock: {item.stock} {item.unit}
@@ -609,7 +633,9 @@ export default function KiranaDashboardPage() {
               <div className="flex items-center justify-between mt-3 pt-2 border-t border-slate-200/60">
                 <div>
                   <span className="text-sm font-bold text-slate-900">₹{item.price}</span>
-                  <span className="text-xs text-slate-400 line-through ml-1.5">₹{item.mrp}</span>
+                  {item.mrp > item.price && (
+                    <span className="text-xs text-slate-400 line-through ml-1.5">₹{item.mrp}</span>
+                  )}
                 </div>
                 <Link
                   to="/pos/terminal"
@@ -649,28 +675,34 @@ export default function KiranaDashboardPage() {
           </Link>
         </div>
 
+        {snap && khataList.length === 0 && (
+          <div className="mt-4 rounded-xl border border-dashed border-slate-300 p-6 text-center text-sm text-slate-500">
+            No outstanding credit accounts.
+          </div>
+        )}
+
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3.5 mt-4">
-          {khataList.map((k, idx) => (
-            <div key={idx} className="p-3.5 rounded-xl border border-slate-200 bg-slate-50/50 flex flex-col justify-between">
+          {khataList.map((k) => (
+            <div key={k.id} className="p-3.5 rounded-xl border border-slate-200 bg-slate-50/50 flex flex-col justify-between">
               <div>
                 <div className="flex items-center justify-between">
-                  <h4 className="font-bold text-sm text-slate-900">{k.name}</h4>
+                  <h4 className="font-bold text-sm text-slate-900">{k.docNo || 'Invoice'}</h4>
                   <span
                     className={`text-[10px] font-bold px-2 py-0.5 rounded-full ${
-                      k.status === 'OVERDUE' ? 'bg-rose-100 text-rose-700' : 'bg-amber-100 text-amber-700'
+                      'bg-amber-100 text-amber-700'
                     }`}
                   >
-                    {k.status}
+                    {k.status === 'PARTIALLY_PAID' ? 'PARTIAL' : 'DUE'}
                   </span>
                 </div>
-                <div className="text-xs text-slate-500 mt-1">{k.phone}</div>
-                <div className="text-xs text-slate-400 mt-0.5">Last Payment: {k.lastPaid}</div>
+                <div className="text-xs text-slate-500 mt-1">Customer ····{String(k.customerId).slice(-6)}</div>
+                <div className="text-xs text-slate-400 mt-0.5">Billed: {new Date(k.finalizedAt || k.createdAt).toLocaleDateString('en-IN')}</div>
               </div>
 
               <div className="mt-3 pt-2.5 border-t border-slate-200 flex items-center justify-between">
                 <div>
                   <div className="text-[10px] text-slate-500 uppercase font-semibold">Due Amount</div>
-                  <div className="text-base font-bold text-rose-600">₹{k.due}</div>
+                  <div className="text-base font-bold text-rose-600">₹{Number(k.balanceDue).toLocaleString('en-IN')}</div>
                 </div>
                 <button
                   type="button"

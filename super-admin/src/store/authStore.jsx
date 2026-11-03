@@ -1,35 +1,55 @@
-import React, { createContext, useContext, useState } from 'react';
+import React, { createContext, useContext, useEffect, useState } from 'react';
 import { api } from '../lib/api';
 
 const AuthContext = createContext(null);
 
 export function AuthProvider({ children }) {
-  const [user, setUser] = useState(() => {
-    try {
-      const stored = localStorage.getItem('heylane_superadmin_user');
-      return stored ? JSON.parse(stored) : null;
-    } catch {
-      return null;
-    }
-  });
+  const [user, setUser] = useState(null);
 
   const [token, setToken] = useState(() => {
     return localStorage.getItem('heylane_superadmin_token') || null;
   });
 
-  const [loading, setLoading] = useState(false);
+  const [loading, setLoading] = useState(Boolean(token));
 
-  const login = async (emailOrUserData, passwordOrToken) => {
+  useEffect(() => {
+    const expireSession = () => {
+      setUser(null);
+      setToken(null);
+      setLoading(false);
+    };
+    window.addEventListener('heylane-superadmin-session-expired', expireSession);
+    return () => window.removeEventListener('heylane-superadmin-session-expired', expireSession);
+  }, []);
+
+  useEffect(() => {
+    if (!token || user) return;
+    let active = true;
+    api.get('/auth/me')
+      .then((response) => {
+        const profile = response?.user || response;
+        if (profile?.platformRole !== 'SUPER_ADMIN') {
+          throw new Error('Super Administrator privileges required');
+        }
+        if (active) setUser({ ...profile, role: profile.platformRole });
+      })
+      .catch(() => {
+        localStorage.removeItem('heylane_superadmin_token');
+        localStorage.removeItem('heylane_superadmin_user');
+        if (active) {
+          setToken(null);
+          setUser(null);
+        }
+      })
+      .finally(() => { if (active) setLoading(false); });
+    return () => { active = false; };
+  }, [token, user]);
+
+  const login = async (email, password) => {
     setLoading(true);
     try {
-      let userData;
-      let authToken;
-
-      if (typeof emailOrUserData === 'string') {
-        const email = emailOrUserData.trim().toLowerCase();
-        const password = passwordOrToken;
-        const res = await api.post('/auth/login', {
-          email,
+      const res = await api.post('/auth/login', {
+          email: email.trim().toLowerCase(),
           password,
           deviceId: typeof window !== 'undefined' ? (window.navigator?.userAgent || 'super-admin-web') : 'super-admin-web',
           platform: 'WEB',
@@ -45,15 +65,11 @@ export function AuthProvider({ children }) {
           throw new Error('Access denied. Super Administrator privileges required.');
         }
 
-        userData = {
+      const userData = {
           ...authUser,
           role: authUser.platformRole,
         };
-        authToken = authTokens.accessToken;
-      } else {
-        userData = emailOrUserData;
-        authToken = passwordOrToken;
-      }
+      const authToken = authTokens.accessToken;
 
       setUser(userData);
       setToken(authToken);
@@ -65,11 +81,17 @@ export function AuthProvider({ children }) {
     }
   };
 
-  const logout = () => {
-    setUser(null);
-    setToken(null);
-    localStorage.removeItem('heylane_superadmin_user');
-    localStorage.removeItem('heylane_superadmin_token');
+  const logout = async () => {
+    try {
+      await api.post('/auth/logout-everywhere');
+    } catch {
+      // The browser must still discard its session if the API is unavailable.
+    } finally {
+      setUser(null);
+      setToken(null);
+      localStorage.removeItem('heylane_superadmin_user');
+      localStorage.removeItem('heylane_superadmin_token');
+    }
   };
 
   const isSuperAdmin = user?.role === 'SUPER_ADMIN' || user?.platformRole === 'SUPER_ADMIN';

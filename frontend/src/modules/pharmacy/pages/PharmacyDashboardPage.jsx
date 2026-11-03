@@ -1,5 +1,5 @@
-import React, { useState } from 'react';
-import { useNavigate, Link } from 'react-router-dom';
+import React, { useEffect, useState } from 'react';
+import { Link } from 'react-router-dom';
 import {
   Pill,
   Stethoscope,
@@ -11,8 +11,6 @@ import {
   Boxes,
   Layers,
   PlusCircle,
-  Truck,
-  BarChart3,
   TrendingUp,
   Award,
   Users,
@@ -21,69 +19,81 @@ import {
   Sliders,
   DollarSign,
   AlertTriangle,
-  CheckCircle2,
-  ScanLine,
   ArrowRight,
   ChevronRight,
   Clock,
   ShieldAlert,
   HeartPulse,
-  Calendar,
-  Sparkles,
-  FileCheck2,
-  Building2,
-  BadgeAlert,
-  Printer
+  Calendar
 } from 'lucide-react';
 import { useAuthStore } from '@/shared/store/authStore';
+import { getStoreSnapshot } from '@/modules/dashboard/api/dashboardApi';
 import { useMockSessionStore } from '@/shared/store/mockSessionStore';
 
 export default function PharmacyDashboardPage() {
-  const navigate = useNavigate();
   const { user } = useAuthStore();
   const { getActiveBranch } = useMockSessionStore();
   const activeBranch = getActiveBranch();
 
-  const businessName = user?.business?.name || 'Apollo Sanjeevani Pharmacy & Clinic';
-  const branchName = activeBranch?.name || 'Main Chemist & OPD • PH-01';
+  const businessName = user?.business?.name || 'Your Business';
+  const branchName = activeBranch?.name || 'Main Branch';
 
-  // Live Pharmacy & Clinic Metrics
-  const [stats, setStats] = useState({
-    todaySales: 34250,
-    rxDispensedCount: 78,
-    doctorTokensTotal: 28,
-    doctorTokensConsulted: 14,
-    doctorTokensWaiting: 14,
-    currentOpdToken: 15,
-    criticalExpiryCount: 3,
-    scheduleHCount: 19,
-    chronicRefillsPending: 12,
-    totalFormulations: 248,
-    inventoryValue: 560000,
-    vipPatientsCount: 36
-  });
+  const [snap, setSnap] = useState(null);
+  const [error, setError] = useState('');
 
-  // Doctor OPD chamber status
-  const doctorChamber = {
-    name: 'Dr. S. Mishra',
-    degree: 'MD, Gen. Medicine (Reg #MCI-29410)',
-    chamber: 'Chamber #02',
-    specialty: 'General Medicine & Diabetology',
-    status: 'ACTIVE_CONSULTING',
-    shift: 'Evening OPD (5:00 PM - 9:00 PM)'
+  useEffect(() => {
+    let alive = true;
+    getStoreSnapshot()
+      .then((data) => alive && setSnap(data))
+      .catch((err) => alive && setError(err?.message || 'Failed to load pharmacy data'));
+    return () => {
+      alive = false;
+    };
+  }, []);
+
+  // Batches with stock that expire within 90 days (from real stock balances)
+  const nearExpiryLimit = Date.now() + 90 * 86400000;
+  const nearExpiryBatches = new Set(
+    (snap?.balances || [])
+      .filter((b) => b.batch?.expiryDate && Number(b.onHand) > 0 && new Date(b.batch.expiryDate).getTime() <= nearExpiryLimit)
+      .map((b) => b.batchId)
+  );
+
+  // Live Pharmacy Metrics (computed from real endpoints; zero when there is no data yet).
+  // OPD tokens, doctor chambers, patient master and refills have no backend yet.
+  const stats = {
+    todaySales: snap?.todayTotal || 0,
+    rxDispensedCount: snap?.billCount || 0,
+    criticalExpiryCount: nearExpiryBatches.size,
+    scheduleHCount: (snap?.items || []).filter((it) => it.drugSchedule).length,
+    totalFormulations: snap?.itemCount || 0,
+    inventoryValue: snap?.inventoryValue || 0,
+    vipPatientsCount: snap?.walletCount || 0
   };
+  const NA = 'Not available yet';
 
-  // Top fast-dispensing medicines preview
-  const [topMedicines] = useState([
-    { code: 'MED-PCM-650', name: 'Dolo 650mg Paracetamol Tablets', salt: 'Paracetamol 650mg', batch: 'DL-8821', expiry: '11/2027', price: 34, mrp: 38, schedule: 'OTC', stock: 120 },
-    { code: 'MED-PAN-40', name: 'Pan 40 Tablet', salt: 'Pantoprazole 40mg', batch: 'PN-4412', expiry: '08/2026', price: 155, mrp: 172, schedule: 'Schedule H', stock: 65 },
-    { code: 'MED-AUG-625', name: 'Augmentin 625 Duo Tablet', salt: 'Amoxicillin + Clavulanic Acid', batch: 'AG-9021', expiry: '04/2026', price: 215, mrp: 238, schedule: 'Schedule H1', stock: 24 },
-    { code: 'MED-TEL-40', name: 'Telma 40mg Tablet', salt: 'Telmisartan 40mg', batch: 'TL-1092', expiry: '01/2027', price: 130, mrp: 145, schedule: 'Schedule H', stock: 45 },
-    { code: 'MED-GLY-500', name: 'Glycomet GP 1 Tablet', salt: 'Metformin + Glimepiride', batch: 'GL-5531', expiry: '09/2026', price: 112, mrp: 128, schedule: 'Schedule H', stock: 38 },
-    { code: 'MED-AZI-500', name: 'Azithral 500mg Tablet', salt: 'Azithromycin 500mg', batch: 'AZ-7729', expiry: '06/2026', price: 125, mrp: 138, schedule: 'Schedule H', stock: 18 },
-    { code: 'MED-MON-LC', name: 'Montair-LC Tablet', salt: 'Montelukast + Levocetirizine', batch: 'MT-3109', expiry: '12/2026', price: 180, mrp: 202, schedule: 'Schedule H', stock: 40 },
-    { code: 'MED-D3-60K', name: 'Calcirol 60000 IU Sachet', salt: 'Cholecalciferol (Vitamin D3)', batch: 'CL-8803', expiry: '03/2027', price: 58, mrp: 65, schedule: 'OTC', stock: 90 }
-  ]);
+  // Medicines from the real catalogue
+  const topMedicines = (snap?.items || [])
+    .filter((it) => it.kind === 'GOODS')
+    .slice(0, 8)
+    .map((it) => {
+      const variant = it.variants?.[0];
+      const balances = variant?.balances || [];
+      const batch = balances.find((bal) => bal.batch)?.batch;
+      return {
+        id: it.id,
+        name: it.name,
+        schedule: it.drugSchedule ? (/^schedule/i.test(it.drugSchedule) ? it.drugSchedule : `Schedule ${it.drugSchedule}`) : 'OTC',
+        expiry: batch?.expiryDate ? new Date(batch.expiryDate).toLocaleDateString('en-IN', { month: '2-digit', year: 'numeric' }) : '-',
+        category: it.category?.name || 'Uncategorised',
+        batch: batch?.batchNo || '-',
+        stock: balances.reduce((sum, bal) => sum + Number(bal.onHand || 0), 0),
+        unit: it.baseUnit?.code || '',
+        price: Number(variant?.prices?.[0]?.price ?? it.mrp ?? 0),
+        mrp: Number(it.mrp || 0)
+      };
+    });
+
 
   // ── 6 Main Sections Requested by User for Pharmacy Business Panel ──
   const PHARMACY_SECTIONS = [
@@ -111,7 +121,7 @@ export default function PharmacyDashboardPage() {
       kpis: [
         { label: "Today's Pharmacy Sales", value: `₹${stats.todaySales.toLocaleString('en-IN')}`, highlight: 'emerald' },
         { label: 'Rx Dispensed', value: `${stats.rxDispensedCount} Bills`, highlight: 'blue' },
-        { label: 'Doctor OPD Tokens', value: `Token #${stats.currentOpdToken} (${stats.doctorTokensConsulted}/${stats.doctorTokensTotal})`, highlight: 'purple' },
+        { label: 'Doctor OPD Tokens', value: NA, highlight: 'purple' },
         { label: 'Near Expiry Alerts', value: `${stats.criticalExpiryCount} Batches`, highlight: 'rose' }
       ]
     },
@@ -122,7 +132,7 @@ export default function PharmacyDashboardPage() {
       subtitle: 'Patient Master Directory, Token Queue & Digital EMR',
       icon: Users,
       color: 'blue',
-      badge: `${stats.doctorTokensWaiting} In OPD Queue`,
+      badge: 'OPD not available yet',
       description:
         'Maintain comprehensive patient profiles, contact history, chronic disease tags, appointment scheduling, and live OPD token queue management.',
       primaryAction: {
@@ -137,10 +147,10 @@ export default function PharmacyDashboardPage() {
         { label: 'Book Doctor Appointment', path: '/pos/clinic', icon: Calendar }
       ],
       kpis: [
-        { label: 'Patients Registered', value: '1,420 Master' },
-        { label: 'Tokens Today', value: `${stats.doctorTokensTotal} Issued`, highlight: 'blue' },
-        { label: 'Waiting in Lounge', value: `${stats.doctorTokensWaiting} Patients`, highlight: 'amber' },
-        { label: 'Avg Consult Time', value: '12 mins' }
+        { label: 'Loyalty Members', value: `${stats.vipPatientsCount} Members` },
+        { label: 'Tokens Today', value: NA, highlight: 'blue' },
+        { label: 'Waiting in Lounge', value: NA, highlight: 'amber' },
+        { label: 'Avg Consult Time', value: NA }
       ]
     },
     {
@@ -150,7 +160,7 @@ export default function PharmacyDashboardPage() {
       subtitle: 'Doctor Chambers, Rx e-Prescription Writer & Diagnostic Tests',
       icon: Stethoscope,
       color: 'purple',
-      badge: 'Dr. S. Mishra (MD)',
+      badge: 'Not available yet',
       description:
         'Doctor consulting interface with rapid digital Rx prescription writer, dosage instructions, patient vitals monitoring (BP, SpO2, Blood Sugar), and ECG orders.',
       primaryAction: {
@@ -165,10 +175,10 @@ export default function PharmacyDashboardPage() {
         { label: 'Diagnostic & Lab Test Orders', path: '/pos/clinic', icon: HeartPulse }
       ],
       kpis: [
-        { label: 'Active Doctor', value: 'Dr. S. Mishra (MD)' },
-        { label: 'Consultation Fee', value: '₹500 / Visit' },
-        { label: 'Procedures Done Today', value: '8 Vitals & ECG', highlight: 'emerald' },
-        { label: 'Rx Generated', value: '14 e-Prescriptions', highlight: 'purple' }
+        { label: 'Active Doctor', value: NA },
+        { label: 'Consultation Fee', value: NA },
+        { label: 'Procedures Done Today', value: NA, highlight: 'emerald' },
+        { label: 'Rx Generated', value: NA, highlight: 'purple' }
       ]
     },
     {
@@ -227,8 +237,8 @@ export default function PharmacyDashboardPage() {
       ],
       kpis: [
         { label: "Today's Gross Sales", value: `₹${stats.todaySales.toLocaleString('en-IN')}`, highlight: 'emerald' },
-        { label: 'Medicine Bills', value: '78 Bills' },
-        { label: 'Doctor OPD Fees', value: '₹7,000' },
+        { label: 'Medicine Bills', value: `${stats.rxDispensedCount} Bills` },
+        { label: 'Doctor OPD Fees', value: NA },
         { label: 'Average Bill Value', value: `₹${Math.round(stats.todaySales / (stats.rxDispensedCount || 1))}` }
       ]
     },
@@ -239,7 +249,7 @@ export default function PharmacyDashboardPage() {
       subtitle: 'Chronic Refill Reminders, Patient Health Cards & WhatsApp Alerts',
       icon: Award,
       color: 'indigo',
-      badge: `${stats.chronicRefillsPending} Refills Due`,
+      badge: `${stats.vipPatientsCount} Members`,
       description:
         'Automated refill reminders for chronic diabetes and hypertension patients, family health discount cards, reward points on wellness purchases, and WhatsApp health broadcasts.',
       primaryAction: {
@@ -256,16 +266,21 @@ export default function PharmacyDashboardPage() {
         { label: 'WhatsApp Refill & Camp Broadcasts', path: '/marketing/campaigns', icon: Send }
       ],
       kpis: [
-        { label: 'Chronic Refills Due', value: `${stats.chronicRefillsPending} Patients`, highlight: 'rose' },
+        { label: 'Chronic Refills Due', value: NA, highlight: 'rose' },
         { label: 'Active Health Cards', value: `${stats.vipPatientsCount} Members`, highlight: 'indigo' },
-        { label: 'Refill Retention Rate', value: '82.4%', highlight: 'emerald' },
-        { label: 'WhatsApp Alerts Sent', value: '45 Today' }
+        { label: 'Refill Retention Rate', value: NA, highlight: 'emerald' },
+        { label: 'WhatsApp Alerts Sent', value: NA }
       ]
     }
   ];
 
   return (
     <div className="space-y-6 pb-12">
+      {error && (
+        <div className="rounded-xl border border-rose-200 bg-rose-50 px-4 py-3 text-sm text-rose-700">
+          Could not load live pharmacy data: {error}
+        </div>
+      )}
       {/* ── Top Executive Banner ── */}
       <div className="bg-gradient-to-r from-slate-900 via-emerald-950 to-slate-900 rounded-2xl p-6 text-white shadow-xl relative overflow-hidden border border-emerald-900/40">
         <div className="absolute right-0 top-0 bottom-0 w-96 opacity-10 pointer-events-none bg-[radial-gradient(circle_at_center,_var(--tw-gradient-stops))] from-emerald-400 via-transparent to-transparent" />
@@ -280,10 +295,6 @@ export default function PharmacyDashboardPage() {
               <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-medium bg-emerald-500/20 text-emerald-300 border border-emerald-500/30">
                 <span className="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse" />
                 Chemist Counter Active
-              </span>
-              <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-medium bg-purple-500/20 text-purple-300 border border-purple-500/30">
-                <Stethoscope className="w-3 h-3" />
-                OPD Chamber In Session
               </span>
             </div>
 
@@ -345,7 +356,7 @@ export default function PharmacyDashboardPage() {
           <div className="mt-2 text-2xl font-bold text-emerald-600">
             ₹{stats.todaySales.toLocaleString('en-IN')}
           </div>
-          <div className="text-xs text-slate-500 mt-0.5">{stats.rxDispensedCount} Prescriptions Dispensed</div>
+          <div className="text-xs text-slate-500 mt-0.5">{stats.rxDispensedCount} Bills Dispensed</div>
         </div>
 
         <div className="bg-white rounded-xl p-4 border border-slate-200/80 shadow-xs">
@@ -354,10 +365,10 @@ export default function PharmacyDashboardPage() {
             <Stethoscope className="w-4 h-4 text-purple-600" />
           </div>
           <div className="mt-2 text-2xl font-bold text-purple-700">
-            Token #{stats.currentOpdToken}
+            N/A
           </div>
           <div className="text-xs text-purple-600 font-medium mt-0.5">
-            {stats.doctorTokensConsulted} Seen • {stats.doctorTokensWaiting} Waiting
+            OPD queue not available yet
           </div>
         </div>
 
@@ -375,7 +386,7 @@ export default function PharmacyDashboardPage() {
             <span>Schedule H / H1 Drugs</span>
             <ShieldAlert className="w-4 h-4 text-amber-600" />
           </div>
-          <div className="mt-2 text-2xl font-bold text-slate-900">{stats.scheduleHCount} Logged</div>
+          <div className="mt-2 text-2xl font-bold text-slate-900">{stats.scheduleHCount} Scheduled Items</div>
           <div className="text-xs text-emerald-600 font-medium mt-0.5">100% Rx Compliant</div>
         </div>
 
@@ -384,7 +395,7 @@ export default function PharmacyDashboardPage() {
             <span>Chronic Refills Due</span>
             <Calendar className="w-4 h-4 text-blue-600" />
           </div>
-          <div className="mt-2 text-2xl font-bold text-blue-600">{stats.chronicRefillsPending} Patients</div>
+          <div className="mt-2 text-2xl font-bold text-blue-600">N/A</div>
           <div className="text-xs text-slate-500 mt-0.5">BP & Diabetes Patients</div>
         </div>
 
@@ -410,11 +421,11 @@ export default function PharmacyDashboardPage() {
                 Live Doctor Consultation & OPD Chamber Status
               </h2>
               <span className="text-xs px-2.5 py-0.5 rounded-full font-semibold bg-purple-50 text-purple-700 border border-purple-200">
-                Chamber #02 Active
+                Not available yet
               </span>
             </div>
             <p className="text-xs text-slate-500 mt-0.5">
-              Real-time OPD patient token queue and digital prescription consultation chamber.
+              OPD patient token queue and digital prescription consultation chamber.
             </p>
           </div>
 
@@ -429,70 +440,8 @@ export default function PharmacyDashboardPage() {
           </div>
         </div>
 
-        {/* Doctor and Token Grid */}
-        <div className="grid grid-cols-1 lg:grid-cols-3 gap-4 mt-4">
-          {/* Doctor Info Card */}
-          <div className="p-4 rounded-xl border border-purple-100 bg-purple-50/30 flex items-start justify-between">
-            <div>
-              <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-purple-100 text-purple-800">
-                Attending Physician
-              </span>
-              <h3 className="font-bold text-base text-slate-900 mt-1.5">{doctorChamber.name}</h3>
-              <div className="text-xs text-purple-700 font-medium">{doctorChamber.degree}</div>
-              <div className="text-xs text-slate-500 mt-1">{doctorChamber.specialty}</div>
-              <div className="text-xs text-slate-500 mt-0.5 font-medium">{doctorChamber.shift}</div>
-            </div>
-            <div className="w-10 h-10 rounded-full bg-purple-100 flex items-center justify-center text-purple-700">
-              <Stethoscope className="w-5 h-5" />
-            </div>
-          </div>
-
-          {/* Current Serving Token */}
-          <div className="p-4 rounded-xl border border-emerald-200 bg-emerald-50/30 flex items-center justify-between">
-            <div>
-              <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800 flex items-center gap-1 w-fit">
-                <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse" />
-                Now In Chamber
-              </span>
-              <div className="text-3xl font-extrabold text-emerald-700 mt-2">
-                Token #{stats.currentOpdToken}
-              </div>
-              <div className="text-xs text-slate-600 mt-1">Patient: <span className="font-semibold text-slate-900">Ramesh Chandra (48y / M)</span></div>
-              <div className="text-xs text-slate-500 mt-0.5">Vitals: BP 130/84, SpO2 98%, Pulse 76</div>
-            </div>
-            <Link
-              to="/pos/clinic"
-              className="px-3 py-2 rounded-lg text-xs font-bold bg-emerald-600 hover:bg-emerald-700 text-white"
-            >
-              Write Rx
-            </Link>
-          </div>
-
-          {/* Next in Queue */}
-          <div className="p-4 rounded-xl border border-slate-200 bg-slate-50/50 flex flex-col justify-between">
-            <div className="flex items-center justify-between">
-              <span className="text-xs font-bold text-slate-700">Upcoming in Queue</span>
-              <span className="text-xs font-medium text-slate-500">{stats.doctorTokensWaiting} waiting</span>
-            </div>
-            <div className="space-y-1.5 mt-2">
-              <div className="flex items-center justify-between text-xs p-1.5 bg-white rounded border border-slate-100">
-                <span className="font-bold text-slate-800">Token #{stats.currentOpdToken + 1}</span>
-                <span className="text-slate-600">Sunita Devi (Follow-up)</span>
-                <span className="text-[10px] font-semibold text-blue-600 bg-blue-50 px-1.5 py-0.5 rounded">Next</span>
-              </div>
-              <div className="flex items-center justify-between text-xs p-1.5 bg-white rounded border border-slate-100">
-                <span className="font-bold text-slate-800">Token #{stats.currentOpdToken + 2}</span>
-                <span className="text-slate-600">Alok Mohanty (Vitals Check)</span>
-                <span className="text-[10px] text-slate-400">Waiting</span>
-              </div>
-            </div>
-            <Link
-              to="/pos/clinic"
-              className="text-xs font-semibold text-purple-600 hover:text-purple-700 mt-2 text-right inline-block"
-            >
-              Call Next Patient &rarr;
-            </Link>
-          </div>
+        <div className="mt-4 rounded-xl border border-dashed border-slate-300 p-6 text-center text-sm text-slate-500">
+          OPD token queue and doctor chambers are not available yet. No backend endpoint exists for them.
         </div>
       </div>
 
@@ -658,10 +607,10 @@ export default function PharmacyDashboardPage() {
             <div className="flex items-center gap-2">
               <h2 className="text-lg font-bold text-slate-900 flex items-center gap-2">
                 <Pill className="w-5 h-5 text-emerald-600" />
-                Fast Dispense Top Formulations & Schedule Drugs
+                Fast Dispense Formulations & Schedule Drugs
               </h2>
               <span className="text-xs px-2.5 py-0.5 rounded-full font-semibold bg-emerald-50 text-emerald-800 border border-emerald-200">
-                Live Inventory (Apollo Sanjeevani)
+                Live Inventory
               </span>
             </div>
             <p className="text-xs text-slate-500 mt-0.5">
@@ -686,11 +635,17 @@ export default function PharmacyDashboardPage() {
           </div>
         </div>
 
+        {snap && topMedicines.length === 0 && (
+          <div className="mt-4 rounded-xl border border-dashed border-slate-300 p-6 text-center text-sm text-slate-500">
+            No medicines yet. <Link to="/inventory/items/new" className="font-semibold text-emerald-600">Add your first item</Link> to see it here.
+          </div>
+        )}
+
         {/* Medicines Grid */}
         <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-3 mt-4">
-          {topMedicines.map((med, idx) => (
+          {topMedicines.map((med) => (
             <div
-              key={idx}
+              key={med.id}
               className="p-3 rounded-xl border border-slate-200/80 hover:border-emerald-300 bg-slate-50/50 hover:bg-emerald-50/20 flex flex-col justify-between transition-all"
             >
               <div>
@@ -712,14 +667,16 @@ export default function PharmacyDashboardPage() {
                 </div>
 
                 <h4 className="font-bold text-sm text-slate-900 mt-1.5 line-clamp-1">{med.name}</h4>
-                <div className="text-xs text-slate-500 mt-0.5 line-clamp-1">Salt: {med.salt}</div>
-                <div className="text-[11px] text-slate-400 mt-0.5">Batch: {med.batch} • Stock: {med.stock} Tabs</div>
+                <div className="text-xs text-slate-500 mt-0.5 line-clamp-1">{med.category}</div>
+                <div className="text-[11px] text-slate-400 mt-0.5">Batch: {med.batch} • Stock: {med.stock} {med.unit}</div>
               </div>
 
               <div className="flex items-center justify-between mt-3 pt-2 border-t border-slate-200/60">
                 <div>
                   <span className="text-sm font-bold text-emerald-700">₹{med.price}</span>
-                  <span className="text-xs text-slate-400 line-through ml-1.5">₹{med.mrp}</span>
+                  {med.mrp > med.price && (
+                    <span className="text-xs text-slate-400 line-through ml-1.5">₹{med.mrp}</span>
+                  )}
                 </div>
                 <Link
                   to="/pos/pharmacy"

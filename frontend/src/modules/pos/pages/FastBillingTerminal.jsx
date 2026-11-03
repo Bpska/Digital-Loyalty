@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useRef } from 'react';
+import React, { useState, useEffect, useMemo, useRef } from 'react';
 import { useNavigate, NavLink } from 'react-router-dom';
 import { useMockSessionStore } from '@/shared/store/mockSessionStore';
 import {
@@ -33,23 +33,26 @@ import {
 } from 'lucide-react';
 import { KeyHint } from '@/shared/components/ui/KeyHint';
 import { posApi } from '@/modules/pos/api/posApi';
+import { restaurantApi } from '@/modules/restaurant/api/restaurantApi';
 
-const DEFAULT_TERMINAL_ITEMS = [
-  { id: '101', code: '101', name: 'Masala Chai', category: 'Hot Beverages', price: 30, stock: 48, veg: true },
-  { id: '102', code: '102', name: 'South Filter Coffee', category: 'Hot Beverages', price: 40, stock: 35, veg: true },
-  { id: '103', code: '103', name: 'Cold Coffee Frappe', category: 'Cold Beverages', price: 120, stock: 18, veg: true },
-  { id: '104', code: '104', name: 'Fresh Lime Soda', category: 'Cold Beverages', price: 80, stock: 40, veg: true },
-  { id: '105', code: '105', name: 'Paneer Butter Masala', category: 'Main Course', price: 260, stock: 15, veg: true },
-  { id: '106', code: '106', name: 'Dal Makhani Dum Pukht', category: 'Main Course', price: 220, stock: 25, veg: true },
-  { id: '107', code: '107', name: 'Butter Tandoori Naan', category: 'Breads & Rice', price: 50, stock: 65, veg: true },
-  { id: '108', code: '108', name: 'Steamed Basmati Rice', category: 'Breads & Rice', price: 120, stock: 45, veg: true },
-  { id: '109', code: '109', name: 'Crispy Veg Spring Rolls', category: 'Quick Snacks', price: 150, veg: true, stock: 30 },
-  { id: '110', code: '110', name: 'Paneer Tikka Kathi Roll', category: 'Quick Snacks', price: 160, veg: true, stock: 20 },
-  { id: '111', code: '111', name: 'Executive Lunch Thali', category: 'Combos', price: 299, veg: true, stock: 15 },
-  { id: '112', code: '112', name: 'Classic Breakfast Platter', category: 'Combos', price: 199, veg: true, stock: 20 },
-  { id: '113', code: '113', name: 'Bottled Mineral Water', category: 'Cold Beverages', price: 25, veg: true, stock: 100 },
-  { id: '114', code: '114', name: 'Chocolate Fudge Brownie', category: 'Quick Snacks', price: 140, veg: true, stock: 25 }
-];
+const sumStock = (item) =>
+  (item.variants || []).reduce(
+    (total, variant) => total + (variant.balances || []).reduce((sum, balance) => sum + Number(balance.onHand || 0), 0),
+    0,
+  );
+
+const mapTerminalItem = (item) => {
+  const variant = item.variants?.[0];
+  return {
+    id: item.id,
+    code: variant?.barcode || variant?.sku || '',
+    name: item.name,
+    category: item.category?.name || 'Uncategorized',
+    price: Number(variant?.prices?.[0]?.price ?? item.mrp ?? 0),
+    stock: item.tracksStock ? sumStock(item) : null,
+    veg: item.isVeg !== false,
+  };
+};
 
 export default function FastBillingPosTerminal() {
   const navigate = useNavigate();
@@ -58,13 +61,16 @@ export default function FastBillingPosTerminal() {
 
   // Mode: Dine-In, Takeaway, Room Service, Delivery
   const [diningMode, setDiningMode] = useState('Dine-In');
-  const [tableNumber, setTableNumber] = useState('T-01');
+  const [tableNumber, setTableNumber] = useState('');
+  const [tableCodes, setTableCodes] = useState([]);
   const [showTableSelect, setShowTableSelect] = useState(false);
 
   // Search & Catalog
   const [searchQuery, setSearchQuery] = useState('');
   const [selectedCategory, setSelectedCategory] = useState('All');
-  const [items, setItems] = useState(DEFAULT_TERMINAL_ITEMS);
+  const [items, setItems] = useState([]);
+  const [catalogLoading, setCatalogLoading] = useState(true);
+  const [catalogError, setCatalogError] = useState('');
   const [catalogType, setCatalogType] = useState('kitchen'); // 'kitchen' | 'retail'
   const searchInputRef = useRef(null);
 
@@ -82,37 +88,36 @@ export default function FastBillingPosTerminal() {
   const branchName = activeBranch?.name || currentUser?.business?.name || currentUser?.businessName || 'Main Store Flagship';
 
   useEffect(() => {
-    async function loadCatalog() {
+    let active = true;
+    (async () => {
       try {
         const res = await posApi.getItems();
         const list = Array.isArray(res) ? res : (res?.data || []);
-        if (list && list.length > 0) {
-          const mapped = list.map((item, idx) => {
-            const variant = item.variants?.[0];
-            const variantPrice = variant?.prices?.[0]?.price;
-            const price = Number(item.mrp || variantPrice || item.price || 100);
-            const stock = variant?.balances?.reduce((sum, b) => sum + Number(b.onHand || 0), 0) || 50;
-            return {
-              id: item.id,
-              code: variant?.barcode || variant?.sku?.replace('SKU-', '') || String(idx + 101),
-              name: item.name,
-              category: item.category?.name || item.kind || 'Main Course',
-              price,
-              stock,
-              veg: item.isVeg !== undefined ? item.isVeg : true
-            };
-          });
-          setItems(mapped);
-        } else {
-          setItems(DEFAULT_TERMINAL_ITEMS);
-        }
+        if (active) setItems(list.map(mapTerminalItem));
       } catch (err) {
-        console.warn('Could not load inventory items for POS terminal, using default menu:', err);
-        setItems(DEFAULT_TERMINAL_ITEMS);
+        if (active) setCatalogError(err?.response?.data?.error?.message || err?.message || 'Could not load items');
+      } finally {
+        if (active) setCatalogLoading(false);
       }
-    }
-    loadCatalog();
+    })();
+    return () => { active = false; };
   }, []);
+
+  // Real dining tables (only businesses with the restaurant pack have any)
+  const activeBranchId = activeBranch?.id;
+  useEffect(() => {
+    if (!activeBranchId) return undefined;
+    let active = true;
+    restaurantApi.getFloorPlan(activeBranchId)
+      .then((plan) => {
+        const tables = plan?.tables ?? plan?.data?.tables ?? [];
+        if (!active) return;
+        setTableCodes(tables.map((table) => table.code));
+        setTableNumber((current) => current || tables[0]?.code || '');
+      })
+      .catch(() => { if (active) setTableCodes([]); });
+    return () => { active = false; };
+  }, [activeBranchId]);
 
   // Cart starts clean and empty
   const [cart, setCart] = useState([]);
@@ -250,13 +255,13 @@ export default function FastBillingPosTerminal() {
     }
   };
 
-  const categories = ['All', 'Hot Beverages', 'Cold Beverages', 'Main Course', 'Breads & Rice', 'Quick Snacks', 'Combos'];
+  const categories = useMemo(() => ['All', ...new Set(items.map((item) => item.category))], [items]);
 
   const filteredItems = items.filter((item) => {
     const matchCat = selectedCategory === 'All' || item.category === selectedCategory;
     const matchQuery =
       item.name.toLowerCase().includes(searchQuery.toLowerCase()) ||
-      (item.code && item.code.includes(searchQuery));
+      (item.code && item.code.toLowerCase().includes(searchQuery.toLowerCase()));
     return matchCat && matchQuery;
   });
 
@@ -443,6 +448,15 @@ export default function FastBillingPosTerminal() {
 
           {/* High-velocity item grid */}
           <div className="flex-1 overflow-y-auto pr-1 mt-2">
+            {catalogLoading && <p className="p-6 text-sm text-slate-500">Loading items…</p>}
+            {catalogError && <p role="alert" className="m-2 rounded-lg bg-rose-50 p-3 text-sm text-rose-800">{catalogError}</p>}
+            {!catalogLoading && !catalogError && items.length === 0 && (
+              <div className="m-2 rounded-2xl border border-dashed border-slate-300 bg-white p-8 text-center">
+                <p className="font-bold text-slate-800">No items to sell yet</p>
+                <p className="mt-1 text-sm text-slate-500">Add your products or menu items and they appear here ready to bill.</p>
+                <button type="button" onClick={() => navigate('/inventory/items/new')} className="mt-4 rounded-xl bg-teal-600 px-4 py-2 text-sm font-bold text-white hover:bg-teal-700">Add items</button>
+              </div>
+            )}
             <div className="grid grid-cols-2 sm:grid-cols-3 xl:grid-cols-4 gap-3">
               {filteredItems.map((item) => (
                 <div
@@ -513,7 +527,8 @@ export default function FastBillingPosTerminal() {
           {/* Table Selector Quick Bar if Dine-In */}
           {diningMode === 'Dine-In' && (
             <div className="flex items-center gap-1.5 overflow-x-auto pb-2 mb-2 text-xs">
-              {['T-01', 'T-02', 'T-03', 'T-04', 'T-05', 'T-06', 'VIP-1'].map((t) => (
+              {tableCodes.length === 0 && <span className="text-slate-500">No dining tables configured</span>}
+              {tableCodes.map((t) => (
                 <button
                   key={t}
                   onClick={() => setTableNumber(t)}

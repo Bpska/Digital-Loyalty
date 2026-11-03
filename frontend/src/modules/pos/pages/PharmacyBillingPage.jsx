@@ -1,173 +1,42 @@
 import React, { useState, useEffect, useRef } from 'react';
-import { useNavigate, NavLink } from 'react-router-dom';
-import { useMockSessionStore } from '@/shared/store/mockSessionStore';
+import { NavLink, Link } from 'react-router-dom';
 import {
   Pill,
   Search,
   Barcode,
   ShieldAlert,
   Calendar,
-  AlertTriangle,
   User,
-  Stethoscope,
-  FileText,
   Printer,
   Plus,
   Minus,
   Trash2,
-  CheckCircle2,
-  BadgeCheck,
-  Building,
-  QrCode,
-  Banknote,
-  CreditCard,
-  Split,
   X,
   CreditCard as POSIcon,
   ShoppingBag,
   Sparkles,
   Maximize2,
   Minimize2,
-  Clock,
-  Check,
   Receipt,
   RotateCcw,
-  CheckCircle,
-  FileCheck
+  CheckCircle
 } from 'lucide-react';
 import { KeyHint } from '@/shared/components/ui/KeyHint';
-import { posApi } from '@/modules/pos/api/posApi';
+import { posApi, getItemUnitPrice } from '@/modules/pos/api/posApi';
 import { PharmacyInvoicePrintModal } from '@/modules/pos/components/PharmacyInvoicePrintModal';
 import { TenderMethodSelector } from '@/modules/pos/components/TenderMethodSelector';
 
-const PHARMACY_CATEGORIES = [
-  'All Medicines',
-  'Antibiotics & Anti-Infective',
-  'Pain & Analgesics',
-  'Antacids & GI',
-  'Cardiac & Hypertension',
-  'Diabetes Care',
-  'Vitamins & Supplements'
-];
-
-const PHARMACY_MEDICINES = [
-  {
-    id: 'MED-01',
-    name: 'Augmentin 625 Duo',
-    category: 'Antibiotics & Anti-Infective',
-    composition: 'Amoxicillin (500mg) + Clavulanic Acid (125mg)',
-    manufacturer: 'GSK Pharmaceuticals',
-    scheduleH: true,
-    hsn: '300410',
-    gstRate: 12,
-    batches: [
-      { batchNo: 'AUG-2491', exp: '2026-11-30', expDays: 48, stockStrips: 25, mrp: 210, rate: 195, fefo: true },
-      { batchNo: 'AUG-2510', exp: '2027-04-15', expDays: 185, stockStrips: 40, mrp: 215, rate: 200, fefo: false }
-    ]
-  },
-  {
-    id: 'MED-02',
-    name: 'Pan-D Capsule',
-    category: 'Antacids & GI',
-    composition: 'Pantoprazole (40mg) + Domperidone (30mg)',
-    manufacturer: 'Alkem Laboratories',
-    scheduleH: true,
-    hsn: '300490',
-    gstRate: 12,
-    batches: [
-      { batchNo: 'PND-9120', exp: '2026-12-15', expDays: 63, stockStrips: 55, mrp: 198, rate: 180, fefo: true }
-    ]
-  },
-  {
-    id: 'MED-03',
-    name: 'Dolo 650mg Tablet',
-    category: 'Pain & Analgesics',
-    composition: 'Paracetamol (650mg)',
-    manufacturer: 'Micro Labs',
-    scheduleH: false,
-    hsn: '300490',
-    gstRate: 12,
-    batches: [
-      { batchNo: 'DOL-4011', exp: '2027-08-20', expDays: 310, stockStrips: 120, mrp: 34, rate: 30, fefo: true }
-    ]
-  },
-  {
-    id: 'MED-04',
-    name: 'Azithral 500mg',
-    category: 'Antibiotics & Anti-Infective',
-    composition: 'Azithromycin (500mg)',
-    manufacturer: 'Alembic Pharma',
-    scheduleH: true,
-    hsn: '300420',
-    gstRate: 12,
-    batches: [
-      { batchNo: 'AZI-1802', exp: '2026-10-30', expDays: 18, stockStrips: 14, mrp: 135, rate: 125, fefo: true }
-    ]
-  },
-  {
-    id: 'MED-05',
-    name: 'Telma 40mg',
-    category: 'Cardiac & Hypertension',
-    composition: 'Telmisartan (40mg)',
-    manufacturer: 'Glenmark Pharma',
-    scheduleH: true,
-    hsn: '300490',
-    gstRate: 12,
-    batches: [
-      { batchNo: 'TLM-7012', exp: '2027-02-28', expDays: 140, stockStrips: 45, mrp: 110, rate: 100, fefo: true }
-    ]
-  },
-  {
-    id: 'MED-06',
-    name: 'Glycomet-GP 2 Forte',
-    category: 'Diabetes Care',
-    composition: 'Glimepiride (2mg) + Metformin (1000mg)',
-    manufacturer: 'USV Pvt Ltd',
-    scheduleH: true,
-    hsn: '300490',
-    gstRate: 12,
-    batches: [
-      { batchNo: 'GLY-3211', exp: '2027-01-10', expDays: 90, stockStrips: 30, mrp: 220, rate: 205, fefo: true }
-    ]
-  },
-  {
-    id: 'MED-07',
-    name: 'Becosules Z Capsule',
-    category: 'Vitamins & Supplements',
-    composition: 'B-Complex Vitamins + Vitamin C + Zinc',
-    manufacturer: 'Pfizer Ltd',
-    scheduleH: false,
-    hsn: '300450',
-    gstRate: 12,
-    batches: [
-      { batchNo: 'BCS-8901', exp: '2027-06-30', expDays: 255, stockStrips: 85, mrp: 52, rate: 45, fefo: true }
-    ]
-  },
-  {
-    id: 'MED-08',
-    name: 'Combiflam Tablet',
-    category: 'Pain & Analgesics',
-    composition: 'Ibuprofen (400mg) + Paracetamol (325mg)',
-    manufacturer: 'Sanofi India',
-    scheduleH: false,
-    hsn: '300490',
-    gstRate: 12,
-    batches: [
-      { batchNo: 'CMB-4420', exp: '2027-03-31', expDays: 165, stockStrips: 90, mrp: 48, rate: 40, fefo: true }
-    ]
-  }
-];
-
 export default function PharmacyBillingPage() {
-  const navigate = useNavigate();
-  const { getActiveBranch, modules } = useMockSessionStore();
-  const activeBranch = getActiveBranch();
-
   // Search & Medicines
-  const [medicines, setMedicines] = useState(PHARMACY_MEDICINES);
+  const [medicines, setMedicines] = useState([]);
+  const [setup, setSetup] = useState(null);
+  const [loading, setLoading] = useState(true);
+  const [loadError, setLoadError] = useState('');
+  const [dispenseError, setDispenseError] = useState('');
+  const [submitting, setSubmitting] = useState(false);
   const [searchQuery, setSearchQuery] = useState('');
   const [selectedCategory, setSelectedCategory] = useState('All Medicines');
-  const [selectedMed, setSelectedMed] = useState(PHARMACY_MEDICINES[0]);
+  const [selectedMed, setSelectedMed] = useState(null);
   const [isFullscreen, setIsFullscreen] = useState(false);
   const searchInputRef = useRef(null);
 
@@ -184,13 +53,13 @@ export default function PharmacyBillingPage() {
   };
 
   // Patient & Doctor Info
-  const [patientName, setPatientName] = useState('Ananya Senapati');
-  const [patientPhone, setPatientPhone] = useState('9861023456');
-  const [doctorName, setDoctorName] = useState('Dr. P. K. Patnaik, MD');
-  const [doctorRegNo, setDoctorRegNo] = useState('MCI-74821');
+  const [patientName, setPatientName] = useState('');
+  const [patientPhone, setPatientPhone] = useState('');
+  const [doctorName, setDoctorName] = useState('');
+  const [doctorRegNo, setDoctorRegNo] = useState('');
 
   // Cart & Bill Sequence
-  const [currentBillNo, setCurrentBillNo] = useState('RX-2026-0894');
+  const [currentBillNo, setCurrentBillNo] = useState('Draft');
   const [cart, setCart] = useState([]);
   const [printFormat, setPrintFormat] = useState('80MM'); // '80MM' or 'A4'
   const [showPrintModal, setShowPrintModal] = useState(false);
@@ -199,13 +68,13 @@ export default function PharmacyBillingPage() {
 
   // Payment
   const [tenderMethod, setTenderMethod] = useState('UPI');
-  const [cashReceived, setCashReceived] = useState(500);
-  const [dispenseSuccess, setDispenseSuccess] = useState(null);
+  const [cashReceived, setCashReceived] = useState(0);
 
   // Initialize a fresh new bill
   const generateNewBill = (customBillNo) => {
-    const nextSeq = customBillNo || `RX-2026-${Math.floor(1000 + Math.random() * 9000)}`;
+    const nextSeq = customBillNo || 'Draft';
     setCurrentBillNo(nextSeq);
+    setDispenseError('');
     setCart([]);
     setPatientName('');
     setPatientPhone('');
@@ -213,10 +82,9 @@ export default function PharmacyBillingPage() {
     setDoctorRegNo('');
     setTenderMethod('UPI');
     setCashReceived(0);
-    setDispenseSuccess(null);
     setLastGeneratedBill(null);
     setShowPrintModal(false);
-    setNotificationMessage(`New Bill #${nextSeq} initialized and ready`);
+    setNotificationMessage('New bill ready');
     setTimeout(() => setNotificationMessage(''), 3500);
     searchInputRef.current?.focus();
   };
@@ -246,49 +114,62 @@ export default function PharmacyBillingPage() {
   }, [cart, showPrintModal, currentBillNo]);
 
   useEffect(() => {
+    let cancelled = false;
     async function loadMedicines() {
+      setLoading(true);
+      setLoadError('');
       try {
-        const res = await posApi.getItems();
-        const list = Array.isArray(res) ? res : (res?.data || []);
-        if (list && list.length > 0) {
-          const mapped = list.map((item, idx) => ({
-            id: String(item.id || item.code || `MED-${idx + 1}`),
+        const [setupRes, itemsRes] = await Promise.all([
+          posApi.getSetupStatus(),
+          posApi.getCatalogueItems({ kind: 'GOODS' })
+        ]);
+        if (cancelled) return;
+        const locationId = setupRes?.terminal?.defaultLocationId;
+        const list = Array.isArray(itemsRes) ? itemsRes : [];
+        const mapped = list.map((item) => {
+          const variant = item.variants?.[0];
+          const balances = (variant?.balances || []).filter((b) => (!locationId || b.locationId === locationId) && Number(b.onHand) > 0);
+          const batches = balances
+            .map((b) => ({
+              batchId: b.batchId || null,
+              batchNo: b.batch?.batchNo || 'No batch',
+              exp: b.batch?.expiryDate ? b.batch.expiryDate.slice(0, 10) : null,
+              expDays: b.batch?.expiryDate ? Math.ceil((new Date(b.batch.expiryDate).getTime() - Date.now()) / 86400000) : null,
+              stockStrips: Number(b.onHand),
+              mrp: Number(b.batch?.mrp ?? item.mrp ?? 0),
+              rate: Number(variant?.prices?.[0]?.price ?? b.batch?.mrp ?? item.mrp ?? 0)
+            }))
+            .sort((x, y) => (x.exp || '9999').localeCompare(y.exp || '9999'))
+            .map((b, i) => ({ ...b, fefo: i === 0 && Boolean(b.exp) }));
+          return {
+            id: item.id,
+            item,
             name: item.name,
-            category: item.category?.name || item.kind || 'Antibiotics & Anti-Infective',
-            composition: item.shortName || item.description || item.kind || 'Pharmaceutical Formulation',
-            manufacturer: item.brand || 'Standard Laboratories',
-            scheduleH: Boolean(item.isNarcotic || item.requiresPrescription),
-            hsn: item.hsn || '300490',
-            gstRate: 12,
-            batches: item.batches && item.batches.length > 0 ? item.batches.map(b => ({
-              batchNo: b.batchNumber || b.batchNo || `LOT-${idx + 10}`,
-              exp: b.expiresAt ? b.expiresAt.slice(0, 7) : '2027-12',
-              expDays: 365,
-              stockStrips: Number(b.quantity || 50),
-              mrp: Number(item.mrp || 100),
-              rate: Number(item.costPrice || 90),
-              fefo: true
-            })) : [
-              {
-                batchNo: `LOT-${Date.now().toString().slice(-4)}`,
-                exp: '2027-12',
-                expDays: 365,
-                stockStrips: 50,
-                mrp: Number(item.mrp || 100),
-                rate: Number(item.costPrice || 90),
-                fefo: true
-              }
-            ]
-          }));
-          setMedicines(mapped);
-          setSelectedMed(mapped[0]);
-        }
+            category: item.category?.name || 'Uncategorised',
+            composition: item.shortName || '',
+            schedule: item.drugSchedule || '',
+            requiresRx: Boolean(item.requiresPrescription || item.drugSchedule),
+            hsn: item.hsnSac || '-',
+            gstRate: Number(item.taxRate?.rate || 0),
+            inclusive: Boolean(item.priceIncludesTax),
+            unitPrice: getItemUnitPrice(item),
+            batches
+          };
+        });
+        setSetup(setupRes);
+        setMedicines(mapped);
+        setSelectedMed(mapped[0] || null);
       } catch (err) {
-        console.warn('Pharmacy medicines fallback:', err);
+        if (!cancelled) setLoadError(err?.message || 'Could not load medicines from the catalogue.');
+      } finally {
+        if (!cancelled) setLoading(false);
       }
     }
     loadMedicines();
+    return () => { cancelled = true; };
   }, []);
+
+  const categories = ['All Medicines', ...new Set(medicines.map((m) => m.category))];
 
   const handleSelectMedicine = (med) => {
     setSelectedMed(med);
@@ -298,21 +179,26 @@ export default function PharmacyBillingPage() {
     if (!selectedMed) return;
     const item = {
       medId: selectedMed.id,
+      catalogueItem: selectedMed.item,
       name: selectedMed.name,
+      batchId: batch.batchId,
       batchNo: batch.batchNo,
-      exp: batch.exp,
+      exp: batch.exp || 'N/A',
       expDays: batch.expDays,
+      mrp: batch.mrp,
       rate: batch.rate,
+      maxQty: batch.stockStrips,
       qtyStrips: 1,
-      scheduleH: selectedMed.scheduleH,
-      gst: selectedMed.gstRate
+      requiresRx: selectedMed.requiresRx,
+      gst: selectedMed.gstRate,
+      inclusive: selectedMed.inclusive
     };
     setCart((prev) => {
-      const match = prev.find((i) => i.medId === item.medId && i.batchNo === item.batchNo);
+      const match = prev.find((i) => i.medId === item.medId && i.batchId === item.batchId);
       if (match) {
         return prev.map((i) =>
-          i.medId === item.medId && i.batchNo === item.batchNo
-            ? { ...i, qtyStrips: i.qtyStrips + 1 }
+          i.medId === item.medId && i.batchId === item.batchId
+            ? { ...i, qtyStrips: Math.min(i.maxQty, i.qtyStrips + 1) }
             : i
         );
       }
@@ -325,7 +211,7 @@ export default function PharmacyBillingPage() {
       prev
         .map((item, i) => {
           if (i === idx) {
-            const next = item.qtyStrips + delta;
+            const next = Math.min(item.maxQty, item.qtyStrips + delta);
             return next > 0 ? { ...item, qtyStrips: next } : null;
           }
           return item;
@@ -335,75 +221,74 @@ export default function PharmacyBillingPage() {
   };
 
   const calculateTotals = () => {
-    const subtotal = cart.reduce((sum, item) => sum + item.rate * item.qtyStrips, 0);
-    const gstAmount = Math.round(subtotal * 0.12);
-    const grandTotal = subtotal + gstAmount;
-    return { subtotal, gstAmount, grandTotal };
+    let subtotal = 0;
+    let gstAmount = 0;
+    cart.forEach((item) => {
+      const gross = item.rate * item.qtyStrips;
+      const taxable = item.inclusive ? (gross * 100) / (100 + item.gst) : gross;
+      subtotal += taxable;
+      gstAmount += (taxable * item.gst) / 100;
+    });
+    subtotal = Math.round(subtotal * 100) / 100;
+    gstAmount = Math.round(gstAmount * 100) / 100;
+    return { subtotal, gstAmount, grandTotal: Math.round((subtotal + gstAmount) * 100) / 100 };
   };
 
   const totals = calculateTotals();
   const changeDue = Math.max(0, cashReceived - totals.grandTotal);
 
+  const buildBill = (overrides) => ({
+    rxDocNo: currentBillNo,
+    date: new Date().toLocaleDateString('en-IN', { day: '2-digit', month: 'short', year: 'numeric' }),
+    time: new Date().toLocaleTimeString('en-IN', { hour: '2-digit', minute: '2-digit' }),
+    patient: patientName || 'Walk-in Patient',
+    patientPhone: patientPhone || 'N/A',
+    doctor: doctorName || 'Not recorded',
+    doctorReg: doctorRegNo || 'N/A',
+    items: [...cart],
+    subtotal: totals.subtotal,
+    gstAmount: totals.gstAmount,
+    total: totals.grandTotal,
+    method: tenderMethod,
+    paymentMethod: tenderMethod,
+    cashReceived: Number(cashReceived) || totals.grandTotal,
+    changeDue,
+    ...overrides
+  });
+
   const handleDispense = async () => {
-    if (cart.length === 0) return;
-    const bill = {
-      rxDocNo: currentBillNo,
-      date: new Date().toLocaleDateString('en-IN', { day: '2-digit', month: 'short', year: 'numeric' }),
-      time: new Date().toLocaleTimeString('en-IN', { hour: '2-digit', minute: '2-digit' }),
-      patient: patientName || 'Walk-in Patient',
-      patientPhone: patientPhone || 'N/A',
-      doctor: doctorName || 'Attending Physician',
-      doctorReg: doctorRegNo || 'REG-NA',
-      items: [...cart],
-      subtotal: totals.subtotal,
-      gstAmount: totals.gstAmount,
-      total: totals.grandTotal,
-      method: tenderMethod,
-      cashReceived: Number(cashReceived) || totals.grandTotal,
-      changeDue
-    };
-
-    try {
-      await posApi.createInvoice({
-        docType: 'TAX_INVOICE',
-        items: cart.map((i) => ({
-          itemId: i.medId,
-          qty: i.qtyStrips,
-          price: i.rate,
-          batchNo: i.batchNo
-        })),
-        total: totals.grandTotal,
-        paymentMethod: tenderMethod
-      }).catch(() => {});
-    } catch (e) {
-      console.warn('Pharmacy invoice creation fallback:', e);
+    if (cart.length === 0 || submitting) return;
+    if (tenderMethod === 'SPLIT') {
+      setDispenseError('Split payments are not supported yet. Choose UPI, Cash or Card.');
+      return;
     }
-
-    setLastGeneratedBill(bill);
-    setDispenseSuccess(bill);
-    setShowPrintModal(true);
+    setSubmitting(true);
+    setDispenseError('');
+    try {
+      const doc = await posApi.finalizeCatalogueSale({
+        lines: cart.map((i) => ({ item: i.catalogueItem, quantity: i.qtyStrips, unitPrice: i.rate, batchId: i.batchId })),
+        method: tenderMethod
+      });
+      const gstAmount = ['cgst', 'sgst', 'igst', 'cess'].reduce((sum, k) => sum + Number(doc[k] || 0), 0);
+      const bill = buildBill({
+        rxDocNo: doc.docNo,
+        subtotal: Number(doc.taxableTotal),
+        gstAmount,
+        total: Number(doc.grandTotal)
+      });
+      setCurrentBillNo(doc.docNo);
+      setLastGeneratedBill(bill);
+      setShowPrintModal(true);
+    } catch (e) {
+      setDispenseError(e?.response?.data?.message || e?.message || 'Could not complete the sale.');
+    } finally {
+      setSubmitting(false);
+    }
   };
 
   const handlePreviewCurrentBill = () => {
     if (cart.length === 0) return;
-    const bill = {
-      rxDocNo: currentBillNo,
-      date: new Date().toLocaleDateString('en-IN', { day: '2-digit', month: 'short', year: 'numeric' }),
-      time: new Date().toLocaleTimeString('en-IN', { hour: '2-digit', minute: '2-digit' }),
-      patient: patientName || 'Walk-in Patient',
-      patientPhone: patientPhone || 'N/A',
-      doctor: doctorName || 'Attending Physician',
-      doctorReg: doctorRegNo || 'REG-NA',
-      items: [...cart],
-      subtotal: totals.subtotal,
-      gstAmount: totals.gstAmount,
-      total: totals.grandTotal,
-      method: tenderMethod,
-      cashReceived: Number(cashReceived) || totals.grandTotal,
-      changeDue,
-      isPreview: true
-    };
-    setLastGeneratedBill(bill);
+    setLastGeneratedBill(buildBill({ isPreview: true }));
     setShowPrintModal(true);
   };
 
@@ -416,7 +301,7 @@ export default function PharmacyBillingPage() {
     const matchQuery =
       m.name.toLowerCase().includes(searchQuery.toLowerCase()) ||
       (m.composition && m.composition.toLowerCase().includes(searchQuery.toLowerCase())) ||
-      (m.id && m.id.toLowerCase().includes(searchQuery.toLowerCase()));
+      (m.hsn && m.hsn.toLowerCase().includes(searchQuery.toLowerCase()));
     return matchCategory && matchQuery;
   });
 
@@ -428,17 +313,15 @@ export default function PharmacyBillingPage() {
           <div className="flex items-center gap-1.5 text-teal-700 font-bold tracking-wide">
             <span className="w-2.5 h-2.5 rounded-full bg-emerald-500 animate-pulse shadow-xs" />
             <Pill className="w-4 h-4 text-teal-600" />
-            <span>Live Pharmacy Register #01</span>
+            <span>{setup?.terminal?.name || 'Pharmacy Register'}</span>
           </div>
 
           <div className="h-4 w-px bg-slate-200 hidden sm:block" />
 
           <div className="hidden lg:flex items-center gap-2 text-[11px] text-slate-500">
-            <span>Drug Lic: <strong className="text-slate-900 font-mono">DL-20B/3142</strong></span>
+            <span>{setup?.business?.name || ''}</span>
             <span>•</span>
-            <span>GSTIN: <strong className="text-slate-900 font-mono">21AABCS9821K1Z2</strong></span>
-            <span>•</span>
-            <span>Pharmacist: <strong className="text-teal-700">Sunita Mohanty (Reg #PH-98214)</strong></span>
+            <span>GSTIN: <strong className="text-slate-900 font-mono">{setup?.taxProfile?.gstin || 'Not registered'}</strong></span>
           </div>
         </div>
 
@@ -508,13 +391,6 @@ export default function PharmacyBillingPage() {
             <span className="font-bold text-teal-800">{currentBillNo}</span>
           </div>
 
-          <div className="hidden xl:flex items-center gap-2 text-slate-500 text-[11px]">
-            <span>•</span>
-            <span>Rx Today: <strong className="text-slate-900 font-bold">89</strong></span>
-            <span>•</span>
-            <span>Sales: <strong className="text-teal-700 font-mono font-bold">₹34,680</strong></span>
-          </div>
-
           <button
             onClick={toggleFullscreen}
             className="p-1.5 rounded-lg text-slate-500 hover:text-slate-900 hover:bg-slate-100 transition-colors"
@@ -546,7 +422,7 @@ export default function PharmacyBillingPage() {
                 type="text"
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
-                placeholder="Search medicine by Brand, Salt / Composition (e.g. Amoxicillin, Paracetamol)... (F2)"
+                placeholder="Search medicine by name, composition or HSN... (F2)"
                 className="w-full h-10 pl-11 pr-20 bg-white border border-slate-300 rounded-xl text-sm text-slate-900 placeholder-slate-400 focus:outline-none focus:border-teal-600 focus:ring-1 focus:ring-teal-600 font-medium shadow-xs"
               />
               <div className="absolute right-2.5 top-2 flex items-center gap-1">
@@ -569,7 +445,7 @@ export default function PharmacyBillingPage() {
 
           {/* Category Filter Pills */}
           <div className="flex items-center gap-1.5 overflow-x-auto pb-2 shrink-0 scrollbar-none">
-            {PHARMACY_CATEGORIES.map((cat) => {
+            {categories.map((cat) => {
               const isSelected = selectedCategory === cat;
               return (
                 <button
@@ -592,7 +468,7 @@ export default function PharmacyBillingPage() {
           <div className="bg-white border border-slate-200 rounded-2xl p-2.5 mb-3 shrink-0 shadow-xs">
             <div className="flex items-center justify-between text-[11px] text-slate-500 mb-1.5 px-1 font-bold uppercase tracking-wider">
               <span className="flex items-center gap-1 text-teal-700">
-                <Sparkles className="w-3.5 h-3.5 text-teal-600" /> Top Prescribed Speed Keys
+                <Sparkles className="w-3.5 h-3.5 text-teal-600" /> Quick Select
               </span>
               <span className="text-[10px] text-slate-400">1-click select</span>
             </div>
@@ -609,7 +485,7 @@ export default function PharmacyBillingPage() {
                 >
                   <div className="text-[11px] font-bold text-slate-800 group-hover:text-teal-800 truncate">{item.name}</div>
                   <div className="flex items-center justify-between">
-                    <span className="text-[11px] text-teal-700 font-mono font-extrabold">₹{item.batches[0]?.rate || 100}</span>
+                    <span className="text-[11px] text-teal-700 font-mono font-extrabold">₹{item.batches[0]?.rate ?? item.unitPrice}</span>
                     <span className="text-[9px] text-slate-400 font-mono">{item.batches.length} batch</span>
                   </div>
                 </button>
@@ -624,6 +500,19 @@ export default function PharmacyBillingPage() {
               <div className="text-[11px] font-bold text-slate-500 uppercase tracking-wider px-1">
                 Formulations ({filteredMedicines.length})
               </div>
+              {loading && <p className="text-xs text-slate-500 px-1">Loading medicines...</p>}
+              {!loading && loadError && (
+                <p className="text-xs text-rose-700 bg-rose-50 border border-rose-200 rounded-xl p-3">{loadError}</p>
+              )}
+              {!loading && !loadError && medicines.length === 0 && (
+                <div className="text-xs text-slate-600 bg-white border border-slate-200 rounded-2xl p-4">
+                  <p className="font-bold text-slate-900">No medicines yet</p>
+                  <p className="mt-1 text-slate-500">Add medicines to your catalogue to start billing.</p>
+                  <Link to="/inventory/items/new" className="inline-block mt-2 font-bold text-teal-700 hover:text-teal-800">
+                    Add items in Inventory
+                  </Link>
+                </div>
+              )}
               {filteredMedicines.map((med) => {
                 const isSelected = selectedMed?.id === med.id;
                 return (
@@ -643,20 +532,20 @@ export default function PharmacyBillingPage() {
                         </div>
                         <div>
                           <h4 className="text-xs font-bold text-slate-900 group-hover:text-teal-700">{med.name}</h4>
-                          <span className="text-[10px] text-slate-400 font-mono">#{med.id}</span>
+                          <span className="text-[10px] text-slate-400 font-mono">{med.category}</span>
                         </div>
                       </div>
-                      {med.scheduleH && (
+                      {med.requiresRx && (
                         <span className="text-[9px] font-bold px-2 py-0.5 rounded-md bg-rose-50 text-rose-700 border border-rose-200 uppercase tracking-wide">
-                          Sched H
+                          {med.schedule ? `Sched ${med.schedule}` : 'Rx'}
                         </span>
                       )}
                     </div>
                     <p className="text-[11px] text-slate-600 mt-2 line-clamp-1 font-medium">{med.composition}</p>
                     <div className="mt-2.5 pt-2 border-t border-slate-100 flex items-center justify-between text-[10px] text-slate-500 font-medium">
-                      <span>{med.manufacturer}</span>
+                      <span>HSN {med.hsn}</span>
                       <span className="font-mono text-teal-700 font-bold bg-teal-50 px-2 py-0.5 rounded-md border border-teal-200">
-                        {med.batches.length} batches avail
+                        {med.batches.length} batches in stock
                       </span>
                     </div>
                   </div>
@@ -675,7 +564,7 @@ export default function PharmacyBillingPage() {
                     </span>
                   )}
                 </div>
-                {selectedMed?.scheduleH && (
+                {selectedMed?.requiresRx && (
                   <div className="flex items-center gap-1 text-[10px] text-rose-700 font-bold bg-rose-50 px-2 py-1 rounded-lg border border-rose-200 shadow-2xs">
                     <ShieldAlert className="w-3.5 h-3.5 text-rose-600" />
                     <span>Rx Mandate</span>
@@ -685,15 +574,20 @@ export default function PharmacyBillingPage() {
 
               <div className="flex items-center justify-between text-[11px] font-bold text-slate-500 uppercase tracking-wider mb-2">
                 <span>Available Batches</span>
-                <span className="text-teal-700 font-semibold text-[10px]">FEFO Recommended First</span>
+                <span className="text-teal-700 font-semibold text-[10px]">Earliest expiry first</span>
               </div>
 
               <div className="flex-1 overflow-y-auto space-y-2.5 pr-1">
+                {selectedMed && selectedMed.batches.length === 0 && (
+                  <p className="text-xs text-slate-500 bg-slate-50 border border-slate-200 rounded-xl p-3">
+                    No stock available for this medicine at this register. Receive stock in Inventory first.
+                  </p>
+                )}
                 {selectedMed?.batches?.map((batch) => {
-                  const isExpiringSoon = batch.expDays <= 60;
+                  const isExpiringSoon = batch.expDays !== null && batch.expDays <= 60;
                   return (
                     <div
-                      key={batch.batchNo}
+                      key={batch.batchId || batch.batchNo}
                       className="p-3.5 rounded-xl bg-slate-50 hover:bg-slate-100/90 border border-slate-200/90 text-xs transition-all shadow-2xs"
                     >
                       <div className="flex items-center justify-between">
@@ -706,7 +600,7 @@ export default function PharmacyBillingPage() {
                           )}
                         </div>
                         <div className="text-right">
-                          <span className="font-mono font-black text-slate-900 text-sm">₹{batch.rate}.00</span>
+                          <span className="font-mono font-black text-slate-900 text-sm">₹{batch.rate.toFixed(2)}</span>
                           <span className="text-[10px] text-slate-400 block font-mono">MRP: ₹{batch.mrp}</span>
                         </div>
                       </div>
@@ -714,7 +608,7 @@ export default function PharmacyBillingPage() {
                       <div className="flex items-center justify-between mt-2 text-[11px]">
                         <span className="flex items-center gap-1 text-slate-500 font-medium">
                           <Calendar className="w-3.5 h-3.5 text-slate-400" />
-                          <span>Exp: {batch.exp}</span>
+                          <span>Exp: {batch.exp || 'N/A'}</span>
                           {isExpiringSoon && (
                             <span className="text-[9px] text-rose-800 font-bold bg-rose-50 border border-rose-200 px-1.5 py-0.2 rounded">
                               ({batch.expDays}d left)
@@ -747,9 +641,6 @@ export default function PharmacyBillingPage() {
               <span className="font-bold text-slate-900 uppercase tracking-wider flex items-center gap-1.5">
                 <User className="w-4 h-4 text-teal-600" />
                 <span>Patient Intake & Rx Info</span>
-              </span>
-              <span className="text-[10px] text-teal-700 font-mono font-bold bg-teal-50 px-2 py-0.5 rounded border border-teal-200">
-                OPD #SAN-2048
               </span>
             </div>
 
@@ -807,7 +698,7 @@ export default function PharmacyBillingPage() {
             ) : (
               cart.map((item, idx) => (
                 <div
-                  key={`${item.medId}-${item.batchNo}`}
+                  key={`${item.medId}-${item.batchId || item.batchNo}`}
                   className="p-3 rounded-xl bg-slate-50 hover:bg-slate-100/80 border border-slate-200 text-xs shadow-2xs transition-colors"
                 >
                   <div className="flex items-start justify-between">
@@ -819,7 +710,7 @@ export default function PharmacyBillingPage() {
                     </div>
 
                     <div className="text-right">
-                      <div className="font-extrabold text-teal-700 font-mono">₹{item.rate * item.qtyStrips}.00</div>
+                      <div className="font-extrabold text-teal-700 font-mono">₹{(item.rate * item.qtyStrips).toFixed(2)}</div>
                       <span className="text-[9px] text-slate-500">{item.gst}% GST</span>
                     </div>
                   </div>
@@ -864,12 +755,12 @@ export default function PharmacyBillingPage() {
               <span className="font-mono text-slate-900 font-bold">₹{totals.subtotal.toFixed(2)}</span>
             </div>
             <div className="flex justify-between text-slate-600 font-medium">
-              <span>GST (6% CGST + 6% SGST)</span>
+              <span>GST (as per item tax rate)</span>
               <span className="font-mono text-slate-900 font-bold">₹{totals.gstAmount.toFixed(2)}</span>
             </div>
             <div className="border-t border-slate-200 pt-2 flex justify-between items-baseline font-bold">
               <span className="text-slate-900 text-sm">Grand Total</span>
-              <span className="text-2xl text-teal-700 font-black font-mono">₹{totals.grandTotal}.00</span>
+              <span className="text-2xl text-teal-700 font-black font-mono">₹{totals.grandTotal.toFixed(2)}</span>
             </div>
           </div>
 
@@ -901,6 +792,10 @@ export default function PharmacyBillingPage() {
             </button>
           </div>
 
+          {dispenseError && (
+            <p className="mb-2 text-xs text-rose-700 bg-rose-50 border border-rose-200 rounded-xl p-2.5 font-medium">{dispenseError}</p>
+          )}
+
           {/* Dispense & Print Actions */}
           <div className="flex gap-2">
             <button
@@ -916,11 +811,11 @@ export default function PharmacyBillingPage() {
 
             <button
               onClick={handleDispense}
-              disabled={cart.length === 0}
+              disabled={cart.length === 0 || submitting}
               className="flex-1 h-12 bg-teal-600 hover:bg-teal-700 disabled:opacity-40 text-white font-black text-sm rounded-xl flex items-center justify-center gap-2 shadow-md shadow-teal-600/30 transition-all select-none"
             >
               <Printer className="w-4 h-4" />
-              <span>Dispense & Print Bill</span>
+              <span>{submitting ? 'Processing...' : 'Dispense & Print Bill'}</span>
               <KeyHint combo="F12" />
             </button>
           </div>
@@ -936,6 +831,11 @@ export default function PharmacyBillingPage() {
         setPrintFormat={setPrintFormat}
         onGenerateNewBill={generateNewBill}
         onPrintNow={handlePrintNow}
+        business={{
+          name: setup?.business?.name,
+          address: [setup?.branch?.addressLine1, setup?.branch?.city, setup?.branch?.state, setup?.branch?.postalCode].filter(Boolean).join(', '),
+          gstin: setup?.taxProfile?.gstin
+        }}
       />
     </div>
   );

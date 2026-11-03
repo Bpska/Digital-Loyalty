@@ -1,0 +1,51 @@
+import { useEffect, useState } from 'react';
+import { restaurantApi } from '@/modules/restaurant/api/restaurantApi';
+
+const SELLABLE_KINDS = ['GOODS', 'RECIPE', 'COMBO'];
+
+/** Dine-in price: branch/channel specific price if present, otherwise the item MRP. */
+function priceOf(item, branchId) {
+  const prices = item.variants?.[0]?.prices || [];
+  const match =
+    prices.find((p) => p.branchId === branchId && (!p.channel || p.channel === 'DINE_IN')) ||
+    prices.find((p) => !p.branchId && (!p.channel || p.channel === 'DINE_IN'));
+  const value = match?.price ?? item.mrp;
+  return value === null || value === undefined ? null : Number(value);
+}
+
+/** Real menu from GET /business/catalogue/items, mapped for order taking. */
+export function useMenuItems(branchId) {
+  const [items, setItems] = useState([]);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState('');
+
+  useEffect(() => {
+    let cancelled = false;
+    restaurantApi
+      .getItems()
+      .then((res) => {
+        if (cancelled) return;
+        const list = Array.isArray(res) ? res : res?.data || [];
+        setItems(
+          list
+            .filter((item) => SELLABLE_KINDS.includes(item.kind) && item.variants?.length)
+            .map((item) => ({
+              id: item.id,
+              name: item.name,
+              category: item.category?.name || 'Uncategorised',
+              price: priceOf(item, branchId),
+              isVeg: item.isVeg !== false,
+              variantId: item.variants[0].id,
+              unitId: item.baseUnit?.id || item.baseUnitId || null,
+            }))
+        );
+      })
+      .catch((e) => !cancelled && setError(e?.message || 'Could not load menu items'))
+      .finally(() => !cancelled && setLoading(false));
+    return () => {
+      cancelled = true;
+    };
+  }, [branchId]);
+
+  return { items, loading, error };
+}

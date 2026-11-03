@@ -1,4 +1,7 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:scanloyal_customer/features/hotel/data/fake_hotel_repository.dart';
+import 'package:scanloyal_customer/features/hotel/presentation/hotel_booking_controller.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
 import 'package:scanloyal_customer/core/theme/app_theme.dart';
@@ -28,9 +31,11 @@ Widget _wrap(Widget child) {
     ],
   );
 
-  return MaterialApp.router(
-    theme: AppTheme.lightTheme,
-    routerConfig: router,
+  return ProviderScope(
+    overrides: [
+      hotelRepositoryProvider.overrideWithValue(FakeHotelRepository()),
+    ],
+    child: MaterialApp.router(theme: AppTheme.lightTheme, routerConfig: router),
   );
 }
 
@@ -121,7 +126,10 @@ void main() {
         // 5. Increment adults
         await tester.tap(find.byIcon(Icons.add_rounded).at(1));
         await tester.pumpAndSettle();
-        expect(find.widgetWithText(SizedBox, '3'), findsOneWidget); // Adults changed to 3
+        expect(
+          find.widgetWithText(SizedBox, '3'),
+          findsOneWidget,
+        ); // Adults changed to 3
 
         // 6. Sticky bottom button
         expect(find.text('TOTAL SELECTION'), findsOneWidget);
@@ -178,59 +186,14 @@ void main() {
     );
 
     testWidgets(
-      'StaysResultsScreen renders summary bar, quick chips, hotel cards, pricing, and map view FAB',
+      'StaysResultsScreen shows no invented hotels for an empty destination',
       (tester) async {
-        tester.view.physicalSize = const Size(1080, 2400);
-        tester.view.devicePixelRatio = 2.0;
-        addTearDown(() {
-          tester.view.resetPhysicalSize();
-          tester.view.resetDevicePixelRatio();
-        });
-
         await tester.pumpWidget(
-          _wrap(
-            const StaysResultsScreen(
-              destination: 'Puri',
-              dates: '18–20 Oct',
-              guests: '2 adults · 1 room',
-            ),
-          ),
+          _wrap(const StaysResultsScreen(destination: 'Puri')),
         );
         await tester.pumpAndSettle();
-
-        // 1. Header & summary bar
-        expect(find.text('Stays Results'), findsOneWidget);
-        expect(find.text('Puri · 18–20 Oct · 2 adults · 1 room'), findsOneWidget);
-        expect(find.text('Golden Beach area'), findsOneWidget);
-
-        // 2. Filter bar & quick chips
-        expect(find.text('Recommended'), findsOneWidget);
-        expect(find.text('Filters'), findsOneWidget);
-        expect(find.text('2'), findsOneWidget);
-        expect(find.text('Near Beach'), findsOneWidget);
-        expect(find.text('48 stays'), findsOneWidget);
-
-        // 3. Member Banner
-        expect(find.text('MEMBER SPECIAL'), findsOneWidget);
-        expect(find.text('2X BOOST'), findsOneWidget);
-
-        // 4. Hotel listings
-        expect(find.text('Mayfair Heritage Resort & Spa'), findsOneWidget);
-        expect(find.text('Sterling Puri Golden Sands'), findsOneWidget);
-        expect(find.text('Perks Elite'), findsOneWidget);
-        expect(find.text('Perks Plus'), findsOneWidget);
-        expect(find.text('₹4,199'), findsOneWidget);
-        expect(find.text('₹2,499'), findsOneWidget);
-
-        // Drag to reveal card 3
-        await tester.drag(find.byType(CustomScrollView), const Offset(0, -600));
-        await tester.pumpAndSettle();
-        expect(find.text('The Chariot Resort & Spa'), findsOneWidget);
-        expect(find.text('₹1,899'), findsOneWidget);
-        expect(find.text('View Deal'), findsWidgets);
-
-        // 5. Map FAB
-        expect(find.text('Map view'), findsOneWidget);
+        expect(find.text('No available hotels found.'), findsOneWidget);
+        expect(find.text('Mayfair Heritage Resort & Spa'), findsNothing);
       },
     );
   });

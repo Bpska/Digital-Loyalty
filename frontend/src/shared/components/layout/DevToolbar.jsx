@@ -39,6 +39,8 @@ export default function DevToolbar() {
   const currentBranch = branches.find((b) => b.id === activeBranchId) || branches[0];
   const activeVertical = (businessCategory || 'CAFE').toUpperCase();
 
+  if (!import.meta.env.DEV) return null;
+
   return (
     <div className="fixed bottom-3 right-3 z-50 print:hidden font-sans">
       {/* Minimized Pill */}
@@ -111,7 +113,6 @@ export default function DevToolbar() {
               {[
                 { id: 'CAFE', label: '☕ Café (5 Sections)', color: 'text-amber-300' },
                 { id: 'RESTAURANT', label: '🍽️ Restaurant & F&B', color: 'text-rose-300' },
-                { id: 'HOTEL', label: '🏨 Hotel PMS', color: 'text-indigo-300' },
                 { id: 'PHARMACY', label: '💊 Pharmacy & Rx', color: 'text-emerald-300' },
                 { id: 'KIRANA', label: '🛒 Kirana / Retail', color: 'text-blue-300' }
               ].map((panel) => {
@@ -200,7 +201,6 @@ export default function DevToolbar() {
             <div className="grid grid-cols-2 gap-1.5">
               {[
                 { key: 'restaurant', label: 'Restaurant & KDS', icon: UtensilsCrossed },
-                { key: 'hotel', label: 'Hotel PMS', icon: Hotel },
                 { key: 'retail', label: 'Retail / Kirana', icon: ShoppingBag },
                 { key: 'pharmacy', label: 'Pharmacy & Expiry', icon: Pill },
                 { key: 'clinic', label: 'Clinic Billing', icon: Stethoscope }

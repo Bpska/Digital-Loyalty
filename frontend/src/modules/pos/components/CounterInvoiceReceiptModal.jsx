@@ -7,6 +7,7 @@ export function CounterInvoiceReceiptModal({
   onClose,
   lastInvoice,
   onNextBill,
+  business,
 }) {
   if (!isOpen || !lastInvoice) return null;
 
@@ -40,10 +41,10 @@ export function CounterInvoiceReceiptModal({
               {/* Store Identity */}
               <div className="text-center pb-2.5 border-b border-dashed border-black/50">
                 <div className="font-black text-sm uppercase tracking-wider text-black">
-                  LOGISAAR RETAIL & FOODS
+                  {business?.name || 'Tax Invoice'}
                 </div>
-                <div className="text-[10px] text-slate-700">Flagship Store • Unit 4, Bhubaneswar</div>
-                <div className="text-[10px] text-slate-700">GSTIN: 21AABCS9821K1Z2 | FSSAI: 12022019000142</div>
+                {business?.address && <div className="text-[10px] text-slate-700">{business.address}</div>}
+                {business?.gstin && <div className="text-[10px] text-slate-700">GSTIN: {business.gstin}</div>}
               </div>
 
               {/* Invoice Meta */}
@@ -54,7 +55,7 @@ export function CounterInvoiceReceiptModal({
                 </div>
                 <div className="flex justify-between">
                   <span>Time: {lastInvoice.time}</span>
-                  <span>Cashier: POS Counter #01</span>
+                  <span>{business?.terminal ? `Counter: ${business.terminal}` : ''}</span>
                 </div>
                 <div className="flex justify-between font-bold pt-1 border-t border-dotted border-black/25">
                   <span>Customer: {lastInvoice.customer}</span>

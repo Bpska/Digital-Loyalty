@@ -1,5 +1,6 @@
 import { create } from "zustand";
 import { api } from "@/lib/api";
+import { getAuthAccessToken, setAuthAccessToken } from "@/core/api/httpClient";
 
 const getErrorMessage = (err, defaultMessage) => {
   const status = err?.status || err?.statusCode || err?.response?.status;
@@ -130,24 +131,15 @@ const normalizeNestUser = (user) => {
 
 
 export const useAuthStore = create((set, get) => {
-  // Try to load initial state from localStorage on the client side
-  let initialUser = null;
+  // Cached profile data is display-only until /auth/me validates the token.
   let initialToken = null;
 
   if (typeof window !== "undefined") {
-    const rawUser = localStorage.getItem("user");
-    if (rawUser && rawUser !== "undefined" && rawUser !== "null") {
-      try {
-        initialUser = JSON.parse(rawUser);
-      } catch (err) {
-        console.error("Failed to parse user from localStorage", err);
-      }
-    }
-    initialToken = localStorage.getItem("accessToken");
+    initialToken = getAuthAccessToken();
   }
 
   return {
-    user: initialUser,
+    user: null,
     accessToken: initialToken,
     loading: false,
     initialized: false,
@@ -160,7 +152,7 @@ export const useAuthStore = create((set, get) => {
       if (!token) return null;
       try {
         const response = await api.get("/auth/me");
-        const userData = response.user || response.data?.user || response;
+        const userData = response.user || response.data?.user || response.data || response;
         if (userData && userData.id) {
           const user = normalizeNestUser(userData);
           if (typeof window !== "undefined") {
@@ -172,7 +164,7 @@ export const useAuthStore = create((set, get) => {
               useMockSessionStore.getState().setBusinessCategory(user.businessCategory);
             }
           } catch (_) {}
-          set({ user, initialized: true });
+          set({ user, accessToken: getAuthAccessToken(), initialized: true });
           return user;
         }
       } catch (err) {
@@ -189,7 +181,8 @@ export const useAuthStore = create((set, get) => {
         if (accessToken) localStorage.setItem("accessToken", accessToken);
         else localStorage.removeItem("accessToken");
       }
-      set({ user, accessToken });
+      setAuthAccessToken(accessToken);
+      set({ user, accessToken, initialized: true });
     },
 
     sendOtp: async (phone) => {
@@ -534,20 +527,22 @@ export const useAuthStore = create((set, get) => {
     },
 
     checkSession: async () => {
-      set({ loading: true });
+      set({ user: null, loading: true, initialized: false });
       try {
-        const token = typeof window !== "undefined" ? localStorage.getItem("accessToken") : null;
+        const token = getAuthAccessToken();
         if (!token) {
+          if (typeof window !== "undefined") localStorage.removeItem("user");
           set({ user: null, accessToken: null, loading: false, initialized: true });
           return;
         }
         const response = await api.get("/auth/me");
-        if (response.success && response.data) {
-          const user = response.data;
+        const userData = response.user || response.data?.user || response.data || response;
+        if (userData?.id) {
+          const user = normalizeNestUser(userData);
           if (typeof window !== "undefined") {
             localStorage.setItem("user", JSON.stringify(user));
           }
-          set({ user, loading: false, initialized: true });
+          set({ user, accessToken: getAuthAccessToken(), loading: false, initialized: true });
         } else {
           throw new Error("Invalid session");
         }
@@ -555,8 +550,9 @@ export const useAuthStore = create((set, get) => {
         // Clear auth if /me returns error (meaning session expired)
         if (typeof window !== "undefined") {
           localStorage.removeItem("user");
-          localStorage.removeItem("accessToken");
+          localStorage.removeItem("refreshToken");
         }
+        setAuthAccessToken(null);
         set({ user: null, accessToken: null, loading: false, initialized: true });
       }
     },

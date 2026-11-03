@@ -93,7 +93,7 @@ export default function App() {
               <Route path="/register-business" element={<RegisterBusiness />} />
               <Route path="/privacy-policy" element={<PrivacyPolicy />} />
               <Route path="/terms-of-service" element={<TermsOfService />} />
-              <Route path="/dev/design-system" element={<DesignSystemPage />} />
+              {import.meta.env.DEV && <Route path="/dev/design-system" element={<DesignSystemPage />} />}
 
               {/* KLYRO Business Admin Routes */}
               {getKlyroRoutes()}

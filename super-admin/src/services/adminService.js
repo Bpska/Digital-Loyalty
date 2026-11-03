@@ -70,52 +70,20 @@ export const adminService = {
 
   // ─── 7. Loyalty & Rewards Catalog (Real Database) ─────────────────────
   async getLoyaltyCatalog() {
-    return api.get('/admin/subscriptions/plans').then((plans) => {
-      // Map active plans or rewards from database
-      return plans.map((p) => ({
-        id: p.id,
-        title: `${p.name} Loyalty Reward Token`,
-        businessId: p.code,
-        businessName: 'Platform Network',
-        pointsRequired: Math.round(Number(p.priceMonthly) / 10),
-        category: 'SaaS Benefits',
-        status: p.isActive ? 'ACTIVE' : 'INACTIVE',
-        redemptionsCount: 0,
-        description: `Entitlements: ${JSON.stringify(p.features)}`,
-      }));
-    });
+    throw new Error('Loyalty rewards administration is not available in the API.');
   },
 
-  async createReward(payload) {
-    return api.post('/admin/subscriptions/plans', {
-      name: payload.title,
-      priceMonthly: payload.pointsRequired * 10,
-      features: [payload.description || 'Special voucher perk'],
-    });
+  async createReward() {
+    throw new Error('Loyalty rewards administration is not available in the API.');
   },
 
   // ─── 8. Push Notifications & Delivery Logs ────────────────────────────
   async getNotificationLogs() {
-    // Fetches live audit log broadcasts
-    return api.get('/admin/audit-logs', { params: { action: 'BROADCAST' } }).then((res) => {
-      return (res.items || []).map((l) => ({
-        id: l.id,
-        title: l.target || 'System Announcement',
-        message: l.details,
-        targetAudience: 'ALL_BUSINESSES',
-        channel: 'PUSH_NOTIFICATION',
-        status: 'SENT',
-        recipientCount: 10,
-        sentAt: l.timestamp,
-      }));
-    });
+    throw new Error('Broadcast delivery logs are not available in the API.');
   },
 
-  async sendBroadcastNotification(payload) {
-    return api.post('/admin/audit-logs', payload).catch(() => ({
-      success: true,
-      deliveredAt: new Date().toISOString(),
-    }));
+  async sendBroadcastNotification() {
+    throw new Error('Broadcast notifications are not available in the API.');
   },
 
   // ─── 9. Immutable Audit Trail (Real Database) ─────────────────────────
@@ -127,17 +95,10 @@ export const adminService = {
 
   // ─── 10. System Settings & Telemetry (Real Configuration) ────────────
   async getSystemSettings() {
-    return api.get('/app/config').then((config) => ({
-      taxRateGst: 18.0,
-      gatewayFeePercentage: 2.3,
-      minAndroidVersion: config?.minimumSupportedVersion?.android || '2.0.4',
-      minIosVersion: config?.minimumSupportedVersion?.ios || '2.0.1',
-      supportEmail: 'admin@heylane.in',
-      maintenanceMode: false,
-    }));
+    throw new Error('System settings management is not available in the API.');
   },
 
-  async updateSystemSettings(payload) {
-    return payload;
+  async updateSystemSettings() {
+    throw new Error('System settings management is not available in the API.');
   },
 };

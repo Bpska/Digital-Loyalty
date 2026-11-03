@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React from 'react';
 import { useNavigate, Link } from 'react-router-dom';
 import {
   UtensilsCrossed,
@@ -16,25 +16,17 @@ import {
   Send,
   Settings,
   Shield,
-  Building2,
-  Sparkles,
-  Clock,
   ArrowRight,
   ChevronRight,
   CheckCircle2,
-  DollarSign,
-  TrendingUp,
-  AlertCircle,
   Printer,
-  CalendarDays,
-  Flame,
-  Coffee,
-  BedDouble,
   Sliders
 } from 'lucide-react';
 import { useAuthStore } from '@/shared/store/authStore';
 import { useMockSessionStore } from '@/shared/store/mockSessionStore';
-import { restaurantApi } from '@/modules/restaurant/api/restaurantApi';
+import { useFloor } from '../hooks/useFloor';
+import { useMenuItems } from '../hooks/useMenuItems';
+import { useKitchenBoard } from '../hooks/useKitchenBoard';
 
 export default function RestaurantDashboardPage() {
   const navigate = useNavigate();
@@ -42,141 +34,44 @@ export default function RestaurantDashboardPage() {
   const { getActiveBranch } = useMockSessionStore();
   const activeBranch = getActiveBranch();
 
-  const businessName = user?.business?.name || 'Royal Dine Restaurant';
-  const branchName = activeBranch?.name || 'Main Dining • RD-01';
+  const businessName = user?.business?.name || '';
+  const branchName = activeBranch?.name || 'No branch selected';
 
-  // Live Metrics (Combining Cafe fast-turnover & Hotel occupancy metrics)
-  const [stats, setStats] = useState({
-    totalTables: 6,
-    occupiedTables: 3,
-    availableTables: 3,
-    occupancyPct: 50.0,
-    activeCovers: 11,
-    totalCapacity: 28,
-    todaySales: 24850,
-    activeKots: 4,
-    avgTableSpend: 1150,
-    dineInPct: 72,
-    takeawayPct: 28,
-    vipDinersCount: 14,
-    closedBillsToday: 38
+  const { tables, sessions, error: floorError } = useFloor(activeBranch?.id);
+  const { items: menuItems, error: menuError } = useMenuItems(activeBranch?.id);
+  const { tickets, stations, error: kitchenError } = useKitchenBoard(activeBranch?.id);
+  const loadError = floorError || menuError || kitchenError;
+
+  const sessionByTable = new Map(sessions.map((s) => [s.tableId, s]));
+  const tablesList = tables.map((t) => {
+    const session = sessionByTable.get(t.id) || null;
+    return {
+      id: t.id,
+      code: t.name || t.code,
+      area: t.area || 'Main',
+      capacity: t.capacity,
+      status: session ? 'OCCUPIED' : 'AVAILABLE',
+      covers: session?.guestCount || 0,
+      seatedMins: session ? Math.max(0, Math.floor((Date.now() - new Date(session.openedAt).getTime()) / 60000)) : 0
+    };
   });
 
-  // Table status list for the live interactive table floor
-  const [tablesList, setTablesList] = useState([
-    {
-      id: 'T-01',
-      code: 'T-01',
-      name: 'Table 1',
-      area: 'Main Dining Hall',
-      capacity: 4,
-      status: 'OCCUPIED',
-      covers: 3,
-      currentBill: 1420,
-      seatedMins: 22,
-      activeKot: '#102',
-      server: 'Rahul (Captain)'
-    },
-    {
-      id: 'T-02',
-      code: 'T-02',
-      name: 'Table 2',
-      area: 'Main Dining Hall',
-      capacity: 2,
-      status: 'AVAILABLE',
-      covers: 0,
-      currentBill: 0,
-      seatedMins: 0,
-      activeKot: null,
-      server: null
-    },
-    {
-      id: 'T-03',
-      code: 'T-03',
-      name: 'Table 3',
-      area: 'Main Dining Hall',
-      capacity: 4,
-      status: 'OCCUPIED',
-      covers: 4,
-      currentBill: 980,
-      seatedMins: 15,
-      activeKot: '#103',
-      server: 'Priya'
-    },
-    {
-      id: 'T-04',
-      code: 'T-04',
-      name: 'Table 4',
-      area: 'Terrace Garden',
-      capacity: 6,
-      status: 'AVAILABLE',
-      covers: 0,
-      currentBill: 0,
-      seatedMins: 0,
-      activeKot: null,
-      server: null
-    },
-    {
-      id: 'T-05',
-      code: 'T-05',
-      name: 'Table 5',
-      area: 'Terrace Garden',
-      capacity: 4,
-      status: 'OCCUPIED',
-      covers: 4,
-      currentBill: 2150,
-      seatedMins: 35,
-      activeKot: '#101',
-      server: 'Amit'
-    },
-    {
-      id: 'T-06',
-      code: 'T-06',
-      name: 'Table 6 (VIP)',
-      area: 'VIP Family Lounge',
-      capacity: 8,
-      status: 'RESERVED',
-      covers: 6,
-      currentBill: 0,
-      seatedMins: 0,
-      activeKot: null,
-      reservationNote: 'Reserved for Mr. Sharma (8:30 PM)',
-      server: 'Senior Captain'
-    }
-  ]);
-
-  // Signature dishes preview
-  const menuHighlights = [
-    { name: 'Paneer Malai Tikka', category: 'Starters & Tandoor', price: 280, isVeg: true, popular: true },
-    { name: 'Crispy Corn & Peppers', category: 'Starters & Tandoor', price: 220, isVeg: true, popular: false },
-    { name: 'Butter Chicken Masala', category: 'Main Course & Breads', price: 380, isVeg: false, popular: true },
-    { name: 'Dal Makhani Royal', category: 'Main Course & Breads', price: 240, isVeg: true, popular: true },
-    { name: 'Garlic Butter Naan', category: 'Main Course & Breads', price: 60, isVeg: true, popular: false },
-    { name: 'Virgin Mint Mojito', category: 'Mocktails & Desserts', price: 150, isVeg: true, popular: true },
-    { name: 'Sizzling Chocolate Brownie', category: 'Mocktails & Desserts', price: 180, isVeg: true, popular: true }
-  ];
-
-  // Try fetching live floor plan from API to enrich table states if available
-  useEffect(() => {
-    async function fetchFloor() {
-      try {
-        const setup = await restaurantApi.getFloorPlan();
-        if (setup?.tables && setup.tables.length > 0) {
-          const occ = setup.tables.filter((t) => t.activeSession || t.status === 'OCCUPIED').length;
-          setStats((prev) => ({
-            ...prev,
-            totalTables: setup.tables.length,
-            occupiedTables: occ,
-            availableTables: Math.max(0, setup.tables.length - occ),
-            occupancyPct: Number(((occ / setup.tables.length) * 100).toFixed(1))
-          }));
-        }
-      } catch (err) {
-        // Fallback to seeded demo metrics
-      }
-    }
-    fetchFloor();
-  }, []);
+  const occupiedTables = tablesList.filter((t) => t.status === 'OCCUPIED').length;
+  const stats = {
+    totalTables: tablesList.length,
+    occupiedTables,
+    availableTables: tablesList.length - occupiedTables,
+    occupancyPct: tablesList.length ? Number(((occupiedTables / tablesList.length) * 100).toFixed(1)) : 0,
+    activeCovers: sessions.reduce((sum, s) => sum + (s.guestCount || 0), 0),
+    totalCapacity: tables.reduce((sum, t) => sum + (t.capacity || 0), 0),
+    activeKots: tickets.length,
+    stationCount: stations.length,
+    menuCount: menuItems.length,
+    vegCount: menuItems.filter((i) => i.isVeg).length
+  };
+  const categoryCount = new Set(menuItems.map((i) => i.category)).size;
+  const menuHighlights = menuItems.slice(0, 8);
+  const NOT_TRACKED = 'Not available yet';
 
   // ── 6 Main Sections of the Restaurant Business Panel (Cafe + Hotel Combination) ──
   const RESTAURANT_SECTIONS = [
@@ -215,7 +110,7 @@ export default function RestaurantDashboardPage() {
       subtitle: 'Fast Touch POS, Table Tabs & Split GST Billing (Cafe Speed + Folio Ledger)',
       icon: CreditCard,
       color: 'emerald',
-      badge: 'F2 Fast POS Active',
+      badge: 'Fast POS',
       description:
         'Rapid counter takeaway orders, table-side KOT billing, split cheques by covers or items, discount applications, and instant GST invoice printing.',
       primaryAction: {
@@ -230,10 +125,10 @@ export default function RestaurantDashboardPage() {
         { label: 'Tax & Invoices Ledger', path: '/billing/invoices', icon: FileText }
       ],
       kpis: [
-        { label: "Today's Sales", value: `₹${stats.todaySales.toLocaleString('en-IN')}`, highlight: 'emerald' },
-        { label: 'Closed Bills', value: stats.closedBillsToday },
-        { label: 'Avg Spend / Table', value: `₹${stats.avgTableSpend}` },
-        { label: 'Dine-In Share', value: `${stats.dineInPct}%`, highlight: 'blue' }
+        { label: "Today's Sales", value: NOT_TRACKED },
+        { label: 'Closed Bills', value: NOT_TRACKED },
+        { label: 'Avg Spend / Table', value: NOT_TRACKED },
+        { label: 'Dine-In Share', value: NOT_TRACKED }
       ]
     },
     {
@@ -243,7 +138,7 @@ export default function RestaurantDashboardPage() {
       subtitle: 'Dish Catalogue, Pricing, Veg/Non-Veg & Kitchen Ingredients',
       icon: Boxes,
       color: 'amber',
-      badge: '7 Signature Dishes',
+      badge: `${stats.menuCount} Menu Items`,
       description:
         'Create menu categories (Starters, Mains, Mocktails), configure pricing, GST tax rates, recipe ingredients, allergen tags, and manage raw inventory stock.',
       primaryAction: {
@@ -259,10 +154,10 @@ export default function RestaurantDashboardPage() {
         { label: 'Raw Stock Overview', path: '/inventory/stock', icon: Boxes }
       ],
       kpis: [
-        { label: 'Categories', value: '3 Active' },
-        { label: 'Menu Dishes', value: '7 Listed' },
-        { label: 'Veg Dishes', value: '6 Items', highlight: 'emerald' },
-        { label: 'Non-Veg', value: '1 Item', highlight: 'rose' }
+        { label: 'Categories', value: categoryCount },
+        { label: 'Menu Dishes', value: stats.menuCount },
+        { label: 'Veg Dishes', value: stats.vegCount, highlight: 'emerald' },
+        { label: 'Non-Veg', value: stats.menuCount - stats.vegCount, highlight: 'rose' }
       ]
     },
     {
@@ -288,9 +183,9 @@ export default function RestaurantDashboardPage() {
       ],
       kpis: [
         { label: 'Active KOTs', value: stats.activeKots, highlight: 'amber' },
-        { label: 'Avg Prep Time', value: '14 mins' },
-        { label: 'Chef Stations', value: '3 Online' },
-        { label: 'Delayed KOTs', value: '0 (All on time)', highlight: 'emerald' }
+        { label: 'Avg Prep Time', value: NOT_TRACKED },
+        { label: 'Chef Stations', value: stats.stationCount },
+        { label: 'Delayed KOTs', value: tickets.filter((t) => t.elapsed >= 15).length, highlight: 'emerald' }
       ]
     },
     {
@@ -300,7 +195,7 @@ export default function RestaurantDashboardPage() {
       subtitle: 'Guest History, VIP Tiers, Offers & WhatsApp Campaigns (Hotel Hospitality + Cafe Rewards)',
       icon: Award,
       color: 'purple',
-      badge: `${stats.vipDinersCount} VIP Diners Today`,
+      badge: 'Diner CRM',
       description:
         'Track frequent diners, diner birthday reminders, Gold/Platinum tier perks, instant cashback on bills, promo coupon codes, and WhatsApp dinner broadcast specials.',
       primaryAction: {
@@ -316,10 +211,10 @@ export default function RestaurantDashboardPage() {
         { label: 'WhatsApp / SMS Broadcasts', path: '/marketing/campaigns', icon: Send }
       ],
       kpis: [
-        { label: 'VIP Diners Today', value: stats.vipDinersCount, highlight: 'purple' },
-        { label: 'Repeat Rate', value: '64.2%', highlight: 'emerald' },
-        { label: 'Active Promo Codes', value: '3 Active' },
-        { label: 'Loyalty Points Issued', value: '3,480 pts' }
+        { label: 'VIP Diners Today', value: NOT_TRACKED },
+        { label: 'Repeat Rate', value: NOT_TRACKED },
+        { label: 'Active Promo Codes', value: NOT_TRACKED },
+        { label: 'Loyalty Points Issued', value: NOT_TRACKED }
       ]
     },
     {
@@ -329,7 +224,7 @@ export default function RestaurantDashboardPage() {
       subtitle: 'Captain Roles, Thermal KOT Printers, Shift Audits & F&B Modules',
       icon: Settings,
       color: 'slate',
-      badge: 'Hardware Connected',
+      badge: 'Settings',
       description:
         'Set up Captain, Waiter, and Cashier permission matrices, map thermal printers for Kitchen and Bar KOTs, configure business tax numbers, and audit day-end shifts.',
       primaryAction: {
@@ -345,16 +240,21 @@ export default function RestaurantDashboardPage() {
         { label: 'Day-End Shift Audit', path: '/settings/audit', icon: FileText }
       ],
       kpis: [
-        { label: 'Active Staff', value: '8 Members' },
-        { label: 'Thermal Printers', value: '2 Linked', highlight: 'emerald' },
-        { label: 'Shift Status', value: 'Dinner Shift', highlight: 'blue' },
-        { label: 'Tax Profile', value: '5% Restaurant GST' }
+        { label: 'Active Staff', value: NOT_TRACKED },
+        { label: 'Thermal Printers', value: NOT_TRACKED },
+        { label: 'Shift Status', value: NOT_TRACKED },
+        { label: 'Tax Profile', value: NOT_TRACKED }
       ]
     }
   ];
 
   return (
     <div className="space-y-6 pb-12">
+      {loadError && (
+        <p role="alert" className="rounded-xl bg-rose-50 border border-rose-200 p-3 text-sm text-rose-700">
+          {loadError}
+        </p>
+      )}
       {/* ── Top Executive Banner ── */}
       <div className="bg-gradient-to-r from-slate-900 via-rose-950 to-slate-900 rounded-2xl p-6 text-white shadow-xl relative overflow-hidden border border-rose-900/40">
         <div className="absolute right-0 top-0 bottom-0 w-96 opacity-10 pointer-events-none bg-[radial-gradient(circle_at_center,_var(--tw-gradient-stops))] from-rose-400 via-transparent to-transparent" />
@@ -366,18 +266,10 @@ export default function RestaurantDashboardPage() {
                 <UtensilsCrossed className="w-3.5 h-3.5" />
                 RESTAURANT OWNER PANEL
               </span>
-              <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-medium bg-emerald-500/20 text-emerald-300 border border-emerald-500/30">
-                <span className="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse" />
-                Live Dinner Shift
-              </span>
-              <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-medium bg-amber-500/20 text-amber-300 border border-amber-500/30">
-                <Flame className="w-3 h-3" />
-                Café + Hotel Hybrid Engine
-              </span>
             </div>
 
             <h1 className="text-2xl md:text-3xl font-bold tracking-tight text-white flex items-center gap-3">
-              {businessName}
+              {businessName || 'Restaurant'}
               <span className="text-sm font-normal px-2.5 py-0.5 rounded-md bg-white/10 text-slate-300 border border-white/10">
                 {branchName}
               </span>
@@ -425,7 +317,7 @@ export default function RestaurantDashboardPage() {
       </div>
 
       {/* ── Operational KPIs Matrix ── */}
-      <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-6 gap-3.5">
+      <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-3 gap-3.5">
         <div className="bg-white rounded-xl p-4 border border-slate-200/80 shadow-xs">
           <div className="flex items-center justify-between text-slate-500 text-xs font-medium">
             <span>Table Occupancy</span>
@@ -448,41 +340,13 @@ export default function RestaurantDashboardPage() {
 
         <div className="bg-white rounded-xl p-4 border border-slate-200/80 shadow-xs">
           <div className="flex items-center justify-between text-slate-500 text-xs font-medium">
-            <span>Today's Total Sales</span>
-            <DollarSign className="w-4 h-4 text-emerald-600" />
-          </div>
-          <div className="mt-2 text-2xl font-bold text-emerald-600">
-            ₹{stats.todaySales.toLocaleString('en-IN')}
-          </div>
-          <div className="text-xs text-slate-500 mt-0.5">{stats.closedBillsToday} Bills Settled</div>
-        </div>
-
-        <div className="bg-white rounded-xl p-4 border border-slate-200/80 shadow-xs">
-          <div className="flex items-center justify-between text-slate-500 text-xs font-medium">
             <span>Kitchen KOTs</span>
             <ChefHat className="w-4 h-4 text-amber-600" />
           </div>
           <div className="mt-2 text-2xl font-bold text-slate-900">{stats.activeKots} Active</div>
-          <div className="text-xs text-emerald-600 font-medium mt-0.5">Avg prep: 14 mins</div>
+          <div className="text-xs text-slate-500 mt-0.5">{stats.stationCount} kitchen stations</div>
         </div>
 
-        <div className="bg-white rounded-xl p-4 border border-slate-200/80 shadow-xs">
-          <div className="flex items-center justify-between text-slate-500 text-xs font-medium">
-            <span>Avg Table Spend</span>
-            <TrendingUp className="w-4 h-4 text-indigo-600" />
-          </div>
-          <div className="mt-2 text-2xl font-bold text-slate-900">₹{stats.avgTableSpend}</div>
-          <div className="text-xs text-slate-500 mt-0.5">Dine-in 72% • Takeaway 28%</div>
-        </div>
-
-        <div className="bg-white rounded-xl p-4 border border-slate-200/80 shadow-xs">
-          <div className="flex items-center justify-between text-slate-500 text-xs font-medium">
-            <span>VIP Loyalty Diners</span>
-            <Award className="w-4 h-4 text-purple-600" />
-          </div>
-          <div className="mt-2 text-2xl font-bold text-purple-700">{stats.vipDinersCount} Diners</div>
-          <div className="text-xs text-purple-600 font-medium mt-0.5">Repeat Rate: 64.2%</div>
-        </div>
       </div>
 
       {/* ── Interactive Live Dining Floor Preview ── */}
@@ -494,12 +358,9 @@ export default function RestaurantDashboardPage() {
                 <UtensilsCrossed className="w-5 h-5 text-rose-600" />
                 Live Dining Floor Plan & Tables
               </h2>
-              <span className="text-xs px-2.5 py-0.5 rounded-full font-semibold bg-rose-50 text-rose-700 border border-rose-200">
-                Floor: Main Dining, Terrace & VIP
-              </span>
             </div>
             <p className="text-xs text-slate-500 mt-0.5">
-              Live status of Royal Dine dining tables. Click any table to take orders, dispatch KOTs, or print bills.
+              Live status of the dining tables. Click any table to take orders and dispatch KOTs.
             </p>
           </div>
 
@@ -509,9 +370,6 @@ export default function RestaurantDashboardPage() {
             </span>
             <span className="flex items-center gap-1.5 text-xs font-medium text-slate-600 ml-2">
               <span className="w-2.5 h-2.5 rounded-full bg-emerald-500" /> Available
-            </span>
-            <span className="flex items-center gap-1.5 text-xs font-medium text-slate-600 ml-2">
-              <span className="w-2.5 h-2.5 rounded-full bg-amber-500" /> Reserved
             </span>
             <Link
               to="/restaurant/tables"
@@ -523,10 +381,14 @@ export default function RestaurantDashboardPage() {
         </div>
 
         {/* Tables Grid */}
+        {tablesList.length === 0 && (
+          <p className="mt-4 text-sm text-slate-500">
+            {activeBranch?.id ? 'No dining tables exist for this branch yet.' : 'No branch selected.'}
+          </p>
+        )}
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-6 gap-3.5 mt-4">
           {tablesList.map((tbl) => {
             const isOccupied = tbl.status === 'OCCUPIED';
-            const isReserved = tbl.status === 'RESERVED';
             const isAvailable = tbl.status === 'AVAILABLE';
 
             return (
@@ -535,8 +397,6 @@ export default function RestaurantDashboardPage() {
                 className={`rounded-xl border p-3.5 flex flex-col justify-between transition-all hover:shadow-md cursor-pointer ${
                   isOccupied
                     ? 'border-rose-300 bg-rose-50/40'
-                    : isReserved
-                    ? 'border-amber-300 bg-amber-50/40'
                     : 'border-emerald-200 bg-emerald-50/30'
                 }`}
                 onClick={() => navigate('/restaurant/tables')}
@@ -550,8 +410,6 @@ export default function RestaurantDashboardPage() {
                       className={`text-[10px] font-bold px-2 py-0.5 rounded-full ${
                         isOccupied
                           ? 'bg-rose-100 text-rose-700'
-                          : isReserved
-                          ? 'bg-amber-100 text-amber-700'
                           : 'bg-emerald-100 text-emerald-700'
                       }`}
                     >
@@ -568,24 +426,10 @@ export default function RestaurantDashboardPage() {
 
                   {isOccupied && (
                     <div className="mt-2.5 pt-2 border-t border-rose-200/60 space-y-1">
-                      <div className="flex items-center justify-between text-xs font-semibold text-slate-800">
-                        <span>Current Bill:</span>
-                        <span className="text-rose-700">₹{tbl.currentBill}</span>
-                      </div>
                       <div className="flex items-center justify-between text-[11px] text-slate-500">
                         <span>Seated:</span>
                         <span>{tbl.seatedMins} mins ({tbl.covers} covers)</span>
                       </div>
-                      <div className="flex items-center justify-between text-[11px] text-slate-500">
-                        <span>KOT:</span>
-                        <span className="font-medium text-amber-700">{tbl.activeKot}</span>
-                      </div>
-                    </div>
-                  )}
-
-                  {isReserved && (
-                    <div className="mt-2.5 pt-2 border-t border-amber-200/60 text-[11px] text-amber-800 font-medium">
-                      {tbl.reservationNote}
                     </div>
                   )}
 
@@ -602,12 +446,10 @@ export default function RestaurantDashboardPage() {
                     className={`w-full py-1.5 px-2 rounded-lg text-xs font-semibold transition-colors flex items-center justify-center gap-1 ${
                       isOccupied
                         ? 'bg-rose-600 hover:bg-rose-700 text-white'
-                        : isReserved
-                        ? 'bg-amber-600 hover:bg-amber-700 text-white'
                         : 'bg-emerald-600 hover:bg-emerald-700 text-white'
                     }`}
                   >
-                    {isOccupied ? 'View / Add KOT' : isReserved ? 'Seat Reservation' : '+ Take Order'}
+                    {isOccupied ? 'View / Add KOT' : '+ Take Order'}
                   </button>
                 </div>
               </div>
@@ -779,7 +621,7 @@ export default function RestaurantDashboardPage() {
                 Active Menu Catalogue & Pricing
               </h2>
               <span className="text-xs px-2.5 py-0.5 rounded-full font-semibold bg-amber-50 text-amber-800 border border-amber-200">
-                Seeded Items (Royal Dine)
+                Menu Items
               </span>
             </div>
             <p className="text-xs text-slate-500 mt-0.5">
@@ -804,11 +646,16 @@ export default function RestaurantDashboardPage() {
           </div>
         </div>
 
+        {menuHighlights.length === 0 && (
+          <p className="mt-4 text-sm text-slate-500">
+            No menu items yet. Use "Add New Dish" to create your first menu item.
+          </p>
+        )}
         {/* Dish Items Matrix */}
         <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-3 mt-4">
-          {menuHighlights.map((dish, dIdx) => (
+          {menuHighlights.map((dish) => (
             <div
-              key={dIdx}
+              key={dish.id}
               className="p-3 rounded-xl border border-slate-200/80 hover:border-slate-300 bg-slate-50/50 flex flex-col justify-between transition-all"
             >
               <div>
@@ -823,11 +670,6 @@ export default function RestaurantDashboardPage() {
                       {dish.isVeg ? 'VEG' : 'NON-VEG'}
                     </span>
                   </span>
-                  {dish.popular && (
-                    <span className="text-[10px] font-bold px-1.5 py-0.5 rounded-sm bg-amber-100 text-amber-800">
-                      Bestseller
-                    </span>
-                  )}
                 </div>
 
                 <h4 className="font-bold text-sm text-slate-900 mt-1.5 line-clamp-1">{dish.name}</h4>
@@ -835,7 +677,7 @@ export default function RestaurantDashboardPage() {
               </div>
 
               <div className="flex items-center justify-between mt-3 pt-2 border-t border-slate-200/60">
-                <span className="text-sm font-bold text-emerald-700">₹{dish.price}</span>
+                <span className="text-sm font-bold text-emerald-700">{dish.price === null ? 'No price' : `₹${dish.price}`}</span>
                 <Link
                   to="/pos/terminal"
                   className="text-xs font-semibold text-rose-600 hover:text-rose-700 inline-flex items-center gap-1"

@@ -13,5 +13,33 @@ import { HotelPaymentService } from './hotel-payment.service';
 import { RazorpayClient } from './payments/razorpay.client';
 import { HotelOperationsController } from './hotel-operations.controller';
 import { HotelOperationsService } from './hotel-operations.service';
-@Module({ controllers: [HotelController, HotelAriController, PublicHotelPricingController, BusinessHotelPricingController, CustomerHotelBookingController, BusinessHotelBookingController, CustomerHotelPaymentController, HotelPaymentWebhookController, BusinessHotelPaymentController, HotelOperationsController], providers: [HotelService, HotelAriService, HotelAriGenerator, HotelPricingService, HotelBookingService, HotelPaymentService, RazorpayClient, HotelOperationsService] })
+import { HotelExtranetController } from './hotel-extranet.controller';
+import { HotelExtranetService } from './hotel-extranet.service';
+
+@Module({
+  controllers: [
+    HotelController,
+    HotelAriController,
+    PublicHotelPricingController,
+    BusinessHotelPricingController,
+    CustomerHotelBookingController,
+    BusinessHotelBookingController,
+    CustomerHotelPaymentController,
+    HotelPaymentWebhookController,
+    BusinessHotelPaymentController,
+    HotelOperationsController,
+    HotelExtranetController,
+  ],
+  providers: [
+    HotelService,
+    HotelAriService,
+    HotelAriGenerator,
+    HotelPricingService,
+    HotelBookingService,
+    HotelPaymentService,
+    RazorpayClient,
+    HotelOperationsService,
+    HotelExtranetService,
+  ],
+})
 export class HotelModule {}

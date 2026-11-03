@@ -23,6 +23,14 @@ export default defineConfig({
       '/api': {
         target: process.env.VITE_API_PROXY_TARGET || 'http://127.0.0.1:4000',
         changeOrigin: true,
+        configure: (proxy) => {
+          proxy.on('error', (err, req, res) => {
+            if (err && err.code === 'ECONNREFUSED' && res && res.writeHead && !res.headersSent) {
+              res.writeHead(503, { 'Content-Type': 'application/json' });
+              res.end(JSON.stringify({ message: 'Backend API is booting up, please wait a few seconds...' }));
+            }
+          });
+        },
       },
     },
   },

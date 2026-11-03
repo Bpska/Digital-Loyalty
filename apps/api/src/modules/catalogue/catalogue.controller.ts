@@ -54,6 +54,16 @@ export class CatalogueController {
     return this.service.createCategory(p.businessId!, body.name, body.parentId);
   }
 
+  @Put('categories/:id')
+  @RequirePermission('catalogue:manage')
+  updateCategory(
+    @CurrentPrincipal() p: AuthPrincipal,
+    @Param('id', ParseUUIDPipe) id: string,
+    @Body() body: { name: string; parentId?: string | null },
+  ) {
+    return this.service.updateCategory(p.businessId!, id, body.name, body.parentId);
+  }
+
   @Delete('categories/:id')
   @RequirePermission('catalogue:manage')
   deleteCategory(@CurrentPrincipal() p: AuthPrincipal, @Param('id', ParseUUIDPipe) id: string) {

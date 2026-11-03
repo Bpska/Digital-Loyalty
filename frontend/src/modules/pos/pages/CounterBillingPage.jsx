@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useRef } from 'react';
+import React, { useState, useEffect, useMemo, useRef } from 'react';
 import { useNavigate, NavLink } from 'react-router-dom';
 import { useMockSessionStore } from '@/shared/store/mockSessionStore';
 import {
@@ -21,12 +21,7 @@ import {
   CheckCircle2,
   X,
   AlertCircle,
-  Coffee,
-  Wine,
   Utensils,
-  Wheat,
-  Cookie,
-  Cake,
   Pill,
   RotateCcw,
   Loader2,
@@ -41,34 +36,30 @@ import { posApi } from '@/modules/pos/api/posApi';
 import { CounterInvoiceReceiptModal } from '@/modules/pos/components/CounterInvoiceReceiptModal';
 import { TenderMethodSelector } from '@/modules/pos/components/TenderMethodSelector';
 
-const DEFAULT_CATALOG_ITEMS = [
-  { id: '101', name: 'Masala Chai', category: 'Hot Beverages', price: 30, gst: 5, stock: 48, veg: true },
-  { id: '102', name: 'South Filter Coffee', category: 'Hot Beverages', price: 40, gst: 5, stock: 35, veg: true },
-  { id: '103', name: 'Cold Coffee Frappe', category: 'Cold Drinks', price: 120, gst: 5, stock: 24, veg: true },
-  { id: '104', name: 'Fresh Lime Soda', category: 'Cold Drinks', price: 80, gst: 5, stock: 40, veg: true },
-  { id: '105', name: 'Paneer Butter Masala', category: 'Main Course', price: 260, gst: 5, stock: 18, veg: true },
-  { id: '106', name: 'Dal Makhani Dum Pukht', category: 'Main Course', price: 220, gst: 5, stock: 25, veg: true },
-  { id: '107', name: 'Butter Tandoori Naan', category: 'Breads & Rice', price: 50, gst: 5, stock: 65, veg: true },
-  { id: '108', name: 'Steamed Basmati Rice', category: 'Breads & Rice', price: 120, gst: 5, stock: 45, veg: true },
-  { id: '109', name: 'Crispy Veg Spring Rolls', category: 'Snacks & Bites', price: 150, gst: 5, stock: 30, veg: true },
-  { id: '110', name: 'Paneer Tikka Roll', category: 'Snacks & Bites', price: 160, gst: 5, stock: 20, veg: true },
-  { id: '111', name: 'Chocolate Fudge Brownie', category: 'Desserts', price: 140, gst: 18, stock: 25, veg: true },
-  { id: '112', name: 'Warm Gulab Jamun (2 pcs)', category: 'Desserts', price: 80, gst: 5, stock: 30, veg: true },
-  { id: '113', name: 'Paracetamol 650mg Strips', category: 'OTC Healthcare', price: 35, gst: 12, stock: 100, veg: true },
-  { id: '114', name: 'Vitamin C Chewable Tabs', category: 'OTC Healthcare', price: 95, gst: 12, stock: 60, veg: true },
-  { id: '115', name: 'Executive Lunch Thali', category: 'Main Course', price: 299, gst: 5, stock: 15, veg: true }
-];
+const ALL_ITEMS = 'All Items';
 
-const CATEGORIES = [
-  { name: 'All Items', icon: Utensils, shortcut: 'F3' },
-  { name: 'Hot Beverages', icon: Coffee, shortcut: '1' },
-  { name: 'Cold Drinks', icon: Wine, shortcut: '2' },
-  { name: 'Main Course', icon: Utensils, shortcut: '3' },
-  { name: 'Breads & Rice', icon: Wheat, shortcut: '4' },
-  { name: 'Snacks & Bites', icon: Cookie, shortcut: '5' },
-  { name: 'Desserts', icon: Cake, shortcut: '6' },
-  { name: 'OTC Healthcare', icon: Pill, shortcut: '7' }
-];
+const WALK_IN = { name: 'Walk-in Guest', points: 0, tier: '' };
+
+const sumStock = (item) =>
+  (item.variants || []).reduce(
+    (total, variant) => total + (variant.balances || []).reduce((sum, balance) => sum + Number(balance.onHand || 0), 0),
+    0,
+  );
+
+const mapCatalogItem = (item) => {
+  const variant = item.variants?.[0];
+  const price = Number(variant?.prices?.[0]?.price ?? item.mrp ?? 0);
+  return {
+    id: item.id,
+    name: item.name,
+    category: item.category?.name || 'Uncategorized',
+    price,
+    gst: item.taxRate?.isExempt ? 0 : Number(item.taxRate?.rate ?? 0),
+    stock: item.tracksStock ? sumStock(item) : null,
+    veg: item.isVeg !== false,
+    image: item.image || null,
+  };
+};
 
 export default function CounterBillingPage() {
   const navigate = useNavigate();
@@ -77,8 +68,11 @@ export default function CounterBillingPage() {
 
   // Search & Filters
   const [searchQuery, setSearchQuery] = useState('');
-  const [selectedCategory, setSelectedCategory] = useState('All Items');
-  const [catalogItems, setCatalogItems] = useState(DEFAULT_CATALOG_ITEMS);
+  const [selectedCategory, setSelectedCategory] = useState(ALL_ITEMS);
+  const [catalogItems, setCatalogItems] = useState([]);
+  const [catalogLoading, setCatalogLoading] = useState(true);
+  const [receiptBusiness, setReceiptBusiness] = useState(null);
+  const [catalogError, setCatalogError] = useState('');
   const [isFullscreen, setIsFullscreen] = useState(false);
   const searchInputRef = useRef(null);
 
@@ -95,40 +89,51 @@ export default function CounterBillingPage() {
   };
 
   useEffect(() => {
-    async function loadCatalog() {
+    let active = true;
+    posApi.getSetupStatus()
+      .then((setup) => {
+        if (!active || !setup) return;
+        const branch = setup.branch;
+        setReceiptBusiness({
+          name: setup.business?.name,
+          address: [branch?.addressLine1, branch?.city, branch?.postalCode].filter(Boolean).join(', '),
+          gstin: setup.taxProfile?.gstin,
+          terminal: setup.terminal?.name,
+        });
+      })
+      .catch(() => {});
+    return () => { active = false; };
+  }, []);
+
+  useEffect(() => {
+    let active = true;
+    (async () => {
       try {
         const res = await posApi.getItems();
         const list = Array.isArray(res) ? res : (res?.data || []);
-        if (list && list.length > 0) {
-          const mapped = list.map((item) => ({
-            id: String(item.id || item.code || Math.random()),
-            name: item.name,
-            category: item.category?.name || item.kind || 'Main Course',
-            price: Number(item.mrp || item.price || 50),
-            gst: 5,
-            stock: item.stockBalances?.reduce((sum, b) => sum + Number(b.quantity || 0), 0) || 50,
-            veg: item.isVeg !== undefined ? item.isVeg : true,
-            image: item.image || null
-          }));
-          setCatalogItems(mapped);
-        } else {
-          setCatalogItems(DEFAULT_CATALOG_ITEMS);
-        }
+        if (active) setCatalogItems(list.map(mapCatalogItem));
       } catch (e) {
-        console.warn('Could not load catalog for counter billing, using defaults:', e);
-        setCatalogItems(DEFAULT_CATALOG_ITEMS);
+        if (active) setCatalogError(e?.response?.data?.error?.message || e?.message || 'Could not load items');
+      } finally {
+        if (active) setCatalogLoading(false);
       }
-    }
-    loadCatalog();
+    })();
+    return () => { active = false; };
   }, []);
+
+  const categoryTabs = useMemo(() => {
+    const counts = new Map();
+    catalogItems.forEach((item) => counts.set(item.category, (counts.get(item.category) || 0) + 1));
+    return [{ name: ALL_ITEMS, count: catalogItems.length }, ...[...counts].map(([name, count]) => ({ name, count }))];
+  }, [catalogItems]);
 
   // Cart starts clean and empty
   const [cart, setCart] = useState([]);
   const [heldBills, setHeldBills] = useState([]);
 
   // Customer Loyalty
-  const [customerPhone, setCustomerPhone] = useState('9876543210');
-  const [customerInfo, setCustomerInfo] = useState({ name: 'Rajesh Kumar', points: 240, tier: 'Gold' });
+  const [customerPhone, setCustomerPhone] = useState('');
+  const [customerInfo, setCustomerInfo] = useState(WALK_IN);
   const [pointsRedeemed, setPointsRedeemed] = useState(0);
   const [gstRate, setGstRate] = useState(() => {
     try {
@@ -512,8 +517,7 @@ export default function CounterBillingPage() {
 
           {/* Category Filter Pills */}
           <div className="flex items-center gap-1.5 overflow-x-auto pb-2 shrink-0 scrollbar-none">
-            {CATEGORIES.map((cat) => {
-              const Icon = cat.icon;
+            {categoryTabs.map((cat) => {
               const isSelected = selectedCategory === cat.name;
               return (
                 <button
@@ -525,10 +529,9 @@ export default function CounterBillingPage() {
                       : 'bg-white text-slate-700 hover:bg-slate-100 border border-slate-200 shadow-2xs'
                   }`}
                 >
-                  <Icon className="w-3.5 h-3.5 opacity-80" />
                   <span>{cat.name}</span>
                   <span className={`text-[10px] px-1.5 py-0.5 rounded-md ${isSelected ? 'bg-black/20 text-white' : 'bg-slate-100 text-slate-500'}`}>
-                    {cat.shortcut}
+                    {cat.count}
                   </span>
                 </button>
               );
@@ -562,6 +565,18 @@ export default function CounterBillingPage() {
 
           {/* Catalog Item Grid */}
           <div className="flex-1 overflow-y-auto pr-1">
+            {catalogLoading && <p className="p-6 text-sm text-slate-500">Loading items…</p>}
+            {catalogError && <p role="alert" className="m-2 rounded-lg bg-rose-50 p-3 text-sm text-rose-800">{catalogError}</p>}
+            {!catalogLoading && !catalogError && catalogItems.length === 0 && (
+              <div className="m-2 rounded-xl border border-dashed border-slate-300 bg-white p-8 text-center">
+                <p className="font-semibold text-slate-800">No items to sell yet</p>
+                <p className="mt-1 text-sm text-slate-500">Add your products or menu items, then they appear here ready to bill.</p>
+                <button type="button" onClick={() => navigate('/inventory/items/new')} className="mt-4 rounded-lg bg-teal-600 px-4 py-2 text-sm font-semibold text-white hover:bg-teal-700">Add items</button>
+              </div>
+            )}
+            {!catalogLoading && catalogItems.length > 0 && filteredItems.length === 0 && (
+              <p className="p-6 text-sm text-slate-500">No items match your search.</p>
+            )}
             <div className="grid grid-cols-2 sm:grid-cols-3 xl:grid-cols-4 gap-3">
               {filteredItems.map((item) => (
                 <div
@@ -589,7 +604,7 @@ export default function CounterBillingPage() {
                         </span>
                       </div>
                       <span className="absolute bottom-1 right-1 text-[10px] bg-white/95 text-slate-700 border border-slate-200/80 px-1.5 py-0.5 rounded font-semibold shadow-2xs">
-                        {item.stock} left
+                        {item.stock === null ? 'In stock' : `${item.stock} left`}
                       </span>
                     </div>
 
@@ -651,10 +666,10 @@ export default function CounterBillingPage() {
                 <div className="flex items-center justify-between text-xs">
                   <span className="font-bold text-slate-900 truncate">{customerInfo.name}</span>
                   <span className="text-[10px] text-amber-800 font-bold bg-amber-50 px-2 py-0.5 rounded-md border border-amber-200">
-                    {customerInfo.tier} • {customerInfo.points} Pts
+                    {customerInfo.tier ? `${customerInfo.tier} • ` : ''}{customerInfo.points} Pts
                   </span>
                 </div>
-                <div className="text-[10px] text-slate-500 font-mono mt-0.5">+91 {customerPhone}</div>
+                <div className="text-[10px] text-slate-500 font-mono mt-0.5">{customerPhone ? `+91 ${customerPhone}` : 'No customer attached'}</div>
               </div>
               {customerInfo.points > 0 && pointsRedeemed === 0 && (
                 <button
@@ -929,6 +944,7 @@ export default function CounterBillingPage() {
 
       {/* Modular Payment Success & Printable Invoice Slip Modal */}
       <CounterInvoiceReceiptModal
+        business={receiptBusiness}
         isOpen={showPaymentSuccess}
         onClose={() => setShowPaymentSuccess(false)}
         lastInvoice={lastInvoice}

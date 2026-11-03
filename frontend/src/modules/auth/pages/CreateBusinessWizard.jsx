@@ -30,15 +30,6 @@ const VERTICAL_OPTIONS = [
     icon: UtensilsCrossed
   },
   {
-    id: 'hotel',
-    title: 'Hotel, Resort & Homestays',
-    badge: 'PMS Ready',
-    badgeColor: 'amber',
-    description: 'Room inventory grid, 45-second guest check-in, Aadhaar scanner, and consolidated folios.',
-    features: ['Room Assignment Tape Chart', 'Rates & Availability Matrix', 'Direct & OTA Channel Sync'],
-    icon: Hotel
-  },
-  {
     id: 'retail',
     title: 'Retail, Supermarket & Kirana',
     badge: 'High Speed',

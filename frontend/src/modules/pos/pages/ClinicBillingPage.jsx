@@ -1,15 +1,10 @@
-import React, { useState } from 'react';
-import { NavLink } from 'react-router-dom';
-import { useMockSessionStore } from '@/shared/store/mockSessionStore';
+import React, { useState, useEffect } from 'react';
+import { NavLink, Link } from 'react-router-dom';
 import {
   Stethoscope,
-  Search,
   User,
-  Clock,
   Printer,
   CheckCircle2,
-  AlertCircle,
-  Activity,
   QrCode,
   Banknote,
   CreditCard,
@@ -21,53 +16,62 @@ import {
   X
 } from 'lucide-react';
 import { KeyHint } from '@/shared/components/ui/KeyHint';
-import { posApi } from '@/modules/pos/api/posApi';
+import { posApi, getItemUnitPrice } from '@/modules/pos/api/posApi';
 
-const CONSULTATION_TYPES = [
-  { id: 'FIRST', name: 'First OPD Consultation', fee: 500, time: '15 mins' },
-  { id: 'FOLLOWUP', name: 'Follow-up Consultation (within 7d)', fee: 300, time: '10 mins' },
-  { id: 'EMERGENCY', name: 'Emergency / Priority Consultation', fee: 800, time: 'Immediate' }
-];
-
-const CLINIC_PROCEDURES = [
-  { id: 'PROC-01', name: 'Vitals & BP / SpO2 Monitoring', fee: 50, category: 'Vitals' },
-  { id: 'PROC-02', name: 'Random / Fasting Blood Glucose (Gluco)', fee: 100, category: 'Lab' },
-  { id: 'PROC-03', name: '12-Lead Resting ECG with Interpretation', fee: 350, category: 'Diagnostics' },
-  { id: 'PROC-04', name: 'Nebulization Therapy (1 Session)', fee: 150, category: 'Therapy' },
-  { id: 'PROC-05', name: 'Wound Dressing & Antiseptic Care', fee: 200, category: 'Minor' },
-  { id: 'PROC-06', name: 'Complete Blood Count (CBC) Routine', fee: 250, category: 'Lab' }
-];
+const isConsultation = (item) => /consult|opd/i.test(item.category?.name || '') || /consult/i.test(item.name || '');
 
 export default function ClinicBillingPage() {
-  const { getActiveBranch } = useMockSessionStore();
-  const activeBranch = getActiveBranch();
+  const [setup, setSetup] = useState(null);
+  const [consultations, setConsultations] = useState([]);
+  const [procedures, setProcedures] = useState([]);
+  const [loading, setLoading] = useState(true);
+  const [loadError, setLoadError] = useState('');
+  const [submitError, setSubmitError] = useState('');
+  const [submitting, setSubmitting] = useState(false);
 
-  // Doctor & Queue Context
-  const [currentToken, setCurrentToken] = useState(14);
-  const totalTokens = 28;
-  const doctor = { name: 'Dr. S. Mishra', degree: 'MD, Gen. Med (Reg #MCI-29410)', chamber: 'Chamber #02' };
-
-  // Patient Info (populated by default)
-  const [patientSearch, setPatientSearch] = useState('');
-  const [patient, setPatient] = useState({
-    id: 'OPD-2491',
-    name: 'Ramesh Patnaik',
-    phone: '9861044812',
-    age: '46',
-    gender: 'Male',
-    bloodGroup: 'B+',
-    allergies: 'Sulfa Drugs / Penicillin',
-    history: 'Type 2 Diabetes, Mild HTN'
-  });
+  // Patient & prescriber (free text; no patient-records backend yet)
+  const [patient, setPatient] = useState({ name: '', phone: '' });
+  const [doctorName, setDoctorName] = useState('');
 
   // Selected Services
-  const [selectedConsultation, setSelectedConsultation] = useState(CONSULTATION_TYPES[0]);
-  const [selectedProcedures, setSelectedProcedures] = useState([CLINIC_PROCEDURES[0]]);
+  const [selectedConsultation, setSelectedConsultation] = useState(null);
+  const [selectedProcedures, setSelectedProcedures] = useState([]);
 
-  // Follow-up date
-  const [nextFollowupDays, setNextFollowupDays] = useState('7 days');
   const [tenderMethod, setTenderMethod] = useState('UPI');
   const [tokenGenerated, setTokenGenerated] = useState(null);
+
+  useEffect(() => {
+    let cancelled = false;
+    async function load() {
+      try {
+        const [setupRes, itemsRes] = await Promise.all([
+          posApi.getSetupStatus(),
+          posApi.getCatalogueItems({ kind: 'SERVICE' })
+        ]);
+        if (cancelled) return;
+        const services = (Array.isArray(itemsRes) ? itemsRes : []).map((item) => ({
+          id: item.id,
+          item,
+          name: item.name,
+          category: item.category?.name || 'Service',
+          fee: getItemUnitPrice(item),
+          gst: Number(item.taxRate?.rate || 0),
+          inclusive: Boolean(item.priceIncludesTax)
+        }));
+        const consults = services.filter((x) => isConsultation(x.item));
+        setSetup(setupRes);
+        setConsultations(consults);
+        setProcedures(services.filter((x) => !isConsultation(x.item)));
+        setSelectedConsultation(consults[0] || null);
+      } catch (err) {
+        if (!cancelled) setLoadError(err?.message || 'Could not load services from the catalogue.');
+      } finally {
+        if (!cancelled) setLoading(false);
+      }
+    }
+    load();
+    return () => { cancelled = true; };
+  }, []);
 
   const toggleProcedure = (proc) => {
     setSelectedProcedures((prev) => {
@@ -79,51 +83,54 @@ export default function ClinicBillingPage() {
     });
   };
 
+  const selectedServices = [...(selectedConsultation ? [selectedConsultation] : []), ...selectedProcedures];
+
   const calculateTotal = () => {
+    let taxable = 0;
+    let tax = 0;
+    selectedServices.forEach((svc) => {
+      const net = svc.inclusive ? (svc.fee * 100) / (100 + svc.gst) : svc.fee;
+      taxable += net;
+      tax += (net * svc.gst) / 100;
+    });
     const consultFee = selectedConsultation?.fee || 0;
-    const procedureFee = selectedProcedures.reduce((sum, p) => sum + p.fee, 0);
-    const grandTotal = consultFee + procedureFee;
-    return { consultFee, procedureFee, grandTotal };
+    const procedureFee = selectedProcedures.reduce((sum, x) => sum + x.fee, 0);
+    return {
+      consultFee,
+      procedureFee,
+      tax: Math.round(tax * 100) / 100,
+      grandTotal: Math.round((taxable + tax) * 100) / 100
+    };
   };
 
   const totals = calculateTotal();
 
   const handleGenerateToken = async () => {
-    const nextTokenNum = currentToken + 1;
-    setCurrentToken(nextTokenNum);
-    const tokenSlip = {
-      tokenNo: nextTokenNum,
-      slipDoc: `OPD-${Date.now().toString().slice(-6)}`,
-      patient: patient.name || 'Walk-in Patient',
-      patientId: patient.id || 'PT-WALK',
-      phone: patient.phone,
-      doctor: doctor.name,
-      degree: doctor.degree,
-      chamber: doctor.chamber,
-      consultation: selectedConsultation.name,
-      consultationFee: selectedConsultation.fee,
-      procedures: [...selectedProcedures],
-      total: totals.grandTotal,
-      time: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
-      date: new Date().toLocaleDateString('en-IN', { day: '2-digit', month: 'short', year: 'numeric' }),
-      paymentMethod: tenderMethod
-    };
-
+    if (selectedServices.length === 0 || submitting) return;
+    setSubmitting(true);
+    setSubmitError('');
     try {
-      await posApi.createInvoice({
-        docType: 'TAX_INVOICE',
-        items: [
-          { name: selectedConsultation.name, qty: 1, price: selectedConsultation.fee },
-          ...selectedProcedures.map(p => ({ name: p.name, qty: 1, price: p.fee }))
-        ],
-        total: totals.grandTotal,
+      const doc = await posApi.finalizeCatalogueSale({
+        lines: selectedServices.map((svc) => ({ item: svc.item, quantity: 1, unitPrice: svc.fee })),
+        method: tenderMethod
+      });
+      setTokenGenerated({
+        slipDoc: doc.docNo,
+        patient: patient.name || 'Walk-in Patient',
+        phone: patient.phone,
+        doctor: doctorName,
+        consultation: selectedConsultation,
+        procedures: [...selectedProcedures],
+        total: Number(doc.grandTotal),
+        time: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
+        date: new Date().toLocaleDateString('en-IN', { day: '2-digit', month: 'short', year: 'numeric' }),
         paymentMethod: tenderMethod
-      }).catch(() => {});
+      });
     } catch (e) {
-      console.warn('Clinic billing error:', e);
+      setSubmitError(e?.response?.data?.message || e?.message || 'Could not complete the bill.');
+    } finally {
+      setSubmitting(false);
     }
-
-    setTokenGenerated(tokenSlip);
   };
 
   return (
@@ -133,18 +140,9 @@ export default function ClinicBillingPage() {
         <div className="flex items-center gap-3">
           <div className="flex items-center gap-1.5 text-teal-700 font-bold">
             <Stethoscope className="w-4 h-4 text-teal-600" />
-            <span>Sanjeevani Clinic OPD Billing</span>
+            <span>{setup?.business?.name || 'Clinic'} OPD Billing</span>
           </div>
 
-          <div className="h-4 w-px bg-slate-200 hidden sm:block" />
-
-          <div className="hidden lg:flex items-center gap-2 text-[11px] text-slate-500">
-            <span className="font-bold text-slate-900">{doctor.chamber}</span>
-            <span>•</span>
-            <span className="text-teal-700 font-semibold">{doctor.name}</span>
-            <span>•</span>
-            <span>Morning Shift (09:00 AM – 02:00 PM)</span>
-          </div>
         </div>
 
         {/* Center: Mode Switcher Tabs */}
@@ -203,78 +201,50 @@ export default function ClinicBillingPage() {
           </NavLink>
         </div>
 
-        {/* Live Queue Badge */}
-        <div className="flex items-center gap-3">
-          <div className="flex items-center gap-2 px-3 py-1 rounded-xl bg-teal-50 border border-teal-200 text-teal-800 text-[11px] font-bold">
-            <Activity className="w-3.5 h-3.5 text-teal-600 animate-pulse" />
-            <span>Token: #{currentToken} of {totalTokens}</span>
-          </div>
-        </div>
       </header>
 
       {/* Main Clinical Layout: 58% Patient & Services / 42% OPD Token Slip */}
       <div className="flex-1 flex overflow-hidden">
         {/* ================= LEFT SECTION: PATIENT & PROCEDURES ================= */}
         <section className="flex-1 flex flex-col border-r border-slate-200 p-4 overflow-y-auto bg-slate-50/70 space-y-3.5">
-          {/* Patient Intake Search & Card */}
+          {/* Patient details */}
           <div className="bg-white border border-slate-200 rounded-2xl p-4 shadow-xs">
             <div className="flex items-center justify-between mb-2">
               <span className="text-xs font-bold text-slate-900 uppercase tracking-wider flex items-center gap-1.5">
                 <User className="w-4 h-4 text-teal-600" />
-                <span>Patient Intake & Medical Records</span>
+                <span>Patient & Doctor</span>
               </span>
-              <span className="text-[10px] text-slate-500 font-medium">Press F4 to search</span>
+              <span className="text-[10px] text-slate-500 font-medium">Patient records are not available yet</span>
             </div>
-
-            <div className="relative mb-3">
-              <Search className="w-4 h-4 text-slate-400 absolute left-3 top-2.5" />
+            <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
               <input
                 type="text"
-                value={patientSearch}
-                onChange={(e) => setPatientSearch(e.target.value)}
-                placeholder="Search patient by Name, Phone, or Patient ID..."
-                className="w-full h-9 pl-9 pr-3 bg-white border border-slate-300 rounded-xl text-xs text-slate-900 placeholder-slate-400 focus:outline-none focus:border-teal-600 focus:ring-1 focus:ring-teal-600 shadow-2xs font-medium"
+                value={patient.name}
+                onChange={(e) => setPatient((prev) => ({ ...prev, name: e.target.value }))}
+                placeholder="Patient name"
+                className="h-9 px-3 bg-white border border-slate-300 rounded-xl text-xs text-slate-900 placeholder-slate-400 focus:outline-none focus:border-teal-600 focus:ring-1 focus:ring-teal-600 shadow-2xs font-medium"
+              />
+              <input
+                type="text"
+                value={patient.phone}
+                onChange={(e) => setPatient((prev) => ({ ...prev, phone: e.target.value }))}
+                placeholder="Phone"
+                className="h-9 px-3 bg-white border border-slate-300 rounded-xl text-xs text-slate-900 placeholder-slate-400 focus:outline-none focus:border-teal-600 focus:ring-1 focus:ring-teal-600 shadow-2xs font-mono"
+              />
+              <input
+                type="text"
+                value={doctorName}
+                onChange={(e) => setDoctorName(e.target.value)}
+                placeholder="Consulting doctor"
+                className="h-9 px-3 bg-white border border-slate-300 rounded-xl text-xs text-slate-900 placeholder-slate-400 focus:outline-none focus:border-teal-600 focus:ring-1 focus:ring-teal-600 shadow-2xs font-medium"
               />
             </div>
-
-            {/* Selected Patient Overview Card */}
-            <div className="bg-slate-50 border border-slate-200 rounded-xl p-3 shadow-2xs">
-              <div className="flex items-start justify-between">
-                <div className="flex items-center gap-2.5">
-                  <div className="w-10 h-10 rounded-xl bg-teal-600 text-white font-bold flex items-center justify-center text-sm shadow-xs">
-                    RP
-                  </div>
-                  <div>
-                    <div className="flex items-center gap-2">
-                      <h4 className="text-xs font-bold text-slate-900">{patient.name}</h4>
-                      <span className="text-[10px] font-mono px-1.5 py-0.2 rounded bg-teal-100 text-teal-800 font-bold border border-teal-200">
-                        {patient.id}
-                      </span>
-                    </div>
-                    <p className="text-[11px] text-slate-500 mt-0.5 font-medium">
-                      {patient.age} yrs • {patient.gender} • Blood Group: <strong className="text-slate-900">{patient.bloodGroup}</strong>
-                    </p>
-                  </div>
-                </div>
-
-                <div className="text-right text-[11px]">
-                  <span className="text-slate-500">Contact:</span>
-                  <div className="font-mono text-slate-900 font-bold">+91 {patient.phone}</div>
-                </div>
-              </div>
-
-              {/* Clinical Flags */}
-              <div className="mt-2.5 pt-2 border-t border-slate-200 flex items-center justify-between text-[11px]">
-                <div className="flex items-center gap-1.5 text-rose-700">
-                  <AlertCircle className="w-3.5 h-3.5" />
-                  <span>Allergies: <strong>{patient.allergies}</strong></span>
-                </div>
-                <div className="text-slate-500">
-                  History: <span className="text-slate-800 font-medium">{patient.history}</span>
-                </div>
-              </div>
-            </div>
           </div>
+
+          {loading && <p className="text-xs text-slate-500">Loading services...</p>}
+          {loadError && (
+            <p className="text-xs text-rose-700 bg-rose-50 border border-rose-200 rounded-xl p-3">{loadError}</p>
+          )}
 
           {/* Consultation Fee Tier */}
           <div className="bg-white border border-slate-200 rounded-2xl p-4 shadow-xs">
@@ -282,7 +252,13 @@ export default function ClinicBillingPage() {
               1. Doctor Consultation Tier
             </span>
             <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
-              {CONSULTATION_TYPES.map((c) => {
+              {!loading && !loadError && consultations.length === 0 && (
+                <p className="text-xs text-slate-500 sm:col-span-3">
+                  No consultation services yet. Add a service item (for example in a "Consultation" category) in{' '}
+                  <Link to="/inventory/items/new" className="font-bold text-teal-700 hover:text-teal-800">Inventory</Link>.
+                </p>
+              )}
+              {consultations.map((c) => {
                 const isSelected = selectedConsultation?.id === c.id;
                 return (
                   <div
@@ -295,8 +271,8 @@ export default function ClinicBillingPage() {
                     }`}
                   >
                     <div className="text-xs font-bold text-slate-900 mb-0.5">{c.name}</div>
-                    <div className="text-[10px] text-slate-500 mb-1">{c.time} slot</div>
-                    <div className="text-sm font-black text-teal-700 font-mono">₹{c.fee}.00</div>
+                    <div className="text-[10px] text-slate-500 mb-1">{c.category}</div>
+                    <div className="text-sm font-black text-teal-700 font-mono">₹{c.fee.toFixed(2)}</div>
                   </div>
                 );
               })}
@@ -309,7 +285,13 @@ export default function ClinicBillingPage() {
               2. Diagnostics, Vitals & Minor Procedures
             </span>
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
-              {CLINIC_PROCEDURES.map((proc) => {
+              {!loading && !loadError && procedures.length === 0 && (
+                <p className="text-xs text-slate-500 sm:col-span-2">
+                  No procedures or diagnostics yet. Add service items in{' '}
+                  <Link to="/inventory/items/new" className="font-bold text-teal-700 hover:text-teal-800">Inventory</Link>.
+                </p>
+              )}
+              {procedures.map((proc) => {
                 const isChecked = selectedProcedures.some((p) => p.id === proc.id);
                 return (
                   <div
@@ -336,7 +318,7 @@ export default function ClinicBillingPage() {
                         <span className="text-[10px] text-slate-500 font-medium">{proc.category}</span>
                       </div>
                     </div>
-                    <span className="text-xs font-black font-mono text-teal-700">₹{proc.fee}</span>
+                    <span className="text-xs font-black font-mono text-teal-700">₹{proc.fee.toFixed(2)}</span>
                   </div>
                 );
               })}
@@ -346,30 +328,27 @@ export default function ClinicBillingPage() {
 
         {/* ================= RIGHT SECTION: OPD SLIP & TOKEN ================= */}
         <aside className="w-[380px] lg:w-[420px] flex flex-col bg-white border-l border-slate-200 p-3.5 shrink-0 shadow-2xs">
-          {/* Token Slip Header Card */}
+          {/* Slip Header Card */}
           <div className="bg-slate-50 border border-slate-200 rounded-2xl p-4 mb-2.5 text-center relative overflow-hidden shadow-2xs">
             <div className="text-[10px] font-extrabold text-teal-700 uppercase tracking-widest mb-1">
-              SANJEEVANI CLINIC OPD SLIP
+              {setup?.business?.name || 'Clinic'} OPD BILL
             </div>
-            <div className="text-3xl font-black text-slate-900 font-mono my-1">
-              TOKEN #{currentToken + 1}
-            </div>
-            <p className="text-xs text-slate-600 font-medium">{doctor.chamber} • {doctor.name}</p>
-            <div className="mt-2 inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-white text-[10px] text-slate-700 border border-slate-200 shadow-2xs">
-              <Clock className="w-3 h-3 text-teal-600" />
-              <span>Est. Consultation Time: ~10 mins</span>
-            </div>
+            <p className="text-xs text-slate-600 font-medium">
+              Invoice number is assigned when the bill is generated. Token queue is not available yet.
+            </p>
           </div>
 
           {/* Itemized Clinical Charges */}
           <div className="flex-1 overflow-y-auto space-y-1.5 pr-1 mb-2">
-            <div className="p-3 rounded-xl bg-slate-50 border border-slate-200 text-xs flex justify-between items-center shadow-2xs">
-              <div>
-                <span className="font-bold text-slate-900 block">{selectedConsultation.name}</span>
-                <span className="text-[10px] text-slate-500">Doctor Consultation Fee</span>
+            {selectedConsultation && (
+              <div className="p-3 rounded-xl bg-slate-50 border border-slate-200 text-xs flex justify-between items-center shadow-2xs">
+                <div>
+                  <span className="font-bold text-slate-900 block">{selectedConsultation.name}</span>
+                  <span className="text-[10px] text-slate-500">Doctor Consultation Fee</span>
+                </div>
+                <span className="font-mono font-extrabold text-teal-700">₹{selectedConsultation.fee.toFixed(2)}</span>
               </div>
-              <span className="font-mono font-extrabold text-teal-700">₹{selectedConsultation.fee}.00</span>
-            </div>
+            )}
 
             {selectedProcedures.map((proc) => (
               <div
@@ -381,7 +360,7 @@ export default function ClinicBillingPage() {
                   <span className="text-[10px] text-slate-500">{proc.category} Procedure</span>
                 </div>
                 <div className="flex items-center gap-2">
-                  <span className="font-mono font-extrabold text-teal-700">₹{proc.fee}.00</span>
+                  <span className="font-mono font-extrabold text-teal-700">₹{proc.fee.toFixed(2)}</span>
                   <button
                     onClick={() => toggleProcedure(proc)}
                     className="text-slate-400 hover:text-rose-600 transition-colors p-1"
@@ -393,43 +372,23 @@ export default function ClinicBillingPage() {
             ))}
           </div>
 
-          {/* Follow-up Scheduler Pill */}
-          <div className="bg-slate-50 border border-slate-200 rounded-xl p-2.5 mb-2 text-xs flex items-center justify-between shadow-2xs">
-            <span className="text-slate-600 font-semibold text-[11px]">Next Follow-up:</span>
-            <div className="flex gap-1">
-              {['3 days', '7 days', '14 days'].map((days) => (
-                <button
-                  key={days}
-                  onClick={() => setNextFollowupDays(days)}
-                  className={`px-2.5 py-1 rounded-lg text-[11px] font-bold transition-all ${
-                    nextFollowupDays === days
-                      ? 'bg-teal-600 text-white shadow-2xs'
-                      : 'bg-white text-slate-700 hover:bg-slate-100 border border-slate-200'
-                  }`}
-                >
-                  {days}
-                </button>
-              ))}
-            </div>
-          </div>
-
           {/* Charges Summary */}
           <div className="bg-slate-50 border border-slate-200 rounded-2xl p-3.5 space-y-1.5 text-xs mb-2.5 shadow-2xs">
             <div className="flex justify-between text-slate-600">
               <span>Consultation Charges</span>
-              <span className="font-mono font-bold text-slate-900">₹{totals.consultFee}.00</span>
+              <span className="font-mono font-bold text-slate-900">₹{totals.consultFee.toFixed(2)}</span>
             </div>
             <div className="flex justify-between text-slate-600">
               <span>Diagnostic & Procedures</span>
-              <span className="font-mono font-bold text-slate-900">₹{totals.procedureFee}.00</span>
+              <span className="font-mono font-bold text-slate-900">₹{totals.procedureFee.toFixed(2)}</span>
             </div>
             <div className="flex justify-between text-slate-600">
-              <span>Healthcare GST Exemption</span>
-              <span className="font-mono text-emerald-600 font-bold">0% (Exempt)</span>
+              <span>GST (as per item tax rate)</span>
+              <span className="font-mono text-slate-900 font-bold">₹{totals.tax.toFixed(2)}</span>
             </div>
             <div className="border-t border-slate-200 pt-2 flex justify-between items-baseline font-bold">
               <span className="text-slate-900 text-sm">Total Payable</span>
-              <span className="text-2xl text-teal-700 font-black font-mono">₹{totals.grandTotal}.00</span>
+              <span className="text-2xl text-teal-700 font-black font-mono">₹{totals.grandTotal.toFixed(2)}</span>
             </div>
           </div>
 
@@ -458,13 +417,18 @@ export default function ClinicBillingPage() {
             })}
           </div>
 
-          {/* Print Token CTA */}
+          {submitError && (
+            <p className="mb-2 text-xs text-rose-700 bg-rose-50 border border-rose-200 rounded-xl p-2.5 font-medium">{submitError}</p>
+          )}
+
+          {/* Generate bill CTA */}
           <button
             onClick={handleGenerateToken}
-            className="w-full h-12 bg-teal-600 hover:bg-teal-700 text-white font-black text-sm rounded-xl flex items-center justify-center gap-2 shadow-md shadow-teal-600/30 transition-all select-none"
+            disabled={selectedServices.length === 0 || submitting}
+            className="w-full h-12 bg-teal-600 hover:bg-teal-700 text-white font-black text-sm rounded-xl flex items-center justify-center gap-2 disabled:opacity-40 shadow-md shadow-teal-600/30 transition-all select-none"
           >
             <Printer className="w-4 h-4" />
-            <span>Generate Token & Print OPD Slip</span>
+            <span>{submitting ? 'Processing...' : 'Generate Bill & Print OPD Slip'}</span>
             <KeyHint combo="F12" />
           </button>
         </aside>
@@ -481,7 +445,7 @@ export default function ClinicBillingPage() {
                   <CheckCircle2 className="w-5 h-5" />
                 </div>
                 <div>
-                  <h3 className="text-sm font-black text-slate-900">OPD Token Generated</h3>
+                  <h3 className="text-sm font-black text-slate-900">OPD Bill Generated</h3>
                   <p className="text-[11px] text-slate-500 font-mono font-bold">Slip: {tokenGenerated.slipDoc}</p>
                 </div>
               </div>
@@ -500,20 +464,20 @@ export default function ClinicBillingPage() {
                   {/* Clinic Identity */}
                   <div className="text-center pb-2.5 border-b border-dashed border-black/50">
                     <div className="font-black text-sm uppercase tracking-wider text-black">
-                      SANJEEVANI MULTISPECIALTY CLINIC
+                      {setup?.business?.name}
                     </div>
-                    <div className="text-[10px] text-slate-700">Outpatient Consultation & Diagnostic Wing</div>
-                    <div className="text-[10px] text-slate-700">Unit 4, Station Square, Bhubaneswar - 751001</div>
-                    <div className="text-[10px] font-bold text-black mt-1">Clinical Registration: REG-OD-78219</div>
+                    <div className="text-[10px] text-slate-700">
+                      {[setup?.branch?.addressLine1, setup?.branch?.city, setup?.branch?.state, setup?.branch?.postalCode].filter(Boolean).join(', ')}
+                    </div>
+                    {setup?.taxProfile?.gstin && (
+                      <div className="text-[10px] font-bold text-black mt-1">GSTIN: {setup.taxProfile.gstin}</div>
+                    )}
                   </div>
 
-                  {/* Token Headline */}
+                  {/* Invoice Headline */}
                   <div className="py-2.5 border-b border-dashed border-black/50 text-center">
-                    <div className="text-3xl font-black text-black font-mono">
-                      TOKEN #{tokenGenerated.tokenNo}
-                    </div>
-                    <div className="text-xs font-bold text-black mt-0.5">{tokenGenerated.chamber} • {tokenGenerated.doctor}</div>
-                    <div className="text-[10px] text-slate-700">{tokenGenerated.degree}</div>
+                    <div className="text-base font-black text-black font-mono">{tokenGenerated.slipDoc}</div>
+                    {tokenGenerated.doctor && <div className="text-xs font-bold text-black mt-0.5">{tokenGenerated.doctor}</div>}
                   </div>
 
                   {/* Patient Info */}
@@ -524,10 +488,9 @@ export default function ClinicBillingPage() {
                     </div>
                     <div className="flex justify-between pt-0.5">
                       <span>Patient: {tokenGenerated.patient}</span>
-                      <span>ID: {tokenGenerated.patientId}</span>
                     </div>
                     <div className="flex justify-between text-slate-700">
-                      <span>Contact: +91 {tokenGenerated.phone}</span>
+                      <span>Contact: {tokenGenerated.phone || 'N/A'}</span>
                       <span>Paid via: {tokenGenerated.paymentMethod}</span>
                     </div>
                   </div>
@@ -535,29 +498,28 @@ export default function ClinicBillingPage() {
                   {/* Charges */}
                   <div className="py-2 border-b border-dashed border-black/50 space-y-1 text-[10px]">
                     <div className="flex justify-between font-bold">
-                      <span>{tokenGenerated.consultation}:</span>
-                      <span>₹{tokenGenerated.consultationFee}.00</span>
+                      <span>{tokenGenerated.consultation?.name}:</span>
+                      <span>₹{tokenGenerated.consultation?.fee.toFixed(2)}</span>
                     </div>
                     {tokenGenerated.procedures.map((p, i) => (
                       <div key={i} className="flex justify-between text-slate-700">
                         <span>• {p.name}:</span>
-                        <span>₹{p.fee}.00</span>
+                        <span>₹{p.fee.toFixed(2)}</span>
                       </div>
                     ))}
                     <div className="border-t border-black/40 pt-1 flex justify-between font-black text-xs">
                       <span>TOTAL FEES PAID:</span>
-                      <span>₹{tokenGenerated.total}.00</span>
+                      <span>₹{tokenGenerated.total.toFixed(2)}</span>
                     </div>
                   </div>
 
                   {/* Notice & Footer */}
                   <div className="pt-2 text-center text-[9px] text-slate-700 space-y-1">
-                    <div>Please take your seat in the waiting hall. Token will be called on OPD screen.</div>
                     <div className="pt-1 font-mono tracking-widest text-xs font-bold text-black">
                       ||| |||| || ||||| ||| ||||
                     </div>
                     <div className="text-[8px] text-slate-500 font-mono">*{tokenGenerated.slipDoc}*</div>
-                    <div className="text-[9px] font-bold text-black pt-1">*** WISH YOU A SPEEDY RECOVERY ***</div>
+
                   </div>
                 </div>
               </div>

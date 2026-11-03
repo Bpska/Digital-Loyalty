@@ -1,0 +1,64 @@
+services:
+  postgres:
+    image: postgres:16-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: heylane
+      POSTGRES_USER: heylane
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in /opt/heylane/.env}
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U heylane -d heylane"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+
+  redis-cache:
+    image: redis:7-alpine
+    restart: unless-stopped
+    command: ["redis-server", "--appendonly", "yes", "--maxmemory-policy", "allkeys-lru"]
+    volumes:
+      - redis_cache_data:/data
+
+  redis-queue:
+    image: redis:7-alpine
+    restart: unless-stopped
+    command: ["redis-server", "--appendonly", "yes", "--maxmemory-policy", "noeviction"]
+    volumes:
+      - redis_queue_data:/data
+
+  api:
+    image: ${IMAGE_PREFIX:?}/api:${IMAGE_TAG:?}
+    container_name: dlv_backend
+    restart: unless-stopped
+    env_file: ./api.env
+    environment:
+      NODE_ENV: production
+      PORT: "4000"
+      DATABASE_URL: postgresql://heylane:${POSTGRES_PASSWORD}@postgres:5432/heylane
+      DIRECT_URL: postgresql://heylane:${POSTGRES_PASSWORD}@postgres:5432/heylane
+      REDIS_CACHE_URL: redis://redis-cache:6379/0
+      REDIS_QUEUE_URL: redis://redis-queue:6379/0
+    ports:
+      - "127.0.0.1:${API_PORT:-6003}:4000"
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis-cache:
+        condition: service_started
+      redis-queue:
+        condition: service_started
+
+  frontend:
+    image: ${IMAGE_PREFIX:?}/hotel-panel:${IMAGE_TAG:?}
+    restart: unless-stopped
+    ports:
+      - "127.0.0.1:${PANEL_PORT:-6004}:80"
+    depends_on:
+      - api
+
+volumes:
+  postgres_data:
+  redis_cache_data:
+  redis_queue_data:

@@ -31,85 +31,6 @@ import {
 } from 'lucide-react';
 import { inventoryApi } from '../api/inventoryApi';
 
-const DEFAULT_SAMPLE_ITEMS = [
-  {
-    id: 'item-001',
-    categoryId: 'cat-001',
-    categoryName: 'Coffee & Hot Beverages',
-    name: 'Cappuccino',
-    image: '',
-    icon: '☕',
-    description: 'Freshly brewed espresso blended with steamed milk and creamy milk foam, served hot.',
-    itemType: 'Beverage',
-    foodPreference: 'Vegetarian',
-    servingSize: '180 ml',
-    sellingPrice: 120,
-    discountedPrice: 100,
-    ingredients: ['Coffee beans', 'Milk', 'Drinking water'],
-    customizations: ['Extra Shot', 'Extra Hot', 'Alternative Milk', 'Sugar Level'],
-    status: 'Available',
-    availableChannels: ['Dine-in', 'Takeaway', 'Online Ordering'],
-    createdAt: '2026-10-27T08:45:00.000Z'
-  },
-  {
-    id: 'item-002',
-    categoryId: 'cat-001',
-    categoryName: 'Coffee & Hot Beverages',
-    name: 'Signature Vanilla Latte',
-    image: '',
-    icon: '☕',
-    description: 'Rich dark espresso with velvety textured milk and natural Madagascar vanilla syrup.',
-    itemType: 'Beverage',
-    foodPreference: 'Vegetarian',
-    servingSize: '240 ml',
-    sellingPrice: 160,
-    discountedPrice: 140,
-    ingredients: ['Espresso roast', 'Fresh milk', 'Vanilla syrup'],
-    customizations: ['Oat Milk (+₹40)', 'Less Sweet', 'Extra Shot (+₹35)'],
-    status: 'Available',
-    availableChannels: ['Dine-in', 'Takeaway', 'Online Ordering'],
-    createdAt: '2026-10-27T09:00:00.000Z'
-  },
-  {
-    id: 'item-003',
-    categoryId: 'cat-002',
-    categoryName: 'Cold Brews & Frappes',
-    name: 'Classic Cold Brew Over Ice',
-    image: '',
-    icon: '🥤',
-    description: '16-hour steeped Arabica cold brew served over crystalline ice spheres.',
-    itemType: 'Beverage',
-    foodPreference: 'Vegan',
-    servingSize: '300 ml',
-    sellingPrice: 150,
-    discountedPrice: null,
-    ingredients: ['Arabica beans', 'Filtered cold water', 'Ice'],
-    customizations: ['Sweet Cream Top', 'Vanilla Splash', 'Black (No Sugar)'],
-    status: 'Available',
-    availableChannels: ['Dine-in', 'Takeaway', 'Online Ordering'],
-    createdAt: '2026-10-27T09:30:00.000Z'
-  },
-  {
-    id: 'item-004',
-    categoryId: 'cat-003',
-    categoryName: 'Artisan Bakery & Croissants',
-    name: 'French Butter Croissant',
-    image: '',
-    icon: '🥐',
-    description: 'Flaky 72-layer pure butter croissant freshly baked daily.',
-    itemType: 'Bakery',
-    foodPreference: 'Vegetarian',
-    servingSize: '1 Piece (85g)',
-    sellingPrice: 110,
-    discountedPrice: 95,
-    ingredients: ['Flour', 'French butter', 'Yeast', 'Sea salt'],
-    customizations: ['Warm / Toasted', 'Add Berry Jam (+₹20)'],
-    status: 'Available',
-    availableChannels: ['Dine-in', 'Takeaway'],
-    createdAt: '2026-10-27T10:10:00.000Z'
-  }
-];
-
 export default function AddItemPage() {
   const navigate = useNavigate();
   const [searchParams] = useSearchParams();
@@ -136,13 +57,13 @@ export default function AddItemPage() {
   const [servingSize, setServingSize] = useState('180 ml');
 
   // Section 2: Pricing Details
-  const [sellingPrice, setSellingPrice] = useState('120');
-  const [discountedPrice, setDiscountedPrice] = useState('100');
+  const [sellingPrice, setSellingPrice] = useState('');
+  const [discountedPrice, setDiscountedPrice] = useState('');
 
   // Section 3: Ingredients & Customization
   const [ingredientInput, setIngredientInput] = useState('');
-  const [ingredientsList, setIngredientsList] = useState(['Coffee beans', 'Milk', 'Drinking water']);
-  const [customizationsList, setCustomizationsList] = useState(['Extra Shot', 'Extra Hot', 'Alternative Milk', 'Sugar Level']);
+  const [ingredientsList, setIngredientsList] = useState([]);
+  const [customizationsList, setCustomizationsList] = useState([]);
   const [customizationInput, setCustomizationInput] = useState('');
 
   // Section 4: Availability
@@ -174,18 +95,7 @@ export default function AddItemPage() {
     try {
       // 1. Fetch Categories
       const cats = await inventoryApi.getCategories();
-      let activeCats = [];
-      if (Array.isArray(cats) && cats.length > 0) {
-        activeCats = cats;
-      } else {
-        const local = JSON.parse(localStorage.getItem('klyro_item_categories') || '[]');
-        activeCats = local.length > 0 ? local : [
-          { id: 'cat-001', code: 'CAT-001', name: 'Coffee & Hot Beverages', icon: '☕' },
-          { id: 'cat-002', code: 'CAT-002', name: 'Cold Brews & Frappes', icon: '🥤' },
-          { id: 'cat-003', code: 'CAT-003', name: 'Artisan Bakery & Croissants', icon: '🥐' },
-          { id: 'cat-004', code: 'CAT-004', name: 'Gourmet Sandwiches & Toasties', icon: '🥪' }
-        ];
-      }
+      const activeCats = Array.isArray(cats) ? cats : [];
       setCategories(activeCats);
 
       // Determine initial active category
@@ -203,17 +113,10 @@ export default function AddItemPage() {
 
       // 2. Fetch Items
       const savedItems = await inventoryApi.getItems();
-      if (Array.isArray(savedItems) && savedItems.length > 0) {
-        setItems(savedItems);
-      } else {
-        setItems(DEFAULT_SAMPLE_ITEMS);
-        try {
-          localStorage.setItem('klyro_cafe_items', JSON.stringify(DEFAULT_SAMPLE_ITEMS));
-        } catch {}
-      }
+      setItems(Array.isArray(savedItems) ? savedItems : []);
     } catch (err) {
-      console.warn('Error loading item data:', err);
-      setItems(DEFAULT_SAMPLE_ITEMS);
+      setItems([]);
+      setErrorMessage(err?.message || 'Could not load items.');
     } finally {
       setLoading(false);
     }
@@ -251,10 +154,10 @@ export default function AddItemPage() {
     setItemType('Beverage');
     setFoodPreference('Vegetarian');
     setServingSize('180 ml');
-    setSellingPrice('120');
+    setSellingPrice('');
     setDiscountedPrice('100');
-    setIngredientsList(['Coffee beans', 'Milk', 'Drinking water']);
-    setCustomizationsList(['Extra Shot', 'Extra Hot', 'Alternative Milk', 'Sugar Level']);
+    setIngredientsList([]);
+    setCustomizationsList([]);
     setItemStatus('Available');
     setAvailableFor(['Dine-in', 'Takeaway', 'Online Ordering']);
     setErrorMessage('');
@@ -272,7 +175,7 @@ export default function AddItemPage() {
     setItemType(it.itemType || 'Beverage');
     setFoodPreference(it.foodPreference || 'Vegetarian');
     setServingSize(it.servingSize || '180 ml');
-    setSellingPrice(String(it.sellingPrice || 120));
+    setSellingPrice(String(it.sellingPrice || ''));
     setDiscountedPrice(it.discountedPrice ? String(it.discountedPrice) : '');
     setIngredientsList(it.ingredients || []);
     setCustomizationsList(it.customizations || []);
@@ -351,7 +254,7 @@ export default function AddItemPage() {
       name: itemName.trim(),
       image: itemImage,
       icon: targetCat?.icon || '☕',
-      categoryId: targetCat?.id || 'cat-001',
+      categoryId: targetCat?.id || undefined,
       categoryName: targetCat?.name || itemCategory,
       description: itemDescription.trim(),
       itemType,
@@ -369,13 +272,11 @@ export default function AddItemPage() {
     try {
       if (isEditing && editingId) {
         await inventoryApi.updateItem(editingId, payload);
-        setItems((prev) => prev.map((it) => (it.id === editingId ? { ...it, ...payload } : it)));
-        showToast(`Item "${payload.name}" updated successfully!`);
       } else {
-        const saved = await inventoryApi.addItem(payload);
-        setItems((prev) => [{ ...payload, id: saved.id || `item-${Date.now()}` }, ...prev]);
-        showToast(`"${payload.name}" added to ${payload.categoryName} successfully!`);
+        await inventoryApi.addItem(payload);
       }
+      await loadData();
+      showToast('Item saved.');
       setIsModalOpen(false);
     } catch (err) {
       setErrorMessage(err?.message || 'Could not save item.');

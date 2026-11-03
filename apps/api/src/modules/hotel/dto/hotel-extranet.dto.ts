@@ -1,0 +1,185 @@
+import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
+import { IsArray, IsBoolean, IsDateString, IsInt, IsNumber, IsObject, IsOptional, IsString, Length, Max, Min } from 'class-validator';
+
+export class UpdateStorefrontProfileDto {
+  @ApiPropertyOptional() @IsOptional() @IsString() coverImage?: string;
+  @ApiPropertyOptional() @IsOptional() @IsString() tagline?: string;
+  @ApiPropertyOptional() @IsOptional() @IsString() description?: string;
+  @ApiPropertyOptional() @IsOptional() @IsNumber() railwayDistanceKm?: number;
+  @ApiPropertyOptional() @IsOptional() @IsNumber() busStandDistanceKm?: number;
+  @ApiPropertyOptional() @IsOptional() @IsNumber() airportDistanceKm?: number;
+  @ApiPropertyOptional() @IsOptional() @IsString() arrivalInstructions?: string;
+  @ApiPropertyOptional() @IsOptional() @IsInt() completenessScore?: number;
+}
+
+export class CreateMediaAssetDto {
+  @ApiProperty() @IsString() url!: string;
+  @ApiPropertyOptional() @IsOptional() @IsString() roomTypeId?: string;
+  @ApiPropertyOptional() @IsOptional() @IsString() caption?: string;
+  @ApiPropertyOptional({ default: 'Exterior' }) @IsOptional() @IsString() tag?: string;
+  @ApiPropertyOptional({ default: 0 }) @IsOptional() @IsInt() sortOrder?: number;
+  @ApiPropertyOptional({ default: false }) @IsOptional() @IsBoolean() isCover?: boolean;
+}
+
+export class CreatePromotionOfferDto {
+  @ApiProperty() @IsString() code!: string;
+  @ApiProperty() @IsString() name!: string;
+  @ApiProperty({ enum: ['PERCENTAGE', 'FLAT'] }) @IsString() discountType!: 'PERCENTAGE' | 'FLAT';
+  @ApiProperty() @IsNumber() discountValue!: number;
+  @ApiPropertyOptional({ default: 0 }) @IsOptional() @IsNumber() minBookingValue?: number;
+  @ApiPropertyOptional() @IsOptional() @IsInt() minNights?: number;
+  @ApiPropertyOptional() @IsOptional() @IsInt() advanceDays?: number;
+  @ApiPropertyOptional() @IsOptional() @IsDateString() validFrom?: string;
+  @ApiPropertyOptional() @IsOptional() @IsDateString() validTo?: string;
+  @ApiPropertyOptional({ default: true }) @IsOptional() @IsBoolean() isStackable?: boolean;
+  @ApiPropertyOptional({ default: 'ALL' }) @IsOptional() @IsString() offerType?: string; // LAST_MINUTE, EARLY_BIRD, LONG_STAY, PROMO_CODE
+}
+
+export class EffectiveRatePreviewDto {
+  @ApiProperty() @IsString() roomTypeId!: string;
+  @ApiProperty() @IsNumber() baseTariff!: number;
+  @ApiProperty() @IsNumber() discountValue!: number;
+  @ApiProperty() @IsString() discountType!: 'PERCENTAGE' | 'FLAT';
+  @ApiProperty() @IsNumber() floorRate!: number;
+}
+
+export class UpdateExtraPaxConfigDto {
+  @ApiProperty() @IsString() roomTypeId!: string;
+  @ApiPropertyOptional({ default: 2 }) @IsOptional() @IsInt() baseOccupancy?: number;
+  @ApiPropertyOptional({ default: 3 }) @IsOptional() @IsInt() maxOccupancy?: number;
+  @ApiPropertyOptional({ default: 5 }) @IsOptional() @IsInt() freeChildAgeCutoff?: number;
+  @ApiPropertyOptional({ default: 500 }) @IsOptional() @IsNumber() extraAdultCharge?: number;
+  @ApiPropertyOptional({ default: 300 }) @IsOptional() @IsNumber() extraMattressCharge?: number;
+  @ApiPropertyOptional({ default: 400 }) @IsOptional() @IsNumber() earlyCheckInFee?: number;
+  @ApiPropertyOptional({ default: 400 }) @IsOptional() @IsNumber() lateCheckOutFee?: number;
+  @ApiPropertyOptional({ default: 'FLAT' }) @IsOptional() @IsString() feeType?: string;
+}
+
+export class UpdateHourlyStayConfigDto {
+  @ApiProperty() @IsBoolean() enabled!: boolean;
+  @ApiPropertyOptional({ default: 3 }) @IsOptional() @IsInt() packHours?: number;
+  @ApiPropertyOptional({ default: '08:00' }) @IsOptional() @IsString() checkInWindowStart?: string;
+  @ApiPropertyOptional({ default: '20:00' }) @IsOptional() @IsString() checkInWindowEnd?: string;
+  @ApiPropertyOptional({ default: 30 }) @IsOptional() @IsInt() turnaroundBufferMin?: number;
+  @ApiPropertyOptional({ default: 999 }) @IsOptional() @IsNumber() tariffRate?: number;
+}
+
+export class UpdateStopSellDto {
+  @ApiPropertyOptional() @IsOptional() @IsString() roomTypeId?: string;
+  @ApiProperty() @IsBoolean() stopSell!: boolean;
+  @ApiProperty() @IsDateString() startDate!: string;
+  @ApiProperty() @IsDateString() endDate!: string;
+}
+
+export class UpdateRestrictionsMatrixDto {
+  @ApiPropertyOptional() @IsOptional() @IsString() roomTypeId?: string;
+  @ApiProperty() @IsDateString() startDate!: string;
+  @ApiProperty() @IsDateString() endDate!: string;
+  @ApiPropertyOptional() @IsOptional() @IsInt() minLos?: number;
+  @ApiPropertyOptional() @IsOptional() @IsInt() maxLos?: number;
+  @ApiPropertyOptional() @IsOptional() @IsBoolean() closedToArrival?: boolean;
+  @ApiPropertyOptional() @IsOptional() @IsBoolean() closedToDeparture?: boolean;
+}
+
+export class UpdateKycStatusDto {
+  @ApiProperty({ enum: ['APPROVED', 'REUPLOAD_REQUESTED', 'PENDING'] }) @IsString() status!: 'APPROVED' | 'REUPLOAD_REQUESTED' | 'PENDING';
+  @ApiPropertyOptional() @IsOptional() @IsString() rejectionReason?: string;
+}
+
+export class SaveDigitalGrcDto {
+  @ApiPropertyOptional() @IsOptional() @IsString() bookingId?: string;
+  @ApiPropertyOptional() @IsOptional() @IsString() bookingNumber?: string;
+  @ApiProperty() @IsString() guestName!: string;
+  @ApiPropertyOptional() @IsOptional() @IsString() guestPhone?: string;
+  @ApiPropertyOptional() @IsOptional() @IsString() guestEmail?: string;
+  @ApiPropertyOptional() @IsOptional() @IsString() arrivedFrom?: string;
+  @ApiPropertyOptional() @IsOptional() @IsString() goingTo?: string;
+  @ApiPropertyOptional() @IsOptional() @IsString() vehicleNumber?: string;
+  @ApiPropertyOptional() @IsOptional() @IsString() emergencyContact?: string;
+  @ApiPropertyOptional() @IsOptional() @IsString() emergencyPhone?: string;
+  @ApiPropertyOptional() @IsOptional() @IsString() signatureData?: string;
+}
+
+export class SendInboxMessageDto {
+  @ApiProperty() @IsString() threadId!: string;
+  @ApiProperty() @IsString() message!: string;
+  @ApiPropertyOptional({ default: false }) @IsOptional() @IsBoolean() isAutoReply?: boolean;
+}
+
+export class ReplyReviewDto {
+  @ApiProperty() @IsString() reply!: string;
+}
+
+export class ReportReviewDto {
+  @ApiProperty() @IsString() reason!: string;
+}
+
+export class MarkNoShowDto {
+  @ApiProperty() @IsString() bookingId!: string;
+  @ApiPropertyOptional() @IsOptional() @IsString() notes?: string;
+}
+
+export class CreateDamageClaimDto {
+  @ApiProperty() @IsString() bookingId!: string;
+  @ApiProperty() @IsNumber() amount!: number;
+  @ApiProperty() @IsString() description!: string;
+  @ApiPropertyOptional() @IsOptional() @IsString() photoUrls?: string;
+  @ApiPropertyOptional({ default: false }) @IsOptional() @IsBoolean() postToFolio?: boolean;
+}
+
+export class ExecuteNightAuditDto {
+  @ApiProperty() @IsDateString() businessDate!: string;
+  @ApiPropertyOptional({ default: false }) @IsOptional() @IsBoolean() rollOverOverdue?: boolean;
+  @ApiPropertyOptional({ default: true }) @IsOptional() @IsBoolean() postNightlyTariff?: boolean;
+}
+
+export class SubmitShiftHandoverDto {
+  @ApiProperty({ default: 'Morning' }) @IsString() shiftName!: string;
+  @ApiProperty() @IsNumber() openingCash!: number;
+  @ApiProperty() @IsNumber() cashCollected!: number;
+  @ApiProperty() @IsNumber() upiCollected!: number;
+  @ApiProperty() @IsNumber() cardCollected!: number;
+  @ApiProperty() @IsNumber() pettyCashSpent!: number;
+  @ApiProperty() @IsNumber() actualCash!: number;
+  @ApiPropertyOptional() @IsOptional() @IsString() varianceReason?: string;
+  @ApiPropertyOptional() @IsOptional() @IsString() handoverNotes?: string;
+}
+
+export class CreatePropertyExpenseDto {
+  @ApiProperty({ default: 'UTILITIES' }) @IsString() category!: string;
+  @ApiProperty() @IsString() title!: string;
+  @ApiProperty() @IsNumber() amount!: number;
+  @ApiProperty({ default: 'CASH' }) @IsString() paymentMethod!: string;
+  @ApiPropertyOptional() @IsOptional() @IsString() vendorName?: string;
+  @ApiPropertyOptional() @IsOptional() @IsString() receiptUrl?: string;
+  @ApiProperty() @IsDateString() expenseDate!: string;
+}
+
+export class CreateMaintenanceTicketDto {
+  @ApiProperty() @IsString() roomNumber!: string;
+  @ApiProperty() @IsString() issueDescription!: string;
+  @ApiPropertyOptional({ default: 'MEDIUM' }) @IsOptional() @IsString() severity?: string;
+  @ApiPropertyOptional({ default: false }) @IsOptional() @IsBoolean() isOutOfOrder?: boolean;
+  @ApiPropertyOptional() @IsOptional() @IsDateString() oooStartDate?: string;
+  @ApiPropertyOptional() @IsOptional() @IsDateString() oooEndDate?: string;
+}
+
+export class UpdateMaintenanceTicketDto {
+  @ApiPropertyOptional() @IsOptional() @IsString() status?: string;
+  @ApiPropertyOptional() @IsOptional() @IsBoolean() isOutOfOrder?: boolean;
+}
+
+export class CreateLostFoundItemDto {
+  @ApiProperty() @IsString() roomNumber!: string;
+  @ApiProperty() @IsString() itemName!: string;
+  @ApiPropertyOptional() @IsOptional() @IsString() locationFound?: string;
+  @ApiPropertyOptional() @IsOptional() @IsString() foundBy?: string;
+  @ApiPropertyOptional() @IsOptional() @IsString() guestName?: string;
+  @ApiPropertyOptional() @IsOptional() @IsString() guestPhone?: string;
+}
+
+export class UpdateRolePermissionsDto {
+  @ApiProperty() @IsString() roleName!: string;
+  @ApiProperty() @IsArray() permissions!: string[];
+}
+

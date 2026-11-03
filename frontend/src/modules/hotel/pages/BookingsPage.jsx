@@ -15,9 +15,16 @@ import {
   Users,
   Printer,
   ChevronRight,
-  Plus
+  Plus,
+  ArrowRight,
+  ShieldCheck,
+  RotateCcw,
+  Sparkles,
+  ExternalLink,
+  X
 } from 'lucide-react';
 import HotelNavHeader from '@/modules/hotel/components/HotelNavHeader';
+import HotelQuickActionDrawer from '../components/HotelQuickActionDrawer';
 import { hotelApi } from '@/modules/hotel/api/hotelApi';
 
 export default function HotelBookingsListPage() {
@@ -27,17 +34,57 @@ export default function HotelBookingsListPage() {
   const [channelFilter, setChannelFilter] = useState('ALL');
   const [toastMessage, setToastMessage] = useState(null);
   const [loading, setLoading] = useState(true);
+  const [error, setError] = useState('');
+
+  // Quick Action Drawer
+  const [drawerBooking, setDrawerBooking] = useState(null);
+  const [drawerTab, setDrawerTab] = useState('grc');
 
   useEffect(() => {
     async function loadBookings() {
+      setLoading(true);
       try {
         const res = await hotelApi.getBookings();
         const list = Array.isArray(res) ? res : (res?.data || []);
-        if (list) {
-          setBookings(list);
+        {
+          const formatted = list.map((b) => {
+            const firstRoom = b.rooms?.[0];
+            const assignedRoomNumber =
+              firstRoom?.assignment?.room?.number ||
+              b.roomNumber ||
+              b.room?.number ||
+              'Unassigned';
+            const roomTypeName =
+              firstRoom?.assignment?.room?.roomType?.name ||
+              b.roomType?.name ||
+              b.roomType ||
+              'Unspecified';
+            const adults = firstRoom?.adults ?? b.adults ?? 0;
+
+            return {
+              id: b.bookingNumber || b.id || 'BK-HTL',
+              actualBookingId: b.id,
+              guestName: b.guestName || b.customer?.name || 'Hotel Guest',
+              phone: b.guestPhone || b.phone || b.customer?.phone || '',
+              email: b.guestEmail || b.email || b.customer?.email || '',
+              roomNumber: assignedRoomNumber,
+              roomType: roomTypeName,
+              nights: Number(b.nightsCount ?? b.nights ?? 0),
+              adults: Number(adults),
+              checkInDate: b.checkIn ? String(b.checkIn).slice(0, 10) : (b.checkInDate ? String(b.checkInDate).slice(0, 10) : ''),
+              checkOutDate: b.checkOut ? String(b.checkOut).slice(0, 10) : (b.checkOutDate ? String(b.checkOutDate).slice(0, 10) : ''),
+              grandTotal: Number(b.grandTotal || b.roomTotal || b.totalAmount || 0),
+              paidAmount: Number(b.paidAmount || b.paidTotal || 0),
+              balanceDue: Number(b.balanceAmount || b.balanceDue || 0),
+              status: b.status || 'UNKNOWN',
+              sourceChannel: b.channel || b.sourceChannel || '',
+              vipStatus: b.isVip || b.vip ? 'VIP Gold' : null,
+            };
+          });
+          setBookings(formatted);
         }
       } catch (err) {
-        console.warn('Could not load bookings:', err);
+        setError(err?.message || 'Bookings could not be loaded.');
       } finally {
         setLoading(false);
       }
@@ -50,12 +97,22 @@ export default function HotelBookingsListPage() {
     setTimeout(() => setToastMessage(null), 3500);
   };
 
+  // Safe search and filter
   const filteredBookings = useMemo(() => {
+    const q = (searchQuery || '').trim().toLowerCase();
+
     return bookings.filter((b) => {
+      const guest = (b.guestName || '').toLowerCase();
+      const code = (b.id || '').toLowerCase();
+      const ph = String(b.phone || '');
+      const room = String(b.roomNumber || '');
+
       const matchSearch =
-        b.guestName.toLowerCase().includes(searchQuery.toLowerCase()) ||
-        b.id.toLowerCase().includes(searchQuery.toLowerCase()) ||
-        b.phone.includes(searchQuery);
+        !q ||
+        guest.includes(q) ||
+        code.includes(q) ||
+        ph.includes(q) ||
+        room.includes(q);
 
       const matchStatus =
         statusFilter === 'ALL' ||
@@ -64,71 +121,143 @@ export default function HotelBookingsListPage() {
         (statusFilter === 'DUE_OUT' && b.status === 'DUE_OUT') ||
         b.status === statusFilter;
 
+      const normChannel = String(b.sourceChannel || '').toUpperCase();
       const matchChannel =
-        channelFilter === 'ALL' || b.sourceChannel === channelFilter;
+        channelFilter === 'ALL' ||
+        normChannel.includes(channelFilter.toUpperCase());
 
       return matchSearch && matchStatus && matchChannel;
     });
   }, [bookings, searchQuery, statusFilter, channelFilter]);
 
-  const getChannelBadge = (channel) => {
-    switch (channel) {
-      case 'mmt':
-        return <span className="rounded bg-rose-100 text-rose-800 px-2 py-0.5 text-[10px] font-black">MakeMyTrip</span>;
-      case 'booking_com':
-        return <span className="rounded bg-blue-100 text-blue-800 px-2 py-0.5 text-[10px] font-black">Booking.com</span>;
-      case 'website':
-        return <span className="rounded bg-indigo-100 text-indigo-800 px-2 py-0.5 text-[10px] font-black">Website Engine</span>;
-      case 'corporate':
-        return <span className="rounded bg-purple-100 text-purple-800 px-2 py-0.5 text-[10px] font-black">Corporate Desk</span>;
+  // Channel badge helper
+  const getChannelBadge = (rawChannel) => {
+    const ch = String(rawChannel || '').toUpperCase();
+    if (ch.includes('MMT') || ch.includes('MAKE')) {
+      return <span className="rounded-full bg-rose-50 text-rose-700 border border-rose-200 px-2.5 py-0.5 text-[10px] font-black uppercase">MakeMyTrip</span>;
+    }
+    if (ch.includes('BOOKING')) {
+      return <span className="rounded-full bg-blue-50 text-blue-700 border border-blue-200 px-2.5 py-0.5 text-[10px] font-black uppercase">Booking.com</span>;
+    }
+    if (ch.includes('AGODA')) {
+      return <span className="rounded-full bg-indigo-50 text-indigo-700 border border-indigo-200 px-2.5 py-0.5 text-[10px] font-black uppercase">Agoda</span>;
+    }
+    if (ch.includes('CORP')) {
+      return <span className="rounded-full bg-purple-50 text-purple-700 border border-purple-200 px-2.5 py-0.5 text-[10px] font-black uppercase">Corporate</span>;
+    }
+    return <span className="rounded-full bg-teal-50 text-teal-700 border border-teal-200 px-2.5 py-0.5 text-[10px] font-black uppercase">Direct Walk-In</span>;
+  };
+
+  // Status badge helper
+  const getStatusBadge = (status) => {
+    switch (status) {
+      case 'CHECKED_IN':
+        return <span className="rounded-full bg-emerald-100 text-emerald-800 px-2.5 py-0.5 text-[11px] font-black">In-House</span>;
+      case 'CONFIRMED':
+      case 'EXPECTED_ARRIVAL':
+        return <span className="rounded-full bg-blue-100 text-blue-800 px-2.5 py-0.5 text-[11px] font-black">Confirmed</span>;
+      case 'DUE_OUT':
+        return <span className="rounded-full bg-amber-100 text-amber-800 px-2.5 py-0.5 text-[11px] font-black">Due Out</span>;
+      case 'CHECKED_OUT':
+        return <span className="rounded-full bg-slate-100 text-slate-700 px-2.5 py-0.5 text-[11px] font-semibold">Checked Out</span>;
+      case 'CANCELLED':
+        return <span className="rounded-full bg-rose-100 text-rose-800 px-2.5 py-0.5 text-[11px] font-semibold">Cancelled</span>;
       default:
-        return <span className="rounded bg-teal-100 text-teal-800 px-2 py-0.5 text-[10px] font-black">Direct Walk-in</span>;
+        return <span className="rounded-full bg-slate-100 text-slate-700 px-2.5 py-0.5 text-[11px] font-semibold">{status}</span>;
     }
   };
 
+  // Quick Metrics
+  const metrics = useMemo(() => {
+    const total = bookings.length;
+    const inHouse = bookings.filter((b) => b.status === 'CHECKED_IN').length;
+    const confirmed = bookings.filter((b) => b.status === 'CONFIRMED' || b.status === 'EXPECTED_ARRIVAL').length;
+    const totalPendingBal = bookings.reduce((sum, b) => sum + (Number(b.balanceDue) || 0), 0);
+    return { total, inHouse, confirmed, totalPendingBal };
+  }, [bookings]);
+
   return (
-    <div className="space-y-6 pb-12">
-      {/* Toast */}
+    <div className="space-y-6 pb-16 max-w-full">
+      {/* Toast Notification */}
       {toastMessage && (
-        <div className="fixed top-20 right-8 z-50 flex items-center gap-2 rounded-xl bg-slate-900 px-4 py-3 text-sm font-semibold text-white shadow-2xl border border-teal-500/30 animate-in fade-in slide-in-from-top-4">
+        <div className="fixed top-20 right-8 z-50 flex items-center gap-2 rounded-2xl bg-slate-900 px-4 py-3 text-sm font-semibold text-white shadow-2xl border border-teal-500/30 animate-in fade-in slide-in-from-top-4">
           <CheckCircle2 className="h-5 w-5 text-teal-400" />
           <span>{toastMessage}</span>
         </div>
       )}
 
-      {/* Top Header */}
+      {error && <div role="alert" className="rounded-xl border border-rose-200 bg-rose-50 p-3 text-rose-800">{error}</div>}
+      {/* 1. Header Banner */}
       <HotelNavHeader
         title="Hotel Bookings Directory"
-        subtitle="Manage master guest reservations, OTA channel bookings, advance deposits, check-in statuses, and guest folios."
+        subtitle="Master guest reservations roster, channel origin tracking, advance payments, stay dates, and live folio statuses."
         actionSlot={
           <div className="flex items-center gap-2">
             <button
               onClick={() => showToast('Exporting bookings CSV ledger...')}
-              className="inline-flex items-center gap-1.5 rounded-xl bg-slate-800 px-3.5 py-2 text-xs font-bold text-white hover:bg-slate-700 border border-slate-700 transition-colors"
+              className="inline-flex items-center gap-1.5 rounded-xl bg-slate-800 px-3.5 py-2 text-xs font-bold text-white hover:bg-slate-700 border border-slate-700 transition"
             >
               <FileText className="h-4 w-4 text-slate-400" />
               <span>Export CSV</span>
             </button>
-            <Link
-              to="/hotel/front-desk"
-              className="inline-flex items-center gap-1.5 rounded-xl bg-teal-600 px-4 py-2 text-xs font-bold text-white shadow-lg shadow-teal-600/20 hover:bg-teal-500 transition-all"
-            >
-              <Plus className="h-4 w-4" />
-              <span>New Reservation</span>
-            </Link>
           </div>
         }
       />
 
-      {/* Filter Bar & Quick Metrics */}
+      {/* 2. Top Summary KPI Cards */}
+      <div className="grid grid-cols-2 sm:grid-cols-4 gap-4">
+        <div className="bg-white p-4 rounded-2xl border border-slate-200 shadow-sm flex items-center justify-between">
+          <div>
+            <span className="text-[11px] font-bold text-slate-500 uppercase tracking-wide">Total Bookings</span>
+            <div className="text-2xl font-black text-slate-900 mt-1">{metrics.total}</div>
+          </div>
+          <div className="p-2.5 bg-slate-100 rounded-xl text-slate-700">
+            <Calendar className="w-5 h-5" />
+          </div>
+        </div>
+
+        <div className="bg-white p-4 rounded-2xl border border-slate-200 shadow-sm flex items-center justify-between">
+          <div>
+            <span className="text-[11px] font-bold text-teal-600 uppercase tracking-wide">In-House Active</span>
+            <div className="text-2xl font-black text-teal-700 mt-1">{metrics.inHouse}</div>
+          </div>
+          <div className="p-2.5 bg-teal-50 rounded-xl text-teal-700">
+            <BedDouble className="w-5 h-5" />
+          </div>
+        </div>
+
+        <div className="bg-white p-4 rounded-2xl border border-slate-200 shadow-sm flex items-center justify-between">
+          <div>
+            <span className="text-[11px] font-bold text-blue-600 uppercase tracking-wide">Expected / Confirmed</span>
+            <div className="text-2xl font-black text-blue-700 mt-1">{metrics.confirmed}</div>
+          </div>
+          <div className="p-2.5 bg-blue-50 rounded-xl text-blue-700">
+            <CheckCircle2 className="w-5 h-5" />
+          </div>
+        </div>
+
+        <div className="bg-white p-4 rounded-2xl border border-slate-200 shadow-sm flex items-center justify-between">
+          <div>
+            <span className="text-[11px] font-bold text-rose-600 uppercase tracking-wide">Unsettled Folios</span>
+            <div className="text-2xl font-black text-rose-700 font-mono mt-1">
+              ₹{metrics.totalPendingBal.toLocaleString('en-IN')}
+            </div>
+          </div>
+          <div className="p-2.5 bg-rose-50 rounded-xl text-rose-700">
+            <ReceiptIndianRupee className="w-5 h-5" />
+          </div>
+        </div>
+      </div>
+
+      {/* 3. Filter Bar & Search */}
       <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 rounded-2xl bg-white p-4 shadow-sm border border-slate-200">
+        {/* Status Tabs */}
         <div className="flex flex-wrap items-center gap-2">
-          {/* Status Tabs */}
           {[
-            { id: 'ALL', label: 'All Bookings' },
-            { id: 'CHECKED_IN', label: 'In-House (Checked-In)' },
-            { id: 'CONFIRMED', label: 'Expected / Confirmed' },
-            { id: 'DUE_OUT', label: 'Due Out' }
+            { id: 'ALL', label: 'All Records' },
+            { id: 'CHECKED_IN', label: 'In-House' },
+            { id: 'CONFIRMED', label: 'Confirmed Arrivals' },
+            { id: 'DUE_OUT', label: 'Due Out' },
           ].map((tab) => (
             <button
               key={tab.id}
@@ -144,35 +273,35 @@ export default function HotelBookingsListPage() {
           ))}
         </div>
 
-        {/* Search & Channel dropdown */}
-        <div className="flex items-center gap-3">
+        {/* Channel Dropdown & Search Bar */}
+        <div className="flex flex-wrap items-center gap-2.5">
           <select
             value={channelFilter}
             onChange={(e) => setChannelFilter(e.target.value)}
-            className="rounded-xl border border-slate-200 bg-slate-50 px-3 py-1.5 text-xs font-bold text-slate-800 focus:border-teal-600 focus:outline-none"
+            className="rounded-xl border border-slate-200 bg-white px-3 py-1.5 text-xs font-bold text-slate-800 focus:ring-2 focus:ring-teal-500 focus:outline-none"
           >
             <option value="ALL">All Channels</option>
-            <option value="direct">Direct Walk-in</option>
-            <option value="mmt">MakeMyTrip</option>
-            <option value="booking_com">Booking.com</option>
-            <option value="website">Website Direct</option>
-            <option value="corporate">Corporate Desk</option>
+            <option value="DIRECT">Direct Walk-In</option>
+            <option value="BOOKING">Booking.com</option>
+            <option value="MAKE">MakeMyTrip</option>
+            <option value="AGODA">Agoda</option>
+            <option value="CORP">Corporate Desk</option>
           </select>
 
           <div className="relative">
             <Search className="h-4 w-4 text-slate-400 absolute left-3 top-2.5" />
             <input
               type="text"
-              placeholder="Search name, HTL ref, phone..."
+              placeholder="Search guest, room, phone..."
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
-              className="w-56 rounded-xl border border-slate-200 pl-9 pr-3 py-1.5 text-xs font-semibold text-slate-900 focus:border-teal-600 focus:outline-none"
+              className="w-56 rounded-xl border border-slate-200 pl-9 pr-3 py-1.5 text-xs font-semibold text-slate-900 focus:ring-2 focus:ring-teal-500 focus:outline-none"
             />
           </div>
         </div>
       </div>
 
-      {/* Bookings Master Data Table */}
+      {/* 4. Bookings Master Table */}
       <div className="rounded-2xl bg-white shadow-sm border border-slate-200 overflow-hidden">
         <div className="overflow-x-auto">
           <table className="w-full text-left border-collapse">
@@ -180,118 +309,134 @@ export default function HotelBookingsListPage() {
               <tr className="bg-slate-50 text-[11px] font-black uppercase tracking-wider text-slate-500 border-b border-slate-200">
                 <th className="py-3 px-4">Booking Ref</th>
                 <th className="py-3 px-4">Primary Guest</th>
-                <th className="py-3 px-4">Room & Category</th>
-                <th className="py-3 px-4">Stay Dates</th>
+                <th className="py-3 px-4">Room & Unit</th>
+                <th className="py-3 px-4">Stay Duration</th>
                 <th className="py-3 px-4">Channel</th>
-                <th className="py-3 px-4">Total Amount</th>
-                <th className="py-3 px-4">Folio Balance</th>
-                <th className="py-3 px-4">Status</th>
-                <th className="py-3 px-4 text-right">Actions</th>
+                <th className="py-3 px-4 text-right">Total Tariff</th>
+                <th className="py-3 px-4 text-right">Balance Due</th>
+                <th className="py-3 px-4 text-center">Status</th>
+                <th className="py-3 px-4 text-right">Quick Actions</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-slate-100 text-xs font-semibold text-slate-700">
-              {filteredBookings.map((b) => (
-                <tr key={b.id} className="hover:bg-slate-50 transition-colors">
-                  {/* Ref */}
-                  <td className="py-3 px-4 font-mono font-black text-slate-900">
-                    <Link
-                      to={`/hotel/bookings/${b.id}`}
-                      className="text-teal-700 hover:underline flex items-center gap-1"
-                    >
-                      {b.id}
-                    </Link>
-                  </td>
-
-                  {/* Guest */}
-                  <td className="py-3 px-4">
-                    <div className="flex items-center gap-2">
-                      <span className="font-extrabold text-slate-900">{b.guestName}</span>
-                      {b.vipStatus && (
-                        <span className="rounded bg-amber-100 text-amber-800 px-1.5 py-0.2 text-[9px] font-black">
-                          {b.vipStatus}
-                        </span>
-                      )}
-                    </div>
-                    <div className="text-[11px] text-slate-400 flex items-center gap-1 mt-0.5">
-                      <Phone className="h-3 w-3" /> {b.phone}
-                    </div>
-                  </td>
-
-                  {/* Room */}
-                  <td className="py-3 px-4">
-                    <div className="font-extrabold text-slate-900">Room #{b.roomNumber}</div>
-                    <div className="text-[10px] text-slate-500 font-bold">{b.roomType}</div>
-                  </td>
-
-                  {/* Stay Dates */}
-                  <td className="py-3 px-4">
-                    <div className="font-bold text-slate-800">
-                      {b.checkInDate} → {b.checkOutDate}
-                    </div>
-                    <div className="text-[10px] text-slate-400">
-                      {b.nights} Nights ({b.adults} Adults)
-                    </div>
-                  </td>
-
-                  {/* Channel */}
-                  <td className="py-3 px-4">{getChannelBadge(b.sourceChannel)}</td>
-
-                  {/* Amount */}
-                  <td className="py-3 px-4 font-bold text-slate-900">
-                    ₹{b.totalAmount.toLocaleString('en-IN')}
-                  </td>
-
-                  {/* Balance */}
-                  <td className="py-3 px-4 font-black">
-                    {b.balanceDue > 0 ? (
-                      <span className="text-rose-600">₹{b.balanceDue.toLocaleString('en-IN')}</span>
-                    ) : (
-                      <span className="text-emerald-600">Settled (₹0)</span>
-                    )}
-                  </td>
-
-                  {/* Status */}
-                  <td className="py-3 px-4">
-                    <span
-                      className={`inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-[10px] font-black ${
-                        b.status === 'CHECKED_IN'
-                          ? 'bg-teal-100 text-teal-800'
-                          : b.status === 'EXPECTED_ARRIVAL' || b.status === 'CONFIRMED'
-                          ? 'bg-blue-100 text-blue-800'
-                          : b.status === 'DUE_OUT'
-                          ? 'bg-amber-100 text-amber-800'
-                          : 'bg-slate-100 text-slate-700'
-                      }`}
-                    >
-                      {b.status}
-                    </span>
-                  </td>
-
-                  {/* Actions */}
-                  <td className="py-3 px-4 text-right">
-                    <div className="flex items-center justify-end gap-1.5">
-                      <Link
-                        to={`/hotel/bookings/${b.id}`}
-                        className="rounded-lg border border-slate-200 p-1.5 text-slate-600 hover:bg-slate-100 hover:text-slate-900"
-                        title="View Full Booking Dossier"
-                      >
-                        <FileText className="h-3.5 w-3.5" />
-                      </Link>
-                      <Link
-                        to={`/hotel/bookings/${b.id}/folio`}
-                        className="rounded-lg bg-teal-600 p-1.5 text-white hover:bg-teal-500 shadow-xs"
-                        title="Open Folio Settlement"
-                      >
-                        <ReceiptIndianRupee className="h-3.5 w-3.5" />
-                      </Link>
-                    </div>
+              {filteredBookings.length === 0 ? (
+                <tr>
+                  <td colSpan={9} className="py-12 text-center text-slate-400 text-sm">
+                    No reservations found matching your criteria.
                   </td>
                 </tr>
-              ))}
+              ) : (
+                filteredBookings.map((b) => (
+                  <tr key={b.id} className="hover:bg-slate-50/70 transition-colors">
+                    {/* Booking Reference */}
+                    <td className="py-3 px-4 font-mono font-black text-slate-900">
+                      <Link
+                        to={`/hotel/bookings/${b.id}`}
+                        className="text-teal-700 hover:underline flex items-center gap-1"
+                      >
+                        {b.id}
+                      </Link>
+                    </td>
+
+                    {/* Guest Info */}
+                    <td className="py-3 px-4">
+                      <div className="flex items-center gap-2">
+                        <span className="font-extrabold text-slate-900">{b.guestName}</span>
+                        {b.vipStatus && (
+                          <span className="rounded bg-amber-100 text-amber-800 px-1.5 py-0.2 text-[9px] font-black">
+                            {b.vipStatus}
+                          </span>
+                        )}
+                      </div>
+                      <div className="text-[11px] text-slate-400 flex items-center gap-1 mt-0.5">
+                        <Phone className="h-3 w-3" /> {b.phone}
+                      </div>
+                    </td>
+
+                    {/* Assigned Room */}
+                    <td className="py-3 px-4">
+                      <div className="font-black text-slate-900">Room #{b.roomNumber}</div>
+                      <div className="text-[10px] text-slate-500 font-bold truncate max-w-[140px]">{b.roomType}</div>
+                    </td>
+
+                    {/* Stay Dates */}
+                    <td className="py-3 px-4">
+                      <div className="font-bold text-slate-800">
+                        {b.checkInDate} → {b.checkOutDate}
+                      </div>
+                      <div className="text-[10px] text-slate-400">
+                        {b.nights} Nights ({b.adults} Adults)
+                      </div>
+                    </td>
+
+                    {/* Channel */}
+                    <td className="py-3 px-4">{getChannelBadge(b.sourceChannel)}</td>
+
+                    {/* Total Tariff */}
+                    <td className="py-3 px-4 text-right font-mono font-bold text-slate-900">
+                      ₹{Number(b.grandTotal || 0).toLocaleString('en-IN')}
+                    </td>
+
+                    {/* Balance Due */}
+                    <td className="py-3 px-4 text-right font-mono font-bold">
+                      {Number(b.balanceDue || 0) > 0 ? (
+                        <span className="text-rose-600 font-black">₹{Number(b.balanceDue).toLocaleString('en-IN')}</span>
+                      ) : (
+                        <span className="text-emerald-600 font-bold">Settled (₹0)</span>
+                      )}
+                    </td>
+
+                    {/* Status */}
+                    <td className="py-3 px-4 text-center">
+                      {getStatusBadge(b.status)}
+                    </td>
+
+                    {/* Quick Action Drawer Trigger & Links */}
+                    <td className="py-3 px-4 text-right">
+                      <div className="flex items-center justify-end gap-1.5">
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setDrawerBooking(b);
+                            setDrawerTab('grc');
+                          }}
+                          className="rounded-xl border border-teal-200 bg-teal-50 px-2.5 py-1.5 text-xs font-bold text-teal-700 hover:bg-teal-100 transition flex items-center gap-1 shadow-xs"
+                          title="Open Quick Action Drawer"
+                        >
+                          <ShieldCheck className="h-3.5 w-3.5" />
+                          <span>Actions</span>
+                        </button>
+                        <Link
+                          to={`/hotel/bookings/${b.id}`}
+                          className="rounded-xl border border-slate-200 p-1.5 text-slate-600 hover:bg-slate-100 hover:text-slate-900 transition"
+                          title="View Full Booking Dossier"
+                        >
+                          <FileText className="h-3.5 w-3.5" />
+                        </Link>
+                        <Link
+                          to={`/hotel/bookings/${b.id}/folio`}
+                          className="rounded-xl bg-teal-600 p-1.5 text-white hover:bg-teal-500 shadow-xs transition"
+                          title="Open Folio Settlement"
+                        >
+                          <ReceiptIndianRupee className="h-3.5 w-3.5" />
+                        </Link>
+                      </div>
+                    </td>
+                  </tr>
+                ))
+              )}
             </tbody>
           </table>
         </div>
       </div>
+
+      {/* 6. Quick Action Slide-Over Drawer Integration */}
+      <HotelQuickActionDrawer
+        isOpen={Boolean(drawerBooking)}
+        onClose={() => setDrawerBooking(null)}
+        booking={drawerBooking}
+        initialTab={drawerTab}
+      />
     </div>
   );
 }

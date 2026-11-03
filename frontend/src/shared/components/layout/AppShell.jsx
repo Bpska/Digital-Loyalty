@@ -15,13 +15,17 @@ export default function AppShell() {
   const [notificationsOpen, setNotificationsOpen] = useState(false);
   const { pathname } = useLocation();
   const navigate = useNavigate();
-  const { checkAccess, loadBranches, businessCategory, setBusinessCategory } = useMockSessionStore();
+  const { checkAccess, loadBranches, businessCategory, setBusinessCategory, setRole } = useMockSessionStore();
   const { user, fetchCurrentUser } = useAuthStore();
 
   useEffect(() => {
     loadBranches?.();
     fetchCurrentUser?.();
   }, [loadBranches, fetchCurrentUser]);
+
+  useEffect(() => {
+    if (user?.membershipRole) setRole(user.membershipRole);
+  }, [user?.membershipRole, setRole]);
 
   // Determine active category directly from user profile, store or storage
   const activeCategory = (
@@ -42,13 +46,12 @@ export default function AppShell() {
 
   // If user is a Hotel or Restaurant business owner but currently on a generic/cafe route, route to their dedicated dashboard
   useEffect(() => {
-    if (activeCategory === 'HOTEL' || activeCategory.includes('HOTEL')) {
-      const isCafeOnlyRoute =
+    if (activeCategory === 'HOTEL' || activeCategory.includes('HOTEL') || activeCategory.includes('RESORT') || activeCategory.includes('LODGE')) {
+      const isGenericRoute =
         pathname === '/dashboard' ||
         pathname === '/dashboard/business' ||
-        pathname === '/inventory/categories' ||
-        pathname === '/inventory/items/new';
-      if (isCafeOnlyRoute) {
+        pathname === '/inventory/categories';
+      if (isGenericRoute) {
         navigate('/hotel/dashboard', { replace: true });
       }
     } else if (activeCategory === 'RESTAURANT' || activeCategory.includes('REST') || activeCategory.includes('DINE')) {

@@ -7,13 +7,7 @@ import { apiClient, safeApiCall } from '@/shared/api/client';
 
 export const settingsApi = {
   // ── Business Modules ──────────────────────────────────────────────
-  getBusinessModules: () => safeApiCall(() => apiClient.get('/tenancy/modules'), {
-    restaurant: true,
-    hotel: true,
-    retail: true,
-    pharmacy: true,
-    clinic: false
-  }),
+  getBusinessModules: () => apiClient.get('/tenancy/modules'),
   toggleBusinessModule: (moduleKey, enabled) => apiClient.post('/tenancy/modules', { moduleKey, enabled }),
 
   // ── Tenancy ───────────────────────────────────────────────────────
@@ -21,7 +15,7 @@ export const settingsApi = {
   getMemberships: () => safeApiCall(() => apiClient.get('/tenancy/memberships'), []),
 
   // ── Staff Management ──────────────────────────────────────────────
-  getStaff: () => safeApiCall(() => apiClient.get('/tenancy/staff'), { members: [], invites: [] }),
+  getStaff: () => apiClient.get('/tenancy/staff'),
   inviteStaff: (data) => apiClient.post('/tenancy/staff/invite', data),
   removeStaff: (membershipId) => apiClient.delete(`/tenancy/staff/${membershipId}`),
 

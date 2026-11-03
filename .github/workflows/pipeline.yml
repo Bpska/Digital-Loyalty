@@ -1,0 +1,298 @@
+name: CI and delivery
+
+on:
+  pull_request:
+  push:
+    branches: [main, dev]
+  workflow_dispatch:
+    inputs:
+      deploy:
+        description: Deploy API and hotel panel to the production VPS after checks and image publishing
+        type: boolean
+        required: true
+        default: false
+
+permissions:
+  contents: read
+
+concurrency:
+  group: pipeline-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  api:
+    name: API checks
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    services:
+      postgres:
+        image: postgres:16-alpine
+        env:
+          POSTGRES_USER: heylane
+          POSTGRES_PASSWORD: heylane
+          POSTGRES_DB: heylane_ci
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U heylane -d heylane_ci"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 20
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v7
+        with:
+          node-version: '22'
+          cache: npm
+          cache-dependency-path: package-lock.json
+      - run: npm ci
+      - run: npm run prisma:generate --workspace=@logisaar/api
+      - name: Apply all migrations to an empty database
+        env:
+          DATABASE_URL: postgresql://heylane:heylane@localhost:5432/heylane_ci
+          DIRECT_URL: postgresql://heylane:heylane@localhost:5432/heylane_ci
+        run: npm run prisma:migrate:deploy --workspace=@logisaar/api
+      - run: npm run typecheck --workspace=@logisaar/api
+      - run: npm test --workspace=@logisaar/api
+      - run: npm run build --workspace=@logisaar/api
+
+  web:
+    name: ${{ matrix.name }} build
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - name: Hotel and business panel
+            path: frontend
+          - name: Super admin panel
+            path: super-admin
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v7
+        with:
+          node-version: '22'
+          cache: npm
+          cache-dependency-path: ${{ matrix.path }}/package-lock.json
+      - run: npm ci
+        working-directory: ${{ matrix.path }}
+      - run: npm run build
+        working-directory: ${{ matrix.path }}
+
+  mobile:
+    name: Flutter checks
+    runs-on: ubuntu-latest
+    timeout-minutes: 35
+    defaults:
+      run:
+        working-directory: mobile/customer_app
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          cache: true
+      - run: flutter pub get
+      - name: Generate code (freezed, json_serializable, riverpod, drift)
+        run: dart run build_runner build --delete-conflicting-outputs
+      - run: flutter analyze --no-fatal-infos
+      - run: flutter test
+
+  publish:
+    name: Publish ${{ matrix.image }} image
+    needs: [api, web, mobile]
+    if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    permissions:
+      contents: read
+      packages: write
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - image: api
+            context: .
+            dockerfile: apps/api/Dockerfile
+          - image: hotel-panel
+            context: frontend
+            dockerfile: frontend/Dockerfile
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - name: Set image name
+        run: echo "IMAGE=ghcr.io/${GITHUB_REPOSITORY,,}/${{ matrix.image }}" >> "$GITHUB_ENV"
+      - uses: docker/setup-buildx-action@v4
+      - uses: docker/login-action@v4
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+      - uses: docker/build-push-action@v7
+        with:
+          context: ${{ matrix.context }}
+          file: ${{ matrix.dockerfile }}
+          push: true
+          tags: ${{ env.IMAGE }}:${{ github.sha }}
+          labels: |
+            org.opencontainers.image.source=https://github.com/${{ github.repository }}
+            org.opencontainers.image.revision=${{ github.sha }}
+          build-args: |
+            VITE_API_URL=/api/v1
+
+  deploy:
+    name: Deploy production VPS
+    needs: publish
+    # Deploys automatically on every push/merge to main, or manually via
+    # "Run workflow" on main with deploy = true.
+    if: >-
+      github.ref == 'refs/heads/main' &&
+      (github.event_name == 'push' || (github.event_name == 'workflow_dispatch' && inputs.deploy))
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    permissions:
+      contents: read
+      packages: read
+    environment: production
+    concurrency:
+      group: production-vps
+      cancel-in-progress: false
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - name: Check deploy secrets
+        env:
+          S_SSH_HOST: ${{ secrets.SSH_HOST }}
+          S_SSH_USER: ${{ secrets.SSH_USER }}
+          S_SSH_PRIVATE_KEY: ${{ secrets.SSH_PRIVATE_KEY }}
+          S_SSH_KNOWN_HOSTS: ${{ secrets.SSH_KNOWN_HOSTS }}
+          V_SSH_HOST: ${{ vars.SSH_HOST }}
+          V_SSH_USER: ${{ vars.SSH_USER }}
+          V_SSH_PRIVATE_KEY: ${{ vars.SSH_PRIVATE_KEY }}
+          V_SSH_KNOWN_HOSTS: ${{ vars.SSH_KNOWN_HOSTS }}
+        run: |
+          echo "Environment: production | ref: $GITHUB_REF | event: $GITHUB_EVENT_NAME"
+          missing=0
+          for name in SSH_HOST SSH_USER SSH_PRIVATE_KEY SSH_KNOWN_HOSTS; do
+            s="S_$name"; v="V_$name"
+            if [ -n "${!s}" ]; then
+              echo "OK      $name found as a secret"
+            elif [ -n "${!v}" ] && [ "$name" = SSH_PRIVATE_KEY ]; then
+              echo "::error::SSH_PRIVATE_KEY was saved as a VARIABLE (visible to anyone with repo access). Delete it there and add it as an Environment SECRET."
+              missing=1
+            elif [ -n "${!v}" ]; then
+              echo "OK      $name found as a variable"
+            else
+              echo "::error::$name not found as a secret or variable. Add it under Settings > Environments > production > Environment secrets (exact name, all caps)."
+              missing=1
+            fi
+          done
+          exit "$missing"
+      - name: Configure SSH
+        env:
+          SSH_HOST: ${{ secrets.SSH_HOST || vars.SSH_HOST }}
+          SSH_USER: ${{ secrets.SSH_USER || vars.SSH_USER }}
+          SSH_PRIVATE_KEY: ${{ secrets.SSH_PRIVATE_KEY }}
+          SSH_KNOWN_HOSTS: ${{ secrets.SSH_KNOWN_HOSTS || vars.SSH_KNOWN_HOSTS }}
+        run: |
+          # Strip whitespace, newlines and quotes that often sneak in when pasting secrets.
+          clean() { printf '%s' "$1" | tr -d " \t\r\n\"'\`"; }
+          user=$(clean "$SSH_USER")
+          host=$(clean "$SSH_HOST")
+          # Accept "user@host" in either field.
+          case "$user" in *@*) [ -z "$host" ] && host="${user#*@}"; user="${user%%@*}";; esac
+          case "$host" in *@*) host="${host#*@}";; esac
+          # Accept "ssh://host", "https://host/", "host:2222".
+          host="${host#*://}"; host="${host%%/*}"
+          port=22
+          case "$host" in *:*) port="${host##*:}"; host="${host%:*}";; esac
+          if ! printf '%s' "$user" | grep -Eq '^[a-z_][a-z0-9_.-]*$'; then
+            echo "::error::SSH_USER must be a plain Linux username such as root (got ${#user} characters after cleanup). Re-enter the secret with only the username."
+            exit 1
+          fi
+          if ! printf '%s' "$host" | grep -Eq '^[A-Za-z0-9.-]+$'; then
+            echo "::error::SSH_HOST must be an IP or hostname such as 72.61.169.195. Re-enter the secret with only the address."
+            exit 1
+          fi
+          echo "Connecting as '$user' to port $port"
+          install -m 700 -d ~/.ssh
+          printf '%s\n' "$SSH_PRIVATE_KEY" | tr -d '\r' > ~/.ssh/deploy_key
+          chmod 600 ~/.ssh/deploy_key
+          printf '%s\n' "$SSH_KNOWN_HOSTS" | tr -d '\r' > ~/.ssh/known_hosts
+          chmod 600 ~/.ssh/known_hosts
+          if ! ssh-keygen -y -f ~/.ssh/deploy_key > /dev/null 2>&1; then
+            echo "::error::SSH_PRIVATE_KEY is not a valid private key. Paste the whole file including the BEGIN and END lines."
+            exit 1
+          fi
+          cat > ~/.ssh/config <<EOF
+          Host vps
+            HostName $host
+            User $user
+            Port $port
+            IdentityFile ~/.ssh/deploy_key
+            IdentitiesOnly yes
+            StrictHostKeyChecking yes
+            BatchMode yes
+            ConnectTimeout 20
+            ServerAliveInterval 30
+          EOF
+          chmod 600 ~/.ssh/config
+      - name: Copy deployment definition
+        run: |
+          ssh vps 'echo "SSH OK as $(whoami) on $(hostname)"; mkdir -p /opt/heylane'
+          scp deploy/compose.production.yml vps:/opt/heylane/compose.production.yml
+      - name: Pull, migrate and deploy
+        env:
+          GHCR_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          IMAGE_PREFIX="ghcr.io/${GITHUB_REPOSITORY,,}"
+          printf 'IMAGE_PREFIX=%s\nIMAGE_TAG=%s\n' "$IMAGE_PREFIX" "$GITHUB_SHA" |
+            ssh vps 'cat > /opt/heylane/.release.env.next'
+          printf '%s' "$GHCR_TOKEN" |
+            ssh vps "docker login ghcr.io -u '$GITHUB_ACTOR' --password-stdin"
+          ssh vps 'bash -s' <<'REMOTE'
+          set -euo pipefail
+          cd /opt/heylane
+          if [ ! -s .env ]; then
+            echo "::error::/opt/heylane/.env is missing or empty on the VPS (needs POSTGRES_PASSWORD=...)."; exit 1
+          fi
+          if [ ! -s api.env ]; then
+            echo "::error::/opt/heylane/api.env is missing or empty on the VPS (copy apps/api/.env.example and fill it in)."; exit 1
+          fi
+          if ! docker compose version >/dev/null 2>&1; then
+            echo "::error::'docker compose' is not available for user $(whoami). Install Docker + Compose plugin and add the user to the docker group."; exit 1
+          fi
+          set -a; . ./.env; set +a
+          API_PORT="${API_PORT:-6003}"
+          PANEL_PORT="${PANEL_PORT:-6004}"
+          dc() { docker compose --env-file .env --env-file .release.env.next -f compose.production.yml "$@"; }
+          for port in "$API_PORT" "$PANEL_PORT"; do
+            owner=$(docker ps --filter "publish=$port" --format '{{.Names}}' | grep -vE '^(dlv_backend|heylane-(api|frontend)-[0-9]+)$' || true)
+            if [ -n "$owner" ]; then
+              echo "::error::Port $port is already used by container '$owner'. Set API_PORT / PANEL_PORT in /opt/heylane/.env to a free port."; exit 1
+            fi
+          done
+          echo "== Validate compose";      dc config --quiet
+          echo "== Pull images";           dc pull
+          echo "== Start data services";   dc up -d postgres redis-cache redis-queue
+          echo "== Run migrations";        dc run --rm --no-deps api npm run prisma:migrate:deploy
+          echo "== Start api + frontend";  dc up -d api frontend
+          echo "== Health checks"
+          if ! curl -fsS --retry 12 --retry-delay 5 --retry-connrefused "http://127.0.0.1:$API_PORT/api/v1/health/ready"; then
+            echo "::error::API health check failed. Last API logs:"; dc logs --tail 80 api; exit 1
+          fi
+          if ! curl -fsS -o /dev/null --retry 12 --retry-delay 5 --retry-connrefused "http://127.0.0.1:$PANEL_PORT/"; then
+            echo "::error::Panel health check failed. Last frontend logs:"; dc logs --tail 80 frontend; exit 1
+          fi
+          mv .release.env.next .release.env
+          echo "== Deployed"; dc ps
+          REMOTE

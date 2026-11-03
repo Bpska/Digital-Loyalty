@@ -10,6 +10,7 @@ export function PharmacyInvoicePrintModal({
   setPrintFormat,
   onGenerateNewBill,
   onPrintNow,
+  business = {},
 }) {
   if (!isOpen || !lastGeneratedBill) return null;
 
@@ -81,17 +82,14 @@ export function PharmacyInvoicePrintModal({
                 {/* Header */}
                 <div className="text-center pb-2.5 border-b border-dashed border-black/50">
                   <div className="font-black text-sm uppercase tracking-wider text-black">
-                    LOGISAAR HEALTHCARE & PHARMACY
+                    {business.name}
                   </div>
-                  <div className="text-[10px] text-slate-700">Retail Chemist & Druggist (24x7)</div>
-                  <div className="text-[10px] text-slate-700">Unit 4, Station Square, Bhubaneswar - 751001</div>
-                  <div className="text-[10px] text-slate-700">Ph: +91 674 291 4820 | Mob: +91 98765 43210</div>
-                  <div className="text-[10px] font-bold mt-1 text-black">
-                    DL: DL-20B/3142, DL-21B/3143
-                  </div>
-                  <div className="text-[10px] font-bold text-black">
-                    GSTIN: 21AABCS9821K1Z2
-                  </div>
+                  <div className="text-[10px] text-slate-700">{business.address}</div>
+                  {business.gstin && (
+                    <div className="text-[10px] font-bold text-black">
+                      GSTIN: {business.gstin}
+                    </div>
+                  )}
                 </div>
 
                 {/* Bill Meta */}
@@ -128,7 +126,7 @@ export function PharmacyInvoicePrintModal({
                     <div key={idx} className="mb-1.5 last:mb-0">
                       <div className="font-bold text-[10px] flex justify-between">
                         <span className="truncate max-w-[190px]">{item.name}</span>
-                        <span>₹{item.rate * item.qtyStrips}.00</span>
+                        <span>₹{(item.rate * item.qtyStrips).toFixed(2)}</span>
                       </div>
                       <div className="flex justify-between text-[9px] text-slate-700">
                         <span>B:{item.batchNo} • MRP:₹{item.mrp || item.rate}</span>
@@ -151,7 +149,7 @@ export function PharmacyInvoicePrintModal({
                   </div>
                   <div className="flex justify-between font-black text-xs pt-1 border-t border-dashed border-black/50">
                     <span>NET AMOUNT PAYABLE:</span>
-                    <span>₹{lastGeneratedBill.total}.00</span>
+                    <span>₹{Number(lastGeneratedBill.total).toFixed(2)}</span>
                   </div>
                   <div className="flex justify-between text-[9px] text-slate-700 pt-0.5">
                     <span>Tender Mode: {lastGeneratedBill.paymentMethod}</span>
@@ -163,9 +161,11 @@ export function PharmacyInvoicePrintModal({
 
                 {/* Schedule H Caution & Regulatory Stamp */}
                 <div className="pt-2 text-center text-[9px] text-slate-700 space-y-1">
-                  <div className="font-bold text-black border border-black/40 p-1 rounded">
-                    SCHEDULE H PRESCRIPTION DRUG - CAUTION: Not to be sold by retail without prescription of Registered Medical Practitioner.
-                  </div>
+                  {lastGeneratedBill.items.some((i) => i.requiresRx) && (
+                    <div className="font-bold text-black border border-black/40 p-1 rounded">
+                      PRESCRIPTION DRUG - CAUTION: Not to be sold by retail without prescription of Registered Medical Practitioner.
+                    </div>
+                  )}
                   <div className="pt-1 font-mono tracking-widest text-xs font-bold text-black">
                     ||| |||| || ||||| ||| ||||
                   </div>
@@ -178,12 +178,11 @@ export function PharmacyInvoicePrintModal({
               <div className="p-6 bg-white border border-slate-300 rounded-2xl text-slate-900 font-sans print:border-none print:p-0">
                 <div className="border-b-2 border-slate-900 pb-4 mb-4 flex justify-between items-start">
                   <div>
-                    <h2 className="text-xl font-black text-slate-900 tracking-tight">LOGISAAR HEALTHCARE & PHARMACY</h2>
-                    <p className="text-xs text-slate-600">Unit 4, Station Square, Bhubaneswar - 751001, Odisha</p>
-                    <p className="text-xs text-slate-600">Phone: +91 674 291 4820 | Mobile: +91 98765 43210</p>
-                    <p className="text-xs font-mono font-bold mt-1">
-                      DL: DL-20B/3142, DL-21B/3143 | GSTIN: 21AABCS9821K1Z2
-                    </p>
+                    <h2 className="text-xl font-black text-slate-900 tracking-tight">{business.name}</h2>
+                    <p className="text-xs text-slate-600">{business.address}</p>
+                    {business.gstin && (
+                      <p className="text-xs font-mono font-bold mt-1">GSTIN: {business.gstin}</p>
+                    )}
                   </div>
                   <div className="text-right">
                     <span className="inline-block px-3 py-1 bg-slate-900 text-white font-bold text-xs rounded uppercase tracking-wider mb-1">
@@ -253,7 +252,7 @@ export function PharmacyInvoicePrintModal({
                     </div>
                     <div className="flex justify-between border-t-2 border-slate-900 pt-1 font-bold text-sm">
                       <span>Grand Total:</span>
-                      <span className="font-mono text-teal-800 font-black">₹{lastGeneratedBill.total}.00</span>
+                      <span className="font-mono text-teal-800 font-black">₹{Number(lastGeneratedBill.total).toFixed(2)}</span>
                     </div>
                   </div>
                 </div>

@@ -1,7 +1,12 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
+import 'package:scanloyal_customer/core/cache/local_first_resource.dart';
 import 'package:scanloyal_customer/core/theme/app_theme.dart';
+import 'package:scanloyal_customer/features/dashboard/domain/dashboard_models.dart';
+import 'package:scanloyal_customer/features/dashboard/domain/dashboard_repository.dart';
+import 'package:scanloyal_customer/features/dashboard/presentation/dashboard_controller.dart';
 import 'package:scanloyal_customer/features/wallet/presentation/business_loyalty_card_detail_screen.dart';
 import 'package:scanloyal_customer/features/wallet/presentation/offline_wallet_screen.dart';
 import 'package:scanloyal_customer/features/wallet/presentation/points_history_screen.dart';
@@ -22,10 +27,38 @@ Widget _wrap(Widget child) {
     ],
   );
 
-  return MaterialApp.router(
-    theme: AppTheme.lightTheme,
-    routerConfig: router,
+  return ProviderScope(
+    overrides: [
+      dashboardRepositoryProvider.overrideWithValue(_EmptyDashboardRepository()),
+    ],
+    child: MaterialApp.router(
+      theme: AppTheme.lightTheme,
+      routerConfig: router,
+    ),
   );
+}
+
+/// Returns a dashboard with no wallets so WalletScreen shows its sample cards.
+final class _EmptyDashboardRepository implements DashboardRepository {
+  static const _empty = CustomerDashboard(
+    customerName: 'Test Customer',
+    wallets: [],
+    rewards: [],
+    coupons: [],
+    recentVisits: [],
+  );
+
+  @override
+  Future<CustomerDashboard> loadDashboard({bool forceRefresh = false}) async =>
+      _empty;
+
+  @override
+  Stream<ResourceState<CustomerDashboard>> watchDashboard({
+    bool forceRefresh = false,
+  }) =>
+      Stream.value(
+        const ResourceState(data: _empty, status: ResourceStatus.fresh),
+      );
 }
 
 void main() {

@@ -35,7 +35,13 @@ import {
   AlertTriangle,
   MessageSquare,
   Scale,
-  Monitor
+  Monitor,
+  Moon,
+  Wrench,
+  ShieldCheck,
+  DollarSign,
+  Image,
+  Tag
 } from 'lucide-react';
 
 // ── 1. CAFE BUSINESS PANEL (5 Exact Sections Requested) ──────────
@@ -436,8 +442,68 @@ export const RESTAURANT_SIDEBAR_GROUPS = [
 // ── 3. HOTEL PMS BUSINESS PANEL (6 Exact Sections Requested) ──────────
 export const HOTEL_SIDEBAR_GROUPS = [
   {
-    id: 'add-room',
-    title: '1. Add Room',
+    id: 'front-office',
+    title: '1. Front Office',
+    icon: Hotel,
+    items: [
+      {
+        id: 'hotel-dashboard',
+        label: 'Dashboard & Occupancy',
+        path: '/hotel/dashboard',
+        icon: LayoutDashboard,
+        permission: 'hotel:view'
+      },
+      {
+        id: 'hotel-today',
+        label: 'Front Desk Today',
+        path: '/hotel/front-desk/today',
+        icon: ClipboardCheck,
+        badgeKey: 'hotelPending',
+        badgeVariant: 'amber',
+        permission: 'hotel:front-desk'
+      },
+      {
+        id: 'hotel-frontdesk',
+        label: 'Front Desk & Rooms Grid',
+        path: '/hotel/front-desk',
+        icon: Hotel,
+        permission: 'hotel:front-desk'
+      },
+      {
+        id: 'hotel-bookings',
+        label: 'Booking List',
+        path: '/hotel/bookings',
+        icon: BedDouble,
+        permission: 'hotel:bookings'
+      },
+      {
+        id: 'hotel-tapechart',
+        label: 'Room Tape Chart',
+        path: '/hotel/tape-chart',
+        icon: Sliders,
+        permission: 'hotel:front-desk'
+      },
+      {
+        id: 'hotel-inbox',
+        label: 'Guest Inbox & Chat',
+        path: '/hotel/inbox',
+        icon: MessageSquare,
+        badgeKey: 'hotelInboxUnread',
+        badgeVariant: 'teal',
+        permission: 'hotel:inbox'
+      },
+      {
+        id: 'hotel-kyc-police',
+        label: 'e-KYC & Police Register',
+        path: '/hotel/kyc-compliance',
+        icon: ShieldCheck,
+        permission: 'hotel:kyc'
+      }
+    ]
+  },
+  {
+    id: 'rooms-inventory',
+    title: '2. Rooms',
     icon: BedDouble,
     items: [
       {
@@ -455,63 +521,75 @@ export const HOTEL_SIDEBAR_GROUPS = [
         permission: 'hotel:manage'
       },
       {
-        id: 'hotel-tapechart',
-        label: 'Room Tape Chart',
-        path: '/hotel/tape-chart',
-        icon: Sliders,
-        permission: 'hotel:front-desk'
-      },
-      {
         id: 'hotel-housekeeping',
         label: 'Housekeeping Board',
         path: '/hotel/housekeeping',
         icon: Sparkles,
         permission: 'hotel:housekeeping'
+      },
+      {
+        id: 'hotel-maintenance',
+        label: 'Maintenance & OOO',
+        path: '/hotel/operations/maintenance',
+        icon: Wrench,
+        permission: 'hotel:maintenance'
       }
     ]
   },
   {
-    id: 'booking-list',
-    title: '2. Booking List',
-    icon: CalendarDays,
+    id: 'rates-growth',
+    title: '3. Rates & Growth',
+    icon: TrendingUp,
     items: [
       {
-        id: 'hotel-bookings',
-        label: 'Booking List',
-        path: '/hotel/bookings',
-        icon: BedDouble,
-        permission: 'hotel:bookings'
+        id: 'hotel-rates',
+        label: 'Rates & Availability Calendar',
+        path: '/hotel/rates-availability',
+        icon: CalendarDays,
+        permission: 'hotel:rates'
       },
       {
-        id: 'hotel-frontdesk',
-        label: 'Front Desk & Rooms Grid',
-        path: '/hotel/front-desk',
-        icon: Hotel,
-        permission: 'hotel:front-desk'
+        id: 'hotel-bulk-rates',
+        label: 'Advance / Bulk Rates Update',
+        path: '/hotel/rates/bulk-update',
+        icon: Sliders,
+        permission: 'hotel:rates'
       },
       {
-        id: 'hotel-today',
-        label: 'Front Desk Today',
-        path: '/hotel/front-desk/today',
-        icon: ClipboardCheck,
-        badgeKey: 'hotelPending',
-        badgeVariant: 'amber',
-        permission: 'hotel:front-desk'
+        id: 'hotel-promotions',
+        label: 'Offers & Coupons',
+        path: '/hotel/promotions',
+        icon: Tag,
+        permission: 'hotel:rates'
+      },
+      {
+        id: 'hotel-restrictions',
+        label: 'Restrictions & Stop-Sell',
+        path: '/hotel/restrictions',
+        icon: AlertTriangle,
+        permission: 'hotel:rates'
+      },
+      {
+        id: 'hotel-storefront',
+        label: 'Storefront & Photos',
+        path: '/hotel/storefront',
+        icon: Image,
+        permission: 'hotel:manage'
+      },
+      {
+        id: 'hotel-extra-pax',
+        label: 'Extra Pax & Add-ons',
+        path: '/hotel/hourly-stays',
+        icon: Users,
+        permission: 'hotel:manage'
       }
     ]
   },
   {
-    id: 'hotel-loyalty',
-    title: '3. Loyalty',
-    icon: Award,
+    id: 'guests-loyalty',
+    title: '4. Guests',
+    icon: Users,
     items: [
-      {
-        id: 'customers-loyalty',
-        label: 'VIP Guest Loyalty Tiers',
-        path: '/customers/loyalty',
-        icon: Award,
-        permission: 'customers:view'
-      },
       {
         id: 'customers-dir',
         label: 'Guest Directory',
@@ -520,17 +598,31 @@ export const HOTEL_SIDEBAR_GROUPS = [
         permission: 'customers:view'
       },
       {
+        id: 'customers-loyalty',
+        label: 'VIP Guest Loyalty Tiers',
+        path: '/customers/loyalty',
+        icon: Award,
+        permission: 'customers:view'
+      },
+      {
         id: 'loyalty-settings',
         label: 'Loyalty Rewards Config',
         path: '/loyalty/settings',
         icon: Ticket,
         permission: 'loyalty:manage'
+      },
+      {
+        id: 'hotel-reviews',
+        label: 'Guest Reviews & Reputation',
+        path: '/hotel/reviews',
+        icon: Sparkles,
+        permission: 'hotel:reviews'
       }
     ]
   },
   {
-    id: 'hotel-bill',
-    title: '4. Bill',
+    id: 'billing-backoffice',
+    title: '5. Billing & Back Office',
     icon: Receipt,
     items: [
       {
@@ -553,27 +645,41 @@ export const HOTEL_SIDEBAR_GROUPS = [
         path: '/billing/invoices',
         icon: FileText,
         permission: 'billing:invoices'
-      }
-    ]
-  },
-  {
-    id: 'feature-booking',
-    title: '5. Feature Booking',
-    icon: Sparkles,
-    items: [
-      {
-        id: 'hotel-rates',
-        label: 'Rates & Availability Calendar',
-        path: '/hotel/rates-availability',
-        icon: CalendarDays,
-        permission: 'hotel:rates'
       },
       {
-        id: 'hotel-bulk-rates',
-        label: 'Advance / Bulk Rates Update',
-        path: '/hotel/rates/bulk-update',
-        icon: Sliders,
-        permission: 'hotel:rates'
+        id: 'hotel-payouts',
+        label: 'Payouts & Commission Ledger',
+        path: '/hotel/payouts',
+        icon: DollarSign,
+        permission: 'hotel:payouts'
+      },
+      {
+        id: 'hotel-disputes',
+        label: 'Disputes & Damage Claims',
+        path: '/hotel/disputes',
+        icon: Scale,
+        permission: 'hotel:disputes'
+      },
+      {
+        id: 'hotel-night-audit',
+        label: 'Night Audit & Day-End Close',
+        path: '/hotel/operations/night-audit',
+        icon: Moon,
+        permission: 'hotel:night_audit'
+      },
+      {
+        id: 'hotel-shift-handover',
+        label: 'Shift Handover & Cash Float',
+        path: '/hotel/operations/shift-handover',
+        icon: Clock,
+        permission: 'hotel:shift_handover'
+      },
+      {
+        id: 'hotel-expenses',
+        label: 'Hotel Operational Expenses',
+        path: '/hotel/operations/expenses',
+        icon: Receipt,
+        permission: 'hotel:expenses'
       },
       {
         id: 'hotel-performance',
@@ -597,8 +703,15 @@ export const HOTEL_SIDEBAR_GROUPS = [
         permission: 'hotel:manage'
       },
       {
+        id: 'hotel-staff-roles',
+        label: 'Staff Roles & Permission Matrix',
+        path: '/hotel/settings/staff-roles',
+        icon: ShieldCheck,
+        permission: 'settings:manage'
+      },
+      {
         id: 'settings-staff',
-        label: 'Staff & Roles Matrix',
+        label: 'Staff Directory',
         path: '/settings/staff',
         icon: Shield,
         permission: 'settings:manage'
@@ -1282,48 +1395,6 @@ export const OWN_CUSTOM_SIDEBAR_GROUPS = [
 
 // ── 9. GRANULAR FEATURES REGISTRY & CUSTOM SIDEBAR COMPOSER ───────
 export const ALL_CUSTOM_FEATURES = [
-  // ── Hotel & PMS Features ──
-  {
-    id: 'hotel-rooms',
-    name: '1. Add Room & Room Types',
-    category: 'Hotel & PMS',
-    path: '/hotel/rooms',
-    icon: BedDouble,
-    description: 'Configure room types, tariffs, amenities, inventory units, and bed specifications.'
-  },
-  {
-    id: 'hotel-tape-chart',
-    name: '2. Live Room Tape Chart & Front Desk',
-    category: 'Hotel & PMS',
-    path: '/hotel/front-desk',
-    icon: CalendarDays,
-    description: 'Real-time room occupancy grid matrix, 45-second guest check-in, and folio records.'
-  },
-  {
-    id: 'hotel-bookings',
-    name: '3. Booking List & Reservations',
-    category: 'Hotel & PMS',
-    path: '/hotel/bookings',
-    icon: ClipboardCheck,
-    description: 'Manage guest reservations, advance booking list, check-in dates, and guest status.'
-  },
-  {
-    id: 'hotel-folios',
-    name: '4. Hotel Bill & Room Folios',
-    category: 'Hotel & PMS',
-    path: '/hotel/folios',
-    icon: Receipt,
-    description: 'Consolidated guest billing, dining room service charges, split bills, and folio checkout.'
-  },
-  {
-    id: 'hotel-rates',
-    name: '5. Future Booking Rates & Availability',
-    category: 'Hotel & PMS',
-    path: '/hotel/rates',
-    icon: TrendingUp,
-    description: 'Dynamic seasonal rates, future calendar availability, and blackout date management.'
-  },
-
   // ── Restaurant & Dining Features ──
   {
     id: 'rest-tables',
@@ -1655,8 +1726,7 @@ export function getCustomSidebarGroups(selectedFeatureIds = getStoredCustomFeatu
   );
 
   const categoriesOrder = [
-    'Hotel & PMS',
-    'Restaurant & Dining',
+        'Restaurant & Dining',
     'POS & Billing',
     'Inventory & Stocks',
     'Kirana & Supermarket',
@@ -1720,9 +1790,9 @@ export const INDUSTRY_PANELS = {
   HOTEL: {
     id: 'HOTEL',
     label: 'Hotel PMS Panel',
-    shortLabel: 'Hotel PMS',
-    badge: '🏨 Hotel PMS',
-    color: 'indigo',
+    shortLabel: 'Hotel',
+    badge: '🏨 Hotel PMS Panel',
+    color: 'teal',
     icon: Hotel
   },
   PHARMACY: {

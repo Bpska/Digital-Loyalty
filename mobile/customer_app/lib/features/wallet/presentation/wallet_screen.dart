@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import 'package:intl/intl.dart';
 import 'package:scanloyal_customer/core/theme/app_colors.dart';
 import 'package:scanloyal_customer/core/theme/app_radius.dart';
 import 'package:scanloyal_customer/core/theme/app_shadows.dart';
@@ -296,7 +297,7 @@ class _WalletScreenState extends ConsumerState<WalletScreen> {
                 textBaseline: TextBaseline.alphabetic,
                 children: [
                   Text(
-                    totalPoints.toString(),
+                    NumberFormat.decimalPattern('en_IN').format(totalPoints),
                     style: AppTypography.displayLarge.copyWith(
                       color: Colors.white,
                       fontWeight: FontWeight.w800,

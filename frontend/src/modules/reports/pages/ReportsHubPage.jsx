@@ -171,7 +171,6 @@ export default function ReportsHubPage() {
           <div className="flex items-center gap-1.5 bg-slate-100 p-1 rounded-lg text-xs font-semibold overflow-x-auto">
             {[
               { id: 'financial', label: 'Financial & Tax', icon: Landmark },
-              { id: 'hotel', label: 'Hotel PMS', icon: Hotel },
               { id: 'restaurant', label: 'F&B Kitchen', icon: UtensilsCrossed },
               { id: 'pharmacy', label: 'Pharmacy & OPD', icon: Pill },
             ].map((tab) => {

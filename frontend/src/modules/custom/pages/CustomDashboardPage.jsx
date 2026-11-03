@@ -1,55 +1,32 @@
-import React, { useState, useEffect, useCallback, useMemo } from 'react';
-import { useNavigate, Link } from 'react-router-dom';
+import React, { useState, useCallback, useMemo } from 'react';
+import { Link } from 'react-router-dom';
 import {
   Sliders,
   Hotel,
   UtensilsCrossed,
-  Coffee,
-  ShoppingBag,
   Store,
-  Pill,
   CreditCard,
   Boxes,
   Award,
-  BarChart3,
-  Settings,
   CheckCircle2,
   Check,
-  ArrowRight,
   Sparkles,
-  Layers,
-  LayoutDashboard,
-  ShieldCheck,
-  RefreshCw,
-  PlusCircle,
-  CalendarDays,
-  FileText,
-  Users,
-  ChefHat,
-  Ticket,
-  Truck,
-  AlertTriangle,
   Stethoscope,
-  Receipt,
   Crosshair,
   MapPin,
   Save,
   Building2,
   Search,
-  Filter,
-  CheckSquare,
-  Square
+  Filter
 } from 'lucide-react';
 import { useAuthStore } from '@/shared/store/authStore';
 import { useMockSessionStore } from '@/shared/store/mockSessionStore';
 import {
   ALL_CUSTOM_FEATURES,
-  DEFAULT_CUSTOM_FEATURE_IDS,
   getStoredCustomFeatures
 } from '@/config/sidebarConfig';
 
 export default function CustomDashboardPage() {
-  const navigate = useNavigate();
   const { user } = useAuthStore();
   const { getActiveBranch } = useMockSessionStore();
   const activeBranch = getActiveBranch();
@@ -62,7 +39,7 @@ export default function CustomDashboardPage() {
         if (saved) return JSON.parse(saved).shopName || '';
       } catch (_) {}
     }
-    return user?.business?.name || (user?.name ? `${user?.name}'s Custom Store` : 'My Custom Store');
+    return user?.business?.name || '';
   });
 
   const [shopType, setShopType] = useState(() => {
@@ -92,7 +69,7 @@ export default function CustomDashboardPage() {
         if (saved) return JSON.parse(saved).shopLocation || '';
       } catch (_) {}
     }
-    return activeBranch?.city || 'Bhubaneswar, Odisha';
+    return activeBranch?.city || '';
   });
 
   const [locating, setLocating] = useState(false);
@@ -154,7 +131,7 @@ export default function CustomDashboardPage() {
   const handleSaveShopDetails = (e) => {
     if (e) e.preventDefault();
     const details = {
-      shopName: shopName.trim() || 'My Custom Store',
+      shopName: shopName.trim() || user?.business?.name || '',
       shopType,
       description: description.trim(),
       shopLocation: shopLocation.trim()
@@ -254,11 +231,11 @@ export default function CustomDashboardPage() {
               then check the exact features you want below. <strong>Only the features you check will show in your left sidebar.</strong>
             </p>
             <div className="flex flex-wrap items-center gap-2 pt-2 text-xs text-slate-400">
-              <span className="font-semibold text-white">{shopName}</span>
+              <span className="font-semibold text-white">{shopName || 'Not set'}</span>
               <span>•</span>
               <span>Type: <strong className="text-slate-200">{shopType}</strong></span>
               <span>•</span>
-              <span>Location: <strong className="text-slate-200">{shopLocation}</strong></span>
+              <span>Location: <strong className="text-slate-200">{shopLocation || 'Not set'}</strong></span>
             </div>
           </div>
 
@@ -290,7 +267,7 @@ export default function CustomDashboardPage() {
             </div>
             <div>
               <div className="font-extrabold text-sm">Store Details Saved Successfully!</div>
-              <div className="text-[11px] text-emerald-700 font-medium">Your store name, type, description, and location are saved in your business profile.</div>
+              <div className="text-[11px] text-emerald-700 font-medium">Your store name, type, description, and location are saved in this browser.</div>
             </div>
           </div>
           <span className="text-[10px] bg-emerald-100 text-emerald-800 px-2.5 py-1 rounded-full font-bold">Step 1 Saved</span>
@@ -468,7 +445,7 @@ export default function CustomDashboardPage() {
               onClick={() => handleSelectAll(true)}
               className="px-3 py-1.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold transition-all"
             >
-              Select All (33)
+              Select All ({ALL_CUSTOM_FEATURES.length})
             </button>
             <button
               type="button"
