@@ -1,6 +1,87 @@
 import React, { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { staffRolesMatrix } from '../data/settingsMockData';
+const staffRolesMatrix = [
+  {
+    id: 'role_admin',
+    title: 'Proprietor / Admin',
+    badge: 'Superuser',
+    userCount: 1,
+    permissions: {
+      billingCreate: true,
+      billingVoid: true,
+      applyDiscount: true,
+      inventoryAdjust: true,
+      purchaseApprove: true,
+      viewReports: true,
+      modifySettings: true,
+      auditAccess: true
+    }
+  },
+  {
+    id: 'role_manager',
+    title: 'Store Manager',
+    badge: 'Shift Lead',
+    userCount: 2,
+    permissions: {
+      billingCreate: true,
+      billingVoid: true,
+      applyDiscount: true,
+      inventoryAdjust: true,
+      purchaseApprove: true,
+      viewReports: true,
+      modifySettings: false,
+      auditAccess: true
+    }
+  },
+  {
+    id: 'role_cashier',
+    title: 'Cashier',
+    badge: 'Terminal Bound',
+    userCount: 4,
+    permissions: {
+      billingCreate: true,
+      billingVoid: false,
+      applyDiscount: false,
+      inventoryAdjust: false,
+      purchaseApprove: false,
+      viewReports: false,
+      modifySettings: false,
+      auditAccess: false
+    }
+  },
+  {
+    id: 'role_pharmacist',
+    title: 'Pharmacist',
+    badge: 'Licensed',
+    userCount: 2,
+    permissions: {
+      billingCreate: true,
+      billingVoid: false,
+      applyDiscount: true,
+      inventoryAdjust: true,
+      purchaseApprove: false,
+      viewReports: false,
+      modifySettings: false,
+      auditAccess: false
+    }
+  },
+  {
+    id: 'role_captain',
+    title: 'Captain / Waiter',
+    badge: 'F&B Mobile',
+    userCount: 5,
+    permissions: {
+      billingCreate: true,
+      billingVoid: false,
+      applyDiscount: false,
+      inventoryAdjust: false,
+      purchaseApprove: false,
+      viewReports: false,
+      modifySettings: false,
+      auditAccess: false
+    }
+  }
+];
 import { settingsApi } from '@/modules/settings/api/settingsApi';
 import {
   Users,
