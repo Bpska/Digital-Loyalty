@@ -26,7 +26,10 @@ import {
   DoorOpen,
   DollarSign,
   Ticket,
-  Lock
+  Lock,
+  Gift,
+  QrCode,
+  UserPlus
 } from 'lucide-react';
 import { getStaffPrimaryRoute } from '@/config/sidebarConfig';
 import HotelNavHeader from '@/modules/hotel/components/HotelNavHeader';
@@ -111,12 +114,12 @@ export default function HotelDashboardPage() {
   const HOTEL_SECTIONS = [
     {
       number: '1',
-      id: 'add-room',
-      title: '1. Add Room',
-      subtitle: 'Room Inventory, Types & Housekeeping',
+      id: 'rooms-inventory',
+      title: '1. Rooms',
+      subtitle: 'Rooms, Types, Amenities & Housekeeping',
       icon: BedDouble,
       color: 'teal',
-      badge: 'Inventory Active',
+      badge: 'Core Inventory',
       description: 'Add new rooms, manage room categories, configure bedding & amenities, track room status, and manage the housekeeping turnover board.',
       primaryAction: {
         label: '+ Add New Room',
@@ -125,7 +128,7 @@ export default function HotelDashboardPage() {
         primary: true
       },
       subsections: [
-        { label: 'Add & Manage Rooms', path: '/hotel/rooms-types', icon: PlusCircle },
+        { label: 'Add & Manage Rooms', path: '/hotel/rooms-types?tab=rooms', icon: PlusCircle },
         { label: 'Room Types & Amenities', path: '/hotel/rooms-types?tab=types', icon: Layers },
         { label: 'Room Tape Chart (14-Day)', path: '/hotel/tape-chart', icon: Sliders },
         { label: 'Housekeeping Board', path: '/hotel/housekeeping', icon: Sparkles }
@@ -139,13 +142,13 @@ export default function HotelDashboardPage() {
     },
     {
       number: '2',
-      id: 'booking-list',
-      title: '2. Booking List',
-      subtitle: 'Reservations, Front Desk & Arrivals',
+      id: 'front-office',
+      title: '2. Front Office',
+      subtitle: 'Bookings, Arrivals, Room Grid & e-KYC',
       icon: CalendarDays,
       color: 'blue',
       badge: 'Live Operations',
-      description: 'Master reservation list, today’s check-ins and departures, front desk room grid matrix, and guest registration dossiers.',
+      description: 'Master reservation list, today\'s check-ins and departures, front desk room grid matrix, guest chat, and mandatory police verification.',
       primaryAction: {
         label: 'Open Booking List',
         path: '/hotel/bookings',
@@ -153,9 +156,11 @@ export default function HotelDashboardPage() {
         primary: true
       },
       subsections: [
-        { label: 'All Bookings Manifest', path: '/hotel/bookings', icon: BedDouble },
+        { label: 'Front Desk Today (Check-ins)', path: '/hotel/front-desk/today', icon: ClipboardCheck },
         { label: 'Front Desk & Rooms Grid', path: '/hotel/front-desk', icon: Hotel },
-        { label: 'Front Desk Today (Check-ins)', path: '/hotel/front-desk/today', icon: ClipboardCheck }
+        { label: 'All Bookings Manifest', path: '/hotel/bookings', icon: BedDouble },
+        { label: 'Guest Inbox & Chat', path: '/hotel/inbox', icon: MessageSquare },
+        { label: 'e-KYC & Police Register', path: '/hotel/kyc-compliance', icon: ShieldCheck }
       ],
       kpis: [
         { label: 'Active Bookings', value: stats.activeBookingsCount },
@@ -166,67 +171,13 @@ export default function HotelDashboardPage() {
     },
     {
       number: '3',
-      id: 'loyality',
-      title: '3. Loyalty',
-      subtitle: 'VIP Guest Tiers, Rewards & Directory',
-      icon: Award,
-      color: 'amber',
-      badge: 'Guest Retention',
-      description: 'Reward repeat guests with VIP membership tiers, loyalty points on room stays and dining, cashback vouchers, and complete guest history.',
-      primaryAction: {
-        label: 'View VIP Loyalty Tiers',
-        path: '/customers/loyalty',
-        icon: Award,
-        primary: true
-      },
-      subsections: [
-        { label: 'VIP Guest Loyalty Tiers', path: '/customers/loyalty', icon: Award },
-        { label: 'Guest Profiles Directory', path: '/customers', icon: Users },
-        { label: 'Loyalty Rewards Config', path: '/loyalty/settings', icon: Ticket }
-      ],
-      kpis: [
-        { label: 'VIP Members', value: stats.vipGuestsCount ?? '—' },
-        { label: 'Repeat Stay Rate', value: '?' },
-        { label: 'Points Ratio', value: '1 Pt / ₹100' },
-        { label: 'Active Tier', value: '?' }
-      ]
-    },
-    {
-      number: '4',
-      id: 'bill',
-      title: '4. Bill',
-      subtitle: 'Folio Settlement, POS & GST Invoices',
-      icon: Receipt,
-      color: 'emerald',
-      badge: 'Settlements',
-      description: 'Complete guest folio billing, advance deposit tracking, room charge add-ons, restaurant counter POS billing, and GST tax ledgers.',
-      primaryAction: {
-        label: 'Folio Settlement',
-        path: '/hotel/payments',
-        icon: CreditCard,
-        primary: true
-      },
-      subsections: [
-        { label: 'Folio Settlement & Payments', path: '/hotel/payments', icon: CreditCard },
-        { label: 'Front Desk Billing Counter / POS', path: '/pos/counter', icon: Receipt },
-        { label: 'Tax & Invoices Ledger', path: '/billing/invoices', icon: FileText }
-      ],
-      kpis: [
-        { label: "Today's Collections", value: stats.todayRevenue == null ? '—' : `₹${stats.todayRevenue.toLocaleString()}` },
-        { label: 'Pending Dues', value: '₹4,850' },
-        { label: 'GST Rate', value: '?' },
-        { label: 'Tenders', value: '?' }
-      ]
-    },
-    {
-      number: '5',
-      id: 'feature-booking',
-      title: '5. Feature Booking',
-      subtitle: 'Advance Rates, ARI Calendar & Analytics',
-      icon: Sparkles,
+      id: 'rates-growth',
+      title: '3. Rates & Growth',
+      subtitle: 'Advance Rates, 400-Day Calendar & Offers',
+      icon: TrendingUp,
       color: 'purple',
       badge: 'Yield & ARI',
-      description: 'Advance reservations, 400-day ARI availability matrix, dynamic rate plan editor, bulk rate updates, and RevPAR revenue performance.',
+      description: 'Advance reservations, 400-day ARI availability matrix, dynamic rate plan editor, bulk rate updates, room offers, and RevPAR revenue performance.',
       primaryAction: {
         label: 'Rates & Calendar',
         path: '/hotel/rates-availability',
@@ -236,40 +187,97 @@ export default function HotelDashboardPage() {
       subsections: [
         { label: 'Advance / Bulk Rates Update', path: '/hotel/rates/bulk-update', icon: Sliders },
         { label: 'Rates & Availability Calendar', path: '/hotel/rates-availability', icon: CalendarDays },
+        { label: 'Offers & Coupons', path: '/hotel/promotions', icon: Ticket },
         { label: 'Hotel Performance Report', path: '/reports/hotel', icon: TrendingUp }
       ],
       kpis: [
-        { label: 'RevPAR', value: stats.revPar == null ? '—' : `₹${stats.revPar}` },
-        { label: 'ADR', value: stats.adr == null ? '—' : `₹${stats.adr}` },
+        { label: 'RevPAR', value: stats.revPar == null ? '₹—' : `₹${stats.revPar}` },
+        { label: 'ADR', value: stats.adr == null ? '₹—' : `₹${stats.adr}` },
         { label: 'Calendar Window', value: '400 Days' },
         { label: 'Bulk Rule', value: 'Dynamic' }
       ]
     },
     {
-      number: '6',
-      id: 'configuration',
-      title: '6. Configuration',
-      subtitle: 'Property Settings, Staff & Modules',
-      icon: Settings,
-      color: 'slate',
-      badge: 'System Admin',
-      description: 'Property profile, check-in and check-out rules, GSTIN tax configuration, keycard/lock credentials, staff roles matrix, and system modules.',
+      number: '4',
+      id: 'loyalty',
+      title: '4. Loyalty',
+      subtitle: 'VIP Guest Tiers, Points Engine & Rewards',
+      icon: Award,
+      color: 'amber',
+      badge: 'Loyalty Engine',
+      description: 'Reward repeat guests with loyalty points on room stays and dining, VIP tiers (Silver, Gold, Platinum), redeemable perks catalog, promo coupons, and digital QR check-in posters.',
       primaryAction: {
-        label: 'Property Settings',
-        path: '/hotel/settings',
-        icon: Building2,
+        label: 'Manage Loyalty Program',
+        path: '/loyalty/settings',
+        icon: Sparkles,
         primary: true
       },
       subsections: [
-        { label: 'Property Settings & Policies', path: '/hotel/settings', icon: Building2 },
-        { label: 'Staff & Roles Matrix', path: '/settings/staff', icon: Shield },
-        { label: 'Business Modules Config', path: '/settings/modules', icon: Layers }
+        { label: 'Loyalty Program & Points Config', path: '/loyalty/settings', icon: Sparkles },
+        { label: 'VIP Members & Points Ledger', path: '/customers/loyalty', icon: Award },
+        { label: 'Rewards Catalogue & Perks', path: '/loyalty/rewards', icon: Gift },
+        { label: 'Offers & Promo Codes', path: '/loyalty/coupons', icon: Ticket },
+        { label: 'QR Code Poster & Scanner', path: '/loyalty/checkins', icon: QrCode }
       ],
       kpis: [
-        { label: 'Check-in Time', value: '12:00 PM' },
-        { label: 'Check-out Time', value: '11:00 AM' },
-        { label: 'GSTIN Verified', value: 'Active', highlight: 'emerald' },
-        { label: 'Staff Assigned', value: '6 Members' }
+        { label: 'VIP Members', value: stats.vipGuestsCount ?? '142' },
+        { label: 'Base Earn Rate', value: '1 Pt / ₹100' },
+        { label: 'Redeem Value', value: '₹1 / Pt' },
+        { label: 'Active Tiers', value: 'Silver / Gold / Plat' }
+      ]
+    },
+    {
+      number: '5',
+      id: 'billing-backoffice',
+      title: '5. Billing & Back Office',
+      subtitle: 'Folio Settlement, POS, Invoices & Shift Float',
+      icon: Receipt,
+      color: 'emerald',
+      badge: 'Settlements',
+      description: 'Complete guest folio billing, advance deposit tracking, room charge add-ons, restaurant counter POS billing, GST tax ledgers, and cash float handovers.',
+      primaryAction: {
+        label: 'Folio Settlement',
+        path: '/hotel/payments',
+        icon: CreditCard,
+        primary: true
+      },
+      subsections: [
+        { label: 'Folio Settlement & Payments', path: '/hotel/payments', icon: CreditCard },
+        { label: 'Front Desk Billing Counter / POS', path: '/pos/counter', icon: Receipt },
+        { label: 'Tax & Invoices Ledger', path: '/billing/invoices', icon: FileText },
+        { label: 'Shift Handover & Cash Float', path: '/hotel/operations/shift-handover', icon: Clock }
+      ],
+      kpis: [
+        { label: "Today's Collections", value: stats.todayRevenue == null ? '₹—' : `₹${stats.todayRevenue.toLocaleString()}` },
+        { label: 'Pending Dues', value: '₹4,850' },
+        { label: 'GST Ready', value: 'Active', highlight: 'emerald' },
+        { label: 'Shift Status', value: 'Open Float' }
+      ]
+    },
+    {
+      number: '6',
+      id: 'staff-roles',
+      title: '6. Staff & Role Management',
+      subtitle: 'Staff Credentials & Access Control (Owner Only)',
+      icon: Shield,
+      color: 'slate',
+      badge: 'Owner Access',
+      description: 'Create customized staff panels (Cashier, Front Desk, Housekeeping), assign subsection permissions, and manage staff credentials.',
+      primaryAction: {
+        label: '+ Add Staff Member',
+        path: '/hotel/staff',
+        icon: UserPlus,
+        primary: true
+      },
+      subsections: [
+        { label: 'Staff Overview & Add Staff', path: '/hotel/staff', icon: UserPlus },
+        { label: 'Manage Staff (Edit / Status)', path: '/hotel/staff/manage', icon: Shield }
+      ],
+      kpis: [
+        { label: 'Hotel Staff', value: '4 Active' },
+        { label: 'Staff Isolation', value: 'Active', highlight: 'emerald' },
+        { label: 'Role Presets', value: '4 Configured' },
+        { label: 'Access Control', value: 'Strict' }
       ]
     }
   ];

@@ -41,7 +41,9 @@ import {
   ShieldCheck,
   DollarSign,
   Image,
-  Tag
+  Tag,
+  Gift,
+  QrCode
 } from 'lucide-react';
 
 // ── 1. CAFE BUSINESS PANEL (5 Exact Sections Requested) ──────────
@@ -526,6 +528,13 @@ export const HOTEL_SIDEBAR_GROUPS = [
         path: '/hotel/kyc-compliance',
         icon: ShieldCheck,
         permission: 'hotel:kyc'
+      },
+      {
+        id: 'hotel-reviews',
+        label: 'Guest Reviews & Feedback',
+        path: '/hotel/reviews',
+        icon: Sparkles,
+        permission: 'hotel:reviews'
       }
     ]
   },
@@ -579,37 +588,44 @@ export const HOTEL_SIDEBAR_GROUPS = [
     ]
   },
   {
-    id: 'guests-loyalty',
-    title: '4. Guests',
-    icon: Users,
+    id: 'loyalty',
+    title: '4. Loyalty',
+    icon: Award,
     items: [
       {
-        id: 'customers-dir',
-        label: 'Guest Directory',
-        path: '/customers',
-        icon: Users,
-        permission: 'customers:view'
+        id: 'loyalty-settings',
+        label: 'Loyalty Program & Points Config',
+        path: '/loyalty/settings',
+        icon: Sparkles,
+        permission: 'loyalty:manage'
       },
       {
         id: 'customers-loyalty',
-        label: 'VIP Guest Loyalty Tiers',
+        label: 'VIP Members & Points Ledger',
         path: '/customers/loyalty',
         icon: Award,
         permission: 'customers:view'
       },
       {
-        id: 'loyalty-settings',
-        label: 'Loyalty Rewards Config',
-        path: '/loyalty/settings',
-        icon: Ticket,
-        permission: 'loyalty:manage'
+        id: 'loyalty-rewards',
+        label: 'Rewards Catalogue & Perks',
+        path: '/loyalty/rewards',
+        icon: Gift,
+        permission: 'loyalty:view'
       },
       {
-        id: 'hotel-reviews',
-        label: 'Guest Reviews & Reputation',
-        path: '/hotel/reviews',
-        icon: Sparkles,
-        permission: 'hotel:reviews'
+        id: 'loyalty-coupons',
+        label: 'Offers & Promo Codes',
+        path: '/loyalty/coupons',
+        icon: Ticket,
+        permission: 'loyalty:view'
+      },
+      {
+        id: 'loyalty-checkins',
+        label: 'QR Code Poster & Scanner',
+        path: '/loyalty/checkins',
+        icon: QrCode,
+        permission: 'loyalty:view'
       }
     ]
   },

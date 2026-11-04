@@ -79,6 +79,10 @@ export default function AppShell() {
         pathname === '/dashboard/business' ||
         pathname === '/inventory/categories' ||
         pathname === '/hotel' ||
+        pathname === '/hotel/staff' ||
+        pathname === '/hotel/staff/manage' ||
+        pathname === '/settings/staff' ||
+        pathname.startsWith('/settings/') ||
         (pathname === '/hotel/dashboard' && !activeStaffPanel.allowedSections?.includes('hotel-dashboard'));
 
       if (isBlockedRoute) {

@@ -81,7 +81,8 @@ export const HOTEL_AVAILABLE_SECTIONS = [
       { id: 'hotel-frontdesk', label: 'Front Desk & Rooms Grid', path: '/hotel/front-desk', desc: 'Visual room tape chart & assignment grid' },
       { id: 'hotel-bookings', label: 'Booking List', path: '/hotel/bookings', desc: 'All past, present & advance reservation folios' },
       { id: 'hotel-inbox', label: 'Guest Inbox & Chat', path: '/hotel/inbox', desc: 'Direct guest inquiries & automated concierge' },
-      { id: 'hotel-kyc-police', label: 'e-KYC & Police Register', path: '/hotel/kyc-compliance', desc: 'ID proof capture & mandatory police register' }
+      { id: 'hotel-kyc-police', label: 'e-KYC & Police Register', path: '/hotel/kyc-compliance', desc: 'ID proof capture & mandatory police register' },
+      { id: 'hotel-reviews', label: 'Guest Reviews & Feedback', path: '/hotel/reviews', desc: 'Guest ratings, feedback replies & sentiment' }
     ]
   },
   {
@@ -100,16 +101,17 @@ export const HOTEL_AVAILABLE_SECTIONS = [
     ]
   },
   {
-    groupId: 'guests-loyalty',
-    groupTitle: '4. Guests & Loyalty',
-    groupIcon: Users,
-    badgeColor: 'border-purple-200 bg-purple-50 text-purple-800',
-    description: 'Guest profile database, VIP tier rewards, coin multiplier & review feedback.',
+    groupId: 'loyalty',
+    groupTitle: '4. Loyalty',
+    groupIcon: Award,
+    badgeColor: 'border-amber-200 bg-amber-50 text-amber-800',
+    description: 'Points engine, VIP tier thresholds, rewards catalogue, discount coupons & QR check-in posters.',
     items: [
-      { id: 'customers-dir', label: 'Guest Directory', path: '/customers', desc: 'Guest CRM, total stays, spend history & contact' },
-      { id: 'customers-loyalty', label: 'VIP Guest Loyalty Tiers', path: '/customers/loyalty', desc: 'Silver, Gold & Platinum membership tiers' },
-      { id: 'loyalty-settings', label: 'Loyalty Rewards Config', path: '/loyalty/settings', desc: 'Earn & burn loyalty points rules' },
-      { id: 'hotel-reviews', label: 'Guest Reviews & Reputation', path: '/hotel/reviews', desc: 'Guest ratings, feedback replies & sentiment' }
+      { id: 'loyalty-settings', label: 'Loyalty Program & Points Config', path: '/loyalty/settings', desc: 'Points earn & redeem formulas, validity & stamp card rules' },
+      { id: 'customers-loyalty', label: 'VIP Members & Points Ledger', path: '/customers/loyalty', desc: 'Hotel VIP guest tiers, point balances & staff reward grants' },
+      { id: 'loyalty-rewards', label: 'Rewards Catalogue & Perks', path: '/loyalty/rewards', desc: 'Free nights, room upgrades, dining discounts & vouchers' },
+      { id: 'loyalty-coupons', label: 'Offers & Promo Codes', path: '/loyalty/coupons', desc: 'Discount coupons, percentage off & promotional codes' },
+      { id: 'loyalty-checkins', label: 'QR Code Poster & Scanner', path: '/loyalty/checkins', desc: 'In-hotel QR poster for guests to scan and join loyalty' }
     ]
   },
   {
@@ -628,12 +630,7 @@ export default function StaffRolesAuditPage({ initialTab = 'staff' }) {
           <button
             type="button"
             onClick={() => {
-              let target = '/hotel/dashboard';
-              if (activeStaffPanel.allowedSections?.includes('pos-counter')) target = '/pos/counter';
-              else if (activeStaffPanel.allowedSections?.includes('hotel-payments') || activeStaffPanel.allowedSections?.includes('billing-backoffice')) target = '/hotel/payments';
-              else if (activeStaffPanel.allowedSections?.includes('hotel-dashboard') || activeStaffPanel.allowedSections?.includes('front-office')) target = '/hotel/dashboard';
-              else if (activeStaffPanel.allowedSections?.includes('hotel-housekeeping')) target = '/hotel/housekeeping';
-              else if (activeStaffPanel.allowedSections?.includes('hotel-rooms') || activeStaffPanel.allowedSections?.includes('rooms-inventory')) target = '/hotel/rooms-types?tab=rooms';
+              const target = getStaffPrimaryRoute(activeStaffPanel, '/pos/counter');
               navigate(target);
             }}
             className="inline-flex items-center justify-center gap-2 rounded-xl bg-slate-900 px-5 py-2.5 text-xs font-bold text-white hover:bg-slate-800 transition-colors shadow-sm"
