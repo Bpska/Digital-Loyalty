@@ -685,35 +685,21 @@ export const HOTEL_SIDEBAR_GROUPS = [
   },
   {
     id: 'hotel-config',
-    title: '6. Configuration',
-    icon: Settings,
+    title: '6. Staff & Role Management',
+    icon: ShieldCheck,
     items: [
       {
-        id: 'hotel-settings',
-        label: 'Property Settings & Policies',
-        path: '/hotel/settings',
-        icon: Building2,
-        permission: 'hotel:manage'
-      },
-      {
-        id: 'hotel-staff-roles',
-        label: 'Staff & Roles Management',
-        path: '/hotel/settings/staff-roles',
-        icon: ShieldCheck,
-        permission: 'settings:manage'
-      },
-      {
-        id: 'hotel-create-staff-panel',
-        label: 'Create Staff Panel',
-        path: '/hotel/settings/create-staff-panel',
+        id: 'hotel-staff',
+        label: 'Staff',
+        path: '/hotel/staff',
         icon: UserPlus,
         permission: 'settings:manage'
       },
       {
-        id: 'settings-modules',
-        label: 'Business Modules',
-        path: '/settings/modules',
-        icon: Layers,
+        id: 'hotel-manage-staff',
+        label: 'Manage Staff',
+        path: '/hotel/staff/manage',
+        icon: Users,
         permission: 'settings:manage'
       }
     ]

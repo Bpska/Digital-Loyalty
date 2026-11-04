@@ -130,8 +130,11 @@ export function getHotelRoutes() {
       <Route path="/hotel/operations/shift-handover" element={<ShiftHandoverPage />} />
       <Route path="/hotel/operations/expenses" element={<HotelExpensesPage />} />
       <Route path="/hotel/operations/maintenance" element={<HotelMaintenancePage />} />
-      <Route path="/hotel/settings/staff-roles" element={<StaffRolesAuditPage initialTab="create_panel" />} />
-      <Route path="/hotel/settings/create-staff-panel" element={<StaffRolesAuditPage initialTab="create_panel" />} />
+      {/* ── 6. Staff & Role Management: Staff & Manage Staff ── */}
+      <Route path="/hotel/staff" element={<StaffRolesAuditPage initialTab="staff" />} />
+      <Route path="/hotel/staff/manage" element={<StaffRolesAuditPage initialTab="manage" />} />
+      <Route path="/hotel/settings/staff-roles" element={<StaffRolesAuditPage initialTab="staff" />} />
+      <Route path="/hotel/settings/create-staff-panel" element={<StaffRolesAuditPage initialTab="staff" />} />
     </>
   );
 }

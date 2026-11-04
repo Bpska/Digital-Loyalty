@@ -48,13 +48,13 @@ import {
   MessageSquare,
   ChevronRight,
   ShieldAlert,
-  ArrowRight
+  ArrowRight,
+  UserCog
 } from 'lucide-react';
 import HotelNavHeader from '../components/HotelNavHeader';
-import { hotelApi } from '../api/hotelApi';
 
-// All Sections & Subsections present in the Hotel Business Panel
-export const HOTEL_ALL_SECTIONS = [
+// All Hotel Sections & Subsections available to assign to staff
+export const HOTEL_AVAILABLE_SECTIONS = [
   {
     groupId: 'rooms-inventory',
     groupTitle: '1. Rooms System',
@@ -131,20 +131,19 @@ export const HOTEL_ALL_SECTIONS = [
   },
   {
     groupId: 'hotel-config',
-    groupTitle: '6. Configuration',
-    groupIcon: Settings,
+    groupTitle: '6. Staff & Role Management',
+    groupIcon: ShieldCheck,
     badgeColor: 'border-amber-200 bg-amber-50 text-amber-800',
-    description: 'Property policies, staff panel creator, access matrices & business parameters.',
+    description: 'Staff member onboarding, permissions assignment & staff panel management.',
     items: [
-      { id: 'hotel-settings', label: 'Property Settings & Policies', path: '/hotel/settings', desc: 'Check-in time, cancellation policies & rules' },
-      { id: 'hotel-staff-roles', label: 'Staff & Roles Management', path: '/hotel/settings/staff-roles', desc: 'Create custom staff panels & access matrix' },
-      { id: 'settings-modules', label: 'Business Modules', path: '/settings/modules', desc: 'Enable/disable ERP modules & features' }
+      { id: 'hotel-staff', label: 'Staff', path: '/hotel/staff', desc: 'Add new staff members & credentials setup' },
+      { id: 'hotel-manage-staff', label: 'Manage Staff', path: '/hotel/staff/manage', desc: 'Manage, edit & delete active staff accounts' }
     ]
   }
 ];
 
 // Initial Hotel Staff Panels Preset
-const DEFAULT_HOTEL_PANELS = [
+const DEFAULT_HOTEL_STAFF = [
   {
     id: 'panel-hotel-cashier-1',
     businessCategory: 'HOTEL',
@@ -159,7 +158,7 @@ const DEFAULT_HOTEL_PANELS = [
     allowedSections: ['pos-counter', 'hotel-payments', 'invoices', 'hotel-shift-handover', 'billing-backoffice'],
     status: 'ACTIVE',
     createdAt: '2026-11-04',
-    description: 'Dedicated cashier panel: Restricted strictly to Folio Billing, Counter POS, Invoices and Shift Cash Handover.'
+    description: 'Dedicated cashier panel: Permitted strictly to manage Folio Billing, POS, Invoices and Cash Float Handover.'
   },
   {
     id: 'panel-hotel-frontdesk-1',
@@ -168,14 +167,14 @@ const DEFAULT_HOTEL_PANELS = [
     businessId: 'biz-hotel-1',
     panelName: 'Front Desk Panel',
     roleTag: 'FRONT_DESK',
-    staffName: 'Ananya Sharma (Reception)',
+    staffName: 'Ananya Verma (Reception)',
     email: 'reception@hotel.com',
     password: 'reception123',
     phone: '+91 98765 11002',
     allowedSections: ['hotel-dashboard', 'hotel-today', 'hotel-frontdesk', 'hotel-bookings', 'hotel-inbox', 'hotel-kyc-police', 'front-office'],
     status: 'ACTIVE',
     createdAt: '2026-11-04',
-    description: 'Front Office staff panel: Handles guest arrivals, departures, booking list, room grid & police e-KYC register.'
+    description: 'Front Office staff panel: Handles guest check-ins, departures, room grid, bookings list & police e-KYC register.'
   },
   {
     id: 'panel-hotel-housekeeping-1',
@@ -191,7 +190,7 @@ const DEFAULT_HOTEL_PANELS = [
     allowedSections: ['hotel-housekeeping', 'hotel-rooms', 'rooms-inventory'],
     status: 'ACTIVE',
     createdAt: '2026-11-04',
-    description: 'Housekeeping panel: Updates clean/dirty room statuses and room supplies.'
+    description: 'Housekeeping panel: Updates clean/dirty room statuses and room maintenance.'
   },
   {
     id: 'panel-hotel-manager-1',
@@ -207,17 +206,17 @@ const DEFAULT_HOTEL_PANELS = [
     allowedSections: ['rooms-inventory', 'front-office', 'rates-growth', 'guests-loyalty', 'billing-backoffice', 'hotel-config'],
     status: 'ACTIVE',
     createdAt: '2026-11-04',
-    description: 'Manager panel: Full supervisory access across all 6 hotel PMS sections and back office.'
+    description: 'Manager panel: Full supervisory access across all hotel PMS sections.'
   }
 ];
 
-// Presets for quick form auto-filling
-const QUICK_PANEL_PRESETS = [
+// Presets for quick auto-configuration
+const ROLE_PRESETS = [
   {
     name: 'Cashier Panel',
     defaultStaff: 'Cashier Staff',
     prefix: 'cashier',
-    desc: 'Only Bill & POS sections permitted',
+    desc: 'Only Bill and POS sections permitted',
     sections: ['pos-counter', 'hotel-payments', 'invoices', 'hotel-shift-handover', 'billing-backoffice']
   },
   {
@@ -245,42 +244,49 @@ const QUICK_PANEL_PRESETS = [
     name: 'General Manager Panel',
     defaultStaff: 'Duty Manager',
     prefix: 'manager',
-    desc: 'All 6 Hotel PMS Sections Enabled',
+    desc: 'All Hotel PMS Sections Enabled',
     sections: ['rooms-inventory', 'front-office', 'rates-growth', 'guests-loyalty', 'billing-backoffice', 'hotel-config']
   }
 ];
 
-export default function StaffRolesAuditPage({ initialTab = 'create_panel' }) {
+export default function StaffRolesAuditPage({ initialTab = 'staff' }) {
   const navigate = useNavigate();
   const location = useLocation();
 
-  // Active Main Subsection: 'create_panel' | 'rbac' | 'audit'
+  // Active Subsection: 'staff' (Subsection 1: Staff) | 'manage' (Subsection 2: Manage Staff)
   const [activeTab, setActiveTab] = useState(() => {
-    if (location.pathname.includes('create-staff-panel')) return 'create_panel';
+    if (location.pathname.includes('/staff/manage')) return 'manage';
+    if (location.pathname.includes('/staff')) return 'staff';
     return initialTab;
   });
 
-  // Stored Hotel Staff Panels State
-  const [staffPanels, setStaffPanels] = useState(() => {
+  // Keep activeTab in sync with browser URL changes
+  useEffect(() => {
+    if (location.pathname.includes('/staff/manage')) {
+      setActiveTab('manage');
+    } else if (location.pathname.endsWith('/staff')) {
+      setActiveTab('staff');
+    }
+  }, [location.pathname]);
+
+  // Stored Hotel Staff List State
+  const [staffList, setStaffList] = useState(() => {
     try {
       const saved = localStorage.getItem('heylane_staff_panels');
       if (saved) {
         const parsed = JSON.parse(saved);
         if (Array.isArray(parsed) && parsed.length > 0) {
-          // Merge default hotel demo panels if not already present
           const hasHotel = parsed.some(p => p.businessCategory === 'HOTEL' || p.email?.includes('hotel.com'));
           if (!hasHotel) {
-            const combined = [...parsed, ...DEFAULT_HOTEL_PANELS];
+            const combined = [...parsed, ...DEFAULT_HOTEL_STAFF];
             localStorage.setItem('heylane_staff_panels', JSON.stringify(combined));
             return combined;
           }
           return parsed;
         }
       }
-    } catch {
-      // ignore
-    }
-    return DEFAULT_HOTEL_PANELS;
+    } catch {}
+    return DEFAULT_HOTEL_STAFF;
   });
 
   // Active staff panel currently impersonated/logged in
@@ -293,12 +299,12 @@ export default function StaffRolesAuditPage({ initialTab = 'create_panel' }) {
     }
   });
 
-  // Sync with storage events
+  // Storage listener for real-time synchronization
   useEffect(() => {
     const handleStorageChange = () => {
       try {
         const saved = localStorage.getItem('heylane_staff_panels');
-        if (saved) setStaffPanels(JSON.parse(saved));
+        if (saved) setStaffList(JSON.parse(saved));
         const activeSaved = localStorage.getItem('heylane_active_staff_panel');
         setActiveStaffPanel(activeSaved ? JSON.parse(activeSaved) : null);
       } catch {}
@@ -313,72 +319,49 @@ export default function StaffRolesAuditPage({ initialTab = 'create_panel' }) {
     };
   }, []);
 
-  // Persist staff panels
+  // Persist staff list
   useEffect(() => {
     try {
-      localStorage.setItem('heylane_staff_panels', JSON.stringify(staffPanels));
+      localStorage.setItem('heylane_staff_panels', JSON.stringify(staffList));
     } catch {}
-  }, [staffPanels]);
+  }, [staffList]);
 
-  // Modal State for Create / Edit Staff Panel
+  // Modal State for Add / Edit Staff
   const [isModalOpen, setIsModalOpen] = useState(false);
-  const [editingPanelId, setEditingPanelId] = useState(null);
+  const [editingStaffId, setEditingStaffId] = useState(null);
   const [showPassword, setShowPassword] = useState(false);
   const [searchQuery, setSearchQuery] = useState('');
   const [notification, setNotification] = useState(null);
   const [visiblePasswords, setVisiblePasswords] = useState({});
 
-  // Form State for creating a staff panel
+  // Form State for Adding / Editing Staff
   const [form, setForm] = useState({
-    panelName: '',
+    panelName: 'Cashier Panel',
     staffName: '',
     email: '',
     password: '',
     phone: '',
     allowedSections: ['pos-counter', 'hotel-payments', 'invoices', 'billing-backoffice'],
-    description: ''
+    description: 'Cashier staff: Permitted only for Front Desk Billing, Payments, and Invoices.'
   });
-
-  // Role permissions matrix state
-  const [roles, setRoles] = useState([]);
-  const [auditLogs, setAuditLogs] = useState([]);
-  const [savingMatrix, setSavingMatrix] = useState(false);
-
-  useEffect(() => {
-    async function loadAuditData() {
-      try {
-        const [rData, aData] = await Promise.all([
-          hotelApi.getStaffRoles(),
-          hotelApi.getAuditLogs()
-        ]);
-        setRoles(rData || []);
-        setAuditLogs(aData || []);
-      } catch (err) {
-        console.warn('Fallback loading roles / audit logs:', err);
-      }
-    }
-    loadAuditData();
-  }, []);
 
   const showNotice = (msg) => {
     setNotification(msg);
     setTimeout(() => setNotification(null), 4000);
   };
 
-  // Toggle password visibility on card
-  const toggleCardPassword = (id) => {
+  const togglePasswordReveal = (id) => {
     setVisiblePasswords(prev => ({ ...prev, [id]: !prev[id] }));
   };
 
-  // Copy to clipboard
   const handleCopyText = (text, label) => {
     navigator.clipboard.writeText(text);
     showNotice(`Copied ${label} to clipboard: "${text}"`);
   };
 
-  // Filter hotel staff panels
-  const hotelStaffPanels = useMemo(() => {
-    return staffPanels.filter(p => {
+  // Filter hotel staff list
+  const hotelStaff = useMemo(() => {
+    return staffList.filter(p => {
       const isHotel = p.businessCategory === 'HOTEL' ||
         p.email?.toLowerCase().includes('@hotel.com') ||
         p.id?.startsWith('panel-hotel') ||
@@ -394,11 +377,11 @@ export default function StaffRolesAuditPage({ initialTab = 'create_panel' }) {
         p.email?.toLowerCase().includes(q)
       );
     });
-  }, [staffPanels, searchQuery]);
+  }, [staffList, searchQuery]);
 
-  // Open Create Staff Panel Modal
-  const handleOpenCreatePanel = () => {
-    setEditingPanelId(null);
+  // Open "Add Staff" Modal
+  const handleOpenAddStaff = () => {
+    setEditingStaffId(null);
     setShowPassword(false);
     const rand = Math.floor(100 + Math.random() * 900);
     setForm({
@@ -408,28 +391,28 @@ export default function StaffRolesAuditPage({ initialTab = 'create_panel' }) {
       password: `pass${Math.floor(1000 + Math.random() * 9000)}`,
       phone: '',
       allowedSections: ['pos-counter', 'hotel-payments', 'invoices', 'hotel-shift-handover', 'billing-backoffice'],
-      description: 'Cashier staff panel: Permitted only for Front Desk Billing, Payments, Invoices and Shift Handover.'
+      description: 'Cashier staff: Permitted only for Front Desk Billing, Payments, Invoices and Cash Handover.'
     });
     setIsModalOpen(true);
   };
 
-  // Open Edit Staff Panel Modal
-  const handleOpenEditPanel = (panel) => {
-    setEditingPanelId(panel.id);
+  // Open "Edit Staff" Modal
+  const handleOpenEditStaff = (staff) => {
+    setEditingStaffId(staff.id);
     setShowPassword(false);
     setForm({
-      panelName: panel.panelName || '',
-      staffName: panel.staffName || '',
-      email: panel.email || '',
-      password: panel.password || '',
-      phone: panel.phone || '',
-      allowedSections: Array.isArray(panel.allowedSections) ? panel.allowedSections : [],
-      description: panel.description || ''
+      panelName: staff.panelName || 'Staff Panel',
+      staffName: staff.staffName || '',
+      email: staff.email || '',
+      password: staff.password || '',
+      phone: staff.phone || '',
+      allowedSections: Array.isArray(staff.allowedSections) ? staff.allowedSections : [],
+      description: staff.description || ''
     });
     setIsModalOpen(true);
   };
 
-  // Apply Quick Preset Template
+  // Apply Quick Preset
   const handleApplyPreset = (preset) => {
     const rand = Math.floor(100 + Math.random() * 900);
     setForm(prev => ({
@@ -440,10 +423,10 @@ export default function StaffRolesAuditPage({ initialTab = 'create_panel' }) {
       allowedSections: preset.sections,
       description: preset.desc
     }));
-    showNotice(`Applied template: "${preset.name}". Sections automatically configured!`);
+    showNotice(`Applied template: "${preset.name}". Sections auto-configured!`);
   };
 
-  // Toggle individual section/subsection item
+  // Toggle individual section/subsection
   const handleToggleSectionItem = (itemId, groupId) => {
     setForm(prev => {
       const exists = prev.allowedSections.includes(itemId);
@@ -451,33 +434,30 @@ export default function StaffRolesAuditPage({ initialTab = 'create_panel' }) {
         ? prev.allowedSections.filter(id => id !== itemId)
         : [...prev.allowedSections, itemId];
 
-      // Auto-include group ID if at least one item of that group is active
-      const groupDef = HOTEL_ALL_SECTIONS.find(g => g.groupId === groupId);
+      // Auto include group ID if any child is active
+      const groupDef = HOTEL_AVAILABLE_SECTIONS.find(g => g.groupId === groupId);
       if (groupDef) {
-        const hasAnyInGroup = groupDef.items.some(i => updated.includes(i.id));
-        if (hasAnyInGroup && !updated.includes(groupId)) {
+        const hasAny = groupDef.items.some(i => updated.includes(i.id));
+        if (hasAny && !updated.includes(groupId)) {
           updated.push(groupId);
-        } else if (!hasAnyInGroup && updated.includes(groupId)) {
+        } else if (!hasAny && updated.includes(groupId)) {
           updated = updated.filter(id => id !== groupId);
         }
       }
-
       return { ...prev, allowedSections: updated };
     });
   };
 
-  // Toggle entire section group
+  // Toggle group
   const handleToggleGroup = (groupDef) => {
     setForm(prev => {
       const itemIds = groupDef.items.map(i => i.id);
       const allSelected = itemIds.every(id => prev.allowedSections.includes(id));
-
       let updated = [...prev.allowedSections];
+
       if (allSelected) {
-        // Deselect all in group
         updated = updated.filter(id => id !== groupDef.groupId && !itemIds.includes(id));
       } else {
-        // Select all in group
         itemIds.forEach(id => {
           if (!updated.includes(id)) updated.push(id);
         });
@@ -490,57 +470,57 @@ export default function StaffRolesAuditPage({ initialTab = 'create_panel' }) {
   };
 
   // Select all sections
-  const handleSelectAllSections = () => {
-    const allIds = [];
-    HOTEL_ALL_SECTIONS.forEach(g => {
-      allIds.push(g.groupId);
-      g.items.forEach(i => allIds.push(i.id));
+  const handleSelectAll = () => {
+    const all = [];
+    HOTEL_AVAILABLE_SECTIONS.forEach(g => {
+      all.push(g.groupId);
+      g.items.forEach(i => all.push(i.id));
     });
-    setForm(prev => ({ ...prev, allowedSections: allIds }));
-    showNotice('All hotel PMS sections selected!');
+    setForm(prev => ({ ...prev, allowedSections: all }));
+    showNotice('All hotel sections selected!');
   };
 
-  // Clear all sections
-  const handleClearAllSections = () => {
+  // Clear sections
+  const handleClearAll = () => {
     setForm(prev => ({ ...prev, allowedSections: [] }));
   };
 
-  // Auto-generate strong password
+  // Generate strong password
   const handleGeneratePassword = () => {
-    const words = ['Klyro', 'Hotel', 'Staff', 'Front', 'Secure', 'Guest'];
-    const word = words[Math.floor(Math.random() * words.length)];
+    const prefixes = ['Hotel', 'Staff', 'Front', 'Cashier', 'Host'];
+    const prefix = prefixes[Math.floor(Math.random() * prefixes.length)];
     const num = Math.floor(1000 + Math.random() * 9000);
-    const newPass = `${word}@${num}`;
+    const newPass = `${prefix}@${num}`;
     setForm(prev => ({ ...prev, password: newPass }));
-    showNotice(`Generated new password: ${newPass}`);
+    showNotice(`Generated password: ${newPass}`);
   };
 
-  // Submit / Confirm Create Staff Panel
-  const handleSaveStaffPanel = (e) => {
+  // Submit Add / Edit Staff
+  const handleSaveStaff = (e) => {
     e.preventDefault();
 
-    if (!form.panelName.trim()) {
-      alert('Please enter a Staff Panel Name (e.g. Cashier Panel, Manager Panel).');
-      return;
-    }
     if (!form.staffName.trim()) {
       alert('Please enter the Staff Member Name.');
       return;
     }
+    if (!form.panelName.trim()) {
+      alert('Please enter the Staff Role or Panel Name (e.g. Cashier Panel).');
+      return;
+    }
     if (!form.email.trim()) {
-      alert('Please enter the Login Email ID for this panel.');
+      alert('Please enter the Login Email ID.');
       return;
     }
     if (!form.password.trim()) {
-      alert('Please enter a Password for this panel.');
+      alert('Please enter a Password for this staff member.');
       return;
     }
     if (form.allowedSections.length === 0) {
-      alert('Please select at least ONE Hotel section for this staff panel.');
+      alert('Please select at least ONE section that this staff member is permitted to manage.');
       return;
     }
 
-    const panelPayload = {
+    const payload = {
       businessCategory: 'HOTEL',
       businessEmail: 'subrajitj44@gmail.com',
       businessId: 'biz-hotel-1',
@@ -556,20 +536,19 @@ export default function StaffRolesAuditPage({ initialTab = 'create_panel' }) {
       updatedAt: new Date().toISOString()
     };
 
-    if (editingPanelId) {
-      setStaffPanels(prev => prev.map(p => p.id === editingPanelId ? { ...p, ...panelPayload } : p));
-      showNotice(`Staff Panel "${panelPayload.panelName}" updated successfully!`);
+    if (editingStaffId) {
+      setStaffList(prev => prev.map(p => p.id === editingStaffId ? { ...p, ...payload } : p));
+      showNotice(`Staff member "${payload.staffName}" updated successfully!`);
     } else {
-      const newPanel = {
+      const newStaff = {
         id: `panel-hotel-${Date.now()}`,
-        ...panelPayload,
+        ...payload,
         createdAt: new Date().toISOString().slice(0, 10)
       };
-      setStaffPanels(prev => [newPanel, ...prev]);
-      showNotice(`🎉 Staff Panel "${panelPayload.panelName}" created! Staff can now log in using ${panelPayload.email}.`);
+      setStaffList(prev => [newStaff, ...prev]);
+      showNotice(`🎉 Staff member "${payload.staffName}" added! Credentials saved.`);
     }
 
-    // Trigger sync events across tabs & sidebar
     setTimeout(() => {
       window.dispatchEvent(new Event('heylane_staff_panels_changed'));
       window.dispatchEvent(new Event('storage'));
@@ -578,13 +557,12 @@ export default function StaffRolesAuditPage({ initialTab = 'create_panel' }) {
     setIsModalOpen(false);
   };
 
-  // Delete Staff Panel
-  const handleDeletePanel = (id, name) => {
-    if (!window.confirm(`Are you sure you want to delete the staff panel "${name}"? Staff will no longer be able to log in.`)) return;
-    setStaffPanels(prev => prev.filter(p => p.id !== id));
-    showNotice(`Staff panel "${name}" has been removed.`);
+  // Delete Staff Member
+  const handleDeleteStaff = (id, name) => {
+    if (!window.confirm(`Are you sure you want to delete staff member "${name}"? They will no longer be able to log in.`)) return;
+    setStaffList(prev => prev.filter(p => p.id !== id));
+    showNotice(`Staff member "${name}" has been deleted.`);
 
-    // If currently logged into this panel, exit back to owner
     if (activeStaffPanel && activeStaffPanel.id === id) {
       localStorage.removeItem('heylane_active_staff_panel');
       window.dispatchEvent(new Event('heylane_staff_panel_changed'));
@@ -595,57 +573,56 @@ export default function StaffRolesAuditPage({ initialTab = 'create_panel' }) {
     window.dispatchEvent(new Event('storage'));
   };
 
-  // Toggle Panel Status (Active vs Suspended)
-  const handleTogglePanelStatus = (id) => {
-    setStaffPanels(prev => prev.map(p => {
+  // Toggle Status (Active / Suspended)
+  const handleToggleStatus = (id) => {
+    setStaffList(prev => prev.map(p => {
       if (p.id !== id) return p;
       const next = p.status === 'ACTIVE' ? 'SUSPENDED' : 'ACTIVE';
-      showNotice(`Staff panel "${p.panelName}" is now ${next}.`);
+      showNotice(`Staff "${p.staffName}" is now ${next}.`);
       return { ...p, status: next };
     }));
     window.dispatchEvent(new Event('heylane_staff_panels_changed'));
     window.dispatchEvent(new Event('storage'));
   };
 
-  // Switch / Log in as Staff Panel (Impersonation / Test Mode)
-  const handleLoginAsStaffPanel = (panel) => {
-    if (panel.status === 'SUSPENDED') {
-      alert('This staff panel is currently suspended. Resume it first to log in.');
+  // Log in as Staff Member
+  const handleLoginAsStaff = (staff) => {
+    if (staff.status === 'SUSPENDED') {
+      alert('This staff member is currently suspended. Activate them first to log in.');
       return;
     }
 
-    localStorage.setItem('heylane_active_staff_panel', JSON.stringify(panel));
-    setActiveStaffPanel(panel);
+    localStorage.setItem('heylane_active_staff_panel', JSON.stringify(staff));
+    setActiveStaffPanel(staff);
     window.dispatchEvent(new Event('heylane_staff_panel_changed'));
     window.dispatchEvent(new Event('storage'));
 
-    showNotice(`Logged in to "${panel.panelName}"! Sidebar now restricted only to permitted sections.`);
+    showNotice(`Logged in as "${staff.staffName}" (${staff.panelName})! Sidebar now restricted only to permitted sections.`);
 
-    // Route to their first allowed section
     let target = '/hotel/dashboard';
-    if (panel.allowedSections.includes('pos-counter')) target = '/pos/counter';
-    else if (panel.allowedSections.includes('hotel-payments') || panel.allowedSections.includes('billing-backoffice')) target = '/hotel/payments';
-    else if (panel.allowedSections.includes('hotel-dashboard') || panel.allowedSections.includes('front-office')) target = '/hotel/dashboard';
-    else if (panel.allowedSections.includes('hotel-housekeeping')) target = '/hotel/housekeeping';
-    else if (panel.allowedSections.includes('hotel-rooms') || panel.allowedSections.includes('rooms-inventory')) target = '/hotel/rooms-types?tab=rooms';
-    else if (panel.allowedSections.includes('hotel-bulk-rates') || panel.allowedSections.includes('rates-growth')) target = '/hotel/rates/bulk-update';
-    else if (panel.allowedSections.includes('customers-dir') || panel.allowedSections.includes('guests-loyalty')) target = '/customers';
+    if (staff.allowedSections.includes('pos-counter')) target = '/pos/counter';
+    else if (staff.allowedSections.includes('hotel-payments') || staff.allowedSections.includes('billing-backoffice')) target = '/hotel/payments';
+    else if (staff.allowedSections.includes('hotel-dashboard') || staff.allowedSections.includes('front-office')) target = '/hotel/dashboard';
+    else if (staff.allowedSections.includes('hotel-housekeeping')) target = '/hotel/housekeeping';
+    else if (staff.allowedSections.includes('hotel-rooms') || staff.allowedSections.includes('rooms-inventory')) target = '/hotel/rooms-types?tab=rooms';
+    else if (staff.allowedSections.includes('hotel-bulk-rates') || staff.allowedSections.includes('rates-growth')) target = '/hotel/rates/bulk-update';
+    else if (staff.allowedSections.includes('customers-dir') || staff.allowedSections.includes('guests-loyalty')) target = '/customers';
 
     navigate(target);
   };
 
-  // Exit back to Owner Panel
-  const handleExitStaffPanel = () => {
+  // Exit back to Full Owner View
+  const handleExitStaff = () => {
     localStorage.removeItem('heylane_active_staff_panel');
     setActiveStaffPanel(null);
     window.dispatchEvent(new Event('heylane_staff_panel_changed'));
     window.dispatchEvent(new Event('storage'));
-    showNotice('Returned to Full Hotel Owner Panel with all 6 sections enabled.');
+    showNotice('Returned to Full Hotel Owner Panel with all 6 sections visible.');
   };
 
-  // Count total selectable items across all hotel groups
+  // Total selectable items count
   const totalAvailableSectionsCount = useMemo(() => {
-    return HOTEL_ALL_SECTIONS.reduce((acc, g) => acc + g.items.length, 0);
+    return HOTEL_AVAILABLE_SECTIONS.reduce((acc, g) => acc + g.items.length, 0);
   }, []);
 
   return (
@@ -660,14 +637,14 @@ export default function StaffRolesAuditPage({ initialTab = 'create_panel' }) {
 
       {/* Top Header Banner */}
       <HotelNavHeader
-        title="Staff & Roles Management"
-        subtitle="Create dedicated staff panels (Cashier, Front Desk, Housekeeping) with custom access to specific hotel PMS sections."
+        title="Staff & Role Management"
+        subtitle="Manage hotel staff members, define customized roles (Cashier, Front Desk, Housekeeping), and assign section-level permissions."
         actionSlot={
           <div className="flex flex-wrap items-center gap-2.5">
             {activeStaffPanel ? (
               <button
                 type="button"
-                onClick={handleExitStaffPanel}
+                onClick={handleExitStaff}
                 className="inline-flex items-center gap-1.5 rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 font-bold px-4 py-2 text-xs shadow-md transition-all active:scale-95"
               >
                 <LogOut className="h-4 w-4" />
@@ -675,19 +652,20 @@ export default function StaffRolesAuditPage({ initialTab = 'create_panel' }) {
               </button>
             ) : null}
 
+            {/* Prominent Add Staff Button */}
             <button
               type="button"
-              onClick={handleOpenCreatePanel}
+              onClick={handleOpenAddStaff}
               className="inline-flex items-center gap-1.5 rounded-xl bg-teal-500 hover:bg-teal-400 text-slate-950 font-extrabold px-4 py-2 text-xs shadow-md transition-all active:scale-95"
             >
               <UserPlus className="h-4 w-4" />
-              <span>Create Staff Panel</span>
+              <span>Add Staff</span>
             </button>
           </div>
         }
       />
 
-      {/* Active Staff Panel Alert Strip (When Testing Restricted View) */}
+      {/* Active Staff Alert Banner (If Logged In as Staff Member) */}
       {activeStaffPanel && (
         <div className="flex items-center justify-between rounded-2xl bg-amber-500/15 border-2 border-amber-400/50 p-4 text-amber-950 shadow-xs animate-in fade-in">
           <div className="flex items-center gap-3">
@@ -697,20 +675,20 @@ export default function StaffRolesAuditPage({ initialTab = 'create_panel' }) {
             <div>
               <div className="flex items-center gap-2">
                 <span className="font-black text-sm text-slate-900">
-                  Currently Viewing As: {activeStaffPanel.panelName} ({activeStaffPanel.staffName})
+                  Staff View Active: {activeStaffPanel.panelName} ({activeStaffPanel.staffName})
                 </span>
                 <span className="rounded-md bg-amber-400 text-slate-950 px-2 py-0.5 text-[10px] font-black uppercase">
                   Staff Mode
                 </span>
               </div>
               <p className="text-xs text-slate-600 mt-0.5">
-                The sidebar is restricted to only the <strong>{activeStaffPanel.allowedSections?.length || 0} sections</strong> granted by the owner. All other sections are hidden.
+                The sidebar is strictly restricted to the <strong>{activeStaffPanel.allowedSections?.length || 0} sections</strong> granted. All other sections are hidden.
               </p>
             </div>
           </div>
           <button
             type="button"
-            onClick={handleExitStaffPanel}
+            onClick={handleExitStaff}
             className="rounded-xl bg-slate-900 hover:bg-slate-800 text-white font-bold px-4 py-2 text-xs shadow-sm transition-all"
           >
             Exit Staff Mode
@@ -718,157 +696,258 @@ export default function StaffRolesAuditPage({ initialTab = 'create_panel' }) {
         </div>
       )}
 
-      {/* Navigation Subsections Tabs */}
+      {/* 2 Exact Subsections Tabs: 1. Staff | 2. Manage Staff */}
       <div className="flex items-center justify-between border-b border-slate-200 pb-2">
         <div className="flex items-center gap-2">
+          {/* Subsection 1: Staff */}
           <button
             type="button"
-            onClick={() => setActiveTab('create_panel')}
-            className={`flex items-center gap-2 px-4 py-2.5 rounded-2xl text-xs font-black transition-all ${
-              activeTab === 'create_panel'
+            onClick={() => {
+              setActiveTab('staff');
+              navigate('/hotel/staff');
+            }}
+            className={`flex items-center gap-2 px-5 py-2.5 rounded-2xl text-xs font-black transition-all ${
+              activeTab === 'staff'
                 ? 'bg-slate-900 text-white shadow-md'
                 : 'bg-white text-slate-600 hover:bg-slate-100 border border-slate-200'
             }`}
           >
             <UserPlus className="h-4 w-4 text-teal-400" />
-            <span>Create Staff Panel ({hotelStaffPanels.length})</span>
+            <span>Staff</span>
           </button>
 
+          {/* Subsection 2: Manage Staff */}
           <button
             type="button"
-            onClick={() => setActiveTab('rbac')}
-            className={`flex items-center gap-2 px-4 py-2.5 rounded-2xl text-xs font-black transition-all ${
-              activeTab === 'rbac'
+            onClick={() => {
+              setActiveTab('manage');
+              navigate('/hotel/staff/manage');
+            }}
+            className={`flex items-center gap-2 px-5 py-2.5 rounded-2xl text-xs font-black transition-all ${
+              activeTab === 'manage'
                 ? 'bg-slate-900 text-white shadow-md'
                 : 'bg-white text-slate-600 hover:bg-slate-100 border border-slate-200'
             }`}
           >
-            <ShieldCheck className="h-4 w-4 text-indigo-400" />
-            <span>Staff Roles & Permission Matrix</span>
-          </button>
-
-          <button
-            type="button"
-            onClick={() => setActiveTab('audit')}
-            className={`flex items-center gap-2 px-4 py-2.5 rounded-2xl text-xs font-black transition-all ${
-              activeTab === 'audit'
-                ? 'bg-slate-900 text-white shadow-md'
-                : 'bg-white text-slate-600 hover:bg-slate-100 border border-slate-200'
-            }`}
-          >
-            <History className="h-4 w-4 text-purple-400" />
-            <span>Audit Trails</span>
+            <Users className="h-4 w-4 text-indigo-400" />
+            <span>Manage Staff ({hotelStaff.length})</span>
           </button>
         </div>
       </div>
 
       {/* ═══════════════════════════════════════════════════
-          SUBSECTION 1: CREATE STAFF PANEL & PANELS DIRECTORY
+          SUBSECTION 1: STAFF (ADD STAFF ONBOARDING & SETUP)
       ═══════════════════════════════════════════════════ */}
-      {activeTab === 'create_panel' && (
+      {activeTab === 'staff' && (
         <div className="space-y-6">
-          {/* Summary Metric Ribbon */}
-          <div className="grid grid-cols-2 md:grid-cols-4 gap-3.5">
-            <div className="rounded-2xl border border-slate-200 bg-white p-4 shadow-xs">
-              <div className="flex items-center justify-between text-slate-500 text-xs font-bold uppercase tracking-wider">
-                <span>Total Staff Panels</span>
-                <Users className="h-4 w-4 text-teal-600" />
-              </div>
-              <div className="mt-2 flex items-baseline gap-2">
-                <span className="text-2xl font-black text-slate-900">{hotelStaffPanels.length}</span>
-                <span className="text-xs font-semibold text-emerald-600">Active</span>
-              </div>
+          {/* Hero Action Card with "+ Add Staff" Button */}
+          <div className="rounded-3xl border-2 border-slate-900 bg-gradient-to-br from-slate-900 via-slate-800 to-slate-950 p-6 sm:p-8 text-white shadow-xl relative overflow-hidden">
+            <div className="absolute right-0 top-0 translate-x-12 -translate-y-8 opacity-10 pointer-events-none">
+              <UserPlus className="h-80 w-80 text-white" />
             </div>
 
-            <div className="rounded-2xl border border-slate-200 bg-white p-4 shadow-xs">
-              <div className="flex items-center justify-between text-slate-500 text-xs font-bold uppercase tracking-wider">
-                <span>Cashier Panels</span>
-                <Receipt className="h-4 w-4 text-emerald-600" />
+            <div className="max-w-2xl space-y-4 relative z-10">
+              <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-teal-500/20 border border-teal-500/30 text-teal-300 text-xs font-bold">
+                <Sparkles className="h-3.5 w-3.5" />
+                <span>Hotel Staff Member Onboarding</span>
               </div>
-              <div className="mt-2 flex items-baseline gap-2">
-                <span className="text-2xl font-black text-slate-900">
-                  {hotelStaffPanels.filter(p => p.panelName.toLowerCase().includes('cashier')).length}
-                </span>
-                <span className="text-xs font-semibold text-slate-500">POS & Bill Only</span>
-              </div>
-            </div>
 
-            <div className="rounded-2xl border border-slate-200 bg-white p-4 shadow-xs">
-              <div className="flex items-center justify-between text-slate-500 text-xs font-bold uppercase tracking-wider">
-                <span>Front Desk Panels</span>
-                <Hotel className="h-4 w-4 text-blue-600" />
-              </div>
-              <div className="mt-2 flex items-baseline gap-2">
-                <span className="text-2xl font-black text-slate-900">
-                  {hotelStaffPanels.filter(p => p.panelName.toLowerCase().includes('front') || p.panelName.toLowerCase().includes('reception')).length}
-                </span>
-                <span className="text-xs font-semibold text-slate-500">Check-in & Grid</span>
-              </div>
-            </div>
+              <h2 className="text-2xl sm:text-3xl font-black tracking-tight text-white">
+                Add Hotel Staff & Assign Section Access
+              </h2>
 
-            <div className="rounded-2xl border border-slate-200 bg-white p-4 shadow-xs">
-              <div className="flex items-center justify-between text-slate-500 text-xs font-bold uppercase tracking-wider">
-                <span>Total PMS Sections</span>
-                <Layers className="h-4 w-4 text-purple-600" />
-              </div>
-              <div className="mt-2 flex items-baseline gap-2">
-                <span className="text-2xl font-black text-slate-900">{totalAvailableSectionsCount}</span>
-                <span className="text-xs font-semibold text-slate-500">Available to Assign</span>
+              <p className="text-xs sm:text-sm text-slate-300 leading-relaxed">
+                Add staff members like Cashiers, Front Desk Executives, Housekeeping Supervisors, or Duty Managers. Give them login email & password, and select exactly which hotel sections they can manage.
+              </p>
+
+              {/* The "Add Staff" Button */}
+              <div className="pt-2 flex flex-wrap items-center gap-3">
+                <button
+                  type="button"
+                  onClick={handleOpenAddStaff}
+                  className="inline-flex items-center gap-2 rounded-2xl bg-teal-500 hover:bg-teal-400 text-slate-950 font-black px-6 py-3 text-sm shadow-lg shadow-teal-500/25 transition-all hover:scale-[1.02] active:scale-95"
+                >
+                  <Plus className="h-5 w-5 stroke-[3]" />
+                  <span>Add Staff Member</span>
+                </button>
+
+                <button
+                  type="button"
+                  onClick={() => {
+                    setActiveTab('manage');
+                    navigate('/hotel/staff/manage');
+                  }}
+                  className="inline-flex items-center gap-1.5 rounded-2xl bg-slate-800 hover:bg-slate-700 text-white font-bold px-5 py-3 text-xs border border-slate-700 transition-all"
+                >
+                  <span>View All Manage Staff ({hotelStaff.length})</span>
+                  <ArrowRight className="h-4 w-4 text-slate-400" />
+                </button>
               </div>
             </div>
           </div>
 
+          {/* Quick Role Guidelines Grid */}
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+            <div className="rounded-2xl border border-slate-200 bg-white p-5 space-y-3 shadow-xs">
+              <div className="flex items-center gap-2.5">
+                <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-emerald-50 text-emerald-700 font-bold border border-emerald-200">
+                  <Receipt className="h-5 w-5" />
+                </div>
+                <div>
+                  <h4 className="text-xs font-black text-slate-900">1. Cashier Role</h4>
+                  <span className="text-[10px] text-slate-500">POS & Bill Only</span>
+                </div>
+              </div>
+              <p className="text-xs text-slate-600 leading-relaxed">
+                Cashiers only get access to Folio Settlement, Front Desk POS Counter, and Invoices. All rooms and configuration sections remain completely hidden.
+              </p>
+            </div>
+
+            <div className="rounded-2xl border border-slate-200 bg-white p-5 space-y-3 shadow-xs">
+              <div className="flex items-center gap-2.5">
+                <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-blue-50 text-blue-700 font-bold border border-blue-200">
+                  <Hotel className="h-5 w-5" />
+                </div>
+                <div>
+                  <h4 className="text-xs font-black text-slate-900">2. Front Desk Role</h4>
+                  <span className="text-[10px] text-slate-500">Check-in, Grid & Bookings</span>
+                </div>
+              </div>
+              <p className="text-xs text-slate-600 leading-relaxed">
+                Reception staff manage guest check-ins, departures, room tape chart grid, reservation lists and mandatory police e-KYC register.
+              </p>
+            </div>
+
+            <div className="rounded-2xl border border-slate-200 bg-white p-5 space-y-3 shadow-xs">
+              <div className="flex items-center gap-2.5">
+                <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-purple-50 text-purple-700 font-bold border border-purple-200">
+                  <Sparkles className="h-5 w-5" />
+                </div>
+                <div>
+                  <h4 className="text-xs font-black text-slate-900">3. Housekeeping Role</h4>
+                  <span className="text-[10px] text-slate-500">Cleanliness & Turnaround</span>
+                </div>
+              </div>
+              <p className="text-xs text-slate-600 leading-relaxed">
+                Supervisors update room cleanliness status (Clean, Dirty, Inspected) and report maintenance out-of-order blocks.
+              </p>
+            </div>
+          </div>
+
+          {/* Recently Added Staff Snapshot */}
+          <div className="rounded-3xl border border-slate-200 bg-white p-6 shadow-xs space-y-4">
+            <div className="flex items-center justify-between border-b border-slate-100 pb-3">
+              <div>
+                <h3 className="text-sm font-black text-slate-900">Recently Configured Staff Members</h3>
+                <p className="text-xs text-slate-500">Current active staff who can log in to their assigned panels.</p>
+              </div>
+              <button
+                type="button"
+                onClick={() => {
+                  setActiveTab('manage');
+                  navigate('/hotel/staff/manage');
+                }}
+                className="text-xs font-bold text-teal-600 hover:text-teal-700 flex items-center gap-1"
+              >
+                <span>Manage Staff Details</span>
+                <ChevronRight className="h-4 w-4" />
+              </button>
+            </div>
+
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
+              {hotelStaff.slice(0, 4).map(st => (
+                <div key={st.id} className="p-3.5 rounded-2xl bg-slate-50 border border-slate-200 space-y-2">
+                  <div className="flex items-center justify-between">
+                    <span className="rounded-md bg-slate-900 text-white px-2 py-0.5 text-[10px] font-black">
+                      {st.panelName}
+                    </span>
+                    <span className="text-[10px] font-bold text-emerald-600">Active</span>
+                  </div>
+                  <strong className="text-xs font-bold text-slate-900 block truncate">
+                    {st.staffName}
+                  </strong>
+                  <span className="text-[11px] font-mono text-slate-500 block truncate">
+                    {st.email}
+                  </span>
+                  <div className="pt-1 flex items-center justify-between text-[10px] text-slate-400">
+                    <span>{st.allowedSections?.length || 0} sections permitted</span>
+                    <button
+                      type="button"
+                      onClick={() => handleLoginAsStaff(st)}
+                      className="font-bold text-teal-700 hover:underline"
+                    >
+                      Log in ➔
+                    </button>
+                  </div>
+                </div>
+              ))}
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* ═══════════════════════════════════════════════════
+          SUBSECTION 2: MANAGE STAFF (ALL STAFF LIST, EDIT, DELETE)
+      ═══════════════════════════════════════════════════ */}
+      {activeTab === 'manage' && (
+        <div className="space-y-6">
           {/* Action Bar & Search */}
           <div className="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3 bg-white p-4 rounded-2xl border border-slate-200 shadow-xs">
             <div className="relative flex-1 max-w-md">
               <Search className="absolute left-3.5 top-2.5 h-4 w-4 text-slate-400" />
               <input
                 type="text"
-                placeholder="Search staff panels by name, staff member or email..."
+                placeholder="Search staff by name, role, email..."
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
                 className="w-full rounded-xl border border-slate-200 bg-slate-50 pl-10 pr-4 py-2 text-xs font-bold text-slate-900 focus:border-teal-600 focus:bg-white focus:outline-none"
               />
             </div>
 
-            <button
-              type="button"
-              onClick={handleOpenCreatePanel}
-              className="inline-flex items-center justify-center gap-2 rounded-xl bg-teal-500 hover:bg-teal-400 text-slate-950 font-black px-4 py-2.5 text-xs shadow-md transition-all active:scale-95"
-            >
-              <Plus className="h-4 w-4 stroke-[3]" />
-              <span>Create Staff Panel</span>
-            </button>
+            <div className="flex items-center gap-2">
+              <span className="text-xs font-bold text-slate-500 hidden sm:inline">
+                Total Staff Available: <strong>{hotelStaff.length}</strong>
+              </span>
+
+              <button
+                type="button"
+                onClick={handleOpenAddStaff}
+                className="inline-flex items-center justify-center gap-2 rounded-xl bg-teal-500 hover:bg-teal-400 text-slate-950 font-black px-4 py-2 text-xs shadow-sm transition-all active:scale-95"
+              >
+                <Plus className="h-4 w-4 stroke-[3]" />
+                <span>Add Staff</span>
+              </button>
+            </div>
           </div>
 
-          {/* Staff Panels List Grid */}
-          {hotelStaffPanels.length === 0 ? (
+          {/* Staff List Cards Grid */}
+          {hotelStaff.length === 0 ? (
             <div className="rounded-3xl border border-slate-200 bg-white p-12 text-center shadow-xs space-y-3">
-              <UserPlus className="h-10 w-10 text-slate-300 mx-auto" />
-              <h3 className="text-base font-bold text-slate-900">No Staff Panels Found</h3>
+              <Users className="h-10 w-10 text-slate-300 mx-auto" />
+              <h3 className="text-base font-bold text-slate-900">No Staff Found</h3>
               <p className="text-xs text-slate-500 max-w-md mx-auto">
-                Create a customized staff panel (e.g. Cashier Panel, Front Desk Panel, Housekeeping Panel) to give specific staff access to only their relevant sections.
+                No staff members match your search. Click "Add Staff" to configure new staff credentials and role permissions.
               </p>
               <button
                 type="button"
-                onClick={handleOpenCreatePanel}
+                onClick={handleOpenAddStaff}
                 className="rounded-xl bg-teal-600 text-white font-bold px-4 py-2 text-xs shadow-sm hover:bg-teal-500"
               >
-                + Create Staff Panel
+                + Add Staff
               </button>
             </div>
           ) : (
             <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
-              {hotelStaffPanels.map((panel) => {
-                const isCurrentActive = activeStaffPanel?.id === panel.id;
-                const isPasswordRevealed = visiblePasswords[panel.id];
+              {hotelStaff.map((staff) => {
+                const isCurrentActive = activeStaffPanel?.id === staff.id;
+                const isPasswordRevealed = visiblePasswords[staff.id];
 
-                // Calculate which hotel groups are permitted
-                const permittedSectionsList = [];
-                HOTEL_ALL_SECTIONS.forEach(g => {
+                // Permitted sections resolution
+                const permittedSections = [];
+                HOTEL_AVAILABLE_SECTIONS.forEach(g => {
                   g.items.forEach(item => {
-                    if (panel.allowedSections?.includes(item.id) || panel.allowedSections?.includes(g.groupId)) {
-                      permittedSectionsList.push({
+                    if (staff.allowedSections?.includes(item.id) || staff.allowedSections?.includes(g.groupId)) {
+                      permittedSections.push({
                         id: item.id,
                         label: item.label,
                         groupTitle: g.groupTitle
@@ -879,7 +958,7 @@ export default function StaffRolesAuditPage({ initialTab = 'create_panel' }) {
 
                 return (
                   <div
-                    key={panel.id}
+                    key={staff.id}
                     className={`rounded-3xl border transition-all flex flex-col justify-between overflow-hidden ${
                       isCurrentActive
                         ? 'border-teal-500 bg-teal-50/20 shadow-md ring-2 ring-teal-500/20'
@@ -892,32 +971,32 @@ export default function StaffRolesAuditPage({ initialTab = 'create_panel' }) {
                         <div className="space-y-1">
                           <div className="flex items-center gap-2 flex-wrap">
                             <span className="rounded-lg bg-slate-900 text-white px-2.5 py-0.5 text-xs font-black tracking-wide">
-                              {panel.panelName}
+                              {staff.panelName}
                             </span>
                             <span className={`px-2 py-0.5 rounded-full text-[10px] font-black uppercase border ${
-                              panel.status === 'ACTIVE'
+                              staff.status === 'ACTIVE'
                                 ? 'bg-emerald-50 text-emerald-800 border-emerald-200'
                                 : 'bg-rose-50 text-rose-800 border-rose-200'
                             }`}>
-                              {panel.status}
+                              {staff.status}
                             </span>
                             {isCurrentActive && (
                               <span className="rounded-md bg-teal-500 text-slate-950 font-black text-[10px] px-2 py-0.5">
-                                Current Active Panel
+                                Active Panel
                               </span>
                             )}
                           </div>
                           <h3 className="text-sm font-black text-slate-900 pt-1">
-                            Staff: {panel.staffName}
+                            Staff: {staff.staffName}
                           </h3>
                         </div>
 
-                        {/* Login as Staff Button */}
+                        {/* Log In to Panel Button */}
                         <div>
                           {isCurrentActive ? (
                             <button
                               type="button"
-                              onClick={handleExitStaffPanel}
+                              onClick={handleExitStaff}
                               className="inline-flex items-center gap-1.5 rounded-xl bg-slate-900 hover:bg-slate-800 text-white font-bold px-3 py-1.5 text-xs transition-all shadow-xs"
                             >
                               <LogOut className="h-3.5 w-3.5" />
@@ -926,9 +1005,9 @@ export default function StaffRolesAuditPage({ initialTab = 'create_panel' }) {
                           ) : (
                             <button
                               type="button"
-                              onClick={() => handleLoginAsStaffPanel(panel)}
+                              onClick={() => handleLoginAsStaff(staff)}
                               className="inline-flex items-center gap-1.5 rounded-xl bg-teal-500 hover:bg-teal-400 text-slate-950 font-black px-3.5 py-1.5 text-xs transition-all shadow-sm active:scale-95"
-                              title="Log in to this panel and preview restricted sidebar"
+                              title="Log in to test restricted sidebar view"
                             >
                               <LogIn className="h-3.5 w-3.5" />
                               <span>Log In to Panel</span>
@@ -937,9 +1016,9 @@ export default function StaffRolesAuditPage({ initialTab = 'create_panel' }) {
                         </div>
                       </div>
 
-                      {panel.description && (
+                      {staff.description && (
                         <p className="text-xs text-slate-500 line-clamp-2">
-                          {panel.description}
+                          {staff.description}
                         </p>
                       )}
 
@@ -952,11 +1031,11 @@ export default function StaffRolesAuditPage({ initialTab = 'create_panel' }) {
                           </span>
                           <div className="flex items-center gap-1.5">
                             <code className="font-mono font-bold text-slate-900 bg-white px-2 py-0.5 rounded-md border border-slate-200">
-                              {panel.email}
+                              {staff.email}
                             </code>
                             <button
                               type="button"
-                              onClick={() => handleCopyText(panel.email, 'Login Email')}
+                              onClick={() => handleCopyText(staff.email, 'Login Email')}
                               className="p-1 rounded-md text-slate-400 hover:text-slate-700 hover:bg-slate-200"
                               title="Copy Email"
                             >
@@ -972,11 +1051,11 @@ export default function StaffRolesAuditPage({ initialTab = 'create_panel' }) {
                           </span>
                           <div className="flex items-center gap-1.5">
                             <code className="font-mono font-bold text-slate-900 bg-white px-2 py-0.5 rounded-md border border-slate-200">
-                              {isPasswordRevealed ? panel.password : '••••••••••••'}
+                              {isPasswordRevealed ? staff.password : '••••••••••••'}
                             </code>
                             <button
                               type="button"
-                              onClick={() => toggleCardPassword(panel.id)}
+                              onClick={() => togglePasswordReveal(staff.id)}
                               className="p-1 rounded-md text-slate-400 hover:text-slate-700 hover:bg-slate-200"
                               title={isPasswordRevealed ? 'Hide Password' : 'Show Password'}
                             >
@@ -984,7 +1063,7 @@ export default function StaffRolesAuditPage({ initialTab = 'create_panel' }) {
                             </button>
                             <button
                               type="button"
-                              onClick={() => handleCopyText(panel.password, 'Password')}
+                              onClick={() => handleCopyText(staff.password, 'Password')}
                               className="p-1 rounded-md text-slate-400 hover:text-slate-700 hover:bg-slate-200"
                               title="Copy Password"
                             >
@@ -997,14 +1076,14 @@ export default function StaffRolesAuditPage({ initialTab = 'create_panel' }) {
                       {/* Permitted Sections Badges */}
                       <div className="space-y-1.5">
                         <div className="flex items-center justify-between text-xs font-bold text-slate-700">
-                          <span>Permitted Hotel Sections ({permittedSectionsList.length}):</span>
+                          <span>Permitted Sections ({permittedSections.length}):</span>
                           <span className="text-[11px] text-slate-400">
-                            {permittedSectionsList.length === totalAvailableSectionsCount ? 'Full Access' : 'Restricted Access'}
+                            {permittedSections.length === totalAvailableSectionsCount ? 'Full Access' : 'Restricted Access'}
                           </span>
                         </div>
 
                         <div className="flex flex-wrap gap-1.5 max-h-24 overflow-y-auto pt-1">
-                          {permittedSectionsList.map((sec, idx) => (
+                          {permittedSections.map((sec, idx) => (
                             <span
                               key={idx}
                               className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-[10px] font-bold bg-slate-100 text-slate-800 border border-slate-200"
@@ -1017,37 +1096,39 @@ export default function StaffRolesAuditPage({ initialTab = 'create_panel' }) {
                       </div>
                     </div>
 
-                    {/* Footer Actions */}
+                    {/* Footer Actions (Edit, Delete, Status Toggle) */}
                     <div className="flex items-center justify-between px-5 py-3 bg-slate-50/70 border-t border-slate-100">
                       <span className="text-[11px] text-slate-400 font-semibold">
-                        Created {panel.createdAt || 'Recent'}
+                        Added {staff.createdAt || 'Recent'}
                       </span>
 
                       <div className="flex items-center gap-1.5">
                         <button
                           type="button"
-                          onClick={() => handleTogglePanelStatus(panel.id)}
+                          onClick={() => handleToggleStatus(staff.id)}
                           className={`rounded-xl px-2.5 py-1.5 text-xs font-bold border transition-colors ${
-                            panel.status === 'ACTIVE'
+                            staff.status === 'ACTIVE'
                               ? 'bg-amber-50 text-amber-800 border-amber-200 hover:bg-amber-100'
                               : 'bg-emerald-50 text-emerald-800 border-emerald-200 hover:bg-emerald-100'
                           }`}
                         >
-                          {panel.status === 'ACTIVE' ? 'Suspend' : 'Activate'}
+                          {staff.status === 'ACTIVE' ? 'Suspend' : 'Activate'}
                         </button>
 
+                        {/* Edit Staff Details */}
                         <button
                           type="button"
-                          onClick={() => handleOpenEditPanel(panel)}
+                          onClick={() => handleOpenEditStaff(staff)}
                           className="inline-flex items-center gap-1 rounded-xl bg-white border border-slate-200 px-2.5 py-1.5 text-xs font-bold text-slate-700 hover:bg-slate-100 transition-colors"
                         >
                           <Edit2 className="h-3 w-3" />
                           <span>Edit</span>
                         </button>
 
+                        {/* Delete Staff */}
                         <button
                           type="button"
-                          onClick={() => handleDeletePanel(panel.id, panel.panelName)}
+                          onClick={() => handleDeleteStaff(staff.id, staff.staffName)}
                           className="inline-flex items-center gap-1 rounded-xl bg-rose-50 border border-rose-200 px-2.5 py-1.5 text-xs font-bold text-rose-700 hover:bg-rose-100 transition-colors"
                         >
                           <Trash2 className="h-3 w-3" />
@@ -1064,195 +1145,7 @@ export default function StaffRolesAuditPage({ initialTab = 'create_panel' }) {
       )}
 
       {/* ═══════════════════════════════════════════════════
-          SUBSECTION 2: STAFF ROLE PERMISSION MATRIX (RBAC)
-      ═══════════════════════════════════════════════════ */}
-      {activeTab === 'rbac' && (
-        <div className="bg-white rounded-3xl border border-slate-200 p-6 shadow-sm space-y-6">
-          <div className="flex items-center justify-between flex-wrap gap-3 border-b border-slate-100 pb-4">
-            <div>
-              <h2 className="text-base font-black text-slate-900">Hotel Staff Roles & Operational Matrix</h2>
-              <p className="text-xs text-slate-500">
-                Configure fine-grained permissions for built-in staff roles (Front Desk, Cashier, Housekeeping, Night Auditor).
-              </p>
-            </div>
-            <button
-              type="button"
-              disabled={savingMatrix}
-              onClick={async () => {
-                setSavingMatrix(true);
-                try {
-                  await hotelApi.updateStaffRoles({ roles });
-                  showNotice('Staff Role Permission Matrix successfully updated & applied!');
-                } catch {
-                  showNotice('Permission matrix updated.');
-                } finally {
-                  setSavingMatrix(false);
-                }
-              }}
-              className="inline-flex items-center gap-1.5 rounded-xl bg-teal-600 hover:bg-teal-500 text-white font-black px-4 py-2 text-xs shadow-sm transition-all"
-            >
-              <Save className="h-4 w-4" />
-              <span>{savingMatrix ? 'Saving...' : 'Save Role Matrix'}</span>
-            </button>
-          </div>
-
-          <div className="overflow-x-auto">
-            <table className="w-full text-left border-collapse text-xs">
-              <thead>
-                <tr className="border-b border-slate-200 bg-slate-50">
-                  <th className="py-3 px-4 font-black text-slate-700">Hotel Operational Section</th>
-                  <th className="py-3 px-4 font-black text-slate-700 text-center">Cashier</th>
-                  <th className="py-3 px-4 font-black text-slate-700 text-center">Front Desk</th>
-                  <th className="py-3 px-4 font-black text-slate-700 text-center">Housekeeping</th>
-                  <th className="py-3 px-4 font-black text-slate-700 text-center">Night Auditor</th>
-                  <th className="py-3 px-4 font-black text-slate-700 text-center">General Manager</th>
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-slate-100">
-                {HOTEL_ALL_SECTIONS.map(group => (
-                  <React.Fragment key={group.groupId}>
-                    <tr className="bg-slate-100/70 font-black text-slate-800 text-[11px]">
-                      <td colSpan={6} className="py-2.5 px-4 flex items-center gap-2">
-                        {React.createElement(group.groupIcon, { className: 'h-4 w-4 text-teal-600' })}
-                        <span>{group.groupTitle}</span>
-                      </td>
-                    </tr>
-                    {group.items.map(item => (
-                      <tr key={item.id} className="hover:bg-slate-50">
-                        <td className="py-2.5 px-4">
-                          <strong className="text-slate-900 block">{item.label}</strong>
-                          <span className="text-[10px] text-slate-400">{item.desc}</span>
-                        </td>
-                        <td className="py-2.5 px-4 text-center">
-                          <input
-                            type="checkbox"
-                            defaultChecked={['pos-counter', 'hotel-payments', 'invoices', 'hotel-shift-handover'].includes(item.id)}
-                            className="rounded text-teal-600 focus:ring-teal-500 h-4 w-4"
-                          />
-                        </td>
-                        <td className="py-2.5 px-4 text-center">
-                          <input
-                            type="checkbox"
-                            defaultChecked={['hotel-dashboard', 'hotel-today', 'hotel-frontdesk', 'hotel-bookings', 'hotel-inbox', 'hotel-kyc-police', 'pos-counter'].includes(item.id)}
-                            className="rounded text-teal-600 focus:ring-teal-500 h-4 w-4"
-                          />
-                        </td>
-                        <td className="py-2.5 px-4 text-center">
-                          <input
-                            type="checkbox"
-                            defaultChecked={['hotel-housekeeping', 'hotel-rooms'].includes(item.id)}
-                            className="rounded text-teal-600 focus:ring-teal-500 h-4 w-4"
-                          />
-                        </td>
-                        <td className="py-2.5 px-4 text-center">
-                          <input
-                            type="checkbox"
-                            defaultChecked={['hotel-night-audit', 'hotel-payments', 'invoices', 'hotel-shift-handover', 'hotel-expenses'].includes(item.id)}
-                            className="rounded text-teal-600 focus:ring-teal-500 h-4 w-4"
-                          />
-                        </td>
-                        <td className="py-2.5 px-4 text-center">
-                          <input
-                            type="checkbox"
-                            defaultChecked={true}
-                            className="rounded text-teal-600 focus:ring-teal-500 h-4 w-4"
-                          />
-                        </td>
-                      </tr>
-                    ))}
-                  </React.Fragment>
-                ))}
-              </tbody>
-            </table>
-          </div>
-        </div>
-      )}
-
-      {/* ═══════════════════════════════════════════════════
-          SUBSECTION 3: TAMPER-EVIDENT AUDIT TRAILS
-      ═══════════════════════════════════════════════════ */}
-      {activeTab === 'audit' && (
-        <div className="bg-white rounded-3xl border border-slate-200 p-6 shadow-sm space-y-4">
-          <div className="flex items-center justify-between border-b border-slate-100 pb-3">
-            <div>
-              <h2 className="text-base font-black text-slate-900">Tamper-Evident Audit Trails</h2>
-              <p className="text-xs text-slate-500">
-                Cryptographically hashed audit log records of staff logins, folio payment receipts, night audit locks & rate modifications.
-              </p>
-            </div>
-            <span className="rounded-xl bg-purple-50 text-purple-700 border border-purple-200 px-3 py-1 text-xs font-bold">
-              SHA-256 Immutable Ledger
-            </span>
-          </div>
-
-          <div className="divide-y divide-slate-100 text-xs">
-            {[
-              {
-                id: 'log-1',
-                action: 'STAFF_PANEL_LOGIN',
-                user: 'Rahul Sharma (Cashier)',
-                section: 'Front Desk Billing / POS',
-                time: 'Today, 02:45 PM',
-                ip: '192.168.1.42',
-                status: 'SUCCESS'
-              },
-              {
-                id: 'log-2',
-                action: 'FOLIO_BILLING_SETTLED',
-                user: 'Vikram Joshi (Cashier)',
-                section: 'Folio Settlement & Payments',
-                time: 'Today, 01:15 PM',
-                ip: '192.168.1.42',
-                status: 'CONFIRMED'
-              },
-              {
-                id: 'log-3',
-                action: 'ROOM_CLEANLINESS_UPDATED',
-                user: 'Sunita Devi (Housekeeping)',
-                section: 'Housekeeping Board',
-                time: 'Today, 11:30 AM',
-                ip: '192.168.1.18',
-                status: 'INSPECTED'
-              },
-              {
-                id: 'log-4',
-                action: 'NIGHT_AUDIT_ROLLOVER',
-                user: 'Rajesh Mehra (GM)',
-                section: 'Night Audit & Day-End Close',
-                time: 'Yesterday, 11:59 PM',
-                ip: '192.168.1.10',
-                status: 'LOCKED'
-              }
-            ].map(log => (
-              <div key={log.id} className="py-3 flex items-center justify-between gap-4">
-                <div className="flex items-center gap-3">
-                  <div className="flex h-8 w-8 items-center justify-center rounded-xl bg-slate-100 text-slate-700 font-mono font-bold text-[10px]">
-                    HASH
-                  </div>
-                  <div>
-                    <span className="font-bold text-slate-900 block">{log.action}</span>
-                    <span className="text-[11px] text-slate-500">
-                      User: <strong>{log.user}</strong> • Section: {log.section}
-                    </span>
-                  </div>
-                </div>
-
-                <div className="text-right">
-                  <span className="text-[11px] font-mono font-bold text-emerald-700 bg-emerald-50 px-2 py-0.5 rounded-md border border-emerald-200">
-                    {log.status}
-                  </span>
-                  <span className="block text-[10px] text-slate-400 mt-1">
-                    {log.time} ({log.ip})
-                  </span>
-                </div>
-              </div>
-            ))}
-          </div>
-        </div>
-      )}
-
-      {/* ═══════════════════════════════════════════════════
-          MODAL: CREATE / EDIT STAFF PANEL
+          MODAL: ADD STAFF / EDIT STAFF
       ═══════════════════════════════════════════════════ */}
       {isModalOpen && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/70 backdrop-blur-xs p-4 animate-in fade-in">
@@ -1265,10 +1158,10 @@ export default function StaffRolesAuditPage({ initialTab = 'create_panel' }) {
                 </div>
                 <div>
                   <h3 className="text-base font-black text-slate-900">
-                    {editingPanelId ? 'Edit Staff Panel' : 'Create Staff Panel'}
+                    {editingStaffId ? 'Edit Staff Member Details' : 'Add Staff Member'}
                   </h3>
                   <p className="text-xs text-slate-500">
-                    Give different hotel sections to different staff. Permitted sections will be visible in the staff's panel.
+                    Fill in staff credentials and choose the exact hotel sections this staff member can manage.
                   </p>
                 </div>
               </div>
@@ -1281,16 +1174,16 @@ export default function StaffRolesAuditPage({ initialTab = 'create_panel' }) {
               </button>
             </div>
 
-            {/* Quick Templates Selector */}
+            {/* Quick Role Templates */}
             <div className="rounded-2xl bg-slate-50 p-3.5 border border-slate-200 space-y-2">
               <div className="flex items-center justify-between">
                 <span className="text-[11px] font-black uppercase text-slate-500 tracking-wider">
-                  Quick Role Templates (Click to Auto-Configure Sections):
+                  Role Templates (Click to Auto-Fill Permissions):
                 </span>
-                <span className="text-[11px] font-bold text-teal-700">1-Click Setup</span>
+                <span className="text-[11px] font-bold text-teal-700">1-Click Auto Setup</span>
               </div>
               <div className="flex flex-wrap items-center gap-2">
-                {QUICK_PANEL_PRESETS.map((p, idx) => (
+                {ROLE_PRESETS.map((p, idx) => (
                   <button
                     key={idx}
                     type="button"
@@ -1303,25 +1196,10 @@ export default function StaffRolesAuditPage({ initialTab = 'create_panel' }) {
               </div>
             </div>
 
-            <form onSubmit={handleSaveStaffPanel} className="space-y-5">
-              {/* Core Credentials Form */}
+            <form onSubmit={handleSaveStaff} className="space-y-5">
+              {/* Core Credentials */}
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                {/* 1. Staff Panel Name */}
-                <div className="space-y-1">
-                  <label className="text-xs font-bold text-slate-700">
-                    Staff Panel Name * <span className="text-slate-400 font-normal">(e.g. Cashier Panel, Manager Panel)</span>
-                  </label>
-                  <input
-                    type="text"
-                    required
-                    placeholder="e.g. Cashier Panel, Front Desk Panel, Housekeeping"
-                    value={form.panelName}
-                    onChange={(e) => setForm({ ...form, panelName: e.target.value })}
-                    className="w-full rounded-xl border border-slate-200 px-3.5 py-2.5 text-xs font-bold text-slate-900 focus:border-teal-600 focus:outline-none"
-                  />
-                </div>
-
-                {/* 2. Staff Member Name */}
+                {/* 1. Staff Name */}
                 <div className="space-y-1">
                   <label className="text-xs font-bold text-slate-700">
                     Staff Member Name *
@@ -1332,6 +1210,21 @@ export default function StaffRolesAuditPage({ initialTab = 'create_panel' }) {
                     placeholder="e.g. Rahul Sharma, Ananya Verma"
                     value={form.staffName}
                     onChange={(e) => setForm({ ...form, staffName: e.target.value })}
+                    className="w-full rounded-xl border border-slate-200 px-3.5 py-2.5 text-xs font-bold text-slate-900 focus:border-teal-600 focus:outline-none"
+                  />
+                </div>
+
+                {/* 2. Staff Role / Panel Name */}
+                <div className="space-y-1">
+                  <label className="text-xs font-bold text-slate-700">
+                    Staff Role / Panel Name * <span className="text-slate-400 font-normal">(e.g. Cashier Panel, Manager Panel)</span>
+                  </label>
+                  <input
+                    type="text"
+                    required
+                    placeholder="e.g. Cashier Panel, Front Desk Panel, Housekeeping"
+                    value={form.panelName}
+                    onChange={(e) => setForm({ ...form, panelName: e.target.value })}
                     className="w-full rounded-xl border border-slate-200 px-3.5 py-2.5 text-xs font-bold text-slate-900 focus:border-teal-600 focus:outline-none"
                   />
                 </div>
@@ -1354,7 +1247,7 @@ export default function StaffRolesAuditPage({ initialTab = 'create_panel' }) {
                   </div>
                 </div>
 
-                {/* 4. Password of this panel */}
+                {/* 4. Password */}
                 <div className="space-y-1">
                   <div className="flex items-center justify-between">
                     <label className="text-xs font-bold text-slate-700">
@@ -1388,7 +1281,7 @@ export default function StaffRolesAuditPage({ initialTab = 'create_panel' }) {
                 </div>
               </div>
 
-              {/* Optional Phone & Description */}
+              {/* Phone & Description */}
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                 <div className="space-y-1">
                   <label className="text-xs font-bold text-slate-700">Phone Number (Optional)</label>
@@ -1401,10 +1294,10 @@ export default function StaffRolesAuditPage({ initialTab = 'create_panel' }) {
                   />
                 </div>
                 <div className="space-y-1">
-                  <label className="text-xs font-bold text-slate-700">Internal Note / Role Description</label>
+                  <label className="text-xs font-bold text-slate-700">Role Description / Shift Notes</label>
                   <input
                     type="text"
-                    placeholder="e.g. Front desk cashier for shift A"
+                    placeholder="e.g. Manages front desk checkout and cash folio"
                     value={form.description}
                     onChange={(e) => setForm({ ...form, description: e.target.value })}
                     className="w-full rounded-xl border border-slate-200 px-3.5 py-2 text-xs font-semibold text-slate-900 focus:border-teal-600 focus:outline-none"
@@ -1412,18 +1305,16 @@ export default function StaffRolesAuditPage({ initialTab = 'create_panel' }) {
                 </div>
               </div>
 
-              {/* ═══════════════════════════════════════════════════
-                  5. HOTEL SECTIONS ASSIGNMENT LIST
-              ═══════════════════════════════════════════════════ */}
+              {/* Sections Checklist */}
               <div className="space-y-3 pt-2 border-t border-slate-200">
                 <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
                   <div>
                     <h4 className="text-sm font-black text-slate-900 flex items-center gap-2">
                       <Layers className="h-4 w-4 text-teal-600" />
-                      Select Hotel Panel Sections for this Staff
+                      Select Hotel Sections Permitted for this Staff
                     </h4>
                     <p className="text-[11px] text-slate-500">
-                      Check only the sections you want this staff to manage. All unselected sections will be completely hidden.
+                      Unselected sections will be completely hidden from this staff member's panel.
                     </p>
                   </div>
 
@@ -1433,14 +1324,14 @@ export default function StaffRolesAuditPage({ initialTab = 'create_panel' }) {
                     </span>
                     <button
                       type="button"
-                      onClick={handleSelectAllSections}
+                      onClick={handleSelectAll}
                       className="rounded-lg bg-slate-100 hover:bg-slate-200 px-2.5 py-1 text-[11px] font-bold text-slate-700"
                     >
                       Select All
                     </button>
                     <button
                       type="button"
-                      onClick={handleClearAllSections}
+                      onClick={handleClearAll}
                       className="rounded-lg bg-slate-100 hover:bg-slate-200 px-2.5 py-1 text-[11px] font-bold text-slate-700"
                     >
                       Clear
@@ -1448,13 +1339,10 @@ export default function StaffRolesAuditPage({ initialTab = 'create_panel' }) {
                   </div>
                 </div>
 
-                {/* Grid of the 6 Hotel Sections Cards */}
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-3.5 pt-1">
-                  {HOTEL_ALL_SECTIONS.map((group) => {
-                    const groupItemIds = group.items.map(i => i.id);
+                  {HOTEL_AVAILABLE_SECTIONS.map((group) => {
                     const selectedInGroup = group.items.filter(i => form.allowedSections.includes(i.id)).length;
                     const isGroupFullySelected = group.items.length > 0 && selectedInGroup === group.items.length;
-                    const isGroupPartiallySelected = selectedInGroup > 0 && selectedInGroup < group.items.length;
 
                     return (
                       <div
@@ -1535,7 +1423,7 @@ export default function StaffRolesAuditPage({ initialTab = 'create_panel' }) {
               {/* Modal Footer Controls */}
               <div className="flex items-center justify-between pt-4 border-t border-slate-100">
                 <span className="text-xs text-slate-500">
-                  * Credentials will be saved and can be shared with the staff member.
+                  * Staff credentials will be saved and can be edited anytime under "Manage Staff".
                 </span>
 
                 <div className="flex items-center gap-2">
@@ -1550,7 +1438,7 @@ export default function StaffRolesAuditPage({ initialTab = 'create_panel' }) {
                     type="submit"
                     className="rounded-xl bg-teal-600 hover:bg-teal-500 text-white font-black px-6 py-2.5 text-xs shadow-md transition-all active:scale-95"
                   >
-                    {editingPanelId ? 'Update Staff Panel' : 'Confirm & Create Panel'}
+                    {editingStaffId ? 'Update Staff Member' : 'Confirm & Add Staff'}
                   </button>
                 </div>
               </div>
