@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useMemo } from 'react';
 import {
   Tag,
   Clock,
@@ -11,345 +11,873 @@ import {
   Calendar,
   Lock,
   ArrowRight,
-  ShieldCheck,
-  ShieldAlert
+  Edit2,
+  X,
+  Check,
+  ReceiptIndianRupee,
+  Layers,
+  ChevronRight,
+  TrendingDown,
+  Info,
+  CalendarRange,
+  Zap,
+  Ticket
 } from 'lucide-react';
 import HotelNavHeader from '../components/HotelNavHeader';
 import { hotelApi } from '../api/hotelApi';
-import { hotelRealtimeBus, HOTEL_EVENTS } from '../hooks/useHotelRealtime';
+
+// Default initial published offers
+const DEFAULT_OFFERS = [
+  {
+    id: 'offer-1',
+    name: 'Upcoming Weekend Getaway Offer',
+    roomType: 'Deluxe Suite Room',
+    startDate: '2026-11-06',
+    startTime: '10:00',
+    endDate: '2026-11-08',
+    endTime: '23:59',
+    actualPrice: 4899,
+    discountPercent: 20,
+    offerPrice: 3919,
+    status: 'ACTIVE',
+    description: 'Special 20% discount on Deluxe Suite Room for weekend stay.'
+  },
+  {
+    id: 'offer-2',
+    name: 'Festive Season Mid-Week Special',
+    roomType: 'Executive King Room',
+    startDate: '2026-11-12',
+    startTime: '08:00',
+    endDate: '2026-11-16',
+    endTime: '20:00',
+    actualPrice: 3499,
+    discountPercent: 25,
+    offerPrice: 2624,
+    status: 'UPCOMING',
+    description: 'Flat 25% discount for festival advance bookings.'
+  }
+];
 
 export default function PromotionsDealsPage() {
-  const [promotions, setPromotions] = useState([]);
-  const [loading, setLoading] = useState(true);
-  const [toast, setToast] = useState('');
-  const [activeTab, setActiveTab] = useState('deals'); // deals, campaigns, coupons
-
-  // New Promotion Form
-  const [newPromo, setNewPromo] = useState({
-    code: 'LASTMIN20',
-    name: 'Same Day Check-In Deal',
-    discountType: 'PERCENTAGE',
-    discountValue: 20,
-    minBookingValue: 1500,
-    minNights: 1,
-    advanceDays: 0,
-    validFrom: '2026-11-01',
-    validTo: '2026-12-31',
-    isStackable: false,
-    offerType: 'LAST_MINUTE'
+  // Published Offers State (Loaded from localStorage or defaults)
+  const [offers, setOffers] = useState(() => {
+    try {
+      const saved = localStorage.getItem('klyro_hotel_published_offers');
+      if (saved) {
+        const parsed = JSON.parse(saved);
+        if (Array.isArray(parsed) && parsed.length > 0) return parsed;
+      }
+    } catch {
+      // ignore
+    }
+    return DEFAULT_OFFERS;
   });
 
-  // Effective rate preview calculator
-  const [calculator, setCalculator] = useState({
-    roomTypeName: 'Deluxe AC Heritage Room',
-    baseTariff: 3200,
-    discountType: 'PERCENTAGE',
-    discountValue: 20,
-    floorRate: 2400
+  const [properties, setProperties] = useState([]);
+  const [roomTypes, setRoomTypes] = useState([
+    { id: 'rt-1', name: 'Deluxe Suite Room', code: 'DELU', basePrice: 4899 },
+    { id: 'rt-2', name: 'Executive King Room', code: 'EXEC', basePrice: 3499 },
+    { id: 'rt-3', name: 'Standard Room', code: 'STAN', basePrice: 2499 }
+  ]);
+
+  // Modals state
+  const [isCreateOfferModalOpen, setIsCreateOfferModalOpen] = useState(false);
+  const [isPromoCodeModalOpen, setIsPromoCodeModalOpen] = useState(false);
+  const [editingOfferId, setEditingOfferId] = useState(null);
+  const [toastMessage, setToastMessage] = useState(null);
+
+  // Form State for Create / Edit Offer
+  const [offerForm, setOfferForm] = useState({
+    name: '',
+    roomType: 'Deluxe Suite Room',
+    startDate: new Date().toISOString().slice(0, 10),
+    startTime: '10:00',
+    endDate: new Date(Date.now() + 3 * 86400000).toISOString().slice(0, 10),
+    endTime: '23:59',
+    discountPercent: 20,
+    description: ''
   });
 
+  // Persist offers to localStorage
   useEffect(() => {
-    async function loadPromos() {
-      setLoading(true);
+    try {
+      localStorage.setItem('klyro_hotel_published_offers', JSON.stringify(offers));
+    } catch {
+      // ignore
+    }
+  }, [offers]);
+
+  // Load properties and room types
+  useEffect(() => {
+    async function loadData() {
       try {
-        const res = await hotelApi.getPromotions();
-        setPromotions(Array.isArray(res) ? res : []);
-      } catch (e) {
-        console.warn('Promotions load fallback:', e);
-      } finally {
-        setLoading(false);
+        const props = await hotelApi.getProperties();
+        const list = Array.isArray(props) ? props : (props?.data || []);
+        setProperties(list);
+        if (list.length > 0) {
+          const detailed = await hotelApi.getProperty(list[0].id);
+          if (detailed?.roomTypes && detailed.roomTypes.length > 0) {
+            setRoomTypes(detailed.roomTypes.map(rt => ({
+              id: rt.id,
+              name: rt.name,
+              code: rt.name.slice(0, 4).toUpperCase(),
+              basePrice: Number(rt.basePrice) || (rt.name.includes('Suite') ? 4899 : 3499)
+            })));
+          }
+        }
+      } catch (err) {
+        console.warn('Fallback loading room types for offers:', err);
       }
     }
-    loadPromos();
+    loadData();
   }, []);
 
   const showToast = (msg) => {
-    setToast(msg);
-    setTimeout(() => setToast(''), 3500);
+    setToastMessage(msg);
+    setTimeout(() => setToastMessage(null), 3500);
   };
 
-  // Live calculation
-  const calculatedDiscount = calculator.discountType === 'PERCENTAGE'
-    ? Math.round((calculator.baseTariff * calculator.discountValue) / 100)
-    : Number(calculator.discountValue);
-  const effectiveRate = Math.max(0, calculator.baseTariff - calculatedDiscount);
-  const isFloorRateBlocked = effectiveRate < calculator.floorRate;
+  /**
+   * Helper: Get real price for a room type on a given date from Rate & Availability subsection
+   * Checks:
+   * 1. Manual date overrides in klyro_hotel_date_overrides
+   * 2. Active advance rate rules in klyro_hotel_advance_rate_rules
+   * 3. Fallback to room type basePrice
+   */
+  const getRealPriceForRoomAndDate = (roomTypeName, dateIso) => {
+    const targetRoom = roomTypes.find(r => r.name === roomTypeName) || roomTypes[0];
+    const base = targetRoom ? Number(targetRoom.basePrice) : 3499;
 
-  const handleCreatePromo = async (e) => {
+    if (!dateIso) return { price: base, source: 'Base Rate' };
+
+    try {
+      // 1. Check date overrides
+      const overridesStr = localStorage.getItem('klyro_hotel_date_overrides');
+      if (overridesStr) {
+        const overrides = JSON.parse(overridesStr);
+        const dateOverride = overrides[dateIso]?.[roomTypeName];
+        if (dateOverride?.rate) {
+          return {
+            price: Number(dateOverride.rate),
+            source: 'Rate Calendar Override'
+          };
+        }
+      }
+
+      // 2. Check advance / bulk rates rules
+      const advRulesStr = localStorage.getItem('klyro_hotel_advance_rate_rules');
+      if (advRulesStr) {
+        const advRules = JSON.parse(advRulesStr);
+        const targetTime = new Date(dateIso).getTime();
+        const dayOfWeek = new Date(dateIso).toLocaleDateString('en-US', { weekday: 'short' });
+
+        const matchingAdv = advRules.find(r => {
+          if (r.status === 'PAUSED') return false;
+          const s = new Date(r.startDate).getTime();
+          const e = new Date(r.endDate).getTime();
+          const inRange = targetTime >= s && targetTime <= e;
+          const inDay = (r.days || []).includes(dayOfWeek);
+          const inCat = (r.categories || []).includes(roomTypeName);
+          return inRange && inDay && inCat;
+        });
+
+        if (matchingAdv) {
+          let advPrice = base;
+          if (matchingAdv.adjustType === 'PERCENT') {
+            advPrice = Math.round(base * (1 + matchingAdv.adjustValue / 100));
+          } else {
+            advPrice = Number(matchingAdv.adjustValue);
+          }
+          return {
+            price: advPrice,
+            source: `Advance Rule: ${matchingAdv.name}`
+          };
+        }
+      }
+    } catch (e) {
+      console.warn('Error reading real price from rate availability:', e);
+    }
+
+    return { price: base, source: 'Rate & Availability Base Tariff' };
+  };
+
+  // Real-time calculation for the current form inputs
+  const currentFormPriceInfo = useMemo(() => {
+    const info = getRealPriceForRoomAndDate(offerForm.roomType, offerForm.startDate);
+    const actualPrice = info.price;
+    const discount = Math.round((actualPrice * (Number(offerForm.discountPercent) || 0)) / 100);
+    const finalOfferPrice = Math.max(0, actualPrice - discount);
+
+    return {
+      actualPrice,
+      source: info.source,
+      discountAmount: discount,
+      finalOfferPrice
+    };
+  }, [offerForm.roomType, offerForm.startDate, offerForm.discountPercent, roomTypes]);
+
+  // Open Create Modal
+  const handleOpenCreateOffer = () => {
+    setEditingOfferId(null);
+    const today = new Date().toISOString().slice(0, 10);
+    const end = new Date(Date.now() + 4 * 86400000).toISOString().slice(0, 10);
+
+    setOfferForm({
+      name: '',
+      roomType: roomTypes[0]?.name || 'Deluxe Suite Room',
+      startDate: today,
+      startTime: '10:00',
+      endDate: end,
+      endTime: '23:59',
+      discountPercent: 20,
+      description: ''
+    });
+    setIsCreateOfferModalOpen(true);
+  };
+
+  // Open Edit Modal
+  const handleOpenEditOffer = (offer) => {
+    setEditingOfferId(offer.id);
+    setOfferForm({
+      name: offer.name,
+      roomType: offer.roomType,
+      startDate: offer.startDate,
+      startTime: offer.startTime || '10:00',
+      endDate: offer.endDate,
+      endTime: offer.endTime || '23:59',
+      discountPercent: offer.discountPercent,
+      description: offer.description || ''
+    });
+    setIsCreateOfferModalOpen(true);
+  };
+
+  // Submit / Publish Offer
+  const handlePublishOffer = (e) => {
     e.preventDefault();
-    if (isFloorRateBlocked) {
-      showToast(`Blocked! Effective rate ₹${effectiveRate} drops below minimum floor rate ₹${calculator.floorRate}.`);
+
+    if (!offerForm.name.trim()) {
+      alert('Please enter an Offer Name.');
       return;
     }
 
-    const created = {
-      id: `p-${Date.now()}`,
-      ...newPromo,
-      status: 'ACTIVE'
+    const startDateTime = new Date(`${offerForm.startDate}T${offerForm.startTime}`);
+    const endDateTime = new Date(`${offerForm.endDate}T${offerForm.endTime}`);
+
+    if (endDateTime <= startDateTime) {
+      alert('Offer End Date & Time must be later than Offer Start Date & Time.');
+      return;
+    }
+
+    const { actualPrice, finalOfferPrice } = currentFormPriceInfo;
+
+    const offerData = {
+      name: offerForm.name.trim(),
+      roomType: offerForm.roomType,
+      startDate: offerForm.startDate,
+      startTime: offerForm.startTime,
+      endDate: offerForm.endDate,
+      endTime: offerForm.endTime,
+      actualPrice,
+      discountPercent: Number(offerForm.discountPercent),
+      offerPrice: finalOfferPrice,
+      description: offerForm.description,
+      status: 'ACTIVE',
+      updatedAt: new Date().toISOString()
     };
 
-    setPromotions(prev => [created, ...prev]);
-    showToast(`Promotion ${newPromo.code} created and live on User Booking App!`);
-    hotelRealtimeBus.emit(HOTEL_EVENTS.RESTRICTION_CHANGED, { action: 'PROMOTION_CREATED', code: newPromo.code });
+    if (editingOfferId) {
+      setOffers(prev => prev.map(o => o.id === editingOfferId ? { ...o, ...offerData } : o));
+      showToast(`Offer "${offerData.name}" updated successfully!`);
+    } else {
+      const newOffer = {
+        id: `offer-${Date.now()}`,
+        ...offerData,
+        createdAt: new Date().toISOString()
+      };
+      setOffers(prev => [newOffer, ...prev]);
+      showToast(`Offer "${offerData.name}" published! Active for ${offerForm.startDate} ➔ ${offerForm.endDate}.`);
+    }
+
+    setIsCreateOfferModalOpen(false);
   };
 
-  const handleDeletePromo = (id) => {
-    setPromotions(prev => prev.filter(p => p.id !== id));
-    showToast('Promotion removed from live app checkout.');
+  const handleDeleteOffer = (id, name) => {
+    if (!window.confirm(`Are you sure you want to delete the offer "${name}"?`)) return;
+    setOffers(prev => prev.filter(o => o.id !== id));
+    showToast(`Offer "${name}" has been removed.`);
+  };
+
+  const handleToggleOfferStatus = (id) => {
+    setOffers(prev => prev.map(o => {
+      if (o.id !== id) return o;
+      const nextStatus = o.status === 'PAUSED' ? 'ACTIVE' : 'PAUSED';
+      showToast(`Offer "${o.name}" is now ${nextStatus}`);
+      return { ...o, status: nextStatus };
+    }));
+  };
+
+  // Helper to determine if an offer is currently live, upcoming, or expired based on date & time
+  const getOfferTimeStatus = (offer) => {
+    if (offer.status === 'PAUSED') {
+      return { label: 'PAUSED', color: 'bg-amber-100 text-amber-800 border-amber-200' };
+    }
+
+    try {
+      const now = new Date();
+      const start = new Date(`${offer.startDate}T${offer.startTime || '00:00'}`);
+      const end = new Date(`${offer.endDate}T${offer.endTime || '23:59'}`);
+
+      if (now < start) {
+        return { label: 'UPCOMING', color: 'bg-blue-100 text-blue-800 border-blue-200' };
+      }
+      if (now > end) {
+        return { label: 'EXPIRED', color: 'bg-slate-100 text-slate-600 border-slate-200' };
+      }
+      return { label: 'LIVE NOW', color: 'bg-emerald-100 text-emerald-800 border-emerald-300 animate-pulse' };
+    } catch {
+      return { label: 'ACTIVE', color: 'bg-emerald-100 text-emerald-800 border-emerald-200' };
+    }
+  };
+
+  // Helper format friendly date and time
+  const formatFriendlyDateTime = (dateStr, timeStr) => {
+    try {
+      const d = new Date(`${dateStr}T${timeStr || '00:00'}`);
+      return d.toLocaleDateString('en-IN', {
+        day: '2-digit',
+        month: 'short',
+        year: 'numeric',
+        hour: '2-digit',
+        minute: '2-digit',
+        hour12: true
+      });
+    } catch {
+      return `${dateStr} ${timeStr || ''}`;
+    }
   };
 
   return (
-    <div className="min-h-screen bg-slate-50 flex flex-col">
-      <HotelNavHeader />
+    <div className="space-y-6 pb-16 font-sans">
+      {/* Toast Notification */}
+      {toastMessage && (
+        <div className="fixed bottom-6 right-6 z-50 flex items-center gap-2.5 rounded-2xl bg-slate-900 px-5 py-3 text-sm font-semibold text-white shadow-2xl border border-slate-700 animate-in fade-in slide-in-from-bottom-3">
+          <CheckCircle2 className="h-5 w-5 text-teal-400 shrink-0" />
+          <span>{toastMessage}</span>
+        </div>
+      )}
 
-      <main className="flex-1 p-4 md:p-6 max-w-7xl mx-auto w-full space-y-6">
-        {/* Header */}
-        <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 bg-white p-5 rounded-3xl border border-slate-200 shadow-sm">
+      {/* ── Top Header Banner with ONLY the 2 Requested Buttons ── */}
+      <HotelNavHeader
+        title="Offers & Coupons Management"
+        subtitle="Create room offers with date & time windows, real-time rates from Rate & Availability, and publish discounted guest pricing."
+        actionSlot={
+          <div className="flex flex-wrap items-center gap-2.5">
+            {/* Button 1: Create Offer */}
+            <button
+              type="button"
+              onClick={handleOpenCreateOffer}
+              className="inline-flex items-center gap-1.5 rounded-xl bg-teal-500 hover:bg-teal-400 text-slate-950 font-bold px-4 py-2 text-xs shadow-md transition-all active:scale-95"
+            >
+              <Plus className="h-4 w-4" />
+              <span>Create Offer</span>
+            </button>
+
+            {/* Button 2: Create Promo Code */}
+            <button
+              type="button"
+              onClick={() => setIsPromoCodeModalOpen(true)}
+              className="inline-flex items-center gap-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-white font-semibold px-4 py-2 text-xs border border-slate-700 transition-all active:scale-95"
+            >
+              <Ticket className="h-4 w-4 text-amber-400" />
+              <span>Create Promo Code</span>
+            </button>
+          </div>
+        }
+      />
+
+      {/* ── Summary Stats Ribbon ── */}
+      <div className="grid grid-cols-2 md:grid-cols-4 gap-3.5">
+        <div className="rounded-2xl border border-slate-200 bg-white p-4 shadow-xs">
+          <div className="flex items-center justify-between text-slate-500 text-xs font-bold uppercase tracking-wider">
+            <span>Total Offers</span>
+            <Tag className="h-4 w-4 text-teal-600" />
+          </div>
+          <div className="mt-2 flex items-baseline gap-2">
+            <span className="text-2xl font-black text-slate-900">{offers.length}</span>
+            <span className="text-xs font-semibold text-emerald-600">Created</span>
+          </div>
+        </div>
+
+        <div className="rounded-2xl border border-slate-200 bg-white p-4 shadow-xs">
+          <div className="flex items-center justify-between text-slate-500 text-xs font-bold uppercase tracking-wider">
+            <span>Live / Active Offers</span>
+            <CheckCircle2 className="h-4 w-4 text-emerald-600" />
+          </div>
+          <div className="mt-2 flex items-baseline gap-2">
+            <span className="text-2xl font-black text-emerald-700">
+              {offers.filter(o => o.status === 'ACTIVE').length}
+            </span>
+            <span className="text-xs font-medium text-slate-500">Live in system</span>
+          </div>
+        </div>
+
+        <div className="rounded-2xl border border-slate-200 bg-white p-4 shadow-xs">
+          <div className="flex items-center justify-between text-slate-500 text-xs font-bold uppercase tracking-wider">
+            <span>Average Discount</span>
+            <Percent className="h-4 w-4 text-blue-600" />
+          </div>
+          <div className="mt-2 flex items-baseline gap-2">
+            <span className="text-2xl font-black text-blue-700">
+              {offers.length > 0
+                ? Math.round(offers.reduce((acc, o) => acc + Number(o.discountPercent || 0), 0) / offers.length)
+                : 0}%
+            </span>
+            <span className="text-xs font-medium text-slate-500">Applied</span>
+          </div>
+        </div>
+
+        <div className="rounded-2xl border border-slate-200 bg-white p-4 shadow-xs">
+          <div className="flex items-center justify-between text-slate-500 text-xs font-bold uppercase tracking-wider">
+            <span>Sync Source</span>
+            <Zap className="h-4 w-4 text-amber-500" />
+          </div>
+          <div className="mt-2 flex items-baseline gap-2">
+            <span className="text-sm font-black text-slate-900">Rate & Availability</span>
+            <span className="text-[10px] font-bold text-teal-700 bg-teal-50 px-1.5 py-0.5 rounded">Live</span>
+          </div>
+        </div>
+      </div>
+
+      {/* ── Active Offers List ── */}
+      <div className="space-y-4">
+        <div className="flex items-center justify-between border-b border-slate-200 pb-3">
           <div>
-            <div className="flex items-center gap-2">
-              <span className="px-2.5 py-0.5 rounded-full text-xs font-bold bg-teal-50 text-teal-700">
-                Module 9: Offers & Growth
-              </span>
-              <span className="text-xs font-semibold text-slate-400">• Dynamic Pricing & Deals Engine</span>
-            </div>
-            <h1 className="text-xl md:text-2xl font-black text-slate-900 mt-1">Offers, Deals & Promo Codes</h1>
-            <p className="text-xs text-slate-500 mt-0.5">
-              Target last-minute bookers, early-birds, long-stays and manage stackable promo vouchers.
+            <h2 className="text-base font-bold text-slate-900">
+              Published Room Offers ({offers.length})
+            </h2>
+            <p className="text-xs text-slate-500">
+              These offers apply strictly during the specified start and end time window on the selected room types.
             </p>
           </div>
-
-          <div className="flex items-center gap-2 text-xs font-bold text-slate-600 bg-slate-50 px-3 py-2 rounded-2xl border border-slate-200">
-            <Lock className="w-4 h-4 text-amber-600" />
-            <span>Floor Rate Guardrail: Active (Enforces Minimum ₹2,400)</span>
-          </div>
+          <button
+            type="button"
+            onClick={handleOpenCreateOffer}
+            className="inline-flex items-center gap-1.5 rounded-xl bg-teal-600 hover:bg-teal-500 text-white font-bold px-3 py-1.5 text-xs shadow-xs transition-all active:scale-95"
+          >
+            <Plus className="h-3.5 w-3.5" />
+            <span>+ Create Offer</span>
+          </button>
         </div>
 
-        {toast && (
-          <div className="p-3 bg-emerald-50 text-emerald-800 border border-emerald-200 rounded-2xl text-xs font-bold flex items-center gap-2 animate-in fade-in">
-            <CheckCircle2 className="w-4 h-4 text-emerald-600" />
-            <span>{toast}</span>
+        {offers.length === 0 ? (
+          <div className="rounded-3xl border border-slate-200 bg-white p-12 text-center shadow-xs space-y-3">
+            <Tag className="h-10 w-10 text-slate-300 mx-auto" />
+            <h3 className="text-base font-bold text-slate-900">No Offers Created Yet</h3>
+            <p className="text-xs text-slate-500 max-w-md mx-auto">
+              Click the "Create Offer" button above to configure an offer with custom dates, room types, and discounted rates.
+            </p>
+            <button
+              type="button"
+              onClick={handleOpenCreateOffer}
+              className="rounded-xl bg-teal-600 px-4 py-2 text-xs font-bold text-white hover:bg-teal-500 shadow-sm"
+            >
+              + Create First Offer
+            </button>
+          </div>
+        ) : (
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+            {offers.map(offer => {
+              const timeStatus = getOfferTimeStatus(offer);
+              const savings = offer.actualPrice - offer.offerPrice;
+
+              return (
+                <div
+                  key={offer.id}
+                  className="rounded-3xl border border-slate-200 bg-white p-5 shadow-xs hover:border-slate-300 hover:shadow-md transition-all flex flex-col justify-between space-y-4"
+                >
+                  {/* Card Top: Name & Badges */}
+                  <div>
+                    <div className="flex items-start justify-between gap-3">
+                      <div>
+                        <div className="flex items-center gap-2">
+                          <span className={`px-2.5 py-0.5 rounded-full text-[10px] font-black uppercase tracking-wider border ${timeStatus.color}`}>
+                            {timeStatus.label}
+                          </span>
+                          <span className="rounded-lg bg-teal-50 text-teal-800 border border-teal-200 px-2 py-0.5 text-[11px] font-bold">
+                            {offer.roomType}
+                          </span>
+                        </div>
+                        <h3 className="text-base font-black text-slate-900 mt-1.5">
+                          {offer.name}
+                        </h3>
+                      </div>
+
+                      {/* Discount Pill */}
+                      <div className="flex flex-col items-end">
+                        <span className="rounded-xl bg-emerald-600 text-white font-black text-xs px-2.5 py-1 shadow-xs">
+                          {offer.discountPercent}% OFF
+                        </span>
+                        <span className="text-[10px] text-emerald-700 font-bold mt-0.5">
+                          Save ₹{savings.toLocaleString()}
+                        </span>
+                      </div>
+                    </div>
+
+                    {offer.description && (
+                      <p className="text-xs text-slate-500 mt-2 line-clamp-2">
+                        {offer.description}
+                      </p>
+                    )}
+
+                    {/* Validity Window */}
+                    <div className="mt-4 rounded-2xl bg-slate-50 p-3 border border-slate-100 space-y-1.5">
+                      <div className="text-[10px] font-bold uppercase tracking-wider text-slate-400 flex items-center gap-1.5">
+                        <Clock className="h-3 w-3 text-teal-600" />
+                        Offer Valid Strictly Between:
+                      </div>
+                      <div className="flex flex-col sm:flex-row sm:items-center justify-between text-xs font-bold text-slate-800 gap-1">
+                        <div>
+                          <span className="text-slate-400 font-semibold mr-1">Starts:</span>
+                          {formatFriendlyDateTime(offer.startDate, offer.startTime)}
+                        </div>
+                        <span className="text-slate-400 hidden sm:inline">➔</span>
+                        <div>
+                          <span className="text-slate-400 font-semibold mr-1">Ends:</span>
+                          {formatFriendlyDateTime(offer.endDate, offer.endTime)}
+                        </div>
+                      </div>
+                    </div>
+
+                    {/* Price Breakdown */}
+                    <div className="mt-4 flex items-center justify-between p-3 rounded-2xl bg-teal-50/50 border border-teal-100">
+                      <div>
+                        <div className="text-[10px] font-bold text-slate-400 uppercase tracking-wider">
+                          Actual Rate
+                        </div>
+                        <div className="text-sm font-bold text-slate-400 line-through">
+                          ₹{offer.actualPrice.toLocaleString()}
+                        </div>
+                      </div>
+
+                      <div className="text-right">
+                        <div className="text-[10px] font-bold text-teal-800 uppercase tracking-wider">
+                          Offer Rate for this Time
+                        </div>
+                        <div className="text-lg font-black text-teal-800">
+                          ₹{offer.offerPrice.toLocaleString()}
+                          <span className="text-xs font-semibold text-slate-500"> / night</span>
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+
+                  {/* Actions Footer */}
+                  <div className="flex items-center justify-between pt-3 border-t border-slate-100">
+                    <button
+                      type="button"
+                      onClick={() => handleToggleOfferStatus(offer.id)}
+                      className={`rounded-xl px-3 py-1.5 text-xs font-bold border transition-colors ${
+                        offer.status === 'PAUSED'
+                          ? 'bg-emerald-50 text-emerald-800 border-emerald-200 hover:bg-emerald-100'
+                          : 'bg-amber-50 text-amber-800 border-amber-200 hover:bg-amber-100'
+                      }`}
+                    >
+                      {offer.status === 'PAUSED' ? 'Resume Offer' : 'Pause Offer'}
+                    </button>
+
+                    <div className="flex items-center gap-1.5">
+                      <button
+                        type="button"
+                        onClick={() => handleOpenEditOffer(offer)}
+                        className="inline-flex items-center gap-1 rounded-xl bg-slate-100 px-3 py-1.5 text-xs font-bold text-slate-700 hover:bg-slate-200 transition-colors"
+                      >
+                        <Edit2 className="h-3 w-3" />
+                        <span>Edit</span>
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => handleDeleteOffer(offer.id, offer.name)}
+                        className="inline-flex items-center gap-1 rounded-xl bg-rose-50 px-2.5 py-1.5 text-xs font-bold text-rose-700 hover:bg-rose-100 transition-colors"
+                      >
+                        <Trash2 className="h-3 w-3" />
+                        <span>Delete</span>
+                      </button>
+                    </div>
+                  </div>
+                </div>
+              );
+            })}
           </div>
         )}
+      </div>
 
-        {/* Tab Selection */}
-        <div className="flex gap-2 border-b border-slate-200 pb-2">
-          {[
-            { id: 'deals', label: '1. Flash & Last-Minute Deals', icon: Clock },
-            { id: 'campaigns', label: '2. Early-Bird & Long-Stay', icon: Sparkles },
-            { id: 'coupons', label: '3. Promo Vouchers & Codes', icon: Tag },
-          ].map(tab => (
-            <button
-              key={tab.id}
-              onClick={() => setActiveTab(tab.id)}
-              className={`flex items-center gap-2 px-4 py-2 rounded-xl text-xs font-bold transition-all ${
-                activeTab === tab.id
-                  ? 'bg-teal-700 text-white shadow-sm'
-                  : 'bg-white text-slate-600 hover:bg-slate-100 border border-slate-200'
-              }`}
-            >
-              <tab.icon className="w-3.5 h-3.5" />
-              <span>{tab.label}</span>
-            </button>
-          ))}
-        </div>
-
-        <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
-          {/* Active Promotions List */}
-          <div className="lg:col-span-2 space-y-4">
-            <h3 className="font-bold text-sm text-slate-900 flex items-center justify-between">
-              <span>Active Marketplace Promotions ({promotions.length})</span>
-              <span className="text-[11px] text-teal-700 bg-teal-50 px-2 py-0.5 rounded-full font-bold">
-                Synced to App Checkout
-              </span>
-            </h3>
-
-            <div className="space-y-3">
-              {promotions.map((p) => (
-                <div
-                  key={p.id}
-                  className="bg-white p-4 rounded-2xl border border-slate-200 shadow-sm flex items-center justify-between gap-4"
-                >
-                  <div className="flex items-start gap-3">
-                    <div className="w-10 h-10 rounded-xl bg-teal-50 border border-teal-200 text-teal-700 flex items-center justify-center font-black text-sm shrink-0">
-                      {p.discountType === 'PERCENTAGE' ? `${p.discountValue}%` : `₹${p.discountValue}`}
-                    </div>
-                    <div>
-                      <div className="flex items-center gap-2">
-                        <span className="font-black text-xs text-slate-900">{p.code}</span>
-                        <span className="text-[10px] font-bold px-1.5 py-0.5 rounded bg-slate-100 text-slate-600 uppercase">
-                          {p.offerType || 'PROMO'}
-                        </span>
-                        {p.isStackable ? (
-                          <span className="text-[10px] font-bold text-emerald-700 bg-emerald-50 px-1.5 py-0.5 rounded">
-                            Stackable
-                          </span>
-                        ) : (
-                          <span className="text-[10px] font-bold text-amber-700 bg-amber-50 px-1.5 py-0.5 rounded">
-                            Exclusive
-                          </span>
-                        )}
-                      </div>
-                      <p className="text-xs font-semibold text-slate-700 mt-0.5">{p.name}</p>
-                      <p className="text-[11px] text-slate-400 mt-0.5">
-                        Min Booking ₹{p.minBookingValue} • Valid till {p.validTo}
-                      </p>
-                    </div>
-                  </div>
-
-                  <div className="flex items-center gap-2">
-                    <button
-                      onClick={() => handleDeletePromo(p.id)}
-                      className="p-2 text-slate-400 hover:text-rose-600 rounded-lg transition-colors"
-                      title="Deactivate Offer"
-                    >
-                      <Trash2 className="w-4 h-4" />
-                    </button>
-                  </div>
+      {/* ── MODAL 1: CREATE / EDIT OFFER ── */}
+      {isCreateOfferModalOpen && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/70 backdrop-blur-xs p-4 animate-in fade-in">
+          <div className="w-full max-w-2xl max-h-[90vh] overflow-y-auto rounded-3xl bg-white p-6 shadow-2xl border border-slate-200 space-y-5">
+            {/* Header */}
+            <div className="flex items-center justify-between border-b border-slate-100 pb-3">
+              <div className="flex items-center gap-3">
+                <div className="flex h-11 w-11 items-center justify-center rounded-2xl bg-teal-50 border border-teal-200 text-teal-700">
+                  <Tag className="h-5 w-5" />
                 </div>
-              ))}
-            </div>
-          </div>
-
-          {/* Create Promotion & Live Floor-Rate Guardrail Calculator */}
-          <div className="space-y-4">
-            <div className="bg-white p-5 rounded-3xl border border-slate-200 shadow-sm space-y-4">
-              <h3 className="font-bold text-sm text-slate-900 flex items-center gap-1.5">
-                <Plus className="w-4 h-4 text-teal-600" />
-                <span>Create New Offer</span>
-              </h3>
-
-              <form onSubmit={handleCreatePromo} className="space-y-3 text-xs">
                 <div>
-                  <label className="font-bold text-slate-700 block mb-1">Offer Title</label>
+                  <h3 className="text-base font-black text-slate-900">
+                    {editingOfferId ? 'Edit Room Offer' : 'Create Room Offer'}
+                  </h3>
+                  <p className="text-xs text-slate-500">
+                    Set offer validity dates, start/end time, and discount percentage for selected room types.
+                  </p>
+                </div>
+              </div>
+              <button
+                type="button"
+                onClick={() => setIsCreateOfferModalOpen(false)}
+                className="flex h-8 w-8 items-center justify-center rounded-xl bg-slate-100 text-slate-500 hover:bg-slate-200"
+              >
+                <X className="h-4 w-4" />
+              </button>
+            </div>
+
+            <form onSubmit={handlePublishOffer} className="space-y-4">
+              {/* Step 1: Offer Name */}
+              <div className="space-y-1">
+                <label className="text-xs font-bold text-slate-700">Offer Name *</label>
+                <input
+                  type="text"
+                  required
+                  placeholder="e.g. Diwali Special 25% Off, Weekend Flash Offer"
+                  value={offerForm.name}
+                  onChange={(e) => setOfferForm({ ...offerForm, name: e.target.value })}
+                  className="w-full rounded-xl border border-slate-200 px-3.5 py-2 text-xs font-bold text-slate-900 focus:border-teal-600 focus:outline-none"
+                />
+              </div>
+
+              {/* Step 2: Select Room Type */}
+              <div className="space-y-1">
+                <label className="text-xs font-bold text-slate-700">Select Room Type *</label>
+                <select
+                  value={offerForm.roomType}
+                  onChange={(e) => setOfferForm({ ...offerForm, roomType: e.target.value })}
+                  className="w-full rounded-xl border border-slate-200 bg-white px-3.5 py-2 text-xs font-bold text-slate-900 focus:border-teal-600 focus:outline-none"
+                >
+                  {roomTypes.map(rt => (
+                    <option key={rt.id} value={rt.name}>
+                      {rt.name} (Base: ₹{rt.basePrice.toLocaleString()})
+                    </option>
+                  ))}
+                </select>
+              </div>
+
+              {/* Step 3: Date & Time Window (Start & End) */}
+              <div className="rounded-2xl bg-slate-50 p-4 border border-slate-200 space-y-3">
+                <div className="flex items-center justify-between">
+                  <span className="text-xs font-black text-slate-900 flex items-center gap-1.5">
+                    <Calendar className="h-4 w-4 text-teal-600" />
+                    Offer Timing Window (Start to End Time) *
+                  </span>
+                  <span className="text-[11px] font-bold text-teal-700 bg-teal-100 px-2 py-0.5 rounded-md">
+                    Strict Time Schedule
+                  </span>
+                </div>
+
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                  {/* Start Date & Time */}
+                  <div className="space-y-2 rounded-xl bg-white p-3 border border-slate-200">
+                    <span className="text-[11px] font-black uppercase text-teal-800 tracking-wider">
+                      Offer Start Schedule
+                    </span>
+                    <div className="space-y-1">
+                      <label className="text-[10px] font-bold text-slate-500">Start Date</label>
+                      <input
+                        type="date"
+                        required
+                        value={offerForm.startDate}
+                        onChange={(e) => setOfferForm({ ...offerForm, startDate: e.target.value })}
+                        className="w-full rounded-lg border border-slate-200 px-2.5 py-1.5 text-xs font-bold text-slate-900 focus:border-teal-600 focus:outline-none"
+                      />
+                    </div>
+                    <div className="space-y-1">
+                      <label className="text-[10px] font-bold text-slate-500">Start Time</label>
+                      <input
+                        type="time"
+                        required
+                        value={offerForm.startTime}
+                        onChange={(e) => setOfferForm({ ...offerForm, startTime: e.target.value })}
+                        className="w-full rounded-lg border border-slate-200 px-2.5 py-1.5 text-xs font-bold text-slate-900 focus:border-teal-600 focus:outline-none"
+                      />
+                    </div>
+                  </div>
+
+                  {/* End Date & Time */}
+                  <div className="space-y-2 rounded-xl bg-white p-3 border border-slate-200">
+                    <span className="text-[11px] font-black uppercase text-rose-800 tracking-wider">
+                      Offer End Schedule
+                    </span>
+                    <div className="space-y-1">
+                      <label className="text-[10px] font-bold text-slate-500">End Date</label>
+                      <input
+                        type="date"
+                        required
+                        value={offerForm.endDate}
+                        onChange={(e) => setOfferForm({ ...offerForm, endDate: e.target.value })}
+                        className="w-full rounded-lg border border-slate-200 px-2.5 py-1.5 text-xs font-bold text-slate-900 focus:border-teal-600 focus:outline-none"
+                      />
+                    </div>
+                    <div className="space-y-1">
+                      <label className="text-[10px] font-bold text-slate-500">End Time</label>
+                      <input
+                        type="time"
+                        required
+                        value={offerForm.endTime}
+                        onChange={(e) => setOfferForm({ ...offerForm, endTime: e.target.value })}
+                        className="w-full rounded-lg border border-slate-200 px-2.5 py-1.5 text-xs font-bold text-slate-900 focus:border-teal-600 focus:outline-none"
+                      />
+                    </div>
+                  </div>
+                </div>
+              </div>
+
+              {/* Step 4 & 5: Real Price Display & Discount Percentage */}
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                {/* Real price on this date fetched from Rate & Availability */}
+                <div className="rounded-2xl border border-slate-200 bg-slate-50 p-4 space-y-1">
+                  <div className="text-[10px] font-bold uppercase tracking-wider text-slate-500">
+                    Real Price on Selected Date
+                  </div>
+                  <div className="flex items-baseline gap-2">
+                    <span className="text-2xl font-black text-slate-900">
+                      ₹{currentFormPriceInfo.actualPrice.toLocaleString()}
+                    </span>
+                    <span className="text-xs font-bold text-slate-500">/ night</span>
+                  </div>
+                  <div className="text-[10px] text-teal-700 font-bold flex items-center gap-1 pt-1">
+                    <Info className="h-3 w-3 shrink-0" />
+                    <span>{currentFormPriceInfo.source}</span>
+                  </div>
+                </div>
+
+                {/* Percentage of Discount Input */}
+                <div className="rounded-2xl border border-slate-200 bg-white p-4 space-y-2">
+                  <div className="flex items-center justify-between">
+                    <label className="text-xs font-bold text-slate-700">Discount Percentage (%) *</label>
+                    <span className="text-xs font-black text-emerald-700">
+                      {offerForm.discountPercent}% OFF
+                    </span>
+                  </div>
                   <input
-                    type="text"
-                    value={newPromo.name}
-                    onChange={(e) => setNewPromo({ ...newPromo, name: e.target.value })}
-                    className="w-full p-2.5 rounded-xl border border-slate-200 focus:outline-teal-600"
+                    type="number"
+                    min="1"
+                    max="90"
                     required
+                    value={offerForm.discountPercent}
+                    onChange={(e) => setOfferForm({ ...offerForm, discountPercent: e.target.value })}
+                    className="w-full rounded-xl border border-slate-200 px-3.5 py-2 text-sm font-black text-slate-900 focus:border-teal-600 focus:outline-none"
                   />
-                </div>
-
-                <div className="grid grid-cols-2 gap-2">
-                  <div>
-                    <label className="font-bold text-slate-700 block mb-1">Coupon Code</label>
-                    <input
-                      type="text"
-                      value={newPromo.code}
-                      onChange={(e) => setNewPromo({ ...newPromo, code: e.target.value.toUpperCase() })}
-                      className="w-full p-2.5 rounded-xl border border-slate-200 uppercase font-black focus:outline-teal-600"
-                      required
-                    />
-                  </div>
-                  <div>
-                    <label className="font-bold text-slate-700 block mb-1">Discount Type</label>
-                    <select
-                      value={newPromo.discountType}
-                      onChange={(e) => {
-                        setNewPromo({ ...newPromo, discountType: e.target.value });
-                        setCalculator({ ...calculator, discountType: e.target.value });
-                      }}
-                      className="w-full p-2.5 rounded-xl border border-slate-200 bg-white font-semibold focus:outline-teal-600"
-                    >
-                      <option value="PERCENTAGE">Percentage (%)</option>
-                      <option value="FLAT">Flat Rupee (₹)</option>
-                    </select>
+                  {/* Quick percentage pills */}
+                  <div className="flex flex-wrap items-center gap-1.5 pt-1">
+                    {[10, 15, 20, 25, 30, 40, 50].map(pct => (
+                      <button
+                        type="button"
+                        key={pct}
+                        onClick={() => setOfferForm({ ...offerForm, discountPercent: pct })}
+                        className={`px-2 py-0.5 rounded-lg text-[10px] font-bold transition-all ${
+                          Number(offerForm.discountPercent) === pct
+                            ? 'bg-slate-900 text-white'
+                            : 'bg-slate-100 text-slate-600 hover:bg-slate-200'
+                        }`}
+                      >
+                        {pct}%
+                      </button>
+                    ))}
                   </div>
                 </div>
+              </div>
 
-                <div className="grid grid-cols-2 gap-2">
-                  <div>
-                    <label className="font-bold text-slate-700 block mb-1">Discount Value</label>
-                    <input
-                      type="number"
-                      value={newPromo.discountValue}
-                      onChange={(e) => {
-                        const val = Number(e.target.value);
-                        setNewPromo({ ...newPromo, discountValue: val });
-                        setCalculator({ ...calculator, discountValue: val });
-                      }}
-                      className="w-full p-2.5 rounded-xl border border-slate-200 font-bold focus:outline-teal-600"
-                      required
-                    />
-                  </div>
-                  <div>
-                    <label className="font-bold text-slate-700 block mb-1">Min Booking (₹)</label>
-                    <input
-                      type="number"
-                      value={newPromo.minBookingValue}
-                      onChange={(e) => setNewPromo({ ...newPromo, minBookingValue: Number(e.target.value) })}
-                      className="w-full p-2.5 rounded-xl border border-slate-200 focus:outline-teal-600"
-                    />
-                  </div>
+              {/* Step 6: Price After Discount Display */}
+              <div className="rounded-2xl bg-gradient-to-r from-emerald-500/10 via-teal-500/10 to-teal-500/20 p-4 border border-emerald-300 space-y-2">
+                <div className="flex items-center justify-between">
+                  <span className="text-xs font-black text-emerald-900 uppercase tracking-wider flex items-center gap-1.5">
+                    <Sparkles className="h-4 w-4 text-emerald-700" />
+                    Calculated Offer Price to Guest
+                  </span>
+                  <span className="text-xs font-black text-emerald-800 bg-emerald-100 px-2 py-0.5 rounded-md">
+                    Saves ₹{currentFormPriceInfo.discountAmount.toLocaleString()} / night
+                  </span>
                 </div>
 
-                <div className="flex items-center gap-2 pt-1">
-                  <input
-                    type="checkbox"
-                    id="isStackable"
-                    checked={newPromo.isStackable}
-                    onChange={(e) => setNewPromo({ ...newPromo, isStackable: e.target.checked })}
-                    className="rounded text-teal-600 focus:ring-teal-500 h-4 w-4"
-                  />
-                  <label htmlFor="isStackable" className="font-semibold text-slate-700">
-                    Stackable with other promo codes
-                  </label>
+                <div className="flex flex-wrap items-baseline gap-3 pt-1">
+                  <span className="text-3xl font-black text-emerald-950">
+                    ₹{currentFormPriceInfo.finalOfferPrice.toLocaleString()}
+                  </span>
+                  <span className="text-sm font-bold text-slate-400 line-through">
+                    ₹{currentFormPriceInfo.actualPrice.toLocaleString()}
+                  </span>
+                  <span className="text-xs font-semibold text-slate-600">
+                    (Applicable during specified date & time only)
+                  </span>
                 </div>
+              </div>
 
-                {/* Live Effective-Rate Floor Guard Preview */}
-                <div className={`p-4 rounded-2xl border transition-colors ${
-                  isFloorRateBlocked
-                    ? 'bg-rose-50 border-rose-300 text-rose-900'
-                    : 'bg-emerald-50 border-emerald-300 text-emerald-900'
-                }`}>
-                  <div className="flex items-center justify-between text-xs">
-                    <span className="font-bold">Base Tariff:</span>
-                    <span className="font-black">₹{calculator.baseTariff}</span>
-                  </div>
-                  <div className="flex items-center justify-between text-xs mt-1">
-                    <span className="font-bold">Calculated Discount:</span>
-                    <span className="font-black text-rose-600">- ₹{calculatedDiscount}</span>
-                  </div>
-                  <div className="flex items-center justify-between text-xs mt-1 border-t border-slate-200/50 pt-1 font-black">
-                    <span>Effective Rate:</span>
-                    <span className="text-sm">₹{effectiveRate} / night</span>
-                  </div>
-                  <div className="flex items-center justify-between text-[11px] mt-1 text-slate-500">
-                    <span>Room Floor Rate Limit:</span>
-                    <span className="font-bold text-slate-700">₹{calculator.floorRate}</span>
-                  </div>
+              {/* Optional Description / Memo */}
+              <div className="space-y-1">
+                <label className="text-xs font-bold text-slate-700">Internal Description / Memo (Optional)</label>
+                <input
+                  type="text"
+                  placeholder="e.g. Applicable for weekend bookings or seasonal promos"
+                  value={offerForm.description}
+                  onChange={(e) => setOfferForm({ ...offerForm, description: e.target.value })}
+                  className="w-full rounded-xl border border-slate-200 px-3.5 py-2 text-xs font-semibold text-slate-900 focus:border-teal-600 focus:outline-none"
+                />
+              </div>
 
-                  {isFloorRateBlocked ? (
-                    <div className="mt-2.5 flex items-center gap-1.5 text-[11px] font-bold text-rose-700">
-                      <ShieldAlert className="w-4 h-4 shrink-0 text-rose-600" />
-                      <span>BLOCKED: Rate drops below ₹{calculator.floorRate} floor limit.</span>
-                    </div>
-                  ) : (
-                    <div className="mt-2.5 flex items-center gap-1.5 text-[11px] font-bold text-emerald-700">
-                      <ShieldCheck className="w-4 h-4 shrink-0 text-emerald-600" />
-                      <span>APPROVED: Rate satisfies floor rate compliance.</span>
-                    </div>
-                  )}
-                </div>
-
+              {/* Publish Offer Button */}
+              <div className="flex items-center justify-end gap-2 pt-3 border-t border-slate-100">
+                <button
+                  type="button"
+                  onClick={() => setIsCreateOfferModalOpen(false)}
+                  className="rounded-xl px-4 py-2.5 text-xs font-bold text-slate-600 hover:bg-slate-100"
+                >
+                  Cancel
+                </button>
                 <button
                   type="submit"
-                  disabled={isFloorRateBlocked}
-                  className={`w-full py-2.5 rounded-xl text-xs font-bold shadow flex items-center justify-center gap-1.5 transition-colors ${
-                    isFloorRateBlocked
-                      ? 'bg-slate-300 text-slate-500 cursor-not-allowed'
-                      : 'bg-teal-700 hover:bg-teal-800 text-white'
-                  }`}
+                  className="rounded-xl bg-teal-600 hover:bg-teal-500 text-white font-extrabold px-6 py-2.5 text-xs shadow-md transition-all active:scale-95"
                 >
-                  <Plus className="w-3.5 h-3.5" />
-                  <span>Publish Offer to App</span>
+                  {editingOfferId ? 'Update & Publish Offer' : 'Publish Offer'}
                 </button>
-              </form>
+              </div>
+            </form>
+          </div>
+        </div>
+      )}
+
+      {/* ── MODAL 2: CREATE PROMO CODE PLACEHOLDER (Ready for your promo code instructions) ── */}
+      {isPromoCodeModalOpen && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/70 backdrop-blur-xs p-4 animate-in fade-in">
+          <div className="w-full max-w-md rounded-3xl bg-white p-6 shadow-2xl border border-slate-200 space-y-4 text-center">
+            <div className="flex h-12 w-12 items-center justify-center rounded-2xl bg-amber-50 border border-amber-200 text-amber-600 mx-auto">
+              <Ticket className="h-6 w-6" />
+            </div>
+            <div>
+              <h3 className="text-lg font-black text-slate-900">Create Promo Code</h3>
+              <p className="text-xs text-slate-500 mt-1">
+                The Offer creation section is now active! Whenever you are ready with the Promo Code details and rules, tell me what fields and features you'd like, and I will configure it right here.
+              </p>
+            </div>
+
+            <div className="pt-2">
+              <button
+                type="button"
+                onClick={() => setIsPromoCodeModalOpen(false)}
+                className="w-full rounded-xl bg-slate-900 hover:bg-slate-800 text-white font-bold py-2.5 text-xs transition-colors"
+              >
+                Close
+              </button>
             </div>
           </div>
         </div>
-      </main>
+      )}
     </div>
   );
 }
-
