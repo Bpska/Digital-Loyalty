@@ -57,7 +57,7 @@ export default function LoyaltySettingsPage() {
   const location = useLocation();
   const navigate = useNavigate();
 
-  // Resolve active section from URL or default to POINTS
+  // Resolve active section from URL
   const resolveSectionFromUrl = () => {
     const p = location.pathname;
     if (p.includes('/loyalty/rewards')) return 'REWARDS';
@@ -268,6 +268,36 @@ export default function LoyaltySettingsPage() {
   const earnPreview = form ? Math.floor((1000 * Number(form.pointsPer100 || 0)) / 100) : 0;
   const redeemPreview = form ? Number(form.redemptionValue || 0) * 100 : 0;
 
+  // Header meta based on active route
+  const headerMeta = useMemo(() => {
+    if (activeSection === 'REWARDS') {
+      return {
+        badge: 'Subsection 4.3',
+        title: 'Rewards Catalogue & Perks',
+        desc: 'Define redeemable guest rewards including room category upgrades, buffet breakfasts, and spa wellness credits.'
+      };
+    }
+    if (activeSection === 'COUPONS') {
+      return {
+        badge: 'Subsection 4.4',
+        title: 'Offers & Promo Codes',
+        desc: 'Create and publish discount promo codes, percentage discounts, and minimum stay thresholds.'
+      };
+    }
+    if (activeSection === 'QR_POSTER') {
+      return {
+        badge: 'Subsection 4.5',
+        title: 'QR Code Poster & Check-in Standee',
+        desc: 'Generate and print reception desk standees for guests to scan and join the VIP loyalty club with welcome points.'
+      };
+    }
+    return {
+      badge: 'Subsection 4.1',
+      title: 'Loyalty Program & Points Config',
+      desc: 'Base earn rate per ₹100 spent, redemption point worth, minimum point redemption thresholds, and validity periods.'
+    };
+  }, [activeSection]);
+
   return (
     <div className="space-y-6 pb-20 font-sans">
       {/* Toast Alert */}
@@ -287,14 +317,14 @@ export default function LoyaltySettingsPage() {
               <span className="rounded-lg bg-amber-400 text-slate-950 px-2.5 py-0.5 text-xs font-black uppercase tracking-wider">
                 Hotel Loyalty Suite
               </span>
-              <span className="text-amber-200 text-xs font-semibold">Section 4 PMS</span>
+              <span className="text-amber-200 text-xs font-semibold">{headerMeta.badge}</span>
             </div>
             <h1 className="text-2xl sm:text-3xl font-black tracking-tight flex items-center gap-3">
               <Award className="h-8 w-8 text-amber-300 shrink-0" />
-              <span>Loyalty & Guest Rewards Engine</span>
+              <span>{headerMeta.title}</span>
             </h1>
             <p className="text-amber-100/90 text-xs sm:text-sm max-w-2xl font-medium leading-relaxed">
-              Earn & burn points rules, VIP membership tier multipliers, rewards catalogue, promo discount codes, stamp cards, and guest QR check-in posters.
+              {headerMeta.desc}
             </p>
           </div>
 
@@ -306,287 +336,303 @@ export default function LoyaltySettingsPage() {
               <Users className="h-4 w-4 text-amber-300" />
               <span>VIP Members Directory</span>
             </Link>
-            <button
-              type="button"
-              onClick={() => setActiveSection('QR_POSTER')}
-              className="inline-flex items-center gap-2 rounded-xl bg-amber-400 hover:bg-amber-300 px-4 py-2.5 text-xs font-black text-slate-950 transition-all shadow-md active:scale-95"
-            >
-              <QrCode className="h-4 w-4" />
-              <span>Print QR Standee</span>
-            </button>
+            {activeSection !== 'QR_POSTER' ? (
+              <Link
+                to="/loyalty/checkins"
+                className="inline-flex items-center gap-2 rounded-xl bg-amber-400 hover:bg-amber-300 px-4 py-2.5 text-xs font-black text-slate-950 transition-all shadow-md active:scale-95"
+              >
+                <QrCode className="h-4 w-4" />
+                <span>Print QR Standee</span>
+              </Link>
+            ) : (
+              <button
+                type="button"
+                onClick={() => window.print()}
+                className="inline-flex items-center gap-2 rounded-xl bg-amber-400 hover:bg-amber-300 px-4 py-2.5 text-xs font-black text-slate-950 transition-all shadow-md active:scale-95"
+              >
+                <Printer className="h-4 w-4" />
+                <span>Print Poster</span>
+              </button>
+            )}
           </div>
         </div>
       </div>
 
-      {/* Pill Navigation Bar for All Loyalty Subsections */}
-      <div className="flex items-center gap-2 overflow-x-auto pb-2 border-b border-slate-200 no-scrollbar">
-        {[
-          { id: 'POINTS', label: 'Points Engine', icon: Sparkles, count: `${form.pointsPer100} pts / ₹100` },
-          { id: 'TIERS', label: 'VIP Tiers', icon: Trophy, count: `${tiersList.length} Tiers` },
-          { id: 'REWARDS', label: 'Rewards Catalogue', icon: Gift, count: `${rewardsList.length} Perks` },
-          { id: 'COUPONS', label: 'Offers & Promo Codes', icon: Ticket, count: `${couponsList.length} Active` },
-          { id: 'STAMPS', label: 'Stamp Cards', icon: Smartphone, count: 'Stay-5-Get-1' },
-          { id: 'QR_POSTER', label: 'QR Standee & Check-ins', icon: QrCode, count: 'Poster Ready' },
-          { id: 'FRAUD', label: 'Fraud Controls', icon: Shield, count: 'Active' }
-        ].map((tab) => {
-          const Icon = tab.icon;
-          const isActive = activeSection === tab.id;
-          return (
-            <button
-              key={tab.id}
-              type="button"
-              onClick={() => setActiveSection(tab.id)}
-              className={`flex items-center gap-2 px-4 py-2.5 rounded-2xl text-xs font-bold whitespace-nowrap transition-all ${
-                isActive
-                  ? 'bg-slate-900 text-white shadow-md'
-                  : 'bg-white text-slate-600 hover:bg-slate-100 border border-slate-200'
-              }`}
-            >
-              <Icon className={`h-4 w-4 ${isActive ? 'text-amber-400' : 'text-slate-400'}`} />
-              <span>{tab.label}</span>
-              <span className={`text-[10px] px-2 py-0.5 rounded-full font-bold ${
-                isActive ? 'bg-white/20 text-white' : 'bg-slate-100 text-slate-600'
-              }`}>
-                {tab.count}
-              </span>
-            </button>
-          );
-        })}
-      </div>
-
-      {/* ─── TAB 1: POINTS ENGINE ─── */}
+      {/* ─── SECTION 1: POINTS CONFIG & ENGINE (Route: /loyalty/settings) ─── */}
       {activeSection === 'POINTS' && (
-        <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
-          <div className="lg:col-span-2 space-y-6">
-            <div className="rounded-3xl border border-slate-200 bg-white p-6 shadow-xs">
-              <div className="flex items-center justify-between pb-4 border-b border-slate-100">
-                <div className="flex items-center gap-3">
-                  <div className="p-2.5 bg-amber-50 rounded-2xl text-amber-600 border border-amber-200">
-                    <Sparkles className="w-5 h-5" />
+        <div className="space-y-6">
+          <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
+            <div className="lg:col-span-2 space-y-6">
+              <div className="rounded-3xl border border-slate-200 bg-white p-6 shadow-xs">
+                <div className="flex items-center justify-between pb-4 border-b border-slate-100">
+                  <div className="flex items-center gap-3">
+                    <div className="p-2.5 bg-amber-50 rounded-2xl text-amber-600 border border-amber-200">
+                      <Sparkles className="w-5 h-5" />
+                    </div>
+                    <div>
+                      <h2 className="text-base font-black text-slate-900">Points Formula & Earn-Burn Ratio</h2>
+                      <p className="text-xs text-slate-500">Define how guests accumulate points per stay / dining spend and redemption worth.</p>
+                    </div>
                   </div>
-                  <div>
-                    <h2 className="text-base font-black text-slate-900">Points Formula & Earn-Burn Ratio</h2>
-                    <p className="text-xs text-slate-500">Define how guests accumulate points per stay / dining spend and redemption worth.</p>
-                  </div>
+                  <span className="rounded-full bg-emerald-50 text-emerald-700 px-3 py-1 text-xs font-bold border border-emerald-200">
+                    Engine Active
+                  </span>
                 </div>
-                <span className="rounded-full bg-emerald-50 text-emerald-700 px-3 py-1 text-xs font-bold border border-emerald-200">
-                  Engine Active
-                </span>
+
+                <form onSubmit={handleSavePoints} className="space-y-5 pt-5">
+                  <div>
+                    <label className="text-xs font-bold text-slate-700">Loyalty Program Public Title</label>
+                    <input
+                      type="text"
+                      required
+                      value={form.name}
+                      onChange={setField('name')}
+                      placeholder="e.g. Hotel Royale Privilege Club"
+                      className={inputClass}
+                    />
+                  </div>
+
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                    <div className="rounded-2xl border border-slate-100 bg-slate-50/60 p-4 space-y-2">
+                      <label className="text-xs font-black text-slate-800 flex items-center justify-between">
+                        <span>Points Earned per ₹100 Spend</span>
+                        <span className="text-amber-600 text-[11px] font-bold">Base Accumulation</span>
+                      </label>
+                      <input
+                        type="number"
+                        step="0.1"
+                        min="0"
+                        required
+                        value={form.pointsPer100}
+                        onChange={setField('pointsPer100')}
+                        className={inputClass}
+                      />
+                      <p className="text-[11px] text-slate-500">
+                        ₹1,000 reservation earns <strong>{earnPreview} points</strong>.
+                      </p>
+                    </div>
+
+                    <div className="rounded-2xl border border-slate-100 bg-slate-50/60 p-4 space-y-2">
+                      <label className="text-xs font-black text-slate-800 flex items-center justify-between">
+                        <span>Redemption Value Per Point (₹)</span>
+                        <span className="text-teal-600 text-[11px] font-bold">Burn Worth</span>
+                      </label>
+                      <input
+                        type="number"
+                        step="0.01"
+                        min="0.01"
+                        required
+                        value={form.redemptionValue}
+                        onChange={setField('redemptionValue')}
+                        className={inputClass}
+                      />
+                      <p className="text-[11px] text-slate-500">
+                        100 loyalty points discount <strong>₹{redeemPreview}</strong> on invoice.
+                      </p>
+                    </div>
+                  </div>
+
+                  <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+                    <div>
+                      <label className="text-xs font-bold text-slate-700">Min Points to Redeem</label>
+                      <input
+                        type="number"
+                        min="0"
+                        value={form.minRedeemPoints}
+                        onChange={setField('minRedeemPoints')}
+                        className={inputClass}
+                      />
+                    </div>
+                    <div>
+                      <label className="text-xs font-bold text-slate-700">Max Discount % Per Bill</label>
+                      <input
+                        type="number"
+                        min="1"
+                        max="100"
+                        value={form.maxRedeemPercent}
+                        onChange={setField('maxRedeemPercent')}
+                        className={inputClass}
+                      />
+                    </div>
+                    <div>
+                      <label className="text-xs font-bold text-slate-700">Points Validity (Days)</label>
+                      <input
+                        type="number"
+                        min="30"
+                        value={form.pointsValidityDays}
+                        onChange={setField('pointsValidityDays')}
+                        placeholder="e.g. 365 days"
+                        className={inputClass}
+                      />
+                    </div>
+                  </div>
+
+                  <div className="pt-3 flex items-center justify-between border-t border-slate-100">
+                    <span className="text-[11px] text-slate-500 font-medium">
+                      Changes apply immediately to Front Desk checkouts and POS bills.
+                    </span>
+                    <button
+                      type="submit"
+                      disabled={saving}
+                      className="inline-flex items-center gap-2 rounded-xl bg-teal-500 hover:bg-teal-400 text-slate-950 font-black px-5 py-2.5 text-xs shadow-md transition-all active:scale-95 disabled:opacity-50"
+                    >
+                      <Save className="h-4 w-4" />
+                      <span>{saving ? 'Saving...' : 'Save Loyalty Program'}</span>
+                    </button>
+                  </div>
+                </form>
               </div>
 
-              <form onSubmit={handleSavePoints} className="space-y-5 pt-5">
-                <div>
-                  <label className="text-xs font-bold text-slate-700">Loyalty Program Public Title</label>
-                  <input
-                    type="text"
-                    required
-                    value={form.name}
-                    onChange={setField('name')}
-                    placeholder="e.g. Hotel Royale Privilege Club"
-                    className={inputClass}
-                  />
+              {/* Digital Stay Stamp Cards Configuration */}
+              <div className="rounded-3xl border border-slate-200 bg-white p-6 space-y-5 shadow-xs">
+                <div className="flex items-center justify-between pb-3 border-b border-slate-100">
+                  <div className="flex items-center gap-3">
+                    <div className="p-2.5 bg-indigo-50 rounded-2xl text-indigo-600 border border-indigo-200">
+                      <Smartphone className="w-5 h-5" />
+                    </div>
+                    <div>
+                      <h3 className="text-sm font-black text-slate-900">Digital Stay Stamp Card (Frequent Guest Reward)</h3>
+                      <p className="text-xs text-slate-500">Reward repeated hotel stays with automated digital stamps.</p>
+                    </div>
+                  </div>
+                  <label className="flex items-center gap-2 cursor-pointer">
+                    <input
+                      type="checkbox"
+                      checked={stampConfig.enabled}
+                      onChange={(e) => setStampConfig({ ...stampConfig, enabled: e.target.checked })}
+                      className="rounded text-teal-600 focus:ring-teal-500 h-4 w-4"
+                    />
+                    <span className="text-xs font-bold text-slate-700">Enabled</span>
+                  </label>
                 </div>
 
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                  <div className="rounded-2xl border border-slate-100 bg-slate-50/60 p-4 space-y-2">
-                    <label className="text-xs font-black text-slate-800 flex items-center justify-between">
-                      <span>Points Earned per ₹100 Spend</span>
-                      <span className="text-amber-600 text-[11px] font-bold">Base Accumulation</span>
-                    </label>
-                    <input
-                      type="number"
-                      step="0.1"
-                      min="0"
-                      required
-                      value={form.pointsPer100}
-                      onChange={setField('pointsPer100')}
-                      className={inputClass}
-                    />
-                    <p className="text-[11px] text-slate-500">
-                      ₹1,000 reservation earns <strong>{earnPreview} points</strong>.
-                    </p>
-                  </div>
-
-                  <div className="rounded-2xl border border-slate-100 bg-slate-50/60 p-4 space-y-2">
-                    <label className="text-xs font-black text-slate-800 flex items-center justify-between">
-                      <span>Redemption Value Per Point (₹)</span>
-                      <span className="text-teal-600 text-[11px] font-bold">Burn Worth</span>
-                    </label>
-                    <input
-                      type="number"
-                      step="0.01"
-                      min="0.01"
-                      required
-                      value={form.redemptionValue}
-                      onChange={setField('redemptionValue')}
-                      className={inputClass}
-                    />
-                    <p className="text-[11px] text-slate-500">
-                      100 loyalty points discount <strong>₹{redeemPreview}</strong> on invoice.
-                    </p>
-                  </div>
-                </div>
-
-                <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
                   <div>
-                    <label className="text-xs font-bold text-slate-700">Min Points to Redeem</label>
+                    <label className="text-xs font-bold text-slate-700">Stamps Required for Free Stay/Reward</label>
                     <input
                       type="number"
-                      min="0"
-                      value={form.minRedeemPoints}
-                      onChange={setField('minRedeemPoints')}
+                      min="2"
+                      max="20"
+                      value={stampConfig.stampsRequired}
+                      onChange={(e) => setStampConfig({ ...stampConfig, stampsRequired: Number(e.target.value) })}
                       className={inputClass}
                     />
                   </div>
                   <div>
-                    <label className="text-xs font-bold text-slate-700">Max Discount % Per Bill</label>
+                    <label className="text-xs font-bold text-slate-700">Milestone Free Perk</label>
                     <input
-                      type="number"
-                      min="1"
-                      max="100"
-                      value={form.maxRedeemPercent}
-                      onChange={setField('maxRedeemPercent')}
-                      className={inputClass}
-                    />
-                  </div>
-                  <div>
-                    <label className="text-xs font-bold text-slate-700">Points Validity (Days)</label>
-                    <input
-                      type="number"
-                      min="30"
-                      value={form.pointsValidityDays}
-                      onChange={setField('pointsValidityDays')}
-                      placeholder="e.g. 365 days"
+                      type="text"
+                      value={stampConfig.reward}
+                      onChange={(e) => setStampConfig({ ...stampConfig, reward: e.target.value })}
+                      placeholder="e.g. 1 Complimentary Night Stay (Deluxe Room)"
                       className={inputClass}
                     />
                   </div>
                 </div>
 
-                <div className="pt-3 flex items-center justify-between border-t border-slate-100">
-                  <span className="text-[11px] text-slate-500 font-medium">
-                    Changes apply immediately to Front Desk checkouts and POS bills.
-                  </span>
-                  <button
-                    type="submit"
-                    disabled={saving}
-                    className="inline-flex items-center gap-2 rounded-xl bg-teal-500 hover:bg-teal-400 text-slate-950 font-black px-5 py-2.5 text-xs shadow-md transition-all active:scale-95 disabled:opacity-50"
-                  >
-                    <Save className="h-4 w-4" />
-                    <span>{saving ? 'Saving...' : 'Save Loyalty Program'}</span>
-                  </button>
-                </div>
-              </form>
-            </div>
-          </div>
-
-          {/* Quick Simulation Card */}
-          <div className="space-y-6">
-            <div className="rounded-3xl border border-amber-200 bg-amber-50/50 p-6 space-y-4">
-              <div className="flex items-center gap-2 text-amber-900 font-black text-xs uppercase tracking-wider">
-                <Zap className="h-4 w-4 text-amber-600" />
-                <span>Live Guest Flow Simulation</span>
-              </div>
-              <div className="space-y-3 text-xs text-slate-700">
-                <div className="flex items-center justify-between p-3 rounded-xl bg-white border border-amber-100">
-                  <span>Guest Room Booking Total</span>
-                  <strong className="text-slate-900">₹5,000</strong>
-                </div>
-                <div className="flex items-center justify-between p-3 rounded-xl bg-white border border-amber-100">
-                  <span>Points Awarded ({form.pointsPer100} / ₹100)</span>
-                  <strong className="text-amber-700 font-bold">+{Math.floor((5000 * Number(form.pointsPer100 || 0)) / 100)} Points</strong>
-                </div>
-                <div className="flex items-center justify-between p-3 rounded-xl bg-white border border-amber-100">
-                  <span>Next Stay Redemption Value</span>
-                  <strong className="text-emerald-700 font-bold">₹{Math.floor((5000 * Number(form.pointsPer100 || 0)) / 100) * Number(form.redemptionValue || 1)} OFF</strong>
-                </div>
-              </div>
-              <p className="text-[11px] text-slate-600 leading-relaxed font-medium">
-                Encourages repeat bookings: guests naturally re-book direct to utilize their earned points rather than booking through OTA commissions.
-              </p>
-            </div>
-
-            <div className="rounded-3xl border border-slate-200 bg-white p-5 space-y-3">
-              <h3 className="text-xs font-black uppercase text-slate-900 tracking-wider">Quick Shortcuts</h3>
-              <div className="space-y-2">
-                <Link
-                  to="/customers/loyalty"
-                  className="flex items-center justify-between p-3 rounded-xl hover:bg-slate-50 border border-slate-100 transition-colors text-xs font-bold text-slate-800"
-                >
-                  <div className="flex items-center gap-2">
-                    <Users className="h-4 w-4 text-indigo-500" />
-                    <span>View Guest Points Balances</span>
+                {/* Stamp visual preview */}
+                <div className="rounded-2xl bg-linear-to-br from-slate-900 to-indigo-950 p-5 text-white flex items-center justify-between">
+                  <div className="space-y-1">
+                    <span className="text-[10px] font-black text-amber-400 uppercase tracking-widest block">Stamp Card Preview</span>
+                    <span className="text-xs font-bold">Collect {stampConfig.stampsRequired} stay stamps → {stampConfig.reward}</span>
                   </div>
-                  <ChevronRight className="h-4 w-4 text-slate-400" />
-                </Link>
-                <button
-                  type="button"
-                  onClick={() => setActiveSection('REWARDS')}
-                  className="w-full flex items-center justify-between p-3 rounded-xl hover:bg-slate-50 border border-slate-100 transition-colors text-xs font-bold text-slate-800 text-left"
-                >
-                  <div className="flex items-center gap-2">
-                    <Gift className="h-4 w-4 text-amber-500" />
-                    <span>Manage Rewards Perks ({rewardsList.length})</span>
+                  <div className="flex items-center gap-1.5">
+                    {Array.from({ length: Math.min(stampConfig.stampsRequired, 6) }).map((_, i) => (
+                      <div
+                        key={i}
+                        className={`w-7 h-7 rounded-full flex items-center justify-center border text-[11px] font-bold ${
+                          i < 2 ? 'border-amber-400 bg-amber-400/20 text-amber-300' : 'border-white/20 bg-white/5 text-white/40'
+                        }`}
+                      >
+                        {i < 2 ? '✓' : i + 1}
+                      </div>
+                    ))}
                   </div>
-                  <ChevronRight className="h-4 w-4 text-slate-400" />
-                </button>
+                </div>
               </div>
             </div>
-          </div>
-        </div>
-      )}
 
-      {/* ─── TAB 2: VIP TIERS ─── */}
-      {activeSection === 'TIERS' && (
-        <div className="space-y-6">
-          <div className="flex items-center justify-between">
-            <div>
-              <h2 className="text-base font-black text-slate-900">VIP Membership Tiers</h2>
-              <p className="text-xs text-slate-500">Tier thresholds automatically upgrade frequent stayers to higher points multipliers and exclusive hotel perks.</p>
-            </div>
-            <Link
-              to="/customers/loyalty"
-              className="inline-flex items-center gap-1.5 rounded-xl bg-slate-900 hover:bg-slate-800 text-white font-bold px-4 py-2 text-xs transition-all"
-            >
-              <Users className="h-4 w-4 text-amber-400" />
-              <span>Assign Guest Tiers</span>
-            </Link>
-          </div>
+            {/* Right Column: Simulation & Shortcuts */}
+            <div className="space-y-6">
+              <div className="rounded-3xl border border-amber-200 bg-amber-50/50 p-6 space-y-4">
+                <div className="flex items-center gap-2 text-amber-900 font-black text-xs uppercase tracking-wider">
+                  <Zap className="h-4 w-4 text-amber-600" />
+                  <span>Live Guest Flow Simulation</span>
+                </div>
+                <div className="space-y-3 text-xs text-slate-700">
+                  <div className="flex items-center justify-between p-3 rounded-xl bg-white border border-amber-100">
+                    <span>Guest Room Booking Total</span>
+                    <strong className="text-slate-900">₹5,000</strong>
+                  </div>
+                  <div className="flex items-center justify-between p-3 rounded-xl bg-white border border-amber-100">
+                    <span>Points Awarded ({form.pointsPer100} / ₹100)</span>
+                    <strong className="text-amber-700 font-bold">+{Math.floor((5000 * Number(form.pointsPer100 || 0)) / 100)} Points</strong>
+                  </div>
+                  <div className="flex items-center justify-between p-3 rounded-xl bg-white border border-amber-100">
+                    <span>Next Stay Redemption Value</span>
+                    <strong className="text-emerald-700 font-bold">₹{Math.floor((5000 * Number(form.pointsPer100 || 0)) / 100) * Number(form.redemptionValue || 1)} OFF</strong>
+                  </div>
+                </div>
+                <p className="text-[11px] text-slate-600 leading-relaxed font-medium">
+                  Encourages repeat bookings: guests naturally re-book direct to utilize their earned points rather than booking through OTA commissions.
+                </p>
+              </div>
 
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-            {tiersList.map((t, idx) => (
-              <div key={idx} className="rounded-3xl border border-slate-200 bg-white p-6 space-y-4 shadow-xs relative overflow-hidden flex flex-col justify-between">
-                <div className={`h-2 absolute top-0 inset-x-0 bg-linear-to-r ${t.color}`} />
+              {/* Direct Loyalty Subsections Shortcuts */}
+              <div className="rounded-3xl border border-slate-200 bg-white p-5 space-y-3">
+                <h3 className="text-xs font-black uppercase text-slate-900 tracking-wider">Loyalty Subsections</h3>
                 <div className="space-y-2">
-                  <div className="flex items-center justify-between">
-                    <span className="text-base font-black text-slate-900">{t.tier} Tier</span>
-                    <span className="rounded-full bg-slate-100 px-2.5 py-0.5 text-[11px] font-black text-slate-700">
-                      {t.multiplier}x Multiplier
-                    </span>
-                  </div>
-                  <p className="text-xs text-slate-500 font-medium">
-                    Spend Threshold: <strong className="text-slate-800">₹{t.threshold.toLocaleString('en-IN')}+</strong>
-                  </p>
-                  <div className="pt-2 border-t border-slate-100">
-                    <span className="text-[11px] font-bold uppercase text-slate-400 tracking-wider block mb-1">
-                      Included Perks
-                    </span>
-                    <p className="text-xs text-slate-700 leading-relaxed font-semibold">
-                      {t.perks}
-                    </p>
-                  </div>
-                </div>
+                  <Link
+                    to="/customers/loyalty"
+                    className="flex items-center justify-between p-3 rounded-xl hover:bg-slate-50 border border-slate-100 transition-colors text-xs font-bold text-slate-800"
+                  >
+                    <div className="flex items-center gap-2">
+                      <Users className="h-4 w-4 text-indigo-500" />
+                      <span>VIP Members & Points Ledger</span>
+                    </div>
+                    <ChevronRight className="h-4 w-4 text-slate-400" />
+                  </Link>
 
-                <div className="pt-4 border-t border-slate-100 flex items-center justify-between text-xs">
-                  <span className="text-slate-500">Multiplier boost</span>
-                  <strong className="text-amber-600 font-black">+{Math.round((t.multiplier - 1) * 100)}% Extra Points</strong>
+                  <Link
+                    to="/loyalty/rewards"
+                    className="flex items-center justify-between p-3 rounded-xl hover:bg-slate-50 border border-slate-100 transition-colors text-xs font-bold text-slate-800"
+                  >
+                    <div className="flex items-center gap-2">
+                      <Gift className="h-4 w-4 text-amber-500" />
+                      <span>Rewards Catalogue & Perks ({rewardsList.length})</span>
+                    </div>
+                    <ChevronRight className="h-4 w-4 text-slate-400" />
+                  </Link>
+
+                  <Link
+                    to="/loyalty/coupons"
+                    className="flex items-center justify-between p-3 rounded-xl hover:bg-slate-50 border border-slate-100 transition-colors text-xs font-bold text-slate-800"
+                  >
+                    <div className="flex items-center gap-2">
+                      <Ticket className="h-4 w-4 text-teal-500" />
+                      <span>Offers & Promo Codes ({couponsList.length})</span>
+                    </div>
+                    <ChevronRight className="h-4 w-4 text-slate-400" />
+                  </Link>
+
+                  <Link
+                    to="/loyalty/checkins"
+                    className="flex items-center justify-between p-3 rounded-xl hover:bg-slate-50 border border-slate-100 transition-colors text-xs font-bold text-slate-800"
+                  >
+                    <div className="flex items-center gap-2">
+                      <QrCode className="h-4 w-4 text-purple-500" />
+                      <span>QR Code Poster & Scanner</span>
+                    </div>
+                    <ChevronRight className="h-4 w-4 text-slate-400" />
+                  </Link>
                 </div>
               </div>
-            ))}
+            </div>
           </div>
         </div>
       )}
 
-      {/* ─── TAB 3: REWARDS CATALOGUE ─── */}
+      {/* ─── SECTION 2: REWARDS CATALOGUE (Route: /loyalty/rewards) ─── */}
       {activeSection === 'REWARDS' && (
         <div className="space-y-6">
           <div className="flex items-center justify-between">
@@ -637,7 +683,7 @@ export default function LoyaltySettingsPage() {
         </div>
       )}
 
-      {/* ─── TAB 4: OFFERS & PROMO CODES ─── */}
+      {/* ─── SECTION 3: OFFERS & PROMO CODES (Route: /loyalty/coupons) ─── */}
       {activeSection === 'COUPONS' && (
         <div className="space-y-6">
           <div className="flex items-center justify-between">
@@ -698,93 +744,7 @@ export default function LoyaltySettingsPage() {
         </div>
       )}
 
-      {/* ─── TAB 5: DIGITAL STAMP CARDS ─── */}
-      {activeSection === 'STAMPS' && (
-        <div className="rounded-3xl border border-slate-200 bg-white p-6 space-y-6 max-w-2xl">
-          <div className="flex items-center justify-between pb-4 border-b border-slate-100">
-            <div className="flex items-center gap-3">
-              <div className="p-2.5 bg-indigo-50 rounded-2xl text-indigo-600 border border-indigo-200">
-                <Smartphone className="w-5 h-5" />
-              </div>
-              <div>
-                <h2 className="text-base font-black text-slate-900">Digital Stay Stamp Card</h2>
-                <p className="text-xs text-slate-500">Reward repeated hotel stays with automated digital stamps.</p>
-              </div>
-            </div>
-            <label className="flex items-center gap-2 cursor-pointer">
-              <input
-                type="checkbox"
-                checked={stampConfig.enabled}
-                onChange={(e) => setStampConfig({ ...stampConfig, enabled: e.target.checked })}
-                className="rounded text-teal-600 focus:ring-teal-500 h-4 w-4"
-              />
-              <span className="text-xs font-bold text-slate-700">Enabled</span>
-            </label>
-          </div>
-
-          <div className="space-y-4">
-            <div>
-              <label className="text-xs font-bold text-slate-700">Stamps Required for Reward</label>
-              <input
-                type="number"
-                min="2"
-                max="20"
-                value={stampConfig.stampsRequired}
-                onChange={(e) => setStampConfig({ ...stampConfig, stampsRequired: Number(e.target.value) })}
-                className={inputClass}
-              />
-            </div>
-            <div>
-              <label className="text-xs font-bold text-slate-700">Milestone Free Perk</label>
-              <input
-                type="text"
-                value={stampConfig.reward}
-                onChange={(e) => setStampConfig({ ...stampConfig, reward: e.target.value })}
-                placeholder="e.g. 1 Complimentary Night Stay (Deluxe Room)"
-                className={inputClass}
-              />
-            </div>
-
-            {/* Visual Stamp Card Mockup */}
-            <div className="rounded-2xl bg-linear-to-br from-slate-900 to-indigo-950 p-6 text-white space-y-4 shadow-lg">
-              <div className="flex items-center justify-between">
-                <div>
-                  <span className="text-[10px] font-black text-amber-400 uppercase tracking-widest block">VIP Stamp Card</span>
-                  <span className="text-sm font-bold">{form.name}</span>
-                </div>
-                <Award className="h-6 w-6 text-amber-300" />
-              </div>
-
-              <div className="flex items-center gap-3 justify-center py-2">
-                {Array.from({ length: stampConfig.stampsRequired }).map((_, i) => (
-                  <div
-                    key={i}
-                    className={`w-10 h-10 rounded-full flex items-center justify-center border-2 ${
-                      i < 2 ? 'border-amber-400 bg-amber-400/20 text-amber-300' : 'border-white/20 bg-white/5 text-white/40'
-                    }`}
-                  >
-                    {i < 2 ? <Check className="w-5 h-5" /> : <span className="text-xs font-bold">{i + 1}</span>}
-                  </div>
-                ))}
-              </div>
-
-              <div className="text-center text-xs text-amber-200 font-medium">
-                Reward: <strong>{stampConfig.reward}</strong>
-              </div>
-            </div>
-
-            <button
-              type="button"
-              onClick={() => showToast('Stamp card rules saved.')}
-              className="rounded-xl bg-teal-500 hover:bg-teal-400 text-slate-950 font-black px-5 py-2.5 text-xs shadow-md"
-            >
-              Save Stamp Rules
-            </button>
-          </div>
-        </div>
-      )}
-
-      {/* ─── TAB 6: QR STANDEE POSTER & CHECK-IN SCANNER ─── */}
+      {/* ─── SECTION 4: QR CODE POSTER & STANDEE (Route: /loyalty/checkins) ─── */}
       {activeSection === 'QR_POSTER' && (
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-8 items-start">
           <div className="space-y-4">
@@ -845,47 +805,6 @@ export default function LoyaltySettingsPage() {
               <p className="text-xs font-bold text-amber-300">Point Camera to Scan</p>
               <p className="text-[10px] text-slate-400">Unlock early check-in, dining discounts & free room upgrades.</p>
             </div>
-          </div>
-        </div>
-      )}
-
-      {/* ─── TAB 7: FRAUD PREVENTION ─── */}
-      {activeSection === 'FRAUD' && (
-        <div className="rounded-3xl border border-slate-200 bg-white p-6 space-y-6 max-w-2xl">
-          <div className="flex items-center gap-3 pb-4 border-b border-slate-100">
-            <div className="p-2.5 bg-rose-50 rounded-2xl text-rose-600 border border-rose-200">
-              <Shield className="w-5 h-5" />
-            </div>
-            <div>
-              <h2 className="text-base font-black text-slate-900">Loyalty Fraud Controls & Safeguards</h2>
-              <p className="text-xs text-slate-500">Prevent checkout points manipulation and establish daily limits.</p>
-            </div>
-          </div>
-
-          <div className="space-y-4">
-            <div className="flex items-center justify-between p-3.5 rounded-2xl bg-slate-50 border border-slate-100">
-              <div>
-                <span className="text-xs font-bold text-slate-800 block">OTP Verification for Point Burn</span>
-                <span className="text-[11px] text-slate-500">Sends 4-digit SMS OTP to guest mobile before redeeming balance</span>
-              </div>
-              <input type="checkbox" defaultChecked className="rounded text-teal-600 focus:ring-teal-500 h-4 w-4" />
-            </div>
-
-            <div className="flex items-center justify-between p-3.5 rounded-2xl bg-slate-50 border border-slate-100">
-              <div>
-                <span className="text-xs font-bold text-slate-800 block">Max 1 Redemption Per Stay Folio</span>
-                <span className="text-[11px] text-slate-500">Restricts staff from splitting invoices to double-burn points</span>
-              </div>
-              <input type="checkbox" defaultChecked className="rounded text-teal-600 focus:ring-teal-500 h-4 w-4" />
-            </div>
-
-            <button
-              type="button"
-              onClick={() => showToast('Fraud settings active and enforced.')}
-              className="rounded-xl bg-slate-900 hover:bg-slate-800 text-white font-bold px-5 py-2.5 text-xs shadow-md"
-            >
-              Update Security Rules
-            </button>
           </div>
         </div>
       )}
