@@ -278,15 +278,15 @@ export default function StaffRolesAuditPage({ initialTab = 'staff' }) {
     return DEFAULT_HOTEL_STAFF;
   });
 
-  // Staff & Role Management is an Owner-Only page. Clear any staff mode so owner has clean access.
-  useEffect(() => {
-    if (localStorage.getItem('heylane_active_staff_panel')) {
-      localStorage.removeItem('heylane_active_staff_panel');
-      setActiveStaffPanel(null);
-      window.dispatchEvent(new Event('heylane_staff_panel_changed'));
-      window.dispatchEvent(new Event('storage'));
+  // Active Staff Panel state (if currently logged in under a staff panel)
+  const [activeStaffPanel, setActiveStaffPanel] = useState(() => {
+    try {
+      const saved = localStorage.getItem('heylane_active_staff_panel');
+      return saved ? JSON.parse(saved) : null;
+    } catch {
+      return null;
     }
-  }, []);
+  });
 
   // Storage listener for real-time synchronization
   useEffect(() => {
@@ -613,6 +613,44 @@ export default function StaffRolesAuditPage({ initialTab = 'staff' }) {
   const totalAvailableSectionsCount = useMemo(() => {
     return HOTEL_AVAILABLE_SECTIONS.reduce((acc, g) => acc + g.items.length, 0);
   }, []);
+
+  // Staff accounts are strictly restricted from viewing or altering staff and role management
+  if (activeStaffPanel) {
+    return (
+      <div className="space-y-6 pb-20 font-sans">
+        <HotelNavHeader
+          title="Staff & Role Management"
+          subtitle="Staff access restricted. Only the Hotel Owner can manage personnel and roles."
+        />
+        <div className="rounded-3xl border border-amber-200 bg-amber-50/70 p-8 text-center max-w-xl mx-auto space-y-4 shadow-sm my-10">
+          <div className="w-14 h-14 rounded-2xl bg-amber-100 text-amber-700 flex items-center justify-center mx-auto shadow-xs">
+            <Lock className="w-7 h-7" />
+          </div>
+          <div className="space-y-1.5">
+            <h2 className="text-lg font-black text-slate-900">Owner Access Only</h2>
+            <p className="text-xs text-slate-600 leading-relaxed font-medium">
+              You are currently signed in as staff member <strong className="text-slate-900">{activeStaffPanel.staffName}</strong> (<span className="text-amber-800 font-bold">{activeStaffPanel.panelName}</span>). Staff accounts are strictly restricted from viewing or altering staff and role management.
+            </p>
+          </div>
+          <button
+            type="button"
+            onClick={() => {
+              let target = '/hotel/dashboard';
+              if (activeStaffPanel.allowedSections?.includes('pos-counter')) target = '/pos/counter';
+              else if (activeStaffPanel.allowedSections?.includes('hotel-payments') || activeStaffPanel.allowedSections?.includes('billing-backoffice')) target = '/hotel/payments';
+              else if (activeStaffPanel.allowedSections?.includes('hotel-dashboard') || activeStaffPanel.allowedSections?.includes('front-office')) target = '/hotel/dashboard';
+              else if (activeStaffPanel.allowedSections?.includes('hotel-housekeeping')) target = '/hotel/housekeeping';
+              else if (activeStaffPanel.allowedSections?.includes('hotel-rooms') || activeStaffPanel.allowedSections?.includes('rooms-inventory')) target = '/hotel/rooms-types?tab=rooms';
+              navigate(target);
+            }}
+            className="inline-flex items-center justify-center gap-2 rounded-xl bg-slate-900 px-5 py-2.5 text-xs font-bold text-white hover:bg-slate-800 transition-colors shadow-sm"
+          >
+            Go to My Assigned Section
+          </button>
+        </div>
+      </div>
+    );
+  }
 
   return (
     <div className="space-y-6 pb-20 font-sans">

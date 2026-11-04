@@ -288,7 +288,6 @@ export default function LoginPage() {
       else if (matchedStaff.allowedSections?.includes('hotel-rooms') || matchedStaff.allowedSections?.includes('rooms-inventory')) targetRoute = '/hotel/rooms-types?tab=rooms';
       else if (matchedStaff.allowedSections?.includes('hotel-bulk-rates') || matchedStaff.allowedSections?.includes('rates-growth')) targetRoute = '/hotel/rates/bulk-update';
       else if (matchedStaff.allowedSections?.includes('customers-dir') || matchedStaff.allowedSections?.includes('guests-loyalty')) targetRoute = '/customers';
-      else if (matchedStaff.allowedSections?.includes('hotel-staff-roles') || matchedStaff.allowedSections?.includes('hotel-config')) targetRoute = '/hotel/settings/staff-roles';
       else targetRoute = '/hotel/dashboard';
     } else {
       if (matchedStaff.allowedSections?.includes('billing')) targetRoute = '/pos/tables';
