@@ -203,6 +203,11 @@ export default function PromotionsDealsPage() {
   // Interactive Promo Code Booking Simulator State
   const [simCode, setSimCode] = useState('');
   const [simRoomType, setSimRoomType] = useState('Deluxe Suite Room');
+  const [simDate, setSimDate] = useState(() => new Date().toISOString().slice(0, 10));
+  const [simTime, setSimTime] = useState(() => {
+    const d = new Date();
+    return `${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`;
+  });
   const [simResult, setSimResult] = useState(null);
 
   // Persist offers & promo codes to localStorage
@@ -693,9 +698,28 @@ export default function PromotionsDealsPage() {
     return promoCodes.filter(p => getItemTimeStatus(p).isExpired).length;
   }, [promoCodes]);
 
+  // Check if an active offer currently covers the simulated room & date/time
+  const activeOfferForSim = useMemo(() => {
+    try {
+      const bookingDateStr = simDate || new Date().toISOString().slice(0, 10);
+      const bookingTimeStr = simTime || '12:00';
+      const checkDateTime = new Date(`${bookingDateStr}T${bookingTimeStr}`);
+      return offers.find(o => {
+        if (o.status === 'PAUSED') return false;
+        if (o.roomType !== simRoomType && o.roomType !== 'All Categories') return false;
+        const oStart = new Date(`${o.startDate}T${o.startTime || '00:00'}`);
+        const oEnd = new Date(`${o.endDate}T${o.endTime || '23:59'}`);
+        return checkDateTime >= oStart && checkDateTime <= oEnd;
+      });
+    } catch {
+      return null;
+    }
+  }, [offers, simRoomType, simDate, simTime]);
+
   /**
    * PROMO CODE VALIDATOR SIMULATOR:
    * Tests applying the promo code during booking.
+   * Rule: If an active Room Offer is running on the room during this time, promo codes are NOT applicable.
    * If code is within time & available -> discounts price.
    * If time is over or used up -> warning "Invalid Promo Code: Offer time is over" & shows actual price.
    */
@@ -710,15 +734,40 @@ export default function PromotionsDealsPage() {
       return;
     }
 
-    const todayIso = new Date().toISOString().slice(0, 10);
-    const priceInfo = getRealPriceForRoomAndDate(simRoomType, todayIso);
+    const bookingDateStr = simDate || new Date().toISOString().slice(0, 10);
+    const bookingTimeStr = simTime || '12:00';
+    const checkDateTime = new Date(`${bookingDateStr}T${bookingTimeStr}`);
+
+    const priceInfo = getRealPriceForRoomAndDate(simRoomType, bookingDateStr);
     const originalPrice = priceInfo.price;
+
+    // ── STACKING CHECK: At the time an offer is available, promo codes are NOT applicable ──
+    const activeOfferOnRoom = offers.find(o => {
+      if (o.status === 'PAUSED') return false;
+      if (o.roomType !== simRoomType && o.roomType !== 'All Categories') return false;
+      const oStart = new Date(`${o.startDate}T${o.startTime || '00:00'}`);
+      const oEnd = new Date(`${o.endDate}T${o.endTime || '23:59'}`);
+      return checkDateTime >= oStart && checkDateTime <= oEnd;
+    });
+
+    if (activeOfferOnRoom) {
+      setSimResult({
+        valid: false,
+        isOfferConflict: true,
+        activeOffer: activeOfferOnRoom,
+        originalPrice: activeOfferOnRoom.actualPrice,
+        finalPrice: activeOfferOnRoom.offerPrice,
+        message: `⚠️ Promo Code Not Applicable: An active Room Offer ("${activeOfferOnRoom.name}") is currently available on ${simRoomType} (${activeOfferOnRoom.discountPercent}% OFF, ₹${activeOfferOnRoom.offerPrice.toLocaleString()}/night). Promo codes are strictly NOT applicable when a room offer is running.`
+      });
+      return;
+    }
 
     const matchedPromo = promoCodes.find(p => p.code.toUpperCase() === cleanInput);
 
     if (!matchedPromo) {
       setSimResult({
         valid: false,
+        isOfferConflict: false,
         originalPrice,
         finalPrice: originalPrice,
         message: `Invalid Promo Code "${cleanInput}". Code does not exist.`
@@ -729,6 +778,7 @@ export default function PromotionsDealsPage() {
     if (matchedPromo.status === 'PAUSED') {
       setSimResult({
         valid: false,
+        isOfferConflict: false,
         originalPrice,
         finalPrice: originalPrice,
         message: `Invalid Promo Code "${cleanInput}". This code is currently paused by the hotel.`
@@ -740,6 +790,7 @@ export default function PromotionsDealsPage() {
     if (matchedPromo.roomType !== simRoomType && matchedPromo.roomType !== 'All Categories') {
       setSimResult({
         valid: false,
+        isOfferConflict: false,
         originalPrice,
         finalPrice: originalPrice,
         message: `Invalid Promo Code. "${cleanInput}" is only applicable for ${matchedPromo.roomType}.`
@@ -748,23 +799,24 @@ export default function PromotionsDealsPage() {
     }
 
     // Check time validity
-    const now = new Date();
     const start = new Date(`${matchedPromo.startDate}T${matchedPromo.startTime || '00:00'}`);
     const end = new Date(`${matchedPromo.endDate}T${matchedPromo.endTime || '23:59'}`);
 
-    if (now > end) {
+    if (checkDateTime > end) {
       setSimResult({
         valid: false,
+        isOfferConflict: false,
         originalPrice,
         finalPrice: originalPrice,
-        message: `⚠️ Invalid Promo Code: Offer time is over! This promo code expired on ${formatFriendlyDateTime(matchedPromo.endDate, matchedPromo.endTime)}. Actual room rate ₹${originalPrice} applies.`
+        message: `⚠️ Invalid Promo Code: Offer time is over! This promo code expired on ${formatFriendlyDateTime(matchedPromo.endDate, matchedPromo.endTime)}. Actual room rate ₹${originalPrice.toLocaleString()} applies.`
       });
       return;
     }
 
-    if (now < start) {
+    if (checkDateTime < start) {
       setSimResult({
         valid: false,
+        isOfferConflict: false,
         originalPrice,
         finalPrice: originalPrice,
         message: `Invalid Promo Code: This promo code will become active on ${formatFriendlyDateTime(matchedPromo.startDate, matchedPromo.startTime)}.`
@@ -776,9 +828,10 @@ export default function PromotionsDealsPage() {
     if (matchedPromo.maxUses && matchedPromo.usedCount >= matchedPromo.maxUses) {
       setSimResult({
         valid: false,
+        isOfferConflict: false,
         originalPrice,
         finalPrice: originalPrice,
-        message: `⚠️ Invalid Promo Code: This promo code has reached its maximum redemptions and is no longer available. Actual room rate ₹${originalPrice} applies.`
+        message: `⚠️ Invalid Promo Code: This promo code has reached its maximum redemptions and is no longer available. Actual room rate ₹${originalPrice.toLocaleString()} applies.`
       });
       return;
     }
@@ -789,6 +842,7 @@ export default function PromotionsDealsPage() {
 
     setSimResult({
       valid: true,
+      isOfferConflict: false,
       promoName: matchedPromo.name,
       code: matchedPromo.code,
       discountPercent: matchedPromo.discountPercent,
@@ -1200,11 +1254,17 @@ export default function PromotionsDealsPage() {
           {/* Note Banner about Promo Code logic */}
           <div className="flex items-start gap-3 rounded-2xl bg-amber-50 p-4 border border-amber-200 text-amber-900 text-xs">
             <Info className="h-5 w-5 text-amber-600 shrink-0 mt-0.5" />
-            <div>
-              <strong className="font-black text-amber-950">Promo Code Logic:</strong>
-              <p className="mt-0.5 text-amber-800 leading-relaxed">
+            <div className="space-y-1.5 flex-1">
+              <strong className="font-black text-amber-950 text-sm">Promo Code Rules & Checkout Logic:</strong>
+              <p className="text-amber-800 leading-relaxed">
                 Unlike room offers which are publicly discounted, promo codes keep the room at its <strong>original actual price</strong>. During booking in the app, users have an optional <em>"Apply Promo Code"</em> field. If they input a valid promo code within its active date & time window, the discount is granted. If the promo code time has expired or is used before time, an <strong>"Invalid Promo Code"</strong> warning is displayed and the room remains at the actual price.
               </p>
+              <div className="flex items-start gap-2 rounded-xl bg-amber-100/80 p-2.5 text-[11px] font-bold text-amber-950 border border-amber-300">
+                <AlertTriangle className="h-4 w-4 text-amber-700 shrink-0 mt-0.5" />
+                <span>
+                  <strong>Strict Non-Stackable Rule:</strong> If an active Room Offer is available on the room during that time, promo codes are <strong>NOT applicable</strong>. The room will only carry the active room offer price to prevent duplicate discounts.
+                </span>
+              </div>
             </div>
           </div>
 
@@ -1290,6 +1350,12 @@ export default function PromotionsDealsPage() {
                               >
                                 <Copy className="h-3.5 w-3.5" />
                               </button>
+                            </div>
+
+                            {/* Non-stackable with active room offers rule tag */}
+                            <div className="mt-2 inline-flex items-center gap-1.5 rounded-lg bg-slate-100 px-2 py-0.5 text-[10px] font-bold text-slate-600 border border-slate-200">
+                              <Lock className="h-3 w-3 text-slate-400 shrink-0" />
+                              <span>Non-stackable: Inapplicable when special room offer is active</span>
                             </div>
 
                             <h3 className="text-sm font-bold text-slate-900 mt-2">
@@ -1417,12 +1483,39 @@ export default function PromotionsDealsPage() {
                   Guest Booking App Promo Code Simulator
                 </h3>
                 <p className="text-xs text-slate-500">
-                  Test how your promo codes work when entered by guests during checkout. Validates time window & usage limits.
+                  Test how your promo codes work when entered by guests during checkout. Validates time window, room match & non-stackable offer restrictions.
                 </p>
               </div>
             </div>
 
-            <form onSubmit={handleTestPromoCode} className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+            {/* Live Indicator: Checks if selected room currently has an active offer running */}
+            {activeOfferForSim ? (
+              <div className="flex items-start gap-2.5 rounded-2xl bg-amber-50 p-3.5 border-2 border-amber-300 text-amber-950 text-xs">
+                <AlertCircle className="h-4 w-4 text-amber-700 shrink-0 mt-0.5" />
+                <div className="flex-1">
+                  <div className="flex flex-wrap items-center gap-2">
+                    <span className="font-black text-amber-950">
+                      🔥 Room Offer Active on {simRoomType}: "{activeOfferForSim.name}"
+                    </span>
+                    <span className="rounded-md bg-emerald-100 px-2 py-0.5 text-[10px] font-black text-emerald-800">
+                      Offer Rate: ₹{activeOfferForSim.offerPrice.toLocaleString()}/night ({activeOfferForSim.discountPercent}% OFF)
+                    </span>
+                  </div>
+                  <p className="text-[11px] text-amber-800 mt-1">
+                    <strong>Rule In Effect:</strong> Promo codes are <strong>NOT applicable</strong> during this active offer window. Guests receive the special offer price directly.
+                  </p>
+                </div>
+              </div>
+            ) : (
+              <div className="flex items-center gap-2 rounded-2xl bg-slate-50 p-3 border border-slate-200 text-slate-600 text-xs">
+                <CheckCircle2 className="h-4 w-4 text-teal-600 shrink-0" />
+                <span>
+                  No conflicting room offer running on <strong>{simRoomType}</strong> for the chosen time. Valid promo codes can be applied.
+                </span>
+              </div>
+            )}
+
+            <form onSubmit={handleTestPromoCode} className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 gap-3">
               <div className="space-y-1">
                 <label className="text-xs font-bold text-slate-700">Select Room Type</label>
                 <select
@@ -1434,6 +1527,24 @@ export default function PromotionsDealsPage() {
                     <option key={rt.id} value={rt.name}>{rt.name}</option>
                   ))}
                 </select>
+              </div>
+
+              <div className="space-y-1">
+                <label className="text-xs font-bold text-slate-700">Booking Date & Time</label>
+                <div className="flex items-center gap-1.5">
+                  <input
+                    type="date"
+                    value={simDate}
+                    onChange={(e) => setSimDate(e.target.value)}
+                    className="w-full rounded-xl border border-slate-200 px-2 py-2 text-xs font-bold text-slate-800 focus:outline-none"
+                  />
+                  <input
+                    type="time"
+                    value={simTime}
+                    onChange={(e) => setSimTime(e.target.value)}
+                    className="w-24 rounded-xl border border-slate-200 px-2 py-2 text-xs font-bold text-slate-800 focus:outline-none"
+                  />
+                </div>
               </div>
 
               <div className="space-y-1">
@@ -1459,35 +1570,77 @@ export default function PromotionsDealsPage() {
 
             {/* Simulator Response Display */}
             {simResult && (
-              <div className={`p-4 rounded-2xl border text-xs space-y-2 ${
-                simResult.valid
-                  ? 'bg-emerald-50 border-emerald-300 text-emerald-950'
-                  : 'bg-rose-50 border-rose-300 text-rose-950'
-              }`}>
-                <div className="flex items-start gap-2">
-                  {simResult.valid ? (
-                    <CheckCircle2 className="h-5 w-5 text-emerald-600 shrink-0 mt-0.5" />
-                  ) : (
-                    <AlertTriangle className="h-5 w-5 text-rose-600 shrink-0 mt-0.5" />
-                  )}
-                  <div>
-                    <strong className="text-sm font-black">{simResult.message}</strong>
-                    {simResult.valid ? (
-                      <div className="mt-2 flex items-baseline gap-3">
-                        <span className="text-2xl font-black text-emerald-900">
-                          Final Price: ₹{simResult.finalPrice.toLocaleString()} / night
-                        </span>
-                        <span className="text-sm font-bold text-slate-400 line-through">
-                          Actual: ₹{simResult.originalPrice.toLocaleString()}
-                        </span>
+              <div className="pt-2 animate-in fade-in">
+                {simResult.isOfferConflict ? (
+                  /* Case 1: Room Offer Active -> Promo Code NOT APPLICABLE */
+                  <div className="p-4 rounded-2xl border-2 border-amber-400 bg-amber-50 text-amber-950 text-xs space-y-3">
+                    <div className="flex items-start gap-2.5">
+                      <AlertCircle className="h-5 w-5 text-amber-600 shrink-0 mt-0.5" />
+                      <div>
+                        <strong className="text-sm font-black text-amber-950 block">
+                          Promo Code Not Applicable: Room Offer Already Available
+                        </strong>
+                        <p className="mt-1 text-xs text-amber-900 leading-relaxed font-semibold">
+                          {simResult.message}
+                        </p>
                       </div>
-                    ) : (
-                      <div className="mt-1 text-slate-600 font-bold">
-                        Room Rate Remaining: ₹{simResult.originalPrice?.toLocaleString()} / night (No discount applied)
+                    </div>
+
+                    <div className="mt-2 rounded-xl bg-white p-3 border border-amber-200 flex flex-wrap items-center justify-between gap-2">
+                      <div>
+                        <span className="text-[10px] font-bold uppercase tracking-wider text-slate-500 block">
+                          Current Special Rate in Effect
+                        </span>
+                        <div className="flex items-baseline gap-2 mt-0.5">
+                          <span className="text-2xl font-black text-emerald-700">
+                            ₹{simResult.finalPrice.toLocaleString()} / night
+                          </span>
+                          <span className="text-xs font-bold text-slate-400 line-through">
+                            ₹{simResult.originalPrice.toLocaleString()}
+                          </span>
+                          <span className="text-[11px] font-bold text-emerald-800 bg-emerald-100 px-2 py-0.5 rounded-md">
+                            Special Offer Applied
+                          </span>
+                        </div>
                       </div>
-                    )}
+                      <span className="text-[11px] font-black text-amber-900 bg-amber-100 border border-amber-300 px-3 py-1.5 rounded-lg">
+                        🚫 Promo Code Blocked (Non-Stackable)
+                      </span>
+                    </div>
                   </div>
-                </div>
+                ) : (
+                  /* Case 2: Standard Valid or Invalid Response */
+                  <div className={`p-4 rounded-2xl border text-xs space-y-2 ${
+                    simResult.valid
+                      ? 'bg-emerald-50 border-emerald-300 text-emerald-950'
+                      : 'bg-rose-50 border-rose-300 text-rose-950'
+                  }`}>
+                    <div className="flex items-start gap-2">
+                      {simResult.valid ? (
+                        <CheckCircle2 className="h-5 w-5 text-emerald-600 shrink-0 mt-0.5" />
+                      ) : (
+                        <AlertTriangle className="h-5 w-5 text-rose-600 shrink-0 mt-0.5" />
+                      )}
+                      <div>
+                        <strong className="text-sm font-black">{simResult.message}</strong>
+                        {simResult.valid ? (
+                          <div className="mt-2 flex items-baseline gap-3">
+                            <span className="text-2xl font-black text-emerald-900">
+                              Final Price: ₹{simResult.finalPrice.toLocaleString()} / night
+                            </span>
+                            <span className="text-sm font-bold text-slate-400 line-through">
+                              Actual: ₹{simResult.originalPrice.toLocaleString()}
+                            </span>
+                          </div>
+                        ) : (
+                          <div className="mt-1 text-slate-600 font-bold">
+                            Room Rate Remaining: ₹{simResult.originalPrice?.toLocaleString()} / night (No discount applied)
+                          </div>
+                        )}
+                      </div>
+                    </div>
+                  </div>
+                )}
               </div>
             )}
           </div>
@@ -1785,6 +1938,17 @@ export default function PromotionsDealsPage() {
                   >
                     Auto-Generate
                   </button>
+                </div>
+              </div>
+
+              {/* Non-Stackable Rule Notice */}
+              <div className="flex items-start gap-2.5 rounded-xl bg-blue-50/90 p-3 border border-blue-200 text-blue-950 text-xs">
+                <Info className="h-4 w-4 text-blue-600 shrink-0 mt-0.5" />
+                <div>
+                  <strong className="font-bold text-blue-950">Non-Stackable Rule:</strong>
+                  <p className="text-[11px] text-blue-800 mt-0.5 leading-relaxed">
+                    If an active Room Offer is available on the room during the booking time, this promo code is <strong>strictly not applicable</strong>. The booking will use the special room offer price, preventing duplicate discounts.
+                  </p>
                 </div>
               </div>
 
