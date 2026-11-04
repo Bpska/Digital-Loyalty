@@ -535,17 +535,17 @@ export const HOTEL_SIDEBAR_GROUPS = [
     icon: TrendingUp,
     items: [
       {
-        id: 'hotel-rates',
-        label: 'Rates & Availability Calendar',
-        path: '/hotel/rates-availability',
-        icon: CalendarDays,
-        permission: 'hotel:rates'
-      },
-      {
         id: 'hotel-bulk-rates',
         label: 'Advance / Bulk Rates Update',
         path: '/hotel/rates/bulk-update',
         icon: Sliders,
+        permission: 'hotel:rates'
+      },
+      {
+        id: 'hotel-rates',
+        label: 'Rates & Availability Calendar',
+        path: '/hotel/rates-availability',
+        icon: CalendarDays,
         permission: 'hotel:rates'
       },
       {

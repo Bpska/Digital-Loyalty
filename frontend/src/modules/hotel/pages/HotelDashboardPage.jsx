@@ -213,8 +213,8 @@ export default function HotelDashboardPage() {
         primary: true
       },
       subsections: [
-        { label: 'Rates & Availability Calendar', path: '/hotel/rates-availability', icon: CalendarDays },
         { label: 'Advance / Bulk Rates Update', path: '/hotel/rates/bulk-update', icon: Sliders },
+        { label: 'Rates & Availability Calendar', path: '/hotel/rates-availability', icon: CalendarDays },
         { label: 'Hotel Performance Report', path: '/reports/hotel', icon: TrendingUp }
       ],
       kpis: [
