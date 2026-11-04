@@ -103,7 +103,23 @@ export default function AppSidebar({
     if (!activeStaffPanel || !Array.isArray(activeStaffPanel.allowedSections) || activeStaffPanel.allowedSections.length === 0) {
       return rawSidebarGroups;
     }
-    return rawSidebarGroups.filter((group) => activeStaffPanel.allowedSections.includes(group.id));
+    const allowed = activeStaffPanel.allowedSections;
+    return rawSidebarGroups
+      .map((group) => {
+        // If whole group ID is permitted
+        if (allowed.includes(group.id)) {
+          return group;
+        }
+        // If specific items in this group are permitted
+        const filteredItems = (group.items || []).filter(
+          (item) => allowed.includes(item.id) || allowed.includes(group.id)
+        );
+        if (filteredItems.length > 0) {
+          return { ...group, items: filteredItems };
+        }
+        return null;
+      })
+      .filter(Boolean);
   }, [rawSidebarGroups, activeStaffPanel]);
 
   // Dynamic user & business details
@@ -283,6 +299,26 @@ export default function AppSidebar({
           </span>
         )}
       </div>
+
+      {/* Staff Panel Exit Button */}
+      {activeStaffPanel && isExpanded && (
+        <div className="mx-2 mt-1 px-2.5 py-1.5 rounded-lg bg-amber-500/10 border border-amber-500/30 flex items-center justify-between text-[11px] text-amber-300 animate-in fade-in">
+          <span className="truncate font-semibold text-[10px]">Restricted: {activeStaffPanel.panelName}</span>
+          <button
+            type="button"
+            onClick={() => {
+              localStorage.removeItem('heylane_active_staff_panel');
+              window.dispatchEvent(new Event('heylane_staff_panel_changed'));
+              window.dispatchEvent(new Event('storage'));
+              navigate(activeCategory === 'HOTEL' ? '/hotel/dashboard' : '/dashboard');
+            }}
+            className="text-[10px] bg-amber-400 hover:bg-amber-300 text-slate-950 font-bold px-2 py-0.5 rounded transition shrink-0"
+            title="Return to Owner View"
+          >
+            Exit
+          </button>
+        </div>
+      )}
 
       {/* Dedicated Business Vertical Indicator */}
       <div className="px-2 pt-2 pb-1">

@@ -130,7 +130,8 @@ export function getHotelRoutes() {
       <Route path="/hotel/operations/shift-handover" element={<ShiftHandoverPage />} />
       <Route path="/hotel/operations/expenses" element={<HotelExpensesPage />} />
       <Route path="/hotel/operations/maintenance" element={<HotelMaintenancePage />} />
-      <Route path="/hotel/settings/staff-roles" element={<StaffRolesAuditPage />} />
+      <Route path="/hotel/settings/staff-roles" element={<StaffRolesAuditPage initialTab="create_panel" />} />
+      <Route path="/hotel/settings/create-staff-panel" element={<StaffRolesAuditPage initialTab="create_panel" />} />
     </>
   );
 }

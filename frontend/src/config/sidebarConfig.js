@@ -697,16 +697,16 @@ export const HOTEL_SIDEBAR_GROUPS = [
       },
       {
         id: 'hotel-staff-roles',
-        label: 'Staff Roles & Permission Matrix',
+        label: 'Staff & Roles Management',
         path: '/hotel/settings/staff-roles',
         icon: ShieldCheck,
         permission: 'settings:manage'
       },
       {
-        id: 'settings-staff',
-        label: 'Staff Directory',
-        path: '/settings/staff',
-        icon: Shield,
+        id: 'hotel-create-staff-panel',
+        label: 'Create Staff Panel',
+        path: '/hotel/settings/create-staff-panel',
+        icon: UserPlus,
         permission: 'settings:manage'
       },
       {

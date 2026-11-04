@@ -88,6 +88,66 @@ const DEFAULT_STAFF_PANELS = [
     allowedSections: ['inventory', 'billing', 'loyalty', 'table-management'],
     status: 'ACTIVE',
     createdAt: '2026-10-28'
+  },
+  {
+    id: 'panel-hotel-cashier-1',
+    businessCategory: 'HOTEL',
+    businessEmail: 'subrajitj44@gmail.com',
+    businessId: 'biz-hotel-1',
+    panelName: 'Cashier Panel',
+    roleTag: 'CASHIER',
+    staffName: 'Vikram Joshi (Cashier)',
+    email: 'cashier@hotel.com',
+    password: 'cashier123',
+    phone: '+91 98765 11001',
+    allowedSections: ['pos-counter', 'hotel-payments', 'invoices', 'hotel-shift-handover', 'billing-backoffice'],
+    status: 'ACTIVE',
+    createdAt: '2026-11-04'
+  },
+  {
+    id: 'panel-hotel-frontdesk-1',
+    businessCategory: 'HOTEL',
+    businessEmail: 'subrajitj44@gmail.com',
+    businessId: 'biz-hotel-1',
+    panelName: 'Front Desk Panel',
+    roleTag: 'FRONT_DESK',
+    staffName: 'Ananya Sharma (Reception)',
+    email: 'reception@hotel.com',
+    password: 'reception123',
+    phone: '+91 98765 11002',
+    allowedSections: ['hotel-dashboard', 'hotel-today', 'hotel-frontdesk', 'hotel-bookings', 'hotel-inbox', 'hotel-kyc-police', 'front-office'],
+    status: 'ACTIVE',
+    createdAt: '2026-11-04'
+  },
+  {
+    id: 'panel-hotel-housekeeping-1',
+    businessCategory: 'HOTEL',
+    businessEmail: 'subrajitj44@gmail.com',
+    businessId: 'biz-hotel-1',
+    panelName: 'Housekeeping Panel',
+    roleTag: 'HOUSEKEEPING',
+    staffName: 'Sunita Bai',
+    email: 'housekeeping@hotel.com',
+    password: 'housekeeping123',
+    phone: '+91 98765 11003',
+    allowedSections: ['hotel-housekeeping', 'hotel-rooms', 'rooms-inventory'],
+    status: 'ACTIVE',
+    createdAt: '2026-11-04'
+  },
+  {
+    id: 'panel-hotel-manager-1',
+    businessCategory: 'HOTEL',
+    businessEmail: 'subrajitj44@gmail.com',
+    businessId: 'biz-hotel-1',
+    panelName: 'Hotel General Manager Panel',
+    roleTag: 'MANAGER',
+    staffName: 'Rajesh Mehra (GM)',
+    email: 'manager@hotel.com',
+    password: 'manager123',
+    phone: '+91 98765 11004',
+    allowedSections: ['rooms-inventory', 'front-office', 'rates-growth', 'guests-loyalty', 'billing-backoffice', 'hotel-config'],
+    status: 'ACTIVE',
+    createdAt: '2026-11-04'
   }
 ];
 
@@ -129,6 +189,16 @@ export const getStaffPanelsForBusiness = (category, ownerEmail, businessId) => {
     if (isDefaultCafeStaff) {
       return normCat === 'CAFE' || normEmail.includes('cafe');
     }
+
+    // 5. Default demo staff panels for HOTEL
+    const isDefaultHotelStaff =
+      p.id?.startsWith('panel-hotel') ||
+      p.email?.toLowerCase().includes('@hotel.com');
+
+    if (isDefaultHotelStaff) {
+      return normCat === 'HOTEL' || normEmail.includes('hotel');
+    }
+
     return false;
   });
 };
@@ -208,11 +278,25 @@ export default function LoginPage() {
 
     // Land directly on their first authorized section
     let targetRoute = '/dashboard';
-    if (matchedStaff.allowedSections?.includes('billing')) targetRoute = '/pos/tables';
-    else if (matchedStaff.allowedSections?.includes('table-management')) targetRoute = '/restaurant/kds';
-    else if (matchedStaff.allowedSections?.includes('inventory')) targetRoute = '/inventory/categories';
-    else if (matchedStaff.allowedSections?.includes('loyalty')) targetRoute = '/customers';
-    else if (matchedStaff.allowedSections?.includes('staff-roles')) targetRoute = '/settings/staff-panels';
+    const isHotelStaff = matchedStaff.businessCategory === 'HOTEL' || matchedStaff.allowedSections?.some(s => s.startsWith('hotel-') || s === 'pos-counter' || s === 'billing-backoffice' || s === 'front-office' || s === 'rooms-inventory');
+
+    if (isHotelStaff) {
+      if (matchedStaff.allowedSections?.includes('pos-counter')) targetRoute = '/pos/counter';
+      else if (matchedStaff.allowedSections?.includes('hotel-payments') || matchedStaff.allowedSections?.includes('billing-backoffice')) targetRoute = '/hotel/payments';
+      else if (matchedStaff.allowedSections?.includes('hotel-dashboard') || matchedStaff.allowedSections?.includes('front-office')) targetRoute = '/hotel/dashboard';
+      else if (matchedStaff.allowedSections?.includes('hotel-housekeeping')) targetRoute = '/hotel/housekeeping';
+      else if (matchedStaff.allowedSections?.includes('hotel-rooms') || matchedStaff.allowedSections?.includes('rooms-inventory')) targetRoute = '/hotel/rooms-types?tab=rooms';
+      else if (matchedStaff.allowedSections?.includes('hotel-bulk-rates') || matchedStaff.allowedSections?.includes('rates-growth')) targetRoute = '/hotel/rates/bulk-update';
+      else if (matchedStaff.allowedSections?.includes('customers-dir') || matchedStaff.allowedSections?.includes('guests-loyalty')) targetRoute = '/customers';
+      else if (matchedStaff.allowedSections?.includes('hotel-staff-roles') || matchedStaff.allowedSections?.includes('hotel-config')) targetRoute = '/hotel/settings/staff-roles';
+      else targetRoute = '/hotel/dashboard';
+    } else {
+      if (matchedStaff.allowedSections?.includes('billing')) targetRoute = '/pos/tables';
+      else if (matchedStaff.allowedSections?.includes('table-management')) targetRoute = '/restaurant/kds';
+      else if (matchedStaff.allowedSections?.includes('inventory')) targetRoute = '/inventory/categories';
+      else if (matchedStaff.allowedSections?.includes('loyalty')) targetRoute = '/customers';
+      else if (matchedStaff.allowedSections?.includes('staff-roles')) targetRoute = '/settings/staff-panels';
+    }
 
     navigate(targetRoute, { replace: true });
   };
