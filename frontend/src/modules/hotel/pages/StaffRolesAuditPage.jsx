@@ -52,6 +52,7 @@ import {
   UserCog
 } from 'lucide-react';
 import HotelNavHeader from '../components/HotelNavHeader';
+import { getStaffPrimaryRoute } from '@/config/sidebarConfig';
 
 // All Hotel Sections & Subsections available to assign to staff
 export const HOTEL_AVAILABLE_SECTIONS = [
@@ -144,7 +145,7 @@ const DEFAULT_HOTEL_STAFF = [
     email: 'cashier@hotel.com',
     password: 'cashier123',
     phone: '+91 98765 11001',
-    allowedSections: ['pos-counter', 'hotel-payments', 'invoices', 'hotel-shift-handover', 'billing-backoffice'],
+    allowedSections: ['pos-counter', 'hotel-payments', 'invoices', 'hotel-shift-handover'],
     status: 'ACTIVE',
     createdAt: '2026-11-04',
     description: 'Dedicated cashier panel: Permitted strictly to manage Folio Billing, POS, Invoices and Cash Float Handover.'
@@ -160,7 +161,7 @@ const DEFAULT_HOTEL_STAFF = [
     email: 'reception@hotel.com',
     password: 'reception123',
     phone: '+91 98765 11002',
-    allowedSections: ['hotel-dashboard', 'hotel-today', 'hotel-frontdesk', 'hotel-bookings', 'hotel-inbox', 'hotel-kyc-police', 'front-office'],
+    allowedSections: ['hotel-today', 'hotel-frontdesk', 'hotel-bookings', 'hotel-inbox', 'hotel-kyc-police'],
     status: 'ACTIVE',
     createdAt: '2026-11-04',
     description: 'Front Office staff panel: Handles guest check-ins, departures, room grid, bookings list & police e-KYC register.'
@@ -176,7 +177,7 @@ const DEFAULT_HOTEL_STAFF = [
     email: 'housekeeping@hotel.com',
     password: 'housekeeping123',
     phone: '+91 98765 11003',
-    allowedSections: ['hotel-housekeeping', 'hotel-rooms', 'rooms-inventory'],
+    allowedSections: ['hotel-housekeeping', 'hotel-rooms'],
     status: 'ACTIVE',
     createdAt: '2026-11-04',
     description: 'Housekeeping panel: Updates clean/dirty room statuses and room maintenance.'
@@ -206,21 +207,21 @@ const ROLE_PRESETS = [
     defaultStaff: 'Cashier Staff',
     prefix: 'cashier',
     desc: 'Only Bill and POS sections permitted',
-    sections: ['pos-counter', 'hotel-payments', 'invoices', 'hotel-shift-handover', 'billing-backoffice']
+    sections: ['pos-counter', 'hotel-payments', 'invoices', 'hotel-shift-handover']
   },
   {
     name: 'Front Desk Panel',
     defaultStaff: 'Front Desk Executive',
     prefix: 'reception',
     desc: 'Dashboard, Arrivals, Grid, Booking List, Chat & e-KYC',
-    sections: ['hotel-dashboard', 'hotel-today', 'hotel-frontdesk', 'hotel-bookings', 'hotel-inbox', 'hotel-kyc-police', 'front-office']
+    sections: ['hotel-today', 'hotel-frontdesk', 'hotel-bookings', 'hotel-inbox', 'hotel-kyc-police']
   },
   {
     name: 'Housekeeping Panel',
     defaultStaff: 'Housekeeping Staff',
     prefix: 'housekeeping',
     desc: 'Housekeeping Board & Room Inventory',
-    sections: ['hotel-housekeeping', 'hotel-rooms', 'rooms-inventory']
+    sections: ['hotel-housekeeping', 'hotel-rooms']
   },
   {
     name: 'Night Auditor Panel',
@@ -586,17 +587,9 @@ export default function StaffRolesAuditPage({ initialTab = 'staff' }) {
     window.dispatchEvent(new Event('heylane_staff_panel_changed'));
     window.dispatchEvent(new Event('storage'));
 
-    showNotice(`Logged in as "${staff.staffName}" (${staff.panelName})! Sidebar now restricted only to permitted sections.`);
+    showNotice(`Logged in as "${staff.staffName}" (${staff.panelName})! Showing only assigned sections.`);
 
-    let target = '/hotel/dashboard';
-    if (staff.allowedSections.includes('pos-counter')) target = '/pos/counter';
-    else if (staff.allowedSections.includes('hotel-payments') || staff.allowedSections.includes('billing-backoffice')) target = '/hotel/payments';
-    else if (staff.allowedSections.includes('hotel-dashboard') || staff.allowedSections.includes('front-office')) target = '/hotel/dashboard';
-    else if (staff.allowedSections.includes('hotel-housekeeping')) target = '/hotel/housekeeping';
-    else if (staff.allowedSections.includes('hotel-rooms') || staff.allowedSections.includes('rooms-inventory')) target = '/hotel/rooms-types?tab=rooms';
-    else if (staff.allowedSections.includes('hotel-bulk-rates') || staff.allowedSections.includes('rates-growth')) target = '/hotel/rates/bulk-update';
-    else if (staff.allowedSections.includes('customers-dir') || staff.allowedSections.includes('guests-loyalty')) target = '/customers';
-
+    const target = getStaffPrimaryRoute(staff, '/pos/counter');
     navigate(target);
   };
 

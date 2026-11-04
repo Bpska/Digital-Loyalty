@@ -26,7 +26,7 @@ import {
 } from 'lucide-react';
 import { KeyHint } from '@/shared/components/ui/KeyHint';
 import { marketingHomeUrl } from '@/config/siteUrls';
-import { getCategoryLandingRoute } from '@/config/sidebarConfig';
+import { getCategoryLandingRoute, getStaffPrimaryRoute } from '@/config/sidebarConfig';
 
 const DEFAULT_STAFF_PANELS = [
   {
@@ -100,7 +100,7 @@ const DEFAULT_STAFF_PANELS = [
     email: 'cashier@hotel.com',
     password: 'cashier123',
     phone: '+91 98765 11001',
-    allowedSections: ['pos-counter', 'hotel-payments', 'invoices', 'hotel-shift-handover', 'billing-backoffice'],
+    allowedSections: ['pos-counter', 'hotel-payments', 'invoices', 'hotel-shift-handover'],
     status: 'ACTIVE',
     createdAt: '2026-11-04'
   },
@@ -115,7 +115,7 @@ const DEFAULT_STAFF_PANELS = [
     email: 'reception@hotel.com',
     password: 'reception123',
     phone: '+91 98765 11002',
-    allowedSections: ['hotel-dashboard', 'hotel-today', 'hotel-frontdesk', 'hotel-bookings', 'hotel-inbox', 'hotel-kyc-police', 'front-office'],
+    allowedSections: ['hotel-today', 'hotel-frontdesk', 'hotel-bookings', 'hotel-inbox', 'hotel-kyc-police'],
     status: 'ACTIVE',
     createdAt: '2026-11-04'
   },
@@ -130,7 +130,7 @@ const DEFAULT_STAFF_PANELS = [
     email: 'housekeeping@hotel.com',
     password: 'housekeeping123',
     phone: '+91 98765 11003',
-    allowedSections: ['hotel-housekeeping', 'hotel-rooms', 'rooms-inventory'],
+    allowedSections: ['hotel-housekeeping', 'hotel-rooms'],
     status: 'ACTIVE',
     createdAt: '2026-11-04'
   },
@@ -276,27 +276,7 @@ export default function LoginPage() {
     window.dispatchEvent(new Event('heylane_staff_panel_changed'));
     window.dispatchEvent(new Event('storage'));
 
-    // Land directly on their first authorized section
-    let targetRoute = '/dashboard';
-    const isHotelStaff = matchedStaff.businessCategory === 'HOTEL' || matchedStaff.allowedSections?.some(s => s.startsWith('hotel-') || s === 'pos-counter' || s === 'billing-backoffice' || s === 'front-office' || s === 'rooms-inventory');
-
-    if (isHotelStaff) {
-      if (matchedStaff.allowedSections?.includes('pos-counter')) targetRoute = '/pos/counter';
-      else if (matchedStaff.allowedSections?.includes('hotel-payments') || matchedStaff.allowedSections?.includes('billing-backoffice')) targetRoute = '/hotel/payments';
-      else if (matchedStaff.allowedSections?.includes('hotel-dashboard') || matchedStaff.allowedSections?.includes('front-office')) targetRoute = '/hotel/dashboard';
-      else if (matchedStaff.allowedSections?.includes('hotel-housekeeping')) targetRoute = '/hotel/housekeeping';
-      else if (matchedStaff.allowedSections?.includes('hotel-rooms') || matchedStaff.allowedSections?.includes('rooms-inventory')) targetRoute = '/hotel/rooms-types?tab=rooms';
-      else if (matchedStaff.allowedSections?.includes('hotel-bulk-rates') || matchedStaff.allowedSections?.includes('rates-growth')) targetRoute = '/hotel/rates/bulk-update';
-      else if (matchedStaff.allowedSections?.includes('customers-dir') || matchedStaff.allowedSections?.includes('guests-loyalty')) targetRoute = '/customers';
-      else targetRoute = '/hotel/dashboard';
-    } else {
-      if (matchedStaff.allowedSections?.includes('billing')) targetRoute = '/pos/tables';
-      else if (matchedStaff.allowedSections?.includes('table-management')) targetRoute = '/restaurant/kds';
-      else if (matchedStaff.allowedSections?.includes('inventory')) targetRoute = '/inventory/categories';
-      else if (matchedStaff.allowedSections?.includes('loyalty')) targetRoute = '/customers';
-      else if (matchedStaff.allowedSections?.includes('staff-roles')) targetRoute = '/settings/staff-panels';
-    }
-
+    const targetRoute = getStaffPrimaryRoute(matchedStaff, '/pos/counter');
     navigate(targetRoute, { replace: true });
   };
 

@@ -2,7 +2,7 @@ import React, { useState, useEffect } from 'react';
 import { NavLink, useLocation, useNavigate } from 'react-router-dom';
 import { useMockSessionStore, ROLES } from '@/store/mockSessionStore';
 import { useAuthStore } from '@/store/authStore';
-import { getSidebarGroupsForCategory, INDUSTRY_PANELS, SIDEBAR_GROUPS } from '@/config/sidebarConfig';
+import { getSidebarGroupsForCategory, INDUSTRY_PANELS, SIDEBAR_GROUPS, getStaffPrimaryRoute } from '@/config/sidebarConfig';
 import {
   ChevronDown,
   ChevronRight,
@@ -99,6 +99,7 @@ export default function AppSidebar({
   }, []);
 
   // Filter sidebar groups based on active staff panel allowed sections!
+  // Shows ONLY the exact sections explicitly assigned to this staff member
   const sidebarGroups = React.useMemo(() => {
     if (!activeStaffPanel || !Array.isArray(activeStaffPanel.allowedSections) || activeStaffPanel.allowedSections.length === 0) {
       return rawSidebarGroups;
@@ -111,13 +112,9 @@ export default function AppSidebar({
           return null;
         }
 
-        // If whole group ID is permitted
-        if (allowed.includes(group.id)) {
-          return group;
-        }
-        // If specific items in this group are permitted
+        // ONLY keep items whose exact ID is explicitly granted to this staff member
         const filteredItems = (group.items || []).filter(
-          (item) => allowed.includes(item.id) || allowed.includes(group.id)
+          (item) => allowed.includes(item.id)
         );
         if (filteredItems.length > 0) {
           return { ...group, items: filteredItems };
@@ -229,8 +226,15 @@ export default function AppSidebar({
           className={`flex items-center min-w-0 group cursor-pointer ${
             isExpanded ? 'gap-2.5' : 'justify-center'
           }`}
-          onClick={() => navigate('/dashboard')}
-          title="HeyLane Business Dashboard"
+          onClick={() => {
+            if (activeStaffPanel) {
+              const target = getStaffPrimaryRoute(activeStaffPanel, '/pos/counter');
+              navigate(target);
+            } else {
+              navigate('/dashboard');
+            }
+          }}
+          title={activeStaffPanel ? `${activeStaffPanel.panelName} (${activeStaffPanel.staffName})` : "HeyLane Business Dashboard"}
         >
           <div className="h-9 w-9 rounded-xl bg-slate-950 border border-slate-700/80 p-1 flex items-center justify-center shrink-0 transition-transform duration-200 group-hover:scale-105 shadow-md shadow-emerald-950/40">
             <img

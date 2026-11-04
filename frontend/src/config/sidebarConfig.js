@@ -1875,6 +1875,65 @@ export function getCategoryLandingRoute(category = 'CAFE') {
   return '/inventory/categories';
 }
 
+/**
+ * Resolves the primary landing route for a staff member based on their permitted sections.
+ * Guarantees that staff NEVER land on the owner's executive dashboard unless explicitly permitted.
+ */
+export function getStaffPrimaryRoute(staff, defaultFallback = '/pos/counter') {
+  if (!staff || !Array.isArray(staff.allowedSections) || staff.allowedSections.length === 0) {
+    return defaultFallback;
+  }
+  const allowed = staff.allowedSections;
+
+  const SECTION_ROUTES = {
+    'pos-counter': '/pos/counter',
+    'hotel-payments': '/hotel/payments',
+    'invoices': '/billing/invoices',
+    'hotel-shift-handover': '/hotel/operations/shift-handover',
+    'hotel-today': '/hotel/front-desk/today',
+    'hotel-frontdesk': '/hotel/front-desk',
+    'hotel-bookings': '/hotel/bookings',
+    'hotel-housekeeping': '/hotel/housekeeping',
+    'hotel-rooms': '/hotel/rooms-types?tab=rooms',
+    'hotel-types': '/hotel/rooms-types?tab=types',
+    'hotel-maintenance': '/hotel/operations/maintenance',
+    'hotel-bulk-rates': '/hotel/rates/bulk-update',
+    'hotel-rates': '/hotel/rates-availability',
+    'hotel-promotions': '/hotel/promotions',
+    'hotel-restrictions': '/hotel/restrictions',
+    'hotel-inbox': '/hotel/inbox',
+    'hotel-kyc-police': '/hotel/kyc-compliance',
+    'hotel-night-audit': '/hotel/operations/night-audit',
+    'hotel-payouts': '/hotel/payouts',
+    'hotel-disputes': '/hotel/disputes',
+    'hotel-expenses': '/hotel/operations/expenses',
+    'hotel-storefront': '/hotel/storefront',
+    'hotel-extra-pax': '/hotel/hourly-stays',
+    'customers-dir': '/customers',
+    'customers-loyalty': '/customers/loyalty',
+    'loyalty-settings': '/loyalty/settings',
+    'hotel-reviews': '/hotel/reviews',
+    'billing': '/pos/tables',
+    'table-management': '/restaurant/kds',
+    'inventory': '/inventory/categories',
+    'loyalty': '/customers',
+    'hotel-dashboard': '/hotel/dashboard'
+  };
+
+  // Find the first operational section granted to staff (avoiding hotel-dashboard unless it's the only one)
+  for (const [key, route] of Object.entries(SECTION_ROUTES)) {
+    if (key !== 'hotel-dashboard' && allowed.includes(key)) {
+      return route;
+    }
+  }
+
+  if (allowed.includes('hotel-dashboard')) {
+    return '/hotel/dashboard';
+  }
+
+  return defaultFallback;
+}
+
 // Default export for backwards compatibility
 export const SIDEBAR_GROUPS = CAFE_SIDEBAR_GROUPS;
 export default CAFE_SIDEBAR_GROUPS;

@@ -25,8 +25,10 @@ import {
   RefreshCw,
   DoorOpen,
   DollarSign,
-  Ticket
+  Ticket,
+  Lock
 } from 'lucide-react';
+import { getStaffPrimaryRoute } from '@/config/sidebarConfig';
 import HotelNavHeader from '@/modules/hotel/components/HotelNavHeader';
 import { hotelApi } from '@/modules/hotel/api/hotelApi';
 import { useAuthStore } from '@/shared/store/authStore';
@@ -43,6 +45,25 @@ export default function HotelDashboardPage() {
     todayArrivals: 0, todayDepartures: 0, occupancyPct: 0, revPar: null,
     adr: null, todayRevenue: null, vipGuestsCount: null, activeBookingsCount: 0
   });
+
+  // Active Staff Panel Guard: Only show business dashboard if user is Owner or has hotel-dashboard permission
+  const activeStaffPanel = React.useMemo(() => {
+    try {
+      const saved = localStorage.getItem('heylane_active_staff_panel');
+      return saved ? JSON.parse(saved) : null;
+    } catch {
+      return null;
+    }
+  }, []);
+
+  const hasDashboardAccess = !activeStaffPanel || activeStaffPanel.allowedSections?.includes('hotel-dashboard');
+
+  useEffect(() => {
+    if (!hasDashboardAccess && activeStaffPanel) {
+      const target = getStaffPrimaryRoute(activeStaffPanel, '/pos/counter');
+      navigate(target, { replace: true });
+    }
+  }, [hasDashboardAccess, activeStaffPanel, navigate]);
 
   useEffect(() => {
     async function loadDashboardData() {
