@@ -360,18 +360,24 @@ export default function AppSidebar({
                     const access = checkAccess(item.path);
                     const isAllowed =
                       access.allowed && hasPermission(item.permission);
-                    const currentFullPath = pathname + (search || '');
-                    const isActive =
-                      (item.path.includes('?')
-                        ? currentFullPath === item.path || (!search && item.path.endsWith('?tab=types'))
-                        : pathname === item.path) ||
-                      (item.path !== '/dashboard' &&
-                        item.path !== '/customers' &&
-                        !item.path.includes('?') &&
-                        pathname.startsWith(item.path + '/')) ||
-                      (item.path === '/customers' &&
-                        pathname.startsWith('/customers/') &&
-                        !pathname.startsWith('/customers/loyalty'));
+                    let isActive = false;
+                    if (item.path.includes('?')) {
+                      const [basePath, itemQuery] = item.path.split('?');
+                      const currentTab = new URLSearchParams(search).get('tab');
+                      const itemTab = new URLSearchParams(itemQuery).get('tab');
+                      if (pathname === basePath) {
+                        isActive = currentTab ? currentTab === itemTab : itemTab === 'rooms';
+                      }
+                    } else {
+                      isActive =
+                        pathname === item.path ||
+                        (item.path !== '/dashboard' &&
+                          item.path !== '/customers' &&
+                          pathname.startsWith(item.path + '/')) ||
+                        (item.path === '/customers' &&
+                          pathname.startsWith('/customers/') &&
+                          !pathname.startsWith('/customers/loyalty'));
+                    }
 
                     const badgeValue = item.badgeKey
                       ? badges[item.badgeKey]
