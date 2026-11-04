@@ -442,8 +442,43 @@ export const RESTAURANT_SIDEBAR_GROUPS = [
 // ── 3. HOTEL PMS BUSINESS PANEL (6 Exact Sections Requested) ──────────
 export const HOTEL_SIDEBAR_GROUPS = [
   {
+    id: 'rooms-inventory',
+    title: '1. Rooms',
+    icon: BedDouble,
+    items: [
+      {
+        id: 'hotel-rooms',
+        label: 'Add & Manage Rooms',
+        path: '/hotel/rooms-types',
+        icon: PlusCircle,
+        permission: 'hotel:manage'
+      },
+      {
+        id: 'hotel-types',
+        label: 'Room Types & Amenities',
+        path: '/hotel/rooms-types?tab=types',
+        icon: Layers,
+        permission: 'hotel:manage'
+      },
+      {
+        id: 'hotel-housekeeping',
+        label: 'Housekeeping Board',
+        path: '/hotel/housekeeping',
+        icon: Sparkles,
+        permission: 'hotel:housekeeping'
+      },
+      {
+        id: 'hotel-maintenance',
+        label: 'Maintenance & OOO',
+        path: '/hotel/operations/maintenance',
+        icon: Wrench,
+        permission: 'hotel:maintenance'
+      }
+    ]
+  },
+  {
     id: 'front-office',
-    title: '1. Front Office',
+    title: '2. Front Office',
     icon: Hotel,
     items: [
       {
@@ -498,41 +533,6 @@ export const HOTEL_SIDEBAR_GROUPS = [
         path: '/hotel/kyc-compliance',
         icon: ShieldCheck,
         permission: 'hotel:kyc'
-      }
-    ]
-  },
-  {
-    id: 'rooms-inventory',
-    title: '2. Rooms',
-    icon: BedDouble,
-    items: [
-      {
-        id: 'hotel-rooms',
-        label: 'Add & Manage Rooms',
-        path: '/hotel/rooms-types',
-        icon: PlusCircle,
-        permission: 'hotel:manage'
-      },
-      {
-        id: 'hotel-types',
-        label: 'Room Types & Amenities',
-        path: '/hotel/rooms-types?tab=types',
-        icon: Layers,
-        permission: 'hotel:manage'
-      },
-      {
-        id: 'hotel-housekeeping',
-        label: 'Housekeeping Board',
-        path: '/hotel/housekeeping',
-        icon: Sparkles,
-        permission: 'hotel:housekeeping'
-      },
-      {
-        id: 'hotel-maintenance',
-        label: 'Maintenance & OOO',
-        path: '/hotel/operations/maintenance',
-        icon: Wrench,
-        permission: 'hotel:maintenance'
       }
     ]
   },
@@ -1880,7 +1880,7 @@ export function getCategoryLandingRoute(category = 'CAFE') {
   }
 
   if (norm === 'HOTEL' || norm.includes('HOTEL') || norm.includes('RESORT') || norm.includes('LODGE')) {
-    return '/hotel/dashboard';
+    return '/hotel/rooms-types';
   }
   if (norm === 'RESTAURANT' || norm.includes('REST') || norm.includes('DINE') || norm.includes('FNB') || norm.includes('BAR')) {
     return '/restaurant/dashboard';
