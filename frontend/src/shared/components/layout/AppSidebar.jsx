@@ -21,7 +21,7 @@ export default function AppSidebar({
   isPinned = false,
   onTogglePin
 }) {
-  const { pathname } = useLocation();
+  const { pathname, search } = useLocation();
   const navigate = useNavigate();
   const { user, logout } = useAuthStore();
   const {
@@ -360,10 +360,14 @@ export default function AppSidebar({
                     const access = checkAccess(item.path);
                     const isAllowed =
                       access.allowed && hasPermission(item.permission);
+                    const currentFullPath = pathname + (search || '');
                     const isActive =
-                      pathname === item.path ||
+                      (item.path.includes('?')
+                        ? currentFullPath === item.path || (!search && item.path.endsWith('?tab=types'))
+                        : pathname === item.path) ||
                       (item.path !== '/dashboard' &&
                         item.path !== '/customers' &&
+                        !item.path.includes('?') &&
                         pathname.startsWith(item.path + '/')) ||
                       (item.path === '/customers' &&
                         pathname.startsWith('/customers/') &&

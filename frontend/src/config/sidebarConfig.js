@@ -449,7 +449,7 @@ export const HOTEL_SIDEBAR_GROUPS = [
       {
         id: 'hotel-rooms',
         label: 'Add & Manage Rooms',
-        path: '/hotel/rooms-types',
+        path: '/hotel/rooms-types?tab=rooms',
         icon: PlusCircle,
         permission: 'hotel:manage'
       },
@@ -1880,7 +1880,7 @@ export function getCategoryLandingRoute(category = 'CAFE') {
   }
 
   if (norm === 'HOTEL' || norm.includes('HOTEL') || norm.includes('RESORT') || norm.includes('LODGE')) {
-    return '/hotel/rooms-types';
+    return '/hotel/rooms-types?tab=types';
   }
   if (norm === 'RESTAURANT' || norm.includes('REST') || norm.includes('DINE') || norm.includes('FNB') || norm.includes('BAR')) {
     return '/restaurant/dashboard';
