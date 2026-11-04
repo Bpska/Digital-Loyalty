@@ -512,13 +512,6 @@ export const HOTEL_SIDEBAR_GROUPS = [
         permission: 'hotel:bookings'
       },
       {
-        id: 'hotel-tapechart',
-        label: 'Room Tape Chart',
-        path: '/hotel/tape-chart',
-        icon: Sliders,
-        permission: 'hotel:front-desk'
-      },
-      {
         id: 'hotel-inbox',
         label: 'Guest Inbox & Chat',
         path: '/hotel/inbox',
