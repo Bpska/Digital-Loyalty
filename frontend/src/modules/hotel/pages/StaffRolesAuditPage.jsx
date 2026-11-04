@@ -128,17 +128,6 @@ export const HOTEL_AVAILABLE_SECTIONS = [
       { id: 'hotel-expenses', label: 'Hotel Operational Expenses', path: '/hotel/operations/expenses', desc: 'Vendor bills, maintenance bills & petty cash' },
       { id: 'hotel-performance', label: 'Hotel Performance Report', path: '/reports/hotel', desc: 'RevPAR, ADR, occupancy trends & finance charts' }
     ]
-  },
-  {
-    groupId: 'hotel-config',
-    groupTitle: '6. Staff & Role Management',
-    groupIcon: ShieldCheck,
-    badgeColor: 'border-amber-200 bg-amber-50 text-amber-800',
-    description: 'Staff member onboarding, permissions assignment & staff panel management.',
-    items: [
-      { id: 'hotel-staff', label: 'Staff', path: '/hotel/staff', desc: 'Add new staff members & credentials setup' },
-      { id: 'hotel-manage-staff', label: 'Manage Staff', path: '/hotel/staff/manage', desc: 'Manage, edit & delete active staff accounts' }
-    ]
   }
 ];
 
@@ -203,10 +192,10 @@ const DEFAULT_HOTEL_STAFF = [
     email: 'manager@hotel.com',
     password: 'manager123',
     phone: '+91 98765 11004',
-    allowedSections: ['rooms-inventory', 'front-office', 'rates-growth', 'guests-loyalty', 'billing-backoffice', 'hotel-config'],
+    allowedSections: ['rooms-inventory', 'front-office', 'rates-growth', 'guests-loyalty', 'billing-backoffice'],
     status: 'ACTIVE',
     createdAt: '2026-11-04',
-    description: 'Manager panel: Full supervisory access across all hotel PMS sections.'
+    description: 'Manager panel: Full supervisory access across all hotel operational PMS sections.'
   }
 ];
 
@@ -244,8 +233,8 @@ const ROLE_PRESETS = [
     name: 'General Manager Panel',
     defaultStaff: 'Duty Manager',
     prefix: 'manager',
-    desc: 'All Hotel PMS Sections Enabled',
-    sections: ['rooms-inventory', 'front-office', 'rates-growth', 'guests-loyalty', 'billing-backoffice', 'hotel-config']
+    desc: 'All Operational Hotel PMS Sections Enabled',
+    sections: ['rooms-inventory', 'front-office', 'rates-growth', 'guests-loyalty', 'billing-backoffice']
   }
 ];
 
@@ -289,15 +278,15 @@ export default function StaffRolesAuditPage({ initialTab = 'staff' }) {
     return DEFAULT_HOTEL_STAFF;
   });
 
-  // Active staff panel currently impersonated/logged in
-  const [activeStaffPanel, setActiveStaffPanel] = useState(() => {
-    try {
-      const saved = localStorage.getItem('heylane_active_staff_panel');
-      return saved ? JSON.parse(saved) : null;
-    } catch {
-      return null;
+  // Staff & Role Management is an Owner-Only page. Clear any staff mode so owner has clean access.
+  useEffect(() => {
+    if (localStorage.getItem('heylane_active_staff_panel')) {
+      localStorage.removeItem('heylane_active_staff_panel');
+      setActiveStaffPanel(null);
+      window.dispatchEvent(new Event('heylane_staff_panel_changed'));
+      window.dispatchEvent(new Event('storage'));
     }
-  });
+  }, []);
 
   // Storage listener for real-time synchronization
   useEffect(() => {
@@ -640,61 +629,16 @@ export default function StaffRolesAuditPage({ initialTab = 'staff' }) {
         title="Staff & Role Management"
         subtitle="Manage hotel staff members, define customized roles (Cashier, Front Desk, Housekeeping), and assign section-level permissions."
         actionSlot={
-          <div className="flex flex-wrap items-center gap-2.5">
-            {activeStaffPanel ? (
-              <button
-                type="button"
-                onClick={handleExitStaff}
-                className="inline-flex items-center gap-1.5 rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 font-bold px-4 py-2 text-xs shadow-md transition-all active:scale-95"
-              >
-                <LogOut className="h-4 w-4" />
-                <span>Exit {activeStaffPanel.panelName} (Return to Owner)</span>
-              </button>
-            ) : null}
-
-            {/* Prominent Add Staff Button */}
-            <button
-              type="button"
-              onClick={handleOpenAddStaff}
-              className="inline-flex items-center gap-1.5 rounded-xl bg-teal-500 hover:bg-teal-400 text-slate-950 font-extrabold px-4 py-2 text-xs shadow-md transition-all active:scale-95"
-            >
-              <UserPlus className="h-4 w-4" />
-              <span>Add Staff</span>
-            </button>
-          </div>
-        }
-      />
-
-      {/* Active Staff Alert Banner (If Logged In as Staff Member) */}
-      {activeStaffPanel && (
-        <div className="flex items-center justify-between rounded-2xl bg-amber-500/15 border-2 border-amber-400/50 p-4 text-amber-950 shadow-xs animate-in fade-in">
-          <div className="flex items-center gap-3">
-            <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-amber-400 text-slate-950 font-black">
-              <KeyRound className="h-5 w-5" />
-            </div>
-            <div>
-              <div className="flex items-center gap-2">
-                <span className="font-black text-sm text-slate-900">
-                  Staff View Active: {activeStaffPanel.panelName} ({activeStaffPanel.staffName})
-                </span>
-                <span className="rounded-md bg-amber-400 text-slate-950 px-2 py-0.5 text-[10px] font-black uppercase">
-                  Staff Mode
-                </span>
-              </div>
-              <p className="text-xs text-slate-600 mt-0.5">
-                The sidebar is strictly restricted to the <strong>{activeStaffPanel.allowedSections?.length || 0} sections</strong> granted. All other sections are hidden.
-              </p>
-            </div>
-          </div>
           <button
             type="button"
-            onClick={handleExitStaff}
-            className="rounded-xl bg-slate-900 hover:bg-slate-800 text-white font-bold px-4 py-2 text-xs shadow-sm transition-all"
+            onClick={handleOpenAddStaff}
+            className="inline-flex items-center gap-1.5 rounded-xl bg-teal-500 hover:bg-teal-400 text-slate-950 font-extrabold px-4 py-2 text-xs shadow-md transition-all active:scale-95"
           >
-            Exit Staff Mode
+            <UserPlus className="h-4 w-4" />
+            <span>Add Staff</span>
           </button>
-        </div>
-      )}
+        }
+      />
 
       {/* 2 Exact Subsections Tabs: 1. Staff | 2. Manage Staff */}
       <div className="flex items-center justify-between border-b border-slate-200 pb-2">

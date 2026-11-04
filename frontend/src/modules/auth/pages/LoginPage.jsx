@@ -145,7 +145,7 @@ const DEFAULT_STAFF_PANELS = [
     email: 'manager@hotel.com',
     password: 'manager123',
     phone: '+91 98765 11004',
-    allowedSections: ['rooms-inventory', 'front-office', 'rates-growth', 'guests-loyalty', 'billing-backoffice', 'hotel-config'],
+    allowedSections: ['rooms-inventory', 'front-office', 'rates-growth', 'guests-loyalty', 'billing-backoffice'],
     status: 'ACTIVE',
     createdAt: '2026-11-04'
   }

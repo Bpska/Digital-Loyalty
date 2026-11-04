@@ -106,6 +106,11 @@ export default function AppSidebar({
     const allowed = activeStaffPanel.allowedSections;
     return rawSidebarGroups
       .map((group) => {
+        // Staff members NEVER have access to Staff & Role Management or system configuration
+        if (group.id === 'hotel-config' || group.id === 'settings') {
+          return null;
+        }
+
         // If whole group ID is permitted
         if (allowed.includes(group.id)) {
           return group;
@@ -300,23 +305,11 @@ export default function AppSidebar({
         )}
       </div>
 
-      {/* Staff Panel Exit Button */}
+      {/* Staff Panel Mode Indicator */}
       {activeStaffPanel && isExpanded && (
         <div className="mx-2 mt-1 px-2.5 py-1.5 rounded-lg bg-amber-500/10 border border-amber-500/30 flex items-center justify-between text-[11px] text-amber-300 animate-in fade-in">
-          <span className="truncate font-semibold text-[10px]">Restricted: {activeStaffPanel.panelName}</span>
-          <button
-            type="button"
-            onClick={() => {
-              localStorage.removeItem('heylane_active_staff_panel');
-              window.dispatchEvent(new Event('heylane_staff_panel_changed'));
-              window.dispatchEvent(new Event('storage'));
-              navigate(activeCategory === 'HOTEL' ? '/hotel/dashboard' : '/dashboard');
-            }}
-            className="text-[10px] bg-amber-400 hover:bg-amber-300 text-slate-950 font-bold px-2 py-0.5 rounded transition shrink-0"
-            title="Return to Owner View"
-          >
-            Exit
-          </button>
+          <span className="truncate font-semibold text-[10px]">{activeStaffPanel.panelName}</span>
+          <span className="text-[10px] font-mono text-amber-400/80">{activeStaffPanel.staffName}</span>
         </div>
       )}
 
