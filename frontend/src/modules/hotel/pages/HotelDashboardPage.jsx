@@ -260,58 +260,7 @@ export default function HotelDashboardPage() {
       <HotelNavHeader
         title={`${user?.business?.name || 'Hotel Property'} — Operations Dashboard`}
         subtitle="Manage room inventory, reservations, guest loyalty, folio billing, yield rates, and property configuration."
-      >
-        <div className="flex flex-wrap items-center gap-2 pt-2">
-          <button
-            type="button"
-            onClick={() => navigate('/hotel/rooms-types?action=add-room')}
-            className="inline-flex items-center gap-1.5 rounded-xl bg-teal-500 hover:bg-teal-400 text-slate-950 font-bold px-3.5 py-2 text-xs shadow-md transition-all active:scale-95"
-          >
-            <PlusCircle className="h-4 w-4" />
-            1. Add Room
-          </button>
-          <button
-            type="button"
-            onClick={() => navigate('/hotel/bookings')}
-            className="inline-flex items-center gap-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-white font-semibold px-3.5 py-2 text-xs border border-slate-700 transition-all active:scale-95"
-          >
-            <CalendarDays className="h-4 w-4 text-blue-400" />
-            2. Booking List
-          </button>
-          <button
-            type="button"
-            onClick={() => navigate('/customers/loyalty')}
-            className="inline-flex items-center gap-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-white font-semibold px-3.5 py-2 text-xs border border-slate-700 transition-all active:scale-95"
-          >
-            <Award className="h-4 w-4 text-amber-400" />
-            3. Loyalty
-          </button>
-          <button
-            type="button"
-            onClick={() => navigate('/hotel/payments')}
-            className="inline-flex items-center gap-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-white font-semibold px-3.5 py-2 text-xs border border-slate-700 transition-all active:scale-95"
-          >
-            <Receipt className="h-4 w-4 text-emerald-400" />
-            4. Bill
-          </button>
-          <button
-            type="button"
-            onClick={() => navigate('/hotel/rates-availability')}
-            className="inline-flex items-center gap-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-white font-semibold px-3.5 py-2 text-xs border border-slate-700 transition-all active:scale-95"
-          >
-            <Sparkles className="h-4 w-4 text-purple-400" />
-            5. Feature Booking
-          </button>
-          <button
-            type="button"
-            onClick={() => navigate('/hotel/settings')}
-            className="inline-flex items-center gap-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-white font-semibold px-3.5 py-2 text-xs border border-slate-700 transition-all active:scale-95"
-          >
-            <Settings className="h-4 w-4 text-slate-300" />
-            6. Configuration
-          </button>
-        </div>
-      </HotelNavHeader>
+      />
 
       {/* ── Key Highlights Ribbon ── */}
       <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3">
