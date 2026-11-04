@@ -1,4 +1,5 @@
 import {
+  MapPin,
   Boxes,
   PlusCircle,
   CreditCard,
@@ -438,6 +439,13 @@ export const HOTEL_SIDEBAR_GROUPS = [
         permission: 'hotel:bookings'
       },
       {
+        id: 'lane-map',
+        label: '🗺️ Lane Map (Local Directory)',
+        path: '/lane-map',
+        icon: MapPin,
+        permission: 'hotel:view'
+      },
+      {
         id: 'hotel-tapechart',
         label: 'Room Tape Chart',
         path: '/hotel/tape-chart',
@@ -571,6 +579,13 @@ export const HOTEL_SIDEBAR_GROUPS = [
         path: '/loyalty/settings',
         icon: Ticket,
         permission: 'loyalty:manage'
+      },
+      {
+        id: 'lane-vibe',
+        label: '✨ Lane Vibe™ (Pulse & Reviews)',
+        path: '/lane-vibe',
+        icon: Sparkles,
+        permission: 'hotel:view'
       },
       {
         id: 'hotel-reviews',

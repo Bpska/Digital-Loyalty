@@ -25,6 +25,8 @@ import { getSettingsRoutes } from '@/modules/settings/routes';
 import { getStatesRoutes } from '@/modules/states/routes';
 
 const SetupWizardPage = React.lazy(() => import('@/modules/setup/pages/SetupWizardPage'));
+const LaneMapPage = React.lazy(() => import('@/modules/discovery/pages/LaneMapPage.jsx'));
+const LaneVibePage = React.lazy(() => import('@/modules/marketing/pages/LaneVibePage.jsx'));
 
 export function getKlyroRoutes() {
   return (
@@ -96,6 +98,15 @@ export function getKlyroRoutes() {
           {getCustomersRoutes()}
           {getLoyaltyRoutes()}
           {getMarketingRoutes()}
+          {/* Lane Map (GMB-style business discovery) */}
+          <Route path="/lane-map" element={<LaneMapPage />} />
+          <Route path="/hotel/lane-map" element={<LaneMapPage />} />
+          <Route path="/discovery/lane-map" element={<LaneMapPage />} />
+
+          {/* Lane Vibe (Reputation & Ambience Intelligence) */}
+          <Route path="/lane-vibe" element={<LaneVibePage />} />
+          <Route path="/hotel/lane-vibe" element={<LaneVibePage />} />
+          <Route path="/marketing/lane-vibe" element={<LaneVibePage />} />
           {getSettingsRoutes()}
           {getStatesRoutes()}
         </Route>
