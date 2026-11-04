@@ -21,12 +21,14 @@ import {
   Info,
   CalendarRange,
   Zap,
-  Ticket
+  Ticket,
+  AlertCircle,
+  RotateCcw
 } from 'lucide-react';
 import HotelNavHeader from '../components/HotelNavHeader';
 import { hotelApi } from '../api/hotelApi';
 
-// Default initial published offers
+// Default initial published offers with active, upcoming, and expired examples
 const DEFAULT_OFFERS = [
   {
     id: 'offer-1',
@@ -55,6 +57,20 @@ const DEFAULT_OFFERS = [
     offerPrice: 2624,
     status: 'UPCOMING',
     description: 'Flat 25% discount for festival advance bookings.'
+  },
+  {
+    id: 'offer-expired-demo',
+    name: 'Diwali Early Bird Flash Sale',
+    roomType: 'Standard Room',
+    startDate: '2026-10-28',
+    startTime: '00:01',
+    endDate: '2026-11-02',
+    endTime: '23:59',
+    actualPrice: 2499,
+    discountPercent: 30,
+    offerPrice: 1749,
+    status: 'ACTIVE',
+    description: 'Special flash sale promotion that has now ended.'
   }
 ];
 
@@ -79,6 +95,9 @@ export default function PromotionsDealsPage() {
     { id: 'rt-2', name: 'Executive King Room', code: 'EXEC', basePrice: 3499 },
     { id: 'rt-3', name: 'Standard Room', code: 'STAN', basePrice: 2499 }
   ]);
+
+  // Tab filter: 'ALL' | 'LIVE' | 'UPCOMING' | 'EXPIRED'
+  const [activeFilterTab, setActiveFilterTab] = useState('ALL');
 
   // Modals state
   const [isCreateOfferModalOpen, setIsCreateOfferModalOpen] = useState(false);
@@ -139,10 +158,6 @@ export default function PromotionsDealsPage() {
 
   /**
    * Helper: Get real price for a room type on a given date from Rate & Availability subsection
-   * Checks:
-   * 1. Manual date overrides in klyro_hotel_date_overrides
-   * 2. Active advance rate rules in klyro_hotel_advance_rate_rules
-   * 3. Fallback to room type basePrice
    */
   const getRealPriceForRoomAndDate = (roomTypeName, dateIso) => {
     const targetRoom = roomTypes.find(r => r.name === roomTypeName) || roomTypes[0];
@@ -151,7 +166,7 @@ export default function PromotionsDealsPage() {
     if (!dateIso) return { price: base, source: 'Base Rate' };
 
     try {
-      // 1. Check date overrides
+      // 1. Check date overrides from Rate & Availability
       const overridesStr = localStorage.getItem('klyro_hotel_date_overrides');
       if (overridesStr) {
         const overrides = JSON.parse(overridesStr);
@@ -251,6 +266,25 @@ export default function PromotionsDealsPage() {
     setIsCreateOfferModalOpen(true);
   };
 
+  // Quick Extend / Reactivate an expired offer
+  const handleExtendOffer = (offer) => {
+    setEditingOfferId(offer.id);
+    const today = new Date();
+    const newEnd = new Date(today.getTime() + 5 * 86400000).toISOString().slice(0, 10);
+
+    setOfferForm({
+      name: offer.name,
+      roomType: offer.roomType,
+      startDate: today.toISOString().slice(0, 10),
+      startTime: '10:00',
+      endDate: newEnd,
+      endTime: '23:59',
+      discountPercent: offer.discountPercent,
+      description: offer.description || ''
+    });
+    setIsCreateOfferModalOpen(true);
+  };
+
   // Submit / Publish Offer
   const handlePublishOffer = (e) => {
     e.preventDefault();
@@ -316,10 +350,21 @@ export default function PromotionsDealsPage() {
     }));
   };
 
-  // Helper to determine if an offer is currently live, upcoming, or expired based on date & time
+  /**
+   * Helper to determine exact time status of an offer:
+   * - isExpired: now > endDateTime -> "OFFER TIME IS OVER (EXPIRED)"
+   * - isUpcoming: now < startDateTime -> "UPCOMING"
+   * - isLive: between start & end -> "LIVE NOW"
+   */
   const getOfferTimeStatus = (offer) => {
     if (offer.status === 'PAUSED') {
-      return { label: 'PAUSED', color: 'bg-amber-100 text-amber-800 border-amber-200' };
+      return {
+        label: 'PAUSED',
+        isPaused: true,
+        isExpired: false,
+        isLive: false,
+        color: 'bg-amber-100 text-amber-800 border-amber-200'
+      };
     }
 
     try {
@@ -327,15 +372,39 @@ export default function PromotionsDealsPage() {
       const start = new Date(`${offer.startDate}T${offer.startTime || '00:00'}`);
       const end = new Date(`${offer.endDate}T${offer.endTime || '23:59'}`);
 
-      if (now < start) {
-        return { label: 'UPCOMING', color: 'bg-blue-100 text-blue-800 border-blue-200' };
-      }
       if (now > end) {
-        return { label: 'EXPIRED', color: 'bg-slate-100 text-slate-600 border-slate-200' };
+        return {
+          label: 'OFFER TIME IS OVER',
+          isPaused: false,
+          isExpired: true,
+          isLive: false,
+          color: 'bg-rose-100 text-rose-800 border-rose-300 font-black'
+        };
       }
-      return { label: 'LIVE NOW', color: 'bg-emerald-100 text-emerald-800 border-emerald-300 animate-pulse' };
+      if (now < start) {
+        return {
+          label: 'UPCOMING',
+          isPaused: false,
+          isExpired: false,
+          isLive: false,
+          color: 'bg-blue-100 text-blue-800 border-blue-200'
+        };
+      }
+      return {
+        label: 'LIVE NOW',
+        isPaused: false,
+        isExpired: false,
+        isLive: true,
+        color: 'bg-emerald-100 text-emerald-800 border-emerald-300 animate-pulse'
+      };
     } catch {
-      return { label: 'ACTIVE', color: 'bg-emerald-100 text-emerald-800 border-emerald-200' };
+      return {
+        label: 'ACTIVE',
+        isPaused: false,
+        isExpired: false,
+        isLive: true,
+        color: 'bg-emerald-100 text-emerald-800 border-emerald-200'
+      };
     }
   };
 
@@ -355,6 +424,21 @@ export default function PromotionsDealsPage() {
       return `${dateStr} ${timeStr || ''}`;
     }
   };
+
+  // Filter offers based on active tab
+  const filteredOffers = useMemo(() => {
+    return offers.filter(offer => {
+      const status = getOfferTimeStatus(offer);
+      if (activeFilterTab === 'LIVE') return status.isLive;
+      if (activeFilterTab === 'UPCOMING') return status.isUpcoming;
+      if (activeFilterTab === 'EXPIRED') return status.isExpired;
+      return true;
+    });
+  }, [offers, activeFilterTab]);
+
+  const expiredCount = useMemo(() => {
+    return offers.filter(o => getOfferTimeStatus(o).isExpired).length;
+  }, [offers]);
 
   return (
     <div className="space-y-6 pb-16 font-sans">
@@ -404,20 +488,31 @@ export default function PromotionsDealsPage() {
           </div>
           <div className="mt-2 flex items-baseline gap-2">
             <span className="text-2xl font-black text-slate-900">{offers.length}</span>
-            <span className="text-xs font-semibold text-emerald-600">Created</span>
+            <span className="text-xs font-semibold text-emerald-600">Configured</span>
           </div>
         </div>
 
         <div className="rounded-2xl border border-slate-200 bg-white p-4 shadow-xs">
           <div className="flex items-center justify-between text-slate-500 text-xs font-bold uppercase tracking-wider">
-            <span>Live / Active Offers</span>
+            <span>Live / Active Now</span>
             <CheckCircle2 className="h-4 w-4 text-emerald-600" />
           </div>
           <div className="mt-2 flex items-baseline gap-2">
             <span className="text-2xl font-black text-emerald-700">
-              {offers.filter(o => o.status === 'ACTIVE').length}
+              {offers.filter(o => getOfferTimeStatus(o).isLive).length}
             </span>
-            <span className="text-xs font-medium text-slate-500">Live in system</span>
+            <span className="text-xs font-medium text-slate-500">In timing window</span>
+          </div>
+        </div>
+
+        <div className="rounded-2xl border border-slate-200 bg-white p-4 shadow-xs">
+          <div className="flex items-center justify-between text-slate-500 text-xs font-bold uppercase tracking-wider">
+            <span>Offer Time Over</span>
+            <AlertCircle className="h-4 w-4 text-rose-500" />
+          </div>
+          <div className="mt-2 flex items-baseline gap-2">
+            <span className="text-2xl font-black text-rose-700">{expiredCount}</span>
+            <span className="text-xs font-bold text-rose-600">Expired</span>
           </div>
         </div>
 
@@ -435,173 +530,270 @@ export default function PromotionsDealsPage() {
             <span className="text-xs font-medium text-slate-500">Applied</span>
           </div>
         </div>
-
-        <div className="rounded-2xl border border-slate-200 bg-white p-4 shadow-xs">
-          <div className="flex items-center justify-between text-slate-500 text-xs font-bold uppercase tracking-wider">
-            <span>Sync Source</span>
-            <Zap className="h-4 w-4 text-amber-500" />
-          </div>
-          <div className="mt-2 flex items-baseline gap-2">
-            <span className="text-sm font-black text-slate-900">Rate & Availability</span>
-            <span className="text-[10px] font-bold text-teal-700 bg-teal-50 px-1.5 py-0.5 rounded">Live</span>
-          </div>
-        </div>
       </div>
 
       {/* ── Active Offers List ── */}
       <div className="space-y-4">
-        <div className="flex items-center justify-between border-b border-slate-200 pb-3">
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-slate-200 pb-3">
           <div>
             <h2 className="text-base font-bold text-slate-900">
               Published Room Offers ({offers.length})
             </h2>
             <p className="text-xs text-slate-500">
-              These offers apply strictly during the specified start and end time window on the selected room types.
+              Offers are active strictly between their configured start and end times. When the time ends, "Offer Time is Over" is shown.
             </p>
           </div>
-          <button
-            type="button"
-            onClick={handleOpenCreateOffer}
-            className="inline-flex items-center gap-1.5 rounded-xl bg-teal-600 hover:bg-teal-500 text-white font-bold px-3 py-1.5 text-xs shadow-xs transition-all active:scale-95"
-          >
-            <Plus className="h-3.5 w-3.5" />
-            <span>+ Create Offer</span>
-          </button>
+
+          {/* Filter Pills */}
+          <div className="inline-flex items-center gap-1 rounded-xl bg-slate-100 p-1 border border-slate-200 self-start sm:self-auto">
+            <button
+              type="button"
+              onClick={() => setActiveFilterTab('ALL')}
+              className={`rounded-lg px-3 py-1.5 text-xs font-extrabold transition-all ${
+                activeFilterTab === 'ALL'
+                  ? 'bg-white text-slate-900 shadow-xs'
+                  : 'text-slate-600 hover:text-slate-900'
+              }`}
+            >
+              All ({offers.length})
+            </button>
+            <button
+              type="button"
+              onClick={() => setActiveFilterTab('LIVE')}
+              className={`rounded-lg px-3 py-1.5 text-xs font-extrabold transition-all ${
+                activeFilterTab === 'LIVE'
+                  ? 'bg-white text-emerald-800 shadow-xs'
+                  : 'text-slate-600 hover:text-slate-900'
+              }`}
+            >
+              Live Now
+            </button>
+            <button
+              type="button"
+              onClick={() => setActiveFilterTab('UPCOMING')}
+              className={`rounded-lg px-3 py-1.5 text-xs font-extrabold transition-all ${
+                activeFilterTab === 'UPCOMING'
+                  ? 'bg-white text-blue-800 shadow-xs'
+                  : 'text-slate-600 hover:text-slate-900'
+              }`}
+            >
+              Upcoming
+            </button>
+            <button
+              type="button"
+              onClick={() => setActiveFilterTab('EXPIRED')}
+              className={`rounded-lg px-3 py-1.5 text-xs font-extrabold transition-all ${
+                activeFilterTab === 'EXPIRED'
+                  ? 'bg-white text-rose-800 shadow-xs'
+                  : 'text-slate-600 hover:text-slate-900'
+              }`}
+            >
+              Time is Over ({expiredCount})
+            </button>
+          </div>
         </div>
 
-        {offers.length === 0 ? (
+        {filteredOffers.length === 0 ? (
           <div className="rounded-3xl border border-slate-200 bg-white p-12 text-center shadow-xs space-y-3">
             <Tag className="h-10 w-10 text-slate-300 mx-auto" />
-            <h3 className="text-base font-bold text-slate-900">No Offers Created Yet</h3>
+            <h3 className="text-base font-bold text-slate-900">No Offers Found in this View</h3>
             <p className="text-xs text-slate-500 max-w-md mx-auto">
-              Click the "Create Offer" button above to configure an offer with custom dates, room types, and discounted rates.
+              {activeFilterTab === 'EXPIRED'
+                ? 'No expired offers found. All current offers are active or upcoming.'
+                : 'Click the "Create Offer" button to configure an offer with custom dates, room types, and discounted rates.'}
             </p>
             <button
               type="button"
               onClick={handleOpenCreateOffer}
               className="rounded-xl bg-teal-600 px-4 py-2 text-xs font-bold text-white hover:bg-teal-500 shadow-sm"
             >
-              + Create First Offer
+              + Create Offer
             </button>
           </div>
         ) : (
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-            {offers.map(offer => {
+            {filteredOffers.map(offer => {
               const timeStatus = getOfferTimeStatus(offer);
               const savings = offer.actualPrice - offer.offerPrice;
 
               return (
                 <div
                   key={offer.id}
-                  className="rounded-3xl border border-slate-200 bg-white p-5 shadow-xs hover:border-slate-300 hover:shadow-md transition-all flex flex-col justify-between space-y-4"
+                  className={`rounded-3xl border transition-all flex flex-col justify-between overflow-hidden ${
+                    timeStatus.isExpired
+                      ? 'border-rose-200 bg-slate-50/70 opacity-90 shadow-xs'
+                      : 'border-slate-200 bg-white hover:border-slate-300 hover:shadow-md shadow-xs'
+                  }`}
                 >
-                  {/* Card Top: Name & Badges */}
-                  <div>
-                    <div className="flex items-start justify-between gap-3">
-                      <div>
-                        <div className="flex items-center gap-2">
-                          <span className={`px-2.5 py-0.5 rounded-full text-[10px] font-black uppercase tracking-wider border ${timeStatus.color}`}>
-                            {timeStatus.label}
-                          </span>
-                          <span className="rounded-lg bg-teal-50 text-teal-800 border border-teal-200 px-2 py-0.5 text-[11px] font-bold">
-                            {offer.roomType}
-                          </span>
-                        </div>
-                        <h3 className="text-base font-black text-slate-900 mt-1.5">
-                          {offer.name}
-                        </h3>
-                      </div>
-
-                      {/* Discount Pill */}
-                      <div className="flex flex-col items-end">
-                        <span className="rounded-xl bg-emerald-600 text-white font-black text-xs px-2.5 py-1 shadow-xs">
-                          {offer.discountPercent}% OFF
+                  {/* ── TOP NOTIFICATION BANNER: SHOWN WHEN OFFER TIME IS OVER ── */}
+                  {timeStatus.isExpired && (
+                    <div className="flex items-center justify-between px-5 py-2.5 bg-gradient-to-r from-rose-600 via-rose-700 to-rose-600 text-white shadow-xs border-b border-rose-700">
+                      <div className="flex items-center gap-2">
+                        <span className="flex h-5 w-5 items-center justify-center rounded-full bg-white/20 text-white text-[11px] font-black">
+                          ✕
                         </span>
-                        <span className="text-[10px] text-emerald-700 font-bold mt-0.5">
-                          Save ₹{savings.toLocaleString()}
+                        <span className="text-xs font-black tracking-wide uppercase">
+                          Offer Time is Over — Offer Expired
                         </span>
                       </div>
+                      <span className="text-[11px] font-bold text-rose-100">
+                        Ended {formatFriendlyDateTime(offer.endDate, offer.endTime)}
+                      </span>
                     </div>
+                  )}
 
-                    {offer.description && (
-                      <p className="text-xs text-slate-500 mt-2 line-clamp-2">
-                        {offer.description}
-                      </p>
-                    )}
-
-                    {/* Validity Window */}
-                    <div className="mt-4 rounded-2xl bg-slate-50 p-3 border border-slate-100 space-y-1.5">
-                      <div className="text-[10px] font-bold uppercase tracking-wider text-slate-400 flex items-center gap-1.5">
-                        <Clock className="h-3 w-3 text-teal-600" />
-                        Offer Valid Strictly Between:
-                      </div>
-                      <div className="flex flex-col sm:flex-row sm:items-center justify-between text-xs font-bold text-slate-800 gap-1">
+                  {/* Card Content */}
+                  <div className="p-5 space-y-4">
+                    {/* Card Top: Name & Badges */}
+                    <div>
+                      <div className="flex items-start justify-between gap-3">
                         <div>
-                          <span className="text-slate-400 font-semibold mr-1">Starts:</span>
-                          {formatFriendlyDateTime(offer.startDate, offer.startTime)}
+                          <div className="flex items-center gap-2 flex-wrap">
+                            <span className={`px-2.5 py-0.5 rounded-full text-[10px] font-black uppercase tracking-wider border ${timeStatus.color}`}>
+                              {timeStatus.isExpired ? '⚠️ OFFER TIME IS OVER' : timeStatus.label}
+                            </span>
+                            <span className="rounded-lg bg-teal-50 text-teal-800 border border-teal-200 px-2 py-0.5 text-[11px] font-bold">
+                              {offer.roomType}
+                            </span>
+                          </div>
+                          <h3 className={`text-base font-black mt-1.5 ${timeStatus.isExpired ? 'text-slate-700 line-through' : 'text-slate-900'}`}>
+                            {offer.name}
+                          </h3>
                         </div>
-                        <span className="text-slate-400 hidden sm:inline">➔</span>
+
+                        {/* Discount Pill */}
+                        <div className="flex flex-col items-end">
+                          <span className={`rounded-xl font-black text-xs px-2.5 py-1 shadow-xs ${
+                            timeStatus.isExpired
+                              ? 'bg-slate-300 text-slate-700'
+                              : 'bg-emerald-600 text-white'
+                          }`}>
+                            {offer.discountPercent}% OFF
+                          </span>
+                          {!timeStatus.isExpired && (
+                            <span className="text-[10px] text-emerald-700 font-bold mt-0.5">
+                              Save ₹{savings.toLocaleString()}
+                            </span>
+                          )}
+                        </div>
+                      </div>
+
+                      {offer.description && (
+                        <p className="text-xs text-slate-500 mt-2 line-clamp-2">
+                          {offer.description}
+                        </p>
+                      )}
+
+                      {/* Validity Window */}
+                      <div className={`mt-4 rounded-2xl p-3 border space-y-1.5 ${
+                        timeStatus.isExpired
+                          ? 'bg-rose-50/50 border-rose-200/80 text-rose-950'
+                          : 'bg-slate-50 border-slate-100'
+                      }`}>
+                        <div className="text-[10px] font-bold uppercase tracking-wider text-slate-400 flex items-center justify-between">
+                          <span className="flex items-center gap-1.5">
+                            <Clock className={`h-3 w-3 ${timeStatus.isExpired ? 'text-rose-500' : 'text-teal-600'}`} />
+                            Offer Valid Strictly Between:
+                          </span>
+                          {timeStatus.isExpired && (
+                            <span className="text-[10px] font-black text-rose-700">
+                              (Time window elapsed)
+                            </span>
+                          )}
+                        </div>
+                        <div className="flex flex-col sm:flex-row sm:items-center justify-between text-xs font-bold text-slate-800 gap-1">
+                          <div>
+                            <span className="text-slate-400 font-semibold mr-1">Starts:</span>
+                            {formatFriendlyDateTime(offer.startDate, offer.startTime)}
+                          </div>
+                          <span className="text-slate-400 hidden sm:inline">➔</span>
+                          <div>
+                            <span className="text-slate-400 font-semibold mr-1">Ends:</span>
+                            {formatFriendlyDateTime(offer.endDate, offer.endTime)}
+                          </div>
+                        </div>
+                      </div>
+
+                      {/* Price Breakdown */}
+                      <div className={`mt-4 flex items-center justify-between p-3.5 rounded-2xl border ${
+                        timeStatus.isExpired
+                          ? 'bg-slate-100 border-slate-200'
+                          : 'bg-teal-50/50 border-teal-100'
+                      }`}>
                         <div>
-                          <span className="text-slate-400 font-semibold mr-1">Ends:</span>
-                          {formatFriendlyDateTime(offer.endDate, offer.endTime)}
+                          <div className="text-[10px] font-bold text-slate-400 uppercase tracking-wider">
+                            Actual Rate
+                          </div>
+                          <div className="text-sm font-bold text-slate-500">
+                            ₹{offer.actualPrice.toLocaleString()}
+                          </div>
+                        </div>
+
+                        <div className="text-right">
+                          <div className="text-[10px] font-bold uppercase tracking-wider">
+                            {timeStatus.isExpired ? (
+                              <span className="text-rose-700 font-bold">Offer Expired • Standard Price Restored</span>
+                            ) : (
+                              <span className="text-teal-800">Offer Rate for this Time</span>
+                            )}
+                          </div>
+                          <div className={`text-lg font-black ${
+                            timeStatus.isExpired ? 'text-slate-700' : 'text-teal-800'
+                          }`}>
+                            {timeStatus.isExpired ? (
+                              <span>₹{offer.actualPrice.toLocaleString()}</span>
+                            ) : (
+                              <span>₹{offer.offerPrice.toLocaleString()}</span>
+                            )}
+                            <span className="text-xs font-semibold text-slate-500"> / night</span>
+                          </div>
                         </div>
                       </div>
                     </div>
 
-                    {/* Price Breakdown */}
-                    <div className="mt-4 flex items-center justify-between p-3 rounded-2xl bg-teal-50/50 border border-teal-100">
-                      <div>
-                        <div className="text-[10px] font-bold text-slate-400 uppercase tracking-wider">
-                          Actual Rate
-                        </div>
-                        <div className="text-sm font-bold text-slate-400 line-through">
-                          ₹{offer.actualPrice.toLocaleString()}
-                        </div>
+                    {/* Actions Footer */}
+                    <div className="flex items-center justify-between pt-3 border-t border-slate-100">
+                      {timeStatus.isExpired ? (
+                        <button
+                          type="button"
+                          onClick={() => handleExtendOffer(offer)}
+                          className="inline-flex items-center gap-1.5 rounded-xl bg-teal-600 hover:bg-teal-500 text-white px-3 py-1.5 text-xs font-bold transition-all shadow-xs"
+                        >
+                          <RotateCcw className="h-3 w-3" />
+                          <span>Reactivate / Extend Offer</span>
+                        </button>
+                      ) : (
+                        <button
+                          type="button"
+                          onClick={() => handleToggleOfferStatus(offer.id)}
+                          className={`rounded-xl px-3 py-1.5 text-xs font-bold border transition-colors ${
+                            offer.status === 'PAUSED'
+                              ? 'bg-emerald-50 text-emerald-800 border-emerald-200 hover:bg-emerald-100'
+                              : 'bg-amber-50 text-amber-800 border-amber-200 hover:bg-amber-100'
+                          }`}
+                        >
+                          {offer.status === 'PAUSED' ? 'Resume Offer' : 'Pause Offer'}
+                        </button>
+                      )}
+
+                      <div className="flex items-center gap-1.5">
+                        <button
+                          type="button"
+                          onClick={() => handleOpenEditOffer(offer)}
+                          className="inline-flex items-center gap-1 rounded-xl bg-slate-100 px-3 py-1.5 text-xs font-bold text-slate-700 hover:bg-slate-200 transition-colors"
+                        >
+                          <Edit2 className="h-3 w-3" />
+                          <span>Edit</span>
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => handleDeleteOffer(offer.id, offer.name)}
+                          className="inline-flex items-center gap-1 rounded-xl bg-rose-50 px-2.5 py-1.5 text-xs font-bold text-rose-700 hover:bg-rose-100 transition-colors"
+                        >
+                          <Trash2 className="h-3 w-3" />
+                          <span>Delete</span>
+                        </button>
                       </div>
-
-                      <div className="text-right">
-                        <div className="text-[10px] font-bold text-teal-800 uppercase tracking-wider">
-                          Offer Rate for this Time
-                        </div>
-                        <div className="text-lg font-black text-teal-800">
-                          ₹{offer.offerPrice.toLocaleString()}
-                          <span className="text-xs font-semibold text-slate-500"> / night</span>
-                        </div>
-                      </div>
-                    </div>
-                  </div>
-
-                  {/* Actions Footer */}
-                  <div className="flex items-center justify-between pt-3 border-t border-slate-100">
-                    <button
-                      type="button"
-                      onClick={() => handleToggleOfferStatus(offer.id)}
-                      className={`rounded-xl px-3 py-1.5 text-xs font-bold border transition-colors ${
-                        offer.status === 'PAUSED'
-                          ? 'bg-emerald-50 text-emerald-800 border-emerald-200 hover:bg-emerald-100'
-                          : 'bg-amber-50 text-amber-800 border-amber-200 hover:bg-amber-100'
-                      }`}
-                    >
-                      {offer.status === 'PAUSED' ? 'Resume Offer' : 'Pause Offer'}
-                    </button>
-
-                    <div className="flex items-center gap-1.5">
-                      <button
-                        type="button"
-                        onClick={() => handleOpenEditOffer(offer)}
-                        className="inline-flex items-center gap-1 rounded-xl bg-slate-100 px-3 py-1.5 text-xs font-bold text-slate-700 hover:bg-slate-200 transition-colors"
-                      >
-                        <Edit2 className="h-3 w-3" />
-                        <span>Edit</span>
-                      </button>
-                      <button
-                        type="button"
-                        onClick={() => handleDeleteOffer(offer.id, offer.name)}
-                        className="inline-flex items-center gap-1 rounded-xl bg-rose-50 px-2.5 py-1.5 text-xs font-bold text-rose-700 hover:bg-rose-100 transition-colors"
-                      >
-                        <Trash2 className="h-3 w-3" />
-                        <span>Delete</span>
-                      </button>
                     </div>
                   </div>
                 </div>
@@ -852,7 +1044,7 @@ export default function PromotionsDealsPage() {
         </div>
       )}
 
-      {/* ── MODAL 2: CREATE PROMO CODE PLACEHOLDER (Ready for your promo code instructions) ── */}
+      {/* ── MODAL 2: CREATE PROMO CODE PLACEHOLDER (Ready for promo code instructions) ── */}
       {isPromoCodeModalOpen && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/70 backdrop-blur-xs p-4 animate-in fade-in">
           <div className="w-full max-w-md rounded-3xl bg-white p-6 shadow-2xl border border-slate-200 space-y-4 text-center">
