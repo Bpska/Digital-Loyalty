@@ -79,6 +79,9 @@ const ALL_SYSTEM_SECTIONS = [
 const DEFAULT_STAFF_PANELS = [
   {
     id: 'panel-cashier-1',
+    businessCategory: 'CAFE',
+    businessEmail: 'subrajitj44@gmail.com',
+    businessId: 'biz-cafe-1',
     panelName: 'Cashier Panel',
     roleTag: 'CASHIER',
     staffName: 'Rahul Sharma',
@@ -91,6 +94,9 @@ const DEFAULT_STAFF_PANELS = [
   },
   {
     id: 'panel-kitchen-1',
+    businessCategory: 'CAFE',
+    businessEmail: 'subrajitj44@gmail.com',
+    businessId: 'biz-cafe-1',
     panelName: 'Kitchen Chef Panel',
     roleTag: 'KITCHEN CHEF',
     staffName: 'Chef Vikram',
@@ -103,6 +109,9 @@ const DEFAULT_STAFF_PANELS = [
   },
   {
     id: 'panel-captain-1',
+    businessCategory: 'CAFE',
+    businessEmail: 'subrajitj44@gmail.com',
+    businessId: 'biz-cafe-1',
     panelName: 'Floor Captain Panel',
     roleTag: 'FLOOR CAPTAIN',
     staffName: 'Amit Verma',
@@ -115,6 +124,9 @@ const DEFAULT_STAFF_PANELS = [
   },
   {
     id: 'panel-manager-1',
+    businessCategory: 'CAFE',
+    businessEmail: 'subrajitj44@gmail.com',
+    businessId: 'biz-cafe-1',
     panelName: 'Store Manager Panel',
     roleTag: 'MANAGER',
     staffName: 'Priya Patel',
@@ -327,8 +339,16 @@ export default function CreateStaffPanelPage() {
       showToast(`Updated permissions for ${formData.panelName} successfully!`);
     } else {
       // Create new panel
+      const activeUser = (() => {
+        try { return JSON.parse(localStorage.getItem('user') || '{}'); } catch { return {}; }
+      })();
+      const activeCategory = (localStorage.getItem('klyro_business_category') || activeUser.businessCategory || 'CAFE').toUpperCase();
+
       const newPanel = {
         id: `panel-${Date.now()}`,
+        businessCategory: activeCategory,
+        businessEmail: activeUser.email || '',
+        businessId: activeUser.businessId || activeUser.business?.id || '',
         panelName: formData.panelName.trim(),
         roleTag: formData.panelName.trim().toUpperCase(),
         staffName: formData.staffName.trim(),
@@ -397,8 +417,29 @@ export default function CreateStaffPanelPage() {
     showToast(`Credentials for ${panel.panelName} copied to clipboard!`);
   };
 
-  // Filter panels by search
-  const filteredPanels = panels.filter((p) => {
+  // Filter panels by active business category and search
+  const activeUser = (() => {
+    try { return JSON.parse(localStorage.getItem('user') || '{}'); } catch { return {}; }
+  })();
+  const activeCategory = (localStorage.getItem('klyro_business_category') || activeUser.businessCategory || 'CAFE').toUpperCase();
+
+  const businessPanels = panels.filter((p) => {
+    if (p.businessCategory) {
+      return p.businessCategory.toUpperCase() === activeCategory;
+    }
+    const isDefaultCafe =
+      p.id?.startsWith('panel-cashier') ||
+      p.id?.startsWith('panel-kitchen') ||
+      p.id?.startsWith('panel-captain') ||
+      p.id?.startsWith('panel-manager') ||
+      p.email?.toLowerCase().includes('@cafe.com');
+    if (isDefaultCafe) {
+      return activeCategory === 'CAFE';
+    }
+    return true;
+  });
+
+  const filteredPanels = businessPanels.filter((p) => {
     const q = searchQuery.toLowerCase().trim();
     if (!q) return true;
     return (
@@ -414,7 +455,9 @@ export default function CreateStaffPanelPage() {
       <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 mb-6">
         <div>
           <div className="flex items-center gap-2 text-xs font-semibold text-slate-400 mb-1.5">
-            <span className="text-amber-700 font-bold">☕ Café Operations</span>
+            <span className="text-amber-700 font-bold">
+              {activeCategory === 'HOTEL' ? '🏨 Hotel Operations' : activeCategory === 'RESTAURANT' ? '🍽️ Restaurant Operations' : activeCategory === 'PHARMACY' ? '💊 Pharmacy Operations' : '☕ Café Operations'}
+            </span>
             <span>/</span>
             <span>5. Staff & Roles Management</span>
             <span>/</span>
@@ -581,6 +624,25 @@ export default function CreateStaffPanelPage() {
 
       {/* ── STAFF PANELS CARDS GRID ── */}
       <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
+        {filteredPanels.length === 0 && (
+          <div className="col-span-full py-16 px-6 text-center bg-white rounded-3xl border-2 border-dashed border-slate-200">
+            <div className="w-16 h-16 rounded-2xl bg-slate-50 border border-slate-200 text-slate-400 flex items-center justify-center mx-auto mb-4">
+              <Users className="w-8 h-8 text-slate-400" />
+            </div>
+            <h3 className="text-base font-bold text-slate-800">No Sub-Staff Panels Created Yet</h3>
+            <p className="text-xs text-slate-500 max-w-md mx-auto mt-1 mb-5">
+              No staff roles have been configured for this business yet. Create your first staff role to provide restricted panel access for cashiers, stewards, or front desk.
+            </p>
+            <button
+              type="button"
+              onClick={handleOpenCreateModal}
+              className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-teal-600 hover:bg-teal-700 text-white font-bold text-xs shadow-md transition-colors"
+            >
+              <Plus className="w-4 h-4" />
+              <span>Create First Staff Panel</span>
+            </button>
+          </div>
+        )}
         {filteredPanels.map((panel) => {
           const isCurrentlyActive = activeStaffPanel?.id === panel.id;
 
