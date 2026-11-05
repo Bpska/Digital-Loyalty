@@ -33,19 +33,18 @@ final class _BookingConfirmedScreenState
           bookingNumber: widget.bookingId.startsWith('BK-')
               ? widget.bookingId
               : 'BK-OYO-${widget.bookingId.substring(0, 8)}',
-          propertyId: 'kalinga-puri',
-          propertyName: 'Hotel Kalinga Residency & Suites',
-          propertyCity: 'Puri, Odisha',
-          guestName: 'Dibya Sahoo',
-          guestPhone: '+919437012345',
+          status: 'CONFIRMED',
+          paymentMode: 'PAY_AT_HOTEL',
           checkIn: '2026-11-06',
           checkOut: '2026-11-08',
-          nights: 2,
+          nightsCount: 2,
+          guestName: 'Dibya Sahoo',
+          guestPhone: '+919437012345',
+          propertyName: 'Hotel Kalinga Residency & Suites',
+          propertyCity: 'Puri, Odisha',
           grandTotal: 5598.0,
           advanceAmount: 5598.0,
           balanceAmount: 0.0,
-          status: 'CONFIRMED',
-          rooms: const [],
         );
       });
     }
@@ -96,19 +95,18 @@ final class _BookingConfirmedScreenState
                     HotelBooking(
                       id: widget.bookingId,
                       bookingNumber: widget.bookingId.startsWith('BK-') ? widget.bookingId : 'BK-OYO-HTL',
-                      propertyId: 'kalinga-puri',
-                      propertyName: 'Hotel Kalinga Residency & Suites',
-                      propertyCity: 'Puri, Odisha',
-                      guestName: 'Hotel Guest',
-                      guestPhone: '+919437012345',
+                      status: 'CONFIRMED',
+                      paymentMode: 'PAY_AT_HOTEL',
                       checkIn: '2026-11-06',
                       checkOut: '2026-11-08',
-                      nights: 2,
+                      nightsCount: 2,
+                      guestName: 'Hotel Guest',
+                      guestPhone: '+919437012345',
+                      propertyName: 'Hotel Kalinga Residency & Suites',
+                      propertyCity: 'Puri, Odisha',
                       grandTotal: 5598.0,
                       advanceAmount: 5598.0,
                       balanceAmount: 0.0,
-                      status: 'CONFIRMED',
-                      rooms: const [],
                     );
 
                 final isConfirmed = booking.status == 'CONFIRMED' || booking.status == 'CHECKED_IN';
@@ -189,7 +187,7 @@ final class _BookingConfirmedScreenState
                           const SizedBox(height: 8),
                           _infoRow('Check-Out', booking.checkOut),
                           const SizedBox(height: 8),
-                          _infoRow('Duration', '${booking.nights} Night${booking.nights > 1 ? 's' : ''}'),
+                          _infoRow('Duration', '${booking.nightsCount} Night${booking.nightsCount > 1 ? 's' : ''}'),
                           const Divider(height: 24),
                           _infoRow('Total Tariff Paid', '₹${booking.grandTotal.toStringAsFixed(2)}', isBold: true, highlightColor: SuperAppTheme.primaryEmerald),
                           const SizedBox(height: 8),

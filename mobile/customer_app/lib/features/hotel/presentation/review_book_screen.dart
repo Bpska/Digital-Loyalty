@@ -113,17 +113,18 @@ final class _ReviewBookScreenState extends ConsumerState<ReviewBookScreen> {
           _quote = HotelQuote(
             quoteId: 'quote-${DateTime.now().millisecondsSinceEpoch}',
             signature: 'sig-verified-heylane-direct',
+            expiresAt: DateTime.now().add(const Duration(minutes: 30)),
+            grandTotal: total,
+            subtotal: basePrice,
+            discountTotal: 0.0,
+            taxTotal: taxes,
+            feeTotal: 0.0,
+            paymentMode: 'PAY_AT_HOTEL',
+            advancePercent: 0.0,
+            advanceAmount: 0.0,
+            balanceAtHotel: total,
             propertyId: propId,
             propertyName: 'Hotel Kalinga Residency & Suites',
-            checkIn: _date(_checkIn),
-            checkOut: _date(_checkOut),
-            nights: nightsCount,
-            subtotal: basePrice,
-            discount: 0,
-            taxes: taxes,
-            grandTotal: total,
-            advanceAmount: total,
-            balanceDue: 0,
           );
         });
       }
@@ -291,7 +292,7 @@ final class _ReviewBookScreenState extends ConsumerState<ReviewBookScreen> {
                       Container(
                         padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
                         decoration: BoxDecoration(
-                          color: SuperAppTheme.primaryEmerald.withOpacity(0.12),
+                          color: SuperAppTheme.primaryEmerald.withValues(alpha: 0.12),
                           borderRadius: BorderRadius.circular(4),
                         ),
                         child: const Text('2 Adults • 1 Room', style: TextStyle(fontSize: 10, fontWeight: FontWeight.w700, color: SuperAppTheme.primaryEmerald)),
@@ -302,7 +303,7 @@ final class _ReviewBookScreenState extends ConsumerState<ReviewBookScreen> {
                   Row(
                     mainAxisAlignment: MainAxisAlignment.spaceBetween,
                     children: [
-                      Text('Room Tariff (${_nights} Night${_nights > 1 ? 's' : ''})', style: const TextStyle(fontSize: 12.5, color: SuperAppTheme.textDark)),
+                      Text('Room Tariff ($_nights Night${_nights > 1 ? 's' : ''})', style: const TextStyle(fontSize: 12.5, color: SuperAppTheme.textDark)),
                       Text('₹${_quote!.subtotal.toStringAsFixed(0)}', style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.w600)),
                     ],
                   ),
@@ -311,7 +312,7 @@ final class _ReviewBookScreenState extends ConsumerState<ReviewBookScreen> {
                     mainAxisAlignment: MainAxisAlignment.spaceBetween,
                     children: [
                       const Text('Taxes & GST (12%)', style: TextStyle(fontSize: 12.5, color: SuperAppTheme.textDark)),
-                      Text('₹${_quote!.taxes.toStringAsFixed(0)}', style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.w600)),
+                      Text('₹${_quote!.taxTotal.toStringAsFixed(0)}', style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.w600)),
                     ],
                   ),
                   const Divider(height: 20),

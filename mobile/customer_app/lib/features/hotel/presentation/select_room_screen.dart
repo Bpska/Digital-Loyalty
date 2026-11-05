@@ -256,7 +256,7 @@ final class SelectRoomScreen extends ConsumerWidget {
                                   decoration: BoxDecoration(
                                     color: Colors.white,
                                     borderRadius: BorderRadius.circular(12),
-                                    border: Border.all(color: SuperAppTheme.primaryEmerald.withOpacity(0.35)),
+                                    border: Border.all(color: SuperAppTheme.primaryEmerald.withValues(alpha: 0.35)),
                                   ),
                                   child: Row(
                                     children: [
@@ -288,7 +288,7 @@ final class SelectRoomScreen extends ConsumerWidget {
                                                 Container(
                                                   padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
                                                   decoration: BoxDecoration(
-                                                    color: SuperAppTheme.vibrantOrangeDeal.withOpacity(0.12),
+                                                    color: SuperAppTheme.vibrantOrangeDeal.withValues(alpha: 0.12),
                                                     borderRadius: BorderRadius.circular(4),
                                                   ),
                                                   child: Text(

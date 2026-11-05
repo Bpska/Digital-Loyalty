@@ -425,8 +425,9 @@ class _StaysClinicsScreenState extends ConsumerState<StaysClinicsScreen> {
                 ),
               ],
             ),
-          );
-        },
+          ),
+        );
+      },
         childCount: displayList.length,
       ),
     );
