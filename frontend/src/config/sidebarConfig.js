@@ -1013,7 +1013,7 @@ export const KIRANA_SIDEBAR_GROUPS = [
       {
         id: 'inventory-categories',
         label: 'Category',
-        path: '/inventory/categories',
+        path: '/kirana/categories',
         icon: Layers,
         permission: 'inventory:manage'
       }

@@ -30,7 +30,9 @@ export default function AppShell() {
 
   // Determine active category directly from user profile, store or storage
   const isHotelPath = pathname.startsWith('/hotel') || pathname.startsWith('/reports/hotel');
+  const isKiranaPath = pathname.startsWith('/kirana');
   const activeCategory = (
+    (isKiranaPath ? 'KIRANA' : null) ||
     (isHotelPath ? 'HOTEL' : null) ||
     user?.businessCategory ||
     user?.business?.category ||
@@ -79,7 +81,6 @@ export default function AppShell() {
       const isBlockedRoute =
         pathname === '/dashboard' ||
         pathname === '/dashboard/business' ||
-        pathname === '/inventory/categories' ||
         pathname === '/hotel' ||
         pathname === '/hotel/staff' ||
         pathname === '/hotel/staff/manage' ||
@@ -97,8 +98,7 @@ export default function AppShell() {
     if (activeCategory === 'HOTEL' || activeCategory.includes('HOTEL') || activeCategory.includes('RESORT') || activeCategory.includes('LODGE')) {
       const isGenericRoute =
         pathname === '/dashboard' ||
-        pathname === '/dashboard/business' ||
-        pathname === '/inventory/categories';
+        pathname === '/dashboard/business';
       if (isGenericRoute) {
         navigate('/hotel/dashboard', { replace: true });
       }
@@ -118,8 +118,7 @@ export default function AppShell() {
     ) {
       const isGenericRoute =
         pathname === '/dashboard' ||
-        pathname === '/dashboard/business' ||
-        pathname === '/inventory/categories';
+        pathname === '/dashboard/business';
       if (isGenericRoute) {
         navigate('/kirana/dashboard', { replace: true });
       }
@@ -132,8 +131,7 @@ export default function AppShell() {
     ) {
       const isGenericRoute =
         pathname === '/dashboard' ||
-        pathname === '/dashboard/business' ||
-        pathname === '/inventory/categories';
+        pathname === '/dashboard/business';
       if (isGenericRoute) {
         navigate('/pharmacy/dashboard', { replace: true });
       }

@@ -506,13 +506,13 @@ export default function KiranaDashboardPage() {
       primaryAction: {
         label: '+ Add Category',
         action: () => setIsAddCategoryOpen(true),
-        path: '/inventory/categories',
+        path: '/kirana/categories',
         icon: PlusCircle,
         primary: true
       },
       // ALL OLD SUBSECTIONS REMOVED AS REQUESTED. EXACTLY ONE NEW SUBSECTION: "Category"
       subsections: [
-        { label: 'Category', path: '/inventory/categories', icon: Layers, isCategorySubsection: true }
+        { label: 'Category', path: '/kirana/categories', icon: Layers, isCategorySubsection: true }
       ],
       kpis: [
         { label: 'Total Categories', value: `${categories.length} Categories` },
@@ -1158,7 +1158,7 @@ export default function KiranaDashboardPage() {
             </button>
 
             <Link
-              to="/inventory/categories"
+              to="/kirana/categories"
               className="px-3.5 py-2 rounded-xl border border-slate-200 text-slate-700 hover:bg-slate-50 font-semibold text-xs flex items-center gap-1 transition-colors"
             >
               Full Category Page <ArrowRight className="w-3.5 h-3.5" />
