@@ -218,6 +218,16 @@ httpClient.interceptors.response.use(
       }
     }
 
+    // Dual-origin failover: if direct request to https://api.heylane.in fails with network error,
+    // automatically fallback to the reverse-proxied /api/v1 route on app.heylane.in
+    if (!error.response && !originalRequest?._fallbackTried && typeof window !== 'undefined') {
+      if (originalRequest) originalRequest._fallbackTried = true;
+      if (originalRequest && (originalRequest.baseURL?.includes('api.heylane.in') || originalRequest.url?.startsWith('https://api.heylane.in'))) {
+        originalRequest.baseURL = '/api/v1';
+        return httpClient(originalRequest);
+      }
+    }
+
     return Promise.reject(ApiError.from(error));
   }
 );

@@ -20,16 +20,23 @@ const envSchema = z.object({
 
 function getRawEnv() {
   const metaEnv = typeof import.meta !== 'undefined' && import.meta.env ? import.meta.env : {};
-  let defaultApiUrl = '/api/v1';
-  if (typeof window !== 'undefined' && (window.location.hostname === 'app.heylane.in' || window.location.hostname === 'app.heylane.com')) {
-    // On production frontend subdomain, default to dedicated API subdomain
-    defaultApiUrl = metaEnv.VITE_API_URL || 'https://api.heylane.in/api/v1';
+  let resolvedApiUrl = metaEnv.VITE_API_URL || '/api/v1';
+
+  // When loaded in production browser, connect directly to the dedicated API subdomain
+  if (typeof window !== 'undefined') {
+    const host = window.location.hostname;
+    if (host === 'app.heylane.in' || host.endsWith('.heylane.in')) {
+      resolvedApiUrl = 'https://api.heylane.in/api/v1';
+    } else if (host === 'app.heylane.com' || host.endsWith('.heylane.com')) {
+      resolvedApiUrl = 'https://api.heylane.com/api/v1';
+    }
   }
+
   return {
     MODE: metaEnv.MODE || 'development',
     DEV: Boolean(metaEnv.DEV),
     PROD: Boolean(metaEnv.PROD),
-    VITE_API_URL: metaEnv.VITE_API_URL || defaultApiUrl,
+    VITE_API_URL: resolvedApiUrl,
     VITE_MARKETING_SITE_URL: metaEnv.VITE_MARKETING_SITE_URL || '',
   };
 }
