@@ -1016,6 +1016,13 @@ export const KIRANA_SIDEBAR_GROUPS = [
         path: '/kirana/categories',
         icon: Layers,
         permission: 'inventory:manage'
+      },
+      {
+        id: 'inventory-add-item',
+        label: 'Add Item',
+        path: '/kirana/items/new',
+        icon: PlusCircle,
+        permission: 'inventory:manage'
       }
     ]
   },

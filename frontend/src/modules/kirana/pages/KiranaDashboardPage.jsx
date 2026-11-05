@@ -510,9 +510,10 @@ export default function KiranaDashboardPage() {
         icon: PlusCircle,
         primary: true
       },
-      // ALL OLD SUBSECTIONS REMOVED AS REQUESTED. EXACTLY ONE NEW SUBSECTION: "Category"
+      // 2 Subsections: 1. Category | 2. Add Item
       subsections: [
-        { label: 'Category', path: '/kirana/categories', icon: Layers, isCategorySubsection: true }
+        { label: 'Category', path: '/kirana/categories', icon: Layers, isCategorySubsection: true },
+        { label: 'Add Item', path: '/kirana/items/new', icon: PackagePlus, isAddItemSubsection: true }
       ],
       kpis: [
         { label: 'Total Categories', value: `${categories.length} Categories` },
@@ -1021,20 +1022,20 @@ export default function KiranaDashboardPage() {
                         </p>
 
                         {/* Recent Categories Preview */}
-                        <div className="space-y-1.5 max-h-36 overflow-y-auto pr-1">
-                          {categories.slice(0, 4).map((cat) => (
+                        <div className="space-y-1.5 max-h-28 overflow-y-auto pr-1">
+                          {categories.slice(0, 3).map((cat) => (
                             <div
                               key={cat.id}
-                              className="flex items-center justify-between p-2 rounded-lg bg-white border border-slate-200 text-xs shadow-2xs"
+                              className="flex items-center justify-between p-1.5 rounded-lg bg-white border border-slate-200 text-xs shadow-2xs"
                             >
                               <div className="flex items-center gap-2 min-w-0">
-                                <span className="font-bold text-slate-900 truncate">{cat.name}</span>
-                                <span className="text-[10px] font-mono font-semibold px-1.5 py-0.5 rounded bg-slate-100 text-slate-600">
+                                <span className="font-bold text-slate-900 truncate text-[11px]">{cat.name}</span>
+                                <span className="text-[9px] font-mono font-semibold px-1 py-0.5 rounded bg-slate-100 text-slate-600">
                                   {cat.code}
                                 </span>
                               </div>
                               <span
-                                className={`text-[10px] font-extrabold px-2 py-0.5 rounded-full ${
+                                className={`text-[9px] font-extrabold px-2 py-0.5 rounded-full ${
                                   cat.status === 'ACTIVE'
                                     ? 'bg-emerald-100 text-emerald-800'
                                     : 'bg-slate-200 text-slate-600'
@@ -1043,6 +1044,42 @@ export default function KiranaDashboardPage() {
                                 {cat.status === 'ACTIVE' ? 'Active' : 'Inactive'}
                               </span>
                             </div>
+                          ))}
+                        </div>
+                      </div>
+
+                      {/* SUBSECTION 2: "Add Item" */}
+                      <div className="p-3 rounded-xl bg-gradient-to-br from-emerald-500/10 via-emerald-100/30 to-emerald-500/5 border border-emerald-300">
+                        <div className="flex items-center justify-between mb-1.5">
+                          <div className="flex items-center gap-1.5">
+                            <PackagePlus className="w-4 h-4 text-emerald-700" />
+                            <span className="text-xs font-black text-slate-900 uppercase tracking-wider">
+                              Subsection: Add Item
+                            </span>
+                          </div>
+
+                          <Link
+                            to="/kirana/items/new"
+                            className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white font-black text-xs shadow-xs transition-all active:scale-95"
+                          >
+                            <Plus className="w-3.5 h-3.5 stroke-[3]" />
+                            <span>Add Item</span>
+                          </Link>
+                        </div>
+
+                        <p className="text-[11px] text-slate-600 leading-relaxed mb-2">
+                          Select from <strong>{categories.length} categories</strong>, configure name, brand, SKU, barcode, unit packaging, purchase/selling price, and active status.
+                        </p>
+
+                        <div className="flex items-center gap-1.5 flex-wrap">
+                          {categories.slice(0, 4).map((c, i) => (
+                            <Link
+                              key={i}
+                              to={`/kirana/items/new?category=${encodeURIComponent(c.name)}`}
+                              className="text-[10px] font-bold px-2 py-0.5 rounded-md bg-white border border-emerald-200 text-emerald-800 hover:bg-emerald-100 transition-colors shadow-2xs"
+                            >
+                              + {c.name}
+                            </Link>
                           ))}
                         </div>
                       </div>
@@ -1104,14 +1141,24 @@ export default function KiranaDashboardPage() {
                 {/* Primary Card Action Footer */}
                 <div className="p-3.5 bg-slate-50 border-t border-slate-100 flex items-center gap-2">
                   {isProductSection ? (
-                    <button
-                      type="button"
-                      onClick={() => setIsAddCategoryOpen(true)}
-                      className="w-full py-2 px-3 rounded-xl text-xs font-bold flex items-center justify-center gap-1.5 bg-amber-500 hover:bg-amber-400 text-slate-950 shadow-xs transition-all active:scale-98"
-                    >
-                      <Plus className="w-3.5 h-3.5 stroke-[3]" />
-                      <span>Add Category</span>
-                    </button>
+                    <div className="grid grid-cols-2 gap-2 w-full">
+                      <button
+                        type="button"
+                        onClick={() => setIsAddCategoryOpen(true)}
+                        className="py-2 px-2.5 rounded-xl text-xs font-bold flex items-center justify-center gap-1 bg-amber-500 hover:bg-amber-400 text-slate-950 shadow-xs transition-all active:scale-98"
+                      >
+                        <Plus className="w-3.5 h-3.5 stroke-[3]" />
+                        <span>Add Category</span>
+                      </button>
+
+                      <Link
+                        to="/kirana/items/new"
+                        className="py-2 px-2.5 rounded-xl text-xs font-bold flex items-center justify-center gap-1 bg-emerald-600 hover:bg-emerald-500 text-white shadow-xs transition-all active:scale-98"
+                      >
+                        <PackagePlus className="w-3.5 h-3.5" />
+                        <span>Add Item</span>
+                      </Link>
+                    </div>
                   ) : (
                     <Link
                       to={sec.primaryAction.path}
