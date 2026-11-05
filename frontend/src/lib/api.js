@@ -11,11 +11,36 @@ export default httpClient;
 // ─────────────────────────────────────────────────────────────────────────────
 
 
+const getClientDeviceId = () => {
+  if (typeof window === 'undefined') return 'web-client';
+  let deviceId = localStorage.getItem('deviceId');
+  if (!deviceId) {
+    deviceId = window.crypto?.randomUUID?.() || `web-${Date.now()}`;
+    localStorage.setItem('deviceId', deviceId);
+  }
+  return deviceId;
+};
+
 // 1. Auth & Identity API
 export const authApi = {
-  login: (credentials) => api.post("/auth/login", credentials),
-  registerCustomer: (data) => api.post("/auth/register/customer", data),
-  registerBusiness: (data) => api.post("/auth/register/business", data),
+  login: (credentials) =>
+    api.post("/auth/login", {
+      platform: "WEB",
+      deviceId: getClientDeviceId(),
+      ...credentials,
+    }),
+  registerCustomer: (data) =>
+    api.post("/auth/register/customer", {
+      platform: "WEB",
+      deviceId: getClientDeviceId(),
+      ...data,
+    }),
+  registerBusiness: (data) =>
+    api.post("/auth/register/business", {
+      platform: "WEB",
+      deviceId: getClientDeviceId(),
+      ...data,
+    }),
   refreshToken: (refreshToken) => api.post("/auth/refresh", { refreshToken }),
   getMe: () => api.get("/auth/me"),
   logout: async () => {

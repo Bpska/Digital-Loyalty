@@ -5,13 +5,42 @@
  */
 import { apiClient } from '@/shared/api/client';
 
+const getClientDeviceId = () => {
+  if (typeof window === 'undefined') return 'web-client';
+  let deviceId = localStorage.getItem('deviceId');
+  if (!deviceId) {
+    deviceId = window.crypto?.randomUUID?.() || `web-${Date.now()}`;
+    localStorage.setItem('deviceId', deviceId);
+  }
+  return deviceId;
+};
+
 export const authApi = {
   // ── Authentication ────────────────────────────────────────────────
-  login: (credentials) => apiClient.post('/auth/login', credentials),
-  registerCustomer: (data) => apiClient.post('/auth/register/customer', data),
-  registerBusiness: (data) => apiClient.post('/auth/register/business', data),
+  login: (credentials) =>
+    apiClient.post('/auth/login', {
+      platform: 'WEB',
+      deviceId: getClientDeviceId(),
+      ...credentials,
+    }),
+
+  registerCustomer: (data) =>
+    apiClient.post('/auth/register/customer', {
+      platform: 'WEB',
+      deviceId: getClientDeviceId(),
+      ...data,
+    }),
+
+  registerBusiness: (data) =>
+    apiClient.post('/auth/register/business', {
+      platform: 'WEB',
+      deviceId: getClientDeviceId(),
+      ...data,
+    }),
+
   refreshToken: (refreshToken) => apiClient.post('/auth/refresh', { refreshToken }),
   getMe: () => apiClient.get('/auth/me'),
+
   logout: async () => {
     try {
       await apiClient.post('/auth/logout-everywhere');
