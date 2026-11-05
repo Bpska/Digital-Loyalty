@@ -2,10 +2,8 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:scanloyal_customer/features/superapp/screens/activity_orders_screen.dart';
 import 'package:scanloyal_customer/features/superapp/screens/food_discover_screen.dart';
-import 'package:scanloyal_customer/features/superapp/screens/local_mart_screen.dart';
 import 'package:scanloyal_customer/features/superapp/screens/messages_support_screen.dart';
 import 'package:scanloyal_customer/features/superapp/screens/payment_upi_screen.dart';
-import 'package:scanloyal_customer/features/superapp/screens/rides_booking_screen.dart';
 import 'package:scanloyal_customer/features/superapp/screens/stays_clinics_screen.dart';
 import 'package:scanloyal_customer/features/superapp/superapp_providers.dart';
 import 'package:scanloyal_customer/features/superapp/superapp_theme.dart';
@@ -433,7 +431,7 @@ class _SuperHomeScreenState extends ConsumerState<SuperHomeScreen> {
                           const SizedBox(width: 8),
                           Expanded(
                             child: Text(
-                              'Search food, cafés, hotels, clinics, rides...',
+                              'Search hotels & stays, food, cafés, clinics...',
                               maxLines: 1,
                               overflow: TextOverflow.ellipsis,
                               style: SuperAppTheme.bodySmall.copyWith(
@@ -560,13 +558,13 @@ class _SuperHomeScreenState extends ConsumerState<SuperHomeScreen> {
   Widget _buildServiceSquircleGrid(BuildContext context, WidgetRef ref) {
     final List<Map<String, dynamic>> services = [
       {
-        'title': 'Rides',
-        'subtitle': 'Cab/Auto',
-        'emoji': '🚖',
-        'color': const Color(0xFF00B14F),
+        'title': 'Hotels & Stays',
+        'subtitle': 'OYO Rooms & PMS',
+        'emoji': '🏨',
+        'color': const Color(0xFF00693E),
         'onTap': () {
           Navigator.of(context).push(
-            MaterialPageRoute(builder: (_) => const RidesBookingScreen()),
+            MaterialPageRoute(builder: (_) => const StaysClinicsScreen(initialTab: 0)),
           );
         },
       },
@@ -582,29 +580,6 @@ class _SuperHomeScreenState extends ConsumerState<SuperHomeScreen> {
         },
       },
       {
-        'title': 'Scan Table QR',
-        'subtitle': 'Dine-In Pay',
-        'emoji': '📱',
-        'color': const Color(0xFF2979FF),
-        'onTap': () {
-          ref.read(fulfillmentModeProvider.notifier).state = FulfillmentMode.scanTableQr;
-          Navigator.of(context).push(
-            MaterialPageRoute(builder: (_) => const FoodDiscoverScreen()),
-          );
-        },
-      },
-      {
-        'title': 'Hotels & Stays',
-        'subtitle': 'Resorts & Inns',
-        'emoji': '🏨',
-        'color': const Color(0xFF00693E),
-        'onTap': () {
-          Navigator.of(context).push(
-            MaterialPageRoute(builder: (_) => const StaysClinicsScreen(initialTab: 0)),
-          );
-        },
-      },
-      {
         'title': 'Clinics & Tokens',
         'subtitle': 'Doctor Queue',
         'emoji': '🩺',
@@ -616,17 +591,6 @@ class _SuperHomeScreenState extends ConsumerState<SuperHomeScreen> {
         },
       },
       {
-        'title': 'Local Mart',
-        'subtitle': '15-Min Express',
-        'emoji': '🥦',
-        'color': const Color(0xFF43A047),
-        'onTap': () {
-          Navigator.of(context).push(
-            MaterialPageRoute(builder: (_) => const LocalMartScreen()),
-          );
-        },
-      },
-      {
         'title': 'Loyalty Wallet',
         'subtitle': '1,250 Coins',
         'emoji': '🪙',
@@ -634,23 +598,6 @@ class _SuperHomeScreenState extends ConsumerState<SuperHomeScreen> {
         'onTap': () {
           ref.read(navModeProvider.notifier).state = NavMode.superHome;
           ref.read(bottomNavIndexProvider.notifier).state = 1;
-        },
-      },
-      {
-        'title': 'All / POS Mode',
-        'subtitle': 'Merchant ERP',
-        'emoji': '⚡',
-        'color': const Color(0xFF673AB7),
-        'onTap': () {
-          ref.read(appRoleProvider.notifier).state = AppRole.merchantPos;
-          ref.read(navModeProvider.notifier).state = NavMode.merchantPos;
-          ref.read(bottomNavIndexProvider.notifier).state = 0;
-          ScaffoldMessenger.of(context).showSnackBar(
-            const SnackBar(
-              content: Text('🧾 Switched to Merchant POS & ERP Mode!'),
-              backgroundColor: SuperAppTheme.darkHeaderGreen,
-            ),
-          );
         },
       },
     ];
@@ -980,17 +927,17 @@ class _SuperHomeScreenState extends ConsumerState<SuperHomeScreen> {
             physics: const BouncingScrollPhysics(),
             children: [
               _buildYellowDealCard(
-                icon: '🚕',
-                title: '10% off All ride types',
-                subtitle: 'Valid on Auto & Prime Cab',
+                icon: '🏨',
+                title: 'Flat ₹500 off Hotel Rooms',
+                subtitle: 'Valid on direct OYO room bookings',
                 color: SuperAppTheme.warmYellowDeal,
-                badge: '10% OFF',
+                badge: '₹500 OFF',
               ),
               const SizedBox(width: 10),
               _buildYellowDealCard(
                 icon: '🪙',
                 title: 'Earn 50 Bonus Coins',
-                subtitle: 'On every ride to Airport',
+                subtitle: 'On direct hotel room bookings',
                 color: const Color(0xFFFFE082),
                 badge: '+50 COINS',
               ),

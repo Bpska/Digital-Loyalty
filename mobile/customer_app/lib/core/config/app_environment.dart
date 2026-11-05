@@ -43,7 +43,7 @@ final class AppEnvironment {
   /// Convenience preset that connects to the live backend with real repositories.
   static AppEnvironment devBackend({String? baseUrl}) {
     const envUrl = String.fromEnvironment('API_BASE_URL');
-    final effectiveUrl = baseUrl ?? (envUrl.isNotEmpty ? envUrl : defaultDevBaseUrl);
+    final effectiveUrl = baseUrl ?? (envUrl.isNotEmpty ? envUrl : 'https://api.heylane.in/api/v1');
     return AppEnvironment(
       flavor: AppFlavor.dev,
       apiBaseUrl: Uri.parse(effectiveUrl),
@@ -53,15 +53,19 @@ final class AppEnvironment {
 
   static AppEnvironment staging() => AppEnvironment(
     flavor: AppFlavor.staging,
-    apiBaseUrl: Uri.parse(const String.fromEnvironment('API_BASE_URL')),
+    apiBaseUrl: Uri.parse(
+      const String.fromEnvironment('API_BASE_URL', defaultValue: 'https://api.heylane.in/api/v1'),
+    ),
     allowFakeRepositories: const bool.fromEnvironment(
       'ALLOW_FAKE_REPOSITORIES',
+      defaultValue: false,
     ),
   );
 
   static AppEnvironment prod() {
-    const baseUrl = String.fromEnvironment('API_BASE_URL');
-    const allowFakes = bool.fromEnvironment('ALLOW_FAKE_REPOSITORIES');
+    const envUrl = String.fromEnvironment('API_BASE_URL');
+    final baseUrl = envUrl.isNotEmpty ? envUrl : 'https://api.heylane.in/api/v1';
+    const allowFakes = bool.fromEnvironment('ALLOW_FAKE_REPOSITORIES', defaultValue: false);
     if (baseUrl.isEmpty || !baseUrl.startsWith('https://')) {
       throw StateError('Production requires an HTTPS API_BASE_URL.');
     }
