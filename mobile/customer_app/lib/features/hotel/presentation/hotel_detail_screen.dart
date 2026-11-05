@@ -23,6 +23,50 @@ final class HotelDetailScreen extends StatefulWidget {
 final class _HotelDetailScreenState extends State<HotelDetailScreen> {
   bool _isWishlisted = false;
 
+  Map<String, dynamic> get _hotelData {
+    final id = widget.hotelId.toLowerCase();
+    if (id.contains('mayfair')) {
+      return {
+        'name': 'Mayfair Lagoon Staycation',
+        'address': '8-B Jaydev Vihar, Bhubaneswar, Odisha',
+        'rating': '4.8',
+        'reviews': '1,240 verified reviews',
+        'rank': '#1 of 65 stays in Bhubaneswar',
+        'price': '4,200',
+        'image': 'https://images.unsplash.com/photo-1582719478250-c89cae4dc85b?auto=format&fit=crop&w=1200&q=80',
+      };
+    } else if (id.contains('swosti')) {
+      return {
+        'name': 'Swosti Premium Hotel & Suites',
+        'address': 'P1 Puri-Cuttack Road, Bhubaneswar, Odisha',
+        'rating': '4.6',
+        'reviews': '890 verified reviews',
+        'rank': '#4 of 65 stays in Bhubaneswar',
+        'price': '3,100',
+        'image': 'https://images.unsplash.com/photo-1566073771259-6a8506099945?auto=format&fit=crop&w=1200&q=80',
+      };
+    } else if (id.contains('vivanta')) {
+      return {
+        'name': 'Vivanta Bhubaneswar DN Square',
+        'address': 'Patia - Khandagiri Highway, Bhubaneswar, Odisha',
+        'rating': '4.9',
+        'reviews': '540 verified reviews',
+        'rank': '#2 of 65 stays in Bhubaneswar',
+        'price': '5,800',
+        'image': 'https://images.unsplash.com/photo-1571896349842-33c89424de2d?auto=format&fit=crop&w=1200&q=80',
+      };
+    }
+    return {
+      'name': 'Hotel Kalinga Residency, Puri',
+      'address': 'Chakratirtha Road, Near Light House & Golden Beach, Puri, Odisha',
+      'rating': '4.9',
+      'reviews': '1,420 verified reviews',
+      'rank': '#1 of 48 beachfront stays in Puri',
+      'price': '2,499',
+      'image': 'https://images.unsplash.com/photo-1566073771259-6a8506099945?auto=format&fit=crop&w=1200&q=80',
+    };
+  }
+
   void _showFeedbackToast(String message, IconData icon) {
     ScaffoldMessenger.of(context).hideCurrentSnackBar();
     ScaffoldMessenger.of(context).showSnackBar(
@@ -181,9 +225,9 @@ final class _HotelDetailScreenState extends State<HotelDetailScreen> {
       child: Stack(
         fit: StackFit.expand,
         children: [
-          const AppNetworkImage(
+          AppNetworkImage(
             imageUrl:
-                'https://images.unsplash.com/photo-1566073771259-6a8506099945?auto=format&fit=crop&w=1200&q=80',
+                _hotelData['image'] as String,
             fit: BoxFit.cover,
             category: ImageCategory.heroBanner,
             fallbackIcon: Icons.hotel,
@@ -334,7 +378,7 @@ final class _HotelDetailScreenState extends State<HotelDetailScreen> {
 
           // Hotel Title
           Text(
-            'Hotel Kalinga Residency',
+            _hotelData['name'] as String,
             style: Theme.of(context).textTheme.headlineMedium?.copyWith(
                   fontWeight: FontWeight.w800,
                   color: AppColors.onSurface,
@@ -353,21 +397,21 @@ final class _HotelDetailScreenState extends State<HotelDetailScreen> {
                   color: AppColors.primary,
                   borderRadius: AppRadius.pillBorder,
                 ),
-                child: const Row(
+                child: Row(
                   mainAxisSize: MainAxisSize.min,
                   children: [
                     Text(
-                      '4.3',
-                      style: TextStyle(
+                      _hotelData['rating'] as String,
+                      style: const TextStyle(
                         color: Colors.white,
                         fontSize: 12,
                         fontWeight: FontWeight.w800,
                       ),
                     ),
-                    SizedBox(width: 2),
-                    Icon(Icons.star, size: 13, color: Colors.white),
-                    SizedBox(width: 4),
-                    Text(
+                    const SizedBox(width: 2),
+                    const Icon(Icons.star, size: 13, color: Colors.white),
+                    const SizedBox(width: 4),
+                    const Text(
                       'Very Good',
                       style: TextStyle(
                         color: Colors.white,
@@ -378,18 +422,18 @@ final class _HotelDetailScreenState extends State<HotelDetailScreen> {
                   ],
                 ),
               ),
-              const Text(
-                '(940 verified reviews)',
-                style: TextStyle(
+              Text(
+                '(${_hotelData['reviews']})',
+                style: const TextStyle(
                   color: AppColors.textMuted,
                   fontSize: 12,
                   fontWeight: FontWeight.w500,
                 ),
               ),
               const Text('•', style: TextStyle(color: AppColors.outlineVariant)),
-              const Text(
-                '#3 of 48 stays in Puri',
-                style: TextStyle(
+              Text(
+                _hotelData['rank'] as String,
+                style: const TextStyle(
                   color: AppColors.primary,
                   fontSize: 12,
                   fontWeight: FontWeight.w700,
@@ -407,18 +451,18 @@ final class _HotelDetailScreenState extends State<HotelDetailScreen> {
               const SizedBox(width: 6),
               Expanded(
                 child: RichText(
-                  text: const TextSpan(
-                    style: TextStyle(
+                  text: TextSpan(
+                    style: const TextStyle(
                       fontSize: 13,
                       color: AppColors.onSurfaceVariant,
                       height: 1.35,
                     ),
                     children: [
                       TextSpan(
-                        text: 'Chakratirtha Road, Marine Drive, Puri, Odisha\n',
+                        text: '${_hotelData['address']}\n',
                       ),
-                      TextSpan(
-                        text: '· 120m from Golden Beach',
+                      const TextSpan(
+                        text: '· Verified Prime Location',
                         style: TextStyle(
                           color: AppColors.onSurface,
                           fontWeight: FontWeight.w700,
@@ -1236,7 +1280,7 @@ final class _HotelDetailScreenState extends State<HotelDetailScreen> {
                           ),
                         ),
                         Text(
-                          '₹2,499',
+                          '₹${_hotelData['price']}',
                           style: AppTypography.currencyLarge(
                             color: AppColors.primary,
                           ),
