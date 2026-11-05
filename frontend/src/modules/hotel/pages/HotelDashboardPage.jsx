@@ -29,7 +29,9 @@ import {
   Lock,
   Gift,
   QrCode,
-  UserPlus
+  UserPlus,
+  MessageSquare,
+  ShieldCheck
 } from 'lucide-react';
 import { getStaffPrimaryRoute } from '@/config/sidebarConfig';
 import HotelNavHeader from '@/modules/hotel/components/HotelNavHeader';
