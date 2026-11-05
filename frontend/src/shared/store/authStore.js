@@ -520,7 +520,8 @@ export const useAuthStore = create((set, get) => {
         if (typeof window !== "undefined") {
           localStorage.removeItem("user");
           localStorage.removeItem("accessToken");
-          localStorage.removeItem("refreshToken");
+          localStorage.removeItem('refreshToken');
+          localStorage.removeItem('heylane_active_staff_panel');
         }
         set({ user: null, accessToken: null, otpSent: false, phoneForOtp: null, loading: false });
       }
@@ -550,7 +551,8 @@ export const useAuthStore = create((set, get) => {
         // Clear auth if /me returns error (meaning session expired)
         if (typeof window !== "undefined") {
           localStorage.removeItem("user");
-          localStorage.removeItem("refreshToken");
+          localStorage.removeItem('refreshToken');
+          localStorage.removeItem('heylane_active_staff_panel');
         }
         setAuthAccessToken(null);
         set({ user: null, accessToken: null, loading: false, initialized: true });

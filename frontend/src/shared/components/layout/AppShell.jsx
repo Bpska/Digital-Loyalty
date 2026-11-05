@@ -8,6 +8,7 @@ import NotificationsPanel from './NotificationsPanel';
 import { useMockSessionStore } from '@/store/mockSessionStore';
 import { useAuthStore } from '@/store/authStore';
 import { useNavigate } from 'react-router-dom';
+import { getStaffPrimaryRoute } from '@/config/sidebarConfig';
 
 export default function AppShell() {
   const [mobileOpen, setMobileOpen] = useState(false);
@@ -28,13 +29,15 @@ export default function AppShell() {
   }, [user?.membershipRole, setRole]);
 
   // Determine active category directly from user profile, store or storage
+  const isHotelPath = pathname.startsWith('/hotel') || pathname.startsWith('/reports/hotel');
   const activeCategory = (
+    (isHotelPath ? 'HOTEL' : null) ||
     user?.businessCategory ||
     user?.business?.category ||
     user?.memberships?.[0]?.business?.category ||
     businessCategory ||
     (typeof window !== 'undefined' ? localStorage.getItem('klyro_business_category') : null) ||
-    'CAFE'
+    'HOTEL'
   ).toUpperCase();
 
   // Keep mock session store in sync
@@ -44,8 +47,53 @@ export default function AppShell() {
     }
   }, [activeCategory, businessCategory, setBusinessCategory]);
 
-  // If user is a Hotel or Restaurant business owner but currently on a generic/cafe route, route to their dedicated dashboard
+  // Active staff panel simulation listener
+  const [activeStaffPanel, setActiveStaffPanel] = useState(() => {
+    try {
+      const saved = localStorage.getItem('heylane_active_staff_panel');
+      return saved ? JSON.parse(saved) : null;
+    } catch {
+      return null;
+    }
+  });
+
   useEffect(() => {
+    const handleSync = () => {
+      try {
+        const saved = localStorage.getItem('heylane_active_staff_panel');
+        setActiveStaffPanel(saved ? JSON.parse(saved) : null);
+      } catch {}
+    };
+    window.addEventListener('storage', handleSync);
+    window.addEventListener('heylane_staff_panel_changed', handleSync);
+    return () => {
+      window.removeEventListener('storage', handleSync);
+      window.removeEventListener('heylane_staff_panel_changed', handleSync);
+    };
+  }, []);
+
+  // Dedicated route redirection for business owners and staff
+  useEffect(() => {
+    // If staff panel is active, restrict navigation strictly to their assigned sections
+    if (activeStaffPanel) {
+      const isBlockedRoute =
+        pathname === '/dashboard' ||
+        pathname === '/dashboard/business' ||
+        pathname === '/inventory/categories' ||
+        pathname === '/hotel' ||
+        pathname === '/hotel/staff' ||
+        pathname === '/hotel/staff/manage' ||
+        pathname === '/settings/staff' ||
+        pathname.startsWith('/settings/') ||
+        (pathname === '/hotel/dashboard' && !activeStaffPanel.allowedSections?.includes('hotel-dashboard'));
+
+      if (isBlockedRoute) {
+        const target = getStaffPrimaryRoute(activeStaffPanel, '/pos/counter');
+        navigate(target, { replace: true });
+      }
+      return;
+    }
+
     if (activeCategory === 'HOTEL' || activeCategory.includes('HOTEL') || activeCategory.includes('RESORT') || activeCategory.includes('LODGE')) {
       const isGenericRoute =
         pathname === '/dashboard' ||
@@ -90,7 +138,7 @@ export default function AppShell() {
         navigate('/pharmacy/dashboard', { replace: true });
       }
     }
-  }, [activeCategory, pathname, navigate]);
+  }, [activeCategory, pathname, navigate, activeStaffPanel]);
 
   const [sidebarPinned, setSidebarPinned] = useState(() => {
     try {
@@ -100,30 +148,6 @@ export default function AppShell() {
     }
   });
 
-  // Active staff panel simulation listener
-  const [activeStaffPanel, setActiveStaffPanel] = useState(() => {
-    try {
-      const saved = localStorage.getItem('heylane_active_staff_panel');
-      return saved ? JSON.parse(saved) : null;
-    } catch {
-      return null;
-    }
-  });
-
-  useEffect(() => {
-    const handleSync = () => {
-      try {
-        const saved = localStorage.getItem('heylane_active_staff_panel');
-        setActiveStaffPanel(saved ? JSON.parse(saved) : null);
-      } catch {}
-    };
-    window.addEventListener('storage', handleSync);
-    window.addEventListener('heylane_staff_panel_changed', handleSync);
-    return () => {
-      window.removeEventListener('storage', handleSync);
-      window.removeEventListener('heylane_staff_panel_changed', handleSync);
-    };
-  }, []);
 
   const togglePin = () => {
     setSidebarPinned((prev) => {

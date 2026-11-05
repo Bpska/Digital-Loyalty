@@ -222,17 +222,17 @@ let rawCategory = (
   userCategory ||
   (explicitCategory && explicitCategory !== 'CAFE' ? explicitCategory : null) ||
   initialSaved?.businessCategory ||
-  'CAFE'
+  'HOTEL'
 ).toUpperCase();
 
 // Hotel business category preserved without overriding
 
-const initialCategory = rawCategory;
+const initialCategory = (rawCategory === 'CAFE' || !rawCategory) ? 'HOTEL' : rawCategory;
 
 const initialModules = getCategoryModules(initialCategory);
 
 export const useMockSessionStore = create((set, get) => ({
-  role: import.meta.env.DEV ? (initialSaved?.role || 'STAFF') : 'STAFF',
+  role: import.meta.env.DEV ? (initialSaved?.role || 'OWNER') : 'OWNER',
   businessCategory: initialCategory,
   modules: initialModules,
   activeBranchId: initialSaved?.activeBranchId || null,

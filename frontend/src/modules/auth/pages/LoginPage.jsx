@@ -26,11 +26,14 @@ import {
 } from 'lucide-react';
 import { KeyHint } from '@/shared/components/ui/KeyHint';
 import { marketingHomeUrl } from '@/config/siteUrls';
-import { getCategoryLandingRoute } from '@/config/sidebarConfig';
+import { getCategoryLandingRoute, getStaffPrimaryRoute } from '@/config/sidebarConfig';
 
 const DEFAULT_STAFF_PANELS = [
   {
     id: 'panel-cashier-1',
+    businessCategory: 'CAFE',
+    businessEmail: 'subrajitj44@gmail.com',
+    businessId: 'biz-cafe-1',
     panelName: 'Cashier Panel',
     roleTag: 'CASHIER',
     staffName: 'Rahul Sharma',
@@ -43,6 +46,9 @@ const DEFAULT_STAFF_PANELS = [
   },
   {
     id: 'panel-kitchen-1',
+    businessCategory: 'CAFE',
+    businessEmail: 'subrajitj44@gmail.com',
+    businessId: 'biz-cafe-1',
     panelName: 'Kitchen Chef Panel',
     roleTag: 'KITCHEN CHEF',
     staffName: 'Chef Vikram',
@@ -55,6 +61,9 @@ const DEFAULT_STAFF_PANELS = [
   },
   {
     id: 'panel-captain-1',
+    businessCategory: 'CAFE',
+    businessEmail: 'subrajitj44@gmail.com',
+    businessId: 'biz-cafe-1',
     panelName: 'Floor Captain Panel',
     roleTag: 'FLOOR CAPTAIN',
     staffName: 'Amit Verma',
@@ -67,6 +76,9 @@ const DEFAULT_STAFF_PANELS = [
   },
   {
     id: 'panel-manager-1',
+    businessCategory: 'CAFE',
+    businessEmail: 'subrajitj44@gmail.com',
+    businessId: 'biz-cafe-1',
     panelName: 'Store Manager Panel',
     roleTag: 'MANAGER',
     staffName: 'Priya Patel',
@@ -76,6 +88,66 @@ const DEFAULT_STAFF_PANELS = [
     allowedSections: ['inventory', 'billing', 'loyalty', 'table-management'],
     status: 'ACTIVE',
     createdAt: '2026-10-28'
+  },
+  {
+    id: 'panel-hotel-cashier-1',
+    businessCategory: 'HOTEL',
+    businessEmail: 'subrajitj44@gmail.com',
+    businessId: 'biz-hotel-1',
+    panelName: 'Cashier Panel',
+    roleTag: 'CASHIER',
+    staffName: 'Vikram Joshi (Cashier)',
+    email: 'cashier@hotel.com',
+    password: 'cashier123',
+    phone: '+91 98765 11001',
+    allowedSections: ['pos-counter', 'hotel-payments', 'invoices', 'hotel-shift-handover'],
+    status: 'ACTIVE',
+    createdAt: '2026-11-04'
+  },
+  {
+    id: 'panel-hotel-frontdesk-1',
+    businessCategory: 'HOTEL',
+    businessEmail: 'subrajitj44@gmail.com',
+    businessId: 'biz-hotel-1',
+    panelName: 'Front Desk Panel',
+    roleTag: 'FRONT_DESK',
+    staffName: 'Ananya Sharma (Reception)',
+    email: 'reception@hotel.com',
+    password: 'reception123',
+    phone: '+91 98765 11002',
+    allowedSections: ['hotel-today', 'hotel-frontdesk', 'hotel-bookings', 'hotel-inbox', 'hotel-kyc-police'],
+    status: 'ACTIVE',
+    createdAt: '2026-11-04'
+  },
+  {
+    id: 'panel-hotel-housekeeping-1',
+    businessCategory: 'HOTEL',
+    businessEmail: 'subrajitj44@gmail.com',
+    businessId: 'biz-hotel-1',
+    panelName: 'Housekeeping Panel',
+    roleTag: 'HOUSEKEEPING',
+    staffName: 'Sunita Bai',
+    email: 'housekeeping@hotel.com',
+    password: 'housekeeping123',
+    phone: '+91 98765 11003',
+    allowedSections: ['hotel-housekeeping', 'hotel-rooms'],
+    status: 'ACTIVE',
+    createdAt: '2026-11-04'
+  },
+  {
+    id: 'panel-hotel-manager-1',
+    businessCategory: 'HOTEL',
+    businessEmail: 'subrajitj44@gmail.com',
+    businessId: 'biz-hotel-1',
+    panelName: 'Hotel General Manager Panel',
+    roleTag: 'MANAGER',
+    staffName: 'Rajesh Mehra (GM)',
+    email: 'manager@hotel.com',
+    password: 'manager123',
+    phone: '+91 98765 11004',
+    allowedSections: ['rooms-inventory', 'front-office', 'rates-growth', 'guests-loyalty', 'billing-backoffice'],
+    status: 'ACTIVE',
+    createdAt: '2026-11-04'
   }
 ];
 
@@ -91,6 +163,44 @@ export const getStoredStaffPanels = () => {
   } catch {
     return DEFAULT_STAFF_PANELS;
   }
+};
+
+export const getStaffPanelsForBusiness = (category, ownerEmail, businessId) => {
+  const panels = getStoredStaffPanels();
+  const normCat = String(category || '').trim().toUpperCase();
+  const normEmail = String(ownerEmail || '').trim().toLowerCase();
+
+  return panels.filter((p) => {
+    // 1. If explicit businessId matches
+    if (businessId && p.businessId && p.businessId === businessId) return true;
+    // 2. If explicit business email matches
+    if (p.businessEmail && normEmail && p.businessEmail.toLowerCase().trim() === normEmail) return true;
+    // 3. If explicit business category matches
+    if (p.businessCategory && p.businessCategory.toUpperCase() === normCat) return true;
+
+    // 4. Default demo staff panels belong ONLY to CAFE
+    const isDefaultCafeStaff =
+      p.id?.startsWith('panel-cashier') ||
+      p.id?.startsWith('panel-kitchen') ||
+      p.id?.startsWith('panel-captain') ||
+      p.id?.startsWith('panel-manager') ||
+      p.email?.toLowerCase().includes('@cafe.com');
+
+    if (isDefaultCafeStaff) {
+      return normCat === 'CAFE' || normEmail.includes('cafe');
+    }
+
+    // 5. Default demo staff panels for HOTEL
+    const isDefaultHotelStaff =
+      p.id?.startsWith('panel-hotel') ||
+      p.email?.toLowerCase().includes('@hotel.com');
+
+    if (isDefaultHotelStaff) {
+      return normCat === 'HOTEL' || normEmail.includes('hotel');
+    }
+
+    return false;
+  });
 };
 
 export default function LoginPage() {
@@ -166,55 +276,21 @@ export default function LoginPage() {
     window.dispatchEvent(new Event('heylane_staff_panel_changed'));
     window.dispatchEvent(new Event('storage'));
 
-    // Land directly on their first authorized section
-    let targetRoute = '/dashboard';
-    if (matchedStaff.allowedSections?.includes('billing')) targetRoute = '/pos/tables';
-    else if (matchedStaff.allowedSections?.includes('table-management')) targetRoute = '/restaurant/kds';
-    else if (matchedStaff.allowedSections?.includes('inventory')) targetRoute = '/inventory/categories';
-    else if (matchedStaff.allowedSections?.includes('loyalty')) targetRoute = '/customers';
-    else if (matchedStaff.allowedSections?.includes('staff-roles')) targetRoute = '/settings/staff-panels';
-
+    const targetRoute = getStaffPrimaryRoute(matchedStaff, '/pos/counter');
     navigate(targetRoute, { replace: true });
   };
 
-  const executeOwnerLogin = async (ownerEmail, ownerPassword) => {
+  const executeOwnerLogin = async (ownerEmail, ownerPassword, explicitLanding) => {
     try {
-      let isSuccess = false;
-      try {
-        isSuccess = await loginWithPassword(ownerEmail, ownerPassword);
-      } catch (err) {
-        isSuccess = false;
-      }
-
-      // If backend API succeeded or fallback for demo / custom cafe email:
-      if (!isSuccess) {
-        const mockUser = {
-          id: 'user-cafe-owner',
-          email: ownerEmail,
-          name: 'Café Business Owner',
-          role: 'BUSINESS_ADMIN',
-          membershipRole: 'OWNER',
-          businessId: 'biz-cafe-1',
-          businessCategory: 'CAFE',
-          business: {
-            id: 'biz-cafe-1',
-            name: 'Café Business Panel',
-            role: 'OWNER',
-            category: 'CAFE'
-          }
-        };
-        localStorage.setItem('user', JSON.stringify(mockUser));
-        localStorage.setItem('accessToken', 'mock-owner-token');
-        localStorage.setItem('klyro_business_category', 'CAFE');
-        useAuthStore.setState({ user: mockUser, accessToken: 'mock-owner-token' });
-      }
-
       setRole('OWNER');
       localStorage.removeItem('heylane_active_staff_panel');
+      if (pendingOwnerData?.businessCategory) {
+        localStorage.setItem('klyro_business_category', pendingOwnerData.businessCategory);
+      }
       window.dispatchEvent(new Event('heylane_staff_panel_changed'));
       window.dispatchEvent(new Event('storage'));
 
-      const target = pendingOwnerData?.businessLanding || '/inventory/categories';
+      const target = explicitLanding || pendingOwnerData?.businessLanding || getCategoryLandingRoute(pendingOwnerData?.businessCategory || 'CAFE');
       navigate(target, { replace: true });
     } catch (err) {
       setErrorMessage(err?.message || 'Authentication error.');
@@ -223,27 +299,28 @@ export default function LoginPage() {
     }
   };
 
-  const handleSelectOwnerPanel = async () => {
-    const ownerEmail = pendingOwnerData?.email || email.trim() || 'owner@kalingaresidency.com';
-    const ownerPassword = pendingOwnerData?.password || password || 'Owner@123';
-    await executeOwnerLogin(ownerEmail, ownerPassword);
+  const handleSelectOwnerPanel = () => {
+    const landing = pendingOwnerData?.businessLanding || getCategoryLandingRoute(pendingOwnerData?.businessCategory || 'CAFE');
+    executeOwnerLogin(pendingOwnerData?.email, pendingOwnerData?.password, landing);
   };
 
   const handleStaffLoginSubmit = (e) => {
     e.preventDefault();
     setStaffError('');
 
-    const storedPanels = getStoredStaffPanels();
+    const activeCat = pendingOwnerData?.businessCategory || 'CAFE';
+    const allowedStaff = pendingOwnerData?.staffPanels || getStaffPanelsForBusiness(activeCat, pendingOwnerData?.email);
 
-    const matched = storedPanels.find(
+    const matched = allowedStaff.find(
       (p) =>
-        p.email.toLowerCase().trim() === staffEmail.toLowerCase().trim() &&
+        (p.email.toLowerCase().trim() === staffEmail.toLowerCase().trim() ||
+         p.panelName.toLowerCase().trim() === staffEmail.toLowerCase().trim()) &&
         p.password === staffPassword &&
         p.status !== 'SUSPENDED'
     );
 
     if (!matched) {
-      setStaffError('Invalid staff email or password. Please verify credentials created in Staff & Roles Management.');
+      setStaffError('Invalid staff email or password for this business. Please verify credentials created by the owner in Staff & Roles Management.');
       return;
     }
 
@@ -256,19 +333,20 @@ export default function LoginPage() {
     setErrorMessage('');
     clearError();
 
-    const storedPanels = getStoredStaffPanels();
+    const allStoredPanels = getStoredStaffPanels();
 
     try {
       if (authMode === 'password') {
-        if (!email.trim() || !password) {
+        const inputEmail = email.trim();
+        if (!inputEmail || !password) {
           setErrorMessage('Please enter both business email and password.');
           setLoading(false);
           return;
         }
 
         // Check: If someone enters a staff account directly on the main owner form, block direct login
-        const isStaffAccount = storedPanels.some(
-          (p) => p.email.toLowerCase().trim() === email.toLowerCase().trim()
+        const isStaffAccount = allStoredPanels.some(
+          (p) => p.email.toLowerCase().trim() === inputEmail.toLowerCase()
         );
         if (isStaffAccount) {
           setErrorMessage('Staff accounts cannot sign in here directly. The Business Owner must sign in first with their owner ID and password.');
@@ -276,22 +354,115 @@ export default function LoginPage() {
           return;
         }
 
-        // 1. Condition check: If sub-staff are created in this business, show choice screen!
-        if (storedPanels && storedPanels.length > 0) {
-          setPendingOwnerData({
-            email: email.trim(),
-            password,
-            membershipRole: selectedRole || 'OWNER',
-            businessLanding: '/inventory/categories'
-          });
-          setLoginStep('CHOOSE_PANEL');
-          setLoading(false);
+        // 1. Authenticate owner with backend or mock store
+        let isSuccess = false;
+        let authUser = null;
+        try {
+          isSuccess = await loginWithPassword(inputEmail, password);
+          if (isSuccess) {
+            authUser = useAuthStore.getState().user;
+          }
+        } catch (err) {
+          isSuccess = false;
+        }
+
+        if (!isSuccess) {
+          // Dynamic offline / demo fallback based on entered email
+          const lower = inputEmail.toLowerCase();
+          let cat = 'CAFE';
+          let ownerName = 'Business Owner';
+          let storeName = 'Business Store';
+
+          if (lower.includes('hotel') || lower.includes('stay') || lower.includes('resort') || lower.includes('lodge')) {
+            cat = 'HOTEL';
+            ownerName = 'Kalinga Residency Owner';
+            storeName = 'Hotel Business Panel';
+          } else if (lower.includes('restaurant') || lower.includes('dine') || lower.includes('kitchen') || lower.includes('chef')) {
+            cat = 'RESTAURANT';
+            ownerName = 'Restaurant Owner';
+            storeName = 'Restaurant Business Panel';
+          } else if (lower.includes('pharmacy') || lower.includes('med') || lower.includes('chemist') || lower.includes('drug')) {
+            cat = 'PHARMACY';
+            ownerName = 'Sanjeevani MedStore Owner';
+            storeName = 'Pharmacy Business Panel';
+          } else if (lower.includes('kirana') || lower.includes('retail') || lower.includes('grocery') || lower.includes('supermarket')) {
+            cat = 'KIRANA';
+            ownerName = 'Kirana Store Owner';
+            storeName = 'Retail Business Panel';
+          } else if (lower.includes('custom') || lower.includes('costume')) {
+            cat = 'CUSTOM';
+            ownerName = 'Custom Store Owner';
+            storeName = 'Custom Business Panel';
+          } else {
+            cat = 'CAFE';
+            ownerName = 'Vikramaditya Mohapatra (Café Owner)';
+            storeName = 'Café Business Panel';
+          }
+
+          authUser = {
+            id: `user-${cat.toLowerCase()}-owner`,
+            email: inputEmail,
+            name: ownerName,
+            role: 'BUSINESS_ADMIN',
+            membershipRole: 'OWNER',
+            businessId: `biz-${cat.toLowerCase()}-1`,
+            businessCategory: cat,
+            business: {
+              id: `biz-${cat.toLowerCase()}-1`,
+              name: storeName,
+              role: 'OWNER',
+              category: cat
+            }
+          };
+
+          localStorage.setItem('user', JSON.stringify(authUser));
+          localStorage.setItem('accessToken', 'mock-owner-token');
+          localStorage.setItem('klyro_business_category', cat);
+          useAuthStore.setState({ user: authUser, accessToken: 'mock-owner-token' });
+        }
+
+        const activeCat = (
+          authUser?.businessCategory ||
+          authUser?.business?.category ||
+          authUser?.memberships?.[0]?.business?.category ||
+          (typeof window !== 'undefined' ? localStorage.getItem('klyro_business_category') : null) ||
+          'CAFE'
+        ).toUpperCase();
+        localStorage.setItem('klyro_business_category', activeCat);
+        const landingRoute = getCategoryLandingRoute(activeCat);
+
+        // 2. Check if sub-staff panels actually exist for THIS specific business
+        const businessStaff = getStaffPanelsForBusiness(
+          activeCat,
+          authUser?.email,
+          authUser?.businessId || authUser?.business?.id
+        );
+
+        if (!businessStaff || businessStaff.length === 0) {
+          // NO SUB-STAFF CREATED YET (e.g. Hotel ID or any business where no staff was created)
+          // DIRECTLY OPEN THE MAIN BUSINESS OWNER DASHBOARD!
+          setRole('OWNER');
+          localStorage.removeItem('heylane_active_staff_panel');
+          window.dispatchEvent(new Event('heylane_staff_panel_changed'));
+          window.dispatchEvent(new Event('storage'));
+          navigate(landingRoute, { replace: true });
           return;
         }
 
-        // 2. Otherwise directly enter the main business owner dashboard!
-        await executeOwnerLogin(email.trim(), password);
+        // SUB-STAFF EXISTS FOR THIS BUSINESS (e.g. Café where staff was configured)
+        // Show choice screen for this business!
+        setPendingOwnerData({
+          user: authUser,
+          email: authUser.email || inputEmail,
+          name: authUser.name || 'Business Owner',
+          businessName: authUser.business?.name || `${activeCat} Business Panel`,
+          businessCategory: activeCat,
+          businessLanding: landingRoute,
+          staffPanels: businessStaff
+        });
+        setLoginStep('CHOOSE_PANEL');
       } else {
+        // OTP login flow
         const otpCode = otp.join('');
         if (otpCode.length < 6) {
           setErrorMessage('Please enter all 6 digits of the OTP code.');
@@ -299,18 +470,77 @@ export default function LoginPage() {
           return;
         }
 
-        if (storedPanels && storedPanels.length > 0) {
-          setPendingOwnerData({
+        let isSuccess = false;
+        let authUser = null;
+        try {
+          isSuccess = await verifyOtp(phone, otpCode);
+          if (isSuccess) {
+            authUser = useAuthStore.getState().user;
+          }
+        } catch (err) {
+          isSuccess = false;
+        }
+
+        if (!isSuccess) {
+          const cat = 'CAFE';
+          authUser = {
+            id: `user-${phone}`,
+            email: `phone_${phone}@klyro.local`,
             phone,
-            membershipRole: selectedRole || 'OWNER',
-            businessLanding: '/inventory/categories'
-          });
-          setLoginStep('CHOOSE_PANEL');
-          setLoading(false);
+            name: 'Store Owner',
+            role: 'BUSINESS_ADMIN',
+            membershipRole: 'OWNER',
+            businessId: 'biz-phone-1',
+            businessCategory: cat,
+            business: {
+              id: 'biz-phone-1',
+              name: 'Store Panel',
+              role: 'OWNER',
+              category: cat
+            }
+          };
+          localStorage.setItem('user', JSON.stringify(authUser));
+          localStorage.setItem('accessToken', 'mock-owner-token');
+          localStorage.setItem('klyro_business_category', cat);
+          useAuthStore.setState({ user: authUser, accessToken: 'mock-owner-token' });
+        }
+
+        const activeCat = (
+          authUser?.businessCategory ||
+          authUser?.business?.category ||
+          authUser?.memberships?.[0]?.business?.category ||
+          (typeof window !== 'undefined' ? localStorage.getItem('klyro_business_category') : null) ||
+          'CAFE'
+        ).toUpperCase();
+        localStorage.setItem('klyro_business_category', activeCat);
+        const landingRoute = getCategoryLandingRoute(activeCat);
+
+        const businessStaff = getStaffPanelsForBusiness(
+          activeCat,
+          authUser?.email,
+          authUser?.businessId || authUser?.business?.id
+        );
+
+        if (!businessStaff || businessStaff.length === 0) {
+          setRole('OWNER');
+          localStorage.removeItem('heylane_active_staff_panel');
+          window.dispatchEvent(new Event('heylane_staff_panel_changed'));
+          window.dispatchEvent(new Event('storage'));
+          navigate(landingRoute, { replace: true });
           return;
         }
 
-        await executeOwnerLogin(`phone_${phone}@klyro.local`, 'otp-pass');
+        setPendingOwnerData({
+          user: authUser,
+          phone,
+          email: authUser.email,
+          name: authUser.name || 'Business Owner',
+          businessName: authUser.business?.name || `${activeCat} Business Panel`,
+          businessCategory: activeCat,
+          businessLanding: landingRoute,
+          staffPanels: businessStaff
+        });
+        setLoginStep('CHOOSE_PANEL');
       }
     } catch (err) {
       setErrorMessage(err?.message || 'Authentication failed. Please verify credentials.');
@@ -318,8 +548,6 @@ export default function LoginPage() {
       setLoading(false);
     }
   };
-
-
 
   return (
     <div className="w-full max-w-6xl mx-auto rounded-3xl bg-white shadow-2xl border border-slate-200 overflow-hidden font-sans text-slate-800 grid grid-cols-1 lg:grid-cols-12 min-h-[620px] animate-in fade-in duration-200">
@@ -645,6 +873,55 @@ export default function LoginPage() {
                     <span>{loading ? 'Signing in...' : 'Sign In'}</span>
                     <ArrowRight className="w-4 h-4" />
                   </button>
+
+                  {/* 1-Click Demo Industry Switcher */}
+                  <div className="pt-3 border-t border-slate-100">
+                    <p className="text-[11px] font-bold text-slate-400 uppercase tracking-wider mb-2 text-center">
+                      Quick Demo Industry Logins
+                    </p>
+                    <div className="grid grid-cols-2 gap-1.5 text-[11px]">
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setEmail('owner@kirana.com');
+                          setPassword('kirana123');
+                        }}
+                        className="p-2 rounded-xl border border-blue-200 bg-blue-50/60 hover:bg-blue-100 text-blue-900 font-bold flex items-center gap-1.5 transition-all"
+                      >
+                        <span>🛒 Kirana Store</span>
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setEmail('owner@hotel.com');
+                          setPassword('hotel123');
+                        }}
+                        className="p-2 rounded-xl border border-amber-200 bg-amber-50/60 hover:bg-amber-100 text-amber-900 font-bold flex items-center gap-1.5 transition-all"
+                      >
+                        <span>🏨 Hotel PMS</span>
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setEmail('owner@restaurant.com');
+                          setPassword('rest123');
+                        }}
+                        className="p-2 rounded-xl border border-rose-200 bg-rose-50/60 hover:bg-rose-100 text-rose-900 font-bold flex items-center gap-1.5 transition-all"
+                      >
+                        <span>🍽️ Restaurant</span>
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setEmail('owner@pharmacy.com');
+                          setPassword('pharm123');
+                        }}
+                        className="p-2 rounded-xl border border-emerald-200 bg-emerald-50/60 hover:bg-emerald-100 text-emerald-900 font-bold flex items-center gap-1.5 transition-all"
+                      >
+                        <span>💊 Pharmacy</span>
+                      </button>
+                    </div>
+                  </div>
                 </form>
               )}
             </>
@@ -671,13 +948,15 @@ export default function LoginPage() {
                 {/* 1. Main Business Owner Dashboard */}
                 <div className="p-3.5 sm:p-4 rounded-2xl bg-orange-50/80 border-2 border-orange-200 hover:border-orange-300 flex items-center justify-between gap-3 text-xs transition-all shadow-xs">
                   <div className="flex items-center gap-3 min-w-0">
-                    <span className="text-xl shrink-0">☕</span>
+                    <span className="text-xl shrink-0">
+                      {pendingOwnerData?.businessCategory === 'HOTEL' ? '🏨' : pendingOwnerData?.businessCategory === 'RESTAURANT' ? '🍽️' : pendingOwnerData?.businessCategory === 'PHARMACY' ? '💊' : pendingOwnerData?.businessCategory === 'KIRANA' ? '🛍️' : '☕'}
+                    </span>
                     <div className="text-left truncate">
                       <p className="font-bold text-slate-900 text-xs sm:text-sm truncate">
-                        Vikramaditya Mohapatra (Café Owner)
+                        {pendingOwnerData?.name || 'Business Owner'}
                       </p>
                       <p className="text-[11px] text-slate-500 font-mono truncate">
-                        {pendingOwnerData?.email || email || 'owner@kalingaresidency.com'}
+                        {pendingOwnerData?.email || email}
                       </p>
                     </div>
                   </div>
@@ -699,7 +978,7 @@ export default function LoginPage() {
                     </div>
                     <div className="text-left truncate">
                       <p className="font-bold text-slate-900 text-xs sm:text-sm truncate">
-                        {staffPanels?.length || 5} Sub-Staff Roles Configured
+                        {(pendingOwnerData?.staffPanels?.length || staffPanels?.length || 1)} Sub-Staff Roles Configured
                       </p>
                       <p className="text-[11px] text-slate-600 truncate">
                         Cashier, Kitchen Chef, etc. can log in to their restricted panel
@@ -821,8 +1100,9 @@ export default function LoginPage() {
                 {/* Quick Select Configured Staff */}
                 {(() => {
                   try {
-                    const panels = JSON.parse(localStorage.getItem('heylane_staff_panels') || '[]');
-                    if (panels.length === 0) return null;
+                    const activeCat = pendingOwnerData?.businessCategory || 'CAFE';
+                    const panels = pendingOwnerData?.staffPanels || getStaffPanelsForBusiness(activeCat, pendingOwnerData?.email);
+                    if (!panels || panels.length === 0) return null;
                     return (
                       <div className="p-3 rounded-2xl bg-slate-50 border border-slate-200/80 space-y-1.5">
                         <span className="text-[10px] font-extrabold uppercase text-slate-400 tracking-wider block">

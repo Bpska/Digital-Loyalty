@@ -2,7 +2,7 @@ import React, { useState, useEffect } from 'react';
 import { NavLink, useLocation, useNavigate } from 'react-router-dom';
 import { useMockSessionStore, ROLES } from '@/store/mockSessionStore';
 import { useAuthStore } from '@/store/authStore';
-import { getSidebarGroupsForCategory, INDUSTRY_PANELS, SIDEBAR_GROUPS } from '@/config/sidebarConfig';
+import { getSidebarGroupsForCategory, INDUSTRY_PANELS, SIDEBAR_GROUPS, getStaffPrimaryRoute } from '@/config/sidebarConfig';
 import {
   ChevronDown,
   ChevronRight,
@@ -21,7 +21,7 @@ export default function AppSidebar({
   isPinned = false,
   onTogglePin
 }) {
-  const { pathname } = useLocation();
+  const { pathname, search } = useLocation();
   const navigate = useNavigate();
   const { user, logout } = useAuthStore();
   const {
@@ -54,13 +54,15 @@ export default function AppSidebar({
   const activeBranch = getActiveBranch();
 
   // Determine active business category (CAFE, RESTAURANT, HOTEL, PHARMACY, KIRANA)
+  const isHotelPath = pathname.startsWith('/hotel') || pathname.startsWith('/reports/hotel');
   const activeCategory = (
+    (isHotelPath ? 'HOTEL' : null) ||
     user?.businessCategory ||
     user?.business?.category ||
     user?.memberships?.[0]?.business?.category ||
     storeCategory ||
     (typeof window !== 'undefined' ? localStorage.getItem('klyro_business_category') : null) ||
-    'CAFE'
+    'HOTEL'
   ).toUpperCase();
 
   // Keep store in sync if activeCategory from authenticated user differs from storeCategory
@@ -99,11 +101,29 @@ export default function AppSidebar({
   }, []);
 
   // Filter sidebar groups based on active staff panel allowed sections!
+  // Shows ONLY the exact sections explicitly assigned to this staff member
   const sidebarGroups = React.useMemo(() => {
     if (!activeStaffPanel || !Array.isArray(activeStaffPanel.allowedSections) || activeStaffPanel.allowedSections.length === 0) {
       return rawSidebarGroups;
     }
-    return rawSidebarGroups.filter((group) => activeStaffPanel.allowedSections.includes(group.id));
+    const allowed = activeStaffPanel.allowedSections;
+    return rawSidebarGroups
+      .map((group) => {
+        // Staff members NEVER have access to Staff & Role Management or system configuration
+        if (group.id === 'hotel-config' || group.id === 'settings') {
+          return null;
+        }
+
+        // ONLY keep items whose exact ID is explicitly granted to this staff member
+        const filteredItems = (group.items || []).filter(
+          (item) => allowed.includes(item.id)
+        );
+        if (filteredItems.length > 0) {
+          return { ...group, items: filteredItems };
+        }
+        return null;
+      })
+      .filter(Boolean);
   }, [rawSidebarGroups, activeStaffPanel]);
 
   // Dynamic user & business details
@@ -208,8 +228,15 @@ export default function AppSidebar({
           className={`flex items-center min-w-0 group cursor-pointer ${
             isExpanded ? 'gap-2.5' : 'justify-center'
           }`}
-          onClick={() => navigate('/dashboard')}
-          title="HeyLane Business Dashboard"
+          onClick={() => {
+            if (activeStaffPanel) {
+              const target = getStaffPrimaryRoute(activeStaffPanel, '/pos/counter');
+              navigate(target);
+            } else {
+              navigate('/dashboard');
+            }
+          }}
+          title={activeStaffPanel ? `${activeStaffPanel.panelName} (${activeStaffPanel.staffName})` : "HeyLane Business Dashboard"}
         >
           <div className="h-9 w-9 rounded-xl bg-slate-950 border border-slate-700/80 p-1 flex items-center justify-center shrink-0 transition-transform duration-200 group-hover:scale-105 shadow-md shadow-emerald-950/40">
             <img
@@ -284,29 +311,47 @@ export default function AppSidebar({
         )}
       </div>
 
+      {/* Staff Panel Mode Indicator */}
+      {activeStaffPanel && isExpanded && (
+        <div className="mx-2 mt-1 px-2.5 py-1.5 rounded-lg bg-amber-500/10 border border-amber-500/30 flex items-center justify-between text-[11px] text-amber-300 animate-in fade-in">
+          <span className="truncate font-semibold text-[10px]">{activeStaffPanel.panelName}</span>
+          <span className="text-[10px] font-mono text-amber-400/80">{activeStaffPanel.staffName}</span>
+        </div>
+      )}
+
       {/* Dedicated Business Vertical Indicator */}
       <div className="px-2 pt-2 pb-1">
         <div className={`rounded-xl bg-slate-950/80 border border-slate-800/90 flex items-center transition-all duration-200 ${
           isExpanded ? 'px-2.5 py-2 justify-between' : 'p-2 justify-center'
         }`}>
           <div className="flex items-center gap-2 min-w-0">
-            <div className="w-6 h-6 rounded-lg bg-amber-500/15 border border-amber-500/30 flex items-center justify-center text-amber-300 shrink-0">
+            <div className={`w-6 h-6 rounded-lg flex items-center justify-center shrink-0 ${
+              activeCategory === 'HOTEL'
+                ? 'bg-teal-500/20 border border-teal-500/40 text-teal-300'
+                : 'bg-amber-500/15 border border-amber-500/30 text-amber-300'
+            }`}>
               {React.createElement(panelInfo.icon, { className: 'w-3.5 h-3.5' })}
             </div>
             {isExpanded && (
               <div className="flex flex-col truncate">
-                <span className="text-[11px] font-bold text-amber-300 tracking-tight truncate">
-                  {panelInfo.label}
+                <span className={`text-[11px] font-bold tracking-tight truncate ${
+                  activeCategory === 'HOTEL' ? 'text-teal-300' : 'text-amber-300'
+                }`}>
+                  {activeCategory === 'HOTEL' ? 'Hotel PMS Suite' : panelInfo.label}
                 </span>
                 <span className="text-[9px] text-slate-400 font-medium">
-                  {activeCategory === 'CAFE' ? '5 Dedicated Sections' : 'Vertical Mode'}
+                  {activeCategory === 'HOTEL' ? '6 Operational Sections' : 'Vertical Mode'}
                 </span>
               </div>
             )}
           </div>
           {isExpanded && (
-            <span className="text-[9px] font-mono px-1.5 py-0.5 rounded bg-amber-500/20 text-amber-300 border border-amber-500/30 font-bold uppercase shrink-0">
-              {panelInfo.shortLabel}
+            <span className={`text-[9px] font-mono px-1.5 py-0.5 rounded font-bold uppercase shrink-0 ${
+              activeCategory === 'HOTEL'
+                ? 'bg-teal-500/25 text-teal-200 border border-teal-500/40'
+                : 'bg-amber-500/20 text-amber-300 border border-amber-500/30'
+            }`}>
+              {activeCategory === 'HOTEL' ? 'HOTEL PMS' : panelInfo.shortLabel}
             </span>
           )}
         </div>
@@ -360,14 +405,24 @@ export default function AppSidebar({
                     const access = checkAccess(item.path);
                     const isAllowed =
                       access.allowed && hasPermission(item.permission);
-                    const isActive =
-                      pathname === item.path ||
-                      (item.path !== '/dashboard' &&
-                        item.path !== '/customers' &&
-                        pathname.startsWith(item.path + '/')) ||
-                      (item.path === '/customers' &&
-                        pathname.startsWith('/customers/') &&
-                        !pathname.startsWith('/customers/loyalty'));
+                    let isActive = false;
+                    if (item.path.includes('?')) {
+                      const [basePath, itemQuery] = item.path.split('?');
+                      const currentTab = new URLSearchParams(search).get('tab');
+                      const itemTab = new URLSearchParams(itemQuery).get('tab');
+                      if (pathname === basePath) {
+                        isActive = currentTab ? currentTab === itemTab : itemTab === 'rooms';
+                      }
+                    } else {
+                      isActive =
+                        pathname === item.path ||
+                        (item.path !== '/dashboard' &&
+                          item.path !== '/customers' &&
+                          pathname.startsWith(item.path + '/')) ||
+                        (item.path === '/customers' &&
+                          pathname.startsWith('/customers/') &&
+                          !pathname.startsWith('/customers/loyalty'));
+                    }
 
                     const badgeValue = item.badgeKey
                       ? badges[item.badgeKey]
