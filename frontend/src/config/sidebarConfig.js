@@ -1011,38 +1011,10 @@ export const KIRANA_SIDEBAR_GROUPS = [
     icon: Boxes,
     items: [
       {
-        id: 'inventory-items',
-        label: 'Product Catalogue & Barcodes',
-        path: '/inventory/items',
-        icon: Boxes,
-        permission: 'inventory:view'
-      },
-      {
-        id: 'inventory-add',
-        label: '+ Add Product / Item',
-        path: '/inventory/items/new',
-        icon: PlusCircle,
-        permission: 'inventory:manage'
-      },
-      {
         id: 'inventory-categories',
-        label: 'Product Categories',
+        label: 'Category',
         path: '/inventory/categories',
         icon: Layers,
-        permission: 'inventory:manage'
-      },
-      {
-        id: 'inventory-stock',
-        label: 'Stock Balances & Reorders',
-        path: '/inventory/stock',
-        icon: Boxes,
-        permission: 'inventory:view'
-      },
-      {
-        id: 'inventory-adjust',
-        label: 'Stock Adjustments & Expiry',
-        path: '/inventory/stock/adjust',
-        icon: Sliders,
         permission: 'inventory:manage'
       }
     ]

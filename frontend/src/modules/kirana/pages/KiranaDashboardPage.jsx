@@ -35,11 +35,30 @@ import {
   Clock,
   Sparkles,
   Trash2,
-  ExternalLink
+  ExternalLink,
+  Check,
+  Search,
+  Filter,
+  ToggleLeft,
+  ToggleRight
 } from 'lucide-react';
 import { useAuthStore } from '@/shared/store/authStore';
 import { getStoreSnapshot, LOW_STOCK_THRESHOLD } from '@/modules/dashboard/api/dashboardApi';
 import { useMockSessionStore } from '@/shared/store/mockSessionStore';
+
+// Default 10 Kirana Categories requested by user with example products
+export const DEFAULT_KIRANA_CATEGORIES = [
+  { id: 'cat-1', name: 'Grocery & Staples', code: 'CAT-GROC', status: 'ACTIVE', exampleProducts: 'Atta, Basmati Rice, Toor Dal, Sugar, Salt', icon: '🌾' },
+  { id: 'cat-2', name: 'Biscuits & Snacks', code: 'CAT-SNACK', status: 'ACTIVE', exampleProducts: 'Parle-G, Good Day, Kurkure, Lays, Rusk', icon: '🍪' },
+  { id: 'cat-3', name: 'Dairy Products', code: 'CAT-DAIRY', status: 'ACTIVE', exampleProducts: 'Amul Milk, Butter 500g, Paneer, Curd, Cheese', icon: '🥛' },
+  { id: 'cat-4', name: 'Oil & Ghee', code: 'CAT-OILS', status: 'ACTIVE', exampleProducts: 'Fortune Sunflower Oil 1L, Mustard Oil, Amul Ghee', icon: '🛢️' },
+  { id: 'cat-5', name: 'Personal Care', code: 'CAT-PCARE', status: 'ACTIVE', exampleProducts: 'Dettol Soap 125g, Colgate, Head & Shoulders', icon: '🧴' },
+  { id: 'cat-6', name: 'Household Items', code: 'CAT-HOUSE', status: 'ACTIVE', exampleProducts: 'Surf Excel Powder, Vim Bar, Harpic, Colin', icon: '🧹' },
+  { id: 'cat-7', name: 'Beverages', code: 'CAT-BEV', status: 'ACTIVE', exampleProducts: 'Tata Tea, Bru Coffee, Real Juice, Coca-Cola', icon: '☕' },
+  { id: 'cat-8', name: 'Spices & Masala', code: 'CAT-SPICE', status: 'ACTIVE', exampleProducts: 'MDH Haldi, Everest Garam Masala, Jeera', icon: '🌶️' },
+  { id: 'cat-9', name: 'Stationery', code: 'CAT-STAT', status: 'ACTIVE', exampleProducts: 'Classmate Notebooks, Pens, Tape, Scissors', icon: '✏️' },
+  { id: 'cat-10', name: 'Frozen Foods', code: 'CAT-FROZEN', status: 'ACTIVE', exampleProducts: 'McCain French Fries, Green Peas, Ice Cream', icon: '🧊' }
+];
 
 export default function KiranaDashboardPage() {
   const navigate = useNavigate();
@@ -57,6 +76,28 @@ export default function KiranaDashboardPage() {
   // Modals state
   const [isAddExpenseOpen, setIsAddExpenseOpen] = useState(false);
   const [isAddProductOpen, setIsAddProductOpen] = useState(false);
+  const [isAddCategoryOpen, setIsAddCategoryOpen] = useState(false);
+
+  // Category filter / search state
+  const [categoryFilter, setCategoryFilter] = useState('ALL'); // 'ALL' | 'ACTIVE' | 'INACTIVE'
+  const [categorySearch, setCategorySearch] = useState('');
+
+  // Category Form State (Exact 3 Fields: 1- Category Name, 2- Category Code, 3- Status Active/Inactive)
+  const [categoryForm, setCategoryForm] = useState({
+    name: '',
+    code: '',
+    status: 'ACTIVE',
+    exampleProducts: ''
+  });
+
+  // Categories list with persistence
+  const [categories, setCategories] = useState(() => {
+    try {
+      const saved = localStorage.getItem('kirana_categories');
+      if (saved) return JSON.parse(saved);
+    } catch {}
+    return DEFAULT_KIRANA_CATEGORIES;
+  });
 
   // New Expense form state
   const [expenseForm, setExpenseForm] = useState({
@@ -71,7 +112,7 @@ export default function KiranaDashboardPage() {
   const [productForm, setProductForm] = useState({
     name: '',
     code: '',
-    category: 'Flour & Grains',
+    category: 'Grocery & Staples',
     price: '',
     mrp: '',
     stock: '',
@@ -133,6 +174,85 @@ export default function KiranaDashboardPage() {
   const totalExpenses = useMemo(() => {
     return expenses.reduce((sum, item) => sum + (Number(item.amount) || 0), 0);
   }, [expenses]);
+
+  // Active / Inactive categories counts
+  const activeCategoriesCount = useMemo(() => categories.filter(c => c.status === 'ACTIVE').length, [categories]);
+  const inactiveCategoriesCount = useMemo(() => categories.filter(c => c.status === 'INACTIVE').length, [categories]);
+
+  // ── Handle Add Category (1- Category Name, 2- Category Code, 3- Status) ──
+  const handleSaveCategory = (e) => {
+    e.preventDefault();
+    if (!categoryForm.name.trim()) {
+      alert('Please enter Category Name.');
+      return;
+    }
+
+    const code = categoryForm.code.trim() || `CAT-${categoryForm.name.slice(0, 4).toUpperCase().replace(/[^A-Z]/g, '')}`;
+    const newCat = {
+      id: `cat-${Date.now()}`,
+      name: categoryForm.name.trim(),
+      code: code.toUpperCase(),
+      status: categoryForm.status || 'ACTIVE',
+      exampleProducts: categoryForm.exampleProducts.trim() || 'Assorted products',
+      icon: '📦'
+    };
+
+    const updated = [newCat, ...categories];
+    setCategories(updated);
+    try {
+      localStorage.setItem('kirana_categories', JSON.stringify(updated));
+    } catch {}
+
+    window.dispatchEvent(new Event('kirana_categories_changed'));
+    window.dispatchEvent(new Event('storage'));
+
+    showToast(`Category "${newCat.name}" (${newCat.code}) added with status ${newCat.status === 'ACTIVE' ? 'Active' : 'Inactive'}!`);
+    setCategoryForm({ name: '', code: '', status: 'ACTIVE', exampleProducts: '' });
+    setIsAddCategoryOpen(false);
+  };
+
+  // Toggle Category Status (Active <-> Inactive)
+  const handleToggleCategoryStatus = (id) => {
+    const updated = categories.map((c) => {
+      if (c.id !== id) return c;
+      const next = c.status === 'ACTIVE' ? 'INACTIVE' : 'ACTIVE';
+      showToast(`Category "${c.name}" status updated to ${next === 'ACTIVE' ? 'Active' : 'Inactive'}.`);
+      return { ...c, status: next };
+    });
+    setCategories(updated);
+    try {
+      localStorage.setItem('kirana_categories', JSON.stringify(updated));
+    } catch {}
+    window.dispatchEvent(new Event('kirana_categories_changed'));
+    window.dispatchEvent(new Event('storage'));
+  };
+
+  // Delete Category
+  const handleDeleteCategory = (id) => {
+    const target = categories.find((c) => c.id === id);
+    if (!window.confirm(`Are you sure you want to delete category "${target?.name}"?`)) return;
+    const updated = categories.filter((c) => c.id !== id);
+    setCategories(updated);
+    try {
+      localStorage.setItem('kirana_categories', JSON.stringify(updated));
+    } catch {}
+    window.dispatchEvent(new Event('kirana_categories_changed'));
+    window.dispatchEvent(new Event('storage'));
+    showToast(`Category "${target?.name}" deleted.`);
+  };
+
+  // Auto-generate Category Code helper
+  const handleGenerateCategoryCode = () => {
+    if (!categoryForm.name.trim()) {
+      setCategoryForm(prev => ({ ...prev, code: `CAT-${Math.floor(100 + Math.random() * 900)}` }));
+      return;
+    }
+    const slug = categoryForm.name
+      .toUpperCase()
+      .replace(/[^A-Z0-9]/g, '')
+      .slice(0, 5);
+    setCategoryForm(prev => ({ ...prev, code: `CAT-${slug}` }));
+  };
 
   // Handle Add Expense
   const handleSaveExpense = (e) => {
@@ -203,7 +323,7 @@ export default function KiranaDashboardPage() {
     } catch {}
 
     showToast(`Product "${newProd.name}" added to inventory with barcode ${newProd.code}!`);
-    setProductForm({ name: '', code: '', category: 'Flour & Grains', price: '', mrp: '', stock: '', unit: 'PKT' });
+    setProductForm({ name: '', code: '', category: 'Grocery & Staples', price: '', mrp: '', stock: '', unit: 'PKT' });
     setIsAddProductOpen(false);
   };
 
@@ -215,14 +335,14 @@ export default function KiranaDashboardPage() {
 
   // Sample FMCG fallback inventory
   const DEFAULT_FMCG_ITEMS = [
-    { id: 'fmcg-1', code: '8901030383421', name: 'Aashirvaad Shudh Chakki Atta 5kg', category: 'Flour & Grains', price: 245, mrp: 270, stock: 45, unit: 'BAG' },
-    { id: 'fmcg-2', code: '8906007280014', name: 'Fortune Sunlite Refined Sunflower Oil 1L', category: 'Edible Oils', price: 145, mrp: 165, stock: 28, unit: 'POUCH' },
-    { id: 'fmcg-3', code: '8904043901005', name: 'Tata Salt Vacuum Evaporated 1kg', category: 'Spices & Seasoning', price: 28, mrp: 30, stock: 120, unit: 'PKT' },
-    { id: 'fmcg-4', code: '8901262010054', name: 'Amul Pasteurised Butter 500g', category: 'Dairy & Eggs', price: 275, mrp: 285, stock: 15, unit: 'BOX' },
-    { id: 'fmcg-5', code: '8901058852442', name: 'Maggi 2-Minute Masala Noodles 280g', category: 'Instant Food', price: 56, mrp: 60, stock: 65, unit: 'PKT' },
-    { id: 'fmcg-6', code: '8901030004562', name: 'Surf Excel Easy Wash Powder 1kg', category: 'Detergents & Household', price: 140, mrp: 155, stock: 22, unit: 'PKT' },
+    { id: 'fmcg-1', code: '8901030383421', name: 'Aashirvaad Shudh Chakki Atta 5kg', category: 'Grocery & Staples', price: 245, mrp: 270, stock: 45, unit: 'BAG' },
+    { id: 'fmcg-2', code: '8906007280014', name: 'Fortune Sunlite Refined Sunflower Oil 1L', category: 'Oil & Ghee', price: 145, mrp: 165, stock: 28, unit: 'POUCH' },
+    { id: 'fmcg-3', code: '8904043901005', name: 'Tata Salt Vacuum Evaporated 1kg', category: 'Grocery & Staples', price: 28, mrp: 30, stock: 120, unit: 'PKT' },
+    { id: 'fmcg-4', code: '8901262010054', name: 'Amul Pasteurised Butter 500g', category: 'Dairy Products', price: 275, mrp: 285, stock: 15, unit: 'BOX' },
+    { id: 'fmcg-5', code: '8901058852442', name: 'Maggi 2-Minute Masala Noodles 280g', category: 'Biscuits & Snacks', price: 56, mrp: 60, stock: 65, unit: 'PKT' },
+    { id: 'fmcg-6', code: '8901030004562', name: 'Surf Excel Easy Wash Powder 1kg', category: 'Household Items', price: 140, mrp: 155, stock: 22, unit: 'PKT' },
     { id: 'fmcg-7', code: '8901396112105', name: 'Dettol Original Bathing Soap 125g', category: 'Personal Care', price: 55, mrp: 60, stock: 50, unit: 'BAR' },
-    { id: 'fmcg-8', code: '8901725181222', name: 'India Gate Basmati Rice Rozzana 1kg', category: 'Rice & Pulses', price: 95, mrp: 110, stock: 34, unit: 'PKT' }
+    { id: 'fmcg-8', code: '8901725181222', name: 'India Gate Basmati Rice Rozzana 1kg', category: 'Grocery & Staples', price: 95, mrp: 110, stock: 34, unit: 'PKT' }
   ];
 
   const DEFAULT_KHATA_LIST = [
@@ -246,7 +366,8 @@ export default function KiranaDashboardPage() {
     inventoryValue: snap?.inventoryValue ?? 245000,
     loyaltyPointsIssued: snap?.pointsIssued ?? 1840,
     loyaltyMembers: snap?.walletCount ?? 68,
-    categories: snap?.categoryCount ?? 8,
+    categoriesCount: categories.length,
+    activeCategoriesCount,
     suppliers: snap?.supplierCount ?? 6,
     openPos: snap?.openPoCount ?? 2,
     grns: snap?.grnCount ?? 14
@@ -255,7 +376,7 @@ export default function KiranaDashboardPage() {
   const cashPct = stats.todaySales > 0 ? Math.round((stats.cashReceived / stats.todaySales) * 100) : 0;
   const digitalPct = stats.todaySales > 0 ? Math.round(((stats.upiAmount + (snap?.card || 0)) / stats.todaySales) * 100) : 0;
 
-  // Catalogue items for quick billing (custom added first, then real or sample items)
+  // Catalogue items for quick billing
   const quickItems = [
     ...customProducts,
     ...((snap?.items && snap.items.length > 0)
@@ -266,7 +387,7 @@ export default function KiranaDashboardPage() {
             id: it.id,
             code: variant?.barcode || variant?.sku || '-',
             name: it.name,
-            category: it.category?.name || 'Uncategorised',
+            category: it.category?.name || 'Grocery & Staples',
             price: Number(variant?.prices?.[0]?.price ?? it.mrp ?? 0),
             mrp: Number(it.mrp || 0),
             stock,
@@ -280,6 +401,25 @@ export default function KiranaDashboardPage() {
   const khataList = (snap?.creditDocs && snap.creditDocs.length > 0)
     ? snap.creditDocs.slice(0, 4)
     : DEFAULT_KHATA_LIST;
+
+  // Filtered categories for directory
+  const filteredCategories = useMemo(() => {
+    return categories.filter((cat) => {
+      const matchStatus =
+        categoryFilter === 'ALL'
+          ? true
+          : categoryFilter === 'ACTIVE'
+          ? cat.status === 'ACTIVE'
+          : cat.status === 'INACTIVE';
+      const q = categorySearch.toLowerCase().trim();
+      const matchSearch =
+        !q ||
+        cat.name.toLowerCase().includes(q) ||
+        cat.code.toLowerCase().includes(q) ||
+        (cat.exampleProducts && cat.exampleProducts.toLowerCase().includes(q));
+      return matchStatus && matchSearch;
+    });
+  }, [categories, categoryFilter, categorySearch]);
 
   // ── 6 Main Sections of Kirana Business Panel ──
   const KIRANA_SECTIONS = [
@@ -299,15 +439,13 @@ export default function KiranaDashboardPage() {
         icon: ScanLine,
         primary: true
       },
-      // 5 metrics explicitly requested inside this main dashboard section
       dashboardMetrics: [
-        { label: "Today's Total Sales", value: `₹${stats.todaySales.toLocaleString('en-IN')}`, highlight: 'emerald', icon: DollarSign, subtext: `${stats.billCount} Bills Settled` },
-        { label: "Today's Total Expenses", value: `₹${stats.todayExpenses.toLocaleString('en-IN')}`, highlight: 'rose', icon: MinusCircle, subtext: `${expenses.length} Records` },
-        { label: "Cash Received", value: `₹${stats.cashReceived.toLocaleString('en-IN')}`, highlight: 'blue', icon: Wallet, subtext: `${cashPct}% of Gross Sales` },
-        { label: "Total Customer Udhaar", value: `₹${stats.customerUdhaar.toLocaleString('en-IN')}`, highlight: 'amber', icon: Users, subtext: `${stats.khataCustomersCount} Active Khatas` },
-        { label: "Low Stock Items", value: `${stats.lowStockCount} Items`, highlight: 'rose', icon: AlertTriangle, subtext: 'Restock Required' }
+        { label: "Today's Total Sales", value: `₹${stats.todaySales.toLocaleString('en-IN')}`, highlight: 'emerald', subtext: `${stats.billCount} Bills Settled` },
+        { label: "Today's Total Expenses", value: `₹${stats.todayExpenses.toLocaleString('en-IN')}`, highlight: 'rose', subtext: `${expenses.length} Records` },
+        { label: "Cash Received", value: `₹${stats.cashReceived.toLocaleString('en-IN')}`, highlight: 'blue', subtext: `${cashPct}% of Gross Sales` },
+        { label: "Total Customer Udhaar", value: `₹${stats.customerUdhaar.toLocaleString('en-IN')}`, highlight: 'amber', subtext: `${stats.khataCustomersCount} Active Khatas` },
+        { label: "Low Stock Items", value: `${stats.lowStockCount} Items`, highlight: 'rose', subtext: 'Restock Required' }
       ],
-      // 3 Quick Actions explicitly requested inside this main dashboard section
       quickActionsList: [
         { label: 'New Bill', shortcut: 'F2', icon: ScanLine, action: () => navigate('/pos/terminal'), bg: 'bg-blue-600 hover:bg-blue-700 text-white' },
         { label: 'Add Product', icon: PlusCircle, action: () => setIsAddProductOpen(true), bg: 'bg-emerald-600 hover:bg-emerald-700 text-white' },
@@ -359,30 +497,28 @@ export default function KiranaDashboardPage() {
       number: '3',
       id: 'kirana-products',
       title: '3. Product & Stocks',
-      subtitle: 'FMCG Catalogue, Barcodes, Inventory & Expiry Tracking',
+      subtitle: 'Category Classification & FMCG Departments',
       icon: Boxes,
       color: 'amber',
-      badge: `${stats.lowStockCount} Low Stock Alerts`,
+      badge: `${activeCategoriesCount} Active Categories`,
       description:
-        'Manage thousands of branded FMCG and loose grocery items, auto-generate EAN barcodes, configure MRP vs selling price, batch expiry alerts, and stock adjustments.',
+        'Departmental grocery classifications: category codes, active and inactive shelf statuses, and staple groupings.',
       primaryAction: {
-        label: '+ Add New Product',
-        path: '/inventory/items/new',
+        label: '+ Add Category',
+        action: () => setIsAddCategoryOpen(true),
+        path: '/inventory/categories',
         icon: PlusCircle,
         primary: true
       },
+      // ALL OLD SUBSECTIONS REMOVED AS REQUESTED. EXACTLY ONE NEW SUBSECTION: "Category"
       subsections: [
-        { label: 'Product Catalogue & Barcodes', path: '/inventory/items', icon: Boxes },
-        { label: '+ Add Product / Barcode Item', path: '/inventory/items/new', icon: PlusCircle },
-        { label: 'Grocery Categories', path: '/inventory/categories', icon: Layers },
-        { label: 'Stock Balances & Reorders', path: '/inventory/stock', icon: Boxes },
-        { label: 'Stock Adjustments & Expiry', path: '/inventory/stock/adjust', icon: Sliders }
+        { label: 'Category', path: '/inventory/categories', icon: Layers, isCategorySubsection: true }
       ],
       kpis: [
-        { label: 'Total Products', value: `${stats.totalProducts} Items` },
-        { label: 'Low Stock Alerts', value: `${stats.lowStockCount} Items`, highlight: 'rose' },
-        { label: 'Total Stock Value', value: `₹${(stats.inventoryValue / 100000).toFixed(2)} Lakhs`, highlight: 'emerald' },
-        { label: 'Active Categories', value: `${stats.categories} Sections` }
+        { label: 'Total Categories', value: `${categories.length} Categories` },
+        { label: 'Active Categories', value: `${activeCategoriesCount} Active`, highlight: 'emerald' },
+        { label: 'Inactive Categories', value: `${inactiveCategoriesCount} Inactive`, highlight: 'rose' },
+        { label: 'Total Products', value: `${stats.totalProducts} Items` }
       ]
     },
     {
@@ -505,9 +641,9 @@ export default function KiranaDashboardPage() {
                 <span className="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse" />
                 Counter Open
               </span>
-              <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-medium bg-purple-500/20 text-purple-300 border border-purple-500/30">
-                <ScanLine className="w-3 h-3" />
-                Press F2 for New Bill
+              <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-medium bg-amber-500/20 text-amber-300 border border-amber-500/30">
+                <Layers className="w-3.5 h-3.5" />
+                {activeCategoriesCount} Active Categories
               </span>
             </div>
 
@@ -518,7 +654,7 @@ export default function KiranaDashboardPage() {
               </span>
             </h1>
             <p className="text-slate-300 text-sm mt-1 max-w-2xl">
-              Indian Kirana counter management: instant barcode checkout, daily shop expense ledger, cash counter balance, customer Udhaar Khata, and FMCG stock restock alerts.
+              Indian Kirana counter management: instant barcode checkout, grocery category setup, store expenses, cash balance, customer Udhaar Khata, and stock alerts.
             </p>
           </div>
 
@@ -534,7 +670,17 @@ export default function KiranaDashboardPage() {
               <span>New Bill (F2)</span>
             </button>
 
-            {/* Quick Action 2: Add Product */}
+            {/* Quick Action 2: Add Category */}
+            <button
+              type="button"
+              onClick={() => setIsAddCategoryOpen(true)}
+              className="inline-flex items-center gap-2 px-3.5 py-2.5 rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 font-extrabold text-sm shadow-md shadow-amber-500/20 transition-all hover:scale-105 active:scale-95"
+            >
+              <Layers className="w-4 h-4 stroke-[2.5]" />
+              <span>+ Add Category</span>
+            </button>
+
+            {/* Quick Action 3: Add Product */}
             <button
               type="button"
               onClick={() => setIsAddProductOpen(true)}
@@ -544,7 +690,7 @@ export default function KiranaDashboardPage() {
               <span>+ Add Product</span>
             </button>
 
-            {/* Quick Action 3: Add Expense */}
+            {/* Quick Action 4: Add Expense */}
             <button
               type="button"
               onClick={() => setIsAddExpenseOpen(true)}
@@ -553,15 +699,6 @@ export default function KiranaDashboardPage() {
               <MinusCircle className="w-4 h-4 stroke-[2.5]" />
               <span>- Add Expense</span>
             </button>
-
-            {/* Customer Udhaar Khata Link */}
-            <Link
-              to="/customers"
-              className="inline-flex items-center gap-2 px-3.5 py-2.5 rounded-xl bg-white/10 hover:bg-white/20 text-white font-medium text-sm border border-white/20 transition-all"
-            >
-              <Users className="w-4 h-4 text-amber-300" />
-              <span>Khata Book</span>
-            </Link>
           </div>
         </div>
       </div>
@@ -653,29 +790,29 @@ export default function KiranaDashboardPage() {
           </div>
         </div>
 
-        {/* Metric 6: Total Products on Shelves */}
-        <div className="bg-white rounded-2xl p-4 border border-slate-200/90 shadow-xs hover:border-indigo-300 transition-all">
+        {/* Metric 6: Categories Count */}
+        <div className="bg-white rounded-2xl p-4 border border-slate-200/90 shadow-xs hover:border-amber-300 transition-all">
           <div className="flex items-center justify-between text-slate-500 text-xs font-semibold uppercase tracking-wider">
-            <span>Stock on Shelves</span>
-            <Boxes className="w-4 h-4 text-indigo-600" />
+            <span>Categories</span>
+            <Layers className="w-4 h-4 text-amber-600" />
           </div>
-          <div className="mt-2 text-2xl font-black text-slate-900">
-            ₹{(stats.inventoryValue / 100000).toFixed(2)}L
+          <div className="mt-2 text-2xl font-black text-amber-600">
+            {activeCategoriesCount} Active
           </div>
           <div className="text-xs text-slate-500 mt-1 flex items-center justify-between">
-            <span>{stats.totalProducts} Barcode SKUs</span>
+            <span>{categories.length} Total Groups</span>
             <button
               type="button"
-              onClick={() => setIsAddProductOpen(true)}
-              className="text-[11px] font-bold text-indigo-600 hover:underline"
+              onClick={() => setIsAddCategoryOpen(true)}
+              className="text-[11px] font-bold text-amber-600 hover:underline"
             >
-              + Item
+              + Add
             </button>
           </div>
         </div>
       </div>
 
-      {/* ── 6 Main Sections Requested by User (1. Dashboard, 2. Billing, 3. Product & Stocks, 4. Suppliers, 5. Expenses and Reports, 6. Loyalty) ── */}
+      {/* ── 6 Main Sections of Kirana Panel (Section 3 Product & Stocks has ONLY the "Category" subsection) ── */}
       <div>
         <div className="mb-4">
           <h2 className="text-xl font-bold text-slate-900 flex items-center gap-2">
@@ -731,12 +868,17 @@ export default function KiranaDashboardPage() {
             }[sec.color];
 
             const isMainDashboardSection = sec.id === 'kirana-dashboard';
+            const isProductSection = sec.id === 'kirana-products';
 
             return (
               <div
                 key={sec.id}
                 className={`bg-white rounded-2xl border ${
-                  isMainDashboardSection ? 'border-blue-300 ring-2 ring-blue-500/10 shadow-md' : 'border-slate-200 shadow-xs'
+                  isMainDashboardSection
+                    ? 'border-blue-300 ring-2 ring-blue-500/10 shadow-md'
+                    : isProductSection
+                    ? 'border-amber-300 ring-2 ring-amber-500/10 shadow-md'
+                    : 'border-slate-200 shadow-xs'
                 } hover:shadow-lg transition-all flex flex-col justify-between overflow-hidden group ${colorClasses.border}`}
               >
                 <div className="p-5">
@@ -766,8 +908,8 @@ export default function KiranaDashboardPage() {
                     {sec.description}
                   </p>
 
-                  {/* ── SPECIAL: Main Section 1 Dashboard Features Requested by User ── */}
-                  {isMainDashboardSection ? (
+                  {/* ── SPECIAL 1: Main Section 1 Dashboard Features ── */}
+                  {isMainDashboardSection && (
                     <div className="space-y-3.5 mb-4">
                       {/* The 5 exact metrics requested inside Section 1 */}
                       <div className="grid grid-cols-2 gap-2 bg-gradient-to-br from-blue-50/50 via-slate-50 to-indigo-50/40 rounded-xl p-3 border border-blue-100">
@@ -828,8 +970,87 @@ export default function KiranaDashboardPage() {
                         </div>
                       </div>
                     </div>
-                  ) : (
-                    /* Default Section KPIs */
+                  )}
+
+                  {/* ── SPECIAL 2: Section 3 Product & Stocks (Has ONLY the "Category" subsection with "Add Category" button) ── */}
+                  {isProductSection && (
+                    <div className="space-y-3 mb-4">
+                      {/* Section 3 KPIs */}
+                      <div className="grid grid-cols-2 gap-2 bg-amber-50/50 rounded-xl p-2.5 border border-amber-200/60">
+                        {sec.kpis.map((k, idx) => (
+                          <div key={idx} className="px-1.5 py-0.5">
+                            <div className="text-[10px] font-bold text-amber-800 uppercase tracking-wider">{k.label}</div>
+                            <div
+                              className={`text-sm font-black ${
+                                k.highlight === 'emerald'
+                                  ? 'text-emerald-700'
+                                  : k.highlight === 'rose'
+                                  ? 'text-rose-700'
+                                  : 'text-slate-900'
+                              }`}
+                            >
+                              {k.value}
+                            </div>
+                          </div>
+                        ))}
+                      </div>
+
+                      {/* NEW SUBSECTION: "Category" with "Add Category" button */}
+                      <div className="p-3 rounded-xl bg-gradient-to-br from-amber-500/10 via-amber-100/30 to-amber-500/5 border border-amber-300">
+                        <div className="flex items-center justify-between mb-2">
+                          <div className="flex items-center gap-1.5">
+                            <Layers className="w-4 h-4 text-amber-700" />
+                            <span className="text-xs font-black text-slate-900 uppercase tracking-wider">
+                              Subsection: Category
+                            </span>
+                          </div>
+
+                          {/* The "Add Category" Button inside the subsection */}
+                          <button
+                            type="button"
+                            onClick={() => setIsAddCategoryOpen(true)}
+                            className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-amber-500 hover:bg-amber-400 text-slate-950 font-black text-xs shadow-xs transition-all active:scale-95"
+                          >
+                            <Plus className="w-3.5 h-3.5 stroke-[3]" />
+                            <span>Add Category</span>
+                          </button>
+                        </div>
+
+                        <p className="text-[11px] text-slate-600 mb-2 leading-relaxed">
+                          Define departmental grocery categories with <strong>Category Name</strong>, <strong>Category Code</strong>, and <strong>Status (Active / Inactive)</strong>.
+                        </p>
+
+                        {/* Recent Categories Preview */}
+                        <div className="space-y-1.5 max-h-36 overflow-y-auto pr-1">
+                          {categories.slice(0, 4).map((cat) => (
+                            <div
+                              key={cat.id}
+                              className="flex items-center justify-between p-2 rounded-lg bg-white border border-slate-200 text-xs shadow-2xs"
+                            >
+                              <div className="flex items-center gap-2 min-w-0">
+                                <span className="font-bold text-slate-900 truncate">{cat.name}</span>
+                                <span className="text-[10px] font-mono font-semibold px-1.5 py-0.5 rounded bg-slate-100 text-slate-600">
+                                  {cat.code}
+                                </span>
+                              </div>
+                              <span
+                                className={`text-[10px] font-extrabold px-2 py-0.5 rounded-full ${
+                                  cat.status === 'ACTIVE'
+                                    ? 'bg-emerald-100 text-emerald-800'
+                                    : 'bg-slate-200 text-slate-600'
+                                }`}
+                              >
+                                {cat.status === 'ACTIVE' ? 'Active' : 'Inactive'}
+                              </span>
+                            </div>
+                          ))}
+                        </div>
+                      </div>
+                    </div>
+                  )}
+
+                  {/* Default Section KPIs (for other sections) */}
+                  {!isMainDashboardSection && !isProductSection && (
                     <div className="grid grid-cols-2 gap-2 bg-slate-50/80 rounded-xl p-2.5 mb-4 border border-slate-100">
                       {sec.kpis.map((k, idx) => (
                         <div key={idx} className="px-1.5 py-0.5">
@@ -856,10 +1077,10 @@ export default function KiranaDashboardPage() {
                     </div>
                   )}
 
-                  {/* Subsections List */}
+                  {/* Subsections List: Notice Section 3 ONLY shows the new "Category" subsection! */}
                   <div className="space-y-1.5 pt-1">
                     <div className="text-[11px] font-semibold text-slate-400 uppercase tracking-wider mb-1">
-                      Direct Modules:
+                      {isProductSection ? 'Configured Subsection:' : 'Direct Modules:'}
                     </div>
                     {sec.subsections.map((sub, sIdx) => {
                       const SubIcon = sub.icon;
@@ -867,10 +1088,10 @@ export default function KiranaDashboardPage() {
                         <Link
                           key={sIdx}
                           to={sub.path}
-                          className="flex items-center justify-between px-3 py-1.5 rounded-lg text-xs font-medium text-slate-700 hover:bg-slate-100/80 hover:text-blue-600 transition-colors"
+                          className="flex items-center justify-between px-3 py-1.5 rounded-lg text-xs font-semibold text-slate-800 hover:bg-slate-100 hover:text-blue-600 transition-colors bg-slate-50/60 border border-slate-200/50"
                         >
                           <span className="flex items-center gap-2">
-                            <SubIcon className="w-3.5 h-3.5 text-slate-400 group-hover:text-blue-500" />
+                            <SubIcon className="w-3.5 h-3.5 text-amber-600" />
                             {sub.label}
                           </span>
                           <ChevronRight className="w-3.5 h-3.5 text-slate-400" />
@@ -881,14 +1102,25 @@ export default function KiranaDashboardPage() {
                 </div>
 
                 {/* Primary Card Action Footer */}
-                <div className="p-3.5 bg-slate-50 border-t border-slate-100">
-                  <Link
-                    to={sec.primaryAction.path}
-                    className={`w-full py-2 px-3 rounded-xl text-xs font-semibold flex items-center justify-center gap-1.5 transition-all shadow-xs ${colorClasses.btn}`}
-                  >
-                    <span>{sec.primaryAction.label}</span>
-                    <ArrowRight className="w-3.5 h-3.5" />
-                  </Link>
+                <div className="p-3.5 bg-slate-50 border-t border-slate-100 flex items-center gap-2">
+                  {isProductSection ? (
+                    <button
+                      type="button"
+                      onClick={() => setIsAddCategoryOpen(true)}
+                      className="w-full py-2 px-3 rounded-xl text-xs font-bold flex items-center justify-center gap-1.5 bg-amber-500 hover:bg-amber-400 text-slate-950 shadow-xs transition-all active:scale-98"
+                    >
+                      <Plus className="w-3.5 h-3.5 stroke-[3]" />
+                      <span>Add Category</span>
+                    </button>
+                  ) : (
+                    <Link
+                      to={sec.primaryAction.path}
+                      className={`w-full py-2 px-3 rounded-xl text-xs font-semibold flex items-center justify-center gap-1.5 transition-all shadow-xs ${colorClasses.btn}`}
+                    >
+                      <span>{sec.primaryAction.label}</span>
+                      <ArrowRight className="w-3.5 h-3.5" />
+                    </Link>
+                  )}
                 </div>
               </div>
             );
@@ -896,7 +1128,170 @@ export default function KiranaDashboardPage() {
         </div>
       </div>
 
-      {/* ── Today's Store Expenses Ledger (Live Transparency) ── */}
+      {/* ── DEDICATED CATEGORY DIRECTORY & MANAGEMENT HUB (SUBSECTION: CATEGORY) ── */}
+      <div className="bg-white rounded-2xl border border-slate-200/90 shadow-sm p-5">
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-4 border-b border-slate-100">
+          <div>
+            <div className="flex items-center gap-2 flex-wrap">
+              <h2 className="text-lg font-bold text-slate-900 flex items-center gap-2">
+                <Layers className="w-5 h-5 text-amber-600" />
+                Category Directory & FMCG Classification
+              </h2>
+              <span className="text-xs px-2.5 py-0.5 rounded-full font-bold bg-amber-50 text-amber-800 border border-amber-200">
+                {activeCategoriesCount} Active / {categories.length} Total
+              </span>
+            </div>
+            <p className="text-xs text-slate-500 mt-0.5">
+              Subsection Category: manage Kirana grocery groups, Category Codes, Status (Active/Inactive), and product examples.
+            </p>
+          </div>
+
+          <div className="flex items-center gap-2 flex-wrap">
+            {/* The "Add Category" Button */}
+            <button
+              type="button"
+              onClick={() => setIsAddCategoryOpen(true)}
+              className="px-4 py-2 rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 font-extrabold text-xs flex items-center gap-1.5 transition-all shadow-md active:scale-95"
+            >
+              <Plus className="w-4 h-4 stroke-[3]" />
+              <span>Add Category</span>
+            </button>
+
+            <Link
+              to="/inventory/categories"
+              className="px-3.5 py-2 rounded-xl border border-slate-200 text-slate-700 hover:bg-slate-50 font-semibold text-xs flex items-center gap-1 transition-colors"
+            >
+              Full Category Page <ArrowRight className="w-3.5 h-3.5" />
+            </Link>
+          </div>
+        </div>
+
+        {/* Filter and Search Bar for Categories */}
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mt-4 mb-4">
+          <div className="flex items-center gap-1.5">
+            <button
+              type="button"
+              onClick={() => setCategoryFilter('ALL')}
+              className={`px-3 py-1.5 rounded-xl text-xs font-bold transition-all ${
+                categoryFilter === 'ALL'
+                  ? 'bg-slate-900 text-white shadow-xs'
+                  : 'bg-slate-100 text-slate-600 hover:bg-slate-200'
+              }`}
+            >
+              All Categories ({categories.length})
+            </button>
+            <button
+              type="button"
+              onClick={() => setCategoryFilter('ACTIVE')}
+              className={`px-3 py-1.5 rounded-xl text-xs font-bold transition-all ${
+                categoryFilter === 'ACTIVE'
+                  ? 'bg-emerald-600 text-white shadow-xs'
+                  : 'bg-slate-100 text-slate-600 hover:bg-slate-200'
+              }`}
+            >
+              Active ({activeCategoriesCount})
+            </button>
+            <button
+              type="button"
+              onClick={() => setCategoryFilter('INACTIVE')}
+              className={`px-3 py-1.5 rounded-xl text-xs font-bold transition-all ${
+                categoryFilter === 'INACTIVE'
+                  ? 'bg-rose-600 text-white shadow-xs'
+                  : 'bg-slate-100 text-slate-600 hover:bg-slate-200'
+              }`}
+            >
+              Inactive ({inactiveCategoriesCount})
+            </button>
+          </div>
+
+          <div className="relative w-full sm:w-64">
+            <Search className="w-4 h-4 absolute left-3 top-2.5 text-slate-400" />
+            <input
+              type="text"
+              placeholder="Search category or code..."
+              value={categorySearch}
+              onChange={(e) => setCategorySearch(e.target.value)}
+              className="w-full pl-9 pr-3 py-1.5 text-xs rounded-xl border border-slate-200 focus:outline-none focus:ring-2 focus:ring-amber-500 bg-slate-50/50"
+            />
+          </div>
+        </div>
+
+        {/* Categories Table / Cards Grid */}
+        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3.5">
+          {filteredCategories.map((cat) => (
+            <div
+              key={cat.id}
+              className={`p-4 rounded-2xl border transition-all flex flex-col justify-between ${
+                cat.status === 'ACTIVE'
+                  ? 'bg-white border-slate-200/90 hover:border-amber-300 shadow-2xs'
+                  : 'bg-slate-50/70 border-slate-200 opacity-75'
+              }`}
+            >
+              <div>
+                <div className="flex items-center justify-between mb-2">
+                  <div className="flex items-center gap-2">
+                    <span className="text-xl">{cat.icon || '📦'}</span>
+                    <div>
+                      <h4 className="font-extrabold text-sm text-slate-900">{cat.name}</h4>
+                      <span className="text-[11px] font-mono font-bold text-amber-700 bg-amber-50 border border-amber-200 px-1.5 py-0.5 rounded">
+                        {cat.code}
+                      </span>
+                    </div>
+                  </div>
+
+                  {/* Status Badge */}
+                  <span
+                    className={`text-[10px] font-black px-2.5 py-1 rounded-full border ${
+                      cat.status === 'ACTIVE'
+                        ? 'bg-emerald-50 text-emerald-700 border-emerald-200'
+                        : 'bg-slate-200 text-slate-700 border-slate-300'
+                    }`}
+                  >
+                    {cat.status === 'ACTIVE' ? '● Active' : '○ Inactive'}
+                  </span>
+                </div>
+
+                {/* Example Products */}
+                <div className="mt-2.5 p-2.5 rounded-xl bg-slate-50 border border-slate-100 text-xs">
+                  <span className="text-[10px] font-bold text-slate-500 uppercase tracking-wider block mb-0.5">
+                    Example Products:
+                  </span>
+                  <p className="text-slate-700 font-medium line-clamp-2">
+                    {cat.exampleProducts || 'Atta, Rice, Dal, Tea, FMCG staples'}
+                  </p>
+                </div>
+              </div>
+
+              {/* Category Footer Actions */}
+              <div className="mt-3 pt-2.5 border-t border-slate-100 flex items-center justify-between">
+                <button
+                  type="button"
+                  onClick={() => handleToggleCategoryStatus(cat.id)}
+                  className={`text-xs font-bold px-2.5 py-1 rounded-lg transition-colors flex items-center gap-1 ${
+                    cat.status === 'ACTIVE'
+                      ? 'bg-slate-100 hover:bg-slate-200 text-slate-700'
+                      : 'bg-emerald-600 hover:bg-emerald-700 text-white'
+                  }`}
+                  title="Toggle Active / Inactive"
+                >
+                  {cat.status === 'ACTIVE' ? 'Set Inactive' : 'Activate Category'}
+                </button>
+
+                <button
+                  type="button"
+                  onClick={() => handleDeleteCategory(cat.id)}
+                  className="p-1.5 text-slate-400 hover:text-rose-600 hover:bg-rose-50 rounded-lg transition-colors"
+                  title="Delete category"
+                >
+                  <Trash2 className="w-4 h-4" />
+                </button>
+              </div>
+            </div>
+          ))}
+        </div>
+      </div>
+
+      {/* ── Today's Store Expenses Ledger ── */}
       <div className="bg-white rounded-2xl border border-slate-200/90 shadow-sm p-5">
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-4 border-b border-slate-100">
           <div>
@@ -1014,12 +1409,6 @@ export default function KiranaDashboardPage() {
               <ScanLine className="w-3.5 h-3.5" />
               Open Scanner (F2)
             </Link>
-            <Link
-              to="/inventory/items"
-              className="px-3 py-1.5 rounded-lg border border-slate-200 text-slate-700 hover:bg-slate-50 font-medium text-xs flex items-center gap-1 transition-colors"
-            >
-              Full Catalogue <ArrowRight className="w-3.5 h-3.5" />
-            </Link>
           </div>
         </div>
 
@@ -1105,9 +1494,7 @@ export default function KiranaDashboardPage() {
               <div>
                 <div className="flex items-center justify-between">
                   <h4 className="font-bold text-sm text-slate-900">{k.docNo || 'Invoice'}</h4>
-                  <span
-                    className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-amber-100 text-amber-700"
-                  >
+                  <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-amber-100 text-amber-700">
                     {k.status === 'PARTIALLY_PAID' ? 'PARTIAL' : 'DUE'}
                   </span>
                 </div>
@@ -1134,7 +1521,183 @@ export default function KiranaDashboardPage() {
       </div>
 
       {/* ══════════════════════════════════════════════════════════
-          MODAL 1: ADD EXPENSE (QUICK ACTION)
+          MODAL 1: ADD CATEGORY (EXACT 3 FIELDS REQUESTED BY USER)
+          1. Category Name
+          2. Category Code
+          3. Status (Active / Inactive)
+          + Example Products
+      ══════════════════════════════════════════════════════════ */}
+      {isAddCategoryOpen && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/60 backdrop-blur-xs animate-in fade-in">
+          <div className="bg-white rounded-3xl max-w-lg w-full shadow-2xl border border-slate-200 overflow-hidden">
+            {/* Modal Header */}
+            <div className="bg-gradient-to-r from-amber-600 to-amber-800 px-6 py-4 text-white flex items-center justify-between">
+              <div className="flex items-center gap-2.5">
+                <div className="w-8 h-8 rounded-xl bg-white/20 border border-white/30 flex items-center justify-center">
+                  <Layers className="w-4 h-4 text-amber-100" />
+                </div>
+                <div>
+                  <h3 className="text-base font-bold">Add Category</h3>
+                  <p className="text-xs text-amber-100">Product & Stocks / Subsection: Category</p>
+                </div>
+              </div>
+              <button
+                type="button"
+                onClick={() => setIsAddCategoryOpen(false)}
+                className="p-1 rounded-lg hover:bg-white/10 text-white/80 hover:text-white transition-colors"
+              >
+                <X className="w-5 h-5" />
+              </button>
+            </div>
+
+            {/* Quick Suggestions / Presets from User List */}
+            <div className="px-6 pt-3.5 pb-1 bg-amber-50/50 border-b border-amber-100">
+              <label className="text-[11px] font-bold text-amber-900 uppercase tracking-wider block mb-1.5">
+                Quick Category Suggestions:
+              </label>
+              <div className="flex flex-wrap gap-1.5 max-h-24 overflow-y-auto pb-2">
+                {[
+                  { name: 'Grocery & Staples', code: 'CAT-GROC', ex: 'Atta, Basmati Rice, Toor Dal, Sugar, Salt' },
+                  { name: 'Biscuits & Snacks', code: 'CAT-SNACK', ex: 'Parle-G, Good Day, Kurkure, Lays, Rusk' },
+                  { name: 'Dairy Products', code: 'CAT-DAIRY', ex: 'Amul Milk, Butter 500g, Paneer, Curd, Cheese' },
+                  { name: 'Oil & Ghee', code: 'CAT-OILS', ex: 'Fortune Sunflower Oil 1L, Mustard Oil, Amul Ghee' },
+                  { name: 'Personal Care', code: 'CAT-PCARE', ex: 'Dettol Soap 125g, Colgate, Head & Shoulders' },
+                  { name: 'Household Items', code: 'CAT-HOUSE', ex: 'Surf Excel Powder, Vim Bar, Harpic, Colin' },
+                  { name: 'Beverages', code: 'CAT-BEV', ex: 'Tata Tea, Bru Coffee, Real Juice, Coca-Cola' },
+                  { name: 'Spices & Masala', code: 'CAT-SPICE', ex: 'MDH Haldi, Everest Garam Masala, Jeera' },
+                  { name: 'Stationery', code: 'CAT-STAT', ex: 'Classmate Notebooks, Pens, Tape, Scissors' },
+                  { name: 'Frozen Foods', code: 'CAT-FROZEN', ex: 'McCain French Fries, Green Peas, Ice Cream' }
+                ].map((sug, sIdx) => (
+                  <button
+                    key={sIdx}
+                    type="button"
+                    onClick={() => setCategoryForm({
+                      name: sug.name,
+                      code: sug.code,
+                      status: 'ACTIVE',
+                      exampleProducts: sug.ex
+                    })}
+                    className="text-[11px] font-semibold px-2.5 py-1 rounded-lg bg-white hover:bg-amber-100 text-slate-800 border border-amber-200 transition-colors shadow-2xs"
+                  >
+                    + {sug.name}
+                  </button>
+                ))}
+              </div>
+            </div>
+
+            {/* Modal Body Form: Exact 3 Fields + Examples */}
+            <form onSubmit={handleSaveCategory} className="p-6 space-y-4">
+              {/* Field 1: Category Name */}
+              <div>
+                <label className="text-xs font-bold text-slate-700 block mb-1">
+                  1. Category Name *
+                </label>
+                <input
+                  type="text"
+                  required
+                  placeholder="e.g. Spices & Masala, Dairy Products, Oil & Ghee..."
+                  value={categoryForm.name}
+                  onChange={(e) => setCategoryForm({ ...categoryForm, name: e.target.value })}
+                  className="w-full px-3.5 py-2.5 text-sm rounded-xl border border-slate-300 focus:outline-none focus:ring-2 focus:ring-amber-500 font-medium"
+                />
+              </div>
+
+              {/* Field 2: Category Code */}
+              <div>
+                <div className="flex items-center justify-between mb-1">
+                  <label className="text-xs font-bold text-slate-700">
+                    2. Category Code *
+                  </label>
+                  <button
+                    type="button"
+                    onClick={handleGenerateCategoryCode}
+                    className="text-[11px] font-bold text-amber-700 hover:underline flex items-center gap-1"
+                  >
+                    <Sparkles className="w-3 h-3" /> Auto Generate Code
+                  </button>
+                </div>
+                <input
+                  type="text"
+                  required
+                  placeholder="e.g. CAT-SPICE, CAT-DAIRY, CAT-GROC..."
+                  value={categoryForm.code}
+                  onChange={(e) => setCategoryForm({ ...categoryForm, code: e.target.value.toUpperCase() })}
+                  className="w-full px-3.5 py-2.5 text-sm font-mono font-bold uppercase rounded-xl border border-slate-300 focus:outline-none focus:ring-2 focus:ring-amber-500"
+                />
+              </div>
+
+              {/* Field 3: Status (Active / Inactive) */}
+              <div>
+                <label className="text-xs font-bold text-slate-700 block mb-1">
+                  3. Status (Active / Inactive) *
+                </label>
+                <div className="grid grid-cols-2 gap-3">
+                  <button
+                    type="button"
+                    onClick={() => setCategoryForm({ ...categoryForm, status: 'ACTIVE' })}
+                    className={`p-3 rounded-xl border text-xs font-extrabold flex items-center justify-center gap-2 transition-all ${
+                      categoryForm.status === 'ACTIVE'
+                        ? 'bg-emerald-50 border-emerald-500 text-emerald-800 ring-2 ring-emerald-500/20 shadow-xs'
+                        : 'bg-white border-slate-200 text-slate-600 hover:bg-slate-50'
+                    }`}
+                  >
+                    <span className="w-2.5 h-2.5 rounded-full bg-emerald-500" />
+                    <span>Active</span>
+                  </button>
+
+                  <button
+                    type="button"
+                    onClick={() => setCategoryForm({ ...categoryForm, status: 'INACTIVE' })}
+                    className={`p-3 rounded-xl border text-xs font-extrabold flex items-center justify-center gap-2 transition-all ${
+                      categoryForm.status === 'INACTIVE'
+                        ? 'bg-rose-50 border-rose-500 text-rose-800 ring-2 ring-rose-500/20 shadow-xs'
+                        : 'bg-white border-slate-200 text-slate-600 hover:bg-slate-50'
+                    }`}
+                  >
+                    <span className="w-2.5 h-2.5 rounded-full bg-rose-500" />
+                    <span>Inactive</span>
+                  </button>
+                </div>
+              </div>
+
+              {/* Example Products */}
+              <div>
+                <label className="text-xs font-bold text-slate-700 block mb-1">
+                  Example Products
+                </label>
+                <input
+                  type="text"
+                  placeholder="e.g. Turmeric, Garam Masala, Jeera, Dhaniya Powder"
+                  value={categoryForm.exampleProducts}
+                  onChange={(e) => setCategoryForm({ ...categoryForm, exampleProducts: e.target.value })}
+                  className="w-full px-3.5 py-2 text-sm rounded-xl border border-slate-300 focus:outline-none focus:ring-2 focus:ring-amber-500"
+                />
+              </div>
+
+              {/* Modal Actions */}
+              <div className="pt-3 flex items-center justify-end gap-2 border-t border-slate-100">
+                <button
+                  type="button"
+                  onClick={() => setIsAddCategoryOpen(false)}
+                  className="px-4 py-2 text-xs font-bold text-slate-600 hover:bg-slate-100 rounded-xl transition-colors"
+                >
+                  Cancel
+                </button>
+                <button
+                  type="submit"
+                  className="px-5 py-2.5 text-xs font-extrabold bg-amber-500 hover:bg-amber-400 text-slate-950 rounded-xl shadow-md transition-all active:scale-95 flex items-center gap-1.5"
+                >
+                  <Plus className="w-4 h-4 stroke-[3]" />
+                  <span>Add Category</span>
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
+      )}
+
+      {/* ══════════════════════════════════════════════════════════
+          MODAL 2: ADD EXPENSE (QUICK ACTION)
       ══════════════════════════════════════════════════════════ */}
       {isAddExpenseOpen && (
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/60 backdrop-blur-xs animate-in fade-in">
@@ -1287,7 +1850,7 @@ export default function KiranaDashboardPage() {
       )}
 
       {/* ══════════════════════════════════════════════════════════
-          MODAL 2: ADD PRODUCT (QUICK ACTION)
+          MODAL 3: ADD PRODUCT (QUICK ACTION)
       ══════════════════════════════════════════════════════════ */}
       {isAddProductOpen && (
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/60 backdrop-blur-xs animate-in fade-in">
@@ -1360,15 +1923,11 @@ export default function KiranaDashboardPage() {
                     onChange={(e) => setProductForm({ ...productForm, category: e.target.value })}
                     className="w-full px-3 py-2 text-sm rounded-xl border border-slate-300 focus:outline-none focus:ring-2 focus:ring-emerald-500 bg-white"
                   >
-                    <option value="Flour & Grains">Flour & Grains</option>
-                    <option value="Edible Oils">Edible Oils</option>
-                    <option value="Spices & Seasoning">Spices & Seasoning</option>
-                    <option value="Dairy & Eggs">Dairy & Eggs</option>
-                    <option value="Instant Food">Instant Food</option>
-                    <option value="Detergents & Household">Detergents & Household</option>
-                    <option value="Personal Care">Personal Care</option>
-                    <option value="Rice & Pulses">Rice & Pulses</option>
-                    <option value="Snacks & Biscuits">Snacks & Biscuits</option>
+                    {categories.map((c) => (
+                      <option key={c.id} value={c.name}>
+                        {c.name}
+                      </option>
+                    ))}
                   </select>
                 </div>
 
@@ -1438,30 +1997,20 @@ export default function KiranaDashboardPage() {
               </div>
 
               {/* Modal Actions */}
-              <div className="pt-3 flex items-center justify-between border-t border-slate-100">
-                <Link
-                  to="/inventory/items/new"
+              <div className="pt-3 flex items-center justify-end gap-2 border-t border-slate-100">
+                <button
+                  type="button"
                   onClick={() => setIsAddProductOpen(false)}
-                  className="text-xs font-bold text-emerald-600 hover:underline flex items-center gap-1"
+                  className="px-4 py-2 text-xs font-bold text-slate-600 hover:bg-slate-100 rounded-xl transition-colors"
                 >
-                  <ExternalLink className="w-3.5 h-3.5" /> Full Detailed Form
-                </Link>
-
-                <div className="flex items-center gap-2">
-                  <button
-                    type="button"
-                    onClick={() => setIsAddProductOpen(false)}
-                    className="px-4 py-2 text-xs font-bold text-slate-600 hover:bg-slate-100 rounded-xl transition-colors"
-                  >
-                    Cancel
-                  </button>
-                  <button
-                    type="submit"
-                    className="px-5 py-2 text-xs font-extrabold bg-emerald-600 hover:bg-emerald-500 text-white rounded-xl shadow-md transition-all active:scale-95"
-                  >
-                    Save & Add to Shelf
-                  </button>
-                </div>
+                  Cancel
+                </button>
+                <button
+                  type="submit"
+                  className="px-5 py-2 text-xs font-extrabold bg-emerald-600 hover:bg-emerald-500 text-white rounded-xl shadow-md transition-all active:scale-95"
+                >
+                  Save Product
+                </button>
               </div>
             </form>
           </div>
