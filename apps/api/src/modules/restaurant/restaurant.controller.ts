@@ -1,10 +1,10 @@
-import { Body, Controller, Get, Headers, Param, ParseUUIDPipe, Post, Query } from '@nestjs/common';
+import { Body, Controller, Delete, Get, Headers, Param, ParseUUIDPipe, Patch, Post, Query } from '@nestjs/common';
 import { ApiBearerAuth, ApiHeader, ApiTags } from '@nestjs/swagger';
 import { CurrentPrincipal } from '../../common/auth/current-principal.decorator';
 import { RequirePermission } from '../../common/auth/require-permission.decorator';
 import { RequirePack } from '../../common/auth/require-pack.decorator';
 import type { AuthPrincipal } from '../../common/http/request-context';
-import { CreateRestaurantOrderDto, OpenTableDto, ProvisionRestaurantDto, UpdateKitchenStatusDto } from './dto/restaurant.dto';
+import { CreateRestaurantOrderDto, CreateTableDto, OpenTableDto, ProvisionRestaurantDto, UpdateKitchenStatusDto, UpdateTableDto, UpdateTableStatusDto } from './dto/restaurant.dto';
 import { RestaurantService } from './restaurant.service';
 import { AttachModifierGroupDto, CreateModifierGroupDto, MergeSessionDto, TransferTableDto, UpsertRecipeDto } from './dto/restaurant-admin.dto';
 import { CreateZReportDto } from './dto/restaurant-erp.dto';
@@ -25,8 +25,52 @@ export class RestaurantController {
 
   @Get('setup')
   @RequirePermission('orders:read')
-  setup(@CurrentPrincipal() p: AuthPrincipal, @Query('branchId', new ParseUUIDPipe()) branchId: string) {
+  setup(@CurrentPrincipal() p: AuthPrincipal, @Query('branchId') branchId?: string) {
     return this.service.setup(p.businessId!, branchId);
+  }
+
+  @Get('tables')
+  @RequirePermission('orders:read')
+  listTables(@CurrentPrincipal() p: AuthPrincipal, @Query('branchId') branchId?: string) {
+    return this.service.listTables(p.businessId!, branchId);
+  }
+
+  @Post('tables')
+  @RequirePermission('orders:update')
+  createTable(@CurrentPrincipal() p: AuthPrincipal, @Body() dto: CreateTableDto) {
+    return this.service.createTable(p.businessId!, dto);
+  }
+
+  @Patch('tables/:tableId/status')
+  @RequirePermission('orders:update')
+  updateTableStatus(
+    @CurrentPrincipal() p: AuthPrincipal,
+    @Param('tableId', new ParseUUIDPipe()) tableId: string,
+    @Body() dto: UpdateTableStatusDto,
+  ) {
+    return this.service.updateTableStatus(p.businessId!, tableId, dto.status);
+  }
+
+  @Patch('tables/:tableId')
+  @RequirePermission('orders:update')
+  updateTable(
+    @CurrentPrincipal() p: AuthPrincipal,
+    @Param('tableId', new ParseUUIDPipe()) tableId: string,
+    @Body() dto: UpdateTableDto,
+  ) {
+    return this.service.updateTable(p.businessId!, tableId, dto);
+  }
+
+  @Delete('tables/:tableId')
+  @RequirePermission('orders:update')
+  deleteTable(@CurrentPrincipal() p: AuthPrincipal, @Param('tableId', new ParseUUIDPipe()) tableId: string) {
+    return this.service.deleteTable(p.businessId!, tableId);
+  }
+
+  @Get('tables/:tableId/qr')
+  @RequirePermission('orders:read')
+  getTableQr(@CurrentPrincipal() p: AuthPrincipal, @Param('tableId', new ParseUUIDPipe()) tableId: string) {
+    return this.service.getTableQr(p.businessId!, tableId);
   }
 
   @Post('tables/:tableId/open')
@@ -56,8 +100,8 @@ export class RestaurantController {
 
   @Get('kitchen')
   @RequirePermission('orders:read')
-  kitchen(@CurrentPrincipal() p: AuthPrincipal, @Query('branchId', new ParseUUIDPipe()) branchId: string) {
-    return this.service.kitchen(p.businessId!, branchId);
+  kitchen(@CurrentPrincipal() p: AuthPrincipal, @Query('branchId') branchId?: string) {
+    return this.service.kitchen(p.businessId!, branchId || '');
   }
 
   @Post('kitchen/:ticketId/status')

@@ -7,6 +7,7 @@ const FrontDeskPage = React.lazy(() => import('./pages/FrontDeskPage.jsx'));
 const FrontDeskToday = React.lazy(() => import('./pages/FrontDeskToday.jsx'));
 const RoomsTypesPage = React.lazy(() => import('./pages/RoomsTypesPage.jsx'));
 const RatesAvailabilityPage = React.lazy(() => import('./pages/RatesAvailabilityPage.jsx'));
+const AdvanceBulkRatesPage = React.lazy(() => import('./pages/AdvanceBulkRatesPage.jsx'));
 const BookingsPage = React.lazy(() => import('./pages/BookingsPage.jsx'));
 const BookingDetailPage = React.lazy(() => import('./pages/BookingDetailPage.jsx'));
 const CheckOutFolioPage = React.lazy(() => import('./pages/CheckOutFolioPage.jsx'));
@@ -65,7 +66,7 @@ export function getHotelRoutes() {
       {/* ── 5. Rates & Availability (Existing preserved) ── */}
       <Route path="/hotel/rates-availability" element={<RatesAvailabilityPage />} />
       <Route path="/hotel/calendar" element={<Navigate to="/hotel/rates-availability" replace />} />
-      <Route path="/hotel/rates/bulk-update" element={<RatesAvailabilityPage isModalOpenInitially={true} />} />
+      <Route path="/hotel/rates/bulk-update" element={<AdvanceBulkRatesPage />} />
       <Route path="/hotel/future-bookings" element={<Navigate to="/hotel/rates-availability" replace />} />
 
       {/* ── 6. Reports & Settings (Existing preserved) ── */}
@@ -129,7 +130,11 @@ export function getHotelRoutes() {
       <Route path="/hotel/operations/shift-handover" element={<ShiftHandoverPage />} />
       <Route path="/hotel/operations/expenses" element={<HotelExpensesPage />} />
       <Route path="/hotel/operations/maintenance" element={<HotelMaintenancePage />} />
-      <Route path="/hotel/settings/staff-roles" element={<StaffRolesAuditPage />} />
+      {/* ── 6. Staff & Role Management: Staff & Manage Staff ── */}
+      <Route path="/hotel/staff" element={<StaffRolesAuditPage initialTab="staff" />} />
+      <Route path="/hotel/staff/manage" element={<StaffRolesAuditPage initialTab="manage" />} />
+      <Route path="/hotel/settings/staff-roles" element={<StaffRolesAuditPage initialTab="staff" />} />
+      <Route path="/hotel/settings/create-staff-panel" element={<StaffRolesAuditPage initialTab="staff" />} />
     </>
   );
 }

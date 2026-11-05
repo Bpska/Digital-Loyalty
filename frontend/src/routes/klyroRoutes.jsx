@@ -7,6 +7,7 @@ import FullscreenLayout from '@/shared/components/layout/FullscreenLayout';
 import AuthLayout from '@/shared/components/layout/AuthLayout';
 import { AuthGuard } from '@/app/routes/guards/AuthGuard';
 import { SetupGate } from '@/app/routes/guards/SetupGate';
+import { getCategoryLandingRoute } from '@/config/sidebarConfig';
 
 import { getAuthRoutes } from '@/modules/auth/routes';
 import { getPosStandaloneRoutes, getPosRoutes } from '@/modules/pos/routes';
@@ -28,6 +29,15 @@ const SetupWizardPage = React.lazy(() => import('@/modules/setup/pages/SetupWiza
 const LaneMapPage = React.lazy(() => import('@/modules/discovery/pages/LaneMapPage.jsx'));
 const LaneVibePage = React.lazy(() => import('@/modules/marketing/pages/LaneVibePage.jsx'));
 
+function SetupRedirect() {
+  const activeUser = (() => {
+    try { return JSON.parse(localStorage.getItem('user') || '{}'); } catch { return {}; }
+  })();
+  const cat = localStorage.getItem('klyro_business_category') || activeUser.businessCategory || 'CAFE';
+  const target = getCategoryLandingRoute(cat);
+  return <Navigate to={target} replace />;
+}
+
 export function getKlyroRoutes() {
   return (
     <>
@@ -44,7 +54,7 @@ export function getKlyroRoutes() {
 
       {/* ──────────────── 1b. FIRST-TIME SETUP (login required, no layout) ──────────────── */}
       <Route element={<AuthGuard requireBusiness><ErrorBoundary><React.Suspense fallback={null}><Outlet /></React.Suspense></ErrorBoundary></AuthGuard>}>
-        <Route path="/setup" element={<SetupWizardPage />} />
+        <Route path="/setup" element={<SetupRedirect />} />
       </Route>
 
       {/* Everything below requires finished setup (branch address + GST) */}

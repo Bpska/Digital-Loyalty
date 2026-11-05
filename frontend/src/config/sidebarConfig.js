@@ -5,6 +5,7 @@ import {
   CreditCard,
   FileText,
   Users,
+  UserPlus,
   Award,
   Ticket,
   Send,
@@ -41,7 +42,9 @@ import {
   ShieldCheck,
   DollarSign,
   Image,
-  Tag
+  Tag,
+  Gift,
+  QrCode
 } from 'lucide-react';
 
 // ── 1. CAFE BUSINESS PANEL (5 Exact Sections Requested) ──────────
@@ -69,21 +72,27 @@ export const CAFE_SIDEBAR_GROUPS = [
   },
   {
     id: 'billing',
-    title: '2. POS & Billing',
+    title: '2. POS & Billing System',
     icon: CreditCard,
     items: [
       {
-        id: 'pos-terminal',
-        label: 'Fast POS Terminal',
-        path: '/pos/terminal',
-        icon: CreditCard,
-        shortcut: 'F2',
+        id: 'billing-tables',
+        label: 'Tables',
+        path: '/pos/tables',
+        icon: UtensilsCrossed,
         permission: 'pos:access'
       },
       {
-        id: 'pos-counter',
-        label: 'Counter Billing',
-        path: '/pos/counter',
+        id: 'billing-items',
+        label: 'Items',
+        path: '/pos/items',
+        icon: ShoppingBag,
+        permission: 'pos:access'
+      },
+      {
+        id: 'billing-bill',
+        label: 'Bill',
+        path: '/pos/bill',
         icon: Receipt,
         permission: 'pos:access'
       },
@@ -146,20 +155,26 @@ export const CAFE_SIDEBAR_GROUPS = [
     ]
   },
   {
-    id: 'dining',
-    title: '4. Table & Food Plan',
+    id: 'table-management',
+    title: '4. Table Management',
     icon: UtensilsCrossed,
     items: [
       {
-        id: 'tables',
-        label: 'Tables & Floor Plan',
-        path: '/restaurant/tables',
+        id: 'create-table',
+        label: 'Create Table',
+        path: '/cafe/tables',
+        icon: PlusCircle,
+        permission: 'restaurant:tables'
+      },
+      {
+        id: 'tables-floor',
+        label: 'Table & Orders', path: '/restaurant/tables',
         icon: UtensilsCrossed,
         permission: 'restaurant:tables'
       },
       {
         id: 'live-orders',
-        label: 'Live Orders Kanban',
+        label: 'Live Orders Board',
         path: '/restaurant/live-orders',
         icon: UtensilsCrossed,
         badgeKey: 'liveOrders',
@@ -176,22 +191,29 @@ export const CAFE_SIDEBAR_GROUPS = [
     ]
   },
   {
-    id: 'settings',
-    title: '5. Configuration',
-    icon: Settings,
+    id: 'staff-roles',
+    title: '5. Staff & Roles Management',
+    icon: Shield,
     items: [
       {
-        id: 'settings-modules',
-        label: 'Business Modules',
-        path: '/settings/modules',
-        icon: Layers,
+        id: 'create-staff-panel',
+        label: 'Create Staff Panel',
+        path: '/settings/staff-panels',
+        icon: UserPlus,
         permission: 'settings:manage'
       },
       {
         id: 'settings-staff',
         label: 'Staff & Roles Matrix',
         path: '/settings/staff',
-        icon: Shield,
+        icon: Users,
+        permission: 'settings:manage'
+      },
+      {
+        id: 'settings-modules',
+        label: 'Business Modules',
+        path: '/settings/modules',
+        icon: Layers,
         permission: 'settings:manage'
       },
       {
@@ -229,20 +251,26 @@ export const RESTAURANT_SIDEBAR_GROUPS = [
     ]
   },
   {
-    id: 'dining',
-    title: '1. Dining & Floor Plan',
+    id: 'table-management',
+    title: '1. Table Management',
     icon: UtensilsCrossed,
     items: [
       {
-        id: 'tables',
-        label: 'Tables & Floor Plan',
-        path: '/restaurant/tables',
+        id: 'create-table',
+        label: 'Create Table',
+        path: '/cafe/tables',
+        icon: PlusCircle,
+        permission: 'restaurant:tables'
+      },
+      {
+        id: 'tables-floor',
+        label: 'Table & Orders', path: '/restaurant/tables',
         icon: UtensilsCrossed,
         permission: 'restaurant:tables'
       },
       {
         id: 'live-orders',
-        label: 'Live Orders Kanban',
+        label: 'Live Orders Board',
         path: '/restaurant/live-orders',
         icon: UtensilsCrossed,
         badgeKey: 'liveOrders',
@@ -264,17 +292,23 @@ export const RESTAURANT_SIDEBAR_GROUPS = [
     icon: CreditCard,
     items: [
       {
-        id: 'pos-terminal',
-        label: 'Fast Terminal POS',
-        path: '/pos/terminal',
-        icon: CreditCard,
-        shortcut: 'F2',
+        id: 'billing-tables',
+        label: 'Tables',
+        path: '/pos/tables',
+        icon: UtensilsCrossed,
         permission: 'pos:access'
       },
       {
-        id: 'pos-counter',
-        label: 'Counter Billing',
-        path: '/pos/counter',
+        id: 'billing-items',
+        label: 'Items',
+        path: '/pos/items',
+        icon: ShoppingBag,
+        permission: 'pos:access'
+      },
+      {
+        id: 'billing-bill',
+        label: 'Bill',
+        path: '/pos/bill',
         icon: Receipt,
         permission: 'pos:access'
       },
@@ -365,22 +399,29 @@ export const RESTAURANT_SIDEBAR_GROUPS = [
     ]
   },
   {
-    id: 'settings',
-    title: '5. Configuration & Operations',
-    icon: Settings,
+    id: 'staff-roles',
+    title: '5. Staff & Roles Management',
+    icon: Shield,
     items: [
       {
-        id: 'settings-modules',
-        label: 'Business Modules',
-        path: '/settings/modules',
-        icon: Layers,
+        id: 'create-staff-panel',
+        label: 'Create Staff Panel',
+        path: '/settings/staff-panels',
+        icon: UserPlus,
         permission: 'settings:manage'
       },
       {
         id: 'settings-staff',
         label: 'Captain & Chef Roles',
         path: '/settings/staff',
-        icon: Shield,
+        icon: Users,
+        permission: 'settings:manage'
+      },
+      {
+        id: 'settings-modules',
+        label: 'Business Modules',
+        path: '/settings/modules',
+        icon: Layers,
         permission: 'settings:manage'
       },
       {
@@ -404,8 +445,43 @@ export const RESTAURANT_SIDEBAR_GROUPS = [
 // ── 3. HOTEL PMS BUSINESS PANEL (6 Exact Sections Requested) ──────────
 export const HOTEL_SIDEBAR_GROUPS = [
   {
+    id: 'rooms-inventory',
+    title: '1. Rooms',
+    icon: BedDouble,
+    items: [
+      {
+        id: 'hotel-rooms',
+        label: 'Add & Manage Rooms',
+        path: '/hotel/rooms-types?tab=rooms',
+        icon: PlusCircle,
+        permission: 'hotel:manage'
+      },
+      {
+        id: 'hotel-types',
+        label: 'Room Types & Amenities',
+        path: '/hotel/rooms-types?tab=types',
+        icon: Layers,
+        permission: 'hotel:manage'
+      },
+      {
+        id: 'hotel-housekeeping',
+        label: 'Housekeeping Board',
+        path: '/hotel/housekeeping',
+        icon: Sparkles,
+        permission: 'hotel:housekeeping'
+      },
+      {
+        id: 'hotel-maintenance',
+        label: 'Maintenance & OOO',
+        path: '/hotel/operations/maintenance',
+        icon: Wrench,
+        permission: 'hotel:maintenance'
+      }
+    ]
+  },
+  {
     id: 'front-office',
-    title: '1. Front Office',
+    title: '2. Front Office',
     icon: Hotel,
     items: [
       {
@@ -467,41 +543,13 @@ export const HOTEL_SIDEBAR_GROUPS = [
         path: '/hotel/kyc-compliance',
         icon: ShieldCheck,
         permission: 'hotel:kyc'
-      }
-    ]
-  },
-  {
-    id: 'rooms-inventory',
-    title: '2. Rooms',
-    icon: BedDouble,
-    items: [
-      {
-        id: 'hotel-rooms',
-        label: 'Add & Manage Rooms',
-        path: '/hotel/rooms-types',
-        icon: PlusCircle,
-        permission: 'hotel:manage'
       },
       {
-        id: 'hotel-types',
-        label: 'Room Types & Amenities',
-        path: '/hotel/rooms-types?tab=types',
-        icon: Layers,
-        permission: 'hotel:manage'
-      },
-      {
-        id: 'hotel-housekeeping',
-        label: 'Housekeeping Board',
-        path: '/hotel/housekeeping',
+        id: 'hotel-reviews',
+        label: 'Guest Reviews & Feedback',
+        path: '/hotel/reviews',
         icon: Sparkles,
-        permission: 'hotel:housekeeping'
-      },
-      {
-        id: 'hotel-maintenance',
-        label: 'Maintenance & OOO',
-        path: '/hotel/operations/maintenance',
-        icon: Wrench,
-        permission: 'hotel:maintenance'
+        permission: 'hotel:reviews'
       }
     ]
   },
@@ -511,17 +559,17 @@ export const HOTEL_SIDEBAR_GROUPS = [
     icon: TrendingUp,
     items: [
       {
-        id: 'hotel-rates',
-        label: 'Rates & Availability Calendar',
-        path: '/hotel/rates-availability',
-        icon: CalendarDays,
-        permission: 'hotel:rates'
-      },
-      {
         id: 'hotel-bulk-rates',
         label: 'Advance / Bulk Rates Update',
         path: '/hotel/rates/bulk-update',
         icon: Sliders,
+        permission: 'hotel:rates'
+      },
+      {
+        id: 'hotel-rates',
+        label: 'Rates & Availability Calendar',
+        path: '/hotel/rates-availability',
+        icon: CalendarDays,
         permission: 'hotel:rates'
       },
       {
@@ -555,30 +603,44 @@ export const HOTEL_SIDEBAR_GROUPS = [
     ]
   },
   {
-    id: 'guests-loyalty',
-    title: '4. Guests',
-    icon: Users,
+    id: 'loyalty',
+    title: '4. Loyalty',
+    icon: Award,
     items: [
       {
-        id: 'customers-dir',
-        label: 'Guest Directory',
-        path: '/customers',
-        icon: Users,
-        permission: 'customers:view'
+        id: 'loyalty-settings',
+        label: 'Loyalty Program & Points Config',
+        path: '/loyalty/settings',
+        icon: Sparkles,
+        permission: 'loyalty:manage'
       },
       {
         id: 'customers-loyalty',
-        label: 'VIP Guest Loyalty Tiers',
+        label: 'VIP Members & Points Ledger',
         path: '/customers/loyalty',
         icon: Award,
         permission: 'customers:view'
       },
       {
-        id: 'loyalty-settings',
-        label: 'Loyalty Rewards Config',
-        path: '/loyalty/settings',
+        id: 'loyalty-rewards',
+        label: 'Rewards Catalogue & Perks',
+        path: '/loyalty/rewards',
+        icon: Gift,
+        permission: 'loyalty:view'
+      },
+      {
+        id: 'loyalty-coupons',
+        label: 'Offers & Promo Codes',
+        path: '/loyalty/coupons',
         icon: Ticket,
-        permission: 'loyalty:manage'
+        permission: 'loyalty:view'
+      },
+      {
+        id: 'loyalty-checkins',
+        label: 'QR Code Poster & Scanner',
+        path: '/loyalty/checkins',
+        icon: QrCode,
+        permission: 'loyalty:view'
       },
       {
         id: 'lane-vibe',
@@ -668,35 +730,21 @@ export const HOTEL_SIDEBAR_GROUPS = [
   },
   {
     id: 'hotel-config',
-    title: '6. Configuration',
-    icon: Settings,
+    title: '6. Staff & Role Management',
+    icon: ShieldCheck,
     items: [
       {
-        id: 'hotel-settings',
-        label: 'Property Settings & Policies',
-        path: '/hotel/settings',
-        icon: Building2,
-        permission: 'hotel:manage'
-      },
-      {
-        id: 'hotel-staff-roles',
-        label: 'Staff Roles & Permission Matrix',
-        path: '/hotel/settings/staff-roles',
-        icon: ShieldCheck,
+        id: 'hotel-staff',
+        label: 'Staff',
+        path: '/hotel/staff',
+        icon: UserPlus,
         permission: 'settings:manage'
       },
       {
-        id: 'settings-staff',
-        label: 'Staff Directory',
-        path: '/settings/staff',
-        icon: Shield,
-        permission: 'settings:manage'
-      },
-      {
-        id: 'settings-modules',
-        label: 'Business Modules',
-        path: '/settings/modules',
-        icon: Layers,
+        id: 'hotel-manage-staff',
+        label: 'Manage Staff',
+        path: '/hotel/staff/manage',
+        icon: Users,
         permission: 'settings:manage'
       }
     ]
@@ -1856,7 +1904,7 @@ export function getCategoryLandingRoute(category = 'CAFE') {
   }
 
   if (norm === 'HOTEL' || norm.includes('HOTEL') || norm.includes('RESORT') || norm.includes('LODGE')) {
-    return '/hotel/dashboard';
+    return '/hotel/rooms-types?tab=types';
   }
   if (norm === 'RESTAURANT' || norm.includes('REST') || norm.includes('DINE') || norm.includes('FNB') || norm.includes('BAR')) {
     return '/restaurant/dashboard';
@@ -1870,6 +1918,65 @@ export function getCategoryLandingRoute(category = 'CAFE') {
 
   // Default for CAFE
   return '/inventory/categories';
+}
+
+/**
+ * Resolves the primary landing route for a staff member based on their permitted sections.
+ * Guarantees that staff NEVER land on the owner's executive dashboard unless explicitly permitted.
+ */
+export function getStaffPrimaryRoute(staff, defaultFallback = '/pos/counter') {
+  if (!staff || !Array.isArray(staff.allowedSections) || staff.allowedSections.length === 0) {
+    return defaultFallback;
+  }
+  const allowed = staff.allowedSections;
+
+  const SECTION_ROUTES = {
+    'pos-counter': '/pos/counter',
+    'hotel-payments': '/hotel/payments',
+    'invoices': '/billing/invoices',
+    'hotel-shift-handover': '/hotel/operations/shift-handover',
+    'hotel-today': '/hotel/front-desk/today',
+    'hotel-frontdesk': '/hotel/front-desk',
+    'hotel-bookings': '/hotel/bookings',
+    'hotel-housekeeping': '/hotel/housekeeping',
+    'hotel-rooms': '/hotel/rooms-types?tab=rooms',
+    'hotel-types': '/hotel/rooms-types?tab=types',
+    'hotel-maintenance': '/hotel/operations/maintenance',
+    'hotel-bulk-rates': '/hotel/rates/bulk-update',
+    'hotel-rates': '/hotel/rates-availability',
+    'hotel-promotions': '/hotel/promotions',
+    'hotel-restrictions': '/hotel/restrictions',
+    'hotel-inbox': '/hotel/inbox',
+    'hotel-kyc-police': '/hotel/kyc-compliance',
+    'hotel-night-audit': '/hotel/operations/night-audit',
+    'hotel-payouts': '/hotel/payouts',
+    'hotel-disputes': '/hotel/disputes',
+    'hotel-expenses': '/hotel/operations/expenses',
+    'hotel-storefront': '/hotel/storefront',
+    'hotel-extra-pax': '/hotel/hourly-stays',
+    'customers-dir': '/customers',
+    'customers-loyalty': '/customers/loyalty',
+    'loyalty-settings': '/loyalty/settings',
+    'hotel-reviews': '/hotel/reviews',
+    'billing': '/pos/tables',
+    'table-management': '/restaurant/kds',
+    'inventory': '/inventory/categories',
+    'loyalty': '/customers',
+    'hotel-dashboard': '/hotel/dashboard'
+  };
+
+  // Find the first operational section granted to staff (avoiding hotel-dashboard unless it's the only one)
+  for (const [key, route] of Object.entries(SECTION_ROUTES)) {
+    if (key !== 'hotel-dashboard' && allowed.includes(key)) {
+      return route;
+    }
+  }
+
+  if (allowed.includes('hotel-dashboard')) {
+    return '/hotel/dashboard';
+  }
+
+  return defaultFallback;
 }
 
 // Default export for backwards compatibility

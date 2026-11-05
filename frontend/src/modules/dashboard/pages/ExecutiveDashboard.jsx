@@ -36,6 +36,7 @@ import {
   Bar
 } from 'recharts';
 import { KeyHint } from '@/shared/components/ui/KeyHint';
+import { getStaffPrimaryRoute } from '@/config/sidebarConfig';
 import { dashboardApi } from '@/modules/dashboard/api/dashboardApi';
 
 export default function ExecutiveDashboard() {
