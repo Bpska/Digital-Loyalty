@@ -284,6 +284,9 @@ export default function LoginPage() {
     try {
       setRole('OWNER');
       localStorage.removeItem('heylane_active_staff_panel');
+      if (pendingOwnerData?.businessCategory) {
+        localStorage.setItem('klyro_business_category', pendingOwnerData.businessCategory);
+      }
       window.dispatchEvent(new Event('heylane_staff_panel_changed'));
       window.dispatchEvent(new Event('storage'));
 
@@ -418,7 +421,14 @@ export default function LoginPage() {
           useAuthStore.setState({ user: authUser, accessToken: 'mock-owner-token' });
         }
 
-        const activeCat = (authUser?.businessCategory || authUser?.business?.category || 'CAFE').toUpperCase();
+        const activeCat = (
+          authUser?.businessCategory ||
+          authUser?.business?.category ||
+          authUser?.memberships?.[0]?.business?.category ||
+          (typeof window !== 'undefined' ? localStorage.getItem('klyro_business_category') : null) ||
+          'CAFE'
+        ).toUpperCase();
+        localStorage.setItem('klyro_business_category', activeCat);
         const landingRoute = getCategoryLandingRoute(activeCat);
 
         // 2. Check if sub-staff panels actually exist for THIS specific business
@@ -495,7 +505,14 @@ export default function LoginPage() {
           useAuthStore.setState({ user: authUser, accessToken: 'mock-owner-token' });
         }
 
-        const activeCat = (authUser?.businessCategory || authUser?.business?.category || 'CAFE').toUpperCase();
+        const activeCat = (
+          authUser?.businessCategory ||
+          authUser?.business?.category ||
+          authUser?.memberships?.[0]?.business?.category ||
+          (typeof window !== 'undefined' ? localStorage.getItem('klyro_business_category') : null) ||
+          'CAFE'
+        ).toUpperCase();
+        localStorage.setItem('klyro_business_category', activeCat);
         const landingRoute = getCategoryLandingRoute(activeCat);
 
         const businessStaff = getStaffPanelsForBusiness(
@@ -856,6 +873,55 @@ export default function LoginPage() {
                     <span>{loading ? 'Signing in...' : 'Sign In'}</span>
                     <ArrowRight className="w-4 h-4" />
                   </button>
+
+                  {/* 1-Click Demo Industry Switcher */}
+                  <div className="pt-3 border-t border-slate-100">
+                    <p className="text-[11px] font-bold text-slate-400 uppercase tracking-wider mb-2 text-center">
+                      Quick Demo Industry Logins
+                    </p>
+                    <div className="grid grid-cols-2 gap-1.5 text-[11px]">
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setEmail('owner@kirana.com');
+                          setPassword('kirana123');
+                        }}
+                        className="p-2 rounded-xl border border-blue-200 bg-blue-50/60 hover:bg-blue-100 text-blue-900 font-bold flex items-center gap-1.5 transition-all"
+                      >
+                        <span>🛒 Kirana Store</span>
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setEmail('owner@hotel.com');
+                          setPassword('hotel123');
+                        }}
+                        className="p-2 rounded-xl border border-amber-200 bg-amber-50/60 hover:bg-amber-100 text-amber-900 font-bold flex items-center gap-1.5 transition-all"
+                      >
+                        <span>🏨 Hotel PMS</span>
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setEmail('owner@restaurant.com');
+                          setPassword('rest123');
+                        }}
+                        className="p-2 rounded-xl border border-rose-200 bg-rose-50/60 hover:bg-rose-100 text-rose-900 font-bold flex items-center gap-1.5 transition-all"
+                      >
+                        <span>🍽️ Restaurant</span>
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setEmail('owner@pharmacy.com');
+                          setPassword('pharm123');
+                        }}
+                        className="p-2 rounded-xl border border-emerald-200 bg-emerald-50/60 hover:bg-emerald-100 text-emerald-900 font-bold flex items-center gap-1.5 transition-all"
+                      >
+                        <span>💊 Pharmacy</span>
+                      </button>
+                    </div>
+                  </div>
                 </form>
               )}
             </>
