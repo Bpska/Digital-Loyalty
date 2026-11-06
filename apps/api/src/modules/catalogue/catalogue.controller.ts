@@ -1,3 +1,4 @@
+import { CategoryDto } from './dto/category.dto';
 import { Body, Controller, Delete, Get, Param, ParseUUIDPipe, Post, Put, Query } from '@nestjs/common';
 import { ApiBearerAuth, ApiTags } from '@nestjs/swagger';
 import { ItemKind } from '@prisma/client';
@@ -32,7 +33,7 @@ export class CatalogueController {
       search?.trim(),
       kind,
       categoryId,
-      isActive === undefined ? true : isActive === 'true',
+      isActive === 'all' ? 'all' : isActive === undefined ? true : isActive === 'true',
     );
   }
 
@@ -44,14 +45,14 @@ export class CatalogueController {
 
   @Get('categories')
   @RequirePermission('catalogue:read')
-  listCategories(@CurrentPrincipal() p: AuthPrincipal) {
-    return this.service.listCategories(p.businessId!);
+  listCategories(@CurrentPrincipal() p: AuthPrincipal, @Query('includeInactive') includeInactive?: string) {
+    return this.service.listCategories(p.businessId!, includeInactive === 'true');
   }
 
   @Post('categories')
   @RequirePermission('catalogue:manage')
-  createCategory(@CurrentPrincipal() p: AuthPrincipal, @Body() body: { name: string; parentId?: string }) {
-    return this.service.createCategory(p.businessId!, body.name, body.parentId);
+  createCategory(@CurrentPrincipal() p: AuthPrincipal, @Body() body: CategoryDto) {
+    return this.service.createCategory(p.businessId!, body.name, body.parentId ?? undefined, body);
   }
 
   @Put('categories/:id')
@@ -59,9 +60,9 @@ export class CatalogueController {
   updateCategory(
     @CurrentPrincipal() p: AuthPrincipal,
     @Param('id', ParseUUIDPipe) id: string,
-    @Body() body: { name: string; parentId?: string | null },
+    @Body() body: CategoryDto,
   ) {
-    return this.service.updateCategory(p.businessId!, id, body.name, body.parentId);
+    return this.service.updateCategory(p.businessId!, id, body.name, body.parentId, body);
   }
 
   @Delete('categories/:id')

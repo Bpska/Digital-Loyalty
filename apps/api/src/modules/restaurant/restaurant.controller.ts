@@ -100,8 +100,8 @@ export class RestaurantController {
 
   @Get('kitchen')
   @RequirePermission('orders:read')
-  kitchen(@CurrentPrincipal() p: AuthPrincipal, @Query('branchId') branchId?: string) {
-    return this.service.kitchen(p.businessId!, branchId || '');
+  kitchen(@CurrentPrincipal() p: AuthPrincipal, @Query('branchId') branchId?: string, @Query('includeCompleted') includeCompleted?: string) {
+    return this.service.kitchen(p.businessId!, branchId || '', includeCompleted === 'true');
   }
 
   @Post('kitchen/:ticketId/status')

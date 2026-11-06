@@ -56,6 +56,8 @@ export class BranchesService {
           id: uuidv7(), businessId, name: dto.name.trim(), code: dto.code.trim().toUpperCase(),
           addressLine1: dto.addressLine1.trim(), city: dto.city.trim(), state: dto.state.trim(),
           postalCode: dto.postalCode.trim(),
+          ...(dto.latitude === undefined ? {} : { latitude: dto.latitude }),
+          ...(dto.longitude === undefined ? {} : { longitude: dto.longitude }),
           ...(dto.addressLine2 === undefined ? {} : { addressLine2: dto.addressLine2.trim() }),
           ...(dto.phone === undefined ? {} : { phone: dto.phone }),
           ...(dto.geofenceRadiusMeters === undefined ? {} : { geofenceRadiusMeters: dto.geofenceRadiusMeters }),

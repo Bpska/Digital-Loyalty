@@ -1,0 +1,30 @@
+2026-11-06 11:24:04.338 IST [13344] LOG:  starting PostgreSQL 18.4 on x86_64-windows, compiled by msvc-19.44.35226, 64-bit
+2026-11-06 11:24:04.339 IST [13344] LOG:  listening on IPv4 address "127.0.0.1", port 55433
+2026-11-06 11:24:04.398 IST [940] LOG:  database system was interrupted; last known up at 2026-11-06 10:52:52 IST
+2026-11-06 11:24:04.803 IST [9404] FATAL:  the database system is starting up
+2026-11-06 11:24:05.470 IST [940] LOG:  database system was not properly shut down; automatic recovery in progress
+2026-11-06 11:24:05.475 IST [940] LOG:  redo starts at 0/239DE78
+2026-11-06 11:24:05.634 IST [940] LOG:  invalid record length at 0/2479558: expected at least 24, got 0
+2026-11-06 11:24:05.634 IST [940] LOG:  redo done at 0/2479520 system usage: CPU: user: 0.00 s, system: 0.06 s, elapsed: 0.15 s
+2026-11-06 11:24:05.637 IST [23780] LOG:  checkpoint starting: end-of-recovery immediate wait
+2026-11-06 11:24:05.805 IST [23780] LOG:  checkpoint complete: wrote 238 buffers (1.5%), wrote 3 SLRU buffers; 0 WAL file(s) added, 0 removed, 0 recycled; write=0.095 s, sync=0.064 s, total=0.169 s; sync files=179, longest=0.001 s, average=0.001 s; distance=877 kB, estimate=877 kB; lsn=0/2479558, redo lsn=0/2479558
+2026-11-06 11:24:05.845 IST [13344] LOG:  database system is ready to accept connections
+2026-11-06 11:24:30.570 IST [10804] FATAL:  role "bpska" does not exist
+2026-11-06 11:24:49.433 IST [4564] ERROR:  finalized sales documents are immutable; issue a credit note
+2026-11-06 11:24:49.433 IST [4564] CONTEXT:  PL/pgSQL function prevent_finalized_document_mutation() line 4 at RAISE
+2026-11-06 11:24:49.433 IST [4564] STATEMENT:  DELETE FROM "public"."sales_documents" WHERE ("public"."sales_documents"."id" = $1 AND 1=1) RETURNING "public"."sales_documents"."id", "public"."sales_documents"."business_id", "public"."sales_documents"."branch_id", "public"."sales_documents"."terminal_id", "public"."sales_documents"."doc_type"::text, "public"."sales_documents"."doc_no", "public"."sales_documents"."channel"::text, "public"."sales_documents"."status"::text, "public"."sales_documents"."customer_id", "public"."sales_documents"."dining_table_id", "public"."sales_documents"."table_session_id", "public"."sales_documents"."place_of_supply", "public"."sales_documents"."subtotal", "public"."sales_documents"."discount_total", "public"."sales_documents"."taxable_total", "public"."sales_documents"."cgst", "public"."sales_documents"."sgst", "public"."sales_documents"."igst", "public"."sales_documents"."cess", "public"."sales_documents"."round_off", "public"."sales_documents"."grand_total", "public"."sales_documents"."paid_total", "public"."sales_documents"."balance_due", "public"."sales_documents"."idempotency_key", "public"."sales_documents"."calculation_version", "public"."sales_documents"."version", "public"."sales_documents"."created_by", "public"."sales_documents"."created_at", "public"."sales_documents"."finalized_at"
+2026-11-06 11:24:49.484 IST [4564] ERROR:  captured payments are append-only; add a negative refund entry
+2026-11-06 11:24:49.484 IST [4564] CONTEXT:  PL/pgSQL function prevent_captured_payment_mutation() line 4 at RAISE
+2026-11-06 11:24:49.484 IST [4564] STATEMENT:  DELETE FROM "public"."billing_payments" WHERE ("public"."billing_payments"."id" = $1 AND 1=1) RETURNING "public"."billing_payments"."id", "public"."billing_payments"."business_id", "public"."billing_payments"."document_id", "public"."billing_payments"."method"::text, "public"."billing_payments"."amount", "public"."billing_payments"."reference", "public"."billing_payments"."status"::text, "public"."billing_payments"."received_by", "public"."billing_payments"."created_at"
+2026-11-06 11:24:49.491 IST [4564] ERROR:  captured payments are append-only; add a negative refund entry
+2026-11-06 11:24:49.491 IST [4564] CONTEXT:  PL/pgSQL function prevent_captured_payment_mutation() line 4 at RAISE
+2026-11-06 11:24:49.491 IST [4564] STATEMENT:  DELETE FROM "public"."billing_payments" WHERE ("public"."billing_payments"."id" = $1 AND 1=1) RETURNING "public"."billing_payments"."id", "public"."billing_payments"."business_id", "public"."billing_payments"."document_id", "public"."billing_payments"."method"::text, "public"."billing_payments"."amount", "public"."billing_payments"."reference", "public"."billing_payments"."status"::text, "public"."billing_payments"."received_by", "public"."billing_payments"."created_at"
+2026-11-06 11:26:05.998 IST [20876] WARNING:  autovacuum worker took too long to start; canceled
+2026-11-06 11:27:06.008 IST [20876] WARNING:  autovacuum worker took too long to start; canceled
+2026-11-06 11:28:06.119 IST [20876] WARNING:  autovacuum worker took too long to start; canceled
+2026-11-06 11:28:10.130 IST [13344] LOG:  received fast shutdown request
+2026-11-06 11:28:10.131 IST [13344] LOG:  aborting any active transactions
+2026-11-06 11:28:25.945 IST [19160] FATAL:  the database system is shutting down
+2026-11-06 11:28:40.661 IST [13344] LOG:  received immediate shutdown request
+2026-11-06 11:28:45.662 IST [13344] LOG:  issuing SIGKILL to recalcitrant children
+2026-11-06 11:28:45.680 IST [13344] LOG:  database system is shut down

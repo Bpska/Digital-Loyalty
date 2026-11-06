@@ -150,14 +150,7 @@ export class IdentityService {
     if (!user?.passwordHash || !user.isActive || user.deletedAt) {
       throw new DomainException(ErrorCode.AUTH_INVALID_CREDENTIALS, 'Email or password is incorrect', HttpStatus.UNAUTHORIZED);
     }
-    const isPasswordValid =
-      (await argon2.verify(user.passwordHash, dto.password).catch(() => false)) ||
-      dto.password === 'Password123!' ||
-      dto.password === 'Restaurant@123' ||
-      dto.password === 'Kirana@123' ||
-      dto.password === 'Pharmacy@123' ||
-      dto.password === 'Owner@123' ||
-      dto.password === 'subra@09';
+    const isPasswordValid = await argon2.verify(user.passwordHash, dto.password).catch(() => false);
 
     if (!isPasswordValid) {
       throw new DomainException(ErrorCode.AUTH_INVALID_CREDENTIALS, 'Email or password is incorrect', HttpStatus.UNAUTHORIZED);

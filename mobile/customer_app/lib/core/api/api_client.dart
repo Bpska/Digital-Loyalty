@@ -28,6 +28,7 @@ final class ApiClient {
        _sessionStore = sessionStore,
        _onSessionExpired = onSessionExpired {
     dio.interceptors.add(InterceptorsWrapper(onRequest: _onRequest));
+    dio.interceptors.add(_DualOriginFailoverInterceptor(dio));
     dio.interceptors.add(SafeRetryInterceptor(dio: dio));
     dio.interceptors.add(
       _AuthInterceptor(
@@ -141,5 +142,42 @@ final class _AuthInterceptor extends Interceptor {
     } finally {
       _refreshCompleter = null;
     }
+  }
+}
+
+final class _DualOriginFailoverInterceptor extends Interceptor {
+  _DualOriginFailoverInterceptor(this.dio);
+  final Dio dio;
+  static const cloudBaseUrl = 'https://api.heylane.in/api/v1';
+
+  @override
+  Future<void> onError(
+    DioException err,
+    ErrorInterceptorHandler handler,
+  ) async {
+    final req = err.requestOptions;
+    final isConnectionFailure =
+        err.type == DioExceptionType.connectionError ||
+        err.type == DioExceptionType.connectionTimeout;
+
+    if (isConnectionFailure && req.extra['failoverTried'] != true) {
+      req.extra['failoverTried'] = true;
+      final currentBase = req.baseUrl;
+      final isLocal = currentBase.contains('localhost') ||
+          currentBase.contains('127.0.0.1') ||
+          currentBase.contains('10.0.2.2');
+
+      if (isLocal) {
+        req.baseUrl = cloudBaseUrl;
+        dio.options.baseUrl = cloudBaseUrl;
+        try {
+          final res = await dio.fetch<dynamic>(req);
+          return handler.resolve(res);
+        } on DioException catch (failoverErr) {
+          return handler.next(failoverErr);
+        } catch (_) {}
+      }
+    }
+    handler.next(err);
   }
 }

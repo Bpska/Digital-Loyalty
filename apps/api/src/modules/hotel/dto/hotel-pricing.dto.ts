@@ -45,3 +45,16 @@ export class CreateTaxSlabDto {
   @ApiProperty() @IsDateString() effectiveFrom!: string;
   @ApiPropertyOptional() @IsOptional() @IsDateString() effectiveTo?: string;
 }
+
+export class PublicBookHotelDto {
+  @ApiProperty() @IsString() guestName!: string;
+  @ApiProperty() @IsString() guestPhone!: string;
+  @ApiPropertyOptional() @IsOptional() @IsString() guestEmail?: string;
+  @ApiProperty() @IsDateString() checkIn!: string;
+  @ApiProperty() @IsDateString() checkOut!: string;
+  @ApiPropertyOptional() @IsOptional() @IsString() roomTypeId?: string;
+  @ApiPropertyOptional() @IsOptional() @IsString() ratePlanId?: string;
+  @ApiPropertyOptional() @IsOptional() @IsInt() @Min(1) adults?: number;
+  @ApiPropertyOptional() @IsOptional() @IsNumber() tariff?: number;
+  @ApiPropertyOptional() @IsOptional() @IsString() specialRequests?: string;
+}

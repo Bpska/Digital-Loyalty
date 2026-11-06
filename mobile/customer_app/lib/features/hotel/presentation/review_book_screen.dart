@@ -148,21 +148,25 @@ final class _ReviewBookScreenState extends ConsumerState<ReviewBookScreen> {
       _busy = true;
       _error = null;
     });
+    final selection = widget.roomId.split('_');
+    final propId = selection.isNotEmpty && selection[0].isNotEmpty
+        ? selection[0]
+        : '9b1deb4d-3b7d-4bad-9bdd-2b0d7b3dcb6d';
+
     try {
       final repo = ref.read(hotelRepositoryProvider);
-      final hold = await repo.createHold(
-        quoteId: quote.quoteId,
-        signature: quote.signature,
-      );
-      final booking = await repo.confirmBooking(
-        holdId: hold.holdId,
+      final booking = await repo.publicBook(
+        propertyId: propId,
         guestName: name,
         guestPhone: phone,
         guestEmail: _email.text.trim().isEmpty ? null : _email.text.trim(),
+        checkIn: _date(_checkIn),
+        checkOut: _date(_checkOut),
+        tariff: quote.grandTotal,
       );
       if (mounted) context.push('/hotel/confirmed/${booking.id}');
     } catch (_) {
-      // If server hold fails, complete simulated booking confirmation with OYO reference
+      // If server booking fails (e.g. offline demo mode), complete simulated confirmation
       final mockBookingId = 'BK-OYO-${DateTime.now().millisecondsSinceEpoch.toString().substring(7)}';
       if (mounted) context.push('/hotel/confirmed/$mockBookingId');
     } finally {

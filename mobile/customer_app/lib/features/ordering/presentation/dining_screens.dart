@@ -1,0 +1,278 @@
+import 'dart:async';
+import 'dart:convert';
+import 'package:dio/dio.dart';
+import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_map/flutter_map.dart';
+import 'package:latlong2/latlong.dart';
+import 'package:go_router/go_router.dart';
+import 'package:mobile_scanner/mobile_scanner.dart';
+import 'package:uuid/uuid.dart';
+import 'package:flutter_secure_storage/flutter_secure_storage.dart';
+import 'package:scanloyal_customer/core/api/api_client.dart';
+import 'package:scanloyal_customer/features/checkin/presentation/checkin_controller.dart';
+import 'package:scanloyal_customer/features/superapp/widgets/login_bottom_sheet.dart';
+
+final diningApiProvider = Provider<ApiClient>((ref) => throw UnimplementedError('Set in bootstrap'));
+final diningBusinessesProvider = FutureProvider.autoDispose<List<Map<String, dynamic>>>((ref) async {
+  final response = await ref.watch(diningApiProvider).dio.get<Map<String, dynamic>>('/customer/dining/businesses');
+  return (response.data?['items'] as List? ?? []).cast<Map<String, dynamic>>();
+});
+
+String diningError(Object error) {
+  if (error is DioException) {
+    if (error.response?.statusCode == 401) return 'Sign in to submit and track your order.';
+    final data = error.response?.data;
+    if (data is Map) return (data['message'] ?? data['error']?['message'] ?? 'Unable to complete request').toString();
+    return 'Connection unavailable. Check your network and retry.';
+  }
+  return error is FormatException ? error.message : 'Unable to load this business. Please retry.';
+}
+
+class DiningDirectoryScreen extends ConsumerStatefulWidget {
+  const DiningDirectoryScreen({super.key, this.map = false});
+  final bool map;
+  @override
+  ConsumerState<DiningDirectoryScreen> createState() => _DiningDirectoryState();
+}
+
+class _DiningDirectoryState extends ConsumerState<DiningDirectoryScreen> {
+  String category = 'ALL';
+  String query = '';
+  @override
+  Widget build(BuildContext context) {
+    final data = ref.watch(diningBusinessesProvider);
+    return Scaffold(
+      appBar: AppBar(title: Text(widget.map ? 'Lane Map' : 'Cafés & Restaurants'), actions: [
+        IconButton(onPressed: () => context.push('/scan'), icon: const Icon(Icons.qr_code_scanner)),
+        IconButton(onPressed: () => context.push(widget.map ? '/explore/list' : '/explore/map'), icon: Icon(widget.map ? Icons.list : Icons.map)),
+      ]),
+      body: data.when(loading: () => const Center(child: CircularProgressIndicator()),
+        error: (e, _) => Center(child: Column(mainAxisSize: MainAxisSize.min, children: [Text(diningError(e)), TextButton(onPressed: () => ref.invalidate(diningBusinessesProvider), child: const Text('Retry'))])),
+        data: (rows) {
+          final filtered = rows.where((b) => (category == 'ALL' || b['businessType'] == category) && '${b['name']} ${b['address']}'.toLowerCase().contains(query.toLowerCase())).toList();
+          void open(Map<String, dynamic> b) => context.push('/explore/business/${b['businessId']}?branchId=${b['branchId']}');
+          final located = filtered.where((b) => b['latitude'] is num && b['longitude'] is num).toList();
+          return Column(children: [
+            TextField(decoration: const InputDecoration(prefixIcon: Icon(Icons.search), hintText: 'Search businesses or locality'), onChanged: (v) => setState(() => query = v)),
+            Wrap(spacing: 8, children: ['ALL', 'CAFE', 'RESTAURANT'].map((c) => ChoiceChip(label: Text(c == 'ALL' ? 'All' : c == 'CAFE' ? 'Cafés' : 'Restaurants'), selected: category == c, onSelected: (_) => setState(() => category = c))).toList()),
+            if (widget.map) Expanded(child: located.isEmpty ? const Center(child: Text('No business locations available. Browse Lane View below.')) : FlutterMap(
+              options: MapOptions(initialCenter: LatLng((located.first['latitude'] as num).toDouble(), (located.first['longitude'] as num).toDouble()), initialZoom: 13),
+              children: [TileLayer(urlTemplate: 'https://tile.openstreetmap.org/{z}/{x}/{y}.png', userAgentPackageName: 'in.heylane.customer'),
+                MarkerLayer(markers: located.map((b) => Marker(point: LatLng((b['latitude'] as num).toDouble(), (b['longitude'] as num).toDouble()), width: 140, height: 70,
+                  child: GestureDetector(onTap: () => open(b), child: Column(children: [const Icon(Icons.location_pin, color: Colors.red, size: 32), Container(color: Colors.white, child: Text(b['name'] as String, overflow: TextOverflow.ellipsis))])))).toList()),
+                const SimpleAttributionWidget(source: Text('OpenStreetMap contributors')),
+              ])),
+            if (widget.map) const Padding(padding: EdgeInsets.all(8), child: Text('Lane View · businesses grouped by their saved locality')),
+            Expanded(child: RefreshIndicator(onRefresh: () async { ref.invalidate(diningBusinessesProvider); await ref.read(diningBusinessesProvider.future); }, child: filtered.isEmpty ? ListView(children: const [ListTile(title: Text('No eligible businesses found'))]) : ListView(children: (filtered..sort((a, b) => '${a['lane'] ?? a['city']}'.compareTo('${b['lane'] ?? b['city']}'))).map((b) => ListTile(
+              leading: Icon(b['businessType'] == 'CAFE' ? Icons.local_cafe : Icons.restaurant), title: Text(b['name'] as String),
+              subtitle: Text('${b['lane'] ?? 'Locality not set'} · ${b['address']}\n${b['latitude'] == null || b['longitude'] == null ? 'Map location unavailable' : b['businessType']}'),
+              isThreeLine: true, onTap: () => open(b))).toList()))),
+          ]);
+        }),
+    );
+  }
+}
+
+class DiningMenuScreen extends ConsumerStatefulWidget {
+  const DiningMenuScreen({super.key, required this.businessId, required this.branchId, this.tableId, this.tableCode});
+  final String businessId, branchId;
+  final String? tableId, tableCode;
+  @override
+  ConsumerState<DiningMenuScreen> createState() => _DiningMenuState();
+}
+class _DiningMenuState extends ConsumerState<DiningMenuScreen> {
+  late Future<Map<String, dynamic>> menu;
+  final Map<String, int> cart = {};
+  String category = 'All';
+  @override
+  void initState() { super.initState(); menu = load(); }
+  Future<Map<String, dynamic>> load() async {
+    if (widget.businessId.isEmpty || widget.branchId.isEmpty) throw const FormatException('Select a business or scan its table QR code first.');
+    final response = await ref.read(diningApiProvider).dio.get<Map<String, dynamic>>(
+      widget.tableId != null || widget.tableCode != null ? '/customer/dining/resolve' : '/customer/dining/businesses/${widget.businessId}/menu',
+      queryParameters: {'businessId': widget.businessId, 'branchId': widget.branchId, if (widget.tableId != null) 'tableId': widget.tableId, if (widget.tableCode != null) 'table': widget.tableCode});
+    return response.data!;
+  }
+  @override
+  Widget build(BuildContext context) => Scaffold(appBar: AppBar(title: const Text('Business profile & menu'), actions: [IconButton(onPressed: () => setState(() { cart.clear(); menu = load(); }), icon: const Icon(Icons.refresh))]),
+    body: FutureBuilder<Map<String, dynamic>>(future: menu, builder: (context, snapshot) {
+      if (snapshot.hasError) return Center(child: Column(mainAxisSize: MainAxisSize.min, children: [Text(diningError(snapshot.error!)), TextButton(onPressed: () => setState(() => menu = load()), child: const Text('Retry'))]));
+      if (!snapshot.hasData) return const Center(child: CircularProgressIndicator());
+      final data = snapshot.data!;
+      final items = (data['items'] as List).cast<Map<String, dynamic>>();
+      final categories = ['All', ...items.map((i) => i['category'] as String).toSet()];
+      final table = data['tableId'] != null;
+      final total = items.fold<double>(0, (sum, i) => sum + (i['price'] as num).toDouble() * (cart[i['id']] ?? 0));
+      return Column(children: [
+        ListTile(title: Text(data['businessName'] as String, style: Theme.of(context).textTheme.titleLarge), subtitle: Text('${data['branchName']}\n${data['address']}\n${data['phone'] ?? ''}'), isThreeLine: true),
+        Text(table ? 'Ordering for ${data['tableNumber']}' : 'Scan a table QR to order here. Prices include tax.'),
+        if (!table) TextButton.icon(onPressed: () => context.push('/scan'), icon: const Icon(Icons.qr_code_scanner), label: const Text('Scan table QR')),
+        SingleChildScrollView(scrollDirection: Axis.horizontal, child: Row(children: categories.map((c) => Padding(padding: const EdgeInsets.all(4), child: ChoiceChip(label: Text(c), selected: category == c, onSelected: (_) => setState(() => category = c)))).toList())),
+        if (items.isEmpty) const Padding(padding: EdgeInsets.all(20), child: Text('This business has not published menu items yet.')),
+        Expanded(child: ListView(children: items.where((i) => category == 'All' || i['category'] == category).map((i) => ListTile(title: Text(i['name'] as String), subtitle: Text('${i['category']} · ₹${(i['price'] as num).toStringAsFixed(2)}${i['isAvailable'] == true ? '' : ' · Unavailable'}'),
+          trailing: table ? Row(mainAxisSize: MainAxisSize.min, children: [IconButton(onPressed: (cart[i['id']] ?? 0) > 0 ? () => setState(() => cart[i['id'] as String] = cart[i['id']]! - 1) : null, icon: const Icon(Icons.remove)), Text('${cart[i['id']] ?? 0}'), IconButton(onPressed: i['isAvailable'] == true ? () => setState(() => cart[i['id'] as String] = (cart[i['id']] ?? 0) + 1) : null, icon: const Icon(Icons.add))]) : null)).toList())),
+        if (table) SafeArea(child: Padding(padding: const EdgeInsets.all(12), child: FilledButton(onPressed: cart.values.any((q) => q > 0) ? () {
+          final selection = items.where((i) => (cart[i['id']] ?? 0) > 0).map((i) => {...i, 'quantity': cart[i['id']]}).toList();
+          Navigator.of(context).push<bool>(MaterialPageRoute(builder: (_) => DiningCheckoutScreen(menu: data, items: selection))).then((placed) { if (placed == true && mounted) setState(cart.clear); });
+        } : null, child: Text('Review order · ₹${total.toStringAsFixed(2)}')))),
+      ]);
+    }));
+}
+
+class DiningCheckoutScreen extends ConsumerStatefulWidget {
+  const DiningCheckoutScreen({super.key, required this.menu, required this.items});
+  final Map<String, dynamic> menu;
+  final List<Map<String, dynamic>> items;
+  @override
+  ConsumerState<DiningCheckoutScreen> createState() => _DiningCheckoutState();
+}
+class _DiningCheckoutState extends ConsumerState<DiningCheckoutScreen> {
+  String operationId = const Uuid().v4();
+  static const storage = FlutterSecureStorage();
+  bool restoring = true;
+  String? storageKey;
+  final notes = TextEditingController();
+  bool submitting = false;
+  String? error;
+  Map<String, dynamic>? payload;
+  List<Map<String, dynamic>>? restoredItems;
+  @override
+  void initState() { super.initState(); restore(); }
+  Future<void> restore() async {
+    try {
+      final token = ref.read(diningApiProvider).accessToken;
+      final subject = token == null ? 'guest' : (jsonDecode(utf8.decode(base64Url.decode(base64Url.normalize(token.split('.')[1])))) as Map)['sub'];
+      storageKey = 'dining.pending.$subject.${widget.menu['businessId']}.${widget.menu['tableId']}';
+      final stored = await storage.read(key: storageKey!);
+      if (stored != null) {
+        final pending = jsonDecode(stored) as Map<String, dynamic>;
+        operationId = pending['operationId'] as String;
+        payload = pending['payload'] as Map<String, dynamic>;
+        restoredItems = (pending['items'] as List?)?.cast<Map<String, dynamic>>();
+        error = 'An earlier order is awaiting confirmation. Retry to confirm it before submitting another order.';
+      }
+    } catch (_) { error = 'Unable to restore pending orders. Please reopen checkout.'; }
+    if (mounted) setState(() => restoring = false);
+  }
+  @override
+  void dispose() { notes.dispose(); super.dispose(); }
+  Future<void> submit() async {
+    if (submitting) return;
+    setState(() { submitting = true; error = null; });
+    payload ??= {'businessId': widget.menu['businessId'], 'branchId': widget.menu['branchId'], 'tableId': widget.menu['tableId'],
+      'items': widget.items.map((i) => {'variantId': i['id'], 'quantity': i['quantity'], if (notes.text.trim().isNotEmpty) 'note': notes.text.trim()}).toList()};
+    try {
+      if (storageKey == null) throw const FormatException('Sign in and reopen checkout before ordering.');
+      await storage.write(key: storageKey!, value: jsonEncode({'operationId': operationId, 'payload': payload, 'items': restoredItems ?? widget.items}));
+      final response = await ref.read(diningApiProvider).dio.post<Map<String, dynamic>>('/customer/dining/orders', data: payload, options: Options(headers: {'Idempotency-Key': operationId}));
+      await storage.delete(key: storageKey!);
+      if (!mounted) return;
+      await Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => DiningTrackingScreen(orderId: response.data!['id'] as String)));
+      if (mounted) Navigator.of(context).pop(true);
+    } catch (e) {
+      final rejected = e is DioException && [400, 404, 409].contains(e.response?.statusCode);
+      if (rejected && storageKey != null) {
+        await storage.delete(key: storageKey!);
+        payload = null; operationId = const Uuid().v4();
+      }
+      if (mounted) setState(() => error = '${diningError(e)} ${rejected ? 'Return to the menu to review your selection.' : 'Retry uses the same order reference.'}');
+    }
+    finally { if (mounted) setState(() => submitting = false); }
+  }
+  @override
+  Widget build(BuildContext context) {
+    final selection = restoredItems ?? widget.items;
+    final total = selection.fold<double>(0, (s, i) => s + (i['price'] as num).toDouble() * (i['quantity'] as int));
+    return Scaffold(appBar: AppBar(title: const Text('Review order')), body: ListView(padding: const EdgeInsets.all(16), children: [
+      Text('${widget.menu['businessName']} · ${widget.menu['tableNumber']}'),
+      ...selection.map((i) => ListTile(title: Text('${i['name']} × ${i['quantity']}'), trailing: Text('₹${((i['price'] as num) * (i['quantity'] as num)).toStringAsFixed(2)}'))),
+      TextField(controller: notes, enabled: payload == null && !submitting, maxLength: 500, decoration: const InputDecoration(labelText: 'Kitchen instructions')),
+      Text('Estimated total including tax: ₹${total.toStringAsFixed(2)}. Final total uses current menu prices.'),
+      if (error != null) Text(error!, style: const TextStyle(color: Colors.red)),
+      if (ref.read(diningApiProvider).accessToken == null)
+        FilledButton(onPressed: () => LoginBottomSheet.show(context, onLoginSuccess: () { setState(() { restoring = true; payload = null; operationId = const Uuid().v4(); }); restore(); }), child: const Text('Sign in to place order'))
+      else FilledButton(onPressed: submitting || restoring ? null : submit, child: Text(submitting ? 'Confirming order…' : payload == null ? 'Submit order' : 'Retry confirmation')),
+    ]));
+  }
+}
+
+class DiningTrackingScreen extends ConsumerStatefulWidget {
+  const DiningTrackingScreen({super.key, required this.orderId});
+  final String orderId;
+  @override
+  ConsumerState<DiningTrackingScreen> createState() => _DiningTrackingState();
+}
+class _DiningTrackingState extends ConsumerState<DiningTrackingScreen> {
+  Timer? timer;
+  Map<String, dynamic>? order;
+  String? error;
+  @override
+  void initState() { super.initState(); load(); }
+  Future<void> load() async {
+    try {
+      final response = await ref.read(diningApiProvider).dio.get<Map<String, dynamic>>('/customer/dining/orders/${widget.orderId}');
+      if (!mounted) return;
+      setState(() { order = response.data; error = null; });
+    } catch (e) { if (mounted) setState(() => error = diningError(e)); }
+    if (mounted && !['SERVED', 'CANCELLED'].contains(order?['status'])) timer = Timer(const Duration(seconds: 3), load);
+  }
+  @override
+  void dispose() { timer?.cancel(); super.dispose(); }
+  @override
+  Widget build(BuildContext context) => Scaffold(appBar: AppBar(title: const Text('Order confirmation & status')), body: ListView(padding: const EdgeInsets.all(20), children: [
+    if (error != null) Text('$error Reconnecting…'),
+    if (order == null && error == null) const Center(child: CircularProgressIndicator()),
+    if (order != null) ...[Text('Order ${order!['orderNumber']}'), Text('${order!['tableNumber']} · ${order!['status']}', style: Theme.of(context).textTheme.headlineSmall),
+      ...(order!['items'] as List).map((i) => ListTile(title: Text('${i['menuItem']['name']} × ${i['quantity']}'))),
+      Text('Total: ₹${(order!['grandTotal'] as num).toStringAsFixed(2)}')],
+  ]));
+}
+
+class DiningScannerScreen extends ConsumerStatefulWidget {
+  const DiningScannerScreen({super.key});
+  @override
+  ConsumerState<DiningScannerScreen> createState() => _DiningScannerState();
+}
+class _DiningScannerState extends ConsumerState<DiningScannerScreen> {
+  bool busy = false;
+  String? error;
+  final manual = TextEditingController();
+  final camera = MobileScannerController();
+  @override
+  void dispose() { camera.dispose(); manual.dispose(); super.dispose(); }
+  Future<void> resolve(String raw) async {
+    if (busy) return;
+    setState(() { busy = true; error = null; });
+    try {
+      final uri = Uri.tryParse(raw.trim());
+      final q = uri?.queryParameters ?? <String, String>{};
+      if (q['tableId'] == null && q['table'] == null && (q['token'] != null || raw.trim().startsWith('{'))) {
+        final success = await ref.read(checkInControllerProvider.notifier).scanAndSubmit(raw);
+        if (!mounted) return;
+        final result = ref.read(checkInControllerProvider).value;
+        if (!success || result == null) throw const FormatException('Check-in could not be completed. Verify the QR and retry.');
+        if (result.approvalPending) { await context.push('/scan/pending'); return; }
+        await context.push('/scan/success', extra: {'businessName': result.businessName, 'branchName': result.branchName, 'pointsEarned': result.pointsEarned, 'totalPoints': 0});
+        return;
+      }
+      if (q['businessId'] == null || q['branchId'] == null || (q['tableId'] == null && q['table'] == null)) throw const FormatException('Invalid table QR code. Scan the code on your table.');
+      final response = await ref.read(diningApiProvider).dio.get<Map<String, dynamic>>('/customer/dining/resolve', queryParameters: {for (final k in ['businessId', 'branchId', 'tableId', 'table']) if (q[k] != null) k: q[k]});
+      if (!mounted) return;
+      final data = response.data!;
+      await camera.stop();
+      if (!mounted) return;
+      await context.push('/order/menu/${data['tableId']}?businessId=${data['businessId']}&branchId=${data['branchId']}');
+      if (mounted) await camera.start();
+    } catch (e) { if (mounted) setState(() => error = diningError(e)); }
+    finally { if (mounted) setState(() => busy = false); }
+  }
+  @override
+  Widget build(BuildContext context) => Scaffold(appBar: AppBar(title: const Text('Scan table QR')), body: Column(children: [
+    Expanded(child: MobileScanner(controller: camera, onDetect: (capture) { final value = capture.barcodes.firstOrNull?.rawValue; if (value != null) resolve(value); }, errorBuilder: (_, e, __) => const Center(child: Text('Camera unavailable. Allow camera access or enter the table QR link below.')))),
+    if (busy) const LinearProgressIndicator(),
+    if (error != null) Padding(padding: const EdgeInsets.all(8), child: Text(error!, style: const TextStyle(color: Colors.red))),
+    Padding(padding: const EdgeInsets.all(12), child: TextField(controller: manual, decoration: const InputDecoration(labelText: 'Table QR link'))),
+    SafeArea(child: FilledButton(onPressed: busy ? null : () => resolve(manual.text), child: const Text('Open table menu'))),
+  ]));
+}

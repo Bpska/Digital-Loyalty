@@ -240,6 +240,48 @@ final class FakeHotelRepository implements HotelRepository {
   }
 
   @override
+  Future<HotelBooking> publicBook({
+    required String propertyId,
+    required String guestName,
+    required String guestPhone,
+    String? guestEmail,
+    required String checkIn,
+    required String checkOut,
+    double? tariff,
+    int? adults,
+    String? specialRequests,
+  }) async {
+    await Future.delayed(const Duration(milliseconds: 300));
+    final property = _properties.firstWhere(
+      (p) => p.id == propertyId,
+      orElse: () => _properties.first,
+    );
+    final booking = HotelBooking(
+      id: const Uuid().v4(),
+      bookingNumber: 'HTL-2026-${const Uuid().v4().substring(0, 8).toUpperCase()}',
+      status: 'CONFIRMED',
+      paymentMode: 'PAY_AT_HOTEL',
+      checkIn: checkIn,
+      checkOut: checkOut,
+      nightsCount: 2,
+      guestName: guestName,
+      guestPhone: guestPhone,
+      guestEmail: guestEmail,
+      specialRequests: specialRequests,
+      grandTotal: tariff ?? 5598.0,
+      advanceAmount: 0.0,
+      balanceAmount: tariff ?? 5598.0,
+      paidAmount: 0.0,
+      propertyName: property.name,
+      propertyCity: property.city,
+      propertyHeroImage: property.heroImage,
+      createdAt: DateTime.now(),
+    );
+    _bookings.insert(0, booking);
+    return booking;
+  }
+
+  @override
   Future<List<HotelBooking>> getCustomerBookings() async {
     await Future.delayed(const Duration(milliseconds: 200));
     return List.unmodifiable(_bookings);

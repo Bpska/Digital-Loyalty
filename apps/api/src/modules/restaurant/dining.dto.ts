@@ -1,0 +1,18 @@
+import { Type } from 'class-transformer';
+import { ArrayMaxSize, ArrayMinSize, IsArray, IsInt, IsOptional, IsString, IsUUID, Length, Max, Min, ValidateNested } from 'class-validator';
+
+export class DiningTableQuery {
+  @IsUUID() businessId!: string;
+  @IsUUID() branchId!: string;
+  @IsOptional() @IsUUID() tableId?: string;
+  @IsOptional() @IsString() @Length(1, 40) table?: string;
+}
+class DiningLine {
+  @IsUUID() variantId!: string;
+  @IsInt() @Min(1) @Max(99) quantity!: number;
+  @IsOptional() @IsString() @Length(0, 500) note?: string;
+}
+export class SubmitDiningOrder extends DiningTableQuery {
+  @IsArray() @ArrayMinSize(1) @ArrayMaxSize(100)
+  @ValidateNested({ each: true }) @Type(() => DiningLine) items!: DiningLine[];
+}

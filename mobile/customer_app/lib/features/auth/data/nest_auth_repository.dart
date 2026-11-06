@@ -1,4 +1,6 @@
+import 'dart:io' show Platform;
 import 'package:dio/dio.dart';
+import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:scanloyal_customer/core/api/api_client.dart';
 import 'package:scanloyal_customer/core/auth/secure_session_store.dart';
 import 'package:scanloyal_customer/features/auth/domain/auth_models.dart';
@@ -9,6 +11,16 @@ final class NestAuthRepository implements AuthRepository {
 
   final ApiClient _api;
   final SecureSessionStore _sessionStore;
+
+  static String _detectPlatform() {
+    if (kIsWeb) return 'WEB';
+    try {
+      if (Platform.isAndroid) return 'ANDROID';
+      if (Platform.isIOS) return 'IOS';
+      if (Platform.isWindows || Platform.isMacOS || Platform.isLinux) return 'WEB';
+    } catch (_) {}
+    return 'ANDROID';
+  }
 
   @override
   Future<AuthSession> register({
@@ -28,7 +40,7 @@ final class NestAuthRepository implements AuthRepository {
             : '+91${phone.replaceAll(RegExp(r'\D'), '')}',
         'password': password,
         'deviceId': deviceId,
-        'platform': 'ANDROID',
+        'platform': _detectPlatform(),
         'appVersion': '0.1.0',
       },
       options: Options(extra: {'skipAuth': true}),
@@ -50,7 +62,7 @@ final class NestAuthRepository implements AuthRepository {
         'email': email.trim().toLowerCase(),
         'password': password,
         'deviceId': deviceId,
-        'platform': 'ANDROID',
+        'platform': _detectPlatform(),
         'appVersion': '0.1.0',
       },
       options: Options(extra: {'skipAuth': true}),

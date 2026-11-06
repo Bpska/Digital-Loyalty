@@ -5,6 +5,15 @@
  */
 import { apiClient, safeApiCall } from '@/shared/api/client';
 
+const categoryDetails = c => ({ code: c.code, icon: c.icon, image: c.image, description: c.description, displayOrder: c.displayOrder, availableChannels: c.availableChannels });
+
+const menuDetails = item => ({
+  description: item.description || '', image: item.image || '', itemType: item.itemType || '',
+  servingSize: item.servingSize || '', ingredients: item.ingredients || [], customizations: item.customizations || [],
+  availableChannels: item.availableChannels || ['Dine-in'], sellingPrice: String(item.sellingPrice),
+  ...(item.discountedPrice ? { discountedPrice: String(item.discountedPrice) } : {}),
+});
+
 export const inventoryApi = {
   // ── Catalogue & Items ─────────────────────────────────────────────
   getItems: async (params = {}) => {
@@ -24,7 +33,11 @@ export const inventoryApi = {
       kind: 'RECIPE',
       baseUnitId,
       categoryId: item.categoryId || undefined,
-      sellingPrice: String(item.sellingPrice),
+      sellingPrice: String(item.discountedPrice || item.sellingPrice),
+      kitchenStationId: item.kitchenStationId || undefined,
+      isActive: item.status !== 'Unavailable',
+      tracksStock: false,
+      menuDetails: menuDetails(item),
       isVeg: item.foodPreference === 'Vegetarian' || item.foodPreference === 'Vegan',
     });
     return res?.data ?? res;
@@ -33,7 +46,10 @@ export const inventoryApi = {
     const res = await apiClient.put(`/business/catalogue/items/${id}`, {
       name: item.name,
       categoryId: item.categoryId || undefined,
-      sellingPrice: String(item.sellingPrice),
+      sellingPrice: String(item.discountedPrice || item.sellingPrice),
+      isVeg: item.foodPreference === 'Vegetarian' || item.foodPreference === 'Vegan',
+      kitchenStationId: item.kitchenStationId || undefined,
+      menuDetails: menuDetails(item),
       isActive: item.status !== 'Unavailable',
     });
     return res?.data ?? res;
@@ -46,14 +62,16 @@ export const inventoryApi = {
     return res?.data ?? res;
   },
   // ── Categories ────────────────────────────────────────────────────
-  getCategories: async () => {
-    const res = await apiClient.get('/business/catalogue/categories');
-    return res?.data ?? res;
+  getCategories: async (params = {}) => {
+    const res = await apiClient.get('/business/catalogue/categories', { params });
+    return (res?.data ?? res).map(c => ({ ...c, ...(c.details || {}) }));
   },
   createCategory: async (payload) => {
     const res = await apiClient.post('/business/catalogue/categories', {
       name: payload.name,
       parentId: payload.parentId || undefined,
+      isActive: payload.isActive,
+      details: categoryDetails(payload),
     });
     return res?.data ?? res;
   },
@@ -61,6 +79,8 @@ export const inventoryApi = {
     const res = await apiClient.put(`/business/catalogue/categories/${id}`, {
       name: payload.name,
       parentId: payload.parentId || null,
+      isActive: payload.isActive,
+      details: categoryDetails(payload),
     });
     return res?.data ?? res;
   },
@@ -82,7 +102,10 @@ export const inventoryApi = {
   getBalances: (locationId) => safeApiCall(() => apiClient.get('/business/catalogue/stock/balances', { params: { locationId } }), []),
 
   // ── Setup & Configuration ────────────────────────────────────────
-  getSetup: () => safeApiCall(() => apiClient.get('/business/catalogue/setup'), null),
+  getSetup: async () => {
+    const response = await apiClient.get('/business/catalogue/setup');
+    return response.data ?? response;
+  },
   provisionRetailSetup: async (payload) => {
     const res = await apiClient.post('/business/catalogue/setup/retail', payload);
     return res?.data ?? res;

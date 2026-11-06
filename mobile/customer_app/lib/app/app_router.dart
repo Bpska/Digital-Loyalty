@@ -1,4 +1,6 @@
+import 'package:scanloyal_customer/features/ordering/presentation/dining_screens.dart';
 import 'package:go_router/go_router.dart';
+import 'package:scanloyal_customer/features/superapp/superapp_root_screen.dart';
 import 'package:scanloyal_customer/app/customer_shell.dart';
 import 'package:scanloyal_customer/features/auth/presentation/complete_profile_screen.dart';
 import 'package:scanloyal_customer/features/auth/presentation/intro_carousel_screen.dart';
@@ -33,18 +35,11 @@ import 'package:scanloyal_customer/features/offers/presentation/claimed_offer_sc
 import 'package:scanloyal_customer/features/offers/presentation/offer_detail_screen.dart';
 import 'package:scanloyal_customer/features/offers/presentation/offers_feed_screen.dart';
 import 'package:scanloyal_customer/features/offers/presentation/show_at_counter_screen.dart';
-import 'package:scanloyal_customer/features/explore/presentation/business_page_screen.dart';
-import 'package:scanloyal_customer/features/explore/presentation/explore_list_screen.dart';
-import 'package:scanloyal_customer/features/explore/presentation/explore_map_screen.dart';
 import 'package:scanloyal_customer/features/explore/presentation/location_off_explore_screen.dart';
 import 'package:scanloyal_customer/features/checkin/presentation/check_in_not_allowed_screen.dart';
 import 'package:scanloyal_customer/features/checkin/presentation/check_in_pending_approval_screen.dart';
 import 'package:scanloyal_customer/features/checkin/presentation/check_in_success_screen.dart';
-import 'package:scanloyal_customer/features/checkin/presentation/loyalty_qr_scanner_screen.dart';
-import 'package:scanloyal_customer/features/ordering/presentation/order_cart_screen.dart';
 import 'package:scanloyal_customer/features/ordering/presentation/order_receipt_detail_screen.dart';
-import 'package:scanloyal_customer/features/ordering/presentation/order_tracking_screen.dart';
-import 'package:scanloyal_customer/features/ordering/presentation/table_menu_screen.dart';
 import 'package:scanloyal_customer/features/hotel/presentation/booking_confirmed_screen.dart';
 import 'package:scanloyal_customer/features/hotel/presentation/cancel_booking_sheet.dart';
 import 'package:scanloyal_customer/features/hotel/presentation/date_guest_picker_screen.dart';
@@ -69,9 +64,16 @@ import 'package:scanloyal_customer/features/reviews/presentation/rate_your_visit
 import 'package:scanloyal_customer/features/reviews/presentation/rate_your_stay_screen.dart';
 import 'package:scanloyal_customer/features/general/presentation/payment_screen.dart';
 
-GoRouter createRouter() => GoRouter(
-  initialLocation: '/splash',
+GoRouter createRouter({String initialLocation = '/splash', bool superapp = false}) => GoRouter(
+  initialLocation: initialLocation,
   routes: [
+    if (superapp) GoRoute(path: '/', builder: (_, __) => const SuperAppRootScreen()),
+    GoRoute(path: '/dine-in/order', builder: (_, state) => DiningMenuScreen(
+      businessId: state.uri.queryParameters['businessId'] ?? '', branchId: state.uri.queryParameters['branchId'] ?? '',
+      tableId: state.uri.queryParameters['tableId'], tableCode: state.uri.queryParameters['table'])),
+    GoRoute(path: '/order', redirect: (_, state) => '/dine-in/order?${state.uri.query}'),
+    GoRoute(path: '/lane-map', builder: (_, __) => const DiningDirectoryScreen(map: true)),
+    GoRoute(path: '/lane-view', builder: (_, __) => const DiningDirectoryScreen()),
     GoRoute(path: '/splash', builder: (_, __) => const SplashScreen()),
     GoRoute(
       path: '/onboarding',
@@ -265,17 +267,15 @@ GoRouter createRouter() => GoRouter(
       path: '/general/show_at_counter',
       builder: (_, __) => const ShowAtCounterScreen(),
     ),
-    GoRoute(path: '/explore', builder: (_, __) => const ExploreListScreen()),
+    GoRoute(path: '/explore', builder: (_, __) => const DiningDirectoryScreen()),
     GoRoute(
       path: '/explore/list',
-      builder: (_, __) => const ExploreListScreen(),
+      builder: (_, __) => const DiningDirectoryScreen(),
     ),
-    GoRoute(path: '/explore/map', builder: (_, __) => const ExploreMapScreen()),
+    GoRoute(path: '/explore/map', builder: (_, __) => const DiningDirectoryScreen(map: true)),
     GoRoute(
       path: '/explore/business/:id',
-      builder: (_, state) => BusinessPageScreen(
-        businessId: state.pathParameters['id'] ?? 'masala-brew-cafe',
-      ),
+      builder: (_, state) => DiningMenuScreen(businessId: state.pathParameters['id'] ?? '', branchId: state.uri.queryParameters['branchId'] ?? ''),
     ),
     GoRoute(
       path: '/states/location-off',
@@ -285,10 +285,10 @@ GoRouter createRouter() => GoRouter(
       path: '/explore/location-off',
       builder: (_, __) => const LocationOffExploreScreen(),
     ),
-    GoRoute(path: '/scan', builder: (_, __) => const LoyaltyQrScannerScreen()),
+    GoRoute(path: '/scan', builder: (_, __) => const DiningScannerScreen()),
     GoRoute(
       path: '/scan/loyalty_qr_scanner',
-      builder: (_, __) => const LoyaltyQrScannerScreen(),
+      builder: (_, __) => const DiningScannerScreen(),
     ),
     GoRoute(
       path: '/scan/success',
@@ -325,19 +325,19 @@ GoRouter createRouter() => GoRouter(
     GoRoute(
       path: '/order/menu/:tableId',
       builder: (_, state) =>
-          TableMenuScreen(tableId: state.pathParameters['tableId'] ?? 'T4'),
+          DiningMenuScreen(businessId: state.uri.queryParameters['businessId'] ?? '', branchId: state.uri.queryParameters['branchId'] ?? '', tableId: state.pathParameters['tableId']),
     ),
-    GoRoute(path: '/order/menu', builder: (_, __) => const TableMenuScreen()),
-    GoRoute(path: '/order/cart', builder: (_, __) => const OrderCartScreen()),
+    GoRoute(path: '/order/menu', builder: (_, __) => const DiningDirectoryScreen()),
+    GoRoute(path: '/order/cart', builder: (_, __) => const DiningDirectoryScreen()),
     GoRoute(
       path: '/order/tracking/:orderId',
-      builder: (_, state) => OrderTrackingScreen(
+      builder: (_, state) => DiningTrackingScreen(
         orderId: state.pathParameters['orderId'] ?? 'MB-4092',
       ),
     ),
     GoRoute(
       path: '/order/tracking',
-      builder: (_, __) => const OrderTrackingScreen(),
+      builder: (_, __) => const DiningDirectoryScreen(),
     ),
     GoRoute(
       path: '/ordering/order_receipt_detail',

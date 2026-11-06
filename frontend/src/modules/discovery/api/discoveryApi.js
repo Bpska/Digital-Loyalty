@@ -170,17 +170,14 @@ export const discoveryApi = {
   // Fetch registered businesses for Lane Map
   getRegisteredBusinesses: async (params = {}) => {
     return safeApiCall(
-      () => apiClient.get('/branches', { params }),
-      DEFAULT_REGISTERED_BUSINESSES
+      () => apiClient.get('/customer/dining/businesses', { params }),
+      []
     );
   },
 
   // Update own business pin & GPS coordinates
   updateBusinessMapPin: async (branchId, pinData) => {
-    return safeApiCall(
-      () => apiClient.patch(`/branches/${branchId}`, pinData),
-      { success: true, updated: pinData }
-    );
+    return apiClient.patch(`/branches/${branchId}`, pinData);
   }
 };
 

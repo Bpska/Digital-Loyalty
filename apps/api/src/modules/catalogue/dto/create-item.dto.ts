@@ -1,8 +1,12 @@
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
 import { ItemKind } from '@prisma/client';
-import { IsBoolean, IsEnum, IsOptional, IsString, IsUUID, Length, Matches } from 'class-validator';
+import { IsBoolean, IsEnum, IsOptional, IsString, IsUUID, Length, Matches, ValidateNested } from 'class-validator';
+import { Type } from 'class-transformer';
+import { MenuDetailsDto } from './menu-details.dto';
 
 export class CreateItemDto {
+  @IsOptional() @ValidateNested() @Type(() => MenuDetailsDto) menuDetails?: MenuDetailsDto;
+  @IsOptional() @IsBoolean() isActive?: boolean;
   @ApiProperty() @IsString() @Length(1, 200) name!: string;
   @ApiProperty({ enum: ItemKind }) @IsEnum(ItemKind) kind!: ItemKind;
   @ApiProperty() @IsUUID() baseUnitId!: string;

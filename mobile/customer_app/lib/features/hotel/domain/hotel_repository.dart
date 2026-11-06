@@ -36,6 +36,18 @@ abstract interface class HotelRepository {
     String? idempotencyKey,
   });
 
+  Future<HotelBooking> publicBook({
+    required String propertyId,
+    required String guestName,
+    required String guestPhone,
+    String? guestEmail,
+    required String checkIn,
+    required String checkOut,
+    double? tariff,
+    int? adults,
+    String? specialRequests,
+  });
+
   Future<List<HotelBooking>> getCustomerBookings();
 
   Future<HotelBooking> getCustomerBooking(String bookingId);

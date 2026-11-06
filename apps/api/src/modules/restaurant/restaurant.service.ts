@@ -16,7 +16,11 @@ export class RestaurantService {
   constructor(private readonly db: TenantPrismaService) { }
 
   async resolveBranchId(tx: Prisma.TransactionClient, businessId: string, branchId?: string): Promise<string> {
-    if (branchId) return branchId;
+    if (branchId) {
+      const branch = await tx.branch.findFirst({ where: { id: branchId, businessId, isActive: true, deletedAt: null } });
+      if (!branch) throw new DomainException(ErrorCode.RESOURCE_NOT_FOUND, 'Active branch not found', HttpStatus.NOT_FOUND);
+      return branchId;
+    }
     const branch = await tx.branch.findFirst({ where: { businessId, isActive: true, deletedAt: null }, orderBy: { createdAt: 'asc' } });
     if (!branch) throw new DomainException(ErrorCode.RESOURCE_NOT_FOUND, 'Active branch not found', HttpStatus.NOT_FOUND);
     return branch.id;
@@ -166,6 +170,7 @@ export class RestaurantService {
       const table = await tx.diningTable.findFirst({ where: { id: tableId, businessId, isActive: true } });
       if (!table) throw new DomainException(ErrorCode.RESOURCE_NOT_FOUND, 'Table not found', HttpStatus.NOT_FOUND);
 
+      if (await tx.tableSession.count({ where: { businessId, tableId, status: 'OPEN' } })) throw new DomainException(ErrorCode.VALIDATION_FAILED, 'Close the active table session before deactivating this table', HttpStatus.CONFLICT);
       return tx.diningTable.update({
         where: { id: tableId },
         data: { isActive: false }
@@ -178,8 +183,7 @@ export class RestaurantService {
       const table = await tx.diningTable.findFirst({ where: { id: tableId, businessId, isActive: true } });
       if (!table) throw new DomainException(ErrorCode.RESOURCE_NOT_FOUND, 'Table not found', HttpStatus.NOT_FOUND);
 
-      const orderUrl = `http://localhost:3000/dine-in/order?table=${encodeURIComponent(table.code)}&businessId=${businessId}&branchId=${table.branchId}`;
-      const upiUri = `upi://pay?pa=billing@heylane&pn=HeyLane+Cafe&am=0&tr=TBL-${table.code}&cu=INR&tn=Table_${table.code}`;
+      const orderUrl = `heylane://dine-in/order?tableId=${table.id}&businessId=${businessId}&branchId=${table.branchId}`;
 
       return {
         tableId: table.id,
@@ -189,7 +193,6 @@ export class RestaurantService {
         area: table.area,
         status: table.status,
         orderUrl,
-        upiUri,
         qrPayload: orderUrl
       };
     });
@@ -220,15 +223,23 @@ export class RestaurantService {
   }
 
   createOrder(businessId: string, actorId: string, idempotencyKey: string, dto: CreateRestaurantOrderDto) {
-    if (!idempotencyKey) throw new DomainException(ErrorCode.IDEMPOTENCY_KEY_REQUIRED, 'Idempotency-Key is required', HttpStatus.BAD_REQUEST);
-    return this.db.forTenant(businessId, async (tx) => {
+    if (!idempotencyKey || idempotencyKey.length > 128) throw new DomainException(ErrorCode.IDEMPOTENCY_KEY_REQUIRED, 'Idempotency-Key is required', HttpStatus.BAD_REQUEST);
+    return this.db.forTenant(businessId, (tx) => this.createOrderWithin(tx, businessId, actorId, idempotencyKey, dto));
+  }
+
+  async createOrderWithin(tx: Prisma.TransactionClient, businessId: string, actorId: string, idempotencyKey: string, dto: CreateRestaurantOrderDto, customerId?: string) {
+      await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtextextended(${businessId + ':' + idempotencyKey}, 0))`;
       const replay = await tx.salesDocument.findUnique({ where: { businessId_idempotencyKey: { businessId, idempotencyKey } }, include: { lines: true } });
-      if (replay) return replay;
+      if (replay) {
+        if (replay.createdBy !== actorId || (customerId && replay.customerId !== customerId)) throw new DomainException(ErrorCode.VALIDATION_FAILED, 'Idempotency key belongs to another order', HttpStatus.CONFLICT);
+        return replay;
+      }
+      if (dto.terminalId && !await tx.billingTerminal.findFirst({ where: { id: dto.terminalId, businessId, branchId: dto.branchId, isActive: true } })) throw new DomainException(ErrorCode.RESOURCE_NOT_FOUND, 'Billing terminal not found', HttpStatus.NOT_FOUND);
       const session = await tx.tableSession.findFirst({ where: { id: dto.tableSessionId, businessId, branchId: dto.branchId, status: 'OPEN' } });
       if (!session) throw new DomainException(ErrorCode.RESOURCE_NOT_FOUND, 'Open table session not found', HttpStatus.NOT_FOUND);
       const taxProfile = await tx.businessTaxProfile.findFirst({ where: { businessId, effectiveTo: null }, orderBy: { effectiveFrom: 'desc' } });
       if (!taxProfile) throw new DomainException(ErrorCode.VALIDATION_FAILED, 'Business tax profile is required', HttpStatus.CONFLICT);
-      const variants = await tx.itemVariant.findMany({ where: { businessId, id: { in: dto.lines.map((line) => line.variantId) } }, include: { item: { include: { taxRate: true, baseUnit: true } }, conversions: true, prices: { where: { AND: [{ OR: [{ branchId: dto.branchId }, { branchId: null }] }, { OR: [{ channel: 'DINE_IN' }, { channel: null }] }, { validFrom: { lte: new Date() } }, { OR: [{ validTo: null }, { validTo: { gte: new Date() } }] }] }, orderBy: [{ branchId: 'desc' }, { validFrom: 'desc' }], take: 1 } } });
+      const variants = await tx.itemVariant.findMany({ where: { businessId, id: { in: dto.lines.map((line) => line.variantId) }, item: { isActive: true, OR: [{ categoryId: null }, { category: { isActive: true } }] } }, include: { item: { include: { taxRate: true, baseUnit: true, category: true } }, conversions: true, prices: { where: { AND: [{ OR: [{ branchId: dto.branchId }, { branchId: null }] }, { OR: [{ channel: 'DINE_IN' }, { channel: null }] }, { priceList: { isActive: true } }, { validFrom: { lte: new Date() } }, { OR: [{ validTo: null }, { validTo: { gte: new Date() } }] }] }, orderBy: [{ branchId: { sort: 'desc', nulls: 'last' } }, { channel: { sort: 'desc', nulls: 'last' } }, { validFrom: 'desc' }, { id: 'asc' }] } } });
       const byId = new Map(variants.map((v) => [v.id, v]));
       const allModifierIds = [...new Set(dto.lines.flatMap((line) => line.modifierIds ?? []))];
       const modifiers = await tx.modifier.findMany({ where: { businessId, id: { in: allModifierIds }, isActive: true } });
@@ -237,11 +248,14 @@ export class RestaurantService {
       const prepared = dto.lines.map((line) => {
         const variant = byId.get(line.variantId);
         if (!variant) throw new DomainException(ErrorCode.RESOURCE_NOT_FOUND, 'Order item not found', HttpStatus.NOT_FOUND);
-        const price = variant.prices[0]?.price ?? variant.item.mrp;
+        const categoryDetails = (variant.item.category?.details ?? {}) as Record<string, Prisma.JsonValue>;
+        if (Array.isArray(categoryDetails.availableChannels) && !categoryDetails.availableChannels.includes('Dine-in')) throw new DomainException(ErrorCode.VALIDATION_FAILED, 'Category is not available for dine-in', HttpStatus.CONFLICT);
+        const price = variant.prices.find(p => p.unitId === line.unitId)?.price ?? (line.unitId === variant.item.baseUnitId ? variant.item.mrp : null);
         if (!price) throw new DomainException(ErrorCode.VALIDATION_FAILED, `No dine-in price for ${variant.item.name}`, HttpStatus.CONFLICT);
         const selected = (line.modifierIds ?? []).map((id) => modifierById.get(id)!);
         const unitPrice = price.plus(selected.reduce((sum, modifier) => sum.plus(modifier.priceDelta), zero()));
         const qty = new Prisma.Decimal(line.quantity);
+        if (!qty.isFinite() || qty.lte(0) || qty.gt(99)) throw new DomainException(ErrorCode.VALIDATION_FAILED, 'Invalid quantity', HttpStatus.BAD_REQUEST);
         const factor = line.unitId === variant.item.baseUnitId ? new Prisma.Decimal(1) : variant.conversions.find((c) => c.unitId === line.unitId)?.factorToBase;
         if (!factor) throw new DomainException(ErrorCode.VALIDATION_FAILED, 'Invalid sales unit', HttpStatus.BAD_REQUEST);
         const tax = calculateTax({ quantity: qty, unitPrice, taxRate: variant.item.taxRate?.rate ?? 0, cessRate: variant.item.taxRate?.cess ?? 0, priceIncludesTax: variant.item.priceIncludesTax, intraState: taxProfile.stateCode === dto.placeOfSupply, exempt: taxProfile.registration === 'COMPOSITION' || (variant.item.taxRate?.isExempt ?? false) });
@@ -249,14 +263,16 @@ export class RestaurantService {
       });
       const sum = (pick: (line: typeof prepared[number]) => Prisma.Decimal) => prepared.reduce((value, line) => value.plus(pick(line)), zero());
       const id = uuidv7();
-      const document = await tx.salesDocument.create({ data: { id, businessId, branchId: dto.branchId, terminalId: dto.terminalId, docType: SalesDocumentType.ORDER, channel: 'DINE_IN', status: SalesDocumentStatus.OPEN, diningTableId: session.tableId, tableSessionId: session.id, placeOfSupply: dto.placeOfSupply, subtotal: sum((l) => l.tax.gross), discountTotal: zero(), taxableTotal: sum((l) => l.tax.taxableValue), cgst: sum((l) => l.tax.cgst), sgst: sum((l) => l.tax.sgst), igst: sum((l) => l.tax.igst), cess: sum((l) => l.tax.cess), roundOff: zero(), grandTotal: sum((l) => l.tax.lineTotal), paidTotal: zero(), balanceDue: sum((l) => l.tax.lineTotal), idempotencyKey, createdBy: actorId, lines: { create: prepared.map((entry) => ({ id: uuidv7(), businessId, variantId: entry.variant.id, unitId: entry.line.unitId, qty: entry.qty, baseQty: entry.baseQty, mrp: entry.variant.item.mrp, unitPrice: entry.unitPrice, discount: zero(), taxableValue: entry.tax.taxableValue, taxRate: entry.variant.item.taxRate?.rate ?? zero(), cgst: entry.tax.cgst, sgst: entry.tax.sgst, igst: entry.tax.igst, cess: entry.tax.cess, lineTotal: entry.tax.lineTotal, hsnSac: entry.variant.item.hsnSac, modifiers: entry.selected.map((m) => ({ id: m.id, name: m.name, priceDelta: m.priceDelta.toFixed(2) })), kitchenStatus: entry.variant.item.kitchenStationId ? 'NEW' : null, note: entry.line.note ?? null })) } }, include: { lines: true } });
+      const document = await tx.salesDocument.create({ data: { id, businessId, branchId: dto.branchId, terminalId: dto.terminalId ?? null, customerId: customerId ?? null, docType: SalesDocumentType.ORDER, channel: 'DINE_IN', status: SalesDocumentStatus.OPEN, diningTableId: session.tableId, tableSessionId: session.id, placeOfSupply: dto.placeOfSupply, subtotal: sum((l) => l.tax.gross), discountTotal: zero(), taxableTotal: sum((l) => l.tax.taxableValue), cgst: sum((l) => l.tax.cgst), sgst: sum((l) => l.tax.sgst), igst: sum((l) => l.tax.igst), cess: sum((l) => l.tax.cess), roundOff: zero(), grandTotal: sum((l) => l.tax.lineTotal), paidTotal: zero(), balanceDue: sum((l) => l.tax.lineTotal), idempotencyKey, createdBy: actorId, lines: { create: prepared.map((entry) => ({ id: uuidv7(), businessId, variantId: entry.variant.id, unitId: entry.line.unitId, qty: entry.qty, baseQty: entry.baseQty, mrp: entry.variant.item.mrp, unitPrice: entry.unitPrice, discount: zero(), taxableValue: entry.tax.taxableValue, taxRate: entry.variant.item.taxRate?.rate ?? zero(), cgst: entry.tax.cgst, sgst: entry.tax.sgst, igst: entry.tax.igst, cess: entry.tax.cess, lineTotal: entry.tax.lineTotal, hsnSac: entry.variant.item.hsnSac, modifiers: entry.selected.map((m) => ({ id: m.id, name: m.name, priceDelta: m.priceDelta.toFixed(2) })), kitchenStatus: entry.variant.item.kitchenStationId ? 'NEW' : null, note: entry.line.note ?? null })) } }, include: { lines: true } });
       await tx.outboxEvent.create({ data: { id: uuidv7(), businessId, branchId: dto.branchId, eventType: 'restaurant.order.opened', aggregateId: id, payload: { documentId: id, tableSessionId: session.id } } });
       return document;
-    });
   }
 
   sendToKitchen(businessId: string, actorId: string, documentId: string) {
-    return this.db.forTenant(businessId, async (tx) => {
+    return this.db.forTenant(businessId, (tx) => this.sendToKitchenWithin(tx, businessId, actorId, documentId));
+  }
+
+  async sendToKitchenWithin(tx: Prisma.TransactionClient, businessId: string, actorId: string, documentId: string) {
       const document = await tx.salesDocument.findFirst({ where: { id: documentId, businessId, docType: 'ORDER', status: 'OPEN' }, include: { lines: { include: { variant: { include: { item: true } } } } } });
       if (!document) throw new DomainException(ErrorCode.RESOURCE_NOT_FOUND, 'Open restaurant order not found', HttpStatus.NOT_FOUND);
       const routable = document.lines.filter((line) => line.variant.item.kitchenStationId && line.kitchenStatus === 'NEW');
@@ -265,17 +281,31 @@ export class RestaurantService {
       for (const line of routable) groups.set(line.variant.item.kitchenStationId!, [...(groups.get(line.variant.item.kitchenStationId!) ?? []), line]);
       const tickets = [];
       for (const [stationId, lines] of groups) {
-        const sequence = await tx.kitchenOrderTicket.count({ where: { documentId, stationId } }) + 1;
+        const existingTicket = await tx.kitchenOrderTicket.findFirst({ where: { businessId, documentId, stationId } });
+        if (existingTicket) { tickets.push(existingTicket); continue; }
+        const sequence = 1;
         const ticket = await tx.kitchenOrderTicket.create({ data: { id: uuidv7(), businessId, branchId: document.branchId, stationId, documentId, tableSessionId: document.tableSessionId, sequence, createdBy: actorId } });
         await tx.kitchenOrderTicketLine.createMany({ data: lines.map((line) => ({ id: uuidv7(), businessId, ticketId: ticket.id, salesLineId: line.id, itemName: line.variant.item.name, qty: line.qty, modifiers: line.modifiers as Prisma.InputJsonValue, note: line.note })) });
         tickets.push({ ...ticket, lines: await tx.kitchenOrderTicketLine.findMany({ where: { ticketId: ticket.id } }) });
       }
       await tx.outboxEvent.create({ data: { id: uuidv7(), businessId, branchId: document.branchId, eventType: 'restaurant.kot.created', aggregateId: documentId, payload: { documentId, ticketIds: tickets.map((ticket) => ticket.id) } } });
       return tickets;
-    });
   }
 
-  kitchen(businessId: string, branchId: string) { return this.db.forTenant(businessId, async (tx) => { const tickets = await tx.kitchenOrderTicket.findMany({ where: { businessId, branchId, status: { in: ['NEW', 'ACCEPTED', 'PREPARING', 'READY'] } }, orderBy: { createdAt: 'asc' } }); const lines = await tx.kitchenOrderTicketLine.findMany({ where: { businessId, ticketId: { in: tickets.map((ticket) => ticket.id) } } }); return tickets.map((ticket) => ({ ...ticket, lines: lines.filter((line) => line.ticketId === ticket.id) })); }); }
+  kitchen(businessId: string, branchId: string, includeCompleted = false) {
+    return this.db.forTenant(businessId, async tx => {
+      const bId = await this.resolveBranchId(tx, businessId, branchId || undefined);
+      const tickets = await tx.kitchenOrderTicket.findMany({ where: { businessId, branchId: bId, ...(includeCompleted ? {} : { status: { in: ['NEW', 'ACCEPTED', 'PREPARING', 'READY'] as KitchenTicketStatus[] } }) }, orderBy: { createdAt: includeCompleted ? 'desc' : 'asc' }, take: 200 });
+      const lines = await tx.kitchenOrderTicketLine.findMany({ where: { businessId, ticketId: { in: tickets.map(t => t.id) } } });
+      const documents = await tx.salesDocument.findMany({ where: { businessId, id: { in: tickets.map(t => t.documentId) } } });
+      const tables = await tx.diningTable.findMany({ where: { businessId, branchId: bId } });
+      return tickets.map(t => {
+        const document = documents.find(d => d.id === t.documentId);
+        return { ...t, tableNumber: tables.find(table => table.id === document?.diningTableId)?.name ?? '', total: document?.grandTotal, orderNumber: document?.docNo ?? t.documentId,
+          lines: lines.filter(l => l.ticketId === t.id).map(l => ({ ...l, quantity: l.qty })) };
+      });
+    });
+  }
   updateTicket(businessId: string, ticketId: string, dto: UpdateKitchenStatusDto) {
     return this.db.forTenant(businessId, async (tx) => {
       const ticket = await tx.kitchenOrderTicket.findFirst({ where: { id: ticketId, businessId } });
@@ -286,6 +316,9 @@ export class RestaurantService {
       const now = new Date();
       const updated = await tx.kitchenOrderTicket.update({ where: { id: ticketId }, data: { status, ...(status === 'ACCEPTED' ? { acceptedAt: now } : {}), ...(status === 'READY' ? { readyAt: now } : {}), ...(status === 'SERVED' ? { servedAt: now } : {}) } });
       await tx.kitchenOrderTicketLine.updateMany({ where: { ticketId }, data: { status: status === 'ACCEPTED' ? 'NEW' : status } });
+      const ticketLines = await tx.kitchenOrderTicketLine.findMany({ where: { businessId, ticketId } });
+      await tx.salesLine.updateMany({ where: { businessId, id: { in: ticketLines.map(line => line.salesLineId) } }, data: { kitchenStatus: status === 'ACCEPTED' ? 'NEW' : status } });
+      await tx.salesDocument.updateMany({ where: { businessId, id: ticket.documentId }, data: { version: { increment: 1 } } });
       await tx.outboxEvent.create({ data: { id: uuidv7(), businessId, branchId: ticket.branchId, eventType: 'restaurant.kot.status_changed', aggregateId: ticketId, payload: { ticketId, status } } });
       return updated;
     });

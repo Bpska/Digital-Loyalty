@@ -1,6 +1,6 @@
 import { Type } from 'class-transformer';
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
-import { ArrayMinSize, IsArray, IsInt, IsOptional, IsString, IsUUID, Length, Max, Min, ValidateNested } from 'class-validator';
+import { ArrayMinSize, IsArray, IsInt, IsIn, IsOptional, IsString, IsUUID, Length, Max, Min, ValidateNested } from 'class-validator';
 
 class RestaurantTableDto {
   @ApiProperty() @IsString() @Length(1,40) code!: string;
@@ -32,11 +32,11 @@ export class UpdateTableDto {
   @ApiPropertyOptional() @IsOptional() @IsString() @Length(1, 40) code?: string;
   @ApiPropertyOptional() @IsOptional() @IsInt() @Min(1) @Max(100) capacity?: number;
   @ApiPropertyOptional() @IsOptional() @IsString() @Length(1, 100) area?: string;
-  @ApiPropertyOptional() @IsOptional() @IsString() status?: string;
+  @ApiPropertyOptional() @IsOptional() @IsIn(['AVAILABLE', 'OCCUPIED', 'RESERVED', 'OUT_OF_SERVICE', 'CLEANING']) status?: string;
 }
 
 export class UpdateTableStatusDto {
-  @ApiProperty() @IsString() status!: string;
+  @ApiProperty() @IsIn(['AVAILABLE', 'OCCUPIED', 'RESERVED', 'OUT_OF_SERVICE', 'CLEANING']) status!: string;
 }
 
 class RestaurantOrderLineDto {
@@ -49,12 +49,12 @@ class RestaurantOrderLineDto {
 
 export class CreateRestaurantOrderDto {
   @ApiProperty() @IsUUID() branchId!: string;
-  @ApiProperty() @IsUUID() terminalId!: string;
+  @ApiPropertyOptional() @IsOptional() @IsUUID() terminalId?: string;
   @ApiProperty() @IsUUID() tableSessionId!: string;
   @ApiProperty() @IsString() @Length(2,2) placeOfSupply!: string;
   @ApiProperty({ type:[RestaurantOrderLineDto] }) @IsArray() @ArrayMinSize(1) @ValidateNested({ each:true }) @Type(() => RestaurantOrderLineDto) lines!: RestaurantOrderLineDto[];
 }
 
 export class UpdateKitchenStatusDto {
-  @ApiProperty() @IsString() status!: 'ACCEPTED'|'PREPARING'|'READY'|'SERVED'|'CANCELLED';
+  @ApiProperty() @IsIn(['ACCEPTED', 'PREPARING', 'READY', 'SERVED', 'CANCELLED']) status!: 'ACCEPTED'|'PREPARING'|'READY'|'SERVED'|'CANCELLED';
 }

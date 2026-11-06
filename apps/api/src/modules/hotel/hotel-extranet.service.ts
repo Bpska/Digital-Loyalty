@@ -34,8 +34,7 @@ export class HotelExtranetService {
   constructor(private readonly db: TenantPrismaService) {}
 
   private async getActivePropertyId(tx: any, businessId: string, propertyId?: string): Promise<string> {
-    if (propertyId) return propertyId;
-    const prop = await tx.hotelProperty.findFirst({ where: { businessId } });
+    const prop = await tx.hotelProperty.findFirst({ where: { businessId, ...(propertyId ? { id: propertyId } : {}) } });
     if (!prop) {
       throw new DomainException(ErrorCode.RESOURCE_NOT_FOUND, 'Property not found for business', HttpStatus.NOT_FOUND);
     }
@@ -134,6 +133,8 @@ export class HotelExtranetService {
 
   async deleteMediaAsset(businessId: string, id: string) {
     return this.db.forTenant(businessId, async (tx) => {
+      const asset = await tx.propertyMediaAsset.findFirst({ where: { id, property: { businessId } }, select: { id: true } });
+      if (!asset) throw new DomainException(ErrorCode.RESOURCE_NOT_FOUND, 'Media asset not found', HttpStatus.NOT_FOUND);
       return tx.propertyMediaAsset.delete({ where: { id } });
     });
   }
@@ -365,7 +366,7 @@ export class HotelExtranetService {
   async getDigitalGrc(businessId: string, bookingId: string) {
     return this.db.forTenant(businessId, async (tx) => {
       return tx.hotelDigitalGrcRecord.findFirst({
-        where: { bookingId },
+        where: { bookingId, property: { businessId } },
       });
     });
   }
@@ -373,6 +374,10 @@ export class HotelExtranetService {
   async saveDigitalGrc(businessId: string, propertyId: string | undefined, dto: SaveDigitalGrcDto) {
     return this.db.forTenant(businessId, async (tx) => {
       const propId = await this.getActivePropertyId(tx, businessId, propertyId);
+      if (dto.bookingId) {
+        const booking = await tx.hotelBooking.findFirst({ where: { id: dto.bookingId, businessId, propertyId: propId }, select: { id: true } });
+        if (!booking) throw new DomainException(ErrorCode.RESOURCE_NOT_FOUND, 'Booking not found', HttpStatus.NOT_FOUND);
+      }
       return tx.hotelDigitalGrcRecord.create({
         data: {
           id: uuidv7(),
@@ -418,6 +423,8 @@ export class HotelExtranetService {
 
   async sendInboxMessage(businessId: string, dto: SendInboxMessageDto, senderName: string) {
     return this.db.forTenant(businessId, async (tx) => {
+      const thread = await tx.hotelInboxThread.findFirst({ where: { id: dto.threadId, property: { businessId } }, select: { id: true } });
+      if (!thread) throw new DomainException(ErrorCode.RESOURCE_NOT_FOUND, 'Inbox thread not found', HttpStatus.NOT_FOUND);
       const msg = await tx.hotelInboxMessage.create({
         data: {
           id: uuidv7(),
@@ -639,6 +646,8 @@ export class HotelExtranetService {
 
   async updateMaintenanceTicket(businessId: string, id: string, dto: UpdateMaintenanceTicketDto) {
     return this.db.forTenant(businessId, async (tx) => {
+      const ticket = await tx.hotelRoomMaintenanceTicket.findFirst({ where: { id, property: { businessId } }, select: { id: true } });
+      if (!ticket) throw new DomainException(ErrorCode.RESOURCE_NOT_FOUND, 'Maintenance ticket not found', HttpStatus.NOT_FOUND);
       const data: any = {};
       if (dto.status !== undefined) {
         data.status = dto.status;

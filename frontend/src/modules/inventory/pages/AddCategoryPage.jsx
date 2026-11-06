@@ -70,7 +70,7 @@ export default function AddCategoryPage() {
   const loadCategories = async () => {
     setLoading(true);
     try {
-      const data = await inventoryApi.getCategories();
+      const data = await inventoryApi.getCategories({ includeInactive: true });
       if (Array.isArray(data) && data.length > 0) {
         const normalized = data.map((c, idx) => ({
           id: c.id || `cat-${idx + 1}`,
@@ -209,7 +209,7 @@ export default function AddCategoryPage() {
 
     const payload = {
       code: categoryCode.trim() || generateNextCode(categories),
-      name: `${categoryIcon} ${categoryName.trim()}`,
+      name: categoryName.trim(),
       description: categoryDesc.trim(),
       image: categoryImage,
       icon: categoryIcon,

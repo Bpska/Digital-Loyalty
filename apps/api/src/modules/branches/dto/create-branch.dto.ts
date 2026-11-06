@@ -1,7 +1,9 @@
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
-import { IsBoolean, IsInt, IsOptional, IsPhoneNumber, IsString, Length, Max, Min } from 'class-validator';
+import { IsBoolean, IsInt, IsOptional, IsPhoneNumber, IsString, IsLatitude, IsLongitude, Length, Max, Min } from 'class-validator';
 
 export class CreateBranchDto {
+  @ApiPropertyOptional() @IsOptional() @IsLatitude() latitude?: number;
+  @ApiPropertyOptional() @IsOptional() @IsLongitude() longitude?: number;
   @ApiProperty({ example: 'Indiranagar' })
   @IsString()
   @Length(2, 160)

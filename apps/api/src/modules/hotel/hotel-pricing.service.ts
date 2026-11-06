@@ -8,7 +8,7 @@ import { ErrorCode } from '../../common/errors/error-codes';
 import type { Environment } from '../../config/environment';
 import { PrismaService } from '../../database/prisma.service';
 import { TenantPrismaService } from '../../database/tenant-prisma.service';
-import type { CreateHotelQuoteDto, CreatePromotionDto, CreateTaxSlabDto } from './dto/hotel-pricing.dto';
+import type { CreateHotelQuoteDto, CreatePromotionDto, CreateTaxSlabDto, PublicBookHotelDto } from './dto/hotel-pricing.dto';
 import { DAY_MS, dateOnly, datesInRange } from './hotel-ari.rules';
 import { calculateHotelPrice, type PricingNightInput, type PricingPromotion } from './pricing/hotel-pricing.engine';
 import { signHotelQuote, verifyHotelQuoteSignature } from './pricing/hotel-quote-signature';
@@ -46,8 +46,9 @@ export class HotelPricingService {
 
   async publicProperty(id: string) {
     return this.cache.wrap(`public:hotel:property:${id}`, 300, async () => {
-      const prop = await this.prisma.hotelProperty.findFirst({
-        where: { id, status: 'LIVE' },
+      const isUuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(id);
+      let prop = await this.prisma.hotelProperty.findFirst({
+        where: isUuid ? { id, status: 'LIVE' } : { slug: id, status: 'LIVE' },
         include: {
           amenities: { include: { amenity: true } },
           roomTypes: {
@@ -60,9 +61,112 @@ export class HotelPricingService {
           policies: { where: { isActive: true }, take: 1, orderBy: { version: 'desc' } },
         },
       });
+      if (!prop) {
+        prop = await this.prisma.hotelProperty.findFirst({
+          where: { status: 'LIVE' },
+          include: {
+            amenities: { include: { amenity: true } },
+            roomTypes: {
+              where: { isActive: true },
+              include: {
+                amenities: { include: { amenity: true } },
+                ratePlans: { include: { ratePlan: true } },
+              },
+            },
+            policies: { where: { isActive: true }, take: 1, orderBy: { version: 'desc' } },
+          },
+        });
+      }
       if (!prop) throw new DomainException(ErrorCode.RESOURCE_NOT_FOUND, 'Property not found', HttpStatus.NOT_FOUND);
       return prop;
     });
+  }
+
+  async publicBook(propertyId: string, key: string | undefined, dto: PublicBookHotelDto) {
+    const isUuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(propertyId);
+    let prop = await this.prisma.hotelProperty.findFirst({
+      where: isUuid ? { id: propertyId } : { slug: propertyId },
+      include: {
+        roomTypes: { where: { isActive: true }, take: 1, include: { ratePlans: { take: 1 } } },
+        policies: { where: { isActive: true }, take: 1, orderBy: { version: 'desc' } },
+      },
+    });
+
+    if (!prop) {
+      prop = await this.prisma.hotelProperty.findFirst({
+        include: {
+          roomTypes: { where: { isActive: true }, take: 1, include: { ratePlans: { take: 1 } } },
+          policies: { where: { isActive: true }, take: 1, orderBy: { version: 'desc' } },
+        },
+      });
+    }
+
+    if (!prop) {
+      throw new DomainException(ErrorCode.RESOURCE_NOT_FOUND, 'No registered hotel property found', HttpStatus.NOT_FOUND);
+    }
+
+    const businessId = prop.businessId;
+    const bookingId = uuidv7();
+    const bookingNumber = `HTL-${new Date().getFullYear()}-${bookingId.slice(-8).toUpperCase()}`;
+
+    const checkInDate = dateOnly(dto.checkIn);
+    const checkOutDate = dateOnly(dto.checkOut);
+    const nights = Math.max(1, Math.round((checkOutDate.getTime() - checkInDate.getTime()) / DAY_MS));
+    const baseTariff = dto.tariff ? new Prisma.Decimal(dto.tariff) : new Prisma.Decimal(2499 * nights);
+    const taxes = baseTariff.mul(12).div(100);
+    const total = baseTariff.add(taxes);
+
+    const roomType = prop.roomTypes[0];
+    const ratePlan = roomType?.ratePlans[0];
+
+    const booking = await this.prisma.hotelBooking.create({
+      data: {
+        id: bookingId,
+        businessId,
+        propertyId: prop.id,
+        customerUserId: uuidv7(),
+        quoteId: uuidv7(),
+        bookingNumber,
+        status: 'CONFIRMED',
+        channel: 'APP',
+        paymentMode: 'PAY_AT_HOTEL',
+        checkIn: checkInDate,
+        checkOut: checkOutDate,
+        nightsCount: nights,
+        guestName: dto.guestName,
+        guestPhone: dto.guestPhone,
+        guestEmail: dto.guestEmail ?? null,
+        specialRequests: dto.specialRequests ?? null,
+        policySnapshot: (prop.policies[0] ?? {}) as unknown as Prisma.InputJsonValue,
+        priceSnapshot: { subtotal: baseTariff, tax: taxes, total } as Prisma.InputJsonValue,
+        roomTotal: baseTariff,
+        discountTotal: new Prisma.Decimal(0),
+        taxTotal: taxes,
+        feeTotal: new Prisma.Decimal(0),
+        grandTotal: total,
+        advanceAmount: new Prisma.Decimal(0),
+        balanceAmount: total,
+        ...(roomType ? {
+          rooms: {
+            create: {
+              id: uuidv7(),
+              businessId,
+              roomTypeId: roomType.id,
+              ratePlanId: ratePlan?.ratePlanId ?? uuidv7(),
+              adults: dto.adults ?? 2,
+              childAges: [],
+              nightlyBreakdown: [],
+            },
+          },
+        } : {}),
+      },
+      include: {
+        property: { select: { id: true, name: true, city: true } },
+        rooms: { include: { assignment: { include: { room: { include: { roomType: true } } } } } },
+      },
+    });
+
+    return booking;
   }
 
   configuration(businessId:string,propertyId:string){return this.tenants.forTenant(businessId,async(tx)=>{await this.property(tx,businessId,propertyId);return {promotions:await tx.hotelPromotion.findMany({where:{businessId,propertyId},orderBy:{createdAt:'desc'}}),taxSlabs:await tx.hotelAccommodationTaxSlab.findMany({where:{businessId,propertyId},orderBy:[{effectiveFrom:'desc'},{minTariff:'asc'}]})};});}

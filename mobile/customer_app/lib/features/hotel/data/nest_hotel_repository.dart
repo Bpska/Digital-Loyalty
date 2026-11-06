@@ -186,6 +186,38 @@ final class NestHotelRepository implements HotelRepository {
   }
 
   @override
+  Future<HotelBooking> publicBook({
+    required String propertyId,
+    required String guestName,
+    required String guestPhone,
+    String? guestEmail,
+    required String checkIn,
+    required String checkOut,
+    double? tariff,
+    int? adults,
+    String? specialRequests,
+  }) async {
+    final response = await _api.dio.post<Map<String, dynamic>>(
+      '/public/hotels/$propertyId/book',
+      data: {
+        'guestName': guestName,
+        'guestPhone': guestPhone,
+        if (guestEmail != null && guestEmail.isNotEmpty) 'guestEmail': guestEmail,
+        'checkIn': checkIn,
+        'checkOut': checkOut,
+        if (tariff != null) 'tariff': tariff,
+        if (adults != null) 'adults': adults,
+        if (specialRequests != null && specialRequests.isNotEmpty)
+          'specialRequests': specialRequests,
+      },
+      options: Options(extra: {'skipAuth': true}),
+    );
+    final booking = response.data;
+    if (booking == null) throw StateError('Hotel public booking response was empty');
+    return HotelBooking.fromJson(booking);
+  }
+
+  @override
   Future<List<HotelBooking>> getCustomerBookings() async {
     final response = await _api.dio.get<List<dynamic>>(
       '/customer/hotel/bookings',

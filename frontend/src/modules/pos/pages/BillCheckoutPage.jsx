@@ -1,3 +1,4 @@
+import { tenantStorageKey } from '@/shared/api/tenantStorage';
 import React, { useState, useEffect } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import { useMockSessionStore } from '@/shared/store/mockSessionStore';
@@ -89,10 +90,10 @@ export default function BillCheckoutPage() {
   useEffect(() => {
     let tablesList = [];
     try {
-      const stored = localStorage.getItem('heylane_cafe_tables');
+      const stored = localStorage.getItem(tenantStorageKey('heylane_cafe_tables'));
       if (stored) tablesList = JSON.parse(stored);
       else {
-        const restStored = localStorage.getItem('heylane_restaurant_tables');
+        const restStored = localStorage.getItem(tenantStorageKey('heylane_restaurant_tables'));
         if (restStored) tablesList = JSON.parse(restStored);
       }
     } catch {}
@@ -101,7 +102,7 @@ export default function BillCheckoutPage() {
 
     // Check if table passed via query param or pending_bill
     const paramTableId = searchParams.get('tableId');
-    const pendingRaw = localStorage.getItem('heylane_pending_bill');
+    const pendingRaw = localStorage.getItem(tenantStorageKey('heylane_pending_bill'));
     let loadedFromPending = false;
 
     if (pendingRaw) {
@@ -155,7 +156,7 @@ export default function BillCheckoutPage() {
     setSelectedTableId(tableId);
     if (!tableId || tableId === 'COUNTER') {
       try {
-        const pendingRaw = localStorage.getItem('heylane_pending_bill');
+        const pendingRaw = localStorage.getItem(tenantStorageKey('heylane_pending_bill'));
         if (pendingRaw) {
           const pending = JSON.parse(pendingRaw);
           if (pending.tableId === 'COUNTER') {
@@ -284,7 +285,7 @@ export default function BillCheckoutPage() {
     // 1. FREE THE TABLE (Mark as AVAILABLE and clear active order)
     if (selectedTableId && selectedTableId !== 'COUNTER') {
       try {
-        const stored = localStorage.getItem('heylane_cafe_tables');
+        const stored = localStorage.getItem(tenantStorageKey('heylane_cafe_tables'));
         if (stored) {
           const parsed = JSON.parse(stored);
           const updated = parsed.map((t) =>
@@ -292,8 +293,8 @@ export default function BillCheckoutPage() {
               ? { ...t, status: 'AVAILABLE', activeOrder: null }
               : t
           );
-          localStorage.setItem('heylane_cafe_tables', JSON.stringify(updated));
-          localStorage.setItem('heylane_restaurant_tables', JSON.stringify(updated));
+          localStorage.setItem(tenantStorageKey('heylane_cafe_tables'), JSON.stringify(updated));
+          localStorage.setItem(tenantStorageKey('heylane_restaurant_tables'), JSON.stringify(updated));
         }
 
         // Call backend API to free table
@@ -304,22 +305,22 @@ export default function BillCheckoutPage() {
 
       // 2. Mark order as settled in live orders
       try {
-        const liveOrders = JSON.parse(localStorage.getItem('heylane_live_orders') || '[]');
+        const liveOrders = JSON.parse(localStorage.getItem(tenantStorageKey('heylane_live_orders')) || '[]');
         const updatedLive = liveOrders.map((lo) =>
           lo.table === currentTable?.name ? { ...lo, status: 'SERVED' } : lo
         );
-        localStorage.setItem('heylane_live_orders', JSON.stringify(updatedLive));
+        localStorage.setItem(tenantStorageKey('heylane_live_orders'), JSON.stringify(updatedLive));
       } catch {}
     }
 
     // 3. Save completed invoice to storage
     try {
-      const invoices = JSON.parse(localStorage.getItem('heylane_invoices') || '[]');
-      localStorage.setItem('heylane_invoices', JSON.stringify([receiptPayload, ...invoices]));
+      const invoices = JSON.parse(localStorage.getItem(tenantStorageKey('heylane_invoices')) || '[]');
+      localStorage.setItem(tenantStorageKey('heylane_invoices'), JSON.stringify([receiptPayload, ...invoices]));
     } catch {}
 
     // Clear pending bill
-    localStorage.removeItem('heylane_pending_bill');
+    localStorage.removeItem(tenantStorageKey('heylane_pending_bill'));
 
     // Cross-tab broadcast
     window.dispatchEvent(new Event('heylane_table_updated'));

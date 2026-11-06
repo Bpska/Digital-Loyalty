@@ -1,6 +1,3 @@
-import 'dart:io' show Platform;
-import 'package:flutter/foundation.dart' show kIsWeb;
-
 enum AppFlavor { dev, staging, prod }
 
 final class AppEnvironment {
@@ -14,16 +11,17 @@ final class AppEnvironment {
   final Uri apiBaseUrl;
   final bool allowFakeRepositories;
 
+  /// Primary live cloud API URL (production HTTPS endpoint)
+  static const String liveCloudApiUrl = 'https://api.heylane.in/api/v1';
+
   /// Default API URL based on platform:
-  /// - Android Emulator: http://10.0.2.2:4000/api/v1
-  /// - Windows Desktop / Web / iOS: http://localhost:4000/api/v1
+  /// Defaults to the live cloud API (HTTPS) so mobile apps running on physical
+  /// Android/iOS devices or emulators connect immediately to the live server
+  /// without requiring adb reverse, firewall changes, or local services.
   static String get defaultDevBaseUrl {
-    if (kIsWeb) return 'http://localhost:4000/api/v1';
-    try {
-      // 127.0.0.1 routes directly through ADB reverse tcp:4000 tcp:4000 on physical Android devices.
-      if (Platform.isAndroid) return 'http://127.0.0.1:4000/api/v1';
-    } catch (_) {}
-    return 'http://localhost:4000/api/v1';
+    const envUrl = String.fromEnvironment('API_BASE_URL');
+    if (envUrl.isNotEmpty) return envUrl;
+    return liveCloudApiUrl;
   }
 
   static AppEnvironment dev() {
