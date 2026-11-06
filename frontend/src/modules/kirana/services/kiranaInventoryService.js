@@ -1,4 +1,6 @@
 
+import { kiranaSupplierService } from './kiranaSupplierService';
+
 // Safe Storage Helper for Browser / SSR / Node
 const safeStorage = {
   getItem: (key) => {
@@ -1924,6 +1926,34 @@ export const kiranaInventoryService = {
         receivedQty
       });
     });
+
+    // Automatically record purchase transaction under the supplier in Supplier Management
+    try {
+      const totalPurchaseAmount = items.reduce(
+        (sum, it) => sum + (Number(it.quantity || 1) * Number(it.purchasePrice || 0)),
+        0
+      );
+      const itemsDesc = items.map((it) => `${it.productName || 'Product'} (${it.quantity || 1} units)`).join(', ');
+
+      const allSuppliers = kiranaSupplierService.getSuppliers();
+      const supMatch = allSuppliers.find(
+        (s) => s.name?.toLowerCase() === supplier.toLowerCase()
+      );
+
+      kiranaSupplierService.recordPurchase({
+        supplierId: supMatch ? supMatch.id : `sup-${Date.now()}`,
+        supplierName: supplier,
+        invoiceNumber: grnReference,
+        purchaseDate: new Date().toISOString().split('T')[0],
+        totalAmount: totalPurchaseAmount,
+        paidAmount: purchaseDetails.paidAmount !== undefined ? Number(purchaseDetails.paidAmount) : totalPurchaseAmount,
+        itemsCount: items.length,
+        itemsDescription: itemsDesc || 'Replenished items from reorder cart',
+        notes: `Auto-recorded from Stock In replenishment. GRN Ref: ${grnReference}`
+      });
+    } catch (e) {
+      console.warn('Could not auto-record supplier purchase:', e);
+    }
 
     return {
       grnReference,

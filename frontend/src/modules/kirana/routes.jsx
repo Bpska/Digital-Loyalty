@@ -8,6 +8,7 @@ const KiranaAllProductsPage = React.lazy(() => import('./pages/KiranaAllProducts
 const KiranaStockOutPage = React.lazy(() => import('./pages/KiranaStockOutPage.jsx'));
 const KiranaAvailableStockPage = React.lazy(() => import('./pages/KiranaAvailableStockPage.jsx'));
 const KiranaLowStockAlertsPage = React.lazy(() => import('./pages/KiranaLowStockAlertsPage.jsx'));
+const KiranaAllSuppliersPage = React.lazy(() => import('./pages/KiranaAllSuppliersPage.jsx'));
 
 export function getKiranaRoutes() {
   return (
@@ -27,6 +28,9 @@ export function getKiranaRoutes() {
       <Route path="/kirana/alerts" element={<KiranaLowStockAlertsPage />} />
       <Route path="/kirana/stock-in" element={<KiranaAllProductsPage />} />
       <Route path="/kirana/stock-movement" element={<KiranaAllProductsPage />} />
+      {/* Supplier Management Subsections */}
+      <Route path="/kirana/suppliers" element={<KiranaAllSuppliersPage />} />
+      <Route path="/suppliers" element={<KiranaAllSuppliersPage />} />
     </>
   );
 }

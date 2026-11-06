@@ -54,6 +54,7 @@ import { useAuthStore } from '@/shared/store/authStore';
 import { getStoreSnapshot, LOW_STOCK_THRESHOLD } from '@/modules/dashboard/api/dashboardApi';
 import { useMockSessionStore } from '@/shared/store/mockSessionStore';
 import { kiranaInventoryService } from '../services/kiranaInventoryService';
+import { kiranaSupplierService } from '../services/kiranaSupplierService';
 
 // Default 10 Kirana Categories requested by user with example products
 export const DEFAULT_KIRANA_CATEGORIES = [
@@ -165,13 +166,17 @@ export default function KiranaDashboardPage() {
     }
   });
 
+  // Supplier Management State (Centralized Kirana Supplier Service)
+  const [supplierSummary, setSupplierSummary] = useState(() => kiranaSupplierService.getSupplierSummary());
+  const [dashboardSuppliers, setDashboardSuppliers] = useState(() => kiranaSupplierService.getSuppliersWithFinancials());
+
   // Category Icon helper
   const getCategoryIcon = (catName) => {
     const match = DEFAULT_KIRANA_CATEGORIES.find((c) => c.name.toLowerCase() === (catName || '').toLowerCase());
     return match?.icon || '📦';
   };
 
-  // Sync low stock alerts across tabs and events
+  // Sync low stock alerts and suppliers across tabs and events
   useEffect(() => {
     const refreshAlerts = () => {
       const alerts = kiranaInventoryService.getLowStockAlerts();
@@ -184,20 +189,34 @@ export default function KiranaDashboardPage() {
       } catch {}
     };
 
+    const refreshSuppliers = () => {
+      setSupplierSummary(kiranaSupplierService.getSupplierSummary());
+      setDashboardSuppliers(kiranaSupplierService.getSuppliersWithFinancials());
+    };
+
     refreshAlerts();
+    refreshSuppliers();
 
     window.addEventListener('storage', refreshAlerts);
+    window.addEventListener('storage', refreshSuppliers);
     window.addEventListener('kirana_inventory_changed', refreshAlerts);
     window.addEventListener('kirana_stock_out_added', refreshAlerts);
     window.addEventListener('kirana_stock_updated', refreshAlerts);
     window.addEventListener('kirana_reorder_changed', refreshAlerts);
+    window.addEventListener('kirana_suppliers_changed', refreshSuppliers);
+    window.addEventListener('kirana_purchases_changed', refreshSuppliers);
+    window.addEventListener('kirana_supplier_payments_changed', refreshSuppliers);
 
     return () => {
       window.removeEventListener('storage', refreshAlerts);
+      window.removeEventListener('storage', refreshSuppliers);
       window.removeEventListener('kirana_inventory_changed', refreshAlerts);
       window.removeEventListener('kirana_stock_out_added', refreshAlerts);
       window.removeEventListener('kirana_stock_updated', refreshAlerts);
       window.removeEventListener('kirana_reorder_changed', refreshAlerts);
+      window.removeEventListener('kirana_suppliers_changed', refreshSuppliers);
+      window.removeEventListener('kirana_purchases_changed', refreshSuppliers);
+      window.removeEventListener('kirana_supplier_payments_changed', refreshSuppliers);
     };
   }, []);
 
@@ -503,7 +522,10 @@ export default function KiranaDashboardPage() {
     loyaltyMembers: snap?.walletCount ?? 68,
     categoriesCount: categories.length,
     activeCategoriesCount,
-    suppliers: snap?.supplierCount ?? 6,
+    suppliers: supplierSummary.totalSuppliers,
+    activeSuppliers: supplierSummary.activeSuppliers,
+    supplierDue: supplierSummary.totalOutstandingBalance,
+    supplierPurchases: supplierSummary.totalPurchaseValue,
     openPos: snap?.openPoCount ?? 2,
     grns: snap?.grnCount ?? 14
   };
@@ -665,28 +687,27 @@ export default function KiranaDashboardPage() {
       number: '4',
       id: 'kirana-suppliers',
       title: '4. Suppliers',
-      subtitle: 'FMCG Distributors, Mandi Wholesalers, POs & GRN Inward',
+      subtitle: 'FMCG Distributors, Mandi Wholesalers, POs & Supplier Ledgers',
       icon: Truck,
       color: 'indigo',
-      badge: `${stats.suppliers} Distributors`,
+      badge: `${stats.suppliers} Registered Vendors`,
       description:
-        'Manage local grain traders, HUL/ITC distributors, Metro wholesale accounts, purchase orders, inwards goods receipt notes (GRN), and supplier payment ledgers.',
+        'Manage local grain traders, HUL/ITC distributors, Metro wholesale accounts, purchase orders, invoices, and supplier payment ledgers.',
       primaryAction: {
-        label: 'Suppliers Directory',
-        path: '/inventory/suppliers',
+        label: 'All Suppliers',
+        path: '/kirana/suppliers',
         icon: Truck,
         primary: true
       },
+      // Subsection 1: All Suppliers (previous subsections removed as requested by user)
       subsections: [
-        { label: 'Suppliers & FMCG Distributors', path: '/inventory/suppliers', icon: Truck },
-        { label: 'Purchase Orders (PO)', path: '/inventory/purchases', icon: FileText },
-        { label: 'Goods Receipt Note (GRN)', path: '/inventory/grn', icon: Boxes }
+        { label: 'All Suppliers', path: '/kirana/suppliers', icon: Truck, isAllSuppliersSubsection: true }
       ],
       kpis: [
-        { label: 'Active Distributors', value: `${stats.suppliers} Linked` },
-        { label: 'Open Purchase Orders', value: `${stats.openPos} Pending` },
-        { label: 'GRN Received', value: `${stats.grns} Inward`, highlight: 'emerald' },
-        { label: 'Low Stock Items', value: `${stats.lowStockCount} Items` }
+        { label: 'Total Suppliers', value: `${stats.suppliers} Vendors` },
+        { label: 'Active Suppliers', value: `${stats.activeSuppliers} Active`, highlight: 'emerald' },
+        { label: 'Total Purchases', value: `₹${(stats.supplierPurchases || 0).toLocaleString('en-IN')}`, highlight: 'blue' },
+        { label: 'Outstanding Due', value: `₹${(stats.supplierDue || 0).toLocaleString('en-IN')}`, highlight: 'rose' }
       ]
     },
     {
@@ -1392,6 +1413,7 @@ export default function KiranaDashboardPage() {
 
             const isMainDashboardSection = sec.id === 'kirana-dashboard';
             const isProductSection = sec.id === 'kirana-products';
+            const isSupplierSection = sec.id === 'kirana-suppliers';
 
             return (
               <div
@@ -1401,6 +1423,8 @@ export default function KiranaDashboardPage() {
                     ? 'border-blue-300 ring-2 ring-blue-500/10 shadow-md'
                     : isProductSection
                     ? 'border-amber-300 ring-2 ring-amber-500/10 shadow-md'
+                    : isSupplierSection
+                    ? 'border-indigo-300 ring-2 ring-indigo-500/10 shadow-md'
                     : 'border-slate-200 shadow-xs'
                 } hover:shadow-lg transition-all flex flex-col justify-between overflow-hidden group ${colorClasses.border}`}
               >
@@ -1740,8 +1764,94 @@ export default function KiranaDashboardPage() {
                     </div>
                   )}
 
+                  {/* ── SPECIAL 3: Section 4 Suppliers (Has ONLY Subsection 1: "All Suppliers") ── */}
+                  {isSupplierSection && (
+                    <div className="space-y-3 mb-4">
+                      {/* Section 4 KPIs */}
+                      <div className="grid grid-cols-2 gap-2 bg-indigo-50/50 rounded-xl p-2.5 border border-indigo-200/60">
+                        {sec.kpis.map((k, idx) => (
+                          <div key={idx} className="px-1.5 py-0.5">
+                            <div className="text-[10px] font-bold text-indigo-900 uppercase tracking-wider">{k.label}</div>
+                            <div
+                              className={`text-sm font-black ${
+                                k.highlight === 'emerald'
+                                  ? 'text-emerald-700'
+                                  : k.highlight === 'rose'
+                                  ? 'text-rose-700'
+                                  : k.highlight === 'blue'
+                                  ? 'text-blue-700'
+                                  : 'text-slate-900'
+                              }`}
+                            >
+                              {k.value}
+                            </div>
+                          </div>
+                        ))}
+                      </div>
+
+                      {/* SUBSECTION 1: "All Suppliers" with Add Supplier button and recent preview */}
+                      <div className="p-3 rounded-xl bg-gradient-to-br from-indigo-500/10 via-indigo-100/30 to-indigo-500/5 border border-indigo-300">
+                        <div className="flex items-center justify-between mb-2">
+                          <div className="flex items-center gap-1.5">
+                            <Truck className="w-4 h-4 text-indigo-700" />
+                            <span className="text-xs font-black text-slate-900 uppercase tracking-wider">
+                              Subsection: All Suppliers
+                            </span>
+                          </div>
+
+                          <Link
+                            to="/kirana/suppliers"
+                            className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-indigo-600 hover:bg-indigo-500 text-white font-black text-xs shadow-xs transition-all active:scale-95"
+                          >
+                            <Plus className="w-3.5 h-3.5 stroke-[3]" />
+                            <span>All Suppliers</span>
+                          </Link>
+                        </div>
+
+                        <p className="text-[11px] text-slate-600 mb-2 leading-relaxed">
+                          Centralized FMCG vendor master: contact information, GSTIN, purchases, payments, and outstanding due balance.
+                        </p>
+
+                        {/* Recent Suppliers Preview */}
+                        <div className="space-y-1.5 max-h-28 overflow-y-auto pr-1">
+                          {dashboardSuppliers.slice(0, 3).map((sup) => (
+                            <div
+                              key={sup.id}
+                              className="flex items-center justify-between p-1.5 rounded-lg bg-white border border-slate-200 text-xs shadow-2xs"
+                            >
+                              <div className="flex items-center gap-2 min-w-0">
+                                <span className="font-bold text-slate-900 truncate text-[11px]">{sup.name}</span>
+                                <span className="text-[9px] font-mono font-semibold px-1 py-0.5 rounded bg-slate-100 text-slate-600">
+                                  {sup.code || sup.id}
+                                </span>
+                              </div>
+                              <span
+                                className={`text-[9px] font-extrabold px-2 py-0.5 rounded-full ${
+                                  sup.outstandingBalance > 0
+                                    ? 'bg-rose-100 text-rose-800'
+                                    : 'bg-emerald-100 text-emerald-800'
+                                }`}
+                              >
+                                {sup.outstandingBalance > 0 ? `Due: ₹${sup.outstandingBalance.toLocaleString('en-IN')}` : 'Settled'}
+                              </span>
+                            </div>
+                          ))}
+                        </div>
+
+                        <div className="mt-2 text-right">
+                          <Link
+                            to="/kirana/suppliers"
+                            className="text-[10px] font-bold text-indigo-700 hover:underline inline-flex items-center gap-1"
+                          >
+                            <span>Browse & Manage All Suppliers &rarr;</span>
+                          </Link>
+                        </div>
+                      </div>
+                    </div>
+                  )}
+
                   {/* Default Section KPIs (for other sections) */}
-                  {!isMainDashboardSection && !isProductSection && (
+                  {!isMainDashboardSection && !isProductSection && !isSupplierSection && (
                     <div className="grid grid-cols-2 gap-2 bg-slate-50/80 rounded-xl p-2.5 mb-4 border border-slate-100">
                       {sec.kpis.map((k, idx) => (
                         <div key={idx} className="px-1.5 py-0.5">
@@ -1771,7 +1881,7 @@ export default function KiranaDashboardPage() {
                   {/* Subsections List: Notice Section 3 ONLY shows the new "Category" subsection! */}
                   <div className="space-y-1.5 pt-1">
                     <div className="text-[11px] font-semibold text-slate-400 uppercase tracking-wider mb-1">
-                      {isProductSection ? 'Configured Subsection:' : 'Direct Modules:'}
+                      {isProductSection ? 'Configured Subsection:' : isSupplierSection ? 'Configured Subsection:' : 'Direct Modules:'}
                     </div>
                     {sec.subsections.map((sub, sIdx) => {
                       const SubIcon = sub.icon;
@@ -1845,6 +1955,14 @@ export default function KiranaDashboardPage() {
                         <span>Low Stock</span>
                       </Link>
                     </div>
+                  ) : isSupplierSection ? (
+                    <Link
+                      to="/kirana/suppliers"
+                      className="w-full py-2 px-3 rounded-xl text-xs font-bold flex items-center justify-center gap-1.5 transition-all shadow-xs bg-indigo-600 hover:bg-indigo-700 text-white"
+                    >
+                      <span>All Suppliers Directory &rarr;</span>
+                      <ArrowRight className="w-3.5 h-3.5" />
+                    </Link>
                   ) : (
                     <Link
                       to={sec.primaryAction.path}

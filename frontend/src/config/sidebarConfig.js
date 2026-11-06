@@ -1063,23 +1063,9 @@ export const KIRANA_SIDEBAR_GROUPS = [
     items: [
       {
         id: 'inventory-suppliers',
-        label: 'FMCG Distributors & Suppliers',
-        path: '/inventory/suppliers',
+        label: 'All Suppliers',
+        path: '/kirana/suppliers',
         icon: Truck,
-        permission: 'inventory:manage'
-      },
-      {
-        id: 'inventory-purchases',
-        label: 'Purchase Orders (PO)',
-        path: '/inventory/purchases',
-        icon: FileText,
-        permission: 'inventory:manage'
-      },
-      {
-        id: 'inventory-grn',
-        label: 'Goods Receipt (GRN)',
-        path: '/inventory/grn',
-        icon: Boxes,
         permission: 'inventory:manage'
       }
     ]
