@@ -576,24 +576,25 @@ export default function KiranaSupplierDetailsPage() {
       if (bill.settledDate || bill.paymentStatus === 'PAID') {
         doc.setFillColor(236, 253, 245); // Emerald-50
         doc.setDrawColor(167, 243, 208); // Emerald-200
-        doc.roundedRect(14, y, pageWidth - 28, 10, 1.5, 1.5, 'FD');
+        doc.roundedRect(14, y, pageWidth - 28, 9, 1.5, 1.5, 'FD');
         doc.setTextColor(5, 150, 105);
-        doc.setFontSize(8.5);
+        doc.setFontSize(8);
         doc.setFont('helvetica', 'bold');
         const settledText = bill.settledDate
-          ? `✓ PAYMENT FULLY CLEARED & BILL REGENERATED ON: ${bill.settledDate} • (BALANCE DUE: ₹0)`
-          : `✓ PAYMENT FULLY COMPLETED (PAID IN FULL) • (BALANCE DUE: ₹0)`;
-        doc.text(settledText, 18, y + 6.5);
-        y += 14;
+          ? `PAYMENT FULLY CLEARED & BILL REGENERATED ON: ${bill.settledDate}  (BALANCE DUE: Rs. 0)`
+          : `PAYMENT FULLY COMPLETED (PAID IN FULL)  (BALANCE DUE: Rs. 0)`;
+        doc.text(settledText, 18, y + 5.8);
+        y += 13;
       } else {
         doc.setFillColor(254, 242, 242); // Rose-50
         doc.setDrawColor(254, 202, 202); // Rose-200
-        doc.roundedRect(14, y, pageWidth - 28, 10, 1.5, 1.5, 'FD');
+        doc.roundedRect(14, y, pageWidth - 28, 9, 1.5, 1.5, 'FD');
         doc.setTextColor(225, 29, 72);
-        doc.setFontSize(8.5);
+        doc.setFontSize(8);
         doc.setFont('helvetica', 'bold');
-        doc.text(`⚠ PARTIAL / PENDING PAYMENT: BALANCE DUE ₹${(bill.remainingAmount || 0).toLocaleString('en-IN')}`, 18, y + 6.5);
-        y += 14;
+        const remVal = (bill.remainingAmount || 0).toLocaleString('en-IN');
+        doc.text(`PARTIAL / PENDING PAYMENT: BALANCE DUE Rs. ${remVal}`, 18, y + 5.8);
+        y += 13;
       }
 
       // ── Items Table Header ──
@@ -602,14 +603,14 @@ export default function KiranaSupplierDetailsPage() {
       doc.rect(14, y, pageWidth - 28, 8, 'FD');
 
       doc.setTextColor(30, 41, 59);
-      doc.setFontSize(8);
+      doc.setFontSize(7.5);
       doc.setFont('helvetica', 'bold');
       doc.text('#', 17, y + 5.5);
       doc.text('CATEGORY / ITEM NAME', 26, y + 5.5);
-      doc.text('PACKAGING / SIZE', 105, y + 5.5);
-      doc.text('RATE (₹)', 140, y + 5.5, { align: 'right' });
-      doc.text('QTY', 160, y + 5.5, { align: 'right' });
-      doc.text('TOTAL (₹)', pageWidth - 18, y + 5.5, { align: 'right' });
+      doc.text('PACKAGING / SIZE', 100, y + 5.5);
+      doc.text('RATE (Rs.)', 146, y + 5.5, { align: 'right' });
+      doc.text('QTY', 168, y + 5.5, { align: 'right' });
+      doc.text('TOTAL (Rs.)', 194, y + 5.5, { align: 'right' });
 
       y += 8;
 
@@ -642,15 +643,30 @@ export default function KiranaSupplierDetailsPage() {
           doc.setTextColor(30, 41, 59);
           doc.setFont('helvetica', 'normal');
           doc.text(String(itemIndex++), 17, y + 5);
-          doc.text(String(it.productName || it.name), 26, y + 5);
+
+          // Truncate item name if too long so it never overlaps
+          const rawName = String(it.productName || it.name || '');
+          const itemName = doc.splitTextToSize(rawName, 68)[0];
+          doc.text(itemName, 26, y + 5);
+
+          // Truncate size if too long
           doc.setTextColor(100, 116, 139);
-          doc.text(String(it.itemSize || it.size || '1 unit'), 105, y + 5);
+          const rawSize = String(it.itemSize || it.size || '1 unit');
+          const itemSize = doc.splitTextToSize(rawSize, 35)[0];
+          doc.text(itemSize, 100, y + 5);
+
+          // Rate
           doc.setTextColor(30, 41, 59);
-          doc.text(`₹${Number(it.purchasePrice || it.price || 0).toLocaleString('en-IN')}`, 140, y + 5, { align: 'right' });
-          doc.text(String(it.quantity || it.qty || 1), 160, y + 5, { align: 'right' });
+          const rateVal = `Rs. ${Number(it.purchasePrice || it.price || 0).toLocaleString('en-IN')}`;
+          doc.text(rateVal, 146, y + 5, { align: 'right' });
+
+          // Quantity
+          doc.text(String(it.quantity || it.qty || 1), 168, y + 5, { align: 'right' });
+
+          // Row Total
           const rowTotal = (Number(it.purchasePrice || it.price || 0) * Number(it.quantity || it.qty || 1));
           doc.setFont('helvetica', 'bold');
-          doc.text(`₹${rowTotal.toLocaleString('en-IN')}`, pageWidth - 18, y + 5, { align: 'right' });
+          doc.text(`Rs. ${rowTotal.toLocaleString('en-IN')}`, 194, y + 5, { align: 'right' });
 
           doc.setDrawColor(241, 245, 249);
           doc.line(14, y + 7, pageWidth - 14, y + 7);
@@ -661,27 +677,27 @@ export default function KiranaSupplierDetailsPage() {
       y += 4;
 
       // ── Financial Summary Box ──
-      const summaryBoxWidth = 85;
+      const summaryBoxWidth = 86;
       const summaryBoxX = pageWidth - 14 - summaryBoxWidth;
 
       doc.setFillColor(248, 250, 252);
       doc.setDrawColor(203, 213, 225);
-      doc.roundedRect(summaryBoxX, y, summaryBoxWidth, 36, 2, 2, 'FD');
+      doc.roundedRect(summaryBoxX, y, summaryBoxWidth, 38, 2, 2, 'FD');
 
-      doc.setFontSize(8.5);
+      doc.setFontSize(8);
       doc.setFont('helvetica', 'normal');
       doc.setTextColor(71, 85, 105);
       doc.text('Main Complete Total:', summaryBoxX + 6, y + 8);
       doc.setFont('helvetica', 'bold');
       doc.setTextColor(30, 41, 59);
-      doc.text(`₹${(bill.totalAmount || 0).toLocaleString('en-IN')}`, summaryBoxX + summaryBoxWidth - 6, y + 8, { align: 'right' });
+      doc.text(`Rs. ${(bill.totalAmount || 0).toLocaleString('en-IN')}`, summaryBoxX + summaryBoxWidth - 6, y + 8, { align: 'right' });
 
       doc.setFont('helvetica', 'normal');
       doc.setTextColor(71, 85, 105);
       doc.text('Amount Paid:', summaryBoxX + 6, y + 16);
       doc.setFont('helvetica', 'bold');
       doc.setTextColor(5, 150, 105);
-      doc.text(`₹${(bill.paidAmount || 0).toLocaleString('en-IN')}`, summaryBoxX + summaryBoxWidth - 6, y + 16, { align: 'right' });
+      doc.text(`Rs. ${(bill.paidAmount || 0).toLocaleString('en-IN')}`, summaryBoxX + summaryBoxWidth - 6, y + 16, { align: 'right' });
 
       doc.setFont('helvetica', 'normal');
       doc.setTextColor(71, 85, 105);
@@ -689,24 +705,24 @@ export default function KiranaSupplierDetailsPage() {
       doc.setFont('helvetica', 'bold');
       const rem = Math.max(0, (bill.totalAmount || 0) - (bill.paidAmount || 0));
       doc.setTextColor(rem > 0 ? 225 : 5, rem > 0 ? 29 : 150, rem > 0 ? 72 : 105);
-      doc.text(`₹${rem.toLocaleString('en-IN')}`, summaryBoxX + summaryBoxWidth - 6, y + 24, { align: 'right' });
+      doc.text(`Rs. ${rem.toLocaleString('en-IN')}`, summaryBoxX + summaryBoxWidth - 6, y + 24, { align: 'right' });
 
       doc.setDrawColor(226, 232, 240);
-      doc.line(summaryBoxX + 4, y + 27, summaryBoxX + summaryBoxWidth - 4, y + 27);
+      doc.line(summaryBoxX + 4, y + 28, summaryBoxX + summaryBoxWidth - 4, y + 28);
 
       doc.setFont('helvetica', 'normal');
       doc.setTextColor(100, 116, 139);
       doc.setFontSize(7.5);
-      doc.text(`Payment Mode: ${bill.paymentMethod || 'UPI'} • Status: ${bill.paymentStatus}`, summaryBoxX + 6, y + 32);
+      doc.text(`Payment Mode: ${bill.paymentMethod || 'UPI'}  |  Status: ${bill.paymentStatus}`, summaryBoxX + 6, y + 33);
 
       // Left notes
       doc.setFont('helvetica', 'normal');
       doc.setFontSize(8);
       doc.setTextColor(100, 116, 139);
-      doc.text('Terms & Conditions:', 16, y + 8);
-      doc.text('• Items received in fresh and commercial condition.', 16, y + 14);
-      doc.text('• Computer generated official Kirana purchase voucher.', 16, y + 20);
-      doc.text('• Valid for commercial inventory accounting & supplier audits.', 16, y + 26);
+      doc.text('Terms & Notes:', 16, y + 8);
+      doc.text('- Items received in fresh and commercial condition.', 16, y + 14);
+      doc.text('- Computer generated official Kirana purchase voucher.', 16, y + 20);
+      doc.text('- Valid for commercial inventory accounting & supplier audits.', 16, y + 26);
 
       // Footer
       doc.setFontSize(7.5);
