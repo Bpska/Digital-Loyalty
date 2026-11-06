@@ -52,7 +52,7 @@ export class DiningService {
       const table = q ? await this.table(tx, q) : null;
       const taxProfile = await tx.businessTaxProfile.findFirst({ where: { businessId, effectiveTo: null }, orderBy: { effectiveFrom: 'desc' } });
       const now = new Date();
-      const variants = await tx.itemVariant.findMany({ where: { businessId, item: { isActive: true, kind: { in: ['RECIPE', 'GOODS', 'COMBO'] },
+      const variants = await tx.itemVariant.findMany({ where: { businessId, item: { isActive: true, kind: { in: ['RECIPE', 'GOODS', 'COMBO', 'SERVICE'] },
         OR: [{ categoryId: null }, { category: { isActive: true } }] } },
         include: { item: { include: { category: true, taxRate: true } }, prices: { where: { priceList: { isActive: true },
           AND: [{ OR: [{ branchId }, { branchId: null }] }, { OR: [{ channel: 'DINE_IN' }, { channel: null }] },
@@ -64,14 +64,20 @@ export class DiningService {
         const categoryDetails = (v.item.category?.details ?? {}) as Record<string, Prisma.JsonValue>;
         if (Array.isArray(categoryDetails.availableChannels) && !categoryDetails.availableChannels.includes('Dine-in')) return [];
         if (Array.isArray(details.availableChannels) && !details.availableChannels.includes('Dine-in')) return [];
-        const price = v.prices.find(p => p.unitId === v.item.baseUnitId)?.price ?? v.item.mrp;
-        if (price === null) return [];
+        const rawPrice = v.prices.find(p => p.unitId === v.item.baseUnitId)?.price
+          ?? v.prices[0]?.price
+          ?? (details.sellingPrice ? new Prisma.Decimal(details.sellingPrice as string) : null)
+          ?? (details.discountedPrice ? new Prisma.Decimal(details.discountedPrice as string) : null)
+          ?? v.item.mrp;
+        if (rawPrice === null || rawPrice === undefined) return [];
+        const price = rawPrice;
         const tax = calculateTax({ quantity: 1, unitPrice: price, taxRate: v.item.taxRate?.rate ?? 0,
           cessRate: v.item.taxRate?.cess ?? 0, priceIncludesTax: v.item.priceIncludesTax, intraState: true,
           exempt: taxProfile?.registration === 'COMPOSITION' || (v.item.taxRate?.isExempt ?? false) });
+        const isAvailable = Boolean(v.item.isActive && (!v.item.kitchenStationId || stations.length === 0 || stations.some(station => station.id === v.item.kitchenStationId)));
         return [{ id: v.id, variantId: v.id, itemId: v.itemId, unitId: v.item.baseUnitId,
           name: v.name === 'Default' ? v.item.name : `${v.item.name} (${v.name})`, category: v.item.category?.name ?? 'Menu',
-          price: Number(tax.lineTotal), isVeg: v.item.isVeg, isAvailable: Boolean(taxProfile && stations.some(station => station.id === v.item.kitchenStationId)), description: details.description ?? '', imageUrl: details.image ?? '' }];
+          price: Number(tax.lineTotal), isVeg: v.item.isVeg, isAvailable, description: (details.description as string) || (v.item.shortName ?? ''), imageUrl: (details.image as string) || '' }];
       });
       return { businessId, branchId, businessName: branch.business.name, branchName: branch.name,
         address: [branch.addressLine1, branch.addressLine2, branch.city].filter(Boolean).join(', '),

@@ -107,28 +107,41 @@ class _StaysClinicsScreenState extends ConsumerState<StaysClinicsScreen> {
     },
   ];
 
+  void _handleBack(BuildContext context) {
+    ref.read(navModeProvider.notifier).state = NavMode.superHome;
+    ref.read(bottomNavIndexProvider.notifier).state = 0;
+    if (Navigator.of(context).canPop()) {
+      Navigator.of(context).pop();
+    } else if (context.canPop()) {
+      context.pop();
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
-      backgroundColor: SuperAppTheme.backgroundLight,
-      body: CustomScrollView(
-        physics: const BouncingScrollPhysics(),
-        slivers: [
-          // Curved Dark Header Green (#00693E) Top Bar
-          SliverAppBar(
-            pinned: true,
-            backgroundColor: SuperAppTheme.darkHeaderGreen,
-            foregroundColor: Colors.white,
-            expandedHeight: 130,
-            collapsedHeight: 70,
-            elevation: 0,
-            leading: IconButton(
-              icon: const Icon(Icons.arrow_back_rounded, color: Colors.white),
-              onPressed: () {
-                ref.read(navModeProvider.notifier).state = NavMode.superHome;
-                ref.read(bottomNavIndexProvider.notifier).state = 0;
-              },
-            ),
+    return PopScope(
+      canPop: true,
+      onPopInvokedWithResult: (didPop, result) {
+        ref.read(navModeProvider.notifier).state = NavMode.superHome;
+        ref.read(bottomNavIndexProvider.notifier).state = 0;
+      },
+      child: Scaffold(
+        backgroundColor: SuperAppTheme.backgroundLight,
+        body: CustomScrollView(
+          physics: const BouncingScrollPhysics(),
+          slivers: [
+            // Curved Dark Header Green (#00693E) Top Bar
+            SliverAppBar(
+              pinned: true,
+              backgroundColor: SuperAppTheme.darkHeaderGreen,
+              foregroundColor: Colors.white,
+              expandedHeight: 130,
+              collapsedHeight: 70,
+              elevation: 0,
+              leading: IconButton(
+                icon: const Icon(Icons.arrow_back_rounded, color: Colors.white),
+                onPressed: () => _handleBack(context),
+              ),
             flexibleSpace: FlexibleSpaceBar(
               background: Container(
                 decoration: const BoxDecoration(
@@ -258,6 +271,7 @@ class _StaysClinicsScreenState extends ConsumerState<StaysClinicsScreen> {
           ),
         ],
       ),
+    ),
     );
   }
 

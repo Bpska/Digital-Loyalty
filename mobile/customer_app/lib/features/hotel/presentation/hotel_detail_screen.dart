@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:scanloyal_customer/core/image/image_url_optimizer.dart';
 import 'package:scanloyal_customer/core/theme/app_colors.dart';
@@ -7,8 +8,10 @@ import 'package:scanloyal_customer/core/theme/app_spacing.dart';
 import 'package:scanloyal_customer/core/theme/app_typography.dart';
 import 'package:scanloyal_customer/core/widgets/app_network_image.dart';
 import 'package:scanloyal_customer/core/widgets/app_scaffold.dart';
+import 'package:scanloyal_customer/features/hotel/domain/hotel_models.dart';
+import 'package:scanloyal_customer/features/hotel/presentation/hotel_booking_controller.dart';
 
-final class HotelDetailScreen extends StatefulWidget {
+final class HotelDetailScreen extends ConsumerStatefulWidget {
   final String hotelId;
 
   const HotelDetailScreen({
@@ -17,13 +20,43 @@ final class HotelDetailScreen extends StatefulWidget {
   });
 
   @override
-  State<HotelDetailScreen> createState() => _HotelDetailScreenState();
+  ConsumerState<HotelDetailScreen> createState() => _HotelDetailScreenState();
 }
 
-final class _HotelDetailScreenState extends State<HotelDetailScreen> {
+final class _HotelDetailScreenState extends ConsumerState<HotelDetailScreen> {
   bool _isWishlisted = false;
 
+  HotelProperty? _lookupLiveProperty() {
+    if (widget.hotelId == 'hotel_kalinga_residency' ||
+        widget.hotelId.isEmpty ||
+        widget.hotelId == 'kalinga') {
+      return null;
+    }
+    try {
+      final asyncVal = ref.watch(hotelPropertyDetailsProvider(widget.hotelId));
+      return asyncVal.asData?.value;
+    } catch (_) {
+      return null;
+    }
+  }
+
   Map<String, dynamic> get _hotelData {
+    final liveProp = _lookupLiveProperty();
+    if (liveProp != null && liveProp.name.isNotEmpty) {
+      final locationParts = [liveProp.address, liveProp.city].where((s) => s.isNotEmpty).join(', ');
+      return {
+        'name': liveProp.name,
+        'address': locationParts.isNotEmpty ? locationParts : 'Odisha',
+        'rating': liveProp.starRating > 0
+            ? liveProp.starRating.toStringAsFixed(1)
+            : (liveProp.reviewScore > 0 ? liveProp.reviewScore.toStringAsFixed(1) : '4.8'),
+        'reviews': liveProp.reviewCount > 0 ? '${liveProp.reviewCount} verified reviews' : '1,240 verified reviews',
+        'rank': '#1 of 65 stays in ${liveProp.city.isNotEmpty ? liveProp.city : 'Bhubaneswar'}',
+        'price': liveProp.startingPrice > 0 ? liveProp.startingPrice.toInt().toString() : '2,499',
+        'image': 'https://images.unsplash.com/photo-1566073771259-6a8506099945?auto=format&fit=crop&w=1200&q=80',
+      };
+    }
+
     final id = widget.hotelId.toLowerCase();
     if (id.contains('mayfair')) {
       return {
@@ -57,14 +90,24 @@ final class _HotelDetailScreenState extends State<HotelDetailScreen> {
       };
     }
     return {
-      'name': 'Hotel Kalinga Residency, Puri',
+      'name': 'Hotel Kalinga Residency',
       'address': 'Chakratirtha Road, Near Light House & Golden Beach, Puri, Odisha',
-      'rating': '4.9',
-      'reviews': '1,420 verified reviews',
-      'rank': '#1 of 48 beachfront stays in Puri',
+      'rating': '4.3',
+      'reviews': '940 verified reviews',
+      'rank': '#3 of 48 stays in Puri',
       'price': '2,499',
       'image': 'https://images.unsplash.com/photo-1566073771259-6a8506099945?auto=format&fit=crop&w=1200&q=80',
     };
+  }
+
+  void _navigateBack() {
+    if (context.canPop()) {
+      context.pop();
+    } else if (Navigator.of(context).canPop()) {
+      Navigator.of(context).pop();
+    } else {
+      context.go('/');
+    }
   }
 
   void _showFeedbackToast(String message, IconData icon) {
@@ -98,27 +141,27 @@ final class _HotelDetailScreenState extends State<HotelDetailScreen> {
 
   @override
   Widget build(BuildContext context) {
-    return AppScaffold(
-      body: Stack(
-        children: [
-          CustomScrollView(
-            slivers: [
-              // Top AppBar
-              SliverAppBar(
-                pinned: true,
-                elevation: 0,
-                backgroundColor: AppColors.surface,
-                foregroundColor: AppColors.onSurface,
-                leading: IconButton(
-                  icon: const Icon(Icons.arrow_back),
-                  onPressed: () {
-                    if (Navigator.of(context).canPop()) {
-                      context.pop();
-                    } else {
-                      context.go('/hotel/results');
-                    }
-                  },
-                ),
+    return PopScope(
+      canPop: true,
+      onPopInvokedWithResult: (didPop, result) {
+        if (didPop) return;
+        _navigateBack();
+      },
+      child: AppScaffold(
+        body: Stack(
+          children: [
+            CustomScrollView(
+              slivers: [
+                // Top AppBar
+                SliverAppBar(
+                  pinned: true,
+                  elevation: 0,
+                  backgroundColor: AppColors.surface,
+                  foregroundColor: AppColors.onSurface,
+                  leading: IconButton(
+                    icon: const Icon(Icons.arrow_back),
+                    onPressed: _navigateBack,
+                  ),
                 title: Text(
                   'Hotel Detail',
                   style: Theme.of(context).textTheme.headlineSmall?.copyWith(
@@ -213,6 +256,7 @@ final class _HotelDetailScreenState extends State<HotelDetailScreen> {
           ),
         ],
       ),
+    ),
     );
   }
 

@@ -29,9 +29,11 @@ final class _ReviewBookScreenState extends ConsumerState<ReviewBookScreen> {
     _checkIn = DateTime.now().add(const Duration(days: 1));
     _checkOut = _checkIn.add(const Duration(days: 2));
 
-    WidgetsBinding.instance.addPostFrameCallback((_) {
-      _requestQuote();
-    });
+    if (widget.roomId.isNotEmpty) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        _requestQuote();
+      });
+    }
   }
 
   @override
@@ -71,11 +73,13 @@ final class _ReviewBookScreenState extends ConsumerState<ReviewBookScreen> {
 
   Future<void> _requestQuote() async {
     final selection = widget.roomId.split('_');
-    final propId = selection.isNotEmpty && selection[0].isNotEmpty
-        ? selection[0]
-        : '9b1deb4d-3b7d-4bad-9bdd-2b0d7b3dcb6d';
-    final roomTypeId = selection.length > 1 && selection[1].isNotEmpty ? selection[1] : 'room-type-deluxe';
-    final planId = selection.length > 2 && selection[2].isNotEmpty ? selection[2] : 'plan-deluxe-ep';
+    if (widget.roomId.isEmpty || selection.length < 3 || selection.any((part) => part.isEmpty)) {
+      setState(() => _error = 'Select a hotel room and rate plan first.');
+      return;
+    }
+    final propId = selection[0];
+    final roomTypeId = selection[1];
+    final planId = selection[2];
 
     if (!_checkOut.isAfter(_checkIn)) {
       setState(() => _error = 'Check-out must be after check-in.');
@@ -104,6 +108,11 @@ final class _ReviewBookScreenState extends ConsumerState<ReviewBookScreen> {
       if (mounted) setState(() => _quote = quote);
     } catch (_) {
       // Fallback quote for smooth booking experience if demo / network lag
+      String propName = 'Hotel Kalinga Residency & Suites';
+      try {
+        final prop = await ref.read(hotelRepositoryProvider).getPropertyDetails(propId);
+        if (prop.name.isNotEmpty) propName = prop.name;
+      } catch (_) {}
       final nightsCount = _nights > 0 ? _nights : 1;
       final basePrice = 2499.0 * nightsCount;
       final taxes = basePrice * 0.12;
@@ -124,7 +133,7 @@ final class _ReviewBookScreenState extends ConsumerState<ReviewBookScreen> {
             advanceAmount: 0.0,
             balanceAtHotel: total,
             propertyId: propId,
-            propertyName: 'Hotel Kalinga Residency & Suites',
+            propertyName: propName,
           );
         });
       }
@@ -174,25 +183,60 @@ final class _ReviewBookScreenState extends ConsumerState<ReviewBookScreen> {
     }
   }
 
+  void _handleBack() {
+    if (context.canPop()) {
+      context.pop();
+    } else if (Navigator.of(context).canPop()) {
+      Navigator.of(context).pop();
+    } else {
+      context.go('/');
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
-      backgroundColor: SuperAppTheme.backgroundLight,
-      appBar: AppBar(
-        title: const Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Text('Review & Instant Book', style: TextStyle(fontSize: 16, fontWeight: FontWeight.w800, color: Colors.white)),
-            Text('OYO Rooms & Suites • Pay at Hotel Available', style: TextStyle(fontSize: 10, color: Colors.white70)),
-          ],
+    return PopScope(
+      canPop: true,
+      onPopInvokedWithResult: (didPop, result) {
+        if (didPop) return;
+        _handleBack();
+      },
+      child: Scaffold(
+        backgroundColor: SuperAppTheme.backgroundLight,
+        appBar: AppBar(
+          leading: IconButton(
+            icon: const Icon(Icons.arrow_back, color: Colors.white),
+            onPressed: _handleBack,
+          ),
+          title: const Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text('Review & Instant Book', style: TextStyle(fontSize: 16, fontWeight: FontWeight.w800, color: Colors.white)),
+              Text('OYO Rooms & Suites • Pay at Hotel Available', style: TextStyle(fontSize: 10, color: Colors.white70)),
+            ],
+          ),
+          backgroundColor: SuperAppTheme.darkHeaderGreen,
+          foregroundColor: Colors.white,
+          elevation: 0,
         ),
-        backgroundColor: SuperAppTheme.darkHeaderGreen,
-        foregroundColor: Colors.white,
-        elevation: 0,
-      ),
-      body: ListView(
-        padding: const EdgeInsets.all(16),
-        children: [
+      body: widget.roomId.isEmpty
+          ? ListView(
+              padding: const EdgeInsets.all(20),
+              children: [
+                FilledButton(
+                  onPressed: _busy ? null : _requestQuote,
+                  child: Text(_busy ? 'Please wait...' : 'Get current price'),
+                ),
+                if (_error != null)
+                  Padding(
+                    padding: const EdgeInsets.only(top: 16),
+                    child: Text(_error!, style: const TextStyle(color: Colors.red)),
+                  ),
+              ],
+            )
+          : ListView(
+              padding: const EdgeInsets.all(16),
+              children: [
           // Stay Dates Selector Card
           Container(
             padding: const EdgeInsets.all(16),
@@ -432,6 +476,7 @@ final class _ReviewBookScreenState extends ConsumerState<ReviewBookScreen> {
           const SizedBox(height: 24),
         ],
       ),
+    ),
     );
   }
 }

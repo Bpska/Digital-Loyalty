@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 import 'package:scanloyal_customer/features/superapp/superapp_providers.dart';
 import 'package:scanloyal_customer/features/superapp/superapp_theme.dart';
 
@@ -19,6 +20,11 @@ class PaymentUpiScreen extends ConsumerWidget {
           icon: const Icon(Icons.arrow_back_rounded, color: SuperAppTheme.darkHeaderGreen),
           onPressed: () {
             ref.read(bottomNavIndexProvider.notifier).state = 0;
+            if (Navigator.of(context).canPop()) {
+              Navigator.of(context).pop();
+            } else if (context.canPop()) {
+              context.pop();
+            }
           },
         ),
         title: Text(

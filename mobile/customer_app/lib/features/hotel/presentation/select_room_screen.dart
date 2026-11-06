@@ -75,24 +75,44 @@ final class SelectRoomScreen extends ConsumerWidget {
     }
   ];
 
+  void _handleBack(BuildContext context) {
+    if (context.canPop()) {
+      context.pop();
+    } else if (Navigator.of(context).canPop()) {
+      Navigator.of(context).pop();
+    } else {
+      context.go('/');
+    }
+  }
+
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final effectiveHotelId = hotelId.isNotEmpty ? hotelId : '9b1deb4d-3b7d-4bad-9bdd-2b0d7b3dcb6d';
 
-    return Scaffold(
-      backgroundColor: SuperAppTheme.backgroundLight,
-      appBar: AppBar(
-        title: const Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Text('Select Room & Rate Plan', style: TextStyle(fontSize: 16, fontWeight: FontWeight.w800, color: Colors.white)),
-            Text('Instant Confirmation • OYO / HeyLane Assured', style: TextStyle(fontSize: 10, color: Colors.white70)),
-          ],
+    return PopScope(
+      canPop: true,
+      onPopInvokedWithResult: (didPop, result) {
+        if (didPop) return;
+        _handleBack(context);
+      },
+      child: Scaffold(
+        backgroundColor: SuperAppTheme.backgroundLight,
+        appBar: AppBar(
+          leading: IconButton(
+            icon: const Icon(Icons.arrow_back, color: Colors.white),
+            onPressed: () => _handleBack(context),
+          ),
+          title: const Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text('Select Room & Rate Plan', style: TextStyle(fontSize: 16, fontWeight: FontWeight.w800, color: Colors.white)),
+              Text('Instant Confirmation • OYO / HeyLane Assured', style: TextStyle(fontSize: 10, color: Colors.white70)),
+            ],
+          ),
+          backgroundColor: SuperAppTheme.darkHeaderGreen,
+          foregroundColor: Colors.white,
+          elevation: 0,
         ),
-        backgroundColor: SuperAppTheme.darkHeaderGreen,
-        foregroundColor: Colors.white,
-        elevation: 0,
-      ),
       body: FutureBuilder<Map<String, dynamic>>(
         future: ref.read(hotelRepositoryProvider) is NestHotelRepository
             ? (ref.read(hotelRepositoryProvider) as NestHotelRepository)
@@ -108,8 +128,14 @@ final class SelectRoomScreen extends ConsumerWidget {
           List<dynamic> roomTypes = [];
           if (rawRoomTypes is List && rawRoomTypes.isNotEmpty) {
             roomTypes = rawRoomTypes;
+          } else if (hotelId == 'prop-001') {
+            roomTypes = [];
           } else {
             roomTypes = _fallbackRooms;
+          }
+
+          if (roomTypes.isEmpty) {
+            return const Center(child: Text('No rooms are available for this hotel.'));
           }
 
           return ListView.builder(
@@ -327,6 +353,7 @@ final class SelectRoomScreen extends ConsumerWidget {
           );
         },
       ),
+    ),
     );
   }
 }

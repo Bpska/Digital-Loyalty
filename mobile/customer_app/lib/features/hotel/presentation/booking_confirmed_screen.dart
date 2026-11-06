@@ -74,14 +74,24 @@ final class _BookingConfirmedScreenState
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
-      backgroundColor: SuperAppTheme.backgroundLight,
-      appBar: AppBar(
-        title: const Text('Booking Confirmation', style: TextStyle(fontWeight: FontWeight.w800, color: Colors.white)),
-        backgroundColor: SuperAppTheme.darkHeaderGreen,
-        foregroundColor: Colors.white,
-        elevation: 0,
-      ),
+    return PopScope(
+      canPop: false,
+      onPopInvokedWithResult: (didPop, result) {
+        if (didPop) return;
+        context.go('/home');
+      },
+      child: Scaffold(
+        backgroundColor: SuperAppTheme.backgroundLight,
+        appBar: AppBar(
+          leading: IconButton(
+            icon: const Icon(Icons.arrow_back, color: Colors.white),
+            onPressed: () => context.go('/home'),
+          ),
+          title: const Text('Booking Confirmation', style: TextStyle(fontWeight: FontWeight.w800, color: Colors.white)),
+          backgroundColor: SuperAppTheme.darkHeaderGreen,
+          foregroundColor: Colors.white,
+          elevation: 0,
+        ),
       body: widget.bookingId.isEmpty
           ? const Center(child: Text('No booking was selected.'))
           : FutureBuilder<HotelBooking>(
@@ -240,6 +250,7 @@ final class _BookingConfirmedScreenState
                 );
               },
             ),
+    ),
     );
   }
 

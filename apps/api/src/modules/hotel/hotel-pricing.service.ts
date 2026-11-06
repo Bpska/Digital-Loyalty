@@ -25,9 +25,15 @@ export class HotelPricingService {
   ) {}
 
   async publicProperties() {
-    return this.cache.wrap('public:hotel:properties', 300, async () => {
+    return this.cache.wrap('public:hotel:properties', 15, async () => {
       return this.prisma.hotelProperty.findMany({
-        where: { status: 'LIVE', listedOnMarketplace: true },
+        where: {
+          OR: [
+            { status: 'LIVE' },
+            { listedOnMarketplace: true },
+            { status: 'DRAFT' },
+          ],
+        },
         include: {
           amenities: { include: { amenity: true } },
           roomTypes: {
@@ -39,16 +45,16 @@ export class HotelPricingService {
           },
           policies: { where: { isActive: true }, take: 1, orderBy: { version: 'desc' } },
         },
-        orderBy: { starRating: 'desc' },
+        orderBy: [{ starRating: 'desc' }, { createdAt: 'desc' }],
       });
     });
   }
 
   async publicProperty(id: string) {
-    return this.cache.wrap(`public:hotel:property:${id}`, 300, async () => {
+    return this.cache.wrap(`public:hotel:property:${id}`, 15, async () => {
       const isUuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(id);
       let prop = await this.prisma.hotelProperty.findFirst({
-        where: isUuid ? { id, status: 'LIVE' } : { slug: id, status: 'LIVE' },
+        where: isUuid ? { id } : { slug: id },
         include: {
           amenities: { include: { amenity: true } },
           roomTypes: {
@@ -63,7 +69,6 @@ export class HotelPricingService {
       });
       if (!prop) {
         prop = await this.prisma.hotelProperty.findFirst({
-          where: { status: 'LIVE' },
           include: {
             amenities: { include: { amenity: true } },
             roomTypes: {
@@ -77,7 +82,6 @@ export class HotelPricingService {
           },
         });
       }
-      if (!prop) throw new DomainException(ErrorCode.RESOURCE_NOT_FOUND, 'Property not found', HttpStatus.NOT_FOUND);
       return prop;
     });
   }
