@@ -555,16 +555,13 @@ export default function KiranaAllProductsPage() {
             <Boxes className="w-3.5 h-3.5" />
             3. All Products (Active)
           </span>
-          <button
-            onClick={() => {
-              setStockStatusFilter('IN_STOCK');
-              showToast('Filtering: Available Usable Stock');
-            }}
+          <Link
+            to="/kirana/available-stock"
             className="px-3 py-1.5 rounded-lg bg-white/10 hover:bg-white/20 text-white font-semibold transition-colors flex items-center gap-1.5"
           >
             <CheckCircle2 className="w-3.5 h-3.5 text-emerald-400" />
             4. Available Stock
-          </button>
+          </Link>
           <button
             onClick={() => {
               setStockStatusFilter('LOW_STOCK');

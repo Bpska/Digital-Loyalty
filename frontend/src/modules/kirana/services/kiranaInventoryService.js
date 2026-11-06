@@ -1292,6 +1292,163 @@ export const kiranaInventoryService = {
   // Active products helper for billing terminal
   getActiveProducts: () => {
     return kiranaInventoryService.getProducts().filter((p) => p.status === 'Active');
+  },
+
+  // ── 7. AVAILABLE STOCK ANALYTICS (SUBSECTION 6) ───────────────────────
+
+  getProductStockAnalytics: (productId = null, dateRange = 'ALL') => {
+    const products = kiranaInventoryService.getProducts();
+    const movements = kiranaInventoryService.getStockMovements();
+    const targetProducts = productId
+      ? products.filter((p) => p.id === productId || String(p.id) === String(productId))
+      : products;
+
+    // Filter movements by date range if applicable
+    let filteredMovements = movements;
+    if (dateRange && dateRange !== 'ALL') {
+      const now = new Date();
+      const todayStr = now.toISOString().split('T')[0];
+      if (dateRange === 'TODAY') {
+        filteredMovements = movements.filter((m) => (m.timestamp || '').startsWith(todayStr));
+      } else if (dateRange === 'THIS_WEEK') {
+        const weekAgo = new Date(now.getTime() - 7 * 24 * 60 * 60 * 1000).toISOString().split('T')[0];
+        filteredMovements = movements.filter((m) => (m.timestamp || '').split('T')[0] >= weekAgo);
+      } else if (dateRange === 'THIS_MONTH') {
+        const monthPrefix = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}`;
+        filteredMovements = movements.filter((m) => (m.timestamp || '').startsWith(monthPrefix));
+      }
+    }
+
+    return targetProducts.map((p) => {
+      const pMovements = filteredMovements.filter((m) => m.productId === p.id || String(m.productId) === String(p.id));
+
+      let openingStock = 0;
+      let totalStockIn = 0;
+      let totalSold = 0;
+      let totalStockOut = 0;
+      let totalAdjustments = 0;
+
+      pMovements.forEach((m) => {
+        const add = Number(m.addedQty) || 0;
+        const ded = Number(m.deductedQty) || 0;
+
+        switch (m.movementType) {
+          case 'OPENING_STOCK':
+            openingStock += add;
+            break;
+          case 'PURCHASE':
+            totalStockIn += add;
+            break;
+          case 'CUSTOMER_SALE':
+            totalSold += ded;
+            break;
+          case 'DAMAGED_STOCK':
+          case 'EXPIRED_STOCK':
+          case 'MISSING_STOCK':
+          case 'INTERNAL_CONSUMPTION':
+          case 'SUPPLIER_RETURN':
+          case 'OTHER_STOCK_OUT':
+            totalStockOut += ded;
+            break;
+          case 'MANUAL_ADJUSTMENT':
+            totalAdjustments += (add - ded);
+            break;
+          default:
+            break;
+        }
+      });
+
+      // Authoritative current available stock is maintained in p.stock
+      const availableQty = Number(p.stock) || 0;
+      const minStock = Number(p.minStock) || 10;
+      const purchaseCost = Number(p.purchasePrice) || 0;
+      const sellingPrice = Number(p.sellingPrice) || 0;
+      const mrp = Number(p.mrp) || sellingPrice;
+
+      const inventoryCostValue = availableQty * purchaseCost;
+      const estimatedSellingValue = availableQty * sellingPrice;
+      const potentialGrossMargin = Math.max(0, estimatedSellingValue - inventoryCostValue);
+      const grossMarginPercent = estimatedSellingValue > 0 ? Math.round((potentialGrossMargin / estimatedSellingValue) * 100) : 0;
+
+      let stockStatus = 'IN_STOCK';
+      if (p.status === 'Inactive') {
+        stockStatus = 'INACTIVE';
+      } else if (availableQty <= 0) {
+        stockStatus = 'OUT_OF_STOCK';
+      } else if (availableQty <= minStock) {
+        stockStatus = 'LOW_STOCK';
+      }
+
+      // Check expiry status
+      const today = new Date().toISOString().split('T')[0];
+      const in30Days = new Date(Date.now() + 30 * 24 * 60 * 60 * 1000).toISOString().split('T')[0];
+      let expiryStatus = 'VALID';
+      if (p.expiryDate) {
+        if (p.expiryDate < today) expiryStatus = 'EXPIRED';
+        else if (p.expiryDate <= in30Days) expiryStatus = 'EXPIRING_SOON';
+      }
+
+      return {
+        ...p,
+        openingStock,
+        totalStockIn,
+        totalSold,
+        totalStockOut,
+        totalAdjustments,
+        availableQuantity: availableQty,
+        minStock,
+        purchaseCost,
+        sellingPrice,
+        mrp,
+        inventoryCostValue,
+        estimatedSellingValue,
+        potentialGrossMargin,
+        grossMarginPercent,
+        stockStatus,
+        expiryStatus
+      };
+    });
+  },
+
+  getAvailableStockSummary: (dateRange = 'ALL') => {
+    const analytics = kiranaInventoryService.getProductStockAnalytics(null, dateRange);
+
+    const totalProducts = analytics.length;
+    let totalAvailableUnits = 0;
+    let inStockProducts = 0;
+    let lowStockProducts = 0;
+    let outOfStockProducts = 0;
+    let inactiveProducts = 0;
+
+    let totalInventoryCostValue = 0;
+    let totalSellingValue = 0;
+
+    analytics.forEach((item) => {
+      totalAvailableUnits += item.availableQuantity;
+      totalInventoryCostValue += item.inventoryCostValue;
+      totalSellingValue += item.estimatedSellingValue;
+
+      if (item.stockStatus === 'INACTIVE') inactiveProducts++;
+      else if (item.stockStatus === 'OUT_OF_STOCK') outOfStockProducts++;
+      else if (item.stockStatus === 'LOW_STOCK') lowStockProducts++;
+      else inStockProducts++;
+    });
+
+    const totalPotentialMargin = Math.max(0, totalSellingValue - totalInventoryCostValue);
+    const overallMarginPercent = totalSellingValue > 0 ? Math.round((totalPotentialMargin / totalSellingValue) * 100) : 0;
+
+    return {
+      totalProducts,
+      totalAvailableUnits,
+      inStockProducts,
+      lowStockProducts,
+      outOfStockProducts,
+      inactiveProducts,
+      totalInventoryCostValue,
+      totalSellingValue,
+      totalPotentialMargin,
+      overallMarginPercent
+    };
   }
 };
 

@@ -45,7 +45,8 @@ import {
   Tag,
   Gift,
   QrCode,
-  PackageMinus
+  PackageMinus,
+  PackageCheck
 } from 'lucide-react';
 
 // ── 1. CAFE BUSINESS PANEL (5 Exact Sections Requested) ──────────
@@ -1038,6 +1039,13 @@ export const KIRANA_SIDEBAR_GROUPS = [
         path: '/kirana/stock-out',
         icon: PackageMinus,
         permission: 'inventory:manage'
+      },
+      {
+        id: 'inventory-available-stock',
+        label: 'Available Stock',
+        path: '/kirana/available-stock',
+        icon: PackageCheck,
+        permission: 'inventory:view'
       }
     ]
   },

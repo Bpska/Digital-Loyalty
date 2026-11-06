@@ -41,7 +41,8 @@ import {
   Filter,
   ToggleLeft,
   ToggleRight,
-  PackageMinus
+  PackageMinus,
+  PackageCheck
 } from 'lucide-react';
 import { useAuthStore } from '@/shared/store/authStore';
 import { getStoreSnapshot, LOW_STOCK_THRESHOLD } from '@/modules/dashboard/api/dashboardApi';
@@ -511,12 +512,13 @@ export default function KiranaDashboardPage() {
         icon: PlusCircle,
         primary: true
       },
-      // 4 Subsections: 1. Category | 2. Add Item | 3. All Products | 4. Stock Out
+      // 5 Subsections: 1. Category | 2. Add Item | 3. All Products | 4. Stock Out | 5. Available Stock
       subsections: [
         { label: 'Category', path: '/kirana/categories', icon: Layers, isCategorySubsection: true },
         { label: 'Add Item', path: '/kirana/items/new', icon: PackagePlus, isAddItemSubsection: true },
         { label: 'All Products', path: '/kirana/products', icon: Boxes, isAllProductsSubsection: true },
-        { label: 'Stock Out', path: '/kirana/stock-out', icon: PackageMinus, isStockOutSubsection: true }
+        { label: 'Stock Out', path: '/kirana/stock-out', icon: PackageMinus, isStockOutSubsection: true },
+        { label: 'Available Stock', path: '/kirana/available-stock', icon: PackageCheck, isAvailableStockSubsection: true }
       ],
       kpis: [
         { label: 'Total Categories', value: `${categories.length} Categories` },
@@ -1152,6 +1154,39 @@ export default function KiranaDashboardPage() {
                           </Link>
                         </div>
                       </div>
+
+                      {/* SUBSECTION 5: "Available Stock" */}
+                      <div className="p-3 rounded-xl bg-gradient-to-br from-teal-500/10 via-teal-100/30 to-teal-500/5 border border-teal-300">
+                        <div className="flex items-center justify-between mb-1.5">
+                          <div className="flex items-center gap-1.5">
+                            <PackageCheck className="w-4 h-4 text-teal-700" />
+                            <span className="text-xs font-black text-slate-900 uppercase tracking-wider">
+                              Subsection: Available Stock
+                            </span>
+                          </div>
+
+                          <Link
+                            to="/kirana/available-stock"
+                            className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-teal-600 hover:bg-teal-500 text-white font-black text-xs shadow-xs transition-all active:scale-95"
+                          >
+                            <PackageCheck className="w-3.5 h-3.5" />
+                            <span>Available Stock</span>
+                          </Link>
+                        </div>
+
+                        <p className="text-[11px] text-slate-600 leading-relaxed mb-2">
+                          Real-time monitor of usable stock, physical reconciliation, low-stock threshold triggers, and inventory valuation.
+                        </p>
+
+                        <div className="flex items-center gap-2 text-xs">
+                          <Link
+                            to="/kirana/available-stock"
+                            className="text-[10px] font-bold px-2.5 py-1 rounded-md bg-white border border-teal-200 text-teal-800 hover:bg-teal-100 transition-colors shadow-2xs flex items-center gap-1"
+                          >
+                            <span>Monitor Inventory Balances &rarr;</span>
+                          </Link>
+                        </div>
+                      </div>
                     </div>
                   )}
 
@@ -1210,7 +1245,7 @@ export default function KiranaDashboardPage() {
                 {/* Primary Card Action Footer */}
                 <div className="p-3.5 bg-slate-50 border-t border-slate-100 flex items-center gap-2">
                   {isProductSection ? (
-                    <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 w-full">
+                    <div className="grid grid-cols-2 sm:grid-cols-5 gap-2 w-full">
                       <button
                         type="button"
                         onClick={() => setIsAddCategoryOpen(true)}
@@ -1242,6 +1277,14 @@ export default function KiranaDashboardPage() {
                       >
                         <PackageMinus className="w-3.5 h-3.5" />
                         <span>Stock Out</span>
+                      </Link>
+
+                      <Link
+                        to="/kirana/available-stock"
+                        className="py-2 px-1.5 rounded-xl text-xs font-bold flex items-center justify-center gap-1 bg-teal-600 hover:bg-teal-500 text-white shadow-xs transition-all active:scale-98 truncate"
+                      >
+                        <PackageCheck className="w-3.5 h-3.5" />
+                        <span>Available</span>
                       </Link>
                     </div>
                   ) : (
