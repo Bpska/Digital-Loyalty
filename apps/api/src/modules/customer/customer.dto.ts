@@ -54,3 +54,17 @@ export class SubmitCheckInDto {
   @IsOptional() @IsLongitude() longitude?: number;
   @IsOptional() @Type(() => Number) @IsInt() @Min(0) billAmount?: number;
 }
+
+export class SubmitVibeReviewDto {
+  @IsOptional() @IsString() businessId?: string;
+  @IsOptional() @IsString() guestName?: string;
+  @IsInt() @Min(1) @Max(5) rating!: number;
+  @IsOptional() vibeTags?: string[];
+  @IsOptional() dimensionRatings?: Record<string, number>;
+  @IsOptional() @IsString() @MaxLength(2000) comment?: string;
+  @IsOptional() stayDetails?: string;
+}
+
+export class VibeOverviewQueryDto {
+  @IsOptional() @IsString() businessId?: string;
+}

@@ -6,6 +6,10 @@ import 'package:scanloyal_customer/features/superapp/screens/food_discover_scree
 import 'package:scanloyal_customer/features/superapp/screens/messages_support_screen.dart';
 import 'package:scanloyal_customer/features/superapp/screens/payment_upi_screen.dart';
 import 'package:scanloyal_customer/features/superapp/screens/stays_clinics_screen.dart';
+import 'package:scanloyal_customer/features/superapp/screens/lane_map_screen.dart';
+import 'package:scanloyal_customer/features/superapp/screens/lane_vibe_screen.dart';
+import 'package:scanloyal_customer/features/superapp/screens/rides_booking_screen.dart';
+import 'package:scanloyal_customer/features/superapp/screens/local_mart_screen.dart';
 import 'package:scanloyal_customer/features/superapp/superapp_providers.dart';
 import 'package:scanloyal_customer/features/superapp/superapp_theme.dart';
 import 'package:scanloyal_customer/features/superapp/widgets/ask_ai_modal.dart';
@@ -478,6 +482,28 @@ class _SuperHomeScreenState extends ConsumerState<SuperHomeScreen> {
         },
       },
       {
+        'title': 'Lane Map',
+        'subtitle': 'City & Spots',
+        'emoji': '🗺️',
+        'color': const Color(0xFF1E88E5),
+        'onTap': () {
+          Navigator.of(context).push(
+            MaterialPageRoute(builder: (_) => const LaneMapScreen()),
+          );
+        },
+      },
+      {
+        'title': 'Lane Vibe',
+        'subtitle': 'Ratings & Pulse',
+        'emoji': '✨',
+        'color': const Color(0xFFFFB300),
+        'onTap': () {
+          Navigator.of(context).push(
+            MaterialPageRoute(builder: (_) => const LaneVibeScreen()),
+          );
+        },
+      },
+      {
         'title': 'Loyalty Wallet',
         'subtitle': '1,250 Coins',
         'emoji': '🪙',
@@ -485,6 +511,28 @@ class _SuperHomeScreenState extends ConsumerState<SuperHomeScreen> {
         'onTap': () {
           ref.read(navModeProvider.notifier).state = NavMode.superHome;
           ref.read(bottomNavIndexProvider.notifier).state = 1;
+        },
+      },
+      {
+        'title': 'Express Rides',
+        'subtitle': 'Auto & Cabs',
+        'emoji': '🚖',
+        'color': const Color(0xFF3F51B5),
+        'onTap': () {
+          Navigator.of(context).push(
+            MaterialPageRoute(builder: (_) => const RidesBookingScreen()),
+          );
+        },
+      },
+      {
+        'title': 'Local Mart',
+        'subtitle': '15-Min Delivery',
+        'emoji': '🛍️',
+        'color': const Color(0xFFE91E63),
+        'onTap': () {
+          Navigator.of(context).push(
+            MaterialPageRoute(builder: (_) => const LocalMartScreen()),
+          );
         },
       },
     ];

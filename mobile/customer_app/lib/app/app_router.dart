@@ -53,6 +53,8 @@ import 'package:scanloyal_customer/features/trips/presentation/activity_feed_scr
 import 'package:scanloyal_customer/features/profile/presentation/profile_hub_screen.dart';
 import 'package:scanloyal_customer/features/profile/presentation/edit_profile_screen.dart';
 import 'package:scanloyal_customer/features/settings/presentation/settings_screen.dart';
+import 'package:scanloyal_customer/features/superapp/screens/lane_map_screen.dart';
+import 'package:scanloyal_customer/features/superapp/screens/lane_vibe_screen.dart';
 import 'package:scanloyal_customer/features/settings/presentation/delete_account_screen.dart';
 import 'package:scanloyal_customer/features/settings/presentation/privacy_security_screen.dart';
 import 'package:scanloyal_customer/features/support/presentation/help_support_screen.dart';
@@ -70,8 +72,16 @@ GoRouter createRouter({String initialLocation = '/', bool superapp = true}) => G
       businessId: state.uri.queryParameters['businessId'] ?? '', branchId: state.uri.queryParameters['branchId'] ?? '',
       tableId: state.uri.queryParameters['tableId'], tableCode: state.uri.queryParameters['table'])),
     GoRoute(path: '/order', redirect: (_, state) => '/dine-in/order?${state.uri.query}'),
-    GoRoute(path: '/lane-map', builder: (_, __) => const DiningDirectoryScreen(map: true)),
-    GoRoute(path: '/lane-view', builder: (_, __) => const DiningDirectoryScreen()),
+    GoRoute(path: '/lane-map', builder: (_, __) => const LaneMapScreen()),
+    GoRoute(path: '/lane-view', builder: (_, __) => const LaneMapScreen()),
+    GoRoute(path: '/lane-vibe', builder: (_, state) => LaneVibeScreen(
+      initialBusinessId: state.uri.queryParameters['businessId'],
+      initialBusinessName: state.uri.queryParameters['name'],
+    )),
+    GoRoute(path: '/explore/vibe', builder: (_, state) => LaneVibeScreen(
+      initialBusinessId: state.uri.queryParameters['businessId'],
+      initialBusinessName: state.uri.queryParameters['name'],
+    )),
     GoRoute(path: '/splash', builder: (_, __) => const SplashScreen()),
     GoRoute(
       path: '/onboarding',
@@ -244,7 +254,7 @@ GoRouter createRouter({String initialLocation = '/', bool superapp = true}) => G
       path: '/explore/list',
       builder: (_, __) => const DiningDirectoryScreen(),
     ),
-    GoRoute(path: '/explore/map', builder: (_, __) => const DiningDirectoryScreen(map: true)),
+    GoRoute(path: '/explore/map', builder: (_, __) => const LaneMapScreen()),
     GoRoute(
       path: '/explore/business/:id',
       builder: (_, state) => DiningMenuScreen(businessId: state.pathParameters['id'] ?? '', branchId: state.uri.queryParameters['branchId'] ?? ''),
