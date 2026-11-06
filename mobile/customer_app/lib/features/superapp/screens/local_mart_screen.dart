@@ -60,7 +60,7 @@ class _LocalMartScreenState extends ConsumerState<LocalMartScreen> {
 
   @override
   Widget build(BuildContext context) {
-    int totalCount = _cart.values.fold(0, (sum, c) => sum + c);
+    final totalCount = _cart.values.fold(0, (sum, c) => sum + c);
 
     return Scaffold(
       backgroundColor: SuperAppTheme.backgroundLight,

@@ -115,11 +115,17 @@ class _DiningMenuState extends ConsumerState<DiningMenuScreen> {
   @override
   void initState() { super.initState(); menu = load(); }
   Future<Map<String, dynamic>> load() async {
-    if (widget.businessId.isEmpty || widget.branchId.isEmpty) throw const FormatException('Select a business or scan its table QR code first.');
+    if (widget.businessId.isEmpty) throw const FormatException('Select a business or scan its table QR code first.');
     final response = await ref.read(diningApiProvider).dio.get<Map<String, dynamic>>(
       widget.tableId != null || widget.tableCode != null ? '/customer/dining/resolve' : '/customer/dining/businesses/${widget.businessId}/menu',
-      queryParameters: {'businessId': widget.businessId, 'branchId': widget.branchId, if (widget.tableId != null) 'tableId': widget.tableId, if (widget.tableCode != null) 'table': widget.tableCode});
-    return response.data!;
+      queryParameters: {
+        'businessId': widget.businessId,
+        if (widget.branchId.isNotEmpty) 'branchId': widget.branchId,
+        if (widget.tableId != null) 'tableId': widget.tableId,
+        if (widget.tableCode != null) 'table': widget.tableCode,
+      },
+    );
+    return response.data ?? <String, dynamic>{};
   }
 
   void _handleBack(BuildContext context) {

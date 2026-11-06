@@ -16,28 +16,160 @@ const missing = (message: string): never => { throw new DomainException(ErrorCod
 export class DiningService {
   constructor(private readonly prisma: PrismaService, private readonly db: TenantPrismaService, private readonly restaurant: RestaurantService) {}
 
-  // Publication uses the same active, undeleted business/branch rules as nearby.
-  list() {
-    return this.prisma.branch.findMany({
-      where: { isActive: true, deletedAt: null, business: { status: 'ACTIVE', deletedAt: null,
-        industryPacks: { some: { enabled: true, pack: { in: ['CAFE', 'RESTAURANT'] } } } } },
-      select: { id: true, businessId: true, name: true, city: true, addressLine1: true, addressLine2: true,
-        latitude: true, longitude: true, phone: true,
-        business: { select: { name: true, category: true, industryPacks: { where: { enabled: true, pack: { in: ['CAFE', 'RESTAURANT'] } }, select: { pack: true } } } } },
-      orderBy: [{ business: { name: 'asc' } }, { id: 'asc' }], take: 500,
-    }).then(rows => ({ items: rows.map(b => ({ id: b.id, branchId: b.id, businessId: b.businessId,
-      name: b.business.name, branchName: b.name, category: b.business.category,
-      businessType: b.business.industryPacks.some(p => p.pack === 'CAFE') ? 'CAFE' : 'RESTAURANT',
-      address: [b.addressLine1, b.addressLine2, b.city].filter(Boolean).join(', '), city: b.city, phone: b.phone,
-      latitude: b.latitude === null ? null : Number(b.latitude), longitude: b.longitude === null ? null : Number(b.longitude),
-      // There is no lane entity: addressLine2 is the existing locality/area field.
+  async list() {
+    const branches = await this.prisma.branch.findMany({
+      where: {
+        isActive: true,
+        deletedAt: null,
+        business: {
+          status: 'ACTIVE',
+          deletedAt: null,
+          OR: [
+            { industryPacks: { some: { enabled: true, pack: { in: ['CAFE', 'RESTAURANT'] } } } },
+            { category: { contains: 'cafe', mode: 'insensitive' } },
+            { category: { contains: 'café', mode: 'insensitive' } },
+            { category: { contains: 'restaurant', mode: 'insensitive' } },
+            { category: { contains: 'food', mode: 'insensitive' } },
+            { category: { contains: 'bakery', mode: 'insensitive' } },
+            { category: { contains: 'coffee', mode: 'insensitive' } },
+            { category: { contains: 'tea', mode: 'insensitive' } },
+            { category: { contains: 'dining', mode: 'insensitive' } },
+            { category: { contains: 'eatery', mode: 'insensitive' } },
+            { category: { contains: 'bar', mode: 'insensitive' } },
+          ],
+        },
+      },
+      select: {
+        id: true,
+        businessId: true,
+        name: true,
+        city: true,
+        addressLine1: true,
+        addressLine2: true,
+        latitude: true,
+        longitude: true,
+        phone: true,
+        business: {
+          select: {
+            name: true,
+            category: true,
+            industryPacks: {
+              where: { enabled: true, pack: { in: ['CAFE', 'RESTAURANT'] } },
+              select: { pack: true },
+            },
+          },
+        },
+      },
+      orderBy: [{ business: { name: 'asc' } }, { id: 'asc' }],
+      take: 500,
+    });
+
+    const existingBizIds = new Set(branches.map(b => b.businessId));
+    const standalone = await this.prisma.business.findMany({
+      where: {
+        id: { notIn: Array.from(existingBizIds) },
+        status: 'ACTIVE',
+        deletedAt: null,
+        OR: [
+          { industryPacks: { some: { enabled: true, pack: { in: ['CAFE', 'RESTAURANT'] } } } },
+          { category: { contains: 'cafe', mode: 'insensitive' } },
+          { category: { contains: 'café', mode: 'insensitive' } },
+          { category: { contains: 'restaurant', mode: 'insensitive' } },
+          { category: { contains: 'food', mode: 'insensitive' } },
+          { category: { contains: 'bakery', mode: 'insensitive' } },
+          { category: { contains: 'coffee', mode: 'insensitive' } },
+          { category: { contains: 'tea', mode: 'insensitive' } },
+          { category: { contains: 'dining', mode: 'insensitive' } },
+          { category: { contains: 'eatery', mode: 'insensitive' } },
+          { category: { contains: 'bar', mode: 'insensitive' } },
+        ],
+      },
+      select: {
+        id: true,
+        name: true,
+        category: true,
+        industryPacks: {
+          where: { enabled: true, pack: { in: ['CAFE', 'RESTAURANT'] } },
+          select: { pack: true },
+        },
+      },
+      take: 100,
+    });
+
+    const isCafe = (cat?: string | null, packs: Array<{ pack: string }> = []) =>
+      packs.some(p => p.pack === 'CAFE') || /cafe|café|coffee|bakery|tea/i.test(cat ?? '');
+
+    const branchItems = branches.map(b => ({
+      id: b.id,
+      branchId: b.id,
+      businessId: b.businessId,
+      name: b.business.name,
+      branchName: b.name,
+      category: b.business.category,
+      businessType: isCafe(b.business.category, b.business.industryPacks) ? 'CAFE' : 'RESTAURANT',
+      address: [b.addressLine1, b.addressLine2, b.city].filter(Boolean).join(', '),
+      city: b.city,
+      phone: b.phone,
+      latitude: b.latitude === null ? null : Number(b.latitude),
+      longitude: b.longitude === null ? null : Number(b.longitude),
       lane: b.addressLine2,
-    })) }));
+    }));
+
+    const standaloneItems = standalone.map(biz => ({
+      id: biz.id,
+      branchId: biz.id,
+      businessId: biz.id,
+      name: biz.name,
+      branchName: 'Main',
+      category: biz.category,
+      businessType: isCafe(biz.category, biz.industryPacks) ? 'CAFE' : 'RESTAURANT',
+      address: '',
+      city: '',
+      phone: '',
+      latitude: null,
+      longitude: null,
+      lane: null,
+    }));
+
+    return { items: [...branchItems, ...standaloneItems] };
   }
 
-  private async branch(tx: Prisma.TransactionClient, businessId: string, branchId: string) {
-    return await tx.branch.findFirst({ where: { id: branchId, businessId, isActive: true, deletedAt: null,
-      business: { status: 'ACTIVE', deletedAt: null, industryPacks: { some: { enabled: true, pack: { in: ['CAFE', 'RESTAURANT'] } } } } }, include: { business: true } }) ?? missing('Business is not available');
+  private async branch(tx: Prisma.TransactionClient, businessId: string, branchId?: string) {
+    if (branchId) {
+      const found = await tx.branch.findFirst({
+        where: { id: branchId, businessId, isActive: true, deletedAt: null },
+        include: { business: true },
+      });
+      if (found) return found;
+    }
+
+    const anyBranch = await tx.branch.findFirst({
+      where: { businessId, isActive: true, deletedAt: null },
+      orderBy: [{ isPrimary: 'desc' }, { createdAt: 'asc' }],
+      include: { business: true },
+    });
+    if (anyBranch) return anyBranch;
+
+    const business = await tx.business.findFirst({
+      where: { id: businessId, status: 'ACTIVE', deletedAt: null },
+    });
+    if (!business) return missing('Business is not available');
+
+    return await tx.branch.create({
+      data: {
+        id: uuidv7(),
+        businessId,
+        name: `${business.name} Main`,
+        code: 'MAIN',
+        addressLine1: '',
+        city: '',
+        state: '',
+        postalCode: '',
+        isPrimary: true,
+        isActive: true,
+      },
+      include: { business: true },
+    });
   }
 
   private async table(tx: Prisma.TransactionClient, q: DiningTableQuery) {
@@ -46,19 +178,20 @@ export class DiningService {
       status: { in: ['AVAILABLE', 'OCCUPIED'] }, ...(q.tableId ? { id: q.tableId } : { code: q.table! }) } }) ?? missing('Table QR code is inactive or invalid');
   }
 
-  async menu(businessId: string, branchId: string, q?: DiningTableQuery) {
+  async menu(businessId: string, branchId?: string, q?: DiningTableQuery) {
     return this.db.forTenant(businessId, async tx => {
       const branch = await this.branch(tx, businessId, branchId);
-      const table = q ? await this.table(tx, q) : null;
+      const effectiveBranchId = branch.id;
+      const table = q ? await this.table(tx, { ...q, branchId: effectiveBranchId }) : null;
       const taxProfile = await tx.businessTaxProfile.findFirst({ where: { businessId, effectiveTo: null }, orderBy: { effectiveFrom: 'desc' } });
       const now = new Date();
       const variants = await tx.itemVariant.findMany({ where: { businessId, item: { isActive: true, kind: { in: ['RECIPE', 'GOODS', 'COMBO', 'SERVICE'] },
         OR: [{ categoryId: null }, { category: { isActive: true } }] } },
         include: { item: { include: { category: true, taxRate: true } }, prices: { where: { priceList: { isActive: true },
-          AND: [{ OR: [{ branchId }, { branchId: null }] }, { OR: [{ channel: 'DINE_IN' }, { channel: null }] },
+          AND: [{ OR: [{ branchId: effectiveBranchId }, { branchId: null }] }, { OR: [{ channel: 'DINE_IN' }, { channel: null }] },
             { validFrom: { lte: now } }, { OR: [{ validTo: null }, { validTo: { gte: now } }] }] },
           orderBy: [{ branchId: { sort: 'desc', nulls: 'last' } }, { channel: { sort: 'desc', nulls: 'last' } }, { validFrom: 'desc' }, { id: 'asc' }] } }, orderBy: { item: { name: 'asc' } } });
-      const stations = await tx.kitchenStation.findMany({ where: { businessId, branchId, isActive: true } });
+      const stations = await tx.kitchenStation.findMany({ where: { businessId, branchId: effectiveBranchId, isActive: true } });
       const items = variants.flatMap(v => {
         const details = ((v.attributes as Record<string, Prisma.JsonValue>)?.menu ?? {}) as Record<string, Prisma.JsonValue>;
         const categoryDetails = (v.item.category?.details ?? {}) as Record<string, Prisma.JsonValue>;
@@ -68,6 +201,7 @@ export class DiningService {
           ?? v.prices[0]?.price
           ?? (details.sellingPrice ? new Prisma.Decimal(details.sellingPrice as string) : null)
           ?? (details.discountedPrice ? new Prisma.Decimal(details.discountedPrice as string) : null)
+          ?? (details.price ? new Prisma.Decimal(details.price as string) : null)
           ?? v.item.mrp;
         if (rawPrice === null || rawPrice === undefined) return [];
         const price = rawPrice;
@@ -75,11 +209,12 @@ export class DiningService {
           cessRate: v.item.taxRate?.cess ?? 0, priceIncludesTax: v.item.priceIncludesTax, intraState: true,
           exempt: taxProfile?.registration === 'COMPOSITION' || (v.item.taxRate?.isExempt ?? false) });
         const isAvailable = Boolean(v.item.isActive && (!v.item.kitchenStationId || stations.length === 0 || stations.some(station => station.id === v.item.kitchenStationId)));
+        const imageUrl = (details.image as string) || (details.imageUrl as string) || '';
         return [{ id: v.id, variantId: v.id, itemId: v.itemId, unitId: v.item.baseUnitId,
           name: v.name === 'Default' ? v.item.name : `${v.item.name} (${v.name})`, category: v.item.category?.name ?? 'Menu',
-          price: Number(tax.lineTotal), isVeg: v.item.isVeg, isAvailable, description: (details.description as string) || (v.item.shortName ?? ''), imageUrl: (details.image as string) || '' }];
+          price: Number(tax.lineTotal), isVeg: v.item.isVeg, isAvailable, description: (details.description as string) || (v.item.shortName ?? ''), imageUrl }];
       });
-      return { businessId, branchId, businessName: branch.business.name, branchName: branch.name,
+      return { businessId, branchId: effectiveBranchId, businessName: branch.business.name, branchName: branch.name,
         address: [branch.addressLine1, branch.addressLine2, branch.city].filter(Boolean).join(', '),
         phone: branch.phone, tableId: table?.id, tableNumber: table?.name, items };
     });

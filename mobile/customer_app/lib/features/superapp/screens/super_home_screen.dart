@@ -1007,12 +1007,21 @@ class _SuperHomeScreenState extends ConsumerState<SuperHomeScreen> {
   Widget _buildStoreCard(BuildContext context, Map<String, dynamic> store) {
     return InkWell(
       onTap: () {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(
-            content: Text('Selected ${store['name']}'),
-            duration: const Duration(seconds: 1),
-          ),
-        );
+        final name = (store['name'] as String? ?? '').toLowerCase();
+        final type = (store['type'] as String? ?? '').toLowerCase();
+        if (name.contains('stay') || name.contains('hotel') || type.contains('stay') || type.contains('resort')) {
+          Navigator.of(context).push(
+            MaterialPageRoute(builder: (_) => const StaysClinicsScreen(initialTab: 0)),
+          );
+        } else if (name.contains('clinic') || type.contains('clinic') || type.contains('doctor')) {
+          Navigator.of(context).push(
+            MaterialPageRoute(builder: (_) => const StaysClinicsScreen(initialTab: 1)),
+          );
+        } else {
+          Navigator.of(context).push(
+            MaterialPageRoute(builder: (_) => const FoodDiscoverScreen()),
+          );
+        }
       },
       borderRadius: BorderRadius.circular(18),
       child: Container(

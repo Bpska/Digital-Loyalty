@@ -2,6 +2,7 @@ import { Injectable, Logger } from '@nestjs/common';
 import { PrismaService } from '../../database/prisma.service';
 import { BusinessStatus, PlatformRole } from '@prisma/client';
 import { randomUUID } from 'crypto';
+import { packForCategory } from '../setup/industry-pack';
 
 @Injectable()
 export class AdminService {
@@ -145,6 +146,34 @@ export class AdminService {
         slug,
         category: data.category ?? 'Retail',
         status: BusinessStatus.ACTIVE,
+      },
+    });
+
+    const pack = packForCategory(data.category);
+    const branchId = randomUUID();
+    await this.prisma.branch.create({
+      data: {
+        id: branchId,
+        businessId: newBiz.id,
+        name: data.address ? `${data.name} Main` : 'Main Branch',
+        code: 'MAIN',
+        addressLine1: data.address ?? '',
+        city: 'Bhubaneswar',
+        state: 'OD',
+        postalCode: '751001',
+        phone: data.phone ?? '',
+        isPrimary: true,
+        isActive: true,
+      },
+    });
+
+    await this.prisma.businessIndustryPack.create({
+      data: {
+        id: randomUUID(),
+        businessId: newBiz.id,
+        pack,
+        enabled: true,
+        settings: pack === 'CAFE' || pack === 'RESTAURANT' ? { tableService: true, kitchenRouting: true } : {},
       },
     });
 

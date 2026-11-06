@@ -9,7 +9,7 @@ import { DiningTableQuery, SubmitDiningOrder } from './dining.dto';
 export class DiningController {
   constructor(private readonly service: DiningService) {}
   @Public() @Get('businesses') list() { return this.service.list(); }
-  @Public() @Get('businesses/:businessId/menu') menu(@Param('businessId', new ParseUUIDPipe()) businessId: string, @Query('branchId', new ParseUUIDPipe()) branchId: string) { return this.service.menu(businessId, branchId); }
+  @Public() @Get('businesses/:businessId/menu') menu(@Param('businessId', new ParseUUIDPipe()) businessId: string, @Query('branchId') branchId?: string) { return this.service.menu(businessId, branchId); }
   @Public() @Get('resolve') resolve(@Query() q: DiningTableQuery) { return this.service.menu(q.businessId, q.branchId, q); }
   @Post('orders') submit(@CurrentPrincipal() p: AuthPrincipal, @Headers('idempotency-key') key: string, @Body() dto: SubmitDiningOrder) { return this.service.submit(p.userId, key, dto); }
   @Get('orders/:id') order(@CurrentPrincipal() p: AuthPrincipal, @Param('id', new ParseUUIDPipe()) id: string) { return this.service.order(p.userId, id); }
