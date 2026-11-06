@@ -544,6 +544,15 @@ export default function KiranaAllSuppliersPage() {
             <span>Print Sheet</span>
           </button>
 
+          {/* Subsection 3: Purchase Records */}
+          <Link
+            to="/kirana/purchases"
+            className="inline-flex items-center gap-1.5 px-3.5 py-2.5 rounded-xl border border-indigo-200 bg-indigo-50 hover:bg-indigo-100 text-indigo-700 font-bold text-xs shadow-2xs transition-all active:scale-95"
+          >
+            <Receipt className="w-4 h-4 text-indigo-600" />
+            <span>Purchase Records</span>
+          </Link>
+
           {/* Primary Action: Add Supplier (Goes to Subsection 2: Add New Supplier) */}
           <Link
             to="/kirana/suppliers/new"
@@ -1591,12 +1600,19 @@ export default function KiranaAllSuppliersPage() {
 
               {/* Purchase History Table */}
               <div>
-                <h4 className="font-black text-slate-900 text-sm mb-2.5 flex items-center justify-between">
-                  <span className="flex items-center gap-2">
+                <div className="flex items-center justify-between mb-2.5">
+                  <h4 className="font-black text-slate-900 text-sm flex items-center gap-2">
                     <Receipt className="w-4 h-4 text-indigo-600" />
                     <span>Purchase History ({kiranaSupplierService.getPurchasesBySupplier(selectedSupplier.id).length} Records)</span>
-                  </span>
-                </h4>
+                  </h4>
+                  <Link
+                    to="/kirana/purchases"
+                    className="text-xs font-bold text-indigo-600 hover:text-indigo-800 hover:underline flex items-center gap-1"
+                  >
+                    <span>View All Purchase Records</span>
+                    <ExternalLink className="w-3 h-3" />
+                  </Link>
+                </div>
 
                 <div className="border border-slate-200 rounded-xl overflow-hidden">
                   <table className="w-full text-left text-xs divide-y divide-slate-200">

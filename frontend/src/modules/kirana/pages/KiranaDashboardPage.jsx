@@ -43,6 +43,7 @@ import {
   ToggleRight,
   PackageMinus,
   PackageCheck,
+  FileSpreadsheet,
   PackageX,
   ShoppingCart,
   Bell,
@@ -699,10 +700,11 @@ export default function KiranaDashboardPage() {
         icon: Truck,
         primary: true
       },
-      // Subsections: 1. All Suppliers, 2. Add New Supplier
+      // Subsections: 1. All Suppliers, 2. Add New Supplier, 3. Purchase Records
       subsections: [
         { label: 'All Suppliers', path: '/kirana/suppliers', icon: Truck, isAllSuppliersSubsection: true },
-        { label: 'Add New Supplier', path: '/kirana/suppliers/new', icon: PlusCircle, isAddSupplierSubsection: true }
+        { label: 'Add New Supplier', path: '/kirana/suppliers/new', icon: PlusCircle, isAddSupplierSubsection: true },
+        { label: 'Purchase Records', path: '/kirana/purchases', icon: FileSpreadsheet, isPurchaseRecordsSubsection: true }
       ],
       kpis: [
         { label: 'Total Suppliers', value: `${stats.suppliers} Vendors` },
@@ -1957,20 +1959,27 @@ export default function KiranaDashboardPage() {
                       </Link>
                     </div>
                   ) : isSupplierSection ? (
-                    <div className="grid grid-cols-2 gap-2 w-full">
+                    <div className="grid grid-cols-1 sm:grid-cols-3 gap-2 w-full">
                       <Link
                         to="/kirana/suppliers"
-                        className="py-2 px-3 rounded-xl text-xs font-bold flex items-center justify-center gap-1.5 transition-all shadow-xs bg-indigo-600 hover:bg-indigo-700 text-white truncate"
+                        className="py-2 px-2.5 rounded-xl text-xs font-bold flex items-center justify-center gap-1.5 transition-all shadow-xs bg-indigo-600 hover:bg-indigo-700 text-white truncate"
                       >
                         <Truck className="w-3.5 h-3.5" />
                         <span>All Suppliers</span>
                       </Link>
                       <Link
                         to="/kirana/suppliers/new"
-                        className="py-2 px-3 rounded-xl text-xs font-bold flex items-center justify-center gap-1.5 transition-all shadow-xs bg-emerald-600 hover:bg-emerald-700 text-white truncate"
+                        className="py-2 px-2.5 rounded-xl text-xs font-bold flex items-center justify-center gap-1.5 transition-all shadow-xs bg-emerald-600 hover:bg-emerald-700 text-white truncate"
                       >
                         <PlusCircle className="w-3.5 h-3.5" />
                         <span>Add Supplier</span>
+                      </Link>
+                      <Link
+                        to="/kirana/purchases"
+                        className="py-2 px-2.5 rounded-xl text-xs font-bold flex items-center justify-center gap-1.5 transition-all shadow-xs bg-purple-600 hover:bg-purple-700 text-white truncate"
+                      >
+                        <FileSpreadsheet className="w-3.5 h-3.5" />
+                        <span>Purchases</span>
                       </Link>
                     </div>
                   ) : (

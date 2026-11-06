@@ -208,9 +208,23 @@ export const INITIAL_SUPPLIER_PURCHASES = [
     purchaseDate: '2026-10-15',
     totalAmount: 10750,
     paidAmount: 10750,
+    remainingAmount: 0,
     paymentStatus: 'PAID',
+    receivingStatus: 'RECEIVED',
     itemsCount: 1,
     itemsDescription: 'Aashirvaad Shudh Chakki Atta 5kg (50 bags @ ₹215)',
+    items: [
+      {
+        id: 'poi-1',
+        productId: 'item-1',
+        productName: 'Aashirvaad Shudh Chakki Atta 5kg',
+        category: 'Grocery & Staples',
+        quantity: 50,
+        unit: 'Bag',
+        purchasePrice: 215,
+        totalAmount: 10750
+      }
+    ],
     notes: 'Full pallet delivered and verified at store dock.',
     createdAt: '2026-10-15T11:00:00.000Z'
   },
@@ -222,9 +236,23 @@ export const INITIAL_SUPPLIER_PURCHASES = [
     purchaseDate: '2026-10-18',
     totalAmount: 6900,
     paidAmount: 5400,
+    remainingAmount: 1500,
     paymentStatus: 'PARTIAL',
+    receivingStatus: 'RECEIVED',
     itemsCount: 1,
     itemsDescription: 'Fortune Sunlite Refined Sunflower Oil 1L (60 pouches @ ₹115)',
+    items: [
+      {
+        id: 'poi-2',
+        productId: 'item-2',
+        productName: 'Fortune Sunlite Refined Sunflower Oil 1L',
+        category: 'Oil & Ghee',
+        quantity: 60,
+        unit: 'Pouch',
+        purchasePrice: 115,
+        totalAmount: 6900
+      }
+    ],
     notes: '₹1,500 pending on 30-day payment cycle.',
     createdAt: '2026-10-18T14:30:00.000Z'
   },
@@ -236,9 +264,23 @@ export const INITIAL_SUPPLIER_PURCHASES = [
     purchaseDate: '2026-10-20',
     totalAmount: 4320,
     paidAmount: 4320,
+    remainingAmount: 0,
     paymentStatus: 'PAID',
+    receivingStatus: 'RECEIVED',
     itemsCount: 1,
     itemsDescription: 'Tata Salt 1kg (180 packets @ ₹24)',
+    items: [
+      {
+        id: 'poi-3',
+        productId: 'item-3',
+        productName: 'Tata Salt 1kg',
+        category: 'Grocery & Staples',
+        quantity: 180,
+        unit: 'Pkt',
+        purchasePrice: 24,
+        totalAmount: 4320
+      }
+    ],
     notes: 'Paid via instant UPI transfer on delivery.',
     createdAt: '2026-10-20T10:20:00.000Z'
   },
@@ -250,9 +292,23 @@ export const INITIAL_SUPPLIER_PURCHASES = [
     purchaseDate: '2026-10-24',
     totalAmount: 7200,
     paidAmount: 7200,
+    remainingAmount: 0,
     paymentStatus: 'PAID',
+    receivingStatus: 'RECEIVED',
     itemsCount: 1,
     itemsDescription: 'Amul Pasteurised Butter 500g (30 cartons @ ₹240)',
+    items: [
+      {
+        id: 'poi-4',
+        productId: 'item-4',
+        productName: 'Amul Pasteurised Butter 500g',
+        category: 'Dairy Products',
+        quantity: 30,
+        unit: 'Box',
+        purchasePrice: 240,
+        totalAmount: 7200
+      }
+    ],
     notes: 'Cold chain checked at 4°C.',
     createdAt: '2026-10-24T06:30:00.000Z'
   },
@@ -264,9 +320,23 @@ export const INITIAL_SUPPLIER_PURCHASES = [
     purchaseDate: '2026-10-28',
     totalAmount: 7200,
     paidAmount: 4800,
+    remainingAmount: 2400,
     paymentStatus: 'PARTIAL',
+    receivingStatus: 'RECEIVED',
     itemsCount: 1,
     itemsDescription: 'Maggi 2-Minute Masala Noodles 280g (150 pkts @ ₹48)',
+    items: [
+      {
+        id: 'poi-5',
+        productId: 'item-5',
+        productName: 'Maggi 2-Minute Masala Noodles 280g',
+        category: 'Biscuits & Snacks',
+        quantity: 150,
+        unit: 'Pkt',
+        purchasePrice: 48,
+        totalAmount: 7200
+      }
+    ],
     notes: 'Partial payment made on delivery; ₹2,400 balance due.',
     createdAt: '2026-10-28T16:00:00.000Z'
   },
@@ -278,9 +348,23 @@ export const INITIAL_SUPPLIER_PURCHASES = [
     purchaseDate: '2026-10-30',
     totalAmount: 5120,
     paidAmount: 5120,
+    remainingAmount: 0,
     paymentStatus: 'PAID',
+    receivingStatus: 'RECEIVED',
     itemsCount: 1,
     itemsDescription: 'Surf Excel Easy Wash Detergent Powder 1kg (40 pkts @ ₹128)',
+    items: [
+      {
+        id: 'poi-6',
+        productId: 'item-6',
+        productName: 'Surf Excel Easy Wash Detergent Powder 1kg',
+        category: 'Household Items',
+        quantity: 40,
+        unit: 'Pkt',
+        purchasePrice: 128,
+        totalAmount: 5120
+      }
+    ],
     notes: 'Settled in full via IMPS Net Banking.',
     createdAt: '2026-10-30T11:15:00.000Z'
   },
@@ -292,9 +376,23 @@ export const INITIAL_SUPPLIER_PURCHASES = [
     purchaseDate: '2026-11-02',
     totalAmount: 3680,
     paidAmount: 2430,
+    remainingAmount: 1250,
     paymentStatus: 'PARTIAL',
+    receivingStatus: 'RECEIVED',
     itemsCount: 1,
     itemsDescription: 'Dettol Original Bathing Soap 125g (80 bars @ ₹46)',
+    items: [
+      {
+        id: 'poi-7',
+        productId: 'item-7',
+        productName: 'Dettol Original Bathing Soap 125g',
+        category: 'Personal Care',
+        quantity: 80,
+        unit: 'Bar',
+        purchasePrice: 46,
+        totalAmount: 3680
+      }
+    ],
     notes: '₹1,250 balance due on upcoming credit cycle.',
     createdAt: '2026-11-02T13:40:00.000Z'
   },
@@ -306,9 +404,23 @@ export const INITIAL_SUPPLIER_PURCHASES = [
     purchaseDate: '2026-11-03',
     totalAmount: 5600,
     paidAmount: 5600,
+    remainingAmount: 0,
     paymentStatus: 'PAID',
+    receivingStatus: 'RECEIVED',
     itemsCount: 1,
     itemsDescription: 'India Gate Basmati Rice Rozzana 1kg (70 pkts @ ₹80)',
+    items: [
+      {
+        id: 'poi-8',
+        productId: 'item-8',
+        productName: 'India Gate Basmati Rice Rozzana 1kg',
+        category: 'Grocery & Staples',
+        quantity: 70,
+        unit: 'Pkt',
+        purchasePrice: 80,
+        totalAmount: 5600
+      }
+    ],
     notes: 'Settled via Business UPI.',
     createdAt: '2026-11-03T15:00:00.000Z'
   },
@@ -320,9 +432,23 @@ export const INITIAL_SUPPLIER_PURCHASES = [
     purchaseDate: '2026-11-04',
     totalAmount: 2880,
     paidAmount: 2020,
+    remainingAmount: 860,
     paymentStatus: 'PARTIAL',
+    receivingStatus: 'RECEIVED',
     itemsCount: 1,
     itemsDescription: 'Everest Garam Masala 100g (40 boxes @ ₹72)',
+    items: [
+      {
+        id: 'poi-9',
+        productId: 'item-9',
+        productName: 'Everest Garam Masala 100g',
+        category: 'Spices & Masala',
+        quantity: 40,
+        unit: 'Box',
+        purchasePrice: 72,
+        totalAmount: 2880
+      }
+    ],
     notes: '₹860 due on 15-day credit memo.',
     createdAt: '2026-11-04T12:20:00.000Z'
   }
@@ -648,12 +774,55 @@ export const kiranaSupplierService = {
 
   // ── 6. PURCHASES (PURCHASE ORDERS & STOCK-IN) ──
   getPurchases: () => {
+    let list = [];
     try {
       const saved = safeStorage.getItem('klyro_kirana_supplier_purchases');
-      if (saved) return JSON.parse(saved);
-    } catch {}
-    safeStorage.setItem('klyro_kirana_supplier_purchases', JSON.stringify(INITIAL_SUPPLIER_PURCHASES));
-    return INITIAL_SUPPLIER_PURCHASES;
+      if (saved) list = JSON.parse(saved);
+      else list = INITIAL_SUPPLIER_PURCHASES;
+    } catch {
+      list = INITIAL_SUPPLIER_PURCHASES;
+    }
+
+    // Ensure all purchases have normalized items array, receivingStatus, and correct calculations
+    return list.map((p, idx) => {
+      const totalAmount = Number(p.totalAmount) || 0;
+      const paidAmount = Number(p.paidAmount) || 0;
+      const remainingAmount = Math.max(0, totalAmount - paidAmount);
+      const paymentStatus = paidAmount >= totalAmount && totalAmount > 0 ? 'PAID' : paidAmount > 0 ? 'PARTIAL' : 'UNPAID';
+      const receivingStatus = p.receivingStatus || 'RECEIVED';
+
+      let items = p.items;
+      if (!Array.isArray(items) || items.length === 0) {
+        items = [
+          {
+            id: `poi-${p.id || idx}-1`,
+            productId: p.productId || `prod-${idx + 1}`,
+            productName: p.itemsDescription?.split('(')[0]?.trim() || p.itemsDescription || 'Kirana Product',
+            category: p.category || 'Grocery & Staples',
+            quantity: p.itemsCount || 1,
+            unit: 'units',
+            purchasePrice: totalAmount / (p.itemsCount || 1),
+            totalAmount: totalAmount
+          }
+        ];
+      }
+
+      return {
+        ...p,
+        totalAmount,
+        paidAmount,
+        remainingAmount,
+        paymentStatus,
+        receivingStatus,
+        items,
+        itemsCount: items.length || p.itemsCount || 1
+      };
+    });
+  },
+
+  getPurchaseById: (id) => {
+    const list = kiranaSupplierService.getPurchases();
+    return list.find((p) => p.id === id || p.invoiceNumber === id) || null;
   },
 
   getPurchasesBySupplier: (supplierId) => {
@@ -664,27 +833,104 @@ export const kiranaSupplierService = {
     );
   },
 
+  getPurchaseSummary: () => {
+    const list = kiranaSupplierService.getPurchases();
+    const totalPurchases = list.length;
+    const totalPurchaseAmount = list.reduce((sum, p) => sum + (Number(p.totalAmount) || 0), 0);
+    const totalPaid = list.reduce((sum, p) => sum + (Number(p.paidAmount) || 0), 0);
+    const remainingAmount = Math.max(0, totalPurchaseAmount - totalPaid);
+
+    const paidPurchases = list.filter((p) => p.paymentStatus === 'PAID').length;
+    const partialPurchases = list.filter((p) => p.paymentStatus === 'PARTIAL').length;
+    const unpaidPurchases = list.filter((p) => p.paymentStatus === 'UNPAID').length;
+    const receivedPurchases = list.filter((p) => p.receivingStatus === 'RECEIVED').length;
+    const pendingPurchases = list.filter((p) => p.receivingStatus === 'PENDING').length;
+
+    return {
+      totalPurchases,
+      totalPurchaseAmount,
+      totalPaid,
+      remainingAmount,
+      paidPurchases,
+      partialPurchases,
+      unpaidPurchases,
+      receivedPurchases,
+      pendingPurchases
+    };
+  },
+
   recordPurchase: (purchaseData) => {
     const purchases = kiranaSupplierService.getPurchases();
     const supplier = kiranaSupplierService.getSupplierById(purchaseData.supplierId);
+    if (!supplier) {
+      throw new Error('Please select a valid supplier from the registered suppliers list.');
+    }
+    if (supplier.status === 'INACTIVE') {
+      throw new Error(`Supplier "${supplier.name}" is inactive. Cannot record new purchases.`);
+    }
 
-    const amount = Number(purchaseData.totalAmount) || 0;
-    const paid = Number(purchaseData.paidAmount) || 0;
+    // Check duplicate invoice number for the same supplier
+    const cleanInvoice = (purchaseData.invoiceNumber || '').trim().toUpperCase();
+    if (cleanInvoice) {
+      const existingInv = purchases.find(
+        (p) => p.supplierId === supplier.id && (p.invoiceNumber || '').trim().toUpperCase() === cleanInvoice
+      );
+      if (existingInv) {
+        throw new Error(`Invoice number "${purchaseData.invoiceNumber}" already exists for supplier "${supplier.name}".`);
+      }
+    }
+
+    const items = Array.isArray(purchaseData.items) && purchaseData.items.length > 0
+      ? purchaseData.items
+      : [
+          {
+            id: `poi-${Date.now()}-1`,
+            productId: purchaseData.productId || 'prod-custom',
+            productName: purchaseData.itemsDescription || 'Assorted Kirana Products',
+            category: purchaseData.category || 'Grocery & Staples',
+            quantity: Number(purchaseData.quantity) || 1,
+            unit: purchaseData.unit || 'pcs',
+            purchasePrice: Number(purchaseData.purchasePrice) || Number(purchaseData.totalAmount) || 0,
+            totalAmount: Number(purchaseData.totalAmount) || 0
+          }
+        ];
+
+    const computedTotal = items.reduce(
+      (sum, it) => sum + (Number(it.quantity || 0) * Number(it.purchasePrice || 0)),
+      0
+    );
+    const amount = Number(purchaseData.totalAmount) > 0 ? Number(purchaseData.totalAmount) : computedTotal;
+    const paid = Math.max(0, Number(purchaseData.paidAmount) || 0);
+
     let paymentStatus = 'UNPAID';
-    if (paid >= amount) paymentStatus = 'PAID';
+    if (paid >= amount && amount > 0) paymentStatus = 'PAID';
     else if (paid > 0) paymentStatus = 'PARTIAL';
 
+    const receivingStatus = purchaseData.receivingStatus === 'PENDING' ? 'PENDING' : 'RECEIVED';
+    const nextPoNum = 1000 + purchases.length + 1;
+    const newPurchaseId = `po-${nextPoNum}`;
+    const invoiceNum = cleanInvoice || `INV-${supplier.name.slice(0, 3).toUpperCase()}-${nextPoNum}`;
+
+    const itemsDesc = items
+      .map((it) => `${it.productName} (${it.quantity} ${it.unit || 'units'} @ ₹${it.purchasePrice})`)
+      .join(', ');
+
     const newPurchase = {
-      id: `po-${Date.now().toString().slice(-6)}`,
-      invoiceNumber: purchaseData.invoiceNumber?.trim() || `INV-${Date.now().toString().slice(-4)}`,
-      supplierId: supplier ? supplier.id : purchaseData.supplierId,
-      supplierName: supplier ? supplier.name : (purchaseData.supplierName || 'General Mandi Supplier'),
+      id: newPurchaseId,
+      invoiceNumber: invoiceNum,
+      supplierId: supplier.id,
+      supplierName: supplier.name,
+      supplierBusiness: supplier.businessName || supplier.name,
+      supplierMobile: supplier.mobileNumber,
       purchaseDate: purchaseData.purchaseDate || new Date().toISOString().split('T')[0],
       totalAmount: amount,
       paidAmount: paid,
+      remainingAmount: Math.max(0, amount - paid),
       paymentStatus,
-      itemsCount: purchaseData.itemsCount || 1,
-      itemsDescription: purchaseData.itemsDescription || 'Stock replenishment products',
+      receivingStatus,
+      itemsCount: items.length,
+      itemsDescription: itemsDesc,
+      items,
       notes: (purchaseData.notes || '').trim(),
       createdAt: new Date().toISOString()
     };
@@ -703,7 +949,7 @@ export const kiranaSupplierService = {
         amount: paid,
         paymentMethod: purchaseData.paymentMethod || 'UPI',
         transactionReference: purchaseData.transactionReference || `TXN-PO-${newPurchase.id}`,
-        notes: `Payment for purchase invoice ${newPurchase.invoiceNumber}`
+        notes: `Initial payment for purchase invoice ${newPurchase.invoiceNumber}`
       });
     }
 
@@ -714,6 +960,134 @@ export const kiranaSupplierService = {
     }
 
     return newPurchase;
+  },
+
+  createPurchase: (purchaseData) => {
+    return kiranaSupplierService.recordPurchase(purchaseData);
+  },
+
+  updatePurchase: (id, payload) => {
+    const purchases = kiranaSupplierService.getPurchases();
+    const index = purchases.findIndex((p) => p.id === id);
+    if (index === -1) throw new Error('Purchase record not found.');
+
+    const current = purchases[index];
+    const items = payload.items && payload.items.length > 0 ? payload.items : current.items;
+    const computedTotal = items.reduce(
+      (sum, it) => sum + (Number(it.quantity || 0) * Number(it.purchasePrice || 0)),
+      0
+    );
+    const totalAmount = payload.totalAmount !== undefined ? Number(payload.totalAmount) : computedTotal;
+    const paidAmount = payload.paidAmount !== undefined ? Number(payload.paidAmount) : current.paidAmount;
+    const remainingAmount = Math.max(0, totalAmount - paidAmount);
+
+    let paymentStatus = 'UNPAID';
+    if (paidAmount >= totalAmount && totalAmount > 0) paymentStatus = 'PAID';
+    else if (paidAmount > 0) paymentStatus = 'PARTIAL';
+
+    const itemsDesc = items
+      .map((it) => `${it.productName} (${it.quantity} ${it.unit || 'units'} @ ₹${it.purchasePrice})`)
+      .join(', ');
+
+    const updated = {
+      ...current,
+      ...payload,
+      items,
+      itemsCount: items.length,
+      itemsDescription: itemsDesc,
+      totalAmount,
+      paidAmount,
+      remainingAmount,
+      paymentStatus,
+      updatedAt: new Date().toISOString()
+    };
+
+    purchases[index] = updated;
+    safeStorage.setItem('klyro_kirana_supplier_purchases', JSON.stringify(purchases));
+
+    if (typeof window !== 'undefined') {
+      window.dispatchEvent(new Event('kirana_suppliers_changed'));
+      window.dispatchEvent(new Event('kirana_purchases_changed'));
+      window.dispatchEvent(new Event('storage'));
+    }
+
+    return updated;
+  },
+
+  recordPurchasePayment: (purchaseId, paymentPayload) => {
+    const purchases = kiranaSupplierService.getPurchases();
+    const purchase = purchases.find((p) => p.id === purchaseId);
+    if (!purchase) throw new Error('Purchase transaction not found.');
+
+    const amount = Number(paymentPayload.amount) || 0;
+    if (amount <= 0) throw new Error('Payment amount must be greater than zero.');
+
+    const remaining = Math.max(0, purchase.totalAmount - purchase.paidAmount);
+    if (amount > remaining) {
+      throw new Error(`Payment amount (₹${amount}) cannot exceed the remaining purchase balance (₹${remaining}).`);
+    }
+
+    // 1. Record in payments ledger
+    const payment = kiranaSupplierService.recordPayment({
+      supplierId: purchase.supplierId,
+      supplierName: purchase.supplierName,
+      purchaseId: purchase.id,
+      invoiceNumber: purchase.invoiceNumber,
+      paymentDate: paymentPayload.paymentDate || new Date().toISOString().split('T')[0],
+      amount,
+      paymentMethod: paymentPayload.paymentMethod || 'UPI',
+      transactionReference: paymentPayload.transactionReference || `TXN-PO-${purchase.id}-${Date.now().toString().slice(-4)}`,
+      notes: paymentPayload.notes || `Installment payment for purchase ${purchase.invoiceNumber}`
+    });
+
+    // 2. Update purchase record's paid amount & paymentStatus
+    const newPaid = purchase.paidAmount + amount;
+    const newRemaining = Math.max(0, purchase.totalAmount - newPaid);
+    const newStatus = newPaid >= purchase.totalAmount ? 'PAID' : 'PARTIAL';
+
+    const updatedPurchase = kiranaSupplierService.updatePurchase(purchase.id, {
+      paidAmount: newPaid,
+      remainingAmount: newRemaining,
+      paymentStatus: newStatus
+    });
+
+    return { payment, purchase: updatedPurchase };
+  },
+
+  receivePurchaseStock: (purchaseId) => {
+    const purchase = kiranaSupplierService.getPurchaseById(purchaseId);
+    if (!purchase) throw new Error('Purchase record not found.');
+    if (purchase.receivingStatus === 'RECEIVED') {
+      return purchase; // Already received
+    }
+
+    const updated = kiranaSupplierService.updatePurchase(purchaseId, {
+      receivingStatus: 'RECEIVED',
+      receivedAt: new Date().toISOString()
+    });
+
+    if (typeof window !== 'undefined') {
+      window.dispatchEvent(new CustomEvent('kirana_purchase_received', { detail: updated }));
+    }
+
+    return updated;
+  },
+
+  deletePurchase: (purchaseId) => {
+    const purchases = kiranaSupplierService.getPurchases();
+    const purchase = purchases.find((p) => p.id === purchaseId);
+    if (!purchase) throw new Error('Purchase record not found.');
+
+    const filtered = purchases.filter((p) => p.id !== purchaseId);
+    safeStorage.setItem('klyro_kirana_supplier_purchases', JSON.stringify(filtered));
+
+    if (typeof window !== 'undefined') {
+      window.dispatchEvent(new Event('kirana_suppliers_changed'));
+      window.dispatchEvent(new Event('kirana_purchases_changed'));
+      window.dispatchEvent(new Event('storage'));
+    }
+
+    return { success: true, message: `Purchase ${purchase.id} deleted.` };
   },
 
   // ── 7. PAYMENTS ──

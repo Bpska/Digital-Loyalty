@@ -46,7 +46,8 @@ import {
   Gift,
   QrCode,
   PackageMinus,
-  PackageCheck
+  PackageCheck,
+  FileSpreadsheet
 } from 'lucide-react';
 
 // ── 1. CAFE BUSINESS PANEL (5 Exact Sections Requested) ──────────
@@ -1073,6 +1074,13 @@ export const KIRANA_SIDEBAR_GROUPS = [
         label: 'Add New Supplier',
         path: '/kirana/suppliers/new',
         icon: PlusCircle,
+        permission: 'inventory:manage'
+      },
+      {
+        id: 'suppliers-purchases',
+        label: 'Purchase Records',
+        path: '/kirana/purchases',
+        icon: FileSpreadsheet,
         permission: 'inventory:manage'
       }
     ]

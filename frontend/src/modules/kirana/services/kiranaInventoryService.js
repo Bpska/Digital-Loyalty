@@ -1927,32 +1927,34 @@ export const kiranaInventoryService = {
       });
     });
 
-    // Automatically record purchase transaction under the supplier in Supplier Management
-    try {
-      const totalPurchaseAmount = items.reduce(
-        (sum, it) => sum + (Number(it.quantity || 1) * Number(it.purchasePrice || 0)),
-        0
-      );
-      const itemsDesc = items.map((it) => `${it.productName || 'Product'} (${it.quantity || 1} units)`).join(', ');
+    // Automatically record purchase transaction under the supplier in Supplier Management (unless skipped)
+    if (!purchaseDetails.skipSupplierRecord) {
+      try {
+        const totalPurchaseAmount = items.reduce(
+          (sum, it) => sum + (Number(it.quantity || 1) * Number(it.purchasePrice || 0)),
+          0
+        );
+        const itemsDesc = items.map((it) => `${it.productName || 'Product'} (${it.quantity || 1} units)`).join(', ');
 
-      const allSuppliers = kiranaSupplierService.getSuppliers();
-      const supMatch = allSuppliers.find(
-        (s) => s.name?.toLowerCase() === supplier.toLowerCase()
-      );
+        const allSuppliers = kiranaSupplierService.getSuppliers();
+        const supMatch = allSuppliers.find(
+          (s) => s.name?.toLowerCase() === supplier.toLowerCase()
+        );
 
-      kiranaSupplierService.recordPurchase({
-        supplierId: supMatch ? supMatch.id : `sup-${Date.now()}`,
-        supplierName: supplier,
-        invoiceNumber: grnReference,
-        purchaseDate: new Date().toISOString().split('T')[0],
-        totalAmount: totalPurchaseAmount,
-        paidAmount: purchaseDetails.paidAmount !== undefined ? Number(purchaseDetails.paidAmount) : totalPurchaseAmount,
-        itemsCount: items.length,
-        itemsDescription: itemsDesc || 'Replenished items from reorder cart',
-        notes: `Auto-recorded from Stock In replenishment. GRN Ref: ${grnReference}`
-      });
-    } catch (e) {
-      console.warn('Could not auto-record supplier purchase:', e);
+        kiranaSupplierService.recordPurchase({
+          supplierId: supMatch ? supMatch.id : `sup-${Date.now()}`,
+          supplierName: supplier,
+          invoiceNumber: grnReference,
+          purchaseDate: new Date().toISOString().split('T')[0],
+          totalAmount: totalPurchaseAmount,
+          paidAmount: purchaseDetails.paidAmount !== undefined ? Number(purchaseDetails.paidAmount) : totalPurchaseAmount,
+          itemsCount: items.length,
+          itemsDescription: itemsDesc || 'Replenished items from reorder cart',
+          notes: `Auto-recorded from Stock In replenishment. GRN Ref: ${grnReference}`
+        });
+      } catch (e) {
+        console.warn('Could not auto-record supplier purchase:', e);
+      }
     }
 
     return {
@@ -1961,6 +1963,23 @@ export const kiranaInventoryService = {
       replenishedProducts,
       completedAt: new Date().toISOString()
     };
+  },
+
+  // Replenish stock directly from purchase receipt
+  receivePurchaseGoods: (purchase) => {
+    if (!purchase || !Array.isArray(purchase.items) || purchase.items.length === 0) return null;
+    const reorderItems = purchase.items.map((it) => ({
+      productId: it.productId,
+      quantity: Number(it.quantity) || 1,
+      purchasePrice: Number(it.purchasePrice) || 0
+    }));
+
+    return kiranaInventoryService.replenishStockFromReorder(reorderItems, {
+      invoiceNumber: purchase.invoiceNumber,
+      supplier: purchase.supplierName,
+      paidAmount: purchase.paidAmount,
+      skipSupplierRecord: true
+    });
   }
 };
 
