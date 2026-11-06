@@ -1823,3 +1823,4 @@ export default function KiranaSupplierDetailsPage() {
     </div>
   );
 }
+

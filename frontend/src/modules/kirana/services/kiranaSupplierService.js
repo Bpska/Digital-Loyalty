@@ -11,6 +11,7 @@
  */
 
 // Safe Storage Helper for Browser / SSR / Node
+const memoryStore = {};
 const safeStorage = {
   getItem: (key) => {
     try {
@@ -21,7 +22,7 @@ const safeStorage = {
         return localStorage.getItem(key);
       }
     } catch {}
-    return null;
+    return memoryStore[key] || null;
   },
   setItem: (key, val) => {
     try {
@@ -31,6 +32,7 @@ const safeStorage = {
         localStorage.setItem(key, val);
       }
     } catch {}
+    memoryStore[key] = String(val);
   }
 };
 
@@ -173,10 +175,10 @@ export const kiranaSupplierService = {
       }
     }
 
-    const nextNumber = 1000 + list.length + 1;
+    const nextNumber = Date.now().toString().slice(-5);
     const newSupplier = {
-      id: `sup-${nextNumber}`,
-      code: `SUP-${nextNumber}`,
+      id: payload.id || `sup-${Date.now()}-${Math.floor(Math.random() * 1000)}`,
+      code: payload.code || `SUP-${nextNumber}`,
       name: payload.name.trim(),
       businessName: (payload.businessName || payload.name).trim(),
       mobileNumber: cleanMobile,
@@ -489,12 +491,11 @@ export const kiranaSupplierService = {
     else if (paid > 0) paymentStatus = 'PARTIAL';
 
     const receivingStatus = purchaseData.receivingStatus === 'PENDING' ? 'PENDING' : 'RECEIVED';
-    const nextPoNum = 1000 + purchases.length + 1;
-    const newPurchaseId = `po-${nextPoNum}`;
-    const invoiceNum = cleanInvoice || `INV-${supplier.name.slice(0, 3).toUpperCase()}-${nextPoNum}`;
+    const newPurchaseId = purchaseData.id || `po-${Date.now()}-${Math.floor(Math.random() * 1000)}`;
+    const invoiceNum = cleanInvoice || `INV-${supplier.name.slice(0, 3).toUpperCase()}-${Date.now().toString().slice(-6)}`;
 
     const itemsDesc = items
-      .map((it) => `${it.productName} (${it.quantity} ${it.unit || 'units'} @ ₹${it.purchasePrice})`)
+      .map((it) => `${it.productName} (${it.quantity} ${it.unit || it.itemSize || 'units'} @ ₹${it.purchasePrice})`)
       .join(', ');
 
     const newPurchase = {
@@ -528,19 +529,26 @@ export const kiranaSupplierService = {
     const updatedPurchases = [newPurchase, ...purchases];
     safeStorage.setItem('klyro_kirana_supplier_purchases', JSON.stringify(updatedPurchases));
 
-    // If an initial payment was made during purchase, record the payment record automatically
+    // If an initial payment was made during purchase, record the payment record automatically in payments ledger
     if (paid > 0) {
-      kiranaSupplierService.recordPayment({
+      const payments = kiranaSupplierService.getPayments();
+      const initialPayment = {
+        id: `spay-${Date.now()}-${Math.floor(Math.random() * 1000)}`,
         supplierId: newPurchase.supplierId,
         supplierName: newPurchase.supplierName,
+        supplierBusiness: newPurchase.supplierBusiness,
+        supplierMobile: newPurchase.supplierMobile,
         purchaseId: newPurchase.id,
         invoiceNumber: newPurchase.invoiceNumber,
         paymentDate: newPurchase.purchaseDate,
         amount: paid,
         paymentMethod: purchaseData.paymentMethod || 'UPI',
-        transactionReference: purchaseData.transactionReference || `TXN-PO-${newPurchase.id}`,
-        notes: `Initial payment for purchase invoice ${newPurchase.invoiceNumber}`
-      });
+        transactionReference: purchaseData.transactionReference || (purchaseData.paymentMethod === 'CASH' ? 'CASH' : `TXN-PO-${Date.now().toString().slice(-6)}`),
+        status: 'COMPLETED',
+        notes: (purchaseData.notes || '').trim() ? `Initial payment: ${purchaseData.notes}` : `Initial payment for purchase bill ${newPurchase.invoiceNumber}`,
+        createdAt: new Date().toISOString()
+      };
+      safeStorage.setItem('klyro_kirana_supplier_payments', JSON.stringify([initialPayment, ...payments]));
     }
 
     if (typeof window !== 'undefined') {
@@ -797,9 +805,9 @@ export const kiranaSupplierService = {
       });
     }
 
-    const nextPayNum = 1000 + payments.length + 1;
     const newPayment = {
-      id: `spay-${nextPayNum}`,
+      id: `spay-${Date.now()}-${Math.floor(Math.random() * 1000)}`,
+      paymentNumber: `PAY-${Date.now().toString().slice(-6)}`,
       supplierId: supplier.id,
       supplierName: supplier.name,
       supplierBusiness: supplier.businessName || supplier.name,
