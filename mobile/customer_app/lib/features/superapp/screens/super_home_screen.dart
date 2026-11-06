@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 import 'package:scanloyal_customer/features/superapp/screens/activity_orders_screen.dart';
 import 'package:scanloyal_customer/features/superapp/screens/food_discover_screen.dart';
 import 'package:scanloyal_customer/features/superapp/screens/messages_support_screen.dart';
@@ -87,101 +88,9 @@ class _SuperHomeScreenState extends ConsumerState<SuperHomeScreen> {
     );
   }
 
-  void _showRoleSwitcher() {
-    final currentRole = ref.watch(appRoleProvider);
-
-    showModalBottomSheet(
-      context: context,
-      backgroundColor: Colors.transparent,
-      builder: (ctx) => Container(
-        decoration: const BoxDecoration(
-          color: SuperAppTheme.surfaceWhite,
-          borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
-        ),
-        padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 20),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Center(
-              child: Container(
-                width: 40,
-                height: 4,
-                decoration: BoxDecoration(
-                  color: Colors.grey.shade300,
-                  borderRadius: BorderRadius.circular(2),
-                ),
-              ),
-            ),
-            const SizedBox(height: 16),
-            Text('Switch Application Role', style: SuperAppTheme.headlineMedium.copyWith(fontSize: 18)),
-            const SizedBox(height: 4),
-            Text(
-              'Test Consumer services, Merchant POS/ERP or Driver Partner mode inside the unified app.',
-              style: SuperAppTheme.bodySmall,
-            ),
-            const SizedBox(height: 18),
-            ...AppRole.values.map((role) {
-              final isSelected = currentRole == role;
-              return Container(
-                margin: const EdgeInsets.only(bottom: 10),
-                decoration: BoxDecoration(
-                  color: isSelected ? SuperAppTheme.squircleMintTint : Colors.grey.shade50,
-                  borderRadius: BorderRadius.circular(16),
-                  border: Border.all(
-                    color: isSelected ? SuperAppTheme.primaryEmerald : Colors.grey.shade200,
-                    width: isSelected ? 1.8 : 1,
-                  ),
-                ),
-                child: ListTile(
-                  leading: CircleAvatar(
-                    backgroundColor: isSelected ? SuperAppTheme.primaryEmerald : Colors.grey.shade200,
-                    foregroundColor: isSelected ? Colors.white : SuperAppTheme.textDark,
-                    child: Icon(
-                      role == AppRole.customer
-                          ? Icons.shopping_bag_rounded
-                          : role == AppRole.merchantPos
-                              ? Icons.point_of_sale_rounded
-                              : Icons.local_taxi_rounded,
-                      size: 20,
-                    ),
-                  ),
-                  title: Text(
-                    role.label,
-                    style: TextStyle(
-                      fontWeight: FontWeight.w700,
-                      color: isSelected ? SuperAppTheme.primaryEmerald : SuperAppTheme.textDark,
-                    ),
-                  ),
-                  subtitle: Text(role.subtitle, style: const TextStyle(fontSize: 12)),
-                  trailing: isSelected
-                      ? const Icon(Icons.radio_button_checked, color: SuperAppTheme.primaryEmerald)
-                      : const Icon(Icons.radio_button_off, color: Colors.grey),
-                  onTap: () {
-                    ref.read(appRoleProvider.notifier).state = role;
-                    ref.read(bottomNavIndexProvider.notifier).state = 0;
-                    Navigator.of(ctx).pop();
-                    ScaffoldMessenger.of(context).showSnackBar(
-                      SnackBar(
-                        content: Text('Switched to ${role.label}! Dynamic bottom tabs updated.'),
-                        duration: const Duration(seconds: 2),
-                        backgroundColor: SuperAppTheme.darkHeaderGreen,
-                      ),
-                    );
-                  },
-                ),
-              );
-            }),
-          ],
-        ),
-      ),
-    );
-  }
-
   @override
   Widget build(BuildContext context) {
     final location = ref.watch(locationProvider);
-    final activeRole = ref.watch(appRoleProvider);
     final balances = ref.watch(userBalanceProvider);
     final fulfillmentMode = ref.watch(fulfillmentModeProvider);
     final navMode = ref.watch(navModeProvider);
@@ -200,7 +109,7 @@ class _SuperHomeScreenState extends ConsumerState<SuperHomeScreen> {
         break;
       case 0:
       default:
-        content = _buildHomeFeed(context, location, activeRole, balances, fulfillmentMode);
+        content = _buildHomeFeed(context, location, balances, fulfillmentMode);
         break;
     }
 
@@ -248,7 +157,6 @@ class _SuperHomeScreenState extends ConsumerState<SuperHomeScreen> {
   Widget _buildHomeFeed(
     BuildContext context,
     String location,
-    AppRole activeRole,
     UserBalanceState balances,
     FulfillmentMode fulfillmentMode,
   ) {
@@ -360,46 +268,25 @@ class _SuperHomeScreenState extends ConsumerState<SuperHomeScreen> {
                           ),
                         ),
 
-                        // Role-Switcher Profile Avatar
+                        // Customer Profile Avatar
                         GestureDetector(
-                          onTap: _showRoleSwitcher,
-                          child: Stack(
-                            children: [
-                              Container(
-                                decoration: BoxDecoration(
-                                  shape: BoxShape.circle,
-                                  border: Border.all(
-                                    color: SuperAppTheme.primaryEmerald,
-                                    width: 2,
-                                  ),
-                                ),
-                                child: CircleAvatar(
-                                  radius: 17,
-                                  backgroundColor: SuperAppTheme.primaryEmerald,
-                                  child: Text(
-                                    activeRole == AppRole.customer
-                                        ? '👤'
-                                        : activeRole == AppRole.merchantPos
-                                            ? '🏪'
-                                            : '🚖',
-                                    style: const TextStyle(fontSize: 16),
-                                  ),
-                                ),
+                          onTap: () => context.push('/profile'),
+                          child: Container(
+                            decoration: BoxDecoration(
+                              shape: BoxShape.circle,
+                              border: Border.all(
+                                color: SuperAppTheme.primaryEmerald,
+                                width: 2,
                               ),
-                              Positioned(
-                                right: 0,
-                                bottom: 0,
-                                child: Container(
-                                  width: 10,
-                                  height: 10,
-                                  decoration: BoxDecoration(
-                                    color: SuperAppTheme.warmYellowDeal,
-                                    shape: BoxShape.circle,
-                                    border: Border.all(color: Colors.white, width: 1.5),
-                                  ),
-                                ),
+                            ),
+                            child: const CircleAvatar(
+                              radius: 17,
+                              backgroundColor: SuperAppTheme.primaryEmerald,
+                              child: Text(
+                                '👤',
+                                style: TextStyle(fontSize: 16),
                               ),
-                            ],
+                            ),
                           ),
                         ),
                       ],
