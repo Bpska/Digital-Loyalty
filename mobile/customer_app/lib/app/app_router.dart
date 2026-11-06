@@ -51,7 +51,6 @@ import 'package:scanloyal_customer/features/trips/presentation/my_trips_screen.d
 import 'package:scanloyal_customer/features/trips/presentation/trip_details_screen.dart';
 import 'package:scanloyal_customer/features/trips/presentation/activity_feed_screen.dart';
 import 'package:scanloyal_customer/features/profile/presentation/profile_hub_screen.dart';
-import 'package:scanloyal_customer/features/profile/presentation/profile_screen.dart';
 import 'package:scanloyal_customer/features/profile/presentation/edit_profile_screen.dart';
 import 'package:scanloyal_customer/features/settings/presentation/settings_screen.dart';
 import 'package:scanloyal_customer/features/settings/presentation/delete_account_screen.dart';
@@ -155,7 +154,7 @@ GoRouter createRouter({String initialLocation = '/', bool superapp = true}) => G
     ),
     GoRoute(
       path: '/profile',
-      builder: (_, __) => const ProfileScreen(),
+      builder: (_, __) => const ProfileHubScreen(),
     ),
     GoRoute(
       path: '/review',
