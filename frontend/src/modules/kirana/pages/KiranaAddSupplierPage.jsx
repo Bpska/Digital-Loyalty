@@ -8,7 +8,6 @@ import {
   Building2,
   Phone,
   MapPin,
-  Tag,
   Save,
   RotateCcw,
   Plus
@@ -28,30 +27,15 @@ const isValidGSTIN = (gstin) => {
   return /^[0-9]{2}[A-Z]{5}[0-9]{4}[A-Z]{1}[1-9A-Z]{1}Z[0-9A-Z]{1}$/.test(clean);
 };
 
-const SUPPLIER_CATEGORIES = [
-  'Grocery & Staples',
-  'Biscuits & Snacks',
-  'Dairy Products',
-  'Oil & Ghee',
-  'Personal Care',
-  'Household Items',
-  'Beverages',
-  'Spices & Masala',
-  'Stationery',
-  'Frozen Foods',
-  'General Wholesale'
-];
-
 export default function KiranaAddSupplierPage() {
   const navigate = useNavigate();
 
-  // Form State: Strictly Name, Phone No, Business Name, Address, Category, and GST (Optional)
+  // Form State: Strictly Name, Phone No, Business Name, Address, and GST (Optional)
   const [formData, setFormData] = useState({
     name: '',
     mobileNumber: '',
     businessName: '',
     address: '',
-    category: 'Grocery & Staples',
     gstin: ''
   });
 
@@ -117,7 +101,6 @@ export default function KiranaAddSupplierPage() {
         mobileNumber: cleanMobile,
         businessName: formData.businessName.trim(),
         address: formData.address.trim(),
-        category: formData.category || 'Grocery & Staples',
         gstin: cleanGstin,
         status: 'ACTIVE'
       });
@@ -137,7 +120,6 @@ export default function KiranaAddSupplierPage() {
       mobileNumber: '',
       businessName: '',
       address: '',
-      category: 'Grocery & Staples',
       gstin: ''
     });
     setFormErrors({});
@@ -290,25 +272,27 @@ export default function KiranaAddSupplierPage() {
                 )}
               </div>
 
-              {/* 4. Category (Required) */}
+              {/* 4. GST (Optional) */}
               <div>
                 <label className="block font-bold text-slate-700 mb-1">
-                  Category <span className="text-rose-600 font-black">*</span>
+                  GST <span className="text-slate-400 font-normal">(Optional)</span>
                 </label>
-                <div className="relative">
-                  <select
-                    value={formData.category}
-                    onChange={(e) => setFormData({ ...formData, category: e.target.value })}
-                    className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 bg-white text-slate-800 focus:outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500 transition-all appearance-none"
-                  >
-                    {SUPPLIER_CATEGORIES.map((cat) => (
-                      <option key={cat} value={cat}>
-                        {cat}
-                      </option>
-                    ))}
-                  </select>
-                  <Tag className="w-4 h-4 text-slate-400 absolute right-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
-                </div>
+                <input
+                  type="text"
+                  maxLength={15}
+                  value={formData.gstin}
+                  onChange={(e) => setFormData({ ...formData, gstin: e.target.value.toUpperCase() })}
+                  placeholder="e.g. 06AABCI1234F1Z8 (leave blank if unregistered)"
+                  className={`w-full px-3.5 py-2.5 rounded-xl border bg-white text-slate-800 placeholder-slate-400 font-mono uppercase focus:outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500 transition-all ${
+                    formErrors.gstin ? 'border-rose-400 bg-rose-50/30' : 'border-slate-200'
+                  }`}
+                />
+                {formErrors.gstin && (
+                  <p className="text-rose-600 mt-1 font-semibold flex items-center gap-1">
+                    <AlertCircle className="w-3 h-3" />
+                    <span>{formErrors.gstin}</span>
+                  </p>
+                )}
               </div>
 
               {/* 5. Complete Address (Required) */}
@@ -331,32 +315,6 @@ export default function KiranaAddSupplierPage() {
                     <span>{formErrors.address}</span>
                   </p>
                 )}
-              </div>
-
-              {/* 6. GST (Optional) */}
-              <div className="md:col-span-2 sm:col-span-1">
-                <label className="block font-bold text-slate-700 mb-1">
-                  GST <span className="text-slate-400 font-normal">(Optional)</span>
-                </label>
-                <input
-                  type="text"
-                  maxLength={15}
-                  value={formData.gstin}
-                  onChange={(e) => setFormData({ ...formData, gstin: e.target.value.toUpperCase() })}
-                  placeholder="e.g. 06AABCI1234F1Z8 (leave blank if unregistered)"
-                  className={`w-full px-3.5 py-2.5 rounded-xl border bg-white text-slate-800 placeholder-slate-400 font-mono uppercase focus:outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500 transition-all ${
-                    formErrors.gstin ? 'border-rose-400 bg-rose-50/30' : 'border-slate-200'
-                  }`}
-                />
-                {formErrors.gstin && (
-                  <p className="text-rose-600 mt-1 font-semibold flex items-center gap-1">
-                    <AlertCircle className="w-3 h-3" />
-                    <span>{formErrors.gstin}</span>
-                  </p>
-                )}
-                <p className="text-[10px] text-slate-400 mt-1">
-                  If left blank, GSTIN will be saved as <strong>N/A</strong>.
-                </p>
               </div>
             </div>
           </div>

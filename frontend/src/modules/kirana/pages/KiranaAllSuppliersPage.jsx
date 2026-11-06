@@ -36,8 +36,7 @@ import {
   Sparkles,
   ArrowRight,
   Copy,
-  Check,
-  Tag
+  Check
 } from 'lucide-react';
 import { kiranaSupplierService } from '../services/kiranaSupplierService';
 
@@ -76,20 +75,6 @@ const isValidEmail = (email) => {
   return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim());
 };
 
-const SUPPLIER_CATEGORIES = [
-  'Grocery & Staples',
-  'Biscuits & Snacks',
-  'Dairy Products',
-  'Oil & Ghee',
-  'Personal Care',
-  'Household Items',
-  'Beverages',
-  'Spices & Masala',
-  'Stationery',
-  'Frozen Foods',
-  'General Wholesale'
-];
-
 export default function KiranaAllSuppliersPage() {
   const navigate = useNavigate();
   const [searchParams, setSearchParams] = useSearchParams();
@@ -127,7 +112,6 @@ export default function KiranaAllSuppliersPage() {
   // Search & Filter controls
   const [searchQuery, setSearchQuery] = useState('');
   const [statusFilter, setStatusFilter] = useState('ALL'); // 'ALL' | 'ACTIVE' | 'INACTIVE' | 'DUE' | 'CLEARED'
-  const [categoryFilter, setCategoryFilter] = useState('ALL');
   const [sortBy, setSortBy] = useState('NAME_ASC'); // 'NAME_ASC' | 'NAME_DESC' | 'PURCHASE_HIGH' | 'DUE_HIGH' | 'RECENT' | 'OLDEST'
 
   // Pagination controls
@@ -143,7 +127,6 @@ export default function KiranaAllSuppliersPage() {
     gstin: '',
     email: '',
     openingBalance: '',
-    category: 'Grocery & Staples',
     notes: '',
     status: 'ACTIVE'
   });
@@ -229,12 +212,9 @@ export default function KiranaAllSuppliersPage() {
       if (statusFilter === 'DUE' && sup.outstandingBalance <= 0) return false;
       if (statusFilter === 'CLEARED' && sup.outstandingBalance > 0) return false;
 
-      // Filter by Category
-      if (categoryFilter !== 'ALL' && sup.category !== categoryFilter) return false;
-
       return true;
     });
-  }, [suppliers, searchQuery, statusFilter, categoryFilter]);
+  }, [suppliers, searchQuery, statusFilter]);
 
   const sortedSuppliers = useMemo(() => {
     const list = [...filteredSuppliers];
@@ -267,7 +247,7 @@ export default function KiranaAllSuppliersPage() {
   // Reset page when search or filters change
   useEffect(() => {
     setCurrentPage(1);
-  }, [searchQuery, statusFilter, categoryFilter, sortBy, pageSize]);
+  }, [searchQuery, statusFilter, sortBy, pageSize]);
 
   // ── FORM VALIDATION & SUBMISSION ──
   const validateSupplierForm = () => {
@@ -304,7 +284,6 @@ export default function KiranaAllSuppliersPage() {
       mobileNumber: '',
       businessName: '',
       address: '',
-      category: 'Grocery & Staples',
       gstin: '',
       status: 'ACTIVE'
     });
@@ -323,7 +302,6 @@ export default function KiranaAllSuppliersPage() {
         mobileNumber: formData.mobileNumber.replace(/[^0-9]/g, ''),
         businessName: formData.businessName.trim(),
         address: formData.address.trim(),
-        category: formData.category || 'Grocery & Staples',
         gstin: formData.gstin.trim().toUpperCase() || 'N/A',
         status: 'ACTIVE'
       });
@@ -342,7 +320,6 @@ export default function KiranaAllSuppliersPage() {
       mobileNumber: supplier.mobileNumber || '',
       businessName: supplier.businessName || '',
       address: supplier.address || '',
-      category: supplier.category || 'Grocery & Staples',
       gstin: supplier.gstin && supplier.gstin !== 'N/A' ? supplier.gstin : '',
       status: supplier.status || 'ACTIVE'
     });
@@ -360,7 +337,6 @@ export default function KiranaAllSuppliersPage() {
         mobileNumber: formData.mobileNumber.replace(/[^0-9]/g, ''),
         businessName: formData.businessName.trim(),
         address: formData.address.trim(),
-        category: formData.category,
         gstin: formData.gstin.trim().toUpperCase() || 'N/A',
         status: formData.status
       });
@@ -472,7 +448,6 @@ export default function KiranaAllSuppliersPage() {
       'Email',
       'Address',
       'GSTIN',
-      'Category',
       'Status',
       'Total Purchases (INR)',
       'Total Paid (INR)',
@@ -488,7 +463,6 @@ export default function KiranaAllSuppliersPage() {
       `"${s.email || ''}"`,
       `"${(s.address || '').replace(/"/g, '""')}"`,
       `"${s.gstin || 'N/A'}"`,
-      `"${s.category || 'General'}"`,
       `"${s.status}"`,
       s.totalPurchases,
       s.totalPaid,
@@ -716,20 +690,6 @@ export default function KiranaAllSuppliersPage() {
 
           {/* Filter Pills & Sorting */}
           <div className="flex items-center gap-2 flex-wrap">
-            {/* Category Filter */}
-            <select
-              value={categoryFilter}
-              onChange={(e) => setCategoryFilter(e.target.value)}
-              className="px-3 py-2 rounded-xl bg-slate-50 border border-slate-200 text-xs font-semibold text-slate-700 focus:outline-none focus:ring-2 focus:ring-indigo-500/20"
-            >
-              <option value="ALL">All Categories ({summary.totalSuppliers})</option>
-              {SUPPLIER_CATEGORIES.map((cat) => (
-                <option key={cat} value={cat}>
-                  {cat}
-                </option>
-              ))}
-            </select>
-
             {/* Sorting Dropdown */}
             <select
               value={sortBy}
@@ -829,7 +789,7 @@ export default function KiranaAllSuppliersPage() {
         </div>
       </div>
 
-      {/* ── SUPPLIER LIST TABLE (Name, Phone No, Business Name, Address, Category, Status, Action with View Details) ── */}
+      {/* ── SUPPLIER LIST TABLE (Name, Phone No, Business Name, Address, Status, Action with View Details) ── */}
       <div className="bg-white rounded-2xl border border-slate-200/90 shadow-xs overflow-hidden">
         <div className="overflow-x-auto">
           <table className="w-full text-left border-collapse text-xs">
@@ -839,7 +799,6 @@ export default function KiranaAllSuppliersPage() {
                 <th className="py-3.5 px-4 min-w-[140px]">Phone No</th>
                 <th className="py-3.5 px-4 min-w-[180px]">Business Name</th>
                 <th className="py-3.5 px-4 min-w-[240px]">Address</th>
-                <th className="py-3.5 px-4 min-w-[150px]">Category</th>
                 <th className="py-3.5 px-4 text-center min-w-[110px]">Status</th>
                 <th className="py-3.5 px-4 text-center min-w-[160px]">Action</th>
               </tr>
@@ -904,15 +863,7 @@ export default function KiranaAllSuppliersPage() {
                         </div>
                       </td>
 
-                      {/* 5. Category */}
-                      <td className="py-3.5 px-4 whitespace-nowrap">
-                        <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-[11px] font-bold bg-indigo-50 text-indigo-700 border border-indigo-200">
-                          <Tag className="w-3 h-3 text-indigo-500" />
-                          <span>{supplier.category || 'Grocery & Staples'}</span>
-                        </span>
-                      </td>
-
-                      {/* 6. Status */}
+                      {/* 5. Status */}
                       <td className="py-3.5 px-4 text-center whitespace-nowrap">
                         <button
                           type="button"
@@ -933,7 +884,7 @@ export default function KiranaAllSuppliersPage() {
                         </button>
                       </td>
 
-                      {/* 7. Action with View Details Button */}
+                      {/* 6. Action with View Details Button */}
                       <td className="py-3.5 px-4 text-center whitespace-nowrap">
                         <div className="flex items-center justify-center gap-1.5">
                           {/* View Details Button */}
@@ -973,11 +924,11 @@ export default function KiranaAllSuppliersPage() {
                 })
               ) : (
                 <tr>
-                  <td colSpan={7} className="py-12 text-center text-slate-500">
+                  <td colSpan={6} className="py-12 text-center text-slate-500">
                     <Truck className="w-12 h-12 mx-auto mb-3 text-slate-300" />
                     <p className="text-base font-bold text-slate-700">No Suppliers Found</p>
                     <p className="text-xs text-slate-400 mt-1">
-                      {searchQuery || statusFilter !== 'ALL' || categoryFilter !== 'ALL'
+                      {searchQuery || statusFilter !== 'ALL'
                         ? 'Try adjusting your search query or filters.'
                         : 'Get started by adding your first FMCG distributor or wholesaler.'}
                     </p>
@@ -1123,22 +1074,20 @@ export default function KiranaAllSuppliersPage() {
                   )}
                 </div>
 
-                {/* 4. Category */}
+                {/* 4. GST (Optional) */}
                 <div>
                   <label className="block font-bold text-slate-700 mb-1">
-                    Category <span className="text-rose-600">*</span>
+                    GST <span className="text-slate-400 font-normal">(Optional)</span>
                   </label>
-                  <select
-                    value={formData.category}
-                    onChange={(e) => setFormData({ ...formData, category: e.target.value })}
-                    className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 bg-white text-slate-800 focus:outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500"
-                  >
-                    {SUPPLIER_CATEGORIES.map((cat) => (
-                      <option key={cat} value={cat}>
-                        {cat}
-                      </option>
-                    ))}
-                  </select>
+                  <input
+                    type="text"
+                    maxLength={15}
+                    value={formData.gstin}
+                    onChange={(e) => setFormData({ ...formData, gstin: e.target.value.toUpperCase() })}
+                    placeholder="e.g. 06AABCI1234F1Z8 (leave blank if unregistered)"
+                    className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 bg-white text-slate-800 placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500 font-mono uppercase"
+                  />
+                  {formErrors.gstin && <p className="text-rose-600 mt-1 font-semibold">{formErrors.gstin}</p>}
                 </div>
 
                 {/* 5. Address */}
@@ -1154,22 +1103,6 @@ export default function KiranaAllSuppliersPage() {
                     className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 bg-white text-slate-800 placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500"
                   />
                   {formErrors.address && <p className="text-rose-600 mt-1 font-semibold">{formErrors.address}</p>}
-                </div>
-
-                {/* 6. GST (Optional) */}
-                <div className="md:col-span-2">
-                  <label className="block font-bold text-slate-700 mb-1">
-                    GST <span className="text-slate-400 font-normal">(Optional)</span>
-                  </label>
-                  <input
-                    type="text"
-                    maxLength={15}
-                    value={formData.gstin}
-                    onChange={(e) => setFormData({ ...formData, gstin: e.target.value.toUpperCase() })}
-                    placeholder="e.g. 06AABCI1234F1Z8 (leave blank if unregistered)"
-                    className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 bg-white text-slate-800 placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500 font-mono uppercase"
-                  />
-                  {formErrors.gstin && <p className="text-rose-600 mt-1 font-semibold">{formErrors.gstin}</p>}
                 </div>
               </div>
 
@@ -1278,25 +1211,7 @@ export default function KiranaAllSuppliersPage() {
                   )}
                 </div>
 
-                {/* 4. Category */}
-                <div>
-                  <label className="block font-bold text-slate-700 mb-1">
-                    Category <span className="text-rose-600">*</span>
-                  </label>
-                  <select
-                    value={formData.category}
-                    onChange={(e) => setFormData({ ...formData, category: e.target.value })}
-                    className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 bg-white text-slate-800 focus:outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500"
-                  >
-                    {SUPPLIER_CATEGORIES.map((cat) => (
-                      <option key={cat} value={cat}>
-                        {cat}
-                      </option>
-                    ))}
-                  </select>
-                </div>
-
-                {/* 5. GSTIN */}
+                {/* 4. GSTIN */}
                 <div>
                   <label className="block font-bold text-slate-700 mb-1">
                     GST <span className="text-slate-400 font-normal">(Optional)</span>
@@ -1311,7 +1226,7 @@ export default function KiranaAllSuppliersPage() {
                   {formErrors.gstin && <p className="text-rose-600 mt-1 font-semibold">{formErrors.gstin}</p>}
                 </div>
 
-                {/* 6. Status */}
+                {/* 5. Status */}
                 <div>
                   <label className="block font-bold text-slate-700 mb-1">Status</label>
                   <select
@@ -1325,7 +1240,7 @@ export default function KiranaAllSuppliersPage() {
                 </div>
               </div>
 
-              {/* 7. Address */}
+              {/* 6. Address */}
               <div>
                 <label className="block font-bold text-slate-700 mb-1">
                   Address <span className="text-rose-600">*</span>
@@ -1469,16 +1384,6 @@ export default function KiranaAllSuppliersPage() {
                     <div>
                       <span className="text-slate-400 block text-[10px]">Phone / Mobile Number</span>
                       <span className="font-bold text-slate-900 font-mono text-sm">{formatMobile(selectedSupplier.mobileNumber)}</span>
-                    </div>
-                  </div>
-
-                  <div className="flex items-start gap-2">
-                    <Tag className="w-4 h-4 text-slate-400 shrink-0 mt-0.5" />
-                    <div>
-                      <span className="text-slate-400 block text-[10px]">Category</span>
-                      <span className="inline-block px-2 py-0.5 rounded-md text-[11px] font-bold bg-indigo-50 text-indigo-700 border border-indigo-200 mt-0.5">
-                        {selectedSupplier.category || 'Grocery & Staples'}
-                      </span>
                     </div>
                   </div>
 
