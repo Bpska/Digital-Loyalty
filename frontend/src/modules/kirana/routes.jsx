@@ -12,6 +12,7 @@ const KiranaAllSuppliersPage = React.lazy(() => import('./pages/KiranaAllSupplie
 const KiranaAddSupplierPage = React.lazy(() => import('./pages/KiranaAddSupplierPage.jsx'));
 const KiranaPurchaseRecordsPage = React.lazy(() => import('./pages/KiranaPurchaseRecordsPage.jsx'));
 const KiranaSupplierPaymentsPage = React.lazy(() => import('./pages/KiranaSupplierPaymentsPage.jsx'));
+const KiranaSupplierDuePage = React.lazy(() => import('./pages/KiranaSupplierDuePage.jsx'));
 
 export function getKiranaRoutes() {
   return (
@@ -38,12 +39,16 @@ export function getKiranaRoutes() {
       <Route path="/kirana/suppliers/purchases" element={<KiranaPurchaseRecordsPage />} />
       <Route path="/kirana/payments" element={<KiranaSupplierPaymentsPage />} />
       <Route path="/kirana/suppliers/payments" element={<KiranaSupplierPaymentsPage />} />
+      <Route path="/kirana/due" element={<KiranaSupplierDuePage />} />
+      <Route path="/kirana/suppliers/due" element={<KiranaSupplierDuePage />} />
       <Route path="/suppliers" element={<KiranaAllSuppliersPage />} />
       <Route path="/suppliers/new" element={<KiranaAddSupplierPage />} />
       <Route path="/suppliers/purchases" element={<KiranaPurchaseRecordsPage />} />
       <Route path="/suppliers/payments" element={<KiranaSupplierPaymentsPage />} />
+      <Route path="/suppliers/due" element={<KiranaSupplierDuePage />} />
       <Route path="/purchases" element={<KiranaPurchaseRecordsPage />} />
       <Route path="/payments" element={<KiranaSupplierPaymentsPage />} />
+      <Route path="/due" element={<KiranaSupplierDuePage />} />
     </>
   );
 }

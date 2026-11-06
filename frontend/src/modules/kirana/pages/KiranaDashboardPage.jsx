@@ -700,12 +700,13 @@ export default function KiranaDashboardPage() {
         icon: Truck,
         primary: true
       },
-      // Subsections: 1. All Suppliers, 2. Add New Supplier, 3. Purchase Records, 4. Supplier Payments
+      // Subsections: 1. All Suppliers, 2. Add New Supplier, 3. Purchase Records, 4. Supplier Payments, 5. Due / Outstanding
       subsections: [
         { label: 'All Suppliers', path: '/kirana/suppliers', icon: Truck, isAllSuppliersSubsection: true },
         { label: 'Add New Supplier', path: '/kirana/suppliers/new', icon: PlusCircle, isAddSupplierSubsection: true },
         { label: 'Purchase Records', path: '/kirana/purchases', icon: FileSpreadsheet, isPurchaseRecordsSubsection: true },
-        { label: 'Supplier Payments', path: '/kirana/payments', icon: CreditCard, isSupplierPaymentsSubsection: true }
+        { label: 'Supplier Payments', path: '/kirana/payments', icon: CreditCard, isSupplierPaymentsSubsection: true },
+        { label: 'Due / Outstanding', path: '/kirana/due', icon: AlertTriangle, isSupplierDueSubsection: true }
       ],
       kpis: [
         { label: 'Total Suppliers', value: `${stats.suppliers} Vendors` },
@@ -1960,34 +1961,41 @@ export default function KiranaDashboardPage() {
                       </Link>
                     </div>
                   ) : isSupplierSection ? (
-                    <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 w-full">
+                    <div className="grid grid-cols-2 sm:grid-cols-5 gap-1.5 w-full">
                       <Link
                         to="/kirana/suppliers"
-                        className="py-2 px-2 rounded-xl text-xs font-bold flex items-center justify-center gap-1.5 transition-all shadow-xs bg-indigo-600 hover:bg-indigo-700 text-white truncate"
+                        className="py-2 px-1.5 rounded-xl text-[11px] font-bold flex items-center justify-center gap-1 transition-all shadow-xs bg-indigo-600 hover:bg-indigo-700 text-white truncate"
                       >
-                        <Truck className="w-3.5 h-3.5" />
-                        <span>All Suppliers</span>
+                        <Truck className="w-3.5 h-3.5 shrink-0" />
+                        <span className="truncate">All Suppliers</span>
                       </Link>
                       <Link
                         to="/kirana/suppliers/new"
-                        className="py-2 px-2 rounded-xl text-xs font-bold flex items-center justify-center gap-1.5 transition-all shadow-xs bg-emerald-600 hover:bg-emerald-700 text-white truncate"
+                        className="py-2 px-1.5 rounded-xl text-[11px] font-bold flex items-center justify-center gap-1 transition-all shadow-xs bg-emerald-600 hover:bg-emerald-700 text-white truncate"
                       >
-                        <PlusCircle className="w-3.5 h-3.5" />
-                        <span>Add Supplier</span>
+                        <PlusCircle className="w-3.5 h-3.5 shrink-0" />
+                        <span className="truncate">Add Supplier</span>
                       </Link>
                       <Link
                         to="/kirana/purchases"
-                        className="py-2 px-2 rounded-xl text-xs font-bold flex items-center justify-center gap-1.5 transition-all shadow-xs bg-purple-600 hover:bg-purple-700 text-white truncate"
+                        className="py-2 px-1.5 rounded-xl text-[11px] font-bold flex items-center justify-center gap-1 transition-all shadow-xs bg-purple-600 hover:bg-purple-700 text-white truncate"
                       >
-                        <FileSpreadsheet className="w-3.5 h-3.5" />
-                        <span>Purchases</span>
+                        <FileSpreadsheet className="w-3.5 h-3.5 shrink-0" />
+                        <span className="truncate">Purchases</span>
                       </Link>
                       <Link
                         to="/kirana/payments"
-                        className="py-2 px-2 rounded-xl text-xs font-bold flex items-center justify-center gap-1.5 transition-all shadow-xs bg-blue-600 hover:bg-blue-700 text-white truncate"
+                        className="py-2 px-1.5 rounded-xl text-[11px] font-bold flex items-center justify-center gap-1 transition-all shadow-xs bg-blue-600 hover:bg-blue-700 text-white truncate"
                       >
-                        <CreditCard className="w-3.5 h-3.5" />
-                        <span>Payments</span>
+                        <CreditCard className="w-3.5 h-3.5 shrink-0" />
+                        <span className="truncate">Payments</span>
+                      </Link>
+                      <Link
+                        to="/kirana/due"
+                        className="py-2 px-1.5 rounded-xl text-[11px] font-bold flex items-center justify-center gap-1 transition-all shadow-xs bg-rose-600 hover:bg-rose-700 text-white truncate"
+                      >
+                        <AlertTriangle className="w-3.5 h-3.5 shrink-0" />
+                        <span className="truncate">Due Balance</span>
                       </Link>
                     </div>
                   ) : (

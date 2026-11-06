@@ -1089,6 +1089,13 @@ export const KIRANA_SIDEBAR_GROUPS = [
         path: '/kirana/payments',
         icon: CreditCard,
         permission: 'inventory:manage'
+      },
+      {
+        id: 'suppliers-due',
+        label: 'Supplier Due / Outstanding',
+        path: '/kirana/due',
+        icon: AlertTriangle,
+        permission: 'inventory:manage'
       }
     ]
   },

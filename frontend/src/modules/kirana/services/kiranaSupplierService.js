@@ -206,6 +206,7 @@ export const INITIAL_SUPPLIER_PURCHASES = [
     supplierId: 'sup-1001',
     supplierName: 'ITC Foods Direct',
     purchaseDate: '2026-10-15',
+    dueDate: '2026-10-30',
     totalAmount: 10750,
     paidAmount: 10750,
     remainingAmount: 0,
@@ -234,6 +235,7 @@ export const INITIAL_SUPPLIER_PURCHASES = [
     supplierId: 'sup-1002',
     supplierName: 'Adani Wilmar Supply Co.',
     purchaseDate: '2026-10-18',
+    dueDate: '2026-11-01',
     totalAmount: 6900,
     paidAmount: 5400,
     remainingAmount: 1500,
@@ -262,6 +264,7 @@ export const INITIAL_SUPPLIER_PURCHASES = [
     supplierId: 'sup-1003',
     supplierName: 'Tata Consumer Products',
     purchaseDate: '2026-10-20',
+    dueDate: '2026-11-05',
     totalAmount: 4320,
     paidAmount: 4320,
     remainingAmount: 0,
@@ -290,6 +293,7 @@ export const INITIAL_SUPPLIER_PURCHASES = [
     supplierId: 'sup-1004',
     supplierName: 'GCMMF Amul Agency',
     purchaseDate: '2026-10-24',
+    dueDate: '2026-11-08',
     totalAmount: 7200,
     paidAmount: 7200,
     remainingAmount: 0,
@@ -318,6 +322,7 @@ export const INITIAL_SUPPLIER_PURCHASES = [
     supplierId: 'sup-1005',
     supplierName: 'Nestle India Distribution',
     purchaseDate: '2026-10-28',
+    dueDate: '2026-11-04',
     totalAmount: 7200,
     paidAmount: 4800,
     remainingAmount: 2400,
@@ -346,6 +351,7 @@ export const INITIAL_SUPPLIER_PURCHASES = [
     supplierId: 'sup-1006',
     supplierName: 'Hindustan Unilever Ltd.',
     purchaseDate: '2026-10-30',
+    dueDate: '2026-11-14',
     totalAmount: 5120,
     paidAmount: 5120,
     remainingAmount: 0,
@@ -374,6 +380,7 @@ export const INITIAL_SUPPLIER_PURCHASES = [
     supplierId: 'sup-1007',
     supplierName: 'Reckitt Benckiser India',
     purchaseDate: '2026-11-02',
+    dueDate: '2026-11-12',
     totalAmount: 3680,
     paidAmount: 2430,
     remainingAmount: 1250,
@@ -402,6 +409,7 @@ export const INITIAL_SUPPLIER_PURCHASES = [
     supplierId: 'sup-1008',
     supplierName: 'KRBL Basmati Logistics',
     purchaseDate: '2026-11-03',
+    dueDate: '2026-11-18',
     totalAmount: 5600,
     paidAmount: 5600,
     remainingAmount: 0,
@@ -430,6 +438,7 @@ export const INITIAL_SUPPLIER_PURCHASES = [
     supplierId: 'sup-1009',
     supplierName: 'Everest Spices Agency',
     purchaseDate: '2026-11-04',
+    dueDate: '2026-11-19',
     totalAmount: 2880,
     paidAmount: 2020,
     remainingAmount: 860,
@@ -807,6 +816,12 @@ export const kiranaSupplierService = {
         ];
       }
 
+      const defaultDueDate =
+        p.dueDate ||
+        (p.purchaseDate
+          ? new Date(new Date(p.purchaseDate).getTime() + 15 * 86400000).toISOString().split('T')[0]
+          : null);
+
       return {
         ...p,
         totalAmount,
@@ -814,6 +829,7 @@ export const kiranaSupplierService = {
         remainingAmount,
         paymentStatus,
         receivingStatus,
+        dueDate: defaultDueDate,
         items,
         itemsCount: items.length || p.itemsCount || 1
       };
@@ -857,6 +873,49 @@ export const kiranaSupplierService = {
       receivedPurchases,
       pendingPurchases
     };
+  },
+
+  // ── 6b. OUTSTANDING & OVERDUE ANALYTICS ──
+  getOutstandingSummary: () => {
+    const suppliers = kiranaSupplierService.getSuppliersWithFinancials();
+    const purchases = kiranaSupplierService.getPurchases();
+    const todayStr = new Date().toISOString().split('T')[0];
+
+    // 1. Total Outstanding: sum of positive outstanding balances across suppliers
+    const totalOutstanding = suppliers.reduce((sum, s) => sum + Math.max(0, s.outstandingBalance || 0), 0);
+
+    // 2. Pending Invoices: unpaid and partially paid purchase invoices
+    const pendingInvoices = purchases.filter(
+      (p) =>
+        (Number(p.remainingAmount) || (Number(p.totalAmount || 0) - Number(p.paidAmount || 0))) > 0 &&
+        p.status !== 'CANCELLED'
+    );
+    const pendingInvoicesCount = pendingInvoices.length;
+
+    // 3. Overdue Invoices & Amount: invoices whose due dates have passed and remaining > 0
+    const overdueInvoices = pendingInvoices.filter((p) => {
+      if (!p.dueDate) return false;
+      return p.dueDate < todayStr;
+    });
+    const overdueAmount = overdueInvoices.reduce((sum, p) => {
+      const rem = Number(p.remainingAmount) || (Number(p.totalAmount || 0) - Number(p.paidAmount || 0));
+      return sum + Math.max(0, rem);
+    }, 0);
+
+    // 4. Suppliers with Outstanding: count of suppliers with positive outstanding balance
+    const suppliersWithOutstandingCount = suppliers.filter((s) => s.outstandingBalance > 0).length;
+
+    return {
+      totalOutstanding,
+      pendingInvoicesCount,
+      overdueAmount,
+      suppliersWithOutstandingCount,
+      overdueInvoicesCount: overdueInvoices.length
+    };
+  },
+
+  updatePurchaseDueDate: (purchaseId, dueDate) => {
+    return kiranaSupplierService.updatePurchase(purchaseId, { dueDate });
   },
 
   recordPurchase: (purchaseData) => {
@@ -923,6 +982,11 @@ export const kiranaSupplierService = {
       supplierBusiness: supplier.businessName || supplier.name,
       supplierMobile: supplier.mobileNumber,
       purchaseDate: purchaseData.purchaseDate || new Date().toISOString().split('T')[0],
+      dueDate:
+        purchaseData.dueDate ||
+        new Date(new Date(purchaseData.purchaseDate || Date.now()).getTime() + 15 * 86400000)
+          .toISOString()
+          .split('T')[0],
       totalAmount: amount,
       paidAmount: paid,
       remainingAmount: Math.max(0, amount - paid),
