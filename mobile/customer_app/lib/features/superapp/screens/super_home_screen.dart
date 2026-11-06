@@ -6,6 +6,7 @@ import 'package:scanloyal_customer/features/superapp/screens/food_discover_scree
 import 'package:scanloyal_customer/features/superapp/screens/messages_support_screen.dart';
 import 'package:scanloyal_customer/features/superapp/screens/payment_upi_screen.dart';
 import 'package:scanloyal_customer/features/superapp/screens/stays_clinics_screen.dart';
+import 'package:scanloyal_customer/features/hotel/presentation/book_hotels_screen.dart';
 import 'package:scanloyal_customer/features/superapp/screens/lane_map_screen.dart';
 import 'package:scanloyal_customer/features/superapp/screens/lane_vibe_screen.dart';
 import 'package:scanloyal_customer/features/superapp/screens/loyal_customer_chart_screen.dart';
@@ -456,7 +457,7 @@ class _SuperHomeScreenState extends ConsumerState<SuperHomeScreen> {
         'color': const Color(0xFF00693E),
         'onTap': () {
           Navigator.of(context).push(
-            MaterialPageRoute(builder: (_) => const StaysClinicsScreen(initialTab: 0)),
+            MaterialPageRoute(builder: (_) => const BookHotelsScreen()),
           );
         },
       },

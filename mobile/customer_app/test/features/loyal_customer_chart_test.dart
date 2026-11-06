@@ -257,3 +257,4 @@ void main() {
     expect(find.textContaining('Loyalty perk scheduled for 4+ frequent visitors!'), findsOneWidget);
   });
 }
+

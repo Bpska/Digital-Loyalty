@@ -47,6 +47,7 @@ import 'package:scanloyal_customer/features/hotel/presentation/select_room_scree
 import 'package:scanloyal_customer/features/hotel/presentation/stay_filters_screen.dart';
 import 'package:scanloyal_customer/features/hotel/presentation/stays_results_screen.dart';
 import 'package:scanloyal_customer/features/hotel/presentation/stays_search_screen.dart';
+import 'package:scanloyal_customer/features/hotel/presentation/book_hotels_screen.dart';
 import 'package:scanloyal_customer/features/trips/presentation/my_trips_screen.dart';
 import 'package:scanloyal_customer/features/trips/presentation/trip_details_screen.dart';
 import 'package:scanloyal_customer/features/trips/presentation/activity_feed_screen.dart';
@@ -342,6 +343,18 @@ GoRouter createRouter({String initialLocation = '/', bool superapp = true}) => G
     ),
     GoRoute(
       path: '/hotel/search',
+      builder: (_, __) => const BookHotelsScreen(),
+    ),
+    GoRoute(
+      path: '/hotel/book-hotels',
+      builder: (_, __) => const BookHotelsScreen(),
+    ),
+    GoRoute(
+      path: '/stays',
+      builder: (_, __) => const BookHotelsScreen(),
+    ),
+    GoRoute(
+      path: '/hotel/stays-search',
       builder: (_, __) => const StaysSearchScreen(),
     ),
     GoRoute(
