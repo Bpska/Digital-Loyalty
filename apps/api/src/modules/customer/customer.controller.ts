@@ -6,7 +6,7 @@ import { Public } from '../../common/auth/public.decorator';
 import { DomainException } from '../../common/errors/domain.exception';
 import { ErrorCode } from '../../common/errors/error-codes';
 import type { AuthPrincipal } from '../../common/http/request-context';
-import { ChangeCustomerPasswordDto, CustomerPageDto, GenerateReviewDto, NearbyBranchesQueryDto, RegisterPushDeviceDto, SubmitCheckInDto, SubmitVibeReviewDto, SupportMessageDto, TrackReviewDto, UpdateCustomerProfileDto, VibeOverviewQueryDto } from './customer.dto';
+import { ChangeCustomerPasswordDto, CustomerPageDto, GenerateReviewDto, LoyaltyFrequencyQueryDto, NearbyBranchesQueryDto, RegisterPushDeviceDto, SubmitCheckInDto, SubmitVibeReviewDto, SupportMessageDto, TrackReviewDto, UpdateCustomerProfileDto, VibeOverviewQueryDto } from './customer.dto';
 import { CustomerService } from './customer.service';
 
 @ApiTags('customer')
@@ -29,6 +29,8 @@ export class CustomerController {
   @Get('vibe') vibe(@Query() query: VibeOverviewQueryDto) { return this.customer.getVibeOverview(query.businessId); }
   @Public()
   @Post('vibe/reviews') submitVibe(@Body() dto: SubmitVibeReviewDto, @CurrentPrincipal() p?: AuthPrincipal) { return this.customer.submitVibeReview(dto, p?.userId); }
+  @Public()
+  @Get('analytics/loyalty-frequency') loyaltyFrequency(@Query() query: LoyaltyFrequencyQueryDto) { return this.customer.getLoyaltyFrequencyAnalytics(query.businessId, query.timeRange); }
   @Get('rewards') rewards() { return this.customer.emptyItems(); }
   @Get('rewards/summary') rewardsSummary(@CurrentPrincipal() p: AuthPrincipal, @Query() query: CustomerPageDto) { return this.customer.rewardsSummary(p.userId, query); }
   @Get('points-history') pointsHistory(@CurrentPrincipal() p: AuthPrincipal, @Query() query: CustomerPageDto) { return this.customer.pointsHistory(p.userId, query); }

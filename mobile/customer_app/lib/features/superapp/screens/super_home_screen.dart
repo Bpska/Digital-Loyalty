@@ -8,6 +8,7 @@ import 'package:scanloyal_customer/features/superapp/screens/payment_upi_screen.
 import 'package:scanloyal_customer/features/superapp/screens/stays_clinics_screen.dart';
 import 'package:scanloyal_customer/features/superapp/screens/lane_map_screen.dart';
 import 'package:scanloyal_customer/features/superapp/screens/lane_vibe_screen.dart';
+import 'package:scanloyal_customer/features/superapp/screens/loyal_customer_chart_screen.dart';
 import 'package:scanloyal_customer/features/superapp/screens/rides_booking_screen.dart';
 import 'package:scanloyal_customer/features/superapp/screens/local_mart_screen.dart';
 import 'package:scanloyal_customer/features/superapp/superapp_providers.dart';
@@ -500,6 +501,17 @@ class _SuperHomeScreenState extends ConsumerState<SuperHomeScreen> {
         'onTap': () {
           Navigator.of(context).push(
             MaterialPageRoute(builder: (_) => const LaneVibeScreen()),
+          );
+        },
+      },
+      {
+        'title': 'Loyal Chart',
+        'subtitle': 'Visit Frequency',
+        'emoji': '📊',
+        'color': const Color(0xFF8B5CF6),
+        'onTap': () {
+          Navigator.of(context).push(
+            MaterialPageRoute(builder: (_) => const LoyalCustomerChartScreen()),
           );
         },
       },

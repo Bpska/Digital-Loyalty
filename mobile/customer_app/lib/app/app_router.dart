@@ -55,6 +55,7 @@ import 'package:scanloyal_customer/features/profile/presentation/edit_profile_sc
 import 'package:scanloyal_customer/features/settings/presentation/settings_screen.dart';
 import 'package:scanloyal_customer/features/superapp/screens/lane_map_screen.dart';
 import 'package:scanloyal_customer/features/superapp/screens/lane_vibe_screen.dart';
+import 'package:scanloyal_customer/features/superapp/screens/loyal_customer_chart_screen.dart';
 import 'package:scanloyal_customer/features/settings/presentation/delete_account_screen.dart';
 import 'package:scanloyal_customer/features/settings/presentation/privacy_security_screen.dart';
 import 'package:scanloyal_customer/features/support/presentation/help_support_screen.dart';
@@ -81,6 +82,14 @@ GoRouter createRouter({String initialLocation = '/', bool superapp = true}) => G
     GoRoute(path: '/explore/vibe', builder: (_, state) => LaneVibeScreen(
       initialBusinessId: state.uri.queryParameters['businessId'],
       initialBusinessName: state.uri.queryParameters['name'],
+    )),
+    GoRoute(path: '/loyalty-chart', builder: (_, state) => LoyalCustomerChartScreen(
+      businessId: state.uri.queryParameters['businessId'],
+      businessName: state.uri.queryParameters['name'],
+    )),
+    GoRoute(path: '/business/loyalty-chart', builder: (_, state) => LoyalCustomerChartScreen(
+      businessId: state.uri.queryParameters['businessId'],
+      businessName: state.uri.queryParameters['name'],
     )),
     GoRoute(path: '/splash', builder: (_, __) => const SplashScreen()),
     GoRoute(

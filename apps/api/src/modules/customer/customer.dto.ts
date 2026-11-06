@@ -68,3 +68,8 @@ export class SubmitVibeReviewDto {
 export class VibeOverviewQueryDto {
   @IsOptional() @IsString() businessId?: string;
 }
+
+export class LoyaltyFrequencyQueryDto {
+  @IsOptional() @IsString() businessId?: string;
+  @IsOptional() @IsString() timeRange?: string;
+}

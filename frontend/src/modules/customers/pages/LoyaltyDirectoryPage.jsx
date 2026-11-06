@@ -12,6 +12,7 @@ import {
 } from 'lucide-react';
 import { loadCustomerDirectory } from '@/modules/customers/api/customersApi';
 import { loyaltyApi } from '@/modules/loyalty/api/loyaltyApi';
+import LoyalCustomerFrequencyChart from '@/modules/dashboard/components/LoyalCustomerFrequencyChart';
 
 const money = (v) => new Intl.NumberFormat('en-IN', { style: 'currency', currency: 'INR', maximumFractionDigits: 0 }).format(Number(v || 0));
 
@@ -117,6 +118,9 @@ export default function LoyaltyDirectoryPage() {
           Could not load loyalty members: {error}
         </div>
       )}
+
+      {/* Loyal Customer Visit Frequency Charting */}
+      <LoyalCustomerFrequencyChart />
 
       {/* Main Split: Table (7 cols) + Right Inspector Drawer (5 cols) */}
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
