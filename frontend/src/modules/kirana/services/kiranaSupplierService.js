@@ -518,6 +518,9 @@ export const kiranaSupplierService = {
       itemsCount: items.length,
       itemsDescription: itemsDesc,
       items,
+      categoriesSnapshot: purchaseData.categories || [],
+      paymentMethod: purchaseData.paymentMethod || 'UPI',
+      settledDate: paid >= amount ? (purchaseData.purchaseDate || new Date().toISOString().split('T')[0]) : null,
       notes: (purchaseData.notes || '').trim(),
       createdAt: new Date().toISOString()
     };
@@ -635,7 +638,9 @@ export const kiranaSupplierService = {
     const updatedPurchase = kiranaSupplierService.updatePurchase(purchase.id, {
       paidAmount: newPaid,
       remainingAmount: newRemaining,
-      paymentStatus: newStatus
+      paymentStatus: newStatus,
+      settledDate: newStatus === 'PAID' ? (paymentPayload.paymentDate || new Date().toISOString().split('T')[0]) : (purchase.settledDate || null),
+      lastPaymentDate: paymentPayload.paymentDate || new Date().toISOString().split('T')[0]
     });
 
     return { payment, purchase: updatedPurchase };

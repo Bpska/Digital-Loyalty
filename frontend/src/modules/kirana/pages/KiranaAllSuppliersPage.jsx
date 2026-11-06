@@ -822,7 +822,7 @@ export default function KiranaAllSuppliersPage() {
                           <div className="min-w-0">
                             <button
                               type="button"
-                              onClick={() => handleOpenViewModal(supplier)}
+                              onClick={() => navigate(`/kirana/suppliers/${supplier.id}`)}
                               className="font-bold text-slate-900 hover:text-indigo-600 transition-colors text-left truncate block max-w-[200px]"
                             >
                               {supplier.name}
@@ -857,7 +857,7 @@ export default function KiranaAllSuppliersPage() {
                         <div
                           className="truncate max-w-[240px] cursor-pointer hover:text-slate-900"
                           title={supplier.address}
-                          onClick={() => handleOpenViewModal(supplier)}
+                          onClick={() => navigate(`/kirana/suppliers/${supplier.id}`)}
                         >
                           {supplier.address}
                         </div>
@@ -890,8 +890,8 @@ export default function KiranaAllSuppliersPage() {
                           {/* View Details Button */}
                           <button
                             type="button"
-                            onClick={() => handleOpenViewModal(supplier)}
-                            title="View Supplier Details"
+                            onClick={() => navigate(`/kirana/suppliers/${supplier.id}`)}
+                            title="View Supplier Details & Purchase Billing"
                             className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-indigo-200 bg-indigo-50 hover:bg-indigo-100 text-indigo-700 font-bold text-xs shadow-2xs transition-all active:scale-95"
                           >
                             <Eye className="w-3.5 h-3.5" />
