@@ -510,10 +510,11 @@ export default function KiranaDashboardPage() {
         icon: PlusCircle,
         primary: true
       },
-      // 2 Subsections: 1. Category | 2. Add Item
+      // 3 Subsections: 1. Category | 2. Add Item | 3. All Products
       subsections: [
         { label: 'Category', path: '/kirana/categories', icon: Layers, isCategorySubsection: true },
-        { label: 'Add Item', path: '/kirana/items/new', icon: PackagePlus, isAddItemSubsection: true }
+        { label: 'Add Item', path: '/kirana/items/new', icon: PackagePlus, isAddItemSubsection: true },
+        { label: 'All Products', path: '/kirana/products', icon: Boxes, isAllProductsSubsection: true }
       ],
       kpis: [
         { label: 'Total Categories', value: `${categories.length} Categories` },
@@ -1083,6 +1084,39 @@ export default function KiranaDashboardPage() {
                           ))}
                         </div>
                       </div>
+
+                      {/* SUBSECTION 3: "All Products" */}
+                      <div className="p-3 rounded-xl bg-gradient-to-br from-indigo-500/10 via-indigo-100/30 to-indigo-500/5 border border-indigo-300">
+                        <div className="flex items-center justify-between mb-1.5">
+                          <div className="flex items-center gap-1.5">
+                            <Boxes className="w-4 h-4 text-indigo-700" />
+                            <span className="text-xs font-black text-slate-900 uppercase tracking-wider">
+                              Subsection: All Products
+                            </span>
+                          </div>
+
+                          <Link
+                            to="/kirana/products"
+                            className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-indigo-600 hover:bg-indigo-500 text-white font-black text-xs shadow-xs transition-all active:scale-95"
+                          >
+                            <Boxes className="w-3.5 h-3.5" />
+                            <span>All Products</span>
+                          </Link>
+                        </div>
+
+                        <p className="text-[11px] text-slate-600 leading-relaxed mb-2">
+                          Centralized FMCG inventory with real-time search, filters, stock reconciliation, and edit controls.
+                        </p>
+
+                        <div className="flex items-center gap-2 text-xs">
+                          <Link
+                            to="/kirana/products"
+                            className="text-[10px] font-bold px-2.5 py-1 rounded-md bg-white border border-indigo-200 text-indigo-800 hover:bg-indigo-100 transition-colors shadow-2xs flex items-center gap-1"
+                          >
+                            <span>Browse & Manage All Products &rarr;</span>
+                          </Link>
+                        </div>
+                      </div>
                     </div>
                   )}
 
@@ -1141,22 +1175,30 @@ export default function KiranaDashboardPage() {
                 {/* Primary Card Action Footer */}
                 <div className="p-3.5 bg-slate-50 border-t border-slate-100 flex items-center gap-2">
                   {isProductSection ? (
-                    <div className="grid grid-cols-2 gap-2 w-full">
+                    <div className="grid grid-cols-3 gap-2 w-full">
                       <button
                         type="button"
                         onClick={() => setIsAddCategoryOpen(true)}
-                        className="py-2 px-2.5 rounded-xl text-xs font-bold flex items-center justify-center gap-1 bg-amber-500 hover:bg-amber-400 text-slate-950 shadow-xs transition-all active:scale-98"
+                        className="py-2 px-1.5 rounded-xl text-xs font-bold flex items-center justify-center gap-1 bg-amber-500 hover:bg-amber-400 text-slate-950 shadow-xs transition-all active:scale-98 truncate"
                       >
                         <Plus className="w-3.5 h-3.5 stroke-[3]" />
-                        <span>Add Category</span>
+                        <span>Category</span>
                       </button>
 
                       <Link
                         to="/kirana/items/new"
-                        className="py-2 px-2.5 rounded-xl text-xs font-bold flex items-center justify-center gap-1 bg-emerald-600 hover:bg-emerald-500 text-white shadow-xs transition-all active:scale-98"
+                        className="py-2 px-1.5 rounded-xl text-xs font-bold flex items-center justify-center gap-1 bg-emerald-600 hover:bg-emerald-500 text-white shadow-xs transition-all active:scale-98 truncate"
                       >
                         <PackagePlus className="w-3.5 h-3.5" />
                         <span>Add Item</span>
+                      </Link>
+
+                      <Link
+                        to="/kirana/products"
+                        className="py-2 px-1.5 rounded-xl text-xs font-bold flex items-center justify-center gap-1 bg-indigo-600 hover:bg-indigo-500 text-white shadow-xs transition-all active:scale-98 truncate"
+                      >
+                        <Boxes className="w-3.5 h-3.5" />
+                        <span>All Products</span>
                       </Link>
                     </div>
                   ) : (

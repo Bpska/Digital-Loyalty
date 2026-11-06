@@ -1,3 +1,4 @@
+import { kiranaInventoryService } from '../services/kiranaInventoryService';
 import React, { useState, useEffect, useMemo } from 'react';
 import { useNavigate, useSearchParams, Link } from 'react-router-dom';
 import {
@@ -339,21 +340,14 @@ export default function KiranaAddItemPage() {
       createdAt: new Date().toISOString()
     };
 
-    const updated = [newItem, ...items];
-    setItems(updated);
-
     try {
-      localStorage.setItem('kirana_items', JSON.stringify(updated));
-      // Also register into kirana_custom_products for instant POS terminal sync
-      const customSaved = localStorage.getItem('kirana_custom_products');
-      const customList = customSaved ? JSON.parse(customSaved) : [];
-      localStorage.setItem('kirana_custom_products', JSON.stringify([newItem, ...customList]));
-    } catch {}
-
-    window.dispatchEvent(new Event('kirana_items_changed'));
-    window.dispatchEvent(new Event('storage'));
-
-    showToast(`Product "${newItem.name}" added successfully under "${category}"! Visible in Store POS & Customer App.`);
+      const created = kiranaInventoryService.addProduct(newItem);
+      setItems(kiranaInventoryService.getProducts());
+      showToast(`Product "${created.name}" added successfully under "${category}"! Visible in All Products, POS & Customer App.`);
+    } catch (err) {
+      alert(err.message);
+      return;
+    }
 
     // Reset Form
     setProductName('');
@@ -451,6 +445,14 @@ export default function KiranaAddItemPage() {
         </div>
 
         <div className="flex items-center gap-2.5">
+          <Link
+            to="/kirana/products"
+            className="px-4 py-2.5 rounded-xl border border-slate-300 hover:bg-slate-50 text-slate-700 font-bold text-xs flex items-center gap-1.5 transition-colors"
+          >
+            <Boxes className="w-4 h-4 text-amber-600" />
+            <span>All Products</span>
+          </Link>
+
           <Link
             to="/kirana/categories"
             className="px-4 py-2.5 rounded-xl border border-slate-300 hover:bg-slate-50 text-slate-700 font-bold text-xs flex items-center gap-1.5 transition-colors"
@@ -1143,3 +1145,4 @@ export default function KiranaAddItemPage() {
     </div>
   );
 }
+

@@ -1,3 +1,4 @@
+import { kiranaInventoryService } from '@/modules/kirana/services/kiranaInventoryService';
 import React, { useState, useEffect, useMemo, useRef } from 'react';
 import { useNavigate, NavLink } from 'react-router-dom';
 import { useMockSessionStore } from '@/shared/store/mockSessionStore';
@@ -110,7 +111,23 @@ export default function CounterBillingPage() {
     (async () => {
       try {
         const res = await posApi.getItems();
-        const list = Array.isArray(res) ? res : (res?.data || []);
+        let list = Array.isArray(res) ? res : (res?.data || []);
+        if (list.length === 0) {
+          const localActive = kiranaInventoryService.getActiveProducts();
+          list = localActive.map(p => ({
+            id: p.id,
+            name: p.name,
+            category: { name: p.category },
+            mrp: p.sellingPrice,
+            tracksStock: true,
+            variants: [{
+              barcode: p.barcode,
+              sku: p.sku,
+              prices: [{ price: p.sellingPrice }],
+              balances: [{ onHand: p.stock }]
+            }]
+          }));
+        }
         if (active) setCatalogItems(list.map(mapCatalogItem));
       } catch (e) {
         if (active) setCatalogError(e?.response?.data?.error?.message || e?.message || 'Could not load items');
@@ -304,6 +321,20 @@ export default function CounterBillingPage() {
         customer: customerInfo?.name || 'Walk-in Guest'
       };
 
+      // Deduct stock in centralized inventory and record customer sale audit
+      try {
+        cart.forEach(c => {
+          kiranaInventoryService.recordSale({
+            productId: c.id,
+            quantity: c.qty,
+            salePrice: c.price,
+            invoiceId: doc.docNo || invoiceNum,
+            user: 'Counter Cashier'
+          });
+        });
+      } catch (e) {
+        console.warn('Counter sale stock sync:', e);
+      }
       // Authoritative confirmation: only show success once server confirms
       setLastInvoice(billData);
       setSubmissionState('SUCCESS');

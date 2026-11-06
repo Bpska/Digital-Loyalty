@@ -4,6 +4,7 @@ import { Route, Navigate } from 'react-router-dom';
 const KiranaDashboardPage = React.lazy(() => import('./pages/KiranaDashboardPage.jsx'));
 const AddCategoryPage = React.lazy(() => import('@/modules/inventory/pages/AddCategoryPage.jsx'));
 const KiranaAddItemPage = React.lazy(() => import('./pages/KiranaAddItemPage.jsx'));
+const KiranaAllProductsPage = React.lazy(() => import('./pages/KiranaAllProductsPage.jsx'));
 
 export function getKiranaRoutes() {
   return (
@@ -11,8 +12,16 @@ export function getKiranaRoutes() {
       <Route path="/kirana" element={<Navigate to="/kirana/dashboard" replace />} />
       <Route path="/kirana/dashboard" element={<KiranaDashboardPage />} />
       <Route path="/kirana/categories" element={<AddCategoryPage />} />
-      <Route path="/kirana/items" element={<KiranaAddItemPage />} />
+      <Route path="/kirana/products" element={<KiranaAllProductsPage />} />
+      <Route path="/kirana/items" element={<KiranaAllProductsPage />} />
       <Route path="/kirana/items/new" element={<KiranaAddItemPage />} />
+      {/* Products & Stocks Integrated Subsections */}
+      <Route path="/kirana/available-stock" element={<KiranaAllProductsPage />} />
+      <Route path="/kirana/low-stock" element={<KiranaAllProductsPage />} />
+      <Route path="/kirana/stock-in" element={<KiranaAllProductsPage />} />
+      <Route path="/kirana/stock-out" element={<KiranaAllProductsPage />} />
+      <Route path="/kirana/expired-damaged" element={<KiranaAllProductsPage />} />
+      <Route path="/kirana/stock-movement" element={<KiranaAllProductsPage />} />
     </>
   );
 }

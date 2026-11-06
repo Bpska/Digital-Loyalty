@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useMemo } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { useNavigate, Link } from 'react-router-dom';
 import {
   Layers,
   Plus,
@@ -116,9 +116,24 @@ export default function AddCategoryPage() {
     window.dispatchEvent(new Event('storage'));
   };
 
-  // Delete Category
+  // Delete Category (With safeguard against deleting categories used by products)
   const handleDeleteCategory = (id) => {
     const target = categories.find((c) => c.id === id);
+    if (!target) return;
+
+    try {
+      const items = JSON.parse(localStorage.getItem('kirana_items') || '[]');
+      const inUse = items.filter(
+        (it) => it.category && it.category.trim().toLowerCase() === target.name.trim().toLowerCase()
+      );
+      if (inUse.length > 0) {
+        alert(
+          `Cannot delete category "${target.name}" because it is currently used by ${inUse.length} product(s) (e.g. "${inUse[0].name}"). Please reassign or delete these products first.`
+        );
+        return;
+      }
+    } catch {}
+
     if (!window.confirm(`Are you sure you want to delete category "${target?.name}"?`)) return;
     const updated = categories.filter((c) => c.id !== id);
     setCategories(updated);
@@ -197,6 +212,22 @@ export default function AddCategoryPage() {
         </div>
 
         <div className="flex items-center gap-2.5">
+          <Link
+            to="/kirana/products"
+            className="px-4 py-2.5 rounded-xl border border-slate-300 hover:bg-slate-50 text-slate-700 font-bold text-xs flex items-center gap-1.5 transition-colors"
+          >
+            <Boxes className="w-4 h-4 text-amber-600" />
+            <span>All Products</span>
+          </Link>
+
+          <Link
+            to="/kirana/items/new"
+            className="px-4 py-2.5 rounded-xl border border-slate-300 hover:bg-slate-50 text-slate-700 font-bold text-xs flex items-center gap-1.5 transition-colors"
+          >
+            <PackagePlus className="w-4 h-4 text-emerald-600" />
+            <span>Add Product</span>
+          </Link>
+
           <button
             type="button"
             onClick={() => setIsModalOpen(true)}

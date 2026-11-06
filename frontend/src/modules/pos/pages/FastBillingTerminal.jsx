@@ -1,3 +1,4 @@
+import { kiranaInventoryService } from '@/modules/kirana/services/kiranaInventoryService';
 import React, { useState, useEffect, useMemo, useRef } from 'react';
 import { useNavigate, NavLink } from 'react-router-dom';
 import { useMockSessionStore } from '@/shared/store/mockSessionStore';
@@ -92,7 +93,23 @@ export default function FastBillingPosTerminal() {
     (async () => {
       try {
         const res = await posApi.getItems();
-        const list = Array.isArray(res) ? res : (res?.data || []);
+        let list = Array.isArray(res) ? res : (res?.data || []);
+        if (list.length === 0) {
+          const localActive = kiranaInventoryService.getActiveProducts();
+          list = localActive.map(p => ({
+            id: p.id,
+            name: p.name,
+            category: { name: p.category },
+            mrp: p.sellingPrice,
+            tracksStock: true,
+            variants: [{
+              barcode: p.barcode,
+              sku: p.sku,
+              prices: [{ price: p.sellingPrice }],
+              balances: [{ onHand: p.stock }]
+            }]
+          }));
+        }
         if (active) setItems(list.map(mapTerminalItem));
       } catch (err) {
         if (active) setCatalogError(err?.response?.data?.error?.message || err?.message || 'Could not load items');
@@ -248,6 +265,20 @@ export default function FastBillingPosTerminal() {
     } catch (err) {
       console.warn('POS invoice saved locally:', err);
     } finally {
+      // Deduct stock in centralized inventory and record customer sale movement
+      try {
+        cart.forEach(c => {
+          kiranaInventoryService.recordSale({
+            productId: c.id,
+            quantity: c.qty,
+            salePrice: c.price,
+            invoiceId: docNo,
+            user: operatorName
+          });
+        });
+      } catch (e) {
+        console.warn('Inventory sale sync:', e);
+      }
       setIsSubmitting(false);
       setSettledInvoice(inv);
       setCart([]);

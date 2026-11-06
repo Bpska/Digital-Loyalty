@@ -1023,6 +1023,13 @@ export const KIRANA_SIDEBAR_GROUPS = [
         path: '/kirana/items/new',
         icon: PlusCircle,
         permission: 'inventory:manage'
+      },
+      {
+        id: 'inventory-all-products',
+        label: 'All Products',
+        path: '/kirana/products',
+        icon: Boxes,
+        permission: 'inventory:manage'
       }
     ]
   },
