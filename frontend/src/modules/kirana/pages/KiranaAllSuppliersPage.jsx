@@ -1,5 +1,5 @@
 import React, { useState, useMemo, useEffect } from 'react';
-import { useNavigate, Link } from 'react-router-dom';
+import { useNavigate, Link, useSearchParams } from 'react-router-dom';
 import {
   Truck,
   Store,
@@ -36,7 +36,8 @@ import {
   Sparkles,
   ArrowRight,
   Copy,
-  Check
+  Check,
+  Tag
 } from 'lucide-react';
 import { kiranaSupplierService } from '../services/kiranaSupplierService';
 
@@ -91,12 +92,26 @@ const SUPPLIER_CATEGORIES = [
 
 export default function KiranaAllSuppliersPage() {
   const navigate = useNavigate();
+  const [searchParams, setSearchParams] = useSearchParams();
 
   // State: Suppliers & Financials
   const [suppliers, setSuppliers] = useState(() => kiranaSupplierService.getSuppliersWithFinancials());
   const [summary, setSummary] = useState(() => kiranaSupplierService.getSupplierSummary());
   const [toastMessage, setToastMessage] = useState('');
   const [copiedId, setCopiedId] = useState('');
+
+  // Handle created supplier from Add New Supplier subsection
+  useEffect(() => {
+    const createdId = searchParams.get('created');
+    const createdName = searchParams.get('name');
+    if (createdId) {
+      showToast(`Supplier "${createdName || 'New Supplier'}" registered and added to the list!`);
+      // Clean query params from URL
+      searchParams.delete('created');
+      searchParams.delete('name');
+      setSearchParams(searchParams, { replace: true });
+    }
+  }, [searchParams]);
 
   // Modals
   const [isAddModalOpen, setIsAddModalOpen] = useState(false);
@@ -262,21 +277,21 @@ export default function KiranaAllSuppliersPage() {
     }
 
     if (!formData.mobileNumber.trim()) {
-      errors.mobileNumber = 'Mobile Number is required.';
+      errors.mobileNumber = 'Phone / Mobile Number is required.';
     } else if (!isValidIndianMobile(formData.mobileNumber)) {
       errors.mobileNumber = 'Enter a valid 10-digit Indian mobile number (starting with 6-9).';
     }
 
+    if (!formData.businessName.trim()) {
+      errors.businessName = 'Business Name is required.';
+    }
+
     if (!formData.address.trim()) {
-      errors.address = 'Address is required for delivery logistics.';
+      errors.address = 'Address is required.';
     }
 
     if (formData.gstin.trim() && !isValidGSTIN(formData.gstin)) {
       errors.gstin = 'Invalid GSTIN format (must be 15 alphanumeric characters).';
-    }
-
-    if (formData.email.trim() && !isValidEmail(formData.email)) {
-      errors.email = 'Enter a valid email address.';
     }
 
     setFormErrors(errors);
@@ -289,11 +304,8 @@ export default function KiranaAllSuppliersPage() {
       mobileNumber: '',
       businessName: '',
       address: '',
-      gstin: '',
-      email: '',
-      openingBalance: '',
       category: 'Grocery & Staples',
-      notes: '',
+      gstin: '',
       status: 'ACTIVE'
     });
     setFormErrors({});
@@ -305,8 +317,17 @@ export default function KiranaAllSuppliersPage() {
     if (!validateSupplierForm()) return;
 
     try {
-      const created = kiranaSupplierService.createSupplier(formData);
-      showToast(`Supplier "${created.name}" (${created.code}) registered successfully!`);
+      const created = kiranaSupplierService.createSupplier({
+        ...formData,
+        name: formData.name.trim(),
+        mobileNumber: formData.mobileNumber.replace(/[^0-9]/g, ''),
+        businessName: formData.businessName.trim(),
+        address: formData.address.trim(),
+        category: formData.category || 'Grocery & Staples',
+        gstin: formData.gstin.trim().toUpperCase() || 'N/A',
+        status: 'ACTIVE'
+      });
+      showToast(`Supplier "${created.name}" registered successfully!`);
       setIsAddModalOpen(false);
       refreshData();
     } catch (err) {
@@ -321,11 +342,8 @@ export default function KiranaAllSuppliersPage() {
       mobileNumber: supplier.mobileNumber || '',
       businessName: supplier.businessName || '',
       address: supplier.address || '',
-      gstin: supplier.gstin && supplier.gstin !== 'N/A' ? supplier.gstin : '',
-      email: supplier.email || '',
-      openingBalance: supplier.openingBalance || 0,
       category: supplier.category || 'Grocery & Staples',
-      notes: supplier.notes || '',
+      gstin: supplier.gstin && supplier.gstin !== 'N/A' ? supplier.gstin : '',
       status: supplier.status || 'ACTIVE'
     });
     setFormErrors({});
@@ -337,7 +355,15 @@ export default function KiranaAllSuppliersPage() {
     if (!validateSupplierForm()) return;
 
     try {
-      const updated = kiranaSupplierService.updateSupplier(selectedSupplier.id, formData);
+      const updated = kiranaSupplierService.updateSupplier(selectedSupplier.id, {
+        name: formData.name.trim(),
+        mobileNumber: formData.mobileNumber.replace(/[^0-9]/g, ''),
+        businessName: formData.businessName.trim(),
+        address: formData.address.trim(),
+        category: formData.category,
+        gstin: formData.gstin.trim().toUpperCase() || 'N/A',
+        status: formData.status
+      });
       showToast(`Supplier "${updated.name}" details updated successfully!`);
       setIsEditModalOpen(false);
       refreshData();
@@ -803,31 +829,24 @@ export default function KiranaAllSuppliersPage() {
         </div>
       </div>
 
-      {/* ── 11-COLUMN SUPPLIER LIST TABLE ── */}
+      {/* ── SUPPLIER LIST TABLE (Name, Phone No, Business Name, Address, Category, Status, Action with View Details) ── */}
       <div className="bg-white rounded-2xl border border-slate-200/90 shadow-xs overflow-hidden">
         <div className="overflow-x-auto">
           <table className="w-full text-left border-collapse text-xs">
             <thead>
               <tr className="bg-slate-100/80 border-b border-slate-200 text-slate-600 font-extrabold uppercase tracking-wider text-[11px] whitespace-nowrap">
-                <th className="py-3.5 px-4 w-12"># / ID</th>
                 <th className="py-3.5 px-4 min-w-[200px]">Supplier Name</th>
-                <th className="py-3.5 px-4 min-w-[130px]">Mobile Number</th>
+                <th className="py-3.5 px-4 min-w-[140px]">Phone No</th>
                 <th className="py-3.5 px-4 min-w-[180px]">Business Name</th>
-                <th className="py-3.5 px-4 min-w-[220px]">Address</th>
-                <th className="py-3.5 px-4 min-w-[150px]">GSTIN</th>
-                <th className="py-3.5 px-4 text-right min-w-[120px]">Total Purchases</th>
-                <th className="py-3.5 px-4 text-right min-w-[120px]">Total Paid</th>
-                <th className="py-3.5 px-4 text-right min-w-[140px]">Outstanding Balance</th>
-                <th className="py-3.5 px-4 text-center min-w-[100px]">Status</th>
-                <th className="py-3.5 px-4 text-center min-w-[140px]">Actions</th>
+                <th className="py-3.5 px-4 min-w-[240px]">Address</th>
+                <th className="py-3.5 px-4 min-w-[150px]">Category</th>
+                <th className="py-3.5 px-4 text-center min-w-[110px]">Status</th>
+                <th className="py-3.5 px-4 text-center min-w-[160px]">Action</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-slate-100">
               {paginatedSuppliers.length > 0 ? (
-                paginatedSuppliers.map((supplier, idx) => {
-                  const hasDue = supplier.outstandingBalance > 0;
-                  const rowNumber = (currentPage - 1) * pageSize + idx + 1;
-
+                paginatedSuppliers.map((supplier) => {
                   return (
                     <tr
                       key={supplier.id}
@@ -835,29 +854,7 @@ export default function KiranaAllSuppliersPage() {
                         supplier.status === 'INACTIVE' ? 'opacity-70 bg-slate-50/40' : ''
                       }`}
                     >
-                      {/* 1. Supplier ID */}
-                      <td className="py-3.5 px-4 font-mono font-bold text-slate-600">
-                        <div className="flex items-center gap-1.5">
-                          <span className="text-[10px] text-slate-400 font-normal">#{rowNumber}</span>
-                          <span
-                            onClick={() => handleCopy(supplier.code || supplier.id, supplier.id)}
-                            className="cursor-pointer hover:text-indigo-600 hover:underline"
-                            title="Click to copy supplier ID"
-                          >
-                            {supplier.code || supplier.id}
-                          </span>
-                          {copiedId === supplier.id ? (
-                            <Check className="w-3 h-3 text-emerald-600" />
-                          ) : (
-                            <Copy
-                              onClick={() => handleCopy(supplier.code || supplier.id, supplier.id)}
-                              className="w-3 h-3 text-slate-300 hover:text-slate-600 cursor-pointer"
-                            />
-                          )}
-                        </div>
-                      </td>
-
-                      {/* 2. Supplier Name */}
+                      {/* 1. Supplier Name */}
                       <td className="py-3.5 px-4 font-semibold text-slate-900">
                         <div className="flex items-center gap-2.5">
                           <div className="w-8 h-8 rounded-xl bg-indigo-50 border border-indigo-200 text-indigo-700 font-extrabold flex items-center justify-center shrink-0 text-xs">
@@ -871,35 +868,35 @@ export default function KiranaAllSuppliersPage() {
                             >
                               {supplier.name}
                             </button>
-                            <span className="text-[10px] font-normal text-slate-400 block truncate max-w-[190px]">
-                              {supplier.email || supplier.category}
+                            <span className="text-[10px] font-mono text-slate-400 block truncate">
+                              {supplier.code || supplier.id}
                             </span>
                           </div>
                         </div>
                       </td>
 
-                      {/* 3. Mobile Number */}
+                      {/* 2. Phone No */}
                       <td className="py-3.5 px-4 font-mono text-slate-700 whitespace-nowrap">
                         <a
                           href={`tel:${supplier.mobileNumber}`}
-                          className="hover:text-indigo-600 hover:underline inline-flex items-center gap-1"
+                          className="hover:text-indigo-600 hover:underline inline-flex items-center gap-1.5"
                         >
-                          <Phone className="w-3 h-3 text-slate-400" />
+                          <Phone className="w-3.5 h-3.5 text-slate-400" />
                           <span>{formatMobile(supplier.mobileNumber)}</span>
                         </a>
                       </td>
 
-                      {/* 4. Business Name */}
+                      {/* 3. Business Name */}
                       <td className="py-3.5 px-4 text-slate-700 font-medium">
                         <div className="truncate max-w-[180px]" title={supplier.businessName}>
                           {supplier.businessName || supplier.name}
                         </div>
                       </td>
 
-                      {/* 5. Address */}
+                      {/* 4. Address */}
                       <td className="py-3.5 px-4 text-slate-600">
                         <div
-                          className="truncate max-w-[220px] cursor-pointer hover:text-slate-900"
+                          className="truncate max-w-[240px] cursor-pointer hover:text-slate-900"
                           title={supplier.address}
                           onClick={() => handleOpenViewModal(supplier)}
                         >
@@ -907,60 +904,21 @@ export default function KiranaAllSuppliersPage() {
                         </div>
                       </td>
 
-                      {/* 6. GSTIN */}
-                      <td className="py-3.5 px-4 font-mono text-[11px] whitespace-nowrap">
-                        {supplier.gstin && supplier.gstin !== 'N/A' ? (
-                          <span className="px-2 py-0.5 rounded-md bg-slate-100 text-slate-700 border border-slate-200 font-bold">
-                            {supplier.gstin}
-                          </span>
-                        ) : (
-                          <span className="text-slate-400 italic">N/A</span>
-                        )}
+                      {/* 5. Category */}
+                      <td className="py-3.5 px-4 whitespace-nowrap">
+                        <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-[11px] font-bold bg-indigo-50 text-indigo-700 border border-indigo-200">
+                          <Tag className="w-3 h-3 text-indigo-500" />
+                          <span>{supplier.category || 'Grocery & Staples'}</span>
+                        </span>
                       </td>
 
-                      {/* 7. Total Purchases */}
-                      <td className="py-3.5 px-4 text-right font-black text-slate-900 whitespace-nowrap">
-                        <div>{formatINR(supplier.totalPurchases)}</div>
-                        <div className="text-[10px] font-normal text-slate-400">
-                          {supplier.purchaseCount || 0} Invoices
-                        </div>
-                      </td>
-
-                      {/* 8. Total Paid */}
-                      <td className="py-3.5 px-4 text-right font-bold text-emerald-700 whitespace-nowrap">
-                        <div>{formatINR(supplier.totalPaid)}</div>
-                        <div className="text-[10px] font-normal text-slate-400">
-                          {supplier.paymentCount || 0} Payments
-                        </div>
-                      </td>
-
-                      {/* 9. Outstanding Balance */}
-                      <td className="py-3.5 px-4 text-right whitespace-nowrap">
-                        <div
-                          className={`font-black text-xs ${
-                            hasDue ? 'text-rose-600' : 'text-emerald-700'
-                          }`}
-                        >
-                          {formatINR(supplier.outstandingBalance)}
-                        </div>
-                        {hasDue ? (
-                          <span className="inline-block px-1.5 py-0.2 rounded-full text-[9px] font-extrabold bg-rose-100 text-rose-800 border border-rose-200">
-                            Balance Due
-                          </span>
-                        ) : (
-                          <span className="inline-block px-1.5 py-0.2 rounded-full text-[9px] font-bold bg-emerald-100 text-emerald-800 border border-emerald-200">
-                            Cleared
-                          </span>
-                        )}
-                      </td>
-
-                      {/* 10. Status */}
+                      {/* 6. Status */}
                       <td className="py-3.5 px-4 text-center whitespace-nowrap">
                         <button
                           type="button"
                           onClick={() => handleToggleStatus(supplier)}
                           title="Click to toggle Active/Inactive"
-                          className={`inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[10px] font-extrabold transition-all ${
+                          className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[10px] font-extrabold transition-all ${
                             supplier.status === 'ACTIVE'
                               ? 'bg-emerald-100 text-emerald-800 border border-emerald-200 hover:bg-emerald-200'
                               : 'bg-slate-200 text-slate-700 border border-slate-300 hover:bg-slate-300'
@@ -975,47 +933,36 @@ export default function KiranaAllSuppliersPage() {
                         </button>
                       </td>
 
-                      {/* 11. Actions */}
+                      {/* 7. Action with View Details Button */}
                       <td className="py-3.5 px-4 text-center whitespace-nowrap">
                         <div className="flex items-center justify-center gap-1.5">
-                          {/* View */}
+                          {/* View Details Button */}
                           <button
                             type="button"
                             onClick={() => handleOpenViewModal(supplier)}
-                            title="View Supplier Profile & Financials"
-                            className="p-1.5 rounded-lg border border-slate-200 hover:bg-indigo-50 hover:text-indigo-600 hover:border-indigo-300 text-slate-600 transition-all"
+                            title="View Supplier Details"
+                            className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-indigo-200 bg-indigo-50 hover:bg-indigo-100 text-indigo-700 font-bold text-xs shadow-2xs transition-all active:scale-95"
                           >
                             <Eye className="w-3.5 h-3.5" />
+                            <span>View Details</span>
                           </button>
 
-                          {/* Record Payment */}
-                          {hasDue && (
-                            <button
-                              type="button"
-                              onClick={() => handleOpenPaymentModal(supplier)}
-                              title="Record Supplier Payment"
-                              className="p-1.5 rounded-lg border border-emerald-200 bg-emerald-50 hover:bg-emerald-100 text-emerald-700 transition-all"
-                            >
-                              <CreditCard className="w-3.5 h-3.5" />
-                            </button>
-                          )}
-
-                          {/* Edit */}
+                          {/* Quick Edit */}
                           <button
                             type="button"
                             onClick={() => handleOpenEditModal(supplier)}
-                            title="Edit Supplier Details"
-                            className="p-1.5 rounded-lg border border-slate-200 hover:bg-amber-50 hover:text-amber-700 hover:border-amber-300 text-slate-600 transition-all"
+                            title="Edit Supplier"
+                            className="p-1.5 rounded-lg border border-slate-200 hover:bg-amber-50 hover:text-amber-700 text-slate-500 transition-all"
                           >
                             <Edit className="w-3.5 h-3.5" />
                           </button>
 
-                          {/* Delete */}
+                          {/* Quick Delete */}
                           <button
                             type="button"
                             onClick={() => handleOpenDeleteModal(supplier)}
-                            title="Delete or Deactivate Supplier"
-                            className="p-1.5 rounded-lg border border-slate-200 hover:bg-rose-50 hover:text-rose-600 hover:border-rose-300 text-slate-500 transition-all"
+                            title="Delete Supplier"
+                            className="p-1.5 rounded-lg border border-slate-200 hover:bg-rose-50 hover:text-rose-600 text-slate-500 transition-all"
                           >
                             <Trash2 className="w-3.5 h-3.5" />
                           </button>
@@ -1026,7 +973,7 @@ export default function KiranaAllSuppliersPage() {
                 })
               ) : (
                 <tr>
-                  <td colSpan={11} className="py-12 text-center text-slate-500">
+                  <td colSpan={7} className="py-12 text-center text-slate-500">
                     <Truck className="w-12 h-12 mx-auto mb-3 text-slate-300" />
                     <p className="text-base font-bold text-slate-700">No Suppliers Found</p>
                     <p className="text-xs text-slate-400 mt-1">
@@ -1034,14 +981,13 @@ export default function KiranaAllSuppliersPage() {
                         ? 'Try adjusting your search query or filters.'
                         : 'Get started by adding your first FMCG distributor or wholesaler.'}
                     </p>
-                    <button
-                      type="button"
-                      onClick={handleOpenAddModal}
+                    <Link
+                      to="/kirana/suppliers/new"
                       className="mt-4 inline-flex items-center gap-1.5 px-4 py-2 bg-indigo-600 text-white rounded-xl text-xs font-bold hover:bg-indigo-700 shadow-xs"
                     >
                       <Plus className="w-4 h-4" />
                       <span>Add New Supplier</span>
-                    </button>
+                    </Link>
                   </td>
                 </tr>
               )}
@@ -1122,7 +1068,7 @@ export default function KiranaAllSuppliersPage() {
               )}
 
               <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                {/* 1. Supplier Name * */}
+                {/* 1. Supplier Name */}
                 <div>
                   <label className="block font-bold text-slate-700 mb-1">
                     Supplier Name <span className="text-rose-600">*</span>
@@ -1131,16 +1077,16 @@ export default function KiranaAllSuppliersPage() {
                     type="text"
                     value={formData.name}
                     onChange={(e) => setFormData({ ...formData, name: e.target.value })}
-                    placeholder="e.g. ITC Foods Direct"
+                    placeholder="e.g. Ramesh Kumar / ITC Foods Direct"
                     className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 bg-white text-slate-800 placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500"
                   />
                   {formErrors.name && <p className="text-rose-600 mt-1 font-semibold">{formErrors.name}</p>}
                 </div>
 
-                {/* 2. Mobile Number * */}
+                {/* 2. Phone No */}
                 <div>
                   <label className="block font-bold text-slate-700 mb-1">
-                    Mobile Number <span className="text-rose-600">*</span>
+                    Phone No <span className="text-rose-600">*</span>
                   </label>
                   <div className="flex">
                     <span className="inline-flex items-center px-3 rounded-l-xl border border-r-0 border-slate-200 bg-slate-50 text-slate-500 font-bold">
@@ -1160,10 +1106,10 @@ export default function KiranaAllSuppliersPage() {
                   )}
                 </div>
 
-                {/* 3. Business / Trade Name */}
+                {/* 3. Business Name */}
                 <div>
                   <label className="block font-bold text-slate-700 mb-1">
-                    Business / Firm Name <span className="text-slate-400 font-normal">(Optional)</span>
+                    Business Name <span className="text-rose-600">*</span>
                   </label>
                   <input
                     type="text"
@@ -1172,59 +1118,15 @@ export default function KiranaAllSuppliersPage() {
                     placeholder="e.g. ITC Limited FMCG Division"
                     className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 bg-white text-slate-800 placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500"
                   />
+                  {formErrors.businessName && (
+                    <p className="text-rose-600 mt-1 font-semibold">{formErrors.businessName}</p>
+                  )}
                 </div>
 
-                {/* 4. GSTIN */}
+                {/* 4. Category */}
                 <div>
                   <label className="block font-bold text-slate-700 mb-1">
-                    GSTIN <span className="text-slate-400 font-normal">(Optional, 15 chars)</span>
-                  </label>
-                  <input
-                    type="text"
-                    maxLength={15}
-                    value={formData.gstin}
-                    onChange={(e) => setFormData({ ...formData, gstin: e.target.value.toUpperCase() })}
-                    placeholder="e.g. 06AABCI1234F1Z8"
-                    className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 bg-white text-slate-800 placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500 font-mono uppercase"
-                  />
-                  {formErrors.gstin && <p className="text-rose-600 mt-1 font-semibold">{formErrors.gstin}</p>}
-                </div>
-
-                {/* 5. Email */}
-                <div>
-                  <label className="block font-bold text-slate-700 mb-1">
-                    Email Address <span className="text-slate-400 font-normal">(Optional)</span>
-                  </label>
-                  <input
-                    type="email"
-                    value={formData.email}
-                    onChange={(e) => setFormData({ ...formData, email: e.target.value })}
-                    placeholder="orders@itcfoods.in"
-                    className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 bg-white text-slate-800 placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500"
-                  />
-                  {formErrors.email && <p className="text-rose-600 mt-1 font-semibold">{formErrors.email}</p>}
-                </div>
-
-                {/* 6. Opening Balance */}
-                <div>
-                  <label className="block font-bold text-slate-700 mb-1">
-                    Opening Balance (₹) <span className="text-slate-400 font-normal">(Initial payable)</span>
-                  </label>
-                  <input
-                    type="number"
-                    min="0"
-                    step="1"
-                    value={formData.openingBalance}
-                    onChange={(e) => setFormData({ ...formData, openingBalance: e.target.value })}
-                    placeholder="0"
-                    className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 bg-white text-slate-800 placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500"
-                  />
-                </div>
-
-                {/* 7. Category */}
-                <div>
-                  <label className="block font-bold text-slate-700 mb-1">
-                    Primary Category <span className="text-rose-600">*</span>
+                    Category <span className="text-rose-600">*</span>
                   </label>
                   <select
                     value={formData.category}
@@ -1239,49 +1141,36 @@ export default function KiranaAllSuppliersPage() {
                   </select>
                 </div>
 
-                {/* 8. Status */}
-                <div>
+                {/* 5. Address */}
+                <div className="md:col-span-2">
                   <label className="block font-bold text-slate-700 mb-1">
-                    Supplier Status <span className="text-rose-600">*</span>
+                    Address <span className="text-rose-600">*</span>
                   </label>
-                  <select
-                    value={formData.status}
-                    onChange={(e) => setFormData({ ...formData, status: e.target.value })}
-                    className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 bg-white text-slate-800 focus:outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500"
-                  >
-                    <option value="ACTIVE">Active (Available for Purchase Orders)</option>
-                    <option value="INACTIVE">Inactive (Temporarily on hold)</option>
-                  </select>
+                  <textarea
+                    rows={2}
+                    value={formData.address}
+                    onChange={(e) => setFormData({ ...formData, address: e.target.value })}
+                    placeholder="Warehouse or shop delivery address..."
+                    className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 bg-white text-slate-800 placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500"
+                  />
+                  {formErrors.address && <p className="text-rose-600 mt-1 font-semibold">{formErrors.address}</p>}
                 </div>
-              </div>
 
-              {/* 9. Address * */}
-              <div>
-                <label className="block font-bold text-slate-700 mb-1">
-                  Full Warehouse / Billing Address <span className="text-rose-600">*</span>
-                </label>
-                <textarea
-                  rows={2}
-                  value={formData.address}
-                  onChange={(e) => setFormData({ ...formData, address: e.target.value })}
-                  placeholder="Plot number, industrial area, road, city, state, pin code..."
-                  className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 bg-white text-slate-800 placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500"
-                />
-                {formErrors.address && <p className="text-rose-600 mt-1 font-semibold">{formErrors.address}</p>}
-              </div>
-
-              {/* 10. Notes */}
-              <div>
-                <label className="block font-bold text-slate-700 mb-1">
-                  Supplier Notes <span className="text-slate-400 font-normal">(Payment terms, delivery days)</span>
-                </label>
-                <textarea
-                  rows={2}
-                  value={formData.notes}
-                  onChange={(e) => setFormData({ ...formData, notes: e.target.value })}
-                  placeholder="e.g. Tuesday morning deliveries. Payment term: 15-day credit."
-                  className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 bg-white text-slate-800 placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500"
-                />
+                {/* 6. GST (Optional) */}
+                <div className="md:col-span-2">
+                  <label className="block font-bold text-slate-700 mb-1">
+                    GST <span className="text-slate-400 font-normal">(Optional)</span>
+                  </label>
+                  <input
+                    type="text"
+                    maxLength={15}
+                    value={formData.gstin}
+                    onChange={(e) => setFormData({ ...formData, gstin: e.target.value.toUpperCase() })}
+                    placeholder="e.g. 06AABCI1234F1Z8 (leave blank if unregistered)"
+                    className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 bg-white text-slate-800 placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500 font-mono uppercase"
+                  />
+                  {formErrors.gstin && <p className="text-rose-600 mt-1 font-semibold">{formErrors.gstin}</p>}
+                </div>
               </div>
 
               <div className="pt-4 border-t border-slate-100 flex items-center justify-end gap-2.5">
@@ -1354,7 +1243,7 @@ export default function KiranaAllSuppliersPage() {
                 {/* 2. Mobile Number */}
                 <div>
                   <label className="block font-bold text-slate-700 mb-1">
-                    Mobile Number <span className="text-rose-600">*</span>
+                    Phone No <span className="text-rose-600">*</span>
                   </label>
                   <div className="flex">
                     <span className="inline-flex items-center px-3 rounded-l-xl border border-r-0 border-slate-200 bg-slate-50 text-slate-500 font-bold">
@@ -1375,18 +1264,43 @@ export default function KiranaAllSuppliersPage() {
 
                 {/* 3. Business Name */}
                 <div>
-                  <label className="block font-bold text-slate-700 mb-1">Business Name</label>
+                  <label className="block font-bold text-slate-700 mb-1">
+                    Business Name <span className="text-rose-600">*</span>
+                  </label>
                   <input
                     type="text"
                     value={formData.businessName}
                     onChange={(e) => setFormData({ ...formData, businessName: e.target.value })}
                     className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 bg-white text-slate-800 focus:outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500"
                   />
+                  {formErrors.businessName && (
+                    <p className="text-rose-600 mt-1 font-semibold">{formErrors.businessName}</p>
+                  )}
                 </div>
 
-                {/* 4. GSTIN */}
+                {/* 4. Category */}
                 <div>
-                  <label className="block font-bold text-slate-700 mb-1">GSTIN</label>
+                  <label className="block font-bold text-slate-700 mb-1">
+                    Category <span className="text-rose-600">*</span>
+                  </label>
+                  <select
+                    value={formData.category}
+                    onChange={(e) => setFormData({ ...formData, category: e.target.value })}
+                    className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 bg-white text-slate-800 focus:outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500"
+                  >
+                    {SUPPLIER_CATEGORIES.map((cat) => (
+                      <option key={cat} value={cat}>
+                        {cat}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+
+                {/* 5. GSTIN */}
+                <div>
+                  <label className="block font-bold text-slate-700 mb-1">
+                    GST <span className="text-slate-400 font-normal">(Optional)</span>
+                  </label>
                   <input
                     type="text"
                     maxLength={15}
@@ -1395,17 +1309,6 @@ export default function KiranaAllSuppliersPage() {
                     className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 bg-white text-slate-800 font-mono uppercase focus:outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500"
                   />
                   {formErrors.gstin && <p className="text-rose-600 mt-1 font-semibold">{formErrors.gstin}</p>}
-                </div>
-
-                {/* 5. Email */}
-                <div>
-                  <label className="block font-bold text-slate-700 mb-1">Email Address</label>
-                  <input
-                    type="email"
-                    value={formData.email}
-                    onChange={(e) => setFormData({ ...formData, email: e.target.value })}
-                    className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 bg-white text-slate-800 focus:outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500"
-                  />
                 </div>
 
                 {/* 6. Status */}
@@ -1425,7 +1328,7 @@ export default function KiranaAllSuppliersPage() {
               {/* 7. Address */}
               <div>
                 <label className="block font-bold text-slate-700 mb-1">
-                  Full Warehouse / Delivery Address <span className="text-rose-600">*</span>
+                  Address <span className="text-rose-600">*</span>
                 </label>
                 <textarea
                   rows={2}
@@ -1434,17 +1337,6 @@ export default function KiranaAllSuppliersPage() {
                   className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 bg-white text-slate-800 focus:outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500"
                 />
                 {formErrors.address && <p className="text-rose-600 mt-1 font-semibold">{formErrors.address}</p>}
-              </div>
-
-              {/* 8. Notes */}
-              <div>
-                <label className="block font-bold text-slate-700 mb-1">Supplier Notes</label>
-                <textarea
-                  rows={2}
-                  value={formData.notes}
-                  onChange={(e) => setFormData({ ...formData, notes: e.target.value })}
-                  className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 bg-white text-slate-800 focus:outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500"
-                />
               </div>
 
               <div className="pt-4 border-t border-slate-100 flex items-center justify-end gap-2.5">
@@ -1565,18 +1457,28 @@ export default function KiranaAllSuppliersPage() {
               <div className="grid grid-cols-1 md:grid-cols-2 gap-4 bg-slate-50 p-4 rounded-xl border border-slate-200">
                 <div className="space-y-2">
                   <div className="flex items-start gap-2">
+                    <Building2 className="w-4 h-4 text-slate-400 shrink-0 mt-0.5" />
+                    <div>
+                      <span className="text-slate-400 block text-[10px]">Business Name</span>
+                      <span className="font-bold text-slate-900 text-xs">{selectedSupplier.businessName || selectedSupplier.name}</span>
+                    </div>
+                  </div>
+
+                  <div className="flex items-start gap-2">
                     <Phone className="w-4 h-4 text-slate-400 shrink-0 mt-0.5" />
                     <div>
-                      <span className="text-slate-400 block text-[10px]">Mobile Number</span>
+                      <span className="text-slate-400 block text-[10px]">Phone / Mobile Number</span>
                       <span className="font-bold text-slate-900 font-mono text-sm">{formatMobile(selectedSupplier.mobileNumber)}</span>
                     </div>
                   </div>
 
                   <div className="flex items-start gap-2">
-                    <Mail className="w-4 h-4 text-slate-400 shrink-0 mt-0.5" />
+                    <Tag className="w-4 h-4 text-slate-400 shrink-0 mt-0.5" />
                     <div>
-                      <span className="text-slate-400 block text-[10px]">Email Address</span>
-                      <span className="font-medium text-slate-800">{selectedSupplier.email || 'N/A'}</span>
+                      <span className="text-slate-400 block text-[10px]">Category</span>
+                      <span className="inline-block px-2 py-0.5 rounded-md text-[11px] font-bold bg-indigo-50 text-indigo-700 border border-indigo-200 mt-0.5">
+                        {selectedSupplier.category || 'Grocery & Staples'}
+                      </span>
                     </div>
                   </div>
 
@@ -1593,8 +1495,24 @@ export default function KiranaAllSuppliersPage() {
                   <div className="flex items-start gap-2">
                     <MapPin className="w-4 h-4 text-slate-400 shrink-0 mt-0.5" />
                     <div>
-                      <span className="text-slate-400 block text-[10px]">Delivery / Billing Address</span>
+                      <span className="text-slate-400 block text-[10px]">Address</span>
                       <span className="text-slate-800 font-medium leading-relaxed">{selectedSupplier.address}</span>
+                    </div>
+                  </div>
+
+                  <div className="flex items-start gap-2">
+                    <Clock className="w-4 h-4 text-slate-400 shrink-0 mt-0.5" />
+                    <div>
+                      <span className="text-slate-400 block text-[10px]">Status</span>
+                      <span
+                        className={`inline-block px-2 py-0.5 rounded-full text-[10px] font-black uppercase tracking-wide mt-0.5 ${
+                          selectedSupplier.status === 'ACTIVE'
+                            ? 'bg-emerald-100 text-emerald-800 border border-emerald-200'
+                            : 'bg-slate-200 text-slate-700 border border-slate-300'
+                        }`}
+                      >
+                        {selectedSupplier.status}
+                      </span>
                     </div>
                   </div>
 
