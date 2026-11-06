@@ -31,7 +31,9 @@ export default function AppShell() {
   // Determine active category directly from user profile, store or storage
   const isHotelPath = pathname.startsWith('/hotel') || pathname.startsWith('/reports/hotel');
   const isKiranaPath = pathname.startsWith('/kirana');
+  const isSalonPath = pathname.startsWith('/salon');
   const activeCategory = (
+    (isSalonPath ? 'SALON' : null) ||
     (isKiranaPath ? 'KIRANA' : null) ||
     (isHotelPath ? 'HOTEL' : null) ||
     user?.businessCategory ||
@@ -134,6 +136,13 @@ export default function AppShell() {
         pathname === '/dashboard/business';
       if (isGenericRoute) {
         navigate('/pharmacy/dashboard', { replace: true });
+      }
+    } else if (activeCategory === 'SALON' || activeCategory.includes('SALON') || activeCategory.includes('SPA') || activeCategory.includes('PARLOUR')) {
+      const isGenericRoute =
+        pathname === '/dashboard' ||
+        pathname === '/dashboard/business';
+      if (isGenericRoute) {
+        navigate('/salon/dashboard', { replace: true });
       }
     }
   }, [activeCategory, pathname, navigate, activeStaffPanel]);

@@ -211,6 +211,9 @@ const getCategoryModules = (cat) => {
   if (norm === 'KIRANA' || norm === 'RETAIL' || norm.includes('KIRANA') || norm.includes('RETAIL')) {
     return { restaurant: false, hotel: false, retail: true, pharmacy: false, clinic: false };
   }
+  if (norm === 'SALON' || norm.includes('SALON') || norm.includes('SPA') || norm.includes('PARLOUR')) {
+    return { restaurant: false, hotel: false, retail: false, pharmacy: false, clinic: false, salon: true };
+  }
   return { restaurant: true, hotel: false, retail: false, pharmacy: false, clinic: false };
 };
 
@@ -286,6 +289,8 @@ export const useMockSessionStore = create((set, get) => ({
       tunedModules = { restaurant: false, hotel: false, retail: false, pharmacy: true, clinic: true };
     } else if (category === 'KIRANA' || category === 'RETAIL' || category.includes('KIRANA')) {
       tunedModules = { restaurant: false, hotel: false, retail: true, pharmacy: false, clinic: false };
+    } else if (category === 'SALON' || category.includes('SALON') || category.includes('SPA') || category.includes('PARLOUR')) {
+      tunedModules = { restaurant: false, hotel: false, retail: false, pharmacy: false, clinic: false, salon: true };
     } else if (category === 'RESTAURANT') {
       tunedModules = { restaurant: true, hotel: false, retail: false, pharmacy: false, clinic: false };
     }

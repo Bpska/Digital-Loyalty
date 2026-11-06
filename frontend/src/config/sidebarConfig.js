@@ -1768,6 +1768,24 @@ export const getStoredCustomPanels = getStoredCustomFeatures;
 export const DEFAULT_CUSTOM_SECTIONS = DEFAULT_CUSTOM_FEATURE_IDS;
 export const getStoredCustomSections = getStoredCustomFeatures;
 
+// ── 10b. SALON & SPA BUSINESS PANEL ──────────────────────────────────
+export const SALON_SIDEBAR_GROUPS = [
+  {
+    id: 'salon-panel',
+    title: '1. Salon Panel',
+    icon: Sparkles,
+    items: [
+      {
+        id: 'salon-dashboard',
+        label: 'Salon Dashboard',
+        path: '/salon/dashboard',
+        icon: LayoutDashboard,
+        permission: 'dashboard:view'
+      }
+    ]
+  }
+];
+
 // ── 10. Industry Panel Definitions ──────────────────────────────────
 export const INDUSTRY_PANELS = {
   CAFE: {
@@ -1818,6 +1836,14 @@ export const INDUSTRY_PANELS = {
     color: 'blue',
     icon: Store
   },
+  SALON: {
+    id: 'SALON',
+    label: 'Salon & Spa Panel',
+    shortLabel: 'Salon',
+    badge: '✨ Salon Panel',
+    color: 'pink',
+    icon: Sparkles
+  },
   CUSTOM: {
     id: 'CUSTOM',
     label: 'Custom Store Panel',
@@ -1862,6 +1888,9 @@ export function getSidebarGroupsForCategory(category = 'CAFE', modules = {}) {
   if (norm === 'RESTAURANT' || norm.includes('REST') || norm.includes('DINE') || norm.includes('FNB') || norm.includes('BAR')) {
     return RESTAURANT_SIDEBAR_GROUPS;
   }
+  if (norm === 'SALON' || norm.includes('SALON') || norm.includes('SPA') || norm.includes('PARLOUR') || norm.includes('BEAUTY')) {
+    return SALON_SIDEBAR_GROUPS;
+  }
 
   // Default to Cafe
   return CAFE_SIDEBAR_GROUPS;
@@ -1889,6 +1918,9 @@ export function getCategoryLandingRoute(category = 'CAFE') {
   }
   if (norm === 'KIRANA' || norm === 'RETAIL' || norm.includes('KIRANA') || norm.includes('GROCERY') || norm.includes('SUPERMARKET') || norm.includes('RETAIL')) {
     return '/kirana/dashboard';
+  }
+  if (norm === 'SALON' || norm.includes('SALON') || norm.includes('SPA') || norm.includes('PARLOUR') || norm.includes('BEAUTY')) {
+    return '/salon/dashboard';
   }
 
   // Default for CAFE

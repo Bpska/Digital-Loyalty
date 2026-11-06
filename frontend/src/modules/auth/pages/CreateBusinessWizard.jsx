@@ -55,6 +55,15 @@ const VERTICAL_OPTIONS = [
     description: 'Doctor consultation tokens, patient visit history, procedure charges, and prescription slips.',
     features: ['Token Queue Management', 'Consultation Fee Splitting', 'Diagnostic Test Billing'],
     icon: Stethoscope
+  },
+  {
+    id: 'salon',
+    title: 'Salon & Spa Studio',
+    badge: 'Services',
+    badgeColor: 'pink',
+    description: 'Stylist stations, appointment schedules, beauty packages, and service billing.',
+    features: ['Stylist Station Tracking', 'Client Appointment History', 'Package Memberships'],
+    icon: Sparkles
   }
 ];
 

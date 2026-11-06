@@ -6,6 +6,7 @@ import {
   ShieldCheck,
   CheckCircle2,
   CreditCard,
+  Hotel,
   ChefHat,
   Award,
   Store,
@@ -36,9 +37,11 @@ import { marketingHomeUrl } from "@/config/siteUrls";
 const CATEGORIES = [
   { id: "Restaurant", label: "Restaurant", Icon: Utensils },
   { id: "Cafe",       label: "Café",       Icon: Coffee },
+  { id: "Hotel",      label: "Hotel",      Icon: Hotel },
   { id: "Kirana",     label: "Kirana",     Icon: ShoppingBag },
   { id: "Retail",     label: "Retail",     Icon: ShoppingBag },
   { id: "Pharmacy",   label: "Pharmacy",   Icon: Pill },
+  { id: "Salon",      label: "Salon & Spa", Icon: Sparkles },
   { id: "Custom",     label: "Costume",    Icon: Sliders },
 ];
 
