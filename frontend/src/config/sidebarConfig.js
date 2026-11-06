@@ -1086,43 +1086,8 @@ export const KIRANA_SIDEBAR_GROUPS = [
     ]
   },
   {
-    id: 'reports',
-    title: '5. Expenses and Reports',
-    icon: BarChart3,
-    items: [
-      {
-        id: 'reports-sales',
-        label: 'Daily Sales Report',
-        path: '/reports/sales',
-        icon: TrendingUp,
-        permission: 'reports:view'
-      },
-      {
-        id: 'reports-hub',
-        label: 'Reports & Analytics Hub',
-        path: '/reports',
-        icon: BarChart3,
-        permission: 'reports:view'
-      },
-      {
-        id: 'settings-audit',
-        label: 'Store Expenses & Shift Audit',
-        path: '/settings/audit',
-        icon: FileText,
-        permission: 'settings:audit'
-      },
-      {
-        id: 'billing-ledger',
-        label: 'GST Tax & Ledger',
-        path: '/billing/invoices',
-        icon: Receipt,
-        permission: 'billing:invoices'
-      }
-    ]
-  },
-  {
     id: 'loyalty',
-    title: '6. Loyalty',
+    title: '5. Loyalty',
     icon: Award,
     items: [
       {
