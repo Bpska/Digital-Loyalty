@@ -1046,6 +1046,13 @@ export const KIRANA_SIDEBAR_GROUPS = [
         path: '/kirana/available-stock',
         icon: PackageCheck,
         permission: 'inventory:view'
+      },
+      {
+        id: 'inventory-low-stock',
+        label: 'Low Stock Alerts',
+        path: '/kirana/low-stock',
+        icon: AlertTriangle,
+        permission: 'inventory:view'
       }
     ]
   },

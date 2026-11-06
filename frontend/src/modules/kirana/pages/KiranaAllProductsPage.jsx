@@ -556,28 +556,25 @@ export default function KiranaAllProductsPage() {
             3. All Products (Active)
           </span>
           <Link
-            to="/kirana/available-stock"
-            className="px-3 py-1.5 rounded-lg bg-white/10 hover:bg-white/20 text-white font-semibold transition-colors flex items-center gap-1.5"
-          >
-            <CheckCircle2 className="w-3.5 h-3.5 text-emerald-400" />
-            4. Available Stock
-          </Link>
-          <button
-            onClick={() => {
-              setStockStatusFilter('LOW_STOCK');
-              showToast('Filtering: Low Stock Items');
-            }}
-            className="px-3 py-1.5 rounded-lg bg-white/10 hover:bg-white/20 text-white font-semibold transition-colors flex items-center gap-1.5"
-          >
-            <AlertTriangle className="w-3.5 h-3.5 text-amber-400" />
-            5. Low Stock Alerts
-          </button>
-          <Link
             to="/kirana/stock-out"
             className="px-3 py-1.5 rounded-lg bg-white/10 hover:bg-white/20 text-white font-semibold transition-colors flex items-center gap-1.5"
           >
             <PackageMinus className="w-3.5 h-3.5 text-rose-400" />
-            5. Stock Out (Damaged / Expired)
+            5. Stock Out
+          </Link>
+          <Link
+            to="/kirana/available-stock"
+            className="px-3 py-1.5 rounded-lg bg-white/10 hover:bg-white/20 text-white font-semibold transition-colors flex items-center gap-1.5"
+          >
+            <PackageCheck className="w-3.5 h-3.5 text-teal-300" />
+            6. Available Stock
+          </Link>
+          <Link
+            to="/kirana/low-stock"
+            className="px-3 py-1.5 rounded-lg bg-white/10 hover:bg-white/20 text-white font-semibold transition-colors flex items-center gap-1.5"
+          >
+            <AlertTriangle className="w-3.5 h-3.5 text-amber-400" />
+            7. Low Stock Alerts
           </Link>
         </div>
       </div>

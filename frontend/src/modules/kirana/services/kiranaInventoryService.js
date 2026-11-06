@@ -1,3 +1,27 @@
+
+// Safe Storage Helper for Browser / SSR / Node
+const safeStorage = {
+  getItem: (key) => {
+    try {
+      if (typeof window !== 'undefined' && window.localStorage) {
+        return window.safeStorage.getItem(key);
+      }
+      if (typeof localStorage !== 'undefined') {
+        return safeStorage.getItem(key);
+      }
+    } catch {}
+    return null;
+  },
+  setItem: (key, val) => {
+    try {
+      if (typeof window !== 'undefined' && window.localStorage) {
+        window.safeStorage.setItem(key, val);
+      } else if (typeof localStorage !== 'undefined') {
+        safeStorage.setItem(key, val);
+      }
+    } catch {}
+  }
+};
 /**
  * Centralized Kirana Inventory & Product Service
  * Single Source of Truth for:
@@ -604,7 +628,7 @@ export const kiranaInventoryService = {
 
   getProducts: () => {
     try {
-      const saved = localStorage.getItem('kirana_items');
+      const saved = safeStorage.getItem('kirana_items');
       if (saved) {
         const parsed = JSON.parse(saved);
         if (Array.isArray(parsed) && parsed.length > 0) return parsed;
@@ -612,7 +636,7 @@ export const kiranaInventoryService = {
     } catch {}
     // Seed initial products if storage empty
     try {
-      localStorage.setItem('kirana_items', JSON.stringify(INITIAL_PRODUCTS));
+      safeStorage.setItem('kirana_items', JSON.stringify(INITIAL_PRODUCTS));
     } catch {}
     return INITIAL_PRODUCTS;
   },
@@ -688,14 +712,14 @@ export const kiranaInventoryService = {
 
     const updated = [newProduct, ...products];
     try {
-      localStorage.setItem('kirana_items', JSON.stringify(updated));
+      safeStorage.setItem('kirana_items', JSON.stringify(updated));
     } catch {}
 
     // Also register into kirana_custom_products for instant POS terminal sync
     try {
-      const customSaved = localStorage.getItem('kirana_custom_products');
+      const customSaved = safeStorage.getItem('kirana_custom_products');
       const customList = customSaved ? JSON.parse(customSaved) : [];
-      localStorage.setItem('kirana_custom_products', JSON.stringify([newProduct, ...customList]));
+      safeStorage.setItem('kirana_custom_products', JSON.stringify([newProduct, ...customList]));
     } catch {}
 
     // Record Opening Stock movement if opening stock > 0
@@ -754,7 +778,7 @@ export const kiranaInventoryService = {
 
     products[index] = updatedProduct;
     try {
-      localStorage.setItem('kirana_items', JSON.stringify(products));
+      safeStorage.setItem('kirana_items', JSON.stringify(products));
     } catch {}
 
     broadcastInventoryChange();
@@ -789,7 +813,7 @@ export const kiranaInventoryService = {
 
     const filtered = products.filter((p) => p.id !== id && String(p.id) !== String(id));
     try {
-      localStorage.setItem('kirana_items', JSON.stringify(filtered));
+      safeStorage.setItem('kirana_items', JSON.stringify(filtered));
     } catch {}
 
     broadcastInventoryChange();
@@ -805,11 +829,11 @@ export const kiranaInventoryService = {
   getStockOutTransactions: (filters = {}) => {
     let txs = [];
     try {
-      const saved = localStorage.getItem('kirana_stock_out_transactions');
+      const saved = safeStorage.getItem('kirana_stock_out_transactions');
       if (saved) txs = JSON.parse(saved);
       else {
         txs = INITIAL_STOCK_OUT_TRANSACTIONS;
-        localStorage.setItem('kirana_stock_out_transactions', JSON.stringify(txs));
+        safeStorage.setItem('kirana_stock_out_transactions', JSON.stringify(txs));
       }
     } catch {
       txs = INITIAL_STOCK_OUT_TRANSACTIONS;
@@ -953,7 +977,7 @@ export const kiranaInventoryService = {
     const existingTxs = kiranaInventoryService.getStockOutTransactions();
     const updatedTxs = [newTx, ...existingTxs];
     try {
-      localStorage.setItem('kirana_stock_out_transactions', JSON.stringify(updatedTxs));
+      safeStorage.setItem('kirana_stock_out_transactions', JSON.stringify(updatedTxs));
     } catch {}
 
     // 3. Create synchronized Stock Movement Record (Central Audit Trail)
@@ -1184,11 +1208,11 @@ export const kiranaInventoryService = {
   getStockMovements: (productId = null) => {
     let movements = [];
     try {
-      const saved = localStorage.getItem('kirana_stock_movements');
+      const saved = safeStorage.getItem('kirana_stock_movements');
       if (saved) movements = JSON.parse(saved);
       else {
         movements = INITIAL_STOCK_MOVEMENTS;
-        localStorage.setItem('kirana_stock_movements', JSON.stringify(movements));
+        safeStorage.setItem('kirana_stock_movements', JSON.stringify(movements));
       }
     } catch {
       movements = INITIAL_STOCK_MOVEMENTS;
@@ -1221,7 +1245,7 @@ export const kiranaInventoryService = {
 
     const updated = [newRecord, ...movements];
     try {
-      localStorage.setItem('kirana_stock_movements', JSON.stringify(updated));
+      safeStorage.setItem('kirana_stock_movements', JSON.stringify(updated));
     } catch {}
 
     return newRecord;
@@ -1231,14 +1255,14 @@ export const kiranaInventoryService = {
 
   getCategories: () => {
     try {
-      const saved = localStorage.getItem('kirana_categories');
+      const saved = safeStorage.getItem('kirana_categories');
       if (saved) {
         const parsed = JSON.parse(saved);
         if (Array.isArray(parsed) && parsed.length > 0) return parsed;
       }
     } catch {}
     try {
-      localStorage.setItem('kirana_categories', JSON.stringify(DEFAULT_FMCG_CATEGORIES));
+      safeStorage.setItem('kirana_categories', JSON.stringify(DEFAULT_FMCG_CATEGORIES));
     } catch {}
     return DEFAULT_FMCG_CATEGORIES;
   },
@@ -1448,6 +1472,464 @@ export const kiranaInventoryService = {
       totalSellingValue,
       totalPotentialMargin,
       overallMarginPercent
+    };
+  },
+
+  // ── 8. LOW STOCK ALERTS & REORDER MANAGEMENT (SUBSECTION 7) ─────────
+
+  // Retrieve Alert History records from localStorage
+  getAlertHistory: (productId = null) => {
+    try {
+      const stored = safeStorage.getItem('klyro_kirana_alert_history');
+      let history = stored ? JSON.parse(stored) : null;
+      if (!history || !Array.isArray(history)) {
+        // Seed realistic default alert history for initial kirana shop items
+        history = [
+          {
+            id: 'ALR-HIST-101',
+            productId: 'item-5',
+            productName: 'Everest Garam Masala 100g',
+            alertType: 'LOW_STOCK',
+            previousStock: 18,
+            newStock: 4,
+            minStock: 10,
+            status: 'ACTIVE',
+            triggeredAt: '2026-11-04T10:15:00.000Z',
+            resolvedAt: null,
+            relatedTransaction: 'Customer Sale #INV-1092',
+            supplier: 'Everest Spices Agency'
+          },
+          {
+            id: 'ALR-HIST-102',
+            productId: 'item-8',
+            productName: 'Dettol Original Bathing Soap 125g',
+            alertType: 'OUT_OF_STOCK',
+            previousStock: 5,
+            newStock: 0,
+            minStock: 15,
+            status: 'ACTIVE',
+            triggeredAt: '2026-11-05T14:40:00.000Z',
+            resolvedAt: null,
+            relatedTransaction: 'Stock Out #SO-8821 (Damaged / Leaked)',
+            supplier: 'Reckitt Benckiser Wholesalers'
+          },
+          {
+            id: 'ALR-HIST-103',
+            productId: 'item-1',
+            productName: 'Aashirvaad Shudh Chakki Atta 5kg',
+            alertType: 'LOW_STOCK',
+            previousStock: 14,
+            newStock: 45,
+            minStock: 15,
+            status: 'RESOLVED',
+            triggeredAt: '2026-10-28T09:00:00.000Z',
+            resolvedAt: '2026-11-01T14:20:00.000Z',
+            relatedTransaction: 'GRN Inward PO-1028',
+            supplier: 'ITC Foods Direct'
+          }
+        ];
+        safeStorage.setItem('klyro_kirana_alert_history', JSON.stringify(history));
+      }
+
+      if (productId) {
+        return history.filter((h) => h.productId === productId || String(h.productId) === String(productId));
+      }
+      return history.sort((a, b) => new Date(b.triggeredAt || 0) - new Date(a.triggeredAt || 0));
+    } catch (e) {
+      console.warn('Error reading alert history:', e);
+      return [];
+    }
+  },
+
+  // Record an alert trigger event
+  recordAlertEvent: (productId, alertType, prevStock, newStock, relatedTx = '') => {
+    try {
+      const history = kiranaInventoryService.getAlertHistory();
+      const product = kiranaInventoryService.getProductById(productId);
+      if (!product || product.alertsEnabled === false) return;
+
+      // Avoid duplicate ACTIVE alert for same product and same alertType
+      const existingActive = history.find(
+        (h) => (h.productId === productId || String(h.productId) === String(productId)) && h.status === 'ACTIVE' && h.alertType === alertType
+      );
+      if (existingActive) return;
+
+      const newEntry = {
+        id: `ALR-${Date.now()}-${Math.floor(Math.random() * 900 + 100)}`,
+        productId: product.id,
+        productName: product.name,
+        alertType: alertType, // 'OUT_OF_STOCK' | 'LOW_STOCK'
+        previousStock: Number(prevStock) || 0,
+        newStock: Number(newStock) || 0,
+        minStock: Number(product.minStock) || 10,
+        status: 'ACTIVE',
+        triggeredAt: new Date().toISOString(),
+        resolvedAt: null,
+        relatedTransaction: relatedTx || 'Stock Adjustment',
+        supplier: product.supplier || 'General Wholesaler'
+      };
+
+      const updated = [newEntry, ...history];
+      safeStorage.setItem('klyro_kirana_alert_history', JSON.stringify(updated));
+    } catch (e) {
+      console.error('Failed to record alert event:', e);
+    }
+  },
+
+  // Resolve active alerts when stock is replenished
+  resolveAlertEvent: (productId, newStock, relatedTx = '') => {
+    try {
+      const history = kiranaInventoryService.getAlertHistory();
+      let hasChanges = false;
+
+      const updated = history.map((item) => {
+        if ((item.productId === productId || String(item.productId) === String(productId)) && item.status !== 'RESOLVED') {
+          hasChanges = true;
+          return {
+            ...item,
+            status: 'RESOLVED',
+            resolvedAt: new Date().toISOString(),
+            newStock: Number(newStock) || item.newStock,
+            relatedTransaction: relatedTx ? `${item.relatedTransaction} -> Replenished via ${relatedTx}` : item.relatedTransaction
+          };
+        }
+        return item;
+      });
+
+      if (hasChanges) {
+        safeStorage.setItem('klyro_kirana_alert_history', JSON.stringify(updated));
+      }
+    } catch (e) {
+      console.error('Failed to resolve alert event:', e);
+    }
+  },
+
+  // Get dynamic low stock items with sales forecasting & reorder calculations
+  getLowStockAlerts: () => {
+    const products = kiranaInventoryService.getProducts();
+    const movements = kiranaInventoryService.getStockMovements();
+    const reorderList = kiranaInventoryService.getReorderList();
+    const reorderMap = new Map(reorderList.map((r) => [r.productId, r]));
+
+    return products.map((p) => {
+      const availableQty = Number(p.stock) || 0;
+      const minStock = Number(p.minStock) >= 0 ? Number(p.minStock) : 10;
+      // Target stock defaults to minStock * 2 or minStock + 20
+      const targetStock = Number(p.targetStock) >= minStock ? Number(p.targetStock) : Math.max(minStock * 2, minStock + 15);
+      const purchasePrice = Number(p.purchasePrice) || 0;
+      const alertsEnabled = p.alertsEnabled !== false;
+      const preferredSupplier = p.preferredSupplier || p.supplier || 'Unassigned Supplier';
+
+      // Status rule:
+      // 1. Usable available stock <= 0 => OUT_OF_STOCK (Priority: CRITICAL)
+      // 2. 0 < available stock <= minStock => LOW_STOCK (Priority: HIGH)
+      // 3. available stock > minStock => IN_STOCK (Priority: LOW)
+      let alertStatus = 'IN_STOCK';
+      let priority = 'LOW';
+
+      if (availableQty <= 0) {
+        alertStatus = 'OUT_OF_STOCK';
+        priority = 'CRITICAL';
+      } else if (availableQty <= minStock) {
+        alertStatus = 'LOW_STOCK';
+        priority = 'HIGH';
+      } else if (availableQty <= minStock * 1.3) {
+        alertStatus = 'NEARING_LOW';
+        priority = 'MEDIUM';
+      }
+
+      // If marked in reorder list, state is REORDER_PENDING
+      const isMarkedInReorder = reorderMap.has(p.id);
+
+      // Suggested Reorder Quantity = Target Stock - Current Available Stock
+      const suggestedReorderQty = Math.max(0, targetStock - availableQty);
+      const estimatedReorderCost = suggestedReorderQty * purchasePrice;
+
+      // Stock Forecast: Calculate average daily sales from past movements
+      const pSalesMovements = movements.filter(
+        (m) => (m.productId === p.id || String(m.productId) === String(p.id)) && m.movementType === 'CUSTOMER_SALE'
+      );
+      let totalSoldUnits = 0;
+      pSalesMovements.forEach((m) => {
+        totalSoldUnits += Number(m.deductedQty) || 0;
+      });
+
+      let daysRemaining = null;
+      let avgDailySales = 0;
+      if (totalSoldUnits > 0) {
+        // Assume 14-day observation window for kirana sales velocity
+        avgDailySales = Math.max(0.5, totalSoldUnits / 14);
+        daysRemaining = availableQty <= 0 ? 0 : Math.max(0, Math.floor(availableQty / avgDailySales));
+      }
+
+      // Last Stock In & Out dates
+      const pInMovements = movements
+        .filter((m) => (m.productId === p.id || String(m.productId) === String(p.id)) && (m.addedQty > 0 || m.movementType === 'PURCHASE'))
+        .sort((a, b) => new Date(b.timestamp || 0) - new Date(a.timestamp || 0));
+      const pOutMovements = movements
+        .filter((m) => (m.productId === p.id || String(m.productId) === String(p.id)) && m.deductedQty > 0)
+        .sort((a, b) => new Date(b.timestamp || 0) - new Date(a.timestamp || 0));
+
+      return {
+        ...p,
+        availableStock: availableQty,
+        minStock,
+        targetStock,
+        suggestedReorderQty,
+        purchasePrice,
+        estimatedReorderCost,
+        preferredSupplier,
+        alertsEnabled,
+        alertStatus,
+        priority,
+        isMarkedInReorder,
+        reorderItemData: reorderMap.get(p.id) || null,
+        daysRemaining,
+        avgDailySales: Number(avgDailySales.toFixed(1)),
+        lastStockInDate: pInMovements[0]?.timestamp || null,
+        lastStockOutDate: pOutMovements[0]?.timestamp || null
+      };
+    });
+  },
+
+  // Summary counts for Low Stock Dashboard
+  getLowStockSummary: () => {
+    const alerts = kiranaInventoryService.getLowStockAlerts();
+
+    let totalLowStock = 0;
+    let totalOutOfStock = 0;
+    let productsNeedingReorder = 0;
+    let totalEstimatedReorderCost = 0;
+    let criticalCount = 0;
+    let highCount = 0;
+
+    alerts.forEach((item) => {
+      if (item.alertsEnabled) {
+        if (item.alertStatus === 'OUT_OF_STOCK') {
+          totalOutOfStock++;
+          criticalCount++;
+        } else if (item.alertStatus === 'LOW_STOCK') {
+          totalLowStock++;
+          highCount++;
+        }
+
+        if (item.alertStatus === 'OUT_OF_STOCK' || item.alertStatus === 'LOW_STOCK') {
+          productsNeedingReorder++;
+          totalEstimatedReorderCost += item.estimatedReorderCost;
+        }
+      }
+    });
+
+    return {
+      totalLowStock,
+      totalOutOfStock,
+      productsNeedingReorder,
+      totalEstimatedReorderCost,
+      criticalCount,
+      highCount,
+      totalCatalogued: alerts.length
+    };
+  },
+
+  // Update reorder parameters for a product
+  updateProductReorderSettings: (productId, settings) => {
+    const products = kiranaInventoryService.getProducts();
+    const idx = products.findIndex((p) => p.id === productId || String(p.id) === String(productId));
+    if (idx === -1) throw new Error(`Product ID ${productId} not found.`);
+
+    const minStock = Math.max(0, Number(settings.minStock) || 0);
+    const targetStock = Math.max(minStock, Number(settings.targetStock) || minStock * 2);
+    const alertsEnabled = settings.alertsEnabled !== undefined ? Boolean(settings.alertsEnabled) : true;
+    const preferredSupplier = settings.preferredSupplier ? settings.preferredSupplier.trim() : (products[idx].supplier || 'General Wholesaler');
+
+    const updated = {
+      ...products[idx],
+      minStock,
+      targetStock,
+      alertsEnabled,
+      preferredSupplier,
+      supplier: preferredSupplier,
+      updatedAt: new Date().toISOString()
+    };
+
+    products[idx] = updated;
+    safeStorage.setItem('klyro_kirana_products', JSON.stringify(products));
+
+    // Audit movement log for settings update
+    kiranaInventoryService.recordStockMovement({
+      productId: updated.id,
+      productName: updated.name,
+      movementType: 'MANUAL_ADJUSTMENT',
+      addedQty: 0,
+      deductedQty: 0,
+      balanceAfter: updated.stock,
+      notes: `Reorder thresholds updated: Min ${minStock}, Target ${targetStock}, Supplier: ${preferredSupplier}`,
+      user: 'Store Owner'
+    });
+
+    return updated;
+  },
+
+  // ── REORDER LIST MANAGEMENT ──────────────────────────────────────────
+
+  getReorderList: () => {
+    try {
+      const stored = safeStorage.getItem('klyro_kirana_reorder_list');
+      return stored ? JSON.parse(stored) : [];
+    } catch {
+      return [];
+    }
+  },
+
+  addToReorderList: (items) => {
+    const currentList = kiranaInventoryService.getReorderList();
+    const map = new Map(currentList.map((item) => [item.productId, item]));
+
+    const itemsToAdd = Array.isArray(items) ? items : [items];
+    itemsToAdd.forEach((item) => {
+      const product = kiranaInventoryService.getProductById(item.productId || item.id);
+      if (!product) return;
+
+      const suggestedQty = Math.max(
+        1,
+        Number(item.quantity) ||
+          Math.max(1, (Number(product.targetStock) || (Number(product.minStock) || 10) * 2) - (Number(product.stock) || 0))
+      );
+      const supplier = item.supplier || product.preferredSupplier || product.supplier || 'General Wholesaler';
+      const purchasePrice = Number(product.purchasePrice) || 0;
+
+      map.set(product.id, {
+        productId: product.id,
+        productName: product.name,
+        sku: product.sku,
+        unit: product.unitType || 'pcs',
+        quantity: suggestedQty,
+        purchasePrice,
+        estimatedCost: suggestedQty * purchasePrice,
+        supplier,
+        addedAt: new Date().toISOString(),
+        notes: item.notes || ''
+      });
+    });
+
+    const updated = Array.from(map.values());
+    safeStorage.setItem('klyro_kirana_reorder_list', JSON.stringify(updated));
+    return updated;
+  },
+
+  updateReorderListItem: (productId, updates) => {
+    const list = kiranaInventoryService.getReorderList();
+    const updated = list.map((item) => {
+      if (item.productId === productId || String(item.productId) === String(productId)) {
+        const qty = updates.quantity !== undefined ? Math.max(0.1, Number(updates.quantity)) : item.quantity;
+        const price = updates.purchasePrice !== undefined ? Number(updates.purchasePrice) : item.purchasePrice;
+        return {
+          ...item,
+          ...updates,
+          quantity: qty,
+          purchasePrice: price,
+          estimatedCost: qty * price
+        };
+      }
+      return item;
+    });
+    safeStorage.setItem('klyro_kirana_reorder_list', JSON.stringify(updated));
+    return updated;
+  },
+
+  removeFromReorderList: (productId) => {
+    const list = kiranaInventoryService.getReorderList();
+    const updated = list.filter((item) => item.productId !== productId && String(item.productId) !== String(productId));
+    safeStorage.setItem('klyro_kirana_reorder_list', JSON.stringify(updated));
+    return updated;
+  },
+
+  clearReorderList: () => {
+    safeStorage.setItem('klyro_kirana_reorder_list', JSON.stringify([]));
+    return [];
+  },
+
+  // Group reorder list by supplier with totals
+  getSupplierGroupedReorderList: () => {
+    const list = kiranaInventoryService.getReorderList();
+    const groups = {};
+
+    list.forEach((item) => {
+      const sup = item.supplier || 'Unassigned Supplier';
+      if (!groups[sup]) {
+        groups[sup] = {
+          supplierName: sup,
+          productsCount: 0,
+          totalSuggestedUnits: 0,
+          totalEstimatedCost: 0,
+          items: []
+        };
+      }
+      groups[sup].productsCount++;
+      groups[sup].totalSuggestedUnits += Number(item.quantity) || 0;
+      groups[sup].totalEstimatedCost += Number(item.estimatedCost) || 0;
+      groups[sup].items.push(item);
+    });
+
+    return Object.values(groups).sort((a, b) => b.totalEstimatedCost - a.totalEstimatedCost);
+  },
+
+  // Replenish stock when purchase / Stock In is completed from reorder list
+  replenishStockFromReorder: (reorderItems, purchaseDetails = {}) => {
+    const items = Array.isArray(reorderItems) ? reorderItems : [reorderItems];
+    const grnReference = purchaseDetails.invoiceNumber || `GRN-PO-${Date.now().toString().slice(-6)}`;
+    const supplier = purchaseDetails.supplier || 'FMCG Wholesaler';
+
+    const replenishedProducts = [];
+
+    items.forEach((item) => {
+      const product = kiranaInventoryService.getProductById(item.productId);
+      if (!product) return;
+
+      const receivedQty = Math.max(0, Number(item.quantity) || 0);
+      const prevStock = Number(product.stock) || 0;
+      const newStock = prevStock + receivedQty;
+
+      // Update authoritative stock in product catalog
+      kiranaInventoryService.updateProduct(product.id, {
+        stock: newStock,
+        purchasePrice: item.purchasePrice || product.purchasePrice
+      });
+
+      // Record Stock In purchase movement
+      kiranaInventoryService.recordStockMovement({
+        productId: product.id,
+        productName: product.name,
+        movementType: 'PURCHASE',
+        addedQty: receivedQty,
+        deductedQty: 0,
+        balanceAfter: newStock,
+        notes: `Stock In received from ${supplier}. Invoice/Ref: ${grnReference}`,
+        user: purchaseDetails.receivedBy || 'Store Owner'
+      });
+
+      // Resolve alert if stock is now healthy
+      if (newStock > (Number(product.minStock) || 10)) {
+        kiranaInventoryService.resolveAlertEvent(product.id, newStock, grnReference);
+      }
+
+      // Remove item from reorder list
+      kiranaInventoryService.removeFromReorderList(product.id);
+
+      replenishedProducts.push({
+        id: product.id,
+        name: product.name,
+        prevStock,
+        newStock,
+        receivedQty
+      });
+    });
+
+    return {
+      grnReference,
+      supplier,
+      replenishedProducts,
+      completedAt: new Date().toISOString()
     };
   }
 };

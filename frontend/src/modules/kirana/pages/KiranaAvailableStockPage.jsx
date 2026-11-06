@@ -495,7 +495,7 @@ export default function KiranaAvailableStockPage() {
             6. Available Stock (Active)
           </span>
           <Link
-            to="/kirana/products"
+            to="/kirana/low-stock"
             className="px-3 py-1.5 rounded-lg bg-white/10 hover:bg-white/20 text-white font-semibold transition-colors flex items-center gap-1.5"
           >
             <AlertTriangle className="w-3.5 h-3.5 text-amber-300" />
