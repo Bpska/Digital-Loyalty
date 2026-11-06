@@ -4,10 +4,10 @@ const safeStorage = {
   getItem: (key) => {
     try {
       if (typeof window !== 'undefined' && window.localStorage) {
-        return window.safeStorage.getItem(key);
+        return window.localStorage.getItem(key);
       }
       if (typeof localStorage !== 'undefined') {
-        return safeStorage.getItem(key);
+        return localStorage.getItem(key);
       }
     } catch {}
     return null;
@@ -15,9 +15,9 @@ const safeStorage = {
   setItem: (key, val) => {
     try {
       if (typeof window !== 'undefined' && window.localStorage) {
-        window.safeStorage.setItem(key, val);
+        window.localStorage.setItem(key, val);
       } else if (typeof localStorage !== 'undefined') {
-        safeStorage.setItem(key, val);
+        localStorage.setItem(key, val);
       }
     } catch {}
   }

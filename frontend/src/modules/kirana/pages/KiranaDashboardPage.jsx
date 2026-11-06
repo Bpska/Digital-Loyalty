@@ -42,11 +42,18 @@ import {
   ToggleLeft,
   ToggleRight,
   PackageMinus,
-  PackageCheck
+  PackageCheck,
+  PackageX,
+  ShoppingCart,
+  Bell,
+  AlertCircle,
+  ArrowUpRight,
+  RefreshCw
 } from 'lucide-react';
 import { useAuthStore } from '@/shared/store/authStore';
 import { getStoreSnapshot, LOW_STOCK_THRESHOLD } from '@/modules/dashboard/api/dashboardApi';
 import { useMockSessionStore } from '@/shared/store/mockSessionStore';
+import { kiranaInventoryService } from '../services/kiranaInventoryService';
 
 // Default 10 Kirana Categories requested by user with example products
 export const DEFAULT_KIRANA_CATEGORIES = [
@@ -143,6 +150,129 @@ export default function KiranaDashboardPage() {
     } catch {}
     return [];
   });
+
+  // Low Stock Alerts & Reorder Cart State (Centralized Kirana Inventory)
+  const [lowStockAlerts, setLowStockAlerts] = useState(() => kiranaInventoryService.getLowStockAlerts());
+  const [lowStockSummary, setLowStockSummary] = useState(() => kiranaInventoryService.getLowStockSummary());
+  const [lowStockCategoryFilter, setLowStockCategoryFilter] = useState('ALL'); // 'ALL' | 'CRITICAL' | 'LOW' | specific category name
+  const [lowStockSearch, setLowStockSearch] = useState('');
+  const [addedReorderIds, setAddedReorderIds] = useState(() => {
+    try {
+      const list = kiranaInventoryService.getReorderList();
+      return new Set(list.map((r) => r.productId));
+    } catch {
+      return new Set();
+    }
+  });
+
+  // Category Icon helper
+  const getCategoryIcon = (catName) => {
+    const match = DEFAULT_KIRANA_CATEGORIES.find((c) => c.name.toLowerCase() === (catName || '').toLowerCase());
+    return match?.icon || '📦';
+  };
+
+  // Sync low stock alerts across tabs and events
+  useEffect(() => {
+    const refreshAlerts = () => {
+      const alerts = kiranaInventoryService.getLowStockAlerts();
+      const summary = kiranaInventoryService.getLowStockSummary();
+      setLowStockAlerts(alerts);
+      setLowStockSummary(summary);
+      try {
+        const reorderList = kiranaInventoryService.getReorderList();
+        setAddedReorderIds(new Set(reorderList.map((r) => r.productId)));
+      } catch {}
+    };
+
+    refreshAlerts();
+
+    window.addEventListener('storage', refreshAlerts);
+    window.addEventListener('kirana_inventory_changed', refreshAlerts);
+    window.addEventListener('kirana_stock_out_added', refreshAlerts);
+    window.addEventListener('kirana_stock_updated', refreshAlerts);
+    window.addEventListener('kirana_reorder_changed', refreshAlerts);
+
+    return () => {
+      window.removeEventListener('storage', refreshAlerts);
+      window.removeEventListener('kirana_inventory_changed', refreshAlerts);
+      window.removeEventListener('kirana_stock_out_added', refreshAlerts);
+      window.removeEventListener('kirana_stock_updated', refreshAlerts);
+      window.removeEventListener('kirana_reorder_changed', refreshAlerts);
+    };
+  }, []);
+
+  // Quick 1-Click Add to Reorder Cart helper
+  const handleQuickAddReorder = (item) => {
+    const qty = item.suggestedReorderQty || Math.max(10, (item.minStock || 10) * 2);
+    kiranaInventoryService.addToReorderList({
+      productId: item.id,
+      quantity: qty,
+      purchasePrice: item.purchasePrice || 0,
+      preferredSupplier: item.preferredSupplier || 'Local Mandi / FMCG Distributor'
+    });
+    setAddedReorderIds((prev) => new Set(prev).add(item.id));
+    showToast(`Added "${item.name}" (+${qty} ${item.unit || 'units'}) to Reorder Cart!`);
+
+    window.dispatchEvent(new Event('kirana_reorder_changed'));
+    window.dispatchEvent(new Event('kirana_inventory_changed'));
+    window.dispatchEvent(new Event('storage'));
+
+    setLowStockAlerts(kiranaInventoryService.getLowStockAlerts());
+    setLowStockSummary(kiranaInventoryService.getLowStockSummary());
+  };
+
+  // Depleted Items (Out of Stock + Low Stock)
+  const criticalAndLowAlerts = useMemo(() => {
+    return lowStockAlerts.filter(
+      (a) => a.alertStatus === 'OUT_OF_STOCK' || a.alertStatus === 'LOW_STOCK'
+    );
+  }, [lowStockAlerts]);
+
+  // Unique categories of depleted items with counts
+  const depletedCategories = useMemo(() => {
+    const map = {};
+    criticalAndLowAlerts.forEach((item) => {
+      const cat = item.category || 'Other';
+      map[cat] = (map[cat] || 0) + 1;
+    });
+    return Object.entries(map).map(([name, count]) => ({
+      name,
+      count,
+      icon: getCategoryIcon(name)
+    }));
+  }, [criticalAndLowAlerts]);
+
+  // Filtered alert items for dashboard display
+  const displayedAlertItems = useMemo(() => {
+    return criticalAndLowAlerts.filter((item) => {
+      // Filter by Severity or Category
+      if (lowStockCategoryFilter === 'CRITICAL' && item.alertStatus !== 'OUT_OF_STOCK') return false;
+      if (lowStockCategoryFilter === 'LOW' && item.alertStatus !== 'LOW_STOCK') return false;
+      if (
+        lowStockCategoryFilter !== 'ALL' &&
+        lowStockCategoryFilter !== 'CRITICAL' &&
+        lowStockCategoryFilter !== 'LOW' &&
+        item.category !== lowStockCategoryFilter
+      ) {
+        return false;
+      }
+
+      // Filter by Search Query
+      if (lowStockSearch.trim()) {
+        const q = lowStockSearch.toLowerCase().trim();
+        const matchesName = (item.name || '').toLowerCase().includes(q);
+        const matchesBrand = (item.brand || '').toLowerCase().includes(q);
+        const matchesSku = (item.sku || '').toLowerCase().includes(q);
+        const matchesBarcode = (item.barcode || '').toLowerCase().includes(q);
+        const matchesCategory = (item.category || '').toLowerCase().includes(q);
+        if (!matchesName && !matchesBrand && !matchesSku && !matchesBarcode && !matchesCategory) {
+          return false;
+        }
+      }
+
+      return true;
+    });
+  }, [criticalAndLowAlerts, lowStockCategoryFilter, lowStockSearch]);
 
   // Show Toast helper
   const showToast = (msg) => {
@@ -361,7 +491,10 @@ export default function KiranaDashboardPage() {
     cashReceived: snap?.cash ?? 9200,
     upiAmount: snap?.upi ?? 9250,
     customerUdhaar: snap?.creditDue ?? 4980,
-    lowStockCount: snap?.lowStock?.length ?? 3,
+    lowStockCount: lowStockSummary.productsNeedingReorder || criticalAndLowAlerts.length,
+    outOfStockCount: lowStockSummary.totalOutOfStock || 0,
+    lowStockOnlyCount: lowStockSummary.totalLowStock || 0,
+    reorderCost: lowStockSummary.totalEstimatedReorderCost || 0,
     billCount: snap?.billCount ?? 42,
     totalProducts: (snap?.itemCount ?? 320) + customProducts.length,
     khataCustomersCount: snap?.creditCustomerCount ?? 4,
@@ -456,7 +589,7 @@ export default function KiranaDashboardPage() {
       subsections: [
         { label: 'Kirana Store Overview', path: '/kirana/dashboard', icon: LayoutDashboard },
         { label: 'Fast Barcode Terminal (F2)', path: '/pos/terminal', icon: ScanLine },
-        { label: 'Low Stock Restock Monitor', path: '/inventory/stock', icon: AlertTriangle },
+        { label: 'Low Stock Restock Monitor', path: '/kirana/low-stock', icon: AlertTriangle },
         { label: 'Daily Expense Ledger', path: '/settings/audit', icon: FileText }
       ],
       kpis: [
@@ -781,18 +914,24 @@ export default function KiranaDashboardPage() {
         </div>
 
         {/* Metric 5: Low Stock Items */}
-        <div className="bg-white rounded-2xl p-4 border border-slate-200/90 shadow-xs hover:border-rose-300 transition-all">
+        <div className="bg-white rounded-2xl p-4 border border-rose-200/90 shadow-xs hover:border-rose-400 transition-all bg-gradient-to-br from-rose-50/20 to-white">
           <div className="flex items-center justify-between text-slate-500 text-xs font-semibold uppercase tracking-wider">
             <span>Low Stock Items</span>
-            <AlertTriangle className="w-4 h-4 text-rose-600" />
+            <AlertTriangle className="w-4 h-4 text-rose-600 animate-pulse" />
           </div>
-          <div className="mt-2 text-2xl font-black text-rose-600">
-            {stats.lowStockCount} Items
+          <div className="mt-2 text-2xl font-black text-rose-600 flex items-baseline gap-1.5">
+            <span>{stats.lowStockCount} Items</span>
+            {stats.outOfStockCount > 0 && (
+              <span className="text-[10px] font-bold px-1.5 py-0.5 rounded-full bg-rose-100 text-rose-700">
+                {stats.outOfStockCount} OOS
+              </span>
+            )}
           </div>
           <div className="text-xs text-slate-500 mt-1 flex items-center justify-between">
             <span className="text-rose-600 font-medium">Restock Required</span>
-            <Link to="/inventory/stock" className="text-[11px] font-bold text-rose-600 hover:underline">
-              View
+            <Link to="/kirana/low-stock" className="text-[11px] font-bold text-rose-600 hover:text-rose-700 hover:underline flex items-center gap-0.5">
+              <span>View</span>
+              <ArrowRight className="w-3 h-3" />
             </Link>
           </div>
         </div>
@@ -818,6 +957,383 @@ export default function KiranaDashboardPage() {
           </div>
         </div>
       </div>
+
+      {/* ── DEDICATED LOW STOCK ALERTS SECTION (Live FMCG Stockout & Replenishment Monitor) ── */}
+      <section
+        id="kirana-low-stock-alert-section"
+        aria-label="Low Stock Alerts Section"
+        className="rounded-2xl border-2 border-rose-300 bg-gradient-to-br from-rose-50/80 via-amber-50/40 to-white p-5 md:p-6 shadow-sm relative overflow-hidden"
+      >
+        {/* Decorative Alert Accent */}
+        <div className="absolute -right-10 -top-10 w-44 h-44 bg-rose-500/10 rounded-full blur-2xl pointer-events-none" />
+
+        {/* 1. Header with Visual Alert Badges & Quick Action Link */}
+        <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4 pb-4 border-b border-rose-200/80 relative z-10">
+          <div>
+            <div className="flex items-center gap-2 flex-wrap mb-1.5">
+              <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-black tracking-wide bg-rose-600 text-white shadow-xs">
+                <span className="relative flex h-2 w-2">
+                  <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-white opacity-90" />
+                  <span className="relative inline-flex rounded-full h-2 w-2 bg-white" />
+                </span>
+                CRITICAL INVENTORY ALERT
+              </span>
+
+              {stats.outOfStockCount > 0 && (
+                <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-bold bg-rose-100 text-rose-800 border border-rose-300">
+                  <PackageX className="w-3.5 h-3.5 text-rose-600" />
+                  {stats.outOfStockCount} Out of Stock
+                </span>
+              )}
+
+              {stats.lowStockOnlyCount > 0 && (
+                <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-bold bg-amber-100 text-amber-800 border border-amber-300">
+                  <AlertTriangle className="w-3.5 h-3.5 text-amber-600" />
+                  {stats.lowStockOnlyCount} Low Stock
+                </span>
+              )}
+
+              <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-medium bg-slate-100 text-slate-700 border border-slate-200">
+                Est. Reorder Cost: <strong className="text-slate-900 font-bold ml-1">₹{stats.reorderCost.toLocaleString('en-IN')}</strong>
+              </span>
+            </div>
+
+            <h2 className="text-xl md:text-2xl font-black text-slate-900 tracking-tight flex items-center gap-2">
+              <AlertTriangle className="w-6 h-6 text-rose-600 stroke-[2.5]" />
+              <span>Low Stock Alerts</span>
+              <span className="text-xs font-normal text-rose-700 bg-rose-100/70 px-2 py-0.5 rounded-md border border-rose-200/60 font-sans">
+                {criticalAndLowAlerts.length} Products Need Restock
+              </span>
+            </h2>
+            <p className="text-xs md:text-sm text-slate-600 mt-1 max-w-3xl">
+              Real-time monitoring of shelf inventory below minimum safety thresholds. Products listed here require distributor purchase orders to prevent counter stockouts.
+            </p>
+          </div>
+
+          <div className="flex items-center gap-2.5 flex-wrap shrink-0">
+            <Link
+              to="/kirana/low-stock"
+              className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-rose-600 hover:bg-rose-700 text-white font-extrabold text-xs shadow-md shadow-rose-600/25 transition-all hover:scale-105 active:scale-95"
+            >
+              <ShoppingCart className="w-4 h-4" />
+              <span>Full Low Stock Manager & Reorder List</span>
+              <ArrowRight className="w-4 h-4" />
+            </Link>
+
+            <Link
+              to="/kirana/available-stock"
+              className="inline-flex items-center gap-1.5 px-3 py-2.5 rounded-xl bg-white hover:bg-slate-50 text-slate-700 font-bold text-xs border border-slate-200 transition-colors shadow-2xs"
+            >
+              <PackageCheck className="w-3.5 h-3.5 text-teal-600" />
+              <span>Available Stock</span>
+            </Link>
+          </div>
+        </div>
+
+        {/* 2. Category Breakdown & Interactive Filter Tabs */}
+        <div className="py-3.5 border-b border-rose-200/60 flex flex-col md:flex-row md:items-center justify-between gap-3">
+          <div className="flex items-center gap-1.5 flex-wrap">
+            <span className="text-[11px] font-extrabold uppercase text-slate-500 tracking-wider mr-1">
+              Filter by Category:
+            </span>
+
+            {/* All Depleted Items */}
+            <button
+              type="button"
+              onClick={() => setLowStockCategoryFilter('ALL')}
+              className={`px-3 py-1.5 rounded-xl text-xs font-bold transition-all flex items-center gap-1.5 ${
+                lowStockCategoryFilter === 'ALL'
+                  ? 'bg-slate-900 text-white shadow-xs'
+                  : 'bg-white text-slate-700 border border-slate-200 hover:bg-slate-50'
+              }`}
+            >
+              <span>All Depleted</span>
+              <span className={`px-1.5 py-0.2 rounded-full text-[10px] font-black ${
+                lowStockCategoryFilter === 'ALL' ? 'bg-white/20 text-white' : 'bg-slate-100 text-slate-700'
+              }`}>
+                {criticalAndLowAlerts.length}
+              </span>
+            </button>
+
+            {/* Filter: Out of Stock Only */}
+            <button
+              type="button"
+              onClick={() => setLowStockCategoryFilter('CRITICAL')}
+              className={`px-3 py-1.5 rounded-xl text-xs font-bold transition-all flex items-center gap-1.5 ${
+                lowStockCategoryFilter === 'CRITICAL'
+                  ? 'bg-rose-600 text-white shadow-xs'
+                  : 'bg-white text-rose-700 border border-rose-200 hover:bg-rose-50'
+              }`}
+            >
+              <PackageX className="w-3.5 h-3.5 text-rose-600" />
+              <span>Out of Stock</span>
+              <span className={`px-1.5 py-0.2 rounded-full text-[10px] font-black ${
+                lowStockCategoryFilter === 'CRITICAL' ? 'bg-white/20 text-white' : 'bg-rose-100 text-rose-800'
+              }`}>
+                {stats.outOfStockCount}
+              </span>
+            </button>
+
+            {/* Filter: Low Stock Only */}
+            <button
+              type="button"
+              onClick={() => setLowStockCategoryFilter('LOW')}
+              className={`px-3 py-1.5 rounded-xl text-xs font-bold transition-all flex items-center gap-1.5 ${
+                lowStockCategoryFilter === 'LOW'
+                  ? 'bg-amber-600 text-white shadow-xs'
+                  : 'bg-white text-amber-700 border border-amber-200 hover:bg-amber-50'
+              }`}
+            >
+              <AlertTriangle className="w-3.5 h-3.5 text-amber-600" />
+              <span>Low Stock</span>
+              <span className={`px-1.5 py-0.2 rounded-full text-[10px] font-black ${
+                lowStockCategoryFilter === 'LOW' ? 'bg-white/20 text-white' : 'bg-amber-100 text-amber-800'
+              }`}>
+                {stats.lowStockOnlyCount}
+              </span>
+            </button>
+
+            {/* Specific Categories with Low Stock Items */}
+            {depletedCategories.map((cat) => (
+              <button
+                key={cat.name}
+                type="button"
+                onClick={() => setLowStockCategoryFilter(cat.name)}
+                className={`px-3 py-1.5 rounded-xl text-xs font-bold transition-all flex items-center gap-1.5 ${
+                  lowStockCategoryFilter === cat.name
+                    ? 'bg-rose-700 text-white shadow-xs'
+                    : 'bg-white text-slate-800 border border-rose-200/90 hover:bg-rose-50/80 hover:border-rose-300'
+                }`}
+              >
+                <span>{cat.icon}</span>
+                <span>{cat.name}</span>
+                <span className={`px-1.5 py-0.2 rounded-full text-[10px] font-black ${
+                  lowStockCategoryFilter === cat.name ? 'bg-white/20 text-white' : 'bg-rose-100 text-rose-800'
+                }`}>
+                  {cat.count}
+                </span>
+              </button>
+            ))}
+          </div>
+
+          {/* Quick Search in Alert Section */}
+          <div className="relative min-w-[220px]">
+            <Search className="w-3.5 h-3.5 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
+            <input
+              type="text"
+              value={lowStockSearch}
+              onChange={(e) => setLowStockSearch(e.target.value)}
+              placeholder="Search low stock item..."
+              className="w-full pl-8 pr-7 py-1.5 rounded-xl bg-white border border-rose-200 text-xs text-slate-800 placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-rose-500/20 focus:border-rose-400 transition-all"
+            />
+            {lowStockSearch && (
+              <button
+                type="button"
+                onClick={() => setLowStockSearch('')}
+                className="absolute right-2.5 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600"
+              >
+                <X className="w-3.5 h-3.5" />
+              </button>
+            )}
+          </div>
+        </div>
+
+        {/* 3. Product Cards Grid (All Items in Low Stock / Out of Stock) */}
+        <div className="pt-4">
+          {displayedAlertItems.length > 0 ? (
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+              {displayedAlertItems.map((item) => {
+                const isOutOfStock = item.alertStatus === 'OUT_OF_STOCK' || Number(item.availableStock) <= 0;
+                const isInCart = addedReorderIds.has(item.id) || item.isMarkedInReorder;
+                const catIcon = getCategoryIcon(item.category);
+                const percentOfMin = item.minStock > 0 ? Math.min(100, Math.round((item.availableStock / item.minStock) * 100)) : 0;
+
+                return (
+                  <div
+                    key={item.id}
+                    className={`rounded-2xl border p-4 flex flex-col justify-between transition-all bg-white relative overflow-hidden group hover:shadow-lg ${
+                      isOutOfStock
+                        ? 'border-rose-300 ring-2 ring-rose-500/10 hover:border-rose-400'
+                        : 'border-amber-300 ring-2 ring-amber-500/10 hover:border-amber-400'
+                    }`}
+                  >
+                    {/* Top Status & Category Badges */}
+                    <div>
+                      <div className="flex items-center justify-between gap-1.5 mb-2.5">
+                        <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[10px] font-bold bg-slate-100 text-slate-700 border border-slate-200 truncate max-w-[65%]">
+                          <span>{catIcon}</span>
+                          <span className="truncate">{item.category}</span>
+                        </span>
+
+                        {isOutOfStock ? (
+                          <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-extrabold bg-rose-100 text-rose-800 border border-rose-300 animate-pulse">
+                            <span className="w-1.5 h-1.5 rounded-full bg-rose-600" />
+                            OUT OF STOCK
+                          </span>
+                        ) : (
+                          <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-extrabold bg-amber-100 text-amber-800 border border-amber-300">
+                            <span className="w-1.5 h-1.5 rounded-full bg-amber-600" />
+                            LOW STOCK
+                          </span>
+                        )}
+                      </div>
+
+                      {/* Product Image & Title */}
+                      <div className="flex items-start gap-3 mb-3">
+                        <div className="w-12 h-12 rounded-xl bg-slate-100 border border-slate-200 flex items-center justify-center shrink-0 overflow-hidden text-xl shadow-2xs">
+                          {item.image ? (
+                            <img
+                              src={item.image}
+                              alt={item.name}
+                              className="w-full h-full object-cover"
+                              onError={(e) => {
+                                e.target.style.display = 'none';
+                                e.target.parentElement.innerText = catIcon;
+                              }}
+                            />
+                          ) : (
+                            <span>{catIcon}</span>
+                          )}
+                        </div>
+
+                        <div className="min-w-0 flex-1">
+                          <h4 className="text-xs font-bold text-slate-900 group-hover:text-rose-600 transition-colors line-clamp-2 leading-snug">
+                            {item.name}
+                          </h4>
+                          <div className="flex items-center gap-1.5 mt-1 text-[10px] text-slate-500 flex-wrap">
+                            {item.brand && <span className="font-semibold text-slate-700">{item.brand}</span>}
+                            <span>•</span>
+                            <span className="font-mono">{item.sku || item.code || '-'}</span>
+                          </div>
+                          {item.packSize && (
+                            <div className="text-[10px] text-slate-400 mt-0.5">
+                              Pack: {item.packSize}
+                            </div>
+                          )}
+                        </div>
+                      </div>
+
+                      {/* Stock Level Progress Gauge */}
+                      <div className="bg-slate-50 rounded-xl p-2.5 border border-slate-100 mb-3">
+                        <div className="flex items-center justify-between text-[11px] mb-1 font-semibold">
+                          <span className="text-slate-500">Available Shelf Stock:</span>
+                          <span className={`font-black ${isOutOfStock ? 'text-rose-600' : 'text-amber-600'}`}>
+                            {item.availableStock} {item.unit || 'pcs'}
+                          </span>
+                        </div>
+
+                        <div className="w-full bg-slate-200 h-2 rounded-full overflow-hidden">
+                          <div
+                            className={`h-full rounded-full transition-all ${
+                              isOutOfStock ? 'bg-rose-600 w-0' : 'bg-amber-500'
+                            }`}
+                            style={{ width: `${percentOfMin}%` }}
+                          />
+                        </div>
+
+                        <div className="flex items-center justify-between text-[10px] text-slate-400 mt-1">
+                          <span>Min Safety: {item.minStock} {item.unit || 'pcs'}</span>
+                          <span>{percentOfMin}% of safety limit</span>
+                        </div>
+                      </div>
+
+                      {/* Suggested Reorder Details */}
+                      <div className="text-[11px] bg-rose-50/50 rounded-xl p-2.5 border border-rose-100/80 mb-3 space-y-1">
+                        <div className="flex items-center justify-between">
+                          <span className="text-slate-600 font-medium">Suggested Reorder:</span>
+                          <span className="font-bold text-slate-900">
+                            +{item.suggestedReorderQty || 10} {item.unit || 'pcs'}
+                          </span>
+                        </div>
+                        <div className="flex items-center justify-between">
+                          <span className="text-slate-600 font-medium">Estimated Purchase:</span>
+                          <span className="font-bold text-emerald-700">
+                            ₹{(item.estimatedReorderCost || (item.suggestedReorderQty * item.purchasePrice) || 0).toLocaleString('en-IN')}
+                          </span>
+                        </div>
+                        {item.preferredSupplier && (
+                          <div className="flex items-center justify-between pt-1 border-t border-rose-100 text-[10px]">
+                            <span className="text-slate-500">Supplier:</span>
+                            <span className="font-semibold text-slate-700 truncate max-w-[130px]">
+                              {item.preferredSupplier}
+                            </span>
+                          </div>
+                        )}
+                      </div>
+                    </div>
+
+                    {/* Quick Reorder Action Buttons */}
+                    <div className="flex items-center gap-1.5 pt-1">
+                      <button
+                        type="button"
+                        onClick={() => handleQuickAddReorder(item)}
+                        className={`flex-1 py-2 px-2.5 rounded-xl text-xs font-bold flex items-center justify-center gap-1.5 transition-all shadow-xs active:scale-95 ${
+                          isInCart
+                            ? 'bg-emerald-100 text-emerald-800 border border-emerald-300 hover:bg-emerald-200'
+                            : 'bg-rose-600 hover:bg-rose-700 text-white shadow-rose-600/20'
+                        }`}
+                      >
+                        {isInCart ? (
+                          <>
+                            <CheckCircle2 className="w-3.5 h-3.5 text-emerald-700" />
+                            <span>In Cart</span>
+                          </>
+                        ) : (
+                          <>
+                            <ShoppingCart className="w-3.5 h-3.5" />
+                            <span>+ Reorder</span>
+                          </>
+                        )}
+                      </button>
+
+                      <Link
+                        to="/kirana/low-stock"
+                        title="View Full Item Details & Reorder History"
+                        className="p-2 rounded-xl border border-slate-200 text-slate-600 hover:bg-slate-100 hover:text-slate-900 transition-colors"
+                      >
+                        <ChevronRight className="w-4 h-4" />
+                      </Link>
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
+          ) : criticalAndLowAlerts.length > 0 ? (
+            /* No search or category match fallback */
+            <div className="bg-white rounded-2xl p-8 text-center border border-slate-200 text-slate-600">
+              <AlertCircle className="w-8 h-8 text-amber-500 mx-auto mb-2" />
+              <p className="font-bold text-slate-800">No depleted items found for "{lowStockCategoryFilter !== 'ALL' ? lowStockCategoryFilter : lowStockSearch}"</p>
+              <p className="text-xs text-slate-500 mt-1">There are {criticalAndLowAlerts.length} total depleted items in other categories.</p>
+              <button
+                type="button"
+                onClick={() => {
+                  setLowStockCategoryFilter('ALL');
+                  setLowStockSearch('');
+                }}
+                className="mt-3 px-3.5 py-1.5 bg-slate-900 text-white text-xs font-bold rounded-xl hover:bg-slate-800 transition-colors"
+              >
+                Reset Filter
+              </button>
+            </div>
+          ) : (
+            /* 100% Healthy Stock State */
+            <div className="bg-emerald-50 rounded-2xl p-6 text-center border border-emerald-200 flex flex-col items-center justify-center">
+              <CheckCircle2 className="w-10 h-10 text-emerald-600 mb-2" />
+              <h3 className="text-base font-bold text-emerald-950">All Kirana Products Well-Stocked</h3>
+              <p className="text-xs text-emerald-700 mt-1 max-w-md">
+                Every catalogued FMCG product is currently above minimum safety threshold limits. No immediate restock order required.
+              </p>
+              <Link
+                to="/kirana/available-stock"
+                className="mt-3 inline-flex items-center gap-1.5 px-4 py-2 bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold rounded-xl transition-all shadow-xs"
+              >
+                <span>Audit Available Stock</span>
+                <ArrowRight className="w-3.5 h-3.5" />
+              </Link>
+            </div>
+          )}
+        </div>
+      </section>
 
       {/* ── 6 Main Sections of Kirana Panel (Section 3 Product & Stocks has ONLY the "Category" subsection) ── */}
       <div>
