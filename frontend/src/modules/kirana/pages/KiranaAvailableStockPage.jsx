@@ -5,7 +5,6 @@ import {
   Plus,
   Search,
   Filter,
-  ArrowUpDown,
   Eye,
   RefreshCw,
   PackageCheck,
@@ -20,30 +19,18 @@ import {
   Barcode,
   TrendingUp,
   Tag,
-  DollarSign,
   Calendar,
   Truck,
-  History,
   AlertCircle,
   AlertTriangle,
   X,
-  Save,
-  Check,
   PackagePlus,
   PackageMinus,
-  ArrowRight,
-  FileText,
-  Clock,
-  ShoppingBag,
-  Store,
   Sliders,
   CheckCircle2,
-  XCircle,
-  HelpCircle,
   IndianRupee,
-  ShieldAlert,
-  Archive,
-  Info
+  ShieldCheck,
+  Check
 } from 'lucide-react';
 import { kiranaInventoryService } from '../services/kiranaInventoryService';
 
@@ -375,20 +362,20 @@ export default function KiranaAvailableStockPage() {
   };
 
   return (
-    <div className="min-h-screen bg-slate-900 text-slate-100 p-4 sm:p-6 lg:p-8 space-y-6">
+    <div className="space-y-6 pb-24 font-sans text-slate-800">
       {/* Toast Notification */}
       {toastMessage && (
         <div
-          className={`fixed top-5 right-5 z-50 flex items-center gap-3 px-4 py-3 rounded-xl border shadow-xl text-sm font-semibold transition-all ${
+          className={`fixed top-20 right-8 z-50 flex items-center gap-2.5 px-4 py-3 rounded-xl border shadow-xl text-sm font-semibold transition-all ${
             toastMessage.type === 'success'
-              ? 'bg-emerald-950/90 border-emerald-500/40 text-emerald-200 shadow-emerald-950/50'
-              : 'bg-red-950/90 border-red-500/40 text-red-200 shadow-red-950/50'
+              ? 'bg-emerald-950 text-emerald-100 border-emerald-500/40 shadow-emerald-950/20'
+              : 'bg-rose-950 text-rose-100 border-rose-500/40 shadow-rose-950/20'
           }`}
         >
           {toastMessage.type === 'success' ? (
-            <CheckCircle2 className="w-5 h-5 text-emerald-400" />
+            <CheckCircle2 className="w-5 h-5 text-emerald-400 shrink-0" />
           ) : (
-            <AlertCircle className="w-5 h-5 text-red-400" />
+            <AlertCircle className="w-5 h-5 text-rose-400 shrink-0" />
           )}
           <span>{toastMessage.text}</span>
           <button onClick={() => setToastMessage(null)} className="ml-2 hover:opacity-75">
@@ -397,92 +384,146 @@ export default function KiranaAvailableStockPage() {
         </div>
       )}
 
-      {/* Header & Breadcrumb */}
-      <div className="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4 border-b border-slate-800 pb-5">
-        <div>
-          <div className="flex items-center gap-2 text-xs font-semibold text-emerald-400 uppercase tracking-wider mb-1">
-            <Boxes className="w-4 h-4" />
-            <span>Products & Stock</span>
-            <span>/</span>
-            <span className="text-slate-400">Subsection 6</span>
+      {/* ── TOP HEADER BANNER (Consistent with Section 3 styling) ── */}
+      <div className="rounded-3xl bg-linear-to-r from-teal-600 via-teal-700 to-slate-900 p-6 sm:p-8 text-white shadow-xl relative overflow-hidden">
+        <div className="absolute top-0 right-0 -mt-6 -mr-6 w-52 h-52 bg-white/10 rounded-full blur-2xl pointer-events-none" />
+        <div className="relative z-10 flex flex-col lg:flex-row lg:items-center justify-between gap-6">
+          <div className="space-y-2">
+            <div className="flex flex-wrap items-center gap-2">
+              <span className="rounded-lg bg-teal-300 text-slate-950 px-2.5 py-0.5 text-xs font-black uppercase tracking-wider">
+                Kirana Products & Stock
+              </span>
+              <span className="text-teal-100 text-xs font-semibold">Subsection 6: Available Stock</span>
+              <span className="text-teal-200/80 text-xs">• Live Usable Inventory</span>
+            </div>
+            <h1 className="text-2xl sm:text-3xl font-black tracking-tight flex items-center gap-3">
+              <PackageCheck className="h-8 w-8 text-teal-300 shrink-0" />
+              <span>Available Stock Management</span>
+            </h1>
+            <p className="text-teal-100/90 text-xs sm:text-sm max-w-3xl font-medium leading-relaxed">
+              Centralized inventory monitoring for real-time stock balances, FMCG pack sizes, reorder triggers, physical audits, and accurate cost valuations.
+            </p>
           </div>
-          <h1 className="text-2xl sm:text-3xl font-extrabold text-white tracking-tight flex items-center gap-2">
-            Available Stock Management
-          </h1>
-          <p className="text-xs sm:text-sm text-slate-400 mt-1 max-w-2xl leading-relaxed">
-            Centralized inventory monitoring for real-time stock balances, FMCG pack sizes, reorder triggers, and accurate cost valuations.
-          </p>
+
+          {/* Quick Header Actions */}
+          <div className="flex flex-wrap items-center gap-2.5">
+            <button
+              onClick={loadData}
+              title="Refresh inventory"
+              className="inline-flex items-center gap-1.5 px-3.5 py-2.5 rounded-xl bg-white/15 hover:bg-white/25 border border-white/20 text-xs font-bold text-white transition backdrop-blur-xs"
+            >
+              <RefreshCw className={`w-3.5 h-3.5 ${isLoading ? 'animate-spin text-teal-200' : ''}`} />
+              <span>Refresh</span>
+            </button>
+
+            <button
+              onClick={handleExportCSV}
+              title="Download CSV"
+              className="inline-flex items-center gap-1.5 px-3.5 py-2.5 rounded-xl bg-white/15 hover:bg-white/25 border border-white/20 text-xs font-bold text-white transition backdrop-blur-xs"
+            >
+              <FileSpreadsheet className="w-3.5 h-3.5 text-teal-200" />
+              <span>Export CSV</span>
+            </button>
+
+            <button
+              onClick={handlePrintStockSheet}
+              title="Print Stock Take Sheet"
+              className="inline-flex items-center gap-1.5 px-3.5 py-2.5 rounded-xl bg-white/15 hover:bg-white/25 border border-white/20 text-xs font-bold text-white transition backdrop-blur-xs"
+            >
+              <Printer className="w-3.5 h-3.5 text-teal-200" />
+              <span>Print Sheet</span>
+            </button>
+
+            <Link
+              to="/kirana/stock-out"
+              className="inline-flex items-center gap-1.5 px-3.5 py-2.5 rounded-xl bg-rose-500/20 hover:bg-rose-500/30 border border-rose-300/40 text-rose-100 text-xs font-bold transition backdrop-blur-xs"
+            >
+              <PackageMinus className="w-3.5 h-3.5 text-rose-300" />
+              <span>Stock Out</span>
+            </Link>
+
+            <Link
+              to="/kirana/items/new"
+              className="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-xl bg-teal-300 hover:bg-teal-200 text-slate-950 text-xs font-black shadow-md hover:scale-105 active:scale-95 transition"
+            >
+              <Plus className="w-4 h-4 stroke-[3]" />
+              <span>+ Add Item</span>
+            </Link>
+          </div>
         </div>
 
-        {/* Quick Actions Header Toolbar */}
-        <div className="flex flex-wrap items-center gap-2.5">
-          <button
-            onClick={loadData}
-            title="Refresh inventory"
-            className="flex items-center gap-1.5 px-3 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-700 text-xs font-medium text-slate-200 transition"
-          >
-            <RefreshCw className={`w-3.5 h-3.5 ${isLoading ? 'animate-spin text-emerald-400' : ''}`} />
-            <span>Refresh</span>
-          </button>
-
-          <button
-            onClick={handleExportCSV}
-            title="Download CSV"
-            className="flex items-center gap-1.5 px-3 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-700 text-xs font-medium text-slate-200 transition"
-          >
-            <FileSpreadsheet className="w-3.5 h-3.5 text-emerald-400" />
-            <span>Export CSV</span>
-          </button>
-
-          <button
-            onClick={handlePrintStockSheet}
-            title="Print Stock Take Sheet"
-            className="flex items-center gap-1.5 px-3 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-700 text-xs font-medium text-slate-200 transition"
-          >
-            <Printer className="w-3.5 h-3.5 text-blue-400" />
-            <span>Print Sheet</span>
-          </button>
-
+        {/* ── Subsections Navigation Strip ── */}
+        <div className="mt-6 pt-4 border-t border-white/15 flex flex-wrap items-center gap-2 text-xs">
+          <span className="text-teal-200 font-bold mr-1">Subsections:</span>
           <Link
-            to="/kirana/stock-out"
-            className="flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-amber-600/20 hover:bg-amber-600/30 border border-amber-500/30 text-amber-300 text-xs font-semibold transition"
+            to="/kirana/categories"
+            className="px-3 py-1.5 rounded-lg bg-white/10 hover:bg-white/20 text-white font-semibold transition-colors flex items-center gap-1.5"
           >
-            <PackageMinus className="w-3.5 h-3.5 text-amber-400" />
-            <span>Stock Out</span>
+            <Layers className="w-3.5 h-3.5 text-amber-300" />
+            1. Add Category
           </Link>
-
           <Link
             to="/kirana/items/new"
-            className="flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-semibold shadow-lg shadow-emerald-950/40 transition"
+            className="px-3 py-1.5 rounded-lg bg-white/10 hover:bg-white/20 text-white font-semibold transition-colors flex items-center gap-1.5"
           >
-            <Plus className="w-3.5 h-3.5" />
-            <span>Add Item</span>
+            <PackagePlus className="w-3.5 h-3.5 text-emerald-300" />
+            2. Add Product
+          </Link>
+          <Link
+            to="/kirana/products"
+            className="px-3 py-1.5 rounded-lg bg-white/10 hover:bg-white/20 text-white font-semibold transition-colors flex items-center gap-1.5"
+          >
+            <Boxes className="w-3.5 h-3.5 text-indigo-300" />
+            3. All Products
+          </Link>
+          <Link
+            to="/kirana/stock-in"
+            className="px-3 py-1.5 rounded-lg bg-white/10 hover:bg-white/20 text-white font-semibold transition-colors flex items-center gap-1.5"
+          >
+            <Truck className="w-3.5 h-3.5 text-blue-300" />
+            4. Stock In (Purchase)
+          </Link>
+          <Link
+            to="/kirana/stock-out"
+            className="px-3 py-1.5 rounded-lg bg-white/10 hover:bg-white/20 text-white font-semibold transition-colors flex items-center gap-1.5"
+          >
+            <PackageMinus className="w-3.5 h-3.5 text-rose-300" />
+            5. Stock Out
+          </Link>
+          <span className="px-3 py-1.5 rounded-lg bg-teal-300 text-slate-950 font-black shadow-xs flex items-center gap-1.5">
+            <PackageCheck className="w-3.5 h-3.5" />
+            6. Available Stock (Active)
+          </span>
+          <Link
+            to="/kirana/products"
+            className="px-3 py-1.5 rounded-lg bg-white/10 hover:bg-white/20 text-white font-semibold transition-colors flex items-center gap-1.5"
+          >
+            <AlertTriangle className="w-3.5 h-3.5 text-amber-300" />
+            7. Low Stock Alerts
           </Link>
         </div>
       </div>
 
-      {/* Timeframe Filter Bar & Summary Cards */}
-      <div className="space-y-4">
-        <div className="flex items-center justify-between">
-          <div className="flex items-center gap-2">
-            <Calendar className="w-4 h-4 text-emerald-400" />
-            <span className="text-xs font-bold text-slate-300 uppercase tracking-wide">Reporting Timeframe:</span>
-          </div>
-
-          <div className="inline-flex p-1 bg-slate-950 border border-slate-800 rounded-xl">
+      {/* ── REPORTING TIMEFRAME BAR (Light Card) ── */}
+      <div className="flex flex-wrap items-center justify-between gap-3 bg-white p-3.5 rounded-2xl border border-slate-200 shadow-xs">
+        <div className="flex items-center gap-2">
+          <Calendar className="w-4 h-4 text-slate-500" />
+          <span className="text-xs font-bold text-slate-700">Reporting Timeframe:</span>
+          <div className="flex items-center gap-1.5 ml-1">
             {[
               { id: 'ALL', label: 'All Time / Live' },
-              { id: 'TODAY', label: 'Today' },
+              { id: 'TODAY', label: "Today's Summary" },
               { id: 'THIS_WEEK', label: 'This Week' },
               { id: 'THIS_MONTH', label: 'This Month' }
             ].map((tf) => (
               <button
                 key={tf.id}
+                type="button"
                 onClick={() => setTimeframe(tf.id)}
-                className={`px-3 py-1 rounded-lg text-xs font-semibold transition ${
+                className={`px-3 py-1 rounded-xl text-xs font-bold transition-all ${
                   timeframe === tf.id
-                    ? 'bg-emerald-600 text-white shadow-sm'
-                    : 'text-slate-400 hover:text-slate-200 hover:bg-slate-900'
+                    ? 'bg-teal-600 text-white shadow-xs'
+                    : 'bg-slate-100 text-slate-600 hover:bg-slate-200'
                 }`}
               >
                 {tf.label}
@@ -491,100 +532,114 @@ export default function KiranaAvailableStockPage() {
           </div>
         </div>
 
-        {/* 7 Summary KPI Cards */}
-        <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-7 gap-3">
-          {/* Card 1: Total Products */}
-          <div className="p-3.5 rounded-2xl bg-slate-950/70 border border-slate-800/80 hover:border-slate-700 transition">
-            <div className="flex items-center justify-between mb-1.5">
-              <span className="text-[11px] font-semibold text-slate-400">Total Products</span>
-              <Boxes className="w-4 h-4 text-slate-400" />
-            </div>
-            <div className="text-xl font-extrabold text-white">{summary.totalProducts}</div>
-            <div className="text-[10px] text-slate-500 mt-0.5">Catalogued SKUs</div>
-          </div>
+        <div className="text-xs text-slate-500 font-semibold">
+          Valuation basis: <span className="font-bold text-slate-800">Unit Purchase Cost (FIFO / Actual)</span>
+        </div>
+      </div>
 
-          {/* Card 2: Total Units */}
-          <div className="p-3.5 rounded-2xl bg-slate-950/70 border border-slate-800/80 hover:border-slate-700 transition">
-            <div className="flex items-center justify-between mb-1.5">
-              <span className="text-[11px] font-semibold text-slate-400">Available Units</span>
-              <PackageCheck className="w-4 h-4 text-emerald-400" />
+      {/* ── 7 SUMMARY KPI CARDS (Light Theme) ── */}
+      <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-7 gap-3.5">
+        {/* Card 1: Total Products */}
+        <div className="rounded-2xl border border-slate-200 bg-white p-4 shadow-xs hover:border-slate-300 transition-all">
+          <div className="flex items-center justify-between">
+            <span className="text-[11px] font-bold text-slate-500 uppercase tracking-wider">Total Products</span>
+            <div className="p-2 rounded-xl bg-slate-100 text-slate-700">
+              <Boxes className="w-4 h-4" />
             </div>
-            <div className="text-xl font-extrabold text-emerald-400">{summary.totalAvailableUnits}</div>
-            <div className="text-[10px] text-slate-500 mt-0.5">Total stock pieces/kgs</div>
           </div>
+          <div className="mt-2 text-2xl font-black text-slate-900">{summary.totalProducts}</div>
+          <div className="mt-1 text-[11px] font-semibold text-slate-500">Catalogued SKUs</div>
+        </div>
 
-          {/* Card 3: In Stock */}
-          <div className="p-3.5 rounded-2xl bg-slate-950/70 border border-slate-800/80 hover:border-slate-700 transition">
-            <div className="flex items-center justify-between mb-1.5">
-              <span className="text-[11px] font-semibold text-slate-400">In Stock</span>
-              <CheckCircle2 className="w-4 h-4 text-emerald-400" />
+        {/* Card 2: Total Units */}
+        <div className="rounded-2xl border border-slate-200 bg-white p-4 shadow-xs hover:border-teal-300 transition-all">
+          <div className="flex items-center justify-between">
+            <span className="text-[11px] font-bold text-slate-500 uppercase tracking-wider">Available Units</span>
+            <div className="p-2 rounded-xl bg-teal-50 text-teal-700">
+              <PackageCheck className="w-4 h-4" />
             </div>
-            <div className="text-xl font-extrabold text-white">{summary.inStockProducts}</div>
-            <div className="text-[10px] text-emerald-400/80 mt-0.5">Healthy inventory</div>
           </div>
+          <div className="mt-2 text-2xl font-black text-teal-700">{summary.totalAvailableUnits}</div>
+          <div className="mt-1 text-[11px] font-semibold text-slate-500">Total stock units</div>
+        </div>
 
-          {/* Card 4: Low Stock */}
-          <div
-            onClick={() => setSelectedStockStatus('LOW_STOCK')}
-            className="p-3.5 rounded-2xl bg-slate-950/70 border border-amber-500/20 hover:border-amber-500/40 transition cursor-pointer group"
-          >
-            <div className="flex items-center justify-between mb-1.5">
-              <span className="text-[11px] font-semibold text-amber-300">Low Stock</span>
-              <AlertTriangle className="w-4 h-4 text-amber-400" />
+        {/* Card 3: In Stock */}
+        <div className="rounded-2xl border border-slate-200 bg-white p-4 shadow-xs hover:border-emerald-300 transition-all">
+          <div className="flex items-center justify-between">
+            <span className="text-[11px] font-bold text-slate-500 uppercase tracking-wider">In Stock</span>
+            <div className="p-2 rounded-xl bg-emerald-50 text-emerald-700">
+              <CheckCircle2 className="w-4 h-4" />
             </div>
-            <div className="text-xl font-extrabold text-amber-400 group-hover:scale-105 transition transform">
-              {summary.lowStockProducts}
-            </div>
-            <div className="text-[10px] text-amber-400/80 mt-0.5">Below reorder limit</div>
           </div>
+          <div className="mt-2 text-2xl font-black text-emerald-700">{summary.inStockProducts}</div>
+          <div className="mt-1 text-[11px] font-semibold text-emerald-600">Healthy items</div>
+        </div>
 
-          {/* Card 5: Out of Stock */}
-          <div
-            onClick={() => setSelectedStockStatus('OUT_OF_STOCK')}
-            className="p-3.5 rounded-2xl bg-slate-950/70 border border-red-500/20 hover:border-red-500/40 transition cursor-pointer group"
-          >
-            <div className="flex items-center justify-between mb-1.5">
-              <span className="text-[11px] font-semibold text-red-300">Out of Stock</span>
-              <PackageX className="w-4 h-4 text-red-400" />
+        {/* Card 4: Low Stock */}
+        <div
+          onClick={() => setSelectedStockStatus('LOW_STOCK')}
+          className="rounded-2xl border border-amber-200 bg-white p-4 shadow-xs hover:border-amber-400 transition-all cursor-pointer group"
+        >
+          <div className="flex items-center justify-between">
+            <span className="text-[11px] font-bold text-amber-700 uppercase tracking-wider">Low Stock</span>
+            <div className="p-2 rounded-xl bg-amber-50 text-amber-600 group-hover:scale-110 transition-transform">
+              <AlertTriangle className="w-4 h-4" />
             </div>
-            <div className="text-xl font-extrabold text-red-400 group-hover:scale-105 transition transform">
-              {summary.outOfStockProducts}
-            </div>
-            <div className="text-[10px] text-red-400/80 mt-0.5">0 units available</div>
           </div>
+          <div className="mt-2 text-2xl font-black text-amber-600">{summary.lowStockProducts}</div>
+          <div className="mt-1 text-[11px] font-semibold text-amber-700">Below threshold</div>
+        </div>
 
-          {/* Card 6: Inventory Cost Value */}
-          <div className="p-3.5 rounded-2xl bg-slate-950/70 border border-emerald-500/20 hover:border-emerald-500/40 transition">
-            <div className="flex items-center justify-between mb-1.5">
-              <span className="text-[11px] font-semibold text-emerald-300">Total Cost Value</span>
-              <IndianRupee className="w-4 h-4 text-emerald-400" />
+        {/* Card 5: Out of Stock */}
+        <div
+          onClick={() => setSelectedStockStatus('OUT_OF_STOCK')}
+          className="rounded-2xl border border-rose-200 bg-white p-4 shadow-xs hover:border-rose-400 transition-all cursor-pointer group"
+        >
+          <div className="flex items-center justify-between">
+            <span className="text-[11px] font-bold text-rose-700 uppercase tracking-wider">Out of Stock</span>
+            <div className="p-2 rounded-xl bg-rose-50 text-rose-600 group-hover:scale-110 transition-transform">
+              <PackageX className="w-4 h-4" />
             </div>
-            <div className="text-lg sm:text-xl font-extrabold text-white">
-              ₹{summary.totalInventoryCostValue.toLocaleString('en-IN')}
-            </div>
-            <div className="text-[10px] text-slate-500 mt-0.5">At purchase cost</div>
           </div>
+          <div className="mt-2 text-2xl font-black text-rose-600">{summary.outOfStockProducts}</div>
+          <div className="mt-1 text-[11px] font-semibold text-rose-700">0 units left</div>
+        </div>
 
-          {/* Card 7: Est. Selling Value & Potential Margin */}
-          <div className="p-3.5 rounded-2xl bg-slate-950/70 border border-blue-500/20 hover:border-blue-500/40 transition">
-            <div className="flex items-center justify-between mb-1.5">
-              <span className="text-[11px] font-semibold text-blue-300">Est. Selling Value</span>
-              <TrendingUp className="w-4 h-4 text-blue-400" />
+        {/* Card 6: Inventory Cost Value */}
+        <div className="rounded-2xl border border-slate-200 bg-white p-4 shadow-xs hover:border-slate-300 transition-all">
+          <div className="flex items-center justify-between">
+            <span className="text-[11px] font-bold text-slate-500 uppercase tracking-wider">Total Cost Value</span>
+            <div className="p-2 rounded-xl bg-slate-100 text-slate-700">
+              <IndianRupee className="w-4 h-4" />
             </div>
-            <div className="text-lg sm:text-xl font-extrabold text-blue-300">
-              ₹{summary.totalSellingValue.toLocaleString('en-IN')}
+          </div>
+          <div className="mt-2 text-xl font-black text-slate-900">
+            ₹{summary.totalInventoryCostValue.toLocaleString('en-IN')}
+          </div>
+          <div className="mt-1 text-[11px] font-semibold text-slate-500">At purchase cost</div>
+        </div>
+
+        {/* Card 7: Est. Selling Value & Margin */}
+        <div className="rounded-2xl border border-teal-200 bg-white p-4 shadow-xs hover:border-teal-400 transition-all">
+          <div className="flex items-center justify-between">
+            <span className="text-[11px] font-bold text-teal-800 uppercase tracking-wider">Est. Selling Value</span>
+            <div className="p-2 rounded-xl bg-teal-50 text-teal-700">
+              <TrendingUp className="w-4 h-4" />
             </div>
-            <div className="text-[10px] text-emerald-400 font-semibold mt-0.5">
-              +₹{summary.totalPotentialMargin.toLocaleString('en-IN')} ({summary.overallMarginPercent}% Margin)
-            </div>
+          </div>
+          <div className="mt-2 text-xl font-black text-teal-700">
+            ₹{summary.totalSellingValue.toLocaleString('en-IN')}
+          </div>
+          <div className="mt-1 text-[11px] font-bold text-emerald-600">
+            +₹{summary.totalPotentialMargin.toLocaleString('en-IN')} ({summary.overallMarginPercent}% Margin)
           </div>
         </div>
       </div>
 
-      {/* Main Filter & Search Control Bar */}
-      <div className="bg-slate-950/80 border border-slate-800 rounded-2xl p-4 space-y-3">
+      {/* ── FILTER & SEARCH BAR (Light Theme) ── */}
+      <div className="bg-white border border-slate-200 rounded-2xl p-4 space-y-3 shadow-xs">
         <div className="flex flex-col md:flex-row md:items-center justify-between gap-3">
-          {/* Search Box */}
+          {/* Search Input */}
           <div className="relative flex-1">
             <Search className="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2" />
             <input
@@ -595,26 +650,26 @@ export default function KiranaAvailableStockPage() {
                 setCurrentPage(1);
               }}
               placeholder="Search by Product Name, SKU, Barcode, Brand..."
-              className="w-full pl-10 pr-9 py-2 rounded-xl bg-slate-900 border border-slate-700 text-xs sm:text-sm text-white placeholder-slate-500 focus:outline-none focus:border-emerald-500 transition"
+              className="w-full pl-10 pr-9 py-2 rounded-xl bg-slate-50 border border-slate-200 text-xs sm:text-sm text-slate-800 placeholder-slate-400 focus:outline-none focus:border-teal-500 focus:bg-white transition"
             />
             {searchQuery && (
               <button
                 onClick={() => setSearchQuery('')}
-                className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-white"
+                className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600"
               >
                 <X className="w-4 h-4" />
               </button>
             )}
           </div>
 
-          {/* Stock Status Pills */}
+          {/* Stock Status Filter Pills */}
           <div className="flex items-center gap-1.5 overflow-x-auto pb-1 md:pb-0">
             {[
-              { id: 'ALL', label: 'All' },
-              { id: 'IN_STOCK', label: 'In Stock', count: summary.inStockProducts, color: 'text-emerald-400' },
-              { id: 'LOW_STOCK', label: 'Low Stock', count: summary.lowStockProducts, color: 'text-amber-400' },
-              { id: 'OUT_OF_STOCK', label: 'Out of Stock', count: summary.outOfStockProducts, color: 'text-red-400' },
-              { id: 'INACTIVE', label: 'Inactive', count: summary.inactiveProducts, color: 'text-slate-400' }
+              { id: 'ALL', label: 'All Products' },
+              { id: 'IN_STOCK', label: 'In Stock', count: summary.inStockProducts, color: 'text-emerald-700 bg-emerald-50' },
+              { id: 'LOW_STOCK', label: 'Low Stock', count: summary.lowStockProducts, color: 'text-amber-700 bg-amber-50' },
+              { id: 'OUT_OF_STOCK', label: 'Out of Stock', count: summary.outOfStockProducts, color: 'text-rose-700 bg-rose-50' },
+              { id: 'INACTIVE', label: 'Inactive', count: summary.inactiveProducts, color: 'text-slate-600 bg-slate-100' }
             ].map((tab) => (
               <button
                 key={tab.id}
@@ -622,15 +677,15 @@ export default function KiranaAvailableStockPage() {
                   setSelectedStockStatus(tab.id);
                   setCurrentPage(1);
                 }}
-                className={`px-3 py-1.5 rounded-xl text-xs font-semibold whitespace-nowrap transition flex items-center gap-1.5 ${
+                className={`px-3 py-1.5 rounded-xl text-xs font-bold whitespace-nowrap transition flex items-center gap-1.5 ${
                   selectedStockStatus === tab.id
-                    ? 'bg-slate-800 text-white border border-slate-600 shadow-sm'
-                    : 'text-slate-400 hover:text-slate-200 hover:bg-slate-900/60'
+                    ? 'bg-teal-600 text-white shadow-xs'
+                    : 'bg-slate-100 text-slate-600 hover:bg-slate-200'
                 }`}
               >
                 <span>{tab.label}</span>
                 {tab.count !== undefined && (
-                  <span className={`text-[10px] px-1.5 py-0.2 rounded-full bg-slate-900 font-bold ${tab.color || 'text-slate-300'}`}>
+                  <span className={`text-[10px] px-1.5 py-0.2 rounded-full font-bold ${selectedStockStatus === tab.id ? 'bg-white/20 text-white' : tab.color}`}>
                     {tab.count}
                   </span>
                 )}
@@ -642,16 +697,16 @@ export default function KiranaAvailableStockPage() {
           <div className="flex items-center gap-2">
             <button
               onClick={() => setShowFiltersDrawer(!showFiltersDrawer)}
-              className={`flex items-center gap-1.5 px-3 py-2 rounded-xl border text-xs font-semibold transition ${
+              className={`flex items-center gap-1.5 px-3 py-2 rounded-xl border text-xs font-bold transition ${
                 showFiltersDrawer || activeFiltersCount > 0
-                  ? 'bg-emerald-600/20 border-emerald-500/40 text-emerald-300'
-                  : 'bg-slate-900 border-slate-700 text-slate-300 hover:bg-slate-800'
+                  ? 'bg-teal-50 border-teal-300 text-teal-800'
+                  : 'bg-white border-slate-200 text-slate-700 hover:bg-slate-50'
               }`}
             >
-              <Filter className="w-3.5 h-3.5" />
+              <Filter className="w-3.5 h-3.5 text-teal-600" />
               <span>Filters</span>
               {activeFiltersCount > 0 && (
-                <span className="w-5 h-5 rounded-full bg-emerald-500 text-slate-950 font-bold text-[10px] flex items-center justify-center">
+                <span className="w-5 h-5 rounded-full bg-teal-600 text-white font-black text-[10px] flex items-center justify-center">
                   {activeFiltersCount}
                 </span>
               )}
@@ -661,7 +716,7 @@ export default function KiranaAvailableStockPage() {
             {activeFiltersCount > 0 && (
               <button
                 onClick={clearAllFilters}
-                className="text-xs text-slate-400 hover:text-white underline underline-offset-2 transition"
+                className="text-xs text-slate-500 hover:text-slate-800 font-semibold underline underline-offset-2 transition"
               >
                 Reset All
               </button>
@@ -671,10 +726,10 @@ export default function KiranaAvailableStockPage() {
 
         {/* Collapsible Advanced Filters Drawer */}
         {showFiltersDrawer && (
-          <div className="pt-3 border-t border-slate-800/80 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-6 gap-3">
+          <div className="pt-3 border-t border-slate-100 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-6 gap-3">
             {/* Category Filter */}
             <div>
-              <label className="block text-[11px] font-semibold text-slate-400 mb-1">Category</label>
+              <label className="block text-[11px] font-bold text-slate-600 mb-1">Category</label>
               <select
                 value={selectedCategory}
                 onChange={(e) => {
@@ -682,7 +737,7 @@ export default function KiranaAvailableStockPage() {
                   setSelectedSubcategory('ALL');
                   setCurrentPage(1);
                 }}
-                className="w-full px-2.5 py-1.5 rounded-lg bg-slate-900 border border-slate-700 text-xs text-white focus:outline-none focus:border-emerald-500"
+                className="w-full px-2.5 py-1.5 rounded-lg bg-slate-50 border border-slate-200 text-xs text-slate-800 focus:outline-none focus:border-teal-500"
               >
                 <option value="ALL">All Categories</option>
                 {availableCategories.map((cat) => (
@@ -695,14 +750,14 @@ export default function KiranaAvailableStockPage() {
 
             {/* Subcategory Filter */}
             <div>
-              <label className="block text-[11px] font-semibold text-slate-400 mb-1">Subcategory</label>
+              <label className="block text-[11px] font-bold text-slate-600 mb-1">Subcategory</label>
               <select
                 value={selectedSubcategory}
                 onChange={(e) => {
                   setSelectedSubcategory(e.target.value);
                   setCurrentPage(1);
                 }}
-                className="w-full px-2.5 py-1.5 rounded-lg bg-slate-900 border border-slate-700 text-xs text-white focus:outline-none focus:border-emerald-500"
+                className="w-full px-2.5 py-1.5 rounded-lg bg-slate-50 border border-slate-200 text-xs text-slate-800 focus:outline-none focus:border-teal-500"
               >
                 <option value="ALL">All Subcategories</option>
                 {subcategoryOptions.map((sub) => (
@@ -715,14 +770,14 @@ export default function KiranaAvailableStockPage() {
 
             {/* Brand Filter */}
             <div>
-              <label className="block text-[11px] font-semibold text-slate-400 mb-1">Brand</label>
+              <label className="block text-[11px] font-bold text-slate-600 mb-1">Brand</label>
               <select
                 value={selectedBrand}
                 onChange={(e) => {
                   setSelectedBrand(e.target.value);
                   setCurrentPage(1);
                 }}
-                className="w-full px-2.5 py-1.5 rounded-lg bg-slate-900 border border-slate-700 text-xs text-white focus:outline-none focus:border-emerald-500"
+                className="w-full px-2.5 py-1.5 rounded-lg bg-slate-50 border border-slate-200 text-xs text-slate-800 focus:outline-none focus:border-teal-500"
               >
                 <option value="ALL">All Brands</option>
                 {availableBrands.map((b) => (
@@ -735,14 +790,14 @@ export default function KiranaAvailableStockPage() {
 
             {/* Unit Type Filter */}
             <div>
-              <label className="block text-[11px] font-semibold text-slate-400 mb-1">Unit Type</label>
+              <label className="block text-[11px] font-bold text-slate-600 mb-1">Unit Type</label>
               <select
                 value={selectedUnit}
                 onChange={(e) => {
                   setSelectedUnit(e.target.value);
                   setCurrentPage(1);
                 }}
-                className="w-full px-2.5 py-1.5 rounded-lg bg-slate-900 border border-slate-700 text-xs text-white focus:outline-none focus:border-emerald-500"
+                className="w-full px-2.5 py-1.5 rounded-lg bg-slate-50 border border-slate-200 text-xs text-slate-800 focus:outline-none focus:border-teal-500"
               >
                 <option value="ALL">All Units</option>
                 {UNIT_TYPES.map((u) => (
@@ -753,16 +808,16 @@ export default function KiranaAvailableStockPage() {
               </select>
             </div>
 
-            {/* Expiry Status */}
+            {/* Expiry Health */}
             <div>
-              <label className="block text-[11px] font-semibold text-slate-400 mb-1">Expiry Health</label>
+              <label className="block text-[11px] font-bold text-slate-600 mb-1">Expiry Health</label>
               <select
                 value={selectedExpiry}
                 onChange={(e) => {
                   setSelectedExpiry(e.target.value);
                   setCurrentPage(1);
                 }}
-                className="w-full px-2.5 py-1.5 rounded-lg bg-slate-900 border border-slate-700 text-xs text-white focus:outline-none focus:border-emerald-500"
+                className="w-full px-2.5 py-1.5 rounded-lg bg-slate-50 border border-slate-200 text-xs text-slate-800 focus:outline-none focus:border-teal-500"
               >
                 <option value="ALL">All Expiry States</option>
                 <option value="VALID">Valid / Fresh</option>
@@ -773,11 +828,11 @@ export default function KiranaAvailableStockPage() {
 
             {/* Sort Order */}
             <div>
-              <label className="block text-[11px] font-semibold text-slate-400 mb-1">Sort By</label>
+              <label className="block text-[11px] font-bold text-slate-600 mb-1">Sort By</label>
               <select
                 value={sortBy}
                 onChange={(e) => setSortBy(e.target.value)}
-                className="w-full px-2.5 py-1.5 rounded-lg bg-slate-900 border border-slate-700 text-xs text-white focus:outline-none focus:border-emerald-500"
+                className="w-full px-2.5 py-1.5 rounded-lg bg-slate-50 border border-slate-200 text-xs text-slate-800 focus:outline-none focus:border-teal-500"
               >
                 <option value="NAME_ASC">Name (A-Z)</option>
                 <option value="NAME_DESC">Name (Z-A)</option>
@@ -791,12 +846,12 @@ export default function KiranaAvailableStockPage() {
         )}
       </div>
 
-      {/* Authoritative 19-Column Available Stock Table */}
-      <div className="bg-slate-950/80 border border-slate-800 rounded-2xl overflow-hidden shadow-2xl">
+      {/* ── AUTHORITATIVE 19-COLUMN AVAILABLE STOCK TABLE (Light Theme) ── */}
+      <div className="bg-white border border-slate-200 rounded-2xl overflow-hidden shadow-xs">
         <div className="overflow-x-auto max-w-full">
           <table className="w-full text-left border-collapse min-w-[1700px]">
             <thead>
-              <tr className="bg-slate-900/90 border-b border-slate-800 text-[11px] font-bold text-slate-300 uppercase tracking-wider">
+              <tr className="bg-slate-50/90 border-b border-slate-200 text-[11px] font-bold text-slate-700 uppercase tracking-wider">
                 <th className="py-3 px-3 text-center w-12">#</th>
                 <th className="py-3 px-3 w-14 text-center">Image</th>
                 <th className="py-3 px-4 min-w-[220px]">Product Name & Pack</th>
@@ -809,23 +864,23 @@ export default function KiranaAvailableStockPage() {
                 <th className="py-3 px-3 text-right min-w-[100px]">Selling Price</th>
                 <th className="py-3 px-3 text-right min-w-[90px]">MRP</th>
                 <th className="py-3 px-3 text-right min-w-[90px]">Opening Stock</th>
-                <th className="py-3 px-3 text-right min-w-[90px] text-emerald-400">Total In</th>
-                <th className="py-3 px-3 text-right min-w-[90px] text-amber-400">Total Out</th>
-                <th className="py-3 px-3 text-right min-w-[90px] text-blue-400">Sold Qty</th>
-                <th className="py-3 px-3 text-right min-w-[110px] font-extrabold bg-slate-900/60">Available Qty</th>
+                <th className="py-3 px-3 text-right min-w-[90px] text-emerald-700">Total In</th>
+                <th className="py-3 px-3 text-right min-w-[90px] text-amber-700">Total Out</th>
+                <th className="py-3 px-3 text-right min-w-[90px] text-blue-700">Sold Qty</th>
+                <th className="py-3 px-3 text-right min-w-[110px] font-extrabold bg-slate-50 text-slate-900">Available Qty</th>
                 <th className="py-3 px-3 text-center min-w-[70px]">Unit</th>
                 <th className="py-3 px-3 text-right min-w-[90px]">Min Limit</th>
                 <th className="py-3 px-3 text-center min-w-[120px]">Stock Status</th>
-                <th className="py-3 px-3 text-center min-w-[130px] sticky right-0 bg-slate-900 shadow-l">Actions</th>
+                <th className="py-3 px-3 text-center min-w-[130px] sticky right-0 bg-slate-50 shadow-l">Actions</th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-slate-800/60 text-xs text-slate-300">
+            <tbody className="divide-y divide-slate-100 text-xs text-slate-700">
               {paginatedItems.length === 0 ? (
                 <tr>
-                  <td colSpan="20" className="py-12 text-center text-slate-500">
-                    <Boxes className="w-10 h-10 text-slate-600 mx-auto mb-2 opacity-50" />
-                    <p className="text-sm font-semibold text-slate-400">No matching products found in available stock</p>
-                    <p className="text-xs text-slate-600 mt-1">Try resetting filters or adding new items.</p>
+                  <td colSpan="20" className="py-12 text-center text-slate-400">
+                    <Boxes className="w-10 h-10 text-slate-300 mx-auto mb-2" />
+                    <p className="text-sm font-bold text-slate-600">No matching products found in available stock</p>
+                    <p className="text-xs text-slate-400 mt-1">Try resetting filters or adding new items.</p>
                   </td>
                 </tr>
               ) : (
@@ -838,16 +893,16 @@ export default function KiranaAvailableStockPage() {
                   return (
                     <tr
                       key={item.id}
-                      className={`hover:bg-slate-900/60 transition ${
-                        isOut ? 'bg-red-950/10' : isLow ? 'bg-amber-950/10' : ''
+                      className={`hover:bg-slate-50/80 transition ${
+                        isOut ? 'bg-rose-50/40' : isLow ? 'bg-amber-50/40' : ''
                       }`}
                     >
                       {/* 1. Index */}
-                      <td className="py-3 px-3 text-center text-slate-500 font-mono text-[11px]">{globalIdx}</td>
+                      <td className="py-3 px-3 text-center text-slate-400 font-mono text-[11px]">{globalIdx}</td>
 
                       {/* 2. Product Image */}
                       <td className="py-3 px-3 text-center">
-                        <div className="w-10 h-10 rounded-lg bg-slate-800 border border-slate-700 overflow-hidden flex items-center justify-center mx-auto text-base">
+                        <div className="w-10 h-10 rounded-lg bg-slate-100 border border-slate-200 overflow-hidden flex items-center justify-center mx-auto text-base">
                           {item.image ? (
                             <img src={item.image} alt={item.name} className="w-full h-full object-cover" />
                           ) : (
@@ -858,19 +913,22 @@ export default function KiranaAvailableStockPage() {
 
                       {/* 3. Product Name & Pack Size */}
                       <td className="py-3 px-4">
-                        <div className="font-bold text-white text-xs hover:text-emerald-300 cursor-pointer" onClick={() => setDetailsDrawerItem(item)}>
+                        <div
+                          className="font-bold text-slate-900 text-xs hover:text-teal-600 cursor-pointer"
+                          onClick={() => setDetailsDrawerItem(item)}
+                        >
                           {item.name}
                         </div>
-                        <div className="text-[10px] text-slate-400 flex items-center gap-1.5 mt-0.5">
+                        <div className="text-[10px] text-slate-500 flex items-center gap-1.5 mt-0.5">
                           {item.packSize && <span>Pack: {item.packSize}</span>}
                           {item.expiryDate && (
                             <span
                               className={
                                 item.expiryStatus === 'EXPIRED'
-                                  ? 'text-red-400 font-semibold'
+                                  ? 'text-rose-600 font-bold'
                                   : item.expiryStatus === 'EXPIRING_SOON'
-                                  ? 'text-amber-400 font-semibold'
-                                  : 'text-slate-500'
+                                  ? 'text-amber-600 font-bold'
+                                  : 'text-slate-400'
                               }
                             >
                               • Exp: {item.expiryDate}
@@ -880,13 +938,13 @@ export default function KiranaAvailableStockPage() {
                       </td>
 
                       {/* 4. SKU */}
-                      <td className="py-3 px-3 font-mono text-[11px] text-slate-400 font-semibold">{item.sku || '—'}</td>
+                      <td className="py-3 px-3 font-mono text-[11px] text-slate-600 font-bold">{item.sku || '—'}</td>
 
                       {/* 5. Barcode */}
-                      <td className="py-3 px-3 font-mono text-[11px] text-slate-400">
+                      <td className="py-3 px-3 font-mono text-[11px] text-slate-600">
                         {item.barcode ? (
-                          <span className="flex items-center gap-1 text-slate-300">
-                            <Barcode className="w-3.5 h-3.5 text-slate-500" />
+                          <span className="flex items-center gap-1">
+                            <Barcode className="w-3.5 h-3.5 text-slate-400" />
                             {item.barcode}
                           </span>
                         ) : (
@@ -896,61 +954,61 @@ export default function KiranaAvailableStockPage() {
 
                       {/* 6. Category */}
                       <td className="py-3 px-3">
-                        <span className="px-2 py-0.5 rounded-md bg-slate-800 border border-slate-700 text-[10px] font-medium text-slate-300 whitespace-nowrap">
+                        <span className="px-2 py-0.5 rounded-md bg-slate-100 border border-slate-200 text-[10px] font-bold text-slate-700 whitespace-nowrap">
                           {item.category || 'Uncategorized'}
                         </span>
                       </td>
 
                       {/* 7. Subcategory */}
-                      <td className="py-3 px-3 text-slate-400 text-[11px] whitespace-nowrap">{item.subcategory || '—'}</td>
+                      <td className="py-3 px-3 text-slate-600 text-[11px] whitespace-nowrap">{item.subcategory || '—'}</td>
 
                       {/* 8. Brand */}
-                      <td className="py-3 px-3 font-medium text-slate-200 text-[11px] whitespace-nowrap">{item.brand || '—'}</td>
+                      <td className="py-3 px-3 font-bold text-slate-800 text-[11px] whitespace-nowrap">{item.brand || '—'}</td>
 
                       {/* 9. Purchase Cost */}
-                      <td className="py-3 px-3 text-right font-mono font-medium text-slate-300">
+                      <td className="py-3 px-3 text-right font-mono font-semibold text-slate-600">
                         ₹{(item.purchaseCost || 0).toFixed(2)}
                       </td>
 
                       {/* 10. Selling Price */}
-                      <td className="py-3 px-3 text-right font-mono font-bold text-white">
+                      <td className="py-3 px-3 text-right font-mono font-black text-slate-900">
                         ₹{(item.sellingPrice || 0).toFixed(2)}
                       </td>
 
                       {/* 11. MRP */}
-                      <td className="py-3 px-3 text-right font-mono text-slate-400">
+                      <td className="py-3 px-3 text-right font-mono text-slate-500">
                         ₹{(item.mrp || item.sellingPrice || 0).toFixed(2)}
                       </td>
 
                       {/* 12. Opening Stock */}
-                      <td className="py-3 px-3 text-right font-mono text-slate-400">
+                      <td className="py-3 px-3 text-right font-mono text-slate-600">
                         {item.openingStock || 0}
                       </td>
 
                       {/* 13. Total Stock In */}
-                      <td className="py-3 px-3 text-right font-mono text-emerald-400 font-semibold">
+                      <td className="py-3 px-3 text-right font-mono text-emerald-700 font-bold">
                         +{item.totalStockIn || 0}
                       </td>
 
                       {/* 14. Total Stock Out */}
-                      <td className="py-3 px-3 text-right font-mono text-amber-400 font-semibold">
+                      <td className="py-3 px-3 text-right font-mono text-amber-700 font-bold">
                         -{item.totalStockOut || 0}
                       </td>
 
                       {/* 15. Sold Quantity */}
-                      <td className="py-3 px-3 text-right font-mono text-blue-400 font-semibold">
+                      <td className="py-3 px-3 text-right font-mono text-blue-700 font-bold">
                         {item.totalSold || 0}
                       </td>
 
                       {/* 16. Available Quantity (Authoritative) */}
-                      <td className="py-3 px-3 text-right font-mono font-black text-sm bg-slate-900/60">
+                      <td className="py-3 px-3 text-right font-mono font-black text-sm bg-slate-50">
                         <span
                           className={
                             isOut
-                              ? 'text-red-400'
+                              ? 'text-rose-600'
                               : isLow
-                              ? 'text-amber-400'
-                              : 'text-emerald-400'
+                              ? 'text-amber-600'
+                              : 'text-teal-700'
                           }
                         >
                           {item.availableQuantity}
@@ -958,39 +1016,39 @@ export default function KiranaAvailableStockPage() {
                       </td>
 
                       {/* 17. Unit */}
-                      <td className="py-3 px-3 text-center text-slate-400 text-[11px]">{item.unit || 'pcs'}</td>
+                      <td className="py-3 px-3 text-center text-slate-600 text-[11px] font-medium">{item.unit || 'pcs'}</td>
 
                       {/* 18. Minimum Limit */}
-                      <td className="py-3 px-3 text-right font-mono text-slate-400">{item.minStock || 10}</td>
+                      <td className="py-3 px-3 text-right font-mono text-slate-600">{item.minStock || 10}</td>
 
                       {/* 19. Stock Status Badge */}
                       <td className="py-3 px-3 text-center">
                         {isInactive ? (
-                          <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold bg-slate-800 text-slate-400 border border-slate-700">
+                          <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-slate-100 text-slate-600 border border-slate-200">
                             Inactive
                           </span>
                         ) : isOut ? (
-                          <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold bg-red-950/70 text-red-300 border border-red-500/30">
-                            <PackageX className="w-3 h-3" /> Out of Stock
+                          <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[10px] font-black bg-rose-50 text-rose-700 border border-rose-200">
+                            <PackageX className="w-3 h-3 text-rose-600" /> Out of Stock
                           </span>
                         ) : isLow ? (
-                          <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold bg-amber-950/70 text-amber-300 border border-amber-500/30">
-                            <AlertTriangle className="w-3 h-3" /> Low Stock
+                          <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[10px] font-black bg-amber-50 text-amber-800 border border-amber-200">
+                            <AlertTriangle className="w-3 h-3 text-amber-600" /> Low Stock
                           </span>
                         ) : (
-                          <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-950/70 text-emerald-300 border border-emerald-500/30">
-                            <CheckCircle2 className="w-3 h-3" /> In Stock
+                          <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[10px] font-black bg-emerald-50 text-emerald-800 border border-emerald-200">
+                            <CheckCircle2 className="w-3 h-3 text-emerald-600" /> In Stock
                           </span>
                         )}
                       </td>
 
                       {/* 20. Actions (Sticky) */}
-                      <td className="py-3 px-3 text-center sticky right-0 bg-slate-900/95 shadow-l">
+                      <td className="py-3 px-3 text-center sticky right-0 bg-white/95 shadow-l">
                         <div className="flex items-center justify-center gap-1.5">
                           <button
                             onClick={() => setDetailsDrawerItem(item)}
                             title="View Stock Details Drawer"
-                            className="p-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-300 hover:text-white transition"
+                            className="p-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 transition"
                           >
                             <Eye className="w-3.5 h-3.5" />
                           </button>
@@ -998,7 +1056,7 @@ export default function KiranaAvailableStockPage() {
                           <button
                             onClick={() => handleOpenReconcile(item)}
                             title="Quick Stock Reconciliation"
-                            className="p-1.5 rounded-lg bg-emerald-950/80 hover:bg-emerald-900 border border-emerald-500/30 text-emerald-300 hover:text-emerald-200 transition"
+                            className="p-1.5 rounded-lg bg-teal-50 hover:bg-teal-100 border border-teal-200 text-teal-700 transition"
                           >
                             <Sliders className="w-3.5 h-3.5" />
                           </button>
@@ -1013,11 +1071,11 @@ export default function KiranaAvailableStockPage() {
         </div>
 
         {/* Table Footer & Pagination */}
-        <div className="bg-slate-900/90 border-t border-slate-800 px-4 py-3 flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-xs text-slate-400">
+        <div className="bg-slate-50 border-t border-slate-200 px-4 py-3 flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-xs text-slate-600">
           <div>
-            Showing <span className="font-bold text-white">{sortedItems.length > 0 ? (currentPage - 1) * itemsPerPage + 1 : 0}</span> to{' '}
-            <span className="font-bold text-white">{Math.min(currentPage * itemsPerPage, sortedItems.length)}</span> of{' '}
-            <span className="font-bold text-white">{sortedItems.length}</span> filtered products
+            Showing <span className="font-bold text-slate-900">{sortedItems.length > 0 ? (currentPage - 1) * itemsPerPage + 1 : 0}</span> to{' '}
+            <span className="font-bold text-slate-900">{Math.min(currentPage * itemsPerPage, sortedItems.length)}</span> of{' '}
+            <span className="font-bold text-slate-900">{sortedItems.length}</span> filtered products
           </div>
 
           <div className="flex items-center gap-3 self-center sm:self-auto">
@@ -1030,7 +1088,7 @@ export default function KiranaAvailableStockPage() {
                   setItemsPerPage(Number(e.target.value));
                   setCurrentPage(1);
                 }}
-                className="px-2 py-1 rounded bg-slate-800 border border-slate-700 text-white text-xs focus:outline-none"
+                className="px-2 py-1 rounded bg-white border border-slate-200 text-slate-800 text-xs focus:outline-none"
               >
                 <option value={10}>10</option>
                 <option value={15}>15</option>
@@ -1044,17 +1102,17 @@ export default function KiranaAvailableStockPage() {
               <button
                 disabled={currentPage === 1}
                 onClick={() => setCurrentPage((p) => Math.max(1, p - 1))}
-                className="p-1.5 rounded-lg bg-slate-800 border border-slate-700 text-slate-300 disabled:opacity-40 disabled:cursor-not-allowed hover:bg-slate-700"
+                className="p-1.5 rounded-lg bg-white border border-slate-200 text-slate-700 disabled:opacity-40 disabled:cursor-not-allowed hover:bg-slate-100"
               >
                 <ChevronLeft className="w-4 h-4" />
               </button>
-              <span className="px-2 py-0.5 text-xs font-semibold text-white">
+              <span className="px-2 py-0.5 text-xs font-bold text-slate-800">
                 {currentPage} / {totalPages}
               </span>
               <button
                 disabled={currentPage >= totalPages}
                 onClick={() => setCurrentPage((p) => Math.min(totalPages, p + 1))}
-                className="p-1.5 rounded-lg bg-slate-800 border border-slate-700 text-slate-300 disabled:opacity-40 disabled:cursor-not-allowed hover:bg-slate-700"
+                className="p-1.5 rounded-lg bg-white border border-slate-200 text-slate-700 disabled:opacity-40 disabled:cursor-not-allowed hover:bg-slate-100"
               >
                 <ChevronRight className="w-4 h-4" />
               </button>
@@ -1063,28 +1121,28 @@ export default function KiranaAvailableStockPage() {
         </div>
       </div>
 
-      {/* ── PRODUCT STOCK DETAILS DRAWER ──────────────────────────────── */}
+      {/* ── PRODUCT STOCK DETAILS DRAWER (Light Theme) ────────────────── */}
       {detailsDrawerItem && (
-        <div className="fixed inset-0 z-50 flex justify-end bg-black/60 backdrop-blur-sm transition-opacity">
-          <div className="w-full max-w-xl bg-slate-900 border-l border-slate-800 h-full overflow-y-auto p-6 space-y-6 shadow-2xl flex flex-col justify-between">
+        <div className="fixed inset-0 z-50 flex justify-end bg-black/40 backdrop-blur-xs transition-opacity">
+          <div className="w-full max-w-xl bg-white border-l border-slate-200 h-full overflow-y-auto p-6 space-y-6 shadow-2xl flex flex-col justify-between">
             <div className="space-y-6">
               {/* Drawer Header */}
-              <div className="flex items-start justify-between border-b border-slate-800 pb-4">
+              <div className="flex items-start justify-between border-b border-slate-100 pb-4">
                 <div>
                   <div className="flex items-center gap-2 mb-1">
-                    <span className="px-2 py-0.5 rounded-full bg-emerald-500/20 text-emerald-300 border border-emerald-500/30 text-[10px] font-bold uppercase">
+                    <span className="px-2 py-0.5 rounded-full bg-teal-50 text-teal-800 border border-teal-200 text-[10px] font-black uppercase">
                       Stock Details
                     </span>
-                    <span className="text-xs text-slate-400 font-mono">{detailsDrawerItem.sku}</span>
+                    <span className="text-xs text-slate-500 font-mono font-bold">{detailsDrawerItem.sku}</span>
                   </div>
-                  <h2 className="text-xl font-bold text-white">{detailsDrawerItem.name}</h2>
-                  <p className="text-xs text-slate-400 mt-0.5">
+                  <h2 className="text-xl font-bold text-slate-900">{detailsDrawerItem.name}</h2>
+                  <p className="text-xs text-slate-500 mt-0.5">
                     {detailsDrawerItem.brand} • {detailsDrawerItem.category} / {detailsDrawerItem.subcategory}
                   </p>
                 </div>
                 <button
                   onClick={() => setDetailsDrawerItem(null)}
-                  className="p-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-400 hover:text-white transition"
+                  className="p-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-500 hover:text-slate-800 transition"
                 >
                   <X className="w-5 h-5" />
                 </button>
@@ -1094,125 +1152,125 @@ export default function KiranaAvailableStockPage() {
               <div
                 className={`p-4 rounded-2xl border flex items-center justify-between ${
                   detailsDrawerItem.stockStatus === 'OUT_OF_STOCK'
-                    ? 'bg-red-950/40 border-red-500/30 text-red-200'
+                    ? 'bg-rose-50 border-rose-200 text-rose-900'
                     : detailsDrawerItem.stockStatus === 'LOW_STOCK'
-                    ? 'bg-amber-950/40 border-amber-500/30 text-amber-200'
-                    : 'bg-emerald-950/40 border-emerald-500/30 text-emerald-200'
+                    ? 'bg-amber-50 border-amber-200 text-amber-900'
+                    : 'bg-teal-50 border-teal-200 text-teal-900'
                 }`}
               >
                 <div>
-                  <div className="text-xs font-semibold uppercase tracking-wider">Current Available Stock</div>
-                  <div className="text-3xl font-extrabold mt-1">
-                    {detailsDrawerItem.availableQuantity} <span className="text-sm font-normal">{detailsDrawerItem.unit}</span>
+                  <div className="text-xs font-bold uppercase tracking-wider text-slate-600">Current Available Stock</div>
+                  <div className="text-3xl font-black mt-1">
+                    {detailsDrawerItem.availableQuantity} <span className="text-sm font-semibold">{detailsDrawerItem.unit}</span>
                   </div>
                 </div>
 
                 <div className="text-right">
-                  <div className="text-xs font-semibold uppercase tracking-wider">Threshold Limit</div>
-                  <div className="text-sm font-bold mt-1 text-slate-300">Min: {detailsDrawerItem.minStock} {detailsDrawerItem.unit}</div>
-                  <div className="text-[10px] text-slate-400">
+                  <div className="text-xs font-bold uppercase tracking-wider text-slate-600">Threshold Limit</div>
+                  <div className="text-sm font-bold mt-1 text-slate-800">Min: {detailsDrawerItem.minStock} {detailsDrawerItem.unit}</div>
+                  <div className="text-[10px] font-semibold text-slate-500">
                     {detailsDrawerItem.availableQuantity <= detailsDrawerItem.minStock ? '⚠️ Reorder required' : '✓ Stock is healthy'}
                   </div>
                 </div>
               </div>
 
               {/* Inventory Valuation Breakdown */}
-              <div className="p-4 rounded-2xl bg-slate-950 border border-slate-800 space-y-3">
-                <div className="text-xs font-bold text-slate-300 uppercase tracking-wide flex items-center gap-2">
-                  <IndianRupee className="w-4 h-4 text-emerald-400" />
+              <div className="p-4 rounded-2xl bg-slate-50 border border-slate-200 space-y-3">
+                <div className="text-xs font-bold text-slate-700 uppercase tracking-wide flex items-center gap-2">
+                  <IndianRupee className="w-4 h-4 text-teal-600" />
                   <span>Financial Valuation</span>
                 </div>
                 <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 text-xs">
-                  <div className="bg-slate-900 p-2.5 rounded-xl border border-slate-800">
-                    <div className="text-slate-400 text-[10px]">Purchase Cost</div>
-                    <div className="text-sm font-bold text-white mt-0.5">₹{(detailsDrawerItem.purchaseCost || 0).toFixed(2)}</div>
+                  <div className="bg-white p-2.5 rounded-xl border border-slate-200 shadow-2xs">
+                    <div className="text-slate-500 text-[10px] font-semibold">Purchase Cost</div>
+                    <div className="text-sm font-black text-slate-900 mt-0.5">₹{(detailsDrawerItem.purchaseCost || 0).toFixed(2)}</div>
                   </div>
-                  <div className="bg-slate-900 p-2.5 rounded-xl border border-slate-800">
-                    <div className="text-slate-400 text-[10px]">Selling Price</div>
-                    <div className="text-sm font-bold text-emerald-400 mt-0.5">₹{(detailsDrawerItem.sellingPrice || 0).toFixed(2)}</div>
+                  <div className="bg-white p-2.5 rounded-xl border border-slate-200 shadow-2xs">
+                    <div className="text-slate-500 text-[10px] font-semibold">Selling Price</div>
+                    <div className="text-sm font-black text-teal-700 mt-0.5">₹{(detailsDrawerItem.sellingPrice || 0).toFixed(2)}</div>
                   </div>
-                  <div className="bg-slate-900 p-2.5 rounded-xl border border-slate-800">
-                    <div className="text-slate-400 text-[10px]">Stock Valuation</div>
-                    <div className="text-sm font-bold text-white mt-0.5">₹{(detailsDrawerItem.inventoryCostValue || 0).toLocaleString('en-IN')}</div>
+                  <div className="bg-white p-2.5 rounded-xl border border-slate-200 shadow-2xs">
+                    <div className="text-slate-500 text-[10px] font-semibold">Stock Valuation</div>
+                    <div className="text-sm font-black text-slate-900 mt-0.5">₹{(detailsDrawerItem.inventoryCostValue || 0).toLocaleString('en-IN')}</div>
                   </div>
-                  <div className="bg-slate-900 p-2.5 rounded-xl border border-slate-800">
-                    <div className="text-slate-400 text-[10px]">Potential Profit</div>
-                    <div className="text-sm font-bold text-blue-400 mt-0.5">₹{(detailsDrawerItem.potentialGrossMargin || 0).toLocaleString('en-IN')}</div>
+                  <div className="bg-white p-2.5 rounded-xl border border-slate-200 shadow-2xs">
+                    <div className="text-slate-500 text-[10px] font-semibold">Potential Profit</div>
+                    <div className="text-sm font-black text-emerald-600 mt-0.5">₹{(detailsDrawerItem.potentialGrossMargin || 0).toLocaleString('en-IN')}</div>
                   </div>
                 </div>
               </div>
 
-              {/* Stock Movement Equation */}
-              <div className="p-4 rounded-2xl bg-slate-950 border border-slate-800 space-y-3">
-                <div className="text-xs font-bold text-slate-300 uppercase tracking-wide flex items-center gap-2">
-                  <SlidersHorizontal className="w-4 h-4 text-emerald-400" />
+              {/* Stock Movement Flow Formula */}
+              <div className="p-4 rounded-2xl bg-slate-50 border border-slate-200 space-y-3">
+                <div className="text-xs font-bold text-slate-700 uppercase tracking-wide flex items-center gap-2">
+                  <SlidersHorizontal className="w-4 h-4 text-teal-600" />
                   <span>Stock Flow Formula</span>
                 </div>
                 <div className="grid grid-cols-5 gap-2 text-center text-xs">
-                  <div className="p-2 rounded-lg bg-slate-900 border border-slate-800">
-                    <div className="text-[10px] text-slate-400">Opening</div>
-                    <div className="font-bold text-white mt-0.5">{detailsDrawerItem.openingStock || 0}</div>
+                  <div className="p-2 rounded-lg bg-white border border-slate-200">
+                    <div className="text-[10px] text-slate-500 font-semibold">Opening</div>
+                    <div className="font-black text-slate-800 mt-0.5">{detailsDrawerItem.openingStock || 0}</div>
                   </div>
-                  <div className="p-2 rounded-lg bg-slate-900 border border-slate-800">
-                    <div className="text-[10px] text-emerald-400">+ In</div>
-                    <div className="font-bold text-emerald-300 mt-0.5">+{detailsDrawerItem.totalStockIn || 0}</div>
+                  <div className="p-2 rounded-lg bg-white border border-slate-200">
+                    <div className="text-[10px] text-emerald-700 font-bold">+ In</div>
+                    <div className="font-black text-emerald-700 mt-0.5">+{detailsDrawerItem.totalStockIn || 0}</div>
                   </div>
-                  <div className="p-2 rounded-lg bg-slate-900 border border-slate-800">
-                    <div className="text-[10px] text-blue-400">- Sold</div>
-                    <div className="font-bold text-blue-300 mt-0.5">-{detailsDrawerItem.totalSold || 0}</div>
+                  <div className="p-2 rounded-lg bg-white border border-slate-200">
+                    <div className="text-[10px] text-blue-700 font-bold">- Sold</div>
+                    <div className="font-black text-blue-700 mt-0.5">-{detailsDrawerItem.totalSold || 0}</div>
                   </div>
-                  <div className="p-2 rounded-lg bg-slate-900 border border-slate-800">
-                    <div className="text-[10px] text-amber-400">- Out</div>
-                    <div className="font-bold text-amber-300 mt-0.5">-{detailsDrawerItem.totalStockOut || 0}</div>
+                  <div className="p-2 rounded-lg bg-white border border-slate-200">
+                    <div className="text-[10px] text-amber-700 font-bold">- Out</div>
+                    <div className="font-black text-amber-700 mt-0.5">-{detailsDrawerItem.totalStockOut || 0}</div>
                   </div>
-                  <div className="p-2 rounded-lg bg-emerald-950/80 border border-emerald-500/40">
-                    <div className="text-[10px] text-emerald-300 font-bold">= Available</div>
-                    <div className="font-black text-emerald-200 mt-0.5">{detailsDrawerItem.availableQuantity}</div>
+                  <div className="p-2 rounded-lg bg-teal-50 border border-teal-300">
+                    <div className="text-[10px] text-teal-800 font-black">= Available</div>
+                    <div className="font-black text-teal-800 mt-0.5">{detailsDrawerItem.availableQuantity}</div>
                   </div>
                 </div>
               </div>
 
               {/* Packaging, Tax & Batch Info */}
-              <div className="p-4 rounded-2xl bg-slate-950 border border-slate-800 space-y-2 text-xs">
-                <div className="text-[11px] font-bold text-slate-400 uppercase tracking-wide mb-2">Specifications & Traceability</div>
-                <div className="flex justify-between py-1 border-b border-slate-800/80">
-                  <span className="text-slate-400">Pack Size / Net Qty</span>
-                  <span className="font-semibold text-white">{detailsDrawerItem.packSize || '1 unit'}</span>
+              <div className="p-4 rounded-2xl bg-slate-50 border border-slate-200 space-y-2 text-xs">
+                <div className="text-[11px] font-bold text-slate-600 uppercase tracking-wide mb-2">Specifications & Traceability</div>
+                <div className="flex justify-between py-1 border-b border-slate-200">
+                  <span className="text-slate-500">Pack Size / Net Qty</span>
+                  <span className="font-bold text-slate-900">{detailsDrawerItem.packSize || '1 unit'}</span>
                 </div>
-                <div className="flex justify-between py-1 border-b border-slate-800/80">
-                  <span className="text-slate-400">Barcode</span>
-                  <span className="font-mono text-white">{detailsDrawerItem.barcode || 'Not assigned'}</span>
+                <div className="flex justify-between py-1 border-b border-slate-200">
+                  <span className="text-slate-500">Barcode</span>
+                  <span className="font-mono font-bold text-slate-900">{detailsDrawerItem.barcode || 'Not assigned'}</span>
                 </div>
-                <div className="flex justify-between py-1 border-b border-slate-800/80">
-                  <span className="text-slate-400">HSN Code</span>
-                  <span className="font-mono text-white">{detailsDrawerItem.hsn || '—'}</span>
+                <div className="flex justify-between py-1 border-b border-slate-200">
+                  <span className="text-slate-500">HSN Code</span>
+                  <span className="font-mono text-slate-700">{detailsDrawerItem.hsn || '—'}</span>
                 </div>
-                <div className="flex justify-between py-1 border-b border-slate-800/80">
-                  <span className="text-slate-400">GST Tax Rate</span>
-                  <span className="font-semibold text-white">{detailsDrawerItem.taxRate || 0}%</span>
+                <div className="flex justify-between py-1 border-b border-slate-200">
+                  <span className="text-slate-500">GST Tax Rate</span>
+                  <span className="font-bold text-slate-900">{detailsDrawerItem.taxRate || 0}%</span>
                 </div>
                 <div className="flex justify-between py-1">
-                  <span className="text-slate-400">Expiry Date</span>
-                  <span className="font-semibold text-white">{detailsDrawerItem.expiryDate || 'No Expiry Set'}</span>
+                  <span className="text-slate-500">Expiry Date</span>
+                  <span className="font-bold text-slate-900">{detailsDrawerItem.expiryDate || 'No Expiry Set'}</span>
                 </div>
               </div>
             </div>
 
             {/* Drawer Bottom Actions */}
-            <div className="pt-4 border-t border-slate-800 flex items-center gap-3">
+            <div className="pt-4 border-t border-slate-100 flex items-center gap-3">
               <button
                 onClick={() => {
                   handleOpenReconcile(detailsDrawerItem);
                   setDetailsDrawerItem(null);
                 }}
-                className="flex-1 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold flex items-center justify-center gap-2 shadow-lg transition"
+                className="flex-1 py-2.5 rounded-xl bg-teal-600 hover:bg-teal-500 text-white text-xs font-bold flex items-center justify-center gap-2 shadow-md transition"
               >
                 <Sliders className="w-4 h-4" />
                 <span>Reconcile / Adjust Stock</span>
               </button>
               <button
                 onClick={() => setDetailsDrawerItem(null)}
-                className="px-4 py-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-300 text-xs font-semibold transition"
+                className="px-4 py-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold transition"
               >
                 Close
               </button>
@@ -1221,19 +1279,19 @@ export default function KiranaAvailableStockPage() {
         </div>
       )}
 
-      {/* ── PHYSICAL STOCK RECONCILIATION MODAL ───────────────────────── */}
+      {/* ── PHYSICAL STOCK RECONCILIATION MODAL (Light Theme) ───────── */}
       {reconcileModalItem && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/70 backdrop-blur-sm transition-opacity">
-          <div className="w-full max-w-lg bg-slate-900 border border-slate-800 rounded-3xl p-6 space-y-5 shadow-2xl">
-            <div className="flex items-start justify-between border-b border-slate-800 pb-3">
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/50 backdrop-blur-xs transition-opacity">
+          <div className="w-full max-w-lg bg-white border border-slate-200 rounded-3xl p-6 space-y-5 shadow-2xl">
+            <div className="flex items-start justify-between border-b border-slate-100 pb-3">
               <div>
-                <span className="text-[10px] font-bold uppercase tracking-wider text-emerald-400">Stock Audit</span>
-                <h3 className="text-lg font-bold text-white">Reconcile Physical Stock</h3>
-                <p className="text-xs text-slate-400 mt-0.5">{reconcileModalItem.name} ({reconcileModalItem.unit})</p>
+                <span className="text-[10px] font-black uppercase tracking-wider text-teal-600">Stock Audit</span>
+                <h3 className="text-lg font-bold text-slate-900">Reconcile Physical Stock</h3>
+                <p className="text-xs text-slate-500 mt-0.5">{reconcileModalItem.name} ({reconcileModalItem.unit})</p>
               </div>
               <button
                 onClick={() => setReconcileModalItem(null)}
-                className="p-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-400 hover:text-white"
+                className="p-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-500 hover:text-slate-800"
               >
                 <X className="w-4 h-4" />
               </button>
@@ -1241,49 +1299,49 @@ export default function KiranaAvailableStockPage() {
 
             {/* Current System vs Physical Count Comparison */}
             <div className="grid grid-cols-3 gap-3 text-center">
-              <div className="p-3 rounded-xl bg-slate-950 border border-slate-800">
-                <div className="text-[10px] text-slate-400">System Stock</div>
-                <div className="text-xl font-extrabold text-white mt-0.5">{reconcileModalItem.availableQuantity}</div>
-                <div className="text-[9px] text-slate-500">{reconcileModalItem.unit}</div>
+              <div className="p-3 rounded-xl bg-slate-50 border border-slate-200">
+                <div className="text-[10px] text-slate-500 font-semibold">System Stock</div>
+                <div className="text-xl font-black text-slate-900 mt-0.5">{reconcileModalItem.availableQuantity}</div>
+                <div className="text-[9px] text-slate-400">{reconcileModalItem.unit}</div>
               </div>
 
-              <div className="p-3 rounded-xl bg-emerald-950/40 border border-emerald-500/30">
-                <div className="text-[10px] text-emerald-300 font-semibold">Physical Count</div>
+              <div className="p-3 rounded-xl bg-teal-50 border border-teal-300">
+                <div className="text-[10px] text-teal-800 font-black">Physical Count</div>
                 <input
                   type="number"
                   min="0"
                   value={reconcileCount}
                   onChange={(e) => setReconcileCount(Math.max(0, Number(e.target.value)))}
-                  className="w-full text-center text-xl font-black text-white bg-slate-900 border border-emerald-500/50 rounded-lg py-1 mt-0.5 focus:outline-none focus:border-emerald-400"
+                  className="w-full text-center text-xl font-black text-slate-900 bg-white border border-teal-400 rounded-lg py-1 mt-0.5 focus:outline-none focus:border-teal-600 shadow-2xs"
                 />
-                <div className="text-[9px] text-emerald-400">{reconcileModalItem.unit}</div>
+                <div className="text-[9px] text-teal-700 font-semibold">{reconcileModalItem.unit}</div>
               </div>
 
-              <div className="p-3 rounded-xl bg-slate-950 border border-slate-800">
-                <div className="text-[10px] text-slate-400">Discrepancy</div>
+              <div className="p-3 rounded-xl bg-slate-50 border border-slate-200">
+                <div className="text-[10px] text-slate-500 font-semibold">Discrepancy</div>
                 <div
-                  className={`text-xl font-extrabold mt-0.5 ${
+                  className={`text-xl font-black mt-0.5 ${
                     reconcileCount - reconcileModalItem.availableQuantity > 0
-                      ? 'text-emerald-400'
+                      ? 'text-teal-700'
                       : reconcileCount - reconcileModalItem.availableQuantity < 0
-                      ? 'text-red-400'
-                      : 'text-slate-400'
+                      ? 'text-rose-600'
+                      : 'text-slate-500'
                   }`}
                 >
                   {reconcileCount - reconcileModalItem.availableQuantity > 0 ? '+' : ''}
                   {reconcileCount - reconcileModalItem.availableQuantity}
                 </div>
-                <div className="text-[9px] text-slate-500">{reconcileModalItem.unit} diff</div>
+                <div className="text-[9px] text-slate-400">{reconcileModalItem.unit} diff</div>
               </div>
             </div>
 
             {/* Reason Selection */}
             <div>
-              <label className="block text-xs font-semibold text-slate-300 mb-1.5">Adjustment Reason *</label>
+              <label className="block text-xs font-bold text-slate-700 mb-1.5">Adjustment Reason *</label>
               <select
                 value={reconcileReason}
                 onChange={(e) => setReconcileReason(e.target.value)}
-                className="w-full px-3 py-2 rounded-xl bg-slate-950 border border-slate-700 text-xs text-white focus:outline-none focus:border-emerald-500"
+                className="w-full px-3 py-2 rounded-xl bg-slate-50 border border-slate-200 text-xs text-slate-800 focus:outline-none focus:border-teal-500"
               >
                 <option value="PHYSICAL_COUNT_CORRECTION">Physical Count Correction / Shelf Audit</option>
                 <option value="DAMAGED_IN_STORE">Damaged / Leaked on Shelf</option>
@@ -1296,22 +1354,22 @@ export default function KiranaAvailableStockPage() {
 
             {/* Audit Notes */}
             <div>
-              <label className="block text-xs font-semibold text-slate-300 mb-1.5">Audit Notes (Optional)</label>
+              <label className="block text-xs font-bold text-slate-700 mb-1.5">Audit Notes (Optional)</label>
               <textarea
                 rows="2"
                 value={reconcileNotes}
                 onChange={(e) => setReconcileNotes(e.target.value)}
                 placeholder="e.g. Counted during weekly Sunday inventory audit..."
-                className="w-full px-3 py-2 rounded-xl bg-slate-950 border border-slate-700 text-xs text-white placeholder-slate-500 focus:outline-none focus:border-emerald-500"
+                className="w-full px-3 py-2 rounded-xl bg-slate-50 border border-slate-200 text-xs text-slate-800 placeholder-slate-400 focus:outline-none focus:border-teal-500"
               />
             </div>
 
             {/* Actions */}
-            <div className="flex items-center justify-end gap-3 pt-2 border-t border-slate-800">
+            <div className="flex items-center justify-end gap-3 pt-2 border-t border-slate-100">
               <button
                 type="button"
                 onClick={() => setReconcileModalItem(null)}
-                className="px-4 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-300 text-xs font-semibold transition"
+                className="px-4 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold transition"
               >
                 Cancel
               </button>
@@ -1319,7 +1377,7 @@ export default function KiranaAvailableStockPage() {
                 type="button"
                 disabled={isSubmittingReconciliation}
                 onClick={handleSaveReconciliation}
-                className="px-5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold shadow-lg shadow-emerald-950/40 transition disabled:opacity-50"
+                className="px-5 py-2 rounded-xl bg-teal-600 hover:bg-teal-500 text-white text-xs font-black shadow-md transition disabled:opacity-50"
               >
                 {isSubmittingReconciliation ? 'Reconciling...' : 'Confirm Stock Adjustment'}
               </button>
@@ -1330,4 +1388,3 @@ export default function KiranaAvailableStockPage() {
     </div>
   );
 }
-
