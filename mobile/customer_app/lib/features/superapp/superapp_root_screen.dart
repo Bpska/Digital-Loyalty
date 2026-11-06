@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:scanloyal_customer/features/auth/presentation/session_controller.dart';
 import 'package:scanloyal_customer/features/ordering/domain/ordering_models.dart';
 import 'package:scanloyal_customer/features/ordering/presentation/ordering_controller.dart';
 import 'package:scanloyal_customer/features/superapp/screens/super_home_screen.dart';
@@ -11,7 +12,7 @@ import 'package:uuid/uuid.dart';
 
 class IsUserLoggedInNotifier extends Notifier<bool> {
   @override
-  bool build() => false;
+  bool build() => true;
   @override
   set state(bool val) => super.state = val;
 }
@@ -24,7 +25,8 @@ class SuperAppRootScreen extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final isLoggedIn = ref.watch(isUserLoggedInProvider);
+    final sessionUser = ref.watch(sessionControllerProvider).value?.user;
+    final isLoggedIn = ref.watch(isUserLoggedInProvider) || sessionUser != null;
     final activeRole = ref.watch(appRoleProvider);
     final activeTabIndex = ref.watch(bottomNavIndexProvider);
 

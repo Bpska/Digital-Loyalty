@@ -1,7 +1,6 @@
 import 'package:scanloyal_customer/features/ordering/presentation/dining_screens.dart';
 import 'package:go_router/go_router.dart';
 import 'package:scanloyal_customer/features/superapp/superapp_root_screen.dart';
-import 'package:scanloyal_customer/app/customer_shell.dart';
 import 'package:scanloyal_customer/features/auth/presentation/complete_profile_screen.dart';
 import 'package:scanloyal_customer/features/auth/presentation/intro_carousel_screen.dart';
 import 'package:scanloyal_customer/features/auth/presentation/language_selection_screen.dart';
@@ -13,7 +12,6 @@ import 'package:scanloyal_customer/features/auth/presentation/register_screen.da
 import 'package:scanloyal_customer/features/auth/presentation/splash_screen.dart';
 import 'package:scanloyal_customer/features/coupons/presentation/coupon_code_screen.dart';
 import 'package:scanloyal_customer/features/coupons/presentation/coupons_screen.dart';
-import 'package:scanloyal_customer/features/dashboard/presentation/customer_dashboard_screen.dart';
 import 'package:scanloyal_customer/features/dashboard/presentation/home_new_user_screen.dart';
 import 'package:scanloyal_customer/features/dashboard/presentation/home_skeleton_screen.dart';
 import 'package:scanloyal_customer/features/checkin/presentation/checkin_screen.dart';
@@ -64,10 +62,11 @@ import 'package:scanloyal_customer/features/reviews/presentation/rate_your_visit
 import 'package:scanloyal_customer/features/reviews/presentation/rate_your_stay_screen.dart';
 import 'package:scanloyal_customer/features/general/presentation/payment_screen.dart';
 
-GoRouter createRouter({String initialLocation = '/splash', bool superapp = false}) => GoRouter(
+GoRouter createRouter({String initialLocation = '/', bool superapp = true}) => GoRouter(
   initialLocation: initialLocation,
   routes: [
-    if (superapp) GoRoute(path: '/', builder: (_, __) => const SuperAppRootScreen()),
+    GoRoute(path: '/', builder: (_, __) => const SuperAppRootScreen()),
+    GoRoute(path: '/home', redirect: (_, __) => '/'),
     GoRoute(path: '/dine-in/order', builder: (_, state) => DiningMenuScreen(
       businessId: state.uri.queryParameters['businessId'] ?? '', branchId: state.uri.queryParameters['branchId'] ?? '',
       tableId: state.uri.queryParameters['tableId'], tableCode: state.uri.queryParameters['table'])),
@@ -146,43 +145,17 @@ GoRouter createRouter({String initialLocation = '/splash', bool superapp = false
       path: '/verify-email',
       builder: (_, __) => const PlannedAuthScreen(title: 'Verify email'),
     ),
-    StatefulShellRoute.indexedStack(
-      builder: (_, __, navigationShell) =>
-          CustomerShell(navigationShell: navigationShell),
-      branches: [
-        StatefulShellBranch(
-          routes: [
-            GoRoute(
-              path: '/home',
-              builder: (_, __) => const CustomerDashboardScreen(),
-            ),
-          ],
-        ),
-        StatefulShellBranch(
-          routes: [
-            GoRoute(
-              path: '/rewards',
-              builder: (_, __) => const RewardsScreen(),
-            ),
-          ],
-        ),
-        StatefulShellBranch(
-          routes: [
-            GoRoute(
-              path: '/coupons',
-              builder: (_, __) => const CouponsScreen(),
-            ),
-          ],
-        ),
-        StatefulShellBranch(
-          routes: [
-            GoRoute(
-              path: '/profile',
-              builder: (_, __) => const ProfileScreen(),
-            ),
-          ],
-        ),
-      ],
+    GoRoute(
+      path: '/rewards',
+      builder: (_, __) => const RewardsScreen(),
+    ),
+    GoRoute(
+      path: '/coupons',
+      builder: (_, __) => const CouponsScreen(),
+    ),
+    GoRoute(
+      path: '/profile',
+      builder: (_, __) => const ProfileScreen(),
     ),
     GoRoute(
       path: '/review',
