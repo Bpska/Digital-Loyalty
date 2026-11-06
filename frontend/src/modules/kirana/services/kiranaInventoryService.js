@@ -3,9 +3,10 @@
  * Single Source of Truth for:
  * - Products & Catalog
  * - Stock Balances & Real-Time Quantities
+ * - Stock Out Management (Damaged, Expired, Missing, Internal Consumption, Supplier Returns)
  * - Stock Movement History (Audit Trail)
  * - Physical Stock Adjustments & Reconciliation
- * - Stock In (Purchases) & Stock Out (Damages/Expiry)
+ * - Stock In (Purchases) & Goods Receipt
  * - Low Stock Alerts & Expiry Tracking
  * - Customer Sales Deductions (POS & Counter Billing sync)
  */
@@ -22,6 +23,51 @@ export const DEFAULT_FMCG_CATEGORIES = [
   { id: 'cat-9', name: 'Stationery', code: 'STAT', status: 'ACTIVE', exampleProducts: 'Notebooks, Pens, Pencils, Adhesives', icon: '✏️' },
   { id: 'cat-10', name: 'Frozen Foods', code: 'FROZ', status: 'ACTIVE', exampleProducts: 'Frozen Peas, French Fries, Ice Creams', icon: '🧊' }
 ];
+
+export const STOCK_OUT_REASONS = {
+  DAMAGED: {
+    code: 'DAMAGED',
+    label: 'Damaged Items',
+    movementType: 'DAMAGED_STOCK',
+    badgeColor: 'rose',
+    description: 'Broken bottles, torn packaging, container leakage during transit or shop handling'
+  },
+  EXPIRED: {
+    code: 'EXPIRED',
+    label: 'Expired Items',
+    movementType: 'EXPIRED_STOCK',
+    badgeColor: 'amber',
+    description: 'Products that have reached or passed their expiration / best-before date'
+  },
+  MISSING: {
+    code: 'MISSING',
+    label: 'Missing / Lost Stock',
+    movementType: 'MISSING_STOCK',
+    badgeColor: 'orange',
+    description: 'Discrepancy identified between system stock and physical count audit'
+  },
+  INTERNAL_CONSUMPTION: {
+    code: 'INTERNAL_CONSUMPTION',
+    label: 'Internal Consumption',
+    movementType: 'INTERNAL_CONSUMPTION',
+    badgeColor: 'blue',
+    description: 'Products consumed for store operations, daily staff tea/refreshments, store sanitation'
+  },
+  SUPPLIER_RETURN: {
+    code: 'SUPPLIER_RETURN',
+    label: 'Supplier Return',
+    movementType: 'SUPPLIER_RETURN',
+    badgeColor: 'indigo',
+    description: 'Products returned to FMCG distributor / wholesaler for credit note or replacement'
+  },
+  OTHER: {
+    code: 'OTHER',
+    label: 'Other Stock Removal',
+    movementType: 'OTHER_STOCK_OUT',
+    badgeColor: 'slate',
+    description: 'Other non-sale inventory removal with documented explanation'
+  }
+};
 
 export const INITIAL_PRODUCTS = [
   {
@@ -129,7 +175,7 @@ export const INITIAL_PRODUCTS = [
     purchasePrice: 48,
     sellingPrice: 56,
     mrp: 60,
-    stock: 5, // LOW STOCK (minStock is 10)
+    stock: 5,
     minStock: 10,
     expiryDate: '2027-02-28',
     supplier: 'Nestle India Distribution',
@@ -175,7 +221,7 @@ export const INITIAL_PRODUCTS = [
     purchasePrice: 46,
     sellingPrice: 55,
     mrp: 60,
-    stock: 0, // OUT OF STOCK
+    stock: 0,
     minStock: 15,
     expiryDate: '2028-05-30',
     supplier: 'Reckitt Benckiser India',
@@ -244,7 +290,7 @@ export const INITIAL_PRODUCTS = [
     purchasePrice: 72,
     sellingPrice: 85,
     mrp: 92,
-    stock: 4, // LOW STOCK (minStock is 10)
+    stock: 4,
     minStock: 10,
     expiryDate: '2027-05-31',
     supplier: 'Everest Spices Agency',
@@ -267,7 +313,7 @@ export const INITIAL_PRODUCTS = [
     purchasePrice: 30,
     sellingPrice: 34,
     mrp: 35,
-    stock: 0, // OUT OF STOCK & INACTIVE
+    stock: 0,
     minStock: 20,
     expiryDate: '2026-11-08',
     supplier: 'Heritage Dairy Supply',
@@ -279,6 +325,154 @@ export const INITIAL_PRODUCTS = [
   }
 ];
 
+export const INITIAL_STOCK_OUT_TRANSACTIONS = [
+  {
+    id: 'SO-2026-1001',
+    productId: 'item-2',
+    productName: 'Fortune Sunlite Refined Sunflower Oil 1L',
+    sku: 'SKU-OILS-204',
+    category: 'Oil & Ghee',
+    subcategory: 'Sunflower Oil',
+    brand: 'Fortune',
+    image: 'https://images.unsplash.com/photo-1474979266404-7eaacbcd87c5?w=400&auto=format&fit=crop&q=80',
+    unitType: 'Pouch',
+    reason: 'DAMAGED',
+    reasonLabel: 'Damaged Items',
+    quantity: 2,
+    previousStock: 30,
+    remainingStock: 28,
+    unitCost: 125,
+    lossAmount: 250,
+    returnAmount: 0,
+    batchNumber: 'B-ADANI-09',
+    expiryDate: '2027-04-15',
+    supplier: 'Adani Wilmar Supply Co.',
+    invoiceReference: '',
+    description: 'Pouch puncture and oil leakage during crate unboxing in storeroom',
+    remarks: 'Removed immediately to prevent oil damage to neighboring cartons',
+    stockOutDate: '2026-11-02',
+    timestamp: '2026-11-02T11:45:00.000Z',
+    recordedBy: 'Store Supervisor',
+    status: 'COMPLETED'
+  },
+  {
+    id: 'SO-2026-1002',
+    productId: 'item-11',
+    productName: 'Heritage Full Cream Milk Pouch 500ml',
+    sku: 'SKU-DARY-305',
+    category: 'Dairy Products',
+    subcategory: 'Fresh Milk',
+    brand: 'Heritage',
+    image: 'https://images.unsplash.com/photo-1550583724-b2692b85b150?w=400&auto=format&fit=crop&q=80',
+    unitType: 'Pouch',
+    reason: 'EXPIRED',
+    reasonLabel: 'Expired Items',
+    quantity: 4,
+    previousStock: 4,
+    remainingStock: 0,
+    unitCost: 30,
+    lossAmount: 120,
+    returnAmount: 0,
+    batchNumber: 'B-HERI-102',
+    expiryDate: '2026-11-05',
+    supplier: 'Heritage Dairy Supply',
+    invoiceReference: 'GRN-HERI-88',
+    description: 'Milk pouches crossed 48-hour shelf life threshold and curdled',
+    remarks: 'Disposed of safely in accordance with dairy hygiene rules',
+    stockOutDate: '2026-11-05',
+    timestamp: '2026-11-05T08:00:00.000Z',
+    recordedBy: 'Store Owner',
+    status: 'COMPLETED'
+  },
+  {
+    id: 'SO-2026-1003',
+    productId: 'item-3',
+    productName: 'Tata Salt Vacuum Evaporated 1kg',
+    sku: 'SKU-GROC-103',
+    category: 'Grocery & Staples',
+    subcategory: 'Salt & Seasoning',
+    brand: 'Tata Salt',
+    image: 'https://images.unsplash.com/photo-1518110925495-5fe2fda0442c?w=400&auto=format&fit=crop&q=80',
+    unitType: 'Pkt',
+    reason: 'MISSING',
+    reasonLabel: 'Missing / Lost Stock',
+    quantity: 3,
+    previousStock: 123,
+    remainingStock: 120,
+    unitCost: 23,
+    lossAmount: 69,
+    returnAmount: 0,
+    batchNumber: 'B-TATA-77',
+    expiryDate: '2028-12-31',
+    supplier: 'Tata Consumer Products',
+    invoiceReference: '',
+    description: 'System recorded 123 packets, physical shelf audit found 120 packets',
+    remarks: 'Shrinkage reconciled post month-end physical verification',
+    stockOutDate: '2026-11-04',
+    timestamp: '2026-11-04T18:30:00.000Z',
+    recordedBy: 'Store Auditor',
+    status: 'COMPLETED'
+  },
+  {
+    id: 'SO-2026-1004',
+    productId: 'item-9',
+    productName: 'Taj Mahal Premium Tea 500g',
+    sku: 'SKU-BEVG-701',
+    category: 'Beverages',
+    subcategory: 'Tea & Green Tea',
+    brand: 'Brooke Bond',
+    image: 'https://images.unsplash.com/photo-1576092768241-dec231879fc3?w=400&auto=format&fit=crop&q=80',
+    unitType: 'Box',
+    reason: 'INTERNAL_CONSUMPTION',
+    reasonLabel: 'Internal Consumption',
+    quantity: 1,
+    previousStock: 19,
+    remainingStock: 18,
+    unitCost: 280,
+    lossAmount: 280,
+    returnAmount: 0,
+    batchNumber: 'B-HUL-TEA4',
+    expiryDate: '2027-09-30',
+    supplier: 'Hindustan Unilever Ltd.',
+    invoiceReference: '',
+    description: 'Issued 1 box to staff pantry for daily tea preparation and customer hospitality',
+    remarks: 'Monthly recurring store refreshment allowance',
+    stockOutDate: '2026-11-02',
+    timestamp: '2026-11-02T13:40:00.000Z',
+    recordedBy: 'Store Owner',
+    status: 'COMPLETED'
+  },
+  {
+    id: 'SO-2026-1005',
+    productId: 'item-1',
+    productName: 'Aashirvaad Shudh Chakki Atta 5kg',
+    sku: 'SKU-GROC-101',
+    category: 'Grocery & Staples',
+    subcategory: 'Wheat & Atta',
+    brand: 'Aashirvaad',
+    image: 'https://images.unsplash.com/photo-1574323347407-f5e1ad6d020b?w=400&auto=format&fit=crop&q=80',
+    unitType: 'Bag',
+    reason: 'SUPPLIER_RETURN',
+    reasonLabel: 'Supplier Return',
+    quantity: 5,
+    previousStock: 50,
+    remainingStock: 45,
+    unitCost: 215,
+    lossAmount: 0, // Supplier return is not a direct financial loss (credit note issued)
+    returnAmount: 1075,
+    batchNumber: 'B-ITC-ATTA-99',
+    expiryDate: '2027-06-30',
+    supplier: 'ITC Foods Direct',
+    invoiceReference: 'PO-ITC-2026-441',
+    description: 'Returned 5 bags with torn outer polythene wrapping delivered on morning van',
+    remarks: 'Delivery partner signed return voucher; Credit Note CN-883 pending',
+    stockOutDate: '2026-11-01',
+    timestamp: '2026-11-01T10:15:00.000Z',
+    recordedBy: 'Inventory Manager',
+    status: 'COMPLETED'
+  }
+];
+
 export const INITIAL_STOCK_MOVEMENTS = [
   {
     id: 'mov-init-1',
@@ -287,9 +481,9 @@ export const INITIAL_STOCK_MOVEMENTS = [
     sku: 'SKU-GROC-101',
     movementType: 'OPENING_STOCK',
     previousQty: 0,
-    addedQty: 50,
+    addedQty: 55,
     deductedQty: 0,
-    newQty: 50,
+    newQty: 55,
     reference: 'INIT-SETUP',
     reason: 'Initial Opening Stock Provision',
     remarks: 'Initial onboarding count verified in store',
@@ -298,6 +492,22 @@ export const INITIAL_STOCK_MOVEMENTS = [
   },
   {
     id: 'mov-init-2',
+    productId: 'item-1',
+    productName: 'Aashirvaad Shudh Chakki Atta 5kg',
+    sku: 'SKU-GROC-101',
+    movementType: 'SUPPLIER_RETURN',
+    previousQty: 55,
+    addedQty: 0,
+    deductedQty: 5,
+    newQty: 50,
+    reference: 'SO-2026-1005',
+    reason: 'Supplier Return: Returned 5 bags with torn wrapping to ITC Foods Direct',
+    remarks: 'Credit note pending',
+    user: 'Inventory Manager',
+    timestamp: '2026-11-01T10:15:00.000Z'
+  },
+  {
+    id: 'mov-init-3',
     productId: 'item-1',
     productName: 'Aashirvaad Shudh Chakki Atta 5kg',
     sku: 'SKU-GROC-101',
@@ -313,7 +523,7 @@ export const INITIAL_STOCK_MOVEMENTS = [
     timestamp: '2026-11-01T14:20:00.000Z'
   },
   {
-    id: 'mov-init-3',
+    id: 'mov-init-4',
     productId: 'item-2',
     productName: 'Fortune Sunlite Refined Sunflower Oil 1L',
     sku: 'SKU-OILS-204',
@@ -329,7 +539,7 @@ export const INITIAL_STOCK_MOVEMENTS = [
     timestamp: '2026-10-02T10:15:00.000Z'
   },
   {
-    id: 'mov-init-4',
+    id: 'mov-init-5',
     productId: 'item-2',
     productName: 'Fortune Sunlite Refined Sunflower Oil 1L',
     sku: 'SKU-OILS-204',
@@ -338,14 +548,14 @@ export const INITIAL_STOCK_MOVEMENTS = [
     addedQty: 0,
     deductedQty: 2,
     newQty: 28,
-    reference: 'DMG-2026-004',
-    reason: 'Pouch Leakage during unboxing',
-    remarks: 'Written off from shelf display',
-    user: 'Inventory Manager',
+    reference: 'SO-2026-1001',
+    reason: 'Damaged Items: Pouch puncture and oil leakage during crate unboxing',
+    remarks: 'Written off from store stock',
+    user: 'Store Supervisor',
     timestamp: '2026-11-02T11:45:00.000Z'
   },
   {
-    id: 'mov-init-5',
+    id: 'mov-init-6',
     productId: 'item-5',
     productName: 'Maggi 2-Minute Masala Noodles 280g',
     sku: 'SKU-SNACK-402',
@@ -361,7 +571,7 @@ export const INITIAL_STOCK_MOVEMENTS = [
     timestamp: '2026-11-05T10:00:00.000Z'
   },
   {
-    id: 'mov-init-6',
+    id: 'mov-init-7',
     productId: 'item-7',
     productName: 'Dettol Original Bathing Soap 125g',
     sku: 'SKU-PCARE-601',
@@ -384,6 +594,7 @@ function broadcastInventoryChange() {
     window.dispatchEvent(new Event('kirana_items_changed'));
     window.dispatchEvent(new Event('kirana_stock_changed'));
     window.dispatchEvent(new Event('kirana_movements_changed'));
+    window.dispatchEvent(new Event('kirana_stock_out_changed'));
     window.dispatchEvent(new Event('storage'));
   }
 }
@@ -589,7 +800,263 @@ export const kiranaInventoryService = {
     return kiranaInventoryService.updateProduct(id, { status: 'Inactive', isArchived: true });
   },
 
-  // ── 2. STOCK RECONCILIATION & ADJUSTMENTS ────────────────────────────
+  // ── 2. STOCK OUT MANAGEMENT (SUBSECTION 5) ───────────────────────────
+
+  getStockOutTransactions: (filters = {}) => {
+    let txs = [];
+    try {
+      const saved = localStorage.getItem('kirana_stock_out_transactions');
+      if (saved) txs = JSON.parse(saved);
+      else {
+        txs = INITIAL_STOCK_OUT_TRANSACTIONS;
+        localStorage.setItem('kirana_stock_out_transactions', JSON.stringify(txs));
+      }
+    } catch {
+      txs = INITIAL_STOCK_OUT_TRANSACTIONS;
+    }
+
+    // Apply Filters
+    let filtered = [...txs];
+
+    // Filter by Reason
+    if (filters.reason && filters.reason !== 'ALL') {
+      filtered = filtered.filter((t) => t.reason === filters.reason);
+    }
+
+    // Filter by Category
+    if (filters.category && filters.category !== 'ALL') {
+      filtered = filtered.filter((t) => t.category === filters.category);
+    }
+
+    // Filter by Product ID
+    if (filters.productId) {
+      filtered = filtered.filter((t) => t.productId === filters.productId || String(t.productId) === String(filters.productId));
+    }
+
+    // Filter by Date Range (TODAY | THIS_WEEK | THIS_MONTH | ALL | custom)
+    if (filters.dateRange && filters.dateRange !== 'ALL') {
+      const now = new Date();
+      const todayStr = now.toISOString().split('T')[0];
+
+      if (filters.dateRange === 'TODAY') {
+        filtered = filtered.filter((t) => (t.stockOutDate || t.timestamp || '').startsWith(todayStr));
+      } else if (filters.dateRange === 'THIS_WEEK') {
+        const weekAgo = new Date(now.getTime() - 7 * 24 * 60 * 60 * 1000).toISOString().split('T')[0];
+        filtered = filtered.filter((t) => (t.stockOutDate || t.timestamp || '').split('T')[0] >= weekAgo);
+      } else if (filters.dateRange === 'THIS_MONTH') {
+        const monthPrefix = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}`;
+        filtered = filtered.filter((t) => (t.stockOutDate || t.timestamp || '').startsWith(monthPrefix));
+      }
+    }
+
+    // Filter by Search Query (Product Name, SKU, Transaction ID)
+    if (filters.search && filters.search.trim()) {
+      const q = filters.search.trim().toLowerCase();
+      filtered = filtered.filter((t) =>
+        (t.productName || '').toLowerCase().includes(q) ||
+        (t.sku || '').toLowerCase().includes(q) ||
+        (t.id || '').toLowerCase().includes(q) ||
+        (t.reasonLabel || '').toLowerCase().includes(q)
+      );
+    }
+
+    return filtered.sort((a, b) => new Date(b.timestamp || b.stockOutDate) - new Date(a.timestamp || a.stockOutDate));
+  },
+
+  getStockOutTransactionById: (id) => {
+    const list = kiranaInventoryService.getStockOutTransactions();
+    return list.find((t) => t.id === id || String(t.id) === String(id)) || null;
+  },
+
+  recordStockOutTransaction: (payload) => {
+    const products = kiranaInventoryService.getProducts();
+    const target = products.find((p) => p.id === payload.productId || String(p.id) === String(payload.productId));
+    if (!target) {
+      throw new Error('Please select a valid registered product.');
+    }
+
+    const removeQty = Number(payload.quantity);
+    if (isNaN(removeQty) || removeQty <= 0) {
+      throw new Error('Quantity to remove must be greater than zero.');
+    }
+
+    const currentStock = Number(target.stock) || 0;
+    if (currentStock < removeQty) {
+      throw new Error(
+        `Insufficient stock for "${target.name}". Available stock is ${currentStock} ${target.unitType}, cannot remove ${removeQty} ${target.unitType}.`
+      );
+    }
+
+    // Validate Reason
+    const reasonKey = payload.reason;
+    const reasonMeta = STOCK_OUT_REASONS[reasonKey] || STOCK_OUT_REASONS.OTHER;
+
+    // Reason specific validation
+    if (reasonKey === 'SUPPLIER_RETURN' && !payload.supplier && !target.supplier) {
+      throw new Error('Supplier / Distributor name is required for Supplier Returns.');
+    }
+    if (reasonKey === 'OTHER' && (!payload.description || !payload.description.trim())) {
+      throw new Error('Description / Reason explanation is required for Other Stock Removals.');
+    }
+
+    const prevStock = currentStock;
+    const remainingStock = prevStock - removeQty;
+    const unitCost = Number(target.purchasePrice) || 0;
+
+    // Financial valuation: Cost basis (purchase price)
+    // Supplier returns are tracked as Return Credit/Refund, not unrecoverable losses!
+    const isSupplierReturn = reasonKey === 'SUPPLIER_RETURN';
+    const lossAmount = isSupplierReturn ? 0 : removeQty * unitCost;
+    const returnAmount = isSupplierReturn ? removeQty * unitCost : 0;
+
+    const nowIso = new Date().toISOString();
+    const stockOutDate = payload.stockOutDate || nowIso.split('T')[0];
+    const txId = `SO-2026-${Math.floor(1000 + Math.random() * 9000)}`;
+
+    const newTx = {
+      id: txId,
+      productId: target.id,
+      productName: target.name,
+      sku: target.sku,
+      category: target.category,
+      subcategory: target.subcategory || 'General',
+      brand: target.brand || 'Generic / Local',
+      image: target.image,
+      unitType: target.unitType,
+      reason: reasonKey,
+      reasonLabel: reasonMeta.label,
+      quantity: removeQty,
+      previousStock: prevStock,
+      remainingStock,
+      unitCost,
+      lossAmount,
+      returnAmount,
+      batchNumber: payload.batchNumber || '',
+      expiryDate: payload.expiryDate || target.expiryDate || '',
+      supplier: payload.supplier || target.supplier || '',
+      invoiceReference: payload.invoiceReference || '',
+      description: payload.description ? payload.description.trim() : reasonMeta.description,
+      remarks: payload.remarks ? payload.remarks.trim() : '',
+      stockOutDate,
+      timestamp: nowIso,
+      recordedBy: payload.recordedBy || 'Store Owner',
+      status: 'COMPLETED'
+    };
+
+    // 1. Update Product stock atomically
+    const updatedProduct = kiranaInventoryService.updateProduct(target.id, {
+      stock: remainingStock,
+      __allowDirectStockOverwrite: true
+    });
+
+    // 2. Persist to stock out transactions list
+    const existingTxs = kiranaInventoryService.getStockOutTransactions();
+    const updatedTxs = [newTx, ...existingTxs];
+    try {
+      localStorage.setItem('kirana_stock_out_transactions', JSON.stringify(updatedTxs));
+    } catch {}
+
+    // 3. Create synchronized Stock Movement Record (Central Audit Trail)
+    kiranaInventoryService.recordStockMovement({
+      productId: target.id,
+      productName: target.name,
+      sku: target.sku,
+      movementType: reasonMeta.movementType,
+      previousQty: prevStock,
+      addedQty: 0,
+      deductedQty: removeQty,
+      newQty: remainingStock,
+      reference: txId,
+      reason: `${reasonMeta.label}: ${newTx.description}`,
+      remarks: newTx.remarks || `Removed ${removeQty} ${target.unitType} (Valued at ₹${(removeQty * unitCost).toFixed(2)})`,
+      user: newTx.recordedBy,
+      timestamp: nowIso
+    });
+
+    broadcastInventoryChange();
+    return { transaction: newTx, product: updatedProduct };
+  },
+
+  getStockOutSummary: (dateRange = 'ALL') => {
+    const txs = kiranaInventoryService.getStockOutTransactions({ dateRange });
+
+    let totalStockOutUnits = 0;
+    let totalStockLossValue = 0;
+    let totalSupplierReturnValue = 0;
+
+    let damagedUnits = 0;
+    let damagedLoss = 0;
+
+    let expiredUnits = 0;
+    let expiredLoss = 0;
+
+    let missingUnits = 0;
+    let missingLoss = 0;
+
+    let internalConsumptionUnits = 0;
+    let internalConsumptionLoss = 0;
+
+    let supplierReturnUnits = 0;
+    let otherUnits = 0;
+    let otherLoss = 0;
+
+    txs.forEach((t) => {
+      const q = Number(t.quantity) || 0;
+      const loss = Number(t.lossAmount) || 0;
+      const ret = Number(t.returnAmount) || 0;
+
+      totalStockOutUnits += q;
+      totalStockLossValue += loss;
+      totalSupplierReturnValue += ret;
+
+      switch (t.reason) {
+        case 'DAMAGED':
+          damagedUnits += q;
+          damagedLoss += loss;
+          break;
+        case 'EXPIRED':
+          expiredUnits += q;
+          expiredLoss += loss;
+          break;
+        case 'MISSING':
+          missingUnits += q;
+          missingLoss += loss;
+          break;
+        case 'INTERNAL_CONSUMPTION':
+          internalConsumptionUnits += q;
+          internalConsumptionLoss += loss;
+          break;
+        case 'SUPPLIER_RETURN':
+          supplierReturnUnits += q;
+          break;
+        case 'OTHER':
+        default:
+          otherUnits += q;
+          otherLoss += loss;
+          break;
+      }
+    });
+
+    return {
+      totalStockOutUnits,
+      totalTransactions: txs.length,
+      totalStockLossValue,
+      totalSupplierReturnValue,
+      damagedUnits,
+      damagedLoss,
+      expiredUnits,
+      expiredLoss,
+      missingUnits,
+      missingLoss,
+      internalConsumptionUnits,
+      internalConsumptionLoss,
+      supplierReturnUnits,
+      otherUnits,
+      otherLoss
+    };
+  },
+
+  // ── 3. STOCK RECONCILIATION & ADJUSTMENTS ────────────────────────────
 
   recordStockAdjustment: ({ productId, physicalQty, reason, remarks, user }) => {
     const products = kiranaInventoryService.getProducts();
@@ -669,50 +1136,13 @@ export const kiranaInventoryService = {
   },
 
   recordStockOut: ({ productId, quantity, reason, remarks, user }) => {
-    const products = kiranaInventoryService.getProducts();
-    const target = products.find((p) => p.id === productId || String(p.id) === String(productId));
-    if (!target) throw new Error('Product not found.');
-
-    const deductQty = Math.max(1, Number(quantity));
-    const prevQty = Number(target.stock) || 0;
-
-    if (prevQty < deductQty) {
-      throw new Error(`Insufficient stock. Current stock is ${prevQty} ${target.unitType}, cannot write off ${deductQty} ${target.unitType}.`);
-    }
-
-    const newQty = prevQty - deductQty;
-
-    const updatedProduct = kiranaInventoryService.updateProduct(target.id, {
-      stock: newQty,
-      __allowDirectStockOverwrite: true
+    return kiranaInventoryService.recordStockOutTransaction({
+      productId,
+      quantity,
+      reason: reason || 'OTHER',
+      description: remarks || 'Manual stock deduction',
+      recordedBy: user || 'Store Admin'
     });
-
-    let movementType = 'OTHER_STOCK_OUT';
-    const lowerReason = (reason || '').toLowerCase();
-    if (lowerReason.includes('damage') || lowerReason.includes('leakage') || lowerReason.includes('broken')) {
-      movementType = 'DAMAGED_STOCK';
-    } else if (lowerReason.includes('expir') || lowerReason.includes('rotten')) {
-      movementType = 'EXPIRED_STOCK';
-    }
-
-    const movement = kiranaInventoryService.recordStockMovement({
-      productId: target.id,
-      productName: target.name,
-      sku: target.sku,
-      movementType,
-      previousQty: prevQty,
-      addedQty: 0,
-      deductedQty: deductQty,
-      newQty,
-      reference: `STKOUT-${Math.floor(1000 + Math.random() * 9000)}`,
-      reason: reason || 'Stock Write-off',
-      remarks: remarks || `Removed ${deductQty} ${target.unitType} from usable inventory`,
-      user: user || 'Store Admin',
-      timestamp: new Date().toISOString()
-    });
-
-    broadcastInventoryChange();
-    return { product: updatedProduct, movement };
   },
 
   recordSale: ({ productId, quantity, salePrice, invoiceId, user }) => {
@@ -749,7 +1179,7 @@ export const kiranaInventoryService = {
     return updatedProduct;
   },
 
-  // ── 3. STOCK MOVEMENTS (AUDIT TRAIL) ──────────────────────────────────
+  // ── 4. STOCK MOVEMENTS (AUDIT TRAIL) ──────────────────────────────────
 
   getStockMovements: (productId = null) => {
     let movements = [];
@@ -797,7 +1227,7 @@ export const kiranaInventoryService = {
     return newRecord;
   },
 
-  // ── 4. CATEGORIES INTEGRATION ─────────────────────────────────────────
+  // ── 5. CATEGORIES INTEGRATION ─────────────────────────────────────────
 
   getCategories: () => {
     try {
@@ -823,7 +1253,7 @@ export const kiranaInventoryService = {
     };
   },
 
-  // ── 5. DASHBOARD SUMMARY CALCULATIONS ────────────────────────────────
+  // ── 6. DASHBOARD SUMMARY CALCULATIONS ────────────────────────────────
 
   getInventorySummary: () => {
     const products = kiranaInventoryService.getProducts();

@@ -40,7 +40,8 @@ import {
   Search,
   Filter,
   ToggleLeft,
-  ToggleRight
+  ToggleRight,
+  PackageMinus
 } from 'lucide-react';
 import { useAuthStore } from '@/shared/store/authStore';
 import { getStoreSnapshot, LOW_STOCK_THRESHOLD } from '@/modules/dashboard/api/dashboardApi';
@@ -510,11 +511,12 @@ export default function KiranaDashboardPage() {
         icon: PlusCircle,
         primary: true
       },
-      // 3 Subsections: 1. Category | 2. Add Item | 3. All Products
+      // 4 Subsections: 1. Category | 2. Add Item | 3. All Products | 4. Stock Out
       subsections: [
         { label: 'Category', path: '/kirana/categories', icon: Layers, isCategorySubsection: true },
         { label: 'Add Item', path: '/kirana/items/new', icon: PackagePlus, isAddItemSubsection: true },
-        { label: 'All Products', path: '/kirana/products', icon: Boxes, isAllProductsSubsection: true }
+        { label: 'All Products', path: '/kirana/products', icon: Boxes, isAllProductsSubsection: true },
+        { label: 'Stock Out', path: '/kirana/stock-out', icon: PackageMinus, isStockOutSubsection: true }
       ],
       kpis: [
         { label: 'Total Categories', value: `${categories.length} Categories` },
@@ -1117,6 +1119,39 @@ export default function KiranaDashboardPage() {
                           </Link>
                         </div>
                       </div>
+
+                      {/* SUBSECTION 4: "Stock Out" */}
+                      <div className="p-3 rounded-xl bg-gradient-to-br from-rose-500/10 via-rose-100/30 to-rose-500/5 border border-rose-300">
+                        <div className="flex items-center justify-between mb-1.5">
+                          <div className="flex items-center gap-1.5">
+                            <PackageMinus className="w-4 h-4 text-rose-700" />
+                            <span className="text-xs font-black text-slate-900 uppercase tracking-wider">
+                              Subsection: Stock Out
+                            </span>
+                          </div>
+
+                          <Link
+                            to="/kirana/stock-out"
+                            className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-rose-600 hover:bg-rose-500 text-white font-black text-xs shadow-xs transition-all active:scale-95"
+                          >
+                            <PackageMinus className="w-3.5 h-3.5" />
+                            <span>Stock Out</span>
+                          </Link>
+                        </div>
+
+                        <p className="text-[11px] text-slate-600 leading-relaxed mb-2">
+                          Record damaged, expired, missing shrinkage, internal consumption, and supplier returns with cost loss tracking.
+                        </p>
+
+                        <div className="flex items-center gap-2 text-xs">
+                          <Link
+                            to="/kirana/stock-out"
+                            className="text-[10px] font-bold px-2.5 py-1 rounded-md bg-white border border-rose-200 text-rose-800 hover:bg-rose-100 transition-colors shadow-2xs flex items-center gap-1"
+                          >
+                            <span>Manage Stock Write-Offs &rarr;</span>
+                          </Link>
+                        </div>
+                      </div>
                     </div>
                   )}
 
@@ -1175,7 +1210,7 @@ export default function KiranaDashboardPage() {
                 {/* Primary Card Action Footer */}
                 <div className="p-3.5 bg-slate-50 border-t border-slate-100 flex items-center gap-2">
                   {isProductSection ? (
-                    <div className="grid grid-cols-3 gap-2 w-full">
+                    <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 w-full">
                       <button
                         type="button"
                         onClick={() => setIsAddCategoryOpen(true)}
@@ -1198,7 +1233,15 @@ export default function KiranaDashboardPage() {
                         className="py-2 px-1.5 rounded-xl text-xs font-bold flex items-center justify-center gap-1 bg-indigo-600 hover:bg-indigo-500 text-white shadow-xs transition-all active:scale-98 truncate"
                       >
                         <Boxes className="w-3.5 h-3.5" />
-                        <span>All Products</span>
+                        <span>Products</span>
+                      </Link>
+
+                      <Link
+                        to="/kirana/stock-out"
+                        className="py-2 px-1.5 rounded-xl text-xs font-bold flex items-center justify-center gap-1 bg-rose-600 hover:bg-rose-500 text-white shadow-xs transition-all active:scale-98 truncate"
+                      >
+                        <PackageMinus className="w-3.5 h-3.5" />
+                        <span>Stock Out</span>
                       </Link>
                     </div>
                   ) : (

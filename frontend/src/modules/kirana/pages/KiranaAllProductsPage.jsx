@@ -34,6 +34,7 @@ import {
   Save,
   Check,
   PackagePlus,
+  PackageMinus,
   ShieldAlert,
   ArrowRight,
   FileText,
@@ -574,16 +575,13 @@ export default function KiranaAllProductsPage() {
             <AlertTriangle className="w-3.5 h-3.5 text-amber-400" />
             5. Low Stock Alerts
           </button>
-          <button
-            onClick={() => {
-              setStockStatusFilter('OUT_OF_STOCK');
-              showToast('Filtering: Out of Stock & Damaged');
-            }}
+          <Link
+            to="/kirana/stock-out"
             className="px-3 py-1.5 rounded-lg bg-white/10 hover:bg-white/20 text-white font-semibold transition-colors flex items-center gap-1.5"
           >
-            <PackageX className="w-3.5 h-3.5 text-rose-400" />
-            6. Expired & Damaged
-          </button>
+            <PackageMinus className="w-3.5 h-3.5 text-rose-400" />
+            5. Stock Out (Damaged / Expired)
+          </Link>
         </div>
       </div>
 
@@ -1886,3 +1884,4 @@ export default function KiranaAllProductsPage() {
     </div>
   );
 }
+
