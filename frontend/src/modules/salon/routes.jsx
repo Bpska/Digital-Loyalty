@@ -13,3 +13,4 @@ export function getSalonRoutes() {
 }
 
 export default getSalonRoutes;
+

@@ -27,6 +27,7 @@ import {
 import { KeyHint } from '@/shared/components/ui/KeyHint';
 import { marketingHomeUrl } from '@/config/siteUrls';
 import { getCategoryLandingRoute, getStaffPrimaryRoute } from '@/config/sidebarConfig';
+import { setAuthAccessToken } from '@/core/api/httpClient';
 
 const DEFAULT_STAFF_PANELS = [
   {
@@ -422,7 +423,8 @@ export default function LoginPage() {
           localStorage.setItem('user', JSON.stringify(authUser));
           localStorage.setItem('accessToken', 'mock-owner-token');
           localStorage.setItem('klyro_business_category', cat);
-          useAuthStore.setState({ user: authUser, accessToken: 'mock-owner-token' });
+          setAuthAccessToken('mock-owner-token');
+          useAuthStore.setState({ user: authUser, accessToken: 'mock-owner-token', initialized: true });
         }
 
         const activeCat = (
@@ -506,7 +508,8 @@ export default function LoginPage() {
           localStorage.setItem('user', JSON.stringify(authUser));
           localStorage.setItem('accessToken', 'mock-owner-token');
           localStorage.setItem('klyro_business_category', cat);
-          useAuthStore.setState({ user: authUser, accessToken: 'mock-owner-token' });
+          setAuthAccessToken('mock-owner-token');
+          useAuthStore.setState({ user: authUser, accessToken: 'mock-owner-token', initialized: true });
         }
 
         const activeCat = (
