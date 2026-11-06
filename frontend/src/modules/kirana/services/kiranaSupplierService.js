@@ -34,565 +34,79 @@ const safeStorage = {
   }
 };
 
-// 10 Initial FMCG Wholesalers & Mandi Suppliers for Kirana Store
-export const INITIAL_SUPPLIERS = [
-  {
-    id: 'sup-1001',
-    code: 'SUP-1001',
-    name: 'ITC Foods Direct',
-    businessName: 'ITC Limited - Foods & Staples Division',
-    mobileNumber: '9820112345',
-    email: 'orders.north@itcfoods.in',
-    address: 'Plot 42, Udyog Vihar Phase 4, Gurugram, Haryana - 122015',
-    gstin: '06AABCI1234F1Z8',
-    openingBalance: 0,
-    status: 'ACTIVE',
-    category: 'Grocery & Staples',
-    notes: 'Key FMCG distributor for Aashirvaad Atta, Sunfeast Biscuits, and Bingo Snacks. Weekly Tuesday deliveries.',
-    createdAt: '2026-09-15T09:30:00.000Z',
-    updatedAt: '2026-11-01T10:00:00.000Z'
-  },
-  {
-    id: 'sup-1002',
-    code: 'SUP-1002',
-    name: 'Adani Wilmar Supply Co.',
-    businessName: 'Adani Wilmar Edible Oils & Grains Ltd.',
-    mobileNumber: '9879543210',
-    email: 'supply.mandi@adaniwilmar.in',
-    address: 'Fortune House, Near Navrangpura Railway Crossing, Ahmedabad, Gujarat - 380009',
-    gstin: '24AAACA1234F1Z5',
-    openingBalance: 1500,
-    status: 'ACTIVE',
-    category: 'Oil & Ghee',
-    notes: 'Authorized wholesale distributor for Fortune Sunflower Oil, Mustard Oil, and Raag Gold Vanaspati.',
-    createdAt: '2026-09-20T11:15:00.000Z',
-    updatedAt: '2026-11-02T14:30:00.000Z'
-  },
-  {
-    id: 'sup-1003',
-    code: 'SUP-1003',
-    name: 'Tata Consumer Products',
-    businessName: 'Tata Consumer Products Wholesale Ltd.',
-    mobileNumber: '9830098765',
-    email: 'distributors@tataconsumer.com',
-    address: '1 Bishop Lefroy Road, Kolkata, West Bengal - 700020',
-    gstin: '19AAACT2702D1ZX',
-    openingBalance: 0,
-    status: 'ACTIVE',
-    category: 'Grocery & Staples',
-    notes: 'Primary supplier for Tata Salt, Tata Tea Premium, and Tata Sampann Dals & Pulses.',
-    createdAt: '2026-09-22T10:00:00.000Z',
-    updatedAt: '2026-11-03T16:20:00.000Z'
-  },
-  {
-    id: 'sup-1004',
-    code: 'SUP-1004',
-    name: 'GCMMF Amul Agency',
-    businessName: 'Gujarat Co-operative Milk Marketing Federation (Amul)',
-    mobileNumber: '9825012398',
-    email: 'amulagency@amul.coop',
-    address: 'Amul Dairy Road, Anand, Gujarat - 388001',
-    gstin: '24AAAAG0056N1ZQ',
-    openingBalance: 0,
-    status: 'ACTIVE',
-    category: 'Dairy Products',
-    notes: 'Daily cold chain dairy dispatch: Amul Butter, Cheese, Milk Pouches, and Paneer. 5:00 AM delivery slot.',
-    createdAt: '2026-09-25T08:00:00.000Z',
-    updatedAt: '2026-11-04T07:15:00.000Z'
-  },
-  {
-    id: 'sup-1005',
-    code: 'SUP-1005',
-    name: 'Nestle India Distribution',
-    businessName: 'Nestle India FMCG Hub & Logistics',
-    mobileNumber: '9811234567',
-    email: 'procure.fmcg@nestle.in',
-    address: 'Nestle House, Jacaranda Marg, M-Block, DLF Phase II, Gurugram, Haryana - 122002',
-    gstin: '07AAACN2033R1ZG',
-    openingBalance: 2400,
-    status: 'ACTIVE',
-    category: 'Biscuits & Snacks',
-    notes: 'Supplies Maggi 2-Minute Noodles, Nescafe Classic, KitKat, and Everyday Dairy Whitener.',
-    createdAt: '2026-10-01T12:00:00.000Z',
-    updatedAt: '2026-11-04T18:00:00.000Z'
-  },
-  {
-    id: 'sup-1006',
-    code: 'SUP-1006',
-    name: 'Hindustan Unilever Ltd.',
-    businessName: 'HUL Super Distribution Network',
-    mobileNumber: '9820054321',
-    email: 'fmcg.orders@hul.com',
-    address: 'B.D. Sawant Marg, Chakala, Andheri East, Mumbai, Maharashtra - 400099',
-    gstin: '27AAACH1111Q1Z2',
-    openingBalance: 0,
-    status: 'ACTIVE',
-    category: 'Household Items',
-    notes: 'National distributor for Surf Excel, Vim Bar, Rin, Lifebuoy, and Kissan Ketchup.',
-    createdAt: '2026-10-02T14:40:00.000Z',
-    updatedAt: '2026-11-05T09:25:00.000Z'
-  },
-  {
-    id: 'sup-1007',
-    code: 'SUP-1007',
-    name: 'Reckitt Benckiser India',
-    businessName: 'Reckitt Benckiser Hygiene Home Ltd.',
-    mobileNumber: '9810987654',
-    email: 'care.distributors@reckitt.com',
-    address: 'DLF Cyber City, Tower C, DLF Phase 2, Gurugram, Haryana - 122008',
-    gstin: '06AAACR1234K1ZY',
-    openingBalance: 1250,
-    status: 'ACTIVE',
-    category: 'Personal Care',
-    notes: 'Supplier for Dettol Soaps, Harpic Toilet Cleaner, Lizol Floor Cleaner, and Mortein.',
-    createdAt: '2026-10-05T10:15:00.000Z',
-    updatedAt: '2026-11-05T11:45:00.000Z'
-  },
-  {
-    id: 'sup-1008',
-    code: 'SUP-1008',
-    name: 'KRBL Basmati Logistics',
-    businessName: 'KRBL Limited Grain Wholesalers',
-    mobileNumber: '9811456789',
-    email: 'basmati.sales@krblindia.com',
-    address: '5190, Lahori Gate, Naya Bazar, Old Delhi - 110006',
-    gstin: '07AAACK0123E1ZP',
-    openingBalance: 0,
-    status: 'ACTIVE',
-    category: 'Grocery & Staples',
-    notes: 'Naya Bazar wholesale grain trader for India Gate Basmati Rice, Biryani Rice, and Dubar varieties.',
-    createdAt: '2026-10-08T15:20:00.000Z',
-    updatedAt: '2026-11-05T14:10:00.000Z'
-  },
-  {
-    id: 'sup-1009',
-    code: 'SUP-1009',
-    name: 'Everest Spices Agency',
-    businessName: 'S. Narendrakumar & Co. (Everest Spices)',
-    mobileNumber: '9821123490',
-    email: 'spices.agency@everestspices.com',
-    address: 'Krushal Commercial Complex, Chembur West, Mumbai, Maharashtra - 400089',
-    gstin: '27AAAFS2345M1ZN',
-    openingBalance: 860,
-    status: 'ACTIVE',
-    category: 'Spices & Masala',
-    notes: 'Direct distributor for Everest Garam Masala, Kitchen King, Pav Bhaji Masala, and Hing.',
-    createdAt: '2026-10-10T11:00:00.000Z',
-    updatedAt: '2026-11-05T15:30:00.000Z'
-  },
-  {
-    id: 'sup-1010',
-    code: 'SUP-1010',
-    name: 'Heritage Dairy Supply',
-    businessName: 'Heritage Foods Limited - Milk Hub',
-    mobileNumber: '9848012345',
-    email: 'fresh.dairy@heritagefoods.in',
-    address: '6-3-541/C, Panjagutta, Hyderabad, Telangana - 500082',
-    gstin: '36AAACH3456P1ZR',
-    openingBalance: 0,
-    status: 'INACTIVE',
-    category: 'Dairy Products',
-    notes: 'Secondary dairy distributor for Heritage Toned and Full Cream Milk pouches. Currently on hold.',
-    createdAt: '2026-10-12T09:00:00.000Z',
-    updatedAt: '2026-11-06T10:00:00.000Z'
-  }
-];
+// Suppliers start empty (no dummy suppliers)
+export const INITIAL_SUPPLIERS = [];
 
 // Initial Connected Purchase Transactions across Suppliers
-export const INITIAL_SUPPLIER_PURCHASES = [
-  {
-    id: 'po-1001',
-    invoiceNumber: 'INV-ITC-8921',
-    supplierId: 'sup-1001',
-    supplierName: 'ITC Foods Direct',
-    purchaseDate: '2026-10-15',
-    dueDate: '2026-10-30',
-    totalAmount: 10750,
-    paidAmount: 10750,
-    remainingAmount: 0,
-    paymentStatus: 'PAID',
-    receivingStatus: 'RECEIVED',
-    itemsCount: 1,
-    itemsDescription: 'Aashirvaad Shudh Chakki Atta 5kg (50 bags @ ₹215)',
-    items: [
-      {
-        id: 'poi-1',
-        productId: 'item-1',
-        productName: 'Aashirvaad Shudh Chakki Atta 5kg',
-        category: 'Grocery & Staples',
-        quantity: 50,
-        unit: 'Bag',
-        purchasePrice: 215,
-        totalAmount: 10750
-      }
-    ],
-    notes: 'Full pallet delivered and verified at store dock.',
-    createdAt: '2026-10-15T11:00:00.000Z'
-  },
-  {
-    id: 'po-1002',
-    invoiceNumber: 'INV-ADANI-4412',
-    supplierId: 'sup-1002',
-    supplierName: 'Adani Wilmar Supply Co.',
-    purchaseDate: '2026-10-18',
-    dueDate: '2026-11-01',
-    totalAmount: 6900,
-    paidAmount: 5400,
-    remainingAmount: 1500,
-    paymentStatus: 'PARTIAL',
-    receivingStatus: 'RECEIVED',
-    itemsCount: 1,
-    itemsDescription: 'Fortune Sunlite Refined Sunflower Oil 1L (60 pouches @ ₹115)',
-    items: [
-      {
-        id: 'poi-2',
-        productId: 'item-2',
-        productName: 'Fortune Sunlite Refined Sunflower Oil 1L',
-        category: 'Oil & Ghee',
-        quantity: 60,
-        unit: 'Pouch',
-        purchasePrice: 115,
-        totalAmount: 6900
-      }
-    ],
-    notes: '₹1,500 pending on 30-day payment cycle.',
-    createdAt: '2026-10-18T14:30:00.000Z'
-  },
-  {
-    id: 'po-1003',
-    invoiceNumber: 'INV-TATA-7729',
-    supplierId: 'sup-1003',
-    supplierName: 'Tata Consumer Products',
-    purchaseDate: '2026-10-20',
-    dueDate: '2026-11-05',
-    totalAmount: 4320,
-    paidAmount: 4320,
-    remainingAmount: 0,
-    paymentStatus: 'PAID',
-    receivingStatus: 'RECEIVED',
-    itemsCount: 1,
-    itemsDescription: 'Tata Salt 1kg (180 packets @ ₹24)',
-    items: [
-      {
-        id: 'poi-3',
-        productId: 'item-3',
-        productName: 'Tata Salt 1kg',
-        category: 'Grocery & Staples',
-        quantity: 180,
-        unit: 'Pkt',
-        purchasePrice: 24,
-        totalAmount: 4320
-      }
-    ],
-    notes: 'Paid via instant UPI transfer on delivery.',
-    createdAt: '2026-10-20T10:20:00.000Z'
-  },
-  {
-    id: 'po-1004',
-    invoiceNumber: 'INV-AMUL-3108',
-    supplierId: 'sup-1004',
-    supplierName: 'GCMMF Amul Agency',
-    purchaseDate: '2026-10-24',
-    dueDate: '2026-11-08',
-    totalAmount: 7200,
-    paidAmount: 7200,
-    remainingAmount: 0,
-    paymentStatus: 'PAID',
-    receivingStatus: 'RECEIVED',
-    itemsCount: 1,
-    itemsDescription: 'Amul Pasteurised Butter 500g (30 cartons @ ₹240)',
-    items: [
-      {
-        id: 'poi-4',
-        productId: 'item-4',
-        productName: 'Amul Pasteurised Butter 500g',
-        category: 'Dairy Products',
-        quantity: 30,
-        unit: 'Box',
-        purchasePrice: 240,
-        totalAmount: 7200
-      }
-    ],
-    notes: 'Cold chain checked at 4°C.',
-    createdAt: '2026-10-24T06:30:00.000Z'
-  },
-  {
-    id: 'po-1005',
-    invoiceNumber: 'INV-NEST-9041',
-    supplierId: 'sup-1005',
-    supplierName: 'Nestle India Distribution',
-    purchaseDate: '2026-10-28',
-    dueDate: '2026-11-04',
-    totalAmount: 7200,
-    paidAmount: 4800,
-    remainingAmount: 2400,
-    paymentStatus: 'PARTIAL',
-    receivingStatus: 'RECEIVED',
-    itemsCount: 1,
-    itemsDescription: 'Maggi 2-Minute Masala Noodles 280g (150 pkts @ ₹48)',
-    items: [
-      {
-        id: 'poi-5',
-        productId: 'item-5',
-        productName: 'Maggi 2-Minute Masala Noodles 280g',
-        category: 'Biscuits & Snacks',
-        quantity: 150,
-        unit: 'Pkt',
-        purchasePrice: 48,
-        totalAmount: 7200
-      }
-    ],
-    notes: 'Partial payment made on delivery; ₹2,400 balance due.',
-    createdAt: '2026-10-28T16:00:00.000Z'
-  },
-  {
-    id: 'po-1006',
-    invoiceNumber: 'INV-HUL-1192',
-    supplierId: 'sup-1006',
-    supplierName: 'Hindustan Unilever Ltd.',
-    purchaseDate: '2026-10-30',
-    dueDate: '2026-11-14',
-    totalAmount: 5120,
-    paidAmount: 5120,
-    remainingAmount: 0,
-    paymentStatus: 'PAID',
-    receivingStatus: 'RECEIVED',
-    itemsCount: 1,
-    itemsDescription: 'Surf Excel Easy Wash Detergent Powder 1kg (40 pkts @ ₹128)',
-    items: [
-      {
-        id: 'poi-6',
-        productId: 'item-6',
-        productName: 'Surf Excel Easy Wash Detergent Powder 1kg',
-        category: 'Household Items',
-        quantity: 40,
-        unit: 'Pkt',
-        purchasePrice: 128,
-        totalAmount: 5120
-      }
-    ],
-    notes: 'Settled in full via IMPS Net Banking.',
-    createdAt: '2026-10-30T11:15:00.000Z'
-  },
-  {
-    id: 'po-1007',
-    invoiceNumber: 'INV-RECK-5501',
-    supplierId: 'sup-1007',
-    supplierName: 'Reckitt Benckiser India',
-    purchaseDate: '2026-11-02',
-    dueDate: '2026-11-12',
-    totalAmount: 3680,
-    paidAmount: 2430,
-    remainingAmount: 1250,
-    paymentStatus: 'PARTIAL',
-    receivingStatus: 'RECEIVED',
-    itemsCount: 1,
-    itemsDescription: 'Dettol Original Bathing Soap 125g (80 bars @ ₹46)',
-    items: [
-      {
-        id: 'poi-7',
-        productId: 'item-7',
-        productName: 'Dettol Original Bathing Soap 125g',
-        category: 'Personal Care',
-        quantity: 80,
-        unit: 'Bar',
-        purchasePrice: 46,
-        totalAmount: 3680
-      }
-    ],
-    notes: '₹1,250 balance due on upcoming credit cycle.',
-    createdAt: '2026-11-02T13:40:00.000Z'
-  },
-  {
-    id: 'po-1008',
-    invoiceNumber: 'INV-KRBL-8802',
-    supplierId: 'sup-1008',
-    supplierName: 'KRBL Basmati Logistics',
-    purchaseDate: '2026-11-03',
-    dueDate: '2026-11-18',
-    totalAmount: 5600,
-    paidAmount: 5600,
-    remainingAmount: 0,
-    paymentStatus: 'PAID',
-    receivingStatus: 'RECEIVED',
-    itemsCount: 1,
-    itemsDescription: 'India Gate Basmati Rice Rozzana 1kg (70 pkts @ ₹80)',
-    items: [
-      {
-        id: 'poi-8',
-        productId: 'item-8',
-        productName: 'India Gate Basmati Rice Rozzana 1kg',
-        category: 'Grocery & Staples',
-        quantity: 70,
-        unit: 'Pkt',
-        purchasePrice: 80,
-        totalAmount: 5600
-      }
-    ],
-    notes: 'Settled via Business UPI.',
-    createdAt: '2026-11-03T15:00:00.000Z'
-  },
-  {
-    id: 'po-1009',
-    invoiceNumber: 'INV-EVE-3419',
-    supplierId: 'sup-1009',
-    supplierName: 'Everest Spices Agency',
-    purchaseDate: '2026-11-04',
-    dueDate: '2026-11-19',
-    totalAmount: 2880,
-    paidAmount: 2020,
-    remainingAmount: 860,
-    paymentStatus: 'PARTIAL',
-    receivingStatus: 'RECEIVED',
-    itemsCount: 1,
-    itemsDescription: 'Everest Garam Masala 100g (40 boxes @ ₹72)',
-    items: [
-      {
-        id: 'poi-9',
-        productId: 'item-9',
-        productName: 'Everest Garam Masala 100g',
-        category: 'Spices & Masala',
-        quantity: 40,
-        unit: 'Box',
-        purchasePrice: 72,
-        totalAmount: 2880
-      }
-    ],
-    notes: '₹860 due on 15-day credit memo.',
-    createdAt: '2026-11-04T12:20:00.000Z'
-  }
-];
+export const INITIAL_SUPPLIER_PURCHASES = [];
 
 // Initial Connected Payment History Records
-export const INITIAL_SUPPLIER_PAYMENTS = [
-  {
-    id: 'spay-1001',
-    supplierId: 'sup-1001',
-    supplierName: 'ITC Foods Direct',
-    purchaseId: 'po-1001',
-    invoiceNumber: 'INV-ITC-8921',
-    paymentDate: '2026-10-15',
-    amount: 10750,
-    paymentMethod: 'NEFT',
-    transactionReference: 'NEFT-HDFC-9912048',
-    notes: 'Full invoice payment cleared.',
-    createdAt: '2026-10-15T12:00:00.000Z'
-  },
-  {
-    id: 'spay-1002',
-    supplierId: 'sup-1002',
-    supplierName: 'Adani Wilmar Supply Co.',
-    purchaseId: 'po-1002',
-    invoiceNumber: 'INV-ADANI-4412',
-    paymentDate: '2026-10-18',
-    amount: 5400,
-    paymentMethod: 'UPI',
-    transactionReference: 'UPI-AXIS-7740192',
-    notes: 'Advance partial payment on unloading.',
-    createdAt: '2026-10-18T15:00:00.000Z'
-  },
-  {
-    id: 'spay-1003',
-    supplierId: 'sup-1003',
-    supplierName: 'Tata Consumer Products',
-    purchaseId: 'po-1003',
-    invoiceNumber: 'INV-TATA-7729',
-    paymentDate: '2026-10-20',
-    amount: 4320,
-    paymentMethod: 'UPI',
-    transactionReference: 'UPI-ICIC-8839102',
-    notes: 'Direct QR UPI counter payment.',
-    createdAt: '2026-10-20T11:00:00.000Z'
-  },
-  {
-    id: 'spay-1004',
-    supplierId: 'sup-1004',
-    supplierName: 'GCMMF Amul Agency',
-    purchaseId: 'po-1004',
-    invoiceNumber: 'INV-AMUL-3108',
-    paymentDate: '2026-10-24',
-    amount: 7200,
-    paymentMethod: 'CASH',
-    transactionReference: 'CASH-RCPT-4401',
-    notes: 'Morning cash payment handed to route delivery driver with signed receipt.',
-    createdAt: '2026-10-24T06:45:00.000Z'
-  },
-  {
-    id: 'spay-1005',
-    supplierId: 'sup-1005',
-    supplierName: 'Nestle India Distribution',
-    purchaseId: 'po-1005',
-    invoiceNumber: 'INV-NEST-9041',
-    paymentDate: '2026-10-28',
-    amount: 4800,
-    paymentMethod: 'CHEQUE',
-    transactionReference: 'CHQ-SBI-004519',
-    notes: 'Cheque issued for ₹4,800. ₹2,400 balance on credit.',
-    createdAt: '2026-10-28T16:30:00.000Z'
-  },
-  {
-    id: 'spay-1006',
-    supplierId: 'sup-1006',
-    supplierName: 'Hindustan Unilever Ltd.',
-    purchaseId: 'po-1006',
-    invoiceNumber: 'INV-HUL-1192',
-    paymentDate: '2026-10-30',
-    amount: 5120,
-    paymentMethod: 'NEFT',
-    transactionReference: 'IMPS-SBI-3301928',
-    notes: 'Settled in full via IMPS.',
-    createdAt: '2026-10-30T11:30:00.000Z'
-  },
-  {
-    id: 'spay-1007',
-    supplierId: 'sup-1007',
-    supplierName: 'Reckitt Benckiser India',
-    purchaseId: 'po-1007',
-    invoiceNumber: 'INV-RECK-5501',
-    paymentDate: '2026-11-02',
-    amount: 2430,
-    paymentMethod: 'UPI',
-    transactionReference: 'UPI-HDFC-1120491',
-    notes: 'Partial settlement.',
-    createdAt: '2026-11-02T14:00:00.000Z'
-  },
-  {
-    id: 'spay-1008',
-    supplierId: 'sup-1008',
-    supplierName: 'KRBL Basmati Logistics',
-    purchaseId: 'po-1008',
-    invoiceNumber: 'INV-KRBL-8802',
-    paymentDate: '2026-11-03',
-    amount: 5600,
-    paymentMethod: 'UPI',
-    transactionReference: 'UPI-ICIC-9901827',
-    notes: 'Full payment cleared via UPI.',
-    createdAt: '2026-11-03T15:30:00.000Z'
-  },
-  {
-    id: 'spay-1009',
-    supplierId: 'sup-1009',
-    supplierName: 'Everest Spices Agency',
-    purchaseId: 'po-1009',
-    invoiceNumber: 'INV-EVE-3419',
-    paymentDate: '2026-11-04',
-    amount: 2020,
-    paymentMethod: 'CASH',
-    transactionReference: 'CASH-SLIP-8812',
-    notes: 'Partial cash settlement on stock receipt.',
-    createdAt: '2026-11-04T12:45:00.000Z'
-  }
+export const INITIAL_SUPPLIER_PAYMENTS = [];
+
+// Legacy dummy IDs to purge
+export const DUMMY_SUPPLIER_IDS = [
+  'sup-1001', 'sup-1002', 'sup-1003', 'sup-1004', 'sup-1005',
+  'sup-1006', 'sup-1007', 'sup-1008', 'sup-1009', 'sup-1010'
 ];
+
+export const DUMMY_PURCHASE_IDS = [
+  'po-1001', 'po-1002', 'po-1003', 'po-1004', 'po-1005',
+  'po-1006', 'po-1007', 'po-1008', 'po-1009'
+];
+
+export const DUMMY_PAYMENT_IDS = [
+  'spay-1001', 'spay-1002', 'spay-1003', 'spay-1004', 'spay-1005',
+  'spay-1006', 'spay-1007', 'spay-1008', 'spay-1009'
+];
+
+// Immediate purge on script load
+if (typeof window !== 'undefined') {
+  try {
+    const rawSup = safeStorage.getItem('klyro_kirana_suppliers');
+    if (rawSup) {
+      const parsed = JSON.parse(rawSup);
+      if (Array.isArray(parsed)) {
+        const cleaned = parsed.filter((s) => !DUMMY_SUPPLIER_IDS.includes(s.id) && !DUMMY_SUPPLIER_IDS.includes(s.code));
+        safeStorage.setItem('klyro_kirana_suppliers', JSON.stringify(cleaned));
+      }
+    }
+    const rawPo = safeStorage.getItem('klyro_kirana_supplier_purchases');
+    if (rawPo) {
+      const parsedPo = JSON.parse(rawPo);
+      if (Array.isArray(parsedPo)) {
+        const cleanedPo = parsedPo.filter((p) => !DUMMY_PURCHASE_IDS.includes(p.id) && !DUMMY_SUPPLIER_IDS.includes(p.supplierId));
+        safeStorage.setItem('klyro_kirana_supplier_purchases', JSON.stringify(cleanedPo));
+      }
+    }
+    const rawPay = safeStorage.getItem('klyro_kirana_supplier_payments');
+    if (rawPay) {
+      const parsedPay = JSON.parse(rawPay);
+      if (Array.isArray(parsedPay)) {
+        const cleanedPay = parsedPay.filter((py) => !DUMMY_PAYMENT_IDS.includes(py.id) && !DUMMY_SUPPLIER_IDS.includes(py.supplierId));
+        safeStorage.setItem('klyro_kirana_supplier_payments', JSON.stringify(cleanedPay));
+      }
+    }
+  } catch {}
+}
 
 export const kiranaSupplierService = {
   // ── 1. SUPPLIERS DIRECTORY ──
   getSuppliers: () => {
     try {
       const saved = safeStorage.getItem('klyro_kirana_suppliers');
-      if (saved) return JSON.parse(saved);
+      if (saved) {
+        const parsed = JSON.parse(saved);
+        if (Array.isArray(parsed)) {
+          const cleaned = parsed.filter((s) => !DUMMY_SUPPLIER_IDS.includes(s.id) && !DUMMY_SUPPLIER_IDS.includes(s.code));
+          if (cleaned.length !== parsed.length) {
+            safeStorage.setItem('klyro_kirana_suppliers', JSON.stringify(cleaned));
+          }
+          return cleaned;
+        }
+      }
     } catch {}
-    safeStorage.setItem('klyro_kirana_suppliers', JSON.stringify(INITIAL_SUPPLIERS));
-    return INITIAL_SUPPLIERS;
+    safeStorage.setItem('klyro_kirana_suppliers', JSON.stringify([]));
+    return [];
   },
 
   getSupplierById: (supplierId) => {
@@ -786,8 +300,17 @@ export const kiranaSupplierService = {
     let list = [];
     try {
       const saved = safeStorage.getItem('klyro_kirana_supplier_purchases');
-      if (saved) list = JSON.parse(saved);
-      else list = INITIAL_SUPPLIER_PURCHASES;
+      if (saved) {
+        const parsed = JSON.parse(saved);
+        if (Array.isArray(parsed)) {
+          list = parsed.filter((p) => !DUMMY_PURCHASE_IDS.includes(p.id) && !DUMMY_SUPPLIER_IDS.includes(p.supplierId));
+          if (list.length !== parsed.length) {
+            safeStorage.setItem('klyro_kirana_supplier_purchases', JSON.stringify(list));
+          }
+        }
+      } else {
+        list = INITIAL_SUPPLIER_PURCHASES;
+      }
     } catch {
       list = INITIAL_SUPPLIER_PURCHASES;
     }
@@ -1159,8 +682,17 @@ export const kiranaSupplierService = {
     let list = [];
     try {
       const saved = safeStorage.getItem('klyro_kirana_supplier_payments');
-      if (saved) list = JSON.parse(saved);
-      else list = INITIAL_SUPPLIER_PAYMENTS;
+      if (saved) {
+        const parsed = JSON.parse(saved);
+        if (Array.isArray(parsed)) {
+          list = parsed.filter((py) => !DUMMY_PAYMENT_IDS.includes(py.id) && !DUMMY_SUPPLIER_IDS.includes(py.supplierId));
+          if (list.length !== parsed.length) {
+            safeStorage.setItem('klyro_kirana_supplier_payments', JSON.stringify(list));
+          }
+        }
+      } else {
+        list = INITIAL_SUPPLIER_PAYMENTS;
+      }
     } catch {
       list = INITIAL_SUPPLIER_PAYMENTS;
     }

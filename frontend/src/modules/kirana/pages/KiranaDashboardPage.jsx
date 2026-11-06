@@ -1819,28 +1819,34 @@ export default function KiranaDashboardPage() {
 
                         {/* Recent Suppliers Preview */}
                         <div className="space-y-1.5 max-h-28 overflow-y-auto pr-1">
-                          {dashboardSuppliers.slice(0, 3).map((sup) => (
-                            <div
-                              key={sup.id}
-                              className="flex items-center justify-between p-1.5 rounded-lg bg-white border border-slate-200 text-xs shadow-2xs"
-                            >
-                              <div className="flex items-center gap-2 min-w-0">
-                                <span className="font-bold text-slate-900 truncate text-[11px]">{sup.name}</span>
-                                <span className="text-[9px] font-mono font-semibold px-1 py-0.5 rounded bg-slate-100 text-slate-600">
-                                  {sup.code || sup.id}
+                          {dashboardSuppliers.length > 0 ? (
+                            dashboardSuppliers.slice(0, 3).map((sup) => (
+                              <div
+                                key={sup.id}
+                                className="flex items-center justify-between p-1.5 rounded-lg bg-white border border-slate-200 text-xs shadow-2xs"
+                              >
+                                <div className="flex items-center gap-2 min-w-0">
+                                  <span className="font-bold text-slate-900 truncate text-[11px]">{sup.name}</span>
+                                  <span className="text-[9px] font-mono font-semibold px-1 py-0.5 rounded bg-slate-100 text-slate-600">
+                                    {sup.code || sup.id}
+                                  </span>
+                                </div>
+                                <span
+                                  className={`text-[9px] font-extrabold px-2 py-0.5 rounded-full ${
+                                    sup.outstandingBalance > 0
+                                      ? 'bg-rose-100 text-rose-800'
+                                      : 'bg-emerald-100 text-emerald-800'
+                                  }`}
+                                >
+                                  {sup.outstandingBalance > 0 ? `Due: ₹${sup.outstandingBalance.toLocaleString('en-IN')}` : 'Settled'}
                                 </span>
                               </div>
-                              <span
-                                className={`text-[9px] font-extrabold px-2 py-0.5 rounded-full ${
-                                  sup.outstandingBalance > 0
-                                    ? 'bg-rose-100 text-rose-800'
-                                    : 'bg-emerald-100 text-emerald-800'
-                                }`}
-                              >
-                                {sup.outstandingBalance > 0 ? `Due: ₹${sup.outstandingBalance.toLocaleString('en-IN')}` : 'Settled'}
-                              </span>
+                            ))
+                          ) : (
+                            <div className="p-3 text-center text-slate-400 bg-white/70 rounded-xl border border-dashed border-slate-200 text-xs font-medium">
+                              No suppliers added yet. Click &quot;Add Supplier&quot; to register your first vendor.
                             </div>
-                          ))}
+                          )}
                         </div>
 
                         <div className="mt-2 text-right">
