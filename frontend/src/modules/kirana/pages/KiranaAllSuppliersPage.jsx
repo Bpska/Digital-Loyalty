@@ -544,15 +544,14 @@ export default function KiranaAllSuppliersPage() {
             <span>Print Sheet</span>
           </button>
 
-          {/* Primary Action: Add Supplier */}
-          <button
-            type="button"
-            onClick={handleOpenAddModal}
+          {/* Primary Action: Add Supplier (Goes to Subsection 2: Add New Supplier) */}
+          <Link
+            to="/kirana/suppliers/new"
             className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white font-black text-xs shadow-md shadow-indigo-600/20 transition-all hover:scale-105 active:scale-95"
           >
             <Plus className="w-4 h-4 stroke-[3]" />
             <span>+ Add Supplier</span>
-          </button>
+          </Link>
         </div>
       </div>
 

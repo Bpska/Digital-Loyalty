@@ -477,9 +477,13 @@ export const kiranaSupplierService = {
       const totalPurchases = supPurchases.reduce((sum, p) => sum + (Number(p.totalAmount) || 0), 0);
       const totalPaid = supPayments.reduce((sum, py) => sum + (Number(py.amount) || 0), 0);
       const openingBalance = Number(sup.openingBalance) || 0;
+      const isAdvance = sup.openingBalanceType === 'ADVANCE';
       
-      // Outstanding Balance = Opening Balance + Total Purchases - Total Paid
-      const outstandingBalance = Math.max(0, openingBalance + totalPurchases - totalPaid);
+      // Outstanding Balance = Opening Balance (+ if Payable, - if Advance) + Total Purchases - Total Paid
+      const netOpening = isAdvance ? -openingBalance : openingBalance;
+      const rawBalance = netOpening + totalPurchases - totalPaid;
+      const outstandingBalance = Math.max(0, rawBalance);
+      const remainingAdvance = rawBalance < 0 ? Math.abs(rawBalance) : (isAdvance && openingBalance > (totalPurchases - totalPaid) ? openingBalance - Math.max(0, totalPurchases - totalPaid) : 0);
 
       // Last purchase & payment dates
       const lastPurchase = [...supPurchases].sort((a, b) => new Date(b.purchaseDate || b.createdAt) - new Date(a.purchaseDate || a.createdAt))[0];
@@ -490,6 +494,8 @@ export const kiranaSupplierService = {
         totalPurchases,
         totalPaid,
         outstandingBalance,
+        remainingAdvance,
+        isAdvance,
         purchaseCount: supPurchases.length,
         paymentCount: supPayments.length,
         lastPurchaseDate: lastPurchase ? lastPurchase.purchaseDate : null,
@@ -529,6 +535,7 @@ export const kiranaSupplierService = {
       address: payload.address.trim(),
       gstin: cleanGstin || 'N/A',
       openingBalance: Math.max(0, Number(payload.openingBalance) || 0),
+      openingBalanceType: payload.openingBalanceType === 'ADVANCE' ? 'ADVANCE' : 'PAYABLE',
       status: payload.status || 'ACTIVE',
       category: payload.category || 'Grocery & Staples',
       notes: (payload.notes || '').trim(),

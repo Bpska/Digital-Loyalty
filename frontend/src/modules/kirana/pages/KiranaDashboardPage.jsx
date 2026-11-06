@@ -699,9 +699,10 @@ export default function KiranaDashboardPage() {
         icon: Truck,
         primary: true
       },
-      // Subsection 1: All Suppliers (previous subsections removed as requested by user)
+      // Subsections: 1. All Suppliers, 2. Add New Supplier
       subsections: [
-        { label: 'All Suppliers', path: '/kirana/suppliers', icon: Truck, isAllSuppliersSubsection: true }
+        { label: 'All Suppliers', path: '/kirana/suppliers', icon: Truck, isAllSuppliersSubsection: true },
+        { label: 'Add New Supplier', path: '/kirana/suppliers/new', icon: PlusCircle, isAddSupplierSubsection: true }
       ],
       kpis: [
         { label: 'Total Suppliers', value: `${stats.suppliers} Vendors` },
@@ -1956,13 +1957,22 @@ export default function KiranaDashboardPage() {
                       </Link>
                     </div>
                   ) : isSupplierSection ? (
-                    <Link
-                      to="/kirana/suppliers"
-                      className="w-full py-2 px-3 rounded-xl text-xs font-bold flex items-center justify-center gap-1.5 transition-all shadow-xs bg-indigo-600 hover:bg-indigo-700 text-white"
-                    >
-                      <span>All Suppliers Directory &rarr;</span>
-                      <ArrowRight className="w-3.5 h-3.5" />
-                    </Link>
+                    <div className="grid grid-cols-2 gap-2 w-full">
+                      <Link
+                        to="/kirana/suppliers"
+                        className="py-2 px-3 rounded-xl text-xs font-bold flex items-center justify-center gap-1.5 transition-all shadow-xs bg-indigo-600 hover:bg-indigo-700 text-white truncate"
+                      >
+                        <Truck className="w-3.5 h-3.5" />
+                        <span>All Suppliers</span>
+                      </Link>
+                      <Link
+                        to="/kirana/suppliers/new"
+                        className="py-2 px-3 rounded-xl text-xs font-bold flex items-center justify-center gap-1.5 transition-all shadow-xs bg-emerald-600 hover:bg-emerald-700 text-white truncate"
+                      >
+                        <PlusCircle className="w-3.5 h-3.5" />
+                        <span>Add Supplier</span>
+                      </Link>
+                    </div>
                   ) : (
                     <Link
                       to={sec.primaryAction.path}

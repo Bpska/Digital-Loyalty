@@ -1067,6 +1067,13 @@ export const KIRANA_SIDEBAR_GROUPS = [
         path: '/kirana/suppliers',
         icon: Truck,
         permission: 'inventory:manage'
+      },
+      {
+        id: 'suppliers-add',
+        label: 'Add New Supplier',
+        path: '/kirana/suppliers/new',
+        icon: PlusCircle,
+        permission: 'inventory:manage'
       }
     ]
   },
