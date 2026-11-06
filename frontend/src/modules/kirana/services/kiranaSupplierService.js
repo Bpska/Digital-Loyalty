@@ -598,7 +598,7 @@ export const kiranaSupplierService = {
 
     return suppliers.map((sup) => {
       const supPurchases = purchases.filter((p) => p.supplierId === sup.id || p.supplierName?.toLowerCase() === sup.name.toLowerCase());
-      const supPayments = payments.filter((py) => py.supplierId === sup.id || py.supplierName?.toLowerCase() === sup.name.toLowerCase());
+      const supPayments = payments.filter((py) => py.status !== 'REVERSED' && (py.supplierId === sup.id || py.supplierName?.toLowerCase() === sup.name.toLowerCase()));
 
       const totalPurchases = supPurchases.reduce((sum, p) => sum + (Number(p.totalAmount) || 0), 0);
       const totalPaid = supPayments.reduce((sum, py) => sum + (Number(py.amount) || 0), 0);
@@ -1092,12 +1092,26 @@ export const kiranaSupplierService = {
 
   // ── 7. PAYMENTS ──
   getPayments: () => {
+    let list = [];
     try {
       const saved = safeStorage.getItem('klyro_kirana_supplier_payments');
-      if (saved) return JSON.parse(saved);
-    } catch {}
-    safeStorage.setItem('klyro_kirana_supplier_payments', JSON.stringify(INITIAL_SUPPLIER_PAYMENTS));
-    return INITIAL_SUPPLIER_PAYMENTS;
+      if (saved) list = JSON.parse(saved);
+      else list = INITIAL_SUPPLIER_PAYMENTS;
+    } catch {
+      list = INITIAL_SUPPLIER_PAYMENTS;
+    }
+
+    return list.map((py) => ({
+      ...py,
+      amount: Number(py.amount) || 0,
+      status: py.status || 'COMPLETED',
+      paymentMethod: py.paymentMethod || 'UPI'
+    }));
+  },
+
+  getPaymentById: (paymentId) => {
+    const payments = kiranaSupplierService.getPayments();
+    return payments.find((py) => py.id === paymentId) || null;
   },
 
   getPaymentsBySupplier: (supplierId) => {
@@ -1108,25 +1122,94 @@ export const kiranaSupplierService = {
     );
   },
 
+  getSupplierPaymentSummary: () => {
+    const payments = kiranaSupplierService.getPayments();
+    const validPayments = payments.filter((py) => py.status !== 'REVERSED');
+    const totalPayments = validPayments.length;
+    const totalAmountPaid = validPayments.reduce((sum, py) => sum + (Number(py.amount) || 0), 0);
+
+    // Pending Amount across all suppliers
+    const supplierSummary = kiranaSupplierService.getSupplierSummary();
+    const pendingAmount = supplierSummary.totalOutstandingBalance;
+
+    // Payments This Month
+    const now = new Date();
+    const curYear = now.getFullYear();
+    const curMonth = now.getMonth();
+    const paymentsThisMonth = validPayments
+      .filter((py) => {
+        if (!py.paymentDate) return false;
+        const d = new Date(py.paymentDate);
+        return d.getFullYear() === curYear && d.getMonth() === curMonth;
+      })
+      .reduce((sum, py) => sum + (Number(py.amount) || 0), 0);
+
+    return {
+      totalPayments,
+      totalAmountPaid,
+      pendingAmount,
+      paymentsThisMonth
+    };
+  },
+
   recordPayment: (paymentData) => {
     const payments = kiranaSupplierService.getPayments();
     const supplier = kiranaSupplierService.getSupplierById(paymentData.supplierId);
+    if (!supplier) {
+      throw new Error('Please select a valid supplier.');
+    }
+    if (supplier.status === 'INACTIVE') {
+      throw new Error(`Supplier "${supplier.name}" is inactive. Cannot record new payments.`);
+    }
 
     const amount = Number(paymentData.amount) || 0;
     if (amount <= 0) {
       throw new Error('Payment amount must be greater than zero.');
     }
 
+    // If payment is linked to a purchase invoice, validate and update invoice balance
+    let linkedPurchase = null;
+    if (paymentData.purchaseId) {
+      const purchase = kiranaSupplierService.getPurchaseById(paymentData.purchaseId);
+      if (!purchase) {
+        throw new Error('Selected purchase invoice not found.');
+      }
+      if (purchase.supplierId !== supplier.id && purchase.supplierName?.toLowerCase() !== supplier.name.toLowerCase()) {
+        throw new Error(`The selected invoice "${purchase.invoiceNumber}" does not belong to supplier "${supplier.name}".`);
+      }
+      const rem = Math.max(0, (Number(purchase.totalAmount) || 0) - (Number(purchase.paidAmount) || 0));
+      if (amount > rem) {
+        throw new Error(`Payment amount (₹${amount.toLocaleString('en-IN')}) cannot exceed remaining invoice balance (₹${rem.toLocaleString('en-IN')}).`);
+      }
+
+      linkedPurchase = purchase;
+
+      // Update purchase invoice paidAmount, remainingAmount & paymentStatus
+      const newPaid = (Number(purchase.paidAmount) || 0) + amount;
+      const newRem = Math.max(0, (Number(purchase.totalAmount) || 0) - newPaid);
+      const newStatus = newPaid >= (Number(purchase.totalAmount) || 0) ? 'PAID' : 'PARTIAL';
+
+      kiranaSupplierService.updatePurchase(purchase.id, {
+        paidAmount: newPaid,
+        remainingAmount: newRem,
+        paymentStatus: newStatus
+      });
+    }
+
+    const nextPayNum = 1000 + payments.length + 1;
     const newPayment = {
-      id: `spay-${Date.now().toString().slice(-6)}`,
-      supplierId: supplier ? supplier.id : paymentData.supplierId,
-      supplierName: supplier ? supplier.name : (paymentData.supplierName || 'Distributor'),
-      purchaseId: paymentData.purchaseId || null,
-      invoiceNumber: paymentData.invoiceNumber || null,
+      id: `spay-${nextPayNum}`,
+      supplierId: supplier.id,
+      supplierName: supplier.name,
+      supplierBusiness: supplier.businessName || supplier.name,
+      supplierMobile: supplier.mobileNumber,
+      purchaseId: linkedPurchase ? linkedPurchase.id : (paymentData.purchaseId || null),
+      invoiceNumber: linkedPurchase ? linkedPurchase.invoiceNumber : (paymentData.invoiceNumber || null),
       paymentDate: paymentData.paymentDate || new Date().toISOString().split('T')[0],
       amount,
       paymentMethod: paymentData.paymentMethod || 'UPI',
-      transactionReference: paymentData.transactionReference || `REF-${Date.now().toString().slice(-6)}`,
+      transactionReference: (paymentData.transactionReference || '').trim() || (paymentData.paymentMethod === 'CASH' ? 'CASH' : `TXN-${Date.now().toString().slice(-6)}`),
+      status: 'COMPLETED',
       notes: (paymentData.notes || '').trim(),
       createdAt: new Date().toISOString()
     };
@@ -1136,11 +1219,68 @@ export const kiranaSupplierService = {
 
     if (typeof window !== 'undefined') {
       window.dispatchEvent(new Event('kirana_suppliers_changed'));
+      window.dispatchEvent(new Event('kirana_purchases_changed'));
       window.dispatchEvent(new Event('kirana_supplier_payments_changed'));
       window.dispatchEvent(new Event('storage'));
     }
 
     return newPayment;
+  },
+
+  reversePayment: (paymentId, reason = 'Reversed by store owner') => {
+    const payments = kiranaSupplierService.getPayments();
+    const index = payments.findIndex((py) => py.id === paymentId);
+    if (index === -1) throw new Error('Payment record not found.');
+
+    const payment = payments[index];
+    if (payment.status === 'REVERSED') {
+      throw new Error('This payment has already been reversed.');
+    }
+
+    const reversedPayment = {
+      ...payment,
+      status: 'REVERSED',
+      reversedAt: new Date().toISOString(),
+      reversalReason: reason
+    };
+
+    payments[index] = reversedPayment;
+    safeStorage.setItem('klyro_kirana_supplier_payments', JSON.stringify(payments));
+
+    // If linked to a purchase, reverse the paid amount on the purchase invoice
+    if (payment.purchaseId) {
+      try {
+        const purchase = kiranaSupplierService.getPurchaseById(payment.purchaseId);
+        if (purchase) {
+          const revAmount = Number(payment.amount) || 0;
+          const newPaid = Math.max(0, (Number(purchase.paidAmount) || 0) - revAmount);
+          const newRem = Math.max(0, (Number(purchase.totalAmount) || 0) - newPaid);
+          const newStatus =
+            newPaid >= (Number(purchase.totalAmount) || 0) && newPaid > 0
+              ? 'PAID'
+              : newPaid > 0
+              ? 'PARTIAL'
+              : 'UNPAID';
+
+          kiranaSupplierService.updatePurchase(purchase.id, {
+            paidAmount: newPaid,
+            remainingAmount: newRem,
+            paymentStatus: newStatus
+          });
+        }
+      } catch (err) {
+        console.warn('Could not update purchase on payment reversal:', err);
+      }
+    }
+
+    if (typeof window !== 'undefined') {
+      window.dispatchEvent(new Event('kirana_suppliers_changed'));
+      window.dispatchEvent(new Event('kirana_purchases_changed'));
+      window.dispatchEvent(new Event('kirana_supplier_payments_changed'));
+      window.dispatchEvent(new Event('storage'));
+    }
+
+    return reversedPayment;
   },
 
   // ── 8. DYNAMIC SUMMARY CALCULATIONS (NO HARDCODING) ──

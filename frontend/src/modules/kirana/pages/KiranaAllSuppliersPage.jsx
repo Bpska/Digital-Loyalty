@@ -553,6 +553,15 @@ export default function KiranaAllSuppliersPage() {
             <span>Purchase Records</span>
           </Link>
 
+          {/* Subsection 4: Supplier Payments */}
+          <Link
+            to="/kirana/payments"
+            className="inline-flex items-center gap-1.5 px-3.5 py-2.5 rounded-xl border border-emerald-200 bg-emerald-50 hover:bg-emerald-100 text-emerald-700 font-bold text-xs shadow-2xs transition-all active:scale-95"
+          >
+            <CreditCard className="w-4 h-4 text-emerald-600" />
+            <span>Supplier Payments</span>
+          </Link>
+
           {/* Primary Action: Add Supplier (Goes to Subsection 2: Add New Supplier) */}
           <Link
             to="/kirana/suppliers/new"
@@ -1662,12 +1671,19 @@ export default function KiranaAllSuppliersPage() {
 
               {/* Payment History Table */}
               <div>
-                <h4 className="font-black text-slate-900 text-sm mb-2.5 flex items-center justify-between">
-                  <span className="flex items-center gap-2">
+                <div className="flex items-center justify-between mb-2.5">
+                  <h4 className="font-black text-slate-900 text-sm flex items-center gap-2">
                     <CreditCard className="w-4 h-4 text-emerald-600" />
                     <span>Payment History ({kiranaSupplierService.getPaymentsBySupplier(selectedSupplier.id).length} Records)</span>
-                  </span>
-                </h4>
+                  </h4>
+                  <Link
+                    to="/kirana/payments"
+                    className="text-xs font-bold text-emerald-600 hover:text-emerald-800 hover:underline flex items-center gap-1"
+                  >
+                    <span>View All Payments</span>
+                    <ExternalLink className="w-3 h-3" />
+                  </Link>
+                </div>
 
                 <div className="border border-slate-200 rounded-xl overflow-hidden">
                   <table className="w-full text-left text-xs divide-y divide-slate-200">

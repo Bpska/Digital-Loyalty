@@ -1082,6 +1082,13 @@ export const KIRANA_SIDEBAR_GROUPS = [
         path: '/kirana/purchases',
         icon: FileSpreadsheet,
         permission: 'inventory:manage'
+      },
+      {
+        id: 'suppliers-payments',
+        label: 'Supplier Payments',
+        path: '/kirana/payments',
+        icon: CreditCard,
+        permission: 'inventory:manage'
       }
     ]
   },
