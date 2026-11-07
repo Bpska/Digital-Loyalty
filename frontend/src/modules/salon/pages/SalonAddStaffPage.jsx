@@ -277,7 +277,7 @@ export default function SalonAddStaffPage() {
                   <input
                     type="number"
                     min="0"
-                    step="500"
+                    step="any"
                     value={baseSalary}
                     onChange={(e) => setBaseSalary(e.target.value)}
                     placeholder="25000"

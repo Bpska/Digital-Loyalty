@@ -286,7 +286,7 @@ export default function SalonAddServicePage() {
                 <input
                   type="number"
                   min="0"
-                  step="10"
+                  step="any"
                   value={price}
                   onChange={(e) => setPrice(e.target.value)}
                   placeholder="500"
@@ -306,7 +306,7 @@ export default function SalonAddServicePage() {
                 <input
                   type="number"
                   min="0"
-                  step="10"
+                  step="any"
                   value={offerPrice}
                   onChange={(e) => setOfferPrice(e.target.value)}
                   placeholder="399"

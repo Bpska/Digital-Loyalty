@@ -668,7 +668,7 @@ export default function SalonAllServicesPage() {
                   <input
                     type="number"
                     min="0"
-                    step="10"
+                    step="any"
                     value={editPrice}
                     onChange={(e) => setEditPrice(e.target.value)}
                     className="w-full pl-8 pr-3 py-2 rounded-xl border border-slate-300 font-mono font-bold text-slate-900 focus:outline-none focus:ring-2 focus:ring-rose-500/20 focus:border-rose-500"
@@ -684,7 +684,7 @@ export default function SalonAllServicesPage() {
                   <input
                     type="number"
                     min="0"
-                    step="10"
+                    step="any"
                     value={editOfferPrice}
                     onChange={(e) => setEditOfferPrice(e.target.value)}
                     placeholder="Leave empty for no offer"
