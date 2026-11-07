@@ -47,7 +47,6 @@ export const INITIAL_SALON_SERVICES = [
     description: 'Precision haircut with head wash, hot towel beard trimming, and styling with premium matte paste.',
     status: 'AVAILABLE', // AVAILABLE | UNAVAILABLE
     includedItems: ['Haircut & Head Wash', 'Beard Trimming & Line Up', 'Hot Towel Finish', 'Styling Matte Wax'],
-    recommendedStaffRole: 'Senior Hair Stylist',
     popularityBadge: 'Best Seller',
     createdAt: '2026-11-01T10:00:00.000Z'
   },
@@ -62,7 +61,6 @@ export const INITIAL_SALON_SERVICES = [
     description: 'Deep nourishing keratin infusion treatment to eliminate frizz, restore moisture, and add natural shine.',
     status: 'AVAILABLE',
     includedItems: ['Deep Clarifying Wash', 'Keratin Intensive Cream', 'Steam Infusion 15m', 'Blow Dry & Serum'],
-    recommendedStaffRole: 'Hairdresser & Barber',
     popularityBadge: 'Trending',
     createdAt: '2026-11-01T10:30:00.000Z'
   },
@@ -77,7 +75,6 @@ export const INITIAL_SALON_SERVICES = [
     description: 'Multi-step skin clarifying treatment with suction extraction, fruit peel mask, and cold ultrasonic glow therapy.',
     status: 'AVAILABLE',
     includedItems: ['Enzyme Cleansing', 'Hydra Suction Extractions', 'Anti-Tan Mask', 'Cold Ultrasonic Firming'],
-    recommendedStaffRole: 'Facial & Skin Care Specialist',
     popularityBadge: 'Popular',
     createdAt: '2026-11-02T11:00:00.000Z'
   },
@@ -92,7 +89,6 @@ export const INITIAL_SALON_SERVICES = [
     description: 'Targeted therapeutic muscle relaxation massage using organic essential oils and warm herbal press.',
     status: 'AVAILABLE',
     includedItems: ['Warm Eucalyptus Oil', 'Acupressure Back Rub', 'Hot Compress Towels'],
-    recommendedStaffRole: 'Spa & Massage Therapist',
     popularityBadge: 'Relaxing',
     createdAt: '2026-11-02T12:00:00.000Z'
   },
@@ -107,7 +103,6 @@ export const INITIAL_SALON_SERVICES = [
     description: 'Revitalizing foot soak with sea salt scrub, cuticle care, heel callosity buffing, and nourishing paraffin wax.',
     status: 'AVAILABLE',
     includedItems: ['Dead Sea Salt Soak', 'Walnut Scrub & Scrubbing', 'Paraffin Heel Wrap', 'Hydrating Foot Butter'],
-    recommendedStaffRole: 'Nail & Lash Artist',
     popularityBadge: null,
     createdAt: '2026-11-03T10:00:00.000Z'
   },
@@ -122,7 +117,6 @@ export const INITIAL_SALON_SERVICES = [
     description: 'Custom sun-kissed balayage or streak highlights with ammonia-free lightener, gloss toner, and color protection mask.',
     status: 'AVAILABLE',
     includedItems: ['Pre-color Consultation', 'Sectioning & Lightening', 'Color Tone Neutralizer', 'Bond Repair Mask'],
-    recommendedStaffRole: 'Senior Hair Stylist',
     popularityBadge: 'Premium',
     createdAt: '2026-11-03T15:00:00.000Z'
   },
@@ -137,7 +131,6 @@ export const INITIAL_SALON_SERVICES = [
     description: 'High-definition bridal makeup with silicone base, mink lashes, intricate hair updos, saree/lehenga draping, and setting mist.',
     status: 'UNAVAILABLE', // Set to unavailable as an example so owner can test toggle
     includedItems: ['HD Waterproof Makeup', 'Hair Updo & Floral Setting', 'Mink Lashes', 'Dupatta / Saree Draping'],
-    recommendedStaffRole: 'Makeup Artist',
     popularityBadge: 'Bridal Special',
     createdAt: '2026-11-04T09:00:00.000Z'
   }
@@ -171,7 +164,6 @@ export const salonServiceService = {
       description: (data.description || '').trim(),
       status: data.status === 'UNAVAILABLE' ? 'UNAVAILABLE' : 'AVAILABLE',
       includedItems: Array.isArray(data.includedItems) ? data.includedItems.filter(Boolean) : [],
-      recommendedStaffRole: data.recommendedStaffRole || 'Senior Hair Stylist',
       popularityBadge: data.popularityBadge || null,
       createdAt: new Date().toISOString()
     };
@@ -254,3 +246,4 @@ export const salonServiceService = {
     };
   }
 };
+

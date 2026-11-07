@@ -26,15 +26,6 @@ const DURATION_PRESETS = [15, 30, 45, 60, 90, 120];
 
 const POPULAR_BADGES = ['Best Seller', 'Trending', 'Popular', 'Premium', 'Bridal Special'];
 
-const RECOMMENDED_ROLES = [
-  'Senior Hair Stylist',
-  'Hairdresser & Barber',
-  'Makeup Artist',
-  'Nail & Lash Artist',
-  'Spa & Massage Therapist',
-  'Facial & Skin Care Specialist'
-];
-
 export default function SalonAddServicePage() {
   const navigate = useNavigate();
 
@@ -47,7 +38,6 @@ export default function SalonAddServicePage() {
   const [offerPrice, setOfferPrice] = useState('');
   const [description, setDescription] = useState('');
   const [status, setStatus] = useState('AVAILABLE'); // AVAILABLE | UNAVAILABLE
-  const [recommendedRole, setRecommendedRole] = useState(RECOMMENDED_ROLES[0]);
   const [popularityBadge, setPopularityBadge] = useState('Best Seller');
 
   // Included items tags
@@ -111,7 +101,6 @@ export default function SalonAddServicePage() {
         description,
         status,
         includedItems,
-        recommendedStaffRole: recommendedRole,
         popularityBadge: popularityBadge || null
       });
 
@@ -420,42 +409,23 @@ export default function SalonAddServicePage() {
             </div>
           </div>
 
-          {/* 8. Role & Popularity Badge */}
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-            <div>
-              <label className="block text-xs font-bold text-slate-700 mb-1">
-                Assigned Specialist Role
-              </label>
-              <select
-                value={recommendedRole}
-                onChange={(e) => setRecommendedRole(e.target.value)}
-                className="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-xs text-slate-900 bg-white focus:outline-none focus:ring-2 focus:ring-rose-500/20 focus:border-rose-500 transition-all font-semibold"
-              >
-                {RECOMMENDED_ROLES.map((r) => (
-                  <option key={r} value={r}>
-                    {r}
-                  </option>
-                ))}
-              </select>
-            </div>
-
-            <div>
-              <label className="block text-xs font-bold text-slate-700 mb-1">
-                Badge / Tag <span className="text-slate-400 font-normal">(Optional)</span>
-              </label>
-              <select
-                value={popularityBadge}
-                onChange={(e) => setPopularityBadge(e.target.value)}
-                className="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-xs text-slate-900 bg-white focus:outline-none focus:ring-2 focus:ring-rose-500/20 focus:border-rose-500 transition-all font-semibold"
-              >
-                <option value="">No Badge</option>
-                {POPULAR_BADGES.map((b) => (
-                  <option key={b} value={b}>
-                    {b}
-                  </option>
-                ))}
-              </select>
-            </div>
+          {/* 8. Popularity Badge */}
+          <div>
+            <label className="block text-xs font-bold text-slate-700 mb-1">
+              Badge / Promotional Tag <span className="text-slate-400 font-normal">(Optional)</span>
+            </label>
+            <select
+              value={popularityBadge}
+              onChange={(e) => setPopularityBadge(e.target.value)}
+              className="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-xs text-slate-900 bg-white focus:outline-none focus:ring-2 focus:ring-rose-500/20 focus:border-rose-500 transition-all font-semibold"
+            >
+              <option value="">No Badge</option>
+              {POPULAR_BADGES.map((b) => (
+                <option key={b} value={b}>
+                  {b}
+                </option>
+              ))}
+            </select>
           </div>
 
           {/* Submit CTAs */}
@@ -524,7 +494,7 @@ export default function SalonAddServicePage() {
               </p>
             </div>
 
-            {/* Quick Meta: Duration & Specialist */}
+            {/* Quick Meta: Duration & Gender */}
             <div className="flex items-center gap-3 text-xs text-slate-600 pt-1">
               <span className="inline-flex items-center gap-1 font-bold text-slate-800 bg-slate-50 px-2.5 py-1 rounded-lg">
                 <Clock className="w-3.5 h-3.5 text-rose-500" />
@@ -534,8 +504,6 @@ export default function SalonAddServicePage() {
                 <Users className="w-3 h-3 text-slate-400" />
                 <span>{gender}</span>
               </span>
-              <span className="text-[11px] text-slate-400">•</span>
-              <span className="text-[11px] text-slate-500 truncate">{recommendedRole}</span>
             </div>
 
             {/* Included Steps Checklist */}
@@ -601,3 +569,4 @@ export default function SalonAddServicePage() {
     </div>
   );
 }
+
