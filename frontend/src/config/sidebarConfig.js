@@ -1841,6 +1841,41 @@ export const SALON_SIDEBAR_GROUPS = [
         permission: 'dashboard:view'
       }
     ]
+  },
+  {
+    id: 'salon-bookings-section',
+    title: '3. Booking Management',
+    icon: CalendarDays,
+    items: [
+      {
+        id: 'salon-bookings-all',
+        label: 'All Bookings',
+        path: '/salon/bookings',
+        icon: CalendarDays,
+        permission: 'dashboard:view'
+      },
+      {
+        id: 'salon-bookings-customer-app',
+        label: 'Book Appointment (App View)',
+        path: '/salon/book',
+        icon: Sparkles,
+        permission: 'dashboard:view'
+      }
+    ]
+  },
+  {
+    id: 'salon-payments-section',
+    title: '4. Payments',
+    icon: Receipt,
+    items: [
+      {
+        id: 'salon-payments-all',
+        label: 'All Payments',
+        path: '/salon/payments',
+        icon: Receipt,
+        permission: 'dashboard:view'
+      }
+    ]
   }
 ];
 

@@ -8,9 +8,16 @@ const SalonStaffAttendancePage = React.lazy(() => import('./pages/SalonStaffAtte
 const SalonStaffSalaryPage = React.lazy(() => import('./pages/SalonStaffSalaryPage.jsx'));
 const SalonStaffSalaryDetailsPage = React.lazy(() => import('./pages/SalonStaffSalaryDetailsPage.jsx'));
 
-// Services Module
+// 2. Services Module
 const SalonAllServicesPage = React.lazy(() => import('./pages/SalonAllServicesPage.jsx'));
 const SalonAddServicePage = React.lazy(() => import('./pages/SalonAddServicePage.jsx'));
+
+// 3. Booking Management & Customer Storefront Booking
+const SalonAllBookingsPage = React.lazy(() => import('./pages/SalonAllBookingsPage.jsx'));
+const SalonCustomerBookingPage = React.lazy(() => import('./pages/SalonCustomerBookingPage.jsx'));
+
+// 4. Payments Module
+const SalonAllPaymentsPage = React.lazy(() => import('./pages/SalonAllPaymentsPage.jsx'));
 
 export function getSalonRoutes() {
   return (
@@ -28,6 +35,13 @@ export function getSalonRoutes() {
       {/* 2. Services Management Module */}
       <Route path="/salon/services" element={<SalonAllServicesPage />} />
       <Route path="/salon/services/new" element={<SalonAddServicePage />} />
+
+      {/* 3. Booking Management Module */}
+      <Route path="/salon/bookings" element={<SalonAllBookingsPage />} />
+      <Route path="/salon/book" element={<SalonCustomerBookingPage />} />
+
+      {/* 4. Payments Module */}
+      <Route path="/salon/payments" element={<SalonAllPaymentsPage />} />
     </>
   );
 }

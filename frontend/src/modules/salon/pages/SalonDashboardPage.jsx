@@ -21,12 +21,15 @@ import {
   TrendingUp,
   PlusCircle,
   Eye,
-  Tag
+  Tag,
+  Receipt,
+  QrCode
 } from 'lucide-react';
 import { useAuthStore } from '@/shared/store/authStore';
 import { useMockSessionStore } from '@/shared/store/mockSessionStore';
 import { salonStaffService } from '../services/salonStaffService';
 import { salonServiceService } from '../services/salonServiceService';
+import { salonBookingService } from '../services/salonBookingService';
 
 export default function SalonDashboardPage() {
   const { user } = useAuthStore();
@@ -47,6 +50,22 @@ export default function SalonDashboardPage() {
     averagePrice: 0
   });
 
+  const [bookingsSummary, setBookingsSummary] = useState({
+    total: 0,
+    pending: 0,
+    confirmed: 0,
+    inProgress: 0,
+    completed: 0,
+    todayRevenue: 0
+  });
+
+  const [paymentsSummary, setPaymentsSummary] = useState({
+    totalRevenue: 0,
+    totalTransactions: 0,
+    upiRevenue: 0,
+    cashRevenue: 0
+  });
+
   useEffect(() => {
     try {
       const summary = salonStaffService.getSalarySummary();
@@ -60,6 +79,12 @@ export default function SalonDashboardPage() {
 
       const sSummary = salonServiceService.getSummary();
       setServicesSummary(sSummary);
+
+      const bSummary = salonBookingService.getBookingsSummary();
+      setBookingsSummary(bSummary);
+
+      const pSummary = salonBookingService.getPaymentsSummary();
+      setPaymentsSummary(pSummary);
     } catch {
       // Fallback
     }
@@ -134,7 +159,7 @@ export default function SalonDashboardPage() {
               {businessName}
             </h1>
             <p className="text-slate-300 text-xs sm:text-sm max-w-2xl leading-relaxed">
-              Welcome to your dedicated Salon Business Owner Dashboard. Manage staff directory, monthly attendance calendar, base salaries, and your full catalog of salon services.
+              Welcome to your dedicated Salon Business Owner Dashboard. Manage staff directory, service catalog, online appointments, and real-time payments ledger.
             </p>
           </div>
 
@@ -167,7 +192,7 @@ export default function SalonDashboardPage() {
             </div>
             <div>
               <h2 className="text-base font-extrabold text-slate-900">1. Staff Management</h2>
-              <p className="text-xs text-slate-500">Quick access to staff directory, attendance calendar, and salary ledger</p>
+              <p className="text-xs text-slate-500">Staff directory, monthly attendance calendar, and salary ledger</p>
             </div>
           </div>
           <Link
@@ -180,7 +205,6 @@ export default function SalonDashboardPage() {
         </div>
 
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-          {/* Sub 1: Add Staff */}
           <Link
             to="/salon/staff/new"
             className="group p-5 rounded-2xl bg-white border border-slate-200/90 shadow-xs hover:border-rose-400 hover:shadow-md transition-all flex flex-col justify-between"
@@ -202,7 +226,6 @@ export default function SalonDashboardPage() {
             </div>
           </Link>
 
-          {/* Sub 2: All Staff */}
           <Link
             to="/salon/staff"
             className="group p-5 rounded-2xl bg-white border border-slate-200/90 shadow-xs hover:border-rose-400 hover:shadow-md transition-all flex flex-col justify-between"
@@ -229,7 +252,6 @@ export default function SalonDashboardPage() {
             </div>
           </Link>
 
-          {/* Sub 3: Staff Attendance */}
           <Link
             to="/salon/staff/attendance"
             className="group p-5 rounded-2xl bg-white border border-slate-200/90 shadow-xs hover:border-rose-400 hover:shadow-md transition-all flex flex-col justify-between"
@@ -251,7 +273,6 @@ export default function SalonDashboardPage() {
             </div>
           </Link>
 
-          {/* Sub 4: Staff Salary */}
           <Link
             to="/salon/staff/salary"
             className="group p-5 rounded-2xl bg-white border border-slate-200/90 shadow-xs hover:border-rose-400 hover:shadow-md transition-all flex flex-col justify-between"
@@ -302,7 +323,6 @@ export default function SalonDashboardPage() {
         </div>
 
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
-          {/* Sub 1: Add Service */}
           <Link
             to="/salon/services/new"
             className="group p-5 rounded-2xl bg-white border border-slate-200/90 shadow-xs hover:border-pink-400 hover:shadow-md transition-all flex flex-col justify-between"
@@ -324,7 +344,6 @@ export default function SalonDashboardPage() {
             </div>
           </Link>
 
-          {/* Sub 2: All Services Directory */}
           <Link
             to="/salon/services"
             className="group p-5 rounded-2xl bg-white border border-slate-200/90 shadow-xs hover:border-pink-400 hover:shadow-md transition-all flex flex-col justify-between"
@@ -354,9 +373,8 @@ export default function SalonDashboardPage() {
             </div>
           </Link>
 
-          {/* Sub 3: Customer Storefront Preview */}
           <Link
-            to="/salon/services"
+            to="/salon/book"
             className="group p-5 rounded-2xl bg-gradient-to-br from-slate-900 to-slate-800 text-white shadow-xs hover:shadow-md transition-all flex flex-col justify-between border border-slate-700/60"
           >
             <div>
@@ -369,17 +387,118 @@ export default function SalonDashboardPage() {
                 </span>
               </div>
               <h3 className="text-sm font-extrabold text-white mt-3 group-hover:text-rose-300 transition-colors">
-                Customer Storefront Preview
+                Customer Storefront & Booking
               </h3>
               <p className="text-xs text-slate-300 mt-1">
-                Preview exact service menu that customers see in the salon app.
+                Simulate customer booking flow with live 5-seat capacity & QR payments.
               </p>
             </div>
             <div className="mt-4 flex items-center gap-1.5 text-xs font-bold text-rose-300">
-              <span>Preview Customer App</span>
+              <span>Open Booking Portal</span>
               <ArrowRight className="w-3.5 h-3.5 group-hover:translate-x-1 transition-transform" />
             </div>
           </Link>
+        </div>
+      </div>
+
+      {/* ── 3. BOOKING MANAGEMENT & 4. PAYMENTS MODULE HIGHLIGHTS ── */}
+      <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+        {/* Module 3: Booking Management */}
+        <div className="bg-white rounded-3xl border border-slate-200/90 shadow-sm p-6 space-y-4">
+          <div className="flex items-center justify-between border-b border-slate-100 pb-3">
+            <div className="flex items-center gap-2">
+              <div className="w-8 h-8 rounded-xl bg-blue-100 text-blue-600 flex items-center justify-center font-bold">
+                <Calendar className="w-4 h-4" />
+              </div>
+              <div>
+                <h2 className="text-base font-extrabold text-slate-900">3. Booking Management</h2>
+                <p className="text-xs text-slate-500">Live app appointments & slot fulfillment</p>
+              </div>
+            </div>
+            <span className="text-xs font-mono font-black text-rose-600 bg-rose-50 px-2.5 py-1 rounded-full">
+              {bookingsSummary.pending} Pending
+            </span>
+          </div>
+
+          <div className="grid grid-cols-3 gap-3 text-center">
+            <div className="p-3 rounded-2xl bg-slate-50 border border-slate-200/70">
+              <span className="text-[10px] font-bold text-slate-400 uppercase">Confirmed</span>
+              <p className="text-lg font-black text-blue-600 mt-0.5">{bookingsSummary.confirmed}</p>
+            </div>
+            <div className="p-3 rounded-2xl bg-slate-50 border border-slate-200/70">
+              <span className="text-[10px] font-bold text-slate-400 uppercase">In-Service</span>
+              <p className="text-lg font-black text-purple-600 mt-0.5">{bookingsSummary.inProgress}</p>
+            </div>
+            <div className="p-3 rounded-2xl bg-slate-50 border border-slate-200/70">
+              <span className="text-[10px] font-bold text-slate-400 uppercase">Completed</span>
+              <p className="text-lg font-black text-emerald-600 mt-0.5">{bookingsSummary.completed}</p>
+            </div>
+          </div>
+
+          <div className="flex items-center gap-2 pt-2">
+            <Link
+              to="/salon/bookings"
+              className="flex-1 py-2.5 rounded-xl bg-blue-600 hover:bg-blue-700 text-white font-extrabold text-xs shadow-md transition-all text-center flex items-center justify-center gap-1.5"
+            >
+              <span>Manage All Bookings</span>
+              <ArrowRight className="w-3.5 h-3.5" />
+            </Link>
+            <Link
+              to="/salon/book"
+              className="px-4 py-2.5 rounded-xl border border-slate-200 text-slate-700 font-bold text-xs hover:bg-slate-50 text-center"
+            >
+              + Walk-in
+            </Link>
+          </div>
+        </div>
+
+        {/* Module 4: Payments Ledger */}
+        <div className="bg-white rounded-3xl border border-slate-200/90 shadow-sm p-6 space-y-4">
+          <div className="flex items-center justify-between border-b border-slate-100 pb-3">
+            <div className="flex items-center gap-2">
+              <div className="w-8 h-8 rounded-xl bg-emerald-100 text-emerald-600 flex items-center justify-center font-bold">
+                <Receipt className="w-4 h-4" />
+              </div>
+              <div>
+                <h2 className="text-base font-extrabold text-slate-900">4. Payments Ledger</h2>
+                <p className="text-xs text-slate-500">Completed services, online QR & counter collections</p>
+              </div>
+            </div>
+            <span className="text-xs font-mono font-black text-emerald-600 bg-emerald-50 px-2.5 py-1 rounded-full">
+              ₹{paymentsSummary.totalRevenue.toLocaleString('en-IN')}
+            </span>
+          </div>
+
+          <div className="grid grid-cols-2 gap-3 text-center">
+            <div className="p-3 rounded-2xl bg-slate-50 border border-slate-200/70">
+              <span className="text-[10px] font-bold text-slate-400 uppercase flex items-center justify-center gap-1">
+                <QrCode className="w-3 h-3 text-emerald-600" />
+                <span>UPI / QR</span>
+              </span>
+              <p className="text-base font-black text-emerald-600 mt-0.5 font-mono">
+                ₹{paymentsSummary.upiRevenue.toLocaleString('en-IN')}
+              </p>
+            </div>
+            <div className="p-3 rounded-2xl bg-slate-50 border border-slate-200/70">
+              <span className="text-[10px] font-bold text-slate-400 uppercase flex items-center justify-center gap-1">
+                <IndianRupee className="w-3 h-3 text-amber-600" />
+                <span>Cash on Counter</span>
+              </span>
+              <p className="text-base font-black text-amber-600 mt-0.5 font-mono">
+                ₹{paymentsSummary.cashRevenue.toLocaleString('en-IN')}
+              </p>
+            </div>
+          </div>
+
+          <div className="pt-2">
+            <Link
+              to="/salon/payments"
+              className="w-full py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-extrabold text-xs shadow-md transition-all text-center flex items-center justify-center gap-1.5"
+            >
+              <span>View All Payments & Receipts</span>
+              <ArrowRight className="w-3.5 h-3.5" />
+            </Link>
+          </div>
         </div>
       </div>
 
@@ -449,19 +568,6 @@ export default function SalonDashboardPage() {
             </span>
             <p className="text-sm font-extrabold text-slate-800">Salon & Spa</p>
           </div>
-        </div>
-      </div>
-
-      {/* ── Status Card ── */}
-      <div className="p-6 rounded-3xl bg-gradient-to-r from-rose-50 via-pink-50 to-amber-50 border border-rose-200/80 flex items-start gap-4">
-        <div className="p-3 rounded-2xl bg-rose-500 text-white shrink-0 shadow-md shadow-rose-500/20">
-          <Scissors className="w-6 h-6" />
-        </div>
-        <div className="space-y-1">
-          <h3 className="text-sm font-bold text-slate-900">Salon Business Owner Workspace Active</h3>
-          <p className="text-xs text-slate-600 leading-relaxed">
-            Staff Management and Services Section are configured with live availability management, real-time pricing updates, and instant storefront preview.
-          </p>
         </div>
       </div>
     </div>
