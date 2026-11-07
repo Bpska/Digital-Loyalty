@@ -14,6 +14,116 @@ final class NestHotelRepository implements HotelRepository {
   static const _uuid = Uuid();
 
   @override
+  Future<List<HotelOffer>> getOffers() async {
+    try {
+      final response = await _api.dio.get<List<dynamic>>(
+        '/public/hotels/offers',
+        options: Options(extra: {'skipAuth': true}),
+      );
+      final list = (response.data ?? []).map((e) => HotelOffer.fromJson(e as Map<String, dynamic>)).toList();
+      if (list.isNotEmpty) return list;
+    } catch (_) {}
+    return const [
+      HotelOffer(
+        id: 'offer-jagmag-stay',
+        code: 'IXIDIWALI',
+        title: 'Flat 85% Off',
+        discountPercent: 85,
+        description: 'on Hotels · JAGMAG STAY SALE 4-9 Nov',
+        category: 'HOTEL',
+        tag: 'JAGMAG STAY SALE',
+        bannerGradient: ['#7C2D12', '#DC2626'],
+      ),
+      HotelOffer(
+        id: 'offer-rbl-card',
+        code: 'RBLHOTEL',
+        title: 'Flat 10% Off',
+        discountPercent: 10,
+        description: 'on Domestic Hotels with RBL Bank Credit Cards',
+        category: 'BANK',
+        tag: 'BANK OFFER',
+        bankName: 'RBL BANK',
+        bannerGradient: ['#1E1B4B', '#4338CA'],
+      ),
+      HotelOffer(
+        id: 'offer-hdfc-card',
+        code: 'HDFCHOTEL',
+        title: 'Instant 15% Savings on Stays',
+        discountPercent: 15,
+        description: 'With HDFC Bank NetBanking & Cards',
+        category: 'BANK',
+        tag: 'BANK OFFER',
+        bankName: 'HDFC BANK',
+        bannerGradient: ['#064E3B', '#059669'],
+      ),
+    ];
+  }
+
+  @override
+  Future<List<HotelFlagship>> getFlagships() async {
+    try {
+      final response = await _api.dio.get<List<dynamic>>(
+        '/public/hotels/flagships',
+        options: Options(extra: {'skipAuth': true}),
+      );
+      final list = (response.data ?? []).map((e) => HotelFlagship.fromJson(e as Map<String, dynamic>)).toList();
+      if (list.isNotEmpty) return list;
+    } catch (_) {}
+    return const [
+      HotelFlagship(
+        id: 'lords',
+        name: 'Lords Hotels & Resorts',
+        brand: 'Lords',
+        logo: '👑 Lords',
+        subtitle: 'HOTELS & RESORTS',
+        bannerColor: '#C62828',
+        image: 'https://images.unsplash.com/photo-1566073771259-6a8506099945?auto=format&fit=crop&w=600&q=80',
+        propertyCount: 14,
+      ),
+      HotelFlagship(
+        id: 'treebo',
+        name: 'Treebo Trend & Club',
+        brand: 'treebo',
+        logo: '🌿 treebo',
+        subtitle: 'VERIFIED STAYS',
+        bannerColor: '#00897B',
+        image: 'https://images.unsplash.com/photo-1582719478250-c89cae4dc85b?auto=format&fit=crop&w=600&q=80',
+        propertyCount: 22,
+      ),
+      HotelFlagship(
+        id: 'oyo',
+        name: 'OYO Rooms & Flagship',
+        brand: 'OYO',
+        logo: 'OYO',
+        subtitle: 'SUPER VALUE',
+        bannerColor: '#EE2E24',
+        image: 'https://images.unsplash.com/photo-1590490360182-c33d57733427?auto=format&fit=crop&w=600&q=80',
+        propertyCount: 38,
+      ),
+      HotelFlagship(
+        id: 'mayfair',
+        name: 'Mayfair Lagoon & Heritage',
+        brand: 'Mayfair',
+        logo: '⚜️ MAYFAIR',
+        subtitle: 'LUXURY RESORT',
+        bannerColor: '#0F2537',
+        image: 'https://images.unsplash.com/photo-1571896349842-33c89424de2d?auto=format&fit=crop&w=600&q=80',
+        propertyCount: 8,
+      ),
+      HotelFlagship(
+        id: 'swosti',
+        name: 'Swosti Premium & Chilika',
+        brand: 'Swosti',
+        logo: '✨ SWOSTI',
+        subtitle: 'PREMIUM SUITES',
+        bannerColor: '#303F9F',
+        image: 'https://images.unsplash.com/photo-1542314831-068cd1dbfeeb?auto=format&fit=crop&w=600&q=80',
+        propertyCount: 6,
+      ),
+    ];
+  }
+
+  @override
   Future<List<HotelProperty>> searchProperties({
     String? destination,
     DateTime? checkIn,

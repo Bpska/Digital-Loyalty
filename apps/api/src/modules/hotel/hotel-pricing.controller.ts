@@ -10,6 +10,8 @@ import { HotelPricingService } from './hotel-pricing.service';
 @ApiTags('public-hotels') @Controller('public/hotels')
 export class PublicHotelPricingController {
   constructor(private readonly pricing: HotelPricingService) {}
+  @Public() @Get('offers') offers(){return this.pricing.publicOffers();}
+  @Public() @Get('flagships') flagships(){return this.pricing.publicFlagships();}
   @Public() @Get('properties') properties(){return this.pricing.publicProperties();}
   @Public() @Get('properties/:id') property(@Param('id') id:string){return this.pricing.publicProperty(id);}
   @Public() @Post(':propertyId/quotes') quote(@Param('propertyId',ParseUUIDPipe) propertyId:string,@Body() dto:CreateHotelQuoteDto){return this.pricing.quote(propertyId,dto);}

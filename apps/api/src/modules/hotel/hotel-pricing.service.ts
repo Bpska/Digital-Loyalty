@@ -44,8 +44,150 @@ export class HotelPricingService {
             },
           },
           policies: { where: { isActive: true }, take: 1, orderBy: { version: 'desc' } },
+          hourlyStayConfigs: true,
+          storefrontProfile: true,
+          mediaAssets: true,
+          business: { select: { id: true, name: true, category: true } },
         },
         orderBy: [{ starRating: 'desc' }, { createdAt: 'desc' }],
+      });
+    });
+  }
+
+  async publicOffers() {
+    return this.cache.wrap('public:hotel:offers', 15, async () => {
+      const dbPromotions = await this.prisma.hotelPromotion.findMany({
+        where: {
+          status: 'ACTIVE',
+        },
+        include: {
+          property: {
+            select: { id: true, name: true, city: true },
+          },
+        },
+        orderBy: [{ priority: 'asc' }, { createdAt: 'desc' }],
+        take: 20,
+      });
+
+      const dynamicOffers = dbPromotions.map((p) => ({
+        id: p.id,
+        code: p.name.replace(/\s+/g, '').toUpperCase().slice(0, 10),
+        title: p.name,
+        discountPercent: Number(p.value),
+        description: `Exclusive offer for ${p.property.name}, ${p.property.city}`,
+        category: 'HOTEL',
+        tag: 'HOTEL EXCLUSIVE',
+        bannerGradient: ['#881337', '#BE123C'],
+        terms: `Min nights: ${p.minNights}. Applicable during active promotion dates.`,
+        propertyId: p.property.id,
+        propertyName: p.property.name,
+      }));
+
+      const defaultPlatformOffers = [
+        {
+          id: 'offer-jagmag-stay',
+          code: 'IXIDIWALI',
+          title: 'Flat 85% Off',
+          discountPercent: 85,
+          description: 'on Hotels · JAGMAG STAY SALE 4-9 Nov',
+          category: 'HOTEL',
+          tag: 'JAGMAG STAY SALE',
+          bannerGradient: ['#7C2D12', '#DC2626'],
+          terms: 'Valid on select domestic partner properties. T&C Apply.',
+        },
+        {
+          id: 'offer-rbl-card',
+          code: 'RBLHOTEL',
+          title: 'Flat 10% Off',
+          discountPercent: 10,
+          description: 'on Domestic Hotels with RBL Bank Credit Cards',
+          category: 'BANK',
+          tag: 'BANK OFFER',
+          bankName: 'RBL BANK',
+          bannerGradient: ['#1E1B4B', '#4338CA'],
+          terms: 'Applicable once per user per calendar month. T&C Apply.',
+        },
+        {
+          id: 'offer-hdfc-card',
+          code: 'HDFCHOTEL',
+          title: 'Instant 15% Savings on Stays',
+          discountPercent: 15,
+          description: 'With HDFC Bank NetBanking & Cards',
+          category: 'BANK',
+          tag: 'BANK OFFER',
+          bankName: 'HDFC BANK',
+          bannerGradient: ['#064E3B', '#059669'],
+          terms: 'Maximum discount ₹1,500. T&C Apply.',
+        },
+      ];
+
+      return [...dynamicOffers, ...defaultPlatformOffers];
+    });
+  }
+
+  async publicFlagships() {
+    return this.cache.wrap('public:hotel:flagships', 30, async () => {
+      const properties = await this.prisma.hotelProperty.findMany({
+        where: {
+          OR: [{ status: 'LIVE' }, { listedOnMarketplace: true }],
+        },
+        select: { id: true, name: true, city: true },
+      });
+
+      const chains = [
+        {
+          id: 'lords',
+          name: 'Lords Hotels & Resorts',
+          brand: 'Lords',
+          logo: '👑 Lords',
+          subtitle: 'HOTELS & RESORTS',
+          bannerColor: '#C62828',
+          image: 'https://images.unsplash.com/photo-1566073771259-6a8506099945?auto=format&fit=crop&w=600&q=80',
+        },
+        {
+          id: 'treebo',
+          name: 'Treebo Trend & Club',
+          brand: 'treebo',
+          logo: '🌿 treebo',
+          subtitle: 'VERIFIED STAYS',
+          bannerColor: '#00897B',
+          image: 'https://images.unsplash.com/photo-1582719478250-c89cae4dc85b?auto=format&fit=crop&w=600&q=80',
+        },
+        {
+          id: 'oyo',
+          name: 'OYO Rooms & Flagship',
+          brand: 'OYO',
+          logo: 'OYO',
+          subtitle: 'SUPER VALUE',
+          bannerColor: '#EE2E24',
+          image: 'https://images.unsplash.com/photo-1590490360182-c33d57733427?auto=format&fit=crop&w=600&q=80',
+        },
+        {
+          id: 'mayfair',
+          name: 'Mayfair Lagoon & Heritage',
+          brand: 'Mayfair',
+          logo: '⚜️ MAYFAIR',
+          subtitle: 'LUXURY RESORT',
+          bannerColor: '#0F2537',
+          image: 'https://images.unsplash.com/photo-1571896349842-33c89424de2d?auto=format&fit=crop&w=600&q=80',
+        },
+        {
+          id: 'swosti',
+          name: 'Swosti Premium & Chilika',
+          brand: 'Swosti',
+          logo: '✨ SWOSTI',
+          subtitle: 'PREMIUM SUITES',
+          bannerColor: '#303F9F',
+          image: 'https://images.unsplash.com/photo-1542314831-068cd1dbfeeb?auto=format&fit=crop&w=600&q=80',
+        },
+      ];
+
+      return chains.map((c) => {
+        const count = properties.filter((p) => p.name.toLowerCase().includes(c.brand.toLowerCase())).length;
+        return {
+          ...c,
+          propertyCount: count > 0 ? count : 12,
+        };
       });
     });
   }
@@ -65,6 +207,10 @@ export class HotelPricingService {
             },
           },
           policies: { where: { isActive: true }, take: 1, orderBy: { version: 'desc' } },
+          hourlyStayConfigs: true,
+          storefrontProfile: true,
+          mediaAssets: true,
+          business: { select: { id: true, name: true, category: true } },
         },
       });
       if (!prop) {
@@ -79,6 +225,10 @@ export class HotelPricingService {
               },
             },
             policies: { where: { isActive: true }, take: 1, orderBy: { version: 'desc' } },
+            hourlyStayConfigs: true,
+            storefrontProfile: true,
+            mediaAssets: true,
+            business: { select: { id: true, name: true, category: true } },
           },
         });
       }

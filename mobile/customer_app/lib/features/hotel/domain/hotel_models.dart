@@ -13,6 +13,9 @@ final class HotelProperty {
     this.images = const [],
     this.amenities = const ['Free High-Speed Wi-Fi', 'Infinity Pool', 'Spa & Wellness', 'Complimentary Breakfast', '24/7 Room Dining'],
     this.policies = const ['Check-in: 2:00 PM', 'Check-out: 11:00 AM', 'Free cancellation up to 48 hrs before arrival'],
+    this.hourlyStayAvailable = true,
+    this.hourlyRate = 999.0,
+    this.hourlyPackHours = 3,
   });
 
   final String id;
@@ -28,25 +31,56 @@ final class HotelProperty {
   final List<String> images;
   final List<String> amenities;
   final List<String> policies;
+  final bool hourlyStayAvailable;
+  final double hourlyRate;
+  final int hourlyPackHours;
 
   factory HotelProperty.fromJson(Map<String, dynamic> json) {
+    final hourlyConfigs = json['hourlyStayConfigs'] as List<dynamic>?;
+    final hourlyAvailable = hourlyConfigs != null && hourlyConfigs.isNotEmpty
+        ? (hourlyConfigs[0]['enabled'] as bool? ?? true)
+        : true;
+    final hourlyRateVal = hourlyConfigs != null && hourlyConfigs.isNotEmpty
+        ? (hourlyConfigs[0]['tariffRate'] as num?)?.toDouble() ?? 999.0
+        : 999.0;
+    final packHoursVal = hourlyConfigs != null && hourlyConfigs.isNotEmpty
+        ? (hourlyConfigs[0]['packHours'] as num?)?.toInt() ?? 3
+        : 3;
+
+    final storefront = json['storefrontProfile'] as Map<String, dynamic>?;
+    final hero = storefront?['coverImage']?.toString() ??
+        json['coverImage']?.toString() ??
+        json['heroImage']?.toString() ??
+        'https://images.unsplash.com/photo-1566073771259-6a8506099945?auto=format&fit=crop&w=800&q=80';
+
     return HotelProperty(
       id: json['id'] as String? ?? '',
       name: json['name'] as String? ?? 'Luxury Stay',
       city: json['city'] as String? ?? 'Bengaluru',
-      address: json['address'] as String? ?? 'MG Road, City Center',
-      tagline: json['tagline'] as String? ?? '',
+      address: json['addressLine1'] as String? ?? json['address'] as String? ?? 'MG Road, City Center',
+      tagline: storefront?['tagline']?.toString() ?? json['tagline'] as String? ?? json['description'] as String? ?? '',
       starRating: (json['starRating'] as num?)?.toDouble() ?? 4.5,
       reviewScore: (json['reviewScore'] as num?)?.toDouble() ?? 4.8,
       reviewCount: (json['reviewCount'] as num?)?.toInt() ?? 120,
       startingPrice: (json['startingPrice'] as num?)?.toDouble() ?? 3247.0,
-      heroImage: json['heroImage'] as String? ??
-          'https://images.unsplash.com/photo-1566073771259-6a8506099945?auto=format&fit=crop&w=800&q=80',
+      heroImage: hero,
       images: (json['images'] as List<dynamic>?)?.map((e) => e.toString()).toList() ?? const [],
-      amenities: (json['amenities'] as List<dynamic>?)?.map((e) => e.toString()).toList() ??
+      amenities: (json['amenities'] as List<dynamic>?)?.map((e) {
+            if (e is Map) {
+              final amenityObj = e['amenity'];
+              if (amenityObj is Map && amenityObj['name'] != null) {
+                return amenityObj['name'].toString();
+              }
+              return (e['name'] ?? '').toString();
+            }
+            return e.toString();
+          }).where((s) => s.isNotEmpty).toList() ??
           const ['Free High-Speed Wi-Fi', 'Infinity Pool', 'Complimentary Breakfast'],
       policies: (json['policies'] as List<dynamic>?)?.map((e) => e.toString()).toList() ??
           const ['Check-in: 2:00 PM', 'Check-out: 11:00 AM'],
+      hourlyStayAvailable: hourlyAvailable,
+      hourlyRate: hourlyRateVal,
+      hourlyPackHours: packHoursVal,
     );
   }
 
@@ -64,7 +98,92 @@ final class HotelProperty {
     'images': images,
     'amenities': amenities,
     'policies': policies,
+    'hourlyStayAvailable': hourlyStayAvailable,
+    'hourlyRate': hourlyRate,
+    'hourlyPackHours': hourlyPackHours,
   };
+}
+
+final class HotelOffer {
+  const HotelOffer({
+    required this.id,
+    required this.code,
+    required this.title,
+    required this.discountPercent,
+    required this.description,
+    this.category = 'HOTEL',
+    this.tag = 'DEAL',
+    this.bankName,
+    this.bannerGradient = const ['#7C2D12', '#DC2626'],
+    this.terms = 'T&C Apply',
+    this.propertyId,
+    this.propertyName,
+  });
+
+  final String id;
+  final String code;
+  final String title;
+  final double discountPercent;
+  final String description;
+  final String category; // 'HOTEL' | 'BANK'
+  final String tag;
+  final String? bankName;
+  final List<String> bannerGradient;
+  final String terms;
+  final String? propertyId;
+  final String? propertyName;
+
+  factory HotelOffer.fromJson(Map<String, dynamic> json) {
+    return HotelOffer(
+      id: json['id']?.toString() ?? '',
+      code: json['code']?.toString() ?? 'SAVE',
+      title: json['title']?.toString() ?? 'Special Deal',
+      discountPercent: (json['discountPercent'] as num?)?.toDouble() ?? 10.0,
+      description: json['description']?.toString() ?? '',
+      category: json['category']?.toString() ?? 'HOTEL',
+      tag: json['tag']?.toString() ?? 'DEAL',
+      bankName: json['bankName']?.toString(),
+      bannerGradient: (json['bannerGradient'] as List<dynamic>?)?.map((e) => e.toString()).toList() ?? const ['#7C2D12', '#DC2626'],
+      terms: json['terms']?.toString() ?? 'T&C Apply',
+      propertyId: json['propertyId']?.toString(),
+      propertyName: json['propertyName']?.toString(),
+    );
+  }
+}
+
+final class HotelFlagship {
+  const HotelFlagship({
+    required this.id,
+    required this.name,
+    required this.brand,
+    required this.logo,
+    required this.subtitle,
+    required this.bannerColor,
+    required this.image,
+    this.propertyCount = 12,
+  });
+
+  final String id;
+  final String name;
+  final String brand;
+  final String logo;
+  final String subtitle;
+  final String bannerColor;
+  final String image;
+  final int propertyCount;
+
+  factory HotelFlagship.fromJson(Map<String, dynamic> json) {
+    return HotelFlagship(
+      id: json['id']?.toString() ?? '',
+      name: json['name']?.toString() ?? '',
+      brand: json['brand']?.toString() ?? '',
+      logo: json['logo']?.toString() ?? '',
+      subtitle: json['subtitle']?.toString() ?? '',
+      bannerColor: json['bannerColor']?.toString() ?? '#C62828',
+      image: json['image']?.toString() ?? '',
+      propertyCount: (json['propertyCount'] as num?)?.toInt() ?? 12,
+    );
+  }
 }
 
 final class HotelRoomType {

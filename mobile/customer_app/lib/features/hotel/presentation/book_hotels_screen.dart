@@ -279,9 +279,23 @@ class _BookHotelsScreenState extends ConsumerState<BookHotelsScreen> {
     );
   }
 
+  Color _parseColor(String colorStr, Color fallback) {
+    try {
+      if (colorStr.startsWith('#')) {
+        final hex = colorStr.replaceFirst('#', '');
+        if (hex.length == 6) {
+          return Color(int.parse('0xFF$hex'));
+        }
+      }
+    } catch (_) {}
+    return fallback;
+  }
+
   @override
   Widget build(BuildContext context) {
     final propertiesAsync = ref.watch(publicHotelPropertiesProvider);
+    final flagshipsAsync = ref.watch(hotelFlagshipsProvider);
+    final offersAsync = ref.watch(hotelOffersProvider);
 
     return Scaffold(
       backgroundColor: const Color(0xFFF8FAFC),
@@ -336,12 +350,12 @@ class _BookHotelsScreenState extends ConsumerState<BookHotelsScreen> {
             const SizedBox(height: 24),
 
             // 2. FLAGSHIP HOTELS SECTION
-            _buildFlagshipHotelsSection(),
+            _buildFlagshipHotelsSection(flagshipsAsync),
 
             const SizedBox(height: 24),
 
             // 3. OFFERS FOR YOU SECTION
-            _buildOffersSection(),
+            _buildOffersSection(offersAsync),
 
             const SizedBox(height: 28),
 
@@ -712,8 +726,21 @@ class _BookHotelsScreenState extends ConsumerState<BookHotelsScreen> {
     );
   }
 
-  /// 2. "Flagship Hotels" Section matching the screenshot
-  Widget _buildFlagshipHotelsSection() {
+  /// 2. "Flagship Hotels" Section matching the screenshot & dynamically loaded from API
+  Widget _buildFlagshipHotelsSection(AsyncValue<List<HotelFlagship>> flagshipsAsync) {
+    final flagships = flagshipsAsync.value ?? const [];
+    final items = flagships.isNotEmpty
+        ? flagships.map((f) => {
+            'id': f.id,
+            'name': f.name,
+            'brand': f.brand,
+            'logo': f.logo,
+            'subtitle': f.subtitle,
+            'bannerColor': _parseColor(f.bannerColor, const Color(0xFFC62828)),
+            'image': f.image,
+          }).toList()
+        : _flagships;
+
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
@@ -731,9 +758,9 @@ class _BookHotelsScreenState extends ConsumerState<BookHotelsScreen> {
           height: 180,
           child: ListView.builder(
             scrollDirection: Axis.horizontal,
-            itemCount: _flagships.length,
+            itemCount: items.length,
             itemBuilder: (context, index) {
-              final item = _flagships[index];
+              final item = items[index];
               final isSelected = _selectedFlagshipFilter == item['id'];
               return Container(
                 width: 135,
@@ -741,7 +768,7 @@ class _BookHotelsScreenState extends ConsumerState<BookHotelsScreen> {
                 child: InkWell(
                   onTap: () {
                     setState(() {
-                      _selectedFlagshipFilter = isSelected ? null : item['id'];
+                      _selectedFlagshipFilter = isSelected ? null : (item['id'] as String);
                     });
                     _scrollToHotels();
                   },
@@ -841,8 +868,12 @@ class _BookHotelsScreenState extends ConsumerState<BookHotelsScreen> {
     );
   }
 
-  /// 3. "Offers For You" Section matching the screenshot
-  Widget _buildOffersSection() {
+  /// 3. "Offers For You" Section matching the screenshot & dynamically loaded from API
+  Widget _buildOffersSection(AsyncValue<List<HotelOffer>> offersAsync) {
+    final allOffers = offersAsync.value ?? const [];
+    final hotelOffers = allOffers.where((o) => o.category == 'HOTEL').toList();
+    final bankOffers = allOffers.where((o) => o.category == 'BANK').toList();
+
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
@@ -935,37 +966,82 @@ class _BookHotelsScreenState extends ConsumerState<BookHotelsScreen> {
 
         // Promo Banners Carousel
         SizedBox(
-          height: 160,
+          height: 185,
           child: ListView(
             scrollDirection: Axis.horizontal,
             children: [
-              // Banner 1: Flat 85% Off Festive Jagmag Stay Sale
-              _buildHotelSaleBanner(
-                title: 'Flat 85% Off',
-                subtitle: 'on Hotels',
-                code: 'IXIDIWALI',
-                badgeText: 'JAGMAG STAY SALE',
-                dateRange: '4-9 Nov',
-                gradientColors: [const Color(0xFF881337), const Color(0xFFBE123C)],
-              ),
-              const SizedBox(width: 12),
+              // Hotel offers (shown when Hotels tab is selected)
+              if (_offersTabIndex == 0) ...[
+                if (hotelOffers.isNotEmpty)
+                  ...hotelOffers.map((offer) {
+                    final g1 = offer.bannerGradient.isNotEmpty
+                        ? _parseColor(offer.bannerGradient[0], const Color(0xFF881337))
+                        : const Color(0xFF881337);
+                    final g2 = offer.bannerGradient.length > 1
+                        ? _parseColor(offer.bannerGradient[1], const Color(0xFFBE123C))
+                        : const Color(0xFFBE123C);
+                    return Padding(
+                      padding: const EdgeInsets.only(right: 12),
+                      child: _buildHotelSaleBanner(
+                        title: offer.title,
+                        subtitle: offer.description,
+                        code: offer.code,
+                        badgeText: offer.tag,
+                        dateRange: 'Valid Now',
+                        gradientColors: [g1, g2],
+                      ),
+                    );
+                  })
+                else
+                  Padding(
+                    padding: const EdgeInsets.only(right: 12),
+                    child: _buildHotelSaleBanner(
+                      title: 'Flat 85% Off',
+                      subtitle: 'on Hotels',
+                      code: 'IXIDIWALI',
+                      badgeText: 'JAGMAG STAY SALE',
+                      dateRange: '4-9 Nov',
+                      gradientColors: [const Color(0xFF881337), const Color(0xFFBE123C)],
+                    ),
+                  ),
+              ],
 
-              // Banner 2: RBL Bank Offer
-              _buildBankOfferBanner(
-                bankName: 'RBL BANK',
-                bankColor: const Color(0xFF1E3A8A),
-                discount: 'Flat 10% Off',
-                description: 'on Domestic Hotels with RBL Bank Credit Cards',
-              ),
-              const SizedBox(width: 12),
-
-              // Banner 3: HDFC Bank Offer
-              _buildBankOfferBanner(
-                bankName: 'HDFC BANK',
-                bankColor: const Color(0xFF004C8F),
-                discount: 'Up to ₹2,500 Off',
-                description: 'Instant Discount on HDFC Credit & Debit Cards',
-              ),
+              // Bank offers (shown right next to hotel offers as in screenshot, or exclusively in Bank Offers tab)
+              if (bankOffers.isNotEmpty)
+                ...bankOffers.map((offer) {
+                  final color = offer.bannerGradient.isNotEmpty
+                      ? _parseColor(offer.bannerGradient.last, const Color(0xFF1E3A8A))
+                      : const Color(0xFF1E3A8A);
+                  return Padding(
+                    padding: const EdgeInsets.only(right: 12),
+                    child: _buildBankOfferBanner(
+                      bankName: offer.bankName ?? 'BANK OFFER',
+                      bankColor: color,
+                      discount: offer.title,
+                      description: offer.description,
+                    ),
+                  );
+                })
+              else ...[
+                Padding(
+                  padding: const EdgeInsets.only(right: 12),
+                  child: _buildBankOfferBanner(
+                    bankName: 'RBL BANK',
+                    bankColor: const Color(0xFF1E3A8A),
+                    discount: 'Flat 10% Off',
+                    description: 'on Domestic Hotels with RBL Bank Credit Cards',
+                  ),
+                ),
+                Padding(
+                  padding: const EdgeInsets.only(right: 12),
+                  child: _buildBankOfferBanner(
+                    bankName: 'HDFC BANK',
+                    bankColor: const Color(0xFF004C8F),
+                    discount: 'Up to ₹2,500 Off',
+                    description: 'Instant Discount on HDFC Credit & Debit Cards',
+                  ),
+                ),
+              ],
             ],
           ),
         ),
@@ -982,8 +1058,8 @@ class _BookHotelsScreenState extends ConsumerState<BookHotelsScreen> {
     required List<Color> gradientColors,
   }) {
     return Container(
-      width: 280,
-      padding: const EdgeInsets.all(16),
+      width: 290,
+      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
       decoration: BoxDecoration(
         gradient: LinearGradient(
           colors: gradientColors,
@@ -1018,17 +1094,22 @@ class _BookHotelsScreenState extends ConsumerState<BookHotelsScreen> {
                 children: [
                   Text(
                     title,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
                     style: const TextStyle(
-                      fontSize: 20,
+                      fontSize: 18,
                       fontWeight: FontWeight.w900,
                       color: Colors.white,
                       letterSpacing: -0.5,
                     ),
                   ),
+                  const SizedBox(height: 2),
                   Text(
                     subtitle,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
                     style: const TextStyle(
-                      fontSize: 13,
+                      fontSize: 12,
                       fontWeight: FontWeight.w600,
                       color: Colors.white70,
                     ),
@@ -1094,8 +1175,8 @@ class _BookHotelsScreenState extends ConsumerState<BookHotelsScreen> {
     required String description,
   }) {
     return Container(
-      width: 250,
-      padding: const EdgeInsets.all(16),
+      width: 260,
+      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
       decoration: BoxDecoration(
         color: Colors.white,
         borderRadius: BorderRadius.circular(16),
@@ -1136,39 +1217,31 @@ class _BookHotelsScreenState extends ConsumerState<BookHotelsScreen> {
             children: [
               Text(
                 discount,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
                 style: const TextStyle(
-                  fontSize: 17,
+                  fontSize: 16,
                   fontWeight: FontWeight.w800,
                   color: Color(0xFF0F172A),
                 ),
               ),
-              const SizedBox(height: 4),
+              const SizedBox(height: 3),
               Text(
                 description,
                 maxLines: 2,
                 overflow: TextOverflow.ellipsis,
                 style: const TextStyle(
                   fontSize: 11,
-                  height: 1.3,
+                  fontWeight: FontWeight.w500,
                   color: Color(0xFF64748B),
+                  height: 1.3,
                 ),
               ),
             ],
           ),
-          Container(
-            padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
-            decoration: BoxDecoration(
-              color: const Color(0xFFF1F5F9),
-              borderRadius: BorderRadius.circular(6),
-            ),
-            child: const Text(
-              'Instant Bank Discount',
-              style: TextStyle(
-                fontSize: 10,
-                fontWeight: FontWeight.w700,
-                color: Color(0xFF334155),
-              ),
-            ),
+          const Text(
+            'Terms & Conditions Apply',
+            style: TextStyle(fontSize: 9, color: Color(0xFF94A3B8)),
           ),
         ],
       ),
@@ -1326,7 +1399,10 @@ class _BookHotelsScreenState extends ConsumerState<BookHotelsScreen> {
 
   Widget _buildHotelCard(HotelProperty property) {
     final currency = NumberFormat.currency(locale: 'en_IN', symbol: '₹', decimalDigits: 0);
-    final price = property.startingPrice > 0 ? property.startingPrice : 2499.0;
+    final isHourly = _stayTypeIndex == 1;
+    final price = isHourly
+        ? (property.hourlyRate > 0 ? property.hourlyRate : 999.0)
+        : (property.startingPrice > 0 ? property.startingPrice : 2499.0);
     final originalPrice = (price * 1.25).roundToDouble();
 
     return Container(
@@ -1377,7 +1453,9 @@ class _BookHotelsScreenState extends ConsumerState<BookHotelsScreen> {
                       const Icon(Icons.verified_rounded, size: 14, color: Color(0xFF38BDF8)),
                       const SizedBox(width: 4),
                       Text(
-                        _stayTypeIndex == 1 ? 'Hourly & Nightly PMS' : 'Verified Partner',
+                        isHourly
+                            ? (property.hourlyStayAvailable ? 'Hourly (${property.hourlyPackHours}h Pack) PMS' : 'Nightly Only')
+                            : 'Verified Partner',
                         style: const TextStyle(
                           fontSize: 11,
                           fontWeight: FontWeight.w700,
@@ -1541,7 +1619,7 @@ class _BookHotelsScreenState extends ConsumerState<BookHotelsScreen> {
                               ),
                             ),
                             Text(
-                              _stayTypeIndex == 1 ? ' / 3 hrs' : ' / night',
+                              isHourly ? ' / ${property.hourlyPackHours} hrs' : ' / night',
                               style: const TextStyle(
                                 fontSize: 12,
                                 fontWeight: FontWeight.w600,

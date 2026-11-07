@@ -1,6 +1,10 @@
 import 'package:scanloyal_customer/features/hotel/domain/hotel_models.dart';
 
 abstract interface class HotelRepository {
+  Future<List<HotelOffer>> getOffers();
+
+  Future<List<HotelFlagship>> getFlagships();
+
   Future<List<HotelProperty>> searchProperties({
     String? destination,
     DateTime? checkIn,
