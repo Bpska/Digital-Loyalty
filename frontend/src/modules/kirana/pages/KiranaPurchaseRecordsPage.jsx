@@ -698,24 +698,6 @@ export default function KiranaPurchaseRecordsPage() {
               <span>Print Sheet</span>
             </button>
 
-            {/* Subsection 4: Supplier Payments */}
-            <Link
-              to="/kirana/payments"
-              className="inline-flex items-center gap-1.5 px-3.5 py-2.5 rounded-xl border border-emerald-200 bg-emerald-50 hover:bg-emerald-100 text-emerald-700 font-bold text-xs shadow-2xs transition-all active:scale-95"
-            >
-              <CreditCard className="w-4 h-4 text-emerald-600" />
-              <span>Payments</span>
-            </Link>
-
-            {/* Subsection 5: Due / Outstanding */}
-            <Link
-              to="/kirana/due"
-              className="inline-flex items-center gap-1.5 px-3.5 py-2.5 rounded-xl border border-rose-200 bg-rose-50 hover:bg-rose-100 text-rose-700 font-bold text-xs shadow-2xs transition-all active:scale-95"
-            >
-              <AlertTriangle className="w-4 h-4 text-rose-600" />
-              <span>Due Balance</span>
-            </Link>
-
             {/* Primary Action: Add New Purchase */}
             <button
               type="button"

@@ -1,0 +1,393 @@
+import React, { useState } from 'react';
+import { useNavigate, Link } from 'react-router-dom';
+import {
+  UserPlus,
+  ArrowLeft,
+  Users,
+  CheckCircle2,
+  Sparkles,
+  Phone,
+  User,
+  Calendar,
+  DollarSign,
+  Briefcase,
+  AlertCircle
+} from 'lucide-react';
+import { salonStaffService } from '../services/salonStaffService';
+
+const SALON_ROLES = [
+  'Senior Hair Stylist',
+  'Hairdresser & Barber',
+  'Makeup Artist',
+  'Nail & Lash Artist',
+  'Spa & Massage Therapist',
+  'Facial & Skin Care Specialist',
+  'Salon Manager',
+  'Salon Assistant'
+];
+
+export default function SalonAddStaffPage() {
+  const navigate = useNavigate();
+
+  // Form states
+  const [name, setName] = useState('');
+  const [gender, setGender] = useState('Female');
+  const [age, setAge] = useState('');
+  const [phone, setPhone] = useState('');
+  const [role, setRole] = useState(SALON_ROLES[0]);
+  const [baseSalary, setBaseSalary] = useState('25000');
+  const [joiningDate, setJoiningDate] = useState(() => new Date().toISOString().slice(0, 10));
+
+  const [errors, setErrors] = useState({});
+  const [isSubmitting, setIsSubmitting] = useState(false);
+  const [successMsg, setSuccessMsg] = useState('');
+
+  const validate = () => {
+    const errs = {};
+    if (!name.trim() || name.trim().length < 2) {
+      errs.name = 'Staff name must be at least 2 characters';
+    }
+    if (!gender) {
+      errs.gender = 'Please select gender';
+    }
+    const parsedAge = parseInt(age, 10);
+    if (!age || isNaN(parsedAge) || parsedAge < 16 || parsedAge > 80) {
+      errs.age = 'Enter a valid age (16 - 80)';
+    }
+    const cleanPhone = phone.replace(/\D/g, '');
+    if (!cleanPhone || cleanPhone.length < 10) {
+      errs.phone = 'Enter a valid 10-digit mobile number';
+    }
+    const parsedSalary = parseFloat(baseSalary);
+    if (!baseSalary || isNaN(parsedSalary) || parsedSalary < 0) {
+      errs.baseSalary = 'Enter a valid monthly salary in Rs.';
+    }
+    return errs;
+  };
+
+  const handleSubmit = (e) => {
+    e.preventDefault();
+    const errs = validate();
+    if (Object.keys(errs).length > 0) {
+      setErrors(errs);
+      return;
+    }
+    setErrors({});
+    setIsSubmitting(true);
+
+    try {
+      const created = salonStaffService.addStaff({
+        name,
+        gender,
+        age,
+        phone,
+        role,
+        baseSalary,
+        joiningDate
+      });
+
+      setSuccessMsg(`Staff member "${created.name}" created successfully! Redirecting to All Staff...`);
+      setTimeout(() => {
+        navigate('/salon/staff', { replace: true });
+      }, 700);
+    } catch (err) {
+      setErrors({ form: err?.message || 'Failed to add staff member' });
+      setIsSubmitting(false);
+    }
+  };
+
+  return (
+    <div className="p-4 sm:p-6 lg:p-8 max-w-5xl mx-auto space-y-6 font-sans">
+      {/* ── Header ── */}
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-4 border-b border-slate-200">
+        <div className="flex items-center gap-3">
+          <Link
+            to="/salon/staff"
+            className="p-2 rounded-xl border border-slate-200 hover:bg-slate-100 text-slate-600 transition-colors"
+            title="Back to All Staff"
+          >
+            <ArrowLeft className="w-4 h-4" />
+          </Link>
+          <div>
+            <div className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-rose-50 text-rose-700 text-xs font-bold mb-1">
+              <UserPlus className="w-3.5 h-3.5" />
+              <span>Staff Management Subsection</span>
+            </div>
+            <h1 className="text-xl sm:text-2xl font-extrabold text-slate-900 tracking-tight">
+              Add New Salon Staff
+            </h1>
+            <p className="text-xs text-slate-500">
+              Register a new employee with their personal details, role, and monthly base salary.
+            </p>
+          </div>
+        </div>
+
+        <Link
+          to="/salon/staff"
+          className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold transition-all w-fit"
+        >
+          <Users className="w-3.5 h-3.5" />
+          <span>View All Staff</span>
+        </Link>
+      </div>
+
+      {/* ── Success Alert ── */}
+      {successMsg && (
+        <div className="p-4 rounded-2xl bg-emerald-50 border border-emerald-200 text-emerald-800 text-xs font-bold flex items-center gap-2 animate-in fade-in duration-200">
+          <CheckCircle2 className="w-4 h-4 text-emerald-600 shrink-0" />
+          <span>{successMsg}</span>
+        </div>
+      )}
+
+      {/* ── Error Alert ── */}
+      {errors.form && (
+        <div className="p-4 rounded-2xl bg-rose-50 border border-rose-200 text-rose-800 text-xs font-bold flex items-center gap-2 animate-in fade-in duration-200">
+          <AlertCircle className="w-4 h-4 text-rose-600 shrink-0" />
+          <span>{errors.form}</span>
+        </div>
+      )}
+
+      {/* ── Form & Preview Grid ── */}
+      <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+        {/* Form Card (8 cols) */}
+        <div className="lg:col-span-7 bg-white rounded-3xl border border-slate-200 p-6 sm:p-8 shadow-sm">
+          <form onSubmit={handleSubmit} noValidate className="space-y-4">
+            <h2 className="text-sm font-extrabold text-slate-900 uppercase tracking-wider mb-2 flex items-center gap-2">
+              <User className="w-4 h-4 text-rose-500" />
+              <span>Staff Personal & Contact Details</span>
+            </h2>
+
+            {/* Name */}
+            <div>
+              <label className="block text-xs font-bold text-slate-700 mb-1">
+                Staff Name <span className="text-rose-500">*</span>
+              </label>
+              <div className="relative">
+                <User className="w-4 h-4 text-slate-400 absolute left-3 top-3" />
+                <input
+                  type="text"
+                  value={name}
+                  onChange={(e) => setName(e.target.value)}
+                  placeholder="e.g. Pooja Sharma"
+                  className="w-full pl-9 pr-3 py-2.5 rounded-xl border border-slate-300 text-xs text-slate-900 focus:outline-none focus:ring-2 focus:ring-rose-500/20 focus:border-rose-500 transition-all font-medium"
+                  required
+                />
+              </div>
+              {errors.name && <p className="text-[11px] text-rose-600 font-semibold mt-1">{errors.name}</p>}
+            </div>
+
+            {/* Gender & Age */}
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+              <div>
+                <label className="block text-xs font-bold text-slate-700 mb-1">
+                  Gender <span className="text-rose-500">*</span>
+                </label>
+                <div className="grid grid-cols-3 gap-1.5">
+                  {['Female', 'Male', 'Other'].map((g) => {
+                    const active = gender === g;
+                    return (
+                      <button
+                        key={g}
+                        type="button"
+                        onClick={() => setGender(g)}
+                        className={`py-2 text-xs font-bold rounded-xl border transition-all ${
+                          active
+                            ? 'bg-rose-500 text-white border-rose-500 shadow-sm'
+                            : 'bg-white text-slate-600 border-slate-200 hover:bg-slate-50'
+                        }`}
+                      >
+                        {g}
+                      </button>
+                    );
+                  })}
+                </div>
+                {errors.gender && <p className="text-[11px] text-rose-600 font-semibold mt-1">{errors.gender}</p>}
+              </div>
+
+              <div>
+                <label className="block text-xs font-bold text-slate-700 mb-1">
+                  Age (Years) <span className="text-rose-500">*</span>
+                </label>
+                <input
+                  type="number"
+                  min="16"
+                  max="80"
+                  value={age}
+                  onChange={(e) => setAge(e.target.value)}
+                  placeholder="e.g. 26"
+                  className="w-full px-3 py-2.5 rounded-xl border border-slate-300 text-xs text-slate-900 focus:outline-none focus:ring-2 focus:ring-rose-500/20 focus:border-rose-500 transition-all font-medium"
+                  required
+                />
+                {errors.age && <p className="text-[11px] text-rose-600 font-semibold mt-1">{errors.age}</p>}
+              </div>
+            </div>
+
+            {/* Phone Number */}
+            <div>
+              <label className="block text-xs font-bold text-slate-700 mb-1">
+                Phone Number <span className="text-rose-500">*</span>
+              </label>
+              <div className="relative">
+                <span className="absolute left-3 top-2.5 text-xs font-bold text-slate-400 font-mono">+91</span>
+                <input
+                  type="tel"
+                  maxLength="10"
+                  value={phone}
+                  onChange={(e) => setPhone(e.target.value.replace(/\D/g, ''))}
+                  placeholder="9876543210"
+                  className="w-full pl-11 pr-3 py-2.5 rounded-xl border border-slate-300 text-xs text-slate-900 focus:outline-none focus:ring-2 focus:ring-rose-500/20 focus:border-rose-500 transition-all font-mono font-medium"
+                  required
+                />
+              </div>
+              {errors.phone && <p className="text-[11px] text-rose-600 font-semibold mt-1">{errors.phone}</p>}
+            </div>
+
+            <div className="pt-2 border-t border-slate-100">
+              <h2 className="text-sm font-extrabold text-slate-900 uppercase tracking-wider mb-2 flex items-center gap-2">
+                <Briefcase className="w-4 h-4 text-purple-500" />
+                <span>Salon Role & Compensation</span>
+              </h2>
+            </div>
+
+            {/* Role & Base Salary */}
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+              <div>
+                <label className="block text-xs font-bold text-slate-700 mb-1">
+                  Salon Designation / Role <span className="text-rose-500">*</span>
+                </label>
+                <select
+                  value={role}
+                  onChange={(e) => setRole(e.target.value)}
+                  className="w-full px-3 py-2.5 rounded-xl border border-slate-300 text-xs text-slate-900 bg-white focus:outline-none focus:ring-2 focus:ring-rose-500/20 focus:border-rose-500 transition-all font-medium"
+                >
+                  {SALON_ROLES.map((r) => (
+                    <option key={r} value={r}>
+                      {r}
+                    </option>
+                  ))}
+                </select>
+              </div>
+
+              <div>
+                <label className="block text-xs font-bold text-slate-700 mb-1">
+                  Monthly Base Salary (Rs.) <span className="text-rose-500">*</span>
+                </label>
+                <div className="relative">
+                  <span className="absolute left-3 top-2.5 text-xs font-bold text-slate-400">Rs.</span>
+                  <input
+                    type="number"
+                    min="0"
+                    step="500"
+                    value={baseSalary}
+                    onChange={(e) => setBaseSalary(e.target.value)}
+                    placeholder="25000"
+                    className="w-full pl-10 pr-3 py-2.5 rounded-xl border border-slate-300 text-xs text-slate-900 focus:outline-none focus:ring-2 focus:ring-rose-500/20 focus:border-rose-500 transition-all font-mono font-bold"
+                    required
+                  />
+                </div>
+                {errors.baseSalary && <p className="text-[11px] text-rose-600 font-semibold mt-1">{errors.baseSalary}</p>}
+              </div>
+            </div>
+
+            {/* Joining Date */}
+            <div>
+              <label className="block text-xs font-bold text-slate-700 mb-1">
+                Joining Date
+              </label>
+              <div className="relative">
+                <Calendar className="w-4 h-4 text-slate-400 absolute left-3 top-3" />
+                <input
+                  type="date"
+                  value={joiningDate}
+                  onChange={(e) => setJoiningDate(e.target.value)}
+                  className="w-full pl-9 pr-3 py-2 rounded-xl border border-slate-300 text-xs text-slate-900 focus:outline-none focus:ring-2 focus:ring-rose-500/20 focus:border-rose-500 transition-all font-medium"
+                />
+              </div>
+            </div>
+
+            {/* Submit CTA */}
+            <div className="pt-4 flex items-center justify-end gap-3 border-t border-slate-100">
+              <button
+                type="button"
+                onClick={() => navigate('/salon/staff')}
+                className="px-4 py-2.5 rounded-xl border border-slate-300 text-slate-700 text-xs font-bold hover:bg-slate-50 transition-all"
+              >
+                Cancel
+              </button>
+              <button
+                type="submit"
+                disabled={isSubmitting}
+                className="px-6 py-2.5 rounded-xl bg-gradient-to-r from-rose-500 to-pink-600 hover:from-rose-600 hover:to-pink-700 text-white text-xs font-extrabold shadow-md shadow-rose-500/20 flex items-center gap-2 transition-all hover:scale-[1.02] active:scale-[0.98] disabled:opacity-60"
+              >
+                <UserPlus className="w-4 h-4" />
+                <span>{isSubmitting ? 'Saving Staff...' : 'Add Staff Member'}</span>
+              </button>
+            </div>
+          </form>
+        </div>
+
+        {/* Live Staff Badge Preview (5 cols) */}
+        <div className="lg:col-span-5 space-y-4">
+          <div className="bg-gradient-to-br from-slate-900 to-slate-800 text-white rounded-3xl p-6 shadow-xl border border-slate-700 space-y-5 relative overflow-hidden">
+            <div className="absolute -top-10 -right-10 w-32 h-32 rounded-full bg-rose-500/20 blur-2xl pointer-events-none" />
+
+            <div className="flex items-center justify-between border-b border-slate-700/80 pb-3">
+              <span className="text-[10px] uppercase font-bold tracking-widest text-rose-300 flex items-center gap-1.5">
+                <Sparkles className="w-3 h-3 text-rose-400" />
+                <span>Staff Profile Card Preview</span>
+              </span>
+              <span className="px-2 py-0.5 rounded-full bg-emerald-500/20 text-emerald-400 text-[10px] font-bold">
+                Active Staff
+              </span>
+            </div>
+
+            <div className="flex items-center gap-4">
+              <div className="w-14 h-14 rounded-2xl bg-gradient-to-br from-rose-500 to-pink-600 text-white font-extrabold text-xl flex items-center justify-center shadow-md shadow-rose-500/30">
+                {(name.trim()[0] || 'S').toUpperCase()}
+              </div>
+              <div className="min-w-0">
+                <h3 className="text-base font-extrabold text-white truncate">
+                  {name.trim() || 'Staff Name'}
+                </h3>
+                <p className="text-xs text-rose-300 font-semibold truncate">{role}</p>
+                <p className="text-[11px] text-slate-400 font-mono mt-0.5">
+                  {phone ? `+91 ${phone}` : '+91 98765 00000'}
+                </p>
+              </div>
+            </div>
+
+            <div className="grid grid-cols-2 gap-2 pt-2 border-t border-slate-700/80 text-xs">
+              <div className="p-2.5 rounded-xl bg-slate-800/80 border border-slate-700/60">
+                <p className="text-[10px] text-slate-400 font-semibold uppercase">Gender & Age</p>
+                <p className="font-bold text-white mt-0.5">
+                  {gender} • {age ? `${age} yrs` : '26 yrs'}
+                </p>
+              </div>
+              <div className="p-2.5 rounded-xl bg-slate-800/80 border border-slate-700/60">
+                <p className="text-[10px] text-slate-400 font-semibold uppercase">Base Salary</p>
+                <p className="font-extrabold text-emerald-400 mt-0.5">
+                  Rs. {parseInt(baseSalary, 10) ? parseInt(baseSalary, 10).toLocaleString('en-IN') : '25,000'}/mo
+                </p>
+              </div>
+            </div>
+
+            <div className="p-3 rounded-2xl bg-slate-800/50 border border-slate-700/50 text-[11px] text-slate-300 flex items-center justify-between">
+              <span>Date of Joining:</span>
+              <span className="font-bold text-white font-mono">{joiningDate || 'Today'}</span>
+            </div>
+          </div>
+
+          <div className="p-4 rounded-2xl bg-rose-50/80 border border-rose-200/80 text-xs text-rose-900 space-y-1">
+            <p className="font-bold flex items-center gap-1.5">
+              <CheckCircle2 className="w-3.5 h-3.5 text-rose-600" />
+              <span>Direct Payroll Integration</span>
+            </p>
+            <p className="text-[11px] text-slate-600 leading-relaxed">
+              Once added, this staff member will automatically appear in <strong>All Staff</strong>, <strong>Staff Attendance</strong>, and <strong>Staff Salary</strong> with month-wise auto calculation.
+            </p>
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+}

@@ -1,4 +1,5 @@
-import React from 'react';
+import React, { useState, useEffect } from 'react';
+import { Link } from 'react-router-dom';
 import {
   Sparkles,
   ShieldCheck,
@@ -11,15 +12,44 @@ import {
   CheckCircle2,
   Clock,
   Layers,
-  Scissors
+  Scissors,
+  Users,
+  UserPlus,
+  CalendarDays,
+  DollarSign,
+  ArrowRight,
+  TrendingUp
 } from 'lucide-react';
 import { useAuthStore } from '@/shared/store/authStore';
 import { useMockSessionStore } from '@/shared/store/mockSessionStore';
+import { salonStaffService } from '../services/salonStaffService';
 
 export default function SalonDashboardPage() {
   const { user } = useAuthStore();
   const { getActiveBranch } = useMockSessionStore();
   const activeBranch = getActiveBranch();
+
+  const [staffSummary, setStaffSummary] = useState({
+    totalStaff: 0,
+    activeStaff: 0,
+    totalMonthlyPayroll: 0,
+    monthName: ''
+  });
+
+  useEffect(() => {
+    try {
+      const summary = salonStaffService.getSalarySummary();
+      const staffList = salonStaffService.getStaffList();
+      setStaffSummary({
+        totalStaff: staffList.length,
+        activeStaff: staffList.filter((s) => s.status === 'ACTIVE').length,
+        totalMonthlyPayroll: summary.totalNetPayable,
+        monthName: summary.monthName
+      });
+    } catch {
+      // Fallback
+    }
+  }, []);
 
   // Retrieve stored or active business info
   const storedUser = (() => {
@@ -90,7 +120,7 @@ export default function SalonDashboardPage() {
               {businessName}
             </h1>
             <p className="text-slate-300 text-xs sm:text-sm max-w-2xl leading-relaxed">
-              Welcome to your dedicated Salon Business Owner Dashboard. Your owner account is active and verified with full master permissions.
+              Welcome to your dedicated Salon Business Owner Dashboard. Manage staff directory, monthly attendance calendar, base salaries, and net payroll calculations.
             </p>
           </div>
 
@@ -114,66 +144,125 @@ export default function SalonDashboardPage() {
         </div>
       </div>
 
-      {/* ── Overview Metrics Grid ── */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-        {/* Metric 1 */}
-        <div className="p-5 rounded-2xl bg-white border border-slate-200/90 shadow-sm hover:shadow-md transition-shadow">
-          <div className="flex items-center justify-between">
-            <span className="text-xs font-bold text-slate-500 uppercase tracking-wider">Business Category</span>
-            <div className="w-8 h-8 rounded-xl bg-rose-50 text-rose-600 flex items-center justify-center font-bold">
-              <Sparkles className="w-4 h-4" />
+      {/* ── 1. STAFF MANAGEMENT MODULE HIGHLIGHT CARDS ── */}
+      <div className="space-y-3">
+        <div className="flex items-center justify-between">
+          <div className="flex items-center gap-2">
+            <div className="w-8 h-8 rounded-xl bg-rose-100 text-rose-600 flex items-center justify-center font-bold">
+              <Users className="w-4 h-4" />
+            </div>
+            <div>
+              <h2 className="text-base font-extrabold text-slate-900">1. Staff Management</h2>
+              <p className="text-xs text-slate-500">Quick access to staff directory, attendance calendar, and salary ledger</p>
             </div>
           </div>
-          <p className="text-xl font-extrabold text-slate-900 mt-2">Salon & Spa</p>
-          <div className="flex items-center gap-1.5 mt-1 text-[11px] text-emerald-600 font-semibold">
-            <CheckCircle2 className="w-3.5 h-3.5" />
-            <span>Configured Vertical</span>
-          </div>
+          <Link
+            to="/salon/staff"
+            className="text-xs font-bold text-rose-600 hover:text-rose-700 flex items-center gap-1 hover:underline"
+          >
+            <span>View All Staff</span>
+            <ArrowRight className="w-3.5 h-3.5" />
+          </Link>
         </div>
 
-        {/* Metric 2 */}
-        <div className="p-5 rounded-2xl bg-white border border-slate-200/90 shadow-sm hover:shadow-md transition-shadow">
-          <div className="flex items-center justify-between">
-            <span className="text-xs font-bold text-slate-500 uppercase tracking-wider">Account Access</span>
-            <div className="w-8 h-8 rounded-xl bg-emerald-50 text-emerald-600 flex items-center justify-center font-bold">
-              <ShieldCheck className="w-4 h-4" />
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+          {/* Sub 1: Add Staff */}
+          <Link
+            to="/salon/staff/new"
+            className="group p-5 rounded-2xl bg-white border border-slate-200/90 shadow-xs hover:border-rose-400 hover:shadow-md transition-all flex flex-col justify-between"
+          >
+            <div>
+              <div className="w-10 h-10 rounded-xl bg-rose-50 text-rose-600 flex items-center justify-center font-bold group-hover:scale-110 transition-transform">
+                <UserPlus className="w-5 h-5" />
+              </div>
+              <h3 className="text-sm font-extrabold text-slate-900 mt-3 group-hover:text-rose-600 transition-colors">
+                Add Staff
+              </h3>
+              <p className="text-xs text-slate-500 mt-1">
+                Fill staff details (name, gender, age, phone no, role, base salary).
+              </p>
             </div>
-          </div>
-          <p className="text-xl font-extrabold text-slate-900 mt-2">Master Owner</p>
-          <div className="flex items-center gap-1.5 mt-1 text-[11px] text-emerald-600 font-semibold">
-            <CheckCircle2 className="w-3.5 h-3.5" />
-            <span>Full Authority Enabled</span>
-          </div>
-        </div>
+            <div className="mt-4 flex items-center gap-1.5 text-xs font-bold text-rose-600">
+              <span>Add New Staff</span>
+              <ArrowRight className="w-3.5 h-3.5 group-hover:translate-x-1 transition-transform" />
+            </div>
+          </Link>
 
-        {/* Metric 3 */}
-        <div className="p-5 rounded-2xl bg-white border border-slate-200/90 shadow-sm hover:shadow-md transition-shadow">
-          <div className="flex items-center justify-between">
-            <span className="text-xs font-bold text-slate-500 uppercase tracking-wider">Store Status</span>
-            <div className="w-8 h-8 rounded-xl bg-blue-50 text-blue-600 flex items-center justify-center font-bold">
-              <Building2 className="w-4 h-4" />
+          {/* Sub 2: All Staff */}
+          <Link
+            to="/salon/staff"
+            className="group p-5 rounded-2xl bg-white border border-slate-200/90 shadow-xs hover:border-rose-400 hover:shadow-md transition-all flex flex-col justify-between"
+          >
+            <div>
+              <div className="flex items-center justify-between">
+                <div className="w-10 h-10 rounded-xl bg-indigo-50 text-indigo-600 flex items-center justify-center font-bold group-hover:scale-110 transition-transform">
+                  <Users className="w-5 h-5" />
+                </div>
+                <span className="text-lg font-black text-indigo-700 font-mono">
+                  {staffSummary.totalStaff}
+                </span>
+              </div>
+              <h3 className="text-sm font-extrabold text-slate-900 mt-3 group-hover:text-indigo-600 transition-colors">
+                All Staff Directory
+              </h3>
+              <p className="text-xs text-slate-500 mt-1">
+                View complete roster of all staff members created by owner.
+              </p>
             </div>
-          </div>
-          <p className="text-xl font-extrabold text-slate-900 mt-2">Online & Ready</p>
-          <div className="flex items-center gap-1.5 mt-1 text-[11px] text-blue-600 font-semibold">
-            <Clock className="w-3.5 h-3.5" />
-            <span>Live Workspace</span>
-          </div>
-        </div>
+            <div className="mt-4 flex items-center gap-1.5 text-xs font-bold text-indigo-600">
+              <span>Open Staff List</span>
+              <ArrowRight className="w-3.5 h-3.5 group-hover:translate-x-1 transition-transform" />
+            </div>
+          </Link>
 
-        {/* Metric 4 */}
-        <div className="p-5 rounded-2xl bg-white border border-slate-200/90 shadow-sm hover:shadow-md transition-shadow">
-          <div className="flex items-center justify-between">
-            <span className="text-xs font-bold text-slate-500 uppercase tracking-wider">Panel Mode</span>
-            <div className="w-8 h-8 rounded-xl bg-purple-50 text-purple-600 flex items-center justify-center font-bold">
-              <Layers className="w-4 h-4" />
+          {/* Sub 3: Staff Attendance */}
+          <Link
+            to="/salon/staff/attendance"
+            className="group p-5 rounded-2xl bg-white border border-slate-200/90 shadow-xs hover:border-rose-400 hover:shadow-md transition-all flex flex-col justify-between"
+          >
+            <div>
+              <div className="w-10 h-10 rounded-xl bg-emerald-50 text-emerald-600 flex items-center justify-center font-bold group-hover:scale-110 transition-transform">
+                <CalendarDays className="w-5 h-5" />
+              </div>
+              <h3 className="text-sm font-extrabold text-slate-900 mt-3 group-hover:text-emerald-600 transition-colors">
+                Staff Attendance
+              </h3>
+              <p className="text-xs text-slate-500 mt-1">
+                Interactive monthly calendar. Mark present/absent with month filters.
+              </p>
             </div>
-          </div>
-          <p className="text-xl font-extrabold text-slate-900 mt-2">Salon Owner Panel</p>
-          <div className="flex items-center gap-1.5 mt-1 text-[11px] text-purple-600 font-semibold">
-            <CheckCircle2 className="w-3.5 h-3.5" />
-            <span>Dedicated Workspace</span>
-          </div>
+            <div className="mt-4 flex items-center gap-1.5 text-xs font-bold text-emerald-600">
+              <span>Mark Attendance</span>
+              <ArrowRight className="w-3.5 h-3.5 group-hover:translate-x-1 transition-transform" />
+            </div>
+          </Link>
+
+          {/* Sub 4: Staff Salary */}
+          <Link
+            to="/salon/staff/salary"
+            className="group p-5 rounded-2xl bg-white border border-slate-200/90 shadow-xs hover:border-rose-400 hover:shadow-md transition-all flex flex-col justify-between"
+          >
+            <div>
+              <div className="flex items-center justify-between">
+                <div className="w-10 h-10 rounded-xl bg-amber-50 text-amber-600 flex items-center justify-center font-bold group-hover:scale-110 transition-transform">
+                  <DollarSign className="w-5 h-5" />
+                </div>
+                <span className="text-sm font-black text-amber-700 font-mono">
+                  ₹{staffSummary.totalMonthlyPayroll.toLocaleString('en-IN')}
+                </span>
+              </div>
+              <h3 className="text-sm font-extrabold text-slate-900 mt-3 group-hover:text-amber-600 transition-colors">
+                Staff Salary
+              </h3>
+              <p className="text-xs text-slate-500 mt-1">
+                Base salary, absent deductions, net salary & detailed pay slip cards.
+              </p>
+            </div>
+            <div className="mt-4 flex items-center gap-1.5 text-xs font-bold text-amber-600">
+              <span>View Salary Ledger</span>
+              <ArrowRight className="w-3.5 h-3.5 group-hover:translate-x-1 transition-transform" />
+            </div>
+          </Link>
         </div>
       </div>
 
@@ -252,13 +341,12 @@ export default function SalonDashboardPage() {
           <Scissors className="w-6 h-6" />
         </div>
         <div className="space-y-1">
-          <h3 className="text-sm font-bold text-slate-900">Salon Business Owner Workspace Ready</h3>
+          <h3 className="text-sm font-bold text-slate-900">Salon Business Owner Workspace Active</h3>
           <p className="text-xs text-slate-600 leading-relaxed">
-            This business owner panel is configured strictly for your Salon & Spa operations without any extraneous modules.
+            Staff Management section is configured with Add Staff, All Staff, Staff Attendance calendar, and Staff Salary ledger with leave deductions and salary slip generation.
           </p>
         </div>
       </div>
     </div>
   );
 }
-

@@ -700,13 +700,11 @@ export default function KiranaDashboardPage() {
         icon: Truck,
         primary: true
       },
-      // Subsections: 1. All Suppliers, 2. Add New Supplier, 3. Purchase Records, 4. Supplier Payments, 5. Due / Outstanding
+      // Subsections: 1. All Suppliers, 2. Add New Supplier, 3. Purchase Records
       subsections: [
         { label: 'All Suppliers', path: '/kirana/suppliers', icon: Truck, isAllSuppliersSubsection: true },
         { label: 'Add New Supplier', path: '/kirana/suppliers/new', icon: PlusCircle, isAddSupplierSubsection: true },
-        { label: 'Purchase Records', path: '/kirana/purchases', icon: FileSpreadsheet, isPurchaseRecordsSubsection: true },
-        { label: 'Supplier Payments', path: '/kirana/payments', icon: CreditCard, isSupplierPaymentsSubsection: true },
-        { label: 'Due / Outstanding', path: '/kirana/due', icon: AlertTriangle, isSupplierDueSubsection: true }
+        { label: 'Purchase Records', path: '/kirana/purchases', icon: FileSpreadsheet, isPurchaseRecordsSubsection: true }
       ],
       kpis: [
         { label: 'Total Suppliers', value: `${stats.suppliers} Vendors` },
@@ -717,37 +715,8 @@ export default function KiranaDashboardPage() {
     },
     {
       number: '5',
-      id: 'kirana-reports',
-      title: '5. Expenses and Reports',
-      subtitle: 'Daily Sales Ledger, P&L, Shop Expenses & GST Tax Hub',
-      icon: BarChart3,
-      color: 'rose',
-      badge: 'Profit & Sales Insights',
-      description:
-        'Track daily shop expenses (electricity, rent, tea/snacks, transport), calculate daily gross profit margins, view top-selling items, and export monthly GST GSTR-1 summaries.',
-      primaryAction: {
-        label: 'View Daily Sales Report',
-        path: '/reports/sales',
-        icon: TrendingUp,
-        primary: true
-      },
-      subsections: [
-        { label: 'Daily Sales Report', path: '/reports/sales', icon: TrendingUp },
-        { label: 'Analytics & Business Hub', path: '/reports', icon: BarChart3 },
-        { label: 'Store Expenses & Shift Audit', path: '/settings/audit', icon: FileText },
-        { label: 'GST Tax & Invoices Ledger', path: '/billing/invoices', icon: Receipt }
-      ],
-      kpis: [
-        { label: "Today's Sales", value: `₹${stats.todaySales.toLocaleString('en-IN')}`, highlight: 'emerald' },
-        { label: "Today's Expenses", value: `₹${stats.todayExpenses.toLocaleString('en-IN')}`, highlight: 'rose' },
-        { label: 'Avg Bill Value', value: `₹${Math.round(stats.todaySales / (stats.billCount || 1))}` },
-        { label: 'Credit Outstanding', value: `₹${stats.customerUdhaar.toLocaleString('en-IN')}`, highlight: 'blue' }
-      ]
-    },
-    {
-      number: '6',
       id: 'kirana-loyalty',
-      title: '6. Loyalty',
+      title: '5. Loyalty',
       subtitle: 'Customer Khata (Udhar Book), Loyalty Points & WhatsApp Offers',
       icon: Award,
       color: 'purple',

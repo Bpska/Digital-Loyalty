@@ -1771,8 +1771,8 @@ export const getStoredCustomSections = getStoredCustomFeatures;
 // ── 10b. SALON & SPA BUSINESS PANEL ──────────────────────────────────
 export const SALON_SIDEBAR_GROUPS = [
   {
-    id: 'salon-panel',
-    title: '1. Salon Panel',
+    id: 'salon-overview',
+    title: 'Salon Overview',
     icon: Sparkles,
     items: [
       {
@@ -1780,6 +1780,41 @@ export const SALON_SIDEBAR_GROUPS = [
         label: 'Salon Dashboard',
         path: '/salon/dashboard',
         icon: LayoutDashboard,
+        permission: 'dashboard:view'
+      }
+    ]
+  },
+  {
+    id: 'salon-staff',
+    title: '1. Staff Management',
+    icon: Users,
+    items: [
+      {
+        id: 'salon-staff-add',
+        label: 'Add Staff',
+        path: '/salon/staff/new',
+        icon: UserPlus,
+        permission: 'dashboard:view'
+      },
+      {
+        id: 'salon-staff-all',
+        label: 'All Staff',
+        path: '/salon/staff',
+        icon: Users,
+        permission: 'dashboard:view'
+      },
+      {
+        id: 'salon-staff-attendance',
+        label: 'Staff Attendance',
+        path: '/salon/staff/attendance',
+        icon: CalendarDays,
+        permission: 'dashboard:view'
+      },
+      {
+        id: 'salon-staff-salary',
+        label: 'Staff Salary',
+        path: '/salon/staff/salary',
+        icon: DollarSign,
         permission: 'dashboard:view'
       }
     ]
