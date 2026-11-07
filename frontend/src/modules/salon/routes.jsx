@@ -19,6 +19,9 @@ const SalonCustomerBookingPage = React.lazy(() => import('./pages/SalonCustomerB
 // 4. Payments Module
 const SalonAllPaymentsPage = React.lazy(() => import('./pages/SalonAllPaymentsPage.jsx'));
 
+// 5. Loyalty & VIP Rewards Module
+const SalonLoyaltyPage = React.lazy(() => import('./pages/SalonLoyaltyPage.jsx'));
+
 export function getSalonRoutes() {
   return (
     <>
@@ -42,6 +45,13 @@ export function getSalonRoutes() {
 
       {/* 4. Payments Module */}
       <Route path="/salon/payments" element={<SalonAllPaymentsPage />} />
+
+      {/* 5. Loyalty & VIP Rewards Module */}
+      <Route path="/salon/loyalty" element={<SalonLoyaltyPage />} />
+      <Route path="/salon/loyalty/rules" element={<SalonLoyaltyPage />} />
+      <Route path="/salon/loyalty/members" element={<SalonLoyaltyPage />} />
+      <Route path="/salon/loyalty/coupons" element={<SalonLoyaltyPage />} />
+      <Route path="/salon/loyalty/qr" element={<SalonLoyaltyPage />} />
     </>
   );
 }

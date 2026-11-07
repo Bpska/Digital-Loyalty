@@ -47,6 +47,7 @@ import {
   Tag,
   Gift,
   QrCode,
+  Crown,
   PackageMinus,
   PackageCheck,
   FileSpreadsheet
@@ -1873,6 +1874,41 @@ export const SALON_SIDEBAR_GROUPS = [
         label: 'All Payments',
         path: '/salon/payments',
         icon: Receipt,
+        permission: 'dashboard:view'
+      }
+    ]
+  },
+  {
+    id: 'salon-loyalty-section',
+    title: '5. Loyalty Management',
+    icon: Award,
+    items: [
+      {
+        id: 'salon-loyalty-rules',
+        label: 'Loyalty Rules & Tiers',
+        path: '/salon/loyalty/rules',
+        icon: Sliders,
+        permission: 'dashboard:view'
+      },
+      {
+        id: 'salon-loyalty-members',
+        label: 'Customer Members',
+        path: '/salon/loyalty/members',
+        icon: Users,
+        permission: 'dashboard:view'
+      },
+      {
+        id: 'salon-loyalty-coupons',
+        label: 'Offers & Coupons',
+        path: '/salon/loyalty/coupons',
+        icon: Ticket,
+        permission: 'dashboard:view'
+      },
+      {
+        id: 'salon-loyalty-qr',
+        label: 'Salon QR Check-in Poster',
+        path: '/salon/loyalty/qr',
+        icon: QrCode,
         permission: 'dashboard:view'
       }
     ]

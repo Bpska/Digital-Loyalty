@@ -23,13 +23,19 @@ import {
   Eye,
   Tag,
   Receipt,
-  QrCode
+  QrCode,
+  Award,
+  Crown,
+  Gift,
+  Ticket,
+  Sliders
 } from 'lucide-react';
 import { useAuthStore } from '@/shared/store/authStore';
 import { useMockSessionStore } from '@/shared/store/mockSessionStore';
 import { salonStaffService } from '../services/salonStaffService';
 import { salonServiceService } from '../services/salonServiceService';
 import { salonBookingService } from '../services/salonBookingService';
+import { salonLoyaltyService } from '../services/salonLoyaltyService';
 
 export default function SalonDashboardPage() {
   const { user } = useAuthStore();
@@ -66,6 +72,13 @@ export default function SalonDashboardPage() {
     cashRevenue: 0
   });
 
+  const [loyaltySummary, setLoyaltySummary] = useState({
+    totalMembers: 0,
+    totalPointsEarned: 0,
+    totalPointsRedeemed: 0,
+    totalActiveCoupons: 0
+  });
+
   useEffect(() => {
     try {
       const summary = salonStaffService.getSalarySummary();
@@ -85,6 +98,9 @@ export default function SalonDashboardPage() {
 
       const pSummary = salonBookingService.getPaymentsSummary();
       setPaymentsSummary(pSummary);
+
+      const lSummary = salonLoyaltyService.getLoyaltySummaryStats();
+      setLoyaltySummary(lSummary);
     } catch {
       // Fallback
     }
@@ -499,6 +515,124 @@ export default function SalonDashboardPage() {
               <ArrowRight className="w-3.5 h-3.5" />
             </Link>
           </div>
+        </div>
+      </div>
+
+      {/* ── 5. SALON LOYALTY & REWARDS MANAGEMENT SECTION ── */}
+      <div className="space-y-3">
+        <div className="flex items-center justify-between">
+          <div className="flex items-center gap-2">
+            <div className="w-8 h-8 rounded-xl bg-amber-100 text-amber-700 flex items-center justify-center font-bold">
+              <Award className="w-4 h-4" />
+            </div>
+            <div>
+              <h2 className="text-base font-extrabold text-slate-900">5. Loyalty Management Section</h2>
+              <p className="text-xs text-slate-500">Reward repeat salon clients, manage VIP tiers, discount vouchers & scannable QR posters</p>
+            </div>
+          </div>
+          <Link
+            to="/salon/loyalty"
+            className="text-xs font-bold text-amber-700 hover:text-amber-800 flex items-center gap-1 hover:underline"
+          >
+            <span>Open Loyalty Hub</span>
+            <ArrowRight className="w-3.5 h-3.5" />
+          </Link>
+        </div>
+
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+          <Link
+            to="/salon/loyalty/rules"
+            className="group p-5 rounded-2xl bg-white border border-slate-200/90 shadow-xs hover:border-amber-400 hover:shadow-md transition-all flex flex-col justify-between"
+          >
+            <div>
+              <div className="w-10 h-10 rounded-xl bg-amber-50 text-amber-700 flex items-center justify-center font-bold group-hover:scale-110 transition-transform">
+                <Sliders className="w-5 h-5" />
+              </div>
+              <h3 className="text-sm font-extrabold text-slate-900 mt-3 group-hover:text-amber-700 transition-colors">
+                Loyalty Rules & Tiers
+              </h3>
+              <p className="text-xs text-slate-500 mt-1">
+                Configure points accrual (10 pts / ₹100), redemption rates, and Silver/Gold/Platinum tier perks.
+              </p>
+            </div>
+            <div className="mt-4 flex items-center gap-1.5 text-xs font-bold text-amber-700">
+              <span>Edit Point Rules</span>
+              <ArrowRight className="w-3.5 h-3.5 group-hover:translate-x-1 transition-transform" />
+            </div>
+          </Link>
+
+          <Link
+            to="/salon/loyalty/members"
+            className="group p-5 rounded-2xl bg-white border border-slate-200/90 shadow-xs hover:border-amber-400 hover:shadow-md transition-all flex flex-col justify-between"
+          >
+            <div>
+              <div className="flex items-center justify-between">
+                <div className="w-10 h-10 rounded-xl bg-rose-50 text-rose-600 flex items-center justify-center font-bold group-hover:scale-110 transition-transform">
+                  <Users className="w-5 h-5" />
+                </div>
+                <span className="text-lg font-black text-rose-600 font-mono">
+                  {loyaltySummary.totalMembers} Members
+                </span>
+              </div>
+              <h3 className="text-sm font-extrabold text-slate-900 mt-3 group-hover:text-rose-600 transition-colors">
+                Customer Members Directory
+              </h3>
+              <p className="text-xs text-slate-500 mt-1">
+                View client points ledger, issue bonus points, and redeem on counter checkout.
+              </p>
+            </div>
+            <div className="mt-4 flex items-center gap-1.5 text-xs font-bold text-rose-600">
+              <span>Manage Members</span>
+              <ArrowRight className="w-3.5 h-3.5 group-hover:translate-x-1 transition-transform" />
+            </div>
+          </Link>
+
+          <Link
+            to="/salon/loyalty/coupons"
+            className="group p-5 rounded-2xl bg-white border border-slate-200/90 shadow-xs hover:border-amber-400 hover:shadow-md transition-all flex flex-col justify-between"
+          >
+            <div>
+              <div className="flex items-center justify-between">
+                <div className="w-10 h-10 rounded-xl bg-pink-50 text-pink-600 flex items-center justify-center font-bold group-hover:scale-110 transition-transform">
+                  <Ticket className="w-5 h-5" />
+                </div>
+                <span className="text-lg font-black text-pink-600 font-mono">
+                  {loyaltySummary.totalActiveCoupons} Active
+                </span>
+              </div>
+              <h3 className="text-sm font-extrabold text-slate-900 mt-3 group-hover:text-pink-600 transition-colors">
+                Offers & Promo Vouchers
+              </h3>
+              <p className="text-xs text-slate-500 mt-1">
+                Create promotional discount codes (e.g. GLAMOUR20, HAIRCUT99) with min spend rules.
+              </p>
+            </div>
+            <div className="mt-4 flex items-center gap-1.5 text-xs font-bold text-pink-600">
+              <span>View Offers & Coupons</span>
+              <ArrowRight className="w-3.5 h-3.5 group-hover:translate-x-1 transition-transform" />
+            </div>
+          </Link>
+
+          <Link
+            to="/salon/loyalty/qr"
+            className="group p-5 rounded-2xl bg-gradient-to-br from-slate-900 to-rose-950 text-white shadow-xs hover:shadow-md transition-all flex flex-col justify-between border border-rose-900/40"
+          >
+            <div>
+              <div className="w-10 h-10 rounded-xl bg-white/10 text-amber-300 flex items-center justify-center font-bold group-hover:scale-110 transition-transform">
+                <QrCode className="w-5 h-5" />
+              </div>
+              <h3 className="text-sm font-extrabold text-white mt-3 group-hover:text-amber-300 transition-colors">
+                Salon QR Check-in Poster
+              </h3>
+              <p className="text-xs text-rose-200/80 mt-1">
+                Ready-to-print luxury counter poster for client walk-in self-check-in & VIP point rewards.
+              </p>
+            </div>
+            <div className="mt-4 flex items-center gap-1.5 text-xs font-bold text-amber-300">
+              <span>Print Counter Poster</span>
+              <ArrowRight className="w-3.5 h-3.5 group-hover:translate-x-1 transition-transform" />
+            </div>
+          </Link>
         </div>
       </div>
 
