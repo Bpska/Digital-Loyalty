@@ -215,27 +215,10 @@ final class NestHotelRepository implements HotelRepository {
         }
       }
     }
-    if (lowestPrice == 0) lowestPrice = (property['startingPrice'] as num?)?.toDouble() ?? 2499.0;
-    final star = (property['starRating'] as num?)?.toDouble() ?? 4.5;
-    final hero = property['heroImage']?.toString() ??
-        property['coverImage']?.toString() ??
-        'https://images.unsplash.com/photo-1566073771259-6a8506099945?auto=format&fit=crop&w=800&q=80';
-
-    return HotelProperty(
-      id: property['id']?.toString() ?? '',
-      name: property['name']?.toString() ?? '',
-      city: property['city']?.toString() ?? '',
-      address: property['addressLine1']?.toString() ?? '',
-      tagline: property['description']?.toString() ?? '',
-      starRating: star,
-      reviewScore: (property['reviewScore'] as num?)?.toDouble() ?? 4.8,
-      reviewCount: (property['reviewCount'] as num?)?.toInt() ?? 328,
-      startingPrice: lowestPrice,
-      heroImage: hero,
-      amenities: (property['amenities'] as List<dynamic>? ?? [])
-          .map((item) => (item['amenity']?['name'] ?? item['name']).toString())
-          .toList(),
-    );
+    if (lowestPrice > 0 && property['startingPrice'] == null) {
+      property['startingPrice'] = lowestPrice;
+    }
+    return HotelProperty.fromJson(property);
   }
 
   @override

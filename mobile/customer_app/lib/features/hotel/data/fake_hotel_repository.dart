@@ -203,10 +203,80 @@ final class FakeHotelRepository implements HotelRepository {
 
   @override
   Future<HotelProperty> getPropertyDetails(String propertyId) async {
-    await Future.delayed(const Duration(milliseconds: 150));
-    return _properties.firstWhere(
-      (p) => p.id == propertyId,
+    await Future.delayed(const Duration(milliseconds: 50));
+    final prop = _properties.firstWhere(
+      (p) => p.id == propertyId || p.name.toLowerCase().contains(propertyId.toLowerCase()),
       orElse: () => _properties.first,
+    );
+    return HotelProperty(
+      id: prop.id,
+      name: prop.name,
+      city: prop.city,
+      address: prop.address,
+      tagline: prop.tagline,
+      description: prop.description,
+      starRating: prop.starRating,
+      reviewScore: prop.reviewScore,
+      reviewCount: prop.reviewCount,
+      startingPrice: prop.startingPrice,
+      heroImage: prop.heroImage,
+      images: prop.images.isNotEmpty ? prop.images : [
+        prop.heroImage,
+        'https://images.unsplash.com/photo-1582719478250-c89cae4dc85b?auto=format&fit=crop&w=800&q=80',
+        'https://images.unsplash.com/photo-1590490360182-c33d57733427?auto=format&fit=crop&w=800&q=80',
+      ],
+      amenities: prop.amenities,
+      policies: prop.policies,
+      hourlyStayAvailable: true,
+      hourlyRate: 999.0,
+      hourlyPackHours: 3,
+      checkInTime: '12:00 PM',
+      checkOutTime: '11:00 AM',
+      coupleFriendly: true,
+      localIdAccepted: true,
+      roomTypes: const [
+        HotelRoomType(
+          id: 'room-deluxe-01',
+          name: 'Classic Deluxe AC Room',
+          description: 'Spacious 280 sq ft room with King Bed, City View, Geyser, TV, and High-Speed Wi-Fi.',
+          bedType: '1 King Bed',
+          roomSize: '280 sq ft',
+          pricePerNight: 2499.0,
+          image: 'https://images.unsplash.com/photo-1590490360182-c33d57733427?auto=format&fit=crop&w=800&q=80',
+          amenities: ['King Bed', 'AC', 'Free Wi-Fi', 'TV', 'Geyser', 'Housekeeping'],
+        ),
+        HotelRoomType(
+          id: 'room-suite-02',
+          name: 'Executive Balcony Suite',
+          description: '450 sq ft suite with private balcony, bathtub, lounge seating, and complimentary breakfast.',
+          bedType: '1 Super King Bed',
+          roomSize: '450 sq ft',
+          pricePerNight: 3999.0,
+          image: 'https://images.unsplash.com/photo-1582719478250-c89cae4dc85b?auto=format&fit=crop&w=800&q=80',
+          amenities: ['Super King Bed', 'Balcony', 'Bathtub', 'Smart TV', 'Free Breakfast', 'Lounge Access'],
+        ),
+        HotelRoomType(
+          id: 'room-presidential-03',
+          name: 'Grand Presidential Suite',
+          description: '650 sq ft oceanfront suite with jacuzzi, 2 king beds, living room, and butler service.',
+          bedType: '2 King Beds',
+          roomSize: '650 sq ft',
+          pricePerNight: 5800.0,
+          image: 'https://images.unsplash.com/photo-1566073771259-6a8506099945?auto=format&fit=crop&w=800&q=80',
+          amenities: ['2 King Beds', 'Oceanfront', 'Jacuzzi', '2 Bathrooms', 'All Meals', '24/7 Butler'],
+        ),
+      ],
+      hourlyStayConfigs: const [
+        HotelHourlyConfig(hours: 3, tariffRate: 999, title: '3 Hours Flexi Stay'),
+        HotelHourlyConfig(hours: 6, tariffRate: 1599, title: '6 Hours Day-Use'),
+        HotelHourlyConfig(hours: 12, tariffRate: 2299, title: '12 Hours Business Pass'),
+      ],
+      highlights: const [
+        'Top Rated Location',
+        'Prompt Room Service',
+        'Sanitized & Clean Stays',
+        'Express Check-In',
+      ],
     );
   }
 

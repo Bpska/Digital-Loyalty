@@ -249,7 +249,7 @@ export class RestaurantService {
         const variant = byId.get(line.variantId);
         if (!variant) throw new DomainException(ErrorCode.RESOURCE_NOT_FOUND, 'Order item not found', HttpStatus.NOT_FOUND);
         const categoryDetails = (variant.item.category?.details ?? {}) as Record<string, Prisma.JsonValue>;
-        if (Array.isArray(categoryDetails.availableChannels) && !categoryDetails.availableChannels.includes('Dine-in')) throw new DomainException(ErrorCode.VALIDATION_FAILED, 'Category is not available for dine-in', HttpStatus.CONFLICT);
+        if (Array.isArray(categoryDetails.availableChannels) && categoryDetails.availableChannels.length > 0 && !categoryDetails.availableChannels.includes('Dine-in')) throw new DomainException(ErrorCode.VALIDATION_FAILED, 'Category is not available for dine-in', HttpStatus.CONFLICT);
         const price = variant.prices.find(p => p.unitId === line.unitId)?.price ?? (line.unitId === variant.item.baseUnitId ? variant.item.mrp : null);
         if (!price) throw new DomainException(ErrorCode.VALIDATION_FAILED, `No dine-in price for ${variant.item.name}`, HttpStatus.CONFLICT);
         const selected = (line.modifierIds ?? []).map((id) => modifierById.get(id)!);

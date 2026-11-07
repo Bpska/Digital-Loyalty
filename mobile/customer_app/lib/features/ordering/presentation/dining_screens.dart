@@ -15,12 +15,45 @@ import 'package:scanloyal_customer/features/superapp/superapp_providers.dart';
 import 'package:scanloyal_customer/features/superapp/widgets/login_bottom_sheet.dart';
 
 final diningApiProvider = Provider<ApiClient>((ref) => throw UnimplementedError('Set in bootstrap'));
-final diningBusinessesProvider = FutureProvider.autoDispose<List<Map<String, dynamic>>>((ref) async {
-  final response = await ref.watch(diningApiProvider).dio.get<Map<String, dynamic>>('/customer/dining/businesses');
-  return (response.data?['items'] as List? ?? []).cast<Map<String, dynamic>>();
-});
+final diningBusinessesProvider = FutureProvider.autoDispose<List<Map<String, dynamic>>>(
+  (ref) async {
+    final cancelToken = CancelToken();
+    ref.onDispose(cancelToken.cancel);
+    final data = await loadDiningData(
+      ref.watch(diningApiProvider),
+      '/customer/dining/businesses',
+      cancelToken: cancelToken,
+    );
+    return (data['items'] as List? ?? []).cast<Map<String, dynamic>>();
+  },
+  // Dio already retries transient failures. Provider retries hide the Retry UI.
+  retry: (_, _) => null,
+);
+
+Future<Map<String, dynamic>> loadDiningData(
+  ApiClient api,
+  String path, {
+  Map<String, dynamic>? queryParameters,
+  CancelToken? cancelToken,
+}) async {
+  final token = cancelToken ?? CancelToken();
+  final response = await api.dio.get<Map<String, dynamic>>(
+    path,
+    queryParameters: queryParameters,
+    cancelToken: token,
+    options: Options(extra: {'skipAuth': true}),
+  ).timeout(const Duration(seconds: 20), onTimeout: () {
+    token.cancel('Dining request timed out');
+    throw TimeoutException('Loading took too long. Please retry.');
+  });
+  if (response.data == null) {
+    throw const FormatException('No response from the business. Please retry.');
+  }
+  return response.data!;
+}
 
 String diningError(Object error) {
+  if (error is TimeoutException) return 'Loading took too long. Check your connection and retry.';
   if (error is DioException) {
     if (error.response?.statusCode == 401) return 'Sign in to submit and track your order.';
     final data = error.response?.data;
@@ -69,6 +102,7 @@ class _DiningDirectoryState extends ConsumerState<DiningDirectoryScreen> {
           ),
           title: Text(widget.map ? 'Lane Map' : 'Cafés & Restaurants'),
           actions: [
+            IconButton(tooltip: 'Refresh businesses', onPressed: () => ref.invalidate(diningBusinessesProvider), icon: const Icon(Icons.refresh)),
             IconButton(onPressed: () => context.push('/scan'), icon: const Icon(Icons.qr_code_scanner)),
             IconButton(onPressed: () => context.push(widget.map ? '/explore/list' : '/explore/map'), icon: Icon(widget.map ? Icons.list : Icons.map)),
           ],
@@ -90,7 +124,7 @@ class _DiningDirectoryState extends ConsumerState<DiningDirectoryScreen> {
                   const SimpleAttributionWidget(source: Text('OpenStreetMap contributors')),
                 ])),
               if (widget.map) const Padding(padding: EdgeInsets.all(8), child: Text('Lane View · businesses grouped by their saved locality')),
-              Expanded(child: RefreshIndicator(onRefresh: () async { ref.invalidate(diningBusinessesProvider); await ref.read(diningBusinessesProvider.future); }, child: filtered.isEmpty ? ListView(children: const [ListTile(title: Text('No eligible businesses found'))]) : ListView(children: (filtered..sort((a, b) => '${a['lane'] ?? a['city']}'.compareTo('${b['lane'] ?? b['city']}'))).map((b) => ListTile(
+              Expanded(child: RefreshIndicator(onRefresh: () async { ref.invalidate(diningBusinessesProvider); try { await ref.read(diningBusinessesProvider.future); } catch (_) { /* Rendered by data.when above. */ } }, child: filtered.isEmpty ? ListView(physics: const AlwaysScrollableScrollPhysics(), children: const [ListTile(title: Text('No eligible businesses found'))]) : ListView(physics: const AlwaysScrollableScrollPhysics(), children: (filtered..sort((a, b) => '${a['lane'] ?? a['city']}'.compareTo('${b['lane'] ?? b['city']}'))).map((b) => ListTile(
                 leading: Icon(b['businessType'] == 'CAFE' ? Icons.local_cafe : Icons.restaurant), title: Text(b['name'] as String),
                 subtitle: Text('${b['lane'] ?? 'Locality not set'} · ${b['address']}\n${b['latitude'] == null || b['longitude'] == null ? 'Map location unavailable' : b['businessType']}'),
                 isThreeLine: true, onTap: () => open(b))).toList()))),
@@ -110,14 +144,21 @@ class DiningMenuScreen extends ConsumerStatefulWidget {
 }
 class _DiningMenuState extends ConsumerState<DiningMenuScreen> {
   late Future<Map<String, dynamic>> menu;
+  CancelToken? menuCancelToken;
   final Map<String, int> cart = {};
   String category = 'All';
   @override
   void initState() { super.initState(); menu = load(); }
+  @override
+  void dispose() { menuCancelToken?.cancel(); super.dispose(); }
   Future<Map<String, dynamic>> load() async {
     if (widget.businessId.isEmpty) throw const FormatException('Select a business or scan its table QR code first.');
-    final response = await ref.read(diningApiProvider).dio.get<Map<String, dynamic>>(
+    menuCancelToken?.cancel();
+    menuCancelToken = CancelToken();
+    return loadDiningData(
+      ref.read(diningApiProvider),
       widget.tableId != null || widget.tableCode != null ? '/customer/dining/resolve' : '/customer/dining/businesses/${widget.businessId}/menu',
+      cancelToken: menuCancelToken,
       queryParameters: {
         'businessId': widget.businessId,
         if (widget.branchId.isNotEmpty) 'branchId': widget.branchId,
@@ -125,7 +166,6 @@ class _DiningMenuState extends ConsumerState<DiningMenuScreen> {
         if (widget.tableCode != null) 'table': widget.tableCode,
       },
     );
-    return response.data ?? <String, dynamic>{};
   }
 
   void _handleBack(BuildContext context) {
@@ -508,9 +548,8 @@ class _DiningScannerState extends ConsumerState<DiningScannerScreen> {
         return;
       }
       if (q['businessId'] == null || q['branchId'] == null || (q['tableId'] == null && q['table'] == null)) throw const FormatException('Invalid table QR code. Scan the code on your table.');
-      final response = await ref.read(diningApiProvider).dio.get<Map<String, dynamic>>('/customer/dining/resolve', queryParameters: {for (final k in ['businessId', 'branchId', 'tableId', 'table']) if (q[k] != null) k: q[k]});
+      final data = await loadDiningData(ref.read(diningApiProvider), '/customer/dining/resolve', queryParameters: {for (final k in ['businessId', 'branchId', 'tableId', 'table']) if (q[k] != null) k: q[k]});
       if (!mounted) return;
-      final data = response.data!;
       await camera.stop();
       if (!mounted) return;
       await context.push('/order/menu/${data['tableId']}?businessId=${data['businessId']}&branchId=${data['branchId']}');

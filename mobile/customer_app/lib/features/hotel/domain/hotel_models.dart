@@ -1,3 +1,35 @@
+final class HotelHourlyConfig {
+  const HotelHourlyConfig({
+    required this.hours,
+    required this.tariffRate,
+    this.enabled = true,
+    this.title = '',
+  });
+
+  final int hours;
+  final double tariffRate;
+  final bool enabled;
+  final String title;
+
+  factory HotelHourlyConfig.fromJson(Map<String, dynamic> json) {
+    final hrs = (json['packHours'] ?? json['hours'] as num?)?.toInt() ?? 3;
+    final rate = (json['tariffRate'] ?? json['rate'] as num?)?.toDouble() ?? 999.0;
+    return HotelHourlyConfig(
+      hours: hrs,
+      tariffRate: rate,
+      enabled: json['enabled'] as bool? ?? true,
+      title: json['title']?.toString() ?? '$hrs Hours Flexi Stay',
+    );
+  }
+
+  Map<String, dynamic> toJson() => {
+    'packHours': hours,
+    'tariffRate': tariffRate,
+    'enabled': enabled,
+    'title': title,
+  };
+}
+
 final class HotelProperty {
   const HotelProperty({
     required this.id,
@@ -5,6 +37,7 @@ final class HotelProperty {
     required this.city,
     required this.address,
     this.tagline = '',
+    this.description = '',
     this.starRating = 4.5,
     this.reviewScore = 4.8,
     this.reviewCount = 328,
@@ -16,6 +49,27 @@ final class HotelProperty {
     this.hourlyStayAvailable = true,
     this.hourlyRate = 999.0,
     this.hourlyPackHours = 3,
+    this.checkInTime = '12:00 PM',
+    this.checkOutTime = '11:00 AM',
+    this.coupleFriendly = true,
+    this.localIdAccepted = true,
+    this.cancellationPolicy = 'Free cancellation up to 24 hours before check-in',
+    this.houseRules = const [
+      'Valid Government ID required at check-in for all adult guests',
+      'Couples welcome with valid ID proof (Local & Outstation IDs accepted)',
+      'Early check-in and late check-out subject to availability',
+      'Visitors allowed in lobby area from 9:00 AM to 8:00 PM',
+    ],
+    this.roomTypes = const [],
+    this.hourlyStayConfigs = const [],
+    this.highlights = const [
+      'Top Rated Location',
+      'Prompt Room Service',
+      'Sanitized & Clean Stays',
+      'Express Check-In',
+    ],
+    this.phone,
+    this.email,
   });
 
   final String id;
@@ -23,6 +77,7 @@ final class HotelProperty {
   final String city;
   final String address;
   final String tagline;
+  final String description;
   final double starRating;
   final double reviewScore;
   final int reviewCount;
@@ -34,18 +89,35 @@ final class HotelProperty {
   final bool hourlyStayAvailable;
   final double hourlyRate;
   final int hourlyPackHours;
+  final String checkInTime;
+  final String checkOutTime;
+  final bool coupleFriendly;
+  final bool localIdAccepted;
+  final String cancellationPolicy;
+  final List<String> houseRules;
+  final List<HotelRoomType> roomTypes;
+  final List<HotelHourlyConfig> hourlyStayConfigs;
+  final List<String> highlights;
+  final String? phone;
+  final String? email;
 
   factory HotelProperty.fromJson(Map<String, dynamic> json) {
-    final hourlyConfigs = json['hourlyStayConfigs'] as List<dynamic>?;
-    final hourlyAvailable = hourlyConfigs != null && hourlyConfigs.isNotEmpty
-        ? (hourlyConfigs[0]['enabled'] as bool? ?? true)
-        : true;
-    final hourlyRateVal = hourlyConfigs != null && hourlyConfigs.isNotEmpty
-        ? (hourlyConfigs[0]['tariffRate'] as num?)?.toDouble() ?? 999.0
-        : 999.0;
-    final packHoursVal = hourlyConfigs != null && hourlyConfigs.isNotEmpty
-        ? (hourlyConfigs[0]['packHours'] as num?)?.toInt() ?? 3
-        : 3;
+    final hourlyConfigsRaw = json['hourlyStayConfigs'] as List<dynamic>?;
+    final hourlyList = (hourlyConfigsRaw ?? []).map((e) {
+      if (e is Map<String, dynamic>) return HotelHourlyConfig.fromJson(e);
+      if (e is Map) return HotelHourlyConfig.fromJson(Map<String, dynamic>.from(e));
+      return null;
+    }).whereType<HotelHourlyConfig>().toList();
+
+    final hourlyAvailable = hourlyList.isNotEmpty
+        ? hourlyList.any((c) => c.enabled)
+        : (json['hourlyStayAvailable'] as bool? ?? true);
+    final hourlyRateVal = hourlyList.isNotEmpty
+        ? hourlyList.first.tariffRate
+        : ((json['hourlyRate'] as num?)?.toDouble() ?? 999.0);
+    final packHoursVal = hourlyList.isNotEmpty
+        ? hourlyList.first.hours
+        : ((json['hourlyPackHours'] as num?)?.toInt() ?? 3);
 
     final storefront = json['storefrontProfile'] as Map<String, dynamic>?;
     final hero = storefront?['coverImage']?.toString() ??
@@ -53,18 +125,90 @@ final class HotelProperty {
         json['heroImage']?.toString() ??
         'https://images.unsplash.com/photo-1566073771259-6a8506099945?auto=format&fit=crop&w=800&q=80';
 
+    // Collect gallery images
+    final imageList = <String>[];
+    if (hero.isNotEmpty) imageList.add(hero);
+    if (storefront?['galleryUrls'] is List) {
+      for (final u in storefront!['galleryUrls'] as List) {
+        if (u != null && u.toString().isNotEmpty && !imageList.contains(u.toString())) {
+          imageList.add(u.toString());
+        }
+      }
+    }
+    if (json['mediaAssets'] is List) {
+      for (final m in json['mediaAssets'] as List) {
+        final u = m['url']?.toString();
+        if (u != null && u.isNotEmpty && !imageList.contains(u)) {
+          imageList.add(u);
+        }
+      }
+    }
+    if (json['images'] is List) {
+      for (final u in json['images'] as List) {
+        if (u != null && u.toString().isNotEmpty && !imageList.contains(u.toString())) {
+          imageList.add(u.toString());
+        }
+      }
+    }
+    if (imageList.isEmpty && hero.isNotEmpty) {
+      imageList.add(hero);
+    }
+
+    // Parse policies
+    final rawPolicies = json['policies'];
+    Map<String, dynamic>? firstPolicy;
+    if (rawPolicies is List && rawPolicies.isNotEmpty && rawPolicies[0] is Map) {
+      firstPolicy = Map<String, dynamic>.from(rawPolicies[0] as Map);
+    } else if (rawPolicies is Map) {
+      firstPolicy = Map<String, dynamic>.from(rawPolicies as Map);
+    }
+    final checkIn = firstPolicy?['checkInTime']?.toString() ?? json['checkInTime']?.toString() ?? '12:00 PM';
+    final checkOut = firstPolicy?['checkOutTime']?.toString() ?? json['checkOutTime']?.toString() ?? '11:00 AM';
+    final coupleFriendly = firstPolicy?['coupleFriendly'] as bool? ?? json['coupleFriendly'] as bool? ?? true;
+    final localIdAccepted = firstPolicy?['localIdAccepted'] as bool? ?? json['localIdAccepted'] as bool? ?? true;
+    final cancelPol = firstPolicy?['cancellationPolicy']?.toString() ??
+        json['cancellationPolicy']?.toString() ??
+        'Free cancellation up to 24 hours before check-in.';
+    final houseRules = (firstPolicy?['houseRules'] as List<dynamic>?)?.map((e) => e.toString()).toList() ??
+        const [
+          'Valid Government ID required at check-in for all adult guests',
+          'Couples welcome with valid ID proof (Local & Outstation IDs accepted)',
+          'Early check-in and late check-out subject to availability',
+          'Visitors allowed in lobby area from 9:00 AM to 8:00 PM',
+        ];
+
+    // Parse room types
+    final rawRooms = json['roomTypes'] as List<dynamic>? ?? [];
+    final roomTypesList = rawRooms.map((r) {
+      if (r is Map<String, dynamic>) return HotelRoomType.fromJson(r);
+      if (r is Map) return HotelRoomType.fromJson(Map<String, dynamic>.from(r));
+      return null;
+    }).whereType<HotelRoomType>().toList();
+
+    // Highlights
+    final rawHighlights = (storefront?['highlights'] as List<dynamic>?)?.map((e) => e.toString()).toList();
+    final highlightsList = (rawHighlights != null && rawHighlights.isNotEmpty)
+        ? rawHighlights
+        : const [
+            'Top Rated Location',
+            'Prompt Room Service',
+            'Sanitized & Clean Stays',
+            'Express Check-In',
+          ];
+
     return HotelProperty(
       id: json['id'] as String? ?? '',
       name: json['name'] as String? ?? 'Luxury Stay',
       city: json['city'] as String? ?? 'Bengaluru',
       address: json['addressLine1'] as String? ?? json['address'] as String? ?? 'MG Road, City Center',
-      tagline: storefront?['tagline']?.toString() ?? json['tagline'] as String? ?? json['description'] as String? ?? '',
+      tagline: storefront?['tagline']?.toString() ?? json['tagline'] as String? ?? '',
+      description: storefront?['description']?.toString() ?? json['description'] as String? ?? '',
       starRating: (json['starRating'] as num?)?.toDouble() ?? 4.5,
       reviewScore: (json['reviewScore'] as num?)?.toDouble() ?? 4.8,
       reviewCount: (json['reviewCount'] as num?)?.toInt() ?? 120,
       startingPrice: (json['startingPrice'] as num?)?.toDouble() ?? 3247.0,
       heroImage: hero,
-      images: (json['images'] as List<dynamic>?)?.map((e) => e.toString()).toList() ?? const [],
+      images: imageList,
       amenities: (json['amenities'] as List<dynamic>?)?.map((e) {
             if (e is Map) {
               final amenityObj = e['amenity'];
@@ -77,10 +221,21 @@ final class HotelProperty {
           }).where((s) => s.isNotEmpty).toList() ??
           const ['Free High-Speed Wi-Fi', 'Infinity Pool', 'Complimentary Breakfast'],
       policies: (json['policies'] as List<dynamic>?)?.map((e) => e.toString()).toList() ??
-          const ['Check-in: 2:00 PM', 'Check-out: 11:00 AM'],
+          ['Check-in: $checkIn', 'Check-out: $checkOut', cancelPol],
       hourlyStayAvailable: hourlyAvailable,
       hourlyRate: hourlyRateVal,
       hourlyPackHours: packHoursVal,
+      checkInTime: checkIn,
+      checkOutTime: checkOut,
+      coupleFriendly: coupleFriendly,
+      localIdAccepted: localIdAccepted,
+      cancellationPolicy: cancelPol,
+      houseRules: houseRules,
+      roomTypes: roomTypesList,
+      hourlyStayConfigs: hourlyList,
+      highlights: highlightsList,
+      phone: json['phone']?.toString(),
+      email: json['email']?.toString(),
     );
   }
 
@@ -90,6 +245,7 @@ final class HotelProperty {
     'city': city,
     'address': address,
     'tagline': tagline,
+    'description': description,
     'starRating': starRating,
     'reviewScore': reviewScore,
     'reviewCount': reviewCount,
@@ -101,6 +257,17 @@ final class HotelProperty {
     'hourlyStayAvailable': hourlyStayAvailable,
     'hourlyRate': hourlyRate,
     'hourlyPackHours': hourlyPackHours,
+    'checkInTime': checkInTime,
+    'checkOutTime': checkOutTime,
+    'coupleFriendly': coupleFriendly,
+    'localIdAccepted': localIdAccepted,
+    'cancellationPolicy': cancellationPolicy,
+    'houseRules': houseRules,
+    'roomTypes': roomTypes.map((r) => r.toJson()).toList(),
+    'hourlyStayConfigs': hourlyStayConfigs.map((h) => h.toJson()).toList(),
+    'highlights': highlights,
+    if (phone != null) 'phone': phone,
+    if (email != null) 'email': email,
   };
 }
 
