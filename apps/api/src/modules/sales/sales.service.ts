@@ -218,6 +218,61 @@ export class SalesService {
     });
   }
 
+  getCustomerLoyalty(businessId: string, phone: string) {
+    return this.tenantDb.forTenant(businessId, async (tx) => {
+      const clean = phone ? String(phone).trim().replace(/\s+/g, '') : '';
+      if (!clean) {
+        return { found: false, name: 'Walk-in Guest', points: 0, tier: '', timesVisited: 0 };
+      }
+
+      const user = await tx.user.findFirst({
+        where: {
+          phone: { contains: clean.slice(-10) },
+          isActive: true,
+          deletedAt: null,
+        },
+        select: { id: true, name: true, phone: true },
+      });
+
+      if (!user) {
+        return {
+          found: false,
+          name: 'New Guest',
+          phone: clean,
+          points: 0,
+          tier: 'Silver',
+          timesVisited: 0,
+        };
+      }
+
+      const wallet = await tx.loyaltyWallet.findUnique({
+        where: { businessId_customerId: { businessId, customerId: user.id } },
+      });
+
+      const salesCount = await tx.salesDocument.count({
+        where: { businessId, customerId: user.id },
+      });
+
+      const checkInCount = await tx.auditLog.count({
+        where: { businessId, actorId: user.id, action: 'customer.checkin' },
+      });
+
+      const totalVisits = Math.max(salesCount, checkInCount, 1);
+      const tier = totalVisits >= 10 ? 'Platinum' : totalVisits >= 4 ? 'Gold' : 'Silver';
+
+      return {
+        found: true,
+        customerId: user.id,
+        name: user.name,
+        phone: user.phone,
+        points: wallet?.pointsBalance ?? 0,
+        lifetimeEarned: wallet?.lifetimeEarned ?? 0,
+        tier,
+        timesVisited: totalVisits,
+      };
+    });
+  }
+
   createQuickSale(businessId: string, actorId: string, dto: any, idempotencyKey?: string) {
     if (idempotencyKey && idempotencyKey.length > 128) {
       throw new DomainException(ErrorCode.IDEMPOTENCY_KEY_REQUIRED, 'Idempotency-Key must not exceed 128 characters', HttpStatus.BAD_REQUEST);
@@ -372,11 +427,25 @@ export class SalesService {
       const docNo = dto.docNo || `INV-${Date.now().toString().slice(-6)}`;
       const effectiveIdKey = idempotencyKey || `pos-sale-${docId}`;
 
+      // Resolve customer if phone or customerId provided
+      let customerId = dto.customerId || null;
+      if (!customerId && dto.customerPhone) {
+        const clean = String(dto.customerPhone).trim().replace(/\s+/g, '');
+        if (clean.length >= 10) {
+          const matched = await tx.user.findFirst({
+            where: { phone: { contains: clean.slice(-10) }, isActive: true, deletedAt: null },
+            select: { id: true },
+          });
+          if (matched) customerId = matched.id;
+        }
+      }
+
       const document = await tx.salesDocument.create({
         data: {
           id: docId,
           businessId,
           branchId: branch.id,
+          customerId: customerId ?? null,
           docType: SalesDocumentType.INVOICE,
           channel: SalesChannel.COUNTER,
           status: SalesDocumentStatus.PAID,
@@ -399,6 +468,55 @@ export class SalesService {
         },
       });
 
+      // Award loyalty points to customer on successful billing
+      if (customerId) {
+        const program = await tx.loyaltyProgram.findFirst({ where: { businessId, isActive: true } });
+        const earnRate = program?.earnPointsPerRupee ? Number(program.earnPointsPerRupee) : 0.10;
+        const points = Math.max(1, Math.floor(Number(total) * earnRate));
+        if (points > 0) {
+          let wallet = await tx.loyaltyWallet.findUnique({
+            where: { businessId_customerId: { businessId, customerId } },
+          });
+          if (!wallet) {
+            wallet = await tx.loyaltyWallet.create({
+              data: {
+                id: uuidv7(),
+                businessId,
+                customerId,
+                pointsBalance: points,
+                lifetimeEarned: points,
+                lifetimeRedeemed: Number(dto.pointsRedeemed || 0),
+                version: 1,
+              },
+            });
+          } else {
+            wallet = await tx.loyaltyWallet.update({
+              where: { id: wallet.id },
+              data: {
+                pointsBalance: { increment: points },
+                lifetimeEarned: { increment: points },
+                version: { increment: 1 },
+              },
+            });
+          }
+
+          await tx.loyaltyTransaction.create({
+            data: {
+              id: uuidv7(),
+              businessId,
+              walletId: wallet.id,
+              type: 'EARN',
+              points,
+              balanceAfter: wallet.pointsBalance,
+              monetaryValue: 0,
+              sourceType: 'SALES_DOCUMENT',
+              sourceId: docId,
+              idempotencyKey: `invoice:${docId}:earn`,
+            },
+          });
+        }
+      }
+
       // 5. Database Outbox Event (guarantees transactional persistence)
       await tx.outboxEvent.create({
         data: {
@@ -410,6 +528,7 @@ export class SalesService {
           payload: {
             documentId: docId,
             docNo,
+            customerId: customerId ?? null,
             grandTotal: total.toFixed(2),
             method: dto.paymentMethod || dto.method || 'CASH',
           },

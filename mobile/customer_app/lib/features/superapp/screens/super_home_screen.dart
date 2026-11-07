@@ -7,6 +7,7 @@ import 'package:scanloyal_customer/features/superapp/screens/messages_support_sc
 import 'package:scanloyal_customer/features/superapp/screens/payment_upi_screen.dart';
 import 'package:scanloyal_customer/features/superapp/screens/stays_clinics_screen.dart';
 import 'package:scanloyal_customer/features/hotel/presentation/book_hotels_screen.dart';
+import 'package:scanloyal_customer/features/rewards/presentation/bharatperks_loyalty_rewards_screen.dart';
 import 'package:scanloyal_customer/features/superapp/screens/lane_map_screen.dart';
 import 'package:scanloyal_customer/features/superapp/screens/lane_vibe_screen.dart';
 import 'package:scanloyal_customer/features/superapp/screens/loyal_customer_chart_screen.dart';
@@ -449,6 +450,7 @@ class _SuperHomeScreenState extends ConsumerState<SuperHomeScreen> {
   // SECTION 2: 4x2 SERVICE SQUIRCLE GRID (8 rounded squircle cards)
   // ===========================================================================
   Widget _buildServiceSquircleGrid(BuildContext context, WidgetRef ref) {
+    final balances = ref.watch(userBalanceProvider);
     final List<Map<String, dynamic>> services = [
       {
         'title': 'Hotels & Stays',
@@ -518,12 +520,13 @@ class _SuperHomeScreenState extends ConsumerState<SuperHomeScreen> {
       },
       {
         'title': 'Loyalty Wallet',
-        'subtitle': '1,250 Coins',
+        'subtitle': '${balances.loyaltyCoins} Coins',
         'emoji': '🪙',
         'color': const Color(0xFFFFB300),
         'onTap': () {
-          ref.read(navModeProvider.notifier).state = NavMode.superHome;
-          ref.read(bottomNavIndexProvider.notifier).state = 1;
+          Navigator.of(context).push(
+            MaterialPageRoute(builder: (_) => const BharatPerksLoyaltyRewardsScreen()),
+          );
         },
       },
       {
@@ -649,6 +652,9 @@ class _SuperHomeScreenState extends ConsumerState<SuperHomeScreen> {
               iconColor: SuperAppTheme.primaryEmerald,
               title: 'Wallet',
               value: '₹${balances.walletBalance.toStringAsFixed(2)}',
+              onTap: () {
+                context.push('/wallet');
+              },
             ),
           ),
           Container(height: 36, width: 1, color: SuperAppTheme.dividerColor),
@@ -671,6 +677,11 @@ class _SuperHomeScreenState extends ConsumerState<SuperHomeScreen> {
               iconColor: SuperAppTheme.goldStar,
               title: 'Loyalty',
               value: '${balances.loyaltyCoins} Coins',
+              onTap: () {
+                Navigator.of(context).push(
+                  MaterialPageRoute(builder: (_) => const BharatPerksLoyaltyRewardsScreen()),
+                );
+              },
             ),
           ),
         ],
@@ -683,41 +694,46 @@ class _SuperHomeScreenState extends ConsumerState<SuperHomeScreen> {
     required Color iconColor,
     required String title,
     required String value,
+    VoidCallback? onTap,
   }) {
-    return Padding(
-      padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 8),
-      child: Row(
-        children: [
-          Icon(icon, color: iconColor, size: 20),
-          const SizedBox(width: 6),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                Text(
-                  title,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: SuperAppTheme.bodySmall.copyWith(
-                    fontSize: 10,
-                    fontWeight: FontWeight.w500,
+    return InkWell(
+      onTap: onTap,
+      borderRadius: BorderRadius.circular(10),
+      child: Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 8),
+        child: Row(
+          children: [
+            Icon(icon, color: iconColor, size: 20),
+            const SizedBox(width: 6),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Text(
+                    title,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: SuperAppTheme.bodySmall.copyWith(
+                      fontSize: 10,
+                      fontWeight: FontWeight.w500,
+                    ),
                   ),
-                ),
-                Text(
-                  value,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: SuperAppTheme.titleMedium.copyWith(
-                    fontSize: 11.5,
-                    fontWeight: FontWeight.w800,
-                    color: SuperAppTheme.textDark,
+                  Text(
+                    value,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: SuperAppTheme.titleMedium.copyWith(
+                      fontSize: 11.5,
+                      fontWeight: FontWeight.w800,
+                      color: SuperAppTheme.textDark,
+                    ),
                   ),
-                ),
-              ],
+                ],
+              ),
             ),
-          ),
-        ],
+          ],
+        ),
       ),
     );
   }

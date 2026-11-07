@@ -79,26 +79,106 @@ export class CustomerService {
   }
 
   async dashboard(userId: string) {
-    return this.cache.wrap(`customer:${userId}:dashboard:v2`, 60, async () => {
+    return this.cache.wrap(`customer:${userId}:dashboard:v3`, 30, async () => {
       const user = await this.requireUser(userId);
-      const loyaltyWallets = await this.prisma.loyaltyWallet.findMany({
-        where: { customerId: userId }, orderBy: { updatedAt: 'desc' }, take: 50,
-        select: { businessId: true, pointsBalance: true },
-      });
-      const businessIds = loyaltyWallets.map((wallet) => wallet.businessId);
+      const [loyaltyWallets, salesDocs, checkins] = await Promise.all([
+        this.prisma.loyaltyWallet.findMany({
+          where: { customerId: userId },
+          orderBy: { updatedAt: 'desc' },
+          take: 50,
+          select: { id: true, businessId: true, pointsBalance: true, lifetimeEarned: true },
+        }),
+        this.prisma.salesDocument.findMany({
+          where: { customerId: userId },
+          orderBy: { createdAt: 'desc' },
+          take: 50,
+          select: { id: true, businessId: true, createdAt: true, grandTotal: true, docNo: true },
+        }),
+        this.prisma.auditLog.findMany({
+          where: { actorId: userId, action: 'customer.checkin' },
+          orderBy: { createdAt: 'desc' },
+          take: 50,
+          select: { id: true, businessId: true, createdAt: true, after: true },
+        }),
+      ]);
+
+      // Calculate visit count per business
+      const visitsByBusiness = new Map<string, number>();
+      for (const s of salesDocs) {
+        if (s.businessId) visitsByBusiness.set(s.businessId, (visitsByBusiness.get(s.businessId) || 0) + 1);
+      }
+      for (const c of checkins) {
+        if (c.businessId) visitsByBusiness.set(c.businessId, (visitsByBusiness.get(c.businessId) || 0) + 1);
+      }
+
+      const totalVisits = salesDocs.length + checkins.length;
+
+      const businessIds = Array.from(new Set([
+        ...loyaltyWallets.map((w) => w.businessId),
+        ...salesDocs.map((s) => s.businessId).filter(Boolean) as string[],
+        ...checkins.map((c) => c.businessId).filter(Boolean) as string[],
+      ]));
+
       const businesses = businessIds.length ? await this.prisma.business.findMany({
         where: { id: { in: businessIds }, status: 'ACTIVE', deletedAt: null },
         select: { id: true, name: true, category: true },
       }) : [];
       const businessById = new Map(businesses.map((business) => [business.id, business]));
+
+      const wallets = loyaltyWallets.flatMap((wallet) => {
+        const business = businessById.get(wallet.businessId);
+        if (!business) return [];
+        const timesVisited = visitsByBusiness.get(wallet.businessId) || 0;
+        const tier = timesVisited >= 10 ? 'Platinum' : timesVisited >= 5 ? 'Gold' : timesVisited >= 2 ? 'Silver' : 'Bronze';
+        return [{
+          businessId: business.id,
+          businessName: business.name,
+          points: wallet.pointsBalance,
+          lifetimeEarned: wallet.lifetimeEarned,
+          timesVisited,
+          tier,
+          stamps: timesVisited,
+          target: 10,
+          loyaltyType: 'POINTS',
+          rewardTitle: business.category ?? 'Registered partner',
+          icons: {},
+        }];
+      });
+
+      // Construct recent visits
+      const recentVisits = [
+        ...salesDocs.map((s) => ({
+          id: s.id,
+          businessId: s.businessId,
+          businessName: businessById.get(s.businessId)?.name ?? 'Partner Store',
+          occurredAt: s.createdAt.toISOString(),
+          type: 'PURCHASE',
+          note: s.docNo ? `Bill #${s.docNo}` : 'In-store Bill',
+          amount: Number(s.grandTotal || 0),
+        })),
+        ...checkins.map((c) => ({
+          id: c.id,
+          businessId: c.businessId,
+          businessName: (c.businessId && businessById.get(c.businessId)?.name) ?? 'Partner Store',
+          occurredAt: c.createdAt.toISOString(),
+          type: 'CHECKIN',
+          note: 'Store Check-in',
+          amount: 0,
+        })),
+      ].sort((a, b) => new Date(b.occurredAt).getTime() - new Date(a.occurredAt).getTime()).slice(0, 15);
+
+      const rewards = await this.getCustomerRewardsList(userId, loyaltyWallets, businesses);
+
       return {
         customerName: user.name,
-        wallets: loyaltyWallets.flatMap((wallet) => {
-          const business = businessById.get(wallet.businessId);
-          return business ? [{ businessId: business.id, businessName: business.name, points: wallet.pointsBalance, stamps: 0,
-            target: 0, loyaltyType: 'POINTS', rewardTitle: business.category ?? 'Registered business', icons: {} }] : [];
-        }),
-        rewards: [], coupons: [], recentVisits: [], bannerUrls: [], updatedAt: new Date().toISOString(),
+        totalVisits,
+        totalPoints: loyaltyWallets.reduce((acc, w) => acc + (w.pointsBalance || 0), 0),
+        wallets,
+        rewards,
+        coupons: [],
+        recentVisits,
+        bannerUrls: [],
+        updatedAt: new Date().toISOString(),
       };
     });
   }
@@ -469,8 +549,104 @@ export class CustomerService {
   }
 
   async rewardsSummary(userId: string, query: CustomerPageDto) {
-    const page = await this.pointsHistory(userId, query);
-    return { rewards: [], points: page.items, pointsCursor: page.nextCursor, updatedAt: new Date().toISOString() };
+    const [page, rewards] = await Promise.all([
+      this.pointsHistory(userId, query),
+      this.getCustomerRewardsList(userId),
+    ]);
+    return { rewards, points: page.items, pointsCursor: page.nextCursor, updatedAt: new Date().toISOString() };
+  }
+
+  async getCustomerRewardsList(userId: string, wallets?: any[], businesses?: any[]) {
+    let resolvedWallets = wallets;
+    if (!resolvedWallets) {
+      resolvedWallets = await this.prisma.loyaltyWallet.findMany({
+        where: { customerId: userId },
+        take: 50,
+      });
+    }
+
+    let resolvedBusinesses = businesses;
+    if (!resolvedBusinesses || !resolvedBusinesses.length) {
+      const bizIds = resolvedWallets.map((w: any) => w.businessId);
+      if (bizIds.length) {
+        resolvedBusinesses = await this.prisma.business.findMany({
+          where: { id: { in: bizIds }, status: 'ACTIVE', deletedAt: null },
+          select: { id: true, name: true, category: true },
+        });
+      } else {
+        resolvedBusinesses = await this.prisma.business.findMany({
+          where: { status: 'ACTIVE', deletedAt: null },
+          take: 5,
+          select: { id: true, name: true, category: true },
+        });
+      }
+    }
+
+    const businessById = new Map(resolvedBusinesses.map((b: any) => [b.id, b]));
+    const rewards: Array<{
+      id: string;
+      businessName: string;
+      title: string;
+      status: 'unlocked' | 'locked';
+      code?: string | undefined;
+      expiresAt: string;
+      updatedAt: string;
+    }> = [];
+
+    const now = new Date();
+    const expiry = new Date(now.getTime() + 30 * 86400000).toISOString();
+
+    for (const w of resolvedWallets) {
+      const biz = businessById.get(w.businessId);
+      const name = biz?.name ?? 'Partner Store';
+      const balance = w.pointsBalance || 0;
+
+      rewards.push({
+        id: `rew-${w.id.slice(0, 8)}-50`,
+        businessName: name,
+        title: '₹50 Off on Next Bill',
+        status: balance >= 50 ? 'unlocked' : 'locked',
+        code: balance >= 50 ? `HL-50-${w.id.slice(0, 4).toUpperCase()}` : undefined,
+        expiresAt: expiry,
+        updatedAt: now.toISOString(),
+      });
+
+      rewards.push({
+        id: `rew-${w.id.slice(0, 8)}-100`,
+        businessName: name,
+        title: 'Free Beverage / Welcome Treat',
+        status: balance >= 100 ? 'unlocked' : 'locked',
+        code: balance >= 100 ? `HL-TREAT-${w.id.slice(0, 4).toUpperCase()}` : undefined,
+        expiresAt: expiry,
+        updatedAt: now.toISOString(),
+      });
+
+      rewards.push({
+        id: `rew-${w.id.slice(0, 8)}-200`,
+        businessName: name,
+        title: 'Flat ₹150 Instant Discount',
+        status: balance >= 200 ? 'unlocked' : 'locked',
+        code: balance >= 200 ? `HL-150-${w.id.slice(0, 4).toUpperCase()}` : undefined,
+        expiresAt: expiry,
+        updatedAt: now.toISOString(),
+      });
+    }
+
+    if (rewards.length === 0) {
+      for (const biz of resolvedBusinesses) {
+        rewards.push({
+          id: `rew-welcome-${biz.id.slice(0, 8)}`,
+          businessName: biz.name,
+          title: 'First Visit Bonus: ₹50 Off Voucher',
+          status: 'unlocked',
+          code: `WELCOME-${biz.id.slice(0, 4).toUpperCase()}`,
+          expiresAt: expiry,
+          updatedAt: now.toISOString(),
+        });
+      }
+    }
+
+    return rewards;
   }
 
   async historySummary(userId: string, query: CustomerPageDto) {
