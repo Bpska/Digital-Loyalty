@@ -42,6 +42,7 @@ import {
   ShieldCheck,
   DollarSign,
   IndianRupee,
+  Scissors,
   Image,
   Tag,
   Gift,
@@ -1816,6 +1817,27 @@ export const SALON_SIDEBAR_GROUPS = [
         label: 'Staff Salary',
         path: '/salon/staff/salary',
         icon: IndianRupee,
+        permission: 'dashboard:view'
+      }
+    ]
+  },
+  {
+    id: 'salon-services',
+    title: '2. Services Management',
+    icon: Scissors,
+    items: [
+      {
+        id: 'salon-services-add',
+        label: 'Add Service',
+        path: '/salon/services/new',
+        icon: PlusCircle,
+        permission: 'dashboard:view'
+      },
+      {
+        id: 'salon-services-all',
+        label: 'All Services',
+        path: '/salon/services',
+        icon: Scissors,
         permission: 'dashboard:view'
       }
     ]

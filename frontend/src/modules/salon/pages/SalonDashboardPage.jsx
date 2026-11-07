@@ -18,11 +18,15 @@ import {
   CalendarDays,
   IndianRupee,
   ArrowRight,
-  TrendingUp
+  TrendingUp,
+  PlusCircle,
+  Eye,
+  Tag
 } from 'lucide-react';
 import { useAuthStore } from '@/shared/store/authStore';
 import { useMockSessionStore } from '@/shared/store/mockSessionStore';
 import { salonStaffService } from '../services/salonStaffService';
+import { salonServiceService } from '../services/salonServiceService';
 
 export default function SalonDashboardPage() {
   const { user } = useAuthStore();
@@ -36,6 +40,13 @@ export default function SalonDashboardPage() {
     monthName: ''
   });
 
+  const [servicesSummary, setServicesSummary] = useState({
+    totalServices: 0,
+    availableServices: 0,
+    unavailableServices: 0,
+    averagePrice: 0
+  });
+
   useEffect(() => {
     try {
       const summary = salonStaffService.getSalarySummary();
@@ -46,6 +57,9 @@ export default function SalonDashboardPage() {
         totalMonthlyPayroll: summary.totalNetPayable,
         monthName: summary.monthName
       });
+
+      const sSummary = salonServiceService.getSummary();
+      setServicesSummary(sSummary);
     } catch {
       // Fallback
     }
@@ -120,7 +134,7 @@ export default function SalonDashboardPage() {
               {businessName}
             </h1>
             <p className="text-slate-300 text-xs sm:text-sm max-w-2xl leading-relaxed">
-              Welcome to your dedicated Salon Business Owner Dashboard. Manage staff directory, monthly attendance calendar, base salaries, and net payroll calculations.
+              Welcome to your dedicated Salon Business Owner Dashboard. Manage staff directory, monthly attendance calendar, base salaries, and your full catalog of salon services.
             </p>
           </div>
 
@@ -266,6 +280,109 @@ export default function SalonDashboardPage() {
         </div>
       </div>
 
+      {/* ── 2. SERVICES MANAGEMENT MODULE HIGHLIGHT CARDS ── */}
+      <div className="space-y-3">
+        <div className="flex items-center justify-between">
+          <div className="flex items-center gap-2">
+            <div className="w-8 h-8 rounded-xl bg-pink-100 text-pink-600 flex items-center justify-center font-bold">
+              <Scissors className="w-4 h-4" />
+            </div>
+            <div>
+              <h2 className="text-base font-extrabold text-slate-900">2. Services Section</h2>
+              <p className="text-xs text-slate-500">Manage salon service menu, set pricing & duration, and toggle live availability</p>
+            </div>
+          </div>
+          <Link
+            to="/salon/services"
+            className="text-xs font-bold text-pink-600 hover:text-pink-700 flex items-center gap-1 hover:underline"
+          >
+            <span>View All Services</span>
+            <ArrowRight className="w-3.5 h-3.5" />
+          </Link>
+        </div>
+
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+          {/* Sub 1: Add Service */}
+          <Link
+            to="/salon/services/new"
+            className="group p-5 rounded-2xl bg-white border border-slate-200/90 shadow-xs hover:border-pink-400 hover:shadow-md transition-all flex flex-col justify-between"
+          >
+            <div>
+              <div className="w-10 h-10 rounded-xl bg-pink-50 text-pink-600 flex items-center justify-center font-bold group-hover:scale-110 transition-transform">
+                <PlusCircle className="w-5 h-5" />
+              </div>
+              <h3 className="text-sm font-extrabold text-slate-900 mt-3 group-hover:text-pink-600 transition-colors">
+                Add Service
+              </h3>
+              <p className="text-xs text-slate-500 mt-1">
+                Add service with name, duration, price, procedure steps, and availability.
+              </p>
+            </div>
+            <div className="mt-4 flex items-center gap-1.5 text-xs font-bold text-pink-600">
+              <span>Create New Service</span>
+              <ArrowRight className="w-3.5 h-3.5 group-hover:translate-x-1 transition-transform" />
+            </div>
+          </Link>
+
+          {/* Sub 2: All Services Directory */}
+          <Link
+            to="/salon/services"
+            className="group p-5 rounded-2xl bg-white border border-slate-200/90 shadow-xs hover:border-pink-400 hover:shadow-md transition-all flex flex-col justify-between"
+          >
+            <div>
+              <div className="flex items-center justify-between">
+                <div className="w-10 h-10 rounded-xl bg-purple-50 text-purple-600 flex items-center justify-center font-bold group-hover:scale-110 transition-transform">
+                  <Scissors className="w-5 h-5" />
+                </div>
+                <div className="flex items-center gap-1.5">
+                  <span className="text-lg font-black text-emerald-600 font-mono">
+                    {servicesSummary.availableServices}
+                  </span>
+                  <span className="text-xs font-bold text-slate-400">/ {servicesSummary.totalServices} Live</span>
+                </div>
+              </div>
+              <h3 className="text-sm font-extrabold text-slate-900 mt-3 group-hover:text-purple-600 transition-colors">
+                All Services & Availability
+              </h3>
+              <p className="text-xs text-slate-500 mt-1">
+                Toggle service availability on/off, edit prices, and manage active catalog.
+              </p>
+            </div>
+            <div className="mt-4 flex items-center gap-1.5 text-xs font-bold text-purple-600">
+              <span>Manage Service Catalog</span>
+              <ArrowRight className="w-3.5 h-3.5 group-hover:translate-x-1 transition-transform" />
+            </div>
+          </Link>
+
+          {/* Sub 3: Customer Storefront Preview */}
+          <Link
+            to="/salon/services"
+            className="group p-5 rounded-2xl bg-gradient-to-br from-slate-900 to-slate-800 text-white shadow-xs hover:shadow-md transition-all flex flex-col justify-between border border-slate-700/60"
+          >
+            <div>
+              <div className="flex items-center justify-between">
+                <div className="w-10 h-10 rounded-xl bg-white/10 text-rose-300 flex items-center justify-center font-bold group-hover:scale-110 transition-transform">
+                  <Eye className="w-5 h-5" />
+                </div>
+                <span className="px-2.5 py-0.5 rounded-full bg-rose-500/20 border border-rose-400/30 text-rose-300 text-[10px] font-extrabold">
+                  App Storefront
+                </span>
+              </div>
+              <h3 className="text-sm font-extrabold text-white mt-3 group-hover:text-rose-300 transition-colors">
+                Customer Storefront Preview
+              </h3>
+              <p className="text-xs text-slate-300 mt-1">
+                Preview exact service menu that customers see in the salon app.
+              </p>
+            </div>
+            <div className="mt-4 flex items-center gap-1.5 text-xs font-bold text-rose-300">
+              <span>Preview Customer App</span>
+              <ArrowRight className="w-3.5 h-3.5 group-hover:translate-x-1 transition-transform" />
+            </div>
+          </Link>
+        </div>
+      </div>
+
       {/* ── Business & Owner Credentials Card ── */}
       <div className="bg-white rounded-3xl border border-slate-200/90 shadow-sm p-6 sm:p-8 space-y-6">
         <div className="border-b border-slate-100 pb-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
@@ -343,7 +460,7 @@ export default function SalonDashboardPage() {
         <div className="space-y-1">
           <h3 className="text-sm font-bold text-slate-900">Salon Business Owner Workspace Active</h3>
           <p className="text-xs text-slate-600 leading-relaxed">
-            Staff Management section is configured with Add Staff, All Staff, Staff Attendance calendar, and Staff Salary ledger with leave deductions and salary slip generation.
+            Staff Management and Services Section are configured with live availability management, real-time pricing updates, and instant storefront preview.
           </p>
         </div>
       </div>
