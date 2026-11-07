@@ -41,6 +41,7 @@ import {
   Wrench,
   ShieldCheck,
   DollarSign,
+  IndianRupee,
   Image,
   Tag,
   Gift,
@@ -1814,7 +1815,7 @@ export const SALON_SIDEBAR_GROUPS = [
         id: 'salon-staff-salary',
         label: 'Staff Salary',
         path: '/salon/staff/salary',
-        icon: DollarSign,
+        icon: IndianRupee,
         permission: 'dashboard:view'
       }
     ]

@@ -9,7 +9,7 @@ import {
   Phone,
   User,
   Calendar,
-  DollarSign,
+  IndianRupee,
   Briefcase,
   AlertCircle
 } from 'lucide-react';
@@ -270,10 +270,10 @@ export default function SalonAddStaffPage() {
 
               <div>
                 <label className="block text-xs font-bold text-slate-700 mb-1">
-                  Monthly Base Salary (Rs.) <span className="text-rose-500">*</span>
+                  Monthly Base Salary (₹) <span className="text-rose-500">*</span>
                 </label>
                 <div className="relative">
-                  <span className="absolute left-3 top-2.5 text-xs font-bold text-slate-400">Rs.</span>
+                  <span className="absolute left-3 top-2.5 text-xs font-bold text-slate-500">₹</span>
                   <input
                     type="number"
                     min="0"
@@ -281,7 +281,7 @@ export default function SalonAddStaffPage() {
                     value={baseSalary}
                     onChange={(e) => setBaseSalary(e.target.value)}
                     placeholder="25000"
-                    className="w-full pl-10 pr-3 py-2.5 rounded-xl border border-slate-300 text-xs text-slate-900 focus:outline-none focus:ring-2 focus:ring-rose-500/20 focus:border-rose-500 transition-all font-mono font-bold"
+                    className="w-full pl-8 pr-3 py-2.5 rounded-xl border border-slate-300 text-xs text-slate-900 focus:outline-none focus:ring-2 focus:ring-rose-500/20 focus:border-rose-500 transition-all font-mono font-bold"
                     required
                   />
                 </div>
@@ -366,7 +366,7 @@ export default function SalonAddStaffPage() {
               <div className="p-2.5 rounded-xl bg-slate-800/80 border border-slate-700/60">
                 <p className="text-[10px] text-slate-400 font-semibold uppercase">Base Salary</p>
                 <p className="font-extrabold text-emerald-400 mt-0.5">
-                  Rs. {parseInt(baseSalary, 10) ? parseInt(baseSalary, 10).toLocaleString('en-IN') : '25,000'}/mo
+                  ₹{parseInt(baseSalary, 10) ? parseInt(baseSalary, 10).toLocaleString('en-IN') : '25,000'}/mo
                 </p>
               </div>
             </div>

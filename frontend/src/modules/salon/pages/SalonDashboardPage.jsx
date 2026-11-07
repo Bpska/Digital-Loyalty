@@ -16,7 +16,7 @@ import {
   Users,
   UserPlus,
   CalendarDays,
-  DollarSign,
+  IndianRupee,
   ArrowRight,
   TrendingUp
 } from 'lucide-react';
@@ -245,7 +245,7 @@ export default function SalonDashboardPage() {
             <div>
               <div className="flex items-center justify-between">
                 <div className="w-10 h-10 rounded-xl bg-amber-50 text-amber-600 flex items-center justify-center font-bold group-hover:scale-110 transition-transform">
-                  <DollarSign className="w-5 h-5" />
+                  <IndianRupee className="w-5 h-5" />
                 </div>
                 <span className="text-sm font-black text-amber-700 font-mono">
                   ₹{staffSummary.totalMonthlyPayroll.toLocaleString('en-IN')}

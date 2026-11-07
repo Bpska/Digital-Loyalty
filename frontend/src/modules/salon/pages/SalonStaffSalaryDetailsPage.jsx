@@ -1,7 +1,7 @@
 import React, { useState, useMemo } from 'react';
 import { useParams, useSearchParams, Link, useNavigate } from 'react-router-dom';
 import {
-  DollarSign,
+  IndianRupee,
   ArrowLeft,
   Calendar,
   CalendarCheck,
@@ -338,7 +338,7 @@ export default function SalonStaffSalaryDetailsPage() {
           </Link>
           <div>
             <div className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-rose-50 text-rose-700 text-xs font-bold mb-1">
-              <DollarSign className="w-3.5 h-3.5" />
+              <IndianRupee className="w-3.5 h-3.5" />
               <span>Staff Salary Statement & Attendance Breakdown</span>
             </div>
             <h1 className="text-xl sm:text-2xl font-extrabold text-slate-900 tracking-tight">

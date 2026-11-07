@@ -7,7 +7,7 @@ import {
   Filter,
   Phone,
   Calendar,
-  DollarSign,
+  IndianRupee,
   Briefcase,
   CheckCircle2,
   Trash2,
@@ -85,7 +85,7 @@ export default function SalonAllStaffPage() {
             to="/salon/staff/salary"
             className="inline-flex items-center gap-1.5 px-3.5 py-2.5 rounded-xl border border-slate-300 hover:bg-slate-50 text-slate-700 text-xs font-bold transition-all"
           >
-            <DollarSign className="w-4 h-4 text-blue-600" />
+            <IndianRupee className="w-4 h-4 text-blue-600" />
             <span>Staff Salary</span>
           </Link>
           <Link
@@ -126,11 +126,11 @@ export default function SalonAllStaffPage() {
           <div>
             <span className="text-[11px] font-bold uppercase text-slate-400">Monthly Payroll</span>
             <p className="text-2xl font-extrabold text-slate-900 mt-0.5">
-              Rs. {totalPayroll.toLocaleString('en-IN')}
+              ₹{totalPayroll.toLocaleString('en-IN')}
             </p>
           </div>
           <div className="w-10 h-10 rounded-xl bg-purple-50 text-purple-600 flex items-center justify-center font-bold">
-            <DollarSign className="w-5 h-5" />
+            <IndianRupee className="w-5 h-5" />
           </div>
         </div>
       </div>
@@ -270,7 +270,7 @@ export default function SalonAllStaffPage() {
                           className="px-2.5 py-1.5 rounded-lg bg-rose-50 hover:bg-rose-100 text-rose-700 text-[11px] font-bold flex items-center gap-1 transition-colors"
                           title="View Salary Details & Slip"
                         >
-                          <DollarSign className="w-3.5 h-3.5 text-rose-600" />
+                          <IndianRupee className="w-3.5 h-3.5 text-rose-600" />
                           <span>Salary</span>
                         </Link>
                         <button
