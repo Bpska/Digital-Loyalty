@@ -1562,3 +1562,4 @@ export default function SalonLoyaltyPage() {
     </div>
   );
 }
+

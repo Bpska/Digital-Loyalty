@@ -611,22 +611,13 @@ export default function SalonAllServicesPage() {
                       </div>
                     </div>
 
-                    {isAvail ? (
-                      <Link
-                        to={`/salon/book?serviceId=${service.id}`}
-                        className="px-4 py-2 rounded-xl text-xs font-black shadow-sm transition-all bg-rose-500 hover:bg-rose-600 text-white active:scale-95 flex items-center gap-1"
-                      >
-                        <span>Book Service</span>
-                        <ArrowRight className="w-3.5 h-3.5" />
-                      </Link>
-                    ) : (
-                      <button
-                        disabled
-                        className="px-4 py-2 rounded-xl text-xs font-black shadow-sm bg-slate-200 text-slate-500 cursor-not-allowed"
-                      >
-                        Currently Unavailable
-                      </button>
-                    )}
+                    <button
+                      onClick={() => handleOpenEditModal(service)}
+                      className="px-3.5 py-2 rounded-xl text-xs font-bold border border-slate-200 text-slate-700 hover:bg-slate-50 transition-all flex items-center gap-1.5 shadow-xs"
+                    >
+                      <Edit3 className="w-3.5 h-3.5 text-slate-500" />
+                      <span>Edit Service</span>
+                    </button>
                   </div>
                 </div>
               );

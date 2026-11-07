@@ -338,7 +338,7 @@ export default function SalonDashboardPage() {
           </Link>
         </div>
 
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
           <Link
             to="/salon/services/new"
             className="group p-5 rounded-2xl bg-white border border-slate-200/90 shadow-xs hover:border-pink-400 hover:shadow-md transition-all flex flex-col justify-between"
@@ -388,32 +388,6 @@ export default function SalonDashboardPage() {
               <ArrowRight className="w-3.5 h-3.5 group-hover:translate-x-1 transition-transform" />
             </div>
           </Link>
-
-          <Link
-            to="/salon/book"
-            className="group p-5 rounded-2xl bg-gradient-to-br from-slate-900 to-slate-800 text-white shadow-xs hover:shadow-md transition-all flex flex-col justify-between border border-slate-700/60"
-          >
-            <div>
-              <div className="flex items-center justify-between">
-                <div className="w-10 h-10 rounded-xl bg-white/10 text-rose-300 flex items-center justify-center font-bold group-hover:scale-110 transition-transform">
-                  <Eye className="w-5 h-5" />
-                </div>
-                <span className="px-2.5 py-0.5 rounded-full bg-rose-500/20 border border-rose-400/30 text-rose-300 text-[10px] font-extrabold">
-                  App Storefront
-                </span>
-              </div>
-              <h3 className="text-sm font-extrabold text-white mt-3 group-hover:text-rose-300 transition-colors">
-                Customer Storefront & Booking
-              </h3>
-              <p className="text-xs text-slate-300 mt-1">
-                Simulate customer booking flow with live 5-seat capacity & QR payments.
-              </p>
-            </div>
-            <div className="mt-4 flex items-center gap-1.5 text-xs font-bold text-rose-300">
-              <span>Open Booking Portal</span>
-              <ArrowRight className="w-3.5 h-3.5 group-hover:translate-x-1 transition-transform" />
-            </div>
-          </Link>
         </div>
       </div>
 
@@ -451,19 +425,13 @@ export default function SalonDashboardPage() {
             </div>
           </div>
 
-          <div className="flex items-center gap-2 pt-2">
+          <div className="pt-2">
             <Link
               to="/salon/bookings"
-              className="flex-1 py-2.5 rounded-xl bg-blue-600 hover:bg-blue-700 text-white font-extrabold text-xs shadow-md transition-all text-center flex items-center justify-center gap-1.5"
+              className="w-full py-2.5 rounded-xl bg-blue-600 hover:bg-blue-700 text-white font-extrabold text-xs shadow-md transition-all text-center flex items-center justify-center gap-1.5"
             >
               <span>Manage All Bookings</span>
               <ArrowRight className="w-3.5 h-3.5" />
-            </Link>
-            <Link
-              to="/salon/book"
-              className="px-4 py-2.5 rounded-xl border border-slate-200 text-slate-700 font-bold text-xs hover:bg-slate-50 text-center"
-            >
-              + Walk-in
             </Link>
           </div>
         </div>

@@ -1854,13 +1854,6 @@ export const SALON_SIDEBAR_GROUPS = [
         path: '/salon/bookings',
         icon: CalendarDays,
         permission: 'dashboard:view'
-      },
-      {
-        id: 'salon-bookings-customer-app',
-        label: 'Book Appointment (App View)',
-        path: '/salon/book',
-        icon: Sparkles,
-        permission: 'dashboard:view'
       }
     ]
   },

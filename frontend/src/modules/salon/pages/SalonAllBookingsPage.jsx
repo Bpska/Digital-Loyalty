@@ -200,17 +200,10 @@ export default function SalonAllBookingsPage() {
         <div className="flex items-center gap-2">
           <Link
             to="/salon/payments"
-            className="inline-flex items-center gap-1.5 px-3.5 py-2.5 rounded-xl border border-slate-300 hover:bg-slate-50 text-slate-700 text-xs font-bold transition-all"
+            className="inline-flex items-center gap-1.5 px-3.5 py-2.5 rounded-xl border border-slate-300 hover:bg-slate-50 text-slate-700 text-xs font-bold transition-all shadow-xs"
           >
             <Receipt className="w-4 h-4 text-emerald-600" />
             <span>View All Payments Ledger</span>
-          </Link>
-          <Link
-            to="/salon/book"
-            className="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-xl bg-gradient-to-r from-rose-500 to-pink-600 hover:from-rose-600 hover:to-pink-700 text-white text-xs font-extrabold shadow-md shadow-rose-500/20 transition-all hover:scale-[1.02] active:scale-[0.98]"
-          >
-            <Plus className="w-4 h-4" />
-            <span>+ Book New Appointment</span>
           </Link>
         </div>
       </div>
@@ -360,15 +353,8 @@ export default function SalonAllBookingsPage() {
           <p className="text-xs text-slate-500 max-w-sm mx-auto">
             {searchQuery || selectedStatus !== 'ALL' || dateFilter !== 'ALL'
               ? 'Try resetting your status or search filters.'
-              : 'Appointments booked by customers through the salon app will show up right here.'}
+              : 'Appointments booked by customers through the customer salon app will appear here in real-time.'}
           </p>
-          <Link
-            to="/salon/book"
-            className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-rose-500 text-white text-xs font-extrabold shadow-md hover:bg-rose-600 transition-all"
-          >
-            <Plus className="w-4 h-4" />
-            <span>Create Test Customer Booking</span>
-          </Link>
         </div>
       ) : (
         <div className="space-y-3.5">

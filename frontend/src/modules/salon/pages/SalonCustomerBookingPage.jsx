@@ -19,7 +19,10 @@ import {
   Building2,
   Check,
   AlertTriangle,
-  Receipt
+  Receipt,
+  MapPin,
+  Star,
+  ChevronRight
 } from 'lucide-react';
 import { salonServiceService } from '../services/salonServiceService';
 import { salonStaffService } from '../services/salonStaffService';
@@ -29,9 +32,68 @@ import {
   MAX_SLOT_CAPACITY
 } from '../services/salonBookingService';
 
+const REGISTERED_SALONS = [
+  {
+    id: 'salon-1',
+    name: 'Luxe Salon & Spa Studio',
+    tagline: 'Premium Hair Care, Facial Spa & Men/Women Grooming Studio',
+    rating: '4.9',
+    reviewsCount: '184',
+    address: 'Shop 12, Ground Floor, Central Mall Galleria, Main Road',
+    timings: '09:00 AM – 09:00 PM',
+    phone: '+91 98765 43210'
+  },
+  {
+    id: 'salon-2',
+    name: 'Glamour Hair & Beauty Lounge',
+    tagline: 'Bridal Makeovers, Advanced Hair Styling & Skin Glow Therapies',
+    rating: '4.8',
+    reviewsCount: '136',
+    address: '4th Floor, Skyline Prestige Complex, Near City Circle',
+    timings: '10:00 AM – 08:30 PM',
+    phone: '+91 98123 45678'
+  },
+  {
+    id: 'salon-3',
+    name: 'Radiance Skin & Hair Studio',
+    tagline: 'Keratin Smooth, Anti-Tan Treatments & Luxury Mani-Pedi',
+    rating: '4.7',
+    reviewsCount: '92',
+    address: 'Plot 45, Sector 9 Market Square',
+    timings: '09:30 AM – 09:00 PM',
+    phone: '+91 97654 32109'
+  }
+];
+
 export default function SalonCustomerBookingPage() {
   const navigate = useNavigate();
-  const [searchParams] = useSearchParams();
+  const [searchParams, setSearchParams] = useSearchParams();
+
+  // Active Salon Details
+  const initialSalonId = searchParams.get('salonId') || 'salon-1';
+  const paramSalonName = searchParams.get('salonName');
+
+  const [activeSalonId, setActiveSalonId] = useState(initialSalonId);
+
+  const activeSalon = useMemo(() => {
+    const found = REGISTERED_SALONS.find((s) => s.id === activeSalonId);
+    if (found) {
+      if (paramSalonName && found.id === initialSalonId) {
+        return { ...found, name: paramSalonName };
+      }
+      return found;
+    }
+    return {
+      id: 'salon-custom',
+      name: paramSalonName || 'Luxe Salon & Spa Studio',
+      tagline: 'Premium Hair Care & Wellness Spa Experience',
+      rating: '4.9',
+      reviewsCount: '150',
+      address: 'Main Market Road, City Centre',
+      timings: '09:00 AM – 09:00 PM',
+      phone: '+91 98765 43210'
+    };
+  }, [activeSalonId, paramSalonName, initialSalonId]);
 
   // Catalog Data
   const [services, setServices] = useState([]);
@@ -134,9 +196,8 @@ export default function SalonCustomerBookingPage() {
         amount: servicePrice,
         bookingDate: selectedDate,
         bookingTime: selectedTimeSlot,
-        staffId: staffObj ? staffObj.id : null,
-        staffName: staffObj ? staffObj.name : 'Any Available Stylist',
-        staffRole: staffObj ? staffObj.role : 'Salon Specialist',
+        staffId: staffObj?.id || null,
+        staffName: staffObj?.name || 'Any Available Specialist',
         paymentMethod: paymentOption,
         notes: notes.trim()
       });
@@ -155,47 +216,76 @@ export default function SalonCustomerBookingPage() {
   return (
     <div className="min-h-screen bg-slate-50/70 p-4 sm:p-6 lg:p-8 font-sans">
       <div className="max-w-4xl mx-auto space-y-6">
-        {/* ── Top Header ── */}
+        {/* ── Customer Top Navigation (Back to App) ── */}
         <div className="flex items-center justify-between gap-3">
-          <Link
-            to="/salon/dashboard"
-            className="inline-flex items-center gap-1.5 text-xs font-bold text-slate-600 hover:text-slate-900 transition-colors"
+          <button
+            onClick={() => navigate('/customer/dashboard')}
+            className="inline-flex items-center gap-2 px-3.5 py-2 rounded-xl border border-slate-200 bg-white hover:bg-slate-100 text-slate-700 text-xs font-bold transition-all shadow-xs active:scale-95"
           >
-            <ArrowLeft className="w-4 h-4" />
-            <span>Return to Salon Dashboard</span>
-          </Link>
+            <ArrowLeft className="w-4 h-4 text-slate-500" />
+            <span>← Back to Explore Salons</span>
+          </button>
 
-          <Link
-            to="/salon/bookings"
-            className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl border border-rose-200 text-rose-700 bg-rose-50 hover:bg-rose-100 text-xs font-extrabold transition-all"
-          >
-            <Calendar className="w-3.5 h-3.5" />
-            <span>View Salon Bookings Dashboard</span>
-          </Link>
+          {/* Salon Switcher Pill */}
+          <div className="flex items-center gap-1.5 text-xs">
+            <span className="text-slate-400 font-semibold hidden sm:inline">Selected Salon:</span>
+            <select
+              value={activeSalonId}
+              onChange={(e) => setActiveSalonId(e.target.value)}
+              className="px-3 py-1.5 rounded-xl border border-slate-200 bg-white text-xs font-bold text-slate-800 focus:outline-none focus:ring-2 focus:ring-rose-500/20 shadow-xs"
+            >
+              {REGISTERED_SALONS.map((s) => (
+                <option key={s.id} value={s.id}>
+                  {s.name}
+                </option>
+              ))}
+            </select>
+          </div>
         </div>
 
-        {/* ── Salon Storefront Hero Banner ── */}
-        <div className="bg-gradient-to-r from-slate-900 via-slate-800 to-rose-950 text-white rounded-3xl p-6 sm:p-7 shadow-lg border border-slate-700/60 relative overflow-hidden">
-          <div className="relative z-10 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-            <div className="space-y-2">
-              <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-rose-500/20 border border-rose-400/30 text-rose-300 text-xs font-bold">
-                <Scissors className="w-3.5 h-3.5 text-rose-400" />
-                <span>Customer Appointment Booking</span>
+        {/* ── Selected Salon Details Hero Banner ── */}
+        <div className="bg-gradient-to-r from-slate-900 via-rose-950 to-slate-900 text-white rounded-3xl p-6 sm:p-8 shadow-xl border border-rose-900/40 relative overflow-hidden">
+          <div className="absolute -top-16 -right-16 w-56 h-56 bg-rose-500/20 rounded-full blur-3xl pointer-events-none" />
+          <div className="relative z-10 flex flex-col md:flex-row md:items-center justify-between gap-6">
+            <div className="space-y-2.5">
+              <div className="flex flex-wrap items-center gap-2">
+                <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-rose-500/30 border border-rose-400/40 text-rose-200 text-xs font-bold backdrop-blur-sm">
+                  <Scissors className="w-3.5 h-3.5 text-rose-300" />
+                  <span>Salon & Spa Appointment</span>
+                </span>
+                <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-amber-400/20 border border-amber-400/40 text-amber-300 text-xs font-black">
+                  <Star className="w-3 h-3 fill-amber-300 text-amber-300" />
+                  <span>{activeSalon.rating} ({activeSalon.reviewsCount} reviews)</span>
+                </span>
               </div>
-              <h1 className="text-2xl sm:text-3xl font-extrabold tracking-tight">
-                Luxe Salon & Spa Studio
+
+              <h1 className="text-2xl sm:text-3xl font-extrabold tracking-tight text-white">
+                {activeSalon.name}
               </h1>
-              <p className="text-xs sm:text-sm text-slate-300 max-w-xl">
-                Choose your desired salon grooming service, pick your preferred time slot, and confirm with instant online QR or cash at counter.
+
+              <p className="text-xs sm:text-sm text-rose-100/90 max-w-xl leading-relaxed">
+                {activeSalon.tagline}
               </p>
+
+              <div className="flex flex-wrap items-center gap-4 text-xs text-rose-200/80 pt-1">
+                <span className="flex items-center gap-1.5">
+                  <MapPin className="w-3.5 h-3.5 text-rose-400 shrink-0" />
+                  <span>{activeSalon.address}</span>
+                </span>
+                <span className="flex items-center gap-1.5">
+                  <Clock className="w-3.5 h-3.5 text-amber-300 shrink-0" />
+                  <span>{activeSalon.timings}</span>
+                </span>
+              </div>
             </div>
 
-            <div className="p-3 rounded-2xl bg-white/10 backdrop-blur-md border border-white/15 text-xs text-white space-y-1">
+            <div className="p-4 rounded-2xl bg-white/10 backdrop-blur-md border border-white/15 text-xs text-white space-y-1.5 shrink-0">
               <div className="flex items-center gap-1.5 font-bold text-emerald-400">
                 <CheckCircle2 className="w-4 h-4" />
-                <span>Live Slot Capacity</span>
+                <span>Live Chair Capacity</span>
               </div>
-              <p className="text-[11px] text-slate-300">Max 5 Bookings per Time Slot</p>
+              <p className="text-[11px] text-slate-300">Max 5 appointments per slot</p>
+              <p className="text-[10px] text-amber-300 font-semibold">⚡ Instant Slot Confirmation</p>
             </div>
           </div>
         </div>
@@ -209,7 +299,7 @@ export default function SalonCustomerBookingPage() {
               </div>
               <h2 className="text-2xl font-black text-slate-900">Appointment Booked Successfully!</h2>
               <p className="text-xs text-slate-500 max-w-md mx-auto">
-                Your appointment at Luxe Salon & Spa has been received and confirmed in the salon management system.
+                Your appointment at <strong>{activeSalon.name}</strong> has been received and confirmed in the salon management system.
               </p>
             </div>
 
@@ -248,20 +338,20 @@ export default function SalonCustomerBookingPage() {
 
             <div className="p-4 rounded-2xl bg-rose-50/80 border border-rose-200/80 flex items-center justify-between">
               <div>
-                <span className="text-[10px] font-bold uppercase text-slate-500">Payment Status</span>
-                <p className="text-xs font-extrabold text-slate-800 mt-0.5">
-                  {confirmedBooking.paymentMethod === 'ONLINE_QR' ? '✓ Paid Online via UPI QR Code' : '⏳ Cash on Shop (Pay after Service)'}
-                </p>
-              </div>
-              <div className="text-right">
-                <span className="text-[10px] font-bold uppercase text-slate-500">Total Amount</span>
+                <span className="text-[10px] font-bold uppercase text-rose-600">Total Payable</span>
                 <p className="text-xl font-black text-slate-900 font-mono">
-                  ₹{Number(confirmedBooking.amount).toLocaleString('en-IN')}
+                  ₹{confirmedBooking.amount}
                 </p>
+                <span className="text-[11px] text-slate-500 font-medium">
+                  Payment Mode: {confirmedBooking.paymentMethod === 'ONLINE_QR' ? 'UPI / Online QR' : 'Cash on Counter'}
+                </span>
               </div>
+              <span className="px-3 py-1 rounded-full text-xs font-black bg-emerald-100 text-emerald-800 border border-emerald-300">
+                CONFIRMED
+              </span>
             </div>
 
-            <div className="pt-2 flex flex-col sm:flex-row items-center justify-end gap-3">
+            <div className="pt-2 flex flex-col sm:flex-row items-center justify-center gap-3">
               <button
                 type="button"
                 onClick={() => {
@@ -271,15 +361,16 @@ export default function SalonCustomerBookingPage() {
                 }}
                 className="w-full sm:w-auto px-5 py-2.5 rounded-xl border border-slate-300 text-slate-700 font-bold text-xs hover:bg-slate-50 transition-colors text-center"
               >
-                Book Another Appointment
+                Book Another Service
               </button>
-              <Link
-                to="/salon/bookings"
+              <button
+                type="button"
+                onClick={() => navigate('/customer/dashboard')}
                 className="w-full sm:w-auto px-6 py-2.5 rounded-xl bg-slate-900 hover:bg-slate-800 text-white font-extrabold text-xs shadow-md transition-all text-center flex items-center justify-center gap-2"
               >
-                <span>View in All Bookings</span>
+                <span>Return to App Dashboard</span>
                 <ArrowRight className="w-4 h-4" />
-              </Link>
+              </button>
             </div>
           </div>
         ) : (
@@ -287,77 +378,88 @@ export default function SalonCustomerBookingPage() {
           <form onSubmit={handleConfirmBooking} className="space-y-6">
             {/* Error Message */}
             {errorMessage && (
-              <div className="p-4 rounded-2xl bg-rose-50 border border-rose-200 text-rose-800 text-xs font-bold flex items-center gap-2">
+              <div className="p-4 rounded-2xl bg-rose-50 border border-rose-200 text-rose-800 text-xs font-bold flex items-center gap-2 animate-shake">
                 <AlertCircle className="w-4 h-4 text-rose-600 shrink-0" />
                 <span>{errorMessage}</span>
               </div>
             )}
 
             {/* ── STEP 1: SELECT SALON SERVICE ── */}
-            <div className="bg-white rounded-3xl border border-slate-200/90 shadow-xs p-5 sm:p-6 space-y-4">
+            <div className="bg-white rounded-3xl border border-slate-200/90 shadow-sm p-5 sm:p-6 space-y-4">
               <div className="flex items-center justify-between border-b border-slate-100 pb-3">
                 <div className="flex items-center gap-2">
-                  <span className="w-6 h-6 rounded-full bg-rose-500 text-white text-xs font-black flex items-center justify-center">1</span>
-                  <h2 className="text-sm font-extrabold text-slate-900">Select Desired Salon Service</h2>
+                  <div className="w-7 h-7 rounded-xl bg-rose-50 text-rose-600 flex items-center justify-center font-bold text-xs">
+                    1
+                  </div>
+                  <div>
+                    <h2 className="text-sm font-extrabold text-slate-900">
+                      Select Salon Grooming Service
+                    </h2>
+                    <p className="text-[11px] text-slate-500">
+                      Choose from {activeSalon.name}’s live service menu
+                    </p>
+                  </div>
                 </div>
-                <span className="text-xs font-bold text-slate-400">
-                  {services.length} Services Available
-                </span>
+                {selectedService && (
+                  <span className="text-xs font-mono font-bold text-rose-600 bg-rose-50 px-2.5 py-1 rounded-full">
+                    ₹{selectedService.offerPrice || selectedService.price}
+                  </span>
+                )}
               </div>
 
-              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3.5">
+              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
                 {services.map((srv) => {
                   const isSelected = selectedServiceId === srv.id;
-                  const regPrice = Number(srv.price) || 0;
-                  const offPrice = Number(srv.offerPrice) || 0;
-                  const hasDiscount = offPrice > 0 && regPrice > offPrice;
+                  const finalPrice = srv.offerPrice || srv.price;
+                  const hasDiscount = Boolean(srv.offerPrice && srv.offerPrice < srv.price);
 
                   return (
                     <div
                       key={srv.id}
-                      onClick={() => {
-                        setSelectedServiceId(srv.id);
-                        setErrorMessage('');
-                      }}
-                      className={`p-4 rounded-2xl border transition-all cursor-pointer flex flex-col justify-between group relative ${
+                      onClick={() => setSelectedServiceId(srv.id)}
+                      className={`cursor-pointer rounded-2xl p-4 border transition-all text-left flex flex-col justify-between ${
                         isSelected
-                          ? 'border-rose-500 ring-2 ring-rose-500/20 bg-rose-50/20 shadow-sm'
-                          : 'border-slate-200 hover:border-slate-300 hover:bg-slate-50/50'
+                          ? 'border-rose-500 bg-rose-50/40 ring-2 ring-rose-500/20 shadow-sm'
+                          : 'border-slate-200 hover:border-rose-300 hover:bg-slate-50/60'
                       }`}
                     >
-                      {isSelected && (
-                        <div className="absolute top-3 right-3 w-5 h-5 rounded-full bg-rose-500 text-white flex items-center justify-center shadow-xs">
-                          <Check className="w-3.5 h-3.5 stroke-[3]" />
+                      <div className="space-y-1">
+                        <div className="flex items-center justify-between gap-1">
+                          <span className="text-[10px] font-bold uppercase tracking-wider text-rose-600 bg-rose-50 px-2 py-0.5 rounded-full">
+                            {srv.category}
+                          </span>
+                          <span className="text-[10px] text-slate-500 font-semibold flex items-center gap-0.5">
+                            <Clock className="w-3 h-3 text-slate-400" />
+                            <span>{srv.durationMinutes}m</span>
+                          </span>
                         </div>
-                      )}
-
-                      <div className="space-y-1.5 pr-6">
-                        <span className="text-[10px] font-extrabold px-2 py-0.5 rounded-full bg-slate-100 text-slate-600">
-                          {srv.category}
-                        </span>
-                        <h3 className="text-xs font-extrabold text-slate-900 group-hover:text-rose-600 transition-colors">
+                        <h4 className="font-extrabold text-xs text-slate-900 pt-1 line-clamp-1">
                           {srv.name}
-                        </h3>
+                        </h4>
                         <p className="text-[11px] text-slate-500 line-clamp-2">
                           {srv.description}
                         </p>
                       </div>
 
-                      <div className="pt-3 border-t border-slate-100 flex items-center justify-between mt-2 text-xs">
-                        <span className="inline-flex items-center gap-1 font-bold text-slate-600">
-                          <Clock className="w-3.5 h-3.5 text-rose-500" />
-                          <span>{srv.durationMinutes}m</span>
-                        </span>
-
-                        <div className="flex items-baseline gap-1 font-mono">
-                          <span className="font-black text-sm text-slate-900">
-                            ₹{hasDiscount ? offPrice.toLocaleString('en-IN') : regPrice.toLocaleString('en-IN')}
+                      <div className="pt-3 border-t border-slate-100 mt-2 flex items-center justify-between">
+                        <div className="flex items-baseline gap-1.5">
+                          <span className="font-mono font-black text-sm text-slate-900">
+                            ₹{finalPrice}
                           </span>
                           {hasDiscount && (
-                            <span className="text-[10px] text-slate-400 line-through">
-                              ₹{regPrice.toLocaleString('en-IN')}
+                            <span className="text-[10px] font-mono text-slate-400 line-through">
+                              ₹{srv.price}
                             </span>
                           )}
+                        </div>
+                        <div
+                          className={`w-4 h-4 rounded-full border flex items-center justify-center ${
+                            isSelected
+                              ? 'border-rose-600 bg-rose-600 text-white'
+                              : 'border-slate-300'
+                          }`}
+                        >
+                          {isSelected && <Check className="w-2.5 h-2.5 stroke-[3]" />}
                         </div>
                       </div>
                     </div>
@@ -366,164 +468,214 @@ export default function SalonCustomerBookingPage() {
               </div>
             </div>
 
-            {/* ── STEP 2: SELECT DATE & TIME SLOT (MAX 5 PER INTERVAL CAPACITY) ── */}
-            <div className="bg-white rounded-3xl border border-slate-200/90 shadow-xs p-5 sm:p-6 space-y-4">
-              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 border-b border-slate-100 pb-3">
+            {/* ── STEP 2: SELECT DATE & TIME SLOT (CAPACITY 5) ── */}
+            <div className="bg-white rounded-3xl border border-slate-200/90 shadow-sm p-5 sm:p-6 space-y-4">
+              <div className="flex items-center justify-between border-b border-slate-100 pb-3">
                 <div className="flex items-center gap-2">
-                  <span className="w-6 h-6 rounded-full bg-rose-500 text-white text-xs font-black flex items-center justify-center">2</span>
+                  <div className="w-7 h-7 rounded-xl bg-rose-50 text-rose-600 flex items-center justify-center font-bold text-xs">
+                    2
+                  </div>
                   <div>
-                    <h2 className="text-sm font-extrabold text-slate-900">Choose Appointment Time Slot</h2>
-                    <p className="text-[11px] text-slate-500">Max 5 appointments allowed per time slot interval</p>
+                    <h2 className="text-sm font-extrabold text-slate-900">
+                      Choose Date & Appointment Time
+                    </h2>
+                    <p className="text-[11px] text-slate-500">
+                      Strict limit of 5 appointments per time interval for zero-wait salon luxury
+                    </p>
                   </div>
                 </div>
+              </div>
 
-                {/* Date Quick Pickers */}
-                <div className="flex items-center gap-2 text-xs">
+              {/* Date Quick Pickers */}
+              <div className="space-y-2">
+                <label className="block text-xs font-bold text-slate-700">
+                  Appointment Date:
+                </label>
+                <div className="flex flex-wrap items-center gap-2">
                   <button
                     type="button"
                     onClick={() => setSelectedDate(todayDateString)}
-                    className={`px-3 py-1.5 rounded-xl font-bold border transition-all ${
+                    className={`px-3.5 py-2 rounded-xl text-xs font-bold border transition-all ${
                       selectedDate === todayDateString
                         ? 'bg-rose-500 text-white border-rose-500 shadow-xs'
-                        : 'bg-white hover:bg-slate-50 text-slate-700 border-slate-200'
+                        : 'bg-white border-slate-300 text-slate-700 hover:bg-slate-50'
                     }`}
                   >
-                    Today
+                    Today ({todayDateString})
                   </button>
                   <button
                     type="button"
                     onClick={() => setSelectedDate(tomorrowDateString)}
-                    className={`px-3 py-1.5 rounded-xl font-bold border transition-all ${
+                    className={`px-3.5 py-2 rounded-xl text-xs font-bold border transition-all ${
                       selectedDate === tomorrowDateString
                         ? 'bg-rose-500 text-white border-rose-500 shadow-xs'
-                        : 'bg-white hover:bg-slate-50 text-slate-700 border-slate-200'
+                        : 'bg-white border-slate-300 text-slate-700 hover:bg-slate-50'
                     }`}
                   >
-                    Tomorrow
+                    Tomorrow ({tomorrowDateString})
                   </button>
-                  <input
-                    type="date"
-                    min={todayDateString}
-                    value={selectedDate}
-                    onChange={(e) => setSelectedDate(e.target.value)}
-                    className="px-3 py-1.5 rounded-xl border border-slate-200 text-xs font-bold text-slate-800 bg-white"
-                  />
+                  <div className="relative">
+                    <input
+                      type="date"
+                      min={todayDateString}
+                      value={selectedDate}
+                      onChange={(e) => setSelectedDate(e.target.value)}
+                      className="px-3 py-2 rounded-xl border border-slate-300 text-xs font-bold text-slate-800 focus:outline-none focus:ring-2 focus:ring-rose-500/20"
+                    />
+                  </div>
                 </div>
               </div>
 
-              {/* Time Slots Grid with Capacity Indicator */}
-              <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-6 gap-2.5">
-                {slotCapacities.map((slotObj) => {
-                  const isSelected = selectedTimeSlot === slotObj.slot;
-                  const isFull = slotObj.isSlotFull;
+              {/* Slots Grid */}
+              <div className="space-y-2 pt-2">
+                <div className="flex items-center justify-between">
+                  <label className="text-xs font-bold text-slate-700">
+                    Available Time Slots on {selectedDate}:
+                  </label>
+                  <span className="text-[11px] text-slate-500 font-medium">
+                    (Max {MAX_SLOT_CAPACITY} Clients / Slot)
+                  </span>
+                </div>
 
-                  return (
-                    <div
-                      key={slotObj.slot}
-                      onClick={() => !isFull && handleSelectSlot(slotObj)}
-                      className={`p-3 rounded-2xl border text-center transition-all ${
-                        isFull
-                          ? 'bg-rose-50/60 border-rose-200 text-rose-400 cursor-not-allowed opacity-75'
-                          : isSelected
-                          ? 'bg-rose-500 text-white border-rose-500 shadow-md ring-2 ring-rose-500/30 cursor-pointer'
-                          : 'bg-white hover:border-rose-300 hover:bg-rose-50/30 border-slate-200 text-slate-800 cursor-pointer shadow-2xs'
-                      }`}
-                    >
-                      <p className={`text-xs font-black font-mono ${isSelected ? 'text-white' : isFull ? 'text-rose-500' : 'text-slate-900'}`}>
-                        {slotObj.slot}
-                      </p>
+                <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-2.5">
+                  {slotCapacities.map((slotObj) => {
+                    const isSelected = selectedTimeSlot === slotObj.slot;
+                    const isFull = slotObj.isSlotFull;
 
-                      <div className="mt-1.5">
-                        {isFull ? (
-                          <span className="inline-flex items-center gap-1 text-[10px] font-extrabold text-rose-600 bg-rose-100 px-2 py-0.5 rounded-full">
-                            <AlertTriangle className="w-2.5 h-2.5" />
-                            <span>Slot Full (5/5)</span>
-                          </span>
-                        ) : (
-                          <span
-                            className={`text-[10px] font-bold px-2 py-0.5 rounded-full ${
-                              isSelected
-                                ? 'bg-white/20 text-white'
-                                : slotObj.bookedCount > 0
-                                ? 'bg-amber-50 text-amber-700 border border-amber-200'
-                                : 'bg-emerald-50 text-emerald-700 border border-emerald-200'
+                    return (
+                      <button
+                        key={slotObj.slot}
+                        type="button"
+                        disabled={isFull}
+                        onClick={() => handleSelectSlot(slotObj)}
+                        className={`p-3 rounded-2xl border text-left transition-all flex flex-col justify-between ${
+                          isFull
+                            ? 'bg-slate-100 border-slate-200 text-slate-400 cursor-not-allowed opacity-60'
+                            : isSelected
+                            ? 'bg-rose-500 text-white border-rose-500 shadow-md ring-2 ring-rose-500/20 scale-[1.02]'
+                            : 'bg-white border-slate-200 hover:border-rose-400 text-slate-800 hover:bg-rose-50/20'
+                        }`}
+                      >
+                        <div className="flex items-center justify-between w-full">
+                          <span className="font-extrabold text-xs">{slotObj.slot}</span>
+                          <Clock
+                            className={`w-3.5 h-3.5 ${
+                              isSelected ? 'text-white' : 'text-slate-400'
                             }`}
-                          >
-                            {slotObj.remainingSlots}/{MAX_SLOT_CAPACITY} left
-                          </span>
-                        )}
-                      </div>
-                    </div>
-                  );
-                })}
+                          />
+                        </div>
+
+                        <div className="mt-2 text-[10px] font-bold">
+                          {isFull ? (
+                            <span className="text-rose-600 bg-rose-100 px-1.5 py-0.5 rounded-md">
+                              Slot Full (5/5)
+                            </span>
+                          ) : (
+                            <span
+                              className={`${
+                                isSelected ? 'text-rose-100' : 'text-emerald-600'
+                              }`}
+                            >
+                              {slotObj.remaining} / {MAX_SLOT_CAPACITY} seats left
+                            </span>
+                          )}
+                        </div>
+                      </button>
+                    );
+                  })}
+                </div>
               </div>
             </div>
 
-            {/* ── STEP 3: PREFERRED SPECIALIST / STYLIST ── */}
-            <div className="bg-white rounded-3xl border border-slate-200/90 shadow-xs p-5 sm:p-6 space-y-4">
+            {/* ── STEP 3: PREFERRED SPECIALIST (OPTIONAL) ── */}
+            <div className="bg-white rounded-3xl border border-slate-200/90 shadow-sm p-5 sm:p-6 space-y-4">
               <div className="flex items-center justify-between border-b border-slate-100 pb-3">
                 <div className="flex items-center gap-2">
-                  <span className="w-6 h-6 rounded-full bg-rose-500 text-white text-xs font-black flex items-center justify-center">3</span>
-                  <h2 className="text-sm font-extrabold text-slate-900">Select Preferred Stylist (Optional)</h2>
+                  <div className="w-7 h-7 rounded-xl bg-rose-50 text-rose-600 flex items-center justify-center font-bold text-xs">
+                    3
+                  </div>
+                  <div>
+                    <h2 className="text-sm font-extrabold text-slate-900">
+                      Select Stylist or Specialist
+                    </h2>
+                    <p className="text-[11px] text-slate-500">
+                      Optionally request your favorite salon master
+                    </p>
+                  </div>
                 </div>
-                <span className="text-xs text-slate-400 font-semibold">Active Specialists</span>
               </div>
 
-              <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 gap-3">
+              <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-3">
                 <div
                   onClick={() => setSelectedStaffId('')}
-                  className={`p-3.5 rounded-2xl border text-center transition-all cursor-pointer ${
+                  className={`p-3.5 rounded-2xl border cursor-pointer transition-all flex items-center gap-3 ${
                     selectedStaffId === ''
-                      ? 'border-rose-500 bg-rose-50/40 text-rose-900 font-bold shadow-xs'
-                      : 'border-slate-200 hover:bg-slate-50 text-slate-700'
+                      ? 'border-rose-500 bg-rose-50/40 ring-2 ring-rose-500/20 shadow-xs'
+                      : 'border-slate-200 hover:border-rose-300 bg-white'
                   }`}
                 >
-                  <Users className="w-5 h-5 mx-auto text-rose-500 mb-1" />
-                  <p className="text-xs font-bold">Any Available Stylist</p>
-                  <p className="text-[10px] text-slate-400 mt-0.5">Quickest service</p>
+                  <div className="w-9 h-9 rounded-full bg-slate-100 text-slate-600 flex items-center justify-center font-bold text-xs shrink-0">
+                    <Sparkles className="w-4 h-4 text-amber-500" />
+                  </div>
+                  <div>
+                    <p className="text-xs font-extrabold text-slate-900">Any Available Specialist</p>
+                    <p className="text-[10px] text-slate-500">Fastest chair assignment</p>
+                  </div>
                 </div>
 
-                {staffList.map((st) => {
-                  const isSelected = selectedStaffId === st.id;
-                  return (
-                    <div
-                      key={st.id}
-                      onClick={() => setSelectedStaffId(st.id)}
-                      className={`p-3.5 rounded-2xl border transition-all cursor-pointer ${
-                        isSelected
-                          ? 'border-rose-500 bg-rose-50/40 text-rose-900 font-bold shadow-xs'
-                          : 'border-slate-200 hover:bg-slate-50 text-slate-700'
-                      }`}
-                    >
-                      <User className="w-5 h-5 mx-auto text-slate-500 mb-1" />
-                      <p className="text-xs font-bold text-slate-900 truncate">{st.name}</p>
-                      <p className="text-[10px] text-slate-500 truncate">{st.role}</p>
+                {staffList.map((st) => (
+                  <div
+                    key={st.id}
+                    onClick={() => setSelectedStaffId(st.id)}
+                    className={`p-3.5 rounded-2xl border cursor-pointer transition-all flex items-center gap-3 ${
+                      selectedStaffId === st.id
+                        ? 'border-rose-500 bg-rose-50/40 ring-2 ring-rose-500/20 shadow-xs'
+                        : 'border-slate-200 hover:border-rose-300 bg-white'
+                    }`}
+                  >
+                    <div className="w-9 h-9 rounded-full bg-gradient-to-br from-rose-500 to-pink-600 text-white flex items-center justify-center font-bold text-xs shrink-0 shadow-xs">
+                      {st.name.charAt(0)}
                     </div>
-                  );
-                })}
+                    <div className="min-w-0">
+                      <p className="text-xs font-extrabold text-slate-900 truncate">{st.name}</p>
+                      <p className="text-[10px] text-slate-500 truncate">{st.role || 'Hair & Spa Specialist'}</p>
+                    </div>
+                  </div>
+                ))}
               </div>
             </div>
 
-            {/* ── STEP 4: CUSTOMER DETAILS ── */}
-            <div className="bg-white rounded-3xl border border-slate-200/90 shadow-xs p-5 sm:p-6 space-y-4">
-              <div className="flex items-center gap-2 border-b border-slate-100 pb-3">
-                <span className="w-6 h-6 rounded-full bg-rose-500 text-white text-xs font-black flex items-center justify-center">4</span>
-                <h2 className="text-sm font-extrabold text-slate-900">Your Contact Details</h2>
+            {/* ── STEP 4: CUSTOMER DETAILS & PAYMENT OPTION ── */}
+            <div className="bg-white rounded-3xl border border-slate-200/90 shadow-sm p-5 sm:p-6 space-y-4">
+              <div className="flex items-center justify-between border-b border-slate-100 pb-3">
+                <div className="flex items-center gap-2">
+                  <div className="w-7 h-7 rounded-xl bg-rose-50 text-rose-600 flex items-center justify-center font-bold text-xs">
+                    4
+                  </div>
+                  <div>
+                    <h2 className="text-sm font-extrabold text-slate-900">
+                      Your Contact Details & Payment Option
+                    </h2>
+                    <p className="text-[11px] text-slate-500">
+                      Appointment confirmation will be sent to your mobile
+                    </p>
+                  </div>
+                </div>
               </div>
 
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 text-xs">
                 <div>
                   <label className="block font-bold text-slate-700 mb-1">
-                    Full Name <span className="text-rose-500">*</span>
+                    Your Full Name <span className="text-rose-500">*</span>
                   </label>
                   <div className="relative">
-                    <User className="w-4 h-4 text-slate-400 absolute left-3.5 top-3" />
+                    <User className="w-4 h-4 text-slate-400 absolute left-3 top-2.5" />
                     <input
                       type="text"
+                      placeholder="E.g., Aarav Sharma"
                       value={customerName}
                       onChange={(e) => setCustomerName(e.target.value)}
-                      placeholder="e.g. Aarav Sharma"
-                      className="w-full pl-10 pr-3.5 py-2.5 rounded-xl border border-slate-300 text-xs text-slate-900 font-medium focus:outline-none focus:ring-2 focus:ring-rose-500/20 focus:border-rose-500"
+                      className="w-full pl-9 pr-3 py-2.5 rounded-xl border border-slate-300 font-bold text-slate-800 focus:outline-none focus:ring-2 focus:ring-rose-500/20 focus:border-rose-500"
                       required
                     />
                   </div>
@@ -534,159 +686,124 @@ export default function SalonCustomerBookingPage() {
                     Mobile Phone Number <span className="text-rose-500">*</span>
                   </label>
                   <div className="relative">
-                    <Phone className="w-4 h-4 text-slate-400 absolute left-3.5 top-3" />
+                    <Phone className="w-4 h-4 text-slate-400 absolute left-3 top-2.5" />
                     <input
                       type="tel"
-                      maxLength="10"
+                      placeholder="10-digit phone number"
                       value={customerPhone}
-                      onChange={(e) => setCustomerPhone(e.target.value.replace(/\D/g, ''))}
-                      placeholder="9876543210"
-                      className="w-full pl-10 pr-3.5 py-2.5 rounded-xl border border-slate-300 text-xs text-slate-900 font-mono font-bold focus:outline-none focus:ring-2 focus:ring-rose-500/20 focus:border-rose-500"
+                      onChange={(e) => setCustomerPhone(e.target.value)}
+                      className="w-full pl-9 pr-3 py-2.5 rounded-xl border border-slate-300 font-bold text-slate-800 focus:outline-none focus:ring-2 focus:ring-rose-500/20 focus:border-rose-500"
                       required
                     />
                   </div>
                 </div>
-
-                <div className="sm:col-span-2">
-                  <label className="block font-bold text-slate-700 mb-1">
-                    Special Instructions / Notes <span className="text-slate-400 font-normal">(Optional)</span>
-                  </label>
-                  <input
-                    type="text"
-                    value={notes}
-                    onChange={(e) => setNotes(e.target.value)}
-                    placeholder="e.g. Low fade cut, organic conditioner, wedding makeup preference..."
-                    className="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-xs text-slate-900 font-medium focus:outline-none focus:ring-2 focus:ring-rose-500/20 focus:border-rose-500"
-                  />
-                </div>
-              </div>
-            </div>
-
-            {/* ── STEP 5: PAYMENT OPTION ── */}
-            <div className="bg-white rounded-3xl border border-slate-200/90 shadow-xs p-5 sm:p-6 space-y-4">
-              <div className="flex items-center justify-between border-b border-slate-100 pb-3">
-                <div className="flex items-center gap-2">
-                  <span className="w-6 h-6 rounded-full bg-rose-500 text-white text-xs font-black flex items-center justify-center">5</span>
-                  <h2 className="text-sm font-extrabold text-slate-900">Select Payment Method</h2>
-                </div>
-                <div className="text-right">
-                  <span className="text-[10px] uppercase font-bold text-slate-400">Payable Amount</span>
-                  <p className="text-base font-black text-slate-900 font-mono">
-                    ₹{selectedService ? (Number(selectedService.offerPrice || selectedService.price) || 0).toLocaleString('en-IN') : '0'}
-                  </p>
-                </div>
               </div>
 
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                {/* Option 1: Online QR Code */}
-                <div
-                  onClick={() => setPaymentOption('ONLINE_QR')}
-                  className={`p-4 rounded-2xl border transition-all cursor-pointer flex flex-col justify-between ${
-                    paymentOption === 'ONLINE_QR'
-                      ? 'border-emerald-500 bg-emerald-50/30 ring-2 ring-emerald-500/20'
-                      : 'border-slate-200 hover:bg-slate-50'
-                  }`}
-                >
-                  <div className="flex items-start gap-3">
-                    <div className="w-10 h-10 rounded-xl bg-emerald-100 text-emerald-700 flex items-center justify-center shrink-0">
+              <div>
+                <label className="block text-xs font-bold text-slate-700 mb-1">
+                  Special Requests / Notes <span className="text-slate-400 font-normal">(Optional)</span>
+                </label>
+                <input
+                  type="text"
+                  placeholder="E.g., Low fade haircut with extra beard oil massage"
+                  value={notes}
+                  onChange={(e) => setNotes(e.target.value)}
+                  className="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-xs text-slate-800 focus:outline-none focus:ring-2 focus:ring-rose-500/20 focus:border-rose-500"
+                />
+              </div>
+
+              {/* Payment Method Selector */}
+              <div className="space-y-2 pt-2 border-t border-slate-100">
+                <label className="block text-xs font-bold text-slate-700">
+                  Select Payment Preference:
+                </label>
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                  <div
+                    onClick={() => setPaymentOption('ONLINE_QR')}
+                    className={`p-4 rounded-2xl border cursor-pointer transition-all flex items-start gap-3 ${
+                      paymentOption === 'ONLINE_QR'
+                        ? 'border-emerald-500 bg-emerald-50/40 ring-2 ring-emerald-500/20 shadow-xs'
+                        : 'border-slate-200 hover:border-emerald-300 bg-white'
+                    }`}
+                  >
+                    <div className="w-9 h-9 rounded-xl bg-emerald-100 text-emerald-700 flex items-center justify-center shrink-0">
                       <QrCode className="w-5 h-5" />
                     </div>
                     <div>
-                      <h3 className="text-xs font-extrabold text-slate-900 flex items-center gap-1.5">
-                        <span>Online UPI QR Code</span>
-                        <span className="px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-700 text-[10px] font-bold">Fast Confirm</span>
-                      </h3>
-                      <p className="text-[11px] text-slate-500 mt-1">
-                        Scan with GPay, PhonePe, Paytm, or BHIM. Instant confirmation.
+                      <p className="text-xs font-extrabold text-slate-900">
+                        Pay via UPI / Online QR
+                      </p>
+                      <p className="text-[11px] text-slate-500 mt-0.5">
+                        Instant digital QR scan using GPay, PhonePe or Paytm
                       </p>
                     </div>
                   </div>
 
-                  {paymentOption === 'ONLINE_QR' && (
-                    <div className="mt-4 p-3 bg-white rounded-xl border border-emerald-200 text-center space-y-2">
-                      <div className="w-28 h-28 mx-auto bg-slate-900 p-2 rounded-xl flex items-center justify-center text-white">
-                        <QrCode className="w-20 h-20 text-white" />
-                      </div>
-                      <p className="text-[10px] font-mono text-slate-600 font-bold">
-                        UPI: salonpay@upi • ₹{selectedService ? (Number(selectedService.offerPrice || selectedService.price) || 0).toLocaleString('en-IN') : '0'}
-                      </p>
-                      <button
-                        type="button"
-                        onClick={() => setQrConfirmed(true)}
-                        className={`w-full py-1.5 rounded-lg text-xs font-bold transition-all ${
-                          qrConfirmed
-                            ? 'bg-emerald-600 text-white'
-                            : 'bg-emerald-50 hover:bg-emerald-100 text-emerald-700 border border-emerald-300'
-                        }`}
-                      >
-                        {qrConfirmed ? '✓ Payment Scanned & Verified' : 'Tap to Simulate QR Payment Verified'}
-                      </button>
-                    </div>
-                  )}
-                </div>
-
-                {/* Option 2: Cash on Shop */}
-                <div
-                  onClick={() => setPaymentOption('CASH_ON_SHOP')}
-                  className={`p-4 rounded-2xl border transition-all cursor-pointer flex flex-col justify-between ${
-                    paymentOption === 'CASH_ON_SHOP'
-                      ? 'border-amber-500 bg-amber-50/30 ring-2 ring-amber-500/20'
-                      : 'border-slate-200 hover:bg-slate-50'
-                  }`}
-                >
-                  <div className="flex items-start gap-3">
-                    <div className="w-10 h-10 rounded-xl bg-amber-100 text-amber-700 flex items-center justify-center shrink-0">
+                  <div
+                    onClick={() => setPaymentOption('CASH_ON_SHOP')}
+                    className={`p-4 rounded-2xl border cursor-pointer transition-all flex items-start gap-3 ${
+                      paymentOption === 'CASH_ON_SHOP'
+                        ? 'border-amber-500 bg-amber-50/40 ring-2 ring-amber-500/20 shadow-xs'
+                        : 'border-slate-200 hover:border-amber-300 bg-white'
+                    }`}
+                  >
+                    <div className="w-9 h-9 rounded-xl bg-amber-100 text-amber-700 flex items-center justify-center shrink-0">
                       <Banknote className="w-5 h-5" />
                     </div>
                     <div>
-                      <h3 className="text-xs font-extrabold text-slate-900 flex items-center gap-1.5">
-                        <span>Cash on Shop Counter</span>
-                        <span className="px-2 py-0.5 rounded-full bg-amber-100 text-amber-700 text-[10px] font-bold">Pay at Salon</span>
-                      </h3>
-                      <p className="text-[11px] text-slate-500 mt-1">
-                        Book now without paying online. Pay cash or UPI at the salon counter after your service is completed.
+                      <p className="text-xs font-extrabold text-slate-900">
+                        Cash on Salon Counter
+                      </p>
+                      <p className="text-[11px] text-slate-500 mt-0.5">
+                        Pay with cash directly after your service is completed
                       </p>
                     </div>
                   </div>
-
-                  {paymentOption === 'CASH_ON_SHOP' && (
-                    <div className="mt-4 p-3 bg-white rounded-xl border border-amber-200 text-xs text-amber-900 space-y-1">
-                      <p className="font-bold flex items-center gap-1">
-                        <CheckCircle2 className="w-3.5 h-3.5 text-amber-600" />
-                        <span>Slot Reserved Instantly</span>
-                      </p>
-                      <p className="text-[11px] text-slate-600">
-                        The salon owner will complete payment collection when your service concludes.
-                      </p>
-                    </div>
-                  )}
                 </div>
               </div>
+
+              {/* QR Code Presentation if ONLINE_QR selected */}
+              {paymentOption === 'ONLINE_QR' && selectedService && (
+                <div className="p-4 rounded-2xl bg-slate-900 text-white flex flex-col sm:flex-row items-center justify-between gap-4 animate-fadeIn">
+                  <div className="space-y-1 text-center sm:text-left">
+                    <span className="text-[10px] font-bold uppercase tracking-wider text-amber-400">
+                      Scan & Pay on Checkout
+                    </span>
+                    <p className="text-sm font-extrabold text-white">
+                      Scan salon QR code using any UPI app
+                    </p>
+                    <p className="text-[11px] text-slate-300">
+                      Amount: ₹{selectedService.offerPrice || selectedService.price} (No convenience fees)
+                    </p>
+                  </div>
+                  <div className="p-2.5 rounded-xl bg-white text-slate-900 flex items-center justify-center shadow-md shrink-0">
+                    <QrCode className="w-16 h-16 text-slate-900" />
+                  </div>
+                </div>
+              )}
             </div>
 
-            {/* ── SUBMIT CTA ── */}
-            <div className="bg-white rounded-3xl border border-slate-200/90 p-5 shadow-md flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-              <div>
-                <span className="text-[10px] font-bold uppercase text-slate-400">Booking Summary</span>
-                <p className="text-xs font-extrabold text-slate-800">
-                  {selectedService ? selectedService.name : 'Select a service'} • {selectedTimeSlot || 'Select time slot'} on {selectedDate}
-                </p>
-              </div>
-
+            {/* ── SUBMIT BUTTON ── */}
+            <div className="pt-2">
               <button
                 type="submit"
-                disabled={isSubmitting || !selectedTimeSlot}
-                className="px-8 py-3.5 rounded-2xl bg-gradient-to-r from-rose-500 to-pink-600 hover:from-rose-600 hover:to-pink-700 text-white font-black text-sm shadow-lg shadow-rose-500/25 flex items-center justify-center gap-2 transition-all hover:scale-[1.02] active:scale-[0.98] disabled:opacity-60 disabled:cursor-not-allowed"
+                disabled={isSubmitting || !selectedService || !selectedTimeSlot}
+                className="w-full py-4 rounded-2xl bg-gradient-to-r from-rose-600 via-pink-600 to-rose-600 hover:from-rose-700 hover:to-pink-700 text-white font-black text-sm shadow-xl shadow-rose-500/25 transition-all hover:scale-[1.01] active:scale-[0.99] disabled:opacity-50 disabled:hover:scale-100 flex items-center justify-center gap-2"
               >
-                <CheckCircle2 className="w-4 h-4" />
-                <span>
-                  {isSubmitting
-                    ? 'Confirming Appointment...'
-                    : paymentOption === 'ONLINE_QR'
-                    ? 'Pay & Confirm Appointment'
-                    : 'Confirm Booking (Cash on Shop)'}
-                </span>
+                {isSubmitting ? (
+                  <span>Reserving Slot...</span>
+                ) : (
+                  <>
+                    <CheckCircle2 className="w-5 h-5" />
+                    <span>
+                      Confirm Appointment Booking (₹{selectedService?.offerPrice || selectedService?.price || 0})
+                    </span>
+                  </>
+                )}
               </button>
+              <p className="text-center text-[11px] text-slate-400 mt-2 font-medium">
+                🔒 Free cancellation up to 1 hour before appointment. Zero booking fees.
+              </p>
             </div>
           </form>
         )}
@@ -694,4 +811,3 @@ export default function SalonCustomerBookingPage() {
     </div>
   );
 }
-
