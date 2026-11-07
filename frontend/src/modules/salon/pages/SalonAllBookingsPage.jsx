@@ -28,6 +28,7 @@ import {
   salonBookingService,
   MAX_SLOT_CAPACITY
 } from '../services/salonBookingService';
+import { salonLoyaltyService } from '../services/salonLoyaltyService';
 
 const STATUS_CONFIG = {
   PENDING: {
@@ -165,9 +166,24 @@ export default function SalonAllBookingsPage() {
         notes: settleNotes
       });
 
+      // Auto-credit salon VIP loyalty points to the customer
+      let earnedPoints = 0;
+      try {
+        earnedPoints = Math.max(1, Math.round((amt / 100) * 10)); // 10 pts per ₹100
+        salonLoyaltyService.issuePoints({
+          phone: settlingBooking.customerPhone,
+          points: earnedPoints,
+          orderAmount: amt,
+          bookingNumber: settlingBooking.bookingNumber,
+          reason: `Earned ${earnedPoints} VIP points for ${settlingBooking.serviceName}`
+        });
+      } catch (e) {
+        console.warn('Loyalty auto-accrual error:', e);
+      }
+
       loadBookings();
       showToast(
-        `✓ Service completed & payment of ₹${amt.toLocaleString('en-IN')} recorded for ${settlingBooking.bookingNumber}!`
+        `✓ Service completed & payment of ₹${amt.toLocaleString('en-IN')} recorded for ${settlingBooking.bookingNumber}! (+${earnedPoints} VIP Points added to client wallet)`
       );
       setSettlingBooking(null);
     } catch (err) {
