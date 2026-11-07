@@ -746,6 +746,13 @@ export const HOTEL_SIDEBAR_GROUPS = [
         path: '/hotel/staff/manage',
         icon: Users,
         permission: 'settings:manage'
+      },
+      {
+        id: 'hotel-profile',
+        label: 'Hotel & Admin Profile',
+        path: '/hotel/profile',
+        icon: Building2,
+        permission: 'settings:manage'
       }
     ]
   }
@@ -1954,6 +1961,7 @@ export function getStaffPrimaryRoute(staff, defaultFallback = '/pos/counter') {
     'hotel-expenses': '/hotel/operations/expenses',
     'hotel-storefront': '/hotel/storefront',
     'hotel-extra-pax': '/hotel/hourly-stays',
+    'hotel-profile': '/hotel/profile',
     'customers-dir': '/customers',
     'customers-loyalty': '/customers/loyalty',
     'loyalty-settings': '/loyalty/settings',
