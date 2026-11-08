@@ -27,6 +27,73 @@ void main() {
       ]};
   });
   Widget wrap(Widget child) => ProviderScope(overrides: [diningApiProvider.overrideWithValue(api)], child: MaterialApp(home: child));
+  testWidgets('missing deployed dining route displays an error and stops loading', (tester) async {
+    api.dio.interceptors.add(InterceptorsWrapper(onRequest: (options, handler) {
+      handler.reject(DioException(requestOptions: options, type: DioExceptionType.badResponse,
+        response: Response(requestOptions: options, statusCode: 404, data: {'error': {'message': 'Cannot GET /api/v1/customer/dining/businesses'}})));
+    }));
+    await tester.pumpWidget(wrap(const DiningDirectoryScreen()));
+    await tester.pumpAndSettle();
+    expect(find.text('Dining service is temporarily unavailable. Please retry later.'), findsOneWidget);
+    expect(find.byType(CircularProgressIndicator), findsNothing);
+    expect(find.text('Retry'), findsOneWidget);
+  });
+  testWidgets('directory failure stops loading and Retry loads current admin data', (tester) async {
+    var failing = true;
+    api.dio.interceptors.add(InterceptorsWrapper(onRequest: (options, handler) {
+      requests.add(options);
+      if (failing) {
+        handler.reject(DioException(requestOptions: options, type: DioExceptionType.connectionError));
+      } else {
+        handler.resolve(Response(requestOptions: options, data: {'items': [
+          {'businessId': 'cafe', 'branchId': 'branch', 'name': 'Admin Cafe', 'businessType': 'CAFE', 'address': 'Saved address'},
+        ]}));
+      }
+    }));
+    await tester.pumpWidget(wrap(const DiningDirectoryScreen()));
+    await tester.pumpAndSettle();
+    await tester.pump(const Duration(seconds: 10));
+    expect(find.byType(CircularProgressIndicator), findsNothing);
+    expect(find.text('Retry'), findsOneWidget);
+    expect(requests, hasLength(1));
+    expect(requests.single.extra['skipAuth'], isTrue);
+    failing = false;
+    await tester.tap(find.text('Retry'));
+    await tester.pumpAndSettle();
+    expect(find.text('Admin Cafe'), findsOneWidget);
+    expect(requests, hasLength(2));
+  });
+  testWidgets('stalled directory request times out and cancels instead of spinning forever', (tester) async {
+    late RequestInterceptorHandler pending;
+    api.dio.interceptors.add(InterceptorsWrapper(onRequest: (options, handler) {
+      requests.add(options);
+      pending = handler;
+    }));
+    await tester.pumpWidget(wrap(const DiningDirectoryScreen()));
+    await tester.pump();
+    expect(find.byType(CircularProgressIndicator), findsOneWidget);
+    await tester.pump(const Duration(seconds: 21));
+    await tester.pumpAndSettle();
+    expect(find.byType(CircularProgressIndicator), findsNothing);
+    expect(find.textContaining('Loading took too long'), findsOneWidget);
+    expect(requests.single.cancelToken!.isCancelled, isTrue);
+    pending.resolve(Response(requestOptions: requests.single, data: {'items': []}));
+    await tester.pumpAndSettle();
+    expect(find.text('Retry'), findsOneWidget);
+  });
+  testWidgets('empty directory can refresh after admin publishes a branch', (tester) async {
+    var rows = <Map<String, dynamic>>[];
+    api.dio.interceptors.add(InterceptorsWrapper(onRequest: (options, handler) {
+      handler.resolve(Response(requestOptions: options, data: {'items': rows}));
+    }));
+    await tester.pumpWidget(wrap(const DiningDirectoryScreen()));
+    await tester.pumpAndSettle();
+    expect(find.text('No eligible businesses found'), findsOneWidget);
+    rows = [{'businessId': 'cafe', 'branchId': 'branch', 'name': 'New Cafe', 'businessType': 'CAFE', 'address': 'Saved address'}];
+    await tester.tap(find.byTooltip('Refresh businesses'));
+    await tester.pumpAndSettle();
+    expect(find.text('New Cafe'), findsOneWidget);
+  });
   testWidgets('both business types use saved locality; category filter and selection preserve business and branch', (tester) async {
     api.dio.interceptors.add(InterceptorsWrapper(onRequest: (options, handler) {
       requests.add(options);

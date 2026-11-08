@@ -57,7 +57,14 @@ String diningError(Object error) {
   if (error is DioException) {
     if (error.response?.statusCode == 401) return 'Sign in to submit and track your order.';
     final data = error.response?.data;
-    if (data is Map) return (data['message'] ?? data['error']?['message'] ?? 'Unable to complete request').toString();
+    if (data is Map) {
+      final nested = data['error'];
+      final message = (data['message'] ?? (nested is Map ? nested['message'] : null) ?? 'Unable to complete request').toString();
+      if (error.response?.statusCode == 404 && message.startsWith('Cannot ')) {
+        return 'Dining service is temporarily unavailable. Please retry later.';
+      }
+      return message;
+    }
     return 'Connection unavailable. Check your network and retry.';
   }
   return error is FormatException ? error.message : 'Unable to load this business. Please retry.';
