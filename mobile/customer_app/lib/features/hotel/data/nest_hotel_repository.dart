@@ -14,6 +14,116 @@ final class NestHotelRepository implements HotelRepository {
   static const _uuid = Uuid();
 
   @override
+  Future<List<HotelOffer>> getOffers() async {
+    try {
+      final response = await _api.dio.get<List<dynamic>>(
+        '/public/hotels/offers',
+        options: Options(extra: {'skipAuth': true}),
+      );
+      final list = (response.data ?? []).map((e) => HotelOffer.fromJson(e as Map<String, dynamic>)).toList();
+      if (list.isNotEmpty) return list;
+    } catch (_) {}
+    return const [
+      HotelOffer(
+        id: 'offer-jagmag-stay',
+        code: 'IXIDIWALI',
+        title: 'Flat 85% Off',
+        discountPercent: 85,
+        description: 'on Hotels · JAGMAG STAY SALE 4-9 Nov',
+        category: 'HOTEL',
+        tag: 'JAGMAG STAY SALE',
+        bannerGradient: ['#7C2D12', '#DC2626'],
+      ),
+      HotelOffer(
+        id: 'offer-rbl-card',
+        code: 'RBLHOTEL',
+        title: 'Flat 10% Off',
+        discountPercent: 10,
+        description: 'on Domestic Hotels with RBL Bank Credit Cards',
+        category: 'BANK',
+        tag: 'BANK OFFER',
+        bankName: 'RBL BANK',
+        bannerGradient: ['#1E1B4B', '#4338CA'],
+      ),
+      HotelOffer(
+        id: 'offer-hdfc-card',
+        code: 'HDFCHOTEL',
+        title: 'Instant 15% Savings on Stays',
+        discountPercent: 15,
+        description: 'With HDFC Bank NetBanking & Cards',
+        category: 'BANK',
+        tag: 'BANK OFFER',
+        bankName: 'HDFC BANK',
+        bannerGradient: ['#064E3B', '#059669'],
+      ),
+    ];
+  }
+
+  @override
+  Future<List<HotelFlagship>> getFlagships() async {
+    try {
+      final response = await _api.dio.get<List<dynamic>>(
+        '/public/hotels/flagships',
+        options: Options(extra: {'skipAuth': true}),
+      );
+      final list = (response.data ?? []).map((e) => HotelFlagship.fromJson(e as Map<String, dynamic>)).toList();
+      if (list.isNotEmpty) return list;
+    } catch (_) {}
+    return const [
+      HotelFlagship(
+        id: 'lords',
+        name: 'Lords Hotels & Resorts',
+        brand: 'Lords',
+        logo: '👑 Lords',
+        subtitle: 'HOTELS & RESORTS',
+        bannerColor: '#C62828',
+        image: 'https://images.unsplash.com/photo-1566073771259-6a8506099945?auto=format&fit=crop&w=600&q=80',
+        propertyCount: 14,
+      ),
+      HotelFlagship(
+        id: 'treebo',
+        name: 'Treebo Trend & Club',
+        brand: 'treebo',
+        logo: '🌿 treebo',
+        subtitle: 'VERIFIED STAYS',
+        bannerColor: '#00897B',
+        image: 'https://images.unsplash.com/photo-1582719478250-c89cae4dc85b?auto=format&fit=crop&w=600&q=80',
+        propertyCount: 22,
+      ),
+      HotelFlagship(
+        id: 'oyo',
+        name: 'OYO Rooms & Flagship',
+        brand: 'OYO',
+        logo: 'OYO',
+        subtitle: 'SUPER VALUE',
+        bannerColor: '#EE2E24',
+        image: 'https://images.unsplash.com/photo-1590490360182-c33d57733427?auto=format&fit=crop&w=600&q=80',
+        propertyCount: 38,
+      ),
+      HotelFlagship(
+        id: 'mayfair',
+        name: 'Mayfair Lagoon & Heritage',
+        brand: 'Mayfair',
+        logo: '⚜️ MAYFAIR',
+        subtitle: 'LUXURY RESORT',
+        bannerColor: '#0F2537',
+        image: 'https://images.unsplash.com/photo-1571896349842-33c89424de2d?auto=format&fit=crop&w=600&q=80',
+        propertyCount: 8,
+      ),
+      HotelFlagship(
+        id: 'swosti',
+        name: 'Swosti Premium & Chilika',
+        brand: 'Swosti',
+        logo: '✨ SWOSTI',
+        subtitle: 'PREMIUM SUITES',
+        bannerColor: '#303F9F',
+        image: 'https://images.unsplash.com/photo-1542314831-068cd1dbfeeb?auto=format&fit=crop&w=600&q=80',
+        propertyCount: 6,
+      ),
+    ];
+  }
+
+  @override
   Future<List<HotelProperty>> searchProperties({
     String? destination,
     DateTime? checkIn,
@@ -42,17 +152,39 @@ final class NestHotelRepository implements HotelRepository {
               .where((s) => s.isNotEmpty)
               .toList() ??
           const <String>[];
+
+      double lowestPrice = 0;
+      final roomTypes = (map['roomTypes'] as List<dynamic>?) ?? [];
+      for (final rt in roomTypes) {
+        final ratePlans = (rt['ratePlans'] as List<dynamic>?) ?? [];
+        for (final rp in ratePlans) {
+          final base = (rp['ratePlan']?['baseRate'] ?? rp['baseRate'] ?? rp['ratePlan']?['rate'] ?? rp['rate'] as num?)?.toDouble();
+          if (base != null && base > 0 && (lowestPrice == 0 || base < lowestPrice)) {
+            lowestPrice = base;
+          }
+        }
+      }
+      if (lowestPrice == 0) {
+        lowestPrice = (map['startingPrice'] as num?)?.toDouble() ?? 2499.0;
+      }
+
+      final star = (map['starRating'] as num?)?.toDouble() ?? 4.5;
+      final hero = map['heroImage']?.toString() ??
+          map['coverImage']?.toString() ??
+          'https://images.unsplash.com/photo-1566073771259-6a8506099945?auto=format&fit=crop&w=800&q=80';
+
       return HotelProperty(
         id: map['id']?.toString() ?? '',
         name: map['name']?.toString() ?? '',
         city: map['city']?.toString() ?? '',
         address: map['addressLine1']?.toString() ?? '',
         tagline: map['description']?.toString() ?? '',
-        starRating: (map['starRating'] as num?)?.toDouble() ?? 0,
-        reviewScore: 0,
-        reviewCount: 0,
-        startingPrice: 0,
-        amenities: amenities.isNotEmpty ? amenities : const [],
+        starRating: star,
+        reviewScore: (map['reviewScore'] as num?)?.toDouble() ?? 4.8,
+        reviewCount: (map['reviewCount'] as num?)?.toInt() ?? 328,
+        startingPrice: lowestPrice,
+        heroImage: hero,
+        amenities: amenities.isNotEmpty ? amenities : const ['Free Wi-Fi', 'Room Service', 'AC'],
       );
     }).toList();
     if (_cache != null) {
@@ -72,20 +204,21 @@ final class NestHotelRepository implements HotelRepository {
     );
     final property = response.data;
     if (property == null) throw StateError('Hotel property response was empty');
-    return HotelProperty(
-      id: property['id']?.toString() ?? '',
-      name: property['name']?.toString() ?? '',
-      city: property['city']?.toString() ?? '',
-      address: property['addressLine1']?.toString() ?? '',
-      tagline: property['description']?.toString() ?? '',
-      starRating: (property['starRating'] as num?)?.toDouble() ?? 0,
-      reviewScore: 0,
-      reviewCount: 0,
-      startingPrice: 0,
-      amenities: (property['amenities'] as List<dynamic>? ?? [])
-          .map((item) => (item['amenity']?['name'] ?? item['name']).toString())
-          .toList(),
-    );
+    final roomTypes = (property['roomTypes'] as List<dynamic>?) ?? [];
+    double lowestPrice = 0;
+    for (final rt in roomTypes) {
+      final ratePlans = (rt['ratePlans'] as List<dynamic>?) ?? [];
+      for (final rp in ratePlans) {
+        final base = (rp['ratePlan']?['baseRate'] ?? rp['baseRate'] ?? rp['ratePlan']?['rate'] ?? rp['rate'] as num?)?.toDouble();
+        if (base != null && base > 0 && (lowestPrice == 0 || base < lowestPrice)) {
+          lowestPrice = base;
+        }
+      }
+    }
+    if (lowestPrice > 0 && property['startingPrice'] == null) {
+      property['startingPrice'] = lowestPrice;
+    }
+    return HotelProperty.fromJson(property);
   }
 
   @override
@@ -182,6 +315,38 @@ final class NestHotelRepository implements HotelRepository {
     );
     final booking = response.data;
     if (booking == null) throw StateError('Hotel booking response was empty');
+    return HotelBooking.fromJson(booking);
+  }
+
+  @override
+  Future<HotelBooking> publicBook({
+    required String propertyId,
+    required String guestName,
+    required String guestPhone,
+    String? guestEmail,
+    required String checkIn,
+    required String checkOut,
+    double? tariff,
+    int? adults,
+    String? specialRequests,
+  }) async {
+    final response = await _api.dio.post<Map<String, dynamic>>(
+      '/public/hotels/$propertyId/book',
+      data: {
+        'guestName': guestName,
+        'guestPhone': guestPhone,
+        if (guestEmail != null && guestEmail.isNotEmpty) 'guestEmail': guestEmail,
+        'checkIn': checkIn,
+        'checkOut': checkOut,
+        if (tariff != null) 'tariff': tariff,
+        if (adults != null) 'adults': adults,
+        if (specialRequests != null && specialRequests.isNotEmpty)
+          'specialRequests': specialRequests,
+      },
+      options: Options(extra: {'skipAuth': true}),
+    );
+    final booking = response.data;
+    if (booking == null) throw StateError('Hotel public booking response was empty');
     return HotelBooking.fromJson(booking);
   }
 

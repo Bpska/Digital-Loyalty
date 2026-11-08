@@ -1,3 +1,4 @@
+import { tenantStorageKey } from '@/shared/api/tenantStorage';
 import React, { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useMockSessionStore } from '@/shared/store/mockSessionStore';
@@ -79,11 +80,11 @@ export default function TableBillingPage() {
   // Load tables & recent invoices from storage
   const loadData = () => {
     try {
-      const stored = localStorage.getItem('heylane_cafe_tables');
+      const stored = localStorage.getItem(tenantStorageKey('heylane_cafe_tables'));
       if (stored) {
         setTables(JSON.parse(stored));
       } else {
-        const restStored = localStorage.getItem('heylane_restaurant_tables');
+        const restStored = localStorage.getItem(tenantStorageKey('heylane_restaurant_tables'));
         if (restStored) setTables(JSON.parse(restStored));
         else setTables(INITIAL_TABLES);
       }
@@ -92,7 +93,7 @@ export default function TableBillingPage() {
     }
 
     try {
-      const invoices = JSON.parse(localStorage.getItem('heylane_invoices') || '[]');
+      const invoices = JSON.parse(localStorage.getItem(tenantStorageKey('heylane_invoices')) || '[]');
       setRecentInvoices(invoices.slice(0, 5));
     } catch {}
   };
@@ -101,7 +102,7 @@ export default function TableBillingPage() {
     loadData();
 
     const handleStorageChange = (e) => {
-      if (e.key === 'heylane_cafe_tables' || e.key === 'heylane_restaurant_tables' || e.key === 'heylane_invoices') {
+      if (e.key === tenantStorageKey('heylane_cafe_tables') || e.key === tenantStorageKey('heylane_restaurant_tables') || e.key === tenantStorageKey('heylane_invoices')) {
         loadData();
       }
     };
@@ -157,7 +158,7 @@ export default function TableBillingPage() {
       notes: table.activeOrder.notes || ''
     };
 
-    localStorage.setItem('heylane_pending_bill', JSON.stringify(pendingBillPayload));
+    localStorage.setItem(tenantStorageKey('heylane_pending_bill'), JSON.stringify(pendingBillPayload));
 
     // ── TABLE BECOMES AVAILABLE IMMEDIATELY UPON CONFIRMING BILL ──
     const updatedTables = tables.map((t) =>
@@ -166,8 +167,8 @@ export default function TableBillingPage() {
         : t
     );
     setTables(updatedTables);
-    localStorage.setItem('heylane_cafe_tables', JSON.stringify(updatedTables));
-    localStorage.setItem('heylane_restaurant_tables', JSON.stringify(updatedTables));
+    localStorage.setItem(tenantStorageKey('heylane_cafe_tables'), JSON.stringify(updatedTables));
+    localStorage.setItem(tenantStorageKey('heylane_restaurant_tables'), JSON.stringify(updatedTables));
 
     try {
       await restaurantApi.updateTableStatus(table.id, 'AVAILABLE');

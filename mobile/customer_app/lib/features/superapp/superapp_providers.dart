@@ -3,9 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 /// Available Role Modes in the Unified Super App
 enum AppRole {
-  customer('Customer Mode', '🛍️ Consumer Services'),
-  merchantPos('Merchant POS Mode', '🧾 Fast POS & Live KOT'),
-  driverPartner('Driver Partner Mode', '🟢 Duty & Active Trip');
+  customer('Customer Mode', '🛍️ Consumer Services');
 
   final String label;
   final String subtitle;
@@ -17,8 +15,6 @@ enum NavMode {
   superHome,
   foodDineIn,
   hotelsClinics,
-  merchantPos,
-  driverPartner,
 }
 
 /// Fulfillment mode toggle for food/orders
@@ -46,17 +42,7 @@ final appRoleProvider = NotifierProvider<AppRoleNotifier, AppRole>(AppRoleNotifi
 /// Active Nav Mode Notifier
 class NavModeNotifier extends Notifier<NavMode> {
   @override
-  NavMode build() {
-    final role = ref.watch(appRoleProvider);
-    switch (role) {
-      case AppRole.merchantPos:
-        return NavMode.merchantPos;
-      case AppRole.driverPartner:
-        return NavMode.driverPartner;
-      case AppRole.customer:
-        return NavMode.superHome;
-    }
-  }
+  NavMode build() => NavMode.superHome;
 
   @override
   set state(NavMode val) => super.state = val;

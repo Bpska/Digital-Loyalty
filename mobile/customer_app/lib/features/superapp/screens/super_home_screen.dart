@@ -1,12 +1,18 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 import 'package:scanloyal_customer/features/superapp/screens/activity_orders_screen.dart';
 import 'package:scanloyal_customer/features/superapp/screens/food_discover_screen.dart';
-import 'package:scanloyal_customer/features/superapp/screens/local_mart_screen.dart';
 import 'package:scanloyal_customer/features/superapp/screens/messages_support_screen.dart';
 import 'package:scanloyal_customer/features/superapp/screens/payment_upi_screen.dart';
-import 'package:scanloyal_customer/features/superapp/screens/rides_booking_screen.dart';
 import 'package:scanloyal_customer/features/superapp/screens/stays_clinics_screen.dart';
+import 'package:scanloyal_customer/features/hotel/presentation/book_hotels_screen.dart';
+import 'package:scanloyal_customer/features/rewards/presentation/bharatperks_loyalty_rewards_screen.dart';
+import 'package:scanloyal_customer/features/superapp/screens/lane_map_screen.dart';
+import 'package:scanloyal_customer/features/superapp/screens/lane_vibe_screen.dart';
+import 'package:scanloyal_customer/features/superapp/screens/loyal_customer_chart_screen.dart';
+import 'package:scanloyal_customer/features/superapp/screens/rides_booking_screen.dart';
+import 'package:scanloyal_customer/features/superapp/screens/local_mart_screen.dart';
 import 'package:scanloyal_customer/features/superapp/superapp_providers.dart';
 import 'package:scanloyal_customer/features/superapp/superapp_theme.dart';
 import 'package:scanloyal_customer/features/superapp/widgets/ask_ai_modal.dart';
@@ -89,101 +95,9 @@ class _SuperHomeScreenState extends ConsumerState<SuperHomeScreen> {
     );
   }
 
-  void _showRoleSwitcher() {
-    final currentRole = ref.watch(appRoleProvider);
-
-    showModalBottomSheet(
-      context: context,
-      backgroundColor: Colors.transparent,
-      builder: (ctx) => Container(
-        decoration: const BoxDecoration(
-          color: SuperAppTheme.surfaceWhite,
-          borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
-        ),
-        padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 20),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Center(
-              child: Container(
-                width: 40,
-                height: 4,
-                decoration: BoxDecoration(
-                  color: Colors.grey.shade300,
-                  borderRadius: BorderRadius.circular(2),
-                ),
-              ),
-            ),
-            const SizedBox(height: 16),
-            Text('Switch Application Role', style: SuperAppTheme.headlineMedium.copyWith(fontSize: 18)),
-            const SizedBox(height: 4),
-            Text(
-              'Test Consumer services, Merchant POS/ERP or Driver Partner mode inside the unified app.',
-              style: SuperAppTheme.bodySmall,
-            ),
-            const SizedBox(height: 18),
-            ...AppRole.values.map((role) {
-              final isSelected = currentRole == role;
-              return Container(
-                margin: const EdgeInsets.only(bottom: 10),
-                decoration: BoxDecoration(
-                  color: isSelected ? SuperAppTheme.squircleMintTint : Colors.grey.shade50,
-                  borderRadius: BorderRadius.circular(16),
-                  border: Border.all(
-                    color: isSelected ? SuperAppTheme.primaryEmerald : Colors.grey.shade200,
-                    width: isSelected ? 1.8 : 1,
-                  ),
-                ),
-                child: ListTile(
-                  leading: CircleAvatar(
-                    backgroundColor: isSelected ? SuperAppTheme.primaryEmerald : Colors.grey.shade200,
-                    foregroundColor: isSelected ? Colors.white : SuperAppTheme.textDark,
-                    child: Icon(
-                      role == AppRole.customer
-                          ? Icons.shopping_bag_rounded
-                          : role == AppRole.merchantPos
-                              ? Icons.point_of_sale_rounded
-                              : Icons.local_taxi_rounded,
-                      size: 20,
-                    ),
-                  ),
-                  title: Text(
-                    role.label,
-                    style: TextStyle(
-                      fontWeight: FontWeight.w700,
-                      color: isSelected ? SuperAppTheme.primaryEmerald : SuperAppTheme.textDark,
-                    ),
-                  ),
-                  subtitle: Text(role.subtitle, style: const TextStyle(fontSize: 12)),
-                  trailing: isSelected
-                      ? const Icon(Icons.radio_button_checked, color: SuperAppTheme.primaryEmerald)
-                      : const Icon(Icons.radio_button_off, color: Colors.grey),
-                  onTap: () {
-                    ref.read(appRoleProvider.notifier).state = role;
-                    ref.read(bottomNavIndexProvider.notifier).state = 0;
-                    Navigator.of(ctx).pop();
-                    ScaffoldMessenger.of(context).showSnackBar(
-                      SnackBar(
-                        content: Text('Switched to ${role.label}! Dynamic bottom tabs updated.'),
-                        duration: const Duration(seconds: 2),
-                        backgroundColor: SuperAppTheme.darkHeaderGreen,
-                      ),
-                    );
-                  },
-                ),
-              );
-            }),
-          ],
-        ),
-      ),
-    );
-  }
-
   @override
   Widget build(BuildContext context) {
     final location = ref.watch(locationProvider);
-    final activeRole = ref.watch(appRoleProvider);
     final balances = ref.watch(userBalanceProvider);
     final fulfillmentMode = ref.watch(fulfillmentModeProvider);
     final navMode = ref.watch(navModeProvider);
@@ -202,7 +116,7 @@ class _SuperHomeScreenState extends ConsumerState<SuperHomeScreen> {
         break;
       case 0:
       default:
-        content = _buildHomeFeed(context, location, activeRole, balances, fulfillmentMode);
+        content = _buildHomeFeed(context, location, balances, fulfillmentMode);
         break;
     }
 
@@ -250,7 +164,6 @@ class _SuperHomeScreenState extends ConsumerState<SuperHomeScreen> {
   Widget _buildHomeFeed(
     BuildContext context,
     String location,
-    AppRole activeRole,
     UserBalanceState balances,
     FulfillmentMode fulfillmentMode,
   ) {
@@ -362,46 +275,25 @@ class _SuperHomeScreenState extends ConsumerState<SuperHomeScreen> {
                           ),
                         ),
 
-                        // Role-Switcher Profile Avatar
+                        // Customer Profile Avatar
                         GestureDetector(
-                          onTap: _showRoleSwitcher,
-                          child: Stack(
-                            children: [
-                              Container(
-                                decoration: BoxDecoration(
-                                  shape: BoxShape.circle,
-                                  border: Border.all(
-                                    color: SuperAppTheme.primaryEmerald,
-                                    width: 2,
-                                  ),
-                                ),
-                                child: CircleAvatar(
-                                  radius: 17,
-                                  backgroundColor: SuperAppTheme.primaryEmerald,
-                                  child: Text(
-                                    activeRole == AppRole.customer
-                                        ? '👤'
-                                        : activeRole == AppRole.merchantPos
-                                            ? '🏪'
-                                            : '🚖',
-                                    style: const TextStyle(fontSize: 16),
-                                  ),
-                                ),
+                          onTap: () => context.push('/profile'),
+                          child: Container(
+                            decoration: BoxDecoration(
+                              shape: BoxShape.circle,
+                              border: Border.all(
+                                color: SuperAppTheme.primaryEmerald,
+                                width: 2,
                               ),
-                              Positioned(
-                                right: 0,
-                                bottom: 0,
-                                child: Container(
-                                  width: 10,
-                                  height: 10,
-                                  decoration: BoxDecoration(
-                                    color: SuperAppTheme.warmYellowDeal,
-                                    shape: BoxShape.circle,
-                                    border: Border.all(color: Colors.white, width: 1.5),
-                                  ),
-                                ),
+                            ),
+                            child: const CircleAvatar(
+                              radius: 17,
+                              backgroundColor: SuperAppTheme.primaryEmerald,
+                              child: Text(
+                                '👤',
+                                style: TextStyle(fontSize: 16),
                               ),
-                            ],
+                            ),
                           ),
                         ),
                       ],
@@ -433,7 +325,7 @@ class _SuperHomeScreenState extends ConsumerState<SuperHomeScreen> {
                           const SizedBox(width: 8),
                           Expanded(
                             child: Text(
-                              'Search food, cafés, hotels, clinics, rides...',
+                              'Search hotels & stays, food, cafés, clinics...',
                               maxLines: 1,
                               overflow: TextOverflow.ellipsis,
                               style: SuperAppTheme.bodySmall.copyWith(
@@ -558,15 +450,16 @@ class _SuperHomeScreenState extends ConsumerState<SuperHomeScreen> {
   // SECTION 2: 4x2 SERVICE SQUIRCLE GRID (8 rounded squircle cards)
   // ===========================================================================
   Widget _buildServiceSquircleGrid(BuildContext context, WidgetRef ref) {
+    final balances = ref.watch(userBalanceProvider);
     final List<Map<String, dynamic>> services = [
       {
-        'title': 'Rides',
-        'subtitle': 'Cab/Auto',
-        'emoji': '🚖',
-        'color': const Color(0xFF00B14F),
+        'title': 'Hotels & Stays',
+        'subtitle': 'OYO Rooms & PMS',
+        'emoji': '🏨',
+        'color': const Color(0xFF00693E),
         'onTap': () {
           Navigator.of(context).push(
-            MaterialPageRoute(builder: (_) => const RidesBookingScreen()),
+            MaterialPageRoute(builder: (_) => const BookHotelsScreen()),
           );
         },
       },
@@ -582,29 +475,6 @@ class _SuperHomeScreenState extends ConsumerState<SuperHomeScreen> {
         },
       },
       {
-        'title': 'Scan Table QR',
-        'subtitle': 'Dine-In Pay',
-        'emoji': '📱',
-        'color': const Color(0xFF2979FF),
-        'onTap': () {
-          ref.read(fulfillmentModeProvider.notifier).state = FulfillmentMode.scanTableQr;
-          Navigator.of(context).push(
-            MaterialPageRoute(builder: (_) => const FoodDiscoverScreen()),
-          );
-        },
-      },
-      {
-        'title': 'Hotels & Stays',
-        'subtitle': 'Resorts & Inns',
-        'emoji': '🏨',
-        'color': const Color(0xFF00693E),
-        'onTap': () {
-          Navigator.of(context).push(
-            MaterialPageRoute(builder: (_) => const StaysClinicsScreen(initialTab: 0)),
-          );
-        },
-      },
-      {
         'title': 'Clinics & Tokens',
         'subtitle': 'Doctor Queue',
         'emoji': '🩺',
@@ -616,40 +486,68 @@ class _SuperHomeScreenState extends ConsumerState<SuperHomeScreen> {
         },
       },
       {
-        'title': 'Local Mart',
-        'subtitle': '15-Min Express',
-        'emoji': '🥦',
-        'color': const Color(0xFF43A047),
+        'title': 'Lane Map',
+        'subtitle': 'City & Spots',
+        'emoji': '🗺️',
+        'color': const Color(0xFF1E88E5),
         'onTap': () {
           Navigator.of(context).push(
-            MaterialPageRoute(builder: (_) => const LocalMartScreen()),
+            MaterialPageRoute(builder: (_) => const LaneMapScreen()),
+          );
+        },
+      },
+      {
+        'title': 'Lane Vibe',
+        'subtitle': 'Ratings & Pulse',
+        'emoji': '✨',
+        'color': const Color(0xFFFFB300),
+        'onTap': () {
+          Navigator.of(context).push(
+            MaterialPageRoute(builder: (_) => const LaneVibeScreen()),
+          );
+        },
+      },
+      {
+        'title': 'Loyal Chart',
+        'subtitle': 'Visit Frequency',
+        'emoji': '📊',
+        'color': const Color(0xFF8B5CF6),
+        'onTap': () {
+          Navigator.of(context).push(
+            MaterialPageRoute(builder: (_) => const LoyalCustomerChartScreen()),
           );
         },
       },
       {
         'title': 'Loyalty Wallet',
-        'subtitle': '1,250 Coins',
+        'subtitle': '${balances.loyaltyCoins} Coins',
         'emoji': '🪙',
         'color': const Color(0xFFFFB300),
         'onTap': () {
-          ref.read(navModeProvider.notifier).state = NavMode.superHome;
-          ref.read(bottomNavIndexProvider.notifier).state = 1;
+          Navigator.of(context).push(
+            MaterialPageRoute(builder: (_) => const BharatPerksLoyaltyRewardsScreen()),
+          );
         },
       },
       {
-        'title': 'All / POS Mode',
-        'subtitle': 'Merchant ERP',
-        'emoji': '⚡',
-        'color': const Color(0xFF673AB7),
+        'title': 'Express Rides',
+        'subtitle': 'Auto & Cabs',
+        'emoji': '🚖',
+        'color': const Color(0xFF3F51B5),
         'onTap': () {
-          ref.read(appRoleProvider.notifier).state = AppRole.merchantPos;
-          ref.read(navModeProvider.notifier).state = NavMode.merchantPos;
-          ref.read(bottomNavIndexProvider.notifier).state = 0;
-          ScaffoldMessenger.of(context).showSnackBar(
-            const SnackBar(
-              content: Text('🧾 Switched to Merchant POS & ERP Mode!'),
-              backgroundColor: SuperAppTheme.darkHeaderGreen,
-            ),
+          Navigator.of(context).push(
+            MaterialPageRoute(builder: (_) => const RidesBookingScreen()),
+          );
+        },
+      },
+      {
+        'title': 'Local Mart',
+        'subtitle': '15-Min Delivery',
+        'emoji': '🛍️',
+        'color': const Color(0xFFE91E63),
+        'onTap': () {
+          Navigator.of(context).push(
+            MaterialPageRoute(builder: (_) => const LocalMartScreen()),
           );
         },
       },
@@ -754,6 +652,9 @@ class _SuperHomeScreenState extends ConsumerState<SuperHomeScreen> {
               iconColor: SuperAppTheme.primaryEmerald,
               title: 'Wallet',
               value: '₹${balances.walletBalance.toStringAsFixed(2)}',
+              onTap: () {
+                context.push('/wallet');
+              },
             ),
           ),
           Container(height: 36, width: 1, color: SuperAppTheme.dividerColor),
@@ -776,6 +677,11 @@ class _SuperHomeScreenState extends ConsumerState<SuperHomeScreen> {
               iconColor: SuperAppTheme.goldStar,
               title: 'Loyalty',
               value: '${balances.loyaltyCoins} Coins',
+              onTap: () {
+                Navigator.of(context).push(
+                  MaterialPageRoute(builder: (_) => const BharatPerksLoyaltyRewardsScreen()),
+                );
+              },
             ),
           ),
         ],
@@ -788,41 +694,46 @@ class _SuperHomeScreenState extends ConsumerState<SuperHomeScreen> {
     required Color iconColor,
     required String title,
     required String value,
+    VoidCallback? onTap,
   }) {
-    return Padding(
-      padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 8),
-      child: Row(
-        children: [
-          Icon(icon, color: iconColor, size: 20),
-          const SizedBox(width: 6),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                Text(
-                  title,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: SuperAppTheme.bodySmall.copyWith(
-                    fontSize: 10,
-                    fontWeight: FontWeight.w500,
+    return InkWell(
+      onTap: onTap,
+      borderRadius: BorderRadius.circular(10),
+      child: Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 8),
+        child: Row(
+          children: [
+            Icon(icon, color: iconColor, size: 20),
+            const SizedBox(width: 6),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Text(
+                    title,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: SuperAppTheme.bodySmall.copyWith(
+                      fontSize: 10,
+                      fontWeight: FontWeight.w500,
+                    ),
                   ),
-                ),
-                Text(
-                  value,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: SuperAppTheme.titleMedium.copyWith(
-                    fontSize: 11.5,
-                    fontWeight: FontWeight.w800,
-                    color: SuperAppTheme.textDark,
+                  Text(
+                    value,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: SuperAppTheme.titleMedium.copyWith(
+                      fontSize: 11.5,
+                      fontWeight: FontWeight.w800,
+                      color: SuperAppTheme.textDark,
+                    ),
                   ),
-                ),
-              ],
+                ],
+              ),
             ),
-          ),
-        ],
+          ],
+        ),
       ),
     );
   }
@@ -980,17 +891,17 @@ class _SuperHomeScreenState extends ConsumerState<SuperHomeScreen> {
             physics: const BouncingScrollPhysics(),
             children: [
               _buildYellowDealCard(
-                icon: '🚕',
-                title: '10% off All ride types',
-                subtitle: 'Valid on Auto & Prime Cab',
+                icon: '🏨',
+                title: 'Flat ₹500 off Hotel Rooms',
+                subtitle: 'Valid on direct OYO room bookings',
                 color: SuperAppTheme.warmYellowDeal,
-                badge: '10% OFF',
+                badge: '₹500 OFF',
               ),
               const SizedBox(width: 10),
               _buildYellowDealCard(
                 icon: '🪙',
                 title: 'Earn 50 Bonus Coins',
-                subtitle: 'On every ride to Airport',
+                subtitle: 'On direct hotel room bookings',
                 color: const Color(0xFFFFE082),
                 badge: '+50 COINS',
               ),
@@ -1173,12 +1084,21 @@ class _SuperHomeScreenState extends ConsumerState<SuperHomeScreen> {
   Widget _buildStoreCard(BuildContext context, Map<String, dynamic> store) {
     return InkWell(
       onTap: () {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(
-            content: Text('Selected ${store['name']}'),
-            duration: const Duration(seconds: 1),
-          ),
-        );
+        final name = (store['name'] as String? ?? '').toLowerCase();
+        final type = (store['type'] as String? ?? '').toLowerCase();
+        if (name.contains('stay') || name.contains('hotel') || type.contains('stay') || type.contains('resort')) {
+          Navigator.of(context).push(
+            MaterialPageRoute(builder: (_) => const StaysClinicsScreen(initialTab: 0)),
+          );
+        } else if (name.contains('clinic') || type.contains('clinic') || type.contains('doctor')) {
+          Navigator.of(context).push(
+            MaterialPageRoute(builder: (_) => const StaysClinicsScreen(initialTab: 1)),
+          );
+        } else {
+          Navigator.of(context).push(
+            MaterialPageRoute(builder: (_) => const FoodDiscoverScreen()),
+          );
+        }
       },
       borderRadius: BorderRadius.circular(18),
       child: Container(

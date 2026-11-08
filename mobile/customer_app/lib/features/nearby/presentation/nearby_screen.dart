@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:go_router/go_router.dart';
 import 'package:flutter_map/flutter_map.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:latlong2/latlong.dart';
@@ -126,6 +127,8 @@ final class _BranchCard extends StatelessWidget {
             const SizedBox(height: 8),
             Text(branch.branchName),
             Text(branch.address),
+            if (RegExp(r'cafe|café|restaurant|food|coffee|bakery|dining|tea', caseSensitive: false).hasMatch(branch.category ?? ''))
+              TextButton(onPressed: () => context.push('/explore/business/${branch.businessId}?branchId=${branch.id}'), child: const Text('Open profile & menu')),
             if (branch.category != null) Text(branch.category!),
             if (branch.distanceKm != null)
               Text(l10n.distanceAway(branch.distanceKm!.toStringAsFixed(1))),
@@ -259,9 +262,15 @@ final class _MapState extends State<_Map> {
   Marker _branchMarker(NearbyBranch branch) => Marker(
     point: LatLng(branch.latitude, branch.longitude),
     width: 52, height: 52,
-    child: Tooltip(
+    child: GestureDetector(
+      onTap: () {
+        if (RegExp(r'cafe|café|restaurant|food|coffee|bakery|dining|tea', caseSensitive: false).hasMatch(branch.category ?? '')) { context.push('/explore/business/${branch.businessId}?branchId=${branch.id}'); }
+        else { launchUrl(Uri.parse('https://www.google.com/maps/dir/?api=1&destination=${branch.latitude},${branch.longitude}')); }
+      },
+      child: Tooltip(
       message: branch.businessName,
       child: const Icon(Icons.location_on, color: Colors.deepOrange, size: 40),
+      ),
     ),
   );
 }

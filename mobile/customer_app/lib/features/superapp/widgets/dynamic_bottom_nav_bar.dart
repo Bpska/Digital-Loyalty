@@ -100,51 +100,6 @@ class DynamicBottomNavBar extends ConsumerWidget {
             label: 'Favorites',
           ),
         ];
-
-      case NavMode.merchantPos:
-        return const [
-          NavDestinationItem(
-            icon: Icons.point_of_sale_rounded,
-            selectedIcon: Icons.point_of_sale_rounded,
-            label: 'Fast POS',
-          ),
-          NavDestinationItem(
-            icon: Icons.notifications_active_outlined,
-            selectedIcon: Icons.notifications_active_rounded,
-            label: 'Live KOT',
-            badge: '4',
-          ),
-          NavDestinationItem(
-            icon: Icons.inventory_2_outlined,
-            selectedIcon: Icons.inventory_2_rounded,
-            label: 'Stock ERP',
-          ),
-          NavDestinationItem(
-            icon: Icons.local_shipping_outlined,
-            selectedIcon: Icons.local_shipping_rounded,
-            label: 'Dealer PO',
-          ),
-        ];
-
-      case NavMode.driverPartner:
-        return const [
-          NavDestinationItem(
-            icon: Icons.map_outlined,
-            selectedIcon: Icons.map_rounded,
-            label: 'Duty Map',
-          ),
-          NavDestinationItem(
-            icon: Icons.navigation_rounded,
-            selectedIcon: Icons.navigation_rounded,
-            label: 'Active Trip',
-            badge: 'LIVE',
-          ),
-          NavDestinationItem(
-            icon: Icons.payments_outlined,
-            selectedIcon: Icons.payments_rounded,
-            label: 'Earnings',
-          ),
-        ];
     }
   }
 

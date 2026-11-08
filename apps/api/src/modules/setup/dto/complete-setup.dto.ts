@@ -1,6 +1,6 @@
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
 import { Type } from 'class-transformer';
-import { IsArray, IsEnum, IsInt, IsOptional, IsString, Length, Matches, Max, Min, ValidateNested } from 'class-validator';
+import { IsArray, IsDefined, IsEnum, IsInt, IsOptional, IsString, Length, Matches, Max, Min, ValidateNested } from 'class-validator';
 import { TaxRegistration } from '@prisma/client';
 
 export class SetupBranchDto {
@@ -26,8 +26,8 @@ export class SetupTablesDto {
 }
 
 export class CompleteSetupDto {
-  @ApiProperty({ type: SetupBranchDto }) @ValidateNested() @Type(() => SetupBranchDto) branch!: SetupBranchDto;
-  @ApiProperty({ type: SetupTaxDto }) @ValidateNested() @Type(() => SetupTaxDto) tax!: SetupTaxDto;
+  @ApiProperty({ type: SetupBranchDto }) @IsDefined() @ValidateNested() @Type(() => SetupBranchDto) branch!: SetupBranchDto;
+  @ApiProperty({ type: SetupTaxDto }) @IsDefined() @ValidateNested() @Type(() => SetupTaxDto) tax!: SetupTaxDto;
   @ApiPropertyOptional({ type: SetupTablesDto, description: 'Restaurant / cafe only' }) @IsOptional() @ValidateNested() @Type(() => SetupTablesDto) tables?: SetupTablesDto;
   @ApiPropertyOptional({ type: [String], example: ['Kitchen'], description: 'Restaurant / cafe kitchen stations' }) @IsOptional() @IsArray() @IsString({ each: true }) @Length(1, 80, { each: true }) stations?: string[];
   @ApiPropertyOptional({ example: 'INV' }) @IsOptional() @IsString() @Length(1, 24) invoicePrefix?: string;

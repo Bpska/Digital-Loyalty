@@ -44,6 +44,7 @@ import {
 } from "lucide-react";
 import { AreaChart, Area, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer } from "recharts";
 import { formatDate, cn } from "@/shared/lib/utils";
+import LoyalCustomerFrequencyChart from '../components/LoyalCustomerFrequencyChart';
 
 const BrandIcon = ({ iconName, customUrl, defaultIcon: DefaultIcon, className = "h-5 w-5" }) => {
   if (customUrl && (customUrl.startsWith("/") || customUrl.startsWith("http"))) {
@@ -927,6 +928,11 @@ export default function BusinessDashboard() {
           )
         )
 
+        /* F2. Loyal Customer Visit Frequency Charting */
+        , React.createElement('div', { className: "mt-4 mb-2" }
+          , React.createElement(LoyalCustomerFrequencyChart, { businessId })
+        )
+
         /* G. Reviews & Social Links */
         , React.createElement('div', { className: "bg-white rounded-3xl shadow-sm p-4" }
           , React.createElement('div', { className: "flex items-center justify-between mb-3" }
@@ -1181,6 +1187,11 @@ export default function BusinessDashboard() {
               )
             )
           )
+        )
+
+        /* Loyal Customer Frequency Charting */
+        , React.createElement('div', { className: "mb-6" }
+          , React.createElement(LoyalCustomerFrequencyChart, { businessId })
         )
 
         /* Desktop 2-col panels */

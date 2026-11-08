@@ -1,3 +1,5 @@
+import { useMockSessionStore } from '@/shared/store/mockSessionStore';
+import { restaurantApi } from '@/modules/restaurant/api/restaurantApi';
 import React, { useState, useEffect, useMemo } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import {
@@ -112,8 +114,13 @@ export default function AddItemPage() {
       }
 
       // 2. Fetch Items
-      const savedItems = await inventoryApi.getItems();
-      setItems(Array.isArray(savedItems) ? savedItems : []);
+      const savedItems = await inventoryApi.getItems({ isActive: 'all' });
+      setItems(Array.isArray(savedItems) ? savedItems.map(item => {
+        const details = item.variants?.[0]?.attributes?.menu || {};
+        return { ...item, ...details, categoryName: item.category?.name || '',
+          sellingPrice: details.sellingPrice || item.variants?.[0]?.prices?.[0]?.price || item.mrp || '',
+          status: item.isActive ? 'Available' : 'Unavailable', foodPreference: item.isVeg === false ? 'Non-Vegetarian' : 'Vegetarian' };
+      }) : []);
     } catch (err) {
       setItems([]);
       setErrorMessage(err?.message || 'Could not load items.');
@@ -155,7 +162,7 @@ export default function AddItemPage() {
     setFoodPreference('Vegetarian');
     setServingSize('180 ml');
     setSellingPrice('');
-    setDiscountedPrice('100');
+    setDiscountedPrice('');
     setIngredientsList([]);
     setCustomizationsList([]);
     setItemStatus('Available');
@@ -270,6 +277,14 @@ export default function AddItemPage() {
     };
 
     try {
+      if (discountedPrice && (Number(discountedPrice) <= 0 || Number(discountedPrice) > Number(sellingPrice))) throw new Error('Discounted price must be positive and no higher than selling price.');
+      const branch = useMockSessionStore.getState().getActiveBranch();
+      if (!branch?.id) throw new Error('Select an active branch first.');
+      const floorResponse = await restaurantApi.getFloorPlan({ branchId: branch.id });
+      const floor = floorResponse.data ?? floorResponse;
+      const current = items.find(i => i.id === editingId);
+      payload.kitchenStationId = current?.kitchenStationId || floor.stations?.[0]?.id;
+      if (!payload.kitchenStationId) throw new Error('Complete restaurant setup with a kitchen station first.');
       if (isEditing && editingId) {
         await inventoryApi.updateItem(editingId, payload);
       } else {

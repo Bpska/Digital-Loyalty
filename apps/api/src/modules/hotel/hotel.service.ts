@@ -21,7 +21,16 @@ export class HotelService {
     return this.mutate(businessId, actorId, key, 'hotel.property.created', dto, async (tx) => {
       if (dto.branchId && !await tx.branch.findFirst({ where: { id: dto.branchId, businessId, deletedAt: null } })) this.notFound('Branch');
       await tx.businessIndustryPack.upsert({ where: { businessId_pack: { businessId, pack: 'HOTEL' } }, create: { id: uuidv7(), businessId, pack: 'HOTEL', settings: { paymentModel: 'PAY_AT_HOTEL', advancePercent: 20 } }, update: { enabled: true } });
-      const property = await tx.hotelProperty.create({ data: { id: uuidv7(), businessId, ...dto, slug: dto.slug.trim().toLowerCase() } });
+      const property = await tx.hotelProperty.create({
+        data: {
+          id: uuidv7(),
+          businessId,
+          ...dto,
+          slug: dto.slug.trim().toLowerCase(),
+          status: 'LIVE',
+          listedOnMarketplace: true,
+        },
+      });
       await tx.hotelPropertyPolicy.create({ data: { id: uuidv7(), propertyId: property.id, version: 1, name: 'Standard flexible policy', cancellation: { freeUntilHours: 24, latePenalty: 'FIRST_NIGHT' }, childPolicy: { freeAgeMax: 5 }, extraBedPolicy: { available: false }, paymentPolicy: { model: 'PAY_AT_HOTEL', advancePercent: 20 }, idRequirements: { localIdAllowed: dto.localIdAllowed ?? false } } });
       return tx.hotelProperty.findUniqueOrThrow({ where: { id: property.id }, include: includeProperty });
     });

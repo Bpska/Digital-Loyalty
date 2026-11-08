@@ -83,6 +83,7 @@ export const posApi = {
     apiClient.post('/business/sales/finalize', payload, idempotencyKey ? { headers: { 'Idempotency-Key': idempotencyKey } } : undefined),
   reconcileInvoice: (idempotencyKey) =>
     apiClient.get(`/business/sales/reconcile/${idempotencyKey}`),
+  getCustomerLoyalty: (phone) => apiClient.get('/business/sales/customer-loyalty', { params: { phone } }),
   getDailySalesSummary: async () => {
     const sales = await safeApiCall(() => apiClient.get('/business/sales'), []);
     const list = Array.isArray(sales) ? sales : (sales?.data || []);

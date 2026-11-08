@@ -136,10 +136,13 @@ export class TenancyService {
   }
 
   async removeStaff(businessId: string, membershipId: string) {
-    await this.prisma.membership.update({
+    const result = await this.prisma.membership.updateMany({
       where: { id: membershipId, businessId },
       data: { isActive: false, deletedAt: new Date() },
     });
+    if (result.count === 0) {
+      throw new DomainException(ErrorCode.RESOURCE_NOT_FOUND, 'Staff membership not found', HttpStatus.NOT_FOUND);
+    }
     return { success: true };
   }
 

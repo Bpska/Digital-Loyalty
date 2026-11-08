@@ -33,6 +33,7 @@ const ShiftHandoverPage = React.lazy(() => import('./pages/ShiftHandoverPage.jsx
 const HotelExpensesPage = React.lazy(() => import('./pages/HotelExpensesPage.jsx'));
 const HotelMaintenancePage = React.lazy(() => import('./pages/HotelMaintenancePage.jsx'));
 const StaffRolesAuditPage = React.lazy(() => import('./pages/StaffRolesAuditPage.jsx'));
+const HotelAdminProfilePage = React.lazy(() => import('./pages/HotelAdminProfilePage.jsx'));
 
 export function getHotelRoutes() {
   return (
@@ -135,6 +136,9 @@ export function getHotelRoutes() {
       <Route path="/hotel/staff/manage" element={<StaffRolesAuditPage initialTab="manage" />} />
       <Route path="/hotel/settings/staff-roles" element={<StaffRolesAuditPage initialTab="staff" />} />
       <Route path="/hotel/settings/create-staff-panel" element={<StaffRolesAuditPage initialTab="staff" />} />
+      {/* ── Hotel & Business Profile ── */}
+      <Route path="/hotel/profile" element={<HotelAdminProfilePage />} />
+      <Route path="/hotel/settings/profile" element={<HotelAdminProfilePage />} />
     </>
   );
 }

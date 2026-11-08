@@ -37,7 +37,7 @@ class _StaysClinicsScreenState extends ConsumerState<StaysClinicsScreen> {
       'isLiveDb': true,
     },
     {
-      'propertyId': '9b1deb4d-3b7d-4bad-9bdd-2b0d7b3dcb6d',
+      'propertyId': 'mayfair-lagoon-bbsr',
       'name': 'Mayfair Lagoon Staycation',
       'location': 'Jaydev Vihar, Bhubaneswar',
       'rating': 4.8,
@@ -49,7 +49,7 @@ class _StaysClinicsScreenState extends ConsumerState<StaysClinicsScreen> {
       'tags': ['Eco Resort', 'Swimming Pool', 'Breakfast Included'],
     },
     {
-      'propertyId': '9b1deb4d-3b7d-4bad-9bdd-2b0d7b3dcb6d',
+      'propertyId': 'swosti-premium-bbsr',
       'name': 'Swosti Premium Hotel & Suites',
       'location': 'Puri-Cuttack Road, Bhubaneswar',
       'rating': 4.6,
@@ -61,6 +61,7 @@ class _StaysClinicsScreenState extends ConsumerState<StaysClinicsScreen> {
       'tags': ['Business Center', 'Free Airport Shuttle', 'Gym'],
     },
     {
+      'propertyId': 'vivanta-bhubaneswar-bbsr',
       'name': 'Vivanta Bhubaneswar DN Square',
       'location': 'Patia - Khandagiri Highway',
       'rating': 4.9,
@@ -106,28 +107,41 @@ class _StaysClinicsScreenState extends ConsumerState<StaysClinicsScreen> {
     },
   ];
 
+  void _handleBack(BuildContext context) {
+    ref.read(navModeProvider.notifier).state = NavMode.superHome;
+    ref.read(bottomNavIndexProvider.notifier).state = 0;
+    if (Navigator.of(context).canPop()) {
+      Navigator.of(context).pop();
+    } else if (context.canPop()) {
+      context.pop();
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
-      backgroundColor: SuperAppTheme.backgroundLight,
-      body: CustomScrollView(
-        physics: const BouncingScrollPhysics(),
-        slivers: [
-          // Curved Dark Header Green (#00693E) Top Bar
-          SliverAppBar(
-            pinned: true,
-            backgroundColor: SuperAppTheme.darkHeaderGreen,
-            foregroundColor: Colors.white,
-            expandedHeight: 130,
-            collapsedHeight: 70,
-            elevation: 0,
-            leading: IconButton(
-              icon: const Icon(Icons.arrow_back_rounded, color: Colors.white),
-              onPressed: () {
-                ref.read(navModeProvider.notifier).state = NavMode.superHome;
-                ref.read(bottomNavIndexProvider.notifier).state = 0;
-              },
-            ),
+    return PopScope(
+      canPop: true,
+      onPopInvokedWithResult: (didPop, result) {
+        ref.read(navModeProvider.notifier).state = NavMode.superHome;
+        ref.read(bottomNavIndexProvider.notifier).state = 0;
+      },
+      child: Scaffold(
+        backgroundColor: SuperAppTheme.backgroundLight,
+        body: CustomScrollView(
+          physics: const BouncingScrollPhysics(),
+          slivers: [
+            // Curved Dark Header Green (#00693E) Top Bar
+            SliverAppBar(
+              pinned: true,
+              backgroundColor: SuperAppTheme.darkHeaderGreen,
+              foregroundColor: Colors.white,
+              expandedHeight: 130,
+              collapsedHeight: 70,
+              elevation: 0,
+              leading: IconButton(
+                icon: const Icon(Icons.arrow_back_rounded, color: Colors.white),
+                onPressed: () => _handleBack(context),
+              ),
             flexibleSpace: FlexibleSpaceBar(
               background: Container(
                 decoration: const BoxDecoration(
@@ -257,6 +271,7 @@ class _StaysClinicsScreenState extends ConsumerState<StaysClinicsScreen> {
           ),
         ],
       ),
+    ),
     );
   }
 
@@ -298,20 +313,27 @@ class _StaysClinicsScreenState extends ConsumerState<StaysClinicsScreen> {
       delegate: SliverChildBuilderDelegate(
         (context, index) {
           final h = displayList[index];
-          return Container(
-            margin: const EdgeInsets.only(bottom: 14),
-            decoration: BoxDecoration(
-              color: SuperAppTheme.surfaceWhite,
-              borderRadius: BorderRadius.circular(18),
-              boxShadow: SuperAppTheme.softShadow,
-              border: Border.all(color: SuperAppTheme.dividerColor),
-            ),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                // Top Stay Banner
-                Container(
-                  height: 120,
+          final propId = h['propertyId'] as String? ?? '9b1deb4d-3b7d-4bad-9bdd-2b0d7b3dcb6d';
+
+          return InkWell(
+            borderRadius: BorderRadius.circular(18),
+            onTap: () {
+              context.push('/hotel/detail/$propId');
+            },
+            child: Container(
+              margin: const EdgeInsets.only(bottom: 14),
+              decoration: BoxDecoration(
+                color: SuperAppTheme.surfaceWhite,
+                borderRadius: BorderRadius.circular(18),
+                boxShadow: SuperAppTheme.softShadow,
+                border: Border.all(color: SuperAppTheme.dividerColor),
+              ),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  // Top Stay Banner
+                  Container(
+                    height: 120,
                   decoration: BoxDecoration(
                     color: SuperAppTheme.squircleMintTint,
                     borderRadius: const BorderRadius.vertical(top: Radius.circular(18)),
@@ -401,15 +423,14 @@ class _StaysClinicsScreenState extends ConsumerState<StaysClinicsScreen> {
                           ),
                           ElevatedButton(
                             onPressed: () {
-                              final propId = h['propertyId'] as String? ?? '9b1deb4d-3b7d-4bad-9bdd-2b0d7b3dcb6d';
-                              context.push('/hotel/room-select/$propId');
+                              context.push('/hotel/detail/$propId');
                             },
                             style: ElevatedButton.styleFrom(
                               backgroundColor: SuperAppTheme.primaryEmerald,
                               foregroundColor: Colors.white,
                               shape: const StadiumBorder(),
                             ),
-                            child: const Text('Book Stay', style: TextStyle(fontWeight: FontWeight.w700, fontSize: 12.5)),
+                            child: const Text('View Hotel & Rooms', style: TextStyle(fontWeight: FontWeight.w700, fontSize: 12)),
                           ),
                         ],
                       ),
@@ -418,8 +439,9 @@ class _StaysClinicsScreenState extends ConsumerState<StaysClinicsScreen> {
                 ),
               ],
             ),
-          );
-        },
+          ),
+        );
+      },
         childCount: displayList.length,
       ),
     );

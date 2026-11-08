@@ -9,7 +9,7 @@ plugins {
 android {
     namespace = "com.example.scanloyal_customer"
     compileSdk = flutter.compileSdkVersion
-    ndkVersion = "27.1.12297006"
+    ndkVersion = "28.2.13676358"
 
     compileOptions {
         isCoreLibraryDesugaringEnabled = true

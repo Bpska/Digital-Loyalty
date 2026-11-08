@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 import 'package:scanloyal_customer/features/superapp/superapp_theme.dart';
 
 class LocalMartScreen extends ConsumerStatefulWidget {
@@ -59,7 +60,7 @@ class _LocalMartScreenState extends ConsumerState<LocalMartScreen> {
 
   @override
   Widget build(BuildContext context) {
-    int totalCount = _cart.values.fold(0, (sum, c) => sum + c);
+    final totalCount = _cart.values.fold(0, (sum, c) => sum + c);
 
     return Scaffold(
       backgroundColor: SuperAppTheme.backgroundLight,
@@ -68,7 +69,15 @@ class _LocalMartScreenState extends ConsumerState<LocalMartScreen> {
         elevation: 0,
         leading: IconButton(
           icon: const Icon(Icons.arrow_back_rounded, color: SuperAppTheme.darkHeaderGreen),
-          onPressed: () => Navigator.of(context).maybePop(),
+          onPressed: () {
+            if (context.canPop()) {
+              context.pop();
+            } else if (Navigator.of(context).canPop()) {
+              Navigator.of(context).pop();
+            } else {
+              context.go('/');
+            }
+          },
         ),
         title: Column(
           crossAxisAlignment: CrossAxisAlignment.start,

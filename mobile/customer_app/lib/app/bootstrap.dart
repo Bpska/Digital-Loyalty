@@ -1,3 +1,4 @@
+import 'package:scanloyal_customer/features/ordering/presentation/dining_screens.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
@@ -228,6 +229,7 @@ Future<void> bootstrap(AppEnvironment environment, {Widget? rootWidget}) async {
   runApp(
     ProviderScope(
       overrides: [
+        diningApiProvider.overrideWithValue(api),
         appDatabaseProvider.overrideWithValue(database),
         scopedContextTrackerProvider.overrideWithValue(scopeTracker),
         authRepositoryProvider.overrideWithValue(repository),

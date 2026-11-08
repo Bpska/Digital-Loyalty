@@ -2,10 +2,11 @@
 import { Body, Controller, Delete, Get, HttpCode, HttpStatus, Param, Patch, Post, Query } from '@nestjs/common';
 import { ApiBearerAuth, ApiTags } from '@nestjs/swagger';
 import { CurrentPrincipal } from '../../common/auth/current-principal.decorator';
+import { Public } from '../../common/auth/public.decorator';
 import { DomainException } from '../../common/errors/domain.exception';
 import { ErrorCode } from '../../common/errors/error-codes';
 import type { AuthPrincipal } from '../../common/http/request-context';
-import { ChangeCustomerPasswordDto, CustomerPageDto, GenerateReviewDto, NearbyBranchesQueryDto, RegisterPushDeviceDto, SubmitCheckInDto, SupportMessageDto, TrackReviewDto, UpdateCustomerProfileDto } from './customer.dto';
+import { ChangeCustomerPasswordDto, CustomerPageDto, GenerateReviewDto, LoyaltyFrequencyQueryDto, NearbyBranchesQueryDto, RegisterPushDeviceDto, SubmitCheckInDto, SubmitVibeReviewDto, SupportMessageDto, TrackReviewDto, UpdateCustomerProfileDto, VibeOverviewQueryDto } from './customer.dto';
 import { CustomerService } from './customer.service';
 
 @ApiTags('customer')
@@ -22,7 +23,14 @@ export class CustomerController {
   @Post('change-password') @HttpCode(HttpStatus.NO_CONTENT) async changePassword(@CurrentPrincipal() p: AuthPrincipal, @Body() dto: ChangeCustomerPasswordDto) { await this.customer.changePassword(p.userId, dto); }
   @Delete('account') @HttpCode(HttpStatus.NO_CONTENT) async deleteAccount(@CurrentPrincipal() p: AuthPrincipal) { await this.customer.deleteAccount(p.userId); }
 
+  @Public()
   @Get('nearby-branches') nearby(@Query() query: NearbyBranchesQueryDto) { return this.customer.nearby(query); }
+  @Public()
+  @Get('vibe') vibe(@Query() query: VibeOverviewQueryDto) { return this.customer.getVibeOverview(query.businessId); }
+  @Public()
+  @Post('vibe/reviews') submitVibe(@Body() dto: SubmitVibeReviewDto, @CurrentPrincipal() p?: AuthPrincipal) { return this.customer.submitVibeReview(dto, p?.userId); }
+  @Public()
+  @Get('analytics/loyalty-frequency') loyaltyFrequency(@Query() query: LoyaltyFrequencyQueryDto) { return this.customer.getLoyaltyFrequencyAnalytics(query.businessId, query.timeRange); }
   @Get('rewards') rewards() { return this.customer.emptyItems(); }
   @Get('rewards/summary') rewardsSummary(@CurrentPrincipal() p: AuthPrincipal, @Query() query: CustomerPageDto) { return this.customer.rewardsSummary(p.userId, query); }
   @Get('points-history') pointsHistory(@CurrentPrincipal() p: AuthPrincipal, @Query() query: CustomerPageDto) { return this.customer.pointsHistory(p.userId, query); }

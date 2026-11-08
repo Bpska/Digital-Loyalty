@@ -6,6 +6,7 @@ import 'package:scanloyal_customer/core/theme/app_shadows.dart';
 import 'package:scanloyal_customer/core/theme/app_spacing.dart';
 import 'package:scanloyal_customer/core/theme/app_typography.dart';
 import 'package:scanloyal_customer/core/widgets/money_text.dart';
+import 'package:scanloyal_customer/features/superapp/screens/loyal_customer_chart_screen.dart';
 
 class BusinessLoyaltyCardDetailScreen extends StatefulWidget {
   const BusinessLoyaltyCardDetailScreen({
@@ -91,6 +92,11 @@ class _BusinessLoyaltyCardDetailScreenState
 
             // Tier & Points Status Card
             _buildTierStatusCard(),
+
+            const SizedBox(height: AppSpacing.md),
+
+            // Visit Frequency & Loyalty Chart Card
+            _buildVisitFrequencyChartCard(),
 
             const SizedBox(height: AppSpacing.md),
 
@@ -588,6 +594,83 @@ class _BusinessLoyaltyCardDetailScreenState
                   ),
                 ),
               ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildVisitFrequencyChartCard() {
+    return Container(
+      padding: const EdgeInsets.all(AppSpacing.md),
+      decoration: BoxDecoration(
+        color: AppColors.surfaceContainerLowest,
+        borderRadius: AppRadius.cardBorder,
+        border: Border.all(color: const Color(0xFFE2E8F0)),
+        boxShadow: AppShadows.subtle,
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              Container(
+                padding: const EdgeInsets.all(8),
+                decoration: BoxDecoration(
+                  color: const Color(0xFF8B5CF6).withOpacity(0.12),
+                  borderRadius: BorderRadius.circular(10),
+                ),
+                child: const Icon(Icons.bar_chart_rounded, color: Color(0xFF8B5CF6), size: 20),
+              ),
+              const SizedBox(width: 10),
+              const Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      'Customer Visit Frequency™',
+                      style: TextStyle(
+                        fontSize: 14,
+                        fontWeight: FontWeight.w700,
+                        color: Color(0xFF0F172A),
+                      ),
+                    ),
+                    Text(
+                      'See how many times customers come to this place',
+                      style: TextStyle(
+                        fontSize: 11,
+                        color: Color(0xFF64748B),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 12),
+          SizedBox(
+            width: double.infinity,
+            child: OutlinedButton.icon(
+              onPressed: () {
+                Navigator.of(context).push(
+                  MaterialPageRoute(
+                    builder: (_) => LoyalCustomerChartScreen(
+                      businessId: widget.businessId,
+                      businessName: 'Masala & Brew Artisanal Kitchen',
+                    ),
+                  ),
+                );
+              },
+              icon: const Icon(Icons.insights_rounded, size: 16),
+              label: const Text('View Visit Frequency & Loyalty Chart'),
+              style: OutlinedButton.styleFrom(
+                foregroundColor: const Color(0xFF7C3AED),
+                side: const BorderSide(color: Color(0xFFC4B5FD)),
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(10),
+                ),
+              ),
             ),
           ),
         ],

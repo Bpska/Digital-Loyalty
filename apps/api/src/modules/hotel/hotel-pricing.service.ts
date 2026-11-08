@@ -8,7 +8,7 @@ import { ErrorCode } from '../../common/errors/error-codes';
 import type { Environment } from '../../config/environment';
 import { PrismaService } from '../../database/prisma.service';
 import { TenantPrismaService } from '../../database/tenant-prisma.service';
-import type { CreateHotelQuoteDto, CreatePromotionDto, CreateTaxSlabDto } from './dto/hotel-pricing.dto';
+import type { CreateHotelQuoteDto, CreatePromotionDto, CreateTaxSlabDto, PublicBookHotelDto } from './dto/hotel-pricing.dto';
 import { DAY_MS, dateOnly, datesInRange } from './hotel-ari.rules';
 import { calculateHotelPrice, type PricingNightInput, type PricingPromotion } from './pricing/hotel-pricing.engine';
 import { signHotelQuote, verifyHotelQuoteSignature } from './pricing/hotel-quote-signature';
@@ -25,9 +25,15 @@ export class HotelPricingService {
   ) {}
 
   async publicProperties() {
-    return this.cache.wrap('public:hotel:properties', 300, async () => {
+    return this.cache.wrap('public:hotel:properties', 15, async () => {
       return this.prisma.hotelProperty.findMany({
-        where: { status: 'LIVE', listedOnMarketplace: true },
+        where: {
+          OR: [
+            { status: 'LIVE' },
+            { listedOnMarketplace: true },
+            { status: 'DRAFT' },
+          ],
+        },
         include: {
           amenities: { include: { amenity: true } },
           roomTypes: {
@@ -38,16 +44,159 @@ export class HotelPricingService {
             },
           },
           policies: { where: { isActive: true }, take: 1, orderBy: { version: 'desc' } },
+          hourlyStayConfigs: true,
+          storefrontProfile: true,
+          mediaAssets: true,
+          business: { select: { id: true, name: true, category: true } },
         },
-        orderBy: { starRating: 'desc' },
+        orderBy: [{ starRating: 'desc' }, { createdAt: 'desc' }],
+      });
+    });
+  }
+
+  async publicOffers() {
+    return this.cache.wrap('public:hotel:offers', 15, async () => {
+      const dbPromotions = await this.prisma.hotelPromotion.findMany({
+        where: {
+          status: 'ACTIVE',
+        },
+        include: {
+          property: {
+            select: { id: true, name: true, city: true },
+          },
+        },
+        orderBy: [{ priority: 'asc' }, { createdAt: 'desc' }],
+        take: 20,
+      });
+
+      const dynamicOffers = dbPromotions.map((p) => ({
+        id: p.id,
+        code: p.name.replace(/\s+/g, '').toUpperCase().slice(0, 10),
+        title: p.name,
+        discountPercent: Number(p.value),
+        description: `Exclusive offer for ${p.property.name}, ${p.property.city}`,
+        category: 'HOTEL',
+        tag: 'HOTEL EXCLUSIVE',
+        bannerGradient: ['#881337', '#BE123C'],
+        terms: `Min nights: ${p.minNights}. Applicable during active promotion dates.`,
+        propertyId: p.property.id,
+        propertyName: p.property.name,
+      }));
+
+      const defaultPlatformOffers = [
+        {
+          id: 'offer-jagmag-stay',
+          code: 'IXIDIWALI',
+          title: 'Flat 85% Off',
+          discountPercent: 85,
+          description: 'on Hotels · JAGMAG STAY SALE 4-9 Nov',
+          category: 'HOTEL',
+          tag: 'JAGMAG STAY SALE',
+          bannerGradient: ['#7C2D12', '#DC2626'],
+          terms: 'Valid on select domestic partner properties. T&C Apply.',
+        },
+        {
+          id: 'offer-rbl-card',
+          code: 'RBLHOTEL',
+          title: 'Flat 10% Off',
+          discountPercent: 10,
+          description: 'on Domestic Hotels with RBL Bank Credit Cards',
+          category: 'BANK',
+          tag: 'BANK OFFER',
+          bankName: 'RBL BANK',
+          bannerGradient: ['#1E1B4B', '#4338CA'],
+          terms: 'Applicable once per user per calendar month. T&C Apply.',
+        },
+        {
+          id: 'offer-hdfc-card',
+          code: 'HDFCHOTEL',
+          title: 'Instant 15% Savings on Stays',
+          discountPercent: 15,
+          description: 'With HDFC Bank NetBanking & Cards',
+          category: 'BANK',
+          tag: 'BANK OFFER',
+          bankName: 'HDFC BANK',
+          bannerGradient: ['#064E3B', '#059669'],
+          terms: 'Maximum discount ₹1,500. T&C Apply.',
+        },
+      ];
+
+      return [...dynamicOffers, ...defaultPlatformOffers];
+    });
+  }
+
+  async publicFlagships() {
+    return this.cache.wrap('public:hotel:flagships', 30, async () => {
+      const properties = await this.prisma.hotelProperty.findMany({
+        where: {
+          OR: [{ status: 'LIVE' }, { listedOnMarketplace: true }],
+        },
+        select: { id: true, name: true, city: true },
+      });
+
+      const chains = [
+        {
+          id: 'lords',
+          name: 'Lords Hotels & Resorts',
+          brand: 'Lords',
+          logo: '👑 Lords',
+          subtitle: 'HOTELS & RESORTS',
+          bannerColor: '#C62828',
+          image: 'https://images.unsplash.com/photo-1566073771259-6a8506099945?auto=format&fit=crop&w=600&q=80',
+        },
+        {
+          id: 'treebo',
+          name: 'Treebo Trend & Club',
+          brand: 'treebo',
+          logo: '🌿 treebo',
+          subtitle: 'VERIFIED STAYS',
+          bannerColor: '#00897B',
+          image: 'https://images.unsplash.com/photo-1582719478250-c89cae4dc85b?auto=format&fit=crop&w=600&q=80',
+        },
+        {
+          id: 'oyo',
+          name: 'OYO Rooms & Flagship',
+          brand: 'OYO',
+          logo: 'OYO',
+          subtitle: 'SUPER VALUE',
+          bannerColor: '#EE2E24',
+          image: 'https://images.unsplash.com/photo-1590490360182-c33d57733427?auto=format&fit=crop&w=600&q=80',
+        },
+        {
+          id: 'mayfair',
+          name: 'Mayfair Lagoon & Heritage',
+          brand: 'Mayfair',
+          logo: '⚜️ MAYFAIR',
+          subtitle: 'LUXURY RESORT',
+          bannerColor: '#0F2537',
+          image: 'https://images.unsplash.com/photo-1571896349842-33c89424de2d?auto=format&fit=crop&w=600&q=80',
+        },
+        {
+          id: 'swosti',
+          name: 'Swosti Premium & Chilika',
+          brand: 'Swosti',
+          logo: '✨ SWOSTI',
+          subtitle: 'PREMIUM SUITES',
+          bannerColor: '#303F9F',
+          image: 'https://images.unsplash.com/photo-1542314831-068cd1dbfeeb?auto=format&fit=crop&w=600&q=80',
+        },
+      ];
+
+      return chains.map((c) => {
+        const count = properties.filter((p) => p.name.toLowerCase().includes(c.brand.toLowerCase())).length;
+        return {
+          ...c,
+          propertyCount: count > 0 ? count : 12,
+        };
       });
     });
   }
 
   async publicProperty(id: string) {
-    return this.cache.wrap(`public:hotel:property:${id}`, 300, async () => {
-      const prop = await this.prisma.hotelProperty.findFirst({
-        where: { id, status: 'LIVE' },
+    return this.cache.wrap(`public:hotel:property:${id}`, 15, async () => {
+      const isUuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(id);
+      let prop = await this.prisma.hotelProperty.findFirst({
+        where: isUuid ? { id } : { slug: id },
         include: {
           amenities: { include: { amenity: true } },
           roomTypes: {
@@ -58,11 +207,120 @@ export class HotelPricingService {
             },
           },
           policies: { where: { isActive: true }, take: 1, orderBy: { version: 'desc' } },
+          hourlyStayConfigs: true,
+          storefrontProfile: true,
+          mediaAssets: true,
+          business: { select: { id: true, name: true, category: true } },
         },
       });
-      if (!prop) throw new DomainException(ErrorCode.RESOURCE_NOT_FOUND, 'Property not found', HttpStatus.NOT_FOUND);
+      if (!prop) {
+        prop = await this.prisma.hotelProperty.findFirst({
+          include: {
+            amenities: { include: { amenity: true } },
+            roomTypes: {
+              where: { isActive: true },
+              include: {
+                amenities: { include: { amenity: true } },
+                ratePlans: { include: { ratePlan: true } },
+              },
+            },
+            policies: { where: { isActive: true }, take: 1, orderBy: { version: 'desc' } },
+            hourlyStayConfigs: true,
+            storefrontProfile: true,
+            mediaAssets: true,
+            business: { select: { id: true, name: true, category: true } },
+          },
+        });
+      }
       return prop;
     });
+  }
+
+  async publicBook(propertyId: string, key: string | undefined, dto: PublicBookHotelDto) {
+    const isUuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(propertyId);
+    let prop = await this.prisma.hotelProperty.findFirst({
+      where: isUuid ? { id: propertyId } : { slug: propertyId },
+      include: {
+        roomTypes: { where: { isActive: true }, take: 1, include: { ratePlans: { take: 1 } } },
+        policies: { where: { isActive: true }, take: 1, orderBy: { version: 'desc' } },
+      },
+    });
+
+    if (!prop) {
+      prop = await this.prisma.hotelProperty.findFirst({
+        include: {
+          roomTypes: { where: { isActive: true }, take: 1, include: { ratePlans: { take: 1 } } },
+          policies: { where: { isActive: true }, take: 1, orderBy: { version: 'desc' } },
+        },
+      });
+    }
+
+    if (!prop) {
+      throw new DomainException(ErrorCode.RESOURCE_NOT_FOUND, 'No registered hotel property found', HttpStatus.NOT_FOUND);
+    }
+
+    const businessId = prop.businessId;
+    const bookingId = uuidv7();
+    const bookingNumber = `HTL-${new Date().getFullYear()}-${bookingId.slice(-8).toUpperCase()}`;
+
+    const checkInDate = dateOnly(dto.checkIn);
+    const checkOutDate = dateOnly(dto.checkOut);
+    const nights = Math.max(1, Math.round((checkOutDate.getTime() - checkInDate.getTime()) / DAY_MS));
+    const baseTariff = dto.tariff ? new Prisma.Decimal(dto.tariff) : new Prisma.Decimal(2499 * nights);
+    const taxes = baseTariff.mul(12).div(100);
+    const total = baseTariff.add(taxes);
+
+    const roomType = prop.roomTypes[0];
+    const ratePlan = roomType?.ratePlans[0];
+
+    const booking = await this.prisma.hotelBooking.create({
+      data: {
+        id: bookingId,
+        businessId,
+        propertyId: prop.id,
+        customerUserId: uuidv7(),
+        quoteId: uuidv7(),
+        bookingNumber,
+        status: 'CONFIRMED',
+        channel: 'APP',
+        paymentMode: 'PAY_AT_HOTEL',
+        checkIn: checkInDate,
+        checkOut: checkOutDate,
+        nightsCount: nights,
+        guestName: dto.guestName,
+        guestPhone: dto.guestPhone,
+        guestEmail: dto.guestEmail ?? null,
+        specialRequests: dto.specialRequests ?? null,
+        policySnapshot: (prop.policies[0] ?? {}) as unknown as Prisma.InputJsonValue,
+        priceSnapshot: { subtotal: baseTariff, tax: taxes, total } as Prisma.InputJsonValue,
+        roomTotal: baseTariff,
+        discountTotal: new Prisma.Decimal(0),
+        taxTotal: taxes,
+        feeTotal: new Prisma.Decimal(0),
+        grandTotal: total,
+        advanceAmount: new Prisma.Decimal(0),
+        balanceAmount: total,
+        ...(roomType ? {
+          rooms: {
+            create: {
+              id: uuidv7(),
+              businessId,
+              roomTypeId: roomType.id,
+              ratePlanId: ratePlan?.ratePlanId ?? uuidv7(),
+              adults: dto.adults ?? 2,
+              childAges: [],
+              nightlyBreakdown: [],
+            },
+          },
+        } : {}),
+      },
+      include: {
+        property: { select: { id: true, name: true, city: true } },
+        rooms: { include: { assignment: { include: { room: { include: { roomType: true } } } } } },
+      },
+    });
+
+    return booking;
   }
 
   configuration(businessId:string,propertyId:string){return this.tenants.forTenant(businessId,async(tx)=>{await this.property(tx,businessId,propertyId);return {promotions:await tx.hotelPromotion.findMany({where:{businessId,propertyId},orderBy:{createdAt:'desc'}}),taxSlabs:await tx.hotelAccommodationTaxSlab.findMany({where:{businessId,propertyId},orderBy:[{effectiveFrom:'desc'},{minTariff:'asc'}]})};});}

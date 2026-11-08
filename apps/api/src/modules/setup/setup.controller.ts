@@ -13,6 +13,7 @@ export class SetupController {
   constructor(private readonly setup: SetupService) {}
 
   @Get()
+  @RequirePermission('catalogue:read')
   @ApiOperation({ summary: 'Setup progress for the authenticated business (branch, tax, terminal, tables, items)' })
   status(@CurrentPrincipal() p: AuthPrincipal) {
     return this.setup.status(p.businessId!);

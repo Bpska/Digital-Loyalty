@@ -904,6 +904,7 @@ model ItemCategory {
   parentId   String?        @map("parent_id") @db.Uuid
   name       String         @db.VarChar(120)
   isActive   Boolean        @default(true) @map("is_active")
+  details    Json           @default("{}")
   business   Business       @relation(fields: [businessId], references: [id], onDelete: Cascade)
   parent     ItemCategory?  @relation("CategoryTree", fields: [parentId], references: [id], onDelete: Restrict)
   children   ItemCategory[] @relation("CategoryTree")

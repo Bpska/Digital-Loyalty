@@ -101,7 +101,7 @@ export default function PayoutsLedgerPage() {
           <div className="bg-white p-5 rounded-3xl border border-slate-200 shadow-sm flex flex-col justify-between">
             <span className="text-xs font-bold text-slate-400 uppercase tracking-wider">Pending Payout Balance</span>
             <div className="text-2xl font-black text-teal-700 mt-1">
-              ₹{Number(data.walletSummary?.pendingSettlement || 10477).toLocaleString('en-IN')}
+              ₹{Number(data.walletSummary?.pendingSettlement || 0).toLocaleString('en-IN')}
             </div>
             <p className="text-[11px] text-slate-500 mt-1 flex items-center gap-1">
               <span className="w-2 h-2 rounded-full bg-emerald-500" />
@@ -112,7 +112,7 @@ export default function PayoutsLedgerPage() {
           <div className="bg-white p-5 rounded-3xl border border-slate-200 shadow-sm flex flex-col justify-between">
             <span className="text-xs font-bold text-slate-400 uppercase tracking-wider">Settled This Month</span>
             <div className="text-2xl font-black text-slate-900 mt-1">
-              ₹{Number(data.walletSummary?.settledThisMonth || 124500).toLocaleString('en-IN')}
+              ₹{Number(data.walletSummary?.settledThisMonth || 0).toLocaleString('en-IN')}
             </div>
             <p className="text-[11px] text-emerald-600 mt-1 font-semibold">Processed via NEFT / IMPS</p>
           </div>
@@ -120,7 +120,7 @@ export default function PayoutsLedgerPage() {
           <div className="bg-white p-5 rounded-3xl border border-slate-200 shadow-sm flex flex-col justify-between">
             <span className="text-xs font-bold text-slate-400 uppercase tracking-wider">Platform Commission (15%)</span>
             <div className="text-2xl font-black text-slate-900 mt-1">
-              ₹{Number(data.walletSummary?.commissionRetained || 22410).toLocaleString('en-IN')}
+              ₹{Number(data.walletSummary?.commissionRetained || 0).toLocaleString('en-IN')}
             </div>
             <p className="text-[11px] text-slate-400 mt-1">Waived for all verified No-Shows</p>
           </div>
@@ -128,7 +128,7 @@ export default function PayoutsLedgerPage() {
           <div className="bg-white p-5 rounded-3xl border border-slate-200 shadow-sm flex flex-col justify-between">
             <span className="text-xs font-bold text-slate-400 uppercase tracking-wider">GST on Commission (18%)</span>
             <div className="text-2xl font-black text-slate-900 mt-1">
-              ₹{Number(data.walletSummary?.platformGstPaid || 4033).toLocaleString('en-IN')}
+              ₹{Number(data.walletSummary?.platformGstPaid || 0).toLocaleString('en-IN')}
             </div>
             <p className="text-[11px] text-slate-500 mt-1">ITC Claimable under GSTR-2B</p>
           </div>
@@ -169,44 +169,54 @@ export default function PayoutsLedgerPage() {
                 </tr>
               </thead>
               <tbody className="divide-y divide-slate-100">
-                {filteredLedgers.map((l) => (
-                  <tr key={l.id} className="hover:bg-slate-50/50 transition-colors">
-                    <td className="py-3 px-4">
-                      <p className="font-bold text-slate-900">{l.guestName}</p>
-                      <span className="text-[10px] font-mono text-slate-400">#{l.bookingNumber} • {l.date}</span>
-                    </td>
-                    <td className="py-3 px-3">
-                      <span className={`px-2 py-0.5 rounded text-[10px] font-bold ${
-                        l.paymentMode === 'APP_PREPAID'
-                          ? 'bg-blue-50 text-blue-800'
-                          : 'bg-amber-50 text-amber-800'
-                      }`}>
-                        {l.paymentMode === 'APP_PREPAID' ? '💳 Prepaid' : '🏨 Pay at Hotel'}
-                      </span>
-                    </td>
-                    <td className="py-3 px-3 text-right font-bold text-slate-900">₹{l.grossAmount}</td>
-                    <td className="py-3 px-3 text-right text-rose-600 font-semibold">-₹{l.discountAmount}</td>
-                    <td className="py-3 px-3 text-right text-slate-600">₹{Math.round(l.grossAmount * 0.15)}</td>
-                    <td className="py-3 px-3 text-right text-slate-500">₹{l.commissionGst}</td>
-                    <td className="py-3 px-3 text-right text-slate-500">₹{l.taxDeduction || 0}</td>
-                    <td className="py-3 px-4 text-right font-black text-sm text-teal-800">
-                      {l.netPayable < 0 ? (
-                        <span className="text-amber-700">₹{Math.abs(l.netPayable)} (Due)</span>
-                      ) : (
-                        <span>₹{l.netPayable}</span>
-                      )}
-                    </td>
-                    <td className="py-3 px-4 text-center">
-                      <span className={`px-2 py-0.5 rounded-full text-[10px] font-bold ${
-                        l.status === 'SETTLED'
-                          ? 'bg-emerald-50 text-emerald-700'
-                          : 'bg-amber-50 text-amber-700'
-                      }`}>
-                        {l.status}
-                      </span>
+                {filteredLedgers.length === 0 ? (
+                  <tr>
+                    <td colSpan={9} className="py-8 text-center text-slate-400">
+                      <FileText className="w-8 h-8 mx-auto mb-2 opacity-40" />
+                      <p className="font-semibold text-slate-600">No payout ledger transactions found</p>
+                      <p className="text-[11px] text-slate-400 mt-0.5">Ledger entries are created automatically as customer bookings are processed.</p>
                     </td>
                   </tr>
-                ))}
+                ) : (
+                  filteredLedgers.map((l) => (
+                    <tr key={l.id} className="hover:bg-slate-50/50 transition-colors">
+                      <td className="py-3 px-4">
+                        <p className="font-bold text-slate-900">{l.guestName}</p>
+                        <span className="text-[10px] font-mono text-slate-400">#{l.bookingNumber} • {l.date}</span>
+                      </td>
+                      <td className="py-3 px-3">
+                        <span className={`px-2 py-0.5 rounded text-[10px] font-bold ${
+                          l.paymentMode === 'APP_PREPAID'
+                            ? 'bg-blue-50 text-blue-800'
+                            : 'bg-amber-50 text-amber-800'
+                        }`}>
+                          {l.paymentMode === 'APP_PREPAID' ? '💳 Prepaid' : '🏨 Pay at Hotel'}
+                        </span>
+                      </td>
+                      <td className="py-3 px-3 text-right font-bold text-slate-900">₹{l.grossAmount}</td>
+                      <td className="py-3 px-3 text-right text-rose-600 font-semibold">-₹{l.discountAmount}</td>
+                      <td className="py-3 px-3 text-right text-slate-600">₹{Math.round(l.grossAmount * 0.15)}</td>
+                      <td className="py-3 px-3 text-right text-slate-500">₹{l.commissionGst}</td>
+                      <td className="py-3 px-3 text-right text-slate-500">₹{l.taxDeduction || 0}</td>
+                      <td className="py-3 px-4 text-right font-black text-sm text-teal-800">
+                        {l.netPayable < 0 ? (
+                          <span className="text-amber-700">₹{Math.abs(l.netPayable)} (Due)</span>
+                        ) : (
+                          <span>₹{l.netPayable}</span>
+                        )}
+                      </td>
+                      <td className="py-3 px-4 text-center">
+                        <span className={`px-2 py-0.5 rounded-full text-[10px] font-bold ${
+                          l.status === 'SETTLED'
+                            ? 'bg-emerald-50 text-emerald-700'
+                            : 'bg-amber-50 text-amber-700'
+                        }`}>
+                          {l.status}
+                        </span>
+                      </td>
+                    </tr>
+                  ))
+                )}
               </tbody>
             </table>
           </div>
@@ -215,29 +225,37 @@ export default function PayoutsLedgerPage() {
         {/* Recent Settlement Batches */}
         <div className="bg-white p-5 rounded-3xl border border-slate-200 shadow-sm space-y-3">
           <h3 className="font-bold text-sm text-slate-900">Bank Settlement Batches (Direct Account Payouts)</h3>
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-3 text-xs">
-            {(data.batches || []).map((b) => (
-              <div key={b.id} className="p-4 rounded-2xl bg-slate-50 border border-slate-100 flex items-center justify-between">
-                <div>
-                  <div className="flex items-center gap-2">
-                    <span className="font-mono font-bold text-slate-900">{b.batchCode}</span>
-                    <span className={`px-2 py-0.5 rounded-md text-[10px] font-bold ${
-                      b.status === 'SETTLED' ? 'bg-emerald-100 text-emerald-800' : 'bg-amber-100 text-amber-800'
-                    }`}>
-                      {b.status}
-                    </span>
+          {(!data.batches || data.batches.length === 0) ? (
+            <div className="p-6 rounded-2xl bg-slate-50 border border-slate-100 text-center text-slate-400">
+              <CreditCard className="w-6 h-6 mx-auto mb-1.5 opacity-40" />
+              <p className="font-semibold text-slate-600 text-xs">No bank settlement batches closed yet</p>
+              <p className="text-[11px] text-slate-400 mt-0.5">Automated settlement batches close on scheduled disbursement dates.</p>
+            </div>
+          ) : (
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-3 text-xs">
+              {data.batches.map((b) => (
+                <div key={b.id} className="p-4 rounded-2xl bg-slate-50 border border-slate-100 flex items-center justify-between">
+                  <div>
+                    <div className="flex items-center gap-2">
+                      <span className="font-mono font-bold text-slate-900">{b.batchCode}</span>
+                      <span className={`px-2 py-0.5 rounded-md text-[10px] font-bold ${
+                        b.status === 'SETTLED' ? 'bg-emerald-100 text-emerald-800' : 'bg-amber-100 text-amber-800'
+                      }`}>
+                        {b.status}
+                      </span>
+                    </div>
+                    <p className="text-[11px] text-slate-500 mt-1">
+                      UTR: <span className="font-mono font-semibold text-slate-700">{b.utrNumber}</span> • {b.bookingCount} bookings
+                    </p>
                   </div>
-                  <p className="text-[11px] text-slate-500 mt-1">
-                    UTR: <span className="font-mono font-semibold text-slate-700">{b.utrNumber}</span> • {b.bookingCount} bookings
-                  </p>
+                  <div className="text-right">
+                    <span className="font-black text-base text-teal-900">₹{Number(b.totalAmount).toLocaleString('en-IN')}</span>
+                    <p className="text-[10px] text-slate-400">{b.settledAt || 'Processing'}</p>
+                  </div>
                 </div>
-                <div className="text-right">
-                  <span className="font-black text-base text-teal-900">₹{Number(b.totalAmount).toLocaleString('en-IN')}</span>
-                  <p className="text-[10px] text-slate-400">{b.settledAt || 'Processing'}</p>
-                </div>
-              </div>
-            ))}
-          </div>
+              ))}
+            </div>
+          )}
         </div>
       </main>
     </div>

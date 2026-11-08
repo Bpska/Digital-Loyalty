@@ -85,6 +85,14 @@ export const HOTEL_TABS = [
     description: 'Property policies, check-in schedules, GSTIN, and keycard credentials'
   },
   {
+    id: 'profile',
+    label: 'Hotel & Admin Profile',
+    href: '/hotel/profile',
+    altHref: '/account/profile',
+    icon: Building2,
+    description: 'Property credentials, contact details, GSTIN, and admin security'
+  },
+  {
     id: 'reports',
     label: 'Hotel Performance',
     href: '/reports/hotel',

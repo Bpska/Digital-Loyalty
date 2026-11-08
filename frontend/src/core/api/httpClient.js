@@ -218,6 +218,18 @@ httpClient.interceptors.response.use(
       }
     }
 
+    // Dual-origin failover: seamlessly switch between dedicated api.heylane.in and reverse-proxied /api/v1
+    if (!error.response && !originalRequest?._fallbackTried && typeof window !== 'undefined') {
+      if (originalRequest) originalRequest._fallbackTried = true;
+      if (originalRequest && (originalRequest.baseURL?.includes('api.heylane.in') || originalRequest.url?.startsWith('https://api.heylane.in'))) {
+        originalRequest.baseURL = '/api/v1';
+        return httpClient(originalRequest);
+      } else if (originalRequest && (originalRequest.baseURL === '/api/v1' || !originalRequest.baseURL || originalRequest.baseURL.includes('localhost') || originalRequest.baseURL.includes('127.0.0.1'))) {
+        originalRequest.baseURL = 'https://api.heylane.in/api/v1';
+        return httpClient(originalRequest);
+      }
+    }
+
     return Promise.reject(ApiError.from(error));
   }
 );

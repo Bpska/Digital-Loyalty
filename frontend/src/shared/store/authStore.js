@@ -131,25 +131,35 @@ const normalizeNestUser = (user) => {
 
 
 export const useAuthStore = create((set, get) => {
-  // Cached profile data is display-only until /auth/me validates the token.
+  // Restore persisted session from storage so the user doesn't hit a blank screen on refresh
   let initialToken = null;
+  let initialUser = null;
 
   if (typeof window !== "undefined") {
     initialToken = getAuthAccessToken();
+    try {
+      const stored = localStorage.getItem("user");
+      if (stored) {
+        initialUser = JSON.parse(stored);
+      }
+    } catch (_) {}
   }
 
   return {
-    user: null,
+    user: initialUser,
     accessToken: initialToken,
     loading: false,
-    initialized: false,
+    initialized: true,
     error: null,
     otpSent: false,
     phoneForOtp: null,
 
     fetchCurrentUser: async () => {
       const token = get().accessToken || (typeof window !== "undefined" ? localStorage.getItem("accessToken") : null);
-      if (!token) return null;
+      if (!token) {
+        set({ initialized: true });
+        return null;
+      }
       if (token.startsWith('mock-')) {
         try {
           const rawUser = localStorage.getItem("user");
@@ -174,11 +184,21 @@ export const useAuthStore = create((set, get) => {
               useMockSessionStore.getState().setBusinessCategory(user.businessCategory);
             }
           } catch (_) {}
-          set({ user, accessToken: getAuthAccessToken(), initialized: true });
+          setAuthAccessToken(token);
+          set({ user, accessToken: token, initialized: true });
           return user;
         }
       } catch (err) {
         console.warn("Could not refresh current user session:", err);
+        if (err?.response?.status === 401 || err?.status === 401) {
+          if (typeof window !== "undefined") {
+            localStorage.removeItem("user");
+            localStorage.removeItem("accessToken");
+            localStorage.removeItem("refreshToken");
+          }
+          setAuthAccessToken(null);
+          set({ user: null, accessToken: null, initialized: true });
+        }
       }
       return null;
     },
@@ -257,6 +277,7 @@ export const useAuthStore = create((set, get) => {
           const user = normalizeNestUser(userData);
           const accessToken = tokens.accessToken;
 
+          setAuthAccessToken(accessToken);
           if (typeof window !== "undefined") {
             localStorage.setItem("user", JSON.stringify(user));
             setAuthAccessToken(accessToken);

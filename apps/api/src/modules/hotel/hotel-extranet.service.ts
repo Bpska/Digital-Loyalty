@@ -1,4 +1,5 @@
 import { HttpStatus, Injectable, NotImplementedException } from '@nestjs/common';
+import { Prisma } from '@prisma/client';
 import { v7 as uuidv7 } from 'uuid';
 import { DomainException } from '../../common/errors/domain.exception';
 import { ErrorCode } from '../../common/errors/error-codes';
@@ -34,8 +35,7 @@ export class HotelExtranetService {
   constructor(private readonly db: TenantPrismaService) {}
 
   private async getActivePropertyId(tx: any, businessId: string, propertyId?: string): Promise<string> {
-    if (propertyId) return propertyId;
-    const prop = await tx.hotelProperty.findFirst({ where: { businessId } });
+    const prop = await tx.hotelProperty.findFirst({ where: { businessId, ...(propertyId ? { id: propertyId } : {}) } });
     if (!prop) {
       throw new DomainException(ErrorCode.RESOURCE_NOT_FOUND, 'Property not found for business', HttpStatus.NOT_FOUND);
     }
@@ -134,6 +134,8 @@ export class HotelExtranetService {
 
   async deleteMediaAsset(businessId: string, id: string) {
     return this.db.forTenant(businessId, async (tx) => {
+      const asset = await tx.propertyMediaAsset.findFirst({ where: { id, property: { businessId } }, select: { id: true } });
+      if (!asset) throw new DomainException(ErrorCode.RESOURCE_NOT_FOUND, 'Media asset not found', HttpStatus.NOT_FOUND);
       return tx.propertyMediaAsset.delete({ where: { id } });
     });
   }
@@ -313,23 +315,89 @@ export class HotelExtranetService {
   async getPayoutLedger(businessId: string, propertyId?: string) {
     return this.db.forTenant(businessId, async (tx) => {
       const propId = await this.getActivePropertyId(tx, businessId, propertyId);
-      const [ledgers, batches] = await Promise.all([
-        tx.hotelPayoutLedger.findMany({ where: { propertyId: propId }, orderBy: { createdAt: 'desc' } }),
-        tx.hotelPayoutSettlementBatch.findMany({ where: { propertyId: propId }, orderBy: { createdAt: 'desc' } }),
-      ]);
 
-      const walletBalance = ledgers.reduce((acc: number, cur: any) => {
-        return cur.status === 'PENDING' ? acc + Number(cur.netPayable) : acc;
+      // Auto-sync any completed or confirmed bookings into ledger rows if missing
+      const bookings = await tx.hotelBooking.findMany({
+        where: { propertyId: propId },
+        orderBy: { createdAt: 'desc' },
+        take: 50,
+      });
+
+      let ledgers = await tx.hotelPayoutLedger.findMany({
+        where: { propertyId: propId },
+        orderBy: { createdAt: 'desc' },
+      });
+
+      const existingBookingIds = new Set(ledgers.map((l: any) => l.bookingId).filter(Boolean));
+      const missingBookings = bookings.filter((b: any) => !existingBookingIds.has(b.id));
+
+      if (missingBookings.length > 0) {
+        for (const b of missingBookings) {
+          const gross = Number(b.grandTotal || b.roomTotal || 0);
+          const disc = Number(b.discountTotal || 0);
+          const commRate = 15;
+          const commVal = Math.round((gross * commRate) / 100);
+          const commGst = Math.round(commVal * 0.18);
+          const tds = Math.round(gross * 0.01);
+          const net = b.paymentMode === 'PAY_AT_HOTEL' ? -(commVal + commGst) : gross - (commVal + commGst + tds);
+
+          await tx.hotelPayoutLedger.create({
+            data: {
+              id: uuidv7(),
+              propertyId: propId,
+              bookingId: b.id,
+              bookingNumber: b.bookingNumber,
+              guestName: b.guestName,
+              paymentMode: b.paymentMode === 'PAY_AT_HOTEL' ? 'PAY_AT_HOTEL' : 'APP_PREPAID',
+              grossAmount: new Prisma.Decimal(gross),
+              discountAmount: new Prisma.Decimal(disc),
+              commissionRate: new Prisma.Decimal(commRate),
+              commissionGst: new Prisma.Decimal(commGst),
+              taxDeduction: new Prisma.Decimal(tds),
+              netPayable: new Prisma.Decimal(net),
+              runningBalance: new Prisma.Decimal(net),
+              status: b.status === 'CONFIRMED' || b.status === 'CHECKED_IN' || b.status === 'CHECKED_OUT' || b.status === 'CLOSED' ? 'PENDING' : 'CANCELLED',
+            },
+          });
+        }
+
+        ledgers = await tx.hotelPayoutLedger.findMany({
+          where: { propertyId: propId },
+          orderBy: { createdAt: 'desc' },
+        });
+      }
+
+      const batches = await tx.hotelPayoutSettlementBatch.findMany({
+        where: { propertyId: propId },
+        orderBy: { createdAt: 'desc' },
+      });
+
+      const pendingSettlement = ledgers.reduce((acc: number, cur: any) => {
+        return cur.status === 'PENDING' ? acc + Number(cur.netPayable || 0) : acc;
       }, 0);
+
+      const settledThisMonth = ledgers
+        .filter((l: any) => l.status === 'SETTLED')
+        .reduce((acc: number, cur: any) => acc + Number(cur.netPayable || 0), 0);
+
+      const commissionRetained = ledgers
+        .reduce((acc: number, cur: any) => {
+          const gross = Number(cur.grossAmount || 0);
+          const rate = Number(cur.commissionRate || 15);
+          return acc + Math.round((gross * rate) / 100);
+        }, 0);
+
+      const platformGstPaid = ledgers
+        .reduce((acc: number, cur: any) => acc + Number(cur.commissionGst || 0), 0);
 
       return {
         ledgers,
         batches,
         walletSummary: {
-          pendingSettlement: walletBalance,
-          settledThisMonth: 124500,
-          commissionRetained: 22410,
-          platformGstPaid: 4033,
+          pendingSettlement,
+          settledThisMonth,
+          commissionRetained,
+          platformGstPaid,
         },
       };
     });
@@ -365,7 +433,7 @@ export class HotelExtranetService {
   async getDigitalGrc(businessId: string, bookingId: string) {
     return this.db.forTenant(businessId, async (tx) => {
       return tx.hotelDigitalGrcRecord.findFirst({
-        where: { bookingId },
+        where: { bookingId, property: { businessId } },
       });
     });
   }
@@ -373,6 +441,10 @@ export class HotelExtranetService {
   async saveDigitalGrc(businessId: string, propertyId: string | undefined, dto: SaveDigitalGrcDto) {
     return this.db.forTenant(businessId, async (tx) => {
       const propId = await this.getActivePropertyId(tx, businessId, propertyId);
+      if (dto.bookingId) {
+        const booking = await tx.hotelBooking.findFirst({ where: { id: dto.bookingId, businessId, propertyId: propId }, select: { id: true } });
+        if (!booking) throw new DomainException(ErrorCode.RESOURCE_NOT_FOUND, 'Booking not found', HttpStatus.NOT_FOUND);
+      }
       return tx.hotelDigitalGrcRecord.create({
         data: {
           id: uuidv7(),
@@ -418,6 +490,8 @@ export class HotelExtranetService {
 
   async sendInboxMessage(businessId: string, dto: SendInboxMessageDto, senderName: string) {
     return this.db.forTenant(businessId, async (tx) => {
+      const thread = await tx.hotelInboxThread.findFirst({ where: { id: dto.threadId, property: { businessId } }, select: { id: true } });
+      if (!thread) throw new DomainException(ErrorCode.RESOURCE_NOT_FOUND, 'Inbox thread not found', HttpStatus.NOT_FOUND);
       const msg = await tx.hotelInboxMessage.create({
         data: {
           id: uuidv7(),
@@ -639,6 +713,8 @@ export class HotelExtranetService {
 
   async updateMaintenanceTicket(businessId: string, id: string, dto: UpdateMaintenanceTicketDto) {
     return this.db.forTenant(businessId, async (tx) => {
+      const ticket = await tx.hotelRoomMaintenanceTicket.findFirst({ where: { id, property: { businessId } }, select: { id: true } });
+      if (!ticket) throw new DomainException(ErrorCode.RESOURCE_NOT_FOUND, 'Maintenance ticket not found', HttpStatus.NOT_FOUND);
       const data: any = {};
       if (dto.status !== undefined) {
         data.status = dto.status;

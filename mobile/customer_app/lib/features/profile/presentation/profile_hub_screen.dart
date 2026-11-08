@@ -40,7 +40,9 @@ final class _ProfileHubScreenState extends ConsumerState<ProfileHubScreen> {
           FilledButton(
             onPressed: () async {
               Navigator.of(dialogCtx).pop();
-              await ref.read(sessionControllerProvider.notifier).logout();
+              try {
+                await ref.read(sessionControllerProvider.notifier).logout();
+              } catch (_) {}
               if (mounted) {
                 ScaffoldMessenger.of(context).showSnackBar(
                   const SnackBar(
@@ -65,6 +67,21 @@ final class _ProfileHubScreenState extends ConsumerState<ProfileHubScreen> {
   // ── Top Profile Card ──────────────────────────────────────────────────────
 
   Widget _buildProfileCard() {
+    dynamic sessionUser;
+    try {
+      sessionUser = ref.watch(sessionControllerProvider).value?.user;
+    } catch (_) {}
+    final userName = sessionUser?.name != null && (sessionUser.name as String).isNotEmpty
+        ? (sessionUser.name as String)
+        : 'Rajesh Mohanty';
+    final userPhone = sessionUser?.phone != null && (sessionUser.phone as String).isNotEmpty
+        ? (sessionUser.phone as String)
+        : '+91 98765 43210';
+    final initialParts = userName.trim().split(' ');
+    final initial = initialParts.length >= 2
+        ? '${initialParts[0][0]}${initialParts[1][0]}'.toUpperCase()
+        : userName.substring(0, userName.length >= 2 ? 2 : 1).toUpperCase();
+
     return Container(
       decoration: BoxDecoration(
         color: AppColors.surfaceContainerLowest,
@@ -119,7 +136,7 @@ final class _ProfileHubScreenState extends ConsumerState<ProfileHubScreen> {
                             category: ImageCategory.logo,
                             placeholder: (_) => Center(
                               child: Text(
-                                'RM',
+                                initial,
                                 style: AppTypography.headlineSmall.copyWith(
                                   color: AppColors.primary,
                                   fontWeight: FontWeight.bold,
@@ -128,7 +145,7 @@ final class _ProfileHubScreenState extends ConsumerState<ProfileHubScreen> {
                             ),
                             errorWidget: (_) => Center(
                               child: Text(
-                                'RM',
+                                initial,
                                 style: AppTypography.headlineSmall.copyWith(
                                   color: AppColors.primary,
                                   fontWeight: FontWeight.bold,
@@ -167,7 +184,7 @@ final class _ProfileHubScreenState extends ConsumerState<ProfileHubScreen> {
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
                           Text(
-                            'Rajesh Mohanty',
+                            userName,
                             style: AppTypography.headlineSmall.copyWith(
                               fontWeight: FontWeight.bold,
                             ),
@@ -176,7 +193,7 @@ final class _ProfileHubScreenState extends ConsumerState<ProfileHubScreen> {
                           ),
                           const SizedBox(height: 2),
                           Text(
-                            '+91 98765 43210',
+                            userPhone,
                             style: AppTypography.bodySmall.copyWith(
                               color: AppColors.onSurfaceVariant,
                             ),
@@ -570,6 +587,13 @@ final class _ProfileHubScreenState extends ConsumerState<ProfileHubScreen> {
         elevation: 0,
         surfaceTintColor: Colors.transparent,
         automaticallyImplyLeading: false,
+        leading: Navigator.of(context).canPop()
+            ? IconButton(
+                icon: const Icon(Icons.arrow_back_rounded),
+                color: AppColors.onSurfaceVariant,
+                onPressed: () => context.pop(),
+              )
+            : null,
         title: Text(
           'Profile Hub',
           style: AppTypography.headlineMedium.copyWith(fontWeight: FontWeight.bold),

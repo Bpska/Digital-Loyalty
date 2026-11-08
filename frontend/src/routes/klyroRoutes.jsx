@@ -1,3 +1,5 @@
+import { DiningBusinessPage } from '@/modules/discovery/pages/DiningDirectoryPage';
+import DiningDirectoryPage from '@/modules/discovery/pages/DiningDirectoryPage';
 import React from 'react';
 import { Route, Navigate, Outlet } from 'react-router-dom';
 import { ErrorBoundary } from '@/core/errors/ErrorBoundary';
@@ -112,6 +114,8 @@ export function getKlyroRoutes() {
           {getMarketingRoutes()}
           {/* Lane Map (GMB-style business discovery) */}
           <Route path="/lane-map" element={<LaneMapPage />} />
+          <Route path="/lane-view" element={<DiningDirectoryPage view />} />
+          <Route path="/discovery/business/:businessId" element={<DiningBusinessPage />} />
           <Route path="/hotel/lane-map" element={<LaneMapPage />} />
           <Route path="/discovery/lane-map" element={<LaneMapPage />} />
 

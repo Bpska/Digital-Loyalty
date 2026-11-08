@@ -1,5 +1,7 @@
-<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+<manifest xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:tools="http://schemas.android.com/tools">
     <!-- Local development uses an HTTP NestJS server. Release builds still
          require HTTPS and do not inherit this cleartext exception. -->
-    <application android:usesCleartextTraffic="true"/>
+    <application android:usesCleartextTraffic="true"
+        tools:replace="android:usesCleartextTraffic"/>
 </manifest>

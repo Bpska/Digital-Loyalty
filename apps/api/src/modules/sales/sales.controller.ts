@@ -1,4 +1,4 @@
-import { Body, Controller, Get, Headers, Param, ParseUUIDPipe, Post } from '@nestjs/common';
+import { Body, Controller, Get, Headers, Param, ParseUUIDPipe, Post, Query } from '@nestjs/common';
 import { ApiBearerAuth, ApiHeader, ApiTags } from '@nestjs/swagger';
 import { CurrentPrincipal } from '../../common/auth/current-principal.decorator';
 import { RequirePermission } from '../../common/auth/require-permission.decorator';
@@ -12,6 +12,12 @@ import { SalesService } from './sales.service';
 @Controller('business/sales')
 export class SalesController {
   constructor(private readonly service: SalesService) {}
+
+  @Get('customer-loyalty')
+  @RequirePermission('billing:read')
+  customerLoyalty(@CurrentPrincipal() p: AuthPrincipal, @Query('phone') phone: string) {
+    return this.service.getCustomerLoyalty(p.businessId!, phone);
+  }
 
   @Get()
   @RequirePermission('billing:read')

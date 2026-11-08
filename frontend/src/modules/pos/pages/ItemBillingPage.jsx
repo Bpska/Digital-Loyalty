@@ -1,3 +1,4 @@
+import { tenantStorageKey } from '@/shared/api/tenantStorage';
 import React, { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useMockSessionStore } from '@/shared/store/mockSessionStore';
@@ -188,11 +189,11 @@ export default function ItemBillingPage() {
     };
 
     // Store in localStorage for Subsection 3: "Bill"
-    localStorage.setItem('heylane_pending_bill', JSON.stringify(pendingBillPayload));
+    localStorage.setItem(tenantStorageKey('heylane_pending_bill'), JSON.stringify(pendingBillPayload));
 
     // Also update kanban if needed
     try {
-      const liveOrders = JSON.parse(localStorage.getItem('heylane_live_orders') || '[]');
+      const liveOrders = JSON.parse(localStorage.getItem(tenantStorageKey('heylane_live_orders')) || '[]');
       const newLiveOrder = {
         id: orderRef,
         kotId: pendingBillPayload.kotId,
@@ -204,7 +205,7 @@ export default function ItemBillingPage() {
         elapsed: 1,
         status: 'NEW'
       };
-      localStorage.setItem('heylane_live_orders', JSON.stringify([newLiveOrder, ...liveOrders]));
+      localStorage.setItem(tenantStorageKey('heylane_live_orders'), JSON.stringify([newLiveOrder, ...liveOrders]));
     } catch {}
 
     // Navigate seamlessly to Subsection: "Bill"

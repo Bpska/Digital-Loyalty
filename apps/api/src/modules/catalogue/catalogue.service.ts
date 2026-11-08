@@ -1,3 +1,4 @@
+import type { CategoryDto } from './dto/category.dto';
 import { HttpStatus, Injectable } from '@nestjs/common';
 import { ItemKind, Prisma, StockMovementType } from '@prisma/client';
 import { randomUUID } from 'node:crypto';
@@ -14,12 +15,12 @@ import type { UpdateItemDto } from './dto/update-item.dto';
 export class CatalogueService {
   constructor(private readonly tenantDb: TenantPrismaService) {}
 
-  list(businessId: string, search?: string, kind?: ItemKind, categoryId?: string, isActive = true) {
+  list(businessId: string, search?: string, kind?: ItemKind, categoryId?: string, isActive: boolean | 'all' = true) {
     return this.tenantDb.forTenant(businessId, async (tx) => {
       const items = await tx.item.findMany({
         where: {
           businessId,
-          isActive,
+          ...(isActive === 'all' ? {} : { isActive }),
           ...(kind ? { kind } : {}),
           ...(categoryId ? { categoryId } : {}),
           ...(search ? {
@@ -45,6 +46,7 @@ export class CatalogueService {
           sellsByWeight: true,
           isActive: true,
           categoryId: true,
+          kitchenStationId: true,
           category: { select: { id: true, name: true } },
           baseUnit: { select: { id: true, code: true, name: true, decimalPlaces: true } },
           taxRate: { select: { id: true, name: true, rate: true, cess: true, isExempt: true } },
@@ -54,7 +56,8 @@ export class CatalogueService {
               name: true,
               sku: true,
               barcode: true,
-              prices: { where: { validTo: null }, select: { id: true, price: true, unitId: true, branchId: true, channel: true }, take: 5 },
+              attributes: true,
+              prices: { where: { validTo: null, validFrom: { lte: new Date() }, priceList: { isActive: true } }, orderBy: [{ validFrom: 'desc' }, { id: 'asc' }], select: { id: true, price: true, unitId: true, branchId: true, channel: true }, take: 5 },
               balances: { select: { id: true, locationId: true, onHand: true, reserved: true, batchId: true, batch: { select: { batchNo: true, expiryDate: true, mrp: true } } } },
             },
           },
@@ -80,10 +83,10 @@ export class CatalogueService {
     });
   }
 
-  listCategories(businessId: string) {
+  listCategories(businessId: string, includeInactive = false) {
     return this.tenantDb.forTenant(businessId, async (tx) => {
       return tx.itemCategory.findMany({
-        where: { businessId, isActive: true },
+        where: { businessId, ...(includeInactive ? {} : { isActive: true }) },
         include: {
           _count: { select: { items: true } },
         },
@@ -93,10 +96,11 @@ export class CatalogueService {
     });
   }
 
-  createCategory(businessId: string, name: string, parentId?: string) {
+  createCategory(businessId: string, name: string, parentId?: string, extra?: CategoryDto) {
     return this.tenantDb.forTenant(businessId, async (tx) => {
+      if (parentId && !await tx.itemCategory.findFirst({ where: { id: parentId, businessId, isActive: true } })) throw new DomainException(ErrorCode.RESOURCE_NOT_FOUND, 'Parent category not found', HttpStatus.NOT_FOUND);
       const existing = await tx.itemCategory.findFirst({
-        where: { businessId, name: name.trim(), isActive: true },
+        where: { businessId, name: name.trim(), parentId: parentId ?? null },
       });
       if (existing) {
         return existing;
@@ -107,27 +111,37 @@ export class CatalogueService {
           businessId,
           name: name.trim(),
           parentId: parentId || null,
-          isActive: true,
+          isActive: extra?.isActive ?? true,
+          details: extra?.details ? extra.details as Prisma.InputJsonObject : {},
         },
       });
     });
   }
 
-  updateCategory(businessId: string, id: string, name: string, parentId?: string | null) {
+  updateCategory(businessId: string, id: string, name: string, parentId?: string | null, extra?: CategoryDto) {
     const trimmedName = name?.trim();
     if (!trimmedName) {
       throw new DomainException(ErrorCode.VALIDATION_FAILED, 'Category name is required', HttpStatus.BAD_REQUEST);
     }
-    return this.tenantDb.forTenant(businessId, (tx) =>
-      tx.itemCategory.update({
-        where: { id, businessId },
-        data: { name: trimmedName, ...(parentId === undefined ? {} : { parentId }) },
-      }),
-    );
+    return this.tenantDb.forTenant(businessId, async tx => {
+      if (!await tx.itemCategory.findFirst({ where: { id, businessId } })) throw new DomainException(ErrorCode.RESOURCE_NOT_FOUND, 'Category not found', HttpStatus.NOT_FOUND);
+      let ancestor = parentId;
+      const visited = new Set([id]);
+      while (ancestor) {
+        if (visited.has(ancestor)) throw new DomainException(ErrorCode.VALIDATION_FAILED, 'Category hierarchy cannot contain a cycle', HttpStatus.CONFLICT);
+        visited.add(ancestor);
+        const parent = await tx.itemCategory.findFirst({ where: { id: ancestor, businessId, isActive: true } });
+        if (!parent) throw new DomainException(ErrorCode.RESOURCE_NOT_FOUND, 'Parent category not found', HttpStatus.NOT_FOUND);
+        ancestor = parent.parentId;
+      }
+      return tx.itemCategory.update({ where: { id, businessId }, data: { name: trimmedName, ...(parentId === undefined ? {} : { parentId }),
+        ...(extra?.isActive === undefined ? {} : { isActive: extra.isActive }), ...(extra?.details === undefined ? {} : { details: extra.details as Prisma.InputJsonObject }) } });
+    });
   }
 
   deleteCategory(businessId: string, id: string) {
     return this.tenantDb.forTenant(businessId, async (tx) => {
+      if (!await tx.itemCategory.findFirst({ where: { id, businessId } })) throw new DomainException(ErrorCode.RESOURCE_NOT_FOUND, 'Category not found', HttpStatus.NOT_FOUND);
       return tx.itemCategory.update({
         where: { id, businessId },
         data: { isActive: false },
@@ -144,6 +158,7 @@ export class CatalogueService {
         if (!tax) throw new DomainException(ErrorCode.RESOURCE_NOT_FOUND, 'Tax rate not found', HttpStatus.NOT_FOUND);
       }
 
+      await this.validateItemReferences(tx, businessId, dto);
       const id = randomUUID();
       const variantId = randomUUID();
       const sku = (dto.sku?.trim() || `SKU-${variantId.slice(0, 8)}`).toUpperCase();
@@ -178,6 +193,7 @@ export class CatalogueService {
           sellsByWeight: dto.sellsByWeight ?? false,
           isVeg: dto.isVeg ?? null,
           kitchenStationId: dto.kitchenStationId ?? null,
+          isActive: dto.isActive ?? true,
           requiresPrescription: dto.requiresPrescription ?? false,
           drugSchedule: dto.drugSchedule?.trim() ?? null,
           tracksBatches: dto.tracksBatches ?? false,
@@ -187,6 +203,7 @@ export class CatalogueService {
               id: variantId,
               businessId,
               name: 'Default',
+              attributes: dto.menuDetails ? { menu: dto.menuDetails as Prisma.InputJsonObject } : {},
               sku,
               barcode: dto.barcode?.trim() || null,
             },
@@ -291,6 +308,7 @@ export class CatalogueService {
       const item = await tx.item.findFirst({ where: { id: itemId, businessId }, include: { variants: true } });
       if (!item) throw new DomainException(ErrorCode.RESOURCE_NOT_FOUND, 'Item not found', HttpStatus.NOT_FOUND);
 
+      await this.validateItemReferences(tx, businessId, dto);
       const variant = item.variants[0];
       if (dto.sku && variant && dto.sku.toUpperCase() !== variant.sku) {
         const existing = await tx.itemVariant.findUnique({ where: { businessId_sku: { businessId, sku: dto.sku.toUpperCase() } } });
@@ -320,8 +338,9 @@ export class CatalogueService {
         include: { variants: true, baseUnit: true, taxRate: true, category: true },
       });
 
-      if (variant && (dto.sku || dto.barcode !== undefined)) {
+      if (variant && (dto.sku || dto.barcode !== undefined || dto.menuDetails !== undefined)) {
         const variantUpdate: Prisma.ItemVariantUncheckedUpdateInput = {};
+        if (dto.menuDetails !== undefined) variantUpdate.attributes = { ...(variant.attributes as Prisma.InputJsonObject), menu: dto.menuDetails as Prisma.InputJsonObject };
         if (dto.sku) variantUpdate.sku = dto.sku.trim().toUpperCase();
         if (dto.barcode !== undefined) variantUpdate.barcode = dto.barcode ? dto.barcode.trim() : null;
 
@@ -332,7 +351,8 @@ export class CatalogueService {
       }
 
 
-      if (dto.sellingPrice && variant) {
+      if (dto.sellingPrice !== undefined && variant) {
+        await tx.priceListItem.updateMany({ where: { businessId, variantId: variant.id, branchId: null, channel: null, validTo: null }, data: { validTo: new Date() } });
         let defaultPriceList = await tx.priceList.findFirst({ where: { businessId, isDefault: true } });
         if (!defaultPriceList) {
           defaultPriceList = await tx.priceList.create({
@@ -354,6 +374,13 @@ export class CatalogueService {
 
       return updated;
     });
+  }
+
+  private async validateItemReferences(tx: Prisma.TransactionClient, businessId: string, dto: { categoryId?: string; kitchenStationId?: string; baseUnitId?: string; taxRateId?: string }) {
+    if (dto.categoryId && !await tx.itemCategory.findFirst({ where: { id: dto.categoryId, businessId, isActive: true } })) throw new DomainException(ErrorCode.RESOURCE_NOT_FOUND, 'Category not found', HttpStatus.NOT_FOUND);
+    if (dto.kitchenStationId && !await tx.kitchenStation.findFirst({ where: { id: dto.kitchenStationId, businessId, isActive: true } })) throw new DomainException(ErrorCode.RESOURCE_NOT_FOUND, 'Kitchen station not found', HttpStatus.NOT_FOUND);
+    if (dto.baseUnitId && !await tx.unit.findFirst({ where: { id: dto.baseUnitId, businessId } })) throw new DomainException(ErrorCode.RESOURCE_NOT_FOUND, 'Unit not found', HttpStatus.NOT_FOUND);
+    if (dto.taxRateId && !await tx.taxRate.findFirst({ where: { id: dto.taxRateId, OR: [{ businessId }, { businessId: null }] } })) throw new DomainException(ErrorCode.RESOURCE_NOT_FOUND, 'Tax rate not found', HttpStatus.NOT_FOUND);
   }
 
   archive(businessId: string, itemId: string) {

@@ -4,6 +4,7 @@ import Loader from '@/shared/components/Loader';
 import { ErrorBoundary } from '@/core/errors/ErrorBoundary';
 import { LandingGuard } from './app/routes/guards/LandingGuard';
 import { getKlyroRoutes } from './routes/klyroRoutes.jsx';
+import { useAuthStore } from '@/shared/store/authStore';
 
 // ── Layouts ────────────────────────────────────────────────────────
 import RootLayout from './pages/layout.js';
@@ -64,6 +65,11 @@ function PageLoader() {
 }
 
 export default function App() {
+  const fetchCurrentUser = useAuthStore((state) => state.fetchCurrentUser);
+
+  React.useEffect(() => {
+    fetchCurrentUser?.();
+  }, [fetchCurrentUser]);
   return (
     <ErrorBoundary isRoot>
       <BrowserRouter future={{ v7_startTransition: true, v7_relativeSplatPath: true }}>

@@ -152,6 +152,42 @@ export default function CounterBillingPage() {
   const [customerPhone, setCustomerPhone] = useState('');
   const [customerInfo, setCustomerInfo] = useState(WALK_IN);
   const [pointsRedeemed, setPointsRedeemed] = useState(0);
+  const [isLookingUpCustomer, setIsLookingUpCustomer] = useState(false);
+
+  const lookupCustomerLoyalty = async (phone) => {
+    const cleaned = (phone || '').trim().replace(/\D/g, '');
+    if (!cleaned || cleaned.length < 10) {
+      setCustomerInfo(WALK_IN);
+      return;
+    }
+    setIsLookingUpCustomer(true);
+    try {
+      const res = await posApi.getCustomerLoyalty(cleaned);
+      const data = res?.data?.data || res?.data || res;
+      if (data && (data.name || data.points !== undefined)) {
+        setCustomerInfo(data);
+      } else {
+        setCustomerInfo({
+          ...WALK_IN,
+          name: `Guest (${cleaned.slice(-4)})`,
+          points: 0,
+          tier: 'New Guest',
+          timesVisited: 0,
+        });
+      }
+    } catch (err) {
+      console.warn('Customer loyalty lookup failed:', err);
+      setCustomerInfo({
+        ...WALK_IN,
+        name: `Guest (${cleaned.slice(-4)})`,
+        points: 0,
+        tier: 'New Guest',
+        timesVisited: 0,
+      });
+    } finally {
+      setIsLookingUpCustomer(false);
+    }
+  };
   const [gstRate, setGstRate] = useState(() => {
     try {
       const saved = localStorage.getItem('heylane_pos_default_gst');
@@ -689,27 +725,94 @@ export default function CounterBillingPage() {
             </div>
 
             {/* Customer loyalty strip */}
-            <div className="flex items-center gap-2.5 bg-white p-2.5 rounded-xl border border-slate-200 shadow-2xs">
-              <div className="w-7 h-7 rounded-lg bg-teal-50 border border-teal-200 text-teal-700 flex items-center justify-center shrink-0">
-                <User className="w-4 h-4" />
-              </div>
-              <div className="flex-1 min-w-0">
-                <div className="flex items-center justify-between text-xs">
-                  <span className="font-bold text-slate-900 truncate">{customerInfo.name}</span>
-                  <span className="text-[10px] text-amber-800 font-bold bg-amber-50 px-2 py-0.5 rounded-md border border-amber-200">
-                    {customerInfo.tier ? `${customerInfo.tier} • ` : ''}{customerInfo.points} Pts
-                  </span>
+            <div className="bg-white p-2.5 rounded-xl border border-slate-200 shadow-2xs space-y-2">
+              <div className="flex items-center gap-2">
+                <div className="relative flex-1">
+                  <Phone className="w-3.5 h-3.5 text-slate-400 absolute left-2.5 top-1/2 -translate-y-1/2" />
+                  <input
+                    type="tel"
+                    placeholder="Customer Mobile (10 digits)..."
+                    value={customerPhone}
+                    onChange={(e) => {
+                      const val = e.target.value.replace(/\D/g, '').slice(0, 10);
+                      setCustomerPhone(val);
+                      if (val.length === 10) {
+                        lookupCustomerLoyalty(val);
+                      } else if (val.length === 0) {
+                        setCustomerInfo(WALK_IN);
+                        setPointsRedeemed(0);
+                      }
+                    }}
+                    onKeyDown={(e) => {
+                      if (e.key === 'Enter' && customerPhone.length >= 10) {
+                        lookupCustomerLoyalty(customerPhone);
+                      }
+                    }}
+                    className="w-full pl-8 pr-7 py-1 text-xs border border-slate-200 rounded-lg focus:outline-none focus:ring-1 focus:ring-teal-500 font-mono"
+                  />
+                  {customerPhone && (
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setCustomerPhone('');
+                        setCustomerInfo(WALK_IN);
+                        setPointsRedeemed(0);
+                      }}
+                      className="absolute right-2 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600"
+                    >
+                      <X className="w-3 h-3" />
+                    </button>
+                  )}
                 </div>
-                <div className="text-[10px] text-slate-500 font-mono mt-0.5">{customerPhone ? `+91 ${customerPhone}` : 'No customer attached'}</div>
-              </div>
-              {customerInfo.points > 0 && pointsRedeemed === 0 && (
                 <button
-                  onClick={() => setPointsRedeemed(Math.min(customerInfo.points, 50))}
-                  className="px-2.5 py-1 rounded-lg bg-amber-100 hover:bg-amber-200 text-amber-900 text-[10px] font-bold border border-amber-300 transition-colors shadow-2xs"
+                  type="button"
+                  onClick={() => lookupCustomerLoyalty(customerPhone)}
+                  disabled={isLookingUpCustomer || customerPhone.length < 10}
+                  className="px-2.5 py-1 text-xs font-semibold bg-teal-600 hover:bg-teal-700 disabled:bg-slate-200 text-white disabled:text-slate-400 rounded-lg transition-colors flex items-center gap-1 shrink-0"
                 >
-                  Redeem 50
+                  {isLookingUpCustomer ? <Loader2 className="w-3 h-3 animate-spin" /> : <Search className="w-3 h-3" />}
+                  <span>Find</span>
                 </button>
-              )}
+              </div>
+
+              {/* Customer summary card */}
+              <div className="flex items-center gap-2.5 pt-1 border-t border-slate-100">
+                <div className="w-7 h-7 rounded-lg bg-teal-50 border border-teal-200 text-teal-700 flex items-center justify-center shrink-0">
+                  <User className="w-4 h-4" />
+                </div>
+                <div className="flex-1 min-w-0">
+                  <div className="flex items-center justify-between text-xs">
+                    <span className="font-bold text-slate-900 truncate">{customerInfo.name}</span>
+                    <div className="flex items-center gap-1">
+                      <span className="text-[10px] text-teal-800 font-bold bg-teal-50 px-1.5 py-0.5 rounded-md border border-teal-200">
+                        {customerInfo.timesVisited !== undefined ? `${customerInfo.timesVisited} visits` : '1st visit'}
+                      </span>
+                      <span className="text-[10px] text-amber-800 font-bold bg-amber-50 px-1.5 py-0.5 rounded-md border border-amber-200">
+                        {customerInfo.tier ? `${customerInfo.tier} • ` : ''}{customerInfo.points || 0} Pts
+                      </span>
+                    </div>
+                  </div>
+                  <div className="text-[10px] text-slate-500 font-mono mt-0.5">
+                    {customerPhone ? `+91 ${customerPhone}` : 'Walk-in guest (Enter phone to link loyalty)'}
+                  </div>
+                </div>
+                {customerInfo.points > 0 && pointsRedeemed === 0 && (
+                  <button
+                    onClick={() => setPointsRedeemed(Math.min(customerInfo.points, 50))}
+                    className="px-2.5 py-1 rounded-lg bg-amber-100 hover:bg-amber-200 text-amber-900 text-[10px] font-bold border border-amber-300 transition-colors shadow-2xs shrink-0"
+                  >
+                    Redeem 50
+                  </button>
+                )}
+                {pointsRedeemed > 0 && (
+                  <button
+                    onClick={() => setPointsRedeemed(0)}
+                    className="px-2 py-1 rounded-lg bg-red-50 hover:bg-red-100 text-red-700 text-[10px] font-bold border border-red-200 transition-colors shadow-2xs shrink-0"
+                  >
+                    Cancel ({pointsRedeemed} pts)
+                  </button>
+                )}
+              </div>
             </div>
           </div>
 
