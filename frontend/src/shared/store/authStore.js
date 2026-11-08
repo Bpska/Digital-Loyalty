@@ -170,7 +170,6 @@ export const useAuthStore = create((set, get) => {
           }
         } catch (_) {}
       }
-      }
       try {
         const response = await api.get("/auth/me");
         const userData = response.user || response.data?.user || response.data || response;
