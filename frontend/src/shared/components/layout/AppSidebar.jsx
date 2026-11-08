@@ -55,7 +55,11 @@ export default function AppSidebar({
 
   // Determine active business category (CAFE, RESTAURANT, HOTEL, PHARMACY, KIRANA)
   const isHotelPath = pathname.startsWith('/hotel') || pathname.startsWith('/reports/hotel');
+  const isKiranaPath = pathname.startsWith('/kirana');
+  const isSalonPath = pathname.startsWith('/salon');
   const activeCategory = (
+    (isSalonPath ? 'SALON' : null) ||
+    (isKiranaPath ? 'KIRANA' : null) ||
     (isHotelPath ? 'HOTEL' : null) ||
     user?.businessCategory ||
     user?.business?.category ||

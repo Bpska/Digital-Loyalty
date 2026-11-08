@@ -27,6 +27,7 @@ import {
 import { KeyHint } from '@/shared/components/ui/KeyHint';
 import { marketingHomeUrl } from '@/config/siteUrls';
 import { getCategoryLandingRoute, getStaffPrimaryRoute } from '@/config/sidebarConfig';
+import { setAuthAccessToken } from '@/core/api/httpClient';
 
 const DEFAULT_STAFF_PANELS = [
   {
@@ -393,6 +394,10 @@ export default function LoginPage() {
             cat = 'CUSTOM';
             ownerName = 'Custom Store Owner';
             storeName = 'Custom Business Panel';
+          } else if (lower.includes('salon') || lower.includes('spa') || lower.includes('parlour') || lower.includes('beauty')) {
+            cat = 'SALON';
+            ownerName = 'Salon Business Owner';
+            storeName = 'Luxe Salon & Spa Panel';
           } else {
             cat = 'CAFE';
             ownerName = 'Vikramaditya Mohapatra (Café Owner)';
@@ -418,7 +423,8 @@ export default function LoginPage() {
           localStorage.setItem('user', JSON.stringify(authUser));
           localStorage.setItem('accessToken', 'mock-owner-token');
           localStorage.setItem('klyro_business_category', cat);
-          useAuthStore.setState({ user: authUser, accessToken: 'mock-owner-token' });
+          setAuthAccessToken('mock-owner-token');
+          useAuthStore.setState({ user: authUser, accessToken: 'mock-owner-token', initialized: true });
         }
 
         const activeCat = (
@@ -502,7 +508,8 @@ export default function LoginPage() {
           localStorage.setItem('user', JSON.stringify(authUser));
           localStorage.setItem('accessToken', 'mock-owner-token');
           localStorage.setItem('klyro_business_category', cat);
-          useAuthStore.setState({ user: authUser, accessToken: 'mock-owner-token' });
+          setAuthAccessToken('mock-owner-token');
+          useAuthStore.setState({ user: authUser, accessToken: 'mock-owner-token', initialized: true });
         }
 
         const activeCat = (
@@ -920,6 +927,16 @@ export default function LoginPage() {
                       >
                         <span>💊 Pharmacy</span>
                       </button>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setEmail('salon@heylane.com');
+                          setPassword('salon123');
+                        }}
+                        className="col-span-2 p-2 rounded-xl border border-pink-200 bg-pink-50/60 hover:bg-pink-100 text-pink-900 font-bold flex items-center justify-center gap-1.5 transition-all"
+                      >
+                        <span>✨ Salon & Spa Owner</span>
+                      </button>
                     </div>
                   </div>
                 </form>
@@ -949,7 +966,7 @@ export default function LoginPage() {
                 <div className="p-3.5 sm:p-4 rounded-2xl bg-orange-50/80 border-2 border-orange-200 hover:border-orange-300 flex items-center justify-between gap-3 text-xs transition-all shadow-xs">
                   <div className="flex items-center gap-3 min-w-0">
                     <span className="text-xl shrink-0">
-                      {pendingOwnerData?.businessCategory === 'HOTEL' ? '🏨' : pendingOwnerData?.businessCategory === 'RESTAURANT' ? '🍽️' : pendingOwnerData?.businessCategory === 'PHARMACY' ? '💊' : pendingOwnerData?.businessCategory === 'KIRANA' ? '🛍️' : '☕'}
+                      {pendingOwnerData?.businessCategory === 'HOTEL' ? '🏨' : pendingOwnerData?.businessCategory === 'RESTAURANT' ? '🍽️' : pendingOwnerData?.businessCategory === 'PHARMACY' ? '💊' : pendingOwnerData?.businessCategory === 'KIRANA' ? '🛍️' : pendingOwnerData?.businessCategory === 'SALON' ? '✨' : '☕'}
                     </span>
                     <div className="text-left truncate">
                       <p className="font-bold text-slate-900 text-xs sm:text-sm truncate">

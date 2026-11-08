@@ -114,7 +114,8 @@ export default function DevToolbar() {
                 { id: 'CAFE', label: '☕ Café (5 Sections)', color: 'text-amber-300' },
                 { id: 'RESTAURANT', label: '🍽️ Restaurant & F&B', color: 'text-rose-300' },
                 { id: 'PHARMACY', label: '💊 Pharmacy & Rx', color: 'text-emerald-300' },
-                { id: 'KIRANA', label: '🛒 Kirana / Retail', color: 'text-blue-300' }
+                { id: 'KIRANA', label: '🛒 Kirana / Retail', color: 'text-blue-300' },
+                { id: 'SALON', label: '✂️ Salon & Spa', color: 'text-pink-300' }
               ].map((panel) => {
                 const isSelected = activeVertical === panel.id;
                 return (

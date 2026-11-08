@@ -296,10 +296,55 @@ export default function CustomerDashboard() {
     };
   });
 
+  // Default Salon Places if none returned by backend yet
+  const DEFAULT_SALON_PLACES = [
+    {
+      id: "salon-1",
+      businessId: "biz-salon-1",
+      name: "Luxe Salon & Spa Studio",
+      category: "Hair Care, Spa & Grooming",
+      filterLabel: "Salons",
+      rating: "4.9",
+      distance: "0.8 km",
+      isOpen: true,
+      bookingUrl: "/salon/book?salonId=salon-1&salonName=Luxe%20Salon%20%26%20Spa%20Studio",
+      image: "https://images.unsplash.com/photo-1560066984-138dadb4c035?w=500&auto=format&fit=crop&q=80"
+    },
+    {
+      id: "salon-2",
+      businessId: "biz-salon-2",
+      name: "Glamour Hair & Beauty Lounge",
+      category: "Bridal, Facials & Styling",
+      filterLabel: "Salons",
+      rating: "4.8",
+      distance: "1.4 km",
+      isOpen: true,
+      bookingUrl: "/salon/book?salonId=salon-2&salonName=Glamour%20Hair%20%26%20Beauty%20Lounge",
+      image: "https://images.unsplash.com/photo-1522337360788-8b13dee7a37e?w=500&auto=format&fit=crop&q=80"
+    },
+    {
+      id: "salon-3",
+      businessId: "biz-salon-3",
+      name: "Radiance Skin & Hair Studio",
+      category: "Keratin, Anti-Tan & Pedicure",
+      filterLabel: "Salons",
+      rating: "4.7",
+      distance: "2.1 km",
+      isOpen: true,
+      bookingUrl: "/salon/book?salonId=salon-3&salonName=Radiance%20Skin%20%26%20Hair%20Studio",
+      image: "https://images.unsplash.com/photo-1595476108010-b4d1f102b1b1?w=500&auto=format&fit=crop&q=80"
+    }
+  ];
+
+  const allPlaces = [
+    ...mappedPlaces,
+    ...(mappedPlaces.some((p) => p.filterLabel === "Salons") ? [] : DEFAULT_SALON_PLACES)
+  ];
+
   // Filter nearby places — use normalized filterLabel for chip matching
   const filteredPlaces = (activeFilter === "All"
-    ? mappedPlaces
-    : mappedPlaces.filter(p => p.filterLabel === activeFilter)
+    ? allPlaces
+    : allPlaces.filter(p => p.filterLabel === activeFilter)
   ).filter(place =>
     place.name?.toLowerCase().includes(searchQuery.toLowerCase())
   );
@@ -702,30 +747,56 @@ export default function CustomerDashboard() {
 
         /* Places list */
         , React.createElement('div', { className: "space-y-5" }
-          , filteredPlaces.map((place) => React.createElement('div', { key: place.id, className: "relative bg-white rounded-3xl border border-slate-100 p-4 shadow-[0_8px_30px_rgb(0,0,0,0.03)] flex gap-4" }
-              , React.createElement('img', { src: place.image, alt: place.name, className: "w-20 h-20 rounded-2xl object-cover shrink-0 bg-slate-50" })
-              , React.createElement('div', { className: "flex-1 min-w-0 space-y-1.5" }
-                , React.createElement('div', { className: "flex justify-between items-start gap-2" }
-                  , React.createElement('h4', { className: "font-black text-sm text-[#0F172A] truncate" }, place.name)
-                  , React.createElement('span', { className: "text-[10px] bg-[#DCFCE7] text-[#16A34A] font-bold px-2 py-0.5 rounded-full shrink-0 flex items-center gap-0.5" }
-                    , `★ ${place.rating}`
+          , filteredPlaces.map((place) => {
+              const isSalon = place.filterLabel === "Salons" || (place.category && place.category.toLowerCase().includes("salon"));
+              return React.createElement('div', {
+                key: place.id,
+                onClick: () => {
+                  if (isSalon) {
+                    navigate(`/salon/book?salonId=${place.id}&salonName=${encodeURIComponent(place.name)}`);
+                  }
+                },
+                className: cn(
+                  "relative bg-white rounded-3xl border border-slate-100 p-4 shadow-[0_8px_30px_rgb(0,0,0,0.03)] flex gap-4 transition-all",
+                  isSalon && "cursor-pointer hover:border-rose-200 hover:shadow-md"
+                )
+              }
+                , React.createElement('img', { src: place.image, alt: place.name, className: "w-20 h-20 rounded-2xl object-cover shrink-0 bg-slate-50" })
+                , React.createElement('div', { className: "flex-1 min-w-0 space-y-1.5" }
+                  , React.createElement('div', { className: "flex justify-between items-start gap-2" }
+                    , React.createElement('h4', { className: "font-black text-sm text-[#0F172A] truncate" }, place.name)
+                    , React.createElement('span', { className: "text-[10px] bg-[#DCFCE7] text-[#16A34A] font-bold px-2 py-0.5 rounded-full shrink-0 flex items-center gap-0.5" }
+                      , `★ ${place.rating}`
+                    )
+                  )
+                  , React.createElement('p', { className: "text-[10px] text-[#64748B] font-medium" }, `${place.category} · ${place.distance}`)
+                  , React.createElement('p', { className: cn("text-[10px] font-bold", place.isOpen ? "text-[#16A34A]" : "text-red-500") }
+                    , place.isOpen ? "Open Now" : "Closed"
                   )
                 )
-                , React.createElement('p', { className: "text-[10px] text-[#64748B] font-medium" }, `${place.category} · ${place.distance}`)
-                , React.createElement('p', { className: cn("text-[10px] font-bold", place.isOpen ? "text-[#16A34A]" : "text-red-500") }
-                  , place.isOpen ? "Open Now" : "Closed"
-                )
-              )
-              , place.bookingUrl && React.createElement('a', {
-                  href: place.bookingUrl.startsWith("http") ? place.bookingUrl : `https://${place.bookingUrl}`,
-                  target: "_blank",
-                  rel: "noopener noreferrer",
-                  className: "absolute bottom-3 right-4 bg-[#F97316] text-white font-extrabold text-[9px] px-3 py-1.5 rounded-full shadow-sm hover:bg-[#EA580C] active:scale-95 transition-all flex items-center gap-1 min-h-[28px]"
-                }
-                  , "Book"
-                  , React.createElement(ExternalLink, { className: "h-2.5 w-2.5 shrink-0" })
-                )
-            ))
+                , isSalon
+                  ? React.createElement('button', {
+                      type: "button",
+                      onClick: (e) => {
+                        e.stopPropagation();
+                        navigate(`/salon/book?salonId=${place.id}&salonName=${encodeURIComponent(place.name)}`);
+                      },
+                      className: "absolute bottom-3 right-4 bg-gradient-to-r from-rose-500 to-pink-600 text-white font-extrabold text-[10px] px-3.5 py-1.5 rounded-full shadow-sm hover:from-rose-600 hover:to-pink-700 active:scale-95 transition-all flex items-center gap-1 min-h-[28px]"
+                    }
+                      , "Book Service"
+                      , React.createElement(ChevronRight, { className: "h-3 w-3 shrink-0" })
+                    )
+                  : place.bookingUrl && React.createElement('a', {
+                      href: place.bookingUrl.startsWith("http") ? place.bookingUrl : `https://${place.bookingUrl}`,
+                      target: "_blank",
+                      rel: "noopener noreferrer",
+                      className: "absolute bottom-3 right-4 bg-[#F97316] text-white font-extrabold text-[9px] px-3 py-1.5 rounded-full shadow-sm hover:bg-[#EA580C] active:scale-95 transition-all flex items-center gap-1 min-h-[28px]"
+                    }
+                      , "Book"
+                      , React.createElement(ExternalLink, { className: "h-2.5 w-2.5 shrink-0" })
+                    )
+              );
+            })
         )
       )
 
@@ -1002,6 +1073,19 @@ function BusinessDetailsModal({ card, unlockedRewards, setSelectedReward, onClos
               "Generate Review suggestions"
             )
           ),
+
+        // Salon Booking Link
+        (business.category && (business.category.toLowerCase().includes("salon") || business.category.toLowerCase().includes("spa") || business.category.toLowerCase().includes("beauty") || business.category.toLowerCase().includes("hair"))) && React.createElement(
+          "div", { className: "pt-1" },
+          React.createElement(Link, {
+            to: `/salon/book?salonId=${business.id}&salonName=${encodeURIComponent(business.name)}`,
+            onClick: onClose,
+            className: "w-full flex items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-rose-600 to-pink-600 text-white py-2.5 px-4 text-xs font-bold shadow-md hover:opacity-95 transition-opacity"
+          },
+            React.createElement(Scissors, { className: "h-4 w-4" }),
+            "Book Salon Appointment"
+          )
+        ),
 
         // Visit Website / Booking Link
         business.bookingUrl && React.createElement(

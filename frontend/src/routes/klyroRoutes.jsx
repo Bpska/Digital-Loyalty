@@ -18,6 +18,7 @@ import { getHotelRoutes } from '@/modules/hotel/routes';
 import { getKiranaRoutes } from '@/modules/kirana/routes';
 import { getPharmacyRoutes } from '@/modules/pharmacy/routes';
 import { getCustomRoutes } from '@/modules/custom/routes';
+import { getSalonRoutes } from '@/modules/salon/routes';
 import { getDashboardRoutes } from '@/modules/dashboard/routes';
 import { getInventoryRoutes } from '@/modules/inventory/routes';
 import { getCustomersRoutes } from '@/modules/customers/routes';
@@ -105,6 +106,7 @@ export function getKlyroRoutes() {
           {getKiranaRoutes()}
           {getPharmacyRoutes()}
           {getCustomRoutes()}
+          {getSalonRoutes()}
           {getHotelRoutes()}
           {getInventoryRoutes()}
           {getCustomersRoutes()}

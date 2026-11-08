@@ -39,7 +39,9 @@ export default function AppTopBar({ onOpenMobile, onOpenCommand, onOpenNotificat
   } = useMockSessionStore();
 
   const isHotelPath = pathname.startsWith('/hotel') || pathname.startsWith('/reports/hotel');
+  const isSalonPath = pathname.startsWith('/salon');
   const activeCategory = (
+    (isSalonPath ? 'SALON' : null) ||
     (isHotelPath ? 'HOTEL' : null) ||
     user?.businessCategory ||
     user?.business?.category ||

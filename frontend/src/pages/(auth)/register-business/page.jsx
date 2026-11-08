@@ -40,6 +40,7 @@ const CATEGORIES = [
   { id: "Kirana",     label: "Kirana",     Icon: ShoppingBag },
   { id: "Retail",     label: "Retail",     Icon: ShoppingBag },
   { id: "Pharmacy",   label: "Pharmacy",   Icon: Pill },
+  { id: "Salon",      label: "Salon & Spa", Icon: Sparkles },
   { id: "Custom",     label: "Costume",    Icon: Sliders },
 ];
 

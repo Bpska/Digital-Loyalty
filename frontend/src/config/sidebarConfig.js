@@ -41,10 +41,16 @@ import {
   Wrench,
   ShieldCheck,
   DollarSign,
+  IndianRupee,
+  Scissors,
   Image,
   Tag,
   Gift,
-  QrCode
+  QrCode,
+  Crown,
+  PackageMinus,
+  PackageCheck,
+  FileSpreadsheet
 } from 'lucide-react';
 
 // ── 1. CAFE BUSINESS PANEL (5 Exact Sections Requested) ──────────
@@ -1018,39 +1024,46 @@ export const KIRANA_SIDEBAR_GROUPS = [
     icon: Boxes,
     items: [
       {
-        id: 'inventory-items',
-        label: 'Product Catalogue & Barcodes',
-        path: '/inventory/items',
-        icon: Boxes,
-        permission: 'inventory:view'
-      },
-      {
-        id: 'inventory-add',
-        label: '+ Add Product / Item',
-        path: '/inventory/items/new',
-        icon: PlusCircle,
-        permission: 'inventory:manage'
-      },
-      {
         id: 'inventory-categories',
-        label: 'Product Categories',
-        path: '/inventory/categories',
+        label: 'Category',
+        path: '/kirana/categories',
         icon: Layers,
         permission: 'inventory:manage'
       },
       {
-        id: 'inventory-stock',
-        label: 'Stock Balances & Reorders',
-        path: '/inventory/stock',
+        id: 'inventory-add-item',
+        label: 'Add Item',
+        path: '/kirana/items/new',
+        icon: PlusCircle,
+        permission: 'inventory:manage'
+      },
+      {
+        id: 'inventory-all-products',
+        label: 'All Products',
+        path: '/kirana/products',
         icon: Boxes,
+        permission: 'inventory:manage'
+      },
+      {
+        id: 'inventory-stock-out',
+        label: 'Stock Out',
+        path: '/kirana/stock-out',
+        icon: PackageMinus,
+        permission: 'inventory:manage'
+      },
+      {
+        id: 'inventory-available-stock',
+        label: 'Available Stock',
+        path: '/kirana/available-stock',
+        icon: PackageCheck,
         permission: 'inventory:view'
       },
       {
-        id: 'inventory-adjust',
-        label: 'Stock Adjustments & Expiry',
-        path: '/inventory/stock/adjust',
-        icon: Sliders,
-        permission: 'inventory:manage'
+        id: 'inventory-low-stock',
+        label: 'Low Stock Alerts',
+        path: '/kirana/low-stock',
+        icon: AlertTriangle,
+        permission: 'inventory:view'
       }
     ]
   },
@@ -1061,65 +1074,30 @@ export const KIRANA_SIDEBAR_GROUPS = [
     items: [
       {
         id: 'inventory-suppliers',
-        label: 'FMCG Distributors & Suppliers',
-        path: '/inventory/suppliers',
+        label: 'All Suppliers',
+        path: '/kirana/suppliers',
         icon: Truck,
         permission: 'inventory:manage'
       },
       {
-        id: 'inventory-purchases',
-        label: 'Purchase Orders (PO)',
-        path: '/inventory/purchases',
-        icon: FileText,
+        id: 'suppliers-add',
+        label: 'Add New Supplier',
+        path: '/kirana/suppliers/new',
+        icon: PlusCircle,
         permission: 'inventory:manage'
       },
       {
-        id: 'inventory-grn',
-        label: 'Goods Receipt (GRN)',
-        path: '/inventory/grn',
-        icon: Boxes,
+        id: 'suppliers-purchases',
+        label: 'Purchase Records',
+        path: '/kirana/purchases',
+        icon: FileSpreadsheet,
         permission: 'inventory:manage'
-      }
-    ]
-  },
-  {
-    id: 'reports',
-    title: '5. Expenses and Reports',
-    icon: BarChart3,
-    items: [
-      {
-        id: 'reports-sales',
-        label: 'Daily Sales Report',
-        path: '/reports/sales',
-        icon: TrendingUp,
-        permission: 'reports:view'
-      },
-      {
-        id: 'reports-hub',
-        label: 'Reports & Analytics Hub',
-        path: '/reports',
-        icon: BarChart3,
-        permission: 'reports:view'
-      },
-      {
-        id: 'settings-audit',
-        label: 'Store Expenses & Shift Audit',
-        path: '/settings/audit',
-        icon: FileText,
-        permission: 'settings:audit'
-      },
-      {
-        id: 'billing-ledger',
-        label: 'GST Tax & Ledger',
-        path: '/billing/invoices',
-        icon: Receipt,
-        permission: 'billing:invoices'
       }
     ]
   },
   {
     id: 'loyalty',
-    title: '6. Loyalty',
+    title: '5. Loyalty',
     icon: Award,
     items: [
       {
@@ -1800,6 +1778,143 @@ export const getStoredCustomPanels = getStoredCustomFeatures;
 export const DEFAULT_CUSTOM_SECTIONS = DEFAULT_CUSTOM_FEATURE_IDS;
 export const getStoredCustomSections = getStoredCustomFeatures;
 
+// ── 10b. SALON & SPA BUSINESS PANEL ──────────────────────────────────
+export const SALON_SIDEBAR_GROUPS = [
+  {
+    id: 'salon-overview',
+    title: 'Salon Overview',
+    icon: Sparkles,
+    items: [
+      {
+        id: 'salon-dashboard',
+        label: 'Salon Dashboard',
+        path: '/salon/dashboard',
+        icon: LayoutDashboard,
+        permission: 'dashboard:view'
+      }
+    ]
+  },
+  {
+    id: 'salon-staff',
+    title: '1. Staff Management',
+    icon: Users,
+    items: [
+      {
+        id: 'salon-staff-add',
+        label: 'Add Staff',
+        path: '/salon/staff/new',
+        icon: UserPlus,
+        permission: 'dashboard:view'
+      },
+      {
+        id: 'salon-staff-all',
+        label: 'All Staff',
+        path: '/salon/staff',
+        icon: Users,
+        permission: 'dashboard:view'
+      },
+      {
+        id: 'salon-staff-attendance',
+        label: 'Staff Attendance',
+        path: '/salon/staff/attendance',
+        icon: CalendarDays,
+        permission: 'dashboard:view'
+      },
+      {
+        id: 'salon-staff-salary',
+        label: 'Staff Salary',
+        path: '/salon/staff/salary',
+        icon: IndianRupee,
+        permission: 'dashboard:view'
+      }
+    ]
+  },
+  {
+    id: 'salon-services',
+    title: '2. Services Management',
+    icon: Scissors,
+    items: [
+      {
+        id: 'salon-services-add',
+        label: 'Add Service',
+        path: '/salon/services/new',
+        icon: PlusCircle,
+        permission: 'dashboard:view'
+      },
+      {
+        id: 'salon-services-all',
+        label: 'All Services',
+        path: '/salon/services',
+        icon: Scissors,
+        permission: 'dashboard:view'
+      }
+    ]
+  },
+  {
+    id: 'salon-bookings-section',
+    title: '3. Booking Management',
+    icon: CalendarDays,
+    items: [
+      {
+        id: 'salon-bookings-all',
+        label: 'All Bookings',
+        path: '/salon/bookings',
+        icon: CalendarDays,
+        permission: 'dashboard:view'
+      }
+    ]
+  },
+  {
+    id: 'salon-payments-section',
+    title: '4. Payments',
+    icon: Receipt,
+    items: [
+      {
+        id: 'salon-payments-all',
+        label: 'All Payments',
+        path: '/salon/payments',
+        icon: Receipt,
+        permission: 'dashboard:view'
+      }
+    ]
+  },
+  {
+    id: 'salon-loyalty-section',
+    title: '5. Loyalty Management',
+    icon: Award,
+    items: [
+      {
+        id: 'salon-loyalty-rules',
+        label: 'Loyalty Rules & Tiers',
+        path: '/salon/loyalty/rules',
+        icon: Sliders,
+        permission: 'dashboard:view'
+      },
+      {
+        id: 'salon-loyalty-members',
+        label: 'Customer Members',
+        path: '/salon/loyalty/members',
+        icon: Users,
+        permission: 'dashboard:view'
+      },
+      {
+        id: 'salon-loyalty-coupons',
+        label: 'Offers & Coupons',
+        path: '/salon/loyalty/coupons',
+        icon: Ticket,
+        permission: 'dashboard:view'
+      },
+      {
+        id: 'salon-loyalty-qr',
+        label: 'Salon QR Check-in Poster',
+        path: '/salon/loyalty/qr',
+        icon: QrCode,
+        permission: 'dashboard:view'
+      }
+    ]
+  }
+];
+
 // ── 10. Industry Panel Definitions ──────────────────────────────────
 export const INDUSTRY_PANELS = {
   CAFE: {
@@ -1850,6 +1965,14 @@ export const INDUSTRY_PANELS = {
     color: 'blue',
     icon: Store
   },
+  SALON: {
+    id: 'SALON',
+    label: 'Salon & Spa Panel',
+    shortLabel: 'Salon',
+    badge: '✨ Salon Panel',
+    color: 'pink',
+    icon: Sparkles
+  },
   CUSTOM: {
     id: 'CUSTOM',
     label: 'Custom Store Panel',
@@ -1894,6 +2017,9 @@ export function getSidebarGroupsForCategory(category = 'CAFE', modules = {}) {
   if (norm === 'RESTAURANT' || norm.includes('REST') || norm.includes('DINE') || norm.includes('FNB') || norm.includes('BAR')) {
     return RESTAURANT_SIDEBAR_GROUPS;
   }
+  if (norm === 'SALON' || norm.includes('SALON') || norm.includes('SPA') || norm.includes('PARLOUR') || norm.includes('BEAUTY')) {
+    return SALON_SIDEBAR_GROUPS;
+  }
 
   // Default to Cafe
   return CAFE_SIDEBAR_GROUPS;
@@ -1921,6 +2047,9 @@ export function getCategoryLandingRoute(category = 'CAFE') {
   }
   if (norm === 'KIRANA' || norm === 'RETAIL' || norm.includes('KIRANA') || norm.includes('GROCERY') || norm.includes('SUPERMARKET') || norm.includes('RETAIL')) {
     return '/kirana/dashboard';
+  }
+  if (norm === 'SALON' || norm.includes('SALON') || norm.includes('SPA') || norm.includes('PARLOUR') || norm.includes('BEAUTY')) {
+    return '/salon/dashboard';
   }
 
   // Default for CAFE
