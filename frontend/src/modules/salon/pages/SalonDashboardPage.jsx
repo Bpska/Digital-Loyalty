@@ -28,7 +28,8 @@ import {
   Crown,
   Gift,
   Ticket,
-  Sliders
+  Sliders,
+  Trash2
 } from 'lucide-react';
 import { useAuthStore } from '@/shared/store/authStore';
 import { useMockSessionStore } from '@/shared/store/mockSessionStore';
@@ -79,7 +80,9 @@ export default function SalonDashboardPage() {
     totalActiveCoupons: 0
   });
 
-  useEffect(() => {
+  const [recentBookings, setRecentBookings] = useState([]);
+
+  const refreshAllData = async () => {
     try {
       const summary = salonStaffService.getSalarySummary();
       const staffList = salonStaffService.getStaffList();
@@ -101,10 +104,96 @@ export default function SalonDashboardPage() {
 
       const lSummary = salonLoyaltyService.getLoyaltySummaryStats();
       setLoyaltySummary(lSummary);
-    } catch {
-      // Fallback
-    }
+
+      setRecentBookings(salonBookingService.getBookings().slice(0, 5));
+
+      // Fetch live updates from backend API (Postgres)
+      const [liveBookings, liveServices, liveStaff, livePayments, liveMembers, liveCoupons] = await Promise.all([
+        salonBookingService.fetchLiveBookings(),
+        salonServiceService.fetchLiveServices(),
+        salonStaffService.fetchLiveStaff(),
+        salonBookingService.fetchLivePayments(),
+        salonLoyaltyService.fetchLiveMembers(),
+        salonLoyaltyService.fetchLiveCoupons(),
+      ]);
+
+      if (liveBookings && Array.isArray(liveBookings)) {
+        setRecentBookings(liveBookings.slice(0, 5));
+        setBookingsSummary(salonBookingService.getBookingsSummary());
+      }
+      if (livePayments && Array.isArray(livePayments)) {
+        setPaymentsSummary(salonBookingService.getPaymentsSummary());
+      }
+      if (liveServices && Array.isArray(liveServices)) {
+        setServicesSummary(salonServiceService.getSummary());
+      }
+      if (liveStaff && Array.isArray(liveStaff)) {
+        const sSummary = salonStaffService.getSalarySummary();
+        setStaffSummary({
+          totalStaff: liveStaff.length,
+          activeStaff: liveStaff.filter((s) => s.status === 'ACTIVE').length,
+          totalMonthlyPayroll: sSummary.totalNetPayable,
+          monthName: sSummary.monthName
+        });
+      }
+      if (liveMembers && Array.isArray(liveMembers)) {
+        setLoyaltySummary(salonLoyaltyService.getLoyaltySummaryStats());
+      }
+    } catch (_) { }
+  };
+
+  useEffect(() => {
+    refreshAllData();
+
+    // Gentle polling every 10 seconds for fresh database stats
+    const interval = setInterval(() => {
+      refreshAllData();
+    }, 10000);
+
+    const handleDataChange = () => refreshAllData();
+    window.addEventListener('salon_bookings_changed', handleDataChange);
+    window.addEventListener('salon_services_changed', handleDataChange);
+    window.addEventListener('salon_staff_changed', handleDataChange);
+
+    return () => {
+      clearInterval(interval);
+      window.removeEventListener('salon_bookings_changed', handleDataChange);
+      window.removeEventListener('salon_services_changed', handleDataChange);
+      window.removeEventListener('salon_staff_changed', handleDataChange);
+    };
   }, []);
+
+  const handleQuickApprove = async (bookingId) => {
+    await salonBookingService.updateBookingStatus(bookingId, 'CONFIRMED');
+    await refreshAllData();
+  };
+
+  const handleResetAllData = async () => {
+    if (window.confirm('Are you sure you want to remove ALL salon data (staff, services, bookings, payments)? Everything will start completely fresh from 0 in your database.')) {
+      try {
+        await fetch('/api/v1/business/salon/all-data', { method: 'DELETE' }).catch(() => null);
+        await fetch('http://127.0.0.1:4000/api/v1/business/salon/all-data', { method: 'DELETE' }).catch(() => null);
+      } catch (_) {}
+
+      if (typeof window !== 'undefined') {
+        localStorage.removeItem('salon_staff_members');
+        localStorage.removeItem('salon_staff_attendance');
+        localStorage.removeItem('salon_staff_salary_payments');
+        localStorage.removeItem('klyro_salon_services');
+        localStorage.removeItem('klyro_salon_bookings');
+        localStorage.removeItem('klyro_salon_payments');
+        localStorage.removeItem('klyro_salon_loyalty_members');
+        localStorage.removeItem('klyro_salon_loyalty_coupons');
+        window.dispatchEvent(new Event('salon_staff_changed'));
+        window.dispatchEvent(new Event('salon_services_changed'));
+        window.dispatchEvent(new Event('salon_bookings_changed'));
+        window.dispatchEvent(new Event('salon_payments_changed'));
+        window.dispatchEvent(new Event('storage'));
+      }
+      refreshAllData();
+      alert('All salon data has been wiped clean! All tables are at 0.');
+    }
+  };
 
   // Retrieve stored or active business info
   const storedUser = (() => {
@@ -195,6 +284,15 @@ export default function SalonDashboardPage() {
                 <p className="font-bold text-white">{currentDate}</p>
               </div>
             </div>
+
+            <button
+              onClick={handleResetAllData}
+              className="px-3.5 py-2.5 rounded-2xl bg-rose-600/30 hover:bg-rose-600/50 border border-rose-500/40 text-white text-xs font-bold flex items-center gap-2 transition-all cursor-pointer shadow-xs"
+              title="Remove all dummy data from PostgreSQL and local cache"
+            >
+              <Trash2 className="w-4 h-4 text-rose-300" />
+              <span>Clean Slate (Reset to 0)</span>
+            </button>
           </div>
         </div>
       </div>
@@ -484,6 +582,92 @@ export default function SalonDashboardPage() {
             </Link>
           </div>
         </div>
+      </div>
+
+      {/* ── LIVE MOBILE ORDERS & APPOINTMENTS STREAM ── */}
+      <div className="bg-white rounded-3xl border border-slate-200/90 shadow-sm p-6 space-y-4">
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-slate-100 pb-3">
+          <div className="flex items-center gap-2.5">
+            <span className="relative flex h-3 w-3">
+              <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-rose-400 opacity-75"></span>
+              <span className="relative inline-flex rounded-full h-3 w-3 bg-rose-500"></span>
+            </span>
+            <div>
+              <h2 className="text-base font-extrabold text-slate-900 flex items-center gap-2">
+                <span>Live Customer Bookings & Orders</span>
+                <span className="text-xs px-2 py-0.5 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200 font-bold">
+                  Real-Time Synced
+                </span>
+              </h2>
+              <p className="text-xs text-slate-500">Appointments booked through mobile app appear here instantly</p>
+            </div>
+          </div>
+          <Link
+            to="/salon/bookings"
+            className="text-xs font-bold text-blue-600 hover:text-blue-700 flex items-center gap-1 hover:underline"
+          >
+            <span>View Full Bookings Ledger</span>
+            <ArrowRight className="w-3.5 h-3.5" />
+          </Link>
+        </div>
+
+        {recentBookings.length === 0 ? (
+          <div className="text-center py-6 text-slate-400 text-xs font-medium">
+            No live bookings yet. Customer orders will appear here automatically.
+          </div>
+        ) : (
+          <div className="divide-y divide-slate-100">
+            {recentBookings.map((b) => (
+              <div key={b.id || b.bookingNumber} className="py-3 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                <div className="flex items-start gap-3">
+                  <div className="w-9 h-9 rounded-xl bg-pink-50 text-pink-600 flex items-center justify-center font-bold text-sm shrink-0 mt-0.5">
+                    💇
+                  </div>
+                  <div>
+                    <div className="flex items-center gap-2">
+                      <span className="text-sm font-extrabold text-slate-900">{b.customerName || 'Customer'}</span>
+                      <span className="text-[11px] font-mono text-slate-500">({b.customerPhone || 'N/A'})</span>
+                      <span className="text-[10px] font-mono bg-slate-100 text-slate-600 px-1.5 py-0.5 rounded">
+                        {b.bookingNumber}
+                      </span>
+                    </div>
+                    <div className="text-xs text-slate-600 mt-0.5 flex flex-wrap items-center gap-2">
+                      <span className="font-semibold text-pink-700">{b.serviceName}</span>
+                      <span>•</span>
+                      <span>{b.bookingDate} at {b.bookingTime}</span>
+                      <span>•</span>
+                      <span>₹{b.amount} ({b.paymentMethod === 'ONLINE_QR' ? 'UPI Paid' : 'Pay at Salon'})</span>
+                    </div>
+                  </div>
+                </div>
+
+                <div className="flex items-center gap-2 self-end sm:self-center">
+                  <span className={`text-[11px] font-bold px-2.5 py-1 rounded-full border ${b.status === 'PENDING'
+                      ? 'bg-amber-50 text-amber-700 border-amber-200'
+                      : b.status === 'CONFIRMED'
+                        ? 'bg-blue-50 text-blue-700 border-blue-200'
+                        : b.status === 'IN_PROGRESS'
+                          ? 'bg-purple-50 text-purple-700 border-purple-200'
+                          : b.status === 'COMPLETED'
+                            ? 'bg-emerald-50 text-emerald-700 border-emerald-200'
+                            : 'bg-slate-100 text-slate-700 border-slate-200'
+                    }`}>
+                    {b.status}
+                  </span>
+
+                  {b.status === 'PENDING' && (
+                    <button
+                      onClick={() => handleQuickApprove(b.id)}
+                      className="px-3 py-1 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold shadow-xs transition-all"
+                    >
+                      Approve
+                    </button>
+                  )}
+                </div>
+              </div>
+            ))}
+          </div>
+        )}
       </div>
 
       {/* ── 5. SALON LOYALTY & REWARDS MANAGEMENT SECTION ── */}

@@ -27,6 +27,7 @@ import { BillingCoreModule } from './modules/billing-core/billing-core.module';
 import { InventoryModule } from './modules/inventory/inventory.module';
 import { PushNotificationModule } from './infrastructure/push/push-notification.module';
 import { AdminModule } from './modules/admin/admin.module';
+import { SalonModule } from './modules/salon/salon.module';
 
 @Module({
   imports: [
@@ -71,6 +72,7 @@ import { AdminModule } from './modules/admin/admin.module';
     BillingCoreModule,
     PushNotificationModule,
     AdminModule,
+    SalonModule,
   ],
   providers: [
     { provide: APP_GUARD, useClass: AuthGuard },

@@ -54,18 +54,36 @@ export default function SalonAllServicesPage() {
     setTimeout(() => setToastMessage(''), 3000);
   };
 
-  const loadServices = () => {
+  const loadServices = async () => {
     setServices(salonServiceService.getServices());
+    const live = await salonServiceService.fetchLiveServices();
+    if (live && Array.isArray(live)) {
+      setServices(live);
+    }
   };
 
   useEffect(() => {
     loadServices();
-    const handleStorageChange = () => loadServices();
-    window.addEventListener('salon_services_changed', handleStorageChange);
-    window.addEventListener('storage', handleStorageChange);
+    const interval = setInterval(() => {
+      salonServiceService.fetchLiveServices().then(res => {
+        if (res && Array.isArray(res)) {
+          setServices((prev) => {
+            if (prev.length !== res.length || prev.some((s, i) => s.id !== res[i]?.id)) {
+              return res;
+            }
+            return prev;
+          });
+        }
+      });
+    }, 10000);
+
+    const handleDataChange = () => {
+      setServices(salonServiceService.getServices());
+    };
+    window.addEventListener('salon_services_changed', handleDataChange);
     return () => {
-      window.removeEventListener('salon_services_changed', handleStorageChange);
-      window.removeEventListener('storage', handleStorageChange);
+      clearInterval(interval);
+      window.removeEventListener('salon_services_changed', handleDataChange);
     };
   }, []);
 
@@ -78,6 +96,15 @@ export default function SalonAllServicesPage() {
       showToast(`"${service.name}" is now ${statusText}!`);
     } catch (err) {
       showToast(err.message || 'Failed to update service availability.');
+    }
+  };
+
+  // ── CLEAR ALL SERVICES HANDLER ──
+  const handleClearAllServices = async () => {
+    if (window.confirm('Are you sure you want to remove ALL services from your salon business panel? This will clear all catalog items.')) {
+      await salonServiceService.clearAllServices();
+      loadServices();
+      showToast('All salon services removed successfully.');
     }
   };
 
@@ -210,6 +237,17 @@ export default function SalonAllServicesPage() {
               <span>Customer Storefront</span>
             </button>
           </div>
+
+          {services.length > 0 && (
+            <button
+              onClick={handleClearAllServices}
+              className="inline-flex items-center gap-1.5 px-3 py-2.5 rounded-xl border border-rose-200 bg-rose-50 hover:bg-rose-100 text-rose-700 text-xs font-bold transition-all active:scale-95"
+              title="Remove all services from panel"
+            >
+              <Trash2 className="w-3.5 h-3.5" />
+              <span>Remove All Services</span>
+            </button>
+          )}
 
           <Link
             to="/salon/services/new"

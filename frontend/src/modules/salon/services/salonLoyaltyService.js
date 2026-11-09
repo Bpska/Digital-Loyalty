@@ -52,200 +52,9 @@ const DEFAULT_TIERS = [
   }
 ];
 
-const DEFAULT_MEMBERS = [
-  {
-    id: 'mem-101',
-    customerName: 'Aarav Sharma',
-    phone: '9876543210',
-    email: 'aarav.sharma@example.com',
-    tier: 'Gold Glamour',
-    tierId: 'tier-gold',
-    pointsBalance: 3200,
-    lifetimeEarned: 4500,
-    lifetimeRedeemed: 1300,
-    totalVisits: 14,
-    totalSpend: 34500,
-    joinedDate: '2026-02-15',
-    lastVisitDate: '2026-11-07'
-  },
-  {
-    id: 'mem-102',
-    customerName: 'Priya Mukherjee',
-    phone: '9812345678',
-    email: 'priya.m@example.com',
-    tier: 'Platinum Royalty',
-    tierId: 'tier-platinum',
-    pointsBalance: 9850,
-    lifetimeEarned: 14200,
-    lifetimeRedeemed: 4350,
-    totalVisits: 28,
-    totalSpend: 89000,
-    joinedDate: '2025-11-10',
-    lastVisitDate: '2026-11-07'
-  },
-  {
-    id: 'mem-103',
-    customerName: 'Ananya Verma',
-    phone: '9765432109',
-    email: 'ananya.v@example.com',
-    tier: 'Silver Classic',
-    tierId: 'tier-silver',
-    pointsBalance: 650,
-    lifetimeEarned: 650,
-    lifetimeRedeemed: 0,
-    totalVisits: 3,
-    totalSpend: 6200,
-    joinedDate: '2026-09-01',
-    lastVisitDate: '2026-11-05'
-  },
-  {
-    id: 'mem-104',
-    customerName: 'Rohan Deshmukh',
-    phone: '9923456781',
-    email: 'rohan.d@example.com',
-    tier: 'Silver Classic',
-    tierId: 'tier-silver',
-    pointsBalance: 1450,
-    lifetimeEarned: 1450,
-    lifetimeRedeemed: 0,
-    totalVisits: 5,
-    totalSpend: 13800,
-    joinedDate: '2026-06-20',
-    lastVisitDate: '2026-11-04'
-  },
-  {
-    id: 'mem-105',
-    customerName: 'Sneha Patel',
-    phone: '9845123456',
-    email: 'sneha.p@example.com',
-    tier: 'Gold Glamour',
-    tierId: 'tier-gold',
-    pointsBalance: 4120,
-    lifetimeEarned: 5600,
-    lifetimeRedeemed: 1480,
-    totalVisits: 18,
-    totalSpend: 42000,
-    joinedDate: '2026-01-18',
-    lastVisitDate: '2026-11-07'
-  },
-  {
-    id: 'mem-106',
-    customerName: 'Kabir Malhotra',
-    phone: '9833445566',
-    email: 'kabir.m@example.com',
-    tier: 'Silver Classic',
-    tierId: 'tier-silver',
-    pointsBalance: 820,
-    lifetimeEarned: 820,
-    lifetimeRedeemed: 0,
-    totalVisits: 4,
-    totalSpend: 7800,
-    joinedDate: '2026-08-12',
-    lastVisitDate: '2026-11-06'
-  }
-];
-
-const DEFAULT_COUPONS = [
-  {
-    id: 'cpn-1',
-    code: 'GLAMOUR20',
-    discountType: 'PERCENT', // PERCENT or FIXED
-    discountValue: 20,
-    minSpend: 999,
-    maxDiscount: 500,
-    validTill: '2026-12-31',
-    status: 'ACTIVE',
-    usedCount: 42,
-    description: 'Flat 20% off on all Premium Hair Spa, Facials & Salon Combos above ₹999.'
-  },
-  {
-    id: 'cpn-2',
-    code: 'HAIRCUT99',
-    discountType: 'FIXED',
-    discountValue: 99,
-    minSpend: 399,
-    maxDiscount: 99,
-    validTill: '2026-11-30',
-    status: 'ACTIVE',
-    usedCount: 88,
-    description: 'Flat ₹99 instant discount on Men & Women Designer Haircut & Grooming.'
-  },
-  {
-    id: 'cpn-3',
-    code: 'BRIDAL1500',
-    discountType: 'FIXED',
-    discountValue: 1500,
-    minSpend: 6000,
-    maxDiscount: 1500,
-    validTill: '2027-03-31',
-    status: 'ACTIVE',
-    usedCount: 15,
-    description: 'Special ₹1,500 privilege voucher on Bridal & Party Hair-Makeup packages.'
-  },
-  {
-    id: 'cpn-4',
-    code: 'FESTIVE15',
-    discountType: 'PERCENT',
-    discountValue: 15,
-    minSpend: 1499,
-    maxDiscount: 350,
-    validTill: '2026-12-15',
-    status: 'ACTIVE',
-    usedCount: 63,
-    description: 'Festive season 15% discount for families and couples grooming.'
-  }
-];
-
-const DEFAULT_TRANSACTIONS = [
-  {
-    id: 'tx-1001',
-    memberId: 'mem-101',
-    customerName: 'Aarav Sharma',
-    phone: '9876543210',
-    type: 'EARNED', // EARNED | REDEEMED | BONUS
-    points: 40,
-    orderAmount: 399,
-    bookingNumber: 'SLN-BK-1001',
-    description: 'Points earned for Signature Haircut & Beard Grooming',
-    date: '2026-11-07 11:45 AM'
-  },
-  {
-    id: 'tx-1002',
-    memberId: 'mem-102',
-    customerName: 'Priya Mukherjee',
-    phone: '9812345678',
-    type: 'EARNED',
-    points: 150,
-    orderAmount: 999,
-    bookingNumber: 'SLN-BK-1002',
-    description: '1.5x VIP Royalty Points for Keratin Smooth Hair Spa',
-    date: '2026-11-07 10:15 AM'
-  },
-  {
-    id: 'tx-1003',
-    memberId: 'mem-101',
-    customerName: 'Aarav Sharma',
-    phone: '9876543210',
-    type: 'REDEEMED',
-    points: -200,
-    orderAmount: 850,
-    bookingNumber: 'SLN-BK-995',
-    description: 'Redeemed 200 points for ₹200 discount on Grooming package',
-    date: '2026-10-25 04:30 PM'
-  },
-  {
-    id: 'tx-1004',
-    memberId: 'mem-105',
-    customerName: 'Sneha Patel',
-    phone: '9845123456',
-    type: 'EARNED',
-    points: 75,
-    orderAmount: 599,
-    bookingNumber: 'SLN-BK-1005',
-    description: '1.25x Gold Points for Luxury Spa Pedicure',
-    date: '2026-11-07 01:45 PM'
-  }
-];
+const DEFAULT_MEMBERS = [];
+const DEFAULT_COUPONS = [];
+const DEFAULT_TRANSACTIONS = [];
 
 export const salonLoyaltyService = {
   // Settings
@@ -293,10 +102,24 @@ export const salonLoyaltyService = {
   getMembers() {
     try {
       const data = localStorage.getItem(STORAGE_KEYS.MEMBERS);
-      return data ? JSON.parse(data) : DEFAULT_MEMBERS;
+      return data ? JSON.parse(data) : [];
     } catch {
-      return DEFAULT_MEMBERS;
+      return [];
     }
+  },
+
+  async fetchLiveMembers() {
+    try {
+      const res = await fetch('http://localhost:4000/api/v1/business/salon/loyalty/members');
+      if (res.ok) {
+        const live = await res.json();
+        if (Array.isArray(live)) {
+          localStorage.setItem(STORAGE_KEYS.MEMBERS, JSON.stringify(live));
+          return live;
+        }
+      }
+    } catch (_) {}
+    return this.getMembers();
   },
 
   getMemberById(id) {
@@ -322,6 +145,20 @@ export const salonLoyaltyService = {
         lastVisitDate: new Date().toISOString().split('T')[0]
       };
       updated = [newMember, ...members];
+
+      try {
+        fetch('http://localhost:4000/api/v1/business/salon/loyalty/members', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            customerName: newMember.customerName,
+            phone: newMember.phone,
+            email: newMember.email,
+            tier: newMember.tier,
+            pointsBalance: newMember.pointsBalance,
+          }),
+        }).catch(() => {});
+      } catch (_) {}
     }
     localStorage.setItem(STORAGE_KEYS.MEMBERS, JSON.stringify(updated));
     return updated;
@@ -473,10 +310,24 @@ export const salonLoyaltyService = {
   getCoupons() {
     try {
       const data = localStorage.getItem(STORAGE_KEYS.COUPONS);
-      return data ? JSON.parse(data) : DEFAULT_COUPONS;
+      return data ? JSON.parse(data) : [];
     } catch {
-      return DEFAULT_COUPONS;
+      return [];
     }
+  },
+
+  async fetchLiveCoupons() {
+    try {
+      const res = await fetch('http://localhost:4000/api/v1/business/salon/loyalty/coupons');
+      if (res.ok) {
+        const live = await res.json();
+        if (Array.isArray(live)) {
+          localStorage.setItem(STORAGE_KEYS.COUPONS, JSON.stringify(live));
+          return live;
+        }
+      }
+    } catch (_) {}
+    return this.getCoupons();
   },
 
   createCoupon(couponData) {
@@ -501,6 +352,22 @@ export const salonLoyaltyService = {
     };
     coupons.unshift(newCpn);
     localStorage.setItem(STORAGE_KEYS.COUPONS, JSON.stringify(coupons));
+
+    try {
+      fetch('http://localhost:4000/api/v1/business/salon/loyalty/coupons', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          code: newCpn.code,
+          discountType: newCpn.discountType,
+          discountValue: newCpn.discountValue,
+          minSpend: newCpn.minSpend,
+          maxDiscount: newCpn.maxDiscount,
+          validTill: newCpn.validTill,
+          description: newCpn.description,
+        }),
+      }).catch(() => {});
+    } catch (_) {}
     return newCpn;
   },
 

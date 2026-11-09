@@ -39,7 +39,8 @@ export class CustomerController {
   @Get('history/summary') historySummary(@CurrentPrincipal() p: AuthPrincipal, @Query() query: CustomerPageDto) { return this.customer.historySummary(p.userId, query); }
   @Get('checkins/history') checkInHistory(@CurrentPrincipal() p: AuthPrincipal, @Query() query: CustomerPageDto) { return this.customer.checkInHistory(p.userId, query); }
   @Get('loyalty-history') loyaltyHistory(@CurrentPrincipal() p: AuthPrincipal, @Query() query: CustomerPageDto) { return this.customer.loyaltyHistory(p.userId, query); }
-  @Get('notifications') notifications() { return this.customer.emptyItems(); }
+  @Public()
+  @Get('notifications') notifications(@Query('phone') phone?: string) { return this.customer.getNotifications(phone); }
   @Get('orders/:id') order(@CurrentPrincipal() p: AuthPrincipal, @Param('id') id: string) { return this.customer.order(p.userId, id); }
   @Post('notifications/:id/read') markRead(@Param('id') _id: string) { return { updated: true }; }
   @Post('notifications/read-all') markAllRead() { return { updated: true }; }

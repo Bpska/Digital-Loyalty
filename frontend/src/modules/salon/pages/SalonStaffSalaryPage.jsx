@@ -31,8 +31,12 @@ export default function SalonStaffSalaryPage() {
 
   const monthInfo = useMemo(() => parseMonthKey(currentMonthKey), [currentMonthKey]);
 
-  const loadData = () => {
+  const loadData = async () => {
     setStaffList(salonStaffService.getAllStaff());
+    const live = await salonStaffService.fetchLiveStaff();
+    if (live && Array.isArray(live)) {
+      setStaffList(live);
+    }
   };
 
   useEffect(() => {

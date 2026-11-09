@@ -77,15 +77,21 @@ export default function SalonStaffAttendancePage() {
 
   // Load staff
   useEffect(() => {
-    const list = salonStaffService.getAllStaff();
-    setStaffList(list);
-    if (list.length > 0) {
-      if (requestedStaffId && list.some((s) => String(s.id) === String(requestedStaffId))) {
-        setSelectedStaffId(requestedStaffId);
-      } else {
-        setSelectedStaffId(list[0].id);
+    const load = async () => {
+      const list = salonStaffService.getAllStaff();
+      setStaffList(list);
+      const live = await salonStaffService.fetchLiveStaff();
+      const effective = Array.isArray(live) ? live : list;
+      setStaffList(effective);
+      if (effective.length > 0) {
+        if (requestedStaffId && effective.some((s) => String(s.id) === String(requestedStaffId))) {
+          setSelectedStaffId(requestedStaffId);
+        } else {
+          setSelectedStaffId((prev) => prev || effective[0].id);
+        }
       }
-    }
+    };
+    load();
   }, [requestedStaffId]);
 
   // Load attendance when staff or month changes

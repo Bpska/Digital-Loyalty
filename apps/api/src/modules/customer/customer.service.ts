@@ -866,6 +866,34 @@ export class CustomerService {
     };
   }
 
+  async getNotifications(phone?: string) {
+    try {
+      let query = `
+        SELECT id, title, message as "body", 
+               CASE 
+                 WHEN type LIKE '%REWARD%' OR type LIKE '%PAYMENT%' THEN 'reward'
+                 WHEN type LIKE '%OFFER%' THEN 'offer'
+                 WHEN type LIKE '%SYSTEM%' THEN 'system'
+                 ELSE 'visit'
+               END as type,
+               created_at as "createdAt",
+               is_read as "isRead",
+               '/activity/orders' as "deepLink"
+        FROM customer_notifications
+      `;
+      if (phone) {
+        const clean = phone.replace(/\s+/g, '');
+        const cleanNoCountry = clean.replace(/^\+91/, '');
+        query += ` WHERE customer_phone = '${clean}' OR customer_phone = '${cleanNoCountry}' OR customer_phone LIKE '%${cleanNoCountry}'`;
+      }
+      query += ` ORDER BY created_at DESC LIMIT 50`;
+      const rows = await this.prisma.$queryRawUnsafe<any[]>(query);
+      return { items: rows };
+    } catch {
+      return { items: [] };
+    }
+  }
+
   emptyItems() { return { items: [] }; }
 
   private profileSelect() {

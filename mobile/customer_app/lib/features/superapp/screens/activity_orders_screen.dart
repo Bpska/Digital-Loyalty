@@ -1,7 +1,11 @@
+import 'dart:async';
+import 'package:dio/dio.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import 'package:scanloyal_customer/core/config/app_environment.dart';
 import 'package:scanloyal_customer/features/history/presentation/history_controller.dart';
+import 'package:scanloyal_customer/features/salon/presentation/salon_booking_tracker_sheet.dart';
 import 'package:scanloyal_customer/features/superapp/superapp_providers.dart';
 import 'package:scanloyal_customer/features/superapp/superapp_theme.dart';
 
@@ -14,11 +18,18 @@ class ActivityOrdersScreen extends ConsumerStatefulWidget {
 
 class _ActivityOrdersScreenState extends ConsumerState<ActivityOrdersScreen> {
   int _selectedFilter = 0;
-  final List<String> _filters = ['All', 'Food & Dine-In', 'Rides', 'Stays', 'Doctor Tokens'];
+  final List<String> _filters = ['All', 'Food & Dine-In', 'Salons & Spa', 'Rides', 'Stays', 'Doctor Tokens'];
+
+  List<Map<String, dynamic>> _liveSalonBookings = [];
+  Timer? _refreshTimer;
 
   @override
   void initState() {
     super.initState();
+    _fetchLiveSalonBookings();
+    _refreshTimer = Timer.periodic(const Duration(milliseconds: 2000), (_) {
+      if (mounted) _fetchLiveSalonBookings();
+    });
     WidgetsBinding.instance.addPostFrameCallback((_) {
       try {
         ref.read(historyRepositoryProvider).load();
@@ -27,7 +38,58 @@ class _ActivityOrdersScreenState extends ConsumerState<ActivityOrdersScreen> {
   }
 
   @override
+  void dispose() {
+    _refreshTimer?.cancel();
+    super.dispose();
+  }
+
+  Future<void> _fetchLiveSalonBookings() async {
+    final candidateUrls = [
+      'http://127.0.0.1:4000/api/v1',
+      'http://192.168.29.13:4000/api/v1',
+      'http://10.0.2.2:4000/api/v1',
+      AppEnvironment.defaultDevBaseUrl,
+    ];
+
+    for (final base in candidateUrls) {
+      try {
+        final dio = Dio(BaseOptions(
+          baseUrl: base,
+          connectTimeout: const Duration(seconds: 2),
+          receiveTimeout: const Duration(seconds: 2),
+        ));
+        final res = await dio.get('/customer/salon/bookings');
+        if (res.statusCode == 200 && res.data is List && mounted) {
+          final list = (res.data as List).map((e) => Map<String, dynamic>.from(e as Map)).toList();
+          final hasChanged = _liveSalonBookings.length != list.length ||
+              list.any((item) => !_liveSalonBookings.any((b) => item['id'] == b['id'] && item['status'] == b['status']));
+          if (hasChanged) {
+            setState(() {
+              _liveSalonBookings = list;
+            });
+          }
+          break;
+        }
+      } catch (_) {}
+    }
+  }
+
+  @override
   Widget build(BuildContext context) {
+    // Calculate active and past salon bookings
+    final activeSalonBookings = _liveSalonBookings.where((b) {
+      final s = (b['status'] ?? '').toString().toUpperCase();
+      return s == 'PENDING' || s == 'CONFIRMED' || s == 'APPROVED' || s == 'IN_PROGRESS' || s == 'STARTED';
+    }).toList();
+
+    final pastSalonBookings = _liveSalonBookings.where((b) {
+      final s = (b['status'] ?? '').toString().toUpperCase();
+      return s == 'COMPLETED' || s == 'CANCELLED';
+    }).toList();
+
+    final showSalon = _selectedFilter == 0 || _selectedFilter == 2;
+    final totalActiveCount = showSalon ? activeSalonBookings.length : 0;
+
     return Scaffold(
       backgroundColor: SuperAppTheme.backgroundLight,
       appBar: AppBar(
@@ -112,86 +174,145 @@ class _ActivityOrdersScreenState extends ConsumerState<ActivityOrdersScreen> {
                 ),
               ),
               const SizedBox(width: 6),
-              Text('In Progress (2)', style: SuperAppTheme.titleLarge.copyWith(fontSize: 15)),
+              Text('In Progress ($totalActiveCount)', style: SuperAppTheme.titleLarge.copyWith(fontSize: 15)),
             ],
           ),
           const SizedBox(height: 10),
 
-          // Live Card 1: Table #04 Dine-In (Bocca Café)
-          _buildLiveActivityCard(
-            context,
-            icon: '🍽️',
-            title: 'Table #04 - Bocca Café (Master Canteen)',
-            subtitle: '2x Cold Brew, 1x Chenna Poda Cake',
-            status: 'PREPARING (EST. 6 MINS)',
-            statusColor: SuperAppTheme.primaryEmerald,
-            price: '₹490.00',
-            actionText: 'View Table Bill & Menu',
-          ),
+          // Dynamic Active Salon Bookings from DB
+          if (showSalon) ...[
+            for (final b in activeSalonBookings) ...[
+              () {
+                final status = (b['status'] ?? 'PENDING').toString().toUpperCase();
+                String statusLabel;
+                Color statusColor;
 
-          const SizedBox(height: 10),
+                if (status == 'PENDING') {
+                  statusLabel = '⏳ AWAITING SALON APPROVAL';
+                  statusColor = const Color(0xFFF57C00);
+                } else if (status == 'CONFIRMED' || status == 'APPROVED') {
+                  statusLabel = '🎉 APPOINTMENT APPROVED';
+                  statusColor = const Color(0xFF2E7D32);
+                } else if (status == 'IN_PROGRESS' || status == 'STARTED') {
+                  statusLabel = '✂️ SERVICE IN PROGRESS';
+                  statusColor = const Color(0xFF1565C0);
+                } else {
+                  statusLabel = status;
+                  statusColor = SuperAppTheme.primaryEmerald;
+                }
 
-          // Live Card 2: Doctor Token (Apollo Jaydev Vihar)
-          _buildLiveActivityCard(
-            context,
-            icon: '🩺',
-            title: 'Token #14 • Apollo Clinic (Jaydev Vihar)',
-            subtitle: 'Dr. P. Mohapatra (Cardiology) • 3 patients ahead',
-            status: 'NOW SERVING: TOKEN #11',
-            statusColor: SuperAppTheme.vibrantOrangeDeal,
-            price: 'Token Active',
-            actionText: 'Track Live Queue',
-          ),
+                final num amount = (b['amount'] is num) ? (b['amount'] as num) : 0;
+                final bookingNumber = (b['bookingNumber'] ?? b['id'] ?? '').toString();
+                final serviceName = (b['serviceName'] ?? 'Salon Service').toString();
+                final stylistName = (b['staffName'] ?? 'Senior Stylist').toString();
+                final dateStr = (b['bookingDate'] ?? 'Today').toString();
+                final timeStr = (b['bookingTime'] ?? '').toString();
 
-          const SizedBox(height: 22),
+                return Padding(
+                  padding: const EdgeInsets.only(bottom: 10),
+                  child: _buildLiveActivityCard(
+                    context,
+                    icon: '💇',
+                    title: 'Luxe Salon & Spa ($serviceName)',
+                    subtitle: 'Booking #$bookingNumber • Stylist: $stylistName • $dateStr $timeStr',
+                    status: statusLabel,
+                    statusColor: statusColor,
+                    price: '₹$amount',
+                    actionText: 'Track Live Status & Notification 🔔',
+                    onAction: () {
+                      SalonBookingTrackerSheet.show(
+                        context,
+                        bookingId: (b['id'] ?? '').toString(),
+                        bookingNumber: bookingNumber,
+                        salonName: 'Luxe Salon & Spa',
+                        serviceName: serviceName,
+                        stylistName: stylistName,
+                        bookingDate: dateStr,
+                        bookingTime: timeStr,
+                        amount: amount.toDouble(),
+                        customerPhone: (b['customerPhone'] ?? '+91 99887 76655').toString(),
+                        initialStatus: status,
+                      );
+                    },
+                  ),
+                );
+              }(),
+            ],
+            if (activeSalonBookings.isEmpty)
+              Container(
+                margin: const EdgeInsets.only(bottom: 12),
+                padding: const EdgeInsets.all(20),
+                decoration: BoxDecoration(
+                  color: Colors.white,
+                  borderRadius: BorderRadius.circular(16),
+                  border: Border.all(color: SuperAppTheme.dividerColor),
+                ),
+                child: Column(
+                  children: [
+                    const Text('💇', style: TextStyle(fontSize: 32)),
+                    const SizedBox(height: 8),
+                    const Text('No Active Appointments', style: TextStyle(fontWeight: FontWeight.w700, fontSize: 14)),
+                    const SizedBox(height: 4),
+                    const Text('When you book an appointment, live owner approval and stylist progress will show here.', textAlign: TextAlign.center, style: TextStyle(fontSize: 12, color: SuperAppTheme.textMuted)),
+                    const SizedBox(height: 12),
+                    ElevatedButton(
+                      onPressed: () => context.push('/salons'),
+                      style: ElevatedButton.styleFrom(backgroundColor: SuperAppTheme.primaryEmerald, shape: const StadiumBorder()),
+                      child: const Text('Explore Salons & Book', style: TextStyle(color: Colors.white, fontWeight: FontWeight.bold)),
+                    ),
+                  ],
+                ),
+              ),
+          ],
+
+          const SizedBox(height: 12),
 
           // PAST ACTIVITY SECTION
           Text('Past Trips & Orders', style: SuperAppTheme.titleLarge.copyWith(fontSize: 15)),
           const SizedBox(height: 10),
 
-          _buildPastActivityCard(
-            context,
-            icon: '🚖',
-            title: 'City Auto (Patia to BBI Airport)',
-            date: 'Yesterday, 4:20 PM',
-            details: '12.4 km • Driver: Rajesh Sahu (OD-02-AB-4890)',
-            amount: '₹180.00',
-            rating: '⭐ 5.0 (Great ride)',
-            coinsEarned: '+18 Coins',
-          ),
+          // Completed Salon Bookings from DB
+          if (showSalon) ...[
+            if (pastSalonBookings.isEmpty)
+              Container(
+                margin: const EdgeInsets.only(bottom: 12),
+                padding: const EdgeInsets.all(20),
+                decoration: BoxDecoration(
+                  color: Colors.white,
+                  borderRadius: BorderRadius.circular(16),
+                  border: Border.all(color: SuperAppTheme.dividerColor),
+                ),
+                child: const Center(
+                  child: Text(
+                    'No completed appointments yet.',
+                    style: TextStyle(color: SuperAppTheme.textMuted, fontSize: 13),
+                  ),
+                ),
+              )
+            else
+              for (final b in pastSalonBookings) ...[
+                () {
+                  final num amount = (b['amount'] is num) ? (b['amount'] as num) : 0;
+                  final bookingNumber = (b['bookingNumber'] ?? b['id'] ?? '').toString();
+                  final serviceName = (b['serviceName'] ?? 'Salon Service').toString();
+                  final stylistName = (b['staffName'] ?? 'Senior Stylist').toString();
+                  final dateStr = (b['bookingDate'] ?? 'Recent').toString();
+                  final timeStr = (b['bookingTime'] ?? '').toString();
+                  final coins = (amount * 0.1).round();
 
-          _buildPastActivityCard(
-            context,
-            icon: '🏨',
-            title: 'Mayfair Lagoon Staycation',
-            date: '18 Oct - 20 Oct 2026',
-            details: 'Executive Suite • 2 Nights (Breakfast included)',
-            amount: '₹8,500.00',
-            rating: '⭐ 5.0',
-            coinsEarned: '+850 Coins',
-          ),
-
-          _buildPastActivityCard(
-            context,
-            icon: '🍲',
-            title: 'Dalma Authentic Odia Cuisine',
-            date: '15 Oct 2026, 8:15 PM',
-            details: '2x Special Veg Thali, 1x Mutton Kassa (Delivery)',
-            amount: '₹620.00',
-            rating: '⭐ 4.8',
-            coinsEarned: '+62 Coins',
-          ),
-
-          _buildPastActivityCard(
-            context,
-            icon: '🥦',
-            title: 'Local Mart Express (Patia)',
-            date: '12 Oct 2026, 10:00 AM',
-            details: 'Fresh Chenna 500g, Milk 2L, Brown Bread',
-            amount: '₹265.00',
-            rating: '⭐ 5.0',
-            coinsEarned: '+26 Coins',
-          ),
+                  return _buildPastActivityCard(
+                    context,
+                    icon: '💇',
+                    title: '$serviceName (Luxe Salon & Spa)',
+                    date: '$dateStr, $timeStr',
+                    details: 'Booking #$bookingNumber • Stylist: $stylistName • Completed & Paid',
+                    amount: '₹$amount',
+                    rating: '⭐ 5.0 (Service Completed)',
+                    coinsEarned: '+$coins Coins',
+                  );
+                }(),
+              ],
+          ],
         ],
       ),
     );
@@ -206,6 +327,7 @@ class _ActivityOrdersScreenState extends ConsumerState<ActivityOrdersScreen> {
     required Color statusColor,
     required String price,
     required String actionText,
+    VoidCallback? onAction,
   }) {
     return Container(
       padding: const EdgeInsets.all(16),
@@ -275,6 +397,10 @@ class _ActivityOrdersScreenState extends ConsumerState<ActivityOrdersScreen> {
             height: 38,
             child: ElevatedButton(
               onPressed: () {
+                if (onAction != null) {
+                  onAction();
+                  return;
+                }
                 ScaffoldMessenger.of(context).showSnackBar(
                   SnackBar(content: Text('Opening details for: $title')),
                 );

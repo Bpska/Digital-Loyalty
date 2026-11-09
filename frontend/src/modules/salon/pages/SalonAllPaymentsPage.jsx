@@ -31,8 +31,12 @@ export default function SalonAllPaymentsPage() {
   const [methodFilter, setMethodFilter] = useState('ALL'); // ALL | CASH | UPI_QR | CARD
   const [selectedReceipt, setSelectedReceipt] = useState(null);
 
-  const loadPayments = () => {
+  const loadPayments = async () => {
     setPayments(salonBookingService.getPayments());
+    const live = await salonBookingService.fetchLivePayments();
+    if (live && Array.isArray(live)) {
+      setPayments(live);
+    }
   };
 
   useEffect(() => {

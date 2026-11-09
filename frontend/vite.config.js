@@ -19,6 +19,12 @@ export default defineConfig({
   },
   server: {
     port: 3000,
+    hmr: {
+      overlay: false,
+    },
+    watch: {
+      ignored: ['**/dist/**', '**/.git/**', '**/node_modules/**'],
+    },
     proxy: {
       '/api': {
         target: process.env.VITE_API_PROXY_TARGET || 'http://127.0.0.1:4000',
