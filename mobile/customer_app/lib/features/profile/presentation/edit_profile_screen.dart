@@ -1,32 +1,37 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import 'package:image_picker/image_picker.dart';
 import 'package:scanloyal_customer/core/image/image_url_optimizer.dart';
 import 'package:scanloyal_customer/core/theme/app_colors.dart';
 import 'package:scanloyal_customer/core/theme/app_radius.dart';
 import 'package:scanloyal_customer/core/theme/app_spacing.dart';
 import 'package:scanloyal_customer/core/theme/app_typography.dart';
 import 'package:scanloyal_customer/core/widgets/app_network_image.dart';
+import 'package:scanloyal_customer/features/profile/presentation/profile_controller.dart';
 
 /// Screen 44 — Edit Profile
 /// Interactive form for user personal details, profile completion meter,
 /// editable photo avatar, verified locked phone field, email verification,
 /// birthday selection, gender radio chips, and encrypted save action.
-final class EditProfileScreen extends StatefulWidget {
+final class EditProfileScreen extends ConsumerStatefulWidget {
   const EditProfileScreen({super.key});
 
   @override
-  State<EditProfileScreen> createState() => _EditProfileScreenState();
+  ConsumerState<EditProfileScreen> createState() => _EditProfileScreenState();
 }
 
-final class _EditProfileScreenState extends State<EditProfileScreen> {
-  final _nameController = TextEditingController(text: 'Rajesh Mohanty');
-  final _phoneController = TextEditingController(text: '+91 98765 43210');
-  final _emailController = TextEditingController(text: 'rajesh.mohanty@example.com');
+final class _EditProfileScreenState extends ConsumerState<EditProfileScreen> {
+  late final TextEditingController _nameController;
+  late final TextEditingController _phoneController;
+  late final TextEditingController _emailController;
   final _dobController = TextEditingController(text: '15 August 1994');
   final _cityController = TextEditingController(text: 'Bhubaneswar, Odisha');
 
   String _selectedGender = 'Male';
   bool _isSaving = false;
+  bool _isUploadingAvatar = false;
+  bool _initialized = false;
 
   final List<String> _genderOptions = const [
     'Male',
@@ -34,6 +39,14 @@ final class _EditProfileScreenState extends State<EditProfileScreen> {
     'Other',
     'Prefer not to say',
   ];
+
+  @override
+  void initState() {
+    super.initState();
+    _nameController = TextEditingController();
+    _phoneController = TextEditingController();
+    _emailController = TextEditingController();
+  }
 
   @override
   void dispose() {
@@ -46,31 +59,73 @@ final class _EditProfileScreenState extends State<EditProfileScreen> {
   }
 
   void _saveChanges() async {
+    final name = _nameController.text.trim();
+    final email = _emailController.text.trim();
+    if (name.isEmpty || email.isEmpty) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Name and email cannot be empty')),
+      );
+      return;
+    }
     setState(() => _isSaving = true);
-    await Future.delayed(const Duration(milliseconds: 600));
+    await ref.read(profileControllerProvider.notifier).updateProfile(name, email);
     if (mounted) {
       setState(() => _isSaving = false);
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          behavior: SnackBarBehavior.floating,
-          backgroundColor: AppColors.onBackground,
-          shape: const RoundedRectangleBorder(borderRadius: AppRadius.pillBorder),
-          content: const Row(
-            children: [
-              Icon(Icons.check_circle, color: AppColors.success, size: 18),
-              SizedBox(width: 8),
-              Text('Profile saved successfully!', style: TextStyle(color: Colors.white)),
-            ],
+      final profileState = ref.read(profileControllerProvider);
+      if (profileState.hasError) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text(profileState.error.toString().replaceFirst('Exception: ', '')),
+            backgroundColor: AppColors.error,
           ),
-          duration: const Duration(seconds: 2),
-        ),
-      );
+        );
+      } else {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(
+            behavior: SnackBarBehavior.floating,
+            backgroundColor: AppColors.onBackground,
+            shape: RoundedRectangleBorder(borderRadius: AppRadius.pillBorder),
+            content: Row(
+              children: [
+                Icon(Icons.check_circle, color: AppColors.success, size: 18),
+                SizedBox(width: 8),
+                Text('Profile saved successfully!', style: TextStyle(color: Colors.white)),
+              ],
+            ),
+            duration: Duration(seconds: 2),
+          ),
+        );
+      }
+    }
+  }
+
+  Future<void> _pickAndUploadAvatar() async {
+    try {
+      final picker = ImagePicker();
+      final image = await picker.pickImage(source: ImageSource.gallery, maxWidth: 800, maxHeight: 800);
+      if (image == null) return;
+      setState(() => _isUploadingAvatar = true);
+      final bytes = await image.readAsBytes();
+      await ref.read(profileControllerProvider.notifier).upload(bytes, image.name);
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text('Avatar updated successfully!')),
+        );
+      }
+    } catch (e) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text('Failed to upload avatar: $e'), backgroundColor: AppColors.error),
+        );
+      }
+    } finally {
+      if (mounted) setState(() => _isUploadingAvatar = false);
     }
   }
 
   // ── Top Avatar Editor ─────────────────────────────────────────────────────
 
-  Widget _buildAvatarEditor() {
+  Widget _buildAvatarEditor(String? avatarUrl, String initials) {
     return Column(
       children: [
         Stack(
@@ -91,55 +146,69 @@ final class _EditProfileScreenState extends State<EditProfileScreen> {
                 ],
               ),
               clipBehavior: Clip.antiAlias,
-              child: AppNetworkImage(
-                imageUrl:
-                    'https://lh3.googleusercontent.com/aida-public/AB6AXuDrgg-ix3LR33MB0elRy-JUb31eTdErmLg0Gmw1r_HCsOY1S4YAkq2WdSuuiqAN_tRL0lk0DEYtZk_oiXBpcmHaOfH1AzjR25Y-7_OIVrYS4HRTYzyFpWOgS1fqt50arGmlxViJYf3cbHYvMfAR1fNUTs8MP7krln83rO8BRRxninWB4kn9La8nUG5Xd8kVwcVX4APb4QEMWcLGqSN8S8pgau6nMiKpBuuSNz0IdSCwsylm8vXgFASRAg',
-                fit: BoxFit.cover,
-                category: ImageCategory.logo,
-                placeholder: (_) => Center(
-                  child: Text(
-                    'RM',
-                    style: AppTypography.headlineMedium.copyWith(
-                      color: AppColors.primary,
-                      fontWeight: FontWeight.bold,
-                    ),
-                  ),
-                ),
-                errorWidget: (_) => Center(
-                  child: Text(
-                    'RM',
-                    style: AppTypography.headlineMedium.copyWith(
-                      color: AppColors.primary,
-                      fontWeight: FontWeight.bold,
-                    ),
-                  ),
-                ),
-              ),
+              child: _isUploadingAvatar
+                  ? const Center(child: CircularProgressIndicator(strokeWidth: 2))
+                  : (avatarUrl != null && avatarUrl.isNotEmpty)
+                      ? AppNetworkImage(
+                          imageUrl: avatarUrl,
+                          fit: BoxFit.cover,
+                          category: ImageCategory.logo,
+                          placeholder: (_) => Center(
+                            child: Text(
+                              initials,
+                              style: AppTypography.headlineMedium.copyWith(
+                                color: AppColors.primary,
+                                fontWeight: FontWeight.bold,
+                              ),
+                            ),
+                          ),
+                          errorWidget: (_) => Center(
+                            child: Text(
+                              initials,
+                              style: AppTypography.headlineMedium.copyWith(
+                                color: AppColors.primary,
+                                fontWeight: FontWeight.bold,
+                              ),
+                            ),
+                          ),
+                        )
+                      : Center(
+                          child: Text(
+                            initials,
+                            style: AppTypography.headlineMedium.copyWith(
+                              color: AppColors.primary,
+                              fontWeight: FontWeight.bold,
+                            ),
+                          ),
+                        ),
             ),
             Positioned(
               right: 0,
               bottom: 0,
-              child: Container(
-                width: 32,
-                height: 32,
-                decoration: BoxDecoration(
-                  shape: BoxShape.circle,
-                  color: AppColors.primary,
-                  border: Border.all(
-                    color: AppColors.surfaceContainerLowest,
-                    width: 2,
-                  ),
-                  boxShadow: [
-                    BoxShadow(
-                      color: Colors.black.withValues(alpha: 0.12),
-                      blurRadius: 4,
+              child: GestureDetector(
+                onTap: _isUploadingAvatar ? null : _pickAndUploadAvatar,
+                child: Container(
+                  width: 32,
+                  height: 32,
+                  decoration: BoxDecoration(
+                    shape: BoxShape.circle,
+                    color: AppColors.primary,
+                    border: Border.all(
+                      color: AppColors.surfaceContainerLowest,
+                      width: 2,
                     ),
-                  ],
-                ),
-                child: const Icon(
-                  Icons.photo_camera,
-                  size: 16,
-                  color: AppColors.onPrimary,
+                    boxShadow: [
+                      BoxShadow(
+                        color: Colors.black.withValues(alpha: 0.12),
+                        blurRadius: 4,
+                      ),
+                    ],
+                  ),
+                  child: const Icon(
+                    Icons.photo_camera,
+                    size: 16,
+                    color: AppColors.onPrimary,
+                  ),
                 ),
               ),
             ),
@@ -147,10 +216,10 @@ final class _EditProfileScreenState extends State<EditProfileScreen> {
         ),
         const SizedBox(height: 8),
         TextButton.icon(
-          onPressed: () {},
+          onPressed: _isUploadingAvatar ? null : _pickAndUploadAvatar,
           icon: const Icon(Icons.edit, size: 16, color: AppColors.primary),
           label: Text(
-            'Change photo',
+            _isUploadingAvatar ? 'Uploading...' : 'Change photo',
             style: AppTypography.labelLarge.copyWith(color: AppColors.primary),
           ),
         ),
@@ -339,6 +408,21 @@ final class _EditProfileScreenState extends State<EditProfileScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final profileAsync = ref.watch(profileControllerProvider);
+    final profile = profileAsync.value;
+
+    if (profile != null && !_initialized) {
+      _nameController.text = profile.name;
+      _phoneController.text = profile.phone;
+      _emailController.text = profile.email;
+      _initialized = true;
+    }
+
+    final nameParts = (profile?.name ?? 'User').trim().split(' ');
+    final initials = nameParts.length >= 2
+        ? '${nameParts[0][0]}${nameParts[1][0]}'.toUpperCase()
+        : (profile?.name ?? 'US').substring(0, (profile?.name ?? 'US').length >= 2 ? 2 : 1).toUpperCase();
+
     return Scaffold(
       backgroundColor: AppColors.surface,
       appBar: AppBar(
@@ -372,7 +456,7 @@ final class _EditProfileScreenState extends State<EditProfileScreen> {
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             // Avatar Editor
-            _buildAvatarEditor(),
+            _buildAvatarEditor(profile?.avatarUrl, initials),
             const SizedBox(height: AppSpacing.md),
             // Completion meter
             _buildCompletionMeter(),

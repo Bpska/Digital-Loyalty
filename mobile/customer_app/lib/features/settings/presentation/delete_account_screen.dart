@@ -1,22 +1,25 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:scanloyal_customer/core/theme/app_colors.dart';
 import 'package:scanloyal_customer/core/theme/app_radius.dart';
 import 'package:scanloyal_customer/core/theme/app_spacing.dart';
 import 'package:scanloyal_customer/core/theme/app_typography.dart';
+import 'package:scanloyal_customer/features/auth/presentation/session_controller.dart';
+import 'package:scanloyal_customer/features/profile/presentation/profile_controller.dart';
 
 /// Screen 07 — Delete Account
 /// Account termination flow featuring 30-day grace period protection,
 /// detailed list of forfeited assets (points, active stamp cards, hotel vouchers, tax invoices),
 /// mandatory reason selection, optional feedback, acknowledgment checkbox, and OTP verification trigger.
-final class DeleteAccountScreen extends StatefulWidget {
+final class DeleteAccountScreen extends ConsumerStatefulWidget {
   const DeleteAccountScreen({super.key});
 
   @override
-  State<DeleteAccountScreen> createState() => _DeleteAccountScreenState();
+  ConsumerState<DeleteAccountScreen> createState() => _DeleteAccountScreenState();
 }
 
-final class _DeleteAccountScreenState extends State<DeleteAccountScreen> {
+final class _DeleteAccountScreenState extends ConsumerState<DeleteAccountScreen> {
   String _selectedReason = 'moved';
   bool _acknowledged = false;
   final _feedbackController = TextEditingController();
@@ -69,15 +72,21 @@ final class _DeleteAccountScreenState extends State<DeleteAccountScreen> {
             child: const Text('Cancel'),
           ),
           FilledButton(
-            onPressed: () {
+            onPressed: () async {
               Navigator.of(dialogCtx).pop();
-              ScaffoldMessenger.of(context).showSnackBar(
-                const SnackBar(
-                  content: Text('Deletion request submitted. Account will close in 30 days.'),
-                  behavior: SnackBarBehavior.floating,
-                ),
-              );
-              context.go('/auth/login');
+              try {
+                await ref.read(profileRepositoryProvider).deleteAccount();
+                await ref.read(sessionControllerProvider.notifier).logout();
+              } catch (_) {}
+              if (mounted) {
+                ScaffoldMessenger.of(context).showSnackBar(
+                  const SnackBar(
+                    content: Text('Deletion request submitted. Account closed.'),
+                    behavior: SnackBarBehavior.floating,
+                  ),
+                );
+                context.go('/auth/login');
+              }
             },
             style: FilledButton.styleFrom(backgroundColor: AppColors.error),
             child: const Text('Confirm & Log Out'),

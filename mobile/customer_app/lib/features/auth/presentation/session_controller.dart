@@ -62,9 +62,26 @@ class SessionController extends _$SessionController {
   }
 
   @override
-  FutureOr<AuthSession?> build() {
+  FutureOr<AuthSession?> build() async {
     _disposed = false;
     ref.onDispose(() => _disposed = true);
+    
+    // Proactively restore session on startup if refresh token is persisted
+    try {
+      final user = await ref.read(authRepositoryProvider).restoreUser();
+      if (user != null && !_disposed) {
+        ref.read(scopedContextTrackerProvider).setAccount(user.id);
+        return AuthSession(
+          user: user,
+          tokens: TokenPair(
+            accessToken: '',
+            refreshToken: '',
+            accessTokenExpiresIn: 0,
+            refreshTokenExpiresAt: DateTime.now().add(const Duration(days: 30)),
+          ),
+        );
+      }
+    } catch (_) {}
     return null;
   }
 

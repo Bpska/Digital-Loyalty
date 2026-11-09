@@ -5,6 +5,7 @@ import 'package:scanloyal_customer/features/auth/presentation/complete_profile_s
 import 'package:scanloyal_customer/features/auth/presentation/intro_carousel_screen.dart';
 import 'package:scanloyal_customer/features/auth/presentation/language_selection_screen.dart';
 import 'package:scanloyal_customer/features/auth/presentation/location_permission_screen.dart';
+import 'package:scanloyal_customer/features/auth/presentation/forgot_password_screen.dart';
 import 'package:scanloyal_customer/features/auth/presentation/login_screen.dart';
 import 'package:scanloyal_customer/features/auth/presentation/otp_verification_screen.dart';
 import 'package:scanloyal_customer/features/auth/presentation/planned_auth_screen.dart';
@@ -158,7 +159,7 @@ GoRouter createRouter({String initialLocation = '/', bool superapp = true}) => G
     ),
     GoRoute(
       path: '/forgot-password',
-      builder: (_, __) => const PlannedAuthScreen(title: 'Reset password'),
+      builder: (_, __) => const ForgotPasswordScreen(),
     ),
     GoRoute(
       path: '/verify-email',

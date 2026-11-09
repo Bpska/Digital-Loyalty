@@ -92,4 +92,51 @@ final class NestAuthRepository implements AuthRepository {
       await _api.clearSession();
     }
   }
+
+  @override
+  Future<String> forgotPassword(String email) async {
+    final res = await _api.dio.post<Map<String, dynamic>>(
+      '/auth/forgot-password',
+      data: {'email': email.trim().toLowerCase()},
+      options: Options(extra: {'skipAuth': true}),
+    );
+    return (res.data?['resetToken'] as String?) ?? '';
+  }
+
+  @override
+  Future<void> resetPassword({
+    required String resetToken,
+    required String otp,
+    required String newPassword,
+  }) async {
+    await _api.dio.post<Map<String, dynamic>>(
+      '/auth/reset-password',
+      data: {
+        'resetToken': resetToken,
+        'otp': otp.trim(),
+        'newPassword': newPassword,
+      },
+      options: Options(extra: {'skipAuth': true}),
+    );
+  }
+
+  @override
+  Future<AuthUser?> restoreUser() async {
+    final token = await _sessionStore.readRefreshToken();
+    if (token == null || token.isEmpty) return null;
+    try {
+      final res = await _api.dio.get<Map<String, dynamic>>('/auth/me');
+      final data = res.data;
+      if (data == null) return null;
+      return AuthUser(
+        id: data['id'] as String,
+        name: data['name'] as String? ?? 'Customer',
+        email: data['email'] as String?,
+        phone: data['phone'] as String?,
+        platformRole: data['platformRole'] as String? ?? 'CUSTOMER',
+      );
+    } catch (_) {
+      return null;
+    }
+  }
 }
