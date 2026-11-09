@@ -53,7 +53,28 @@ import {
   FileSpreadsheet
 } from 'lucide-react';
 
-// ── 1. CAFE BUSINESS PANEL (5 Exact Sections Requested) ──────────
+// ── GLOBAL DISCOVERY & CITY EXPLORATION (Promoted Top-Level Section) ──
+export const DISCOVERY_SIDEBAR_GROUP = {
+  id: 'discovery-explore',
+  title: 'Discovery & City Pulse',
+  icon: MapPin,
+  items: [
+    {
+      id: 'lane-map-global',
+      label: '🗺️ Lane Map™ (All Businesses)',
+      path: '/lane-map',
+      icon: MapPin,
+      permission: 'dashboard:view',
+    },
+    {
+      id: 'lane-vibe-global',
+      label: '✨ Lane Vibe™ (Pulse & Reviews)',
+      path: '/lane-vibe',
+      icon: Sparkles,
+      permission: 'dashboard:view',
+    },
+  ],
+};
 export const CAFE_SIDEBAR_GROUPS = [
   {
     id: 'inventory',
@@ -1998,31 +2019,26 @@ export const INDUSTRY_PANELS = {
 export function getSidebarGroupsForCategory(category = 'CAFE', modules = {}) {
   const norm = String(category || '').trim().toUpperCase();
 
+  let categoryGroups = CAFE_SIDEBAR_GROUPS;
+
   if (norm === 'CUSTOM' || norm.includes('CUSTOM') || norm === 'COSTUME' || norm.includes('COSTUME')) {
-    return getCustomSidebarGroups(getStoredCustomSections());
+    categoryGroups = getCustomSidebarGroups(getStoredCustomSections());
+  } else if (norm === 'CAFE' || norm.includes('CAFE') || norm.includes('COFFEE')) {
+    categoryGroups = CAFE_SIDEBAR_GROUPS;
+  } else if (norm === 'HOTEL' || norm.includes('HOTEL') || norm.includes('RESORT') || norm.includes('LODGE')) {
+    categoryGroups = HOTEL_SIDEBAR_GROUPS;
+  } else if (norm === 'PHARMACY' || norm.includes('PHARMACY') || norm.includes('CHEMIST') || norm.includes('DRUG')) {
+    categoryGroups = PHARMACY_SIDEBAR_GROUPS;
+  } else if (norm === 'KIRANA' || norm === 'RETAIL' || norm.includes('KIRANA') || norm.includes('GROCERY') || norm.includes('SUPERMARKET')) {
+    categoryGroups = KIRANA_SIDEBAR_GROUPS;
+  } else if (norm === 'RESTAURANT' || norm.includes('REST') || norm.includes('DINE') || norm.includes('FNB') || norm.includes('BAR')) {
+    categoryGroups = RESTAURANT_SIDEBAR_GROUPS;
+  } else if (norm === 'SALON' || norm.includes('SALON') || norm.includes('SPA') || norm.includes('PARLOUR') || norm.includes('BEAUTY')) {
+    categoryGroups = SALON_SIDEBAR_GROUPS;
   }
 
-  if (norm === 'CAFE' || norm.includes('CAFE') || norm.includes('COFFEE')) {
-    return CAFE_SIDEBAR_GROUPS;
-  }
-  if (norm === 'HOTEL' || norm.includes('HOTEL') || norm.includes('RESORT') || norm.includes('LODGE')) {
-    return HOTEL_SIDEBAR_GROUPS;
-  }
-  if (norm === 'PHARMACY' || norm.includes('PHARMACY') || norm.includes('CHEMIST') || norm.includes('DRUG')) {
-    return PHARMACY_SIDEBAR_GROUPS;
-  }
-  if (norm === 'KIRANA' || norm === 'RETAIL' || norm.includes('KIRANA') || norm.includes('GROCERY') || norm.includes('SUPERMARKET')) {
-    return KIRANA_SIDEBAR_GROUPS;
-  }
-  if (norm === 'RESTAURANT' || norm.includes('REST') || norm.includes('DINE') || norm.includes('FNB') || norm.includes('BAR')) {
-    return RESTAURANT_SIDEBAR_GROUPS;
-  }
-  if (norm === 'SALON' || norm.includes('SALON') || norm.includes('SPA') || norm.includes('PARLOUR') || norm.includes('BEAUTY')) {
-    return SALON_SIDEBAR_GROUPS;
-  }
-
-  // Default to Cafe
-  return CAFE_SIDEBAR_GROUPS;
+  // Always promote Discovery & City Pulse at the top of the sidebar alongside primary modules
+  return [DISCOVERY_SIDEBAR_GROUP, ...categoryGroups];
 }
 
 /**

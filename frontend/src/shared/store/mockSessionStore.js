@@ -150,8 +150,8 @@ const DEFAULT_BADGES = {
   liveOrders: 0,
   checkins: 0,
   expiryAlerts: 0,
-  hotelPending: 3,
-  hotelInboxUnread: 1,
+  hotelPending: 0,
+  hotelInboxUnread: 0,
   unreadNotifications: 0
 };
 

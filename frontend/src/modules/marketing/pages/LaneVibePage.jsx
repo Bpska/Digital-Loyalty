@@ -1,4 +1,6 @@
 import React, { useState, useEffect } from 'react';
+import { useAuthStore } from '@/shared/store/authStore';
+import { useMockSessionStore } from '@/shared/store/mockSessionStore';
 import {
   Sparkles,
   Star,
@@ -28,11 +30,17 @@ import {
   Sparkle,
   Award
 } from 'lucide-react';
-import { vibeApi, DEFAULT_VIBE_DATA } from '../api/vibeApi';
+import { vibeApi, EMPTY_VIBE_DATA } from '../api/vibeApi';
 
 export default function LaneVibePage() {
-  const [vibeData, setVibeData] = useState(DEFAULT_VIBE_DATA);
+  const user = useAuthStore((s) => s.user);
+  const activeBranch = useMockSessionStore((s) => s.getActiveBranch?.());
+  const businessDisplayName = activeBranch?.name || user?.businessName || 'Your Business';
+  const businessId = user?.businessId || activeBranch?.businessId;
+
+  const [vibeData, setVibeData] = useState(EMPTY_VIBE_DATA);
   const [loading, setLoading] = useState(false);
+  const [error, setError] = useState(null);
   const [selectedTag, setSelectedTag] = useState('ALL');
   const [sentimentFilter, setSentimentFilter] = useState('ALL');
   const [searchQuery, setSearchQuery] = useState('');
@@ -49,7 +57,7 @@ export default function LaneVibePage() {
     rating: 5,
     stayDetails: 'Deluxe Suite • Direct Booking',
     comment: '',
-    vibeTags: ['✨ Ocean View Balconies'],
+    vibeTags: ['✨ Cozy Aesthetics'],
     dimensionRatings: { ambience: 5, service: 5, cleanliness: 5, value: 5 }
   });
   
@@ -58,17 +66,26 @@ export default function LaneVibePage() {
 
   useEffect(() => {
     fetchVibePulse();
-  }, []);
+  }, [businessId]);
 
   const fetchVibePulse = async () => {
     setLoading(true);
+    setError(null);
     try {
-      const res = await vibeApi.getVibeOverview();
-      if (res.success && res.data) {
-        setVibeData(res.data);
+      const res = await vibeApi.getVibeOverview(businessId);
+      const data = res?.data || res;
+      if (data && typeof data === 'object') {
+        setVibeData({
+          overallScore: data.overallScore ?? 0.0,
+          totalReviews: data.totalReviews ?? (data.reviews?.length ?? 0),
+          recommendationRate: data.recommendationRate ?? 0,
+          breakdown: data.breakdown || EMPTY_VIBE_DATA.breakdown,
+          popularVibeTags: data.popularVibeTags || [],
+          reviews: data.reviews || [],
+        });
       }
-    } catch {
-      // keep default mock data
+    } catch (err) {
+      setError(err?.message || 'Failed to load live vibe data');
     } finally {
       setLoading(false);
     }
@@ -202,7 +219,7 @@ export default function LaneVibePage() {
               LANE VIBE™ • GUEST REPUTATION & AMBIENCE INTELLIGENCE
             </div>
             <h1 className="text-2xl md:text-3xl font-extrabold tracking-tight text-white">
-              Puri Bliss Luxury Beachfront Resort
+              {businessDisplayName}
             </h1>
             <p className="mt-1 text-sm text-slate-300 max-w-2xl">
               Real-time guest sentiment, aesthetic vibe dimensions, verified photo reviews, and multi-channel reputation analytics.

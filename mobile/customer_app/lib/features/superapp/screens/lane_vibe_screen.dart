@@ -8,119 +8,27 @@ import 'package:scanloyal_customer/features/superapp/superapp_theme.dart';
 import 'package:scanloyal_customer/features/superapp/superapp_providers.dart';
 
 final laneVibeProvider = FutureProvider.family.autoDispose<Map<String, dynamic>, String?>((ref, businessId) async {
-  try {
-    final client = ref.watch(diningApiProvider);
-    final response = await client.dio.get<Map<String, dynamic>>(
-      '/customer/vibe',
-      queryParameters: businessId != null ? {'businessId': businessId} : null,
-    );
-    if (response.data != null && response.data!['reviews'] != null) {
-      return response.data!;
-    }
-  } catch (_) {}
-
-  // Fallback initial vibe pulse
+  final client = ref.watch(diningApiProvider);
+  final response = await client.dio.get<Map<String, dynamic>>(
+    '/customer/vibe',
+    queryParameters: businessId != null ? {'businessId': businessId} : null,
+  );
+  if (response.data != null && response.data!['reviews'] != null) {
+    return response.data!;
+  }
   return {
-    'overallScore': 4.8,
-    'totalReviews': 184,
-    'recommendationRate': 96,
+    'overallScore': 0.0,
+    'totalReviews': 0,
+    'recommendationRate': 0,
     'breakdown': {
-      'ambience': 4.9,
-      'service': 4.8,
-      'cleanliness': 5.0,
-      'value': 4.7,
-      'musicNoise': 4.6,
+      'ambience': 0.0,
+      'service': 0.0,
+      'cleanliness': 0.0,
+      'value': 0.0,
+      'musicNoise': 0.0,
     },
-    'popularVibeTags': [
-      {'tag': '✨ Ocean View Balconies', 'count': 142, 'color': 'teal'},
-      {'tag': '🌿 Peaceful & Quiet', 'count': 128, 'color': 'emerald'},
-      {'tag': '👨‍👩‍👧 Family Friendly', 'count': 115, 'color': 'blue'},
-      {'tag': '💻 Fast Wi-Fi & Work Friendly', 'count': 98, 'color': 'indigo'},
-      {'tag': '☕ Cozy Aesthetics', 'count': 87, 'color': 'amber'},
-      {'tag': '🎉 Late Night Dining', 'count': 76, 'color': 'purple'},
-      {'tag': '🐾 Pet Friendly', 'count': 45, 'color': 'rose'},
-    ],
-    'reviews': [
-      {
-        'id': 'rev-01',
-        'businessId': 'hotel-kalinga-residency',
-        'guestName': 'Dr. Alok Mishra',
-        'guestAvatar': 'https://images.unsplash.com/photo-1534528741775-53994a69daeb?auto=format&fit=crop&w=150&q=80',
-        'rating': 5.0,
-        'vibeScore': 5.0,
-        'date': 'Yesterday at 4:15 PM',
-        'stayDetails': 'Deluxe Heritage Room #101 • 3-Night Stay',
-        'verified': true,
-        'sentiment': 'POSITIVE',
-        'vibeTags': ['✨ Ocean View Balconies', '🌿 Peaceful & Quiet'],
-        'dimensionRatings': {'ambience': 5.0, 'service': 5.0, 'cleanliness': 5.0, 'value': 4.5},
-        'comment': 'Exceptional stay near the Golden Beach! The sea breeze from our private balcony was mesmerizing. Digital check-in with e-KYC was done in literally 40 seconds at the front desk. Housekeeping was pristine and breakfast was royal.',
-        'photos': [
-          'https://images.unsplash.com/photo-1590490360182-c33d57733427?auto=format&fit=crop&w=500&q=80',
-          'https://images.unsplash.com/photo-1582719478250-c89cae4dc85b?auto=format&fit=crop&w=500&q=80',
-        ],
-        'reply': 'Namaste Dr. Mishra! We are thrilled to hear you enjoyed the ocean views and our paperless digital check-in. It was a pleasure hosting you and your family. Looking forward to your next visit to Puri!',
-        'repliedAt': 'Yesterday at 6:30 PM',
-        'repliedBy': 'General Manager, Kalinga Residency',
-      },
-      {
-        'id': 'rev-02',
-        'businessId': 'bocca-cafe',
-        'guestName': 'Sarah Jenkins',
-        'guestAvatar': 'https://images.unsplash.com/photo-1494790108377-be9c29b29330?auto=format&fit=crop&w=150&q=80',
-        'rating': 5.0,
-        'vibeScore': 4.9,
-        'date': '3 days ago',
-        'stayDetails': 'Artisan Pour-Over & Tiramisu • Table #04',
-        'verified': true,
-        'sentiment': 'POSITIVE',
-        'vibeTags': ['💻 Fast Wi-Fi & Work Friendly', '☕ Cozy Aesthetics'],
-        'dimensionRatings': {'ambience': 5.0, 'service': 5.0, 'cleanliness': 5.0, 'value': 4.8},
-        'comment': 'Working remotely from the rooftop cafe was the highlight of my trip. High-speed 300 Mbps Wi-Fi worked flawlessly even during video calls with London.',
-        'photos': ['https://images.unsplash.com/photo-1566073771259-6a8506099945?auto=format&fit=crop&w=500&q=80'],
-        'reply': 'Thank you Sarah! Delighted that our high-speed guest fiber supported your work seamlessly. Hope to see you back on your next seaside workcation!',
-        'repliedAt': '2 days ago',
-        'repliedBy': 'Operations Lead',
-      },
-      {
-        'id': 'rev-03',
-        'businessId': 'chilika-fresh',
-        'guestName': 'Capt. Vikramaditya Rath',
-        'guestAvatar': 'https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?auto=format&fit=crop&w=150&q=80',
-        'rating': 4.8,
-        'vibeScore': 4.7,
-        'date': '5 days ago',
-        'stayDetails': 'Crab Masala & Prawn Thali • Family Dining',
-        'verified': true,
-        'sentiment': 'POSITIVE',
-        'vibeTags': ['👨‍👩‍👧 Family Friendly', '🎉 Late Night Dining'],
-        'dimensionRatings': {'ambience': 4.5, 'service': 5.0, 'cleanliness': 5.0, 'value': 4.5},
-        'comment': 'Very polite front desk staff and hassle-free valet parking. Food at the multicuisine restaurant was delicious, specially the authentic prawn malai curry and hot chhena poda for dessert.',
-        'photos': [],
-        'reply': null,
-        'repliedAt': null,
-        'repliedBy': null,
-      },
-      {
-        'id': 'rev-04',
-        'businessId': 'mayfair-lagoon',
-        'guestName': 'Priya Mohanty',
-        'guestAvatar': 'https://images.unsplash.com/photo-1544005313-94ddf0286df2?auto=format&fit=crop&w=150&q=80',
-        'rating': 4.8,
-        'vibeScore': 4.8,
-        'date': '1 week ago',
-        'stayDetails': 'Deluxe Heritage Room #103 • Weekend Stay',
-        'verified': true,
-        'sentiment': 'POSITIVE',
-        'vibeTags': ['🌿 Peaceful & Quiet', '🐾 Pet Friendly'],
-        'dimensionRatings': {'ambience': 5.0, 'service': 4.8, 'cleanliness': 5.0, 'value': 4.5},
-        'comment': 'One of the few high-standard pet-friendly hotels near the coast. Our golden retriever loved running on the lawn in the morning. Cleanliness was top-tier.',
-        'photos': ['https://images.unsplash.com/photo-1582719508461-905c673771fd?auto=format&fit=crop&w=500&q=80'],
-        'reply': 'Namaste Priya! We love hosting our furry friends. Give your puppy our warm regards and we hope to welcome both of you back soon!',
-        'repliedAt': '6 days ago',
-        'repliedBy': 'Guest Relations Manager',
-      },
-    ],
+    'popularVibeTags': <Map<String, dynamic>>[],
+    'reviews': <Map<String, dynamic>>[],
   };
 });
 
@@ -511,11 +419,37 @@ class _LaneVibeScreenState extends ConsumerState<LaneVibeScreen> {
         ),
         body: vibeAsync.when(
           loading: () => const Center(child: CircularProgressIndicator()),
-          error: (err, _) => Center(child: Text('Error loading vibe: $err')),
+          error: (err, _) => Center(
+            child: Padding(
+              padding: const EdgeInsets.all(24),
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  const Icon(Icons.error_outline, size: 48, color: Colors.red),
+                  const SizedBox(height: 12),
+                  Text(
+                    'Unable to load vibe data right now.',
+                    style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 16),
+                  ),
+                  const SizedBox(height: 6),
+                  Text(
+                    '$err',
+                    textAlign: TextAlign.center,
+                    style: TextStyle(color: Colors.grey.shade600, fontSize: 12),
+                  ),
+                  const SizedBox(height: 16),
+                  ElevatedButton(
+                    onPressed: () => ref.invalidate(laneVibeProvider(_selectedBusinessId)),
+                    child: const Text('Retry'),
+                  ),
+                ],
+              ),
+            ),
+          ),
           data: (data) {
-            final overallScore = (data['overallScore'] as num?)?.toDouble() ?? 4.8;
-            final recRate = data['recommendationRate'] ?? 96;
-            final totalReviews = (data['totalReviews'] as num?)?.toInt() ?? 184;
+            final overallScore = (data['overallScore'] as num?)?.toDouble() ?? 0.0;
+            final recRate = data['recommendationRate'] ?? 0;
+            final totalReviews = (data['totalReviews'] as num?)?.toInt() ?? 0;
             final breakdown = (data['breakdown'] as Map<String, dynamic>?) ?? {};
             final popularTags = (data['popularVibeTags'] as List? ?? []).cast<Map<String, dynamic>>();
             final serverReviews = (data['reviews'] as List? ?? []).cast<Map<String, dynamic>>();
