@@ -8,12 +8,12 @@ import 'package:scanloyal_customer/features/superapp/screens/payment_upi_screen.
 import 'package:scanloyal_customer/features/superapp/screens/stays_clinics_screen.dart';
 import 'package:scanloyal_customer/features/hotel/presentation/book_hotels_screen.dart';
 import 'package:scanloyal_customer/features/salon/presentation/salons_directory_screen.dart';
+import 'package:scanloyal_customer/features/kirana/presentation/kirana_directory_screen.dart';
 import 'package:scanloyal_customer/features/rewards/presentation/bharatperks_loyalty_rewards_screen.dart';
 import 'package:scanloyal_customer/features/superapp/screens/lane_map_screen.dart';
 import 'package:scanloyal_customer/features/superapp/screens/lane_vibe_screen.dart';
 import 'package:scanloyal_customer/features/superapp/screens/loyal_customer_chart_screen.dart';
 import 'package:scanloyal_customer/features/superapp/screens/rides_booking_screen.dart';
-import 'package:scanloyal_customer/features/superapp/screens/local_mart_screen.dart';
 import 'package:scanloyal_customer/features/superapp/superapp_providers.dart';
 import 'package:scanloyal_customer/features/superapp/superapp_theme.dart';
 import 'package:scanloyal_customer/features/superapp/widgets/ask_ai_modal.dart';
@@ -521,6 +521,17 @@ class _SuperHomeScreenState extends ConsumerState<SuperHomeScreen> {
         },
       },
       {
+        'title': 'Kirana Store',
+        'subtitle': 'Groceries & Mart',
+        'emoji': '🛒',
+        'color': const Color(0xFF0D9488),
+        'onTap': () {
+          Navigator.of(context).push(
+            MaterialPageRoute(builder: (_) => const KiranaDirectoryScreen()),
+          );
+        },
+      },
+      {
         'title': 'Clinics & Tokens',
         'subtitle': 'Doctor Queue',
         'emoji': '🩺',
@@ -554,17 +565,6 @@ class _SuperHomeScreenState extends ConsumerState<SuperHomeScreen> {
         },
       },
       {
-        'title': 'Loyal Chart',
-        'subtitle': 'Visit Frequency',
-        'emoji': '📊',
-        'color': const Color(0xFF8B5CF6),
-        'onTap': () {
-          Navigator.of(context).push(
-            MaterialPageRoute(builder: (_) => const LoyalCustomerChartScreen()),
-          );
-        },
-      },
-      {
         'title': 'Loyalty Wallet',
         'subtitle': '${balances.loyaltyCoins} Coins',
         'emoji': '🪙',
@@ -572,6 +572,17 @@ class _SuperHomeScreenState extends ConsumerState<SuperHomeScreen> {
         'onTap': () {
           Navigator.of(context).push(
             MaterialPageRoute(builder: (_) => const BharatPerksLoyaltyRewardsScreen()),
+          );
+        },
+      },
+      {
+        'title': 'Loyal Chart',
+        'subtitle': 'Visit Frequency',
+        'emoji': '📊',
+        'color': const Color(0xFF8B5CF6),
+        'onTap': () {
+          Navigator.of(context).push(
+            MaterialPageRoute(builder: (_) => const LoyalCustomerChartScreen()),
           );
         },
       },
@@ -588,12 +599,23 @@ class _SuperHomeScreenState extends ConsumerState<SuperHomeScreen> {
       },
       {
         'title': 'Local Mart',
-        'subtitle': '15-Min Delivery',
+        'subtitle': 'Live Kirana',
         'emoji': '🛍️',
         'color': const Color(0xFFE91E63),
         'onTap': () {
           Navigator.of(context).push(
-            MaterialPageRoute(builder: (_) => const LocalMartScreen()),
+            MaterialPageRoute(builder: (_) => const KiranaDirectoryScreen()),
+          );
+        },
+      },
+      {
+        'title': 'Scan & Pay',
+        'subtitle': 'Instant Loyalty',
+        'emoji': '⚡',
+        'color': const Color(0xFF6366F1),
+        'onTap': () {
+          Navigator.of(context).push(
+            MaterialPageRoute(builder: (_) => const PaymentUpiScreen()),
           );
         },
       },
@@ -1143,6 +1165,14 @@ class _SuperHomeScreenState extends ConsumerState<SuperHomeScreen> {
         } else if (name.contains('clinic') || type.contains('clinic') || type.contains('doctor')) {
           Navigator.of(context).push(
             MaterialPageRoute(builder: (_) => const StaysClinicsScreen(initialTab: 1)),
+          );
+        } else if (name.contains('kirana') || type.contains('kirana') || name.contains('mart') || type.contains('grocery') || type.contains('supermarket')) {
+          Navigator.of(context).push(
+            MaterialPageRoute(builder: (_) => const KiranaDirectoryScreen()),
+          );
+        } else if (name.contains('salon') || type.contains('salon') || type.contains('spa') || type.contains('beauty')) {
+          Navigator.of(context).push(
+            MaterialPageRoute(builder: (_) => const SalonsDirectoryScreen()),
           );
         } else {
           Navigator.of(context).push(

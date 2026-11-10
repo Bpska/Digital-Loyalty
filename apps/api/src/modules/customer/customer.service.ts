@@ -894,6 +894,110 @@ export class CustomerService {
     }
   }
 
+  async listKiranaDirectory() {
+    try {
+      const query = `
+        SELECT 
+          b.id,
+          b.name,
+          b.slug,
+          b.category,
+          COALESCE(br.address_line_1, 'Patia, Bhubaneswar') as address,
+          COALESCE(br.city, 'Bhubaneswar') as city,
+          COALESCE(br.phone, '+91 98711 99887') as phone,
+          COALESCE(br.name, 'Main Branch') as "branchName",
+          4.8 as rating,
+          186 as "reviewsCount",
+          1.2 as "distanceKm",
+          'Open till 10:00 PM' as "openTiming",
+          true as "isOpen",
+          'https://images.unsplash.com/photo-1578916171728-46686eac8d58?auto=format&fit=crop&w=800&q=80' as "coverUrl",
+          'UP TO 25% OFF DAILY ESSENTIALS' as "offerBadge",
+          'Earn 10 coins per ₹100 • Instant Counter & Home Delivery' as "loyaltyPerk",
+          (SELECT COUNT(*) FROM items i WHERE i.business_id = b.id AND i.is_active = true)::int as "totalItems"
+        FROM businesses b
+        LEFT JOIN branches br ON b.id = br.business_id AND br.is_primary = true
+        WHERE b.category = 'KIRANA' AND b.status = 'ACTIVE'
+        ORDER BY b.created_at ASC
+      `;
+      const rows = await this.prisma.$queryRawUnsafe<any[]>(query);
+      return rows.map((r) => ({
+        id: r.id,
+        name: r.name,
+        slug: r.slug,
+        category: 'Kirana & Supermarket',
+        tagline: 'Daily Groceries, Staples & FMCG',
+        area: `${r.address}, ${r.city}`,
+        city: r.city,
+        address: `${r.address}, ${r.city}`,
+        phone: r.phone,
+        branchName: r.branchName,
+        rating: Number(r.rating) || 4.8,
+        reviewsCount: Number(r.reviewsCount) || 186,
+        distanceKm: Number(r.distanceKm) || 1.2,
+        openTiming: r.openTiming,
+        isOpen: r.isOpen,
+        coverUrl: r.coverUrl,
+        tags: ['Groceries & Staples', 'Snacks & Biscuits', 'Dairy & Eggs', 'Household & Personal Care'],
+        offerBadge: r.offerBadge,
+        loyaltyPerk: r.loyaltyPerk,
+        totalItems: Number(r.totalItems) || 0,
+      }));
+    } catch (e) {
+      console.error('Failed to list Kirana directory:', e);
+      return [];
+    }
+  }
+
+  async listKiranaProducts(businessId?: string) {
+    try {
+      const where: Prisma.ItemWhereInput = {
+        isActive: true,
+      };
+      if (businessId) {
+        where.businessId = businessId;
+      } else {
+        const firstKirana = await this.prisma.business.findFirst({
+          where: { category: 'KIRANA', status: 'ACTIVE' },
+          select: { id: true },
+        });
+        if (firstKirana) {
+          where.businessId = firstKirana.id;
+        }
+      }
+
+      const items = await this.prisma.item.findMany({
+        where,
+        select: {
+          id: true,
+          businessId: true,
+          name: true,
+          brand: true,
+          mrp: true,
+          baseUnit: {
+            select: { name: true, code: true },
+          },
+        },
+        take: 100,
+        orderBy: { name: 'asc' },
+      });
+
+      return items.map((i) => ({
+        id: i.id,
+        businessId: i.businessId,
+        name: i.name,
+        brand: i.brand || 'Quality Brand',
+        mrp: Number(i.mrp) || 0,
+        sellingPrice: Number(i.mrp) || 0,
+        unit: i.baseUnit?.code || 'PCS',
+        inStock: true,
+      }));
+    } catch (e) {
+      console.error('Failed to list Kirana products:', e);
+      return [];
+    }
+  }
+
   emptyItems() { return { items: [] }; }
 
   private profileSelect() {
