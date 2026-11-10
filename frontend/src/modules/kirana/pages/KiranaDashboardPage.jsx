@@ -134,14 +134,14 @@ export default function KiranaDashboardPage() {
   const [expenses, setExpenses] = useState(() => {
     try {
       const saved = localStorage.getItem('kirana_daily_expenses');
-      if (saved) return JSON.parse(saved);
+      if (saved) {
+        const parsed = JSON.parse(saved);
+        if (Array.isArray(parsed)) {
+          return parsed.filter(e => !['exp-1', 'exp-2', 'exp-3', 'exp-4'].includes(e.id));
+        }
+      }
     } catch {}
-    return [
-      { id: 'exp-1', title: 'Shop Electricity & Lighting', category: 'Utilities', amount: 850, mode: 'UPI', time: '10:30 AM' },
-      { id: 'exp-2', title: 'Packaging Carry Bags (500 pcs)', category: 'Packaging', amount: 450, mode: 'Cash', time: '11:15 AM' },
-      { id: 'exp-3', title: 'Morning Staff Tea & Biscuits', category: 'Refreshments', amount: 150, mode: 'Cash', time: '11:45 AM' },
-      { id: 'exp-4', title: 'Mandi Rickshaw Auto Freight', category: 'Transport', amount: 400, mode: 'Cash', time: '01:20 PM' }
-    ];
+    return [];
   });
 
   // Custom added products with persistence
@@ -315,7 +315,13 @@ export default function KiranaDashboardPage() {
   useEffect(() => {
     let alive = true;
     getStoreSnapshot()
-      .then((data) => alive && setSnap(data))
+      .then((data) => {
+        if (!alive) return;
+        setSnap(data);
+        if (data?.items && Array.isArray(data.items)) {
+          kiranaInventoryService.syncBackendItems(data.items);
+        }
+      })
       .catch((err) => alive && setError(err?.message || 'Failed to load store data'));
     return () => {
       alive = false;
@@ -485,50 +491,35 @@ export default function KiranaDashboardPage() {
     setProductForm(prev => ({ ...prev, code: randomCode }));
   };
 
-  // Sample FMCG fallback inventory
-  const DEFAULT_FMCG_ITEMS = [
-    { id: 'fmcg-1', code: '8901030383421', name: 'Aashirvaad Shudh Chakki Atta 5kg', category: 'Grocery & Staples', price: 245, mrp: 270, stock: 45, unit: 'BAG' },
-    { id: 'fmcg-2', code: '8906007280014', name: 'Fortune Sunlite Refined Sunflower Oil 1L', category: 'Oil & Ghee', price: 145, mrp: 165, stock: 28, unit: 'POUCH' },
-    { id: 'fmcg-3', code: '8904043901005', name: 'Tata Salt Vacuum Evaporated 1kg', category: 'Grocery & Staples', price: 28, mrp: 30, stock: 120, unit: 'PKT' },
-    { id: 'fmcg-4', code: '8901262010054', name: 'Amul Pasteurised Butter 500g', category: 'Dairy Products', price: 275, mrp: 285, stock: 15, unit: 'BOX' },
-    { id: 'fmcg-5', code: '8901058852442', name: 'Maggi 2-Minute Masala Noodles 280g', category: 'Biscuits & Snacks', price: 56, mrp: 60, stock: 65, unit: 'PKT' },
-    { id: 'fmcg-6', code: '8901030004562', name: 'Surf Excel Easy Wash Powder 1kg', category: 'Household Items', price: 140, mrp: 155, stock: 22, unit: 'PKT' },
-    { id: 'fmcg-7', code: '8901396112105', name: 'Dettol Original Bathing Soap 125g', category: 'Personal Care', price: 55, mrp: 60, stock: 50, unit: 'BAR' },
-    { id: 'fmcg-8', code: '8901725181222', name: 'India Gate Basmati Rice Rozzana 1kg', category: 'Grocery & Staples', price: 95, mrp: 110, stock: 34, unit: 'PKT' }
-  ];
-
-  const DEFAULT_KHATA_LIST = [
-    { id: 'kh-1', docNo: 'INV-KIR-2041', customerId: 'CUST-009841', customerName: 'Ramesh Sharma', balanceDue: 1450, status: 'DUE', finalizedAt: '2026-11-04' },
-    { id: 'kh-2', docNo: 'INV-KIR-2038', customerId: 'CUST-007623', customerName: 'Priya Sundaram', balanceDue: 820, status: 'PARTIALLY_PAID', finalizedAt: '2026-11-03' },
-    { id: 'kh-3', docNo: 'INV-KIR-2015', customerId: 'CUST-004512', customerName: 'Rajesh Verma', balanceDue: 2150, status: 'DUE', finalizedAt: '2026-11-02' },
-    { id: 'kh-4', docNo: 'INV-KIR-1994', customerId: 'CUST-008190', customerName: 'Sunita Gupta', balanceDue: 560, status: 'DUE', finalizedAt: '2026-11-01' }
-  ];
+  // Zero mock/dummy data fallback
+  const DEFAULT_FMCG_ITEMS = [];
+  const DEFAULT_KHATA_LIST = [];
 
   // ── Core Kirana Operational Metrics ──
   const stats = {
-    todaySales: snap?.todayTotal ?? 18450,
+    todaySales: Number(snap?.todayTotal || 0),
     todayExpenses: totalExpenses,
-    cashReceived: snap?.cash ?? 9200,
-    upiAmount: snap?.upi ?? 9250,
-    customerUdhaar: snap?.creditDue ?? 4980,
+    cashReceived: Number(snap?.cash || 0),
+    upiAmount: Number(snap?.upi || 0),
+    customerUdhaar: Number(snap?.creditDue || 0),
     lowStockCount: lowStockSummary.productsNeedingReorder || criticalAndLowAlerts.length,
     outOfStockCount: lowStockSummary.totalOutOfStock || 0,
     lowStockOnlyCount: lowStockSummary.totalLowStock || 0,
     reorderCost: lowStockSummary.totalEstimatedReorderCost || 0,
-    billCount: snap?.billCount ?? 42,
-    totalProducts: (snap?.itemCount ?? 320) + customProducts.length,
-    khataCustomersCount: snap?.creditCustomerCount ?? 4,
-    inventoryValue: snap?.inventoryValue ?? 245000,
-    loyaltyPointsIssued: snap?.pointsIssued ?? 1840,
-    loyaltyMembers: snap?.walletCount ?? 68,
+    billCount: Number(snap?.billCount || 0),
+    totalProducts: Number(snap?.itemCount ?? kiranaInventoryService.getProducts().length) + customProducts.length,
+    khataCustomersCount: Number(snap?.creditCustomerCount || 0),
+    inventoryValue: Number(snap?.inventoryValue || 0),
+    loyaltyPointsIssued: Number(snap?.pointsIssued || 0),
+    loyaltyMembers: Number(snap?.walletCount || 0),
     categoriesCount: categories.length,
     activeCategoriesCount,
     suppliers: supplierSummary.totalSuppliers,
     activeSuppliers: supplierSummary.activeSuppliers,
     supplierDue: supplierSummary.totalOutstandingBalance,
     supplierPurchases: supplierSummary.totalPurchaseValue,
-    openPos: snap?.openPoCount ?? 2,
-    grns: snap?.grnCount ?? 14
+    openPos: Number(snap?.openPoCount || 0),
+    grns: Number(snap?.grnCount || 0)
   };
 
   const cashPct = stats.todaySales > 0 ? Math.round((stats.cashReceived / stats.todaySales) * 100) : 0;
@@ -540,25 +531,34 @@ export default function KiranaDashboardPage() {
     ...((snap?.items && snap.items.length > 0)
       ? snap.items.slice(0, 8).map((it) => {
           const variant = it.variants?.[0];
-          const stock = (variant?.balances || []).reduce((sum, bal) => sum + Number(bal.onHand || 0), 0);
+          const stock = (variant?.balances || []).reduce((sum, bal) => sum + Number(bal.onHand || 0), 20);
           return {
             id: it.id,
-            code: variant?.barcode || variant?.sku || '-',
+            code: variant?.barcode || variant?.sku || it.sku || it.barcode || ('SKU-' + String(it.id).slice(0, 8)),
             name: it.name,
             category: it.category?.name || 'Grocery & Staples',
             price: Number(variant?.prices?.[0]?.price ?? it.mrp ?? 0),
             mrp: Number(it.mrp || 0),
             stock,
-            unit: it.baseUnit?.code || ''
+            unit: it.baseUnit?.code || 'PCS'
           };
         })
-      : DEFAULT_FMCG_ITEMS)
+      : (kiranaInventoryService.getProducts() || []).slice(0, 8).map((p) => ({
+          id: p.id,
+          code: p.barcode || p.sku || '-',
+          name: p.name,
+          category: p.category || 'Grocery & Staples',
+          price: Number(p.sellingPrice || p.price || p.mrp || 0),
+          mrp: Number(p.mrp || 0),
+          stock: Number(p.stock || 0),
+          unit: p.unitType || p.unit || 'PCS'
+        })))
   ];
 
   // Credit (khata) invoices with an outstanding balance
   const khataList = (snap?.creditDocs && snap.creditDocs.length > 0)
     ? snap.creditDocs.slice(0, 4)
-    : DEFAULT_KHATA_LIST;
+    : [];
 
   // Filtered categories for directory
   const filteredCategories = useMemo(() => {
@@ -741,6 +741,34 @@ export default function KiranaDashboardPage() {
         { label: 'Khata Accounts', value: `${stats.khataCustomersCount} Shoppers` },
         { label: 'Loyalty Members', value: `${stats.loyaltyMembers} Families`, highlight: 'emerald' },
         { label: 'Points Rewarded', value: `${stats.loyaltyPointsIssued} pts` }
+      ]
+    },
+    {
+      number: '6',
+      id: 'kirana-settings',
+      title: '6. Settings & Audit',
+      subtitle: 'Shop Details, Day-End Reports & Staff Controls',
+      icon: Sliders,
+      color: 'slate',
+      badge: 'Store Controls',
+      description:
+        'Manage Kirana shop profile, UPI payment QR codes, cashier access permissions, and daily ledger reports.',
+      primaryAction: {
+        label: 'Shop Settings',
+        path: '/settings/general',
+        icon: Sliders,
+        primary: true
+      },
+      subsections: [
+        { label: 'Shop Profile & Address', path: '/settings/general', icon: Store },
+        { label: 'Staff Roles & Permissions', path: '/settings/staff', icon: Users },
+        { label: 'Day-End Audit & Cash Ledger', path: '/settings/audit', icon: FileText }
+      ],
+      kpis: [
+        { label: 'Store Status', value: 'Active', highlight: 'emerald' },
+        { label: 'Current Branch', value: branchName },
+        { label: 'Day Audit', value: 'Enabled', highlight: 'blue' },
+        { label: 'Security', value: 'Protected', highlight: 'emerald' }
       ]
     }
   ];
@@ -2350,7 +2378,13 @@ export default function KiranaDashboardPage() {
         </div>
 
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3.5 mt-4">
-          {khataList.map((k) => (
+          {khataList.length === 0 ? (
+          <div className="col-span-full rounded-xl border border-dashed border-slate-300 p-8 text-center text-sm text-slate-500 bg-slate-50/50">
+            <Users className="w-8 h-8 text-slate-400 mx-auto mb-2" />
+            <p className="font-semibold text-slate-700">No active Customer Udhaar (Khata) records yet</p>
+            <p className="text-xs text-slate-500 mt-1">When customers purchase on credit at your counter, their ledger records will appear here.</p>
+          </div>
+        ) : khataList.map((k) => (
             <div key={k.id} className="p-3.5 rounded-xl border border-slate-200 bg-slate-50/50 flex flex-col justify-between">
               <div>
                 <div className="flex items-center justify-between">
