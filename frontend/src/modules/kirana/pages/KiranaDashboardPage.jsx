@@ -1374,7 +1374,7 @@ export default function KiranaDashboardPage() {
           {KIRANA_SECTIONS.map((sec) => {
             const Icon = sec.icon;
 
-            const colorClasses = {
+            const colorMap = {
               blue: {
                 badge: 'bg-blue-50 text-blue-700 border-blue-200',
                 iconBg: 'bg-blue-100 text-blue-700',
@@ -1410,8 +1410,15 @@ export default function KiranaDashboardPage() {
                 iconBg: 'bg-purple-100 text-purple-700',
                 border: 'hover:border-purple-300',
                 btn: 'bg-purple-600 hover:bg-purple-700 text-white'
+              },
+              slate: {
+                badge: 'bg-slate-100 text-slate-800 border-slate-300',
+                iconBg: 'bg-slate-200 text-slate-800',
+                border: 'hover:border-slate-400',
+                btn: 'bg-slate-800 hover:bg-slate-900 text-white'
               }
-            }[sec.color];
+            };
+            const colorClasses = colorMap[sec.color] || colorMap.slate || colorMap.blue;
 
             const isMainDashboardSection = sec.id === 'kirana-dashboard';
             const isProductSection = sec.id === 'kirana-products';
