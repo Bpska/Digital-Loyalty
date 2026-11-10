@@ -1,4 +1,6 @@
 import { kiranaInventoryService } from '@/modules/kirana/services/kiranaInventoryService';
+import { kiranaOrderService } from '@/modules/kirana/services/kiranaOrderService';
+import { useAuthStore } from '@/shared/store/authStore';
 import React, { useState, useEffect, useMemo, useRef } from 'react';
 import { useNavigate, NavLink } from 'react-router-dom';
 import { useMockSessionStore } from '@/shared/store/mockSessionStore';
@@ -64,8 +66,15 @@ const mapCatalogItem = (item) => {
 
 export default function CounterBillingPage() {
   const navigate = useNavigate();
+  const { user } = useAuthStore();
   const { getActiveBranch, isOnline, modules } = useMockSessionStore();
   const activeBranch = getActiveBranch();
+
+  // Incoming Customer Mobile Orders
+  const [appOrders, setAppOrders] = useState([]);
+  const [loadingAppOrders, setLoadingAppOrders] = useState(false);
+  const [isAppOrdersModalOpen, setIsAppOrdersModalOpen] = useState(false);
+  const [activeAppOrder, setActiveAppOrder] = useState(null);
 
   // Search & Filters
   const [searchQuery, setSearchQuery] = useState('');
@@ -205,6 +214,64 @@ export default function CounterBillingPage() {
     } catch {}
   };
 
+  // Fetch incoming Kirana orders placed from customer mobile app
+  const fetchAppOrders = async () => {
+    try {
+      setLoadingAppOrders(true);
+      const bizId = user?.business?.id || activeBranch?.businessId;
+      const orders = await kiranaOrderService.getOrders(bizId);
+      if (Array.isArray(orders)) {
+        setAppOrders(orders);
+      }
+    } catch (err) {
+      console.warn('Failed to fetch incoming mobile orders in counter POS:', err);
+    } finally {
+      setLoadingAppOrders(false);
+    }
+  };
+
+  useEffect(() => {
+    fetchAppOrders();
+    const interval = setInterval(() => {
+      fetchAppOrders();
+    }, 4500);
+    return () => clearInterval(interval);
+  }, [user?.business?.id, activeBranch?.businessId]);
+
+  const pendingAppOrders = useMemo(() => {
+    return appOrders.filter((o) => (o.status || '').toUpperCase() === 'PENDING');
+  }, [appOrders]);
+
+  const handleLoadAppOrder = (order) => {
+    const orderItems = Array.isArray(order.items) ? order.items : [];
+    const mapped = orderItems.map((it, idx) => ({
+      id: it.id || it.productId || `app-item-${idx}`,
+      name: it.name || it.productName || 'Kirana Item',
+      price: Number(it.price || it.unitPrice || 0),
+      qty: Number(it.quantity || it.qty || 1),
+      category: it.category || 'Mobile Order',
+      gst: Number(it.gst || gstRate || 0),
+    }));
+
+    setCart(mapped);
+    setActiveAppOrder(order);
+
+    if (order.customerPhone) {
+      setCustomerPhone(order.customerPhone);
+      lookupCustomerLoyalty(order.customerPhone);
+    }
+    if (order.customerName) {
+      setCustomerInfo((prev) => ({
+        ...prev,
+        name: order.customerName,
+      }));
+    }
+    if (order.gstRate !== undefined && Number(order.gstRate) >= 0) {
+      setGstRate(Number(order.gstRate));
+    }
+    setIsAppOrdersModalOpen(false);
+  };
+
   // Payment Tender & Operation State Machine
   const [tenderMethod, setTenderMethod] = useState('UPI'); // CASH, UPI, CARD, SPLIT
   const [cashReceived, setCashReceived] = useState(200);
@@ -270,6 +337,7 @@ export default function CounterBillingPage() {
 
   const clearCart = () => {
     setCart([]);
+    setActiveAppOrder(null);
     setPointsRedeemed(0);
     setOperationId(null);
     setSubmissionState('IDLE');
@@ -371,6 +439,58 @@ export default function CounterBillingPage() {
       } catch (e) {
         console.warn('Counter sale stock sync:', e);
       }
+
+      // Sync with customer mobile app:
+      // 1. If loaded from an incoming mobile app order -> mark as BILLED with GST & updated totals
+      if (activeAppOrder?.id) {
+        try {
+          await kiranaOrderService.createBill(activeAppOrder.id, user?.business?.id || activeBranch?.businessId, {
+            billNumber: doc.docNo || invoiceNum,
+            gstRate: Number(gstRate) || 0,
+            taxAmount: tax,
+            subtotal,
+            totalAmount: grandTotal,
+            paymentMethod: tenderMethod,
+            items: cart.map(c => ({
+              id: c.id,
+              name: c.name,
+              quantity: c.qty,
+              price: c.price,
+              lineTotal: c.price * c.qty
+            }))
+          });
+        } catch (syncErr) {
+          console.warn('Sync kirana app order bill error:', syncErr);
+        }
+        setActiveAppOrder(null);
+        fetchAppOrders();
+      } else if (customerPhone && customerPhone.trim().replace(/\D/g, '').length >= 10) {
+        // 2. If manually created at counter and customer phone was entered -> record manual bill & push to customer app
+        try {
+          await kiranaOrderService.recordManualBill({
+            businessId: user?.business?.id || activeBranch?.businessId,
+            customerPhone: customerPhone.trim().replace(/\D/g, ''),
+            customerName: customerInfo?.name || 'Walk-in Guest',
+            billNumber: doc.docNo || invoiceNum,
+            items: cart.map(c => ({
+              id: c.id,
+              name: c.name,
+              quantity: c.qty,
+              price: c.price,
+              lineTotal: c.price * c.qty
+            })),
+            subtotal,
+            gstRate: Number(gstRate) || 0,
+            taxAmount: tax,
+            totalAmount: grandTotal,
+            paymentMethod: tenderMethod
+          });
+        } catch (syncErr) {
+          console.warn('Sync kirana manual bill error:', syncErr);
+        }
+        fetchAppOrders();
+      }
+
       // Authoritative confirmation: only show success once server confirms
       setLastInvoice(billData);
       setSubmissionState('SUCCESS');
@@ -520,6 +640,27 @@ export default function CounterBillingPage() {
 
         {/* Right side stats & toggle */}
         <div className="flex items-center gap-3">
+          <button
+            type="button"
+            onClick={() => setIsAppOrdersModalOpen(true)}
+            className={`flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-bold border transition-all shadow-2xs ${
+              pendingAppOrders.length > 0
+                ? 'bg-amber-500 hover:bg-amber-600 text-white border-amber-600 animate-pulse'
+                : 'bg-emerald-50 hover:bg-emerald-100 text-emerald-800 border-emerald-300'
+            }`}
+            title="Incoming customer orders from mobile app"
+          >
+            <ShoppingBag className="w-3.5 h-3.5" />
+            <span>App Orders</span>
+            <span
+              className={`px-1.5 py-0.5 rounded-full text-[10px] font-black ${
+                pendingAppOrders.length > 0 ? 'bg-white text-amber-900' : 'bg-emerald-200 text-emerald-950'
+              }`}
+            >
+              {pendingAppOrders.length}
+            </span>
+          </button>
+
           <div className="hidden xl:flex items-center gap-2 text-slate-500 text-[11px]">
             <span>Orders Today: <strong className="text-slate-900 font-bold">142</strong></span>
             <span>•</span>
@@ -816,6 +957,33 @@ export default function CounterBillingPage() {
             </div>
           </div>
 
+          {/* Loaded Mobile App Order Alert Banner */}
+          {activeAppOrder && (
+            <div className="bg-emerald-50 border border-emerald-300 rounded-xl p-2.5 mb-2 flex items-center justify-between gap-2 shadow-2xs">
+              <div className="flex items-center gap-2 min-w-0">
+                <div className="w-7 h-7 rounded-lg bg-emerald-600 text-white flex items-center justify-center font-bold text-xs shrink-0">
+                  📱
+                </div>
+                <div className="min-w-0">
+                  <div className="font-extrabold text-xs text-emerald-950 truncate">
+                    Loaded App Order #{activeAppOrder.orderNumber || activeAppOrder.id?.slice(0, 8)}
+                  </div>
+                  <div className="text-[10px] text-emerald-800 font-medium truncate">
+                    Customer: {activeAppOrder.customerName} ({activeAppOrder.customerPhone})
+                  </div>
+                </div>
+              </div>
+              <button
+                type="button"
+                onClick={() => setActiveAppOrder(null)}
+                className="px-2 py-0.5 rounded-md bg-white hover:bg-rose-50 text-rose-700 border border-rose-200 text-[10px] font-bold transition-colors shrink-0"
+                title="Unlink from this mobile order"
+              >
+                Unlink
+              </button>
+            </div>
+          )}
+
           {/* Cart Items List */}
           <div className="flex-1 overflow-y-auto space-y-1.5 pr-1 mb-2">
             {cart.length === 0 ? (
@@ -890,33 +1058,6 @@ export default function CounterBillingPage() {
 
           {/* Bill Summary Calculations */}
           <div className="bg-slate-50 border border-slate-200 rounded-2xl p-3.5 space-y-1.5 text-xs shadow-2xs">
-            <div className="pt-2 border-t border-slate-100 flex items-center justify-between text-xs">
-              <span className="font-bold text-slate-700">Manual GST %:</span>
-              <div className="flex items-center gap-1">
-                {[0, 5, 12, 18].map((r) => (
-                  <button
-                    key={r}
-                    type="button"
-                    onClick={() => handleGstRateChange(r)}
-                    className={`px-1.5 py-0.5 rounded text-[10px] font-bold ${
-                      Number(gstRate) === r ? 'bg-slate-900 text-white' : 'bg-slate-100 text-slate-700'
-                    }`}
-                  >
-                    {r}%
-                  </button>
-                ))}
-                <input
-                  type="number"
-                  min="0"
-                  max="100"
-                  value={gstRate}
-                  onChange={(e) => handleGstRateChange(e.target.value)}
-                  className="w-12 px-1 py-0.5 bg-slate-50 border border-slate-200 rounded text-[11px] font-mono font-bold text-center"
-                />
-                <span className="text-slate-400 text-xs">%</span>
-              </div>
-            </div>
-
             <div className="flex justify-between text-slate-600 font-medium">
               <span>Item Subtotal ({cart.reduce((s, i) => s + i.qty, 0)} items)</span>
               <span className="font-mono text-slate-900 font-bold">₹{subtotal.toFixed(2)}</span>
@@ -1075,6 +1216,160 @@ export default function CounterBillingPage() {
           </button>
         </aside>
       </div>
+
+      {/* Customer Mobile App Orders Slide-over / Modal */}
+      {isAppOrdersModalOpen && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/60 backdrop-blur-xs animate-in fade-in">
+          <div className="bg-white rounded-3xl max-w-xl w-full shadow-2xl border border-slate-200 overflow-hidden flex flex-col max-h-[85vh]">
+            {/* Modal Header */}
+            <div className="p-4 bg-gradient-to-r from-teal-800 to-slate-900 text-white flex items-center justify-between">
+              <div className="flex items-center gap-2.5">
+                <div className="w-9 h-9 rounded-xl bg-teal-500/20 border border-teal-400/30 flex items-center justify-center">
+                  <ShoppingBag className="w-5 h-5 text-teal-300" />
+                </div>
+                <div>
+                  <h3 className="font-extrabold text-sm text-white">
+                    Customer Mobile App Orders
+                  </h3>
+                  <p className="text-[11px] text-teal-200 font-medium">
+                    {pendingAppOrders.length} pending • Click &quot;Load into Bill&quot; to review items & add GST
+                  </p>
+                </div>
+              </div>
+              <div className="flex items-center gap-2">
+                <button
+                  type="button"
+                  onClick={fetchAppOrders}
+                  disabled={loadingAppOrders}
+                  className="p-1.5 rounded-lg bg-white/10 hover:bg-white/20 text-white text-xs transition-colors"
+                  title="Refresh orders"
+                >
+                  <RefreshCw className={`w-3.5 h-3.5 ${loadingAppOrders ? 'animate-spin' : ''}`} />
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setIsAppOrdersModalOpen(false)}
+                  className="p-1.5 rounded-lg bg-white/10 hover:bg-white/20 text-white transition-colors"
+                >
+                  <X className="w-4 h-4" />
+                </button>
+              </div>
+            </div>
+
+            {/* Orders List */}
+            <div className="p-4 overflow-y-auto space-y-3 flex-1">
+              {appOrders.length === 0 ? (
+                <div className="p-8 text-center text-slate-400">
+                  <ShoppingBag className="w-10 h-10 mx-auto stroke-[1.2] opacity-40 mb-2" />
+                  <p className="font-bold text-sm text-slate-700">No Mobile App Orders Yet</p>
+                  <p className="text-xs text-slate-400 mt-1">
+                    When customers place orders from the mobile app, they will appear here in real-time.
+                  </p>
+                </div>
+              ) : (
+                appOrders.map((ord) => {
+                  const isPending = (ord.status || '').toUpperCase() === 'PENDING';
+                  const ordItems = Array.isArray(ord.items) ? ord.items : [];
+
+                  return (
+                    <div
+                      key={ord.id}
+                      className={`p-3.5 rounded-2xl border transition-all ${
+                        isPending
+                          ? 'bg-amber-50/50 border-amber-300 shadow-xs'
+                          : 'bg-white border-slate-200 opacity-90'
+                      }`}
+                    >
+                      <div className="flex items-start justify-between gap-2 mb-2">
+                        <div>
+                          <div className="flex items-center gap-2">
+                            <span className="font-extrabold text-xs text-slate-900">
+                              {ord.orderNumber || `Order #${ord.id?.slice(0, 8)}`}
+                            </span>
+                            <span
+                              className={`px-2 py-0.5 rounded-full text-[10px] font-black uppercase tracking-wider ${
+                                isPending
+                                  ? 'bg-amber-100 text-amber-900 border border-amber-300'
+                                  : 'bg-emerald-100 text-emerald-900 border border-emerald-300'
+                              }`}
+                            >
+                              {ord.status || 'PENDING'}
+                            </span>
+                          </div>
+                          <div className="text-xs font-semibold text-slate-800 mt-0.5">
+                            {ord.customerName} • <span className="font-mono text-slate-600">{ord.customerPhone}</span>
+                          </div>
+                        </div>
+
+                        <div className="text-right">
+                          <div className="text-sm font-black text-teal-800 font-mono">
+                            ₹{Number(ord.totalAmount || 0).toFixed(0)}
+                          </div>
+                          <div className="text-[10px] text-slate-400">
+                            {new Date(ord.createdAt || Date.now()).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}
+                          </div>
+                        </div>
+                      </div>
+
+                      {/* Items Preview */}
+                      <div className="bg-white rounded-xl border border-slate-200/80 p-2.5 mb-2.5 space-y-1">
+                        <div className="text-[10px] font-bold text-slate-500 uppercase tracking-wider mb-1">
+                          Items Ordered ({ordItems.length}):
+                        </div>
+                        {ordItems.map((it, idx) => (
+                          <div key={idx} className="flex justify-between items-center text-xs text-slate-700">
+                            <span className="font-medium truncate pr-2">
+                              {it.name || it.productName} <span className="text-slate-400">× {it.quantity || it.qty || 1}</span>
+                            </span>
+                            <span className="font-mono font-bold text-slate-900 shrink-0">
+                              ₹{Number(it.lineTotal || (it.price * (it.quantity || it.qty || 1)) || 0).toFixed(0)}
+                            </span>
+                          </div>
+                        ))}
+                        {ord.notes && (
+                          <div className="text-[10px] text-amber-800 font-medium italic pt-1 border-t border-slate-100">
+                            Customer Note: &quot;{ord.notes}&quot;
+                          </div>
+                        )}
+                      </div>
+
+                      {/* Load Action Button */}
+                      <div className="flex items-center justify-between pt-1">
+                        {isPending ? (
+                          <button
+                            type="button"
+                            onClick={() => handleLoadAppOrder(ord)}
+                            className="w-full py-2 px-3 bg-teal-600 hover:bg-teal-700 text-white font-extrabold text-xs rounded-xl transition-all shadow-xs flex items-center justify-center gap-1.5 active:scale-98"
+                          >
+                            <ShoppingCart className="w-3.5 h-3.5" />
+                            <span>📥 Load into Bill Register (Add GST & Settle)</span>
+                          </button>
+                        ) : (
+                          <div className="w-full py-1.5 px-3 bg-emerald-50 text-emerald-800 border border-emerald-200 rounded-xl text-xs font-bold text-center">
+                            ✅ Billed (Invoice #{ord.billNumber || 'Issued'})
+                          </div>
+                        )}
+                      </div>
+                    </div>
+                  );
+                })
+              )}
+            </div>
+
+            {/* Modal Footer */}
+            <div className="p-3 bg-slate-50 border-t border-slate-200 flex items-center justify-between text-xs text-slate-600">
+              <span>Auto-refreshing live customer order queue</span>
+              <button
+                type="button"
+                onClick={() => setIsAppOrdersModalOpen(false)}
+                className="px-3 py-1.5 bg-slate-200 hover:bg-slate-300 text-slate-800 font-bold rounded-lg text-xs transition-colors"
+              >
+                Close
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
 
       {/* Modular Payment Success & Printable Invoice Slip Modal */}
       <CounterInvoiceReceiptModal

@@ -5,6 +5,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:scanloyal_customer/core/config/app_environment.dart';
 import 'package:scanloyal_customer/features/history/presentation/history_controller.dart';
+import 'package:scanloyal_customer/features/kirana/presentation/kirana_bill_receipt_sheet.dart';
 import 'package:scanloyal_customer/features/kirana/presentation/kirana_order_tracker_sheet.dart';
 import 'package:scanloyal_customer/features/salon/presentation/salon_booking_tracker_sheet.dart';
 import 'package:scanloyal_customer/features/superapp/superapp_providers.dart';
@@ -412,17 +413,86 @@ class _ActivityOrdersScreenState extends ConsumerState<ActivityOrdersScreen> {
                 final billNumber = (o['billNumber'] ?? 'INV-KIR-2001').toString();
                 final storeName = (o['businessName'] ?? 'Kirana Store').toString();
                 final dateStr = (o['billedAt'] ?? o['createdAt'] ?? 'Recent').toString().split('T').first;
-                final coins = (amount * 0.05).round();
+                final itemsList = o['items'] is List ? (o['items'] as List).map((it) => Map<String, dynamic>.from(it as Map)).toList() : <Map<String, dynamic>>[];
 
-                return _buildPastActivityCard(
-                  context,
-                  icon: '🛒',
-                  title: '$storeName (Bill #$billNumber)',
-                  date: dateStr,
-                  details: 'Order #$orderNumber • Bill #$billNumber • Packed & Ready for Pickup',
-                  amount: '₹$amount',
-                  rating: '🧾 Bill Generated',
-                  coinsEarned: '+$coins Coins',
+                return Container(
+                  margin: const EdgeInsets.only(bottom: 12),
+                  padding: const EdgeInsets.all(14),
+                  decoration: BoxDecoration(
+                    color: SuperAppTheme.surfaceWhite,
+                    borderRadius: BorderRadius.circular(16),
+                    border: Border.all(color: const Color(0xFFA7F3D0)),
+                    boxShadow: SuperAppTheme.softShadow,
+                  ),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Row(
+                        mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                        children: [
+                          Row(
+                            children: [
+                              const Text('🛒', style: TextStyle(fontSize: 22)),
+                              const SizedBox(width: 10),
+                              Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  Text(storeName, style: SuperAppTheme.titleMedium.copyWith(fontSize: 13.5)),
+                                  Text(
+                                    'Bill #$billNumber • Order #$orderNumber • $dateStr',
+                                    style: const TextStyle(fontSize: 10.5, color: Color(0xFF0F766E), fontWeight: FontWeight.bold, fontFamily: 'monospace'),
+                                  ),
+                                ],
+                              ),
+                            ],
+                          ),
+                          Text(
+                            '₹$amount',
+                            style: SuperAppTheme.titleMedium.copyWith(fontWeight: FontWeight.w900, color: const Color(0xFF0F766E)),
+                          ),
+                        ],
+                      ),
+                      const SizedBox(height: 8),
+                      Text(
+                        'Items: ${itemsList.take(2).map((it) => "${it['quantity'] ?? it['qty'] ?? 1}x ${it['name']}").join(", ")}${itemsList.length > 2 ? " +${itemsList.length - 2} more" : ""}',
+                        style: const TextStyle(fontSize: 11, color: Color(0xFF475569)),
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                      ),
+                      const SizedBox(height: 10),
+                      Row(
+                        mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                        children: [
+                          Container(
+                            padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+                            decoration: BoxDecoration(
+                              color: const Color(0xFFECFDF5),
+                              borderRadius: BorderRadius.circular(6),
+                              border: Border.all(color: const Color(0xFFA7F3D0)),
+                            ),
+                            child: const Text(
+                              '✅ BILLED & READY',
+                              style: TextStyle(fontSize: 9.5, fontWeight: FontWeight.w900, color: Color(0xFF065F46)),
+                            ),
+                          ),
+                          ElevatedButton.icon(
+                            onPressed: () {
+                              KiranaBillReceiptSheet.show(context, order: o);
+                            },
+                            icon: const Icon(Icons.receipt_long, size: 14),
+                            label: const Text('View Bill', style: TextStyle(fontSize: 12, fontWeight: FontWeight.bold)),
+                            style: ElevatedButton.styleFrom(
+                              backgroundColor: const Color(0xFF0F766E),
+                              foregroundColor: Colors.white,
+                              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
+                              padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 6),
+                              elevation: 0,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ],
+                  ),
                 );
               }(),
             ],

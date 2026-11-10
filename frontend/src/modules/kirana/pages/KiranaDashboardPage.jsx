@@ -1608,149 +1608,43 @@ export default function KiranaDashboardPage() {
                         ))}
                       </div>
 
-                      {/* Customer Incoming App Orders Queue */}
-                      <div className="p-3 rounded-xl bg-gradient-to-br from-emerald-500/10 via-emerald-100/30 to-emerald-500/5 border border-emerald-300">
-                        <div className="flex items-center justify-between mb-2">
-                          <div className="flex items-center gap-1.5">
-                            <Receipt className="w-4 h-4 text-emerald-700" />
-                            <span className="text-xs font-black text-slate-900 uppercase tracking-wider">
-                              Customer Orders & Bill Queue
-                            </span>
-                          </div>
-                          <div className="flex items-center gap-1.5">
-                            {pendingOrders.length > 0 && (
-                              <span className="px-2 py-0.5 rounded-full text-[10px] font-black bg-amber-500 text-white animate-pulse shadow-2xs">
-                                {pendingOrders.length} PENDING
-                              </span>
-                            )}
-                            <button
-                              type="button"
-                              onClick={fetchIncomingOrders}
-                              title="Refresh orders queue"
-                              className="p-1 rounded-md text-emerald-700 hover:bg-emerald-200/60 transition-colors"
-                            >
-                              <RefreshCw className={`w-3.5 h-3.5 ${loadingOrders ? 'animate-spin' : ''}`} />
-                            </button>
-                          </div>
-                        </div>
-
-                        <p className="text-[11px] text-slate-600 leading-relaxed mb-2.5">
-                          Orders sent from Mobile App customer cart. Review item list and click <strong>Create Bill</strong> to generate invoice and notify customer.
-                        </p>
-
-                        {/* List of Incoming Orders */}
-                        <div className="space-y-2.5 max-h-80 overflow-y-auto pr-0.5">
-                          {incomingOrders.length > 0 ? (
-                            incomingOrders.map((ord) => {
-                              const isOrdPending = (ord.status || '').toUpperCase() === 'PENDING';
-                              const ordItems = Array.isArray(ord.items) ? ord.items : [];
-                              const isCreatingThis = creatingBillId === ord.id;
-
-                              return (
-                                <div
-                                  key={ord.id}
-                                  className={`p-3 rounded-xl border bg-white shadow-2xs transition-all ${
-                                    isOrdPending
-                                      ? 'border-amber-300 ring-1 ring-amber-400/20'
-                                      : 'border-slate-200'
-                                  }`}
-                                >
-                                  {/* Order Title & Status Badge */}
-                                  <div className="flex items-center justify-between gap-2 mb-1.5">
-                                    <div className="flex items-center gap-1.5 min-w-0">
-                                      <span className="font-mono font-black text-[11px] text-slate-900 px-1.5 py-0.5 rounded bg-slate-100">
-                                        #{ord.orderNumber || 'KRN-ORD'}
-                                      </span>
-                                      <span className="font-bold text-xs text-slate-900 truncate">
-                                        {ord.customerName}
-                                      </span>
-                                    </div>
-                                    <span
-                                      className={`text-[10px] font-black px-2 py-0.5 rounded-full shrink-0 ${
-                                        isOrdPending
-                                          ? 'bg-amber-100 text-amber-800 border border-amber-300'
-                                          : 'bg-emerald-100 text-emerald-800 border border-emerald-300'
-                                      }`}
-                                    >
-                                      {isOrdPending ? '⏳ PENDING BILL' : `✅ BILLED (#${ord.billNumber || 'INV'})`}
-                                    </span>
-                                  </div>
-
-                                  <div className="text-[11px] text-slate-500 mb-2 flex items-center justify-between">
-                                    <span>Phone: <strong className="text-slate-700">{ord.customerPhone}</strong></span>
-                                    <span className="text-[10px]">
-                                      {ord.createdAt ? new Date(ord.createdAt).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) : ''}
-                                    </span>
-                                  </div>
-
-                                  {/* Itemized List Box */}
-                                  <div className="bg-slate-50 rounded-lg p-2 border border-slate-200/80 mb-2 text-xs space-y-1">
-                                    <div className="text-[10px] font-bold text-slate-500 uppercase tracking-wider mb-1">
-                                      Ordered Items ({ordItems.length}):
-                                    </div>
-                                    {ordItems.map((it, idx) => (
-                                      <div key={idx} className="flex items-center justify-between text-[11px]">
-                                        <span className="text-slate-800 font-medium truncate max-w-[170px]">
-                                          • {it.quantity}x {it.name}
-                                        </span>
-                                        <span className="font-bold text-slate-900">
-                                          ₹{Number(it.lineTotal || (it.price * it.quantity) || 0).toFixed(0)}
-                                        </span>
-                                      </div>
-                                    ))}
-                                    {ord.notes && (
-                                      <div className="text-[10px] text-amber-700 font-medium italic pt-1 border-t border-slate-200">
-                                        Note: &quot;{ord.notes}&quot;
-                                      </div>
-                                    )}
-                                    <div className="flex items-center justify-between pt-1 border-t border-slate-200 font-black text-xs text-slate-900">
-                                      <span>Order Total:</span>
-                                      <span className="text-emerald-700">₹{Number(ord.totalAmount || 0).toFixed(0)}</span>
-                                    </div>
-                                  </div>
-
-                                  {/* Bill Action Buttons */}
-                                  <div className="flex items-center gap-2 pt-1">
-                                    {isOrdPending ? (
-                                      <button
-                                        type="button"
-                                        disabled={isCreatingThis}
-                                        onClick={() => handleCreateBill(ord)}
-                                        className="flex-1 py-1.5 px-3 bg-gradient-to-r from-emerald-600 to-teal-600 hover:from-emerald-700 hover:to-teal-700 text-white font-black text-xs rounded-lg transition-all shadow-xs flex items-center justify-center gap-1.5 active:scale-95 disabled:opacity-50"
-                                      >
-                                        {isCreatingThis ? (
-                                          <>
-                                            <RefreshCw className="w-3.5 h-3.5 animate-spin" />
-                                            <span>Creating Bill...</span>
-                                          </>
-                                        ) : (
-                                          <>
-                                            <Receipt className="w-3.5 h-3.5" />
-                                            <span>🧾 Create Bill (₹{Number(ord.totalAmount || 0).toFixed(0)})</span>
-                                          </>
-                                        )}
-                                      </button>
-                                    ) : (
-                                      <button
-                                        type="button"
-                                        onClick={() => setSelectedOrderReceipt(ord)}
-                                        className="flex-1 py-1.5 px-3 bg-slate-100 hover:bg-emerald-50 text-emerald-800 border border-emerald-300 font-black text-xs rounded-lg transition-colors flex items-center justify-center gap-1.5"
-                                      >
-                                        <FileText className="w-3.5 h-3.5 text-emerald-700" />
-                                        <span>View Bill #{ord.billNumber || 'Receipt'}</span>
-                                      </button>
-                                    )}
-                                  </div>
-                                </div>
-                              );
-                            })
-                          ) : (
-                            <div className="p-3 text-center text-slate-400 bg-white/70 rounded-xl border border-dashed border-slate-200 text-xs font-medium">
-                              No customer app orders placed yet. Orders placed by customers from the mobile app will appear here in real-time.
+                      {/* Mobile App Customer Orders Alert / Quick Jump to Bill Section */}
+                      {pendingOrders.length > 0 ? (
+                        <div className="p-3 rounded-xl bg-amber-50 border border-amber-300 flex items-center justify-between gap-2 shadow-2xs animate-pulse">
+                          <div className="flex items-center gap-2">
+                            <div className="w-8 h-8 rounded-lg bg-amber-500 text-white flex items-center justify-center shrink-0">
+                              <Receipt className="w-4 h-4" />
                             </div>
-                          )}
+                            <div>
+                              <div className="text-xs font-black text-amber-950">
+                                {pendingOrders.length} Mobile App {pendingOrders.length === 1 ? 'Order' : 'Orders'} Waiting
+                              </div>
+                              <p className="text-[10px] text-amber-800 font-medium">
+                                Review items & apply GST in Bill Section
+                              </p>
+                            </div>
+                          </div>
+                          <Link
+                            to="/pos/counter"
+                            className="px-3 py-1.5 bg-amber-600 hover:bg-amber-700 text-white font-black text-xs rounded-lg transition-colors flex items-center gap-1 shrink-0 shadow-xs"
+                          >
+                            <span>Open Bill &rarr;</span>
+                          </Link>
                         </div>
-                      </div>
+                      ) : (
+                        <div className="p-2.5 rounded-xl bg-slate-50 border border-slate-200 text-xs flex items-center justify-between text-slate-600">
+                          <span className="flex items-center gap-1.5 font-medium text-[11px]">
+                            <CheckCircle2 className="w-3.5 h-3.5 text-emerald-600 shrink-0" />
+                            <span>Counter Bill Section Ready</span>
+                          </span>
+                          <Link
+                            to="/pos/counter"
+                            className="text-[11px] font-bold text-emerald-700 hover:underline"
+                          >
+                            Launch POS &rarr;
+                          </Link>
+                        </div>
+                      )}
                     </div>
                   )}
 

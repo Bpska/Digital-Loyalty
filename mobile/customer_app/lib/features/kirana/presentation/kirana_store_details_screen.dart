@@ -4,6 +4,7 @@ import 'package:scanloyal_customer/core/config/app_environment.dart';
 import 'package:scanloyal_customer/core/widgets/app_scaffold.dart';
 import 'package:scanloyal_customer/features/kirana/domain/kirana_models.dart';
 import 'package:scanloyal_customer/features/kirana/presentation/kirana_order_tracker_sheet.dart';
+import 'package:scanloyal_customer/features/kirana/presentation/kirana_store_history_sheet.dart';
 import 'package:scanloyal_customer/features/superapp/superapp_theme.dart';
 
 final class KiranaStoreDetailsScreen extends StatefulWidget {
@@ -262,6 +263,54 @@ final class _KiranaStoreDetailsScreenState extends State<KiranaStoreDetailsScree
                               ),
                             ),
                           ],
+                        ),
+                      ),
+                      const SizedBox(height: 10),
+                      InkWell(
+                        onTap: () {
+                          KiranaStoreHistorySheet.show(
+                            context,
+                            storeId: widget.store.id,
+                            storeName: widget.store.name,
+                            customerPhone: '+91 98765 43210',
+                          );
+                        },
+                        borderRadius: BorderRadius.circular(12),
+                        child: Container(
+                          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 9),
+                          decoration: BoxDecoration(
+                            color: const Color(0xFF0F766E).withValues(alpha: 0.08),
+                            borderRadius: BorderRadius.circular(12),
+                            border: Border.all(color: const Color(0xFF0F766E).withValues(alpha: 0.25)),
+                          ),
+                          child: const Row(
+                            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                            children: [
+                              Row(
+                                children: [
+                                  Icon(Icons.history_rounded, size: 18, color: Color(0xFF0F766E)),
+                                  SizedBox(width: 8),
+                                  Text(
+                                    'View History & Store Bills',
+                                    style: TextStyle(
+                                      fontSize: 12,
+                                      fontWeight: FontWeight.w800,
+                                      color: Color(0xFF0F766E),
+                                    ),
+                                  ),
+                                ],
+                              ),
+                              Row(
+                                children: [
+                                  Text(
+                                    'All Purchases',
+                                    style: TextStyle(fontSize: 11, fontWeight: FontWeight.bold, color: Color(0xFF0F766E)),
+                                  ),
+                                  Icon(Icons.chevron_right, size: 16, color: Color(0xFF0F766E)),
+                                ],
+                              ),
+                            ],
+                          ),
                         ),
                       ),
                     ],

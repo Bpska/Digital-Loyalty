@@ -32,16 +32,30 @@ export const kiranaOrderService = {
   /**
    * Generate official Kirana Bill for an incoming customer order
    */
-  createBill: async (orderId, businessId, notes = '') => {
+  createBill: async (orderId, businessId, billDetails = {}) => {
     try {
-      const res = await httpClient.post(`/customer/kirana/orders/${orderId}/create-bill`, {
-        businessId,
-        notes,
-      });
+      const payload = typeof billDetails === 'string'
+        ? { businessId, notes: billDetails }
+        : { businessId, ...billDetails };
+      const res = await httpClient.post(`/customer/kirana/orders/${orderId}/create-bill`, payload);
       return res.data;
     } catch (err) {
       console.warn('kiranaOrderService.createBill error:', err);
       throw err;
     }
+  },
+
+  /**
+   * Record manual counter bill and sync with customer account if phone provided
+   */
+  recordManualBill: async (payload) => {
+    try {
+      const res = await httpClient.post('/customer/kirana/manual-bill', payload);
+      return res.data;
+    } catch (err) {
+      console.warn('kiranaOrderService.recordManualBill error:', err);
+      return null;
+    }
   }
 };
+

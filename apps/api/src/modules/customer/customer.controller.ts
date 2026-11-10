@@ -58,12 +58,19 @@ export class CustomerController {
   }
 
   @Public()
+  @Post('kirana/manual-bill')
+  recordKiranaManualBill(@Body() dto: any) {
+    return this.customer.recordKiranaManualBill(dto);
+  }
+
+  @Public()
   @Get('kirana/orders')
   listKiranaOrders(
     @Query('businessId') businessId?: string,
     @Query('phone') phone?: string,
+    @Query('customerPhone') customerPhone?: string,
   ) {
-    return this.customer.listKiranaOrders(businessId, phone);
+    return this.customer.listKiranaOrders(businessId, customerPhone || phone);
   }
 
   @Public()

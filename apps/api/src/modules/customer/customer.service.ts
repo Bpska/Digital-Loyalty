@@ -76,6 +76,15 @@ export class CustomerService implements OnModuleInit {
       await this.prisma.$executeRawUnsafe(`
         CREATE INDEX IF NOT EXISTS idx_kirana_orders_phone ON kirana_orders(customer_phone)
       `);
+      await this.prisma.$executeRawUnsafe(`
+        ALTER TABLE kirana_orders ADD COLUMN IF NOT EXISTS gst_rate NUMERIC(5, 2) DEFAULT 0
+      `);
+      await this.prisma.$executeRawUnsafe(`
+        ALTER TABLE kirana_orders ADD COLUMN IF NOT EXISTS tax_amount NUMERIC(10, 2) DEFAULT 0
+      `);
+      await this.prisma.$executeRawUnsafe(`
+        ALTER TABLE kirana_orders ADD COLUMN IF NOT EXISTS subtotal NUMERIC(10, 2) DEFAULT 0
+      `);
       console.log('kirana_orders table initialized successfully');
     } catch (e) {
       console.error('Failed to initialize kirana_orders table:', e);
@@ -1163,8 +1172,9 @@ export class CustomerService implements OnModuleInit {
       SELECT 
         id, order_number as "orderNumber", business_id as "businessId", business_name as "businessName",
         customer_name as "customerName", customer_phone as "customerPhone", customer_address as "customerAddress",
-        items, total_items as "totalItems", CAST(total_amount AS FLOAT) as "totalAmount", status,
-        payment_method as "paymentMethod", payment_status as "paymentStatus", notes,
+        items, total_items as "totalItems", CAST(total_amount AS FLOAT) as "totalAmount",
+        CAST(subtotal AS FLOAT) as "subtotal", CAST(gst_rate AS FLOAT) as "gstRate", CAST(tax_amount AS FLOAT) as "taxAmount",
+        status, payment_method as "paymentMethod", payment_status as "paymentStatus", notes,
         bill_id as "billId", bill_number as "billNumber", billed_at as "billedAt",
         created_at as "createdAt", updated_at as "updatedAt"
       FROM kirana_orders
@@ -1196,8 +1206,9 @@ export class CustomerService implements OnModuleInit {
       SELECT 
         id, order_number as "orderNumber", business_id as "businessId", business_name as "businessName",
         customer_name as "customerName", customer_phone as "customerPhone", customer_address as "customerAddress",
-        items, total_items as "totalItems", CAST(total_amount AS FLOAT) as "totalAmount", status,
-        payment_method as "paymentMethod", payment_status as "paymentStatus", notes,
+        items, total_items as "totalItems", CAST(total_amount AS FLOAT) as "totalAmount",
+        CAST(subtotal AS FLOAT) as "subtotal", CAST(gst_rate AS FLOAT) as "gstRate", CAST(tax_amount AS FLOAT) as "taxAmount",
+        status, payment_method as "paymentMethod", payment_status as "paymentStatus", notes,
         bill_id as "billId", bill_number as "billNumber", billed_at as "billedAt",
         created_at as "createdAt", updated_at as "updatedAt"
       FROM kirana_orders
@@ -1211,7 +1222,7 @@ export class CustomerService implements OnModuleInit {
     return rows[0];
   }
 
-  async createKiranaBill(orderId: string, businessId?: string, _dto?: any) {
+  async createKiranaBill(orderId: string, businessId?: string, dto?: any) {
     const existing = await this.prisma.$queryRawUnsafe<any[]>(
       `SELECT * FROM kirana_orders WHERE id = $1`,
       orderId,
@@ -1221,13 +1232,22 @@ export class CustomerService implements OnModuleInit {
     }
     const order = existing[0];
 
-    // Generate bill number: INV-KIR-${number}
-    const countBills = await this.prisma.$queryRawUnsafe<any[]>(
-      `SELECT count(*)::int as cnt FROM kirana_orders WHERE status = 'BILLED' OR status = 'COMPLETED'`,
-    );
-    const billSeq = 2000 + (countBills[0]?.cnt || 0) + 1;
-    const billNumber = `INV-KIR-${billSeq}`;
+    // Generate bill number: INV-KIR-${number} or use provided
+    let billNumber = dto?.billNumber;
+    if (!billNumber) {
+      const countBills = await this.prisma.$queryRawUnsafe<any[]>(
+        `SELECT count(*)::int as cnt FROM kirana_orders WHERE status = 'BILLED' OR status = 'COMPLETED'`,
+      );
+      const billSeq = 2000 + (countBills[0]?.cnt || 0) + 1;
+      billNumber = `INV-KIR-${billSeq}`;
+    }
     const billId = uuidv7();
+
+    const totalAmount = dto?.totalAmount !== undefined ? Number(dto.totalAmount) : Number(order.total_amount);
+    const subtotal = dto?.subtotal !== undefined ? Number(dto.subtotal) : (Number(order.subtotal) || totalAmount);
+    const gstRate = dto?.gstRate !== undefined ? Number(dto.gstRate) : (Number(order.gst_rate) || 0);
+    const taxAmount = dto?.taxAmount !== undefined ? Number(dto.taxAmount) : (Number(order.tax_amount) || 0);
+    const itemsJson = dto?.items ? JSON.stringify(dto.items) : (typeof order.items === 'string' ? order.items : JSON.stringify(order.items));
 
     const updated = await this.prisma.$queryRawUnsafe<any[]>(
       `
@@ -1235,20 +1255,31 @@ export class CustomerService implements OnModuleInit {
       SET status = 'BILLED',
           bill_id = $1,
           bill_number = $2,
+          total_amount = $3,
+          subtotal = $4,
+          gst_rate = $5,
+          tax_amount = $6,
+          items = $7::jsonb,
           billed_at = NOW(),
           payment_status = 'PAID',
           updated_at = NOW()
-      WHERE id = $3
+      WHERE id = $8
       RETURNING 
         id, order_number as "orderNumber", business_id as "businessId", business_name as "businessName",
         customer_name as "customerName", customer_phone as "customerPhone", customer_address as "customerAddress",
-        items, total_items as "totalItems", CAST(total_amount AS FLOAT) as "totalAmount", status,
-        payment_method as "paymentMethod", payment_status as "paymentStatus", notes,
+        items, total_items as "totalItems", CAST(total_amount AS FLOAT) as "totalAmount",
+        CAST(subtotal AS FLOAT) as "subtotal", CAST(gst_rate AS FLOAT) as "gstRate", CAST(tax_amount AS FLOAT) as "taxAmount",
+        status, payment_method as "paymentMethod", payment_status as "paymentStatus", notes,
         bill_id as "billId", bill_number as "billNumber", billed_at as "billedAt",
         created_at as "createdAt", updated_at as "updatedAt"
       `,
       billId,
       billNumber,
+      totalAmount,
+      subtotal,
+      gstRate,
+      taxAmount,
+      itemsJson,
       orderId,
     );
 
@@ -1271,7 +1302,7 @@ export class CustomerService implements OnModuleInit {
         order.id,
         order.order_number,
         `Bill #${billNumber} Generated!`,
-        `Your bill #${billNumber} for ₹${order.total_amount} is ready at ${order.business_name}. Items are packed and ready for counter pickup!`,
+        `Your bill #${billNumber} for ₹${totalAmount} is ready at ${order.business_name}. Items are packed and ready for counter pickup!`,
         'KIRANA_BILL_CREATED',
         'BILLED',
       );
@@ -1284,6 +1315,122 @@ export class CustomerService implements OnModuleInit {
       message: `Bill ${billNumber} created successfully`,
       billNumber,
       order: updated[0],
+    };
+  }
+
+  async recordKiranaManualBill(dto: {
+    businessId: string;
+    customerName?: string;
+    customerPhone: string;
+    items: any[];
+    totalAmount: number;
+    subtotal?: number;
+    gstRate?: number;
+    taxAmount?: number;
+    billNumber?: string;
+    paymentMethod?: string;
+    notes?: string;
+  }) {
+    if (!dto.businessId || !dto.customerPhone || !Array.isArray(dto.items) || dto.items.length === 0) {
+      throw new DomainException(ErrorCode.VALIDATION_FAILED, 'businessId, customerPhone and items are required', HttpStatus.BAD_REQUEST);
+    }
+
+    const business = await this.prisma.business.findFirst({
+      where: { id: dto.businessId },
+      select: { id: true, name: true },
+    });
+    const businessName = business?.name || 'Kirana Store';
+    const businessAddress = 'Store Counter';
+
+    const countOrders = await this.prisma.$queryRawUnsafe<any[]>(
+      `SELECT count(*)::int as cnt FROM kirana_orders`,
+    );
+    const orderSeq = 1000 + (countOrders[0]?.cnt || 0) + 1;
+    const orderNumber = `KRN-ORD-${orderSeq}`;
+
+    const countBills = await this.prisma.$queryRawUnsafe<any[]>(
+      `SELECT count(*)::int as cnt FROM kirana_orders WHERE status = 'BILLED' OR status = 'COMPLETED'`,
+    );
+    const billSeq = 2000 + (countBills[0]?.cnt || 0) + 1;
+    const billNumber = dto.billNumber || `INV-KIR-${billSeq}`;
+
+    const orderId = uuidv7();
+    const billId = uuidv7();
+    const totalItems = dto.items.reduce((acc, it) => acc + (Number(it.quantity || it.qty) || 1), 0);
+    const totalAmount = Number(dto.totalAmount || 0);
+    const subtotal = Number(dto.subtotal || totalAmount);
+    const gstRate = Number(dto.gstRate || 0);
+    const taxAmount = Number(dto.taxAmount || 0);
+
+    const rows = await this.prisma.$queryRawUnsafe<any[]>(
+      `
+      INSERT INTO kirana_orders (
+        id, order_number, business_id, business_name, customer_name, customer_phone,
+        customer_address, items, total_items, total_amount, subtotal, gst_rate, tax_amount,
+        status, payment_method, payment_status, notes, bill_id, bill_number, billed_at, created_at, updated_at
+      ) VALUES (
+        $1, $2, $3, $4, $5, $6, $7, $8::jsonb, $9, $10, $11, $12, $13, 'BILLED', $14, 'PAID', $15, $16, $17, NOW(), NOW(), NOW()
+      )
+      RETURNING 
+        id, order_number as "orderNumber", business_id as "businessId", business_name as "businessName",
+        customer_name as "customerName", customer_phone as "customerPhone", customer_address as "customerAddress",
+        items, total_items as "totalItems", CAST(total_amount AS FLOAT) as "totalAmount",
+        CAST(subtotal AS FLOAT) as "subtotal", CAST(gst_rate AS FLOAT) as "gstRate", CAST(tax_amount AS FLOAT) as "taxAmount",
+        status, payment_method as "paymentMethod", payment_status as "paymentStatus", notes,
+        bill_id as "billId", bill_number as "billNumber", billed_at as "billedAt",
+        created_at as "createdAt", updated_at as "updatedAt"
+      `,
+      orderId,
+      orderNumber,
+      dto.businessId,
+      businessName,
+      dto.customerName || 'Counter Customer',
+      dto.customerPhone,
+      businessAddress,
+      JSON.stringify(dto.items),
+      totalItems,
+      totalAmount,
+      subtotal,
+      gstRate,
+      taxAmount,
+      dto.paymentMethod || 'CASH',
+      dto.notes || 'Counter Billing',
+      billId,
+      billNumber,
+    );
+
+    // Notify customer
+    try {
+      const notifId = uuidv7();
+      await this.prisma.$executeRawUnsafe(
+        `
+        INSERT INTO customer_notifications (
+          id, customer_phone, business_id, business_name, booking_id, booking_number,
+          title, message, type, status, is_read, created_at
+        ) VALUES (
+          $1, $2, $3, $4, $5, $6, $7, $8, $9, $10, false, NOW()
+        )
+        `,
+        notifId,
+        dto.customerPhone,
+        dto.businessId,
+        businessName,
+        orderId,
+        orderNumber,
+        `Bill #${billNumber} Generated at ${businessName}`,
+        `Your counter bill #${billNumber} for ₹${totalAmount} has been generated at ${businessName}. Your digital invoice is available in your app history!`,
+        'KIRANA_BILL_CREATED',
+        'BILLED',
+      );
+    } catch (e) {
+      console.warn('Failed to insert manual bill notification:', e);
+    }
+
+    return {
+      success: true,
+      message: `Bill ${billNumber} created successfully`,
+      billNumber,
+      order: rows[0],
     };
   }
 
