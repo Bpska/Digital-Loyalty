@@ -511,18 +511,23 @@ export default function RestaurantDashboardPage() {
                 border: 'hover:border-slate-300',
                 btn: 'bg-slate-800 hover:bg-slate-900 text-white'
               }
-            }[sec.color];
+            }[sec.color] || {
+              badge: 'bg-rose-50 text-rose-700 border-rose-200',
+              iconBg: 'bg-rose-100 text-rose-700',
+              border: 'hover:border-rose-300',
+              btn: 'bg-rose-600 hover:bg-rose-700 text-white'
+            };
 
             return (
               <div
                 key={sec.id}
-                className={`bg-white rounded-2xl border border-slate-200 shadow-xs hover:shadow-md transition-all flex flex-col justify-between overflow-hidden group ${colorClasses.border}`}
+                className={`bg-white rounded-2xl border border-slate-200 shadow-xs hover:shadow-md transition-all flex flex-col justify-between overflow-hidden group ${colorClasses?.border || ''}`}
               >
                 <div className="p-5">
                   {/* Card Header */}
                   <div className="flex items-start justify-between gap-3 mb-3">
                     <div className="flex items-center gap-3">
-                      <div className={`w-11 h-11 rounded-xl flex items-center justify-center font-bold ${colorClasses.iconBg}`}>
+                      <div className={`w-11 h-11 rounded-xl flex items-center justify-center font-bold ${colorClasses?.iconBg || 'bg-rose-100 text-rose-700'}`}>
                         <Icon className="w-5 h-5" />
                       </div>
                       <div>

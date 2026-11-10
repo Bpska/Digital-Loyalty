@@ -56,6 +56,8 @@ import { getStoreSnapshot, LOW_STOCK_THRESHOLD } from '@/modules/dashboard/api/d
 import { useMockSessionStore } from '@/shared/store/mockSessionStore';
 import { kiranaInventoryService } from '../services/kiranaInventoryService';
 import { kiranaSupplierService } from '../services/kiranaSupplierService';
+import { kiranaOrderService } from '../services/kiranaOrderService';
+import { KiranaOrderReceiptModal } from '../components/KiranaOrderReceiptModal';
 
 // Default 10 Kirana Categories requested by user with example products
 export const DEFAULT_KIRANA_CATEGORIES = [
@@ -88,6 +90,13 @@ export default function KiranaDashboardPage() {
   const [isAddExpenseOpen, setIsAddExpenseOpen] = useState(false);
   const [isAddProductOpen, setIsAddProductOpen] = useState(false);
   const [isAddCategoryOpen, setIsAddCategoryOpen] = useState(false);
+
+  // Incoming Customer Orders for Bill Creation
+  const [incomingOrders, setIncomingOrders] = useState([]);
+  const [loadingOrders, setLoadingOrders] = useState(false);
+  const [selectedOrderReceipt, setSelectedOrderReceipt] = useState(null);
+  const [creatingBillId, setCreatingBillId] = useState(null);
+  const [ordersFilter, setOrdersFilter] = useState('ALL'); // 'ALL' | 'PENDING' | 'BILLED'
 
   // Category filter / search state
   const [categoryFilter, setCategoryFilter] = useState('ALL'); // 'ALL' | 'ACTIVE' | 'INACTIVE'
@@ -299,6 +308,50 @@ export default function KiranaDashboardPage() {
     setToastMessage(msg);
     setTimeout(() => setToastMessage(''), 3500);
   };
+
+  // Fetch incoming Kirana orders from mobile app
+  const fetchIncomingOrders = async () => {
+    try {
+      setLoadingOrders(true);
+      const bizId = user?.business?.id;
+      const orders = await kiranaOrderService.getOrders(bizId);
+      if (Array.isArray(orders)) {
+        setIncomingOrders(orders);
+      }
+    } catch (err) {
+      console.warn('Failed to fetch incoming kirana orders:', err);
+    } finally {
+      setLoadingOrders(false);
+    }
+  };
+
+  useEffect(() => {
+    fetchIncomingOrders();
+    const interval = setInterval(() => {
+      fetchIncomingOrders();
+    }, 4500);
+    return () => clearInterval(interval);
+  }, [user?.business?.id]);
+
+  const handleCreateBill = async (order) => {
+    try {
+      setCreatingBillId(order.id);
+      const res = await kiranaOrderService.createBill(order.id, user?.business?.id);
+      const billNo = res.billNumber || `INV-KIR-2001`;
+      showToast(`✅ Bill #${billNo} created! Customer ${order.customerName} notified.`);
+      await fetchIncomingOrders();
+      setSelectedOrderReceipt(res.order || { ...order, billNumber: billNo, status: 'BILLED' });
+    } catch (err) {
+      console.error('Failed to create kirana bill:', err);
+      showToast('❌ Failed to create bill. Please try again.');
+    } finally {
+      setCreatingBillId(null);
+    }
+  };
+
+  const pendingOrders = useMemo(() => {
+    return incomingOrders.filter((o) => (o.status || '').toUpperCase() === 'PENDING');
+  }, [incomingOrders]);
 
   // Keyboard shortcut F2 -> New Bill (Fast POS Terminal)
   useEffect(() => {
@@ -1418,30 +1471,34 @@ export default function KiranaDashboardPage() {
                 btn: 'bg-slate-800 hover:bg-slate-900 text-white'
               }
             };
-            const colorClasses = colorMap[sec.color] || colorMap.slate || colorMap.blue;
+            const colorClasses = colorMap[sec.color] || colorMap.slate || colorMap.blue || {};
 
             const isMainDashboardSection = sec.id === 'kirana-dashboard';
+            const isBillingSection = sec.id === 'kirana-billing';
             const isProductSection = sec.id === 'kirana-products';
             const isSupplierSection = sec.id === 'kirana-suppliers';
 
             return (
               <div
                 key={sec.id}
+                id={sec.id}
                 className={`bg-white rounded-2xl border ${
                   isMainDashboardSection
                     ? 'border-blue-300 ring-2 ring-blue-500/10 shadow-md'
+                    : isBillingSection
+                    ? 'border-emerald-400 ring-2 ring-emerald-500/15 shadow-md'
                     : isProductSection
                     ? 'border-amber-300 ring-2 ring-amber-500/10 shadow-md'
                     : isSupplierSection
                     ? 'border-indigo-300 ring-2 ring-indigo-500/10 shadow-md'
                     : 'border-slate-200 shadow-xs'
-                } hover:shadow-lg transition-all flex flex-col justify-between overflow-hidden group ${colorClasses.border}`}
+                } hover:shadow-lg transition-all flex flex-col justify-between overflow-hidden group ${colorClasses?.border || ''}`}
               >
                 <div className="p-5">
                   {/* Card Header */}
                   <div className="flex items-start justify-between gap-3 mb-3">
                     <div className="flex items-center gap-3">
-                      <div className={`w-11 h-11 rounded-xl flex items-center justify-center font-bold ${colorClasses.iconBg}`}>
+                      <div className={`w-11 h-11 rounded-xl flex items-center justify-center font-bold ${colorClasses?.iconBg || 'bg-slate-100 text-slate-800'}`}>
                         <Icon className="w-5 h-5" />
                       </div>
                       <div>
@@ -1454,7 +1511,7 @@ export default function KiranaDashboardPage() {
                       </div>
                     </div>
 
-                    <span className={`text-[11px] font-semibold px-2 py-0.5 rounded-full border shrink-0 ${colorClasses.badge}`}>
+                    <span className={`text-[11px] font-semibold px-2 py-0.5 rounded-full border shrink-0 ${colorClasses?.badge || 'bg-slate-100 text-slate-800 border-slate-300'}`}>
                       {sec.badge}
                     </span>
                   </div>
@@ -1528,7 +1585,176 @@ export default function KiranaDashboardPage() {
                     </div>
                   )}
 
-                  {/* ── SPECIAL 2: Section 3 Product & Stocks (Has ONLY the "Category" subsection with "Add Category" button) ── */}
+                  {/* ── SPECIAL: Section 2 Billing - Customer App Orders & Create Bill Queue ── */}
+                  {isBillingSection && (
+                    <div className="space-y-3 mb-4">
+                      {/* Section 2 KPIs */}
+                      <div className="grid grid-cols-2 gap-2 bg-emerald-50/50 rounded-xl p-2.5 border border-emerald-200/60">
+                        {sec.kpis.map((k, idx) => (
+                          <div key={idx} className="px-1.5 py-0.5">
+                            <div className="text-[10px] font-bold text-emerald-800 uppercase tracking-wider">{k.label}</div>
+                            <div
+                              className={`text-sm font-black ${
+                                k.highlight === 'emerald'
+                                  ? 'text-emerald-700'
+                                  : k.highlight === 'blue'
+                                  ? 'text-blue-700'
+                                  : 'text-slate-900'
+                              }`}
+                            >
+                              {k.value}
+                            </div>
+                          </div>
+                        ))}
+                      </div>
+
+                      {/* Customer Incoming App Orders Queue */}
+                      <div className="p-3 rounded-xl bg-gradient-to-br from-emerald-500/10 via-emerald-100/30 to-emerald-500/5 border border-emerald-300">
+                        <div className="flex items-center justify-between mb-2">
+                          <div className="flex items-center gap-1.5">
+                            <Receipt className="w-4 h-4 text-emerald-700" />
+                            <span className="text-xs font-black text-slate-900 uppercase tracking-wider">
+                              Customer Orders & Bill Queue
+                            </span>
+                          </div>
+                          <div className="flex items-center gap-1.5">
+                            {pendingOrders.length > 0 && (
+                              <span className="px-2 py-0.5 rounded-full text-[10px] font-black bg-amber-500 text-white animate-pulse shadow-2xs">
+                                {pendingOrders.length} PENDING
+                              </span>
+                            )}
+                            <button
+                              type="button"
+                              onClick={fetchIncomingOrders}
+                              title="Refresh orders queue"
+                              className="p-1 rounded-md text-emerald-700 hover:bg-emerald-200/60 transition-colors"
+                            >
+                              <RefreshCw className={`w-3.5 h-3.5 ${loadingOrders ? 'animate-spin' : ''}`} />
+                            </button>
+                          </div>
+                        </div>
+
+                        <p className="text-[11px] text-slate-600 leading-relaxed mb-2.5">
+                          Orders sent from Mobile App customer cart. Review item list and click <strong>Create Bill</strong> to generate invoice and notify customer.
+                        </p>
+
+                        {/* List of Incoming Orders */}
+                        <div className="space-y-2.5 max-h-80 overflow-y-auto pr-0.5">
+                          {incomingOrders.length > 0 ? (
+                            incomingOrders.map((ord) => {
+                              const isOrdPending = (ord.status || '').toUpperCase() === 'PENDING';
+                              const ordItems = Array.isArray(ord.items) ? ord.items : [];
+                              const isCreatingThis = creatingBillId === ord.id;
+
+                              return (
+                                <div
+                                  key={ord.id}
+                                  className={`p-3 rounded-xl border bg-white shadow-2xs transition-all ${
+                                    isOrdPending
+                                      ? 'border-amber-300 ring-1 ring-amber-400/20'
+                                      : 'border-slate-200'
+                                  }`}
+                                >
+                                  {/* Order Title & Status Badge */}
+                                  <div className="flex items-center justify-between gap-2 mb-1.5">
+                                    <div className="flex items-center gap-1.5 min-w-0">
+                                      <span className="font-mono font-black text-[11px] text-slate-900 px-1.5 py-0.5 rounded bg-slate-100">
+                                        #{ord.orderNumber || 'KRN-ORD'}
+                                      </span>
+                                      <span className="font-bold text-xs text-slate-900 truncate">
+                                        {ord.customerName}
+                                      </span>
+                                    </div>
+                                    <span
+                                      className={`text-[10px] font-black px-2 py-0.5 rounded-full shrink-0 ${
+                                        isOrdPending
+                                          ? 'bg-amber-100 text-amber-800 border border-amber-300'
+                                          : 'bg-emerald-100 text-emerald-800 border border-emerald-300'
+                                      }`}
+                                    >
+                                      {isOrdPending ? '⏳ PENDING BILL' : `✅ BILLED (#${ord.billNumber || 'INV'})`}
+                                    </span>
+                                  </div>
+
+                                  <div className="text-[11px] text-slate-500 mb-2 flex items-center justify-between">
+                                    <span>Phone: <strong className="text-slate-700">{ord.customerPhone}</strong></span>
+                                    <span className="text-[10px]">
+                                      {ord.createdAt ? new Date(ord.createdAt).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) : ''}
+                                    </span>
+                                  </div>
+
+                                  {/* Itemized List Box */}
+                                  <div className="bg-slate-50 rounded-lg p-2 border border-slate-200/80 mb-2 text-xs space-y-1">
+                                    <div className="text-[10px] font-bold text-slate-500 uppercase tracking-wider mb-1">
+                                      Ordered Items ({ordItems.length}):
+                                    </div>
+                                    {ordItems.map((it, idx) => (
+                                      <div key={idx} className="flex items-center justify-between text-[11px]">
+                                        <span className="text-slate-800 font-medium truncate max-w-[170px]">
+                                          • {it.quantity}x {it.name}
+                                        </span>
+                                        <span className="font-bold text-slate-900">
+                                          ₹{Number(it.lineTotal || (it.price * it.quantity) || 0).toFixed(0)}
+                                        </span>
+                                      </div>
+                                    ))}
+                                    {ord.notes && (
+                                      <div className="text-[10px] text-amber-700 font-medium italic pt-1 border-t border-slate-200">
+                                        Note: &quot;{ord.notes}&quot;
+                                      </div>
+                                    )}
+                                    <div className="flex items-center justify-between pt-1 border-t border-slate-200 font-black text-xs text-slate-900">
+                                      <span>Order Total:</span>
+                                      <span className="text-emerald-700">₹{Number(ord.totalAmount || 0).toFixed(0)}</span>
+                                    </div>
+                                  </div>
+
+                                  {/* Bill Action Buttons */}
+                                  <div className="flex items-center gap-2 pt-1">
+                                    {isOrdPending ? (
+                                      <button
+                                        type="button"
+                                        disabled={isCreatingThis}
+                                        onClick={() => handleCreateBill(ord)}
+                                        className="flex-1 py-1.5 px-3 bg-gradient-to-r from-emerald-600 to-teal-600 hover:from-emerald-700 hover:to-teal-700 text-white font-black text-xs rounded-lg transition-all shadow-xs flex items-center justify-center gap-1.5 active:scale-95 disabled:opacity-50"
+                                      >
+                                        {isCreatingThis ? (
+                                          <>
+                                            <RefreshCw className="w-3.5 h-3.5 animate-spin" />
+                                            <span>Creating Bill...</span>
+                                          </>
+                                        ) : (
+                                          <>
+                                            <Receipt className="w-3.5 h-3.5" />
+                                            <span>🧾 Create Bill (₹{Number(ord.totalAmount || 0).toFixed(0)})</span>
+                                          </>
+                                        )}
+                                      </button>
+                                    ) : (
+                                      <button
+                                        type="button"
+                                        onClick={() => setSelectedOrderReceipt(ord)}
+                                        className="flex-1 py-1.5 px-3 bg-slate-100 hover:bg-emerald-50 text-emerald-800 border border-emerald-300 font-black text-xs rounded-lg transition-colors flex items-center justify-center gap-1.5"
+                                      >
+                                        <FileText className="w-3.5 h-3.5 text-emerald-700" />
+                                        <span>View Bill #{ord.billNumber || 'Receipt'}</span>
+                                      </button>
+                                    )}
+                                  </div>
+                                </div>
+                              );
+                            })
+                          ) : (
+                            <div className="p-3 text-center text-slate-400 bg-white/70 rounded-xl border border-dashed border-slate-200 text-xs font-medium">
+                              No customer app orders placed yet. Orders placed by customers from the mobile app will appear here in real-time.
+                            </div>
+                          )}
+                        </div>
+                      </div>
+                    </div>
+                  )}
+
+                  {/* ── SPECIAL 3: Section 3 Product & Stocks (Has ONLY the "Category" subsection with "Add Category" button) ── */}
                   {isProductSection && (
                     <div className="space-y-3 mb-4">
                       {/* Section 3 KPIs */}
@@ -1866,7 +2092,7 @@ export default function KiranaDashboardPage() {
                   )}
 
                   {/* Default Section KPIs (for other sections) */}
-                  {!isMainDashboardSection && !isProductSection && !isSupplierSection && (
+                  {!isMainDashboardSection && !isBillingSection && !isProductSection && !isSupplierSection && (
                     <div className="grid grid-cols-2 gap-2 bg-slate-50/80 rounded-xl p-2.5 mb-4 border border-slate-100">
                       {sec.kpis.map((k, idx) => (
                         <div key={idx} className="px-1.5 py-0.5">
@@ -2008,10 +2234,34 @@ export default function KiranaDashboardPage() {
                         <span className="truncate">Due Balance</span>
                       </Link>
                     </div>
+                  ) : isBillingSection ? (
+                    <div className="grid grid-cols-2 sm:grid-cols-3 gap-1.5 w-full">
+                      <Link
+                        to="/pos/terminal"
+                        className="py-2 px-1.5 rounded-xl text-[11px] font-bold flex items-center justify-center gap-1 transition-all shadow-xs bg-emerald-600 hover:bg-emerald-700 text-white truncate"
+                      >
+                        <CreditCard className="w-3.5 h-3.5 shrink-0" />
+                        <span className="truncate">POS (F2)</span>
+                      </Link>
+                      <Link
+                        to="/pos/counter"
+                        className="py-2 px-1.5 rounded-xl text-[11px] font-bold flex items-center justify-center gap-1 transition-all shadow-xs bg-teal-600 hover:bg-teal-700 text-white truncate"
+                      >
+                        <Receipt className="w-3.5 h-3.5 shrink-0" />
+                        <span className="truncate">Counter POS</span>
+                      </Link>
+                      <Link
+                        to="/billing/invoices"
+                        className="py-2 px-1.5 rounded-xl text-[11px] font-bold flex items-center justify-center gap-1 transition-all shadow-xs bg-slate-800 hover:bg-slate-900 text-white truncate col-span-2 sm:col-span-1"
+                      >
+                        <FileText className="w-3.5 h-3.5 shrink-0" />
+                        <span className="truncate">Invoices</span>
+                      </Link>
+                    </div>
                   ) : (
                     <Link
                       to={sec.primaryAction.path}
-                      className={`w-full py-2 px-3 rounded-xl text-xs font-semibold flex items-center justify-center gap-1.5 transition-all shadow-xs ${colorClasses.btn}`}
+                      className={`w-full py-2 px-3 rounded-xl text-xs font-semibold flex items-center justify-center gap-1.5 transition-all shadow-xs ${colorClasses?.btn || 'bg-slate-900 text-white'}`}
                     >
                       <span>{sec.primaryAction.label}</span>
                       <ArrowRight className="w-3.5 h-3.5" />
@@ -2918,6 +3168,13 @@ export default function KiranaDashboardPage() {
           </div>
         </div>
       )}
+      {/* Printable Kirana Bill / Invoice Modal */}
+      <KiranaOrderReceiptModal
+        isOpen={Boolean(selectedOrderReceipt)}
+        onClose={() => setSelectedOrderReceipt(null)}
+        order={selectedOrderReceipt}
+        business={{ name: businessName, address: branchName }}
+      />
     </div>
   );
 }

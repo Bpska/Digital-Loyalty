@@ -52,6 +52,33 @@ export class CustomerController {
   }
 
   @Public()
+  @Post('kirana/orders')
+  createKiranaOrder(@Body() dto: any) {
+    return this.customer.createKiranaOrder(dto);
+  }
+
+  @Public()
+  @Get('kirana/orders')
+  listKiranaOrders(
+    @Query('businessId') businessId?: string,
+    @Query('phone') phone?: string,
+  ) {
+    return this.customer.listKiranaOrders(businessId, phone);
+  }
+
+  @Public()
+  @Get('kirana/orders/:id')
+  getKiranaOrder(@Param('id') id: string) {
+    return this.customer.getKiranaOrderById(id);
+  }
+
+  @Public()
+  @Post('kirana/orders/:id/create-bill')
+  createKiranaBill(@Param('id') id: string, @Body() dto: any) {
+    return this.customer.createKiranaBill(id, dto?.businessId, dto);
+  }
+
+  @Public()
   @Get('notifications') notifications(@Query('phone') phone?: string) { return this.customer.getNotifications(phone); }
   @Get('orders/:id') order(@CurrentPrincipal() p: AuthPrincipal, @Param('id') id: string) { return this.customer.order(p.userId, id); }
   @Post('notifications/:id/read') markRead(@Param('id') _id: string) { return { updated: true }; }

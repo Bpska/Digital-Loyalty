@@ -498,18 +498,23 @@ export default function PharmacyDashboardPage() {
                 border: 'hover:border-indigo-300',
                 btn: 'bg-indigo-600 hover:bg-indigo-700 text-white'
               }
-            }[sec.color];
+            }[sec.color] || {
+              badge: 'bg-blue-50 text-blue-700 border-blue-200',
+              iconBg: 'bg-blue-100 text-blue-700',
+              border: 'hover:border-blue-300',
+              btn: 'bg-blue-600 hover:bg-blue-700 text-white'
+            };
 
             return (
               <div
                 key={sec.id}
-                className={`bg-white rounded-2xl border border-slate-200 shadow-xs hover:shadow-md transition-all flex flex-col justify-between overflow-hidden group ${colorClasses.border}`}
+                className={`bg-white rounded-2xl border border-slate-200 shadow-xs hover:shadow-md transition-all flex flex-col justify-between overflow-hidden group ${colorClasses?.border || ''}`}
               >
                 <div className="p-5">
                   {/* Card Header */}
                   <div className="flex items-start justify-between gap-3 mb-3">
                     <div className="flex items-center gap-3">
-                      <div className={`w-11 h-11 rounded-xl flex items-center justify-center font-bold ${colorClasses.iconBg}`}>
+                      <div className={`w-11 h-11 rounded-xl flex items-center justify-center font-bold ${colorClasses?.iconBg || 'bg-blue-100 text-blue-700'}`}>
                         <Icon className="w-5 h-5" />
                       </div>
                       <div>

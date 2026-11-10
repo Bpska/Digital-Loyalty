@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:scanloyal_customer/core/config/app_environment.dart';
 import 'package:scanloyal_customer/core/widgets/app_scaffold.dart';
 import 'package:scanloyal_customer/features/kirana/domain/kirana_models.dart';
+import 'package:scanloyal_customer/features/kirana/presentation/kirana_order_tracker_sheet.dart';
 import 'package:scanloyal_customer/features/superapp/superapp_theme.dart';
 
 final class KiranaStoreDetailsScreen extends StatefulWidget {
@@ -569,14 +570,7 @@ final class _KiranaStoreDetailsScreenState extends State<KiranaStoreDetailsScree
                     ),
                     const Spacer(),
                     ElevatedButton(
-                      onPressed: () {
-                        ScaffoldMessenger.of(context).showSnackBar(
-                          SnackBar(
-                            content: Text('Order placed with ${widget.store.name}! Store counter notified.'),
-                            backgroundColor: const Color(0xFF0F766E),
-                          ),
-                        );
-                      },
+                      onPressed: () => _openCheckoutSheet(context),
                       style: ElevatedButton.styleFrom(
                         backgroundColor: Colors.white,
                         foregroundColor: const Color(0xFF0F766E),
@@ -592,5 +586,429 @@ final class _KiranaStoreDetailsScreenState extends State<KiranaStoreDetailsScree
         ],
       ),
     );
+  }
+
+  void _openCheckoutSheet(BuildContext context) {
+    final selectedItems = <Map<String, dynamic>>[];
+    for (final entry in _cart.entries) {
+      if (entry.value <= 0) continue;
+      final product = _products.firstWhere(
+        (p) => p.id == entry.key,
+        orElse: () => KiranaProductModel(
+          id: entry.key,
+          businessId: widget.store.id,
+          name: 'Item',
+          brand: '',
+          mrp: 0,
+          sellingPrice: 0,
+          unit: 'PCS',
+          inStock: true,
+        ),
+      );
+      selectedItems.add({
+        'id': product.id,
+        'productId': product.id,
+        'name': product.name,
+        'price': product.sellingPrice,
+        'mrp': product.mrp,
+        'quantity': entry.value,
+        'unit': product.unit,
+        'brand': product.brand,
+        'lineTotal': product.sellingPrice * entry.value,
+      });
+    }
+
+    if (selectedItems.isEmpty) return;
+
+    final nameController = TextEditingController(text: 'Subhra Jena');
+    final phoneController = TextEditingController(text: '+91 98765 43210');
+    final notesController = TextEditingController();
+    bool isSubmitting = false;
+
+    showModalBottomSheet(
+      context: context,
+      isScrollControlled: true,
+      backgroundColor: Colors.transparent,
+      builder: (bottomSheetContext) {
+        return StatefulBuilder(
+          builder: (ctx, setSheetState) {
+            final sheetTotal = selectedItems.fold<double>(
+              0.0,
+              (sum, item) => sum + (((item['price'] is num) ? (item['price'] as num).toDouble() : 0.0) * ((item['quantity'] is int) ? (item['quantity'] as int) : 1)),
+            );
+
+            return Container(
+              padding: EdgeInsets.only(
+                bottom: MediaQuery.of(ctx).viewInsets.bottom,
+              ),
+              constraints: BoxConstraints(
+                maxHeight: MediaQuery.of(ctx).size.height * 0.88,
+              ),
+              decoration: const BoxDecoration(
+                color: Colors.white,
+                borderRadius: BorderRadius.vertical(top: Radius.circular(28)),
+              ),
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Center(
+                    child: Container(
+                      margin: const EdgeInsets.only(top: 12, bottom: 8),
+                      width: 44,
+                      height: 5,
+                      decoration: BoxDecoration(
+                        color: Colors.grey.shade300,
+                        borderRadius: BorderRadius.circular(10),
+                      ),
+                    ),
+                  ),
+                  Padding(
+                    padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 8),
+                    child: Row(
+                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                      children: [
+                        Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            const Text(
+                              'Confirm Order with Store',
+                              style: TextStyle(fontSize: 18, fontWeight: FontWeight.w900, color: Color(0xFF1E293B)),
+                            ),
+                            Text(
+                              widget.store.name,
+                              style: const TextStyle(fontSize: 12, fontWeight: FontWeight.bold, color: Color(0xFF0F766E)),
+                            ),
+                          ],
+                        ),
+                        IconButton(
+                          onPressed: () => Navigator.pop(bottomSheetContext),
+                          icon: const Icon(Icons.close, color: Colors.grey),
+                        ),
+                      ],
+                    ),
+                  ),
+                  const Divider(height: 1),
+                  Expanded(
+                    child: ListView(
+                      padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 12),
+                      children: [
+                        const Text(
+                          'YOUR DETAILS',
+                          style: TextStyle(fontSize: 11, fontWeight: FontWeight.w900, color: Color(0xFF64748B), letterSpacing: 0.5),
+                        ),
+                        const SizedBox(height: 8),
+                        Row(
+                          children: [
+                            Expanded(
+                              child: TextField(
+                                controller: nameController,
+                                decoration: InputDecoration(
+                                  labelText: 'Customer Name',
+                                  labelStyle: const TextStyle(fontSize: 12),
+                                  prefixIcon: const Icon(Icons.person, size: 18),
+                                  isDense: true,
+                                  filled: true,
+                                  fillColor: const Color(0xFFF8FAFC),
+                                  border: OutlineInputBorder(borderRadius: BorderRadius.circular(12), borderSide: BorderSide(color: Colors.grey.shade300)),
+                                ),
+                              ),
+                            ),
+                            const SizedBox(width: 10),
+                            Expanded(
+                              child: TextField(
+                                controller: phoneController,
+                                keyboardType: TextInputType.phone,
+                                decoration: InputDecoration(
+                                  labelText: 'Phone Number',
+                                  labelStyle: const TextStyle(fontSize: 12),
+                                  prefixIcon: const Icon(Icons.phone, size: 18),
+                                  isDense: true,
+                                  filled: true,
+                                  fillColor: const Color(0xFFF8FAFC),
+                                  border: OutlineInputBorder(borderRadius: BorderRadius.circular(12), borderSide: BorderSide(color: Colors.grey.shade300)),
+                                ),
+                              ),
+                            ),
+                          ],
+                        ),
+                        const SizedBox(height: 14),
+
+                        Row(
+                          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                          children: [
+                            Text(
+                              'ORDER ITEMS (${selectedItems.length})',
+                              style: const TextStyle(fontSize: 11, fontWeight: FontWeight.w900, color: Color(0xFF64748B), letterSpacing: 0.5),
+                            ),
+                            Text(
+                              'Total: ₹${sheetTotal.toStringAsFixed(0)}',
+                              style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w900, color: Color(0xFF0F766E)),
+                            ),
+                          ],
+                        ),
+                        const SizedBox(height: 8),
+
+                        ...selectedItems.map((item) {
+                          final pName = (item['name'] ?? 'Item').toString();
+                          final pPrice = (item['price'] is num) ? (item['price'] as num).toDouble() : 0.0;
+                          final pQty = (item['quantity'] is int) ? (item['quantity'] as int) : 1;
+                          final pUnit = (item['unit'] ?? 'PCS').toString();
+
+                          return Container(
+                            margin: const EdgeInsets.only(bottom: 8),
+                            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+                            decoration: BoxDecoration(
+                              color: const Color(0xFFF8FAFC),
+                              borderRadius: BorderRadius.circular(12),
+                              border: Border.all(color: Colors.grey.shade200),
+                            ),
+                            child: Row(
+                              children: [
+                                Expanded(
+                                  child: Column(
+                                    crossAxisAlignment: CrossAxisAlignment.start,
+                                    children: [
+                                      Text(
+                                        pName,
+                                        style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 13, color: Color(0xFF1E293B)),
+                                      ),
+                                      Text(
+                                        '₹${pPrice.toStringAsFixed(0)} / $pUnit',
+                                        style: TextStyle(fontSize: 11, color: Colors.grey.shade600),
+                                      ),
+                                    ],
+                                  ),
+                                ),
+                                Row(
+                                  children: [
+                                    InkWell(
+                                      onTap: () {
+                                        setSheetState(() {
+                                          if (pQty > 1) {
+                                            item['quantity'] = pQty - 1;
+                                            _cart[item['id']?.toString() ?? ''] = pQty - 1;
+                                          } else {
+                                            selectedItems.remove(item);
+                                            _cart.remove(item['id']?.toString() ?? '');
+                                          }
+                                        });
+                                        setState(() {});
+                                      },
+                                      child: Container(
+                                        padding: const EdgeInsets.all(4),
+                                        decoration: BoxDecoration(
+                                          color: Colors.grey.shade200,
+                                          borderRadius: BorderRadius.circular(6),
+                                        ),
+                                        child: const Icon(Icons.remove, size: 14),
+                                      ),
+                                    ),
+                                    Padding(
+                                      padding: const EdgeInsets.symmetric(horizontal: 10),
+                                      child: Text(
+                                        '$pQty',
+                                        style: const TextStyle(fontWeight: FontWeight.w900, fontSize: 13),
+                                      ),
+                                    ),
+                                    InkWell(
+                                      onTap: () {
+                                        setSheetState(() {
+                                          item['quantity'] = pQty + 1;
+                                          _cart[item['id']?.toString() ?? ''] = pQty + 1;
+                                        });
+                                        setState(() {});
+                                      },
+                                      child: Container(
+                                        padding: const EdgeInsets.all(4),
+                                        decoration: BoxDecoration(
+                                          color: const Color(0xFF0F766E),
+                                          borderRadius: BorderRadius.circular(6),
+                                        ),
+                                        child: const Icon(Icons.add, size: 14, color: Colors.white),
+                                      ),
+                                    ),
+                                  ],
+                                ),
+                                const SizedBox(width: 14),
+                                Text(
+                                  '₹${(pPrice * pQty).toStringAsFixed(0)}',
+                                  style: const TextStyle(fontWeight: FontWeight.w900, fontSize: 13, color: Color(0xFF1E293B)),
+                                ),
+                              ],
+                            ),
+                          );
+                        }),
+
+                        const SizedBox(height: 12),
+                        TextField(
+                          controller: notesController,
+                          decoration: InputDecoration(
+                            labelText: 'Special instructions / pickup note (optional)',
+                            labelStyle: const TextStyle(fontSize: 12),
+                            isDense: true,
+                            filled: true,
+                            fillColor: const Color(0xFFF8FAFC),
+                            border: OutlineInputBorder(borderRadius: BorderRadius.circular(12), borderSide: BorderSide(color: Colors.grey.shade300)),
+                          ),
+                        ),
+                        const SizedBox(height: 14),
+                        Container(
+                          padding: const EdgeInsets.all(12),
+                          decoration: BoxDecoration(
+                            color: const Color(0xFFF0FDF4),
+                            borderRadius: BorderRadius.circular(12),
+                            border: Border.all(color: const Color(0xFFBBF7D0)),
+                          ),
+                          child: const Row(
+                            children: [
+                              Icon(Icons.info_outline, size: 18, color: Color(0xFF16A34A)),
+                              SizedBox(width: 8),
+                              Expanded(
+                                child: Text(
+                                  'Once you place the order, this list is instantly sent to the shop owner\'s Billing Section to prepare your bill.',
+                                  style: TextStyle(fontSize: 11, color: Color(0xFF15803D), fontWeight: FontWeight.w600),
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                  const Divider(height: 1),
+                  Padding(
+                    padding: EdgeInsets.fromLTRB(20, 12, 20, MediaQuery.of(ctx).padding.bottom + 12),
+                    child: SizedBox(
+                      width: double.infinity,
+                      height: 52,
+                      child: ElevatedButton(
+                        onPressed: isSubmitting || selectedItems.isEmpty
+                            ? null
+                            : () async {
+                                setSheetState(() => isSubmitting = true);
+                                await _submitOrder(
+                                  bottomSheetContext: bottomSheetContext,
+                                  name: nameController.text.trim(),
+                                  phone: phoneController.text.trim(),
+                                  notes: notesController.text.trim(),
+                                  items: selectedItems,
+                                  totalAmount: sheetTotal,
+                                );
+                              },
+                        style: ElevatedButton.styleFrom(
+                          backgroundColor: const Color(0xFF0F766E),
+                          foregroundColor: Colors.white,
+                          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+                          elevation: 0,
+                        ),
+                        child: isSubmitting
+                            ? const SizedBox(
+                                width: 22,
+                                height: 22,
+                                child: CircularProgressIndicator(strokeWidth: 2.5, color: Colors.white),
+                              )
+                            : Row(
+                                mainAxisAlignment: MainAxisAlignment.center,
+                                children: [
+                                  const Icon(Icons.check_circle_outline, size: 20),
+                                  const SizedBox(width: 8),
+                                  Text(
+                                    'Place Order with Store • ₹${sheetTotal.toStringAsFixed(0)}',
+                                    style: const TextStyle(fontWeight: FontWeight.w900, fontSize: 14),
+                                  ),
+                                ],
+                              ),
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            );
+          },
+        );
+      },
+    );
+  }
+
+  Future<void> _submitOrder({
+    required BuildContext bottomSheetContext,
+    required String name,
+    required String phone,
+    required String notes,
+    required List<Map<String, dynamic>> items,
+    required double totalAmount,
+  }) async {
+    final candidateBaseUrls = [
+      'http://127.0.0.1:4000/api/v1',
+      'http://192.168.29.13:4000/api/v1',
+      'http://10.0.2.2:4000/api/v1',
+      AppEnvironment.defaultDevBaseUrl,
+    ];
+
+    final payload = {
+      'businessId': widget.store.id,
+      'customerName': name.isNotEmpty ? name : 'Subhra Jena (Mobile Customer)',
+      'customerPhone': phone.isNotEmpty ? phone : '+91 98765 43210',
+      'customerAddress': widget.store.address,
+      'items': items,
+      'notes': notes,
+    };
+
+    Map<String, dynamic>? createdOrder;
+
+    for (final base in candidateBaseUrls) {
+      try {
+        final dio = Dio(BaseOptions(
+          baseUrl: base,
+          connectTimeout: const Duration(seconds: 4),
+          receiveTimeout: const Duration(seconds: 4),
+        ));
+        final res = await dio.post('/customer/kirana/orders', data: payload);
+        if ((res.statusCode == 200 || res.statusCode == 201) && res.data != null) {
+          final data = res.data is Map ? res.data : null;
+          createdOrder = (data?['order'] ?? data) as Map<String, dynamic>?;
+          break;
+        }
+      } catch (err) {
+        // try next candidate url
+      }
+    }
+
+    if (!mounted) return;
+
+    if (createdOrder != null) {
+      final orderId = createdOrder['id']?.toString() ?? '';
+      final orderNumber = createdOrder['orderNumber']?.toString() ?? 'KRN-ORD-XXXX';
+
+      setState(() {
+        _cart.clear();
+      });
+
+      if (bottomSheetContext.mounted) {
+        Navigator.pop(bottomSheetContext);
+      }
+
+      if (mounted) {
+        KiranaOrderTrackerSheet.show(
+          context,
+          orderId: orderId,
+          orderNumber: orderNumber,
+          storeName: widget.store.name,
+          totalAmount: totalAmount,
+          items: items,
+          customerPhone: payload['customerPhone'].toString(),
+          initialStatus: 'PENDING',
+        );
+      }
+    } else {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(
+            content: Text('Failed to place order. Please check your connection and try again.'),
+            backgroundColor: Colors.redAccent,
+          ),
+        );
+      }
+    }
   }
 }

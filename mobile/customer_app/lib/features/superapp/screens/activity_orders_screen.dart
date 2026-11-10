@@ -5,6 +5,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:scanloyal_customer/core/config/app_environment.dart';
 import 'package:scanloyal_customer/features/history/presentation/history_controller.dart';
+import 'package:scanloyal_customer/features/kirana/presentation/kirana_order_tracker_sheet.dart';
 import 'package:scanloyal_customer/features/salon/presentation/salon_booking_tracker_sheet.dart';
 import 'package:scanloyal_customer/features/superapp/superapp_providers.dart';
 import 'package:scanloyal_customer/features/superapp/superapp_theme.dart';
@@ -18,17 +19,22 @@ class ActivityOrdersScreen extends ConsumerStatefulWidget {
 
 class _ActivityOrdersScreenState extends ConsumerState<ActivityOrdersScreen> {
   int _selectedFilter = 0;
-  final List<String> _filters = ['All', 'Food & Dine-In', 'Salons & Spa', 'Rides', 'Stays', 'Doctor Tokens'];
+  final List<String> _filters = ['All', 'Food & Dine-In', 'Salons & Spa', 'Kirana & Grocery', 'Rides', 'Stays', 'Doctor Tokens'];
 
   List<Map<String, dynamic>> _liveSalonBookings = [];
+  List<Map<String, dynamic>> _liveKiranaOrders = [];
   Timer? _refreshTimer;
 
   @override
   void initState() {
     super.initState();
     _fetchLiveSalonBookings();
-    _refreshTimer = Timer.periodic(const Duration(milliseconds: 2000), (_) {
-      if (mounted) _fetchLiveSalonBookings();
+    _fetchLiveKiranaOrders();
+    _refreshTimer = Timer.periodic(const Duration(milliseconds: 2500), (_) {
+      if (mounted) {
+        _fetchLiveSalonBookings();
+        _fetchLiveKiranaOrders();
+      }
     });
     WidgetsBinding.instance.addPostFrameCallback((_) {
       try {
@@ -74,6 +80,39 @@ class _ActivityOrdersScreenState extends ConsumerState<ActivityOrdersScreen> {
     }
   }
 
+  Future<void> _fetchLiveKiranaOrders() async {
+    final candidateUrls = [
+      'http://127.0.0.1:4000/api/v1',
+      'http://192.168.29.13:4000/api/v1',
+      'http://10.0.2.2:4000/api/v1',
+      AppEnvironment.defaultDevBaseUrl,
+    ];
+
+    for (final base in candidateUrls) {
+      try {
+        final dio = Dio(BaseOptions(
+          baseUrl: base,
+          connectTimeout: const Duration(seconds: 2),
+          receiveTimeout: const Duration(seconds: 2),
+        ));
+        final res = await dio.get('/customer/kirana/orders');
+        if (res.statusCode == 200 && mounted) {
+          final raw = res.data;
+          final List list = raw is List ? raw : (raw is Map && raw['orders'] is List ? raw['orders'] : []);
+          final mapped = list.map((e) => Map<String, dynamic>.from(e as Map)).toList();
+          final hasChanged = _liveKiranaOrders.length != mapped.length ||
+              mapped.any((item) => !_liveKiranaOrders.any((b) => item['id'] == b['id'] && item['status'] == b['status']));
+          if (hasChanged) {
+            setState(() {
+              _liveKiranaOrders = mapped;
+            });
+          }
+          break;
+        }
+      } catch (_) {}
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     // Calculate active and past salon bookings
@@ -82,13 +121,24 @@ class _ActivityOrdersScreenState extends ConsumerState<ActivityOrdersScreen> {
       return s == 'PENDING' || s == 'CONFIRMED' || s == 'APPROVED' || s == 'IN_PROGRESS' || s == 'STARTED';
     }).toList();
 
+    final activeKiranaOrders = _liveKiranaOrders.where((o) {
+      final s = (o['status'] ?? '').toString().toUpperCase();
+      return s == 'PENDING';
+    }).toList();
+
     final pastSalonBookings = _liveSalonBookings.where((b) {
       final s = (b['status'] ?? '').toString().toUpperCase();
       return s == 'COMPLETED' || s == 'CANCELLED';
     }).toList();
 
+    final pastKiranaOrders = _liveKiranaOrders.where((o) {
+      final s = (o['status'] ?? '').toString().toUpperCase();
+      return s == 'BILLED' || s == 'COMPLETED';
+    }).toList();
+
     final showSalon = _selectedFilter == 0 || _selectedFilter == 2;
-    final totalActiveCount = showSalon ? activeSalonBookings.length : 0;
+    final showKirana = _selectedFilter == 0 || _selectedFilter == 3;
+    final totalActiveCount = (showSalon ? activeSalonBookings.length : 0) + (showKirana ? activeKiranaOrders.length : 0);
 
     return Scaffold(
       backgroundColor: SuperAppTheme.backgroundLight,
@@ -265,6 +315,45 @@ class _ActivityOrdersScreenState extends ConsumerState<ActivityOrdersScreen> {
               ),
           ],
 
+          // Dynamic Active Kirana Orders from DB
+          if (showKirana && activeKiranaOrders.isNotEmpty) ...[
+            for (final o in activeKiranaOrders) ...[
+              () {
+                final num amount = (o['totalAmount'] is num) ? (o['totalAmount'] as num) : 0;
+                final orderNumber = (o['orderNumber'] ?? o['id'] ?? '').toString();
+                final storeName = (o['businessName'] ?? 'Kirana Store').toString();
+                final itemsList = o['items'] is List ? (o['items'] as List).map((it) => Map<String, dynamic>.from(it as Map)).toList() : <Map<String, dynamic>>[];
+                final itemsCount = itemsList.length;
+
+                return Padding(
+                  padding: const EdgeInsets.only(bottom: 10),
+                  child: _buildLiveActivityCard(
+                    context,
+                    icon: '🛒',
+                    title: '$storeName ($itemsCount items)',
+                    subtitle: 'Order #$orderNumber • Waiting for shop owner to create bill',
+                    status: '⏳ ORDER SENT - AWAITING BILL',
+                    statusColor: const Color(0xFFD97706),
+                    price: '₹$amount',
+                    actionText: 'Track Order & Live Bill Status 🔔',
+                    onAction: () {
+                      KiranaOrderTrackerSheet.show(
+                        context,
+                        orderId: (o['id'] ?? '').toString(),
+                        orderNumber: orderNumber,
+                        storeName: storeName,
+                        totalAmount: amount.toDouble(),
+                        items: itemsList,
+                        customerPhone: (o['customerPhone'] ?? '+91 98765 43210').toString(),
+                        initialStatus: 'PENDING',
+                      );
+                    },
+                  ),
+                );
+              }(),
+            ],
+          ],
+
           const SizedBox(height: 12),
 
           // PAST ACTIVITY SECTION
@@ -313,6 +402,31 @@ class _ActivityOrdersScreenState extends ConsumerState<ActivityOrdersScreen> {
                 }(),
               ],
           ],
+
+          // Completed Kirana Orders from DB
+          if (showKirana && pastKiranaOrders.isNotEmpty) ...[
+            for (final o in pastKiranaOrders) ...[
+              () {
+                final num amount = (o['totalAmount'] is num) ? (o['totalAmount'] as num) : 0;
+                final orderNumber = (o['orderNumber'] ?? o['id'] ?? '').toString();
+                final billNumber = (o['billNumber'] ?? 'INV-KIR-2001').toString();
+                final storeName = (o['businessName'] ?? 'Kirana Store').toString();
+                final dateStr = (o['billedAt'] ?? o['createdAt'] ?? 'Recent').toString().split('T').first;
+                final coins = (amount * 0.05).round();
+
+                return _buildPastActivityCard(
+                  context,
+                  icon: '🛒',
+                  title: '$storeName (Bill #$billNumber)',
+                  date: dateStr,
+                  details: 'Order #$orderNumber • Bill #$billNumber • Packed & Ready for Pickup',
+                  amount: '₹$amount',
+                  rating: '🧾 Bill Generated',
+                  coinsEarned: '+$coins Coins',
+                );
+              }(),
+            ],
+          ],
         ],
       ),
     );
@@ -334,10 +448,10 @@ class _ActivityOrdersScreenState extends ConsumerState<ActivityOrdersScreen> {
       decoration: BoxDecoration(
         color: SuperAppTheme.surfaceWhite,
         borderRadius: BorderRadius.circular(18),
-        border: Border.all(color: statusColor.withOpacity(0.5), width: 1.5),
+        border: Border.all(color: statusColor.withValues(alpha: 0.5), width: 1.5),
         boxShadow: [
           BoxShadow(
-            color: statusColor.withOpacity(0.08),
+            color: statusColor.withValues(alpha: 0.08),
             blurRadius: 10,
             offset: const Offset(0, 4),
           ),
@@ -352,7 +466,7 @@ class _ActivityOrdersScreenState extends ConsumerState<ActivityOrdersScreen> {
               Container(
                 padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
                 decoration: BoxDecoration(
-                  color: statusColor.withOpacity(0.12),
+                  color: statusColor.withValues(alpha: 0.12),
                   borderRadius: BorderRadius.circular(8),
                 ),
                 child: Text(
