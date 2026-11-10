@@ -424,9 +424,7 @@ export default function CreateStaffPanelPage() {
   const activeCategory = (localStorage.getItem('klyro_business_category') || activeUser.businessCategory || 'CAFE').toUpperCase();
 
   const businessPanels = panels.filter((p) => {
-    if (p.businessCategory) {
-      return p.businessCategory.toUpperCase() === activeCategory;
-    }
+    // If it is a default built-in demo panel, only show it when in CAFE operations
     const isDefaultCafe =
       p.id?.startsWith('panel-cashier') ||
       p.id?.startsWith('panel-kitchen') ||
@@ -436,6 +434,7 @@ export default function CreateStaffPanelPage() {
     if (isDefaultCafe) {
       return activeCategory === 'CAFE';
     }
+    // Any custom staff panel created by the user is ALWAYS visible!
     return true;
   });
 

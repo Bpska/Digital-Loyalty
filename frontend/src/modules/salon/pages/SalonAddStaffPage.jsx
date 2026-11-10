@@ -65,7 +65,7 @@ export default function SalonAddStaffPage() {
     return errs;
   };
 
-  const handleSubmit = (e) => {
+  const handleSubmit = async (e) => {
     e.preventDefault();
     const errs = validate();
     if (Object.keys(errs).length > 0) {
@@ -76,7 +76,7 @@ export default function SalonAddStaffPage() {
     setIsSubmitting(true);
 
     try {
-      const created = salonStaffService.addStaff({
+      const created = await salonStaffService.addStaff({
         name,
         gender,
         age,

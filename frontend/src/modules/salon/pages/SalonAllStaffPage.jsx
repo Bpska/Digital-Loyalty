@@ -25,12 +25,29 @@ export default function SalonAllStaffPage() {
   const [genderFilter, setGenderFilter] = useState('ALL');
   const [currentMonthKey] = useState(() => formatMonthKey(new Date()));
 
-  const loadStaff = () => {
-    setStaffList(salonStaffService.getAllStaff());
+  const loadStaff = async () => {
+    const local = salonStaffService.getAllStaff();
+    if (local && local.length > 0) {
+      setStaffList(local);
+    }
+    const live = await salonStaffService.fetchLiveStaff();
+    if (live && Array.isArray(live)) {
+      setStaffList(live);
+    }
   };
 
   useEffect(() => {
     loadStaff();
+    const handleStorage = () => {
+      const local = salonStaffService.getAllStaff();
+      setStaffList(local);
+    };
+    window.addEventListener('salon_staff_changed', handleStorage);
+    const interval = setInterval(loadStaff, 10000);
+    return () => {
+      clearInterval(interval);
+      window.removeEventListener('salon_staff_changed', handleStorage);
+    };
   }, []);
 
   const handleDelete = (id, name) => {

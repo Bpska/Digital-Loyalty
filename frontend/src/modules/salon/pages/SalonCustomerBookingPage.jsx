@@ -34,34 +34,14 @@ import {
 
 const REGISTERED_SALONS = [
   {
-    id: 'salon-1',
-    name: 'Luxe Salon & Spa Studio',
+    id: 'b0000000-0000-4000-8000-000000000099',
+    name: 'Luxe Salon & Spa',
     tagline: 'Premium Hair Care, Facial Spa & Men/Women Grooming Studio',
     rating: '4.9',
-    reviewsCount: '184',
-    address: 'Shop 12, Ground Floor, Central Mall Galleria, Main Road',
-    timings: '09:00 AM – 09:00 PM',
-    phone: '+91 98765 43210'
-  },
-  {
-    id: 'salon-2',
-    name: 'Glamour Hair & Beauty Lounge',
-    tagline: 'Bridal Makeovers, Advanced Hair Styling & Skin Glow Therapies',
-    rating: '4.8',
-    reviewsCount: '136',
-    address: '4th Floor, Skyline Prestige Complex, Near City Circle',
-    timings: '10:00 AM – 08:30 PM',
-    phone: '+91 98123 45678'
-  },
-  {
-    id: 'salon-3',
-    name: 'Radiance Skin & Hair Studio',
-    tagline: 'Keratin Smooth, Anti-Tan Treatments & Luxury Mani-Pedi',
-    rating: '4.7',
-    reviewsCount: '92',
-    address: 'Plot 45, Sector 9 Market Square',
-    timings: '09:30 AM – 09:00 PM',
-    phone: '+91 97654 32109'
+    reviewsCount: '312',
+    address: 'Plot #42, KIIT Square, Near Infocity, Patia, Bhubaneswar',
+    timings: '09:00 AM – 09:30 PM',
+    phone: '+91 98765 43299'
   }
 ];
 
@@ -70,7 +50,7 @@ export default function SalonCustomerBookingPage() {
   const [searchParams, setSearchParams] = useSearchParams();
 
   // Active Salon Details
-  const initialSalonId = searchParams.get('salonId') || 'salon-1';
+  const initialSalonId = searchParams.get('salonId') || 'b0000000-0000-4000-8000-000000000099';
   const paramSalonName = searchParams.get('salonName');
 
   const [activeSalonId, setActiveSalonId] = useState(initialSalonId);

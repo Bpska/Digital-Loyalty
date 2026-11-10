@@ -44,196 +44,27 @@ export const MAX_SLOT_CAPACITY = 5; // Exactly 5 concurrent bookings allowed per
 
 const todayStr = new Date().toISOString().split('T')[0];
 
-export const INITIAL_SALON_BOOKINGS = [
-  {
-    id: 'BK-1001',
-    bookingNumber: 'SLN-BK-1001',
-    customerName: 'Aarav Sharma',
-    customerPhone: '9876543210',
-    serviceId: 'srv-101',
-    serviceName: 'Signature Haircut & Beard Grooming',
-    serviceCategory: 'Beard & Shaving',
-    durationMinutes: 45,
-    amount: 399,
-    bookingDate: todayStr,
-    bookingTime: '11:00 AM',
-    staffId: 'stf-101',
-    staffName: 'Vikram Rajput',
-    staffRole: 'Senior Hair Stylist',
-    status: 'IN_PROGRESS', // PENDING | CONFIRMED | IN_PROGRESS | COMPLETED | CANCELLED
-    paymentMethod: 'CASH_ON_SHOP', // ONLINE_QR | CASH_ON_SHOP
-    paymentStatus: 'PENDING', // PENDING | PAID
-    notes: 'Requested low fade haircut with hot towel beard finish.',
-    createdAt: new Date(Date.now() - 3600000 * 2).toISOString()
-  },
-  {
-    id: 'BK-1002',
-    bookingNumber: 'SLN-BK-1002',
-    customerName: 'Priya Mukherjee',
-    customerPhone: '9812345678',
-    serviceId: 'srv-102',
-    serviceName: 'Keratin Smooth Hair Spa & Conditioning',
-    serviceCategory: 'Hair Care & Styling',
-    durationMinutes: 60,
-    amount: 999,
-    bookingDate: todayStr,
-    bookingTime: '11:00 AM',
-    staffId: 'stf-102',
-    staffName: 'Sameer Khan',
-    staffRole: 'Master Barber & Stylist',
-    status: 'CONFIRMED',
-    paymentMethod: 'ONLINE_QR',
-    paymentStatus: 'PAID',
-    paymentTransactionRef: 'UPI-TXN-984210',
-    notes: 'Prepaid online via PhonePe QR.',
-    createdAt: new Date(Date.now() - 3600000 * 3).toISOString()
-  },
-  {
-    id: 'BK-1003',
-    bookingNumber: 'SLN-BK-1003',
-    customerName: 'Ananya Verma',
-    customerPhone: '9765432109',
-    serviceId: 'srv-103',
-    serviceName: 'Hydra Glow Anti-Tan Facial Treatment',
-    serviceCategory: 'Facial & Skin Care',
-    durationMinutes: 50,
-    amount: 1199,
-    bookingDate: todayStr,
-    bookingTime: '11:00 AM',
-    staffId: 'stf-103',
-    staffName: 'Neha Kapoor',
-    staffRole: 'Nail & Makeup Artist',
-    status: 'CONFIRMED',
-    paymentMethod: 'CASH_ON_SHOP',
-    paymentStatus: 'PENDING',
-    notes: 'Sensitive skin consultation required.',
-    createdAt: new Date(Date.now() - 3600000 * 4).toISOString()
-  },
-  {
-    id: 'BK-1004',
-    bookingNumber: 'SLN-BK-1004',
-    customerName: 'Rohan Deshmukh',
-    customerPhone: '9923456781',
-    serviceId: 'srv-104',
-    serviceName: 'Aromatherapy Back & Shoulder Relief Spa',
-    serviceCategory: 'Spa & Massage',
-    durationMinutes: 30,
-    amount: 499,
-    bookingDate: todayStr,
-    bookingTime: '11:00 AM',
-    staffId: 'stf-101',
-    staffName: 'Vikram Rajput',
-    staffRole: 'Senior Hair Stylist',
-    status: 'PENDING',
-    paymentMethod: 'CASH_ON_SHOP',
-    paymentStatus: 'PENDING',
-    notes: 'Booked via mobile app. Waiting for owner confirmation.',
-    createdAt: new Date(Date.now() - 3600000 * 1).toISOString()
-  },
-  {
-    id: 'BK-1005',
-    bookingNumber: 'SLN-BK-1005',
-    customerName: 'Sneha Patel',
-    customerPhone: '9845123456',
-    serviceId: 'srv-105',
-    serviceName: 'Luxury Spa Pedicure with Paraffin Dip',
-    serviceCategory: 'Nails, Mani & Pedi',
-    durationMinutes: 45,
-    amount: 599,
-    bookingDate: todayStr,
-    bookingTime: '02:00 PM',
-    staffId: 'stf-103',
-    staffName: 'Neha Kapoor',
-    staffRole: 'Nail & Makeup Artist',
-    status: 'CONFIRMED',
-    paymentMethod: 'ONLINE_QR',
-    paymentStatus: 'PAID',
-    paymentTransactionRef: 'UPI-TXN-773412',
-    notes: 'Prepaid via GooglePay QR.',
-    createdAt: new Date(Date.now() - 3600000 * 5).toISOString()
-  },
-  {
-    id: 'BK-1006',
-    bookingNumber: 'SLN-BK-1006',
-    customerName: 'Kabir Malhotra',
-    customerPhone: '9833445566',
-    serviceId: 'srv-101',
-    serviceName: 'Signature Haircut & Beard Grooming',
-    serviceCategory: 'Beard & Shaving',
-    durationMinutes: 45,
-    amount: 399,
-    bookingDate: todayStr,
-    bookingTime: '09:00 AM',
-    staffId: 'stf-102',
-    staffName: 'Sameer Khan',
-    staffRole: 'Master Barber & Stylist',
-    status: 'COMPLETED',
-    paymentMethod: 'CASH_ON_SHOP',
-    paymentStatus: 'PAID',
-    notes: 'Service successfully delivered and cash payment collected.',
-    createdAt: new Date(Date.now() - 3600000 * 7).toISOString(),
-    completedAt: new Date(Date.now() - 3600000 * 6).toISOString()
-  }
-];
+export const INITIAL_SALON_BOOKINGS = [];
+export const INITIAL_SALON_PAYMENTS = [];
 
-export const INITIAL_SALON_PAYMENTS = [
-  {
-    id: 'PAY-1001',
-    receiptNumber: 'SLN-REC-1001',
-    bookingId: 'BK-1006',
-    bookingNumber: 'SLN-BK-1006',
-    customerName: 'Kabir Malhotra',
-    customerPhone: '9833445566',
-    serviceName: 'Signature Haircut & Beard Grooming',
-    serviceCategory: 'Beard & Shaving',
-    staffName: 'Sameer Khan',
-    amount: 399,
-    paymentMethod: 'CASH', // CASH | UPI_QR | CARD
-    paymentDate: todayStr,
-    paymentTime: '09:50 AM',
-    status: 'SUCCESS',
-    notes: 'Cash on counter collected after haircut & beard styling.',
-    createdAt: new Date(Date.now() - 3600000 * 6).toISOString()
-  },
-  {
-    id: 'PAY-1002',
-    receiptNumber: 'SLN-REC-1002',
-    bookingId: 'BK-1002',
-    bookingNumber: 'SLN-BK-1002',
-    customerName: 'Priya Mukherjee',
-    customerPhone: '9812345678',
-    serviceName: 'Keratin Smooth Hair Spa & Conditioning',
-    serviceCategory: 'Hair Care & Styling',
-    staffName: 'Sameer Khan',
-    amount: 999,
-    paymentMethod: 'UPI_QR',
-    transactionRef: 'UPI-TXN-984210',
-    paymentDate: todayStr,
-    paymentTime: '08:15 AM',
-    status: 'SUCCESS',
-    notes: 'Online instant QR booking prepayment.',
-    createdAt: new Date(Date.now() - 3600000 * 3).toISOString()
-  },
-  {
-    id: 'PAY-1003',
-    receiptNumber: 'SLN-REC-1003',
-    bookingId: 'BK-1005',
-    bookingNumber: 'SLN-BK-1005',
-    customerName: 'Sneha Patel',
-    customerPhone: '9845123456',
-    serviceName: 'Luxury Spa Pedicure with Paraffin Dip',
-    serviceCategory: 'Nails, Mani & Pedi',
-    staffName: 'Neha Kapoor',
-    amount: 599,
-    paymentMethod: 'UPI_QR',
-    transactionRef: 'UPI-TXN-773412',
-    paymentDate: todayStr,
-    paymentTime: '09:00 AM',
-    status: 'SUCCESS',
-    notes: 'Prepaid via GooglePay QR.',
-    createdAt: new Date(Date.now() - 3600000 * 5).toISOString()
+export async function callSalonApi(endpoint, options = {}) {
+  const cleanEndpoint = endpoint.startsWith('/') ? endpoint : `/${endpoint}`;
+  const urls = [
+    `/api/v1${cleanEndpoint}`,
+    `http://127.0.0.1:4000/api/v1${cleanEndpoint}`,
+    `http://localhost:4000/api/v1${cleanEndpoint}`,
+  ];
+
+  for (const url of urls) {
+    try {
+      const res = await fetch(url, options);
+      if (res && (res.ok || res.status === 200 || res.status === 201)) {
+        return res;
+      }
+    } catch (_) {}
   }
-];
+  return null;
+}
 
 export const salonBookingService = {
   // ── BOOKINGS ──
@@ -242,8 +73,35 @@ export const salonBookingService = {
       const saved = safeStorage.getItem('klyro_salon_bookings');
       if (saved) return JSON.parse(saved);
     } catch {}
-    safeStorage.setItem('klyro_salon_bookings', JSON.stringify(INITIAL_SALON_BOOKINGS));
-    return INITIAL_SALON_BOOKINGS;
+    safeStorage.setItem('klyro_salon_bookings', JSON.stringify([]));
+    return [];
+  },
+
+  /**
+   * Fetches live customer bookings from the PostgreSQL database via NestJS API.
+   * Completely live and persistent.
+   */
+  fetchLiveBookings: async () => {
+    try {
+      const res = await callSalonApi('/business/salon/bookings');
+      if (res) {
+        const live = await res.json();
+        if (Array.isArray(live)) {
+          const oldRaw = safeStorage.getItem('klyro_salon_bookings');
+          const newRaw = JSON.stringify(live);
+          if (oldRaw !== newRaw) {
+            safeStorage.setItem('klyro_salon_bookings', newRaw);
+            if (typeof window !== 'undefined') {
+              window.dispatchEvent(new Event('salon_bookings_changed'));
+            }
+          }
+          return live;
+        }
+      }
+    } catch (_) {
+      // Backend offline fallback
+    }
+    return salonBookingService.getBookings();
   },
 
   getBookingById: (id) => {
@@ -339,6 +197,29 @@ export const salonBookingService = {
     const updated = [newBooking, ...bookings];
     safeStorage.setItem('klyro_salon_bookings', JSON.stringify(updated));
 
+    // Persist to database asynchronously
+    try {
+      fetch('http://localhost:4000/api/v1/customer/salon/bookings', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          customerName: newBooking.customerName,
+          customerPhone: newBooking.customerPhone,
+          serviceId: newBooking.serviceId,
+          serviceName: newBooking.serviceName,
+          serviceCategory: newBooking.serviceCategory,
+          durationMinutes: newBooking.durationMinutes,
+          amount: newBooking.amount,
+          bookingDate: newBooking.bookingDate,
+          bookingTime: newBooking.bookingTime,
+          staffId: newBooking.staffId,
+          staffName: newBooking.staffName,
+          paymentMethod: newBooking.paymentMethod,
+          notes: newBooking.notes,
+        }),
+      }).catch(() => {});
+    } catch (_) {}
+
     // If prepaid online through QR code at booking time, immediately register in payments ledger
     if (newBooking.paymentMethod === 'ONLINE_QR' && newBooking.paymentStatus === 'PAID') {
       salonBookingService.recordPaymentRecord({
@@ -358,7 +239,6 @@ export const salonBookingService = {
 
     if (typeof window !== 'undefined') {
       window.dispatchEvent(new Event('salon_bookings_changed'));
-      window.dispatchEvent(new Event('storage'));
     }
 
     return newBooking;
@@ -367,12 +247,14 @@ export const salonBookingService = {
   /**
    * Update Status (Approve / Confirm / In-Progress / Cancel)
    */
-  updateBookingStatus: (bookingId, newStatus, meta = {}) => {
+  updateBookingStatus: async (bookingId, newStatus, meta = {}) => {
     const bookings = salonBookingService.getBookings();
-    const index = bookings.findIndex((b) => b.id === bookingId);
-    if (index === -1) throw new Error('Booking not found.');
+    const index = bookings.findIndex((b) => b.id === bookingId || b.bookingNumber === bookingId);
+    if (index === -1) {
+      console.warn(`Booking ${bookingId} not found in local cache, attempting direct backend patch.`);
+    }
 
-    const current = bookings[index];
+    const current = index !== -1 ? bookings[index] : { id: bookingId, status: newStatus };
     const updated = {
       ...current,
       status: newStatus,
@@ -380,12 +262,25 @@ export const salonBookingService = {
       updatedAt: new Date().toISOString()
     };
 
-    bookings[index] = updated;
-    safeStorage.setItem('klyro_salon_bookings', JSON.stringify(bookings));
+    if (index !== -1) {
+      bookings[index] = updated;
+      safeStorage.setItem('klyro_salon_bookings', JSON.stringify(bookings));
+    }
+
+    // Sync status change to backend API with full await
+    try {
+      const targetId = current.id || bookingId;
+      await callSalonApi(`/business/salon/bookings/${targetId}/status`, {
+        method: 'PATCH',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ status: newStatus }),
+      });
+    } catch (e) {
+      console.warn('Failed to sync status to backend:', e);
+    }
 
     if (typeof window !== 'undefined') {
       window.dispatchEvent(new Event('salon_bookings_changed'));
-      window.dispatchEvent(new Event('storage'));
     }
 
     return updated;
@@ -397,9 +292,9 @@ export const salonBookingService = {
    * Updates booking status to COMPLETED, records payment method & amount,
    * and dispatches a verified record into the All Payments ledger.
    */
-  completeServiceAndSettle: (bookingId, settlementData) => {
+  completeServiceAndSettle: async (bookingId, settlementData) => {
     const bookings = salonBookingService.getBookings();
-    const index = bookings.findIndex((b) => b.id === bookingId);
+    const index = bookings.findIndex((b) => b.id === bookingId || b.bookingNumber === bookingId);
     if (index === -1) throw new Error('Booking not found.');
 
     const booking = bookings[index];
@@ -420,12 +315,24 @@ export const salonBookingService = {
     bookings[index] = updatedBooking;
     safeStorage.setItem('klyro_salon_bookings', JSON.stringify(bookings));
 
+    // Sync status change to backend API with full await
+    try {
+      const targetId = booking.id || bookingId;
+      await callSalonApi(`/business/salon/bookings/${targetId}/status`, {
+        method: 'PATCH',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ status: 'COMPLETED' }),
+      });
+    } catch (e) {
+      console.warn('Failed to sync completion status to backend:', e);
+    }
+
     // 2. Add to payments ledger (if not already recorded as prepaid online)
     const payments = salonBookingService.getPayments();
-    const alreadyLogged = payments.find((p) => p.bookingId === booking.id);
+    const alreadyLogged = payments.find((p) => p.bookingId === booking.id || p.bookingNumber === booking.bookingNumber);
 
     if (!alreadyLogged) {
-      salonBookingService.recordPaymentRecord({
+      await salonBookingService.recordPaymentRecord({
         bookingId: booking.id,
         bookingNumber: booking.bookingNumber,
         customerName: booking.customerName,
@@ -435,15 +342,14 @@ export const salonBookingService = {
         staffName: booking.staffName,
         amount: finalAmount,
         paymentMethod: finalMethod,
-        transactionRef: settlementData.transactionRef || (finalMethod === 'UPI_QR' ? `UPI-${Date.now().toString().slice(-6)}` : 'COUNTER-CASH'),
-        notes: settlementData.notes || `Service completed on counter`
+        transactionRef: `BILL-PAY-${Date.now().toString().slice(-6)}`,
+        notes: settlementData.notes || `Counter checkout settlement for ${booking.bookingNumber}`
       });
     }
 
     if (typeof window !== 'undefined') {
       window.dispatchEvent(new Event('salon_bookings_changed'));
       window.dispatchEvent(new Event('salon_payments_changed'));
-      window.dispatchEvent(new Event('storage'));
     }
 
     return updatedBooking;
@@ -455,8 +361,29 @@ export const salonBookingService = {
       const saved = safeStorage.getItem('klyro_salon_payments');
       if (saved) return JSON.parse(saved);
     } catch {}
-    safeStorage.setItem('klyro_salon_payments', JSON.stringify(INITIAL_SALON_PAYMENTS));
-    return INITIAL_SALON_PAYMENTS;
+    safeStorage.setItem('klyro_salon_payments', JSON.stringify([]));
+    return [];
+  },
+
+  fetchLivePayments: async () => {
+    try {
+      const res = await callSalonApi('/business/salon/payments');
+      if (res) {
+        const live = await res.json();
+        if (Array.isArray(live)) {
+          const oldRaw = safeStorage.getItem('klyro_salon_payments');
+          const newRaw = JSON.stringify(live);
+          if (oldRaw !== newRaw) {
+            safeStorage.setItem('klyro_salon_payments', newRaw);
+            if (typeof window !== 'undefined') {
+              window.dispatchEvent(new Event('salon_payments_changed'));
+            }
+          }
+          return live;
+        }
+      }
+    } catch (_) {}
+    return salonBookingService.getPayments();
   },
 
   recordPaymentRecord: (paymentPayload) => {
@@ -487,9 +414,31 @@ export const salonBookingService = {
     const updated = [newPayment, ...payments];
     safeStorage.setItem('klyro_salon_payments', JSON.stringify(updated));
 
+    // Persist to database asynchronously
+    (async () => {
+      try {
+        await callSalonApi('/business/salon/payments', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            bookingId: newPayment.bookingId,
+            bookingNumber: newPayment.bookingNumber,
+            customerName: newPayment.customerName,
+            customerPhone: newPayment.customerPhone,
+            serviceName: newPayment.serviceName,
+            serviceCategory: newPayment.serviceCategory,
+            staffName: newPayment.staffName,
+            amount: newPayment.amount,
+            paymentMethod: newPayment.paymentMethod,
+            transactionRef: newPayment.transactionRef,
+            notes: newPayment.notes,
+          }),
+        });
+      } catch (_) {}
+    })();
+
     if (typeof window !== 'undefined') {
       window.dispatchEvent(new Event('salon_payments_changed'));
-      window.dispatchEvent(new Event('storage'));
     }
 
     return newPayment;
