@@ -2,11 +2,14 @@ import 'dart:async';
 import 'package:dio/dio.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:go_router/go_router.dart';
 import 'package:scanloyal_customer/core/config/app_environment.dart';
+import 'package:scanloyal_customer/features/auth/presentation/session_controller.dart';
 import 'package:scanloyal_customer/features/history/presentation/history_controller.dart';
 import 'package:scanloyal_customer/features/kirana/presentation/kirana_bill_receipt_sheet.dart';
 import 'package:scanloyal_customer/features/kirana/presentation/kirana_order_tracker_sheet.dart';
+import 'package:scanloyal_customer/features/profile/presentation/profile_controller.dart';
 import 'package:scanloyal_customer/features/salon/presentation/salon_booking_tracker_sheet.dart';
 import 'package:scanloyal_customer/features/superapp/superapp_providers.dart';
 import 'package:scanloyal_customer/features/superapp/superapp_theme.dart';
@@ -81,6 +84,26 @@ class _ActivityOrdersScreenState extends ConsumerState<ActivityOrdersScreen> {
     }
   }
 
+  Future<String?> _resolveUserPhone() async {
+    try {
+      final sessionUser = ref.read(sessionControllerProvider).value?.user;
+      if (sessionUser?.phone != null && sessionUser!.phone!.isNotEmpty) {
+        return sessionUser.phone;
+      }
+    } catch (_) {}
+    try {
+      final profile = ref.read(profileControllerProvider).value;
+      if (profile?.phone != null && profile!.phone.isNotEmpty) {
+        return profile.phone;
+      }
+    } catch (_) {}
+    try {
+      final stored = await const FlutterSecureStorage().read(key: 'user_phone');
+      if (stored != null && stored.isNotEmpty) return stored;
+    } catch (_) {}
+    return null;
+  }
+
   Future<void> _fetchLiveKiranaOrders() async {
     final candidateUrls = [
       'http://127.0.0.1:4000/api/v1',
@@ -89,6 +112,12 @@ class _ActivityOrdersScreenState extends ConsumerState<ActivityOrdersScreen> {
       AppEnvironment.defaultDevBaseUrl,
     ];
 
+    final userPhone = await _resolveUserPhone();
+    final Map<String, dynamic> qParams = {};
+    if (userPhone != null && userPhone.isNotEmpty) {
+      qParams['customerPhone'] = userPhone;
+    }
+
     for (final base in candidateUrls) {
       try {
         final dio = Dio(BaseOptions(
@@ -96,7 +125,7 @@ class _ActivityOrdersScreenState extends ConsumerState<ActivityOrdersScreen> {
           connectTimeout: const Duration(seconds: 2),
           receiveTimeout: const Duration(seconds: 2),
         ));
-        final res = await dio.get('/customer/kirana/orders');
+        final res = await dio.get('/customer/kirana/orders', queryParameters: qParams);
         if (res.statusCode == 200 && mounted) {
           final raw = res.data;
           final List list = raw is List ? raw : (raw is Map && raw['orders'] is List ? raw['orders'] : []);
@@ -345,7 +374,7 @@ class _ActivityOrdersScreenState extends ConsumerState<ActivityOrdersScreen> {
                         storeName: storeName,
                         totalAmount: amount.toDouble(),
                         items: itemsList,
-                        customerPhone: (o['customerPhone'] ?? '+91 98765 43210').toString(),
+                        customerPhone: (o['customerPhone'] ?? '').toString(),
                         initialStatus: 'PENDING',
                       );
                     },

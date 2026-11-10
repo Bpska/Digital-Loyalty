@@ -1,26 +1,112 @@
 import 'package:dio/dio.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:scanloyal_customer/core/config/app_environment.dart';
 import 'package:scanloyal_customer/core/widgets/app_scaffold.dart';
+import 'package:scanloyal_customer/features/auth/presentation/session_controller.dart';
 import 'package:scanloyal_customer/features/kirana/domain/kirana_models.dart';
 import 'package:scanloyal_customer/features/kirana/presentation/kirana_order_tracker_sheet.dart';
 import 'package:scanloyal_customer/features/kirana/presentation/kirana_store_history_sheet.dart';
+import 'package:scanloyal_customer/features/profile/presentation/profile_controller.dart';
 import 'package:scanloyal_customer/features/superapp/superapp_theme.dart';
 
-final class KiranaStoreDetailsScreen extends StatefulWidget {
+final class KiranaStoreDetailsScreen extends ConsumerStatefulWidget {
   final KiranaStoreModel store;
 
   const KiranaStoreDetailsScreen({super.key, required this.store});
 
   @override
-  State<KiranaStoreDetailsScreen> createState() => _KiranaStoreDetailsScreenState();
+  ConsumerState<KiranaStoreDetailsScreen> createState() => _KiranaStoreDetailsScreenState();
 }
 
-final class _KiranaStoreDetailsScreenState extends State<KiranaStoreDetailsScreen> {
+final class _KiranaStoreDetailsScreenState extends ConsumerState<KiranaStoreDetailsScreen> {
   List<KiranaProductModel> _products = [];
   bool _isLoading = true;
   String _search = '';
   final Map<String, int> _cart = {};
+
+  Future<(String, String)> _resolveCustomerDetails() async {
+    String name = '';
+    String phone = '';
+
+    // 1. Check session controller
+    try {
+      final sessionUser = ref.read(sessionControllerProvider).value?.user;
+      if (sessionUser != null) {
+        if (sessionUser.name.isNotEmpty) name = sessionUser.name;
+        if (sessionUser.phone != null && sessionUser.phone!.isNotEmpty) {
+          phone = sessionUser.phone!;
+        }
+      }
+    } catch (_) {}
+
+    // 2. Check profile controller
+    if (name.isEmpty || phone.isEmpty) {
+      try {
+        final profile = ref.read(profileControllerProvider).value;
+        if (profile != null) {
+          if (name.isEmpty && profile.name.isNotEmpty) name = profile.name;
+          if (phone.isEmpty && profile.phone.isNotEmpty) phone = profile.phone;
+        }
+      } catch (_) {}
+    }
+
+    // 3. Check secure storage
+    if (name.isEmpty || phone.isEmpty) {
+      try {
+        const storage = FlutterSecureStorage();
+        if (name.isEmpty) {
+          final storedName = await storage.read(key: 'user_name');
+          if (storedName != null && storedName.isNotEmpty) name = storedName;
+        }
+        if (phone.isEmpty) {
+          final storedPhone = await storage.read(key: 'user_phone');
+          if (storedPhone != null && storedPhone.isNotEmpty) phone = storedPhone;
+        }
+      } catch (_) {}
+    }
+
+    // 4. Authenticated profile lookup if token exists
+    if (name.isEmpty || phone.isEmpty) {
+      final candidateUrls = [
+        'http://127.0.0.1:4000/api/v1',
+        'http://192.168.29.13:4000/api/v1',
+        'http://10.0.2.2:4000/api/v1',
+        AppEnvironment.defaultDevBaseUrl,
+      ];
+      try {
+        final token = await const FlutterSecureStorage().read(key: 'refresh_token');
+        if (token != null && token.isNotEmpty) {
+          for (final base in candidateUrls) {
+            try {
+              final dio = Dio(BaseOptions(
+                baseUrl: base,
+                connectTimeout: const Duration(seconds: 2),
+                receiveTimeout: const Duration(seconds: 2),
+              ));
+              final refreshRes = await dio.post('/auth/refresh', data: {'refreshToken': token});
+              final access = refreshRes.data?['accessToken']?.toString();
+              if (access != null && access.isNotEmpty) {
+                final profRes = await dio.get(
+                  '/customer/profile',
+                  options: Options(headers: {'Authorization': 'Bearer $access'}),
+                );
+                if (profRes.statusCode == 200 && profRes.data is Map) {
+                  final data = profRes.data as Map;
+                  if (name.isEmpty && data['name'] != null) name = data['name'].toString();
+                  if (phone.isEmpty && data['phone'] != null) phone = data['phone'].toString();
+                  break;
+                }
+              }
+            } catch (_) {}
+          }
+        }
+      } catch (_) {}
+    }
+
+    return (name, phone);
+  }
 
   @override
   void initState() {
@@ -267,13 +353,16 @@ final class _KiranaStoreDetailsScreenState extends State<KiranaStoreDetailsScree
                       ),
                       const SizedBox(height: 10),
                       InkWell(
-                        onTap: () {
-                          KiranaStoreHistorySheet.show(
-                            context,
-                            storeId: widget.store.id,
-                            storeName: widget.store.name,
-                            customerPhone: '+91 98765 43210',
-                          );
+                        onTap: () async {
+                          final (_, phone) = await _resolveCustomerDetails();
+                          if (context.mounted) {
+                            KiranaStoreHistorySheet.show(
+                              context,
+                              storeId: widget.store.id,
+                              storeName: widget.store.name,
+                              customerPhone: phone,
+                            );
+                          }
                         },
                         borderRadius: BorderRadius.circular(12),
                         child: Container(
@@ -637,7 +726,7 @@ final class _KiranaStoreDetailsScreenState extends State<KiranaStoreDetailsScree
     );
   }
 
-  void _openCheckoutSheet(BuildContext context) {
+  Future<void> _openCheckoutSheet(BuildContext context) async {
     final selectedItems = <Map<String, dynamic>>[];
     for (final entry in _cart.entries) {
       if (entry.value <= 0) continue;
@@ -669,8 +758,11 @@ final class _KiranaStoreDetailsScreenState extends State<KiranaStoreDetailsScree
 
     if (selectedItems.isEmpty) return;
 
-    final nameController = TextEditingController(text: 'Subhra Jena');
-    final phoneController = TextEditingController(text: '+91 98765 43210');
+    // Dynamically load the logged-in customer's actual profile details
+    final (resolvedName, resolvedPhone) = await _resolveCustomerDetails();
+
+    final nameController = TextEditingController(text: resolvedName);
+    final phoneController = TextEditingController(text: resolvedPhone);
     final notesController = TextEditingController();
     bool isSubmitting = false;
 
@@ -987,6 +1079,30 @@ final class _KiranaStoreDetailsScreenState extends State<KiranaStoreDetailsScree
     required List<Map<String, dynamic>> items,
     required double totalAmount,
   }) async {
+    final customerCleanPhone = phone.trim();
+    final customerCleanName = name.trim();
+
+    if (customerCleanPhone.isEmpty) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(
+            content: Text('Please enter your mobile number so your bill can be delivered to your account.'),
+            backgroundColor: Colors.amber,
+          ),
+        );
+      }
+      return;
+    }
+
+    // Persist this active customer info for subsequent orders
+    try {
+      const storage = FlutterSecureStorage();
+      if (customerCleanName.isNotEmpty) {
+        await storage.write(key: 'user_name', value: customerCleanName);
+      }
+      await storage.write(key: 'user_phone', value: customerCleanPhone);
+    } catch (_) {}
+
     final candidateBaseUrls = [
       'http://127.0.0.1:4000/api/v1',
       'http://192.168.29.13:4000/api/v1',
@@ -996,8 +1112,8 @@ final class _KiranaStoreDetailsScreenState extends State<KiranaStoreDetailsScree
 
     final payload = {
       'businessId': widget.store.id,
-      'customerName': name.isNotEmpty ? name : 'Subhra Jena (Mobile Customer)',
-      'customerPhone': phone.isNotEmpty ? phone : '+91 98765 43210',
+      'customerName': customerCleanName.isNotEmpty ? customerCleanName : 'Mobile Customer',
+      'customerPhone': customerCleanPhone,
       'customerAddress': widget.store.address,
       'items': items,
       'notes': notes,

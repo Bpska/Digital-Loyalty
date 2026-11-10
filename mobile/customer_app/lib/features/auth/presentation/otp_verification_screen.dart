@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:go_router/go_router.dart';
 import 'package:scanloyal_customer/core/theme/app_colors.dart';
 import 'package:scanloyal_customer/core/theme/app_radius.dart';
@@ -65,6 +66,10 @@ class _OtpVerificationScreenState extends ConsumerState<OtpVerificationScreen> {
     });
 
     await Future.delayed(const Duration(milliseconds: 700));
+
+    try {
+      await const FlutterSecureStorage().write(key: 'user_phone', value: widget.phoneNumber);
+    } catch (_) {}
 
     if (mounted) {
       // Navigate to complete profile or home

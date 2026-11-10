@@ -1,14 +1,18 @@
 import 'package:dio/dio.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:scanloyal_customer/core/config/app_environment.dart';
+import 'package:scanloyal_customer/features/auth/presentation/session_controller.dart';
 import 'package:scanloyal_customer/features/kirana/presentation/kirana_bill_receipt_sheet.dart';
+import 'package:scanloyal_customer/features/profile/presentation/profile_controller.dart';
 
-class KiranaStoreHistorySheet extends StatefulWidget {
+class KiranaStoreHistorySheet extends ConsumerStatefulWidget {
   const KiranaStoreHistorySheet({
     super.key,
     required this.storeId,
     required this.storeName,
-    this.customerPhone = '+91 98765 43210',
+    this.customerPhone = '',
   });
 
   final String storeId;
@@ -19,7 +23,7 @@ class KiranaStoreHistorySheet extends StatefulWidget {
     BuildContext context, {
     required String storeId,
     required String storeName,
-    String customerPhone = '+91 98765 43210',
+    String customerPhone = '',
   }) {
     showModalBottomSheet(
       context: context,
@@ -34,12 +38,13 @@ class KiranaStoreHistorySheet extends StatefulWidget {
   }
 
   @override
-  State<KiranaStoreHistorySheet> createState() => _KiranaStoreHistorySheetState();
+  ConsumerState<KiranaStoreHistorySheet> createState() => _KiranaStoreHistorySheetState();
 }
 
-class _KiranaStoreHistorySheetState extends State<KiranaStoreHistorySheet> {
+class _KiranaStoreHistorySheetState extends ConsumerState<KiranaStoreHistorySheet> {
   List<Map<String, dynamic>> _history = [];
   bool _isLoading = true;
+  String _activePhone = '';
 
   @override
   void initState() {
@@ -48,12 +53,51 @@ class _KiranaStoreHistorySheetState extends State<KiranaStoreHistorySheet> {
   }
 
   Future<void> _fetchStoreHistory() async {
+    String phone = widget.customerPhone.trim();
+    if (phone.isEmpty) {
+      try {
+        final sessionUser = ref.read(sessionControllerProvider).value?.user;
+        if (sessionUser?.phone != null && sessionUser!.phone!.isNotEmpty) {
+          phone = sessionUser.phone!;
+        }
+      } catch (_) {}
+      if (phone.isEmpty) {
+        try {
+          final profile = ref.read(profileControllerProvider).value;
+          if (profile?.phone != null && profile!.phone.isNotEmpty) {
+            phone = profile.phone;
+          }
+        } catch (_) {}
+      }
+      if (phone.isEmpty) {
+        try {
+          final stored = await const FlutterSecureStorage().read(key: 'user_phone');
+          if (stored != null && stored.isNotEmpty) {
+            phone = stored;
+          }
+        } catch (_) {}
+      }
+    }
+
+    if (mounted) {
+      setState(() {
+        _activePhone = phone;
+      });
+    }
+
     final candidateUrls = [
       'http://127.0.0.1:4000/api/v1',
       'http://192.168.29.13:4000/api/v1',
       'http://10.0.2.2:4000/api/v1',
       AppEnvironment.defaultDevBaseUrl,
     ];
+
+    final queryParams = <String, dynamic>{
+      'businessId': widget.storeId,
+    };
+    if (phone.isNotEmpty) {
+      queryParams['customerPhone'] = phone;
+    }
 
     for (final base in candidateUrls) {
       try {
@@ -64,10 +108,7 @@ class _KiranaStoreHistorySheetState extends State<KiranaStoreHistorySheet> {
         ));
         final res = await dio.get(
           '/customer/kirana/orders',
-          queryParameters: {
-            'businessId': widget.storeId,
-            'customerPhone': widget.customerPhone,
-          },
+          queryParameters: queryParams,
         );
 
         if (res.statusCode == 200 && mounted) {
@@ -129,7 +170,7 @@ class _KiranaStoreHistorySheetState extends State<KiranaStoreHistorySheet> {
                       style: TextStyle(fontSize: 18, fontWeight: FontWeight.w900, color: Color(0xFF1E293B)),
                     ),
                     Text(
-                      widget.storeName,
+                      _activePhone.isNotEmpty ? '${widget.storeName} • $_activePhone' : widget.storeName,
                       style: const TextStyle(fontSize: 12, fontWeight: FontWeight.bold, color: Color(0xFF0F766E)),
                     ),
                   ],

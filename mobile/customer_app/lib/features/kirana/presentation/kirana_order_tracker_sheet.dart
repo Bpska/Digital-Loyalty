@@ -13,7 +13,7 @@ class KiranaOrderTrackerSheet extends StatefulWidget {
     required this.storeName,
     required this.totalAmount,
     required this.items,
-    this.customerPhone = '+91 98765 43210',
+    this.customerPhone = '',
     this.initialStatus = 'PENDING',
     this.initialBillNumber,
   });
@@ -34,7 +34,7 @@ class KiranaOrderTrackerSheet extends StatefulWidget {
     required String storeName,
     required double totalAmount,
     required List<Map<String, dynamic>> items,
-    String customerPhone = '+91 98765 43210',
+    String customerPhone = '',
     String initialStatus = 'PENDING',
     String? initialBillNumber,
   }) {
