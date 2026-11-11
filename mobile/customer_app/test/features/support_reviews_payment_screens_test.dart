@@ -47,12 +47,12 @@ void main() {
       expect(find.text('Account & Security'), findsOneWidget);
 
       // Expand FAQ
-      final firstFaq = find.text('How do I redeem my BharatPerks coins at checkout?');
+      final firstFaq = find.text('How do I redeem my HeyLane points at checkout?');
       expect(firstFaq, findsOneWidget);
       await tester.tap(firstFaq);
       await tester.pumpAndSettle();
 
-      expect(find.textContaining('You can apply BP Coins directly'), findsOneWidget);
+      expect(find.textContaining('You can apply HeyLane Points directly'), findsOneWidget);
       expect(find.text('Was this helpful?'), findsOneWidget);
 
       // Provide feedback

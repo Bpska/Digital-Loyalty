@@ -20,6 +20,7 @@ final diningBusinessesProvider = FutureProvider.autoDispose<List<Map<String, dyn
     final cancelToken = CancelToken();
     ref.onDispose(cancelToken.cancel);
     final api = ref.watch(diningApiProvider);
+    Object? initialError;
 
     try {
       final data = await loadDiningData(
@@ -30,11 +31,10 @@ final diningBusinessesProvider = FutureProvider.autoDispose<List<Map<String, dyn
       final list = (data['items'] as List? ?? []).cast<Map<String, dynamic>>();
       if (list.isNotEmpty) return list;
     } catch (e) {
-      // If /customer/dining/businesses returns 404 (e.g. cloud deployment without DiningController),
-      // gracefully fall back to active nearby branches filtered for cafés and restaurants.
       if (e is! DioException || (e.response?.statusCode != 404 && e.response?.statusCode != 400)) {
         rethrow;
       }
+      initialError = e;
     }
 
     // Fallback: Query real active branches from /customer/nearby-branches
@@ -78,7 +78,8 @@ final diningBusinessesProvider = FutureProvider.autoDispose<List<Map<String, dyn
       }
       return diningItems;
     } catch (_) {
-      // If fallback also fails, rethrow initial loadDiningData or surface error
+      // If fallback also fails, rethrow initial error so error handling can classify it accurately
+      if (initialError != null) throw initialError;
       throw TimeoutException('Unable to reach dining service. Please retry.');
     }
   },

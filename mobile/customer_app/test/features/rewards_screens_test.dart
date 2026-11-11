@@ -77,7 +77,7 @@ void main() {
         await tester.pump(const Duration(milliseconds: 300));
 
         // 1. Brand name & punchline
-        expect(find.text('BharatPerks'), findsOneWidget);
+        expect(find.text('HeyLane'), findsOneWidget);
         expect(find.text('Earn rewards everywhere you go'), findsOneWidget);
 
         // 2. Network badge
