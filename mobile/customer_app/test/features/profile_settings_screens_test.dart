@@ -128,7 +128,7 @@ void main() {
       await _pumpScreen(tester, const ProfileHubScreen());
       await tester.tap(find.text('Log out'));
       await tester.pumpAndSettle();
-      expect(find.text('Log out of BharatPerks?'), findsOneWidget);
+      expect(find.text('Log out of HeyLane?'), findsOneWidget);
       expect(find.text('Cancel'), findsOneWidget);
     });
   });
@@ -253,11 +253,11 @@ void main() {
   // ── DeleteAccountScreen Tests ──────────────────────────────────────────────
 
   group('DeleteAccountScreen', () {
-    testWidgets('renders warning title and Rajesh Mohanty account details', (tester) async {
+    testWidgets('renders warning title and account details', (tester) async {
       await _pumpScreen(tester, const DeleteAccountScreen());
       expect(find.text('Delete Account'), findsOneWidget);
       expect(find.text('Are you sure you want to delete your account?'), findsOneWidget);
-      expect(find.textContaining('Rajesh Mohanty'), findsOneWidget);
+      expect(find.textContaining('HeyLane account'), findsOneWidget);
       expect(find.text('30-Day Grace Period'), findsOneWidget);
     });
 
@@ -265,7 +265,7 @@ void main() {
       await _pumpScreen(tester, const DeleteAccountScreen());
       expect(find.text('What you will lose immediately'), findsOneWidget);
       expect(find.text('Irreversible'), findsOneWidget);
-      expect(find.text('1,240 BharatPerks Points'), findsOneWidget);
+      expect(find.text('Active HeyLane Points & Passes'), findsOneWidget);
       expect(find.text('Masala Brew Café & 3 Active Cards'), findsOneWidget);
       expect(find.text('1 Upcoming Hotel Booking in Puri'), findsOneWidget);
       expect(find.text('Order History & Tax Invoices'), findsOneWidget);

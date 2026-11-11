@@ -173,7 +173,7 @@ final class _BharatPerksLoyaltyRewardsScreenState
                       textBaseline: TextBaseline.alphabetic,
                       children: [
                         Text(
-                          'BharatPerks',
+                          'HeyLane',
                           style: AppTypography.headlineLarge.copyWith(
                             fontSize: 32,
                             fontWeight: FontWeight.bold,

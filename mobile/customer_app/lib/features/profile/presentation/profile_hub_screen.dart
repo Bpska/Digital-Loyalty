@@ -30,7 +30,7 @@ final class _ProfileHubScreenState extends ConsumerState<ProfileHubScreen> {
       builder: (dialogCtx) => AlertDialog(
         shape: const RoundedRectangleBorder(borderRadius: AppRadius.cardBorder),
         backgroundColor: AppColors.surfaceContainerLowest,
-        title: Text('Log out of BharatPerks?', style: AppTypography.titleLarge),
+        title: Text('Log out of HeyLane?', style: AppTypography.titleLarge),
         content: Text(
           'You will need to verify your phone number via OTP to log in again.',
           style: AppTypography.bodyMedium.copyWith(color: AppColors.onSurfaceVariant),
