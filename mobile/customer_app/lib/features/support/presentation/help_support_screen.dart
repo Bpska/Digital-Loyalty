@@ -24,10 +24,10 @@ final class _HelpSupportScreenState extends State<HelpSupportScreen> {
 
   final List<({String question, String answer, String category})> _faqs = const [
     (
-      question: 'How do I redeem my BharatPerks coins at checkout?',
+      question: 'How do I redeem my HeyLane points at checkout?',
       answer:
-          'You can apply BP Coins directly on the checkout/payment screen by enabling the "Use Coins" toggle. Every coin is worth ₹0.10 discount, usable up to 20% of your bill total across all verified dining and hotel merchants.',
-      category: 'Coins & Rewards',
+          'You can apply HeyLane Points directly on the checkout/payment screen by enabling the "Use Points" toggle. Points can be exchanged for member passes or bill discounts across verified dining and hotel merchants.',
+      category: 'Points & Passes',
     ),
     (
       question: "My recent restaurant order points haven't reflected yet.",

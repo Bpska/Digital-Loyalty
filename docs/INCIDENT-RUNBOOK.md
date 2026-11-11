@@ -117,3 +117,4 @@ Every engineer working on HeyLane must adhere to these five non-negotiable rules
    - Points and wallet balances must only be modified inside a transactional write with an audit ledger row. Never run naked `UPDATE table SET balance = balance + X`.
 5. **Double-Submit Prevention**:
    - Any UI button that creates a financial transaction, booking, or pass exchange must disable itself and display a loading spinner upon first tap.
+

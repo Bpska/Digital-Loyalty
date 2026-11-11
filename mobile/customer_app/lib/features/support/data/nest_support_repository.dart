@@ -32,7 +32,7 @@ final class NestSupportRepository implements SupportRepository {
     );
 
     final accepted = response.data?['accepted'] == true || response.statusCode == 202;
-    final ticketId = 'BP-${const Uuid().v4().substring(0, 5).toUpperCase()}';
+    final ticketId = 'HL-${const Uuid().v4().substring(0, 5).toUpperCase()}';
 
     return SupportTicketResult(
       accepted: accepted,
@@ -48,7 +48,7 @@ final class NestSupportRepository implements SupportRepository {
       SupportFaqItem(
         id: 'faq-1',
         question: 'How do I redeem my loyalty points during checkout?',
-        answer: 'You can toggle the "Redeem BharatPerks Coins" switch on the Review & Book screen to apply points directly.',
+        answer: 'You can toggle the "Redeem HeyLane Points" switch on the Review & Book screen to apply points directly.',
         category: 'Rewards',
       ),
       SupportFaqItem(

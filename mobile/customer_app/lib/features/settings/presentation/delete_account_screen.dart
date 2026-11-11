@@ -131,12 +131,7 @@ final class _DeleteAccountScreenState extends ConsumerState<DeleteAccountScreen>
             TextSpan(
               style: AppTypography.bodyMedium.copyWith(color: AppColors.onSurfaceVariant),
               children: [
-                const TextSpan(text: 'This will begin the permanent closure of your BharatPerks account for '),
-                TextSpan(
-                  text: 'Rajesh Mohanty',
-                  style: AppTypography.labelLarge.copyWith(color: AppColors.onSurface),
-                ),
-                const TextSpan(text: ' (+91 98765 43210).'),
+                const TextSpan(text: 'This will begin the permanent closure of your HeyLane account.'),
               ],
             ),
             textAlign: TextAlign.center,
@@ -250,7 +245,7 @@ final class _DeleteAccountScreenState extends ConsumerState<DeleteAccountScreen>
             icon: Icons.monetization_on_outlined,
             iconBg: AppColors.loyaltyContainer,
             iconColor: AppColors.loyalty,
-            title: '1,240 BharatPerks Points',
+            title: 'Active HeyLane Points & Passes',
             badge: 'Gold Tier',
             badgeBg: AppColors.loyaltyContainer,
             badgeColor: AppColors.onLoyaltyContainer,
