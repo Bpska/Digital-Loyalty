@@ -1725,7 +1725,7 @@ export function getStoredCustomFeatures() {
       const parsed = JSON.parse(raw);
       if (Array.isArray(parsed)) return parsed;
     }
-  } catch (_) {}
+  } catch (_) { }
   return [];
 }
 
@@ -1756,7 +1756,7 @@ export function getCustomSidebarGroups(selectedFeatureIds = getStoredCustomFeatu
   );
 
   const categoriesOrder = [
-        'Restaurant & Dining',
+    'Restaurant & Dining',
     'POS & Billing',
     'Inventory & Stocks',
     'Kirana & Supermarket',
@@ -2058,6 +2058,9 @@ export function getCategoryLandingRoute(category = 'CAFE') {
   if (norm === 'RESTAURANT' || norm.includes('REST') || norm.includes('DINE') || norm.includes('FNB') || norm.includes('BAR')) {
     return '/restaurant/dashboard';
   }
+  if (norm === 'CAFE' || norm.includes('CAFE') || norm.includes('COFFEE') || norm.includes('BAKERY')) {
+    return '/restaurant/dashboard';
+  }
   if (norm === 'PHARMACY' || norm.includes('PHARMACY') || norm.includes('CHEMIST') || norm.includes('DRUG')) {
     return '/pharmacy/dashboard';
   }
@@ -2068,8 +2071,8 @@ export function getCategoryLandingRoute(category = 'CAFE') {
     return '/salon/dashboard';
   }
 
-  // Default for CAFE
-  return '/inventory/categories';
+  // Default for CAFE & RESTAURANT
+  return '/restaurant/dashboard';
 }
 
 /**

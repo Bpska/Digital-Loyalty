@@ -30,9 +30,13 @@ export default function AppShell() {
 
   // Determine active category directly from user profile, store or storage
   const isHotelPath = pathname.startsWith('/hotel') || pathname.startsWith('/reports/hotel');
+  const isRestaurantPath = pathname.startsWith('/restaurant');
+  const isCafePath = pathname.startsWith('/cafe');
   const isKiranaPath = pathname.startsWith('/kirana');
   const isSalonPath = pathname.startsWith('/salon');
   const activeCategory = (
+    (isRestaurantPath ? 'RESTAURANT' : null) ||
+    (isCafePath ? 'CAFE' : null) ||
     (isSalonPath ? 'SALON' : null) ||
     (isKiranaPath ? 'KIRANA' : null) ||
     (isHotelPath ? 'HOTEL' : null) ||
@@ -41,7 +45,7 @@ export default function AppShell() {
     user?.memberships?.[0]?.business?.category ||
     businessCategory ||
     (typeof window !== 'undefined' ? localStorage.getItem('klyro_business_category') : null) ||
-    'HOTEL'
+    'CAFE'
   ).toUpperCase();
 
   // Keep mock session store in sync
@@ -105,6 +109,13 @@ export default function AppShell() {
         navigate('/hotel/dashboard', { replace: true });
       }
     } else if (activeCategory === 'RESTAURANT' || activeCategory.includes('REST') || activeCategory.includes('DINE')) {
+      const isGenericRoute =
+        pathname === '/dashboard' ||
+        pathname === '/dashboard/business';
+      if (isGenericRoute) {
+        navigate('/restaurant/dashboard', { replace: true });
+      }
+    } else if (activeCategory === 'CAFE' || activeCategory.includes('CAFE') || activeCategory.includes('COFFEE') || activeCategory.includes('BAKERY')) {
       const isGenericRoute =
         pathname === '/dashboard' ||
         pathname === '/dashboard/business';

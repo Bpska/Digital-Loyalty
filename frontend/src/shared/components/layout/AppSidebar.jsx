@@ -55,9 +55,13 @@ export default function AppSidebar({
 
   // Determine active business category (CAFE, RESTAURANT, HOTEL, PHARMACY, KIRANA)
   const isHotelPath = pathname.startsWith('/hotel') || pathname.startsWith('/reports/hotel');
+  const isRestaurantPath = pathname.startsWith('/restaurant');
+  const isCafePath = pathname.startsWith('/cafe');
   const isKiranaPath = pathname.startsWith('/kirana');
   const isSalonPath = pathname.startsWith('/salon');
   const activeCategory = (
+    (isRestaurantPath ? 'RESTAURANT' : null) ||
+    (isCafePath ? 'CAFE' : null) ||
     (isSalonPath ? 'SALON' : null) ||
     (isKiranaPath ? 'KIRANA' : null) ||
     (isHotelPath ? 'HOTEL' : null) ||
@@ -66,7 +70,7 @@ export default function AppSidebar({
     user?.memberships?.[0]?.business?.category ||
     storeCategory ||
     (typeof window !== 'undefined' ? localStorage.getItem('klyro_business_category') : null) ||
-    'HOTEL'
+    'CAFE'
   ).toUpperCase();
 
   // Keep store in sync if activeCategory from authenticated user differs from storeCategory
@@ -118,9 +122,10 @@ export default function AppSidebar({
           return null;
         }
 
-        // ONLY keep items whose exact ID is explicitly granted to this staff member
+        // ONLY keep items whose exact ID or group ID is explicitly granted to this staff member
+        const isGroupAllowed = allowed.includes(group.id);
         const filteredItems = (group.items || []).filter(
-          (item) => allowed.includes(item.id)
+          (item) => isGroupAllowed || allowed.includes(item.id)
         );
         if (filteredItems.length > 0) {
           return { ...group, items: filteredItems };
