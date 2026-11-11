@@ -205,6 +205,9 @@ const getCategoryModules = (cat) => {
   if (norm === 'RESTAURANT' || norm.includes('REST') || norm.includes('DINE')) {
     return { restaurant: true, hotel: false, retail: false, pharmacy: false, clinic: false };
   }
+  if (norm === 'CAFE' || norm.includes('CAFE') || norm.includes('COFFEE') || norm.includes('BAKERY')) {
+    return { restaurant: true, hotel: false, retail: true, pharmacy: false, clinic: false };
+  }
   if (norm === 'PHARMACY' || norm.includes('PHARM')) {
     return { restaurant: false, hotel: false, retail: false, pharmacy: true, clinic: true };
   }
@@ -223,14 +226,12 @@ const initialSaved = getStoredSession();
 
 let rawCategory = (
   userCategory ||
-  (explicitCategory && explicitCategory !== 'CAFE' ? explicitCategory : null) ||
+  explicitCategory ||
   initialSaved?.businessCategory ||
-  'HOTEL'
+  'CAFE'
 ).toUpperCase();
 
-// Hotel business category preserved without overriding
-
-const initialCategory = (rawCategory === 'CAFE' || !rawCategory) ? 'HOTEL' : rawCategory;
+const initialCategory = rawCategory || 'CAFE';
 
 const initialModules = getCategoryModules(initialCategory);
 
