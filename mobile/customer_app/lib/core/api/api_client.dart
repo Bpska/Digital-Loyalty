@@ -150,7 +150,8 @@ final class _DualOriginFailoverInterceptor extends Interceptor {
   final Dio dio;
   static const cloudBaseUrl = 'https://api.heylane.in/api/v1';
   static const localBaseUrl = 'http://127.0.0.1:4000/api/v1';
-  static const lanBaseUrl = 'http://192.168.29.13:4000/api/v1';
+  static const lanBaseUrl = 'http://192.168.31.46:4000/api/v1';
+  static const fallbackLanBaseUrl = 'http://192.168.29.13:4000/api/v1';
 
   @override
   Future<void> onError(
@@ -170,8 +171,12 @@ final class _DualOriginFailoverInterceptor extends Interceptor {
       final candidateBases = <String>[];
       if (currentBase.contains('127.0.0.1') || currentBase.contains('localhost')) {
         candidateBases.add(lanBaseUrl);
+        candidateBases.add(fallbackLanBaseUrl);
         candidateBases.add(cloudBaseUrl);
       } else if (currentBase.contains('192.168.')) {
+        if (!currentBase.contains('192.168.31.46')) {
+          candidateBases.add(lanBaseUrl);
+        }
         candidateBases.add(cloudBaseUrl);
       } else {
         candidateBases.add(localBaseUrl);

@@ -19,12 +19,68 @@ final diningBusinessesProvider = FutureProvider.autoDispose<List<Map<String, dyn
   (ref) async {
     final cancelToken = CancelToken();
     ref.onDispose(cancelToken.cancel);
-    final data = await loadDiningData(
-      ref.watch(diningApiProvider),
-      '/customer/dining/businesses',
-      cancelToken: cancelToken,
-    );
-    return (data['items'] as List? ?? []).cast<Map<String, dynamic>>();
+    final api = ref.watch(diningApiProvider);
+
+    try {
+      final data = await loadDiningData(
+        api,
+        '/customer/dining/businesses',
+        cancelToken: cancelToken,
+      );
+      final list = (data['items'] as List? ?? []).cast<Map<String, dynamic>>();
+      if (list.isNotEmpty) return list;
+    } catch (e) {
+      // If /customer/dining/businesses returns 404 (e.g. cloud deployment without DiningController),
+      // gracefully fall back to active nearby branches filtered for cafés and restaurants.
+      if (e is! DioException || (e.response?.statusCode != 404 && e.response?.statusCode != 400)) {
+        rethrow;
+      }
+    }
+
+    // Fallback: Query real active branches from /customer/nearby-branches
+    try {
+      final nearbyRes = await api.dio.get<Map<String, dynamic>>(
+        '/customer/nearby-branches',
+        cancelToken: cancelToken,
+        options: Options(extra: {'skipAuth': true}),
+      );
+      final rawBranches = (nearbyRes.data?['items'] as List? ?? []);
+      final diningItems = <Map<String, dynamic>>[];
+      for (final raw in rawBranches) {
+        if (raw is Map) {
+          final m = Map<String, dynamic>.from(raw);
+          final bType = (m['businessType'] ?? '').toString().toUpperCase();
+          final cat = (m['category'] ?? '').toString().toLowerCase();
+          final isDining = bType == 'RESTAURANT' ||
+              bType == 'CAFE' ||
+              cat.contains('restaurant') ||
+              cat.contains('cafe') ||
+              cat.contains('dining') ||
+              cat.contains('food');
+          if (isDining || diningItems.length < 5) {
+            diningItems.add({
+              'id': m['branchId'] ?? m['id'],
+              'branchId': m['branchId'] ?? m['id'],
+              'businessId': m['businessId'] ?? m['id'],
+              'name': m['businessName'] ?? m['name'] ?? 'Local Eatery',
+              'category': m['category'] ?? (bType == 'CAFE' ? 'Café' : 'Restaurant'),
+              'businessType': bType == 'CAFE' ? 'CAFE' : 'RESTAURANT',
+              'address': m['address'] ?? '',
+              'lane': m['lane'] ?? '',
+              'latitude': m['latitude'],
+              'longitude': m['longitude'],
+              'phone': m['phone'],
+              'vibeScore': m['vibeScore'] ?? 4.5,
+              'vibeTags': m['vibeTags'] ?? [],
+            });
+          }
+        }
+      }
+      return diningItems;
+    } catch (_) {
+      // If fallback also fails, rethrow initial loadDiningData or surface error
+      throw TimeoutException('Unable to reach dining service. Please retry.');
+    }
   },
   // Dio already retries transient failures. Provider retries hide the Retry UI.
   retry: (_, _) => null,
