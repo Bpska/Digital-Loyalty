@@ -52,6 +52,7 @@ import 'package:scanloyal_customer/features/hotel/presentation/book_hotels_scree
 import 'package:scanloyal_customer/features/trips/presentation/my_trips_screen.dart';
 import 'package:scanloyal_customer/features/trips/presentation/trip_details_screen.dart';
 import 'package:scanloyal_customer/features/trips/presentation/activity_feed_screen.dart';
+import 'package:scanloyal_customer/features/superapp/screens/activity_orders_screen.dart';
 import 'package:scanloyal_customer/features/profile/presentation/profile_hub_screen.dart';
 import 'package:scanloyal_customer/features/profile/presentation/edit_profile_screen.dart';
 import 'package:scanloyal_customer/features/settings/presentation/settings_screen.dart';
@@ -65,6 +66,8 @@ import 'package:scanloyal_customer/features/support/presentation/contact_support
 import 'package:scanloyal_customer/features/reviews/presentation/rate_your_visit_screen.dart';
 import 'package:scanloyal_customer/features/reviews/presentation/rate_your_stay_screen.dart';
 import 'package:scanloyal_customer/features/general/presentation/payment_screen.dart';
+import 'package:scanloyal_customer/features/salon/presentation/salons_directory_screen.dart';
+import 'package:scanloyal_customer/features/kirana/presentation/kirana_directory_screen.dart';
 
 GoRouter createRouter({String initialLocation = '/', bool superapp = true}) => GoRouter(
   initialLocation: initialLocation,
@@ -343,6 +346,14 @@ GoRouter createRouter({String initialLocation = '/', bool superapp = true}) => G
       ),
     ),
     GoRoute(
+      path: '/salons',
+      builder: (_, __) => const SalonsDirectoryScreen(),
+    ),
+    GoRoute(
+      path: '/kirana',
+      builder: (_, __) => const KiranaDirectoryScreen(),
+    ),
+    GoRoute(
       path: '/hotel/search',
       builder: (_, __) => const BookHotelsScreen(),
     ),
@@ -432,6 +443,7 @@ GoRouter createRouter({String initialLocation = '/', bool superapp = true}) => G
       builder: (_, __) => const TripDetailsScreen(),
     ),
     GoRoute(path: '/activity', builder: (_, __) => const ActivityFeedScreen()),
+    GoRoute(path: '/activity/orders', builder: (_, __) => const ActivityOrdersScreen()),
     GoRoute(
       path: '/activity/history',
       builder: (_, __) => const ActivityFeedScreen(),

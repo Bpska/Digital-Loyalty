@@ -35,106 +35,26 @@ export const SALON_SERVICE_CATEGORIES = [
 
 export const SALON_GENDER_TARGETS = ['Unisex', 'Men Only', 'Women Only', 'Kids'];
 
-export const INITIAL_SALON_SERVICES = [
-  {
-    id: 'srv-101',
-    name: 'Signature Haircut & Beard Grooming',
-    category: 'Beard & Shaving',
-    gender: 'Men Only',
-    durationMinutes: 45,
-    price: 499,
-    offerPrice: 399,
-    description: 'Precision haircut with head wash, hot towel beard trimming, and styling with premium matte paste.',
-    status: 'AVAILABLE', // AVAILABLE | UNAVAILABLE
-    includedItems: ['Haircut & Head Wash', 'Beard Trimming & Line Up', 'Hot Towel Finish', 'Styling Matte Wax'],
-    popularityBadge: 'Best Seller',
-    createdAt: '2026-11-01T10:00:00.000Z'
-  },
-  {
-    id: 'srv-102',
-    name: 'Keratin Smooth Hair Spa & Conditioning',
-    category: 'Hair Care & Styling',
-    gender: 'Unisex',
-    durationMinutes: 60,
-    price: 1299,
-    offerPrice: 999,
-    description: 'Deep nourishing keratin infusion treatment to eliminate frizz, restore moisture, and add natural shine.',
-    status: 'AVAILABLE',
-    includedItems: ['Deep Clarifying Wash', 'Keratin Intensive Cream', 'Steam Infusion 15m', 'Blow Dry & Serum'],
-    popularityBadge: 'Trending',
-    createdAt: '2026-11-01T10:30:00.000Z'
-  },
-  {
-    id: 'srv-103',
-    name: 'Hydra Glow Anti-Tan Facial Treatment',
-    category: 'Facial & Skin Care',
-    gender: 'Unisex',
-    durationMinutes: 50,
-    price: 1499,
-    offerPrice: 1199,
-    description: 'Multi-step skin clarifying treatment with suction extraction, fruit peel mask, and cold ultrasonic glow therapy.',
-    status: 'AVAILABLE',
-    includedItems: ['Enzyme Cleansing', 'Hydra Suction Extractions', 'Anti-Tan Mask', 'Cold Ultrasonic Firming'],
-    popularityBadge: 'Popular',
-    createdAt: '2026-11-02T11:00:00.000Z'
-  },
-  {
-    id: 'srv-104',
-    name: 'Aromatherapy Back & Shoulder Relief Spa',
-    category: 'Spa & Massage',
-    gender: 'Unisex',
-    durationMinutes: 30,
-    price: 650,
-    offerPrice: 499,
-    description: 'Targeted therapeutic muscle relaxation massage using organic essential oils and warm herbal press.',
-    status: 'AVAILABLE',
-    includedItems: ['Warm Eucalyptus Oil', 'Acupressure Back Rub', 'Hot Compress Towels'],
-    popularityBadge: 'Relaxing',
-    createdAt: '2026-11-02T12:00:00.000Z'
-  },
-  {
-    id: 'srv-105',
-    name: 'Luxury Spa Pedicure with Paraffin Dip',
-    category: 'Nails, Mani & Pedi',
-    gender: 'Unisex',
-    durationMinutes: 45,
-    price: 750,
-    offerPrice: 599,
-    description: 'Revitalizing foot soak with sea salt scrub, cuticle care, heel callosity buffing, and nourishing paraffin wax.',
-    status: 'AVAILABLE',
-    includedItems: ['Dead Sea Salt Soak', 'Walnut Scrub & Scrubbing', 'Paraffin Heel Wrap', 'Hydrating Foot Butter'],
-    popularityBadge: null,
-    createdAt: '2026-11-03T10:00:00.000Z'
-  },
-  {
-    id: 'srv-106',
-    name: 'Global Highlights & Balayage Styling',
-    category: 'Hair Colour & Highlights',
-    gender: 'Women Only',
-    durationMinutes: 90,
-    price: 2999,
-    offerPrice: 2499,
-    description: 'Custom sun-kissed balayage or streak highlights with ammonia-free lightener, gloss toner, and color protection mask.',
-    status: 'AVAILABLE',
-    includedItems: ['Pre-color Consultation', 'Sectioning & Lightening', 'Color Tone Neutralizer', 'Bond Repair Mask'],
-    popularityBadge: 'Premium',
-    createdAt: '2026-11-03T15:00:00.000Z'
-  },
-  {
-    id: 'srv-107',
-    name: 'Royal Bridal Glow & Party Makeup Package',
-    category: 'Bridal & Grooming',
-    gender: 'Women Only',
-    durationMinutes: 120,
-    price: 4999,
-    offerPrice: 4299,
-    description: 'High-definition bridal makeup with silicone base, mink lashes, intricate hair updos, saree/lehenga draping, and setting mist.',
-    status: 'UNAVAILABLE', // Set to unavailable as an example so owner can test toggle
-    includedItems: ['HD Waterproof Makeup', 'Hair Updo & Floral Setting', 'Mink Lashes', 'Dupatta / Saree Draping'],
-    popularityBadge: 'Bridal Special',
-    createdAt: '2026-11-04T09:00:00.000Z'
+export const INITIAL_SALON_SERVICES = [];
+
+export async function callSalonApi(endpoint, options = {}) {
+  const cleanEndpoint = endpoint.startsWith('/') ? endpoint : `/${endpoint}`;
+  const urls = [
+    `/api/v1${cleanEndpoint}`,
+    `http://127.0.0.1:4000/api/v1${cleanEndpoint}`,
+    `http://localhost:4000/api/v1${cleanEndpoint}`,
+  ];
+
+  for (const url of urls) {
+    try {
+      const res = await fetch(url, options);
+      if (res && (res.ok || res.status === 200 || res.status === 201)) {
+        return res;
+      }
+    } catch (_) {}
   }
-];
+  return null;
+}
 
 export const salonServiceService = {
   getServices: () => {
@@ -142,8 +62,49 @@ export const salonServiceService = {
       const saved = safeStorage.getItem('klyro_salon_services');
       if (saved) return JSON.parse(saved);
     } catch {}
-    safeStorage.setItem('klyro_salon_services', JSON.stringify(INITIAL_SALON_SERVICES));
-    return INITIAL_SALON_SERVICES;
+    safeStorage.setItem('klyro_salon_services', JSON.stringify([]));
+    return [];
+  },
+
+  /**
+   * Fetches live salon services from the NestJS Backend API
+   * and syncs them into local storage so new services created by the owner
+   * are always in sync.
+   */
+  fetchLiveServices: async () => {
+    try {
+      const res = await callSalonApi('/business/salon/services');
+      if (res) {
+        const live = await res.json();
+        if (Array.isArray(live)) {
+          const oldRaw = safeStorage.getItem('klyro_salon_services');
+          const newRaw = JSON.stringify(live);
+          if (oldRaw !== newRaw) {
+            safeStorage.setItem('klyro_salon_services', newRaw);
+            if (typeof window !== 'undefined') {
+              window.dispatchEvent(new Event('salon_services_changed'));
+            }
+          }
+          return live;
+        }
+      }
+    } catch (_) {
+      // Backend offline fallback
+    }
+    return salonServiceService.getServices();
+  },
+
+  clearAllServices: async () => {
+    safeStorage.setItem('klyro_salon_services', JSON.stringify([]));
+    try {
+      await callSalonApi('/business/salon/services/all', {
+        method: 'DELETE',
+      });
+    } catch (_) {}
+    if (typeof window !== 'undefined') {
+      window.dispatchEvent(new Event('salon_services_changed'));
+    }
+    return true;
   },
 
   getServiceById: (id) => {
@@ -151,10 +112,10 @@ export const salonServiceService = {
     return list.find((s) => s.id === id) || null;
   },
 
-  addService: (data) => {
+  addService: async (data) => {
     const list = salonServiceService.getServices();
-    const newService = {
-      id: `srv-${Date.now()}-${Math.floor(Math.random() * 1000)}`,
+    const cleanPayload = {
+      businessId: 'b0000000-0000-4000-8000-000000000099',
       name: (data.name || '').trim(),
       category: data.category || 'Hair Care & Styling',
       gender: data.gender || 'Unisex',
@@ -165,15 +126,33 @@ export const salonServiceService = {
       status: data.status === 'UNAVAILABLE' ? 'UNAVAILABLE' : 'AVAILABLE',
       includedItems: Array.isArray(data.includedItems) ? data.includedItems.filter(Boolean) : [],
       popularityBadge: data.popularityBadge || null,
-      createdAt: new Date().toISOString()
     };
 
-    const updated = [newService, ...list];
+    let serverService = null;
+    try {
+      const res = await callSalonApi('/business/salon/services', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(cleanPayload),
+      });
+      if (res) {
+        serverService = await res.json();
+      }
+    } catch (_) {}
+
+    const newService = serverService && serverService.id
+      ? serverService
+      : {
+          ...cleanPayload,
+          id: `srv-${Date.now()}-${Math.floor(Math.random() * 1000)}`,
+          createdAt: new Date().toISOString(),
+        };
+
+    const updated = [newService, ...list.filter((s) => s.id !== newService.id)];
     safeStorage.setItem('klyro_salon_services', JSON.stringify(updated));
 
     if (typeof window !== 'undefined') {
       window.dispatchEvent(new Event('salon_services_changed'));
-      window.dispatchEvent(new Event('storage'));
     }
 
     return newService;
@@ -199,9 +178,19 @@ export const salonServiceService = {
     list[index] = updatedService;
     safeStorage.setItem('klyro_salon_services', JSON.stringify(list));
 
+    // Patch to live backend asynchronously
+    (async () => {
+      try {
+        await callSalonApi(`/business/salon/services/${id}`, {
+          method: 'PATCH',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(payload),
+        });
+      } catch (_) {}
+    })();
+
     if (typeof window !== 'undefined') {
       window.dispatchEvent(new Event('salon_services_changed'));
-      window.dispatchEvent(new Event('storage'));
     }
 
     return updatedService;
@@ -213,6 +202,16 @@ export const salonServiceService = {
     if (!service) throw new Error('Service not found.');
 
     const nextStatus = service.status === 'AVAILABLE' ? 'UNAVAILABLE' : 'AVAILABLE';
+
+    // Patch toggle endpoint on live backend
+    (async () => {
+      try {
+        await callSalonApi(`/business/salon/services/${id}/toggle`, {
+          method: 'PATCH',
+        });
+      } catch (_) {}
+    })();
+
     return salonServiceService.updateService(id, { status: nextStatus });
   },
 
@@ -221,9 +220,16 @@ export const salonServiceService = {
     const filtered = list.filter((s) => s.id !== id);
     safeStorage.setItem('klyro_salon_services', JSON.stringify(filtered));
 
+    (async () => {
+      try {
+        await callSalonApi(`/business/salon/services/${id}`, {
+          method: 'DELETE',
+        });
+      } catch (_) {}
+    })();
+
     if (typeof window !== 'undefined') {
       window.dispatchEvent(new Event('salon_services_changed'));
-      window.dispatchEvent(new Event('storage'));
     }
 
     return true;

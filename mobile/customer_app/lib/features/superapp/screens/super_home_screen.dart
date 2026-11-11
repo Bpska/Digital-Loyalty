@@ -7,12 +7,13 @@ import 'package:scanloyal_customer/features/superapp/screens/messages_support_sc
 import 'package:scanloyal_customer/features/superapp/screens/payment_upi_screen.dart';
 import 'package:scanloyal_customer/features/superapp/screens/stays_clinics_screen.dart';
 import 'package:scanloyal_customer/features/hotel/presentation/book_hotels_screen.dart';
+import 'package:scanloyal_customer/features/salon/presentation/salons_directory_screen.dart';
+import 'package:scanloyal_customer/features/kirana/presentation/kirana_directory_screen.dart';
 import 'package:scanloyal_customer/features/rewards/presentation/bharatperks_loyalty_rewards_screen.dart';
 import 'package:scanloyal_customer/features/superapp/screens/lane_map_screen.dart';
 import 'package:scanloyal_customer/features/superapp/screens/lane_vibe_screen.dart';
 import 'package:scanloyal_customer/features/superapp/screens/loyal_customer_chart_screen.dart';
 import 'package:scanloyal_customer/features/superapp/screens/rides_booking_screen.dart';
-import 'package:scanloyal_customer/features/superapp/screens/local_mart_screen.dart';
 import 'package:scanloyal_customer/features/superapp/superapp_providers.dart';
 import 'package:scanloyal_customer/features/superapp/superapp_theme.dart';
 import 'package:scanloyal_customer/features/superapp/widgets/ask_ai_modal.dart';
@@ -192,46 +193,51 @@ class _SuperHomeScreenState extends ConsumerState<SuperHomeScreen> {
                     Row(
                       children: [
                         // Location Dropdown Pin
-                        InkWell(
-                          onTap: _showLocationPicker,
-                          borderRadius: BorderRadius.circular(20),
-                          child: Container(
-                            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
-                            decoration: BoxDecoration(
-                              color: Colors.white.withOpacity(0.85),
-                              borderRadius: BorderRadius.circular(20),
-                              boxShadow: [
-                                BoxShadow(
-                                  color: Colors.black.withOpacity(0.04),
-                                  blurRadius: 6,
-                                ),
-                              ],
-                            ),
-                            child: Row(
-                              mainAxisSize: MainAxisSize.min,
-                              children: [
-                                const Icon(
-                                  Icons.location_on_rounded,
-                                  color: SuperAppTheme.primaryEmerald,
-                                  size: 16,
-                                ),
-                                const SizedBox(width: 4),
-                                Text(
-                                  location,
-                                  style: SuperAppTheme.titleMedium.copyWith(fontSize: 13),
-                                ),
-                                const Icon(
-                                  Icons.arrow_drop_down_rounded,
-                                  color: SuperAppTheme.textDark,
-                                  size: 20,
-                                ),
-                              ],
+                        Expanded(
+                          child: InkWell(
+                            onTap: _showLocationPicker,
+                            borderRadius: BorderRadius.circular(20),
+                            child: Container(
+                              padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 5),
+                              decoration: BoxDecoration(
+                                color: Colors.white.withOpacity(0.85),
+                                borderRadius: BorderRadius.circular(20),
+                                boxShadow: [
+                                  BoxShadow(
+                                    color: Colors.black.withOpacity(0.04),
+                                    blurRadius: 6,
+                                  ),
+                                ],
+                              ),
+                              child: Row(
+                                children: [
+                                  const Icon(
+                                    Icons.location_on_rounded,
+                                    color: SuperAppTheme.primaryEmerald,
+                                    size: 16,
+                                  ),
+                                  const SizedBox(width: 4),
+                                  Expanded(
+                                    child: Text(
+                                      location,
+                                      maxLines: 1,
+                                      overflow: TextOverflow.ellipsis,
+                                      style: SuperAppTheme.titleMedium.copyWith(fontSize: 12),
+                                    ),
+                                  ),
+                                  const Icon(
+                                    Icons.arrow_drop_down_rounded,
+                                    color: SuperAppTheme.textDark,
+                                    size: 18,
+                                  ),
+                                ],
+                              ),
                             ),
                           ),
                         ),
-                        const SizedBox(width: 8),
+                        const SizedBox(width: 6),
                         Container(
-                          padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+                          padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 4),
                           decoration: BoxDecoration(
                             color: Colors.white.withOpacity(0.9),
                             borderRadius: BorderRadius.circular(12),
@@ -252,7 +258,7 @@ class _SuperHomeScreenState extends ConsumerState<SuperHomeScreen> {
                               const Text(
                                 'Backend Live',
                                 style: TextStyle(
-                                  fontSize: 10,
+                                  fontSize: 9.5,
                                   fontWeight: FontWeight.w700,
                                   color: SuperAppTheme.darkHeaderGreen,
                                 ),
@@ -260,10 +266,12 @@ class _SuperHomeScreenState extends ConsumerState<SuperHomeScreen> {
                             ],
                           ),
                         ),
-                        const Spacer(),
+                        const SizedBox(width: 6),
 
                         // Favorites Heart Icon
                         IconButton(
+                          padding: EdgeInsets.zero,
+                          constraints: const BoxConstraints(minWidth: 28, minHeight: 28),
                           onPressed: () {
                             ref.read(navModeProvider.notifier).state = NavMode.hotelsClinics;
                             ref.read(bottomNavIndexProvider.notifier).state = 3;
@@ -271,9 +279,36 @@ class _SuperHomeScreenState extends ConsumerState<SuperHomeScreen> {
                           icon: const Icon(
                             Icons.favorite_border_rounded,
                             color: Color(0xFF004D40),
-                            size: 24,
+                            size: 20,
                           ),
                         ),
+                        const SizedBox(width: 4),
+
+                        // Notifications Bell with Badge
+                        IconButton(
+                          padding: EdgeInsets.zero,
+                          constraints: const BoxConstraints(minWidth: 28, minHeight: 28),
+                          onPressed: () => context.push('/notifications'),
+                          icon: const Stack(
+                            clipBehavior: Clip.none,
+                            children: [
+                              Icon(
+                                Icons.notifications_outlined,
+                                color: Color(0xFF004D40),
+                                size: 21,
+                              ),
+                              Positioned(
+                                right: -1,
+                                top: -1,
+                                child: CircleAvatar(
+                                  radius: 4,
+                                  backgroundColor: Colors.redAccent,
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                        const SizedBox(width: 4),
 
                         // Customer Profile Avatar
                         GestureDetector(
@@ -283,15 +318,15 @@ class _SuperHomeScreenState extends ConsumerState<SuperHomeScreen> {
                               shape: BoxShape.circle,
                               border: Border.all(
                                 color: SuperAppTheme.primaryEmerald,
-                                width: 2,
+                                width: 1.5,
                               ),
                             ),
                             child: const CircleAvatar(
-                              radius: 17,
+                              radius: 14,
                               backgroundColor: SuperAppTheme.primaryEmerald,
                               child: Text(
                                 '👤',
-                                style: TextStyle(fontSize: 16),
+                                style: TextStyle(fontSize: 13),
                               ),
                             ),
                           ),
@@ -475,6 +510,28 @@ class _SuperHomeScreenState extends ConsumerState<SuperHomeScreen> {
         },
       },
       {
+        'title': 'Salons & Spa',
+        'subtitle': 'Hair & Beauty',
+        'emoji': '💇‍♀️',
+        'color': const Color(0xFFD81B60),
+        'onTap': () {
+          Navigator.of(context).push(
+            MaterialPageRoute(builder: (_) => const SalonsDirectoryScreen()),
+          );
+        },
+      },
+      {
+        'title': 'Kirana Store',
+        'subtitle': 'Groceries & Mart',
+        'emoji': '🛒',
+        'color': const Color(0xFF0D9488),
+        'onTap': () {
+          Navigator.of(context).push(
+            MaterialPageRoute(builder: (_) => const KiranaDirectoryScreen()),
+          );
+        },
+      },
+      {
         'title': 'Clinics & Tokens',
         'subtitle': 'Doctor Queue',
         'emoji': '🩺',
@@ -508,17 +565,6 @@ class _SuperHomeScreenState extends ConsumerState<SuperHomeScreen> {
         },
       },
       {
-        'title': 'Loyal Chart',
-        'subtitle': 'Visit Frequency',
-        'emoji': '📊',
-        'color': const Color(0xFF8B5CF6),
-        'onTap': () {
-          Navigator.of(context).push(
-            MaterialPageRoute(builder: (_) => const LoyalCustomerChartScreen()),
-          );
-        },
-      },
-      {
         'title': 'Loyalty Wallet',
         'subtitle': '${balances.loyaltyCoins} Coins',
         'emoji': '🪙',
@@ -526,6 +572,17 @@ class _SuperHomeScreenState extends ConsumerState<SuperHomeScreen> {
         'onTap': () {
           Navigator.of(context).push(
             MaterialPageRoute(builder: (_) => const BharatPerksLoyaltyRewardsScreen()),
+          );
+        },
+      },
+      {
+        'title': 'Loyal Chart',
+        'subtitle': 'Visit Frequency',
+        'emoji': '📊',
+        'color': const Color(0xFF8B5CF6),
+        'onTap': () {
+          Navigator.of(context).push(
+            MaterialPageRoute(builder: (_) => const LoyalCustomerChartScreen()),
           );
         },
       },
@@ -542,12 +599,23 @@ class _SuperHomeScreenState extends ConsumerState<SuperHomeScreen> {
       },
       {
         'title': 'Local Mart',
-        'subtitle': '15-Min Delivery',
+        'subtitle': 'Live Kirana',
         'emoji': '🛍️',
         'color': const Color(0xFFE91E63),
         'onTap': () {
           Navigator.of(context).push(
-            MaterialPageRoute(builder: (_) => const LocalMartScreen()),
+            MaterialPageRoute(builder: (_) => const KiranaDirectoryScreen()),
+          );
+        },
+      },
+      {
+        'title': 'Scan & Pay',
+        'subtitle': 'Instant Loyalty',
+        'emoji': '⚡',
+        'color': const Color(0xFF6366F1),
+        'onTap': () {
+          Navigator.of(context).push(
+            MaterialPageRoute(builder: (_) => const PaymentUpiScreen()),
           );
         },
       },
@@ -559,9 +627,9 @@ class _SuperHomeScreenState extends ConsumerState<SuperHomeScreen> {
       itemCount: services.length,
       gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
         crossAxisCount: 4,
-        mainAxisSpacing: 10,
-        crossAxisSpacing: 10,
-        childAspectRatio: 0.85,
+        mainAxisSpacing: 8,
+        crossAxisSpacing: 8,
+        childAspectRatio: 0.68,
       ),
       itemBuilder: (context, index) {
         final s = services[index];
@@ -578,52 +646,56 @@ class _SuperHomeScreenState extends ConsumerState<SuperHomeScreen> {
                 width: 1,
               ),
             ),
-            padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 8),
-            child: Column(
-              mainAxisAlignment: MainAxisAlignment.center,
-              children: [
-                // 3D-styled Representation container
-                Container(
-                  width: 44,
-                  height: 44,
-                  decoration: BoxDecoration(
-                    color: Colors.white,
-                    shape: BoxShape.circle,
-                    boxShadow: [
-                      BoxShadow(
-                        color: Colors.black.withOpacity(0.08),
-                        blurRadius: 8,
-                        offset: const Offset(0, 3),
+            padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 6),
+            child: FittedBox(
+              fit: BoxFit.scaleDown,
+              child: Column(
+                mainAxisAlignment: MainAxisAlignment.center,
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  // 3D-styled Representation container
+                  Container(
+                    width: 38,
+                    height: 38,
+                    decoration: BoxDecoration(
+                      color: Colors.white,
+                      shape: BoxShape.circle,
+                      boxShadow: [
+                        BoxShadow(
+                          color: Colors.black.withOpacity(0.08),
+                          blurRadius: 6,
+                          offset: const Offset(0, 2),
+                        ),
+                      ],
+                    ),
+                    child: Center(
+                      child: Text(
+                        s['emoji'] as String,
+                        style: const TextStyle(fontSize: 20),
                       ),
-                    ],
-                  ),
-                  child: Center(
-                    child: Text(
-                      s['emoji'] as String,
-                      style: const TextStyle(fontSize: 22),
                     ),
                   ),
-                ),
-                const SizedBox(height: 6),
-                Text(
-                  s['title'] as String,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: SuperAppTheme.titleMedium.copyWith(
-                    fontSize: 11,
-                    fontWeight: FontWeight.w700,
+                  const SizedBox(height: 4),
+                  Text(
+                    s['title'] as String,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: SuperAppTheme.titleMedium.copyWith(
+                      fontSize: 11,
+                      fontWeight: FontWeight.w700,
+                    ),
                   ),
-                ),
-                Text(
-                  s['subtitle'] as String,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: SuperAppTheme.bodySmall.copyWith(
-                    fontSize: 9.5,
-                    color: SuperAppTheme.textMuted,
+                  Text(
+                    s['subtitle'] as String,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: SuperAppTheme.bodySmall.copyWith(
+                      fontSize: 9.5,
+                      color: SuperAppTheme.textMuted,
+                    ),
                   ),
-                ),
-              ],
+                ],
+              ),
             ),
           ),
         );
@@ -1093,6 +1165,14 @@ class _SuperHomeScreenState extends ConsumerState<SuperHomeScreen> {
         } else if (name.contains('clinic') || type.contains('clinic') || type.contains('doctor')) {
           Navigator.of(context).push(
             MaterialPageRoute(builder: (_) => const StaysClinicsScreen(initialTab: 1)),
+          );
+        } else if (name.contains('kirana') || type.contains('kirana') || name.contains('mart') || type.contains('grocery') || type.contains('supermarket')) {
+          Navigator.of(context).push(
+            MaterialPageRoute(builder: (_) => const KiranaDirectoryScreen()),
+          );
+        } else if (name.contains('salon') || type.contains('salon') || type.contains('spa') || type.contains('beauty')) {
+          Navigator.of(context).push(
+            MaterialPageRoute(builder: (_) => const SalonsDirectoryScreen()),
           );
         } else {
           Navigator.of(context).push(

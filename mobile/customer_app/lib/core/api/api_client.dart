@@ -149,6 +149,8 @@ final class _DualOriginFailoverInterceptor extends Interceptor {
   _DualOriginFailoverInterceptor(this.dio);
   final Dio dio;
   static const cloudBaseUrl = 'https://api.heylane.in/api/v1';
+  static const localBaseUrl = 'http://127.0.0.1:4000/api/v1';
+  static const lanBaseUrl = 'http://192.168.29.13:4000/api/v1';
 
   @override
   Future<void> onError(
@@ -163,18 +165,25 @@ final class _DualOriginFailoverInterceptor extends Interceptor {
     if (isConnectionFailure && req.extra['failoverTried'] != true) {
       req.extra['failoverTried'] = true;
       final currentBase = req.baseUrl;
-      final isLocal = currentBase.contains('localhost') ||
-          currentBase.contains('127.0.0.1') ||
-          currentBase.contains('10.0.2.2');
 
-      if (isLocal) {
-        req.baseUrl = cloudBaseUrl;
-        dio.options.baseUrl = cloudBaseUrl;
+      // If local 127.0.0.1 fails, first try LAN IP (for physical Android phone debugging over Wi-Fi)
+      final candidateBases = <String>[];
+      if (currentBase.contains('127.0.0.1') || currentBase.contains('localhost')) {
+        candidateBases.add(lanBaseUrl);
+        candidateBases.add(cloudBaseUrl);
+      } else if (currentBase.contains('192.168.')) {
+        candidateBases.add(cloudBaseUrl);
+      } else {
+        candidateBases.add(localBaseUrl);
+        candidateBases.add(lanBaseUrl);
+      }
+
+      for (final targetBase in candidateBases) {
+        req.baseUrl = targetBase;
+        dio.options.baseUrl = targetBase;
         try {
           final res = await dio.fetch<dynamic>(req);
           return handler.resolve(res);
-        } on DioException catch (failoverErr) {
-          return handler.next(failoverErr);
         } catch (_) {}
       }
     }

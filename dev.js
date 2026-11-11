@@ -61,6 +61,23 @@ function freePortIfBusy(port) {
 freePortIfBusy(4000);
 freePortIfBusy(3000);
 
+// If an Android device is connected via USB, automatically setup reverse proxy for ports 4000 & 3000
+function setupAdbReverse() {
+  const adbPaths = [
+    'adb',
+    path.join(process.env.LOCALAPPDATA || '', 'Android', 'Sdk', 'platform-tools', 'adb.exe'),
+  ];
+  for (const adb of adbPaths) {
+    try {
+      execSync(`"${adb}" reverse tcp:4000 tcp:4000`, { stdio: 'ignore' });
+      execSync(`"${adb}" reverse tcp:3000 tcp:3000`, { stdio: 'ignore' });
+      console.log(`${GREEN}✔ Android USB phone reverse proxy configured for port 4000 & 3000${RESET}`);
+      break;
+    } catch (_) {}
+  }
+}
+setupAdbReverse();
+
 const processes = [];
 
 function killProcessTree(pid) {

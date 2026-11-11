@@ -73,12 +73,26 @@ export default function SalonLoyaltyPage() {
   };
 
   // Refresh helper
-  const refreshAll = () => {
+  const refreshAll = async () => {
     setMembers(salonLoyaltyService.getMembers());
     setCoupons(salonLoyaltyService.getCoupons());
     setTransactions(salonLoyaltyService.getTransactions());
     setStats(salonLoyaltyService.getLoyaltySummaryStats());
+
+    try {
+      const [liveMems, liveCps] = await Promise.all([
+        salonLoyaltyService.fetchLiveMembers(),
+        salonLoyaltyService.fetchLiveCoupons(),
+      ]);
+      if (liveMems && Array.isArray(liveMems)) setMembers(liveMems);
+      if (liveCps && Array.isArray(liveCps)) setCoupons(liveCps);
+      setStats(salonLoyaltyService.getLoyaltySummaryStats());
+    } catch (_) {}
   };
+
+  useEffect(() => {
+    refreshAll();
+  }, []);
 
   // -------------------------------------------------------------
   // TAB 1: RULES & SETTINGS

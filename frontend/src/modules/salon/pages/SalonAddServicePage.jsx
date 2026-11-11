@@ -79,7 +79,7 @@ export default function SalonAddServicePage() {
     return errs;
   };
 
-  const handleSubmit = (e) => {
+  const handleSubmit = async (e) => {
     e.preventDefault();
     const validationErrors = validate();
     if (Object.keys(validationErrors).length > 0) {
@@ -91,7 +91,7 @@ export default function SalonAddServicePage() {
     setIsSubmitting(true);
 
     try {
-      const created = salonServiceService.addService({
+      const created = await salonServiceService.addService({
         name,
         category,
         gender,

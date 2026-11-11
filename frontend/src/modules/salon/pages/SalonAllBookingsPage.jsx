@@ -81,18 +81,34 @@ export default function SalonAllBookingsPage() {
     setTimeout(() => setToastMessage(''), 3500);
   };
 
-  const loadBookings = () => {
+  const loadBookings = async () => {
     setBookings(salonBookingService.getBookings());
+    const live = await salonBookingService.fetchLiveBookings();
+    if (live && Array.isArray(live)) {
+      setBookings(live);
+    }
   };
 
   useEffect(() => {
     loadBookings();
-    const handleStorageChange = () => loadBookings();
-    window.addEventListener('salon_bookings_changed', handleStorageChange);
-    window.addEventListener('storage', handleStorageChange);
+    const interval = setInterval(() => {
+      salonBookingService.fetchLiveBookings().then((res) => {
+        if (res && Array.isArray(res)) {
+          setBookings((prev) => {
+            if (prev.length !== res.length || prev.some((b, i) => b.id !== res[i]?.id || b.status !== res[i]?.status)) {
+              return res;
+            }
+            return prev;
+          });
+        }
+      });
+    }, 10000);
+
+    const handleDataChange = () => setBookings(salonBookingService.getBookings());
+    window.addEventListener('salon_bookings_changed', handleDataChange);
     return () => {
-      window.removeEventListener('salon_bookings_changed', handleStorageChange);
-      window.removeEventListener('storage', handleStorageChange);
+      clearInterval(interval);
+      window.removeEventListener('salon_bookings_changed', handleDataChange);
     };
   }, []);
 
@@ -101,12 +117,14 @@ export default function SalonAllBookingsPage() {
 
   // ── FILTERED BOOKINGS ──
   const filteredBookings = useMemo(() => {
+    const q = (searchQuery || '').trim().toLowerCase();
     return bookings.filter((b) => {
       const matchSearch =
-        b.customerName.toLowerCase().includes(searchQuery.toLowerCase()) ||
-        b.customerPhone.includes(searchQuery) ||
-        b.serviceName.toLowerCase().includes(searchQuery.toLowerCase()) ||
-        b.bookingNumber.toLowerCase().includes(searchQuery.toLowerCase());
+        !q ||
+        (b.customerName || '').toLowerCase().includes(q) ||
+        (b.customerPhone || '').includes(q) ||
+        (b.serviceName || '').toLowerCase().includes(q) ||
+        (b.bookingNumber || '').toLowerCase().includes(q);
 
       const matchStatus = selectedStatus === 'ALL' || b.status === selectedStatus;
 
@@ -119,23 +137,35 @@ export default function SalonAllBookingsPage() {
   }, [bookings, searchQuery, selectedStatus, dateFilter, todayStr, tomorrowStr]);
 
   // ── STATUS ACTIONS ──
-  const handleApprove = (bookingId, bookingNumber) => {
-    salonBookingService.updateBookingStatus(bookingId, 'CONFIRMED');
-    loadBookings();
-    showToast(`Booking ${bookingNumber} approved & confirmed!`);
+  const handleApprove = async (bookingId, bookingNumber) => {
+    try {
+      await salonBookingService.updateBookingStatus(bookingId, 'CONFIRMED');
+      await loadBookings();
+      showToast(`Booking ${bookingNumber} approved & confirmed!`);
+    } catch (err) {
+      showToast(`Error approving booking: ${err.message}`);
+    }
   };
 
-  const handleStartService = (bookingId, bookingNumber) => {
-    salonBookingService.updateBookingStatus(bookingId, 'IN_PROGRESS');
-    loadBookings();
-    showToast(`Service started for booking ${bookingNumber} (In-Service)!`);
+  const handleStartService = async (bookingId, bookingNumber) => {
+    try {
+      await salonBookingService.updateBookingStatus(bookingId, 'IN_PROGRESS');
+      await loadBookings();
+      showToast(`Service started for booking ${bookingNumber} (In-Service)!`);
+    } catch (err) {
+      showToast(`Error starting service: ${err.message}`);
+    }
   };
 
-  const handleCancelBooking = (bookingId, bookingNumber) => {
+  const handleCancelBooking = async (bookingId, bookingNumber) => {
     if (window.confirm(`Are you sure you want to cancel booking "${bookingNumber}"?`)) {
-      salonBookingService.updateBookingStatus(bookingId, 'CANCELLED');
-      loadBookings();
-      showToast(`Booking ${bookingNumber} marked as Cancelled.`);
+      try {
+        await salonBookingService.updateBookingStatus(bookingId, 'CANCELLED');
+        await loadBookings();
+        showToast(`Booking ${bookingNumber} marked as Cancelled.`);
+      } catch (err) {
+        showToast(`Error cancelling booking: ${err.message}`);
+      }
     }
   };
 
@@ -149,7 +179,7 @@ export default function SalonAllBookingsPage() {
   };
 
   // ── SUBMIT SETTLEMENT ──
-  const handleConfirmCompletionAndPayment = (e) => {
+  const handleConfirmCompletionAndPayment = async (e) => {
     e.preventDefault();
     if (!settlingBooking) return;
 
@@ -160,7 +190,7 @@ export default function SalonAllBookingsPage() {
     }
 
     try {
-      salonBookingService.completeServiceAndSettle(settlingBooking.id, {
+      await salonBookingService.completeServiceAndSettle(settlingBooking.id, {
         amount: amt,
         paymentMethod: settleMethod,
         notes: settleNotes
@@ -181,7 +211,7 @@ export default function SalonAllBookingsPage() {
         console.warn('Loyalty auto-accrual error:', e);
       }
 
-      loadBookings();
+      await loadBookings();
       showToast(
         `✓ Service completed & payment of ₹${amt.toLocaleString('en-IN')} recorded for ${settlingBooking.bookingNumber}! (+${earnedPoints} VIP Points added to client wallet)`
       );

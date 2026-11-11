@@ -11,17 +11,19 @@ final class AppEnvironment {
   final Uri apiBaseUrl;
   final bool allowFakeRepositories;
 
+  /// Primary local development API URL
+  static const String localDevApiUrl = 'http://127.0.0.1:4000/api/v1';
+
   /// Primary live cloud API URL (production HTTPS endpoint)
   static const String liveCloudApiUrl = 'https://api.heylane.in/api/v1';
 
-  /// Default API URL based on platform:
-  /// Defaults to the live cloud API (HTTPS) so mobile apps running on physical
-  /// Android/iOS devices or emulators connect immediately to the live server
-  /// without requiring adb reverse, firewall changes, or local services.
+  /// Default API URL based on environment:
+  /// In development, prioritizes the local NestJS backend (port 4000).
+  /// DualOriginFailoverInterceptor automatically fails over between local and cloud.
   static String get defaultDevBaseUrl {
     const envUrl = String.fromEnvironment('API_BASE_URL');
     if (envUrl.isNotEmpty) return envUrl;
-    return liveCloudApiUrl;
+    return localDevApiUrl;
   }
 
   static AppEnvironment dev() {
@@ -38,10 +40,10 @@ final class AppEnvironment {
     );
   }
 
-  /// Convenience preset that connects to the live backend with real repositories.
+  /// Convenience preset that connects to the NestJS backend with real repositories.
   static AppEnvironment devBackend({String? baseUrl}) {
     const envUrl = String.fromEnvironment('API_BASE_URL');
-    final effectiveUrl = baseUrl ?? (envUrl.isNotEmpty ? envUrl : 'https://api.heylane.in/api/v1');
+    final effectiveUrl = baseUrl ?? (envUrl.isNotEmpty ? envUrl : defaultDevBaseUrl);
     return AppEnvironment(
       flavor: AppFlavor.dev,
       apiBaseUrl: Uri.parse(effectiveUrl),

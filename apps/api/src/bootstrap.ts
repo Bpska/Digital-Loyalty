@@ -58,7 +58,12 @@ export async function createApplication(): Promise<NestFastifyApplication> {
         origin === 'https://api.heylane.in' ||
         origin.endsWith('.heylane.in') ||
         origin.endsWith('.heylane.com') ||
-        (isDev && (origin.startsWith('http://localhost') || origin.startsWith('http://127.0.0.1')))
+        (isDev && (
+          origin.startsWith('http://localhost') ||
+          origin.startsWith('http://127.0.0.1') ||
+          origin.startsWith('http://192.168.') ||
+          origin.startsWith('http://10.')
+        ))
       ) {
         callback(null, true);
       } else {
@@ -67,7 +72,24 @@ export async function createApplication(): Promise<NestFastifyApplication> {
     },
     credentials: true,
     methods: ['GET', 'POST', 'PUT', 'PATCH', 'DELETE', 'OPTIONS'],
-    allowedHeaders: ['Authorization', 'Content-Type', 'Idempotency-Key', 'X-Request-Id'],
+    allowedHeaders: [
+      'Authorization',
+      'authorization',
+      'Content-Type',
+      'content-type',
+      'Idempotency-Key',
+      'idempotency-key',
+      'X-Request-Id',
+      'x-request-id',
+      'X-Device-Id',
+      'x-device-id',
+      'X-Platform',
+      'x-platform',
+      'Accept',
+      'accept',
+      'Origin',
+      'origin',
+    ],
   });
 
   const swaggerConfig = new DocumentBuilder()

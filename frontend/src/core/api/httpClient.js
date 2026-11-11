@@ -152,6 +152,10 @@ httpClient.interceptors.response.use(
 
     // Trigger refresh flow on 401
     if (error.response?.status === 401 && !originalRequest?._retry && !isPublicAuthRequest) {
+      const currentToken = getAuthAccessToken();
+      if (currentToken && currentToken.startsWith('mock-')) {
+        return Promise.reject(ApiError.from(error));
+      }
       if (isRefreshing) {
         return new Promise((resolve, reject) => {
           failedQueue.push({ resolve, reject });

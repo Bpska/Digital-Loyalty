@@ -174,10 +174,17 @@ export const getStaffPanelsForBusiness = (category, ownerEmail, businessId) => {
   return panels.filter((p) => {
     // 1. If explicit businessId matches
     if (businessId && p.businessId && p.businessId === businessId) return true;
-    // 2. If explicit business email matches
-    if (p.businessEmail && normEmail && p.businessEmail.toLowerCase().trim() === normEmail) return true;
-    // 3. If explicit business category matches
-    if (p.businessCategory && p.businessCategory.toUpperCase() === normCat) return true;
+    // 2. If explicit business email matches and category matches
+    if (p.businessEmail && normEmail && p.businessEmail.toLowerCase().trim() === normEmail) {
+      if (!p.businessCategory || p.businessCategory.toUpperCase() === normCat) return true;
+    }
+    // 3. If explicit business category matches (and not a default cafe/hotel panel belonging to another category)
+    if (p.businessCategory && p.businessCategory.toUpperCase() === normCat) {
+      if (normCat !== 'CAFE' && (p.id?.startsWith('panel-cashier') || p.id?.startsWith('panel-kitchen') || p.id?.startsWith('panel-captain') || p.id?.startsWith('panel-manager'))) {
+        return false;
+      }
+      return true;
+    }
 
     // 4. Default demo staff panels belong ONLY to CAFE
     const isDefaultCafeStaff =

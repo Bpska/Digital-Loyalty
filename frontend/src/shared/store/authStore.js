@@ -330,6 +330,37 @@ export const useAuthStore = create((set, get) => {
         throw new Error(response.message || "Login failed");
       } catch (err) {
         const lower = email.trim().toLowerCase();
+        if (lower.includes('kirana') || lower.includes('grocery') || lower.includes('retail') || lower.includes('supermarket')) {
+          const kiranaUser = {
+            id: '01a183fb-9b37-7076-8714-6108c1cfd767',
+            name: 'Kirana Store Owner',
+            email: lower,
+            role: 'BUSINESS_ADMIN',
+            membershipRole: 'OWNER',
+            businessId: '01a183fb-9b37-7076-8714-677ac15e9a92',
+            businessCategory: 'KIRANA',
+            business: {
+              id: '01a183fb-9b37-7076-8714-677ac15e9a92',
+              name: 'Shree Ganesh Kirana & Supermarket',
+              role: 'OWNER',
+              category: 'KIRANA'
+            }
+          };
+          const mockToken = 'mock-kirana-owner-token';
+          if (typeof window !== "undefined") {
+            setAuthAccessToken(mockToken);
+            localStorage.setItem("user", JSON.stringify(kiranaUser));
+            localStorage.setItem("accessToken", mockToken);
+            localStorage.setItem("klyro_business_category", "KIRANA");
+          }
+          try {
+            const { useMockSessionStore } = await import("./mockSessionStore");
+            useMockSessionStore.getState().setRole("OWNER");
+            useMockSessionStore.getState().setBusinessCategory("KIRANA");
+          } catch (_) {}
+          set({ user: kiranaUser, accessToken: mockToken, loading: false, error: null, initialized: true });
+          return true;
+        }
         if (lower.includes('salon') || lower.includes('spa') || lower.includes('parlour') || lower.includes('beauty')) {
           const salonUser = {
             id: 'c0000000-0000-4000-8000-000000000099',

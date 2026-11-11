@@ -33,6 +33,9 @@ import {
   Stethoscope,
   HeartHandshake,
   Clock,
+  Zap,
+  Smartphone,
+  History,
   AlertTriangle,
   MessageSquare,
   Scale,
@@ -1016,26 +1019,25 @@ export const KIRANA_SIDEBAR_GROUPS = [
     icon: CreditCard,
     items: [
       {
-        id: 'pos-terminal',
-        label: 'Fast Barcode Terminal',
-        path: '/pos/terminal',
-        icon: CreditCard,
-        shortcut: 'F2',
+        id: 'kirana-instant-bill',
+        label: 'Instant Bill',
+        path: '/kirana/instant-bill',
+        icon: Zap,
         permission: 'pos:access'
       },
       {
-        id: 'pos-counter',
-        label: 'Express Counter Billing',
-        path: '/pos/counter',
-        icon: Receipt,
+        id: 'kirana-mobile-bill',
+        label: 'Mobile Bill',
+        path: '/kirana/mobile-bill',
+        icon: Smartphone,
         permission: 'pos:access'
       },
       {
-        id: 'invoices',
-        label: 'GST Invoices & Khata Ledger',
-        path: '/billing/invoices',
-        icon: FileText,
-        permission: 'billing:invoices'
+        id: 'kirana-bill-history',
+        label: 'Bill History',
+        path: '/kirana/bill-history',
+        icon: History,
+        permission: 'pos:access'
       }
     ]
   },

@@ -12,14 +12,16 @@ export class LoginDto {
   @Length(8, 128)
   password!: string;
 
-  @ApiProperty({ example: 'android-installation-id' })
+  @ApiProperty({ required: false, example: 'android-installation-id' })
+  @IsOptional()
   @IsString()
   @MaxLength(255)
-  deviceId!: string;
+  deviceId?: string;
 
-  @ApiProperty({ enum: ClientPlatform })
+  @ApiProperty({ required: false, enum: ClientPlatform })
+  @IsOptional()
   @IsEnum(ClientPlatform)
-  platform!: ClientPlatform;
+  platform?: ClientPlatform;
 
   @ApiProperty({ required: false, example: '1.0.0' })
   @IsOptional()
