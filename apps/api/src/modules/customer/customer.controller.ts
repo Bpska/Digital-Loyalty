@@ -74,6 +74,24 @@ export class CustomerController {
   }
 
   @Public()
+  @Get('kirana/customers')
+  listKiranaCustomers(@Query('businessId') businessId?: string) {
+    return this.customer.listKiranaCustomers(businessId);
+  }
+
+  @Public()
+  @Get('kirana/suppliers')
+  listKiranaSuppliers(@Query('businessId') businessId?: string) {
+    return this.customer.listKiranaSuppliers(businessId);
+  }
+
+  @Public()
+  @Get('kirana/low-stock')
+  listKiranaLowStock(@Query('businessId') businessId?: string) {
+    return this.customer.listKiranaLowStock(businessId);
+  }
+
+  @Public()
   @Get('kirana/orders/:id')
   getKiranaOrder(@Param('id') id: string) {
     return this.customer.getKiranaOrderById(id);

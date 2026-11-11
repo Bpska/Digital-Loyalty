@@ -504,19 +504,40 @@ class _ActivityOrdersScreenState extends ConsumerState<ActivityOrdersScreen> {
                               style: TextStyle(fontSize: 9.5, fontWeight: FontWeight.w900, color: Color(0xFF065F46)),
                             ),
                           ),
-                          ElevatedButton.icon(
-                            onPressed: () {
-                              KiranaBillReceiptSheet.show(context, order: o);
-                            },
-                            icon: const Icon(Icons.receipt_long, size: 14),
-                            label: const Text('View Bill', style: TextStyle(fontSize: 12, fontWeight: FontWeight.bold)),
-                            style: ElevatedButton.styleFrom(
-                              backgroundColor: const Color(0xFF0F766E),
-                              foregroundColor: Colors.white,
-                              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
-                              padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 6),
-                              elevation: 0,
-                            ),
+                          Row(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              OutlinedButton.icon(
+                                onPressed: () {
+                                  KiranaBillReceiptSheet.download(context, order: o);
+                                },
+                                icon: const Icon(Icons.download_rounded, size: 14),
+                                label: const Text('Download', style: TextStyle(fontSize: 11, fontWeight: FontWeight.bold)),
+                                style: OutlinedButton.styleFrom(
+                                  foregroundColor: const Color(0xFF0F766E),
+                                  side: const BorderSide(color: Color(0xFF0F766E)),
+                                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
+                                  padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+                                  visualDensity: VisualDensity.compact,
+                                ),
+                              ),
+                              const SizedBox(width: 8),
+                              ElevatedButton.icon(
+                                onPressed: () {
+                                  KiranaBillReceiptSheet.show(context, order: o);
+                                },
+                                icon: const Icon(Icons.receipt_long, size: 14),
+                                label: const Text('View Bill', style: TextStyle(fontSize: 12, fontWeight: FontWeight.bold)),
+                                style: ElevatedButton.styleFrom(
+                                  backgroundColor: const Color(0xFF0F766E),
+                                  foregroundColor: Colors.white,
+                                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
+                                  padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+                                  elevation: 0,
+                                  visualDensity: VisualDensity.compact,
+                                ),
+                              ),
+                            ],
                           ),
                         ],
                       ),

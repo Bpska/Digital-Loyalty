@@ -368,19 +368,40 @@ class _KiranaStoreHistorySheetState extends ConsumerState<KiranaStoreHistoryShee
                                         ),
                                       ],
                                     ),
-                                    ElevatedButton.icon(
-                                      onPressed: () {
-                                        KiranaBillReceiptSheet.show(context, order: item);
-                                      },
-                                      icon: const Icon(Icons.receipt, size: 14),
-                                      label: const Text('View Bill', style: TextStyle(fontWeight: FontWeight.w800, fontSize: 12)),
-                                      style: ElevatedButton.styleFrom(
-                                        backgroundColor: const Color(0xFF0F766E),
-                                        foregroundColor: Colors.white,
-                                        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
-                                        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
-                                        elevation: 0,
-                                      ),
+                                    Row(
+                                      mainAxisSize: MainAxisSize.min,
+                                      children: [
+                                        OutlinedButton.icon(
+                                          onPressed: () {
+                                            KiranaBillReceiptSheet.download(context, order: item);
+                                          },
+                                          icon: const Icon(Icons.download_rounded, size: 14),
+                                          label: const Text('Download', style: TextStyle(fontWeight: FontWeight.w700, fontSize: 11)),
+                                          style: OutlinedButton.styleFrom(
+                                            foregroundColor: const Color(0xFF0F766E),
+                                            side: const BorderSide(color: Color(0xFF0F766E)),
+                                            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+                                            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
+                                            visualDensity: VisualDensity.compact,
+                                          ),
+                                        ),
+                                        const SizedBox(width: 8),
+                                        ElevatedButton.icon(
+                                          onPressed: () {
+                                            KiranaBillReceiptSheet.show(context, order: item);
+                                          },
+                                          icon: const Icon(Icons.receipt, size: 14),
+                                          label: const Text('View Bill', style: TextStyle(fontWeight: FontWeight.w800, fontSize: 12)),
+                                          style: ElevatedButton.styleFrom(
+                                            backgroundColor: const Color(0xFF0F766E),
+                                            foregroundColor: Colors.white,
+                                            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+                                            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+                                            elevation: 0,
+                                            visualDensity: VisualDensity.compact,
+                                          ),
+                                        ),
+                                      ],
                                     ),
                                   ],
                                 ),

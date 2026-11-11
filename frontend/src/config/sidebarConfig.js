@@ -34,6 +34,8 @@ import {
   HeartHandshake,
   Clock,
   Zap,
+  Smartphone,
+  History,
   AlertTriangle,
   MessageSquare,
   Scale,
@@ -1000,6 +1002,20 @@ export const KIRANA_SIDEBAR_GROUPS = [
         label: 'Instant Bill',
         path: '/kirana/instant-bill',
         icon: Zap,
+        permission: 'pos:access'
+      },
+      {
+        id: 'kirana-mobile-bill',
+        label: 'Mobile Bill',
+        path: '/kirana/mobile-bill',
+        icon: Smartphone,
+        permission: 'pos:access'
+      },
+      {
+        id: 'kirana-bill-history',
+        label: 'Bill History',
+        path: '/kirana/bill-history',
+        icon: History,
         permission: 'pos:access'
       }
     ]

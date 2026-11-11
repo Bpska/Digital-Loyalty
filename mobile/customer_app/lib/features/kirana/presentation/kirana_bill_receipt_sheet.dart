@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:scanloyal_customer/features/kirana/services/kirana_bill_pdf_service.dart';
 
 class KiranaBillReceiptSheet extends StatelessWidget {
   const KiranaBillReceiptSheet({
@@ -87,9 +88,64 @@ class KiranaBillReceiptSheet extends StatelessWidget {
         gstRate: gst,
         taxAmount: tax,
         totalAmount: total,
-        paymentMethod: (order['paymentMethod'] ?? 'CASH').toString(),
+        paymentMethod: (order['paymentMethod'] ?? order['payment_method'] ?? 'CASH').toString(),
         status: (order['status'] ?? 'BILLED').toString(),
       ),
+    );
+  }
+
+  static Future<void> download(
+    BuildContext context, {
+    required Map<String, dynamic> order,
+  }) async {
+    final rawItems = order['items'];
+    final List<Map<String, dynamic>> itemsList = rawItems is List
+        ? rawItems.map((e) => Map<String, dynamic>.from(e as Map)).toList()
+        : [];
+
+    final total = (order['totalAmount'] is num)
+        ? (order['totalAmount'] as num).toDouble()
+        : double.tryParse(order['totalAmount']?.toString() ?? '0') ?? 0.0;
+
+    final sub = (order['subtotal'] is num)
+        ? (order['subtotal'] as num).toDouble()
+        : total;
+
+    final gst = (order['gstRate'] is num)
+        ? (order['gstRate'] as num).toDouble()
+        : double.tryParse(order['gstRate']?.toString() ?? '0') ?? 0.0;
+
+    final tax = (order['taxAmount'] is num)
+        ? (order['taxAmount'] as num).toDouble()
+        : double.tryParse(order['taxAmount']?.toString() ?? '0') ?? 0.0;
+
+    final billNum = (order['billNumber'] ?? order['bill_number'] ?? 'INV-KIR-2001').toString();
+    final orderNum = (order['orderNumber'] ?? order['order_number'] ?? order['id'] ?? '').toString();
+    final store = (order['businessName'] ?? order['business_name'] ?? 'Kirana Store').toString();
+    final addr = (order['customerAddress'] ?? order['customer_address'] ?? 'Counter Sales').toString();
+    final cName = (order['customerName'] ?? order['customer_name'] ?? 'Customer').toString();
+    final cPhone = (order['customerPhone'] ?? order['customer_phone'] ?? '').toString();
+    final date = (order['billedAt'] ?? order['billed_at'] ?? order['createdAt'] ?? order['created_at'] ?? 'Recent')
+        .toString()
+        .split('T')
+        .first;
+    final payMethod = (order['paymentMethod'] ?? order['payment_method'] ?? 'CASH').toString().toUpperCase();
+
+    await KiranaBillPdfService.downloadBillPdf(
+      context,
+      billNumber: billNum,
+      orderNumber: orderNum,
+      storeName: store,
+      storeAddress: addr,
+      customerName: cName,
+      customerPhone: cPhone,
+      dateStr: date,
+      items: itemsList,
+      subtotal: sub,
+      gstRate: gst,
+      taxAmount: tax,
+      totalAmount: total,
+      paymentMethod: payMethod,
     );
   }
 
@@ -156,9 +212,18 @@ class KiranaBillReceiptSheet extends StatelessWidget {
                     ),
                   ],
                 ),
-                IconButton(
-                  onPressed: () => Navigator.pop(context),
-                  icon: const Icon(Icons.close, color: Colors.grey),
+                Row(
+                  children: [
+                    IconButton(
+                      tooltip: 'Download Bill PDF',
+                      onPressed: () => _downloadBill(context),
+                      icon: const Icon(Icons.download_rounded, color: Color(0xFF0F766E)),
+                    ),
+                    IconButton(
+                      onPressed: () => Navigator.pop(context),
+                      icon: const Icon(Icons.close, color: Colors.grey),
+                    ),
+                  ],
                 ),
               ],
             ),
@@ -394,26 +459,68 @@ class KiranaBillReceiptSheet extends StatelessWidget {
             ),
           ),
 
-          // Bottom Close Button
+          // Bottom Action Buttons
           Padding(
             padding: EdgeInsets.fromLTRB(20, 8, 20, MediaQuery.of(context).padding.bottom + 12),
-            child: SizedBox(
-              width: double.infinity,
-              height: 50,
-              child: ElevatedButton(
-                onPressed: () => Navigator.pop(context),
-                style: ElevatedButton.styleFrom(
-                  backgroundColor: const Color(0xFF0F766E),
-                  foregroundColor: Colors.white,
-                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
-                  elevation: 0,
+            child: Row(
+              children: [
+                Expanded(
+                  flex: 2,
+                  child: SizedBox(
+                    height: 50,
+                    child: OutlinedButton(
+                      onPressed: () => Navigator.pop(context),
+                      style: OutlinedButton.styleFrom(
+                        foregroundColor: const Color(0xFF64748B),
+                        side: BorderSide(color: Colors.grey.shade300),
+                        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+                      ),
+                      child: const Text('Close', style: TextStyle(fontWeight: FontWeight.w700, fontSize: 14)),
+                    ),
+                  ),
                 ),
-                child: const Text('Close Receipt', style: TextStyle(fontWeight: FontWeight.w800, fontSize: 14)),
-              ),
+                const SizedBox(width: 12),
+                Expanded(
+                  flex: 3,
+                  child: SizedBox(
+                    height: 50,
+                    child: ElevatedButton.icon(
+                      onPressed: () => _downloadBill(context),
+                      style: ElevatedButton.styleFrom(
+                        backgroundColor: const Color(0xFF0F766E),
+                        foregroundColor: Colors.white,
+                        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+                        elevation: 0,
+                      ),
+                      icon: const Icon(Icons.download_rounded, size: 20),
+                      label: const Text('Download Bill', style: TextStyle(fontWeight: FontWeight.w800, fontSize: 14)),
+                    ),
+                  ),
+                ),
+              ],
             ),
           ),
         ],
       ),
+    );
+  }
+
+  void _downloadBill(BuildContext context) {
+    KiranaBillPdfService.downloadBillPdf(
+      context,
+      billNumber: billNumber,
+      orderNumber: orderNumber,
+      storeName: storeName,
+      storeAddress: storeAddress,
+      customerName: customerName,
+      customerPhone: customerPhone,
+      dateStr: dateStr,
+      items: items,
+      subtotal: subtotal,
+      gstRate: gstRate,
+      taxAmount: taxAmount,
+      totalAmount: totalAmount,
+      paymentMethod: paymentMethod,
     );
   }
 

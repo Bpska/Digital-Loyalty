@@ -3,64 +3,57 @@ import { useNavigate, Link } from 'react-router-dom';
 import {
   ShoppingBag,
   Store,
-  LayoutDashboard,
+  MapPin,
+  Calendar,
+  Clock,
+  TrendingUp,
   CreditCard,
   Receipt,
   FileText,
-  Boxes,
-  Layers,
-  PlusCircle,
-  Truck,
-  Zap,
-  BarChart3,
-  TrendingUp,
-  Award,
-  Users,
-  Ticket,
-  Send,
-  Sliders,
-  DollarSign,
-  AlertTriangle,
-  ScanLine,
-  ArrowRight,
-  ChevronRight,
-  QrCode,
-  Plus,
-  MinusCircle,
-  X,
+  Printer,
+  Download,
+  Eye,
+  RefreshCw,
   CheckCircle2,
-  Wallet,
-  Tag,
-  PackagePlus,
-  IndianRupee,
-  Clock,
-  Sparkles,
-  Trash2,
-  ExternalLink,
-  Check,
+  Zap,
+  Smartphone,
+  History,
   Search,
-  Filter,
-  ToggleLeft,
-  ToggleRight,
-  PackageMinus,
-  PackageCheck,
-  FileSpreadsheet,
-  PackageX,
-  ShoppingCart,
-  Bell,
-  AlertCircle,
+  X,
+  ChevronRight,
   ArrowUpRight,
-  RefreshCw
+  AlertCircle,
+  Package,
+  Layers,
+  Sparkles,
+  BarChart3,
+  CalendarDays,
+  ChevronDown,
+  Users,
+  UserCheck,
+  UserPlus,
+  Phone,
+  Wallet,
+  AlertTriangle,
+  Truck,
+  Building2,
+  ShieldAlert,
+  Boxes,
+  ArrowDownRight
 } from 'lucide-react';
+import { jsPDF } from 'jspdf';
 import { useAuthStore } from '@/shared/store/authStore';
-import { getStoreSnapshot, LOW_STOCK_THRESHOLD } from '@/modules/dashboard/api/dashboardApi';
 import { useMockSessionStore } from '@/shared/store/mockSessionStore';
-import { kiranaInventoryService } from '../services/kiranaInventoryService';
-import { kiranaSupplierService } from '../services/kiranaSupplierService';
 import { kiranaOrderService } from '../services/kiranaOrderService';
 import { KiranaOrderReceiptModal } from '../components/KiranaOrderReceiptModal';
 
-// Default 10 Kirana Categories requested by user with example products
+// Format Indian Rupee Currency
+const formatINR = (val) => {
+  const num = Number(val) || 0;
+  return '₹' + num.toLocaleString('en-IN', { maximumFractionDigits: 2 });
+};
+
+// Default 10 Kirana Categories for category management
 export const DEFAULT_KIRANA_CATEGORIES = [
   { id: 'cat-1', name: 'Grocery & Staples', code: 'CAT-GROC', status: 'ACTIVE', exampleProducts: 'Atta, Basmati Rice, Toor Dal, Sugar, Salt', icon: '🌾' },
   { id: 'cat-2', name: 'Biscuits & Snacks', code: 'CAT-SNACK', status: 'ACTIVE', exampleProducts: 'Parle-G, Good Day, Kurkure, Lays, Rusk', icon: '🍪' },
@@ -74,2985 +67,2925 @@ export const DEFAULT_KIRANA_CATEGORIES = [
   { id: 'cat-10', name: 'Frozen Foods', code: 'CAT-FROZEN', status: 'ACTIVE', exampleProducts: 'McCain French Fries, Green Peas, Ice Cream', icon: '🧊' }
 ];
 
+// Check if a date string is from today (from 12:00 AM midnight till now)
+const isToday = (dateStr) => {
+  if (!dateStr) return false;
+  const d = new Date(dateStr);
+  const now = new Date();
+  return (
+    d.getFullYear() === now.getFullYear() &&
+    d.getMonth() === now.getMonth() &&
+    d.getDate() === now.getDate()
+  );
+};
+
+// Check if a date string is from the current calendar month
+const isThisMonth = (dateStr) => {
+  if (!dateStr) return false;
+  const d = new Date(dateStr);
+  const now = new Date();
+  return (
+    d.getFullYear() === now.getFullYear() &&
+    d.getMonth() === now.getMonth()
+  );
+};
+
 export default function KiranaDashboardPage() {
   const navigate = useNavigate();
   const { user } = useAuthStore();
   const { getActiveBranch } = useMockSessionStore();
   const activeBranch = getActiveBranch();
 
-  const businessName = user?.business?.name || 'Your Business';
-  const branchName = activeBranch?.name || 'Main Branch';
+  // Active Business ID resolution
+  const activeBusinessId =
+    user?.business?.id ||
+    user?.businessId ||
+    user?.memberships?.[0]?.businessId ||
+    user?.memberships?.[0]?.business?.id ||
+    '01a183fb-9b37-7076-8714-677ac15e9a92';
 
-  const [snap, setSnap] = useState(null);
+  // Live Clock & Date
+  const [currentDateTime, setCurrentDateTime] = useState(new Date());
+  useEffect(() => {
+    const timer = setInterval(() => setCurrentDateTime(new Date()), 1000);
+    return () => clearInterval(timer);
+  }, []);
+
+  // Live Data states from PostgreSQL DB
+  const [allOrders, setAllOrders] = useState([]);
+  const [dbCustomers, setDbCustomers] = useState([]);
+  const [dbSuppliers, setDbSuppliers] = useState([]);
+  const [dbLowStockItems, setDbLowStockItems] = useState([]);
+  const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
-  const [toastMessage, setToastMessage] = useState('');
+  const [refreshing, setRefreshing] = useState(false);
 
-  // Modals state
-  const [isAddExpenseOpen, setIsAddExpenseOpen] = useState(false);
-  const [isAddProductOpen, setIsAddProductOpen] = useState(false);
-  const [isAddCategoryOpen, setIsAddCategoryOpen] = useState(false);
+  // Modals state for Low Stock (Top Section)
+  const [isLowStockModalOpen, setIsLowStockModalOpen] = useState(false);
+  const [lowStockSearchQuery, setLowStockSearchQuery] = useState('');
 
-  // Incoming Customer Orders for Bill Creation
-  const [incomingOrders, setIncomingOrders] = useState([]);
-  const [loadingOrders, setLoadingOrders] = useState(false);
-  const [selectedOrderReceipt, setSelectedOrderReceipt] = useState(null);
-  const [creatingBillId, setCreatingBillId] = useState(null);
-  const [ordersFilter, setOrdersFilter] = useState('ALL'); // 'ALL' | 'PENDING' | 'BILLED'
+  // Modals state for Today
+  const [isTodayReportModalOpen, setIsTodayReportModalOpen] = useState(false);
+  const [todayReportSearchQuery, setTodayReportSearchQuery] = useState('');
 
-  // Category filter / search state
-  const [categoryFilter, setCategoryFilter] = useState('ALL'); // 'ALL' | 'ACTIVE' | 'INACTIVE'
-  const [categorySearch, setCategorySearch] = useState('');
+  // Modals state for Month
+  const [isMonthReportModalOpen, setIsMonthReportModalOpen] = useState(false);
+  const [monthReportSearchQuery, setMonthReportSearchQuery] = useState('');
+  const [monthReportTab, setMonthReportTab] = useState('DAYS'); // 'DAYS' | 'BILLS'
+  const [expandedDayKey, setExpandedDayKey] = useState(null);
 
-  // Category Form State (Exact 3 Fields: 1- Category Name, 2- Category Code, 3- Status Active/Inactive)
-  const [categoryForm, setCategoryForm] = useState({
-    name: '',
-    code: '',
-    status: 'ACTIVE',
-    exampleProducts: ''
-  });
+  // Modals state for Customers
+  const [isCustomerModalOpen, setIsCustomerModalOpen] = useState(false);
+  const [customerSearchQuery, setCustomerSearchQuery] = useState('');
+  const [selectedCustomerForHistory, setSelectedCustomerForHistory] = useState(null);
 
-  // Categories list with persistence
-  const [categories, setCategories] = useState(() => {
+  // Modals state for Suppliers
+  const [isSupplierModalOpen, setIsSupplierModalOpen] = useState(false);
+  const [supplierSearchQuery, setSupplierSearchQuery] = useState('');
+
+  // Single Bill Receipt Modal
+  const [selectedBillForReceipt, setSelectedBillForReceipt] = useState(null);
+
+  // Fetch all orders, customers, suppliers & low stock from PostgreSQL DB
+  const fetchData = async (showSpinner = false) => {
+    if (showSpinner) setRefreshing(true);
     try {
-      const saved = localStorage.getItem('kirana_categories');
-      if (saved) return JSON.parse(saved);
-    } catch {}
-    return DEFAULT_KIRANA_CATEGORIES;
-  });
-
-  // New Expense form state
-  const [expenseForm, setExpenseForm] = useState({
-    title: '',
-    category: 'Utilities',
-    amount: '',
-    mode: 'Cash',
-    notes: ''
-  });
-
-  // New Product form state
-  const [productForm, setProductForm] = useState({
-    name: '',
-    code: '',
-    category: 'Grocery & Staples',
-    price: '',
-    mrp: '',
-    stock: '',
-    unit: 'PKT'
-  });
-
-  // Daily Expenses list with persistence
-  const [expenses, setExpenses] = useState(() => {
-    try {
-      const saved = localStorage.getItem('kirana_daily_expenses');
-      if (saved) {
-        const parsed = JSON.parse(saved);
-        if (Array.isArray(parsed)) {
-          return parsed.filter(e => !['exp-1', 'exp-2', 'exp-3', 'exp-4'].includes(e.id));
-        }
-      }
-    } catch {}
-    return [];
-  });
-
-  // Custom added products with persistence
-  const [customProducts, setCustomProducts] = useState(() => {
-    try {
-      const saved = localStorage.getItem('kirana_custom_products');
-      if (saved) return JSON.parse(saved);
-    } catch {}
-    return [];
-  });
-
-  // Low Stock Alerts & Reorder Cart State (Centralized Kirana Inventory)
-  const [lowStockAlerts, setLowStockAlerts] = useState(() => kiranaInventoryService.getLowStockAlerts());
-  const [lowStockSummary, setLowStockSummary] = useState(() => kiranaInventoryService.getLowStockSummary());
-  const [lowStockCategoryFilter, setLowStockCategoryFilter] = useState('ALL'); // 'ALL' | 'CRITICAL' | 'LOW' | specific category name
-  const [lowStockSearch, setLowStockSearch] = useState('');
-  const [addedReorderIds, setAddedReorderIds] = useState(() => {
-    try {
-      const list = kiranaInventoryService.getReorderList();
-      return new Set(list.map((r) => r.productId));
-    } catch {
-      return new Set();
-    }
-  });
-
-  // Supplier Management State (Centralized Kirana Supplier Service)
-  const [supplierSummary, setSupplierSummary] = useState(() => kiranaSupplierService.getSupplierSummary());
-  const [dashboardSuppliers, setDashboardSuppliers] = useState(() => kiranaSupplierService.getSuppliersWithFinancials());
-
-  // Category Icon helper
-  const getCategoryIcon = (catName) => {
-    const match = DEFAULT_KIRANA_CATEGORIES.find((c) => c.name.toLowerCase() === (catName || '').toLowerCase());
-    return match?.icon || '📦';
-  };
-
-  // Sync low stock alerts and suppliers across tabs and events
-  useEffect(() => {
-    const refreshAlerts = () => {
-      const alerts = kiranaInventoryService.getLowStockAlerts();
-      const summary = kiranaInventoryService.getLowStockSummary();
-      setLowStockAlerts(alerts);
-      setLowStockSummary(summary);
-      try {
-        const reorderList = kiranaInventoryService.getReorderList();
-        setAddedReorderIds(new Set(reorderList.map((r) => r.productId)));
-      } catch {}
-    };
-
-    const refreshSuppliers = () => {
-      setSupplierSummary(kiranaSupplierService.getSupplierSummary());
-      setDashboardSuppliers(kiranaSupplierService.getSuppliersWithFinancials());
-    };
-
-    refreshAlerts();
-    refreshSuppliers();
-
-    window.addEventListener('storage', refreshAlerts);
-    window.addEventListener('storage', refreshSuppliers);
-    window.addEventListener('kirana_inventory_changed', refreshAlerts);
-    window.addEventListener('kirana_stock_out_added', refreshAlerts);
-    window.addEventListener('kirana_stock_updated', refreshAlerts);
-    window.addEventListener('kirana_reorder_changed', refreshAlerts);
-    window.addEventListener('kirana_suppliers_changed', refreshSuppliers);
-    window.addEventListener('kirana_purchases_changed', refreshSuppliers);
-    window.addEventListener('kirana_supplier_payments_changed', refreshSuppliers);
-
-    return () => {
-      window.removeEventListener('storage', refreshAlerts);
-      window.removeEventListener('storage', refreshSuppliers);
-      window.removeEventListener('kirana_inventory_changed', refreshAlerts);
-      window.removeEventListener('kirana_stock_out_added', refreshAlerts);
-      window.removeEventListener('kirana_stock_updated', refreshAlerts);
-      window.removeEventListener('kirana_reorder_changed', refreshAlerts);
-      window.removeEventListener('kirana_suppliers_changed', refreshSuppliers);
-      window.removeEventListener('kirana_purchases_changed', refreshSuppliers);
-      window.removeEventListener('kirana_supplier_payments_changed', refreshSuppliers);
-    };
-  }, []);
-
-  // Quick 1-Click Add to Reorder Cart helper
-  const handleQuickAddReorder = (item) => {
-    const qty = item.suggestedReorderQty || Math.max(10, (item.minStock || 10) * 2);
-    kiranaInventoryService.addToReorderList({
-      productId: item.id,
-      quantity: qty,
-      purchasePrice: item.purchasePrice || 0,
-      preferredSupplier: item.preferredSupplier || 'Local Mandi / FMCG Distributor'
-    });
-    setAddedReorderIds((prev) => new Set(prev).add(item.id));
-    showToast(`Added "${item.name}" (+${qty} ${item.unit || 'units'}) to Reorder Cart!`);
-
-    window.dispatchEvent(new Event('kirana_reorder_changed'));
-    window.dispatchEvent(new Event('kirana_inventory_changed'));
-    window.dispatchEvent(new Event('storage'));
-
-    setLowStockAlerts(kiranaInventoryService.getLowStockAlerts());
-    setLowStockSummary(kiranaInventoryService.getLowStockSummary());
-  };
-
-  // Depleted Items (Out of Stock + Low Stock)
-  const criticalAndLowAlerts = useMemo(() => {
-    return lowStockAlerts.filter(
-      (a) => a.alertStatus === 'OUT_OF_STOCK' || a.alertStatus === 'LOW_STOCK'
-    );
-  }, [lowStockAlerts]);
-
-  // Unique categories of depleted items with counts
-  const depletedCategories = useMemo(() => {
-    const map = {};
-    criticalAndLowAlerts.forEach((item) => {
-      const cat = item.category || 'Other';
-      map[cat] = (map[cat] || 0) + 1;
-    });
-    return Object.entries(map).map(([name, count]) => ({
-      name,
-      count,
-      icon: getCategoryIcon(name)
-    }));
-  }, [criticalAndLowAlerts]);
-
-  // Filtered alert items for dashboard display
-  const displayedAlertItems = useMemo(() => {
-    return criticalAndLowAlerts.filter((item) => {
-      // Filter by Severity or Category
-      if (lowStockCategoryFilter === 'CRITICAL' && item.alertStatus !== 'OUT_OF_STOCK') return false;
-      if (lowStockCategoryFilter === 'LOW' && item.alertStatus !== 'LOW_STOCK') return false;
-      if (
-        lowStockCategoryFilter !== 'ALL' &&
-        lowStockCategoryFilter !== 'CRITICAL' &&
-        lowStockCategoryFilter !== 'LOW' &&
-        item.category !== lowStockCategoryFilter
-      ) {
-        return false;
-      }
-
-      // Filter by Search Query
-      if (lowStockSearch.trim()) {
-        const q = lowStockSearch.toLowerCase().trim();
-        const matchesName = (item.name || '').toLowerCase().includes(q);
-        const matchesBrand = (item.brand || '').toLowerCase().includes(q);
-        const matchesSku = (item.sku || '').toLowerCase().includes(q);
-        const matchesBarcode = (item.barcode || '').toLowerCase().includes(q);
-        const matchesCategory = (item.category || '').toLowerCase().includes(q);
-        if (!matchesName && !matchesBrand && !matchesSku && !matchesBarcode && !matchesCategory) {
-          return false;
-        }
-      }
-
-      return true;
-    });
-  }, [criticalAndLowAlerts, lowStockCategoryFilter, lowStockSearch]);
-
-  // Show Toast helper
-  const showToast = (msg) => {
-    setToastMessage(msg);
-    setTimeout(() => setToastMessage(''), 3500);
-  };
-
-  // Fetch incoming Kirana orders from mobile app
-  const fetchIncomingOrders = async () => {
-    try {
-      setLoadingOrders(true);
-      const bizId = user?.business?.id;
-      const orders = await kiranaOrderService.getOrders(bizId);
-      if (Array.isArray(orders)) {
-        setIncomingOrders(orders);
-      }
+      setError('');
+      const [ordersRes, customersRes, suppliersRes, lowStockRes] = await Promise.all([
+        kiranaOrderService.getOrders(activeBusinessId),
+        kiranaOrderService.getCustomers(activeBusinessId),
+        kiranaOrderService.getSuppliers(activeBusinessId),
+        kiranaOrderService.getLowStockItems(activeBusinessId)
+      ]);
+      setAllOrders(Array.isArray(ordersRes) ? ordersRes : []);
+      setDbCustomers(Array.isArray(customersRes) ? customersRes : []);
+      setDbSuppliers(Array.isArray(suppliersRes) ? suppliersRes : []);
+      setDbLowStockItems(Array.isArray(lowStockRes) ? lowStockRes : []);
     } catch (err) {
-      console.warn('Failed to fetch incoming kirana orders:', err);
+      console.warn('Failed to fetch kirana data:', err);
+      setError('Could not connect to store database. Please check your network.');
     } finally {
-      setLoadingOrders(false);
+      setLoading(false);
+      if (showSpinner) setRefreshing(false);
     }
   };
 
   useEffect(() => {
-    fetchIncomingOrders();
+    fetchData();
+    // Auto-poll every 6 seconds to keep live transactions, stock & suppliers synced
     const interval = setInterval(() => {
-      fetchIncomingOrders();
-    }, 4500);
+      fetchData(false);
+    }, 6000);
     return () => clearInterval(interval);
-  }, [user?.business?.id]);
+  }, [activeBusinessId]);
 
-  const handleCreateBill = async (order) => {
-    try {
-      setCreatingBillId(order.id);
-      const res = await kiranaOrderService.createBill(order.id, user?.business?.id);
-      const billNo = res.billNumber || `INV-KIR-2001`;
-      showToast(`✅ Bill #${billNo} created! Customer ${order.customerName} notified.`);
-      await fetchIncomingOrders();
-      setSelectedOrderReceipt(res.order || { ...order, billNumber: billNo, status: 'BILLED' });
-    } catch (err) {
-      console.error('Failed to create kirana bill:', err);
-      showToast('❌ Failed to create bill. Please try again.');
-    } finally {
-      setCreatingBillId(null);
+  // Dynamic Store Name & Address resolution
+  const storeName = useMemo(() => {
+    return (
+      user?.business?.name ||
+      allOrders[0]?.businessName ||
+      'Shree Ganesh Kirana & Supermarket'
+    );
+  }, [user, allOrders]);
+
+  const storeAddress = useMemo(() => {
+    if (user?.business?.address) return user.business.address;
+    if (activeBranch?.addressLine1) {
+      return [activeBranch.addressLine1, activeBranch.city, activeBranch.state, activeBranch.postalCode]
+        .filter(Boolean)
+        .join(', ');
     }
-  };
+    if (allOrders[0]?.customerAddress && allOrders[0].customerAddress !== 'Store Counter') {
+      return allOrders[0].customerAddress;
+    }
+    return 'Shop 12, Main Market Road, Saheed Nagar, Bhubaneswar, Odisha 751007';
+  }, [user, activeBranch, allOrders]);
 
-  const pendingOrders = useMemo(() => {
-    return incomingOrders.filter((o) => (o.status || '').toUpperCase() === 'PENDING');
-  }, [incomingOrders]);
+  // Billing Quick Actions Counts
+  const pendingMobileOrdersCount = useMemo(() => {
+    return allOrders.filter(
+      (o) => o.status === 'PENDING' || (!o.billNumber && o.status !== 'CANCELLED')
+    ).length;
+  }, [allOrders]);
 
-  // Keyboard shortcut F2 -> New Bill (Fast POS Terminal)
-  useEffect(() => {
-    const handleKeyDown = (e) => {
-      if (e.key === 'F2') {
-        e.preventDefault();
-        navigate('/pos/terminal');
+  const totalConfirmedBillsCount = useMemo(() => {
+    return allOrders.filter(
+      (o) => o.status === 'BILLED' || o.status === 'COMPLETED' || Boolean(o.billNumber)
+    ).length;
+  }, [allOrders]);
+
+  // ──────────────────────────────────────────────
+  // 0. LOW STOCK ITEMS DATA (TOP SECTION)
+  // ──────────────────────────────────────────────
+  const lowStockItems = useMemo(() => {
+    return dbLowStockItems;
+  }, [dbLowStockItems]);
+
+  const outOfStockCount = useMemo(() => {
+    return lowStockItems.filter((it) => it.stock <= 0).length;
+  }, [lowStockItems]);
+
+  const criticalLowStockCount = useMemo(() => {
+    return lowStockItems.filter((it) => it.stock > 0 && it.stock <= 3).length;
+  }, [lowStockItems]);
+
+  const totalReorderUnitsNeeded = useMemo(() => {
+    return lowStockItems.reduce((acc, it) => acc + (Number(it.reorderQty) || 10), 0);
+  }, [lowStockItems]);
+
+  const estReorderCost = useMemo(() => {
+    return lowStockItems.reduce((acc, it) => acc + (Number(it.reorderQty || 10) * Number(it.mrp || 100)), 0);
+  }, [lowStockItems]);
+
+  const filteredLowStockItems = useMemo(() => {
+    if (!lowStockSearchQuery.trim()) return lowStockItems;
+    const q = lowStockSearchQuery.toLowerCase().trim();
+    return lowStockItems.filter((it) => {
+      const name = (it.name || '').toLowerCase();
+      const brand = (it.brand || '').toLowerCase();
+      const cat = (it.category || '').toLowerCase();
+      return name.includes(q) || brand.includes(q) || cat.includes(q);
+    });
+  }, [lowStockItems, lowStockSearchQuery]);
+
+  // ──────────────────────────────────────────────
+  // 1. TODAY'S SALES DATA
+  // ──────────────────────────────────────────────
+  const todaysBills = useMemo(() => {
+    return allOrders.filter((order) => {
+      const isConfirmed = order.status === 'BILLED' || order.status === 'COMPLETED' || Boolean(order.billNumber);
+      const billDate = order.billedAt || order.createdAt;
+      return isConfirmed && isToday(billDate);
+    });
+  }, [allOrders]);
+
+  const todaysSalesTotal = useMemo(() => {
+    return todaysBills.reduce((acc, bill) => acc + (Number(bill.totalAmount) || 0), 0);
+  }, [todaysBills]);
+
+  const todaysItemsSold = useMemo(() => {
+    return todaysBills.reduce((acc, bill) => {
+      if (bill.totalItems) return acc + Number(bill.totalItems);
+      if (Array.isArray(bill.items)) {
+        return acc + bill.items.reduce((s, it) => s + (Number(it.quantity || it.qty) || 1), 0);
       }
-    };
-    window.addEventListener('keydown', handleKeyDown);
-    return () => window.removeEventListener('keydown', handleKeyDown);
-  }, [navigate]);
+      return acc + 1;
+    }, 0);
+  }, [todaysBills]);
 
-  useEffect(() => {
-    let alive = true;
-    getStoreSnapshot()
-      .then((data) => {
-        if (!alive) return;
-        setSnap(data);
-        if (data?.items && Array.isArray(data.items)) {
-          kiranaInventoryService.syncBackendItems(data.items);
-        }
+  const todaysTaxCollected = useMemo(() => {
+    return todaysBills.reduce((acc, bill) => acc + (Number(bill.taxAmount) || 0), 0);
+  }, [todaysBills]);
+
+  const avgTodayBillValue = useMemo(() => {
+    if (todaysBills.length === 0) return 0;
+    return todaysSalesTotal / todaysBills.length;
+  }, [todaysBills, todaysSalesTotal]);
+
+  const todaysPaymentBreakdown = useMemo(() => {
+    const cash = todaysBills
+      .filter((b) => (b.paymentMethod || '').toUpperCase() === 'CASH')
+      .reduce((acc, b) => acc + (Number(b.totalAmount) || 0), 0);
+    const upi = todaysBills
+      .filter((b) => {
+        const pm = (b.paymentMethod || '').toUpperCase();
+        return pm === 'UPI' || pm === 'ONLINE';
       })
-      .catch((err) => alive && setError(err?.message || 'Failed to load store data'));
-    return () => {
-      alive = false;
-    };
-  }, []);
+      .reduce((acc, b) => acc + (Number(b.totalAmount) || 0), 0);
+    const card = todaysBills
+      .filter((b) => (b.paymentMethod || '').toUpperCase() === 'CARD')
+      .reduce((acc, b) => acc + (Number(b.totalAmount) || 0), 0);
+    return { cash, upi, card };
+  }, [todaysBills]);
 
-  // Compute Today's Total Expenses
-  const totalExpenses = useMemo(() => {
-    return expenses.reduce((sum, item) => sum + (Number(item.amount) || 0), 0);
-  }, [expenses]);
-
-  // Active / Inactive categories counts
-  const activeCategoriesCount = useMemo(() => categories.filter(c => c.status === 'ACTIVE').length, [categories]);
-  const inactiveCategoriesCount = useMemo(() => categories.filter(c => c.status === 'INACTIVE').length, [categories]);
-
-  // ── Handle Add Category (1- Category Name, 2- Category Code, 3- Status) ──
-  const handleSaveCategory = (e) => {
-    e.preventDefault();
-    if (!categoryForm.name.trim()) {
-      alert('Please enter Category Name.');
-      return;
-    }
-
-    const code = categoryForm.code.trim() || `CAT-${categoryForm.name.slice(0, 4).toUpperCase().replace(/[^A-Z]/g, '')}`;
-    const newCat = {
-      id: `cat-${Date.now()}`,
-      name: categoryForm.name.trim(),
-      code: code.toUpperCase(),
-      status: categoryForm.status || 'ACTIVE',
-      exampleProducts: categoryForm.exampleProducts.trim() || 'Assorted products',
-      icon: '📦'
-    };
-
-    const updated = [newCat, ...categories];
-    setCategories(updated);
-    try {
-      localStorage.setItem('kirana_categories', JSON.stringify(updated));
-    } catch {}
-
-    window.dispatchEvent(new Event('kirana_categories_changed'));
-    window.dispatchEvent(new Event('storage'));
-
-    showToast(`Category "${newCat.name}" (${newCat.code}) added with status ${newCat.status === 'ACTIVE' ? 'Active' : 'Inactive'}!`);
-    setCategoryForm({ name: '', code: '', status: 'ACTIVE', exampleProducts: '' });
-    setIsAddCategoryOpen(false);
-  };
-
-  // Toggle Category Status (Active <-> Inactive)
-  const handleToggleCategoryStatus = (id) => {
-    const updated = categories.map((c) => {
-      if (c.id !== id) return c;
-      const next = c.status === 'ACTIVE' ? 'INACTIVE' : 'ACTIVE';
-      showToast(`Category "${c.name}" status updated to ${next === 'ACTIVE' ? 'Active' : 'Inactive'}.`);
-      return { ...c, status: next };
+  const filteredTodayBills = useMemo(() => {
+    if (!todayReportSearchQuery.trim()) return todaysBills;
+    const q = todayReportSearchQuery.toLowerCase().trim();
+    return todaysBills.filter((b) => {
+      const billNo = (b.billNumber || '').toLowerCase();
+      const orderNo = (b.orderNumber || '').toLowerCase();
+      const cName = (b.customerName || '').toLowerCase();
+      const cPhone = (b.customerPhone || '').toLowerCase();
+      return billNo.includes(q) || orderNo.includes(q) || cName.includes(q) || cPhone.includes(q);
     });
-    setCategories(updated);
-    try {
-      localStorage.setItem('kirana_categories', JSON.stringify(updated));
-    } catch {}
-    window.dispatchEvent(new Event('kirana_categories_changed'));
-    window.dispatchEvent(new Event('storage'));
-  };
+  }, [todaysBills, todayReportSearchQuery]);
 
-  // Delete Category
-  const handleDeleteCategory = (id) => {
-    const target = categories.find((c) => c.id === id);
-    if (!window.confirm(`Are you sure you want to delete category "${target?.name}"?`)) return;
-    const updated = categories.filter((c) => c.id !== id);
-    setCategories(updated);
-    try {
-      localStorage.setItem('kirana_categories', JSON.stringify(updated));
-    } catch {}
-    window.dispatchEvent(new Event('kirana_categories_changed'));
-    window.dispatchEvent(new Event('storage'));
-    showToast(`Category "${target?.name}" deleted.`);
-  };
+  // ──────────────────────────────────────────────
+  // 2. TOTAL MONTH'S SALES DATA
+  // ──────────────────────────────────────────────
+  const currentMonthName = useMemo(() => {
+    return currentDateTime.toLocaleDateString('en-IN', { month: 'long', year: 'numeric' });
+  }, [currentDateTime]);
 
-  // Auto-generate Category Code helper
-  const handleGenerateCategoryCode = () => {
-    if (!categoryForm.name.trim()) {
-      setCategoryForm(prev => ({ ...prev, code: `CAT-${Math.floor(100 + Math.random() * 900)}` }));
-      return;
-    }
-    const slug = categoryForm.name
-      .toUpperCase()
-      .replace(/[^A-Z0-9]/g, '')
-      .slice(0, 5);
-    setCategoryForm(prev => ({ ...prev, code: `CAT-${slug}` }));
-  };
-
-  // Handle Add Expense
-  const handleSaveExpense = (e) => {
-    e.preventDefault();
-    if (!expenseForm.title || !expenseForm.amount) {
-      alert('Please enter an expense title and amount.');
-      return;
-    }
-
-    const now = new Date();
-    const timeStr = now.toLocaleTimeString('en-IN', { hour: '2-digit', minute: '2-digit' });
-
-    const newExp = {
-      id: `exp-${Date.now()}`,
-      title: expenseForm.title.trim(),
-      category: expenseForm.category,
-      amount: Number(expenseForm.amount),
-      mode: expenseForm.mode,
-      notes: expenseForm.notes.trim(),
-      time: timeStr
-    };
-
-    const updated = [newExp, ...expenses];
-    setExpenses(updated);
-    try {
-      localStorage.setItem('kirana_daily_expenses', JSON.stringify(updated));
-    } catch {}
-
-    showToast(`Recorded expense of ₹${newExp.amount.toLocaleString('en-IN')} for "${newExp.title}"!`);
-    setExpenseForm({ title: '', category: 'Utilities', amount: '', mode: 'Cash', notes: '' });
-    setIsAddExpenseOpen(false);
-  };
-
-  // Delete Expense
-  const handleDeleteExpense = (id) => {
-    const updated = expenses.filter(e => e.id !== id);
-    setExpenses(updated);
-    try {
-      localStorage.setItem('kirana_daily_expenses', JSON.stringify(updated));
-    } catch {}
-    showToast('Expense item removed.');
-  };
-
-  // Handle Quick Add Product
-  const handleSaveProduct = (e) => {
-    e.preventDefault();
-    if (!productForm.name || !productForm.price) {
-      alert('Please enter product name and selling price.');
-      return;
-    }
-
-    const code = productForm.code.trim() || `890${Math.floor(1000000000 + Math.random() * 9000000000)}`;
-    const newProd = {
-      id: `prod-${Date.now()}`,
-      name: productForm.name.trim(),
-      code,
-      category: productForm.category,
-      price: Number(productForm.price),
-      mrp: Number(productForm.mrp || productForm.price),
-      stock: Number(productForm.stock || 20),
-      unit: productForm.unit
-    };
-
-    const updated = [newProd, ...customProducts];
-    setCustomProducts(updated);
-    try {
-      localStorage.setItem('kirana_custom_products', JSON.stringify(updated));
-    } catch {}
-
-    showToast(`Product "${newProd.name}" added to inventory with barcode ${newProd.code}!`);
-    setProductForm({ name: '', code: '', category: 'Grocery & Staples', price: '', mrp: '', stock: '', unit: 'PKT' });
-    setIsAddProductOpen(false);
-  };
-
-  // Auto-generate barcode helper
-  const generateBarcode = () => {
-    const randomCode = `890${Math.floor(1000000000 + Math.random() * 9000000000)}`;
-    setProductForm(prev => ({ ...prev, code: randomCode }));
-  };
-
-  // Zero mock/dummy data fallback
-  const DEFAULT_FMCG_ITEMS = [];
-  const DEFAULT_KHATA_LIST = [];
-
-  // ── Core Kirana Operational Metrics ──
-  const stats = {
-    todaySales: Number(snap?.todayTotal || 0),
-    todayExpenses: totalExpenses,
-    cashReceived: Number(snap?.cash || 0),
-    upiAmount: Number(snap?.upi || 0),
-    customerUdhaar: Number(snap?.creditDue || 0),
-    lowStockCount: lowStockSummary.productsNeedingReorder || criticalAndLowAlerts.length,
-    outOfStockCount: lowStockSummary.totalOutOfStock || 0,
-    lowStockOnlyCount: lowStockSummary.totalLowStock || 0,
-    reorderCost: lowStockSummary.totalEstimatedReorderCost || 0,
-    billCount: Number(snap?.billCount || 0),
-    totalProducts: Number(snap?.itemCount ?? kiranaInventoryService.getProducts().length) + customProducts.length,
-    khataCustomersCount: Number(snap?.creditCustomerCount || 0),
-    inventoryValue: Number(snap?.inventoryValue || 0),
-    loyaltyPointsIssued: Number(snap?.pointsIssued || 0),
-    loyaltyMembers: Number(snap?.walletCount || 0),
-    categoriesCount: categories.length,
-    activeCategoriesCount,
-    suppliers: supplierSummary.totalSuppliers,
-    activeSuppliers: supplierSummary.activeSuppliers,
-    supplierDue: supplierSummary.totalOutstandingBalance,
-    supplierPurchases: supplierSummary.totalPurchaseValue,
-    openPos: Number(snap?.openPoCount || 0),
-    grns: Number(snap?.grnCount || 0)
-  };
-
-  const cashPct = stats.todaySales > 0 ? Math.round((stats.cashReceived / stats.todaySales) * 100) : 0;
-  const digitalPct = stats.todaySales > 0 ? Math.round(((stats.upiAmount + (snap?.card || 0)) / stats.todaySales) * 100) : 0;
-
-  // Catalogue items for quick billing
-  const quickItems = [
-    ...customProducts,
-    ...((snap?.items && snap.items.length > 0)
-      ? snap.items.slice(0, 8).map((it) => {
-          const variant = it.variants?.[0];
-          const stock = (variant?.balances || []).reduce((sum, bal) => sum + Number(bal.onHand || 0), 20);
-          return {
-            id: it.id,
-            code: variant?.barcode || variant?.sku || it.sku || it.barcode || ('SKU-' + String(it.id).slice(0, 8)),
-            name: it.name,
-            category: it.category?.name || 'Grocery & Staples',
-            price: Number(variant?.prices?.[0]?.price ?? it.mrp ?? 0),
-            mrp: Number(it.mrp || 0),
-            stock,
-            unit: it.baseUnit?.code || 'PCS'
-          };
-        })
-      : (kiranaInventoryService.getProducts() || []).slice(0, 8).map((p) => ({
-          id: p.id,
-          code: p.barcode || p.sku || '-',
-          name: p.name,
-          category: p.category || 'Grocery & Staples',
-          price: Number(p.sellingPrice || p.price || p.mrp || 0),
-          mrp: Number(p.mrp || 0),
-          stock: Number(p.stock || 0),
-          unit: p.unitType || p.unit || 'PCS'
-        })))
-  ];
-
-  // Credit (khata) invoices with an outstanding balance
-  const khataList = (snap?.creditDocs && snap.creditDocs.length > 0)
-    ? snap.creditDocs.slice(0, 4)
-    : [];
-
-  // Filtered categories for directory
-  const filteredCategories = useMemo(() => {
-    return categories.filter((cat) => {
-      const matchStatus =
-        categoryFilter === 'ALL'
-          ? true
-          : categoryFilter === 'ACTIVE'
-          ? cat.status === 'ACTIVE'
-          : cat.status === 'INACTIVE';
-      const q = categorySearch.toLowerCase().trim();
-      const matchSearch =
-        !q ||
-        cat.name.toLowerCase().includes(q) ||
-        cat.code.toLowerCase().includes(q) ||
-        (cat.exampleProducts && cat.exampleProducts.toLowerCase().includes(q));
-      return matchStatus && matchSearch;
+  const monthsBills = useMemo(() => {
+    return allOrders.filter((order) => {
+      const isConfirmed = order.status === 'BILLED' || order.status === 'COMPLETED' || Boolean(order.billNumber);
+      const billDate = order.billedAt || order.createdAt;
+      return isConfirmed && isThisMonth(billDate);
     });
-  }, [categories, categoryFilter, categorySearch]);
+  }, [allOrders]);
 
-  // ── 6 Main Sections of Kirana Business Panel ──
-  const KIRANA_SECTIONS = [
-    {
-      number: '1',
-      id: 'kirana-dashboard',
-      title: '1. Dashboard',
-      subtitle: 'Kirana Command Center & Daily Counter Pulse',
-      icon: LayoutDashboard,
-      color: 'blue',
-      badge: 'Live Operations',
-      description:
-        'Live summary of today’s grocery sales, daily store expenses, cash collections, customer udhaar credit ledger, and low-stock inventory alerts with 1-click quick actions.',
-      primaryAction: {
-        label: 'New Bill (F2)',
-        path: '/pos/terminal',
-        icon: ScanLine,
-        primary: true
-      },
-      dashboardMetrics: [
-        { label: "Today's Total Sales", value: `₹${stats.todaySales.toLocaleString('en-IN')}`, highlight: 'emerald', subtext: `${stats.billCount} Bills Settled` },
-        { label: "Today's Total Expenses", value: `₹${stats.todayExpenses.toLocaleString('en-IN')}`, highlight: 'rose', subtext: `${expenses.length} Records` },
-        { label: "Cash Received", value: `₹${stats.cashReceived.toLocaleString('en-IN')}`, highlight: 'blue', subtext: `${cashPct}% of Gross Sales` },
-        { label: "Total Customer Udhaar", value: `₹${stats.customerUdhaar.toLocaleString('en-IN')}`, highlight: 'amber', subtext: `${stats.khataCustomersCount} Active Khatas` },
-        { label: "Low Stock Items", value: `${stats.lowStockCount} Items`, highlight: 'rose', subtext: 'Restock Required' }
-      ],
-      quickActionsList: [
-        { label: 'New Bill', shortcut: 'F2', icon: ScanLine, action: () => navigate('/pos/terminal'), bg: 'bg-blue-600 hover:bg-blue-700 text-white' },
-        { label: 'Add Product', icon: PlusCircle, action: () => setIsAddProductOpen(true), bg: 'bg-emerald-600 hover:bg-emerald-700 text-white' },
-        { label: 'Add Expense', icon: MinusCircle, action: () => setIsAddExpenseOpen(true), bg: 'bg-rose-600 hover:bg-rose-700 text-white' }
-      ],
-      subsections: [
-        { label: 'Kirana Store Overview', path: '/kirana/dashboard', icon: LayoutDashboard },
-        { label: 'Fast Barcode Terminal (F2)', path: '/pos/terminal', icon: ScanLine },
-        { label: 'Low Stock Restock Monitor', path: '/kirana/low-stock', icon: AlertTriangle },
-        { label: 'Daily Expense Ledger', path: '/settings/audit', icon: FileText }
-      ],
-      kpis: [
-        { label: "Today's Total Sales", value: `₹${stats.todaySales.toLocaleString('en-IN')}`, highlight: 'emerald' },
-        { label: "Today's Total Expenses", value: `₹${stats.todayExpenses.toLocaleString('en-IN')}`, highlight: 'rose' },
-        { label: 'Cash Received', value: `₹${stats.cashReceived.toLocaleString('en-IN')}`, highlight: 'blue' },
-        { label: 'Total Customer Udhaar', value: `₹${stats.customerUdhaar.toLocaleString('en-IN')}`, highlight: 'amber' },
-        { label: 'Low Stock Items', value: `${stats.lowStockCount} Items`, highlight: 'rose' }
-      ]
-    },
-    {
-      number: '2',
-      id: 'kirana-billing',
-      title: '2. Billing',
-      subtitle: 'Instant Billing & Counter Checkout',
-      icon: CreditCard,
-      color: 'emerald',
-      badge: 'Instant Bill',
-      description:
-        'Fast counter checkout, manual item selection with instant search, custom GST rate application, customer phone linking, and instant invoice print & download.',
-      primaryAction: {
-        label: 'Create Instant Bill',
-        path: '/kirana/instant-bill',
-        icon: Zap,
-        primary: true
-      },
-      subsections: [
-        { label: 'Instant Bill', path: '/kirana/instant-bill', icon: Zap }
-      ],
-      kpis: [
-        { label: 'Bills Today', value: stats.billCount },
-        { label: 'Average Bill Value', value: `₹${Math.round(stats.todaySales / (stats.billCount || 1))}` },
-        { label: 'Cash Share', value: `${cashPct}%`, highlight: 'emerald' },
-        { label: 'UPI / Card Share', value: `${digitalPct}%`, highlight: 'blue' }
-      ]
-    },
-    {
-      number: '3',
-      id: 'kirana-products',
-      title: '3. Product & Stocks',
-      subtitle: 'Category Classification & FMCG Departments',
-      icon: Boxes,
-      color: 'amber',
-      badge: `${activeCategoriesCount} Active Categories`,
-      description:
-        'Departmental grocery classifications: category codes, active and inactive shelf statuses, and staple groupings.',
-      primaryAction: {
-        label: '+ Add Category',
-        action: () => setIsAddCategoryOpen(true),
-        path: '/kirana/categories',
-        icon: PlusCircle,
-        primary: true
-      },
-      // 6 Subsections: 1. Category | 2. Add Item | 3. All Products | 4. Stock Out | 5. Available Stock | 6. Low Stock Alerts
-      subsections: [
-        { label: 'Category', path: '/kirana/categories', icon: Layers, isCategorySubsection: true },
-        { label: 'Add Item', path: '/kirana/items/new', icon: PackagePlus, isAddItemSubsection: true },
-        { label: 'All Products', path: '/kirana/products', icon: Boxes, isAllProductsSubsection: true },
-        { label: 'Stock Out', path: '/kirana/stock-out', icon: PackageMinus, isStockOutSubsection: true },
-        { label: 'Available Stock', path: '/kirana/available-stock', icon: PackageCheck, isAvailableStockSubsection: true },
-        { label: 'Low Stock Alerts', path: '/kirana/low-stock', icon: AlertTriangle, isLowStockSubsection: true }
-      ],
-      kpis: [
-        { label: 'Total Categories', value: `${categories.length} Categories` },
-        { label: 'Active Categories', value: `${activeCategoriesCount} Active`, highlight: 'emerald' },
-        { label: 'Inactive Categories', value: `${inactiveCategoriesCount} Inactive`, highlight: 'rose' },
-        { label: 'Total Products', value: `${stats.totalProducts} Items` }
-      ]
-    },
-    {
-      number: '4',
-      id: 'kirana-suppliers',
-      title: '4. Suppliers',
-      subtitle: 'FMCG Distributors, Mandi Wholesalers, POs & Supplier Ledgers',
-      icon: Truck,
-      color: 'indigo',
-      badge: `${stats.suppliers} Registered Vendors`,
-      description:
-        'Manage local grain traders, HUL/ITC distributors, Metro wholesale accounts, purchase orders, invoices, and supplier payment ledgers.',
-      primaryAction: {
-        label: 'All Suppliers',
-        path: '/kirana/suppliers',
-        icon: Truck,
-        primary: true
-      },
-      // Subsections: 1. All Suppliers, 2. Add New Supplier, 3. Purchase Records
-      subsections: [
-        { label: 'All Suppliers', path: '/kirana/suppliers', icon: Truck, isAllSuppliersSubsection: true },
-        { label: 'Add New Supplier', path: '/kirana/suppliers/new', icon: PlusCircle, isAddSupplierSubsection: true },
-        { label: 'Purchase Records', path: '/kirana/purchases', icon: FileSpreadsheet, isPurchaseRecordsSubsection: true }
-      ],
-      kpis: [
-        { label: 'Total Suppliers', value: `${stats.suppliers} Vendors` },
-        { label: 'Active Suppliers', value: `${stats.activeSuppliers} Active`, highlight: 'emerald' },
-        { label: 'Total Purchases', value: `₹${(stats.supplierPurchases || 0).toLocaleString('en-IN')}`, highlight: 'blue' },
-        { label: 'Outstanding Due', value: `₹${(stats.supplierDue || 0).toLocaleString('en-IN')}`, highlight: 'rose' }
-      ]
-    },
-    {
-      number: '5',
-      id: 'kirana-loyalty',
-      title: '5. Loyalty',
-      subtitle: 'Customer Khata (Udhar Book), Loyalty Points & WhatsApp Offers',
-      icon: Award,
-      color: 'purple',
-      badge: `${stats.khataCustomersCount} Khata Accounts`,
-      description:
-        'Maintain local customer Khata book (credit/udhar ledger), send 1-click WhatsApp payment reminders with UPI QR codes, reward points on every ₹100 spent, and broadcast festive specials.',
-      primaryAction: {
-        label: 'Customer Khata Book',
-        path: '/customers',
-        icon: Users,
-        primary: true
-      },
-      subsections: [
-        { label: 'Customer Khata & Directory', path: '/customers', icon: Users },
-        { label: 'Loyalty Tiers & Points', path: '/customers/loyalty', icon: Award },
-        { label: 'Discount Coupons & Offers', path: '/loyalty/coupons', icon: Ticket },
-        { label: 'Rewards Catalogue', path: '/loyalty/rewards', icon: Award },
-        { label: 'Festive WhatsApp Campaigns', path: '/marketing/campaigns', icon: Send }
-      ],
-      kpis: [
-        { label: 'Total Khata Due', value: `₹${stats.customerUdhaar.toLocaleString('en-IN')}`, highlight: 'amber' },
-        { label: 'Khata Accounts', value: `${stats.khataCustomersCount} Shoppers` },
-        { label: 'Loyalty Members', value: `${stats.loyaltyMembers} Families`, highlight: 'emerald' },
-        { label: 'Points Rewarded', value: `${stats.loyaltyPointsIssued} pts` }
-      ]
-    },
-    {
-      number: '6',
-      id: 'kirana-settings',
-      title: '6. Settings & Audit',
-      subtitle: 'Shop Details, Day-End Reports & Staff Controls',
-      icon: Sliders,
-      color: 'slate',
-      badge: 'Store Controls',
-      description:
-        'Manage Kirana shop profile, UPI payment QR codes, cashier access permissions, and daily ledger reports.',
-      primaryAction: {
-        label: 'Shop Settings',
-        path: '/settings/general',
-        icon: Sliders,
-        primary: true
-      },
-      subsections: [
-        { label: 'Shop Profile & Address', path: '/settings/general', icon: Store },
-        { label: 'Staff Roles & Permissions', path: '/settings/staff', icon: Users },
-        { label: 'Day-End Audit & Cash Ledger', path: '/settings/audit', icon: FileText }
-      ],
-      kpis: [
-        { label: 'Store Status', value: 'Active', highlight: 'emerald' },
-        { label: 'Current Branch', value: branchName },
-        { label: 'Day Audit', value: 'Enabled', highlight: 'blue' },
-        { label: 'Security', value: 'Protected', highlight: 'emerald' }
-      ]
+  const monthsSalesTotal = useMemo(() => {
+    return monthsBills.reduce((acc, bill) => acc + (Number(bill.totalAmount) || 0), 0);
+  }, [monthsBills]);
+
+  const monthsItemsSold = useMemo(() => {
+    return monthsBills.reduce((acc, bill) => {
+      if (bill.totalItems) return acc + Number(bill.totalItems);
+      if (Array.isArray(bill.items)) {
+        return acc + bill.items.reduce((s, it) => s + (Number(it.quantity || it.qty) || 1), 0);
+      }
+      return acc + 1;
+    }, 0);
+  }, [monthsBills]);
+
+  const monthsTaxCollected = useMemo(() => {
+    return monthsBills.reduce((acc, bill) => acc + (Number(bill.taxAmount) || 0), 0);
+  }, [monthsBills]);
+
+  const avgMonthBillValue = useMemo(() => {
+    if (monthsBills.length === 0) return 0;
+    return monthsSalesTotal / monthsBills.length;
+  }, [monthsBills, monthsSalesTotal]);
+
+  const monthsPaymentBreakdown = useMemo(() => {
+    const cash = monthsBills
+      .filter((b) => (b.paymentMethod || '').toUpperCase() === 'CASH')
+      .reduce((acc, b) => acc + (Number(b.totalAmount) || 0), 0);
+    const upi = monthsBills
+      .filter((b) => {
+        const pm = (b.paymentMethod || '').toUpperCase();
+        return pm === 'UPI' || pm === 'ONLINE';
+      })
+      .reduce((acc, b) => acc + (Number(b.totalAmount) || 0), 0);
+    const card = monthsBills
+      .filter((b) => (b.paymentMethod || '').toUpperCase() === 'CARD')
+      .reduce((acc, b) => acc + (Number(b.totalAmount) || 0), 0);
+    return { cash, upi, card };
+  }, [monthsBills]);
+
+  // Day-by-Day Report Breakdown for the Month
+  const monthlyDayWiseBreakdown = useMemo(() => {
+    const map = {};
+    monthsBills.forEach((b) => {
+      const raw = b.billedAt || b.createdAt;
+      if (!raw) return;
+      const d = new Date(raw);
+      const dateKey = d.toLocaleDateString('en-IN', {
+        day: 'numeric',
+        month: 'short',
+        year: 'numeric'
+      });
+      if (!map[dateKey]) {
+        map[dateKey] = {
+          dateStr: dateKey,
+          timestamp: d.getTime(),
+          dayName: d.toLocaleDateString('en-IN', { weekday: 'long' }),
+          salesTotal: 0,
+          billsCount: 0,
+          itemsCount: 0,
+          taxTotal: 0,
+          bills: []
+        };
+      }
+      map[dateKey].salesTotal += Number(b.totalAmount) || 0;
+      map[dateKey].billsCount += 1;
+      map[dateKey].taxTotal += Number(b.taxAmount) || 0;
+      const items = Number(b.totalItems) || (Array.isArray(b.items) ? b.items.length : 1);
+      map[dateKey].itemsCount += items;
+      map[dateKey].bills.push(b);
+    });
+    return Object.values(map).sort((a, b) => b.timestamp - a.timestamp);
+  }, [monthsBills]);
+
+  const filteredMonthBills = useMemo(() => {
+    if (!monthReportSearchQuery.trim()) return monthsBills;
+    const q = monthReportSearchQuery.toLowerCase().trim();
+    return monthsBills.filter((b) => {
+      const billNo = (b.billNumber || '').toLowerCase();
+      const orderNo = (b.orderNumber || '').toLowerCase();
+      const cName = (b.customerName || '').toLowerCase();
+      const cPhone = (b.customerPhone || '').toLowerCase();
+      return billNo.includes(q) || orderNo.includes(q) || cName.includes(q) || cPhone.includes(q);
+    });
+  }, [monthsBills, monthReportSearchQuery]);
+
+  // ──────────────────────────────────────────────
+  // 3. CUSTOMERS DATA (REAL-TIME DB AGGREGATION)
+  // ──────────────────────────────────────────────
+  const consolidatedCustomers = useMemo(() => {
+    const map = new Map();
+
+    dbCustomers.forEach((c) => {
+      const cleanPhone = (c.customerPhone || '').trim();
+      if (cleanPhone) {
+        map.set(cleanPhone, {
+          customerPhone: cleanPhone,
+          customerName: c.customerName || 'Customer',
+          customerAddress: c.customerAddress || '',
+          totalOrders: Number(c.totalOrders) || 0,
+          totalBills: Number(c.totalBills) || 0,
+          totalSpent: Number(c.totalSpent) || 0,
+          lastOrderDate: c.lastOrderDate || '',
+          firstOrderDate: c.firstOrderDate || '',
+          isRegistered: Boolean(c.isRegistered),
+          customerType: c.customerType || 'Counter Customer',
+          bills: []
+        });
+      }
+    });
+
+    allOrders.forEach((order) => {
+      const rawPhone = (order.customerPhone || '').trim();
+      if (!rawPhone) return;
+
+      const existing = map.get(rawPhone);
+      const isConfirmed = order.status === 'BILLED' || order.status === 'COMPLETED' || Boolean(order.billNumber);
+      const orderDate = order.billedAt || order.createdAt;
+      const amt = Number(order.totalAmount || 0);
+
+      if (existing) {
+        if (!existing.bills.some((b) => b.id === order.id)) {
+          existing.bills.push(order);
+        }
+        if (order.customerName && existing.customerName === 'Customer') {
+          existing.customerName = order.customerName;
+        }
+        if (orderDate && (!existing.lastOrderDate || new Date(orderDate) > new Date(existing.lastOrderDate))) {
+          existing.lastOrderDate = orderDate;
+        }
+      } else {
+        map.set(rawPhone, {
+          customerPhone: rawPhone,
+          customerName: order.customerName || 'Customer',
+          customerAddress: order.customerAddress || '',
+          totalOrders: 1,
+          totalBills: isConfirmed ? 1 : 0,
+          totalSpent: isConfirmed ? amt : 0,
+          lastOrderDate: orderDate,
+          firstOrderDate: order.createdAt || orderDate,
+          isRegistered: rawPhone.length >= 10,
+          customerType: order.notes?.includes('Manual') ? 'Counter Customer' : 'Mobile App Customer',
+          bills: [order]
+        });
+      }
+    });
+
+    return Array.from(map.values()).sort((a, b) => {
+      const tA = a.lastOrderDate ? new Date(a.lastOrderDate).getTime() : 0;
+      const tB = b.lastOrderDate ? new Date(b.lastOrderDate).getTime() : 0;
+      return tB - tA;
+    });
+  }, [dbCustomers, allOrders]);
+
+  const totalCustomersCount = consolidatedCustomers.length;
+
+  const repeatCustomersCount = useMemo(() => {
+    return consolidatedCustomers.filter((c) => (c.totalOrders > 1 || c.bills.length > 1)).length;
+  }, [consolidatedCustomers]);
+
+  const newCustomersThisMonthCount = useMemo(() => {
+    return consolidatedCustomers.filter((c) => {
+      const d = c.firstOrderDate || c.lastOrderDate;
+      return d && isThisMonth(d);
+    }).length;
+  }, [consolidatedCustomers]);
+
+  const totalCustomerLifetimeSpend = useMemo(() => {
+    return consolidatedCustomers.reduce((acc, c) => acc + (Number(c.totalSpent) || 0), 0);
+  }, [consolidatedCustomers]);
+
+  const avgCustomerSpend = useMemo(() => {
+    if (totalCustomersCount === 0) return 0;
+    return totalCustomerLifetimeSpend / totalCustomersCount;
+  }, [totalCustomerLifetimeSpend, totalCustomersCount]);
+
+  const filteredCustomers = useMemo(() => {
+    if (!customerSearchQuery.trim()) return consolidatedCustomers;
+    const q = customerSearchQuery.toLowerCase().trim();
+    return consolidatedCustomers.filter((c) => {
+      const name = (c.customerName || '').toLowerCase();
+      const phone = (c.customerPhone || '').toLowerCase();
+      return name.includes(q) || phone.includes(q);
+    });
+  }, [consolidatedCustomers, customerSearchQuery]);
+
+  // ──────────────────────────────────────────────
+  // 4. SUPPLIERS DATA (POSTGRESQL DB)
+  // ──────────────────────────────────────────────
+  const suppliersList = useMemo(() => {
+    return dbSuppliers;
+  }, [dbSuppliers]);
+
+  const totalSuppliersPurchases = useMemo(() => {
+    return suppliersList.reduce((acc, s) => acc + (Number(s.totalPurchasesAmount) || 0), 0);
+  }, [suppliersList]);
+
+  const totalSuppliersOutstandingDue = useMemo(() => {
+    return suppliersList.reduce((acc, s) => acc + (Number(s.outstandingDue) || 0), 0);
+  }, [suppliersList]);
+
+  const totalSuppliersPaid = useMemo(() => {
+    return suppliersList.reduce((acc, s) => acc + (Number(s.totalPaid) || 0), 0);
+  }, [suppliersList]);
+
+  const filteredSuppliers = useMemo(() => {
+    if (!supplierSearchQuery.trim()) return suppliersList;
+    const q = supplierSearchQuery.toLowerCase().trim();
+    return suppliersList.filter((s) => {
+      const name = (s.name || '').toLowerCase();
+      const contact = (s.contactPerson || '').toLowerCase();
+      const phone = (s.phone || '').toLowerCase();
+      return name.includes(q) || contact.includes(q) || phone.includes(q);
+    });
+  }, [suppliersList, supplierSearchQuery]);
+
+  // ── Download Low Stock Report (jsPDF) ──
+  const handleDownloadLowStockReport = () => {
+    try {
+      const doc = new jsPDF({ orientation: 'portrait', unit: 'mm', format: 'a4' });
+      const pageWidth = doc.internal.pageSize.getWidth();
+      let y = 15;
+
+      doc.setFont('helvetica', 'bold');
+      doc.setFontSize(18);
+      doc.setTextColor(225, 29, 72); // Rose 600
+      doc.text(storeName.toUpperCase(), pageWidth / 2, y, { align: 'center' });
+      y += 6;
+
+      doc.setFont('helvetica', 'normal');
+      doc.setFontSize(9);
+      doc.setTextColor(100, 116, 139);
+      doc.text(storeAddress, pageWidth / 2, y, { align: 'center' });
+      y += 8;
+
+      doc.setFont('helvetica', 'bold');
+      doc.setFontSize(12);
+      doc.setTextColor(15, 23, 42);
+      doc.text('CRITICAL LOW STOCK INVENTORY & RESTOCK CHECKLIST', pageWidth / 2, y, { align: 'center' });
+      y += 5;
+
+      doc.setFont('helvetica', 'normal');
+      doc.setFontSize(8.5);
+      doc.setTextColor(100, 116, 139);
+      const dateText = `Audit Time: ${currentDateTime.toLocaleString('en-IN')}`;
+      doc.text(dateText, pageWidth / 2, y, { align: 'center' });
+      y += 8;
+
+      doc.setDrawColor(203, 213, 225);
+      doc.line(14, y, pageWidth - 14, y);
+      y += 6;
+
+      // Summary Box
+      doc.setFillColor(255, 241, 242); // Rose 50
+      doc.roundedRect(14, y, pageWidth - 28, 28, 3, 3, 'F');
+      doc.setDrawColor(254, 205, 211); // Rose 200
+      doc.roundedRect(14, y, pageWidth - 28, 28, 3, 3, 'S');
+
+      const colWidth = (pageWidth - 28) / 4;
+      const metrics = [
+        { label: 'TOTAL LOW STOCK', val: `${lowStockItems.length} Products` },
+        { label: 'OUT OF STOCK (0)', val: `${outOfStockCount} Items` },
+        { label: 'REORDER UNITS', val: `${totalReorderUnitsNeeded} Units` },
+        { label: 'EST. RESTOCK COST', val: `Rs. ${estReorderCost.toLocaleString('en-IN')}` }
+      ];
+
+      metrics.forEach((m, idx) => {
+        const xPos = 14 + idx * colWidth + colWidth / 2;
+        doc.setFont('helvetica', 'bold');
+        doc.setFontSize(7.5);
+        doc.setTextColor(100, 116, 139);
+        doc.text(m.label, xPos, y + 9, { align: 'center' });
+
+        doc.setFont('helvetica', 'bold');
+        doc.setFontSize(11);
+        doc.setTextColor(225, 29, 72);
+        doc.text(m.val, xPos, y + 19, { align: 'center' });
+      });
+
+      y += 34;
+
+      // Table Header
+      doc.setFillColor(225, 29, 72);
+      doc.rect(14, y, pageWidth - 28, 7, 'F');
+      doc.setFont('helvetica', 'bold');
+      doc.setFontSize(8);
+      doc.setTextColor(255, 255, 255);
+      doc.text('PRODUCT NAME', 16, y + 4.8);
+      doc.text('CATEGORY', 80, y + 4.8);
+      doc.text('CURRENT STOCK', 125, y + 4.8);
+      doc.text('MIN LEVEL', 155, y + 4.8);
+      doc.text('SUGGESTED REORDER', pageWidth - 16, y + 4.8, { align: 'right' });
+      y += 7;
+
+      if (lowStockItems.length === 0) {
+        doc.setFont('helvetica', 'italic');
+        doc.setFontSize(9);
+        doc.setTextColor(148, 163, 184);
+        doc.text('All products are healthy and in stock. Zero low-stock alerts!', pageWidth / 2, y + 10, { align: 'center' });
+      } else {
+        lowStockItems.forEach((it, idx) => {
+          if (y > 270) {
+            doc.addPage();
+            y = 15;
+          }
+          if (idx % 2 === 1) {
+            doc.setFillColor(255, 241, 242);
+            doc.rect(14, y, pageWidth - 28, 6.5, 'F');
+          }
+          doc.setFont('helvetica', 'bold');
+          doc.setFontSize(8);
+          doc.setTextColor(15, 23, 42);
+          const pName = it.name || 'Product';
+          doc.text(pName.length > 32 ? pName.slice(0, 30) + '...' : pName, 16, y + 4.5);
+
+          doc.setFont('helvetica', 'normal');
+          doc.setFontSize(7.5);
+          doc.setTextColor(71, 85, 105);
+          doc.text(it.category || 'Grocery', 80, y + 4.5);
+
+          doc.setFont('helvetica', 'bold');
+          doc.setTextColor(it.stock <= 0 ? 225 : 217, it.stock <= 0 ? 29 : 119, it.stock <= 0 ? 72 : 6);
+          doc.text(`${it.stock} ${it.unit || 'PCS'}`, 125, y + 4.5);
+
+          doc.setFont('helvetica', 'normal');
+          doc.setTextColor(71, 85, 105);
+          doc.text(`${it.minStock || 5} ${it.unit || 'PCS'}`, 155, y + 4.5);
+
+          doc.setFont('helvetica', 'bold');
+          doc.setTextColor(15, 118, 110);
+          doc.text(`+${it.reorderQty || 15} ${it.unit || 'PCS'}`, pageWidth - 16, y + 4.5, { align: 'right' });
+          y += 6.5;
+        });
+      }
+
+      const fileName = `Kirana_Low_Stock_Report_${currentDateTime.toISOString().split('T')[0]}.pdf`;
+      doc.save(fileName);
+    } catch (e) {
+      console.error('Failed to generate low stock report PDF:', e);
+      window.print();
     }
-  ];
+  };
+
+  // ── Download Suppliers Report (jsPDF) ──
+  const handleDownloadSuppliersReport = () => {
+    try {
+      const doc = new jsPDF({ orientation: 'portrait', unit: 'mm', format: 'a4' });
+      const pageWidth = doc.internal.pageSize.getWidth();
+      let y = 15;
+
+      doc.setFont('helvetica', 'bold');
+      doc.setFontSize(18);
+      doc.setTextColor(13, 148, 136); // Teal 600
+      doc.text(storeName.toUpperCase(), pageWidth / 2, y, { align: 'center' });
+      y += 6;
+
+      doc.setFont('helvetica', 'normal');
+      doc.setFontSize(9);
+      doc.setTextColor(100, 116, 139);
+      doc.text(storeAddress, pageWidth / 2, y, { align: 'center' });
+      y += 8;
+
+      doc.setFont('helvetica', 'bold');
+      doc.setFontSize(12);
+      doc.setTextColor(15, 23, 42);
+      doc.text('KIRANA STORE SUPPLIERS & VENDORS AUDIT DIRECTORY', pageWidth / 2, y, { align: 'center' });
+      y += 5;
+
+      doc.setFont('helvetica', 'normal');
+      doc.setFontSize(8.5);
+      doc.setTextColor(100, 116, 139);
+      const dateText = `As of: ${currentDateTime.toLocaleString('en-IN')}`;
+      doc.text(dateText, pageWidth / 2, y, { align: 'center' });
+      y += 8;
+
+      doc.setDrawColor(203, 213, 225);
+      doc.line(14, y, pageWidth - 14, y);
+      y += 6;
+
+      // Summary Box
+      doc.setFillColor(240, 253, 250); // Teal 50
+      doc.roundedRect(14, y, pageWidth - 28, 28, 3, 3, 'F');
+      doc.setDrawColor(204, 251, 241); // Teal 200
+      doc.roundedRect(14, y, pageWidth - 28, 28, 3, 3, 'S');
+
+      const colWidth = (pageWidth - 28) / 4;
+      const metrics = [
+        { label: 'TOTAL SUPPLIERS', val: `${suppliersList.length} Vendors` },
+        { label: 'TOTAL PURCHASES', val: `Rs. ${totalSuppliersPurchases.toLocaleString('en-IN')}` },
+        { label: 'OUTSTANDING DUE', val: `Rs. ${totalSuppliersOutstandingDue.toLocaleString('en-IN')}` },
+        { label: 'TOTAL PAID', val: `Rs. ${totalSuppliersPaid.toLocaleString('en-IN')}` }
+      ];
+
+      metrics.forEach((m, idx) => {
+        const xPos = 14 + idx * colWidth + colWidth / 2;
+        doc.setFont('helvetica', 'bold');
+        doc.setFontSize(7.5);
+        doc.setTextColor(100, 116, 139);
+        doc.text(m.label, xPos, y + 9, { align: 'center' });
+
+        doc.setFont('helvetica', 'bold');
+        doc.setFontSize(11);
+        doc.setTextColor(13, 148, 136);
+        doc.text(m.val, xPos, y + 19, { align: 'center' });
+      });
+
+      y += 34;
+
+      // Table Header
+      doc.setFillColor(13, 148, 136);
+      doc.rect(14, y, pageWidth - 28, 7, 'F');
+      doc.setFont('helvetica', 'bold');
+      doc.setFontSize(8);
+      doc.setTextColor(255, 255, 255);
+      doc.text('SUPPLIER / DISTRIBUTOR', 16, y + 4.8);
+      doc.text('CONTACT PERSON', 80, y + 4.8);
+      doc.text('PHONE', 125, y + 4.8);
+      doc.text('TERMS', 155, y + 4.8);
+      doc.text('BALANCE DUE', pageWidth - 16, y + 4.8, { align: 'right' });
+      y += 7;
+
+      if (suppliersList.length === 0) {
+        doc.setFont('helvetica', 'italic');
+        doc.setFontSize(9);
+        doc.setTextColor(148, 163, 184);
+        doc.text('No suppliers recorded in database.', pageWidth / 2, y + 10, { align: 'center' });
+      } else {
+        suppliersList.forEach((s, idx) => {
+          if (y > 270) {
+            doc.addPage();
+            y = 15;
+          }
+          if (idx % 2 === 1) {
+            doc.setFillColor(240, 253, 250);
+            doc.rect(14, y, pageWidth - 28, 6.5, 'F');
+          }
+          doc.setFont('helvetica', 'bold');
+          doc.setFontSize(8);
+          doc.setTextColor(15, 23, 42);
+          const sName = s.name || 'Supplier';
+          doc.text(sName.length > 32 ? sName.slice(0, 30) + '...' : sName, 16, y + 4.5);
+
+          doc.setFont('helvetica', 'normal');
+          doc.setFontSize(7.5);
+          doc.setTextColor(71, 85, 105);
+          doc.text(s.contactPerson || 'Direct', 80, y + 4.5);
+          doc.text(s.phone || 'N/A', 125, y + 4.5);
+          doc.text(`${s.paymentTermsDays || 30} days`, 155, y + 4.5);
+
+          doc.setFont('helvetica', 'bold');
+          doc.setTextColor(185, 28, 28);
+          doc.text(`Rs. ${Number(s.outstandingDue || 0).toLocaleString('en-IN')}`, pageWidth - 16, y + 4.5, { align: 'right' });
+          y += 6.5;
+        });
+      }
+
+      const fileName = `Kirana_Suppliers_Directory_${currentDateTime.toISOString().split('T')[0]}.pdf`;
+      doc.save(fileName);
+    } catch (e) {
+      console.error('Failed to generate suppliers report PDF:', e);
+      window.print();
+    }
+  };
+
+  // ── Download Customer Directory Report (jsPDF) ──
+  const handleDownloadCustomerReport = () => {
+    try {
+      const doc = new jsPDF({ orientation: 'portrait', unit: 'mm', format: 'a4' });
+      const pageWidth = doc.internal.pageSize.getWidth();
+      let y = 15;
+
+      doc.setFont('helvetica', 'bold');
+      doc.setFontSize(18);
+      doc.setTextColor(79, 70, 229); // Indigo 600
+      doc.text(storeName.toUpperCase(), pageWidth / 2, y, { align: 'center' });
+      y += 6;
+
+      doc.setFont('helvetica', 'normal');
+      doc.setFontSize(9);
+      doc.setTextColor(100, 116, 139);
+      doc.text(storeAddress, pageWidth / 2, y, { align: 'center' });
+      y += 8;
+
+      doc.setFont('helvetica', 'bold');
+      doc.setFontSize(12);
+      doc.setTextColor(15, 23, 42);
+      doc.text('KIRANA STORE CUSTOMERS DIRECTORY & SPEND AUDIT', pageWidth / 2, y, { align: 'center' });
+      y += 5;
+
+      doc.setFont('helvetica', 'normal');
+      doc.setFontSize(8.5);
+      doc.setTextColor(100, 116, 139);
+      const dateText = `As of: ${currentDateTime.toLocaleString('en-IN')}`;
+      doc.text(dateText, pageWidth / 2, y, { align: 'center' });
+      y += 8;
+
+      doc.setDrawColor(203, 213, 225);
+      doc.line(14, y, pageWidth - 14, y);
+      y += 6;
+
+      // Summary Box
+      doc.setFillColor(238, 242, 255); // Indigo 50
+      doc.roundedRect(14, y, pageWidth - 28, 28, 3, 3, 'F');
+      doc.setDrawColor(199, 210, 254); // Indigo 200
+      doc.roundedRect(14, y, pageWidth - 28, 28, 3, 3, 'S');
+
+      const colWidth = (pageWidth - 28) / 4;
+      const metrics = [
+        { label: 'TOTAL CUSTOMERS', val: `${totalCustomersCount} Families` },
+        { label: 'REPEAT BUYERS', val: `${repeatCustomersCount} Loyal` },
+        { label: 'NEW THIS MONTH', val: `${newCustomersThisMonthCount} Customers` },
+        { label: 'AVG SPEND / CUST', val: `Rs. ${Math.round(avgCustomerSpend).toLocaleString('en-IN')}` }
+      ];
+
+      metrics.forEach((m, idx) => {
+        const xPos = 14 + idx * colWidth + colWidth / 2;
+        doc.setFont('helvetica', 'bold');
+        doc.setFontSize(7.5);
+        doc.setTextColor(100, 116, 139);
+        doc.text(m.label, xPos, y + 9, { align: 'center' });
+
+        doc.setFont('helvetica', 'bold');
+        doc.setFontSize(11);
+        doc.setTextColor(79, 70, 229);
+        doc.text(m.val, xPos, y + 19, { align: 'center' });
+      });
+
+      y += 34;
+
+      // Table Header
+      doc.setFillColor(79, 70, 229);
+      doc.rect(14, y, pageWidth - 28, 7, 'F');
+      doc.setFont('helvetica', 'bold');
+      doc.setFontSize(8);
+      doc.setTextColor(255, 255, 255);
+      doc.text('CUSTOMER NAME', 16, y + 4.8);
+      doc.text('PHONE', 75, y + 4.8);
+      doc.text('TYPE', 115, y + 4.8);
+      doc.text('BILLS COUNT', 150, y + 4.8);
+      doc.text('TOTAL SPENT', pageWidth - 16, y + 4.8, { align: 'right' });
+      y += 7;
+
+      if (consolidatedCustomers.length === 0) {
+        doc.setFont('helvetica', 'italic');
+        doc.setFontSize(9);
+        doc.setTextColor(148, 163, 184);
+        doc.text('No customers recorded in database yet.', pageWidth / 2, y + 10, { align: 'center' });
+      } else {
+        consolidatedCustomers.forEach((c, idx) => {
+          if (y > 270) {
+            doc.addPage();
+            y = 15;
+          }
+          if (idx % 2 === 1) {
+            doc.setFillColor(245, 247, 255);
+            doc.rect(14, y, pageWidth - 28, 6.5, 'F');
+          }
+          doc.setFont('helvetica', 'bold');
+          doc.setFontSize(8);
+          doc.setTextColor(15, 23, 42);
+          const cName = c.customerName || 'Customer';
+          doc.text(cName.length > 28 ? cName.slice(0, 26) + '...' : cName, 16, y + 4.5);
+
+          doc.setFont('helvetica', 'normal');
+          doc.setFontSize(7.5);
+          doc.setTextColor(71, 85, 105);
+          doc.text(c.customerPhone || 'N/A', 75, y + 4.5);
+          doc.text(c.customerType || 'Counter Customer', 115, y + 4.5);
+          doc.text(`${c.totalBills || c.bills?.length || 0} bills`, 150, y + 4.5);
+
+          doc.setFont('helvetica', 'bold');
+          doc.setTextColor(79, 70, 229);
+          doc.text(`Rs. ${Number(c.totalSpent || 0).toLocaleString('en-IN')}`, pageWidth - 16, y + 4.5, { align: 'right' });
+          y += 6.5;
+        });
+      }
+
+      const fileName = `Kirana_Customers_Directory_${currentDateTime.toISOString().split('T')[0]}.pdf`;
+      doc.save(fileName);
+    } catch (e) {
+      console.error('Failed to generate customer report PDF:', e);
+      window.print();
+    }
+  };
+
+  // ── Download & Print Today's Report (jsPDF) ──
+  const handleDownloadTodaysReport = () => {
+    try {
+      const doc = new jsPDF({ orientation: 'portrait', unit: 'mm', format: 'a4' });
+      const pageWidth = doc.internal.pageSize.getWidth();
+      let y = 15;
+
+      doc.setFont('helvetica', 'bold');
+      doc.setFontSize(18);
+      doc.setTextColor(15, 118, 110);
+      doc.text(storeName.toUpperCase(), pageWidth / 2, y, { align: 'center' });
+      y += 6;
+
+      doc.setFont('helvetica', 'normal');
+      doc.setFontSize(9);
+      doc.setTextColor(100, 116, 139);
+      doc.text(storeAddress, pageWidth / 2, y, { align: 'center' });
+      y += 8;
+
+      doc.setFont('helvetica', 'bold');
+      doc.setFontSize(12);
+      doc.setTextColor(15, 23, 42);
+      doc.text("TODAY'S SALES & BILLING AUDIT REPORT", pageWidth / 2, y, { align: 'center' });
+      y += 5;
+
+      doc.setFont('helvetica', 'normal');
+      doc.setFontSize(8.5);
+      doc.setTextColor(100, 116, 139);
+      const dateText = `Date: ${currentDateTime.toLocaleDateString('en-IN', { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' })}  |  Generated At: ${currentDateTime.toLocaleTimeString('en-IN')}`;
+      doc.text(dateText, pageWidth / 2, y, { align: 'center' });
+      y += 8;
+
+      doc.setDrawColor(203, 213, 225);
+      doc.line(14, y, pageWidth - 14, y);
+      y += 6;
+
+      doc.setFillColor(248, 250, 252);
+      doc.roundedRect(14, y, pageWidth - 28, 28, 3, 3, 'F');
+      doc.setDrawColor(226, 232, 240);
+      doc.roundedRect(14, y, pageWidth - 28, 28, 3, 3, 'S');
+
+      const colWidth = (pageWidth - 28) / 4;
+      const metrics = [
+        { label: "TODAY'S TOTAL SALES", val: `Rs. ${todaysSalesTotal.toLocaleString('en-IN')}` },
+        { label: 'BILLS GENERATED', val: `${todaysBills.length} Bills` },
+        { label: 'TOTAL ITEMS SOLD', val: `${todaysItemsSold} Items` },
+        { label: 'GST COLLECTED', val: `Rs. ${todaysTaxCollected.toLocaleString('en-IN')}` }
+      ];
+
+      metrics.forEach((m, idx) => {
+        const xPos = 14 + idx * colWidth + colWidth / 2;
+        doc.setFont('helvetica', 'bold');
+        doc.setFontSize(7.5);
+        doc.setTextColor(100, 116, 139);
+        doc.text(m.label, xPos, y + 9, { align: 'center' });
+
+        doc.setFont('helvetica', 'bold');
+        doc.setFontSize(11);
+        doc.setTextColor(15, 118, 110);
+        doc.text(m.val, xPos, y + 19, { align: 'center' });
+      });
+
+      y += 34;
+
+      doc.setFont('helvetica', 'normal');
+      doc.setFontSize(8.5);
+      doc.setTextColor(51, 65, 85);
+      doc.text(
+        `Payment Modes: Cash: Rs. ${todaysPaymentBreakdown.cash.toLocaleString('en-IN')}  |  UPI/Online: Rs. ${todaysPaymentBreakdown.upi.toLocaleString('en-IN')}  |  Card: Rs. ${todaysPaymentBreakdown.card.toLocaleString('en-IN')}`,
+        14,
+        y
+      );
+      y += 6;
+
+      doc.setFillColor(15, 118, 110);
+      doc.rect(14, y, pageWidth - 28, 7, 'F');
+      doc.setFont('helvetica', 'bold');
+      doc.setFontSize(8);
+      doc.setTextColor(255, 255, 255);
+      doc.text('BILL #', 16, y + 4.8);
+      doc.text('TIME', 45, y + 4.8);
+      doc.text('CUSTOMER', 70, y + 4.8);
+      doc.text('ITEMS', 115, y + 4.8);
+      doc.text('PAYMENT', 140, y + 4.8);
+      doc.text('AMOUNT', pageWidth - 16, y + 4.8, { align: 'right' });
+      y += 7;
+
+      if (todaysBills.length === 0) {
+        doc.setFont('helvetica', 'italic');
+        doc.setFontSize(9);
+        doc.setTextColor(148, 163, 184);
+        doc.text('No bills generated today yet.', pageWidth / 2, y + 10, { align: 'center' });
+      } else {
+        todaysBills.forEach((b, idx) => {
+          if (y > 270) {
+            doc.addPage();
+            y = 15;
+          }
+          if (idx % 2 === 1) {
+            doc.setFillColor(248, 250, 252);
+            doc.rect(14, y, pageWidth - 28, 6.5, 'F');
+          }
+          doc.setFont('helvetica', 'bold');
+          doc.setFontSize(8);
+          doc.setTextColor(15, 23, 42);
+          doc.text(b.billNumber || `INV-KIR-${b.id?.slice(0, 4)}`, 16, y + 4.5);
+
+          doc.setFont('helvetica', 'normal');
+          doc.setFontSize(7.5);
+          doc.setTextColor(71, 85, 105);
+          const timeStr = b.billedAt ? new Date(b.billedAt).toLocaleTimeString('en-IN', { hour: '2-digit', minute: '2-digit' }) : 'Today';
+          doc.text(timeStr, 45, y + 4.5);
+
+          const cust = `${b.customerName || 'Customer'} (${b.customerPhone ? b.customerPhone.slice(-4) : 'N/A'})`;
+          doc.text(cust.length > 22 ? cust.slice(0, 20) + '...' : cust, 70, y + 4.5);
+
+          const itemCount = `${b.totalItems || b.items?.length || 1} items`;
+          doc.text(itemCount, 115, y + 4.5);
+          doc.text((b.paymentMethod || 'CASH').toUpperCase(), 140, y + 4.5);
+
+          doc.setFont('helvetica', 'bold');
+          doc.setTextColor(15, 118, 110);
+          doc.text(`Rs. ${Number(b.totalAmount || 0).toLocaleString('en-IN')}`, pageWidth - 16, y + 4.5, { align: 'right' });
+          y += 6.5;
+        });
+      }
+
+      y += 8;
+      doc.setFillColor(241, 245, 249);
+      doc.rect(14, y, pageWidth - 28, 8, 'F');
+      doc.setDrawColor(203, 213, 225);
+      doc.rect(14, y, pageWidth - 28, 8, 'S');
+
+      doc.setFont('helvetica', 'bold');
+      doc.setFontSize(9);
+      doc.setTextColor(15, 23, 42);
+      doc.text("TOTAL TODAY'S SALES:", 16, y + 5.5);
+
+      doc.setFontSize(11);
+      doc.setTextColor(15, 118, 110);
+      doc.text(`Rs. ${todaysSalesTotal.toLocaleString('en-IN')}`, pageWidth - 16, y + 5.5, { align: 'right' });
+
+      const fileName = `Todays_Sales_Report_${currentDateTime.toISOString().split('T')[0]}.pdf`;
+      doc.save(fileName);
+    } catch (e) {
+      console.error('Failed to generate today report PDF:', e);
+      window.print();
+    }
+  };
+
+  // ── Download & Print Month's Report (jsPDF) ──
+  const handleDownloadMonthsReport = () => {
+    try {
+      const doc = new jsPDF({ orientation: 'portrait', unit: 'mm', format: 'a4' });
+      const pageWidth = doc.internal.pageSize.getWidth();
+      let y = 15;
+
+      doc.setFont('helvetica', 'bold');
+      doc.setFontSize(18);
+      doc.setTextColor(30, 58, 138);
+      doc.text(storeName.toUpperCase(), pageWidth / 2, y, { align: 'center' });
+      y += 6;
+
+      doc.setFont('helvetica', 'normal');
+      doc.setFontSize(9);
+      doc.setTextColor(100, 116, 139);
+      doc.text(storeAddress, pageWidth / 2, y, { align: 'center' });
+      y += 8;
+
+      doc.setFont('helvetica', 'bold');
+      doc.setFontSize(12);
+      doc.setTextColor(15, 23, 42);
+      doc.text(`MONTHLY SALES & BILLING AUDIT REPORT - ${currentMonthName.toUpperCase()}`, pageWidth / 2, y, { align: 'center' });
+      y += 5;
+
+      doc.setFont('helvetica', 'normal');
+      doc.setFontSize(8.5);
+      doc.setTextColor(100, 116, 139);
+      const dateText = `Period: 01 ${currentMonthName} – Till Date  |  Generated At: ${currentDateTime.toLocaleString('en-IN')}`;
+      doc.text(dateText, pageWidth / 2, y, { align: 'center' });
+      y += 8;
+
+      doc.setDrawColor(203, 213, 225);
+      doc.line(14, y, pageWidth - 14, y);
+      y += 6;
+
+      doc.setFillColor(248, 250, 252);
+      doc.roundedRect(14, y, pageWidth - 28, 28, 3, 3, 'F');
+      doc.setDrawColor(226, 232, 240);
+      doc.roundedRect(14, y, pageWidth - 28, 28, 3, 3, 'S');
+
+      const colWidth = (pageWidth - 28) / 4;
+      const metrics = [
+        { label: "TOTAL MONTH'S SALES", val: `Rs. ${monthsSalesTotal.toLocaleString('en-IN')}` },
+        { label: 'BILLS THIS MONTH', val: `${monthsBills.length} Bills` },
+        { label: 'TOTAL ITEMS SOLD', val: `${monthsItemsSold} Items` },
+        { label: 'GST COLLECTED', val: `Rs. ${monthsTaxCollected.toLocaleString('en-IN')}` }
+      ];
+
+      metrics.forEach((m, idx) => {
+        const xPos = 14 + idx * colWidth + colWidth / 2;
+        doc.setFont('helvetica', 'bold');
+        doc.setFontSize(7.5);
+        doc.setTextColor(100, 116, 139);
+        doc.text(m.label, xPos, y + 9, { align: 'center' });
+
+        doc.setFont('helvetica', 'bold');
+        doc.setFontSize(11);
+        doc.setTextColor(30, 58, 138);
+        doc.text(m.val, xPos, y + 19, { align: 'center' });
+      });
+
+      y += 34;
+
+      doc.setFont('helvetica', 'bold');
+      doc.setFontSize(9.5);
+      doc.setTextColor(30, 58, 138);
+      doc.text('DAILY SALES SUMMARY (ALL DAYS IN THIS MONTH):', 14, y);
+      y += 4;
+
+      doc.setFillColor(30, 58, 138);
+      doc.rect(14, y, pageWidth - 28, 6.5, 'F');
+      doc.setFont('helvetica', 'bold');
+      doc.setFontSize(8);
+      doc.setTextColor(255, 255, 255);
+      doc.text('DATE', 16, y + 4.5);
+      doc.text('DAY', 55, y + 4.5);
+      doc.text('BILLS COUNT', 85, y + 4.5);
+      doc.text('ITEMS SOLD', 125, y + 4.5);
+      doc.text('DAY TOTAL SALES', pageWidth - 16, y + 4.5, { align: 'right' });
+      y += 6.5;
+
+      if (monthlyDayWiseBreakdown.length === 0) {
+        doc.setFont('helvetica', 'italic');
+        doc.setFontSize(8.5);
+        doc.setTextColor(148, 163, 184);
+        doc.text('No sales recorded for this month yet.', pageWidth / 2, y + 6, { align: 'center' });
+      } else {
+        monthlyDayWiseBreakdown.forEach((day, idx) => {
+          if (y > 270) {
+            doc.addPage();
+            y = 15;
+          }
+          if (idx % 2 === 1) {
+            doc.setFillColor(248, 250, 252);
+            doc.rect(14, y, pageWidth - 28, 6, 'F');
+          }
+          doc.setFont('helvetica', 'bold');
+          doc.setFontSize(7.5);
+          doc.setTextColor(15, 23, 42);
+          doc.text(day.dateStr, 16, y + 4.2);
+
+          doc.setFont('helvetica', 'normal');
+          doc.setTextColor(71, 85, 105);
+          doc.text(day.dayName, 55, y + 4.2);
+          doc.text(`${day.billsCount} bills`, 85, y + 4.2);
+          doc.text(`${day.itemsCount} items`, 125, y + 4.2);
+
+          doc.setFont('helvetica', 'bold');
+          doc.setTextColor(30, 58, 138);
+          doc.text(`Rs. ${day.salesTotal.toLocaleString('en-IN')}`, pageWidth - 16, y + 4.2, { align: 'right' });
+          y += 6;
+        });
+      }
+
+      const fileName = `Monthly_Sales_Report_${currentDateTime.getFullYear()}_${String(currentDateTime.getMonth() + 1).padStart(2, '0')}.pdf`;
+      doc.save(fileName);
+    } catch (e) {
+      console.error('Failed to generate monthly report PDF:', e);
+      window.print();
+    }
+  };
 
   return (
-    <div className="space-y-6 pb-12">
-      {/* Toast Alert Banner */}
-      {toastMessage && (
-        <div className="fixed bottom-6 right-6 z-50 flex items-center gap-2.5 rounded-2xl bg-slate-950 px-5 py-3.5 text-sm font-semibold text-white shadow-2xl border border-slate-800 animate-in fade-in slide-in-from-bottom-3">
-          <CheckCircle2 className="h-5 w-5 text-emerald-400 shrink-0" />
-          <span>{toastMessage}</span>
+    <div className="space-y-6 pb-14 max-w-7xl mx-auto">
+      {/* ── TOP SECTION: STORE NAME & ADDRESS ONLY ── */}
+      <div className="bg-gradient-to-b from-slate-900 via-slate-900 to-slate-950 rounded-3xl p-6 md:p-8 text-white shadow-xl border border-slate-800 relative overflow-hidden">
+        <div className="absolute -right-16 -top-16 w-80 h-80 rounded-full bg-emerald-500/10 blur-3xl pointer-events-none" />
+        <div className="absolute -left-16 -bottom-16 w-80 h-80 rounded-full bg-rose-500/10 blur-3xl pointer-events-none" />
+
+        <div className="flex flex-col md:flex-row md:items-center justify-between gap-6 relative z-10">
+          <div className="space-y-2">
+            <div className="flex items-center gap-3">
+              <div className="w-11 h-11 rounded-2xl bg-gradient-to-tr from-emerald-500 to-teal-400 p-0.5 shadow-lg shadow-emerald-500/20 shrink-0">
+                <div className="w-full h-full bg-slate-950 rounded-[14px] flex items-center justify-center">
+                  <Store className="w-6 h-6 text-emerald-400" />
+                </div>
+              </div>
+              <div>
+                <h1 className="text-2xl sm:text-3xl lg:text-4xl font-black tracking-tight text-transparent bg-clip-text bg-gradient-to-r from-white via-slate-100 to-emerald-200">
+                  {storeName}
+                </h1>
+              </div>
+            </div>
+
+            <div className="flex items-center gap-1.5 text-xs text-slate-300 font-medium pl-14">
+              <MapPin className="w-3.5 h-3.5 text-emerald-400 shrink-0" />
+              <span className="tracking-wide text-slate-300/90">{storeAddress}</span>
+            </div>
+          </div>
+
+          <div className="flex flex-row md:flex-col items-start md:items-end justify-between gap-2 border-t md:border-t-0 pt-4 md:pt-0 border-slate-800">
+            <div className="inline-flex items-center gap-2 px-3 py-1.5 rounded-full bg-emerald-500/15 border border-emerald-500/30 text-emerald-300 text-xs font-bold">
+              <span className="w-2 h-2 rounded-full bg-emerald-400 animate-pulse" />
+              <span>Counter Live & Active</span>
+            </div>
+            <div className="flex items-center gap-2 text-xs text-slate-400 font-mono">
+              <Clock className="w-3.5 h-3.5 text-emerald-400" />
+              <span>
+                {currentDateTime.toLocaleDateString('en-IN', {
+                  weekday: 'short',
+                  day: 'numeric',
+                  month: 'short'
+                })}{' '}
+                • {currentDateTime.toLocaleTimeString('en-IN')}
+              </span>
+              <button
+                type="button"
+                onClick={() => fetchData(true)}
+                title="Refresh Live Data"
+                className="p-1 hover:text-white rounded-lg hover:bg-slate-800 transition-colors ml-1"
+              >
+                <RefreshCw className={`w-3.5 h-3.5 ${refreshing ? 'animate-spin text-emerald-400' : ''}`} />
+              </button>
+            </div>
+          </div>
         </div>
-      )}
+      </div>
 
       {error && (
-        <div className="rounded-xl border border-rose-200 bg-rose-50 px-4 py-3 text-sm text-rose-700">
-          Could not load live store data: {error}
+        <div className="rounded-2xl border border-rose-200 bg-rose-50 p-4 text-sm text-rose-700 flex items-center gap-3">
+          <AlertCircle className="w-5 h-5 shrink-0" />
+          <span>{error}</span>
         </div>
       )}
 
-      {/* ── Top Executive Banner ── */}
-      <div className="bg-gradient-to-r from-slate-900 via-blue-950 to-slate-900 rounded-2xl p-6 text-white shadow-xl relative overflow-hidden border border-blue-900/40">
-        <div className="absolute right-0 top-0 bottom-0 w-96 opacity-10 pointer-events-none bg-[radial-gradient(circle_at_center,_var(--tw-gradient-stops))] from-blue-400 via-transparent to-transparent" />
+      {/* ── DASHBOARD SECTION BEGINS ── */}
+      <div className="space-y-6">
+        {/* ── 0. TOP CRITICAL SECTION: LOW STOCK ITEMS ALERT ── */}
+        <div className="bg-white rounded-3xl border border-rose-200 p-6 md:p-8 shadow-sm hover:shadow-md transition-shadow relative overflow-hidden">
+          {/* Top highlight bar in Rose / Amber */}
+          <div className="absolute top-0 left-0 right-0 h-1.5 bg-gradient-to-r from-rose-600 via-amber-500 to-orange-500" />
 
-        <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-6 relative z-10">
-          <div>
-            <div className="flex items-center gap-2 mb-2 flex-wrap">
-              <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-semibold bg-blue-500/20 text-blue-300 border border-blue-500/30">
-                <ShoppingBag className="w-3.5 h-3.5" />
-                KIRANA & SUPERMARKET OWNER PANEL
-              </span>
-              <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-medium bg-emerald-500/20 text-emerald-300 border border-emerald-500/30">
-                <span className="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse" />
-                Counter Open
-              </span>
-              <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-medium bg-amber-500/20 text-amber-300 border border-amber-500/30">
-                <Layers className="w-3.5 h-3.5" />
-                {activeCategoriesCount} Active Categories
-              </span>
+          <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-6 pb-6 border-b border-slate-100">
+            {/* Low stock count block */}
+            <div className="space-y-2">
+              <div className="flex items-center gap-2">
+                <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-black uppercase tracking-wider bg-rose-50 text-rose-700 border border-rose-200">
+                  <AlertTriangle className="w-3.5 h-3.5 text-rose-600" />
+                  Low Stock Alert (Live Restock Needed)
+                </span>
+                <span className="text-[11px] font-medium text-slate-500">
+                  (Safety threshold ≤ 5 units)
+                </span>
+              </div>
+
+              {/* Huge attractive low stock count */}
+              <div className="flex items-baseline gap-3">
+                <span className="text-4xl sm:text-5xl lg:text-6xl font-black tracking-tight text-slate-900">
+                  {lowStockItems.length}
+                </span>
+                <span className="text-xs font-bold text-rose-600 uppercase tracking-wider">
+                  {lowStockItems.length === 1 ? 'Product running low' : 'Products running low on stock'}
+                </span>
+              </div>
+
+              <p className="text-xs text-slate-500 flex items-center gap-1.5">
+                <ShieldAlert className="w-3.5 h-3.5 text-rose-600" />
+                Critical items need reordering to prevent retail counter stock-outs •{' '}
+                <span className="font-semibold text-rose-700">{outOfStockCount} items completely out of stock</span>
+              </p>
             </div>
 
-            <h1 className="text-2xl md:text-3xl font-bold tracking-tight text-white flex items-center gap-3">
-              {businessName}
-              <span className="text-sm font-normal px-2.5 py-0.5 rounded-md bg-white/10 text-slate-300 border border-white/10">
-                {branchName}
-              </span>
-            </h1>
-            <p className="text-slate-300 text-sm mt-1 max-w-2xl">
-              Indian Kirana counter management: instant barcode checkout, grocery category setup, store expenses, cash balance, customer Udhaar Khata, and stock alerts.
-            </p>
+            {/* ACTION BUTTONS FOR LOW STOCK */}
+            <div className="flex flex-wrap items-center gap-3">
+              {/* Button 1: View Low Stock List */}
+              <button
+                type="button"
+                onClick={() => setIsLowStockModalOpen(true)}
+                className="inline-flex items-center gap-2 px-5 py-3 rounded-2xl bg-gradient-to-r from-rose-600 to-amber-600 hover:from-rose-700 hover:to-amber-700 text-white font-bold text-sm shadow-md shadow-rose-600/20 transition-all hover:scale-[1.02] active:scale-[0.98]"
+              >
+                <Eye className="w-4 h-4 stroke-[2.5]" />
+                <span>View Low Stock List</span>
+                <span className="px-2 py-0.5 rounded-full text-[11px] bg-white/20 font-mono">
+                  {lowStockItems.length}
+                </span>
+              </button>
+
+              {/* Button 2: Download / Print Low Stock Report */}
+              <button
+                type="button"
+                onClick={handleDownloadLowStockReport}
+                className="inline-flex items-center gap-2 px-5 py-3 rounded-2xl bg-white hover:bg-slate-50 text-slate-800 font-bold text-sm border-2 border-slate-200 hover:border-slate-300 shadow-xs transition-all hover:scale-[1.02] active:scale-[0.98]"
+              >
+                <Printer className="w-4 h-4 text-rose-600" />
+                <span>Download / Print Low Stock Report</span>
+              </button>
+            </div>
           </div>
 
-          {/* Quick Actions Launcher on Header */}
-          <div className="flex flex-wrap items-center gap-2.5">
-            {/* Quick Action 1: New Bill (F2) */}
-            <button
-              type="button"
-              onClick={() => navigate('/pos/terminal')}
-              className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-blue-600 hover:bg-blue-500 text-white font-bold text-sm shadow-lg shadow-blue-600/30 transition-all hover:scale-105 active:scale-95"
-            >
-              <ScanLine className="w-4 h-4 stroke-[2.5]" />
-              <span>New Bill (F2)</span>
-            </button>
+          {/* Low Stock Supporting Metrics Grid */}
+          <div className="grid grid-cols-2 sm:grid-cols-4 gap-4 pt-6">
+            <div className="p-4 rounded-2xl bg-rose-50/70 border border-rose-100 space-y-1">
+              <span className="text-[11px] font-bold uppercase text-rose-700 tracking-wider">
+                Out of Stock (0)
+              </span>
+              <div className="text-2xl font-black text-rose-900 flex items-center gap-1.5">
+                <ShieldAlert className="w-5 h-5 text-rose-600" />
+                <span>{outOfStockCount}</span>
+              </div>
+              <p className="text-[10px] text-slate-500">Urgent restock needed</p>
+            </div>
 
-            {/* Quick Action 2: Add Category */}
-            <button
-              type="button"
-              onClick={() => setIsAddCategoryOpen(true)}
-              className="inline-flex items-center gap-2 px-3.5 py-2.5 rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 font-extrabold text-sm shadow-md shadow-amber-500/20 transition-all hover:scale-105 active:scale-95"
-            >
-              <Layers className="w-4 h-4 stroke-[2.5]" />
-              <span>+ Add Category</span>
-            </button>
+            <div className="p-4 rounded-2xl bg-amber-50/70 border border-amber-100 space-y-1">
+              <span className="text-[11px] font-bold uppercase text-amber-700 tracking-wider">
+                Critical (1–3 Units)
+              </span>
+              <div className="text-2xl font-black text-amber-900 flex items-center gap-1.5">
+                <AlertTriangle className="w-5 h-5 text-amber-600" />
+                <span>{criticalLowStockCount}</span>
+              </div>
+              <p className="text-[10px] text-slate-500">Running out very fast</p>
+            </div>
 
-            {/* Quick Action 3: Add Product */}
-            <button
-              type="button"
-              onClick={() => setIsAddProductOpen(true)}
-              className="inline-flex items-center gap-2 px-3.5 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-semibold text-sm shadow-md shadow-emerald-600/20 transition-all hover:scale-105 active:scale-95"
-            >
-              <PlusCircle className="w-4 h-4 stroke-[2.5]" />
-              <span>+ Add Product</span>
-            </button>
+            <div className="p-4 rounded-2xl bg-slate-50 border border-slate-100 space-y-1">
+              <span className="text-[11px] font-bold uppercase text-slate-500 tracking-wider">
+                Units to Reorder
+              </span>
+              <div className="text-2xl font-black text-slate-900 flex items-center gap-1.5">
+                <Boxes className="w-5 h-5 text-slate-600" />
+                <span>{totalReorderUnitsNeeded}</span>
+              </div>
+              <p className="text-[10px] text-slate-500">Total units to purchase</p>
+            </div>
 
-            {/* Quick Action 4: Add Expense */}
-            <button
-              type="button"
-              onClick={() => setIsAddExpenseOpen(true)}
-              className="inline-flex items-center gap-2 px-3.5 py-2.5 rounded-xl bg-rose-600 hover:bg-rose-500 text-white font-semibold text-sm shadow-md shadow-rose-600/20 transition-all hover:scale-105 active:scale-95"
-            >
-              <MinusCircle className="w-4 h-4 stroke-[2.5]" />
-              <span>- Add Expense</span>
-            </button>
+            <div className="p-4 rounded-2xl bg-slate-50 border border-slate-100 space-y-1">
+              <span className="text-[11px] font-bold uppercase text-slate-500 tracking-wider">
+                Est. Restock Value
+              </span>
+              <div className="text-2xl font-black text-slate-900 flex items-center gap-1.5">
+                <span>{formatINR(estReorderCost)}</span>
+              </div>
+              <p className="text-[10px] text-slate-500">Inventory investment</p>
+            </div>
+          </div>
+        </div>
+
+        {/* ── QUICK ACCESS TO BILLING MODULES (Instant Bill | Mobile Bill | Bill History) ── */}
+        <div className="grid grid-cols-1 md:grid-cols-3 gap-5">
+          {/* Card 1: Instant Bill */}
+          <Link
+            to="/kirana/instant-bill"
+            className="group p-6 rounded-3xl bg-white border border-slate-200/90 shadow-xs hover:shadow-lg hover:border-emerald-300 transition-all flex flex-col justify-between"
+          >
+            <div className="space-y-3">
+              <div className="w-12 h-12 rounded-2xl bg-emerald-50 text-emerald-600 flex items-center justify-center border border-emerald-100 group-hover:scale-105 transition-transform">
+                <Zap className="w-6 h-6 stroke-[2.5]" />
+              </div>
+              <div>
+                <h3 className="font-extrabold text-base text-slate-900 group-hover:text-emerald-700 transition-colors">
+                  Instant Bill
+                </h3>
+                <p className="text-xs text-slate-500 mt-1 leading-relaxed">
+                  Select items manually from database, configure custom GST, enter customer phone, and generate bill instantly.
+                </p>
+              </div>
+            </div>
+            <div className="pt-4 mt-4 border-t border-slate-100 flex items-center justify-between text-xs font-bold text-emerald-700">
+              <span>Open Terminal</span>
+              <ArrowUpRight className="w-4 h-4 group-hover:translate-x-0.5 group-hover:-translate-y-0.5 transition-transform" />
+            </div>
+          </Link>
+
+          {/* Card 2: Mobile Bill */}
+          <Link
+            to="/kirana/mobile-bill"
+            className="group p-6 rounded-3xl bg-white border border-slate-200/90 shadow-xs hover:shadow-lg hover:border-blue-300 transition-all flex flex-col justify-between"
+          >
+            <div className="space-y-3">
+              <div className="flex items-center justify-between">
+                <div className="w-12 h-12 rounded-2xl bg-blue-50 text-blue-600 flex items-center justify-center border border-blue-100 group-hover:scale-105 transition-transform">
+                  <Smartphone className="w-6 h-6 stroke-[2.5]" />
+                </div>
+                {pendingMobileOrdersCount > 0 && (
+                  <span className="px-2.5 py-0.5 rounded-full text-[11px] font-black bg-blue-100 text-blue-700 animate-pulse">
+                    {pendingMobileOrdersCount} New
+                  </span>
+                )}
+              </div>
+              <div>
+                <h3 className="font-extrabold text-base text-slate-900 group-hover:text-blue-700 transition-colors">
+                  Mobile Bill
+                </h3>
+                <p className="text-xs text-slate-500 mt-1 leading-relaxed">
+                  Incoming order requests sent by customers through the mobile app. Review items and confirm bills.
+                </p>
+              </div>
+            </div>
+            <div className="pt-4 mt-4 border-t border-slate-100 flex items-center justify-between text-xs font-bold text-blue-700">
+              <span>View App Orders</span>
+              <ArrowUpRight className="w-4 h-4 group-hover:translate-x-0.5 group-hover:-translate-y-0.5 transition-transform" />
+            </div>
+          </Link>
+
+          {/* Card 3: Bill History */}
+          <Link
+            to="/kirana/bill-history"
+            className="group p-6 rounded-3xl bg-white border border-slate-200/90 shadow-xs hover:shadow-lg hover:border-purple-300 transition-all flex flex-col justify-between"
+          >
+            <div className="space-y-3">
+              <div className="flex items-center justify-between">
+                <div className="w-12 h-12 rounded-2xl bg-purple-50 text-purple-600 flex items-center justify-center border border-purple-100 group-hover:scale-105 transition-transform">
+                  <History className="w-6 h-6 stroke-[2.5]" />
+                </div>
+                <span className="px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-purple-50 text-purple-700">
+                  {totalConfirmedBillsCount} Bills
+                </span>
+              </div>
+              <div>
+                <h3 className="font-extrabold text-base text-slate-900 group-hover:text-purple-700 transition-colors">
+                  Bill History
+                </h3>
+                <p className="text-xs text-slate-500 mt-1 leading-relaxed">
+                  Archive of all past confirmed Instant and Mobile bills with date filters, search, and reprint options.
+                </p>
+              </div>
+            </div>
+            <div className="pt-4 mt-4 border-t border-slate-100 flex items-center justify-between text-xs font-bold text-purple-700">
+              <span>Browse All Bills</span>
+              <ArrowUpRight className="w-4 h-4 group-hover:translate-x-0.5 group-hover:-translate-y-0.5 transition-transform" />
+            </div>
+          </Link>
+        </div>
+
+        {/* ── 1. PRIMARY SECTION: TODAY'S SALE ── */}
+        <div className="bg-white rounded-3xl border border-slate-200/90 p-6 md:p-8 shadow-sm hover:shadow-md transition-shadow relative overflow-hidden">
+          <div className="absolute top-0 left-0 right-0 h-1.5 bg-gradient-to-r from-emerald-500 via-teal-500 to-cyan-500" />
+
+          <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-6 pb-6 border-b border-slate-100">
+            <div className="space-y-2">
+              <div className="flex items-center gap-2">
+                <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-black uppercase tracking-wider bg-emerald-50 text-emerald-700 border border-emerald-200">
+                  <TrendingUp className="w-3.5 h-3.5 text-emerald-600" />
+                  Today's Sale
+                </span>
+                <span className="text-[11px] font-medium text-slate-500">
+                  (Resets daily at 12:00 AM midnight)
+                </span>
+              </div>
+
+              <div className="flex items-baseline gap-3">
+                <span className="text-4xl sm:text-5xl lg:text-6xl font-black tracking-tight text-slate-900">
+                  {formatINR(todaysSalesTotal)}
+                </span>
+                <span className="text-xs font-bold text-slate-500 uppercase tracking-wider">
+                  Total revenue today
+                </span>
+              </div>
+
+              <p className="text-xs text-slate-500 flex items-center gap-1.5">
+                <Calendar className="w-3.5 h-3.5 text-emerald-600" />
+                Transactions for{' '}
+                <span className="font-semibold text-slate-700">
+                  {currentDateTime.toLocaleDateString('en-IN', {
+                    weekday: 'long',
+                    year: 'numeric',
+                    month: 'long',
+                    day: 'numeric'
+                  })}
+                </span>
+              </p>
+            </div>
+
+            <div className="flex flex-wrap items-center gap-3">
+              <button
+                type="button"
+                onClick={() => setIsTodayReportModalOpen(true)}
+                className="inline-flex items-center gap-2 px-5 py-3 rounded-2xl bg-gradient-to-r from-emerald-600 to-teal-600 hover:from-emerald-700 hover:to-teal-700 text-white font-bold text-sm shadow-md shadow-emerald-600/20 transition-all hover:scale-[1.02] active:scale-[0.98]"
+              >
+                <Eye className="w-4 h-4 stroke-[2.5]" />
+                <span>View Report</span>
+                <span className="px-2 py-0.5 rounded-full text-[11px] bg-white/20 font-mono">
+                  {todaysBills.length}
+                </span>
+              </button>
+
+              <button
+                type="button"
+                onClick={handleDownloadTodaysReport}
+                className="inline-flex items-center gap-2 px-5 py-3 rounded-2xl bg-white hover:bg-slate-50 text-slate-800 font-bold text-sm border-2 border-slate-200 hover:border-slate-300 shadow-xs transition-all hover:scale-[1.02] active:scale-[0.98]"
+              >
+                <Printer className="w-4 h-4 text-emerald-600" />
+                <span>Download / Print Today's Report</span>
+              </button>
+            </div>
+          </div>
+
+          <div className="grid grid-cols-2 sm:grid-cols-4 gap-4 pt-6">
+            <div className="p-4 rounded-2xl bg-slate-50 border border-slate-100 space-y-1">
+              <span className="text-[11px] font-bold uppercase text-slate-500 tracking-wider">
+                Bills Created Today
+              </span>
+              <div className="text-2xl font-black text-slate-900 flex items-center gap-1.5">
+                <Receipt className="w-5 h-5 text-emerald-600" />
+                <span>{todaysBills.length}</span>
+              </div>
+              <p className="text-[10px] text-slate-500">Confirmed bills today</p>
+            </div>
+
+            <div className="p-4 rounded-2xl bg-slate-50 border border-slate-100 space-y-1">
+              <span className="text-[11px] font-bold uppercase text-slate-500 tracking-wider">
+                Items Sold
+              </span>
+              <div className="text-2xl font-black text-slate-900 flex items-center gap-1.5">
+                <Package className="w-5 h-5 text-teal-600" />
+                <span>{todaysItemsSold}</span>
+              </div>
+              <p className="text-[10px] text-slate-500">Total units checked out</p>
+            </div>
+
+            <div className="p-4 rounded-2xl bg-slate-50 border border-slate-100 space-y-1">
+              <span className="text-[11px] font-bold uppercase text-slate-500 tracking-wider">
+                GST / Tax Collected
+              </span>
+              <div className="text-2xl font-black text-emerald-700 flex items-center gap-1.5">
+                <span>{formatINR(todaysTaxCollected)}</span>
+              </div>
+              <p className="text-[10px] text-slate-500">Tax accounted for today</p>
+            </div>
+
+            <div className="p-4 rounded-2xl bg-slate-50 border border-slate-100 space-y-1">
+              <span className="text-[11px] font-bold uppercase text-slate-500 tracking-wider">
+                Avg. Bill Value
+              </span>
+              <div className="text-2xl font-black text-slate-900 flex items-center gap-1.5">
+                <span>{formatINR(avgTodayBillValue)}</span>
+              </div>
+              <p className="text-[10px] text-slate-500">Per bill ticket size</p>
+            </div>
+          </div>
+        </div>
+
+        {/* ── 2. TOTAL MONTH'S SALES SECTION ── */}
+        <div className="bg-white rounded-3xl border border-slate-200/90 p-6 md:p-8 shadow-sm hover:shadow-md transition-shadow relative overflow-hidden">
+          <div className="absolute top-0 left-0 right-0 h-1.5 bg-gradient-to-r from-blue-600 via-indigo-600 to-sky-500" />
+
+          <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-6 pb-6 border-b border-slate-100">
+            <div className="space-y-2">
+              <div className="flex items-center gap-2">
+                <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-black uppercase tracking-wider bg-blue-50 text-blue-700 border border-blue-200">
+                  <CalendarDays className="w-3.5 h-3.5 text-blue-600" />
+                  Total Month's Sale
+                </span>
+                <span className="text-[11px] font-medium text-slate-500">
+                  (Resets automatically on 1st of every month)
+                </span>
+              </div>
+
+              <div className="flex items-baseline gap-3">
+                <span className="text-4xl sm:text-5xl lg:text-6xl font-black tracking-tight text-slate-900">
+                  {formatINR(monthsSalesTotal)}
+                </span>
+                <span className="text-xs font-bold text-slate-500 uppercase tracking-wider">
+                  Total revenue this month
+                </span>
+              </div>
+
+              <p className="text-xs text-slate-500 flex items-center gap-1.5">
+                <BarChart3 className="w-3.5 h-3.5 text-blue-600" />
+                Aggregated sales for{' '}
+                <span className="font-semibold text-slate-700">{currentMonthName}</span>
+                <span className="text-slate-400">• Day-by-day reports included</span>
+              </p>
+            </div>
+
+            <div className="flex flex-wrap items-center gap-3">
+              <button
+                type="button"
+                onClick={() => setIsMonthReportModalOpen(true)}
+                className="inline-flex items-center gap-2 px-5 py-3 rounded-2xl bg-gradient-to-r from-blue-600 to-indigo-600 hover:from-blue-700 hover:to-indigo-700 text-white font-bold text-sm shadow-md shadow-blue-600/20 transition-all hover:scale-[1.02] active:scale-[0.98]"
+              >
+                <Eye className="w-4 h-4 stroke-[2.5]" />
+                <span>View Month Report</span>
+                <span className="px-2 py-0.5 rounded-full text-[11px] bg-white/20 font-mono">
+                  {monthsBills.length}
+                </span>
+              </button>
+
+              <button
+                type="button"
+                onClick={handleDownloadMonthsReport}
+                className="inline-flex items-center gap-2 px-5 py-3 rounded-2xl bg-white hover:bg-slate-50 text-slate-800 font-bold text-sm border-2 border-slate-200 hover:border-slate-300 shadow-xs transition-all hover:scale-[1.02] active:scale-[0.98]"
+              >
+                <Printer className="w-4 h-4 text-blue-600" />
+                <span>Download / Print Month's Report</span>
+              </button>
+            </div>
+          </div>
+
+          <div className="grid grid-cols-2 sm:grid-cols-4 gap-4 pt-6">
+            <div className="p-4 rounded-2xl bg-slate-50 border border-slate-100 space-y-1">
+              <span className="text-[11px] font-bold uppercase text-slate-500 tracking-wider">
+                Bills This Month
+              </span>
+              <div className="text-2xl font-black text-slate-900 flex items-center gap-1.5">
+                <Receipt className="w-5 h-5 text-blue-600" />
+                <span>{monthsBills.length}</span>
+              </div>
+              <p className="text-[10px] text-slate-500">Total bills in {currentMonthName.split(' ')[0]}</p>
+            </div>
+
+            <div className="p-4 rounded-2xl bg-slate-50 border border-slate-100 space-y-1">
+              <span className="text-[11px] font-bold uppercase text-slate-500 tracking-wider">
+                Items Sold
+              </span>
+              <div className="text-2xl font-black text-slate-900 flex items-center gap-1.5">
+                <Package className="w-5 h-5 text-indigo-600" />
+                <span>{monthsItemsSold}</span>
+              </div>
+              <p className="text-[10px] text-slate-500">Total units checked out</p>
+            </div>
+
+            <div className="p-4 rounded-2xl bg-slate-50 border border-slate-100 space-y-1">
+              <span className="text-[11px] font-bold uppercase text-slate-500 tracking-wider">
+                GST / Tax Collected
+              </span>
+              <div className="text-2xl font-black text-blue-700 flex items-center gap-1.5">
+                <span>{formatINR(monthsTaxCollected)}</span>
+              </div>
+              <p className="text-[10px] text-slate-500">Monthly tax accumulated</p>
+            </div>
+
+            <div className="p-4 rounded-2xl bg-slate-50 border border-slate-100 space-y-1">
+              <span className="text-[11px] font-bold uppercase text-slate-500 tracking-wider">
+                Avg. Bill Value
+              </span>
+              <div className="text-2xl font-black text-slate-900 flex items-center gap-1.5">
+                <span>{formatINR(avgMonthBillValue)}</span>
+              </div>
+              <p className="text-[10px] text-slate-500">Per bill ticket size this month</p>
+            </div>
+          </div>
+        </div>
+
+        {/* ── 3. CUSTOMERS SECTION ── */}
+        <div className="bg-white rounded-3xl border border-slate-200/90 p-6 md:p-8 shadow-sm hover:shadow-md transition-shadow relative overflow-hidden">
+          <div className="absolute top-0 left-0 right-0 h-1.5 bg-gradient-to-r from-purple-600 via-violet-600 to-indigo-600" />
+
+          <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-6 pb-6 border-b border-slate-100">
+            <div className="space-y-2">
+              <div className="flex items-center gap-2">
+                <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-black uppercase tracking-wider bg-purple-50 text-purple-700 border border-purple-200">
+                  <Users className="w-3.5 h-3.5 text-purple-600" />
+                  Store Customers Base
+                </span>
+                <span className="text-[11px] font-medium text-slate-500">
+                  (Auto-updated as new customers transact)
+                </span>
+              </div>
+
+              <div className="flex items-baseline gap-3">
+                <span className="text-4xl sm:text-5xl lg:text-6xl font-black tracking-tight text-slate-900">
+                  {totalCustomersCount}
+                </span>
+                <span className="text-xs font-bold text-slate-500 uppercase tracking-wider">
+                  {totalCustomersCount === 1 ? 'Unique customer' : 'Unique customers recorded'}
+                </span>
+              </div>
+
+              <p className="text-xs text-slate-500 flex items-center gap-1.5">
+                <UserCheck className="w-3.5 h-3.5 text-purple-600" />
+                Real customers from database orders & mobile app •{' '}
+                <span className="font-semibold text-slate-700">{repeatCustomersCount} repeat buyers</span>
+              </p>
+            </div>
+
+            <div className="flex flex-wrap items-center gap-3">
+              <button
+                type="button"
+                onClick={() => setIsCustomerModalOpen(true)}
+                className="inline-flex items-center gap-2 px-5 py-3 rounded-2xl bg-gradient-to-r from-purple-600 to-violet-600 hover:from-purple-700 hover:to-violet-700 text-white font-bold text-sm shadow-md shadow-purple-600/20 transition-all hover:scale-[1.02] active:scale-[0.98]"
+              >
+                <Users className="w-4 h-4 stroke-[2.5]" />
+                <span>View Customer Directory</span>
+                <span className="px-2 py-0.5 rounded-full text-[11px] bg-white/20 font-mono">
+                  {totalCustomersCount}
+                </span>
+              </button>
+
+              <button
+                type="button"
+                onClick={handleDownloadCustomerReport}
+                className="inline-flex items-center gap-2 px-5 py-3 rounded-2xl bg-white hover:bg-slate-50 text-slate-800 font-bold text-sm border-2 border-slate-200 hover:border-slate-300 shadow-xs transition-all hover:scale-[1.02] active:scale-[0.98]"
+              >
+                <Printer className="w-4 h-4 text-purple-600" />
+                <span>Download / Print Customer List</span>
+              </button>
+            </div>
+          </div>
+
+          <div className="grid grid-cols-2 sm:grid-cols-4 gap-4 pt-6">
+            <div className="p-4 rounded-2xl bg-slate-50 border border-slate-100 space-y-1">
+              <span className="text-[11px] font-bold uppercase text-slate-500 tracking-wider">
+                Total Customers
+              </span>
+              <div className="text-2xl font-black text-slate-900 flex items-center gap-1.5">
+                <Users className="w-5 h-5 text-purple-600" />
+                <span>{totalCustomersCount}</span>
+              </div>
+              <p className="text-[10px] text-slate-500">Transacted at counter or app</p>
+            </div>
+
+            <div className="p-4 rounded-2xl bg-slate-50 border border-slate-100 space-y-1">
+              <span className="text-[11px] font-bold uppercase text-slate-500 tracking-wider">
+                Repeat Buyers
+              </span>
+              <div className="text-2xl font-black text-slate-900 flex items-center gap-1.5">
+                <UserCheck className="w-5 h-5 text-emerald-600" />
+                <span>{repeatCustomersCount}</span>
+              </div>
+              <p className="text-[10px] text-slate-500">Placed 2+ orders</p>
+            </div>
+
+            <div className="p-4 rounded-2xl bg-slate-50 border border-slate-100 space-y-1">
+              <span className="text-[11px] font-bold uppercase text-slate-500 tracking-wider">
+                New This Month
+              </span>
+              <div className="text-2xl font-black text-indigo-700 flex items-center gap-1.5">
+                <UserPlus className="w-5 h-5 text-indigo-600" />
+                <span>{newCustomersThisMonthCount}</span>
+              </div>
+              <p className="text-[10px] text-slate-500">First order in {currentMonthName.split(' ')[0]}</p>
+            </div>
+
+            <div className="p-4 rounded-2xl bg-slate-50 border border-slate-100 space-y-1">
+              <span className="text-[11px] font-bold uppercase text-slate-500 tracking-wider">
+                Avg. Customer Spend
+              </span>
+              <div className="text-2xl font-black text-slate-900 flex items-center gap-1.5">
+                <span>{formatINR(avgCustomerSpend)}</span>
+              </div>
+              <p className="text-[10px] text-slate-500">Lifetime value per customer</p>
+            </div>
+          </div>
+        </div>
+
+        {/* ── 4. SUPPLIERS & VENDORS SECTION ── */}
+        <div className="bg-white rounded-3xl border border-slate-200/90 p-6 md:p-8 shadow-sm hover:shadow-md transition-shadow relative overflow-hidden">
+          {/* Top highlight bar in Teal / Cyan */}
+          <div className="absolute top-0 left-0 right-0 h-1.5 bg-gradient-to-r from-teal-600 via-cyan-600 to-emerald-600" />
+
+          <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-6 pb-6 border-b border-slate-100">
+            {/* Total Suppliers Count Block */}
+            <div className="space-y-2">
+              <div className="flex items-center gap-2">
+                <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-black uppercase tracking-wider bg-teal-50 text-teal-700 border border-teal-200">
+                  <Truck className="w-3.5 h-3.5 text-teal-600" />
+                  Kirana Suppliers & Distributors
+                </span>
+                <span className="text-[11px] font-medium text-slate-500">
+                  (Direct FMCG vendors, grain mandis & logistics)
+                </span>
+              </div>
+
+              {/* Huge attractive supplier count */}
+              <div className="flex items-baseline gap-3">
+                <span className="text-4xl sm:text-5xl lg:text-6xl font-black tracking-tight text-slate-900">
+                  {suppliersList.length}
+                </span>
+                <span className="text-xs font-bold text-slate-500 uppercase tracking-wider">
+                  {suppliersList.length === 1 ? 'Registered supplier' : 'Registered suppliers'}
+                </span>
+              </div>
+
+              <p className="text-xs text-slate-500 flex items-center gap-1.5">
+                <Building2 className="w-3.5 h-3.5 text-teal-600" />
+                Active supply chain partners connected to store inventory •{' '}
+                <span className="font-semibold text-slate-700">{formatINR(totalSuppliersOutstandingDue)} pending due</span>
+              </p>
+            </div>
+
+            {/* ACTION BUTTONS FOR SUPPLIERS */}
+            <div className="flex flex-wrap items-center gap-3">
+              {/* Button 1: View Suppliers Directory */}
+              <button
+                type="button"
+                onClick={() => setIsSupplierModalOpen(true)}
+                className="inline-flex items-center gap-2 px-5 py-3 rounded-2xl bg-gradient-to-r from-teal-600 to-cyan-600 hover:from-teal-700 hover:to-cyan-700 text-white font-bold text-sm shadow-md shadow-teal-600/20 transition-all hover:scale-[1.02] active:scale-[0.98]"
+              >
+                <Truck className="w-4 h-4 stroke-[2.5]" />
+                <span>View Suppliers List</span>
+                <span className="px-2 py-0.5 rounded-full text-[11px] bg-white/20 font-mono">
+                  {suppliersList.length}
+                </span>
+              </button>
+
+              {/* Button 2: Download / Print Suppliers Report */}
+              <button
+                type="button"
+                onClick={handleDownloadSuppliersReport}
+                className="inline-flex items-center gap-2 px-5 py-3 rounded-2xl bg-white hover:bg-slate-50 text-slate-800 font-bold text-sm border-2 border-slate-200 hover:border-slate-300 shadow-xs transition-all hover:scale-[1.02] active:scale-[0.98]"
+              >
+                <Printer className="w-4 h-4 text-teal-600" />
+                <span>Download / Print Suppliers Directory</span>
+              </button>
+            </div>
+          </div>
+
+          {/* Supplier Supporting Metrics Grid */}
+          <div className="grid grid-cols-2 sm:grid-cols-4 gap-4 pt-6">
+            <div className="p-4 rounded-2xl bg-slate-50 border border-slate-100 space-y-1">
+              <span className="text-[11px] font-bold uppercase text-slate-500 tracking-wider">
+                Total Suppliers
+              </span>
+              <div className="text-2xl font-black text-slate-900 flex items-center gap-1.5">
+                <Building2 className="w-5 h-5 text-teal-600" />
+                <span>{suppliersList.length}</span>
+              </div>
+              <p className="text-[10px] text-slate-500">Verified supply partners</p>
+            </div>
+
+            <div className="p-4 rounded-2xl bg-slate-50 border border-slate-100 space-y-1">
+              <span className="text-[11px] font-bold uppercase text-slate-500 tracking-wider">
+                Total Purchases
+              </span>
+              <div className="text-2xl font-black text-slate-900 flex items-center gap-1.5">
+                <span>{formatINR(totalSuppliersPurchases)}</span>
+              </div>
+              <p className="text-[10px] text-slate-500">Stock procurement cost</p>
+            </div>
+
+            <div className="p-4 rounded-2xl bg-slate-50 border border-slate-100 space-y-1">
+              <span className="text-[11px] font-bold uppercase text-slate-500 tracking-wider">
+                Outstanding Due
+              </span>
+              <div className="text-2xl font-black text-rose-700 flex items-center gap-1.5">
+                <span>{formatINR(totalSuppliersOutstandingDue)}</span>
+              </div>
+              <p className="text-[10px] text-slate-500">Balance payable to vendors</p>
+            </div>
+
+            <div className="p-4 rounded-2xl bg-slate-50 border border-slate-100 space-y-1">
+              <span className="text-[11px] font-bold uppercase text-slate-500 tracking-wider">
+                Total Paid
+              </span>
+              <div className="text-2xl font-black text-emerald-700 flex items-center gap-1.5">
+                <span>{formatINR(totalSuppliersPaid)}</span>
+              </div>
+              <p className="text-[10px] text-slate-500">Payments cleared to vendors</p>
+            </div>
           </div>
         </div>
       </div>
 
-      {/* ── 5 Requested Operational Metrics Matrix ── */}
-      <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-6 gap-3.5">
-        {/* Metric 1: Today's Total Sales */}
-        <div className="bg-white rounded-2xl p-4 border border-slate-200/90 shadow-xs hover:border-emerald-300 transition-all">
-          <div className="flex items-center justify-between text-slate-500 text-xs font-semibold uppercase tracking-wider">
-            <span>Today's Total Sales</span>
-            <DollarSign className="w-4 h-4 text-emerald-600" />
-          </div>
-          <div className="mt-2 text-2xl font-black text-emerald-600">
-            ₹{stats.todaySales.toLocaleString('en-IN')}
-          </div>
-          <div className="text-xs text-slate-500 mt-1 flex items-center justify-between">
-            <span>{stats.billCount} Bills Settled</span>
-            <span className="font-semibold text-emerald-700">Gross</span>
-          </div>
-        </div>
+      {/* ── MODAL 0: LOW STOCK RESTOCK CHECKLIST ── */}
+      {isLowStockModalOpen && (
+        <div className="fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-xs flex items-center justify-center p-3 sm:p-5 overflow-y-auto">
+          <div className="bg-white rounded-3xl shadow-2xl border border-slate-200 w-full max-w-5xl max-h-[92vh] flex flex-col overflow-hidden animate-in zoom-in-95">
+            <div className="p-6 bg-slate-900 text-white flex items-center justify-between border-b border-slate-800">
+              <div className="flex items-center gap-3">
+                <div className="w-10 h-10 rounded-xl bg-rose-500/20 text-rose-400 border border-rose-500/30 flex items-center justify-center">
+                  <AlertTriangle className="w-5 h-5" />
+                </div>
+                <div>
+                  <h3 className="text-lg font-black tracking-tight">
+                    Low Stock & Reorder Checklist
+                  </h3>
+                  <p className="text-xs text-slate-400">
+                    Live inventory items below safety stock threshold (≤ 5 units)
+                  </p>
+                </div>
+              </div>
 
-        {/* Metric 2: Today's Total Expenses */}
-        <div className="bg-white rounded-2xl p-4 border border-slate-200/90 shadow-xs hover:border-rose-300 transition-all">
-          <div className="flex items-center justify-between text-slate-500 text-xs font-semibold uppercase tracking-wider">
-            <span>Today's Total Expenses</span>
-            <MinusCircle className="w-4 h-4 text-rose-600" />
-          </div>
-          <div className="mt-2 text-2xl font-black text-rose-600">
-            ₹{stats.todayExpenses.toLocaleString('en-IN')}
-          </div>
-          <div className="text-xs text-slate-500 mt-1 flex items-center justify-between">
-            <span>{expenses.length} Expense Items</span>
-            <button
-              type="button"
-              onClick={() => setIsAddExpenseOpen(true)}
-              className="text-[11px] font-bold text-rose-600 hover:text-rose-700 hover:underline"
-            >
-              + Add
-            </button>
-          </div>
-        </div>
-
-        {/* Metric 3: Cash Received */}
-        <div className="bg-white rounded-2xl p-4 border border-slate-200/90 shadow-xs hover:border-blue-300 transition-all">
-          <div className="flex items-center justify-between text-slate-500 text-xs font-semibold uppercase tracking-wider">
-            <span>Cash Received</span>
-            <Wallet className="w-4 h-4 text-blue-600" />
-          </div>
-          <div className="mt-2 text-2xl font-black text-slate-900">
-            ₹{stats.cashReceived.toLocaleString('en-IN')}
-          </div>
-          <div className="text-xs text-slate-500 mt-1 flex items-center justify-between">
-            <span className="text-blue-700 font-semibold">{cashPct}% of Gross</span>
-            <span className="text-slate-400">In Drawer</span>
-          </div>
-        </div>
-
-        {/* Metric 4: Total Customer Udhaar */}
-        <div className="bg-white rounded-2xl p-4 border border-slate-200/90 shadow-xs hover:border-amber-300 transition-all">
-          <div className="flex items-center justify-between text-slate-500 text-xs font-semibold uppercase tracking-wider">
-            <span>Total Customer Udhaar</span>
-            <Users className="w-4 h-4 text-amber-600" />
-          </div>
-          <div className="mt-2 text-2xl font-black text-amber-600">
-            ₹{stats.customerUdhaar.toLocaleString('en-IN')}
-          </div>
-          <div className="text-xs text-slate-500 mt-1 flex items-center justify-between">
-            <span>{stats.khataCustomersCount} Active Khatas</span>
-            <Link to="/customers" className="text-[11px] font-bold text-amber-700 hover:underline">
-              Ledger
-            </Link>
-          </div>
-        </div>
-
-        {/* Metric 5: Low Stock Items */}
-        <div className="bg-white rounded-2xl p-4 border border-rose-200/90 shadow-xs hover:border-rose-400 transition-all bg-gradient-to-br from-rose-50/20 to-white">
-          <div className="flex items-center justify-between text-slate-500 text-xs font-semibold uppercase tracking-wider">
-            <span>Low Stock Items</span>
-            <AlertTriangle className="w-4 h-4 text-rose-600 animate-pulse" />
-          </div>
-          <div className="mt-2 text-2xl font-black text-rose-600 flex items-baseline gap-1.5">
-            <span>{stats.lowStockCount} Items</span>
-            {stats.outOfStockCount > 0 && (
-              <span className="text-[10px] font-bold px-1.5 py-0.5 rounded-full bg-rose-100 text-rose-700">
-                {stats.outOfStockCount} OOS
-              </span>
-            )}
-          </div>
-          <div className="text-xs text-slate-500 mt-1 flex items-center justify-between">
-            <span className="text-rose-600 font-medium">Restock Required</span>
-            <Link to="/kirana/low-stock" className="text-[11px] font-bold text-rose-600 hover:text-rose-700 hover:underline flex items-center gap-0.5">
-              <span>View</span>
-              <ArrowRight className="w-3 h-3" />
-            </Link>
-          </div>
-        </div>
-
-        {/* Metric 6: Categories Count */}
-        <div className="bg-white rounded-2xl p-4 border border-slate-200/90 shadow-xs hover:border-amber-300 transition-all">
-          <div className="flex items-center justify-between text-slate-500 text-xs font-semibold uppercase tracking-wider">
-            <span>Categories</span>
-            <Layers className="w-4 h-4 text-amber-600" />
-          </div>
-          <div className="mt-2 text-2xl font-black text-amber-600">
-            {activeCategoriesCount} Active
-          </div>
-          <div className="text-xs text-slate-500 mt-1 flex items-center justify-between">
-            <span>{categories.length} Total Groups</span>
-            <button
-              type="button"
-              onClick={() => setIsAddCategoryOpen(true)}
-              className="text-[11px] font-bold text-amber-600 hover:underline"
-            >
-              + Add
-            </button>
-          </div>
-        </div>
-      </div>
-
-      {/* ── DEDICATED LOW STOCK ALERTS SECTION (Live FMCG Stockout & Replenishment Monitor) ── */}
-      <section
-        id="kirana-low-stock-alert-section"
-        aria-label="Low Stock Alerts Section"
-        className="rounded-2xl border-2 border-rose-300 bg-gradient-to-br from-rose-50/80 via-amber-50/40 to-white p-5 md:p-6 shadow-sm relative overflow-hidden"
-      >
-        {/* Decorative Alert Accent */}
-        <div className="absolute -right-10 -top-10 w-44 h-44 bg-rose-500/10 rounded-full blur-2xl pointer-events-none" />
-
-        {/* 1. Header with Visual Alert Badges & Quick Action Link */}
-        <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4 pb-4 border-b border-rose-200/80 relative z-10">
-          <div>
-            <div className="flex items-center gap-2 flex-wrap mb-1.5">
-              <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-black tracking-wide bg-rose-600 text-white shadow-xs">
-                <span className="relative flex h-2 w-2">
-                  <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-white opacity-90" />
-                  <span className="relative inline-flex rounded-full h-2 w-2 bg-white" />
-                </span>
-                CRITICAL INVENTORY ALERT
-              </span>
-
-              {stats.outOfStockCount > 0 && (
-                <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-bold bg-rose-100 text-rose-800 border border-rose-300">
-                  <PackageX className="w-3.5 h-3.5 text-rose-600" />
-                  {stats.outOfStockCount} Out of Stock
-                </span>
-              )}
-
-              {stats.lowStockOnlyCount > 0 && (
-                <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-bold bg-amber-100 text-amber-800 border border-amber-300">
-                  <AlertTriangle className="w-3.5 h-3.5 text-amber-600" />
-                  {stats.lowStockOnlyCount} Low Stock
-                </span>
-              )}
-
-              <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-medium bg-slate-100 text-slate-700 border border-slate-200">
-                Est. Reorder Cost: <strong className="text-slate-900 font-bold ml-1">₹{stats.reorderCost.toLocaleString('en-IN')}</strong>
-              </span>
+              <div className="flex items-center gap-2">
+                <button
+                  type="button"
+                  onClick={handleDownloadLowStockReport}
+                  className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-rose-600 hover:bg-rose-500 text-white text-xs font-bold shadow-xs transition-colors"
+                >
+                  <Download className="w-3.5 h-3.5" />
+                  <span>Download Reorder PDF</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setIsLowStockModalOpen(false)}
+                  className="p-1.5 text-slate-400 hover:text-white rounded-xl hover:bg-slate-800 transition-colors"
+                >
+                  <X className="w-5 h-5" />
+                </button>
+              </div>
             </div>
 
-            <h2 className="text-xl md:text-2xl font-black text-slate-900 tracking-tight flex items-center gap-2">
-              <AlertTriangle className="w-6 h-6 text-rose-600 stroke-[2.5]" />
-              <span>Low Stock Alerts</span>
-              <span className="text-xs font-normal text-rose-700 bg-rose-100/70 px-2 py-0.5 rounded-md border border-rose-200/60 font-sans">
-                {criticalAndLowAlerts.length} Products Need Restock
-              </span>
-            </h2>
-            <p className="text-xs md:text-sm text-slate-600 mt-1 max-w-3xl">
-              Real-time monitoring of shelf inventory below minimum safety thresholds. Products listed here require distributor purchase orders to prevent counter stockouts.
-            </p>
-          </div>
+            <div className="p-4 bg-rose-50/70 border-b border-rose-100 flex flex-wrap items-center justify-between gap-4">
+              <div className="flex items-center gap-6">
+                <div>
+                  <span className="text-[10px] font-bold uppercase text-rose-700 tracking-wider">
+                    Total Low Stock
+                  </span>
+                  <p className="text-xl font-black text-rose-950">{lowStockItems.length}</p>
+                </div>
+                <div className="h-8 w-px bg-rose-200" />
+                <div>
+                  <span className="text-[10px] font-bold uppercase text-rose-700 tracking-wider">
+                    Out of Stock
+                  </span>
+                  <p className="text-xl font-black text-rose-950">{outOfStockCount}</p>
+                </div>
+                <div className="h-8 w-px bg-rose-200 hidden sm:block" />
+                <div className="hidden sm:block">
+                  <span className="text-[10px] font-bold uppercase text-rose-700 tracking-wider">
+                    Total Units to Reorder
+                  </span>
+                  <p className="text-xs font-bold text-rose-950">
+                    {totalReorderUnitsNeeded} units (~{formatINR(estReorderCost)})
+                  </p>
+                </div>
+              </div>
 
-          <div className="flex items-center gap-2.5 flex-wrap shrink-0">
-            <Link
-              to="/kirana/low-stock"
-              className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-rose-600 hover:bg-rose-700 text-white font-extrabold text-xs shadow-md shadow-rose-600/25 transition-all hover:scale-105 active:scale-95"
-            >
-              <ShoppingCart className="w-4 h-4" />
-              <span>Full Low Stock Manager & Reorder List</span>
-              <ArrowRight className="w-4 h-4" />
-            </Link>
+              <div className="relative w-full sm:w-64">
+                <Search className="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
+                <input
+                  type="text"
+                  placeholder="Filter product, brand..."
+                  value={lowStockSearchQuery}
+                  onChange={(e) => setLowStockSearchQuery(e.target.value)}
+                  className="w-full pl-9 pr-4 py-1.5 text-xs rounded-xl border border-slate-200 bg-white focus:outline-hidden focus:ring-2 focus:ring-rose-500"
+                />
+              </div>
+            </div>
 
-            <Link
-              to="/kirana/available-stock"
-              className="inline-flex items-center gap-1.5 px-3 py-2.5 rounded-xl bg-white hover:bg-slate-50 text-slate-700 font-bold text-xs border border-slate-200 transition-colors shadow-2xs"
-            >
-              <PackageCheck className="w-3.5 h-3.5 text-teal-600" />
-              <span>Available Stock</span>
-            </Link>
-          </div>
-        </div>
-
-        {/* 2. Category Breakdown & Interactive Filter Tabs */}
-        <div className="py-3.5 border-b border-rose-200/60 flex flex-col md:flex-row md:items-center justify-between gap-3">
-          <div className="flex items-center gap-1.5 flex-wrap">
-            <span className="text-[11px] font-extrabold uppercase text-slate-500 tracking-wider mr-1">
-              Filter by Category:
-            </span>
-
-            {/* All Depleted Items */}
-            <button
-              type="button"
-              onClick={() => setLowStockCategoryFilter('ALL')}
-              className={`px-3 py-1.5 rounded-xl text-xs font-bold transition-all flex items-center gap-1.5 ${
-                lowStockCategoryFilter === 'ALL'
-                  ? 'bg-slate-900 text-white shadow-xs'
-                  : 'bg-white text-slate-700 border border-slate-200 hover:bg-slate-50'
-              }`}
-            >
-              <span>All Depleted</span>
-              <span className={`px-1.5 py-0.2 rounded-full text-[10px] font-black ${
-                lowStockCategoryFilter === 'ALL' ? 'bg-white/20 text-white' : 'bg-slate-100 text-slate-700'
-              }`}>
-                {criticalAndLowAlerts.length}
-              </span>
-            </button>
-
-            {/* Filter: Out of Stock Only */}
-            <button
-              type="button"
-              onClick={() => setLowStockCategoryFilter('CRITICAL')}
-              className={`px-3 py-1.5 rounded-xl text-xs font-bold transition-all flex items-center gap-1.5 ${
-                lowStockCategoryFilter === 'CRITICAL'
-                  ? 'bg-rose-600 text-white shadow-xs'
-                  : 'bg-white text-rose-700 border border-rose-200 hover:bg-rose-50'
-              }`}
-            >
-              <PackageX className="w-3.5 h-3.5 text-rose-600" />
-              <span>Out of Stock</span>
-              <span className={`px-1.5 py-0.2 rounded-full text-[10px] font-black ${
-                lowStockCategoryFilter === 'CRITICAL' ? 'bg-white/20 text-white' : 'bg-rose-100 text-rose-800'
-              }`}>
-                {stats.outOfStockCount}
-              </span>
-            </button>
-
-            {/* Filter: Low Stock Only */}
-            <button
-              type="button"
-              onClick={() => setLowStockCategoryFilter('LOW')}
-              className={`px-3 py-1.5 rounded-xl text-xs font-bold transition-all flex items-center gap-1.5 ${
-                lowStockCategoryFilter === 'LOW'
-                  ? 'bg-amber-600 text-white shadow-xs'
-                  : 'bg-white text-amber-700 border border-amber-200 hover:bg-amber-50'
-              }`}
-            >
-              <AlertTriangle className="w-3.5 h-3.5 text-amber-600" />
-              <span>Low Stock</span>
-              <span className={`px-1.5 py-0.2 rounded-full text-[10px] font-black ${
-                lowStockCategoryFilter === 'LOW' ? 'bg-white/20 text-white' : 'bg-amber-100 text-amber-800'
-              }`}>
-                {stats.lowStockOnlyCount}
-              </span>
-            </button>
-
-            {/* Specific Categories with Low Stock Items */}
-            {depletedCategories.map((cat) => (
-              <button
-                key={cat.name}
-                type="button"
-                onClick={() => setLowStockCategoryFilter(cat.name)}
-                className={`px-3 py-1.5 rounded-xl text-xs font-bold transition-all flex items-center gap-1.5 ${
-                  lowStockCategoryFilter === cat.name
-                    ? 'bg-rose-700 text-white shadow-xs'
-                    : 'bg-white text-slate-800 border border-rose-200/90 hover:bg-rose-50/80 hover:border-rose-300'
-                }`}
-              >
-                <span>{cat.icon}</span>
-                <span>{cat.name}</span>
-                <span className={`px-1.5 py-0.2 rounded-full text-[10px] font-black ${
-                  lowStockCategoryFilter === cat.name ? 'bg-white/20 text-white' : 'bg-rose-100 text-rose-800'
-                }`}>
-                  {cat.count}
-                </span>
-              </button>
-            ))}
-          </div>
-
-          {/* Quick Search in Alert Section */}
-          <div className="relative min-w-[220px]">
-            <Search className="w-3.5 h-3.5 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
-            <input
-              type="text"
-              value={lowStockSearch}
-              onChange={(e) => setLowStockSearch(e.target.value)}
-              placeholder="Search low stock item..."
-              className="w-full pl-8 pr-7 py-1.5 rounded-xl bg-white border border-rose-200 text-xs text-slate-800 placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-rose-500/20 focus:border-rose-400 transition-all"
-            />
-            {lowStockSearch && (
-              <button
-                type="button"
-                onClick={() => setLowStockSearch('')}
-                className="absolute right-2.5 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600"
-              >
-                <X className="w-3.5 h-3.5" />
-              </button>
-            )}
-          </div>
-        </div>
-
-        {/* 3. Product Cards Grid (All Items in Low Stock / Out of Stock) */}
-        <div className="pt-4">
-          {displayedAlertItems.length > 0 ? (
-            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-              {displayedAlertItems.map((item) => {
-                const isOutOfStock = item.alertStatus === 'OUT_OF_STOCK' || Number(item.availableStock) <= 0;
-                const isInCart = addedReorderIds.has(item.id) || item.isMarkedInReorder;
-                const catIcon = getCategoryIcon(item.category);
-                const percentOfMin = item.minStock > 0 ? Math.min(100, Math.round((item.availableStock / item.minStock) * 100)) : 0;
-
-                return (
-                  <div
-                    key={item.id}
-                    className={`rounded-2xl border p-4 flex flex-col justify-between transition-all bg-white relative overflow-hidden group hover:shadow-lg ${
-                      isOutOfStock
-                        ? 'border-rose-300 ring-2 ring-rose-500/10 hover:border-rose-400'
-                        : 'border-amber-300 ring-2 ring-amber-500/10 hover:border-amber-400'
-                    }`}
-                  >
-                    {/* Top Status & Category Badges */}
-                    <div>
-                      <div className="flex items-center justify-between gap-1.5 mb-2.5">
-                        <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[10px] font-bold bg-slate-100 text-slate-700 border border-slate-200 truncate max-w-[65%]">
-                          <span>{catIcon}</span>
-                          <span className="truncate">{item.category}</span>
-                        </span>
-
-                        {isOutOfStock ? (
-                          <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-extrabold bg-rose-100 text-rose-800 border border-rose-300 animate-pulse">
-                            <span className="w-1.5 h-1.5 rounded-full bg-rose-600" />
-                            OUT OF STOCK
-                          </span>
-                        ) : (
-                          <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-extrabold bg-amber-100 text-amber-800 border border-amber-300">
-                            <span className="w-1.5 h-1.5 rounded-full bg-amber-600" />
-                            LOW STOCK
-                          </span>
-                        )}
-                      </div>
-
-                      {/* Product Image & Title */}
-                      <div className="flex items-start gap-3 mb-3">
-                        <div className="w-12 h-12 rounded-xl bg-slate-100 border border-slate-200 flex items-center justify-center shrink-0 overflow-hidden text-xl shadow-2xs">
-                          {item.image ? (
-                            <img
-                              src={item.image}
-                              alt={item.name}
-                              className="w-full h-full object-cover"
-                              onError={(e) => {
-                                e.target.style.display = 'none';
-                                e.target.parentElement.innerText = catIcon;
-                              }}
-                            />
-                          ) : (
-                            <span>{catIcon}</span>
-                          )}
-                        </div>
-
-                        <div className="min-w-0 flex-1">
-                          <h4 className="text-xs font-bold text-slate-900 group-hover:text-rose-600 transition-colors line-clamp-2 leading-snug">
-                            {item.name}
-                          </h4>
-                          <div className="flex items-center gap-1.5 mt-1 text-[10px] text-slate-500 flex-wrap">
-                            {item.brand && <span className="font-semibold text-slate-700">{item.brand}</span>}
-                            <span>•</span>
-                            <span className="font-mono">{item.sku || item.code || '-'}</span>
-                          </div>
-                          {item.packSize && (
-                            <div className="text-[10px] text-slate-400 mt-0.5">
-                              Pack: {item.packSize}
-                            </div>
-                          )}
-                        </div>
-                      </div>
-
-                      {/* Stock Level Progress Gauge */}
-                      <div className="bg-slate-50 rounded-xl p-2.5 border border-slate-100 mb-3">
-                        <div className="flex items-center justify-between text-[11px] mb-1 font-semibold">
-                          <span className="text-slate-500">Available Shelf Stock:</span>
-                          <span className={`font-black ${isOutOfStock ? 'text-rose-600' : 'text-amber-600'}`}>
-                            {item.availableStock} {item.unit || 'pcs'}
-                          </span>
-                        </div>
-
-                        <div className="w-full bg-slate-200 h-2 rounded-full overflow-hidden">
+            <div className="flex-1 overflow-y-auto p-6 space-y-3">
+              {filteredLowStockItems.length === 0 ? (
+                <div className="py-12 text-center text-slate-400 text-sm">
+                  No low stock items found matching your filter.
+                </div>
+              ) : (
+                <div className="space-y-3">
+                  {filteredLowStockItems.map((item) => {
+                    const isZero = item.stock <= 0;
+                    return (
+                      <div
+                        key={item.id}
+                        className="p-4 rounded-2xl border border-slate-200 bg-white hover:border-rose-300 transition-all shadow-2xs flex flex-col sm:flex-row sm:items-center justify-between gap-4"
+                      >
+                        <div className="flex items-start sm:items-center gap-3.5">
                           <div
-                            className={`h-full rounded-full transition-all ${
-                              isOutOfStock ? 'bg-rose-600 w-0' : 'bg-amber-500'
+                            className={`w-11 h-11 rounded-2xl flex items-center justify-center shrink-0 border ${
+                              isZero
+                                ? 'bg-rose-50 text-rose-600 border-rose-200 font-black'
+                                : 'bg-amber-50 text-amber-600 border-amber-200 font-black'
                             }`}
-                            style={{ width: `${percentOfMin}%` }}
-                          />
+                          >
+                            <AlertTriangle className="w-5 h-5" />
+                          </div>
+
+                          <div>
+                            <div className="flex items-center gap-2">
+                              <span className="font-extrabold text-sm text-slate-900">
+                                {item.name}
+                              </span>
+                              <span
+                                className={`px-2 py-0.5 rounded-md text-[10px] font-black uppercase ${
+                                  isZero
+                                    ? 'bg-rose-100 text-rose-800 border border-rose-300 animate-pulse'
+                                    : 'bg-amber-100 text-amber-800 border border-amber-300'
+                                }`}
+                              >
+                                {isZero ? 'OUT OF STOCK' : 'LOW STOCK'}
+                              </span>
+                            </div>
+
+                            <div className="flex items-center gap-2 mt-1 text-xs text-slate-500">
+                              <span>Brand: <strong className="text-slate-700">{item.brand}</strong></span>
+                              <span>•</span>
+                              <span>Category: {item.category}</span>
+                              <span>•</span>
+                              <span>MRP: {formatINR(item.mrp)}</span>
+                            </div>
+                          </div>
                         </div>
 
-                        <div className="flex items-center justify-between text-[10px] text-slate-400 mt-1">
-                          <span>Min Safety: {item.minStock} {item.unit || 'pcs'}</span>
-                          <span>{percentOfMin}% of safety limit</span>
+                        <div className="flex items-center justify-between sm:justify-end gap-6 border-t sm:border-t-0 pt-3 sm:pt-0 border-slate-100">
+                          <div className="text-left sm:text-right">
+                            <span
+                              className={`text-base font-black ${
+                                isZero ? 'text-rose-600' : 'text-amber-600'
+                              }`}
+                            >
+                              {item.stock} {item.unit || 'PCS'} left
+                            </span>
+                            <p className="text-[10px] text-slate-400 font-semibold uppercase">
+                              Safety Min: {item.minStock || 5} {item.unit || 'PCS'}
+                            </p>
+                          </div>
+
+                          <div className="px-3 py-1.5 rounded-xl bg-slate-100 text-slate-800 font-bold text-xs flex items-center gap-1.5">
+                            <span>Reorder:</span>
+                            <span className="text-emerald-700 font-black">+{item.reorderQty || 15} {item.unit || 'PCS'}</span>
+                          </div>
                         </div>
                       </div>
+                    );
+                  })}
+                </div>
+              )}
+            </div>
 
-                      {/* Suggested Reorder Details */}
-                      <div className="text-[11px] bg-rose-50/50 rounded-xl p-2.5 border border-rose-100/80 mb-3 space-y-1">
-                        <div className="flex items-center justify-between">
-                          <span className="text-slate-600 font-medium">Suggested Reorder:</span>
-                          <span className="font-bold text-slate-900">
-                            +{item.suggestedReorderQty || 10} {item.unit || 'pcs'}
-                          </span>
+            <div className="p-4 bg-slate-50 border-t border-slate-200 flex items-center justify-between text-xs text-slate-500">
+              <span>
+                Showing {filteredLowStockItems.length} of {lowStockItems.length} items needing reorder
+              </span>
+              <button
+                type="button"
+                onClick={() => setIsLowStockModalOpen(false)}
+                className="px-4 py-2 rounded-xl bg-slate-200 hover:bg-slate-300 font-bold text-slate-700 transition-colors"
+              >
+                Close Checklist
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* ── MODAL 1: TODAY'S SALES REPORT ── */}
+      {isTodayReportModalOpen && (
+        <div className="fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-xs flex items-center justify-center p-3 sm:p-5 overflow-y-auto">
+          <div className="bg-white rounded-3xl shadow-2xl border border-slate-200 w-full max-w-4xl max-h-[92vh] flex flex-col overflow-hidden animate-in zoom-in-95">
+            <div className="p-6 bg-slate-900 text-white flex items-center justify-between border-b border-slate-800">
+              <div className="flex items-center gap-3">
+                <div className="w-10 h-10 rounded-xl bg-emerald-500/20 text-emerald-400 border border-emerald-500/30 flex items-center justify-center">
+                  <FileText className="w-5 h-5" />
+                </div>
+                <div>
+                  <h3 className="text-lg font-black tracking-tight">Today's Sales Report</h3>
+                  <p className="text-xs text-slate-400">
+                    {currentDateTime.toLocaleDateString('en-IN', {
+                      weekday: 'long',
+                      year: 'numeric',
+                      month: 'long',
+                      day: 'numeric'
+                    })}{' '}
+                    • All bills created today till {currentDateTime.toLocaleTimeString('en-IN')}
+                  </p>
+                </div>
+              </div>
+
+              <div className="flex items-center gap-2">
+                <button
+                  type="button"
+                  onClick={handleDownloadTodaysReport}
+                  className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold shadow-xs transition-colors"
+                >
+                  <Download className="w-3.5 h-3.5" />
+                  <span>Download Report</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setIsTodayReportModalOpen(false)}
+                  className="p-1.5 text-slate-400 hover:text-white rounded-xl hover:bg-slate-800 transition-colors"
+                >
+                  <X className="w-5 h-5" />
+                </button>
+              </div>
+            </div>
+
+            <div className="p-4 bg-emerald-50/70 border-b border-emerald-100 flex flex-wrap items-center justify-between gap-4">
+              <div className="flex items-center gap-6">
+                <div>
+                  <span className="text-[10px] font-bold uppercase text-emerald-700 tracking-wider">
+                    Total Today's Sales
+                  </span>
+                  <p className="text-xl font-black text-emerald-900">
+                    {formatINR(todaysSalesTotal)}
+                  </p>
+                </div>
+                <div className="h-8 w-px bg-emerald-200" />
+                <div>
+                  <span className="text-[10px] font-bold uppercase text-emerald-700 tracking-wider">
+                    Total Bills
+                  </span>
+                  <p className="text-xl font-black text-emerald-900">{todaysBills.length}</p>
+                </div>
+                <div className="h-8 w-px bg-emerald-200 hidden sm:block" />
+                <div className="hidden sm:block">
+                  <span className="text-[10px] font-bold uppercase text-emerald-700 tracking-wider">
+                    Cash vs UPI
+                  </span>
+                  <p className="text-xs font-bold text-emerald-900">
+                    Cash: {formatINR(todaysPaymentBreakdown.cash)} | UPI: {formatINR(todaysPaymentBreakdown.upi)}
+                  </p>
+                </div>
+              </div>
+
+              <div className="relative w-full sm:w-64">
+                <Search className="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
+                <input
+                  type="text"
+                  placeholder="Search bill #, customer..."
+                  value={todayReportSearchQuery}
+                  onChange={(e) => setTodayReportSearchQuery(e.target.value)}
+                  className="w-full pl-9 pr-4 py-1.5 text-xs rounded-xl border border-slate-200 bg-white focus:outline-hidden focus:ring-2 focus:ring-emerald-500"
+                />
+              </div>
+            </div>
+
+            <div className="flex-1 overflow-y-auto p-6 space-y-3">
+              {filteredTodayBills.length === 0 ? (
+                <div className="py-12 text-center space-y-3">
+                  <div className="w-12 h-12 rounded-2xl bg-slate-100 text-slate-400 flex items-center justify-center mx-auto">
+                    <Receipt className="w-6 h-6" />
+                  </div>
+                  <p className="text-sm font-bold text-slate-700">No bills found for today</p>
+                  <p className="text-xs text-slate-400 max-w-sm mx-auto">
+                    Transactions generated today via Instant Bill or Mobile Bill will automatically show up here.
+                  </p>
+                </div>
+              ) : (
+                <div className="space-y-3">
+                  <p className="text-xs font-bold text-slate-500 uppercase tracking-wider">
+                    Click any bill to view itemized breakdown ({filteredTodayBills.length} bills)
+                  </p>
+
+                  {filteredTodayBills.map((bill) => {
+                    const billNo = bill.billNumber || `INV-KIR-${bill.id?.slice(0, 6)}`;
+                    const timeStr = bill.billedAt
+                      ? new Date(bill.billedAt).toLocaleTimeString('en-IN', {
+                          hour: '2-digit',
+                          minute: '2-digit'
+                        })
+                      : 'Today';
+                    const itemsCount = bill.totalItems || bill.items?.length || 1;
+                    const isMobileOrder = Boolean(bill.orderNumber && !bill.notes?.includes('Manual'));
+
+                    return (
+                      <div
+                        key={bill.id}
+                        onClick={() => setSelectedBillForReceipt(bill)}
+                        className="p-4 rounded-2xl border border-slate-200 bg-white hover:bg-slate-50/80 hover:border-emerald-300 transition-all cursor-pointer shadow-2xs group flex flex-col sm:flex-row sm:items-center justify-between gap-4"
+                      >
+                        <div className="flex items-start sm:items-center gap-3.5">
+                          <div className="w-10 h-10 rounded-xl bg-emerald-50 text-emerald-700 border border-emerald-200 flex items-center justify-center shrink-0 group-hover:bg-emerald-600 group-hover:text-white transition-colors">
+                            <Receipt className="w-5 h-5" />
+                          </div>
+
+                          <div>
+                            <div className="flex items-center gap-2">
+                              <span className="font-mono font-black text-sm text-slate-900">
+                                {billNo}
+                              </span>
+                              <span
+                                className={`px-2 py-0.5 rounded-md text-[10px] font-black uppercase ${
+                                  isMobileOrder
+                                    ? 'bg-blue-50 text-blue-700 border border-blue-200'
+                                    : 'bg-emerald-50 text-emerald-700 border border-emerald-200'
+                                }`}
+                              >
+                                {isMobileOrder ? 'Mobile Bill' : 'Instant Bill'}
+                              </span>
+                              <span className="text-xs text-slate-400 font-mono">• {timeStr}</span>
+                            </div>
+
+                            <div className="flex items-center gap-2 mt-1 text-xs text-slate-600">
+                              <span className="font-semibold text-slate-800">
+                                {bill.customerName || 'Walk-in Customer'}
+                              </span>
+                              {bill.customerPhone && (
+                                <span className="font-mono text-slate-400 text-[11px]">
+                                  ({bill.customerPhone})
+                                </span>
+                              )}
+                              <span>•</span>
+                              <span className="text-slate-500 font-medium">
+                                {itemsCount} {itemsCount === 1 ? 'item' : 'items'}
+                              </span>
+                            </div>
+                          </div>
                         </div>
-                        <div className="flex items-center justify-between">
-                          <span className="text-slate-600 font-medium">Estimated Purchase:</span>
-                          <span className="font-bold text-emerald-700">
-                            ₹{(item.estimatedReorderCost || (item.suggestedReorderQty * item.purchasePrice) || 0).toLocaleString('en-IN')}
-                          </span>
-                        </div>
-                        {item.preferredSupplier && (
-                          <div className="flex items-center justify-between pt-1 border-t border-rose-100 text-[10px]">
-                            <span className="text-slate-500">Supplier:</span>
-                            <span className="font-semibold text-slate-700 truncate max-w-[130px]">
-                              {item.preferredSupplier}
+
+                        <div className="flex items-center justify-between sm:justify-end gap-4 border-t sm:border-t-0 pt-2 sm:pt-0 border-slate-100">
+                          <div className="text-left sm:text-right">
+                            <div className="text-base font-black text-slate-900">
+                              {formatINR(bill.totalAmount)}
+                            </div>
+                            <span className="text-[10px] font-bold text-slate-400 uppercase">
+                              {bill.paymentMethod || 'CASH'} • PAID
                             </span>
                           </div>
-                        )}
+
+                          <button
+                            type="button"
+                            className="inline-flex items-center gap-1 px-3 py-1.5 rounded-xl bg-slate-100 group-hover:bg-emerald-600 group-hover:text-white text-slate-700 text-xs font-bold transition-colors"
+                          >
+                            <span>View Bill</span>
+                            <ChevronRight className="w-3.5 h-3.5" />
+                          </button>
+                        </div>
                       </div>
-                    </div>
-
-                    {/* Quick Reorder Action Buttons */}
-                    <div className="flex items-center gap-1.5 pt-1">
-                      <button
-                        type="button"
-                        onClick={() => handleQuickAddReorder(item)}
-                        className={`flex-1 py-2 px-2.5 rounded-xl text-xs font-bold flex items-center justify-center gap-1.5 transition-all shadow-xs active:scale-95 ${
-                          isInCart
-                            ? 'bg-emerald-100 text-emerald-800 border border-emerald-300 hover:bg-emerald-200'
-                            : 'bg-rose-600 hover:bg-rose-700 text-white shadow-rose-600/20'
-                        }`}
-                      >
-                        {isInCart ? (
-                          <>
-                            <CheckCircle2 className="w-3.5 h-3.5 text-emerald-700" />
-                            <span>In Cart</span>
-                          </>
-                        ) : (
-                          <>
-                            <ShoppingCart className="w-3.5 h-3.5" />
-                            <span>+ Reorder</span>
-                          </>
-                        )}
-                      </button>
-
-                      <Link
-                        to="/kirana/low-stock"
-                        title="View Full Item Details & Reorder History"
-                        className="p-2 rounded-xl border border-slate-200 text-slate-600 hover:bg-slate-100 hover:text-slate-900 transition-colors"
-                      >
-                        <ChevronRight className="w-4 h-4" />
-                      </Link>
-                    </div>
-                  </div>
-                );
-              })}
+                    );
+                  })}
+                </div>
+              )}
             </div>
-          ) : criticalAndLowAlerts.length > 0 ? (
-            /* No search or category match fallback */
-            <div className="bg-white rounded-2xl p-8 text-center border border-slate-200 text-slate-600">
-              <AlertCircle className="w-8 h-8 text-amber-500 mx-auto mb-2" />
-              <p className="font-bold text-slate-800">No depleted items found for "{lowStockCategoryFilter !== 'ALL' ? lowStockCategoryFilter : lowStockSearch}"</p>
-              <p className="text-xs text-slate-500 mt-1">There are {criticalAndLowAlerts.length} total depleted items in other categories.</p>
+
+            <div className="p-4 bg-slate-50 border-t border-slate-200 flex items-center justify-between text-xs text-slate-500">
+              <span>
+                Showing {filteredTodayBills.length} of {todaysBills.length} bills generated today
+              </span>
               <button
                 type="button"
-                onClick={() => {
-                  setLowStockCategoryFilter('ALL');
-                  setLowStockSearch('');
-                }}
-                className="mt-3 px-3.5 py-1.5 bg-slate-900 text-white text-xs font-bold rounded-xl hover:bg-slate-800 transition-colors"
+                onClick={() => setIsTodayReportModalOpen(false)}
+                className="px-4 py-2 rounded-xl bg-slate-200 hover:bg-slate-300 font-bold text-slate-700 transition-colors"
               >
-                Reset Filter
+                Close Report
               </button>
             </div>
-          ) : (
-            /* 100% Healthy Stock State */
-            <div className="bg-emerald-50 rounded-2xl p-6 text-center border border-emerald-200 flex flex-col items-center justify-center">
-              <CheckCircle2 className="w-10 h-10 text-emerald-600 mb-2" />
-              <h3 className="text-base font-bold text-emerald-950">All Kirana Products Well-Stocked</h3>
-              <p className="text-xs text-emerald-700 mt-1 max-w-md">
-                Every catalogued FMCG product is currently above minimum safety threshold limits. No immediate restock order required.
-              </p>
-              <Link
-                to="/kirana/available-stock"
-                className="mt-3 inline-flex items-center gap-1.5 px-4 py-2 bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold rounded-xl transition-all shadow-xs"
-              >
-                <span>Audit Available Stock</span>
-                <ArrowRight className="w-3.5 h-3.5" />
-              </Link>
+          </div>
+        </div>
+      )}
+
+      {/* ── MODAL 2: TOTAL MONTH'S SALES REPORT ── */}
+      {isMonthReportModalOpen && (
+        <div className="fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-xs flex items-center justify-center p-3 sm:p-5 overflow-y-auto">
+          <div className="bg-white rounded-3xl shadow-2xl border border-slate-200 w-full max-w-5xl max-h-[92vh] flex flex-col overflow-hidden animate-in zoom-in-95">
+            <div className="p-6 bg-slate-900 text-white flex items-center justify-between border-b border-slate-800">
+              <div className="flex items-center gap-3">
+                <div className="w-10 h-10 rounded-xl bg-blue-500/20 text-blue-400 border border-blue-500/30 flex items-center justify-center">
+                  <CalendarDays className="w-5 h-5" />
+                </div>
+                <div>
+                  <h3 className="text-lg font-black tracking-tight">
+                    Monthly Sales & Audit Report ({currentMonthName})
+                  </h3>
+                  <p className="text-xs text-slate-400">
+                    Day-by-day sales summary and individual invoice breakdown for {currentMonthName}
+                  </p>
+                </div>
+              </div>
+
+              <div className="flex items-center gap-2">
+                <button
+                  type="button"
+                  onClick={handleDownloadMonthsReport}
+                  className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-blue-600 hover:bg-blue-500 text-white text-xs font-bold shadow-xs transition-colors"
+                >
+                  <Download className="w-3.5 h-3.5" />
+                  <span>Download Month PDF</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setIsMonthReportModalOpen(false)}
+                  className="p-1.5 text-slate-400 hover:text-white rounded-xl hover:bg-slate-800 transition-colors"
+                >
+                  <X className="w-5 h-5" />
+                </button>
+              </div>
             </div>
-          )}
-        </div>
-      </section>
 
-      {/* ── 6 Main Sections of Kirana Panel (Section 3 Product & Stocks has ONLY the "Category" subsection) ── */}
-      <div>
-        <div className="mb-4">
-          <h2 className="text-xl font-bold text-slate-900 flex items-center gap-2">
-            <Store className="w-5 h-5 text-blue-600" />
-            6 Core Kirana Store Hubs
-          </h2>
-          <p className="text-sm text-slate-500">
-            Dedicated functional sections configured for Indian Kirana stores, FMCG supermarkets, and retail counters.
-          </p>
-        </div>
+            <div className="p-4 bg-blue-50/70 border-b border-blue-100 flex flex-wrap items-center justify-between gap-4">
+              <div className="flex items-center gap-6">
+                <div>
+                  <span className="text-[10px] font-bold uppercase text-blue-700 tracking-wider">
+                    Total Month's Revenue
+                  </span>
+                  <p className="text-xl font-black text-blue-950">
+                    {formatINR(monthsSalesTotal)}
+                  </p>
+                </div>
+                <div className="h-8 w-px bg-blue-200" />
+                <div>
+                  <span className="text-[10px] font-bold uppercase text-blue-700 tracking-wider">
+                    Bills Generated
+                  </span>
+                  <p className="text-xl font-black text-blue-950">{monthsBills.length}</p>
+                </div>
+                <div className="h-8 w-px bg-blue-200 hidden sm:block" />
+                <div className="hidden sm:block">
+                  <span className="text-[10px] font-bold uppercase text-blue-700 tracking-wider">
+                    Cash vs UPI
+                  </span>
+                  <p className="text-xs font-bold text-blue-950">
+                    Cash: {formatINR(monthsPaymentBreakdown.cash)} | UPI: {formatINR(monthsPaymentBreakdown.upi)}
+                  </p>
+                </div>
+              </div>
 
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
-          {KIRANA_SECTIONS.map((sec) => {
-            const Icon = sec.icon;
+              <div className="flex items-center bg-white p-1 rounded-xl border border-blue-200 shadow-2xs">
+                <button
+                  type="button"
+                  onClick={() => setMonthReportTab('DAYS')}
+                  className={`px-3 py-1.5 rounded-lg text-xs font-bold transition-all flex items-center gap-1.5 ${
+                    monthReportTab === 'DAYS'
+                      ? 'bg-blue-600 text-white shadow-xs'
+                      : 'text-slate-600 hover:text-slate-900'
+                  }`}
+                >
+                  <CalendarDays className="w-3.5 h-3.5" />
+                  <span>Day-by-Day Reports ({monthlyDayWiseBreakdown.length} days)</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setMonthReportTab('BILLS')}
+                  className={`px-3 py-1.5 rounded-lg text-xs font-bold transition-all flex items-center gap-1.5 ${
+                    monthReportTab === 'BILLS'
+                      ? 'bg-blue-600 text-white shadow-xs'
+                      : 'text-slate-600 hover:text-slate-900'
+                  }`}
+                >
+                  <Receipt className="w-3.5 h-3.5" />
+                  <span>All Invoices ({monthsBills.length})</span>
+                </button>
+              </div>
+            </div>
 
-            const colorMap = {
-              blue: {
-                badge: 'bg-blue-50 text-blue-700 border-blue-200',
-                iconBg: 'bg-blue-100 text-blue-700',
-                border: 'hover:border-blue-300',
-                btn: 'bg-blue-600 hover:bg-blue-700 text-white'
-              },
-              emerald: {
-                badge: 'bg-emerald-50 text-emerald-700 border-emerald-200',
-                iconBg: 'bg-emerald-100 text-emerald-700',
-                border: 'hover:border-emerald-300',
-                btn: 'bg-emerald-600 hover:bg-emerald-700 text-white'
-              },
-              amber: {
-                badge: 'bg-amber-50 text-amber-700 border-amber-200',
-                iconBg: 'bg-amber-100 text-amber-700',
-                border: 'hover:border-amber-300',
-                btn: 'bg-amber-600 hover:bg-amber-700 text-white'
-              },
-              indigo: {
-                badge: 'bg-indigo-50 text-indigo-700 border-indigo-200',
-                iconBg: 'bg-indigo-100 text-indigo-700',
-                border: 'hover:border-indigo-300',
-                btn: 'bg-indigo-600 hover:bg-indigo-700 text-white'
-              },
-              rose: {
-                badge: 'bg-rose-50 text-rose-700 border-rose-200',
-                iconBg: 'bg-rose-100 text-rose-700',
-                border: 'hover:border-rose-300',
-                btn: 'bg-rose-600 hover:bg-rose-700 text-white'
-              },
-              purple: {
-                badge: 'bg-purple-50 text-purple-700 border-purple-200',
-                iconBg: 'bg-purple-100 text-purple-700',
-                border: 'hover:border-purple-300',
-                btn: 'bg-purple-600 hover:bg-purple-700 text-white'
-              },
-              slate: {
-                badge: 'bg-slate-100 text-slate-800 border-slate-300',
-                iconBg: 'bg-slate-200 text-slate-800',
-                border: 'hover:border-slate-400',
-                btn: 'bg-slate-800 hover:bg-slate-900 text-white'
-              }
-            };
-            const colorClasses = colorMap[sec.color] || colorMap.slate || colorMap.blue || {};
-
-            const isMainDashboardSection = sec.id === 'kirana-dashboard';
-            const isBillingSection = sec.id === 'kirana-billing';
-            const isProductSection = sec.id === 'kirana-products';
-            const isSupplierSection = sec.id === 'kirana-suppliers';
-
-            return (
-              <div
-                key={sec.id}
-                id={sec.id}
-                className={`bg-white rounded-2xl border ${
-                  isMainDashboardSection
-                    ? 'border-blue-300 ring-2 ring-blue-500/10 shadow-md'
-                    : isBillingSection
-                    ? 'border-emerald-400 ring-2 ring-emerald-500/15 shadow-md'
-                    : isProductSection
-                    ? 'border-amber-300 ring-2 ring-amber-500/10 shadow-md'
-                    : isSupplierSection
-                    ? 'border-indigo-300 ring-2 ring-indigo-500/10 shadow-md'
-                    : 'border-slate-200 shadow-xs'
-                } hover:shadow-lg transition-all flex flex-col justify-between overflow-hidden group ${colorClasses?.border || ''}`}
-              >
-                <div className="p-5">
-                  {/* Card Header */}
-                  <div className="flex items-start justify-between gap-3 mb-3">
-                    <div className="flex items-center gap-3">
-                      <div className={`w-11 h-11 rounded-xl flex items-center justify-center font-bold ${colorClasses?.iconBg || 'bg-slate-100 text-slate-800'}`}>
-                        <Icon className="w-5 h-5" />
-                      </div>
-                      <div>
-                        <div className="flex items-center gap-2">
-                          <h3 className="font-bold text-slate-900 group-hover:text-blue-600 transition-colors">
-                            {sec.title}
-                          </h3>
-                        </div>
-                        <p className="text-xs text-slate-500 font-medium line-clamp-1">{sec.subtitle}</p>
-                      </div>
-                    </div>
-
-                    <span className={`text-[11px] font-semibold px-2 py-0.5 rounded-full border shrink-0 ${colorClasses?.badge || 'bg-slate-100 text-slate-800 border-slate-300'}`}>
-                      {sec.badge}
+            <div className="flex-1 overflow-y-auto p-6 space-y-4">
+              {monthReportTab === 'DAYS' && (
+                <div className="space-y-3">
+                  <div className="flex items-center justify-between">
+                    <p className="text-xs font-bold text-slate-500 uppercase tracking-wider">
+                      Daily Sales Breakdown for {currentMonthName}
+                    </p>
+                    <span className="text-xs text-blue-700 font-semibold">
+                      Click any day to view transactions for that date
                     </span>
                   </div>
 
-                  {/* Description */}
-                  <p className="text-xs text-slate-600 leading-relaxed mb-3">
-                    {sec.description}
-                  </p>
-
-                  {/* ── SPECIAL 1: Main Section 1 Dashboard Features ── */}
-                  {isMainDashboardSection && (
-                    <div className="space-y-3.5 mb-4">
-                      {/* The 5 exact metrics requested inside Section 1 */}
-                      <div className="grid grid-cols-2 gap-2 bg-gradient-to-br from-blue-50/50 via-slate-50 to-indigo-50/40 rounded-xl p-3 border border-blue-100">
-                        {sec.dashboardMetrics.map((dm, idx) => (
+                  {monthlyDayWiseBreakdown.length === 0 ? (
+                    <div className="py-12 text-center text-slate-400 text-sm">
+                      No daily records found for {currentMonthName}.
+                    </div>
+                  ) : (
+                    <div className="space-y-2.5">
+                      {monthlyDayWiseBreakdown.map((day) => {
+                        const isExpanded = expandedDayKey === day.dateStr;
+                        return (
                           <div
-                            key={idx}
-                            className={`p-2 rounded-lg bg-white border border-slate-100 shadow-2xs ${
-                              idx === 4 ? 'col-span-2' : ''
-                            }`}
+                            key={day.dateStr}
+                            className="rounded-2xl border border-slate-200 bg-white overflow-hidden shadow-2xs transition-all"
                           >
-                            <div className="text-[10px] font-bold text-slate-500 uppercase tracking-wider flex items-center justify-between">
-                              <span>{dm.label}</span>
-                            </div>
                             <div
-                              className={`text-base font-black mt-0.5 ${
-                                dm.highlight === 'emerald'
-                                  ? 'text-emerald-600'
-                                  : dm.highlight === 'rose'
-                                  ? 'text-rose-600'
-                                  : dm.highlight === 'amber'
-                                  ? 'text-amber-600'
-                                  : dm.highlight === 'blue'
-                                  ? 'text-blue-600'
-                                  : 'text-slate-900'
-                              }`}
+                              onClick={() => setExpandedDayKey(isExpanded ? null : day.dateStr)}
+                              className="p-4 hover:bg-slate-50/80 cursor-pointer flex flex-col sm:flex-row sm:items-center justify-between gap-3"
                             >
-                              {dm.value}
-                            </div>
-                            <div className="text-[10px] text-slate-400 mt-0.5">{dm.subtext}</div>
-                          </div>
-                        ))}
-                      </div>
-
-                      {/* The 3 Quick Actions inside Section 1: New Bill, Add Product, Add Expense */}
-                      <div>
-                        <div className="text-[11px] font-bold text-slate-700 uppercase tracking-wider mb-1.5 flex items-center justify-between">
-                          <span>Quick Actions:</span>
-                          <span className="text-[10px] font-normal text-slate-400">1-Click Counter</span>
-                        </div>
-                        <div className="grid grid-cols-3 gap-1.5">
-                          {sec.quickActionsList.map((qa, qIdx) => {
-                            const QAIcon = qa.icon;
-                            return (
-                              <button
-                                key={qIdx}
-                                type="button"
-                                onClick={qa.action}
-                                className={`py-2 px-1.5 rounded-xl text-[11px] font-bold flex flex-col items-center justify-center gap-1 shadow-xs transition-transform active:scale-95 ${qa.bg}`}
-                              >
-                                <QAIcon className="w-3.5 h-3.5" />
-                                <span className="truncate">{qa.label}</span>
-                                {qa.shortcut && (
-                                  <span className="text-[9px] opacity-80 font-mono">({qa.shortcut})</span>
-                                )}
-                              </button>
-                            );
-                          })}
-                        </div>
-                      </div>
-                    </div>
-                  )}
-
-                  {/* ── SPECIAL: Section 2 Billing - Customer App Orders & Create Bill Queue ── */}
-                  {isBillingSection && (
-                    <div className="space-y-3 mb-4">
-                      {/* Section 2 KPIs */}
-                      <div className="grid grid-cols-2 gap-2 bg-emerald-50/50 rounded-xl p-2.5 border border-emerald-200/60">
-                        {sec.kpis.map((k, idx) => (
-                          <div key={idx} className="px-1.5 py-0.5">
-                            <div className="text-[10px] font-bold text-emerald-800 uppercase tracking-wider">{k.label}</div>
-                            <div
-                              className={`text-sm font-black ${
-                                k.highlight === 'emerald'
-                                  ? 'text-emerald-700'
-                                  : k.highlight === 'blue'
-                                  ? 'text-blue-700'
-                                  : 'text-slate-900'
-                              }`}
-                            >
-                              {k.value}
-                            </div>
-                          </div>
-                        ))}
-                      </div>
-
-                      {/* Mobile App Customer Orders Alert / Quick Jump to Bill Section */}
-                      {pendingOrders.length > 0 ? (
-                        <div className="p-3 rounded-xl bg-amber-50 border border-amber-300 flex items-center justify-between gap-2 shadow-2xs animate-pulse">
-                          <div className="flex items-center gap-2">
-                            <div className="w-8 h-8 rounded-lg bg-amber-500 text-white flex items-center justify-center shrink-0">
-                              <Receipt className="w-4 h-4" />
-                            </div>
-                            <div>
-                              <div className="text-xs font-black text-amber-950">
-                                {pendingOrders.length} Mobile App {pendingOrders.length === 1 ? 'Order' : 'Orders'} Waiting
+                              <div className="flex items-center gap-3">
+                                <div className="w-10 h-10 rounded-xl bg-blue-50 text-blue-700 border border-blue-200 flex items-center justify-center font-black text-xs shrink-0">
+                                  {day.dateStr.split(' ')[0]}
+                                </div>
+                                <div>
+                                  <div className="flex items-center gap-2">
+                                    <span className="font-extrabold text-sm text-slate-900">
+                                      {day.dateStr}
+                                    </span>
+                                    <span className="text-xs text-slate-400">({day.dayName})</span>
+                                  </div>
+                                  <p className="text-xs text-slate-500 mt-0.5">
+                                    {day.billsCount} {day.billsCount === 1 ? 'bill' : 'bills'} • {day.itemsCount} items checked out
+                                  </p>
+                                </div>
                               </div>
-                              <p className="text-[10px] text-amber-800 font-medium">
-                                Review items & apply GST in Bill Section
-                              </p>
-                            </div>
-                          </div>
-                          <Link
-                            to="/kirana/instant-bill"
-                            className="px-3 py-1.5 bg-amber-600 hover:bg-amber-700 text-white font-black text-xs rounded-lg transition-colors flex items-center gap-1 shrink-0 shadow-xs"
-                          >
-                            <span>Create Bill &rarr;</span>
-                          </Link>
-                        </div>
-                      ) : (
-                        <div className="p-2.5 rounded-xl bg-slate-50 border border-slate-200 text-xs flex items-center justify-between text-slate-600">
-                          <span className="flex items-center gap-1.5 font-medium text-[11px]">
-                            <CheckCircle2 className="w-3.5 h-3.5 text-emerald-600 shrink-0" />
-                            <span>Instant Counter Bill Ready</span>
-                          </span>
-                          <Link
-                            to="/kirana/instant-bill"
-                            className="text-[11px] font-bold text-emerald-700 hover:underline"
-                          >
-                            Instant Bill &rarr;
-                          </Link>
-                        </div>
-                      )}
-                    </div>
-                  )}
 
-                  {/* ── SPECIAL 3: Section 3 Product & Stocks (Has ONLY the "Category" subsection with "Add Category" button) ── */}
-                  {isProductSection && (
-                    <div className="space-y-3 mb-4">
-                      {/* Section 3 KPIs */}
-                      <div className="grid grid-cols-2 gap-2 bg-amber-50/50 rounded-xl p-2.5 border border-amber-200/60">
-                        {sec.kpis.map((k, idx) => (
-                          <div key={idx} className="px-1.5 py-0.5">
-                            <div className="text-[10px] font-bold text-amber-800 uppercase tracking-wider">{k.label}</div>
-                            <div
-                              className={`text-sm font-black ${
-                                k.highlight === 'emerald'
-                                  ? 'text-emerald-700'
-                                  : k.highlight === 'rose'
-                                  ? 'text-rose-700'
-                                  : 'text-slate-900'
-                              }`}
-                            >
-                              {k.value}
-                            </div>
-                          </div>
-                        ))}
-                      </div>
-
-                      {/* NEW SUBSECTION: "Category" with "Add Category" button */}
-                      <div className="p-3 rounded-xl bg-gradient-to-br from-amber-500/10 via-amber-100/30 to-amber-500/5 border border-amber-300">
-                        <div className="flex items-center justify-between mb-2">
-                          <div className="flex items-center gap-1.5">
-                            <Layers className="w-4 h-4 text-amber-700" />
-                            <span className="text-xs font-black text-slate-900 uppercase tracking-wider">
-                              Subsection: Category
-                            </span>
-                          </div>
-
-                          {/* The "Add Category" Button inside the subsection */}
-                          <button
-                            type="button"
-                            onClick={() => setIsAddCategoryOpen(true)}
-                            className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-amber-500 hover:bg-amber-400 text-slate-950 font-black text-xs shadow-xs transition-all active:scale-95"
-                          >
-                            <Plus className="w-3.5 h-3.5 stroke-[3]" />
-                            <span>Add Category</span>
-                          </button>
-                        </div>
-
-                        <p className="text-[11px] text-slate-600 mb-2 leading-relaxed">
-                          Define departmental grocery categories with <strong>Category Name</strong>, <strong>Category Code</strong>, and <strong>Status (Active / Inactive)</strong>.
-                        </p>
-
-                        {/* Recent Categories Preview */}
-                        <div className="space-y-1.5 max-h-28 overflow-y-auto pr-1">
-                          {categories.slice(0, 3).map((cat) => (
-                            <div
-                              key={cat.id}
-                              className="flex items-center justify-between p-1.5 rounded-lg bg-white border border-slate-200 text-xs shadow-2xs"
-                            >
-                              <div className="flex items-center gap-2 min-w-0">
-                                <span className="font-bold text-slate-900 truncate text-[11px]">{cat.name}</span>
-                                <span className="text-[9px] font-mono font-semibold px-1 py-0.5 rounded bg-slate-100 text-slate-600">
-                                  {cat.code}
-                                </span>
+                              <div className="flex items-center justify-between sm:justify-end gap-4 border-t sm:border-t-0 pt-2 sm:pt-0 border-slate-100">
+                                <div className="text-left sm:text-right">
+                                  <span className="text-base font-black text-slate-900">
+                                    {formatINR(day.salesTotal)}
+                                  </span>
+                                  <p className="text-[10px] text-slate-400 uppercase font-semibold">
+                                    Total Day's Sales
+                                  </p>
+                                </div>
+                                <div className="w-7 h-7 rounded-lg bg-slate-100 flex items-center justify-center text-slate-500">
+                                  <ChevronDown className={`w-4 h-4 transition-transform ${isExpanded ? 'rotate-180 text-blue-600' : ''}`} />
+                                </div>
                               </div>
-                              <span
-                                className={`text-[9px] font-extrabold px-2 py-0.5 rounded-full ${
-                                  cat.status === 'ACTIVE'
-                                    ? 'bg-emerald-100 text-emerald-800'
-                                    : 'bg-slate-200 text-slate-600'
-                                }`}
-                              >
-                                {cat.status === 'ACTIVE' ? 'Active' : 'Inactive'}
-                              </span>
                             </div>
-                          ))}
-                        </div>
-                      </div>
 
-                      {/* SUBSECTION 2: "Add Item" */}
-                      <div className="p-3 rounded-xl bg-gradient-to-br from-emerald-500/10 via-emerald-100/30 to-emerald-500/5 border border-emerald-300">
-                        <div className="flex items-center justify-between mb-1.5">
-                          <div className="flex items-center gap-1.5">
-                            <PackagePlus className="w-4 h-4 text-emerald-700" />
-                            <span className="text-xs font-black text-slate-900 uppercase tracking-wider">
-                              Subsection: Add Item
-                            </span>
+                            {isExpanded && (
+                              <div className="bg-slate-50/70 p-4 border-t border-slate-100 space-y-2">
+                                <p className="text-[11px] font-bold text-slate-600 uppercase tracking-wider mb-2">
+                                  Bills on {day.dateStr}:
+                                </p>
+                                {day.bills.map((b) => {
+                                  const bNo = b.billNumber || `INV-KIR-${b.id?.slice(0, 4)}`;
+                                  const timeStr = b.billedAt ? new Date(b.billedAt).toLocaleTimeString('en-IN', { hour: '2-digit', minute: '2-digit' }) : '';
+                                  return (
+                                    <div
+                                      key={b.id}
+                                      onClick={() => setSelectedBillForReceipt(b)}
+                                      className="p-3 bg-white rounded-xl border border-slate-200 hover:border-blue-400 flex items-center justify-between cursor-pointer transition-colors shadow-2xs"
+                                    >
+                                      <div className="flex items-center gap-3">
+                                        <Receipt className="w-4 h-4 text-blue-600" />
+                                        <div>
+                                          <div className="flex items-center gap-2">
+                                            <span className="font-mono font-bold text-xs text-slate-900">{bNo}</span>
+                                            {timeStr && <span className="text-[10px] text-slate-400 font-mono">• {timeStr}</span>}
+                                          </div>
+                                          <p className="text-[11px] text-slate-600">
+                                            {b.customerName || 'Customer'} • {b.totalItems || b.items?.length || 1} items
+                                          </p>
+                                        </div>
+                                      </div>
+
+                                      <div className="flex items-center gap-3">
+                                        <span className="font-black text-xs text-slate-900">{formatINR(b.totalAmount)}</span>
+                                        <span className="text-[11px] font-bold text-blue-700 hover:underline">View</span>
+                                      </div>
+                                    </div>
+                                  );
+                                })}
+                              </div>
+                            )}
                           </div>
-
-                          <Link
-                            to="/kirana/items/new"
-                            className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white font-black text-xs shadow-xs transition-all active:scale-95"
-                          >
-                            <Plus className="w-3.5 h-3.5 stroke-[3]" />
-                            <span>Add Item</span>
-                          </Link>
-                        </div>
-
-                        <p className="text-[11px] text-slate-600 leading-relaxed mb-2">
-                          Select from <strong>{categories.length} categories</strong>, configure name, brand, SKU, barcode, unit packaging, purchase/selling price, and active status.
-                        </p>
-
-                        <div className="flex items-center gap-1.5 flex-wrap">
-                          {categories.slice(0, 4).map((c, i) => (
-                            <Link
-                              key={i}
-                              to={`/kirana/items/new?category=${encodeURIComponent(c.name)}`}
-                              className="text-[10px] font-bold px-2 py-0.5 rounded-md bg-white border border-emerald-200 text-emerald-800 hover:bg-emerald-100 transition-colors shadow-2xs"
-                            >
-                              + {c.name}
-                            </Link>
-                          ))}
-                        </div>
-                      </div>
-
-                      {/* SUBSECTION 3: "All Products" */}
-                      <div className="p-3 rounded-xl bg-gradient-to-br from-indigo-500/10 via-indigo-100/30 to-indigo-500/5 border border-indigo-300">
-                        <div className="flex items-center justify-between mb-1.5">
-                          <div className="flex items-center gap-1.5">
-                            <Boxes className="w-4 h-4 text-indigo-700" />
-                            <span className="text-xs font-black text-slate-900 uppercase tracking-wider">
-                              Subsection: All Products
-                            </span>
-                          </div>
-
-                          <Link
-                            to="/kirana/products"
-                            className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-indigo-600 hover:bg-indigo-500 text-white font-black text-xs shadow-xs transition-all active:scale-95"
-                          >
-                            <Boxes className="w-3.5 h-3.5" />
-                            <span>All Products</span>
-                          </Link>
-                        </div>
-
-                        <p className="text-[11px] text-slate-600 leading-relaxed mb-2">
-                          Centralized FMCG inventory with real-time search, filters, stock reconciliation, and edit controls.
-                        </p>
-
-                        <div className="flex items-center gap-2 text-xs">
-                          <Link
-                            to="/kirana/products"
-                            className="text-[10px] font-bold px-2.5 py-1 rounded-md bg-white border border-indigo-200 text-indigo-800 hover:bg-indigo-100 transition-colors shadow-2xs flex items-center gap-1"
-                          >
-                            <span>Browse & Manage All Products &rarr;</span>
-                          </Link>
-                        </div>
-                      </div>
-
-                      {/* SUBSECTION 4: "Stock Out" */}
-                      <div className="p-3 rounded-xl bg-gradient-to-br from-rose-500/10 via-rose-100/30 to-rose-500/5 border border-rose-300">
-                        <div className="flex items-center justify-between mb-1.5">
-                          <div className="flex items-center gap-1.5">
-                            <PackageMinus className="w-4 h-4 text-rose-700" />
-                            <span className="text-xs font-black text-slate-900 uppercase tracking-wider">
-                              Subsection: Stock Out
-                            </span>
-                          </div>
-
-                          <Link
-                            to="/kirana/stock-out"
-                            className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-rose-600 hover:bg-rose-500 text-white font-black text-xs shadow-xs transition-all active:scale-95"
-                          >
-                            <PackageMinus className="w-3.5 h-3.5" />
-                            <span>Stock Out</span>
-                          </Link>
-                        </div>
-
-                        <p className="text-[11px] text-slate-600 leading-relaxed mb-2">
-                          Record damaged, expired, missing shrinkage, internal consumption, and supplier returns with cost loss tracking.
-                        </p>
-
-                        <div className="flex items-center gap-2 text-xs">
-                          <Link
-                            to="/kirana/stock-out"
-                            className="text-[10px] font-bold px-2.5 py-1 rounded-md bg-white border border-rose-200 text-rose-800 hover:bg-rose-100 transition-colors shadow-2xs flex items-center gap-1"
-                          >
-                            <span>Manage Stock Write-Offs &rarr;</span>
-                          </Link>
-                        </div>
-                      </div>
-
-                      {/* SUBSECTION 5: "Available Stock" */}
-                      <div className="p-3 rounded-xl bg-gradient-to-br from-teal-500/10 via-teal-100/30 to-teal-500/5 border border-teal-300">
-                        <div className="flex items-center justify-between mb-1.5">
-                          <div className="flex items-center gap-1.5">
-                            <PackageCheck className="w-4 h-4 text-teal-700" />
-                            <span className="text-xs font-black text-slate-900 uppercase tracking-wider">
-                              Subsection: Available Stock
-                            </span>
-                          </div>
-
-                          <Link
-                            to="/kirana/available-stock"
-                            className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-teal-600 hover:bg-teal-500 text-white font-black text-xs shadow-xs transition-all active:scale-95"
-                          >
-                            <PackageCheck className="w-3.5 h-3.5" />
-                            <span>Available Stock</span>
-                          </Link>
-                        </div>
-
-                        <p className="text-[11px] text-slate-600 leading-relaxed mb-2">
-                          Real-time monitor of usable stock, physical reconciliation, low-stock threshold triggers, and inventory valuation.
-                        </p>
-
-                        <div className="flex items-center gap-2 text-xs">
-                          <Link
-                            to="/kirana/available-stock"
-                            className="text-[10px] font-bold px-2.5 py-1 rounded-md bg-white border border-teal-200 text-teal-800 hover:bg-teal-100 transition-colors shadow-2xs flex items-center gap-1"
-                          >
-                            <span>Monitor Inventory Balances &rarr;</span>
-                          </Link>
-                        </div>
-                      </div>
-
-                      {/* SUBSECTION 6: "Low Stock Alerts" */}
-                      <div className="p-3 rounded-xl bg-gradient-to-br from-amber-500/10 via-amber-100/30 to-amber-500/5 border border-amber-300">
-                        <div className="flex items-center justify-between mb-1.5">
-                          <div className="flex items-center gap-1.5">
-                            <AlertTriangle className="w-4 h-4 text-amber-700" />
-                            <span className="text-xs font-black text-slate-900 uppercase tracking-wider">
-                              Subsection: Low Stock Alerts
-                            </span>
-                          </div>
-
-                          <Link
-                            to="/kirana/low-stock"
-                            className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-amber-600 hover:bg-amber-500 text-white font-black text-xs shadow-xs transition-all active:scale-95"
-                          >
-                            <AlertTriangle className="w-3.5 h-3.5" />
-                            <span>Low Stock</span>
-                          </Link>
-                        </div>
-
-                        <p className="text-[11px] text-slate-600 leading-relaxed mb-2">
-                          Automated reorder triggers, threshold alerts, supplier grouping, and Stock In replenishment.
-                        </p>
-
-                        <div className="flex items-center gap-2 text-xs">
-                          <Link
-                            to="/kirana/low-stock"
-                            className="text-[10px] font-bold px-2.5 py-1 rounded-md bg-white border border-amber-200 text-amber-800 hover:bg-amber-100 transition-colors shadow-2xs flex items-center gap-1"
-                          >
-                            <span>Manage Reorder Alerts &rarr;</span>
-                          </Link>
-                        </div>
-                      </div>
+                        );
+                      })}
                     </div>
                   )}
+                </div>
+              )}
 
-                  {/* ── SPECIAL 3: Section 4 Suppliers (Has ONLY Subsection 1: "All Suppliers") ── */}
-                  {isSupplierSection && (
-                    <div className="space-y-3 mb-4">
-                      {/* Section 4 KPIs */}
-                      <div className="grid grid-cols-2 gap-2 bg-indigo-50/50 rounded-xl p-2.5 border border-indigo-200/60">
-                        {sec.kpis.map((k, idx) => (
-                          <div key={idx} className="px-1.5 py-0.5">
-                            <div className="text-[10px] font-bold text-indigo-900 uppercase tracking-wider">{k.label}</div>
-                            <div
-                              className={`text-sm font-black ${
-                                k.highlight === 'emerald'
-                                  ? 'text-emerald-700'
-                                  : k.highlight === 'rose'
-                                  ? 'text-rose-700'
-                                  : k.highlight === 'blue'
-                                  ? 'text-blue-700'
-                                  : 'text-slate-900'
-                              }`}
-                            >
-                              {k.value}
-                            </div>
-                          </div>
-                        ))}
-                      </div>
+              {monthReportTab === 'BILLS' && (
+                <div className="space-y-3">
+                  <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                    <p className="text-xs font-bold text-slate-500 uppercase tracking-wider">
+                      All {filteredMonthBills.length} Invoices Created in {currentMonthName}
+                    </p>
 
-                      {/* SUBSECTION 1: "All Suppliers" with Add Supplier button and recent preview */}
-                      <div className="p-3 rounded-xl bg-gradient-to-br from-indigo-500/10 via-indigo-100/30 to-indigo-500/5 border border-indigo-300">
-                        <div className="flex items-center justify-between mb-2">
-                          <div className="flex items-center gap-1.5">
-                            <Truck className="w-4 h-4 text-indigo-700" />
-                            <span className="text-xs font-black text-slate-900 uppercase tracking-wider">
-                              Subsection: All Suppliers
-                            </span>
-                          </div>
+                    <div className="relative w-full sm:w-64">
+                      <Search className="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
+                      <input
+                        type="text"
+                        placeholder="Filter by bill #, customer..."
+                        value={monthReportSearchQuery}
+                        onChange={(e) => setMonthReportSearchQuery(e.target.value)}
+                        className="w-full pl-9 pr-4 py-1.5 text-xs rounded-xl border border-slate-200 bg-white focus:outline-hidden focus:ring-2 focus:ring-blue-500"
+                      />
+                    </div>
+                  </div>
 
-                          <Link
-                            to="/kirana/suppliers"
-                            className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-indigo-600 hover:bg-indigo-500 text-white font-black text-xs shadow-xs transition-all active:scale-95"
+                  {filteredMonthBills.length === 0 ? (
+                    <div className="py-12 text-center text-slate-400 text-sm">
+                      No invoices found matching your filter.
+                    </div>
+                  ) : (
+                    <div className="space-y-2.5">
+                      {filteredMonthBills.map((bill) => {
+                        const billNo = bill.billNumber || `INV-KIR-${bill.id?.slice(0, 6)}`;
+                        const dateStr = bill.billedAt
+                          ? new Date(bill.billedAt).toLocaleDateString('en-IN', {
+                              day: 'numeric',
+                              month: 'short',
+                              hour: '2-digit',
+                              minute: '2-digit'
+                            })
+                          : 'This Month';
+                        const itemsCount = bill.totalItems || bill.items?.length || 1;
+                        const isMobile = Boolean(bill.orderNumber && !bill.notes?.includes('Manual'));
+
+                        return (
+                          <div
+                            key={bill.id}
+                            onClick={() => setSelectedBillForReceipt(bill)}
+                            className="p-4 rounded-2xl border border-slate-200 bg-white hover:bg-slate-50/80 hover:border-blue-300 transition-all cursor-pointer shadow-2xs group flex flex-col sm:flex-row sm:items-center justify-between gap-4"
                           >
-                            <Plus className="w-3.5 h-3.5 stroke-[3]" />
-                            <span>All Suppliers</span>
-                          </Link>
-                        </div>
+                            <div className="flex items-start sm:items-center gap-3.5">
+                              <div className="w-10 h-10 rounded-xl bg-blue-50 text-blue-700 border border-blue-200 flex items-center justify-center shrink-0 group-hover:bg-blue-600 group-hover:text-white transition-colors">
+                                <Receipt className="w-5 h-5" />
+                              </div>
 
-                        <p className="text-[11px] text-slate-600 mb-2 leading-relaxed">
-                          Centralized FMCG vendor master: contact information, GSTIN, purchases, payments, and outstanding due balance.
-                        </p>
+                              <div>
+                                <div className="flex items-center gap-2">
+                                  <span className="font-mono font-black text-sm text-slate-900">
+                                    {billNo}
+                                  </span>
+                                  <span
+                                    className={`px-2 py-0.5 rounded-md text-[10px] font-black uppercase ${
+                                      isMobile
+                                        ? 'bg-blue-50 text-blue-700 border border-blue-200'
+                                        : 'bg-emerald-50 text-emerald-700 border border-emerald-200'
+                                    }`}
+                                  >
+                                    {isMobile ? 'Mobile Bill' : 'Instant Bill'}
+                                  </span>
+                                  <span className="text-xs text-slate-400 font-mono">• {dateStr}</span>
+                                </div>
 
-                        {/* Recent Suppliers Preview */}
-                        <div className="space-y-1.5 max-h-28 overflow-y-auto pr-1">
-                          {dashboardSuppliers.length > 0 ? (
-                            dashboardSuppliers.slice(0, 3).map((sup) => (
-                              <div
-                                key={sup.id}
-                                className="flex items-center justify-between p-1.5 rounded-lg bg-white border border-slate-200 text-xs shadow-2xs"
-                              >
-                                <div className="flex items-center gap-2 min-w-0">
-                                  <span className="font-bold text-slate-900 truncate text-[11px]">{sup.name}</span>
-                                  <span className="text-[9px] font-mono font-semibold px-1 py-0.5 rounded bg-slate-100 text-slate-600">
-                                    {sup.code || sup.id}
+                                <div className="flex items-center gap-2 mt-1 text-xs text-slate-600">
+                                  <span className="font-semibold text-slate-800">
+                                    {bill.customerName || 'Walk-in Customer'}
+                                  </span>
+                                  {bill.customerPhone && (
+                                    <span className="font-mono text-slate-400 text-[11px]">
+                                      ({bill.customerPhone})
+                                    </span>
+                                  )}
+                                  <span>•</span>
+                                  <span className="text-slate-500 font-medium">
+                                    {itemsCount} {itemsCount === 1 ? 'item' : 'items'}
                                   </span>
                                 </div>
-                                <span
-                                  className={`text-[9px] font-extrabold px-2 py-0.5 rounded-full ${
-                                    sup.outstandingBalance > 0
-                                      ? 'bg-rose-100 text-rose-800'
-                                      : 'bg-emerald-100 text-emerald-800'
-                                  }`}
-                                >
-                                  {sup.outstandingBalance > 0 ? `Due: ₹${sup.outstandingBalance.toLocaleString('en-IN')}` : 'Settled'}
+                              </div>
+                            </div>
+
+                            <div className="flex items-center justify-between sm:justify-end gap-4 border-t sm:border-t-0 pt-2 sm:pt-0 border-slate-100">
+                              <div className="text-left sm:text-right">
+                                <div className="text-base font-black text-slate-900">
+                                  {formatINR(bill.totalAmount)}
+                                </div>
+                                <span className="text-[10px] font-bold text-slate-400 uppercase">
+                                  {bill.paymentMethod || 'CASH'} • PAID
                                 </span>
                               </div>
-                            ))
-                          ) : (
-                            <div className="p-3 text-center text-slate-400 bg-white/70 rounded-xl border border-dashed border-slate-200 text-xs font-medium">
-                              No suppliers added yet. Click &quot;Add Supplier&quot; to register your first vendor.
+
+                              <button
+                                type="button"
+                                className="inline-flex items-center gap-1 px-3 py-1.5 rounded-xl bg-slate-100 group-hover:bg-blue-600 group-hover:text-white text-slate-700 text-xs font-bold transition-colors"
+                              >
+                                <span>View Bill</span>
+                                <ChevronRight className="w-3.5 h-3.5" />
+                              </button>
+                            </div>
+                          </div>
+                        );
+                      })}
+                    </div>
+                  )}
+                </div>
+              )}
+            </div>
+
+            <div className="p-4 bg-slate-50 border-t border-slate-200 flex items-center justify-between text-xs text-slate-500">
+              <span>
+                Total revenue in {currentMonthName}:{' '}
+                <strong className="text-slate-900">{formatINR(monthsSalesTotal)}</strong>
+              </span>
+              <button
+                type="button"
+                onClick={() => setIsMonthReportModalOpen(false)}
+                className="px-4 py-2 rounded-xl bg-slate-200 hover:bg-slate-300 font-bold text-slate-700 transition-colors"
+              >
+                Close Report
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* ── MODAL 3: STORE CUSTOMERS DIRECTORY & HISTORY ── */}
+      {isCustomerModalOpen && (
+        <div className="fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-xs flex items-center justify-center p-3 sm:p-5 overflow-y-auto">
+          <div className="bg-white rounded-3xl shadow-2xl border border-slate-200 w-full max-w-5xl max-h-[92vh] flex flex-col overflow-hidden animate-in zoom-in-95">
+            <div className="p-6 bg-slate-900 text-white flex items-center justify-between border-b border-slate-800">
+              <div className="flex items-center gap-3">
+                <div className="w-10 h-10 rounded-xl bg-purple-500/20 text-purple-400 border border-purple-500/30 flex items-center justify-center">
+                  <Users className="w-5 h-5" />
+                </div>
+                <div>
+                  <h3 className="text-lg font-black tracking-tight">
+                    Store Customer Directory & Lifetime History
+                  </h3>
+                  <p className="text-xs text-slate-400">
+                    All customers recorded through mobile app orders & retail counter billing
+                  </p>
+                </div>
+              </div>
+
+              <div className="flex items-center gap-2">
+                <button
+                  type="button"
+                  onClick={handleDownloadCustomerReport}
+                  className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-purple-600 hover:bg-purple-500 text-white text-xs font-bold shadow-xs transition-colors"
+                >
+                  <Download className="w-3.5 h-3.5" />
+                  <span>Download Directory PDF</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setIsCustomerModalOpen(false);
+                    setSelectedCustomerForHistory(null);
+                  }}
+                  className="p-1.5 text-slate-400 hover:text-white rounded-xl hover:bg-slate-800 transition-colors"
+                >
+                  <X className="w-5 h-5" />
+                </button>
+              </div>
+            </div>
+
+            <div className="p-4 bg-purple-50/70 border-b border-purple-100 flex flex-wrap items-center justify-between gap-4">
+              <div className="flex items-center gap-6">
+                <div>
+                  <span className="text-[10px] font-bold uppercase text-purple-700 tracking-wider">
+                    Total Unique Customers
+                  </span>
+                  <p className="text-xl font-black text-purple-950">{totalCustomersCount}</p>
+                </div>
+                <div className="h-8 w-px bg-purple-200" />
+                <div>
+                  <span className="text-[10px] font-bold uppercase text-purple-700 tracking-wider">
+                    Repeat Buyers
+                  </span>
+                  <p className="text-xl font-black text-purple-950">{repeatCustomersCount}</p>
+                </div>
+                <div className="h-8 w-px bg-purple-200 hidden sm:block" />
+                <div className="hidden sm:block">
+                  <span className="text-[10px] font-bold uppercase text-purple-700 tracking-wider">
+                    Total Customer Spend
+                  </span>
+                  <p className="text-xs font-bold text-purple-950">
+                    {formatINR(totalCustomerLifetimeSpend)}
+                  </p>
+                </div>
+              </div>
+
+              <div className="relative w-full sm:w-64">
+                <Search className="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
+                <input
+                  type="text"
+                  placeholder="Search by name, phone..."
+                  value={customerSearchQuery}
+                  onChange={(e) => setCustomerSearchQuery(e.target.value)}
+                  className="w-full pl-9 pr-4 py-1.5 text-xs rounded-xl border border-slate-200 bg-white focus:outline-hidden focus:ring-2 focus:ring-purple-500"
+                />
+              </div>
+            </div>
+
+            <div className="flex-1 overflow-y-auto p-6 space-y-4">
+              {filteredCustomers.length === 0 ? (
+                <div className="py-12 text-center text-slate-400 text-sm">
+                  No customers found matching your filter.
+                </div>
+              ) : (
+                <div className="space-y-3">
+                  <p className="text-xs font-bold text-slate-500 uppercase tracking-wider">
+                    Customer Roster ({filteredCustomers.length} customers)
+                  </p>
+
+                  <div className="space-y-3">
+                    {filteredCustomers.map((cust) => {
+                      const isExpanded = selectedCustomerForHistory?.customerPhone === cust.customerPhone;
+                      const lastDateStr = cust.lastOrderDate
+                        ? new Date(cust.lastOrderDate).toLocaleDateString('en-IN', {
+                            day: 'numeric',
+                            month: 'short',
+                            year: 'numeric'
+                          })
+                        : 'Recent';
+
+                      return (
+                        <div
+                          key={cust.customerPhone}
+                          className="rounded-2xl border border-slate-200 bg-white overflow-hidden shadow-2xs hover:border-purple-300 transition-all"
+                        >
+                          <div className="p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+                            <div className="flex items-start sm:items-center gap-3.5">
+                              <div className="w-11 h-11 rounded-2xl bg-gradient-to-tr from-purple-600 to-indigo-600 text-white font-black text-sm flex items-center justify-center shrink-0 shadow-xs">
+                                {(cust.customerName || 'C').charAt(0).toUpperCase()}
+                              </div>
+
+                              <div>
+                                <div className="flex items-center gap-2">
+                                  <span className="font-extrabold text-sm text-slate-900">
+                                    {cust.customerName || 'Customer'}
+                                  </span>
+                                  <span
+                                    className={`px-2 py-0.5 rounded-md text-[10px] font-black uppercase ${
+                                      cust.isRegistered || cust.customerType?.includes('Mobile')
+                                        ? 'bg-emerald-50 text-emerald-700 border border-emerald-200'
+                                        : 'bg-purple-50 text-purple-700 border border-purple-200'
+                                    }`}
+                                  >
+                                    {cust.customerType || (cust.isRegistered ? 'Mobile App Customer' : 'Counter Customer')}
+                                  </span>
+                                </div>
+
+                                <div className="flex items-center gap-2 mt-1 text-xs text-slate-500 font-mono">
+                                  <Phone className="w-3.5 h-3.5 text-purple-600 inline" />
+                                  <span>{cust.customerPhone}</span>
+                                  <span>•</span>
+                                  <span className="text-slate-400 font-sans">
+                                    Last Active: {lastDateStr}
+                                  </span>
+                                </div>
+                              </div>
+                            </div>
+
+                            <div className="flex items-center justify-between sm:justify-end gap-5 border-t sm:border-t-0 pt-3 sm:pt-0 border-slate-100">
+                              <div className="text-left sm:text-right">
+                                <div className="text-base font-black text-slate-900">
+                                  {formatINR(cust.totalSpent)}
+                                </div>
+                                <span className="text-[10px] font-bold text-slate-400 uppercase">
+                                  {cust.totalOrders || cust.bills.length || 1} Total Orders
+                                </span>
+                              </div>
+
+                              <button
+                                type="button"
+                                onClick={() =>
+                                  setSelectedCustomerForHistory(isExpanded ? null : cust)
+                                }
+                                className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-bold transition-all ${
+                                  isExpanded
+                                    ? 'bg-purple-600 text-white shadow-xs'
+                                    : 'bg-purple-50 text-purple-700 hover:bg-purple-100'
+                                }`}
+                              >
+                                <span>{isExpanded ? 'Hide History' : 'View History'}</span>
+                                <ChevronDown
+                                  className={`w-3.5 h-3.5 transition-transform ${
+                                    isExpanded ? 'rotate-180' : ''
+                                  }`}
+                                />
+                              </button>
+                            </div>
+                          </div>
+
+                          {isExpanded && (
+                            <div className="bg-slate-50 p-4 border-t border-slate-100 space-y-2.5">
+                              <p className="text-[11px] font-bold text-purple-900 uppercase tracking-wider">
+                                Order & Bill History for {cust.customerName}:
+                              </p>
+
+                              {cust.bills && cust.bills.length > 0 ? (
+                                cust.bills.map((b) => {
+                                  const bNo = b.billNumber || `INV-KIR-${b.id?.slice(0, 4)}`;
+                                  const dateStr = b.billedAt
+                                    ? new Date(b.billedAt).toLocaleDateString('en-IN', {
+                                        day: 'numeric',
+                                        month: 'short',
+                                        year: 'numeric',
+                                        hour: '2-digit',
+                                        minute: '2-digit'
+                                      })
+                                    : 'Recent';
+
+                                  return (
+                                    <div
+                                      key={b.id}
+                                      onClick={() => setSelectedBillForReceipt(b)}
+                                      className="p-3 bg-white rounded-xl border border-slate-200 hover:border-purple-400 flex items-center justify-between cursor-pointer transition-colors shadow-2xs"
+                                    >
+                                      <div className="flex items-center gap-3">
+                                        <Receipt className="w-4 h-4 text-purple-600" />
+                                        <div>
+                                          <div className="flex items-center gap-2">
+                                            <span className="font-mono font-bold text-xs text-slate-900">
+                                              {bNo}
+                                            </span>
+                                            <span className="text-[10px] text-slate-400 font-mono">
+                                              • {dateStr}
+                                            </span>
+                                          </div>
+                                          <p className="text-[11px] text-slate-500">
+                                            {b.totalItems || b.items?.length || 1} items • Payment:{' '}
+                                            {(b.paymentMethod || 'CASH').toUpperCase()}
+                                          </p>
+                                        </div>
+                                      </div>
+
+                                      <div className="flex items-center gap-3">
+                                        <span className="font-black text-xs text-slate-900">
+                                          {formatINR(b.totalAmount)}
+                                        </span>
+                                        <span className="text-[11px] font-bold text-purple-700 hover:underline">
+                                          View Bill Receipt
+                                        </span>
+                                      </div>
+                                    </div>
+                                  );
+                                })
+                              ) : (
+                                <p className="text-xs text-slate-500 italic">
+                                  Customer record established through store transactions.
+                                </p>
+                              )}
                             </div>
                           )}
                         </div>
-
-                        <div className="mt-2 text-right">
-                          <Link
-                            to="/kirana/suppliers"
-                            className="text-[10px] font-bold text-indigo-700 hover:underline inline-flex items-center gap-1"
-                          >
-                            <span>Browse & Manage All Suppliers &rarr;</span>
-                          </Link>
-                        </div>
-                      </div>
-                    </div>
-                  )}
-
-                  {/* Default Section KPIs (for other sections) */}
-                  {!isMainDashboardSection && !isBillingSection && !isProductSection && !isSupplierSection && (
-                    <div className="grid grid-cols-2 gap-2 bg-slate-50/80 rounded-xl p-2.5 mb-4 border border-slate-100">
-                      {sec.kpis.map((k, idx) => (
-                        <div key={idx} className="px-1.5 py-0.5">
-                          <div className="text-[10px] font-medium text-slate-500 uppercase tracking-wider">{k.label}</div>
-                          <div
-                            className={`text-sm font-bold ${
-                              k.highlight === 'emerald'
-                                ? 'text-emerald-600'
-                                : k.highlight === 'rose'
-                                ? 'text-rose-600'
-                                : k.highlight === 'blue'
-                                ? 'text-blue-600'
-                                : k.highlight === 'amber'
-                                ? 'text-amber-600'
-                                : k.highlight === 'purple'
-                                ? 'text-purple-600'
-                                : 'text-slate-800'
-                            }`}
-                          >
-                            {k.value}
-                          </div>
-                        </div>
-                      ))}
-                    </div>
-                  )}
-
-                  {/* Subsections List: Notice Section 3 ONLY shows the new "Category" subsection! */}
-                  <div className="space-y-1.5 pt-1">
-                    <div className="text-[11px] font-semibold text-slate-400 uppercase tracking-wider mb-1">
-                      {isProductSection ? 'Configured Subsection:' : isSupplierSection ? 'Configured Subsection:' : 'Direct Modules:'}
-                    </div>
-                    {sec.subsections.map((sub, sIdx) => {
-                      const SubIcon = sub.icon;
-                      return (
-                        <Link
-                          key={sIdx}
-                          to={sub.path}
-                          className="flex items-center justify-between px-3 py-1.5 rounded-lg text-xs font-semibold text-slate-800 hover:bg-slate-100 hover:text-blue-600 transition-colors bg-slate-50/60 border border-slate-200/50"
-                        >
-                          <span className="flex items-center gap-2">
-                            <SubIcon className="w-3.5 h-3.5 text-amber-600" />
-                            {sub.label}
-                          </span>
-                          <ChevronRight className="w-3.5 h-3.5 text-slate-400" />
-                        </Link>
                       );
                     })}
                   </div>
                 </div>
-
-                {/* Primary Card Action Footer */}
-                <div className="p-3.5 bg-slate-50 border-t border-slate-100 flex items-center gap-2">
-                  {isProductSection ? (
-                    <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-2 w-full">
-                      <button
-                        type="button"
-                        onClick={() => setIsAddCategoryOpen(true)}
-                        className="py-2 px-1.5 rounded-xl text-xs font-bold flex items-center justify-center gap-1 bg-amber-500 hover:bg-amber-400 text-slate-950 shadow-xs transition-all active:scale-98 truncate"
-                      >
-                        <Plus className="w-3.5 h-3.5 stroke-[3]" />
-                        <span>Category</span>
-                      </button>
-
-                      <Link
-                        to="/kirana/items/new"
-                        className="py-2 px-1.5 rounded-xl text-xs font-bold flex items-center justify-center gap-1 bg-emerald-600 hover:bg-emerald-500 text-white shadow-xs transition-all active:scale-98 truncate"
-                      >
-                        <PackagePlus className="w-3.5 h-3.5" />
-                        <span>Add Item</span>
-                      </Link>
-
-                      <Link
-                        to="/kirana/products"
-                        className="py-2 px-1.5 rounded-xl text-xs font-bold flex items-center justify-center gap-1 bg-indigo-600 hover:bg-indigo-500 text-white shadow-xs transition-all active:scale-98 truncate"
-                      >
-                        <Boxes className="w-3.5 h-3.5" />
-                        <span>Products</span>
-                      </Link>
-
-                      <Link
-                        to="/kirana/stock-out"
-                        className="py-2 px-1.5 rounded-xl text-xs font-bold flex items-center justify-center gap-1 bg-rose-600 hover:bg-rose-500 text-white shadow-xs transition-all active:scale-98 truncate"
-                      >
-                        <PackageMinus className="w-3.5 h-3.5" />
-                        <span>Stock Out</span>
-                      </Link>
-
-                      <Link
-                        to="/kirana/available-stock"
-                        className="py-2 px-1.5 rounded-xl text-xs font-bold flex items-center justify-center gap-1 bg-teal-600 hover:bg-teal-500 text-white shadow-xs transition-all active:scale-98 truncate"
-                      >
-                        <PackageCheck className="w-3.5 h-3.5" />
-                        <span>Available</span>
-                      </Link>
-
-                      <Link
-                        to="/kirana/low-stock"
-                        className="py-2 px-1.5 rounded-xl text-xs font-bold flex items-center justify-center gap-1 bg-amber-600 hover:bg-amber-500 text-white shadow-xs transition-all active:scale-98 truncate"
-                      >
-                        <AlertTriangle className="w-3.5 h-3.5" />
-                        <span>Low Stock</span>
-                      </Link>
-                    </div>
-                  ) : isSupplierSection ? (
-                    <div className="grid grid-cols-2 sm:grid-cols-5 gap-1.5 w-full">
-                      <Link
-                        to="/kirana/suppliers"
-                        className="py-2 px-1.5 rounded-xl text-[11px] font-bold flex items-center justify-center gap-1 transition-all shadow-xs bg-indigo-600 hover:bg-indigo-700 text-white truncate"
-                      >
-                        <Truck className="w-3.5 h-3.5 shrink-0" />
-                        <span className="truncate">All Suppliers</span>
-                      </Link>
-                      <Link
-                        to="/kirana/suppliers/new"
-                        className="py-2 px-1.5 rounded-xl text-[11px] font-bold flex items-center justify-center gap-1 transition-all shadow-xs bg-emerald-600 hover:bg-emerald-700 text-white truncate"
-                      >
-                        <PlusCircle className="w-3.5 h-3.5 shrink-0" />
-                        <span className="truncate">Add Supplier</span>
-                      </Link>
-                      <Link
-                        to="/kirana/purchases"
-                        className="py-2 px-1.5 rounded-xl text-[11px] font-bold flex items-center justify-center gap-1 transition-all shadow-xs bg-purple-600 hover:bg-purple-700 text-white truncate"
-                      >
-                        <FileSpreadsheet className="w-3.5 h-3.5 shrink-0" />
-                        <span className="truncate">Purchases</span>
-                      </Link>
-                      <Link
-                        to="/kirana/payments"
-                        className="py-2 px-1.5 rounded-xl text-[11px] font-bold flex items-center justify-center gap-1 transition-all shadow-xs bg-blue-600 hover:bg-blue-700 text-white truncate"
-                      >
-                        <CreditCard className="w-3.5 h-3.5 shrink-0" />
-                        <span className="truncate">Payments</span>
-                      </Link>
-                      <Link
-                        to="/kirana/due"
-                        className="py-2 px-1.5 rounded-xl text-[11px] font-bold flex items-center justify-center gap-1 transition-all shadow-xs bg-rose-600 hover:bg-rose-700 text-white truncate"
-                      >
-                        <AlertTriangle className="w-3.5 h-3.5 shrink-0" />
-                        <span className="truncate">Due Balance</span>
-                      </Link>
-                    </div>
-                  ) : isBillingSection ? (
-                    <Link
-                      to="/kirana/instant-bill"
-                      className="w-full py-2.5 px-4 rounded-xl text-xs font-bold flex items-center justify-center gap-2 transition-all shadow-xs bg-emerald-600 hover:bg-emerald-700 text-white active:scale-98"
-                    >
-                      <Zap className="w-4 h-4" />
-                      <span>Create Instant Bill</span>
-                      <ArrowRight className="w-4 h-4 ml-auto" />
-                    </Link>
-                  ) : (
-                    <Link
-                      to={sec.primaryAction.path}
-                      className={`w-full py-2 px-3 rounded-xl text-xs font-semibold flex items-center justify-center gap-1.5 transition-all shadow-xs ${colorClasses?.btn || 'bg-slate-900 text-white'}`}
-                    >
-                      <span>{sec.primaryAction.label}</span>
-                      <ArrowRight className="w-3.5 h-3.5" />
-                    </Link>
-                  )}
-                </div>
-              </div>
-            );
-          })}
-        </div>
-      </div>
-
-      {/* ── DEDICATED CATEGORY DIRECTORY & MANAGEMENT HUB (SUBSECTION: CATEGORY) ── */}
-      <div className="bg-white rounded-2xl border border-slate-200/90 shadow-sm p-5">
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-4 border-b border-slate-100">
-          <div>
-            <div className="flex items-center gap-2 flex-wrap">
-              <h2 className="text-lg font-bold text-slate-900 flex items-center gap-2">
-                <Layers className="w-5 h-5 text-amber-600" />
-                Category Directory & FMCG Classification
-              </h2>
-              <span className="text-xs px-2.5 py-0.5 rounded-full font-bold bg-amber-50 text-amber-800 border border-amber-200">
-                {activeCategoriesCount} Active / {categories.length} Total
-              </span>
+              )}
             </div>
-            <p className="text-xs text-slate-500 mt-0.5">
-              Subsection Category: manage Kirana grocery groups, Category Codes, Status (Active/Inactive), and product examples.
-            </p>
-          </div>
 
-          <div className="flex items-center gap-2 flex-wrap">
-            {/* The "Add Category" Button */}
-            <button
-              type="button"
-              onClick={() => setIsAddCategoryOpen(true)}
-              className="px-4 py-2 rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 font-extrabold text-xs flex items-center gap-1.5 transition-all shadow-md active:scale-95"
-            >
-              <Plus className="w-4 h-4 stroke-[3]" />
-              <span>Add Category</span>
-            </button>
-
-            <Link
-              to="/kirana/categories"
-              className="px-3.5 py-2 rounded-xl border border-slate-200 text-slate-700 hover:bg-slate-50 font-semibold text-xs flex items-center gap-1 transition-colors"
-            >
-              Full Category Page <ArrowRight className="w-3.5 h-3.5" />
-            </Link>
+            <div className="p-4 bg-slate-50 border-t border-slate-200 flex items-center justify-between text-xs text-slate-500">
+              <span>
+                Total registered customer base:{' '}
+                <strong className="text-slate-900">{totalCustomersCount} Customers</strong>
+              </span>
+              <button
+                type="button"
+                onClick={() => {
+                  setIsCustomerModalOpen(false);
+                  setSelectedCustomerForHistory(null);
+                }}
+                className="px-4 py-2 rounded-xl bg-slate-200 hover:bg-slate-300 font-bold text-slate-700 transition-colors"
+              >
+                Close Directory
+              </button>
+            </div>
           </div>
         </div>
+      )}
 
-        {/* Filter and Search Bar for Categories */}
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mt-4 mb-4">
-          <div className="flex items-center gap-1.5">
-            <button
-              type="button"
-              onClick={() => setCategoryFilter('ALL')}
-              className={`px-3 py-1.5 rounded-xl text-xs font-bold transition-all ${
-                categoryFilter === 'ALL'
-                  ? 'bg-slate-900 text-white shadow-xs'
-                  : 'bg-slate-100 text-slate-600 hover:bg-slate-200'
-              }`}
-            >
-              All Categories ({categories.length})
-            </button>
-            <button
-              type="button"
-              onClick={() => setCategoryFilter('ACTIVE')}
-              className={`px-3 py-1.5 rounded-xl text-xs font-bold transition-all ${
-                categoryFilter === 'ACTIVE'
-                  ? 'bg-emerald-600 text-white shadow-xs'
-                  : 'bg-slate-100 text-slate-600 hover:bg-slate-200'
-              }`}
-            >
-              Active ({activeCategoriesCount})
-            </button>
-            <button
-              type="button"
-              onClick={() => setCategoryFilter('INACTIVE')}
-              className={`px-3 py-1.5 rounded-xl text-xs font-bold transition-all ${
-                categoryFilter === 'INACTIVE'
-                  ? 'bg-rose-600 text-white shadow-xs'
-                  : 'bg-slate-100 text-slate-600 hover:bg-slate-200'
-              }`}
-            >
-              Inactive ({inactiveCategoriesCount})
-            </button>
-          </div>
-
-          <div className="relative w-full sm:w-64">
-            <Search className="w-4 h-4 absolute left-3 top-2.5 text-slate-400" />
-            <input
-              type="text"
-              placeholder="Search category or code..."
-              value={categorySearch}
-              onChange={(e) => setCategorySearch(e.target.value)}
-              className="w-full pl-9 pr-3 py-1.5 text-xs rounded-xl border border-slate-200 focus:outline-none focus:ring-2 focus:ring-amber-500 bg-slate-50/50"
-            />
-          </div>
-        </div>
-
-        {/* Categories Table / Cards Grid */}
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3.5">
-          {filteredCategories.map((cat) => (
-            <div
-              key={cat.id}
-              className={`p-4 rounded-2xl border transition-all flex flex-col justify-between ${
-                cat.status === 'ACTIVE'
-                  ? 'bg-white border-slate-200/90 hover:border-amber-300 shadow-2xs'
-                  : 'bg-slate-50/70 border-slate-200 opacity-75'
-              }`}
-            >
-              <div>
-                <div className="flex items-center justify-between mb-2">
-                  <div className="flex items-center gap-2">
-                    <span className="text-xl">{cat.icon || '📦'}</span>
-                    <div>
-                      <h4 className="font-extrabold text-sm text-slate-900">{cat.name}</h4>
-                      <span className="text-[11px] font-mono font-bold text-amber-700 bg-amber-50 border border-amber-200 px-1.5 py-0.5 rounded">
-                        {cat.code}
-                      </span>
-                    </div>
-                  </div>
-
-                  {/* Status Badge */}
-                  <span
-                    className={`text-[10px] font-black px-2.5 py-1 rounded-full border ${
-                      cat.status === 'ACTIVE'
-                        ? 'bg-emerald-50 text-emerald-700 border-emerald-200'
-                        : 'bg-slate-200 text-slate-700 border-slate-300'
-                    }`}
-                  >
-                    {cat.status === 'ACTIVE' ? '● Active' : '○ Inactive'}
-                  </span>
+      {/* ── MODAL 4: SUPPLIERS DIRECTORY ── */}
+      {isSupplierModalOpen && (
+        <div className="fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-xs flex items-center justify-center p-3 sm:p-5 overflow-y-auto">
+          <div className="bg-white rounded-3xl shadow-2xl border border-slate-200 w-full max-w-5xl max-h-[92vh] flex flex-col overflow-hidden animate-in zoom-in-95">
+            <div className="p-6 bg-slate-900 text-white flex items-center justify-between border-b border-slate-800">
+              <div className="flex items-center gap-3">
+                <div className="w-10 h-10 rounded-xl bg-teal-500/20 text-teal-400 border border-teal-500/30 flex items-center justify-center">
+                  <Truck className="w-5 h-5" />
                 </div>
-
-                {/* Example Products */}
-                <div className="mt-2.5 p-2.5 rounded-xl bg-slate-50 border border-slate-100 text-xs">
-                  <span className="text-[10px] font-bold text-slate-500 uppercase tracking-wider block mb-0.5">
-                    Example Products:
-                  </span>
-                  <p className="text-slate-700 font-medium line-clamp-2">
-                    {cat.exampleProducts || 'Atta, Rice, Dal, Tea, FMCG staples'}
+                <div>
+                  <h3 className="text-lg font-black tracking-tight">
+                    Kirana Suppliers & Distributors Directory
+                  </h3>
+                  <p className="text-xs text-slate-400">
+                    FMCG wholesalers, grain mandis & direct supply chain partners
                   </p>
                 </div>
               </div>
 
-              {/* Category Footer Actions */}
-              <div className="mt-3 pt-2.5 border-t border-slate-100 flex items-center justify-between">
+              <div className="flex items-center gap-2">
                 <button
                   type="button"
-                  onClick={() => handleToggleCategoryStatus(cat.id)}
-                  className={`text-xs font-bold px-2.5 py-1 rounded-lg transition-colors flex items-center gap-1 ${
-                    cat.status === 'ACTIVE'
-                      ? 'bg-slate-100 hover:bg-slate-200 text-slate-700'
-                      : 'bg-emerald-600 hover:bg-emerald-700 text-white'
-                  }`}
-                  title="Toggle Active / Inactive"
+                  onClick={handleDownloadSuppliersReport}
+                  className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-teal-600 hover:bg-teal-500 text-white text-xs font-bold shadow-xs transition-colors"
                 >
-                  {cat.status === 'ACTIVE' ? 'Set Inactive' : 'Activate Category'}
+                  <Download className="w-3.5 h-3.5" />
+                  <span>Download Directory PDF</span>
                 </button>
-
                 <button
                   type="button"
-                  onClick={() => handleDeleteCategory(cat.id)}
-                  className="p-1.5 text-slate-400 hover:text-rose-600 hover:bg-rose-50 rounded-lg transition-colors"
-                  title="Delete category"
+                  onClick={() => setIsSupplierModalOpen(false)}
+                  className="p-1.5 text-slate-400 hover:text-white rounded-xl hover:bg-slate-800 transition-colors"
                 >
-                  <Trash2 className="w-4 h-4" />
+                  <X className="w-5 h-5" />
                 </button>
               </div>
             </div>
-          ))}
-        </div>
-      </div>
 
-      {/* ── Today's Store Expenses Ledger ── */}
-      <div className="bg-white rounded-2xl border border-slate-200/90 shadow-sm p-5">
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-4 border-b border-slate-100">
-          <div>
-            <div className="flex items-center gap-2">
-              <h2 className="text-lg font-bold text-slate-900 flex items-center gap-2">
-                <MinusCircle className="w-5 h-5 text-rose-600" />
-                Today's Store Expenses Ledger
-              </h2>
-              <span className="text-xs px-2.5 py-0.5 rounded-full font-bold bg-rose-50 text-rose-700 border border-rose-200">
-                ₹{totalExpenses.toLocaleString('en-IN')} Total Spent
-              </span>
-            </div>
-            <p className="text-xs text-slate-500 mt-0.5">
-              Live log of daily shop operational expenses: utilities, tea/snacks, packaging bags, and Mandi freight.
-            </p>
-          </div>
-
-          <div className="flex items-center gap-2">
-            <button
-              type="button"
-              onClick={() => setIsAddExpenseOpen(true)}
-              className="px-3 py-1.5 rounded-lg bg-rose-600 hover:bg-rose-700 text-white font-semibold text-xs flex items-center gap-1.5 transition-colors shadow-xs"
-            >
-              <Plus className="w-3.5 h-3.5" />
-              Add Expense
-            </button>
-            <Link
-              to="/settings/audit"
-              className="px-3 py-1.5 rounded-lg border border-slate-200 text-slate-700 hover:bg-slate-50 font-medium text-xs flex items-center gap-1 transition-colors"
-            >
-              Full Audit Ledger <ArrowRight className="w-3.5 h-3.5" />
-            </Link>
-          </div>
-        </div>
-
-        {expenses.length === 0 ? (
-          <div className="mt-4 rounded-xl border border-dashed border-slate-300 p-6 text-center text-sm text-slate-500">
-            No expenses recorded yet today. Click "+ Add Expense" to log your first store voucher.
-          </div>
-        ) : (
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3.5 mt-4">
-            {expenses.map((exp) => (
-              <div
-                key={exp.id}
-                className="p-3.5 rounded-xl border border-slate-200 bg-slate-50/60 hover:bg-rose-50/20 hover:border-rose-200 transition-all flex flex-col justify-between"
-              >
+            <div className="p-4 bg-teal-50/70 border-b border-teal-100 flex flex-wrap items-center justify-between gap-4">
+              <div className="flex items-center gap-6">
                 <div>
-                  <div className="flex items-center justify-between">
-                    <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-slate-200/80 text-slate-700">
-                      {exp.category}
-                    </span>
-                    <span className="text-[10px] font-semibold text-slate-400">
-                      {exp.time || 'Today'}
-                    </span>
-                  </div>
-                  <h4 className="font-bold text-sm text-slate-900 mt-2 line-clamp-1">{exp.title}</h4>
-                  {exp.notes && (
-                    <p className="text-xs text-slate-500 mt-0.5 line-clamp-1 italic">{exp.notes}</p>
-                  )}
-                </div>
-
-                <div className="mt-3 pt-2.5 border-t border-slate-200 flex items-center justify-between">
-                  <div>
-                    <span className="text-xs text-slate-400 font-medium">Mode: {exp.mode}</span>
-                    <div className="text-base font-black text-rose-600">
-                      ₹{Number(exp.amount).toLocaleString('en-IN')}
-                    </div>
-                  </div>
-                  <button
-                    type="button"
-                    onClick={() => handleDeleteExpense(exp.id)}
-                    className="p-1.5 text-slate-400 hover:text-rose-600 hover:bg-rose-50 rounded-lg transition-colors"
-                    title="Remove expense voucher"
-                  >
-                    <Trash2 className="w-4 h-4" />
-                  </button>
-                </div>
-              </div>
-            ))}
-          </div>
-        )}
-      </div>
-
-      {/* ── Fast Barcode / FMCG Essentials Quick Bill Grid ── */}
-      <div className="bg-white rounded-2xl border border-slate-200/90 shadow-sm p-5">
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-4 border-b border-slate-100">
-          <div>
-            <div className="flex items-center gap-2">
-              <h2 className="text-lg font-bold text-slate-900 flex items-center gap-2">
-                <ScanLine className="w-5 h-5 text-blue-600" />
-                Fast Counter Bestsellers & Barcode Quick Bill
-              </h2>
-              <span className="text-xs px-2.5 py-0.5 rounded-full font-semibold bg-blue-50 text-blue-800 border border-blue-200">
-                {quickItems.length} Available SKUs
-              </span>
-            </div>
-            <p className="text-xs text-slate-500 mt-0.5">
-              Instant 1-click counter dispatch from your product catalogue.
-            </p>
-          </div>
-
-          <div className="flex items-center gap-2">
-            <button
-              type="button"
-              onClick={() => setIsAddProductOpen(true)}
-              className="px-3 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white font-semibold text-xs flex items-center gap-1.5 transition-colors shadow-xs"
-            >
-              <Plus className="w-3.5 h-3.5" />
-              Add Product
-            </button>
-            <Link
-              to="/pos/terminal"
-              className="px-3 py-1.5 rounded-lg bg-blue-600 hover:bg-blue-700 text-white font-medium text-xs flex items-center gap-1.5 transition-colors"
-            >
-              <ScanLine className="w-3.5 h-3.5" />
-              Open Scanner (F2)
-            </Link>
-          </div>
-        </div>
-
-        {quickItems.length === 0 && (
-          <div className="mt-4 rounded-xl border border-dashed border-slate-300 p-6 text-center text-sm text-slate-500">
-            No products yet. Click <button onClick={() => setIsAddProductOpen(true)} className="font-semibold text-blue-600 hover:underline">Add Product</button> to add your first grocery staple.
-          </div>
-        )}
-
-        {/* Quick Items Grid */}
-        <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-3 mt-4">
-          {quickItems.map((item) => (
-            <div
-              key={item.id}
-              className="p-3 rounded-xl border border-slate-200/80 hover:border-blue-300 bg-slate-50/50 hover:bg-blue-50/20 flex flex-col justify-between transition-all"
-            >
-              <div>
-                <div className="flex items-center justify-between">
-                  <span className="text-[10px] font-mono text-slate-500 bg-slate-200/60 px-1.5 py-0.5 rounded">
-                    {item.code}
+                  <span className="text-[10px] font-bold uppercase text-teal-700 tracking-wider">
+                    Total Suppliers
                   </span>
-                  <span
-                    className={`text-[10px] font-bold px-1.5 py-0.5 rounded ${
-                      item.stock <= LOW_STOCK_THRESHOLD ? 'bg-rose-100 text-rose-700' : 'bg-emerald-100 text-emerald-700'
-                    }`}
-                  >
-                    Stock: {item.stock} {item.unit}
-                  </span>
+                  <p className="text-xl font-black text-teal-950">{suppliersList.length}</p>
                 </div>
-
-                <h4 className="font-bold text-sm text-slate-900 mt-1.5 line-clamp-1">{item.name}</h4>
-                <div className="text-xs text-slate-500 mt-0.5">{item.category}</div>
+                <div className="h-8 w-px bg-teal-200" />
+                <div>
+                  <span className="text-[10px] font-bold uppercase text-teal-700 tracking-wider">
+                    Total Purchases
+                  </span>
+                  <p className="text-xl font-black text-teal-950">{formatINR(totalSuppliersPurchases)}</p>
+                </div>
+                <div className="h-8 w-px bg-teal-200 hidden sm:block" />
+                <div className="hidden sm:block">
+                  <span className="text-[10px] font-bold uppercase text-rose-700 tracking-wider">
+                    Total Outstanding Due
+                  </span>
+                  <p className="text-xs font-bold text-rose-700">
+                    {formatINR(totalSuppliersOutstandingDue)}
+                  </p>
+                </div>
               </div>
 
-              <div className="flex items-center justify-between mt-3 pt-2 border-t border-slate-200/60">
-                <div>
-                  <span className="text-sm font-bold text-slate-900">₹{item.price}</span>
-                  {item.mrp > item.price && (
-                    <span className="text-xs text-slate-400 line-through ml-1.5">₹{item.mrp}</span>
-                  )}
-                </div>
-                <Link
-                  to="/pos/terminal"
-                  className="px-2.5 py-1 rounded-lg text-xs font-semibold bg-blue-600 hover:bg-blue-700 text-white inline-flex items-center gap-1 transition-colors"
-                >
-                  + Add to Bill
-                </Link>
+              <div className="relative w-full sm:w-64">
+                <Search className="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
+                <input
+                  type="text"
+                  placeholder="Filter supplier, contact..."
+                  value={supplierSearchQuery}
+                  onChange={(e) => setSupplierSearchQuery(e.target.value)}
+                  className="w-full pl-9 pr-4 py-1.5 text-xs rounded-xl border border-slate-200 bg-white focus:outline-hidden focus:ring-2 focus:ring-teal-500"
+                />
               </div>
             </div>
-          ))}
-        </div>
-      </div>
 
-      {/* ── Customer Khata (Udhar Ledger) Quick View ── */}
-      <div className="bg-white rounded-2xl border border-slate-200/90 shadow-sm p-5">
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-4 border-b border-slate-100">
-          <div>
-            <div className="flex items-center gap-2">
-              <h2 className="text-lg font-bold text-slate-900 flex items-center gap-2">
-                <Users className="w-5 h-5 text-purple-600" />
-                Customer Khata (Udhar & Credit Ledger)
-              </h2>
-              <span className="text-xs px-2.5 py-0.5 rounded-full font-bold bg-amber-50 text-amber-800 border border-amber-200">
-                ₹{stats.customerUdhaar.toLocaleString('en-IN')} Total Outstanding
+            <div className="flex-1 overflow-y-auto p-6 space-y-4">
+              {filteredSuppliers.length === 0 ? (
+                <div className="py-12 text-center text-slate-400 text-sm">
+                  No suppliers found matching your filter.
+                </div>
+              ) : (
+                <div className="space-y-3">
+                  {filteredSuppliers.map((supplier) => {
+                    return (
+                      <div
+                        key={supplier.id}
+                        className="p-4 rounded-2xl border border-slate-200 bg-white hover:border-teal-300 transition-all shadow-2xs flex flex-col sm:flex-row sm:items-center justify-between gap-4"
+                      >
+                        <div className="flex items-start sm:items-center gap-3.5">
+                          <div className="w-11 h-11 rounded-2xl bg-teal-50 text-teal-700 border border-teal-200 font-black text-sm flex items-center justify-center shrink-0 shadow-xs">
+                            <Building2 className="w-5 h-5" />
+                          </div>
+
+                          <div>
+                            <div className="flex items-center gap-2">
+                              <span className="font-extrabold text-sm text-slate-900">
+                                {supplier.name}
+                              </span>
+                              <span className="px-2 py-0.5 rounded-md text-[10px] font-black uppercase bg-emerald-50 text-emerald-700 border border-emerald-200">
+                                {supplier.status || 'ACTIVE'}
+                              </span>
+                            </div>
+
+                            <div className="flex items-center gap-2 mt-1 text-xs text-slate-500">
+                              <span>Contact: <strong className="text-slate-700">{supplier.contactPerson}</strong></span>
+                              <span>•</span>
+                              <Phone className="w-3 h-3 text-teal-600 inline" />
+                              <span className="font-mono">{supplier.phone}</span>
+                              {supplier.gstin && (
+                                <>
+                                  <span>•</span>
+                                  <span className="font-mono text-[11px] text-slate-400">GSTIN: {supplier.gstin}</span>
+                                </>
+                              )}
+                            </div>
+                          </div>
+                        </div>
+
+                        <div className="flex items-center justify-between sm:justify-end gap-6 border-t sm:border-t-0 pt-3 sm:pt-0 border-slate-100">
+                          <div className="text-left sm:text-right">
+                            <span className="text-base font-black text-rose-600">
+                              {formatINR(supplier.outstandingDue || 0)}
+                            </span>
+                            <p className="text-[10px] text-slate-400 font-semibold uppercase">
+                              Balance Due
+                            </p>
+                          </div>
+
+                          <div className="text-left sm:text-right">
+                            <span className="text-xs font-bold text-slate-700">
+                              {formatINR(supplier.totalPaid || 0)}
+                            </span>
+                            <p className="text-[10px] text-slate-400 font-semibold uppercase">
+                              Total Paid
+                            </p>
+                          </div>
+                        </div>
+                      </div>
+                    );
+                  })}
+                </div>
+              )}
+            </div>
+
+            <div className="p-4 bg-slate-50 border-t border-slate-200 flex items-center justify-between text-xs text-slate-500">
+              <span>
+                Showing {filteredSuppliers.length} of {suppliersList.length} verified suppliers
               </span>
-            </div>
-            <p className="text-xs text-slate-500 mt-0.5">
-              Record credits, collect dues, and send instant WhatsApp payment reminders with UPI QR codes.
-            </p>
-          </div>
-
-          <Link
-            to="/customers"
-            className="text-xs font-semibold text-purple-600 hover:text-purple-700 inline-flex items-center gap-1"
-          >
-            View Full Khata Directory <ArrowRight className="w-3.5 h-3.5" />
-          </Link>
-        </div>
-
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3.5 mt-4">
-          {khataList.length === 0 ? (
-          <div className="col-span-full rounded-xl border border-dashed border-slate-300 p-8 text-center text-sm text-slate-500 bg-slate-50/50">
-            <Users className="w-8 h-8 text-slate-400 mx-auto mb-2" />
-            <p className="font-semibold text-slate-700">No active Customer Udhaar (Khata) records yet</p>
-            <p className="text-xs text-slate-500 mt-1">When customers purchase on credit at your counter, their ledger records will appear here.</p>
-          </div>
-        ) : khataList.map((k) => (
-            <div key={k.id} className="p-3.5 rounded-xl border border-slate-200 bg-slate-50/50 flex flex-col justify-between">
-              <div>
-                <div className="flex items-center justify-between">
-                  <h4 className="font-bold text-sm text-slate-900">{k.docNo || 'Invoice'}</h4>
-                  <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-amber-100 text-amber-700">
-                    {k.status === 'PARTIALLY_PAID' ? 'PARTIAL' : 'DUE'}
-                  </span>
-                </div>
-                <div className="text-xs font-medium text-slate-700 mt-1">{k.customerName || `Customer ····${String(k.customerId).slice(-6)}`}</div>
-                <div className="text-xs text-slate-400 mt-0.5">Billed: {new Date(k.finalizedAt || k.createdAt || Date.now()).toLocaleDateString('en-IN')}</div>
-              </div>
-
-              <div className="mt-3 pt-2.5 border-t border-slate-200 flex items-center justify-between">
-                <div>
-                  <div className="text-[10px] text-slate-500 uppercase font-semibold">Udhar Due</div>
-                  <div className="text-base font-bold text-rose-600">₹{Number(k.balanceDue).toLocaleString('en-IN')}</div>
-                </div>
-                <button
-                  type="button"
-                  onClick={() => navigate('/customers')}
-                  className="px-2.5 py-1 rounded-lg text-xs font-semibold bg-purple-600 hover:bg-purple-700 text-white transition-colors"
-                >
-                  Collect
-                </button>
-              </div>
-            </div>
-          ))}
-        </div>
-      </div>
-
-      {/* ══════════════════════════════════════════════════════════
-          MODAL 1: ADD CATEGORY (EXACT 3 FIELDS REQUESTED BY USER)
-          1. Category Name
-          2. Category Code
-          3. Status (Active / Inactive)
-          + Example Products
-      ══════════════════════════════════════════════════════════ */}
-      {isAddCategoryOpen && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/60 backdrop-blur-xs animate-in fade-in">
-          <div className="bg-white rounded-3xl max-w-lg w-full shadow-2xl border border-slate-200 overflow-hidden">
-            {/* Modal Header */}
-            <div className="bg-gradient-to-r from-amber-600 to-amber-800 px-6 py-4 text-white flex items-center justify-between">
-              <div className="flex items-center gap-2.5">
-                <div className="w-8 h-8 rounded-xl bg-white/20 border border-white/30 flex items-center justify-center">
-                  <Layers className="w-4 h-4 text-amber-100" />
-                </div>
-                <div>
-                  <h3 className="text-base font-bold">Add Category</h3>
-                  <p className="text-xs text-amber-100">Product & Stocks / Subsection: Category</p>
-                </div>
-              </div>
               <button
                 type="button"
-                onClick={() => setIsAddCategoryOpen(false)}
-                className="p-1 rounded-lg hover:bg-white/10 text-white/80 hover:text-white transition-colors"
+                onClick={() => setIsSupplierModalOpen(false)}
+                className="px-4 py-2 rounded-xl bg-slate-200 hover:bg-slate-300 font-bold text-slate-700 transition-colors"
               >
-                <X className="w-5 h-5" />
+                Close Directory
               </button>
             </div>
-
-            {/* Quick Suggestions / Presets from User List */}
-            <div className="px-6 pt-3.5 pb-1 bg-amber-50/50 border-b border-amber-100">
-              <label className="text-[11px] font-bold text-amber-900 uppercase tracking-wider block mb-1.5">
-                Quick Category Suggestions:
-              </label>
-              <div className="flex flex-wrap gap-1.5 max-h-24 overflow-y-auto pb-2">
-                {[
-                  { name: 'Grocery & Staples', code: 'CAT-GROC', ex: 'Atta, Basmati Rice, Toor Dal, Sugar, Salt' },
-                  { name: 'Biscuits & Snacks', code: 'CAT-SNACK', ex: 'Parle-G, Good Day, Kurkure, Lays, Rusk' },
-                  { name: 'Dairy Products', code: 'CAT-DAIRY', ex: 'Amul Milk, Butter 500g, Paneer, Curd, Cheese' },
-                  { name: 'Oil & Ghee', code: 'CAT-OILS', ex: 'Fortune Sunflower Oil 1L, Mustard Oil, Amul Ghee' },
-                  { name: 'Personal Care', code: 'CAT-PCARE', ex: 'Dettol Soap 125g, Colgate, Head & Shoulders' },
-                  { name: 'Household Items', code: 'CAT-HOUSE', ex: 'Surf Excel Powder, Vim Bar, Harpic, Colin' },
-                  { name: 'Beverages', code: 'CAT-BEV', ex: 'Tata Tea, Bru Coffee, Real Juice, Coca-Cola' },
-                  { name: 'Spices & Masala', code: 'CAT-SPICE', ex: 'MDH Haldi, Everest Garam Masala, Jeera' },
-                  { name: 'Stationery', code: 'CAT-STAT', ex: 'Classmate Notebooks, Pens, Tape, Scissors' },
-                  { name: 'Frozen Foods', code: 'CAT-FROZEN', ex: 'McCain French Fries, Green Peas, Ice Cream' }
-                ].map((sug, sIdx) => (
-                  <button
-                    key={sIdx}
-                    type="button"
-                    onClick={() => setCategoryForm({
-                      name: sug.name,
-                      code: sug.code,
-                      status: 'ACTIVE',
-                      exampleProducts: sug.ex
-                    })}
-                    className="text-[11px] font-semibold px-2.5 py-1 rounded-lg bg-white hover:bg-amber-100 text-slate-800 border border-amber-200 transition-colors shadow-2xs"
-                  >
-                    + {sug.name}
-                  </button>
-                ))}
-              </div>
-            </div>
-
-            {/* Modal Body Form: Exact 3 Fields + Examples */}
-            <form onSubmit={handleSaveCategory} className="p-6 space-y-4">
-              {/* Field 1: Category Name */}
-              <div>
-                <label className="text-xs font-bold text-slate-700 block mb-1">
-                  1. Category Name *
-                </label>
-                <input
-                  type="text"
-                  required
-                  placeholder="e.g. Spices & Masala, Dairy Products, Oil & Ghee..."
-                  value={categoryForm.name}
-                  onChange={(e) => setCategoryForm({ ...categoryForm, name: e.target.value })}
-                  className="w-full px-3.5 py-2.5 text-sm rounded-xl border border-slate-300 focus:outline-none focus:ring-2 focus:ring-amber-500 font-medium"
-                />
-              </div>
-
-              {/* Field 2: Category Code */}
-              <div>
-                <div className="flex items-center justify-between mb-1">
-                  <label className="text-xs font-bold text-slate-700">
-                    2. Category Code *
-                  </label>
-                  <button
-                    type="button"
-                    onClick={handleGenerateCategoryCode}
-                    className="text-[11px] font-bold text-amber-700 hover:underline flex items-center gap-1"
-                  >
-                    <Sparkles className="w-3 h-3" /> Auto Generate Code
-                  </button>
-                </div>
-                <input
-                  type="text"
-                  required
-                  placeholder="e.g. CAT-SPICE, CAT-DAIRY, CAT-GROC..."
-                  value={categoryForm.code}
-                  onChange={(e) => setCategoryForm({ ...categoryForm, code: e.target.value.toUpperCase() })}
-                  className="w-full px-3.5 py-2.5 text-sm font-mono font-bold uppercase rounded-xl border border-slate-300 focus:outline-none focus:ring-2 focus:ring-amber-500"
-                />
-              </div>
-
-              {/* Field 3: Status (Active / Inactive) */}
-              <div>
-                <label className="text-xs font-bold text-slate-700 block mb-1">
-                  3. Status (Active / Inactive) *
-                </label>
-                <div className="grid grid-cols-2 gap-3">
-                  <button
-                    type="button"
-                    onClick={() => setCategoryForm({ ...categoryForm, status: 'ACTIVE' })}
-                    className={`p-3 rounded-xl border text-xs font-extrabold flex items-center justify-center gap-2 transition-all ${
-                      categoryForm.status === 'ACTIVE'
-                        ? 'bg-emerald-50 border-emerald-500 text-emerald-800 ring-2 ring-emerald-500/20 shadow-xs'
-                        : 'bg-white border-slate-200 text-slate-600 hover:bg-slate-50'
-                    }`}
-                  >
-                    <span className="w-2.5 h-2.5 rounded-full bg-emerald-500" />
-                    <span>Active</span>
-                  </button>
-
-                  <button
-                    type="button"
-                    onClick={() => setCategoryForm({ ...categoryForm, status: 'INACTIVE' })}
-                    className={`p-3 rounded-xl border text-xs font-extrabold flex items-center justify-center gap-2 transition-all ${
-                      categoryForm.status === 'INACTIVE'
-                        ? 'bg-rose-50 border-rose-500 text-rose-800 ring-2 ring-rose-500/20 shadow-xs'
-                        : 'bg-white border-slate-200 text-slate-600 hover:bg-slate-50'
-                    }`}
-                  >
-                    <span className="w-2.5 h-2.5 rounded-full bg-rose-500" />
-                    <span>Inactive</span>
-                  </button>
-                </div>
-              </div>
-
-              {/* Example Products */}
-              <div>
-                <label className="text-xs font-bold text-slate-700 block mb-1">
-                  Example Products
-                </label>
-                <input
-                  type="text"
-                  placeholder="e.g. Turmeric, Garam Masala, Jeera, Dhaniya Powder"
-                  value={categoryForm.exampleProducts}
-                  onChange={(e) => setCategoryForm({ ...categoryForm, exampleProducts: e.target.value })}
-                  className="w-full px-3.5 py-2 text-sm rounded-xl border border-slate-300 focus:outline-none focus:ring-2 focus:ring-amber-500"
-                />
-              </div>
-
-              {/* Modal Actions */}
-              <div className="pt-3 flex items-center justify-end gap-2 border-t border-slate-100">
-                <button
-                  type="button"
-                  onClick={() => setIsAddCategoryOpen(false)}
-                  className="px-4 py-2 text-xs font-bold text-slate-600 hover:bg-slate-100 rounded-xl transition-colors"
-                >
-                  Cancel
-                </button>
-                <button
-                  type="submit"
-                  className="px-5 py-2.5 text-xs font-extrabold bg-amber-500 hover:bg-amber-400 text-slate-950 rounded-xl shadow-md transition-all active:scale-95 flex items-center gap-1.5"
-                >
-                  <Plus className="w-4 h-4 stroke-[3]" />
-                  <span>Add Category</span>
-                </button>
-              </div>
-            </form>
           </div>
         </div>
       )}
 
-      {/* ══════════════════════════════════════════════════════════
-          MODAL 2: ADD EXPENSE (QUICK ACTION)
-      ══════════════════════════════════════════════════════════ */}
-      {isAddExpenseOpen && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/60 backdrop-blur-xs animate-in fade-in">
-          <div className="bg-white rounded-3xl max-w-md w-full shadow-2xl border border-slate-200 overflow-hidden">
-            {/* Modal Header */}
-            <div className="bg-gradient-to-r from-rose-900 to-slate-900 px-6 py-4 text-white flex items-center justify-between">
-              <div className="flex items-center gap-2.5">
-                <div className="w-8 h-8 rounded-xl bg-rose-500/20 border border-rose-400/30 flex items-center justify-center">
-                  <MinusCircle className="w-4 h-4 text-rose-300" />
-                </div>
-                <div>
-                  <h3 className="text-base font-bold">Record Store Expense</h3>
-                  <p className="text-xs text-rose-200">Today's shop operational petty expense</p>
-                </div>
-              </div>
-              <button
-                type="button"
-                onClick={() => setIsAddExpenseOpen(false)}
-                className="p-1 rounded-lg hover:bg-white/10 text-slate-300 hover:text-white transition-colors"
-              >
-                <X className="w-5 h-5" />
-              </button>
-            </div>
-
-            {/* Quick Expense Presets */}
-            <div className="px-6 pt-4 pb-1">
-              <label className="text-[11px] font-bold text-slate-500 uppercase tracking-wider block mb-1.5">
-                Quick Presets:
-              </label>
-              <div className="flex flex-wrap gap-1.5">
-                {[
-                  { title: 'Morning Staff Chai & Snacks', amount: '150', category: 'Refreshments' },
-                  { title: 'Packaging Polythene Carry Bags', amount: '450', category: 'Packaging' },
-                  { title: 'Mandi Auto Rickshaw Freight', amount: '400', category: 'Transport' },
-                  { title: 'Shop Electricity & Lighting', amount: '850', category: 'Utilities' }
-                ].map((pre, pIdx) => (
-                  <button
-                    key={pIdx}
-                    type="button"
-                    onClick={() => setExpenseForm(prev => ({ ...prev, title: pre.title, amount: pre.amount, category: pre.category }))}
-                    className="text-[11px] font-semibold px-2.5 py-1 rounded-lg bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 transition-colors"
-                  >
-                    + ₹{pre.amount} {pre.category}
-                  </button>
-                ))}
-              </div>
-            </div>
-
-            {/* Modal Body Form */}
-            <form onSubmit={handleSaveExpense} className="p-6 pt-3 space-y-4">
-              <div>
-                <label className="text-xs font-bold text-slate-700 block mb-1">
-                  Expense Title / Purpose *
-                </label>
-                <input
-                  type="text"
-                  required
-                  placeholder="e.g. Shop Cleaning Mop & Duster"
-                  value={expenseForm.title}
-                  onChange={(e) => setExpenseForm({ ...expenseForm, title: e.target.value })}
-                  className="w-full px-3.5 py-2 text-sm rounded-xl border border-slate-300 focus:outline-none focus:ring-2 focus:ring-rose-500 focus:border-rose-500"
-                />
-              </div>
-
-              <div className="grid grid-cols-2 gap-3">
-                <div>
-                  <label className="text-xs font-bold text-slate-700 block mb-1">
-                    Category
-                  </label>
-                  <select
-                    value={expenseForm.category}
-                    onChange={(e) => setExpenseForm({ ...expenseForm, category: e.target.value })}
-                    className="w-full px-3 py-2 text-sm rounded-xl border border-slate-300 focus:outline-none focus:ring-2 focus:ring-rose-500 bg-white"
-                  >
-                    <option value="Utilities">Utilities & Power</option>
-                    <option value="Packaging">Packaging Bags</option>
-                    <option value="Refreshments">Tea & Snacks</option>
-                    <option value="Transport">Mandi Freight</option>
-                    <option value="Maintenance">Shop Maintenance</option>
-                    <option value="Staff Wages">Daily Staff Wages</option>
-                    <option value="Miscellaneous">Miscellaneous</option>
-                  </select>
-                </div>
-
-                <div>
-                  <label className="text-xs font-bold text-slate-700 block mb-1">
-                    Amount (₹) *
-                  </label>
-                  <input
-                    type="number"
-                    min="1"
-                    required
-                    placeholder="e.g. 250"
-                    value={expenseForm.amount}
-                    onChange={(e) => setExpenseForm({ ...expenseForm, amount: e.target.value })}
-                    className="w-full px-3.5 py-2 text-sm font-bold text-rose-600 rounded-xl border border-slate-300 focus:outline-none focus:ring-2 focus:ring-rose-500 focus:border-rose-500"
-                  />
-                </div>
-              </div>
-
-              <div className="grid grid-cols-2 gap-3">
-                <div>
-                  <label className="text-xs font-bold text-slate-700 block mb-1">
-                    Payment Mode
-                  </label>
-                  <select
-                    value={expenseForm.mode}
-                    onChange={(e) => setExpenseForm({ ...expenseForm, mode: e.target.value })}
-                    className="w-full px-3 py-2 text-sm rounded-xl border border-slate-300 focus:outline-none focus:ring-2 focus:ring-rose-500 bg-white font-medium"
-                  >
-                    <option value="Cash">Cash Drawer</option>
-                    <option value="UPI">UPI / QR Payment</option>
-                    <option value="Bank">Bank Transfer</option>
-                  </select>
-                </div>
-
-                <div>
-                  <label className="text-xs font-bold text-slate-700 block mb-1">
-                    Notes (Optional)
-                  </label>
-                  <input
-                    type="text"
-                    placeholder="Bill receipt no."
-                    value={expenseForm.notes}
-                    onChange={(e) => setExpenseForm({ ...expenseForm, notes: e.target.value })}
-                    className="w-full px-3.5 py-2 text-sm rounded-xl border border-slate-300 focus:outline-none focus:ring-2 focus:ring-rose-500"
-                  />
-                </div>
-              </div>
-
-              {/* Modal Actions */}
-              <div className="pt-3 flex items-center justify-end gap-2 border-t border-slate-100">
-                <button
-                  type="button"
-                  onClick={() => setIsAddExpenseOpen(false)}
-                  className="px-4 py-2 text-xs font-bold text-slate-600 hover:bg-slate-100 rounded-xl transition-colors"
-                >
-                  Cancel
-                </button>
-                <button
-                  type="submit"
-                  className="px-5 py-2 text-xs font-extrabold bg-rose-600 hover:bg-rose-500 text-white rounded-xl shadow-md transition-all active:scale-95"
-                >
-                  Confirm & Save Expense
-                </button>
-              </div>
-            </form>
-          </div>
-        </div>
+      {/* ── RECEIPT SLIP MODAL FOR AN INDIVIDUAL BILL ── */}
+      {selectedBillForReceipt && (
+        <KiranaOrderReceiptModal
+          isOpen={Boolean(selectedBillForReceipt)}
+          onClose={() => setSelectedBillForReceipt(null)}
+          order={selectedBillForReceipt}
+          business={{
+            name: storeName,
+            address: storeAddress
+          }}
+        />
       )}
-
-      {/* ══════════════════════════════════════════════════════════
-          MODAL 3: ADD PRODUCT (QUICK ACTION)
-      ══════════════════════════════════════════════════════════ */}
-      {isAddProductOpen && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/60 backdrop-blur-xs animate-in fade-in">
-          <div className="bg-white rounded-3xl max-w-lg w-full shadow-2xl border border-slate-200 overflow-hidden">
-            {/* Modal Header */}
-            <div className="bg-gradient-to-r from-emerald-900 to-slate-900 px-6 py-4 text-white flex items-center justify-between">
-              <div className="flex items-center gap-2.5">
-                <div className="w-8 h-8 rounded-xl bg-emerald-500/20 border border-emerald-400/30 flex items-center justify-center">
-                  <PlusCircle className="w-4 h-4 text-emerald-300" />
-                </div>
-                <div>
-                  <h3 className="text-base font-bold">Quick Add Grocery Product</h3>
-                  <p className="text-xs text-emerald-200">Add FMCG staple or barcode item to catalogue</p>
-                </div>
-              </div>
-              <button
-                type="button"
-                onClick={() => setIsAddProductOpen(false)}
-                className="p-1 rounded-lg hover:bg-white/10 text-slate-300 hover:text-white transition-colors"
-              >
-                <X className="w-5 h-5" />
-              </button>
-            </div>
-
-            {/* Modal Body Form */}
-            <form onSubmit={handleSaveProduct} className="p-6 space-y-4">
-              <div>
-                <label className="text-xs font-bold text-slate-700 block mb-1">
-                  Product / Item Name *
-                </label>
-                <input
-                  type="text"
-                  required
-                  placeholder="e.g. Fortune Kachi Ghani Mustard Oil 1L"
-                  value={productForm.name}
-                  onChange={(e) => setProductForm({ ...productForm, name: e.target.value })}
-                  className="w-full px-3.5 py-2 text-sm rounded-xl border border-slate-300 focus:outline-none focus:ring-2 focus:ring-emerald-500 focus:border-emerald-500 font-medium"
-                />
-              </div>
-
-              <div>
-                <div className="flex items-center justify-between mb-1">
-                  <label className="text-xs font-bold text-slate-700">
-                    Barcode / EAN-13
-                  </label>
-                  <button
-                    type="button"
-                    onClick={generateBarcode}
-                    className="text-[11px] font-bold text-emerald-600 hover:underline flex items-center gap-1"
-                  >
-                    <Sparkles className="w-3 h-3" /> Auto Generate Barcode
-                  </button>
-                </div>
-                <input
-                  type="text"
-                  placeholder="Scan or enter 13-digit EAN code (e.g. 8901030...)"
-                  value={productForm.code}
-                  onChange={(e) => setProductForm({ ...productForm, code: e.target.value })}
-                  className="w-full px-3.5 py-2 text-sm font-mono rounded-xl border border-slate-300 focus:outline-none focus:ring-2 focus:ring-emerald-500"
-                />
-              </div>
-
-              <div className="grid grid-cols-2 gap-3">
-                <div>
-                  <label className="text-xs font-bold text-slate-700 block mb-1">
-                    Category
-                  </label>
-                  <select
-                    value={productForm.category}
-                    onChange={(e) => setProductForm({ ...productForm, category: e.target.value })}
-                    className="w-full px-3 py-2 text-sm rounded-xl border border-slate-300 focus:outline-none focus:ring-2 focus:ring-emerald-500 bg-white"
-                  >
-                    {categories.map((c) => (
-                      <option key={c.id} value={c.name}>
-                        {c.name}
-                      </option>
-                    ))}
-                  </select>
-                </div>
-
-                <div>
-                  <label className="text-xs font-bold text-slate-700 block mb-1">
-                    Selling Price (₹) *
-                  </label>
-                  <input
-                    type="number"
-                    min="1"
-                    required
-                    placeholder="e.g. 150"
-                    value={productForm.price}
-                    onChange={(e) => setProductForm({ ...productForm, price: e.target.value })}
-                    className="w-full px-3.5 py-2 text-sm font-bold text-slate-900 rounded-xl border border-slate-300 focus:outline-none focus:ring-2 focus:ring-emerald-500"
-                  />
-                </div>
-              </div>
-
-              <div className="grid grid-cols-3 gap-3">
-                <div>
-                  <label className="text-xs font-bold text-slate-700 block mb-1">
-                    MRP (₹)
-                  </label>
-                  <input
-                    type="number"
-                    min="1"
-                    placeholder="e.g. 165"
-                    value={productForm.mrp}
-                    onChange={(e) => setProductForm({ ...productForm, mrp: e.target.value })}
-                    className="w-full px-3 py-2 text-sm rounded-xl border border-slate-300 focus:outline-none focus:ring-2 focus:ring-emerald-500"
-                  />
-                </div>
-
-                <div>
-                  <label className="text-xs font-bold text-slate-700 block mb-1">
-                    Opening Stock
-                  </label>
-                  <input
-                    type="number"
-                    min="0"
-                    placeholder="e.g. 30"
-                    value={productForm.stock}
-                    onChange={(e) => setProductForm({ ...productForm, stock: e.target.value })}
-                    className="w-full px-3 py-2 text-sm rounded-xl border border-slate-300 focus:outline-none focus:ring-2 focus:ring-emerald-500"
-                  />
-                </div>
-
-                <div>
-                  <label className="text-xs font-bold text-slate-700 block mb-1">
-                    Unit
-                  </label>
-                  <select
-                    value={productForm.unit}
-                    onChange={(e) => setProductForm({ ...productForm, unit: e.target.value })}
-                    className="w-full px-3 py-2 text-sm rounded-xl border border-slate-300 focus:outline-none focus:ring-2 focus:ring-emerald-500 bg-white"
-                  >
-                    <option value="PKT">PKT</option>
-                    <option value="BAG">BAG</option>
-                    <option value="POUCH">POUCH</option>
-                    <option value="BOX">BOX</option>
-                    <option value="BAR">BAR</option>
-                    <option value="KG">KG</option>
-                    <option value="PCS">PCS</option>
-                  </select>
-                </div>
-              </div>
-
-              {/* Modal Actions */}
-              <div className="pt-3 flex items-center justify-end gap-2 border-t border-slate-100">
-                <button
-                  type="button"
-                  onClick={() => setIsAddProductOpen(false)}
-                  className="px-4 py-2 text-xs font-bold text-slate-600 hover:bg-slate-100 rounded-xl transition-colors"
-                >
-                  Cancel
-                </button>
-                <button
-                  type="submit"
-                  className="px-5 py-2 text-xs font-extrabold bg-emerald-600 hover:bg-emerald-500 text-white rounded-xl shadow-md transition-all active:scale-95"
-                >
-                  Save Product
-                </button>
-              </div>
-            </form>
-          </div>
-        </div>
-      )}
-      {/* Printable Kirana Bill / Invoice Modal */}
-      <KiranaOrderReceiptModal
-        isOpen={Boolean(selectedOrderReceipt)}
-        onClose={() => setSelectedOrderReceipt(null)}
-        order={selectedOrderReceipt}
-        business={{ name: businessName, address: branchName }}
-      />
     </div>
   );
 }

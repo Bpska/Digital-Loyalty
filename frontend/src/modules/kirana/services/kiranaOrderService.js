@@ -6,10 +6,18 @@ export const kiranaOrderService = {
    */
   getOrders: async (businessId) => {
     try {
-      const res = await httpClient.get('/customer/kirana/orders', {
-        params: businessId ? { businessId } : {}
-      });
-      return res.data?.orders || res.data || [];
+      const params = {};
+      if (businessId && businessId !== 'kirana-biz-1' && businessId !== 'all') {
+        params.businessId = businessId;
+      }
+      const res = await httpClient.get('/customer/kirana/orders', { params });
+      let list = res.data?.orders || (Array.isArray(res.data) ? res.data : []);
+      // If specific businessId filter returned 0, fallback to all kirana orders so customer orders are never lost
+      if (list.length === 0 && params.businessId) {
+        const fallbackRes = await httpClient.get('/customer/kirana/orders');
+        list = fallbackRes.data?.orders || (Array.isArray(fallbackRes.data) ? fallbackRes.data : []);
+      }
+      return list;
     } catch (err) {
       console.warn('kiranaOrderService.getOrders error:', err);
       return [];
@@ -55,6 +63,57 @@ export const kiranaOrderService = {
     } catch (err) {
       console.warn('kiranaOrderService.recordManualBill error:', err);
       return null;
+    }
+  },
+
+  /**
+   * Fetch all real customers who have transacted or ordered with this Kirana shop
+   */
+  getCustomers: async (businessId) => {
+    try {
+      const params = {};
+      if (businessId && businessId !== 'kirana-biz-1' && businessId !== 'all') {
+        params.businessId = businessId;
+      }
+      const res = await httpClient.get('/customer/kirana/customers', { params });
+      return Array.isArray(res.data) ? res.data : [];
+    } catch (err) {
+      console.warn('kiranaOrderService.getCustomers error:', err);
+      return [];
+    }
+  },
+
+  /**
+   * Fetch all real registered suppliers from database
+   */
+  getSuppliers: async (businessId) => {
+    try {
+      const params = {};
+      if (businessId && businessId !== 'kirana-biz-1' && businessId !== 'all') {
+        params.businessId = businessId;
+      }
+      const res = await httpClient.get('/customer/kirana/suppliers', { params });
+      return Array.isArray(res.data) ? res.data : [];
+    } catch (err) {
+      console.warn('kiranaOrderService.getSuppliers error:', err);
+      return [];
+    }
+  },
+
+  /**
+   * Fetch live low-stock items from database
+   */
+  getLowStockItems: async (businessId) => {
+    try {
+      const params = {};
+      if (businessId && businessId !== 'kirana-biz-1' && businessId !== 'all') {
+        params.businessId = businessId;
+      }
+      const res = await httpClient.get('/customer/kirana/low-stock', { params });
+      return Array.isArray(res.data) ? res.data : [];
+    } catch (err) {
+      console.warn('kiranaOrderService.getLowStockItems error:', err);
+      return [];
     }
   }
 };

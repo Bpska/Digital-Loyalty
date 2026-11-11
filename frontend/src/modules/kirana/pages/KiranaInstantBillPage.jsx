@@ -46,9 +46,14 @@ const GST_PRESETS = [0, 5, 10, 12, 18, 28];
 
 export default function KiranaInstantBillPage() {
   const navigate = useNavigate();
-  const currentBusiness = useAuthStore((s) => s.currentBusiness);
-  const activeBusinessId = currentBusiness?.id || 'kirana-biz-1';
-  const businessName = currentBusiness?.name || 'Kirana & Supermarket';
+  const user = useAuthStore((s) => s.user);
+  const activeBusinessId =
+    user?.business?.id ||
+    user?.businessId ||
+    user?.memberships?.[0]?.businessId ||
+    user?.memberships?.[0]?.business?.id ||
+    '01a183fb-9b37-7076-8714-677ac15e9a92';
+  const businessName = user?.business?.name || 'Shree Ganesh Kirana & Supermarket';
 
   // Wizard Steps: 'SELECT_ITEMS' -> 'CONFIGURE_BILL' -> 'CONFIRMED'
   const [step, setStep] = useState('SELECT_ITEMS');
@@ -1347,3 +1352,4 @@ export default function KiranaInstantBillPage() {
     </div>
   );
 }
+
