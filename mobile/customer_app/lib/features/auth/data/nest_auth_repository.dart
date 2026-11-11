@@ -47,6 +47,11 @@ final class NestAuthRepository implements AuthRepository {
     );
     final session = AuthSession.fromJson(response.data!);
     await _api.setTokens(session.tokens);
+    await _sessionStore.saveUserProfile(
+      name: session.user.name,
+      phone: session.user.phone ?? '',
+      id: session.user.id,
+    );
     return session;
   }
 
@@ -69,6 +74,11 @@ final class NestAuthRepository implements AuthRepository {
     );
     final session = AuthSession.fromJson(response.data!);
     await _api.setTokens(session.tokens);
+    await _sessionStore.saveUserProfile(
+      name: session.user.name,
+      phone: session.user.phone ?? '',
+      id: session.user.id,
+    );
     return session;
   }
 

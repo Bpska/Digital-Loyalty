@@ -66,6 +66,7 @@ import 'package:scanloyal_customer/features/reviews/presentation/rate_your_visit
 import 'package:scanloyal_customer/features/reviews/presentation/rate_your_stay_screen.dart';
 import 'package:scanloyal_customer/features/general/presentation/payment_screen.dart';
 import 'package:scanloyal_customer/features/salon/presentation/salons_directory_screen.dart';
+import 'package:scanloyal_customer/features/kirana/presentation/kirana_directory_screen.dart';
 
 GoRouter createRouter({String initialLocation = '/', bool superapp = true}) => GoRouter(
   initialLocation: initialLocation,
@@ -346,6 +347,10 @@ GoRouter createRouter({String initialLocation = '/', bool superapp = true}) => G
     GoRoute(
       path: '/salons',
       builder: (_, __) => const SalonsDirectoryScreen(),
+    ),
+    GoRoute(
+      path: '/kirana',
+      builder: (_, __) => const KiranaDirectoryScreen(),
     ),
     GoRoute(
       path: '/hotel/search',

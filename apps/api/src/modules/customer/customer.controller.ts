@@ -40,6 +40,70 @@ export class CustomerController {
   @Get('checkins/history') checkInHistory(@CurrentPrincipal() p: AuthPrincipal, @Query() query: CustomerPageDto) { return this.customer.checkInHistory(p.userId, query); }
   @Get('loyalty-history') loyaltyHistory(@CurrentPrincipal() p: AuthPrincipal, @Query() query: CustomerPageDto) { return this.customer.loyaltyHistory(p.userId, query); }
   @Public()
+  @Get('kirana/directory')
+  kiranaDirectory() {
+    return this.customer.listKiranaDirectory();
+  }
+
+  @Public()
+  @Get('kirana/products')
+  kiranaProducts(@Query('businessId') businessId?: string) {
+    return this.customer.listKiranaProducts(businessId);
+  }
+
+  @Public()
+  @Post('kirana/orders')
+  createKiranaOrder(@Body() dto: any) {
+    return this.customer.createKiranaOrder(dto);
+  }
+
+  @Public()
+  @Post('kirana/manual-bill')
+  recordKiranaManualBill(@Body() dto: any) {
+    return this.customer.recordKiranaManualBill(dto);
+  }
+
+  @Public()
+  @Get('kirana/orders')
+  listKiranaOrders(
+    @Query('businessId') businessId?: string,
+    @Query('phone') phone?: string,
+    @Query('customerPhone') customerPhone?: string,
+  ) {
+    return this.customer.listKiranaOrders(businessId, customerPhone || phone);
+  }
+
+  @Public()
+  @Get('kirana/customers')
+  listKiranaCustomers(@Query('businessId') businessId?: string) {
+    return this.customer.listKiranaCustomers(businessId);
+  }
+
+  @Public()
+  @Get('kirana/suppliers')
+  listKiranaSuppliers(@Query('businessId') businessId?: string) {
+    return this.customer.listKiranaSuppliers(businessId);
+  }
+
+  @Public()
+  @Get('kirana/low-stock')
+  listKiranaLowStock(@Query('businessId') businessId?: string) {
+    return this.customer.listKiranaLowStock(businessId);
+  }
+
+  @Public()
+  @Get('kirana/orders/:id')
+  getKiranaOrder(@Param('id') id: string) {
+    return this.customer.getKiranaOrderById(id);
+  }
+
+  @Public()
+  @Post('kirana/orders/:id/create-bill')
+  createKiranaBill(@Param('id') id: string, @Body() dto: any) {
+    return this.customer.createKiranaBill(id, dto?.businessId, dto);
+  }
+
+  @Public()
   @Get('notifications') notifications(@Query('phone') phone?: string) { return this.customer.getNotifications(phone); }
   @Get('orders/:id') order(@CurrentPrincipal() p: AuthPrincipal, @Param('id') id: string) { return this.customer.order(p.userId, id); }
   @Post('notifications/:id/read') markRead(@Param('id') _id: string) { return { updated: true }; }
