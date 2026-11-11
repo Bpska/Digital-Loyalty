@@ -25,9 +25,13 @@ describe('CustomerController mobile contracts', () => {
     expect(profile).toHaveBeenCalledWith('customer-id');
   });
 
-  it('returns stable empty collection envelopes', () => {
-    expect(controller.rewards()).toEqual({ items: [] });
-    expect(controller.coupons()).toEqual({ items: [] });
-    expect(controller.notifications()).toEqual({ items: [] });
+  it('returns stable collection envelopes for rewards, coupons, and notifications', async () => {
+    (service as any).getCustomerRewards = jest.fn().mockResolvedValue({ items: [] });
+    (service as any).getCustomerCoupons = jest.fn().mockResolvedValue({ items: [] });
+    (service as any).getCustomerNotifications = jest.fn().mockResolvedValue({ items: [] });
+
+    await expect(controller.rewards(principal)).resolves.toEqual({ items: [] });
+    await expect(controller.coupons(principal)).resolves.toEqual({ items: [] });
+    await expect(controller.notifications(principal)).resolves.toEqual({ items: [] });
   });
 });
