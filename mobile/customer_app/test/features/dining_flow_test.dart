@@ -29,8 +29,12 @@ void main() {
   Widget wrap(Widget child) => ProviderScope(overrides: [diningApiProvider.overrideWithValue(api)], child: MaterialApp(home: child));
   testWidgets('missing deployed dining route displays an error and stops loading', (tester) async {
     api.dio.interceptors.add(InterceptorsWrapper(onRequest: (options, handler) {
-      handler.reject(DioException(requestOptions: options, type: DioExceptionType.badResponse,
-        response: Response(requestOptions: options, statusCode: 404, data: {'error': {'message': 'Cannot GET /api/v1/customer/dining/businesses'}})));
+      if (options.path.contains('/customer/dining/businesses') || options.path.contains('/customer/nearby-branches')) {
+        handler.reject(DioException(requestOptions: options, type: DioExceptionType.badResponse,
+          response: Response(requestOptions: options, statusCode: 404, data: {'error': {'message': 'Cannot GET /api/v1/customer/dining/businesses'}})));
+      } else {
+        handler.next(options);
+      }
     }));
     await tester.pumpWidget(wrap(const DiningDirectoryScreen()));
     await tester.pumpAndSettle();
