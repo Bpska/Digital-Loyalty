@@ -11,6 +11,7 @@ import {
   Layers,
   PlusCircle,
   Truck,
+  Zap,
   BarChart3,
   TrendingUp,
   Award,
@@ -680,22 +681,20 @@ export default function KiranaDashboardPage() {
       number: '2',
       id: 'kirana-billing',
       title: '2. Billing',
-      subtitle: 'High-Speed Barcode POS, Express Counter & GST Invoices',
+      subtitle: 'Instant Billing & Counter Checkout',
       icon: CreditCard,
       color: 'emerald',
-      badge: 'F2 Barcode POS',
+      badge: 'Instant Bill',
       description:
-        'Rapid 3-second barcode scanning billing, weigh scale integration, cash drawer change calculator, multi-payment split, and thermal receipt printing.',
+        'Fast counter checkout, manual item selection with instant search, custom GST rate application, customer phone linking, and instant invoice print & download.',
       primaryAction: {
-        label: 'Launch POS Terminal (F2)',
-        path: '/pos/terminal',
-        icon: CreditCard,
+        label: 'Create Instant Bill',
+        path: '/kirana/instant-bill',
+        icon: Zap,
         primary: true
       },
       subsections: [
-        { label: 'Fast Barcode POS Terminal (F2)', path: '/pos/terminal', icon: CreditCard },
-        { label: 'Express Counter Billing', path: '/pos/counter', icon: Receipt },
-        { label: 'GST Invoices & Bill History', path: '/billing/invoices', icon: FileText }
+        { label: 'Instant Bill', path: '/kirana/instant-bill', icon: Zap }
       ],
       kpis: [
         { label: 'Bills Today', value: stats.billCount },
@@ -1625,23 +1624,23 @@ export default function KiranaDashboardPage() {
                             </div>
                           </div>
                           <Link
-                            to="/pos/counter"
+                            to="/kirana/instant-bill"
                             className="px-3 py-1.5 bg-amber-600 hover:bg-amber-700 text-white font-black text-xs rounded-lg transition-colors flex items-center gap-1 shrink-0 shadow-xs"
                           >
-                            <span>Open Bill &rarr;</span>
+                            <span>Create Bill &rarr;</span>
                           </Link>
                         </div>
                       ) : (
                         <div className="p-2.5 rounded-xl bg-slate-50 border border-slate-200 text-xs flex items-center justify-between text-slate-600">
                           <span className="flex items-center gap-1.5 font-medium text-[11px]">
                             <CheckCircle2 className="w-3.5 h-3.5 text-emerald-600 shrink-0" />
-                            <span>Counter Bill Section Ready</span>
+                            <span>Instant Counter Bill Ready</span>
                           </span>
                           <Link
-                            to="/pos/counter"
+                            to="/kirana/instant-bill"
                             className="text-[11px] font-bold text-emerald-700 hover:underline"
                           >
-                            Launch POS &rarr;
+                            Instant Bill &rarr;
                           </Link>
                         </div>
                       )}
@@ -2129,29 +2128,14 @@ export default function KiranaDashboardPage() {
                       </Link>
                     </div>
                   ) : isBillingSection ? (
-                    <div className="grid grid-cols-2 sm:grid-cols-3 gap-1.5 w-full">
-                      <Link
-                        to="/pos/terminal"
-                        className="py-2 px-1.5 rounded-xl text-[11px] font-bold flex items-center justify-center gap-1 transition-all shadow-xs bg-emerald-600 hover:bg-emerald-700 text-white truncate"
-                      >
-                        <CreditCard className="w-3.5 h-3.5 shrink-0" />
-                        <span className="truncate">POS (F2)</span>
-                      </Link>
-                      <Link
-                        to="/pos/counter"
-                        className="py-2 px-1.5 rounded-xl text-[11px] font-bold flex items-center justify-center gap-1 transition-all shadow-xs bg-teal-600 hover:bg-teal-700 text-white truncate"
-                      >
-                        <Receipt className="w-3.5 h-3.5 shrink-0" />
-                        <span className="truncate">Counter POS</span>
-                      </Link>
-                      <Link
-                        to="/billing/invoices"
-                        className="py-2 px-1.5 rounded-xl text-[11px] font-bold flex items-center justify-center gap-1 transition-all shadow-xs bg-slate-800 hover:bg-slate-900 text-white truncate col-span-2 sm:col-span-1"
-                      >
-                        <FileText className="w-3.5 h-3.5 shrink-0" />
-                        <span className="truncate">Invoices</span>
-                      </Link>
-                    </div>
+                    <Link
+                      to="/kirana/instant-bill"
+                      className="w-full py-2.5 px-4 rounded-xl text-xs font-bold flex items-center justify-center gap-2 transition-all shadow-xs bg-emerald-600 hover:bg-emerald-700 text-white active:scale-98"
+                    >
+                      <Zap className="w-4 h-4" />
+                      <span>Create Instant Bill</span>
+                      <ArrowRight className="w-4 h-4 ml-auto" />
+                    </Link>
                   ) : (
                     <Link
                       to={sec.primaryAction.path}
