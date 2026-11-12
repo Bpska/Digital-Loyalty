@@ -1,24 +1,29 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:scanloyal_customer/core/theme/app_colors.dart';
 import 'package:scanloyal_customer/core/theme/app_radius.dart';
 import 'package:scanloyal_customer/core/theme/app_spacing.dart';
 import 'package:scanloyal_customer/core/theme/app_typography.dart';
+import 'package:scanloyal_customer/features/history/presentation/history_controller.dart';
+import 'package:scanloyal_customer/features/profile/presentation/profile_controller.dart';
+import 'package:scanloyal_customer/features/support/domain/support_models.dart';
+import 'package:scanloyal_customer/features/support/presentation/support_controller.dart';
 
 /// Screen 16 — Help & Support
 /// Customer care hub featuring help desk greeting, live quick resolution
-/// widget for recent orders, category browsing, searchable FAQ accordions
+/// widget for recent visits/orders, category browsing, searchable FAQ accordions
 /// with feedback micro-interactions, 24/7 hotline, WhatsApp, and contact form CTA.
-final class HelpSupportScreen extends StatefulWidget {
+final class HelpSupportScreen extends ConsumerStatefulWidget {
   const HelpSupportScreen({super.key});
 
   @override
-  State<HelpSupportScreen> createState() => _HelpSupportScreenState();
+  ConsumerState<HelpSupportScreen> createState() => _HelpSupportScreenState();
 }
 
-final class _HelpSupportScreenState extends State<HelpSupportScreen> {
+final class _HelpSupportScreenState extends ConsumerState<HelpSupportScreen> {
   final TextEditingController _searchController = TextEditingController();
-  final Map<int, bool> _faqExpanded = {0: false, 1: false, 2: false, 3: false, 4: false};
+  final Map<int, bool> _faqExpanded = {};
   final Map<int, String?> _faqFeedback = {};
   String _searchQuery = '';
 
@@ -71,7 +76,25 @@ final class _HelpSupportScreenState extends State<HelpSupportScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final filteredFaqs = _faqs.where((faq) {
+    final profile = ref.watch(profileControllerProvider).value;
+    final firstName = profile?.name.trim().isNotEmpty == true
+        ? profile!.name.trim().split(' ').first
+        : 'there';
+
+    final faqsAsync = ref.watch(supportFaqsProvider);
+    final faqsList = faqsAsync.value ??
+        _faqs
+            .asMap()
+            .entries
+            .map((entry) => SupportFaqItem(
+                  id: 'faq-${entry.key}',
+                  question: entry.value.question,
+                  answer: entry.value.answer,
+                  category: entry.value.category,
+                ))
+            .toList();
+
+    final filteredFaqs = faqsList.where((faq) {
       if (_searchQuery.isEmpty) return true;
       return faq.question.toLowerCase().contains(_searchQuery.toLowerCase()) ||
           faq.answer.toLowerCase().contains(_searchQuery.toLowerCase()) ||
@@ -134,7 +157,7 @@ final class _HelpSupportScreenState extends State<HelpSupportScreen> {
                     ),
                     const SizedBox(height: AppSpacing.xxs),
                     Text(
-                      'How can we help you today, Rajesh?',
+                      'How can we help you today, $firstName?',
                       style: AppTypography.headlineSmall.copyWith(
                         color: AppColors.onSurface,
                         fontWeight: FontWeight.bold,
@@ -199,148 +222,161 @@ final class _HelpSupportScreenState extends State<HelpSupportScreen> {
           ),
           const SizedBox(height: AppSpacing.lg),
 
-          // 2. Quick Transaction Assistance Widget
-          Row(
-            mainAxisAlignment: MainAxisAlignment.spaceBetween,
-            children: [
-              Text(
-                'QUICK RESOLUTION',
-                style: AppTypography.labelMedium.copyWith(
-                  color: AppColors.onSurfaceVariant,
-                  fontWeight: FontWeight.bold,
-                  letterSpacing: 0.8,
-                ),
-              ),
-              Row(
+          // 2. Quick Transaction Assistance Widget (connected to dynamic history)
+          Builder(
+            builder: (context) {
+              final latestVisit = ref.watch(historyControllerProvider).value?.visits.firstOrNull;
+              if (latestVisit == null) {
+                return const SizedBox.shrink();
+              }
+              return Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Container(
-                    width: 7,
-                    height: 7,
-                    decoration: const BoxDecoration(
-                      color: AppColors.loyalty,
-                      shape: BoxShape.circle,
-                    ),
-                  ),
-                  const SizedBox(width: AppSpacing.xxs),
-                  Text(
-                    'Live order active',
-                    style: AppTypography.labelSmall.copyWith(
-                      color: AppColors.onLoyaltyContainer,
-                      fontWeight: FontWeight.bold,
-                    ),
-                  ),
-                ],
-              ),
-            ],
-          ),
-          const SizedBox(height: AppSpacing.xs),
-          Container(
-            padding: const EdgeInsets.all(AppSpacing.md),
-            decoration: BoxDecoration(
-              color: AppColors.surfaceContainerLowest,
-              borderRadius: BorderRadius.circular(AppRadius.md),
-              boxShadow: [
-                BoxShadow(
-                  color: Colors.black.withValues(alpha: 0.04),
-                  blurRadius: 6,
-                  offset: const Offset(0, 2),
-                ),
-              ],
-            ),
-            child: Row(
-              children: [
-                Container(
-                  width: 44,
-                  height: 44,
-                  decoration: BoxDecoration(
-                    color: AppColors.primaryContainer,
-                    borderRadius: BorderRadius.circular(AppRadius.sm),
-                  ),
-                  child: const Icon(
-                    Icons.restaurant_rounded,
-                    color: AppColors.primary,
-                    size: 22,
-                  ),
-                ),
-                const SizedBox(width: AppSpacing.sm),
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
+                  Row(
+                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
                     children: [
+                      Text(
+                        'QUICK RESOLUTION',
+                        style: AppTypography.labelMedium.copyWith(
+                          color: AppColors.onSurfaceVariant,
+                          fontWeight: FontWeight.bold,
+                          letterSpacing: 0.8,
+                        ),
+                      ),
                       Row(
                         children: [
-                          Flexible(
-                            child: Text(
-                              'Masala Brew Café',
-                              style: AppTypography.titleMedium.copyWith(
-                                color: AppColors.onSurface,
-                                fontWeight: FontWeight.bold,
-                              ),
-                              overflow: TextOverflow.ellipsis,
+                          Container(
+                            width: 7,
+                            height: 7,
+                            decoration: const BoxDecoration(
+                              color: AppColors.loyalty,
+                              shape: BoxShape.circle,
                             ),
                           ),
-                          const SizedBox(width: AppSpacing.xs),
-                          Container(
-                            padding: const EdgeInsets.symmetric(
-                              horizontal: 6,
-                              vertical: 2,
-                            ),
-                            decoration: BoxDecoration(
-                              color: AppColors.loyaltyContainer,
-                              borderRadius: BorderRadius.circular(AppRadius.pill),
-                            ),
-                            child: Text(
-                              'Today',
-                              style: AppTypography.labelSmall.copyWith(
-                                color: AppColors.onLoyaltyContainer,
-                                fontWeight: FontWeight.bold,
-                              ),
+                          const SizedBox(width: AppSpacing.xxs),
+                          Text(
+                            'Recent check-in',
+                            style: AppTypography.labelSmall.copyWith(
+                              color: AppColors.onLoyaltyContainer,
+                              fontWeight: FontWeight.bold,
                             ),
                           ),
                         ],
                       ),
-                      const SizedBox(height: 2),
-                      Text(
-                        'Order #A112 • ₹1,270 via UPI',
-                        style: AppTypography.bodySmall.copyWith(
-                          color: AppColors.onSurfaceVariant,
-                        ),
-                      ),
                     ],
                   ),
-                ),
-                const SizedBox(width: AppSpacing.xs),
-                FilledButton.tonal(
-                  style: FilledButton.styleFrom(
-                    backgroundColor: AppColors.surfaceContainerHigh,
-                    foregroundColor: AppColors.primary,
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: AppSpacing.sm,
-                      vertical: AppSpacing.xs,
-                    ),
-                    shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(AppRadius.pill),
-                    ),
-                  ),
-                  onPressed: () => context.push('/support/contact'),
-                  child: Row(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      Text(
-                        'Get Help',
-                        style: AppTypography.labelMedium.copyWith(
-                          color: AppColors.primary,
-                          fontWeight: FontWeight.bold,
+                  const SizedBox(height: AppSpacing.xs),
+                  Container(
+                    padding: const EdgeInsets.all(AppSpacing.md),
+                    decoration: BoxDecoration(
+                      color: AppColors.surfaceContainerLowest,
+                      borderRadius: BorderRadius.circular(AppRadius.md),
+                      boxShadow: [
+                        BoxShadow(
+                          color: Colors.black.withValues(alpha: 0.04),
+                          blurRadius: 6,
+                          offset: const Offset(0, 2),
                         ),
-                      ),
-                      const Icon(Icons.chevron_right, size: 16),
-                    ],
+                      ],
+                    ),
+                    child: Row(
+                      children: [
+                        Container(
+                          width: 44,
+                          height: 44,
+                          decoration: BoxDecoration(
+                            color: AppColors.primaryContainer,
+                            borderRadius: BorderRadius.circular(AppRadius.sm),
+                          ),
+                          child: const Icon(
+                            Icons.storefront_rounded,
+                            color: AppColors.primary,
+                            size: 22,
+                          ),
+                        ),
+                        const SizedBox(width: AppSpacing.sm),
+                        Expanded(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Row(
+                                children: [
+                                  Flexible(
+                                    child: Text(
+                                      latestVisit.businessName,
+                                      style: AppTypography.titleMedium.copyWith(
+                                        color: AppColors.onSurface,
+                                        fontWeight: FontWeight.bold,
+                                      ),
+                                      overflow: TextOverflow.ellipsis,
+                                    ),
+                                  ),
+                                  const SizedBox(width: AppSpacing.xs),
+                                  Container(
+                                    padding: const EdgeInsets.symmetric(
+                                      horizontal: 6,
+                                      vertical: 2,
+                                    ),
+                                    decoration: BoxDecoration(
+                                      color: AppColors.loyaltyContainer,
+                                      borderRadius: BorderRadius.circular(AppRadius.pill),
+                                    ),
+                                    child: Text(
+                                      latestVisit.branchName,
+                                      style: AppTypography.labelSmall.copyWith(
+                                        color: AppColors.onLoyaltyContainer,
+                                        fontWeight: FontWeight.bold,
+                                      ),
+                                    ),
+                                  ),
+                                ],
+                              ),
+                              const SizedBox(height: 2),
+                              Text(
+                                latestVisit.summary.isNotEmpty ? latestVisit.summary : 'Visit Verified',
+                                style: AppTypography.bodySmall.copyWith(
+                                  color: AppColors.onSurfaceVariant,
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                        const SizedBox(width: AppSpacing.xs),
+                        FilledButton.tonal(
+                          style: FilledButton.styleFrom(
+                            backgroundColor: AppColors.surfaceContainerHigh,
+                            foregroundColor: AppColors.primary,
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: AppSpacing.sm,
+                              vertical: AppSpacing.xs,
+                            ),
+                            shape: RoundedRectangleBorder(
+                              borderRadius: BorderRadius.circular(AppRadius.pill),
+                            ),
+                          ),
+                          onPressed: () => context.push('/support/contact'),
+                          child: Row(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              Text(
+                                'Get Help',
+                                style: AppTypography.labelMedium.copyWith(
+                                  color: AppColors.primary,
+                                  fontWeight: FontWeight.bold,
+                                ),
+                              ),
+                              const Icon(Icons.chevron_right, size: 16),
+                            ],
+                          ),
+                        ),
+                      ],
+                    ),
                   ),
-                ),
-              ],
-            ),
+                  const SizedBox(height: AppSpacing.lg),
+                ],
+              );
+            },
           ),
-          const SizedBox(height: AppSpacing.lg),
 
           // 3. Quick Support Channels / Topics Grid
           Text(
@@ -561,12 +597,12 @@ final class _HelpSupportScreenState extends State<HelpSupportScreen> {
             iconBg: AppColors.primaryContainer,
             iconColor: AppColors.primary,
             title: '24/7 Hotline Support',
-            subtitle: '1800-419-PERKS (Toll-Free)',
+            subtitle: '1800-419-LANE (Toll-Free)',
             actionLabel: 'Call Now',
             onTap: () {
               ScaffoldMessenger.of(context).showSnackBar(
                 const SnackBar(
-                  content: Text('Dialing BharatPerks 24/7 Toll-Free Hotline...'),
+                  content: Text('Dialing HeyLane 24/7 Toll-Free Hotline...'),
                   behavior: SnackBarBehavior.floating,
                 ),
               );
@@ -595,7 +631,7 @@ final class _HelpSupportScreenState extends State<HelpSupportScreen> {
             iconBg: AppColors.surfaceContainerHigh,
             iconColor: AppColors.onSurfaceVariant,
             title: 'Email Us',
-            subtitle: 'support@bharatperks.in',
+            subtitle: 'support@heylane.in',
             actionLabel: 'Write',
             onTap: () => context.push('/support/contact'),
           ),
@@ -637,7 +673,7 @@ final class _HelpSupportScreenState extends State<HelpSupportScreen> {
                     ),
                     const SizedBox(width: AppSpacing.xxs),
                     Text(
-                      'Secured via BharatPerks Grievance Redressal Mechanism',
+                      'Secured via HeyLane Grievance Redressal Mechanism',
                       style: AppTypography.labelSmall.copyWith(
                         color: AppColors.onSurfaceVariant,
                         fontWeight: FontWeight.w500,

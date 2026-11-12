@@ -35,7 +35,7 @@ final class SupportTicketResult {
   factory SupportTicketResult.fromJson(Map<String, dynamic> json) {
     return SupportTicketResult(
       accepted: json['accepted'] as bool? ?? true,
-      ticketId: json['ticketId'] as String? ?? 'BP-84920',
+      ticketId: json['ticketId'] as String? ?? 'HL-84920',
       message: json['message'] as String? ?? 'Support request accepted successfully',
       createdAt: json['createdAt'] != null
           ? DateTime.tryParse(json['createdAt'].toString())

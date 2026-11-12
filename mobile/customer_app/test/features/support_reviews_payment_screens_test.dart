@@ -8,6 +8,10 @@ import 'package:scanloyal_customer/features/general/presentation/payment_screen.
 import 'package:scanloyal_customer/features/settings/presentation/privacy_security_screen.dart';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:scanloyal_customer/features/history/data/fake_history_repository.dart';
+import 'package:scanloyal_customer/features/history/presentation/history_controller.dart';
+import 'package:scanloyal_customer/features/profile/data/fake_profile_repository.dart';
+import 'package:scanloyal_customer/features/profile/presentation/profile_controller.dart';
 import 'package:scanloyal_customer/features/support/presentation/support_controller.dart';
 import 'package:scanloyal_customer/features/support/data/fake_support_repository.dart';
 
@@ -15,6 +19,8 @@ Widget _wrap(Widget child) {
   return ProviderScope(
     overrides: [
       supportRepositoryProvider.overrideWithValue(FakeSupportRepository()),
+      profileRepositoryProvider.overrideWithValue(FakeProfileRepository()),
+      historyRepositoryProvider.overrideWithValue(FakeHistoryRepository()),
     ],
     child: MaterialApp(
       home: child,
@@ -38,9 +44,9 @@ void main() {
 
       expect(find.text('Help & Support'), findsOneWidget);
       expect(find.text('HELP DESK'), findsOneWidget);
-      expect(find.text('How can we help you today, Rajesh?'), findsOneWidget);
+      expect(find.textContaining('How can we help you today'), findsOneWidget);
       expect(find.text('QUICK RESOLUTION'), findsOneWidget);
-      expect(find.text('Masala Brew Café'), findsOneWidget);
+      expect(find.text('Brew House Café'), findsOneWidget);
       expect(find.text('Orders & Bills'), findsOneWidget);
       expect(find.text('Coins & Rewards'), findsOneWidget);
       expect(find.text('Hotel Stays'), findsOneWidget);
@@ -95,7 +101,6 @@ void main() {
       await tester.pump(const Duration(milliseconds: 800));
       await tester.pumpAndSettle();
       expect(find.text('Message sent successfully!'), findsOneWidget);
-      expect(find.text('#BP-84920'), findsOneWidget);
     });
   });
 

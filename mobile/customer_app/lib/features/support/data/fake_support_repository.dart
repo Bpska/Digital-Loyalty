@@ -11,7 +11,7 @@ final class FakeSupportRepository implements SupportRepository {
     String? attachmentUrl,
   }) async {
     await Future.delayed(const Duration(milliseconds: 350));
-    final ticketNumber = 'BP-${const Uuid().v4().substring(0, 5).toUpperCase()}';
+    final ticketNumber = 'HL-${const Uuid().v4().substring(0, 5).toUpperCase()}';
     return SupportTicketResult(
       accepted: true,
       ticketId: ticketNumber,
@@ -26,9 +26,9 @@ final class FakeSupportRepository implements SupportRepository {
     return const [
       SupportFaqItem(
         id: 'faq-1',
-        question: 'How do I redeem my loyalty points during checkout?',
-        answer: 'You can toggle the "Redeem BharatPerks Coins" switch on the Review & Book screen to apply points directly.',
-        category: 'Rewards',
+        question: 'How do I redeem my HeyLane points at checkout?',
+        answer: 'You can apply HeyLane Points directly on the checkout/payment screen by enabling the "Use Points" toggle. Points can be exchanged for member passes or bill discounts across verified dining and hotel merchants.',
+        category: 'Points & Passes',
       ),
       SupportFaqItem(
         id: 'faq-2',
