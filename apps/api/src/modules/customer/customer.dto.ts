@@ -29,6 +29,10 @@ export class ChangeCustomerPasswordDto {
 
 export class SupportMessageDto {
   @IsString() @Length(1, 2000) message!: string;
+  @IsOptional() @IsString() category?: string;
+  @IsOptional() @IsString() preferredChannel?: string;
+  @IsOptional() @IsString() attachmentUrl?: string;
+  @IsOptional() @IsString() businessId?: string;
 }
 
 export class RegisterPushDeviceDto {

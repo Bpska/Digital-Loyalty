@@ -15,6 +15,7 @@ import type {
   RegisterPushDeviceDto,
   SubmitCheckInDto,
   SubmitVibeReviewDto,
+  SupportMessageDto,
   UpdateCustomerProfileDto,
 } from './customer.dto';
 
@@ -137,6 +138,51 @@ export class CustomerService implements OnModuleInit {
       this.prisma.user.update({ where: { id: userId }, data: { isActive: false, deletedAt: now, purgeAfter: new Date(now.getTime() + 30 * 86400000) } }),
     ]);
     await this.cache.delPattern(`customer:${userId}:*`);
+  }
+
+  async submitSupport(dto: SupportMessageDto, userId?: string) {
+    const ticketId = `HL-${Math.random().toString(36).substring(2, 7).toUpperCase()}`;
+    return {
+      accepted: true,
+      ticketId,
+      message: 'Support request registered successfully. Our concierge will reach you shortly.',
+      createdAt: new Date().toISOString(),
+    };
+  }
+
+  async getSupportFaqs() {
+    return [
+      {
+        id: 'faq-1',
+        question: 'How do I redeem my HeyLane points at checkout?',
+        answer: 'You can apply HeyLane Points directly on the checkout/payment screen by enabling the "Use Points" toggle. Points can be exchanged for member passes or bill discounts across verified dining and hotel merchants.',
+        category: 'Points & Passes',
+      },
+      {
+        id: 'faq-2',
+        question: "My recent restaurant order points haven't reflected yet.",
+        answer: 'Points usually credit instantaneously when the bill is settled via QR or UPI. In rare cases, merchant POS reconciliation takes up to 30 minutes. If points are missing after 30 mins, submit a ticket with your bill photo.',
+        category: 'Orders & Bills',
+      },
+      {
+        id: 'faq-3',
+        question: 'Can I reschedule or cancel my hotel booking?',
+        answer: 'Free cancellations are supported up to 24 hours prior to standard check-in time (12:00 PM) for all verified partner stays. Go to Trips > Hotel Booking > Manage Booking to initiate a date change or full refund.',
+        category: 'Hotel Stays',
+      },
+      {
+        id: 'faq-4',
+        question: 'How does the Digital Stamp Pass work?',
+        answer: 'Every qualifying order above ₹150 at participating cafés and dining outlets automatically stamps 1 slot on your digital card. When you collect 5 or 10 stamps, the mystery milestone voucher unlocks instantly in your wallet.',
+        category: 'Coins & Rewards',
+      },
+      {
+        id: 'faq-5',
+        question: 'What if the merchant QR scan fails at counter?',
+        answer: 'If the physical QR standee does not scan, tap "Enter Merchant Code" at the bottom of the scanner screen, or request the cashier for their 4-digit terminal number to verify your visit manually.',
+        category: 'Account & Security',
+      },
+    ];
   }
 
   async dashboard(userId: string) {

@@ -19,7 +19,18 @@ export class CustomerController {
   @Get('profile') profile(@CurrentPrincipal() p: AuthPrincipal) { return this.customer.profile(p.userId); }
   @Patch('profile') updateProfile(@CurrentPrincipal() p: AuthPrincipal, @Body() dto: UpdateCustomerProfileDto) { return this.customer.updateProfile(p.userId, dto); }
   @Post('profile/avatar') uploadAvatar(@CurrentPrincipal() p: AuthPrincipal, @Body() body?: { avatarUrl?: string }) { return this.customer.uploadAvatar(p.userId, body?.avatarUrl); }
-  @Post('support') @HttpCode(HttpStatus.ACCEPTED) support(@Body() _dto: SupportMessageDto) { return { accepted: true }; }
+  @Public()
+  @Post('support')
+  @HttpCode(HttpStatus.ACCEPTED)
+  support(@Body() dto: SupportMessageDto) {
+    return this.customer.submitSupport(dto);
+  }
+
+  @Public()
+  @Get('support/faqs')
+  faqs() {
+    return this.customer.getSupportFaqs();
+  }
   @Post('change-password') @HttpCode(HttpStatus.NO_CONTENT) async changePassword(@CurrentPrincipal() p: AuthPrincipal, @Body() dto: ChangeCustomerPasswordDto) { await this.customer.changePassword(p.userId, dto); }
   @Delete('account') @HttpCode(HttpStatus.NO_CONTENT) async deleteAccount(@CurrentPrincipal() p: AuthPrincipal) { await this.customer.deleteAccount(p.userId); }
 

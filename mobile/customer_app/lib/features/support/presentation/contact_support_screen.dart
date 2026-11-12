@@ -19,10 +19,7 @@ final class ContactSupportScreen extends ConsumerStatefulWidget {
 }
 
 final class _ContactSupportScreenState extends ConsumerState<ContactSupportScreen> {
-  final TextEditingController _messageController = TextEditingController(
-    text:
-        "I paid ₹1,270 at Masala Brew Café today at Table T4, but my 27 coins took 3 hours to reflect and stamp #7 wasn't stamped automatically by the cashier standee. Please verify.",
-  );
+  final TextEditingController _messageController = TextEditingController();
 
   String _selectedTopic = 'points';
   bool _hasLinkedActivity = true;
@@ -30,6 +27,7 @@ final class _ContactSupportScreenState extends ConsumerState<ContactSupportScree
   String _preferredChannel = 'whatsapp';
   bool _isSubmitting = false;
   bool _showSuccessToast = false;
+  String? _createdTicketId;
 
   final List<({String key, String label})> _topics = const [
     (key: 'points', label: 'Points & Rewards Issue'),
@@ -65,16 +63,18 @@ final class _ContactSupportScreenState extends ConsumerState<ContactSupportScree
       message: text,
       category: _selectedTopic,
       preferredChannel: _preferredChannel,
-      attachmentUrl: _hasAttachment ? 'Receipt_A112.jpg' : null,
+      attachmentUrl: _hasAttachment ? 'Attachment.jpg' : null,
     );
 
     if (!mounted) return;
     setState(() {
       _isSubmitting = false;
       _showSuccessToast = result?.accepted ?? false;
+      _createdTicketId = result?.ticketId;
     });
 
     if (result != null && result.accepted) {
+      _messageController.clear();
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
           content: Text('Support ticket #${result.ticketId} registered successfully!'),
@@ -191,7 +191,7 @@ final class _ContactSupportScreenState extends ConsumerState<ContactSupportScree
                                 borderRadius: BorderRadius.circular(AppRadius.pill),
                               ),
                               child: Text(
-                                '#BP-84920',
+                                '#${_createdTicketId ?? 'HL-SPT'}',
                                 style: AppTypography.labelSmall.copyWith(
                                   color: AppColors.onLoyaltyContainer,
                                   fontWeight: FontWeight.bold,

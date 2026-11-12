@@ -32,36 +32,69 @@ final class NestSupportRepository implements SupportRepository {
     );
 
     final accepted = response.data?['accepted'] == true || response.statusCode == 202;
-    final ticketId = 'HL-${const Uuid().v4().substring(0, 5).toUpperCase()}';
+    final ticketId = (response.data?['ticketId'] as String?) ??
+        'HL-${const Uuid().v4().substring(0, 5).toUpperCase()}';
+    final msg = (response.data?['message'] as String?) ??
+        'Support request registered successfully. Our concierge will reach you shortly.';
 
     return SupportTicketResult(
       accepted: accepted,
       ticketId: ticketId,
-      message: 'Support request registered successfully. Our concierge will reach you shortly.',
+      message: msg,
       createdAt: DateTime.now(),
     );
   }
 
   @override
   Future<List<SupportFaqItem>> getFaqs() async {
+    try {
+      final res = await _api.dio.get<List<dynamic>>(
+        '/customer/support/faqs',
+        options: Options(extra: {'skipAuth': true}),
+      );
+      if (res.data != null && res.data is List) {
+        return res.data!.map((item) {
+          final m = Map<String, dynamic>.from(item as Map);
+          return SupportFaqItem(
+            id: m['id']?.toString() ?? '',
+            question: m['question']?.toString() ?? '',
+            answer: m['answer']?.toString() ?? '',
+            category: m['category']?.toString() ?? 'General',
+          );
+        }).toList();
+      }
+    } catch (_) {}
+
     return const [
       SupportFaqItem(
         id: 'faq-1',
-        question: 'How do I redeem my loyalty points during checkout?',
-        answer: 'You can toggle the "Redeem HeyLane Points" switch on the Review & Book screen to apply points directly.',
-        category: 'Rewards',
+        question: 'How do I redeem my HeyLane points at checkout?',
+        answer: 'You can apply HeyLane Points directly on the checkout/payment screen by enabling the "Use Points" toggle. Points can be exchanged for member passes or bill discounts across verified dining and hotel merchants.',
+        category: 'Points & Passes',
       ),
       SupportFaqItem(
         id: 'faq-2',
-        question: 'What is the cancellation policy for hotel stays?',
-        answer: 'Most properties offer free cancellation up to 48 hours before check-in date. Full refund is credited back to your original payment method within 5 business days.',
-        category: 'Bookings',
+        question: "My recent restaurant order points haven't reflected yet.",
+        answer: 'Points usually credit instantaneously when the bill is settled via QR or UPI. In rare cases, merchant POS reconciliation takes up to 30 minutes. If points are missing after 30 mins, submit a ticket with your bill photo.',
+        category: 'Orders & Bills',
       ),
       SupportFaqItem(
         id: 'faq-3',
-        question: 'Can I split the bill or order for my table via QR code?',
-        answer: 'Yes! Simply scan the QR code located on your table to access the live digital menu and place KOT orders instantly.',
-        category: 'Dining',
+        question: 'Can I reschedule or cancel my hotel booking?',
+        answer: 'Free cancellations are supported up to 24 hours prior to standard check-in time (12:00 PM) for all verified partner stays. Go to Trips > Hotel Booking > Manage Booking to initiate a date change or full refund.',
+        category: 'Hotel Stays',
+      ),
+      SupportFaqItem(
+        id: 'faq-4',
+        question: 'How does the Digital Stamp Pass work?',
+        answer: 'Every qualifying order above ₹150 at participating cafés and dining outlets automatically stamps 1 slot on your digital card. When you collect 5 or 10 stamps, the mystery milestone voucher unlocks instantly in your wallet.',
+        category: 'Coins & Rewards',
+      ),
+      SupportFaqItem(
+        id: 'faq-5',
+        question: 'What if the merchant QR scan fails at counter?',
+        answer: 'If the physical QR standee does not scan, tap "Enter Merchant Code" at the bottom of the scanner screen, or request the cashier for their 4-digit terminal number to verify your visit manually.',
+        category: 'Account & Security',
       ),
     ];
   }
