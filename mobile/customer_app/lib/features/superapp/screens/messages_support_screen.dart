@@ -152,7 +152,7 @@ class MessagesSupportScreen extends ConsumerWidget {
                       ),
                       child: Row(
                         children: [
-                          const Icon(Icons.support_agent_rounded, color: SuperAppTheme.accentGold, size: 20),
+                          const Icon(Icons.support_agent_rounded, color: SuperAppTheme.primaryEmerald, size: 20),
                           const SizedBox(width: 8),
                           Expanded(
                             child: Text(
@@ -178,7 +178,7 @@ class MessagesSupportScreen extends ConsumerWidget {
             notificationsAsync.when(
               data: (snapshot) {
                 final notifications = snapshot.items;
-                final visits = historyAsync.valueOrNull?.visits ?? const [];
+                final visits = historyAsync.value?.visits ?? const [];
 
                 if (notifications.isEmpty && visits.isEmpty) {
                   return Container(
