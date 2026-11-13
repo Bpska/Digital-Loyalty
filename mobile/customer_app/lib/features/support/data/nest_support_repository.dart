@@ -1,3 +1,4 @@
+import 'package:dio/dio.dart';
 import 'package:scanloyal_customer/core/api/api_client.dart';
 import 'package:scanloyal_customer/features/support/domain/support_models.dart';
 import 'package:scanloyal_customer/features/support/domain/support_repository.dart';
