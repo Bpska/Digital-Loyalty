@@ -106,6 +106,13 @@ export const CAFE_SIDEBAR_GROUPS = [
         permission: 'pos:access'
       },
       {
+        id: 'billing-history',
+        label: 'Bill History',
+        path: '/pos/history',
+        icon: History,
+        permission: 'pos:access'
+      },
+      {
         id: 'invoices',
         label: 'Tax & Invoices Ledger',
         path: '/billing/invoices',
@@ -319,6 +326,13 @@ export const RESTAURANT_SIDEBAR_GROUPS = [
         label: 'Bill',
         path: '/pos/bill',
         icon: Receipt,
+        permission: 'pos:access'
+      },
+      {
+        id: 'billing-history',
+        label: 'Bill History',
+        path: '/pos/history',
+        icon: History,
         permission: 'pos:access'
       },
       {

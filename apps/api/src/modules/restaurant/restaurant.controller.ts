@@ -85,6 +85,16 @@ export class RestaurantController {
     return this.service.closeTable(p.businessId!, p.userId, sessionId);
   }
 
+  @Post('bills/settle')
+  settleBill(@CurrentPrincipal() p: AuthPrincipal, @Body() dto: any) {
+    return this.service.settleBill(p.businessId!, p.userId, dto);
+  }
+
+  @Get('bills')
+  listBills(@CurrentPrincipal() p: AuthPrincipal, @Query('branchId') branchId?: string) {
+    return this.service.listBills(p.businessId!, branchId);
+  }
+
   @Post('orders')
   @RequirePermission('orders:update')
   @ApiHeader({ name: 'Idempotency-Key', required: true })

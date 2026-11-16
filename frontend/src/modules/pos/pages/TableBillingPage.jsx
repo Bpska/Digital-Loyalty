@@ -25,21 +25,11 @@ import {
   Check,
   Zap,
   Flame,
-  Plus
+  Plus,
+  Download
 } from 'lucide-react';
+import { jsPDF } from 'jspdf';
 import { restaurantApi } from '@/modules/restaurant/api/restaurantApi';
-
-// Default tables if not initialized
-const INITIAL_TABLES = [
-  { id: 'tbl-1', code: '1', name: 'Table 1', seats: 4, area: 'Main Floor', status: 'AVAILABLE', activeOrder: null },
-  { id: 'tbl-2', code: '2', name: 'Table 2', seats: 4, area: 'Main Floor', status: 'AVAILABLE', activeOrder: null },
-  { id: 'tbl-3', code: '3', name: 'Table 3', seats: 6, area: 'Main Floor', status: 'AVAILABLE', activeOrder: null },
-  { id: 'tbl-4', code: '4', name: 'Table 4', seats: 4, area: 'Main Floor', status: 'AVAILABLE', activeOrder: null },
-  { id: 'tbl-5', code: '5', name: 'Table 5', seats: 4, area: 'Main Floor', status: 'AVAILABLE', activeOrder: null },
-  { id: 'tbl-6', code: '6', name: 'Table 6', seats: 6, area: 'Main Floor', status: 'AVAILABLE', activeOrder: null },
-  { id: 'tbl-7', code: '7', name: 'Table 7', seats: 4, area: 'Main Floor', status: 'AVAILABLE', activeOrder: null },
-  { id: 'tbl-8', code: '8', name: 'Table 8', seats: 4, area: 'Main Floor', status: 'AVAILABLE', activeOrder: null }
-];
 
 export default function TableBillingPage() {
   const navigate = useNavigate();
@@ -77,19 +67,52 @@ export default function TableBillingPage() {
     setTimeout(() => setToastMessage(null), 3000);
   };
 
-  // Load tables & recent invoices from storage
-  const loadData = () => {
+  // Load tables & recent invoices from backend API and storage
+  const loadData = async () => {
+    let fetchedTables = [];
     try {
-      const stored = localStorage.getItem(tenantStorageKey('heylane_cafe_tables'));
-      if (stored) {
-        setTables(JSON.parse(stored));
-      } else {
-        const restStored = localStorage.getItem(tenantStorageKey('heylane_restaurant_tables'));
-        if (restStored) setTables(JSON.parse(restStored));
-        else setTables(INITIAL_TABLES);
+      if (activeBranch?.id) {
+        const res = await restaurantApi.getTables({ branchId: activeBranch.id });
+        const list = Array.isArray(res?.data) ? res.data : (Array.isArray(res) ? res : []);
+        fetchedTables = list.map((t) => ({
+          id: t.id,
+          code: t.code || t.name.replace(/[^0-9]/g, '') || 'T',
+          name: t.name,
+          seats: Number(t.capacity) || Number(t.seats) || 4,
+          capacity: Number(t.capacity) || 4,
+          area: t.area || 'Dining Floor',
+          status: t.status || (t.activeOrder ? 'OCCUPIED' : 'AVAILABLE'),
+          activeOrder: t.activeOrder || null,
+          activeSession: t.activeSession || null
+        }));
       }
     } catch (e) {
-      setTables(INITIAL_TABLES);
+      console.warn('Could not fetch tables from API, falling back to cache:', e);
+    }
+
+    if (fetchedTables.length > 0) {
+      setTables(fetchedTables);
+      try {
+        localStorage.setItem(tenantStorageKey('heylane_cafe_tables'), JSON.stringify(fetchedTables));
+        localStorage.setItem(tenantStorageKey('heylane_restaurant_tables'), JSON.stringify(fetchedTables));
+      } catch {}
+    } else {
+      // Load cached tables while strictly filtering out any legacy dummy tables (tbl-*)
+      try {
+        const stored = localStorage.getItem(tenantStorageKey('heylane_cafe_tables')) ||
+                       localStorage.getItem(tenantStorageKey('heylane_restaurant_tables'));
+        if (stored) {
+          const parsed = JSON.parse(stored);
+          const clean = parsed.filter((t) => t.id && !t.id.startsWith('tbl-'));
+          setTables(clean);
+          localStorage.setItem(tenantStorageKey('heylane_cafe_tables'), JSON.stringify(clean));
+          localStorage.setItem(tenantStorageKey('heylane_restaurant_tables'), JSON.stringify(clean));
+        } else {
+          setTables([]);
+        }
+      } catch {
+        setTables([]);
+      }
     }
 
     try {
@@ -101,6 +124,9 @@ export default function TableBillingPage() {
   useEffect(() => {
     loadData();
 
+    // Auto-poll fresh table status & orders every 4 seconds
+    const interval = setInterval(loadData, 4000);
+
     const handleStorageChange = (e) => {
       if (e.key === tenantStorageKey('heylane_cafe_tables') || e.key === tenantStorageKey('heylane_restaurant_tables') || e.key === tenantStorageKey('heylane_invoices')) {
         loadData();
@@ -111,10 +137,11 @@ export default function TableBillingPage() {
     window.addEventListener('heylane_table_updated', loadData);
 
     return () => {
+      clearInterval(interval);
       window.removeEventListener('storage', handleStorageChange);
       window.removeEventListener('heylane_table_updated', loadData);
     };
-  }, []);
+  }, [activeBranch?.id]);
 
   // Auto-select first occupied table if none selected
   useEffect(() => {
@@ -150,6 +177,9 @@ export default function TableBillingPage() {
       kotId: table.activeOrder.kotId,
       orderRef: table.activeOrder.orderRef,
       time: table.activeOrder.time,
+      customerId: table.activeOrder.customerId || '',
+      customerName: table.activeOrder.customerName || '',
+      customerPhone: table.activeOrder.customerPhone || '',
       items: table.activeOrder.items || [],
       subtotal,
       gstRate: Number(gstRate) || 0,
@@ -250,6 +280,14 @@ export default function TableBillingPage() {
             <Receipt className="w-4 h-4" />
             <span>Open Bill Checkout</span>
             <ArrowRight className="w-4 h-4" />
+          </button>
+
+          <button
+            onClick={() => navigate('/pos/history')}
+            className="flex items-center gap-2 px-3.5 py-2.5 bg-purple-50 hover:bg-purple-100 border border-purple-200 text-purple-900 text-xs font-extrabold rounded-xl shadow-2xs transition-colors"
+          >
+            <Receipt className="w-4 h-4 text-purple-600" />
+            <span>Bill History</span>
           </button>
         </div>
       </div>
@@ -365,100 +403,126 @@ export default function TableBillingPage() {
           </div>
 
           {/* Table Cards Grid (Distinct Modern POS Tile Design) */}
-          <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-3.5">
-            {filteredTables.map((table) => {
-              const isOccupied = table.status === 'OCCUPIED';
-              const hasOrder = isOccupied && table.activeOrder;
-              const isSelected = selectedTable?.id === table.id;
+          {tables.length === 0 ? (
+            <div className="bg-white border-2 border-dashed border-slate-200 rounded-3xl p-10 text-center flex flex-col items-center justify-center space-y-3">
+              <div className="w-14 h-14 rounded-2xl bg-amber-50 text-amber-600 flex items-center justify-center border border-amber-200 shadow-2xs">
+                <Coffee className="w-7 h-7" />
+              </div>
+              <div className="space-y-1">
+                <h4 className="text-base font-extrabold text-slate-800">No Dining Tables Found</h4>
+                <p className="text-xs text-slate-500 max-w-sm">
+                  No tables have been created in the database yet. Add your cafe or restaurant tables in <strong>Table Management</strong> to start billing.
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={() => navigate('/restaurant/tables')}
+                className="mt-2 inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-amber-600 hover:bg-amber-700 text-white font-bold text-xs shadow-xs transition-all hover:scale-[1.02] active:scale-[0.98]"
+              >
+                <Plus className="w-4 h-4" />
+                <span>Go to Table Management</span>
+              </button>
+            </div>
+          ) : filteredTables.length === 0 ? (
+            <div className="bg-white border border-slate-200 rounded-2xl p-8 text-center text-slate-500 text-xs font-semibold">
+              No tables found matching your search or filter.
+            </div>
+          ) : (
+            <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-3.5">
+              {filteredTables.map((table) => {
+                const isOccupied = table.status === 'OCCUPIED';
+                const hasOrder = isOccupied && table.activeOrder;
+                const isSelected = selectedTable?.id === table.id;
 
-              return (
-                <div
-                  key={table.id}
-                  onClick={() => setSelectedTable(table)}
-                  className={`p-4 rounded-2xl border-2 transition-all cursor-pointer flex flex-col justify-between min-h-[145px] relative group ${
-                    isOccupied
-                      ? 'bg-amber-50/70 border-amber-300 hover:border-amber-500 shadow-2xs hover:shadow-xs'
-                      : 'bg-white border-slate-200 hover:border-emerald-400 shadow-2xs'
-                  } ${
-                    isSelected
-                      ? 'ring-2 ring-emerald-600 ring-offset-2 ring-offset-slate-50 border-emerald-600'
-                      : ''
-                  }`}
-                >
-                  {/* Card Top: Number badge + Guest count */}
-                  <div className="flex items-start justify-between">
-                    <div className="flex items-center gap-2">
-                      <div
-                        className={`w-9 h-9 rounded-xl flex items-center justify-center font-black text-sm shrink-0 shadow-2xs ${
-                          isOccupied
-                            ? 'bg-amber-500 text-white'
-                            : 'bg-slate-100 text-slate-800'
-                        }`}
-                      >
-                        {table.code || table.name.replace(/[^0-9]/g, '') || 'T'}
-                      </div>
-                      <div>
-                        <h4 className="font-extrabold text-sm text-slate-900 leading-tight">
-                          {table.name}
-                        </h4>
-                        <span className="text-[10px] text-slate-400 font-medium">
-                          {table.area || 'Main Floor'}
-                        </span>
-                      </div>
-                    </div>
-
-                    <span className="flex items-center gap-1 text-[11px] font-bold text-slate-500 bg-white/80 px-2 py-0.5 rounded-md border border-slate-200">
-                      <Users className="w-3 h-3 text-slate-400" />
-                      <span>{table.seats}</span>
-                    </span>
-                  </div>
-
-                  {/* Card Middle: Active Bill or Available */}
-                  <div className="my-2">
-                    {hasOrder ? (
-                      <div className="flex items-center justify-between">
+                return (
+                  <div
+                    key={table.id}
+                    onClick={() => setSelectedTable(table)}
+                    className={`p-4 rounded-2xl border-2 transition-all cursor-pointer flex flex-col justify-between min-h-[145px] relative group ${
+                      isOccupied
+                        ? 'bg-amber-50/70 border-amber-300 hover:border-amber-500 shadow-2xs hover:shadow-xs'
+                        : 'bg-white border-slate-200 hover:border-emerald-400 shadow-2xs'
+                    } ${
+                      isSelected
+                        ? 'ring-2 ring-emerald-600 ring-offset-2 ring-offset-slate-50 border-emerald-600'
+                        : ''
+                    }`}
+                  >
+                    {/* Card Top: Number badge + Guest count */}
+                    <div className="flex items-start justify-between">
+                      <div className="flex items-center gap-2">
+                        <div
+                          className={`w-9 h-9 rounded-xl flex items-center justify-center font-black text-sm shrink-0 shadow-2xs ${
+                            isOccupied
+                              ? 'bg-amber-500 text-white'
+                              : 'bg-slate-100 text-slate-800'
+                          }`}
+                        >
+                          {table.code || table.name.replace(/[^0-9]/g, '') || 'T'}
+                        </div>
                         <div>
-                          <span className="text-[10px] uppercase font-bold text-amber-800 block tracking-wider">
-                            Active Bill
-                          </span>
-                          <span className="font-mono font-black text-base text-slate-900">
-                            ₹{(() => {
-                              const sub = Number(table.activeOrder.subtotal) || 0;
-                              const tax = Math.round((sub * (Number(gstRate) || 0)) / 100);
-                              return sub + tax;
-                            })()}
+                          <h4 className="font-extrabold text-sm text-slate-900 leading-tight">
+                            {table.name}
+                          </h4>
+                          <span className="text-[10px] text-slate-400 font-medium">
+                            {table.area || 'Main Floor'}
                           </span>
                         </div>
-                        <span className="text-[10px] px-2 py-0.5 rounded-full bg-amber-200 text-amber-950 font-extrabold">
-                          {table.activeOrder.items?.length || 0} items
-                        </span>
                       </div>
-                    ) : (
-                      <div className="flex items-center gap-1.5 text-xs font-bold text-emerald-700">
-                        <Check className="w-3.5 h-3.5 text-emerald-600 stroke-[3]" />
-                        <span>Ready • Available</span>
-                      </div>
-                    )}
-                  </div>
 
-                  {/* Card Bottom: Quick Click Prompt */}
-                  <div className="pt-2 border-t border-slate-200/70 flex items-center justify-between text-[11px] font-extrabold">
-                    <span className="text-slate-400">
-                      {hasOrder ? table.activeOrder.kotId : 'No bill'}
-                    </span>
-                    <span
-                      className={`flex items-center gap-0.5 ${
-                        isOccupied ? 'text-amber-800' : 'text-slate-400'
-                      }`}
-                    >
-                      <span>{hasOrder ? 'Inspect & Confirm' : 'Select'}</span>
-                      <ChevronRight className="w-3.5 h-3.5" />
-                    </span>
+                      <span className="flex items-center gap-1 text-[11px] font-bold text-slate-500 bg-white/80 px-2 py-0.5 rounded-md border border-slate-200">
+                        <Users className="w-3 h-3 text-slate-400" />
+                        <span>{table.seats}</span>
+                      </span>
+                    </div>
+
+                    {/* Card Middle: Active Bill or Available */}
+                    <div className="my-2">
+                      {hasOrder ? (
+                        <div className="flex items-center justify-between">
+                          <div>
+                            <span className="text-[10px] uppercase font-bold text-amber-800 block tracking-wider">
+                              Active Bill
+                            </span>
+                            <span className="font-mono font-black text-base text-slate-900">
+                              ₹{(() => {
+                                const sub = Number(table.activeOrder.subtotal) || 0;
+                                const tax = Math.round((sub * (Number(gstRate) || 0)) / 100);
+                                return sub + tax;
+                              })()}
+                            </span>
+                          </div>
+                          <span className="text-[10px] px-2 py-0.5 rounded-full bg-amber-200 text-amber-950 font-extrabold">
+                            {table.activeOrder.items?.length || 0} items
+                          </span>
+                        </div>
+                      ) : (
+                        <div className="flex items-center gap-1.5 text-xs font-bold text-emerald-700">
+                          <Check className="w-3.5 h-3.5 text-emerald-600 stroke-[3]" />
+                          <span>Ready • Available</span>
+                        </div>
+                      )}
+                    </div>
+
+                    {/* Card Bottom: Quick Click Prompt */}
+                    <div className="pt-2 border-t border-slate-200/70 flex items-center justify-between text-[11px] font-extrabold">
+                      <span className="text-slate-400">
+                        {hasOrder ? table.activeOrder.kotId : 'No bill'}
+                      </span>
+                      <span
+                        className={`flex items-center gap-0.5 ${
+                          isOccupied ? 'text-amber-800' : 'text-slate-400'
+                        }`}
+                      >
+                        <span>{hasOrder ? 'Inspect & Confirm' : 'Select'}</span>
+                        <ChevronRight className="w-3.5 h-3.5" />
+                      </span>
+                    </div>
                   </div>
-                </div>
-              );
-            })}
-          </div>
+                );
+              })}
+            </div>
+          )}
         </div>
 
         {/* ════════ RIGHT COLUMN (5 COLS): LIVE BILL PREVIEW & CONFIRMATION TERMINAL ════════ */}
@@ -523,6 +587,21 @@ export default function TableBillingPage() {
                     </span>
                   </div>
                 </div>
+
+                {/* Customer Info (from App User account or phone) */}
+                {selectedTable.activeOrder.customerName && selectedTable.activeOrder.customerName !== 'Walk-in Guest' && (
+                  <div className="bg-purple-50 border border-purple-200 rounded-2xl px-3 py-2 flex items-center justify-between text-xs">
+                    <span className="text-purple-900 font-extrabold flex items-center gap-1.5">
+                      <User className="w-3.5 h-3.5 text-purple-600" />
+                      <span>Customer: {selectedTable.activeOrder.customerName}</span>
+                    </span>
+                    {selectedTable.activeOrder.customerPhone && (
+                      <span className="font-mono text-purple-700 text-[11px] font-semibold">
+                        {selectedTable.activeOrder.customerPhone}
+                      </span>
+                    )}
+                  </div>
+                )}
 
                 {/* Items List */}
                 <div className="space-y-2 max-h-40 overflow-y-auto pr-1 scrollbar-thin">
@@ -757,15 +836,79 @@ export default function TableBillingPage() {
 
             <div className="mt-4 flex gap-2">
               <button
+                type="button"
                 onClick={() => window.print()}
-                className="flex-1 py-2 bg-slate-900 text-white font-bold text-xs rounded-xl flex items-center justify-center gap-1.5"
+                className="flex-1 py-2 bg-slate-900 text-white font-bold text-xs rounded-xl flex items-center justify-center gap-1.5 shadow-2xs hover:bg-slate-800"
               >
-                <Printer className="w-3.5 h-3.5" />
+                <Printer className="w-3.5 h-3.5 text-emerald-400" />
                 <span>Print</span>
               </button>
               <button
+                type="button"
+                onClick={() => {
+                  try {
+                    const doc = new jsPDF({ orientation: 'portrait', unit: 'mm', format: [80, 200] });
+                    const pw = 80;
+                    let y = 10;
+                    doc.setFont('helvetica', 'bold');
+                    doc.setFontSize(13);
+                    doc.text((viewInvoice.branchName || 'CAFE & LOUNGE').toUpperCase(), pw / 2, y, { align: 'center' });
+                    y += 5;
+                    doc.setFontSize(8);
+                    doc.setFont('helvetica', 'normal');
+                    doc.text('OFFICIAL GST / TAX INVOICE', pw / 2, y, { align: 'center' });
+                    y += 6;
+                    doc.setDrawColor(180, 180, 180);
+                    doc.line(5, y, pw - 5, y);
+                    y += 5;
+                    doc.setFont('helvetica', 'bold');
+                    doc.text(`Invoice: ${viewInvoice.invoiceNo}`, 5, y);
+                    y += 4;
+                    doc.text(`Table: ${viewInvoice.tableName || 'Table'}`, 5, y);
+                    y += 4;
+                    doc.setFont('helvetica', 'normal');
+                    doc.text(`Date & Time: ${viewInvoice.date} • ${viewInvoice.time}`, 5, y);
+                    y += 5;
+                    doc.line(5, y, pw - 5, y);
+                    y += 4;
+                    doc.setFont('helvetica', 'bold');
+                    doc.text('ITEM', 5, y);
+                    doc.text('QTY', 42, y, { align: 'right' });
+                    doc.text('TOTAL', pw - 5, y, { align: 'right' });
+                    y += 4;
+                    doc.setFont('helvetica', 'normal');
+                    (viewInvoice.items || []).forEach((it) => {
+                      const itemLinePrice = (Number(it.price) || 0) * (Number(it.qty) || 1);
+                      doc.text((it.name || 'Item').slice(0, 18), 5, y);
+                      doc.text(`${it.qty || 1}`, 42, y, { align: 'right' });
+                      doc.text(`${itemLinePrice.toFixed(0)}`, pw - 5, y, { align: 'right' });
+                      y += 4.5;
+                    });
+                    doc.line(5, y, pw - 5, y);
+                    y += 5;
+                    doc.setFont('helvetica', 'bold');
+                    doc.setFontSize(10);
+                    doc.text('GRAND TOTAL:', 5, y);
+                    doc.text(`Rs. ${Number(viewInvoice.grandTotal || 0).toFixed(2)}`, pw - 5, y, { align: 'right' });
+                    y += 7;
+                    doc.setFontSize(7.5);
+                    doc.setFont('helvetica', 'normal');
+                    doc.text('Thank you for dining with us!', pw / 2, y, { align: 'center' });
+                    doc.save(`Bill_${viewInvoice.invoiceNo}.pdf`);
+                  } catch (e) {
+                    console.error('Failed PDF download:', e);
+                    window.print();
+                  }
+                }}
+                className="flex-1 py-2 bg-indigo-600 hover:bg-indigo-700 text-white font-bold text-xs rounded-xl flex items-center justify-center gap-1.5 shadow-2xs"
+              >
+                <Download className="w-3.5 h-3.5" />
+                <span>Download Bill</span>
+              </button>
+              <button
+                type="button"
                 onClick={() => setViewInvoice(null)}
-                className="flex-1 py-2 bg-slate-100 text-slate-700 font-bold text-xs rounded-xl"
+                className="py-2 px-3 bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold text-xs rounded-xl"
               >
                 Close
               </button>

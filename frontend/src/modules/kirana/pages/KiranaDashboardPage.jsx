@@ -541,7 +541,7 @@ export default function KiranaDashboardPage() {
   }, [suppliersList, supplierSearchQuery]);
 
   // ── Download Low Stock Report (jsPDF) ──
-  const handleDownloadLowStockReport = () => {
+  function handleDownloadLowStockReport() {
     try {
       const doc = new jsPDF({ orientation: 'portrait', unit: 'mm', format: 'a4' });
       const pageWidth = doc.internal.pageSize.getWidth();
@@ -668,7 +668,7 @@ export default function KiranaDashboardPage() {
   };
 
   // ── Download Suppliers Report (jsPDF) ──
-  const handleDownloadSuppliersReport = () => {
+  function handleDownloadSuppliersReport() {
     try {
       const doc = new jsPDF({ orientation: 'portrait', unit: 'mm', format: 'a4' });
       const pageWidth = doc.internal.pageSize.getWidth();
@@ -789,7 +789,7 @@ export default function KiranaDashboardPage() {
   };
 
   // ── Download Customer Directory Report (jsPDF) ──
-  const handleDownloadCustomerReport = () => {
+  function handleDownloadCustomerReport() {
     try {
       const doc = new jsPDF({ orientation: 'portrait', unit: 'mm', format: 'a4' });
       const pageWidth = doc.internal.pageSize.getWidth();
@@ -910,7 +910,7 @@ export default function KiranaDashboardPage() {
   };
 
   // ── Download & Print Today's Report (jsPDF) ──
-  const handleDownloadTodaysReport = () => {
+  function handleDownloadTodaysReport() {
     try {
       const doc = new jsPDF({ orientation: 'portrait', unit: 'mm', format: 'a4' });
       const pageWidth = doc.internal.pageSize.getWidth();
@@ -1060,7 +1060,7 @@ export default function KiranaDashboardPage() {
   };
 
   // ── Download & Print Month's Report (jsPDF) ──
-  const handleDownloadMonthsReport = () => {
+  function handleDownloadMonthsReport() {
     try {
       const doc = new jsPDF({ orientation: 'portrait', unit: 'mm', format: 'a4' });
       const pageWidth = doc.internal.pageSize.getWidth();
