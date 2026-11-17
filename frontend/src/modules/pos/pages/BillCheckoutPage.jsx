@@ -30,6 +30,7 @@ import {
   ShoppingBag
 } from 'lucide-react';
 import QRCode from 'qrcode';
+import { jsPDF } from 'jspdf';
 import { restaurantApi } from '@/modules/restaurant/api/restaurantApi';
 
 export default function BillCheckoutPage() {
@@ -90,15 +91,39 @@ export default function BillCheckoutPage() {
   useEffect(() => {
     let tablesList = [];
     try {
-      const stored = localStorage.getItem(tenantStorageKey('heylane_cafe_tables'));
-      if (stored) tablesList = JSON.parse(stored);
-      else {
-        const restStored = localStorage.getItem(tenantStorageKey('heylane_restaurant_tables'));
-        if (restStored) tablesList = JSON.parse(restStored);
+      const stored = localStorage.getItem(tenantStorageKey('heylane_cafe_tables')) ||
+                     localStorage.getItem(tenantStorageKey('heylane_restaurant_tables'));
+      if (stored) {
+        tablesList = JSON.parse(stored).filter((t) => t.id && !t.id.startsWith('tbl-'));
       }
     } catch {}
 
     setAllTables(tablesList);
+
+    // Fetch fresh real tables from backend API
+    if (activeBranch?.id) {
+      restaurantApi.getTables({ branchId: activeBranch.id })
+        .then((res) => {
+          const list = Array.isArray(res?.data) ? res.data : (Array.isArray(res) ? res : []);
+          const cleanTables = list.map((t) => ({
+            id: t.id,
+            code: t.code || t.name.replace(/[^0-9]/g, '') || 'T',
+            name: t.name,
+            seats: Number(t.capacity) || Number(t.seats) || 4,
+            capacity: Number(t.capacity) || 4,
+            area: t.area || 'Dining Floor',
+            status: t.status || (t.activeOrder ? 'OCCUPIED' : 'AVAILABLE'),
+            activeOrder: t.activeOrder || null,
+            activeSession: t.activeSession || null
+          }));
+          setAllTables(cleanTables);
+          try {
+            localStorage.setItem(tenantStorageKey('heylane_cafe_tables'), JSON.stringify(cleanTables));
+            localStorage.setItem(tenantStorageKey('heylane_restaurant_tables'), JSON.stringify(cleanTables));
+          } catch {}
+        })
+        .catch((e) => console.warn('Could not refresh tables in BillCheckout:', e));
+    }
 
     // Check if table passed via query param or pending_bill
     const paramTableId = searchParams.get('tableId');
@@ -118,6 +143,9 @@ export default function BillCheckoutPage() {
             guestCount: pending.guestCount
           });
           setBillItems(pending.items || []);
+          if (pending.customerName) {
+            setCustomerName(pending.customerName);
+          }
           if (pending.customerPhone) {
             setCustomerPhone(pending.customerPhone);
           }
@@ -138,6 +166,12 @@ export default function BillCheckoutPage() {
         setCurrentTable(found);
         if (found.activeOrder?.items) {
           setBillItems(found.activeOrder.items);
+        }
+        if (found.activeOrder?.customerName) {
+          setCustomerName(found.activeOrder.customerName);
+        }
+        if (found.activeOrder?.customerPhone) {
+          setCustomerPhone(found.activeOrder.customerPhone);
         }
       }
     } else if (!loadedFromPending && tablesList.length > 0) {
@@ -190,6 +224,12 @@ export default function BillCheckoutPage() {
         setBillItems(found.activeOrder.items);
       } else {
         setBillItems([]);
+      }
+      if (found.activeOrder?.customerName) {
+        setCustomerName(found.activeOrder.customerName);
+      }
+      if (found.activeOrder?.customerPhone) {
+        setCustomerPhone(found.activeOrder.customerPhone);
       }
     }
   };
@@ -319,6 +359,21 @@ export default function BillCheckoutPage() {
       localStorage.setItem(tenantStorageKey('heylane_invoices'), JSON.stringify([receiptPayload, ...invoices]));
     } catch {}
 
+    // 4. Settle bill in backend API
+    try {
+      await restaurantApi.settleBill({
+        tableId: selectedTableId && selectedTableId !== 'COUNTER' ? selectedTableId : undefined,
+        invoiceNo,
+        grandTotal,
+        paymentMode,
+        customerPhone,
+        customerName,
+        branchId: activeBranch?.id
+      });
+    } catch (e) {
+      console.warn('Could not settle bill via API:', e);
+    }
+
     // Clear pending bill
     localStorage.removeItem(tenantStorageKey('heylane_pending_bill'));
 
@@ -345,6 +400,142 @@ export default function BillCheckoutPage() {
   // Print Receipt Action
   const handlePrintReceipt = () => {
     window.print();
+  };
+
+  // Download Receipt PDF Action
+  const handleDownloadReceiptPdf = (receipt = finalReceipt) => {
+    if (!receipt) return;
+    try {
+      const doc = new jsPDF({
+        orientation: 'portrait',
+        unit: 'mm',
+        format: [80, 200]
+      });
+      const pageWidth = 80;
+      let y = 10;
+
+      // Header: Store Name
+      doc.setFont('helvetica', 'bold');
+      doc.setFontSize(13);
+      doc.text((receipt.branchName || 'CAFE & LOUNGE').toUpperCase(), pageWidth / 2, y, { align: 'center' });
+      y += 5;
+
+      doc.setFontSize(8);
+      doc.setFont('helvetica', 'normal');
+      doc.text('OFFICIAL GST / TAX INVOICE', pageWidth / 2, y, { align: 'center' });
+      y += 4;
+      if (receipt.address) {
+        doc.text(receipt.address.slice(0, 42), pageWidth / 2, y, { align: 'center' });
+        y += 4;
+      }
+      if (receipt.gstin) {
+        doc.setFont('helvetica', 'bold');
+        doc.text(`GSTIN: ${receipt.gstin}`, pageWidth / 2, y, { align: 'center' });
+        y += 5;
+      }
+
+      // Divider
+      doc.setDrawColor(180, 180, 180);
+      doc.setLineDashPattern([1, 1], 0);
+      doc.line(5, y, pageWidth - 5, y);
+      y += 5;
+
+      // Invoice info
+      doc.setFontSize(8);
+      doc.setFont('helvetica', 'bold');
+      doc.text(`Invoice No: ${receipt.invoiceNo}`, 5, y);
+      y += 4;
+      doc.text(`Table: ${receipt.tableName || 'Counter'} (${receipt.area || 'Dine-In'})`, 5, y);
+      y += 4;
+
+      doc.setFont('helvetica', 'normal');
+      doc.text(`Date & Time: ${receipt.date} • ${receipt.time}`, 5, y);
+      y += 4;
+
+      if (receipt.customerName && receipt.customerName !== 'Valued Customer' && receipt.customerName !== 'Walk-in Guest') {
+        doc.text(`Customer: ${receipt.customerName}`, 5, y);
+        y += 4;
+      }
+      if (receipt.customerPhone && receipt.customerPhone !== 'Walk-in Guest') {
+        doc.text(`Customer Phone: ${receipt.customerPhone}`, 5, y);
+        y += 4;
+      }
+      doc.text(`Payment Mode: ${receipt.paymentMode} (PAID)`, 5, y);
+      y += 5;
+
+      // Items Table Header
+      doc.line(5, y, pageWidth - 5, y);
+      y += 4;
+      doc.setFont('helvetica', 'bold');
+      doc.text('ITEM', 5, y);
+      doc.text('QTY', 42, y, { align: 'right' });
+      doc.text('RATE', 58, y, { align: 'right' });
+      doc.text('TOTAL', pageWidth - 5, y, { align: 'right' });
+      y += 2;
+      doc.line(5, y, pageWidth - 5, y);
+      y += 4;
+
+      // Items Rows
+      doc.setFont('helvetica', 'normal');
+      const itemsList = receipt.items || [];
+      itemsList.forEach((it) => {
+        const qty = Number(it.quantity || it.qty || 1);
+        const price = Number(it.price || 0);
+        const itemLinePrice = price * qty;
+        const itemName = (it.name || it.title || 'Item').slice(0, 18);
+        doc.text(itemName, 5, y);
+        doc.text(`${qty}`, 42, y, { align: 'right' });
+        doc.text(`${price.toFixed(0)}`, 58, y, { align: 'right' });
+        doc.text(`${itemLinePrice.toFixed(0)}`, pageWidth - 5, y, { align: 'right' });
+        y += 4.5;
+      });
+
+      // Divider
+      doc.line(5, y, pageWidth - 5, y);
+      y += 5;
+
+      // Financials
+      doc.setFont('helvetica', 'normal');
+      doc.text('Subtotal:', 5, y);
+      doc.text(`Rs. ${Number(receipt.subtotal || 0).toFixed(2)}`, pageWidth - 5, y, { align: 'right' });
+      y += 4;
+
+      if (receipt.discountAmount > 0) {
+        doc.text(`Discount:`, 5, y);
+        doc.text(`-Rs. ${Number(receipt.discountAmount || 0).toFixed(2)}`, pageWidth - 5, y, { align: 'right' });
+        y += 4;
+      }
+
+      if (receipt.gstAmount > 0) {
+        doc.text(`CGST (${((receipt.gstRate || 0) / 2).toFixed(1)}%):`, 5, y);
+        doc.text(`Rs. ${receipt.cgstAmount || (receipt.gstAmount / 2).toFixed(2)}`, pageWidth - 5, y, { align: 'right' });
+        y += 4;
+        doc.text(`SGST (${((receipt.gstRate || 0) / 2).toFixed(1)}%):`, 5, y);
+        doc.text(`Rs. ${receipt.sgstAmount || (receipt.gstAmount / 2).toFixed(2)}`, pageWidth - 5, y, { align: 'right' });
+        y += 4;
+      }
+
+      // Grand Total
+      doc.line(5, y, pageWidth - 5, y);
+      y += 5;
+      doc.setFont('helvetica', 'bold');
+      doc.setFontSize(10);
+      doc.text('GRAND TOTAL:', 5, y);
+      doc.text(`Rs. ${Number(receipt.grandTotal || 0).toFixed(2)}`, pageWidth - 5, y, { align: 'right' });
+      y += 7;
+
+      // Footer
+      doc.setFontSize(7.5);
+      doc.setFont('helvetica', 'normal');
+      doc.text('Thank you for dining with us!', pageWidth / 2, y, { align: 'center' });
+      y += 3.5;
+      doc.text('Please visit again • Have a great day!', pageWidth / 2, y, { align: 'center' });
+
+      doc.save(`Bill_${receipt.invoiceNo}.pdf`);
+    } catch (e) {
+      console.error('Failed to generate PDF:', e);
+      window.print();
+    }
   };
 
   const occupiedTablesList = allTables.filter((t) => t.status === 'OCCUPIED');
@@ -391,6 +582,14 @@ export default function BillCheckoutPage() {
           >
             <ShoppingBag className="w-4 h-4 text-emerald-600" />
             <span>Items (Counter Menu)</span>
+          </button>
+
+          <button
+            onClick={() => navigate('/pos/history')}
+            className="flex items-center gap-1.5 px-3.5 py-2 bg-purple-50 hover:bg-purple-100 border border-purple-200 text-purple-900 text-xs sm:text-sm font-bold rounded-xl shadow-2xs transition-colors"
+          >
+            <Receipt className="w-4 h-4 text-purple-600" />
+            <span>Bill History</span>
           </button>
         </div>
       </div>
@@ -890,10 +1089,12 @@ export default function BillCheckoutPage() {
                   <span>Table:</span>
                   <span className="font-bold">{finalReceipt.tableName} ({finalReceipt.area})</span>
                 </div>
-                {finalReceipt.customerPhone && finalReceipt.customerPhone !== 'Walk-in Guest' && (
+                {(finalReceipt.customerName || (finalReceipt.customerPhone && finalReceipt.customerPhone !== 'Walk-in Guest')) && (
                   <div className="flex justify-between">
                     <span>Customer:</span>
-                    <span>{finalReceipt.customerPhone}</span>
+                    <span className="font-bold text-slate-900">
+                      {finalReceipt.customerName || 'Guest'}{finalReceipt.customerPhone && finalReceipt.customerPhone !== 'Walk-in Guest' ? ` (${finalReceipt.customerPhone})` : ''}
+                    </span>
                   </div>
                 )}
                 <div className="flex justify-between">
@@ -969,21 +1170,32 @@ export default function BillCheckoutPage() {
             </div>
 
             {/* Action Buttons: Print, Download, Start New Bill */}
-            <div className="flex items-center gap-2.5 mt-5">
+            <div className="flex items-center gap-2 mt-5">
               <button
+                type="button"
                 onClick={handlePrintReceipt}
-                className="flex-1 flex items-center justify-center gap-1.5 py-2.5 bg-slate-100 hover:bg-slate-200 border border-slate-200 text-slate-800 text-xs font-bold rounded-xl transition-colors"
+                className="flex-1 flex items-center justify-center gap-1.5 py-2.5 bg-slate-900 hover:bg-slate-800 text-white text-xs font-bold rounded-xl shadow-xs transition-all hover:scale-[1.02] active:scale-[0.98]"
               >
-                <Printer className="w-4 h-4" />
+                <Printer className="w-4 h-4 text-emerald-400" />
                 <span>Print Bill</span>
               </button>
 
               <button
+                type="button"
+                onClick={() => handleDownloadReceiptPdf(finalReceipt)}
+                className="flex-1 flex items-center justify-center gap-1.5 py-2.5 bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold rounded-xl shadow-xs transition-all hover:scale-[1.02] active:scale-[0.98]"
+              >
+                <Download className="w-4 h-4" />
+                <span>Download Bill</span>
+              </button>
+
+              <button
+                type="button"
                 onClick={handleStartNewBill}
-                className="flex-2 flex items-center justify-center gap-1.5 py-2.5 bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-extrabold rounded-xl shadow-xs transition-all"
+                className="flex-1 flex items-center justify-center gap-1.5 py-2.5 bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-extrabold rounded-xl shadow-xs transition-all hover:scale-[1.02] active:scale-[0.98]"
               >
                 <Check className="w-4 h-4 stroke-[3]" />
-                <span>Done • Next Table</span>
+                <span>Next Table</span>
               </button>
             </div>
           </div>

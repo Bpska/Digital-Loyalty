@@ -29,8 +29,10 @@ export const restaurantApi = {
   updateTicketStationStatus: (ticketId, status) =>
     apiClient.post(`/business/restaurant/kitchen/${ticketId}/status`, { status }),
 
-  // ── Orders ────────────────────────────────────────────────────────
+  // ── Orders & Billing ─────────────────────────────────────────────
   createTableOrder: (order) => apiClient.post('/business/restaurant/orders', order),
+  settleBill: (data) => apiClient.post('/business/restaurant/bills/settle', data),
+  getBills: (params = {}) => apiClient.get('/business/restaurant/bills', { params }),
 
   // ── Modifiers & Recipes ───────────────────────────────────────────
   getModifierGroups: () => safeApiCall(() => apiClient.get('/business/restaurant/modifier-groups'), []),

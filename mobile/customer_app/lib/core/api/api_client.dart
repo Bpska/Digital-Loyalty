@@ -19,9 +19,9 @@ final class ApiClient {
            Dio(
              BaseOptions(
                baseUrl: environment.apiBaseUrl.toString(),
-               connectTimeout: const Duration(seconds: 10),
-               receiveTimeout: const Duration(seconds: 15),
-               sendTimeout: const Duration(seconds: 15),
+               connectTimeout: const Duration(seconds: 5),
+               receiveTimeout: const Duration(seconds: 10),
+               sendTimeout: const Duration(seconds: 10),
                headers: const {'Accept': 'application/json'},
              ),
            ),
@@ -148,7 +148,6 @@ final class _AuthInterceptor extends Interceptor {
 final class _DualOriginFailoverInterceptor extends Interceptor {
   _DualOriginFailoverInterceptor(this.dio);
   final Dio dio;
-  static const cloudBaseUrl = 'https://api.heylane.in/api/v1';
   static const localBaseUrl = 'http://127.0.0.1:4000/api/v1';
   static const lanBaseUrl = 'http://192.168.29.13:4000/api/v1';
 
@@ -166,26 +165,21 @@ final class _DualOriginFailoverInterceptor extends Interceptor {
       req.extra['failoverTried'] = true;
       final currentBase = req.baseUrl;
 
-      // If local 127.0.0.1 fails, first try LAN IP (for physical Android phone debugging over Wi-Fi)
-      final candidateBases = <String>[];
-      if (currentBase.contains('127.0.0.1') || currentBase.contains('localhost')) {
-        candidateBases.add(lanBaseUrl);
-        candidateBases.add(cloudBaseUrl);
-      } else if (currentBase.contains('192.168.')) {
-        candidateBases.add(cloudBaseUrl);
-      } else {
-        candidateBases.add(localBaseUrl);
-        candidateBases.add(lanBaseUrl);
-      }
+      // Prefer USB reverse (127.0.0.1). If that fails, attempt LAN IP.
+      final candidate = currentBase.contains('127.0.0.1') || currentBase.contains('localhost')
+          ? lanBaseUrl
+          : localBaseUrl;
 
-      for (final targetBase in candidateBases) {
-        req.baseUrl = targetBase;
-        dio.options.baseUrl = targetBase;
-        try {
-          final res = await dio.fetch<dynamic>(req);
-          return handler.resolve(res);
-        } catch (_) {}
-      }
+      final retryOptions = req.copyWith(
+        baseUrl: candidate,
+        connectTimeout: const Duration(seconds: 3),
+      );
+
+      try {
+        final res = await dio.fetch<dynamic>(retryOptions);
+        dio.options.baseUrl = candidate;
+        return handler.resolve(res);
+      } catch (_) {}
     }
     handler.next(err);
   }

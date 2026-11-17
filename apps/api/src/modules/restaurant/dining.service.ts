@@ -95,10 +95,34 @@ export class DiningService {
     return branch ?? missing('Business branch is not available');
   }
 
-  private async table(tx: Prisma.TransactionClient, q: DiningTableQuery) {
+  private async table(tx: Prisma.TransactionClient, q: DiningTableQuery & { branchId: string }) {
     if (!q.tableId && !q.table) return missing('Invalid table QR code');
-    return await tx.diningTable.findFirst({ where: { businessId: q.businessId, branchId: q.branchId, isActive: true,
-      status: { in: ['AVAILABLE', 'OCCUPIED'] }, ...(q.tableId ? { id: q.tableId } : { code: q.table! }) } }) ?? missing('Table QR code is inactive or invalid');
+    const tableId = q.tableId;
+    const tableParam = q.table ? q.table.trim() : '';
+    const numOnly = tableParam.replace(/[^0-9]/g, '');
+
+    return await tx.diningTable.findFirst({
+      where: {
+        businessId: q.businessId,
+        branchId: q.branchId,
+        isActive: true,
+        status: { in: ['AVAILABLE', 'OCCUPIED'] },
+        OR: [
+          ...(tableId ? [{ id: tableId }] : []),
+          ...(tableParam ? [
+            { code: tableParam },
+            { code: tableParam.toUpperCase() },
+            { code: tableParam.padStart(2, '0') },
+            { name: { contains: tableParam, mode: 'insensitive' as const } }
+          ] : []),
+          ...(numOnly ? [
+            { code: numOnly },
+            { code: numOnly.padStart(2, '0') },
+            { name: { contains: numOnly, mode: 'insensitive' as const } }
+          ] : [])
+        ]
+      }
+    }) ?? missing('Table QR code is inactive or invalid');
   }
 
   async menu(businessId: string, branchId?: string, q?: DiningTableQuery) {
@@ -124,20 +148,89 @@ export class DiningService {
         };
         if (!channelAllowed(categoryDetails.availableChannels)) return [];
         if (!channelAllowed(details.availableChannels)) return [];
-        const price = v.prices.find(p => p.unitId === v.item.baseUnitId)?.price ?? v.item.mrp;
-        if (price === null) return [];
+        const rawPrice = v.prices.find(p => p.unitId === v.item.baseUnitId)?.price
+          ?? v.prices[0]?.price
+          ?? (details.sellingPrice ? new Prisma.Decimal(details.sellingPrice as string) : null)
+          ?? (details.discountedPrice ? new Prisma.Decimal(details.discountedPrice as string) : null)
+          ?? v.item.mrp;
+        if (rawPrice === null || rawPrice === undefined) return [];
+        const price = rawPrice;
         const tax = calculateTax({ quantity: 1, unitPrice: price, taxRate: v.item.taxRate?.rate ?? 0,
           cessRate: v.item.taxRate?.cess ?? 0, priceIncludesTax: v.item.priceIncludesTax, intraState: true,
           exempt: taxProfile?.registration === 'COMPOSITION' || (v.item.taxRate?.isExempt ?? false) });
-        const isAvailable = Boolean(taxProfile && stations.some(s => s.id === v.item.kitchenStationId));
+        const isStationInactive = Boolean(
+          v.item.kitchenStationId &&
+          stations.length > 0 &&
+          !stations.some(s => s.id === v.item.kitchenStationId && s.isActive)
+        );
+        const isAvailable = Boolean(v.item.isActive && !isStationInactive && details.isAvailable !== false && details.available !== false);
         const imageUrl = (details.image as string) || (details.imageUrl as string) || (details.photo as string) || '';
         return [{ id: v.id, variantId: v.id, itemId: v.itemId, unitId: v.item.baseUnitId,
           name: v.name === 'Default' ? v.item.name : `${v.item.name} (${v.name})`, category: v.item.category?.name ?? 'Menu',
           price: Number(tax.lineTotal), isVeg: v.item.isVeg, isAvailable, description: (details.description as string) || (v.item.shortName ?? ''), imageUrl }];
       });
+      // Query recent settled bills / visits for this business & customer
+      const settledDocs = (await (tx.salesDocument as any).findMany({
+        where: {
+          businessId,
+          branchId: effectiveBranchId,
+          status: { in: ['PAID', 'FINALIZED'] }
+        },
+        orderBy: { createdAt: 'desc' },
+        take: 30,
+        include: {
+          lines: {
+            include: {
+              variant: {
+                include: { item: true }
+              }
+            }
+          }
+        }
+      })) as any[];
+
+      // Resolve original customer names and phone numbers from user records
+      const customerIds = [...new Set(settledDocs.map((d: any) => d.customerId).filter(Boolean))] as string[];
+      const customerUsers = customerIds.length > 0
+        ? await tx.user.findMany({
+            where: { id: { in: customerIds } },
+            select: { id: true, name: true, phone: true }
+          })
+        : [];
+      const userMap = new Map(customerUsers.map((u) => [u.id, u]));
+
+      const visits = settledDocs.map((d: any, index: number) => {
+        const docLines: any[] = d.lines || [];
+        const matchedUser = d.customerId ? userMap.get(d.customerId) : null;
+        return {
+          id: d.id,
+          visitNumber: settledDocs.length - index,
+          invoiceNo: d.docNo || `INV-${d.id.slice(0, 8).toUpperCase()}`,
+          date: d.createdAt.toLocaleDateString('en-IN', { day: '2-digit', month: 'short', year: 'numeric' }),
+          time: d.createdAt.toLocaleTimeString('en-IN', { hour: '2-digit', minute: '2-digit', hour12: true }),
+          dateTime: d.createdAt.toISOString(),
+          tableName: table?.name || 'Table 1',
+          customerId: d.customerId || null,
+          customerName: matchedUser?.name || 'Valued Guest',
+          customerPhone: matchedUser?.phone || '',
+          grandTotal: Number(d.grandTotal),
+          subtotal: Number(d.subtotal),
+          tax: Number(d.cgst.plus(d.sgst)),
+          paymentMode: 'PAID',
+          status: 'SUCCESS',
+          items: docLines.map((l: any) => ({
+            name: l.variant?.item?.name || 'Café Item',
+            qty: Number(l.qty),
+            price: Number(l.unitPrice),
+            lineTotal: Number(l.lineTotal)
+          }))
+        };
+      });
+
       return { businessId, branchId: effectiveBranchId, businessName: branch.business.name, branchName: branch.name,
         address: [branch.addressLine1, branch.addressLine2, branch.city].filter(Boolean).join(', '),
-        phone: branch.phone, tableId: table?.id, tableNumber: table?.name, items };
+        phone: branch.phone, tableId: table?.id, tableNumber: table?.name, items,
+        totalVisits: visits.length, visitingHistory: visits };
     });
   }
 
@@ -154,20 +247,33 @@ export class DiningService {
         if ((event?.payload as Record<string, unknown>)?.payloadHash !== payloadHash || replay.customerId !== userId) throw new DomainException(ErrorCode.VALIDATION_FAILED, 'Order changed; use a new submission key', HttpStatus.CONFLICT);
         return replay;
       }
-      await this.branch(tx, dto.businessId, dto.branchId);
+      const branch = await this.branch(tx, dto.businessId, dto.branchId);
       const table = await this.table(tx, dto);
       await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtextextended(${table.id}, 0))`;
       await this.table(tx, dto);
       const tax = await tx.businessTaxProfile.findFirst({ where: { businessId: dto.businessId, effectiveTo: null }, orderBy: { effectiveFrom: 'desc' } });
-      if (!tax) throw new DomainException(ErrorCode.VALIDATION_FAILED, 'Business has not completed ordering setup', HttpStatus.CONFLICT);
+      const placeOfSupply = tax?.stateCode || branch?.state?.slice(0, 2) || '21';
       const variants = await tx.itemVariant.findMany({ where: { businessId: dto.businessId, id: { in: dto.items.map(i => i.variantId) }, item: { isActive: true } }, include: { item: true } });
       const stations = await tx.kitchenStation.findMany({ where: { businessId: dto.businessId, branchId: dto.branchId, isActive: true } });
-      if (variants.length !== new Set(dto.items.map(i => i.variantId)).size || variants.some(v => { const menu = ((v.attributes as Record<string, Prisma.JsonValue>)?.menu ?? {}) as Record<string, Prisma.JsonValue>; return !stations.some(s => s.id === v.item.kitchenStationId) || (Array.isArray(menu.availableChannels) && menu.availableChannels.length > 0 && !menu.availableChannels.includes('Dine-in')); })) throw new DomainException(ErrorCode.VALIDATION_FAILED, 'One or more items are unavailable', HttpStatus.CONFLICT);
+      const isUnavailable = variants.some(v => {
+        const menu = ((v.attributes as Record<string, Prisma.JsonValue>)?.menu ?? {}) as Record<string, Prisma.JsonValue>;
+        const isStationInactive = Boolean(
+          v.item.kitchenStationId &&
+          stations.length > 0 &&
+          !stations.some(s => s.id === v.item.kitchenStationId && s.isActive)
+        );
+        if (!v.item.isActive || isStationInactive || menu.isAvailable === false || menu.available === false) return true;
+        if (Array.isArray(menu.availableChannels) && menu.availableChannels.length > 0 && !menu.availableChannels.includes('Dine-in')) return true;
+        return false;
+      });
+      if (variants.length !== new Set(dto.items.map(i => i.variantId)).size || isUnavailable) {
+        throw new DomainException(ErrorCode.VALIDATION_FAILED, 'One or more items are unavailable', HttpStatus.CONFLICT);
+      }
       let session = await tx.tableSession.findFirst({ where: { businessId: dto.businessId, tableId: table.id, status: 'OPEN' } });
       if (!session) session = await tx.tableSession.create({ data: { id: uuidv7(), businessId: dto.businessId, branchId: dto.branchId, tableId: table.id, guestCount: 1, openedBy: userId } });
       await tx.diningTable.update({ where: { id: table.id }, data: { status: 'OCCUPIED' } });
       const document = await this.restaurant.createOrderWithin(tx, dto.businessId, userId, createHash('sha256').update(orderKey).digest('hex'), {
-        branchId: dto.branchId, tableSessionId: session.id, placeOfSupply: tax.stateCode,
+        branchId: dto.branchId, tableSessionId: session.id, placeOfSupply,
         lines: dto.items.map(i => ({ variantId: i.variantId, unitId: variants.find(v => v.id === i.variantId)!.item.baseUnitId, quantity: String(i.quantity), ...(i.note ? { note: i.note } : {}) })),
       }, userId);
       await this.restaurant.sendToKitchenWithin(tx, dto.businessId, userId, document.id);
@@ -182,12 +288,14 @@ export class DiningService {
     return this.db.forTenant(identity.businessId, async tx => {
       const doc = await tx.salesDocument.findFirst({ where: { id, businessId: identity.businessId, customerId: userId, docType: 'ORDER' }, include: { lines: { include: { variant: { include: { item: true } } } } } }) ?? missing('Order not found');
       const table = await tx.diningTable.findFirst({ where: { id: doc.diningTableId ?? '', businessId: doc.businessId } });
+      const user = await tx.user.findUnique({ where: { id: userId }, select: { id: true, name: true, phone: true } });
       const tickets = await tx.kitchenOrderTicket.findMany({ where: { businessId: doc.businessId, documentId: id } });
       const stages = ['NEW', 'ACCEPTED', 'PREPARING', 'READY', 'SERVED'];
       const active = tickets.filter(t => t.status !== 'CANCELLED');
       const status = doc.status === 'CANCELLED' || (tickets.length && !active.length) ? 'CANCELLED'
         : active.length ? stages[Math.min(...active.map(t => stages.indexOf(t.status)))] : doc.status;
       return { id: doc.id, businessId: doc.businessId, branchId: doc.branchId, orderNumber: doc.docNo ?? doc.id, tableNumber: table?.name ?? '',
+        customerId: userId, customerName: user?.name || 'Customer', customerPhone: user?.phone || '',
         status, version: doc.version, subtotal: Number(doc.taxableTotal), tax: Number(doc.grandTotal.minus(doc.taxableTotal)), grandTotal: Number(doc.grandTotal), createdAt: doc.createdAt.toISOString(),
         items: doc.lines.map(l => ({ menuItem: { id: l.variantId, name: l.variant.item.name, description: '', price: Number(l.unitPrice), category: 'Menu' }, quantity: Number(l.qty), instructions: l.note })) };
     });
