@@ -149,7 +149,8 @@ final class _DualOriginFailoverInterceptor extends Interceptor {
   _DualOriginFailoverInterceptor(this.dio);
   final Dio dio;
   static const localBaseUrl = 'http://127.0.0.1:4000/api/v1';
-  static const lanBaseUrl = 'http://192.168.29.13:4000/api/v1';
+  static const lanBaseUrl = 'http://192.168.31.46:4000/api/v1';
+  static const fallbackLanBaseUrl = 'http://192.168.29.13:4000/api/v1';
 
   @override
   Future<void> onError(
