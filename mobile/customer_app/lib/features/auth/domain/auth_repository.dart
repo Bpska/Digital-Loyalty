@@ -10,6 +10,13 @@ abstract interface class AuthRepository {
   Future<AuthSession> login({required String email, required String password});
   Future<TokenPair> refresh(String refreshToken);
   Future<void> logoutEverywhere();
+  Future<String> forgotPassword(String email);
+  Future<void> resetPassword({
+    required String resetToken,
+    required String otp,
+    required String newPassword,
+  });
+  Future<AuthUser?> restoreUser();
 }
 
 abstract interface class PlannedCustomerAuthRepository {

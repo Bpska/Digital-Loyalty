@@ -109,6 +109,18 @@ export class CustomerService implements OnModuleInit {
     return this.toProfile(user);
   }
 
+  async uploadAvatar(userId: string, avatarUrl?: string) {
+    await this.requireUser(userId);
+    const effectiveAvatar = avatarUrl || `https://api.dicebear.com/7.x/initials/svg?seed=${userId}`;
+    const user = await this.prisma.user.update({
+      where: { id: userId },
+      data: { avatarKey: effectiveAvatar },
+      select: this.profileSelect(),
+    });
+    await this.cache.delPattern(`customer:${userId}:*`);
+    return this.toProfile(user);
+  }
+
   async changePassword(userId: string, dto: ChangeCustomerPasswordDto): Promise<void> {
     const user = await this.prisma.user.findFirst({ where: { id: userId, deletedAt: null }, select: { passwordHash: true } });
     if (!user?.passwordHash || !(await argon2.verify(user.passwordHash, dto.currentPassword))) {

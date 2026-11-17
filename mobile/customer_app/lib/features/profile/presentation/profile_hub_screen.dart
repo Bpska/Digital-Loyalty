@@ -8,6 +8,9 @@ import 'package:scanloyal_customer/core/theme/app_spacing.dart';
 import 'package:scanloyal_customer/core/theme/app_typography.dart';
 import 'package:scanloyal_customer/core/widgets/app_network_image.dart';
 import 'package:scanloyal_customer/features/auth/presentation/session_controller.dart';
+import 'package:scanloyal_customer/features/dashboard/presentation/dashboard_controller.dart';
+import 'package:scanloyal_customer/features/profile/domain/profile_models.dart';
+import 'package:scanloyal_customer/features/profile/presentation/profile_controller.dart';
 
 /// Screen 53 — Profile Hub
 /// High-density user profile overview featuring tier status,
@@ -66,21 +69,29 @@ final class _ProfileHubScreenState extends ConsumerState<ProfileHubScreen> {
 
   // ── Top Profile Card ──────────────────────────────────────────────────────
 
-  Widget _buildProfileCard() {
+  Widget _buildProfileCard(CustomerProfile? profile, int totalVisits, int totalPoints, int rewardsCount) {
     dynamic sessionUser;
     try {
       sessionUser = ref.watch(sessionControllerProvider).value?.user;
     } catch (_) {}
-    final userName = sessionUser?.name != null && (sessionUser.name as String).isNotEmpty
-        ? (sessionUser.name as String)
-        : 'Rajesh Mohanty';
-    final userPhone = sessionUser?.phone != null && (sessionUser.phone as String).isNotEmpty
-        ? (sessionUser.phone as String)
-        : '+91 98765 43210';
+    
+    final userName = (profile?.name.isNotEmpty == true)
+        ? profile!.name
+        : (sessionUser?.name != null && (sessionUser.name as String).isNotEmpty)
+            ? (sessionUser.name as String)
+            : 'Member';
+    final userPhone = (profile?.phone.isNotEmpty == true)
+        ? profile!.phone
+        : (sessionUser?.phone != null && (sessionUser.phone as String).isNotEmpty)
+            ? (sessionUser.phone as String)
+            : '';
+    final avatarUrl = profile?.avatarUrl;
     final initialParts = userName.trim().split(' ');
     final initial = initialParts.length >= 2
         ? '${initialParts[0][0]}${initialParts[1][0]}'.toUpperCase()
         : userName.substring(0, userName.length >= 2 ? 2 : 1).toUpperCase();
+
+    final tier = totalVisits >= 10 ? 'Platinum' : totalVisits >= 5 ? 'Gold' : totalVisits >= 2 ? 'Silver' : 'Bronze';
 
     return Container(
       decoration: BoxDecoration(
@@ -129,30 +140,39 @@ final class _ProfileHubScreenState extends ConsumerState<ProfileHubScreen> {
                             border: Border.all(color: AppColors.primaryFixed, width: 2),
                           ),
                           clipBehavior: Clip.antiAlias,
-                          child: AppNetworkImage(
-                            imageUrl:
-                                'https://lh3.googleusercontent.com/aida-public/AB6AXuAfXsLUle8wqjYzgc3HhMFVcIdzGcAqTLgxvOppqvx9j_PNrCZqkSh-9y642mgKGyANOpYHiNO8ML-BRqnZO_mqi1uDMVYXGoxh-WHWGrwZnDMps_ecQNYb6aGQZkgWjb-lgrlvWFIia6XW9Gp3ArRauHN63RUdDFDW7H7KM0GcpJQxhouIFLKexIZMd9NfRZEx6xceZnJwwOJJVckk3tKNuODMWfH-tn3lenf_dgu5MCmmIYqERft9vw',
-                            fit: BoxFit.cover,
-                            category: ImageCategory.logo,
-                            placeholder: (_) => Center(
-                              child: Text(
-                                initial,
-                                style: AppTypography.headlineSmall.copyWith(
-                                  color: AppColors.primary,
-                                  fontWeight: FontWeight.bold,
+                          child: (avatarUrl != null && avatarUrl.isNotEmpty)
+                              ? AppNetworkImage(
+                                  imageUrl: avatarUrl,
+                                  fit: BoxFit.cover,
+                                  category: ImageCategory.logo,
+                                  placeholder: (_) => Center(
+                                    child: Text(
+                                      initial,
+                                      style: AppTypography.headlineSmall.copyWith(
+                                        color: AppColors.primary,
+                                        fontWeight: FontWeight.bold,
+                                      ),
+                                    ),
+                                  ),
+                                  errorWidget: (_) => Center(
+                                    child: Text(
+                                      initial,
+                                      style: AppTypography.headlineSmall.copyWith(
+                                        color: AppColors.primary,
+                                        fontWeight: FontWeight.bold,
+                                      ),
+                                    ),
+                                  ),
+                                )
+                              : Center(
+                                  child: Text(
+                                    initial,
+                                    style: AppTypography.headlineSmall.copyWith(
+                                      color: AppColors.primary,
+                                      fontWeight: FontWeight.bold,
+                                    ),
+                                  ),
                                 ),
-                              ),
-                            ),
-                            errorWidget: (_) => Center(
-                              child: Text(
-                                initial,
-                                style: AppTypography.headlineSmall.copyWith(
-                                  color: AppColors.primary,
-                                  fontWeight: FontWeight.bold,
-                                ),
-                              ),
-                            ),
-                          ),
                         ),
                         Positioned(
                           right: 0,
@@ -192,12 +212,13 @@ final class _ProfileHubScreenState extends ConsumerState<ProfileHubScreen> {
                             overflow: TextOverflow.ellipsis,
                           ),
                           const SizedBox(height: 2),
-                          Text(
-                            userPhone,
-                            style: AppTypography.bodySmall.copyWith(
-                              color: AppColors.onSurfaceVariant,
+                          if (userPhone.isNotEmpty)
+                            Text(
+                              userPhone,
+                              style: AppTypography.bodySmall.copyWith(
+                                color: AppColors.onSurfaceVariant,
+                              ),
                             ),
-                          ),
                           const SizedBox(height: 6),
                           Row(
                             children: [
@@ -217,7 +238,7 @@ final class _ProfileHubScreenState extends ConsumerState<ProfileHubScreen> {
                                     ),
                                     const SizedBox(width: 4),
                                     Text(
-                                      'Gold Tier',
+                                      '$tier Tier',
                                       style: AppTypography.labelSmall.copyWith(
                                         color: AppColors.onLoyaltyContainer,
                                         fontWeight: FontWeight.w600,
@@ -237,7 +258,7 @@ final class _ProfileHubScreenState extends ConsumerState<ProfileHubScreen> {
                                   ),
                                   const SizedBox(width: 3),
                                   Text(
-                                    'KYC Done',
+                                    'Active',
                                     style: AppTypography.labelSmall.copyWith(
                                       color: AppColors.primary,
                                       fontWeight: FontWeight.w600,
@@ -283,7 +304,7 @@ final class _ProfileHubScreenState extends ConsumerState<ProfileHubScreen> {
                         child: Column(
                           children: [
                             Text(
-                              '48',
+                              '$totalVisits',
                               style: AppTypography.currencyLarge(),
                             ),
                             const SizedBox(height: 2),
@@ -314,7 +335,7 @@ final class _ProfileHubScreenState extends ConsumerState<ProfileHubScreen> {
                                 ),
                                 const SizedBox(width: 4),
                                 Text(
-                                  '1,240',
+                                  '$totalPoints',
                                   style: AppTypography.currencyLarge(
                                     color: AppColors.loyalty,
                                   ),
@@ -341,7 +362,7 @@ final class _ProfileHubScreenState extends ConsumerState<ProfileHubScreen> {
                         child: Column(
                           children: [
                             Text(
-                              '6',
+                              '$rewardsCount',
                               style: AppTypography.currencyLarge(),
                             ),
                             const SizedBox(height: 2),
@@ -367,7 +388,12 @@ final class _ProfileHubScreenState extends ConsumerState<ProfileHubScreen> {
 
   // ── Milestone Card ────────────────────────────────────────────────────────
 
-  Widget _buildMilestoneCard() {
+  Widget _buildMilestoneCard(int points) {
+    const goal = 1500;
+    final progress = (points / goal).clamp(0.0, 1.0);
+    final remaining = (goal - points).clamp(0, goal);
+    final percentage = (progress * 100).toInt();
+
     return Container(
       padding: const EdgeInsets.all(AppSpacing.md),
       decoration: BoxDecoration(
@@ -398,7 +424,7 @@ final class _ProfileHubScreenState extends ConsumerState<ProfileHubScreen> {
                   Container(
                     width: 36,
                     height: 36,
-                    decoration: BoxDecoration(
+                    decoration: const BoxDecoration(
                       shape: BoxShape.circle,
                       color: AppColors.loyaltyContainer,
                     ),
@@ -419,7 +445,9 @@ final class _ProfileHubScreenState extends ConsumerState<ProfileHubScreen> {
                         ),
                       ),
                       Text(
-                        '260 pts to unlock Free Lounge & 2x Perks',
+                        remaining > 0
+                            ? '$remaining pts to unlock Free Lounge & 2x Perks'
+                            : 'Platinum perks unlocked!',
                         style: AppTypography.bodySmall.copyWith(
                           color: AppColors.onSurfaceVariant,
                         ),
@@ -429,7 +457,7 @@ final class _ProfileHubScreenState extends ConsumerState<ProfileHubScreen> {
                 ],
               ),
               Text(
-                '82%',
+                '$percentage%',
                 style: AppTypography.labelLarge.copyWith(
                   color: AppColors.loyalty,
                   fontWeight: FontWeight.bold,
@@ -442,7 +470,7 @@ final class _ProfileHubScreenState extends ConsumerState<ProfileHubScreen> {
           ClipRRect(
             borderRadius: AppRadius.pillBorder,
             child: LinearProgressIndicator(
-              value: 0.826,
+              value: progress,
               minHeight: 10,
               backgroundColor: AppColors.surfaceContainerHighest,
               valueColor: const AlwaysStoppedAnimation<Color>(AppColors.loyalty),
@@ -453,13 +481,13 @@ final class _ProfileHubScreenState extends ConsumerState<ProfileHubScreen> {
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
               Text(
-                'Current: 1,240 pts',
+                'Current: $points pts',
                 style: AppTypography.labelSmall.copyWith(
                   color: AppColors.onSurfaceVariant,
                 ),
               ),
               Text(
-                'Goal: 1,500 pts',
+                'Goal: $goal pts',
                 style: AppTypography.labelSmall.copyWith(
                   color: AppColors.onSurface,
                   fontWeight: FontWeight.bold,
@@ -619,169 +647,214 @@ final class _ProfileHubScreenState extends ConsumerState<ProfileHubScreen> {
           ),
         ],
       ),
-      body: SingleChildScrollView(
-        padding: const EdgeInsets.all(AppSpacing.screenMargin),
-        child: Column(
-          children: [
-            // Top Profile Card
-            _buildProfileCard(),
-            const SizedBox(height: AppSpacing.md),
-            // Milestone Card
-            _buildMilestoneCard(),
-            const SizedBox(height: AppSpacing.md),
-            // Section 1: Activity & Perks
-            _buildSection(
-              title: 'Activity & Perks',
-              children: [
-                _buildTile(
-                  icon: Icons.hotel_outlined,
-                  iconBg: AppColors.primaryFixed.withValues(alpha: 0.4),
-                  iconColor: AppColors.primary,
-                  title: 'My trips',
-                  subtitle: '1 upcoming in Puri',
-                  onTap: () => context.push('/trips'),
-                ),
-                _buildTile(
-                  icon: Icons.receipt_long_outlined,
-                  iconBg: AppColors.surfaceContainer,
-                  iconColor: AppColors.onSurfaceVariant,
-                  title: 'My orders',
-                  subtitle: 'Masala Brew Café & more',
-                  onTap: () => context.push('/activity'),
-                ),
-                _buildTile(
-                  icon: Icons.bookmark_border,
-                  iconBg: AppColors.surfaceContainer,
-                  iconColor: AppColors.onSurfaceVariant,
-                  title: 'Saved places',
-                  subtitle: '14 local favorites',
-                  onTap: () => context.push('/explore'),
-                ),
-                _buildTile(
-                  icon: Icons.redeem_outlined,
-                  iconBg: AppColors.loyaltyContainer.withValues(alpha: 0.5),
-                  iconColor: AppColors.loyalty,
-                  title: 'Rewards history',
-                  subtitle: '₹840 saved this month',
-                  onTap: () => context.push('/rewards'),
-                ),
-              ],
+      body: Consumer(
+        builder: (context, ref, _) {
+          final profileAsync = ref.watch(profileControllerProvider);
+          final dashboardAsync = ref.watch(dashboardControllerProvider);
+
+          return profileAsync.when(
+            loading: () => const Center(
+              child: Padding(
+                padding: EdgeInsets.symmetric(vertical: 60),
+                child: CircularProgressIndicator(),
+              ),
             ),
-            const SizedBox(height: AppSpacing.md),
-            // Section 2: Preferences
-            _buildSection(
-              title: 'Preferences',
-              children: [
-                _buildTile(
-                  icon: Icons.notifications_active_outlined,
-                  iconBg: AppColors.surfaceContainer,
-                  iconColor: AppColors.onSurfaceVariant,
-                  title: 'Notifications',
-                  subtitle: 'Alerts, deals & order updates',
-                  onTap: () => context.push('/settings'),
-                ),
-                _buildTile(
-                  icon: Icons.translate,
-                  iconBg: AppColors.surfaceContainer,
-                  iconColor: AppColors.onSurfaceVariant,
-                  title: 'Language',
-                  subtitle: 'English (IN)',
-                  trailingBadge: Container(
-                    padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
-                    decoration: const BoxDecoration(
-                      color: AppColors.primaryContainer,
-                      borderRadius: AppRadius.pillBorder,
+            error: (err, _) => Center(
+              child: Padding(
+                padding: const EdgeInsets.all(AppSpacing.lg),
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    const Icon(Icons.cloud_off_rounded, size: 48, color: AppColors.outline),
+                    const SizedBox(height: 12),
+                    Text(
+                      'Failed to load profile details',
+                      style: AppTypography.titleMedium,
                     ),
-                    child: Text(
-                      'English',
-                      style: AppTypography.labelSmall.copyWith(
-                        color: AppColors.primary,
-                        fontWeight: FontWeight.w600,
+                    const SizedBox(height: 6),
+                    Text(
+                      err.toString().replaceFirst('Exception: ', ''),
+                      style: AppTypography.bodySmall.copyWith(color: AppColors.onSurfaceVariant),
+                      textAlign: TextAlign.center,
+                    ),
+                    const SizedBox(height: 16),
+                    FilledButton.icon(
+                      onPressed: () => ref.read(profileControllerProvider.notifier).refresh(),
+                      icon: const Icon(Icons.refresh, size: 18),
+                      label: const Text('Retry'),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+            data: (profile) {
+              final dashboard = dashboardAsync.value;
+              final totalVisits = dashboard?.recentVisits.length ?? 0;
+              final totalPoints = dashboard?.wallets.fold<int>(0, (acc, w) => acc + w.points) ?? 0;
+              final rewardsCount = dashboard?.rewards.length ?? 0;
+
+              return RefreshIndicator(
+                onRefresh: () async {
+                  await Future.wait([
+                    ref.read(profileControllerProvider.notifier).refresh(),
+                    ref.read(dashboardControllerProvider.notifier).refresh(),
+                  ]);
+                },
+                child: SingleChildScrollView(
+                  physics: const AlwaysScrollableScrollPhysics(),
+                  padding: const EdgeInsets.all(AppSpacing.screenMargin),
+                  child: Column(
+                    children: [
+                      // Top Profile Card
+                      _buildProfileCard(profile, totalVisits, totalPoints, rewardsCount),
+                      const SizedBox(height: AppSpacing.md),
+                      // Milestone Card
+                      _buildMilestoneCard(totalPoints),
+                      const SizedBox(height: AppSpacing.md),
+                      // Section 1: Activity & Perks
+                      _buildSection(
+                        title: 'Activity & Perks',
+                        children: [
+                          _buildTile(
+                            icon: Icons.hotel_outlined,
+                            iconBg: AppColors.primaryFixed.withValues(alpha: 0.4),
+                            iconColor: AppColors.primary,
+                            title: 'My trips',
+                            subtitle: 'View hotel bookings',
+                            onTap: () => context.push('/trips'),
+                          ),
+                          _buildTile(
+                            icon: Icons.receipt_long_outlined,
+                            iconBg: AppColors.surfaceContainer,
+                            iconColor: AppColors.onSurfaceVariant,
+                            title: 'My orders',
+                            subtitle: 'Bills and dine-in sessions',
+                            onTap: () => context.push('/activity'),
+                          ),
+                          _buildTile(
+                            icon: Icons.bookmark_border,
+                            iconBg: AppColors.surfaceContainer,
+                            iconColor: AppColors.onSurfaceVariant,
+                            title: 'Nearby businesses',
+                            subtitle: 'Explore active local stores',
+                            onTap: () => context.push('/lane-map'),
+                          ),
+                          _buildTile(
+                            icon: Icons.redeem_outlined,
+                            iconBg: AppColors.loyaltyContainer.withValues(alpha: 0.5),
+                            iconColor: AppColors.loyalty,
+                            title: 'Rewards & Coupons',
+                            subtitle: '$rewardsCount active rewards available',
+                            onTap: () => context.push('/rewards'),
+                          ),
+                        ],
                       ),
-                    ),
+                      const SizedBox(height: AppSpacing.md),
+                      // Section 2: Preferences
+                      _buildSection(
+                        title: 'Preferences',
+                        children: [
+                          _buildTile(
+                            icon: Icons.notifications_active_outlined,
+                            iconBg: AppColors.surfaceContainer,
+                            iconColor: AppColors.onSurfaceVariant,
+                            title: 'Notifications',
+                            subtitle: 'Alerts, deals & order updates',
+                            onTap: () => context.push('/notifications'),
+                          ),
+                          _buildTile(
+                            icon: Icons.translate,
+                            iconBg: AppColors.surfaceContainer,
+                            iconColor: AppColors.onSurfaceVariant,
+                            title: 'Language',
+                            subtitle: 'English (IN)',
+                            trailingBadge: Container(
+                              padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
+                              decoration: const BoxDecoration(
+                                color: AppColors.primaryContainer,
+                                borderRadius: AppRadius.pillBorder,
+                              ),
+                              child: Text(
+                                'English',
+                                style: AppTypography.labelSmall.copyWith(
+                                  color: AppColors.primary,
+                                  fontWeight: FontWeight.w600,
+                                ),
+                              ),
+                            ),
+                            onTap: () => context.push('/settings'),
+                          ),
+                          _buildTile(
+                            icon: Icons.shield_outlined,
+                            iconBg: AppColors.surfaceContainer,
+                            iconColor: AppColors.onSurfaceVariant,
+                            title: 'Privacy & security',
+                            subtitle: 'Biometrics, data sharing & account',
+                            onTap: () => context.push('/settings/privacy'),
+                          ),
+                        ],
+                      ),
+                      const SizedBox(height: AppSpacing.md),
+                      // Section 3: Support & App
+                      _buildSection(
+                        title: 'Support & App',
+                        children: [
+                          _buildTile(
+                            icon: Icons.support_agent_outlined,
+                            iconBg: AppColors.surfaceContainer,
+                            iconColor: AppColors.onSurfaceVariant,
+                            title: 'Help & support',
+                            subtitle: 'Support chat & ticket FAQs',
+                            onTap: () => context.push('/support'),
+                          ),
+                          _buildTile(
+                            icon: Icons.info_outline,
+                            iconBg: AppColors.surfaceContainer,
+                            iconColor: AppColors.onSurfaceVariant,
+                            title: 'About HeyLane',
+                            subtitle: 'Terms of service & licenses',
+                            trailingBadge: Text(
+                              'v2.4.1',
+                              style: AppTypography.labelSmall.copyWith(
+                                color: AppColors.onSurfaceVariant,
+                              ),
+                            ),
+                            onTap: () {},
+                          ),
+                          _buildTile(
+                            icon: Icons.logout,
+                            iconBg: AppColors.errorContainer,
+                            iconColor: AppColors.error,
+                            title: 'Log out',
+                            subtitle: 'Sign out of this account',
+                            isDanger: true,
+                            onTap: _confirmLogout,
+                          ),
+                        ],
+                      ),
+                      const SizedBox(height: AppSpacing.lg),
+                      // Pride badge
+                      Row(
+                        mainAxisAlignment: MainAxisAlignment.center,
+                        children: [
+                          const Icon(Icons.favorite, size: 16, color: AppColors.primary),
+                          const SizedBox(width: 6),
+                          Text(
+                            'Made for Local Neighborhoods • HeyLane',
+                            style: AppTypography.labelSmall.copyWith(
+                              color: AppColors.onSurfaceVariant,
+                            ),
+                          ),
+                        ],
+                      ),
+                      const SizedBox(height: AppSpacing.lg),
+                    ],
                   ),
-                  onTap: () => context.push('/settings'),
                 ),
-                _buildTile(
-                  icon: Icons.palette_outlined,
-                  iconBg: AppColors.surfaceContainer,
-                  iconColor: AppColors.onSurfaceVariant,
-                  title: 'Theme',
-                  subtitle: 'Match system appearance',
-                  trailingBadge: Text(
-                    'System',
-                    style: AppTypography.labelSmall.copyWith(
-                      color: AppColors.onSurfaceVariant,
-                    ),
-                  ),
-                  onTap: () => context.push('/settings'),
-                ),
-                _buildTile(
-                  icon: Icons.shield_outlined,
-                  iconBg: AppColors.surfaceContainer,
-                  iconColor: AppColors.onSurfaceVariant,
-                  title: 'Privacy & security',
-                  subtitle: 'Biometrics, data sharing & 2FA',
-                  onTap: () => context.push('/settings'),
-                ),
-              ],
-            ),
-            const SizedBox(height: AppSpacing.md),
-            // Section 3: Support & App
-            _buildSection(
-              title: 'Support & App',
-              children: [
-                _buildTile(
-                  icon: Icons.support_agent_outlined,
-                  iconBg: AppColors.surfaceContainer,
-                  iconColor: AppColors.onSurfaceVariant,
-                  title: 'Help & support',
-                  subtitle: '24x7 local support & FAQs',
-                  onTap: () => context.push('/support'),
-                ),
-                _buildTile(
-                  icon: Icons.info_outline,
-                  iconBg: AppColors.surfaceContainer,
-                  iconColor: AppColors.onSurfaceVariant,
-                  title: 'About BharatPerks',
-                  subtitle: 'Terms of use & licenses',
-                  trailingBadge: Text(
-                    'v2.4.1',
-                    style: AppTypography.labelSmall.copyWith(
-                      color: AppColors.onSurfaceVariant,
-                    ),
-                  ),
-                  onTap: () {},
-                ),
-                _buildTile(
-                  icon: Icons.logout,
-                  iconBg: AppColors.errorContainer,
-                  iconColor: AppColors.error,
-                  title: 'Log out',
-                  subtitle: 'Sign out of this device',
-                  isDanger: true,
-                  onTap: _confirmLogout,
-                ),
-              ],
-            ),
-            const SizedBox(height: AppSpacing.lg),
-            // Pride badge
-            Row(
-              mainAxisAlignment: MainAxisAlignment.center,
-              children: [
-                const Icon(Icons.favorite, size: 16, color: AppColors.primary),
-                const SizedBox(width: 6),
-                Text(
-                  'Made for Indian Neighborhoods • BharatPerks',
-                  style: AppTypography.labelSmall.copyWith(
-                    color: AppColors.onSurfaceVariant,
-                  ),
-                ),
-              ],
-            ),
-            const SizedBox(height: AppSpacing.lg),
-          ],
-        ),
+              );
+            },
+          );
+        },
       ),
     );
   }

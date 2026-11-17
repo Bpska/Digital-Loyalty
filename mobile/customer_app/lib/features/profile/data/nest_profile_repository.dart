@@ -2,7 +2,6 @@ import 'dart:typed_data';
 import 'package:dio/dio.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:scanloyal_customer/core/api/api_client.dart';
-import 'package:scanloyal_customer/features/profile/data/fake_profile_repository.dart';
 import 'package:scanloyal_customer/features/profile/domain/profile_models.dart';
 import 'package:scanloyal_customer/features/profile/domain/profile_repository.dart';
 
@@ -11,18 +10,8 @@ final class NestProfileRepository implements ProfileRepository {
   final ApiClient _api;
   @override
   Future<CustomerProfile> load({bool forceRefresh = false}) async {
-    try {
-      final res = await _api.dio.get<Map<String, dynamic>>('/customer/profile');
-      final profile = CustomerProfile.fromJson(res.data!);
-      try {
-        const storage = FlutterSecureStorage();
-        if (profile.name.isNotEmpty) await storage.write(key: 'user_name', value: profile.name);
-        if (profile.phone.isNotEmpty) await storage.write(key: 'user_phone', value: profile.phone);
-      } catch (_) {}
-      return profile;
-    } catch (_) {
-      return FakeProfileRepository().load();
-    }
+    final res = await _api.dio.get<Map<String, dynamic>>('/customer/profile');
+    return CustomerProfile.fromJson(res.data!);
   }
   @override
   Future<CustomerProfile> update({

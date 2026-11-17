@@ -56,4 +56,17 @@ final class FakeAuthRepository implements AuthRepository {
 
   @override
   Future<void> logoutEverywhere() async {}
+
+  @override
+  Future<String> forgotPassword(String email) async => 'fake-reset-token';
+
+  @override
+  Future<void> resetPassword({
+    required String resetToken,
+    required String otp,
+    required String newPassword,
+  }) async {}
+
+  @override
+  Future<AuthUser?> restoreUser() async => null;
 }
