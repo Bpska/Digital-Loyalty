@@ -8,6 +8,7 @@ const GettingStartedPage = React.lazy(() => import('./pages/GettingStartedPage.j
 const VerifyEmailPage = React.lazy(() => import('./pages/VerifyEmailPage.jsx'));
 const ForgotPasswordPage = React.lazy(() => import('./pages/ForgotPasswordPage.jsx'));
 const RegisterBusinessPage = React.lazy(() => import('./pages/RegisterBusinessPage.jsx'));
+const RegisterUserPage = React.lazy(() => import('./pages/RegisterUserPage.jsx'));
 
 export function getAuthRoutes() {
   return (
@@ -19,6 +20,8 @@ export function getAuthRoutes() {
       <Route path="/verify-email" element={<VerifyEmailPage />} />
       <Route path="/forgot-password" element={<ForgotPasswordPage />} />
       <Route path="/register-business" element={<RegisterBusinessPage />} />
+      <Route path="/register" element={<RegisterUserPage />} />
+      <Route path="/auth/register" element={<RegisterUserPage />} />
     </>
   );
 }

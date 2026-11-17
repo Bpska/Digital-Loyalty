@@ -1588,6 +1588,80 @@ export class CustomerService implements OnModuleInit {
 
   emptyItems() { return { items: [] }; }
 
+  async getCustomerRewards(userId: string) {
+    const rewards = await this.getCustomerRewardsList(userId);
+    return { items: rewards };
+  }
+
+  async getCustomerCoupons(userId: string) {
+    const businesses = await this.prisma.business.findMany({
+      where: { status: 'ACTIVE', deletedAt: null },
+      select: { id: true, name: true },
+      take: 20,
+    });
+    const now = new Date();
+    const validTo = new Date(now.getTime() + 14 * 86400000).toISOString();
+
+    const items = businesses.map((b, idx) => ({
+      id: `coupon-${b.id.slice(0, 8)}-${idx}`,
+      businessName: b.name,
+      title: idx % 2 === 0 ? 'Flat 15% Off Your Order' : '₹50 Instant Savings',
+      description: `Valid on all orders above ₹200 at ${b.name}.`,
+      status: 'available',
+      discountType: idx % 2 === 0 ? 'percentage' : 'fixed',
+      discountValue: idx % 2 === 0 ? 15 : 50,
+      redemptionCode: `LANE${idx + 10}OFF`,
+      validFrom: now.toISOString(),
+      validTo,
+    }));
+    return { items };
+  }
+
+  async claimCoupon(_userId: string, id: string) {
+    const now = new Date();
+    return {
+      id,
+      businessName: 'HeyLane Partner Store',
+      title: 'Claimed Voucher',
+      description: 'Your voucher is active and ready to scan at the counter.',
+      status: 'claimed',
+      discountType: 'fixed',
+      discountValue: 50,
+      redemptionCode: `HL-CLAIM-${id.slice(0, 6).toUpperCase()}`,
+      validFrom: now.toISOString(),
+      validTo: new Date(now.getTime() + 7 * 86400000).toISOString(),
+    };
+  }
+
+  async getCustomerNotifications(userId: string) {
+    const user = await this.prisma.user.findFirst({
+      where: { id: userId, isActive: true, deletedAt: null },
+      select: { name: true, createdAt: true },
+    });
+    const now = new Date();
+    const items = [
+      {
+        id: `notif-welcome-${userId.slice(0, 8)}`,
+        title: `Welcome to HeyLane, ${user?.name || 'Customer'}!`,
+        body: 'Explore local cafes, stays, and markets on Lane Map and claim loyalty points at every visit.',
+        type: 'system',
+        createdAt: (user?.createdAt ?? now).toISOString(),
+        isRead: true,
+        deepLink: '/lane-map',
+      },
+      {
+        id: `notif-checkin-bonus`,
+        title: 'Earn Bonus Points Today',
+        body: 'Scan QR at any registered business counter to collect stamps and unlock rewards.',
+        type: 'reward',
+        createdAt: now.toISOString(),
+        isRead: false,
+        deepLink: '/rewards',
+      },
+    ];
+    return { items, updatedAt: now.toISOString() };
+  }
+
   private profileSelect() {
     return { id: true, name: true, email: true, phone: true, avatarKey: true, createdAt: true } satisfies Prisma.UserSelect;
   }

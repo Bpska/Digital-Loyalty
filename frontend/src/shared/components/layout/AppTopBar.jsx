@@ -133,23 +133,22 @@ export default function AppTopBar({ onOpenMobile, onOpenCommand, onOpenNotificat
           <KeyHint combo="Ctrl K" />
         </button>
 
-        {/* Quick Access: Lane Map */}
+        {/* Promoted TopBar Discovery Actions: Lane Map & Lane Vibe */}
         <button
           onClick={() => navigate('/lane-map')}
-          className="hidden lg:inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl bg-slate-50 hover:bg-teal-50 border border-slate-200 hover:border-teal-300 text-slate-700 hover:text-teal-700 text-xs font-semibold transition-all"
+          className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-teal-50 hover:bg-teal-100 border border-teal-200 text-teal-800 text-xs font-bold transition-all shadow-xs"
           title="Open Lane Map (Registered Businesses & GMB Map)"
         >
           <MapPin className="w-3.5 h-3.5 text-teal-600" />
           <span>Lane Map</span>
         </button>
 
-        {/* Quick Access: Lane Vibe */}
         <button
           onClick={() => navigate('/lane-vibe')}
-          className="hidden lg:inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl bg-slate-50 hover:bg-indigo-50 border border-slate-200 hover:border-indigo-300 text-slate-700 hover:text-indigo-700 text-xs font-semibold transition-all"
+          className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-indigo-50 hover:bg-indigo-100 border border-indigo-200 text-indigo-800 text-xs font-bold transition-all shadow-xs"
           title="Open Lane Vibe (Guest Reviews & Vibe Pulse)"
         >
-          <Sparkles className="w-3.5 h-3.5 text-indigo-500" />
+          <Sparkles className="w-3.5 h-3.5 text-indigo-600" />
           <span>Lane Vibe™</span>
         </button>
 

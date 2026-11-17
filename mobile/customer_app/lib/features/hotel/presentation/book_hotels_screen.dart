@@ -729,17 +729,18 @@ class _BookHotelsScreenState extends ConsumerState<BookHotelsScreen> {
   /// 2. "Flagship Hotels" Section matching the screenshot & dynamically loaded from API
   Widget _buildFlagshipHotelsSection(AsyncValue<List<HotelFlagship>> flagshipsAsync) {
     final flagships = flagshipsAsync.value ?? const [];
-    final items = flagships.isNotEmpty
-        ? flagships.map((f) => {
-            'id': f.id,
-            'name': f.name,
-            'brand': f.brand,
-            'logo': f.logo,
-            'subtitle': f.subtitle,
-            'bannerColor': _parseColor(f.bannerColor, const Color(0xFFC62828)),
-            'image': f.image,
-          }).toList()
-        : _flagships;
+    if (flagships.isEmpty && !flagshipsAsync.isLoading) {
+      return const SizedBox.shrink();
+    }
+    final items = flagships.map((f) => {
+      'id': f.id,
+      'name': f.name,
+      'brand': f.brand,
+      'logo': f.logo,
+      'subtitle': f.subtitle,
+      'bannerColor': _parseColor(f.bannerColor, const Color(0xFFC62828)),
+      'image': f.image,
+    }).toList();
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,

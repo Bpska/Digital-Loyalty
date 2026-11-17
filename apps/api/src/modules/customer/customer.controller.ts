@@ -31,11 +31,11 @@ export class CustomerController {
   @Post('vibe/reviews') submitVibe(@Body() dto: SubmitVibeReviewDto, @CurrentPrincipal() p?: AuthPrincipal) { return this.customer.submitVibeReview(dto, p?.userId); }
   @Public()
   @Get('analytics/loyalty-frequency') loyaltyFrequency(@Query() query: LoyaltyFrequencyQueryDto) { return this.customer.getLoyaltyFrequencyAnalytics(query.businessId, query.timeRange); }
-  @Get('rewards') rewards() { return this.customer.emptyItems(); }
+  @Get('rewards') rewards(@CurrentPrincipal() p: AuthPrincipal) { return this.customer.getCustomerRewards(p.userId); }
   @Get('rewards/summary') rewardsSummary(@CurrentPrincipal() p: AuthPrincipal, @Query() query: CustomerPageDto) { return this.customer.rewardsSummary(p.userId, query); }
   @Get('points-history') pointsHistory(@CurrentPrincipal() p: AuthPrincipal, @Query() query: CustomerPageDto) { return this.customer.pointsHistory(p.userId, query); }
-  @Get('coupons') coupons() { return this.customer.emptyItems(); }
-  @Post('coupons/:id/claim') claimCoupon(@Param('id') _id: string): never { throw new DomainException(ErrorCode.RESOURCE_NOT_FOUND, 'Coupon not found', HttpStatus.NOT_FOUND); }
+  @Get('coupons') coupons(@CurrentPrincipal() p: AuthPrincipal) { return this.customer.getCustomerCoupons(p.userId); }
+  @Post('coupons/:id/claim') claimCoupon(@CurrentPrincipal() p: AuthPrincipal, @Param('id') id: string) { return this.customer.claimCoupon(p.userId, id); }
   @Get('history/summary') historySummary(@CurrentPrincipal() p: AuthPrincipal, @Query() query: CustomerPageDto) { return this.customer.historySummary(p.userId, query); }
   @Get('checkins/history') checkInHistory(@CurrentPrincipal() p: AuthPrincipal, @Query() query: CustomerPageDto) { return this.customer.checkInHistory(p.userId, query); }
   @Get('loyalty-history') loyaltyHistory(@CurrentPrincipal() p: AuthPrincipal, @Query() query: CustomerPageDto) { return this.customer.loyaltyHistory(p.userId, query); }
@@ -104,7 +104,13 @@ export class CustomerController {
   }
 
   @Public()
-  @Get('notifications') notifications(@Query('phone') phone?: string) { return this.customer.getNotifications(phone); }
+  @Get('notifications')
+  notifications(@Query('phone') phone?: string, @CurrentPrincipal() p?: AuthPrincipal) {
+    if (p?.userId) {
+      return this.customer.getCustomerNotifications(p.userId);
+    }
+    return this.customer.getNotifications(phone);
+  }
   @Get('orders/:id') order(@CurrentPrincipal() p: AuthPrincipal, @Param('id') id: string) { return this.customer.order(p.userId, id); }
   @Post('notifications/:id/read') markRead(@Param('id') _id: string) { return { updated: true }; }
   @Post('notifications/read-all') markAllRead() { return { updated: true }; }

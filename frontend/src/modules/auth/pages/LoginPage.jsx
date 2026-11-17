@@ -1172,23 +1172,35 @@ export default function LoginPage() {
           )}
 
           {/* New to KLYRO Onboarding Link */}
-          <div className="mt-6 pt-5 border-t border-slate-100 flex items-center justify-between text-xs">
-            <span className="text-slate-500">Need a new business account?</span>
-            <div className="flex items-center gap-3">
+          <div className="mt-6 pt-5 border-t border-slate-100 space-y-3 text-xs">
+            <div className="flex items-center justify-between">
+              <span className="text-slate-500">Looking for Customer App / Stays & Dining?</span>
               <Link
-                to="/register-business"
-                className="text-teal-700 font-bold hover:underline flex items-center gap-1"
+                to="/register"
+                className="text-emerald-700 font-bold hover:underline flex items-center gap-1"
               >
-                <span>Register Store</span>
+                <span>Sign Up as Customer</span>
                 <ArrowRight className="w-3.5 h-3.5" />
               </Link>
-              <span className="text-slate-300">|</span>
-              <Link
-                to="/onboarding/create-business"
-                className="text-slate-600 font-medium hover:underline"
-              >
-                Onboarding Wizard
-              </Link>
+            </div>
+            <div className="flex items-center justify-between border-t border-slate-50 pt-2">
+              <span className="text-slate-500">Need a new business account?</span>
+              <div className="flex items-center gap-3">
+                <Link
+                  to="/register-business"
+                  className="text-teal-700 font-bold hover:underline flex items-center gap-1"
+                >
+                  <span>Register Store</span>
+                  <ArrowRight className="w-3.5 h-3.5" />
+                </Link>
+                <span className="text-slate-300">|</span>
+                <Link
+                  to="/onboarding/create-business"
+                  className="text-slate-600 font-medium hover:underline"
+                >
+                  Onboarding Wizard
+                </Link>
+              </div>
             </div>
           </div>
         </div>

@@ -37,8 +37,22 @@ export default function DiningDirectoryPage({ view = false }) {
   const [pin, setPin] = useState({ latitude: '', longitude: '' });
   const [saving, setSaving] = useState(false);
   const load = async () => {
-    const response = await apiClient.get('/customer/dining/businesses');
-    setRows(response.data?.items ?? response.items ?? []);
+    const response = await apiClient.get('/customer/nearby-branches');
+    const items = (response.data?.items ?? response.items ?? []).map(b => ({
+      id: b.id,
+      branchId: b.branchId || b.id,
+      businessId: b.businessId || b.id,
+      name: b.businessName || b.name,
+      branchName: b.branchName || b.name,
+      businessType: (b.businessType || 'RETAIL').toUpperCase(),
+      address: b.address || '',
+      city: b.city || '',
+      lane: b.lane || b.city || '',
+      latitude: typeof b.latitude === 'number' ? b.latitude : null,
+      longitude: typeof b.longitude === 'number' ? b.longitude : null,
+      phone: b.phone || '',
+    }));
+    setRows(items);
   };
   useEffect(() => { load().catch(e => setError(e.message || 'Could not load businesses')).finally(() => setLoading(false)); }, []);
   useEffect(() => {
@@ -58,7 +72,7 @@ export default function DiningDirectoryPage({ view = false }) {
   return <main className="min-h-screen bg-slate-50 p-6 text-slate-900">
     <h1 className="text-2xl font-bold">{view ? 'Lane View' : 'Lane Map'}</h1><p>Published cafés and restaurants, using their saved branch locations and locality.</p>
     <nav className="my-4 flex gap-4"><Link to="/lane-map">Lane Map</Link><Link to="/lane-view">Lane View</Link></nav>
-    <div className="my-4 flex gap-3"><input aria-label="Search businesses" placeholder="Search business or locality" value={search} onChange={e => setSearch(e.target.value)} /><select aria-label="Business category" value={category} onChange={e => setCategory(e.target.value)}><option value="ALL">All</option><option value="CAFE">Cafés</option><option value="RESTAURANT">Restaurants</option></select><button onClick={() => load().catch(e => setError(e.message))}>Refresh</button></div>
+    <div className="my-4 flex gap-3"><input aria-label="Search businesses" placeholder="Search business or locality" value={search} onChange={e => setSearch(e.target.value)} /><select aria-label="Business category" value={category} onChange={e => setCategory(e.target.value)}><option value="ALL">All Businesses</option><option value="CAFE">Cafés</option><option value="RESTAURANT">Restaurants</option><option value="HOTEL">Hotels</option><option value="CLINIC">Clinics</option><option value="RETAIL">Retail / Kirana</option></select><button onClick={() => load().catch(e => setError(e.message))}>Refresh</button></div>
     {error && <p role="alert" className="rounded bg-red-100 p-3">{error}</p>}{loading && <p>Loading businesses…</p>}
     {!view && located.length > 0 && <MapContainer key={located[0].id} center={[located[0].latitude, located[0].longitude]} zoom={13} style={{ height: 400 }}>
       <TileLayer attribution="© OpenStreetMap contributors" url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png" />
