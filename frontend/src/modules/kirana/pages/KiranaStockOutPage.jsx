@@ -407,22 +407,22 @@ export default function KiranaStockOutPage() {
       )}
 
       {/* ── TOP HEADER & SUBSECTIONS NAVIGATION STRIP ── */}
-      <div className="rounded-3xl bg-linear-to-r from-rose-700 via-amber-800 to-indigo-950 p-6 sm:p-8 text-white shadow-xl relative overflow-hidden">
+      <div className="rounded-2xl bg-gradient-to-r from-[#0B3328] via-[#004D39] to-[#007F5F] p-6 sm:p-8 text-white shadow-xl relative overflow-hidden">
         <div className="absolute top-0 right-0 -mt-6 -mr-6 w-52 h-52 bg-white/10 rounded-full blur-2xl pointer-events-none" />
         <div className="relative z-10 flex flex-col lg:flex-row lg:items-center justify-between gap-6">
           <div className="space-y-2">
             <div className="flex flex-wrap items-center gap-2">
-              <span className="rounded-lg bg-rose-400 text-slate-950 px-2.5 py-0.5 text-xs font-black uppercase tracking-wider">
+              <span className="rounded px-2.5 py-0.5 text-xs font-semibold uppercase tracking-wider bg-white/15 text-white border border-white/20">
                 Kirana Products & Stock
               </span>
-              <span className="text-amber-200 text-xs font-semibold">Subsection 5: Stock Out Management</span>
-              <span className="text-rose-200/80 text-xs">• Centralized Inventory Deductions</span>
+              <span className="text-emerald-100/90 text-xs font-medium">Subsection 5: Stock Out Management</span>
+              <span className="text-emerald-200/80 text-xs">• Centralized Inventory Deductions</span>
             </div>
-            <h1 className="text-2xl sm:text-3xl font-black tracking-tight flex items-center gap-3">
-              <PackageMinus className="h-8 w-8 text-rose-300 shrink-0" />
+            <h1 className="text-2xl sm:text-3xl font-bold tracking-tight flex items-center gap-3">
+              <PackageMinus className="h-7 w-7 text-emerald-200 shrink-0" />
               <span>Stock Out & Inventory Write-Offs</span>
             </h1>
-            <p className="text-rose-100/90 text-xs sm:text-sm max-w-3xl font-medium leading-relaxed">
+            <p className="text-emerald-100/90 text-xs sm:text-sm max-w-3xl font-normal leading-relaxed">
               Record damaged items, expired batches, missing stock audits, store internal consumption, and distributor returns.
               Automatically updates available inventory, recalculates low stock alerts, and logs complete audit trail.
             </p>
@@ -435,9 +435,9 @@ export default function KiranaStockOutPage() {
                 setIsAddModalOpen(true);
                 setConfirmationData(null);
               }}
-              className="inline-flex items-center gap-2 rounded-xl bg-amber-400 hover:bg-amber-300 px-5 py-2.5 text-xs font-black text-slate-950 transition-all shadow-md hover:scale-105 active:scale-95"
+              className="inline-flex items-center gap-2 rounded-lg bg-[#007F5F] hover:bg-[#00664C] px-4 py-2 text-xs font-medium text-white transition-all shadow-sm border border-emerald-400/40"
             >
-              <Plus className="h-4 w-4 stroke-[3]" />
+              <Plus className="h-4 w-4 stroke-[2.5]" />
               <span>+ Record Stock Out</span>
             </button>
           </div>
@@ -445,26 +445,26 @@ export default function KiranaStockOutPage() {
 
         {/* ── Subsections Navigation Strip ── */}
         <div className="mt-6 pt-4 border-t border-white/15 flex flex-wrap items-center gap-2 text-xs">
-          <span className="text-amber-200 font-bold mr-1">Subsections:</span>
+          <span className="text-emerald-200 font-semibold mr-1">Subsections:</span>
           <Link
             to="/kirana/categories"
-            className="px-3 py-1.5 rounded-lg bg-white/10 hover:bg-white/20 text-white font-semibold transition-colors flex items-center gap-1.5"
+            className="px-3 py-1.5 rounded-lg bg-white/10 hover:bg-white/20 text-white font-medium transition-colors flex items-center gap-1.5"
           >
-            <Layers className="w-3.5 h-3.5 text-amber-300" />
+            <Layers className="w-3.5 h-3.5 text-emerald-200" />
             1. Add Category
           </Link>
           <Link
             to="/kirana/items/new"
-            className="px-3 py-1.5 rounded-lg bg-white/10 hover:bg-white/20 text-white font-semibold transition-colors flex items-center gap-1.5"
+            className="px-3 py-1.5 rounded-lg bg-white/10 hover:bg-white/20 text-white font-medium transition-colors flex items-center gap-1.5"
           >
-            <PackagePlus className="w-3.5 h-3.5 text-emerald-300" />
+            <PackagePlus className="w-3.5 h-3.5 text-emerald-200" />
             2. Add Product
           </Link>
           <Link
             to="/kirana/products"
-            className="px-3 py-1.5 rounded-lg bg-white/10 hover:bg-white/20 text-white font-semibold transition-colors flex items-center gap-1.5"
+            className="px-3 py-1.5 rounded-lg bg-white/10 hover:bg-white/20 text-white font-medium transition-colors flex items-center gap-1.5"
           >
-            <Boxes className="w-3.5 h-3.5 text-indigo-300" />
+            <Boxes className="w-3.5 h-3.5 text-emerald-200" />
             3. All Products
           </Link>
           <Link

@@ -52,13 +52,13 @@ const unwrapList = (res) => (Array.isArray(res) ? res : (res?.data || []));
  */
 export async function getStoreSnapshot() {
   const [salesRes, itemsRes, balancesRes, suppliersRes, posRes, grnRes, walletsRes] = await Promise.all([
-    apiClient.get('/business/sales'),
-    apiClient.get('/business/catalogue/items'),
-    apiClient.get('/business/catalogue/stock/balances'),
-    apiClient.get('/business/inventory/suppliers'),
-    apiClient.get('/business/inventory/purchase-orders'),
-    apiClient.get('/business/inventory/goods-receipts'),
-    apiClient.get('/business/phase7/loyalty/wallets'),
+    safeApiCall(() => apiClient.get('/business/sales'), []),
+    safeApiCall(() => apiClient.get('/business/catalogue/items'), []),
+    safeApiCall(() => apiClient.get('/business/catalogue/stock/balances'), []),
+    safeApiCall(() => apiClient.get('/business/inventory/suppliers'), []),
+    safeApiCall(() => apiClient.get('/business/inventory/purchase-orders'), []),
+    safeApiCall(() => apiClient.get('/business/inventory/goods-receipts'), []),
+    safeApiCall(() => apiClient.get('/business/phase7/loyalty/wallets'), []),
   ]);
   const suppliers = unwrapList(suppliersRes);
   const purchaseOrders = unwrapList(posRes);

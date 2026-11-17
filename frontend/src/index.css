@@ -4,75 +4,23 @@
 @tailwind components;
 @tailwind utilities;
 
-
-/* ── Shadcn CSS Variables (Light + Dark support) ────────────────────── */
-@layer base {
-  :root {
-    --background: 0 0% 100%; /* #FFFFFF */
-    --foreground: 220 71% 10%; /* #07122A */
-
-    --card: 0 0% 100%; /* #FFFFFF */
-    --card-foreground: 220 71% 10%;
-
-    --popover: 0 0% 100%;
-    --popover-foreground: 220 71% 10%;
-
-    /* Brand: Accent Orange #FF6A00 */
-    --primary: 25 100% 50%;
-    --primary-foreground: 0 0% 100%;
-
-    /* Deep Navy #07122A */
-    --secondary: 220 71% 10%;
-    --secondary-foreground: 0 0% 100%;
-
-    --muted: 210 40% 98%; /* #F8FAFC */
-    --muted-foreground: 215 16% 47%; /* Slate Gray */
-
-    --accent: 25 100% 95%; /* #FFF2E8 */
-    --accent-foreground: 220 71% 10%;
-
-    --destructive: 8 100% 43%; /* #D91E00 */
-    --destructive-foreground: 0 0% 100%;
-
-    --border: 212 27% 93%; /* #E8EDF3 */
-    --input: 212 27% 93%;
-    --ring: 25 100% 50%;
-
-    --radius: 0.5rem;
-
-  /* Hex definitions */
-  --navy: #07122A;
-  --white: #FFFFFF;
-  --orange-100: #FFF2E8;
-  --orange-200: #FFD8B8;
-  --orange: #FF8A00;
-  --orange-dark: #FF5E00;
-  --orange-red: #FF3D00;
-  --red: #E31B00;
-  --red-dark: #D91E00;
-  --gray-bg: #F8FAFC;
-  --gray-border: #E8EDF3;
-  }
-}
-
-.bg-dots {
-  background-image: radial-gradient(rgba(255, 255, 255, 0.05) 1.5px, transparent 1.5px) !important;
-}
-
 /* ── Global base styles ──────────────────────────────────────── */
 @layer base {
   * {
-    border-color: var(--border);
+    border-color: hsl(var(--border));
   }
   body {
-    @apply bg-background text-foreground font-sans antialiased;
+    background-color: hsl(var(--canvas));
+    color: hsl(var(--text-primary));
+    font-family: inherit;
+    -webkit-font-smoothing: antialiased;
     font-feature-settings: 'rlig' 1, 'calt' 1;
   }
 
   /* Smooth scrolling */
   html {
     scroll-behavior: smooth;
-    background-color: #FFFFFF;
+    background-color: hsl(var(--canvas));
   }
 
   /* Better touch targets on mobile */
@@ -87,14 +35,14 @@
     height: 6px;
   }
   ::-webkit-scrollbar-track {
-    background-color: #F8FAFC;
+    background-color: hsl(var(--canvas));
   }
   ::-webkit-scrollbar-thumb {
     background-color: rgba(0, 0, 0, 0.15);
     border-radius: 9999px;
   }
   ::-webkit-scrollbar-thumb:hover {
-    background-color: #F97316;
+    background-color: hsl(var(--primary));
   }
 }
 

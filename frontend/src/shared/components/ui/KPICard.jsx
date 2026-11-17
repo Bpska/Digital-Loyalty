@@ -41,9 +41,9 @@ export function KPICard({
           {change !== undefined && (
             <span
               className={cn(
-                "inline-flex items-center gap-0.5 font-semibold font-mono text-[11px] px-1.5 py-0.5 rounded",
-                isUp && "bg-emerald-50 text-emerald-700 dark:bg-emerald-950/40 dark:text-emerald-300",
-                isDown && "bg-rose-50 text-rose-700 dark:bg-rose-950/40 dark:text-rose-300",
+                "inline-flex items-center gap-0.5 font-semibold font-mono text-[11px] px-1.5 py-0.5 rounded-full",
+                isUp && "bg-primary-container text-on-primary-container",
+                isDown && "bg-red-50 text-danger dark:bg-danger/10 dark:text-danger",
                 trend === "neutral" && "bg-muted text-muted-foreground"
               )}
             >

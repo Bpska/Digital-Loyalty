@@ -224,13 +224,13 @@ export default function SalonCustomerBookingPage() {
         </div>
 
         {/* ── Selected Salon Details Hero Banner ── */}
-        <div className="bg-gradient-to-r from-slate-900 via-rose-950 to-slate-900 text-white rounded-3xl p-6 sm:p-8 shadow-xl border border-rose-900/40 relative overflow-hidden">
-          <div className="absolute -top-16 -right-16 w-56 h-56 bg-rose-500/20 rounded-full blur-3xl pointer-events-none" />
+        <div className="bg-gradient-to-r from-[#0B3328] via-[#004D39] to-[#007F5F] text-white rounded-3xl p-6 sm:p-8 shadow-xl border border-emerald-900/40 relative overflow-hidden">
+          <div className="absolute -top-16 -right-16 w-56 h-56 bg-emerald-400/20 rounded-full blur-3xl pointer-events-none" />
           <div className="relative z-10 flex flex-col md:flex-row md:items-center justify-between gap-6">
             <div className="space-y-2.5">
               <div className="flex flex-wrap items-center gap-2">
-                <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-rose-500/30 border border-rose-400/40 text-rose-200 text-xs font-bold backdrop-blur-sm">
-                  <Scissors className="w-3.5 h-3.5 text-rose-300" />
+                <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-white/15 border border-white/20 text-white text-xs font-bold backdrop-blur-sm">
+                  <Scissors className="w-3.5 h-3.5 text-emerald-200" />
                   <span>Salon & Spa Appointment</span>
                 </span>
                 <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-amber-400/20 border border-amber-400/40 text-amber-300 text-xs font-black">
@@ -243,11 +243,11 @@ export default function SalonCustomerBookingPage() {
                 {activeSalon.name}
               </h1>
 
-              <p className="text-xs sm:text-sm text-rose-100/90 max-w-xl leading-relaxed">
+              <p className="text-xs sm:text-sm text-emerald-100/90 max-w-xl leading-relaxed">
                 {activeSalon.tagline}
               </p>
 
-              <div className="flex flex-wrap items-center gap-4 text-xs text-rose-200/80 pt-1">
+              <div className="flex flex-wrap items-center gap-4 text-xs text-emerald-200/80 pt-1">
                 <span className="flex items-center gap-1.5">
                   <MapPin className="w-3.5 h-3.5 text-rose-400 shrink-0" />
                   <span>{activeSalon.address}</span>

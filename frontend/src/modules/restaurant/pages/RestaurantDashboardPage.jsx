@@ -256,13 +256,13 @@ export default function RestaurantDashboardPage() {
         </p>
       )}
       {/* ── Top Executive Banner ── */}
-      <div className="bg-gradient-to-r from-slate-900 via-rose-950 to-slate-900 rounded-2xl p-6 text-white shadow-xl relative overflow-hidden border border-rose-900/40">
-        <div className="absolute right-0 top-0 bottom-0 w-96 opacity-10 pointer-events-none bg-[radial-gradient(circle_at_center,_var(--tw-gradient-stops))] from-rose-400 via-transparent to-transparent" />
+      <div className="bg-gradient-to-r from-[#0B3328] via-[#004D39] to-[#007F5F] rounded-2xl p-6 text-white shadow-xl relative overflow-hidden border border-emerald-900/40">
+        <div className="absolute right-0 top-0 bottom-0 w-96 opacity-10 pointer-events-none bg-[radial-gradient(circle_at_center,_var(--tw-gradient-stops))] from-white via-transparent to-transparent" />
 
         <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-6 relative z-10">
           <div>
             <div className="flex items-center gap-2 mb-2">
-              <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-semibold bg-rose-500/20 text-rose-300 border border-rose-500/30">
+              <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-semibold bg-white/15 text-white border border-white/20">
                 <UtensilsCrossed className="w-3.5 h-3.5" />
                 RESTAURANT OWNER PANEL
               </span>
@@ -270,11 +270,11 @@ export default function RestaurantDashboardPage() {
 
             <h1 className="text-2xl md:text-3xl font-bold tracking-tight text-white flex items-center gap-3">
               {businessName || 'Restaurant'}
-              <span className="text-sm font-normal px-2.5 py-0.5 rounded-md bg-white/10 text-slate-300 border border-white/10">
+              <span className="text-sm font-normal px-2.5 py-0.5 rounded-md bg-white/10 text-emerald-100 border border-white/10">
                 {branchName}
               </span>
             </h1>
-            <p className="text-slate-300 text-sm mt-1 max-w-2xl">
+            <p className="text-emerald-100/90 text-sm mt-1 max-w-2xl">
               Unified command center combining Café speed-POS & KDS order taking with Hotel-style table floor management, VIP diner CRM, and folio billing.
             </p>
           </div>
@@ -283,7 +283,7 @@ export default function RestaurantDashboardPage() {
           <div className="flex flex-wrap items-center gap-2.5">
             <Link
               to="/restaurant/tables"
-              className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-rose-600 hover:bg-rose-500 text-white font-medium text-sm shadow-md shadow-rose-600/30 transition-all hover:scale-105 active:scale-95"
+              className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-primary hover:bg-primary-hover text-white font-medium text-sm shadow-md shadow-emerald-900/30 transition-all hover:scale-105 active:scale-95"
             >
               <UtensilsCrossed className="w-4 h-4" />
               <span>+ Take Order / Tables</span>
@@ -476,46 +476,46 @@ export default function RestaurantDashboardPage() {
 
             const colorClasses = {
               rose: {
-                badge: 'bg-rose-50 text-rose-700 border-rose-200',
-                iconBg: 'bg-rose-100 text-rose-700',
-                border: 'hover:border-rose-300',
-                btn: 'bg-rose-600 hover:bg-rose-700 text-white'
+                badge: 'bg-danger/10 text-danger border-danger/20',
+                iconBg: 'bg-danger/10 text-danger',
+                border: 'hover:border-danger/40',
+                btn: 'bg-danger hover:bg-danger/90 text-white'
               },
               emerald: {
-                badge: 'bg-emerald-50 text-emerald-700 border-emerald-200',
-                iconBg: 'bg-emerald-100 text-emerald-700',
-                border: 'hover:border-emerald-300',
-                btn: 'bg-emerald-600 hover:bg-emerald-700 text-white'
+                badge: 'bg-primary-container text-on-primary-container border-primary/20',
+                iconBg: 'bg-primary-container text-primary',
+                border: 'hover:border-primary/40',
+                btn: 'bg-primary hover:bg-primary-hover text-white'
               },
               amber: {
-                badge: 'bg-amber-50 text-amber-700 border-amber-200',
-                iconBg: 'bg-amber-100 text-amber-700',
+                badge: 'bg-amber-50 text-amber-800 border-amber-200',
+                iconBg: 'bg-amber-100 text-amber-800',
                 border: 'hover:border-amber-300',
-                btn: 'bg-amber-600 hover:bg-amber-700 text-white'
+                btn: 'bg-primary hover:bg-primary-hover text-white'
               },
               orange: {
-                badge: 'bg-orange-50 text-orange-700 border-orange-200',
-                iconBg: 'bg-orange-100 text-orange-700',
-                border: 'hover:border-orange-300',
-                btn: 'bg-orange-600 hover:bg-orange-700 text-white'
+                badge: 'bg-amber-50 text-amber-800 border-amber-200',
+                iconBg: 'bg-amber-100 text-amber-800',
+                border: 'hover:border-amber-300',
+                btn: 'bg-primary hover:bg-primary-hover text-white'
               },
               purple: {
-                badge: 'bg-purple-50 text-purple-700 border-purple-200',
-                iconBg: 'bg-purple-100 text-purple-700',
-                border: 'hover:border-purple-300',
-                btn: 'bg-purple-600 hover:bg-purple-700 text-white'
+                badge: 'bg-primary-container text-on-primary-container border-primary/20',
+                iconBg: 'bg-primary-container text-primary',
+                border: 'hover:border-primary/40',
+                btn: 'bg-primary hover:bg-primary-hover text-white'
               },
               slate: {
-                badge: 'bg-slate-100 text-slate-700 border-slate-200',
-                iconBg: 'bg-slate-100 text-slate-700',
-                border: 'hover:border-slate-300',
-                btn: 'bg-slate-800 hover:bg-slate-900 text-white'
+                badge: 'bg-canvas text-text-secondary border-border',
+                iconBg: 'bg-canvas text-text-secondary',
+                border: 'hover:border-border',
+                btn: 'bg-primary hover:bg-primary-hover text-white'
               }
             }[sec.color] || {
-              badge: 'bg-rose-50 text-rose-700 border-rose-200',
-              iconBg: 'bg-rose-100 text-rose-700',
-              border: 'hover:border-rose-300',
-              btn: 'bg-rose-600 hover:bg-rose-700 text-white'
+              badge: 'bg-primary-container text-on-primary-container border-primary/20',
+              iconBg: 'bg-primary-container text-primary',
+              border: 'hover:border-primary/40',
+              btn: 'bg-primary hover:bg-primary-hover text-white'
             };
 
             return (

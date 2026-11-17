@@ -14,58 +14,7 @@ import {
   Loader2
 } from 'lucide-react';
 
-const FALLBACK_NOTIFICATIONS = [
-  {
-    id: 'notif_1',
-    category: 'orders',
-    title: 'New Dine-In Order #K-208',
-    message: 'Table T-4 added 3 items: Paneer Tikka (x1), Butter Naan (x2), Masala Chai (x2). Sent to KDS.',
-    time: '2m ago',
-    unread: true,
-    link: '/restaurant/live-orders',
-    type: 'teal'
-  },
-  {
-    id: 'notif_2',
-    category: 'alerts',
-    title: 'Low Stock Reorder Alert',
-    message: 'Paracetamol 500mg (Batch EXP-2026) reached reorder threshold (14 strips remaining).',
-    time: '12m ago',
-    unread: true,
-    link: '/inventory/expiry',
-    type: 'amber'
-  },
-  {
-    id: 'notif_3',
-    category: 'hotel',
-    title: 'Hotel Check-out Due',
-    message: 'Room 302 (Ramesh Kothari) check-out scheduled for 11:00 AM. Unsettled folio ₹4,250.',
-    time: '24m ago',
-    unread: true,
-    link: '/hotel/front-desk/today',
-    type: 'blue'
-  },
-  {
-    id: 'notif_4',
-    category: 'loyalty',
-    title: 'Loyalty Reward Redeemed',
-    message: 'Rahul Patnaik redeemed "Free Cappuccino" voucher at Counter 1 (OTP verified).',
-    time: '1h ago',
-    unread: false,
-    link: '/loyalty/rewards',
-    type: 'purple'
-  },
-  {
-    id: 'notif_5',
-    category: 'alerts',
-    title: 'Thermal Printer Offline',
-    message: 'Receipt Printer "Kitchen 80mm KOT" disconnected from IP 192.168.1.104.',
-    time: '2h ago',
-    unread: false,
-    link: '/settings/printers',
-    type: 'red'
-  }
-];
+const FALLBACK_NOTIFICATIONS = [];
 
 export default function NotificationsPanel({ isOpen, onClose }) {
   const [notifications, setNotifications] = useState([]);

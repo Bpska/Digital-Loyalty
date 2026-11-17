@@ -12,14 +12,25 @@ import {
   Building2,
   SlidersHorizontal,
   Pin,
-  PinOff
+  PinOff,
+  Search,
+  Bell,
+  Plus,
+  WifiOff,
+  Check,
+  User,
+  MapPin,
+  Sparkles
 } from 'lucide-react';
+import { KeyHint } from '@/components/ui/KeyHint';
 
 export default function AppSidebar({
   mobileOpen,
   onCloseMobile,
   isPinned = false,
-  onTogglePin
+  onTogglePin,
+  onOpenCommand,
+  onOpenNotifications
 }) {
   const { pathname, search } = useLocation();
   const navigate = useNavigate();
@@ -32,8 +43,15 @@ export default function AppSidebar({
     getActiveBranch,
     checkAccess,
     hasPermission,
-    badges
+    badges,
+    branches,
+    activeBranchId,
+    setActiveBranch,
+    isOnline
   } = useMockSessionStore();
+
+  const [branchDropdownOpen, setBranchDropdownOpen] = useState(false);
+  const [profileDropdownOpen, setProfileDropdownOpen] = useState(false);
 
   const [isHovered, setIsHovered] = useState(false);
   const isExpanded = mobileOpen || isPinned || isHovered;
@@ -217,19 +235,19 @@ export default function AppSidebar({
     <aside
       onMouseEnter={() => setIsHovered(true)}
       onMouseLeave={() => setIsHovered(false)}
-      className={`fixed inset-y-0 left-0 bg-slate-900 text-slate-200 flex flex-col border-r border-slate-800 font-sans transition-[width,transform] duration-250 ease-in-out ${
+      className={`fixed inset-y-0 left-0 bg-surface text-text-primary flex flex-col border-r border-border font-sans transition-[width,transform] duration-250 ease-in-out ${
         mobileOpen
           ? 'translate-x-0 w-[256px] z-50 shadow-2xl'
           : '-translate-x-full md:translate-x-0'
       } ${
         isExpanded
-          ? 'md:w-[256px] z-50 md:shadow-2xl md:shadow-black/70'
+          ? 'md:w-[256px] z-50 md:shadow-xl md:shadow-black/10'
           : 'md:w-[68px] z-40'
       }`}
     >
       {/* Brand Header */}
       <div
-        className={`h-14 border-b border-slate-800 shrink-0 bg-slate-950/40 flex items-center transition-all duration-200 ${
+        className={`h-14 border-b border-border shrink-0 bg-surface flex items-center transition-all duration-200 ${
           isExpanded ? 'px-3 justify-between' : 'px-0 justify-center'
         }`}
       >
@@ -247,7 +265,7 @@ export default function AppSidebar({
           }}
           title={activeStaffPanel ? `${activeStaffPanel.panelName} (${activeStaffPanel.staffName})` : "HeyLane Business Dashboard"}
         >
-          <div className="h-9 w-9 rounded-xl bg-slate-950 border border-slate-700/80 p-1 flex items-center justify-center shrink-0 transition-transform duration-200 group-hover:scale-105 shadow-md shadow-emerald-950/40">
+          <div className="h-9 w-9 rounded-xl bg-surface border border-border p-1 flex items-center justify-center shrink-0 transition-transform duration-200 group-hover:scale-105 shadow-xs">
             <img
               src="/brand/01-SVG/HeyLane-Symbol.svg"
               alt="HeyLane"
@@ -257,11 +275,11 @@ export default function AppSidebar({
           {isExpanded && (
             <div className="truncate animate-in fade-in duration-200 flex flex-col justify-center">
               <img
-                src="/brand/01-SVG/HeyLane-Business-Reverse.svg"
+                src="/brand/01-SVG/HeyLane-Business.svg"
                 alt="HeyLane Business"
                 className="h-6 w-auto object-contain object-left"
               />
-              <p className="text-[10px] text-slate-400 truncate mt-0.5 font-medium">
+              <p className="text-[10px] text-text-secondary truncate mt-0.5 font-medium">
                 {activeBranch?.name || 'No branch configured'}
               </p>
             </div>
@@ -279,8 +297,8 @@ export default function AppSidebar({
             }
             className={`p-1.5 rounded-lg transition-colors duration-150 animate-in fade-in duration-200 ${
               isPinned
-                ? 'text-teal-300 bg-teal-500/20 hover:bg-teal-500/30'
-                : 'text-slate-400 hover:text-slate-200 hover:bg-slate-800'
+                ? 'text-primary bg-primary-container hover:bg-primary-container/80'
+                : 'text-text-secondary hover:text-text-primary hover:bg-canvas'
             }`}
           >
             {isPinned ? (
@@ -292,82 +310,68 @@ export default function AppSidebar({
         )}
       </div>
 
-      {/* Role Pill Banner / Active Staff Panel Banner */}
-      <div
-        className={`py-2 bg-slate-850 border-b border-slate-800/80 flex items-center transition-all duration-200 ${
-          isExpanded ? 'px-3 justify-between text-xs' : 'px-0 justify-center'
-        }`}
-      >
-        <div
-          className="flex items-center gap-1.5 truncate"
-          title={`Role: ${activeStaffPanel ? activeStaffPanel.panelName : currentRole.label}`}
-        >
-          <Shield className={`w-3.5 h-3.5 shrink-0 ${activeStaffPanel ? 'text-amber-400' : 'text-teal-400'}`} />
-          {isExpanded && (
-            <span className="text-[11px] font-semibold text-slate-300 truncate animate-in fade-in duration-150">
-              {activeStaffPanel ? `${activeStaffPanel.panelName} (${activeStaffPanel.staffName})` : currentRole.label}
-            </span>
-          )}
-        </div>
-        {isExpanded && (
-          <span className={`text-[10px] font-mono px-1.5 py-0.5 rounded font-semibold border animate-in fade-in duration-150 ${
-            activeStaffPanel
-              ? 'bg-amber-500/20 text-amber-300 border-amber-500/30'
-              : 'bg-teal-500/20 text-teal-300 border-teal-500/30'
+      {/* Search & Notification Bar at Top */}
+      <div className="px-3 pt-3 pb-2 border-b border-border">
+        {isExpanded ? (
+          <div className="flex items-center gap-1.5">
+            <button
+              onClick={onOpenCommand}
+              className="flex-1 flex items-center justify-between px-2.5 py-1.5 rounded-lg bg-canvas hover:bg-surface border border-border text-text-secondary text-xs transition-colors"
+              title="Search screens and actions (Ctrl+K)"
+            >
+              <div className="flex items-center gap-2 truncate">
+                <Search className="w-3.5 h-3.5 text-text-secondary shrink-0" />
+                <span className="truncate">Quick jump...</span>
+              </div>
+              <KeyHint combo="Ctrl K" />
+            </button>
+
+            <button
+              onClick={onOpenNotifications}
+              className="relative p-2 rounded-lg bg-canvas hover:bg-surface border border-border text-text-secondary hover:text-text-primary transition-colors shrink-0"
+              title="Notifications & Alerts"
+            >
+              <Bell className="w-4 h-4" />
+              {badges?.unreadNotifications > 0 && (
+                <span className="absolute top-1 right-1 h-2 w-2 rounded-full bg-danger ring-1 ring-surface" />
+              )}
+            </button>
+          </div>
+        ) : (
+          <div className="flex flex-col gap-1.5 items-center">
+            <button
+              onClick={onOpenCommand}
+              className="p-2 rounded-lg text-text-secondary hover:text-text-primary hover:bg-canvas transition-colors"
+              title="Search (Ctrl+K)"
+            >
+              <Search className="w-4 h-4" />
+            </button>
+            <button
+              onClick={onOpenNotifications}
+              className="relative p-2 rounded-lg text-text-secondary hover:text-text-primary hover:bg-canvas transition-colors"
+              title="Notifications"
+            >
+              <Bell className="w-4 h-4" />
+              {badges?.unreadNotifications > 0 && (
+                <span className="absolute top-1 right-1 h-2 w-2 rounded-full bg-danger ring-1 ring-surface" />
+              )}
+            </button>
+          </div>
+        )}
+
+        {/* Offline Alert if disconnected */}
+        {!isOnline && (
+          <div className={`mt-2 rounded-lg bg-amber-50 border border-amber-200 text-amber-800 text-[10px] font-semibold flex items-center gap-1.5 ${
+            isExpanded ? 'px-2 py-1' : 'p-1.5 justify-center'
           }`}>
-            {activeStaffPanel ? 'STAFF' : role}
-          </span>
+            <WifiOff className="w-3.5 h-3.5 text-amber-600 shrink-0" />
+            {isExpanded && <span className="truncate">Offline Mode</span>}
+          </div>
         )}
       </div>
 
-      {/* Staff Panel Mode Indicator */}
-      {activeStaffPanel && isExpanded && (
-        <div className="mx-2 mt-1 px-2.5 py-1.5 rounded-lg bg-amber-500/10 border border-amber-500/30 flex items-center justify-between text-[11px] text-amber-300 animate-in fade-in">
-          <span className="truncate font-semibold text-[10px]">{activeStaffPanel.panelName}</span>
-          <span className="text-[10px] font-mono text-amber-400/80">{activeStaffPanel.staffName}</span>
-        </div>
-      )}
-
-      {/* Dedicated Business Vertical Indicator */}
-      <div className="px-2 pt-2 pb-1">
-        <div className={`rounded-xl bg-slate-950/80 border border-slate-800/90 flex items-center transition-all duration-200 ${
-          isExpanded ? 'px-2.5 py-2 justify-between' : 'p-2 justify-center'
-        }`}>
-          <div className="flex items-center gap-2 min-w-0">
-            <div className={`w-6 h-6 rounded-lg flex items-center justify-center shrink-0 ${
-              activeCategory === 'HOTEL'
-                ? 'bg-teal-500/20 border border-teal-500/40 text-teal-300'
-                : 'bg-amber-500/15 border border-amber-500/30 text-amber-300'
-            }`}>
-              {React.createElement(panelInfo.icon, { className: 'w-3.5 h-3.5' })}
-            </div>
-            {isExpanded && (
-              <div className="flex flex-col truncate">
-                <span className={`text-[11px] font-bold tracking-tight truncate ${
-                  activeCategory === 'HOTEL' ? 'text-teal-300' : 'text-amber-300'
-                }`}>
-                  {activeCategory === 'HOTEL' ? 'Hotel PMS Suite' : panelInfo.label}
-                </span>
-                <span className="text-[9px] text-slate-400 font-medium">
-                  {activeCategory === 'HOTEL' ? '6 Operational Sections' : 'Vertical Mode'}
-                </span>
-              </div>
-            )}
-          </div>
-          {isExpanded && (
-            <span className={`text-[9px] font-mono px-1.5 py-0.5 rounded font-bold uppercase shrink-0 ${
-              activeCategory === 'HOTEL'
-                ? 'bg-teal-500/25 text-teal-200 border border-teal-500/40'
-                : 'bg-amber-500/20 text-amber-300 border border-amber-500/30'
-            }`}>
-              {activeCategory === 'HOTEL' ? 'HOTEL PMS' : panelInfo.shortLabel}
-            </span>
-          )}
-        </div>
-      </div>
-
       {/* Navigation Groups */}
-      <div className="flex-1 overflow-y-auto px-2 py-2 space-y-3 scrollbar-thin scrollbar-thumb-slate-800">
+      <div className="flex-1 overflow-y-auto px-2.5 py-3 space-y-1 scrollbar-thin">
         {sidebarGroups.map((group) => {
           if (group.module && !modules[group.module]) return null;
 
@@ -383,32 +387,70 @@ export default function AppSidebar({
           return (
             <div key={group.id} className="space-y-1">
               {isExpanded ? (
-                <button
-                  type="button"
-                  onClick={() => toggleSection(group.id)}
-                  className="w-full flex items-center justify-between px-2.5 py-1.5 rounded-lg text-[11px] font-bold text-slate-400 uppercase tracking-wider hover:text-slate-200 hover:bg-slate-800/40 transition-all duration-200 group/hdr"
-                >
-                  <div className="flex items-center gap-2 truncate">
-                    {group.icon && React.createElement(group.icon, { className: 'w-3.5 h-3.5 text-slate-400 group-hover/hdr:text-teal-400 shrink-0' })}
-                    <span className="transition-colors duration-200 group-hover/hdr:text-slate-200 truncate">
-                      {group.title}
-                    </span>
-                  </div>
-                  <ChevronDown
-                    className={`w-3.5 h-3.5 text-slate-500 group-hover/hdr:text-teal-400 transition-transform duration-200 shrink-0 ${
-                      isOpen ? 'rotate-0' : '-rotate-90'
-                    }`}
-                  />
-                </button>
+                (() => {
+                  const hasActiveChild = visibleItems.some((item) => {
+                    if (item.path.includes('?')) {
+                      const [basePath, itemQuery] = item.path.split('?');
+                      const currentTab = new URLSearchParams(search).get('tab');
+                      const itemTab = new URLSearchParams(itemQuery).get('tab');
+                      if (pathname === basePath) {
+                        return currentTab ? currentTab === itemTab : itemTab === 'rooms';
+                      }
+                      return false;
+                    }
+                    return (
+                      pathname === item.path ||
+                      (item.path !== '/dashboard' &&
+                        item.path !== '/customers' &&
+                        pathname.startsWith(item.path + '/')) ||
+                      (item.path === '/customers' &&
+                        pathname.startsWith('/customers/') &&
+                        !pathname.startsWith('/customers/loyalty'))
+                    );
+                  });
+
+                  return (
+                    <button
+                      type="button"
+                      onClick={() => toggleSection(group.id)}
+                      className={`w-full flex items-center justify-between px-2.5 py-2 rounded-lg text-xs font-bold uppercase tracking-wider transition-all duration-200 group/hdr ${
+                        hasActiveChild
+                          ? 'bg-primary/10 text-primary border-l-2 border-primary shadow-2xs font-extrabold'
+                          : 'text-[#1F2937] hover:text-primary hover:bg-canvas'
+                      }`}
+                    >
+                      <div className="flex items-center gap-2 truncate">
+                        {group.icon &&
+                          React.createElement(group.icon, {
+                            className: `w-4 h-4 shrink-0 transition-colors duration-200 ${
+                              hasActiveChild
+                                ? 'text-primary'
+                                : 'text-[#4B5563] group-hover/hdr:text-primary'
+                            }`,
+                          })}
+                        <span className="truncate">
+                          {group.title}
+                        </span>
+                      </div>
+                      <ChevronDown
+                        className={`w-3.5 h-3.5 transition-transform duration-200 shrink-0 ${
+                          hasActiveChild
+                            ? 'text-primary'
+                            : 'text-[#4B5563] group-hover/hdr:text-primary'
+                        } ${isOpen ? 'rotate-0' : '-rotate-90'}`}
+                      />
+                    </button>
+                  );
+                })()
               ) : (
                 <div
-                  className="h-px bg-slate-800/80 my-2 mx-1"
+                  className="h-px bg-border my-2 mx-1"
                   title={group.title}
                 />
               )}
 
               {(isOpen || !isExpanded) && (
-                <div className="space-y-0.5">
+                <div className={`space-y-0.5 ${isExpanded ? 'ml-3 pl-2.5 border-l border-border/80 my-1' : ''}`}>
                   {visibleItems.map((item) => {
                     const Icon = item.icon;
                     const access = checkAccess(item.path);
@@ -451,24 +493,26 @@ export default function AppSidebar({
                           if (mobileOpen && onCloseMobile) onCloseMobile();
                         }}
                         title={!isExpanded ? item.label : undefined}
-                        className={`relative flex items-center rounded-xl text-xs font-medium transition-all duration-200 ease-out group ${
+                        className={`relative flex items-center rounded-lg text-xs transition-all duration-200 ease-out group ${
                           isExpanded
-                            ? 'justify-between px-3 py-2'
-                            : 'justify-center py-2.5 px-0'
+                            ? 'justify-between px-2.5 py-1.5'
+                            : 'justify-center py-2 px-0'
                         } ${
                           isActive
-                            ? 'bg-teal-600 text-white font-semibold shadow-md shadow-teal-950/40'
+                            ? 'bg-primary-container text-on-primary-container font-semibold shadow-2xs'
                             : !isAllowed
-                            ? 'text-slate-500 hover:text-slate-400 hover:bg-slate-800/30'
-                            : 'text-slate-300 hover:bg-slate-800/80 hover:text-white'
+                            ? 'text-text-secondary/40 hover:text-text-secondary hover:bg-canvas font-normal'
+                            : 'text-[#4B5563] hover:bg-[#F7F8FA] hover:text-primary font-normal'
                         }`}
                       >
-                        {/* Glowing Left Accent Indicator */}
+                        {/* Sub-item Indicator / Pill */}
                         <span
-                          className={`absolute left-0 top-1.5 bottom-1.5 w-1 rounded-r-full transition-all duration-200 ease-out ${
-                            isActive
-                              ? 'bg-white shadow-[0_0_8px_rgba(255,255,255,0.8)] opacity-100 scale-y-100'
-                              : 'bg-teal-400 opacity-0 group-hover:opacity-100 scale-y-50 group-hover:scale-y-100 shadow-[0_0_6px_rgba(45,212,191,0.7)]'
+                          className={`absolute -left-[11px] top-1/2 -translate-y-1/2 rounded-full transition-all duration-200 ease-out ${
+                            !isExpanded
+                              ? 'hidden'
+                              : isActive
+                              ? 'w-1.5 h-1.5 bg-primary ring-2 ring-primary-container'
+                              : 'w-1 h-1 bg-border group-hover:bg-primary/50'
                           }`}
                         />
 
@@ -476,25 +520,25 @@ export default function AppSidebar({
                         <div
                           className={`flex items-center min-w-0 ${
                             isExpanded
-                              ? 'gap-2.5 truncate transition-transform duration-200 ease-out group-hover:translate-x-1'
+                              ? 'gap-2 truncate transition-transform duration-200 ease-out group-hover:translate-x-0.5'
                               : 'justify-center'
                           }`}
                         >
                           <Icon
-                            className={`w-4 h-4 shrink-0 transition-all duration-200 ${
+                            className={`w-3.5 h-3.5 shrink-0 transition-all duration-200 ${
                               isActive
-                                ? 'text-white'
+                                ? 'text-on-primary-container'
                                 : !isAllowed
-                                ? 'text-slate-600 group-hover:text-slate-400'
-                                : 'text-slate-400 group-hover:text-teal-300 group-hover:scale-110'
+                                ? 'text-text-secondary/40'
+                                : 'text-[#4B5563] group-hover:text-primary group-hover:scale-105'
                             }`}
                           />
                           {isExpanded && (
                             <span
-                              className={`truncate transition-colors duration-200 animate-in fade-in duration-150 ${
+                              className={`truncate transition-colors duration-200 text-[11.5px] ${
                                 isActive
-                                  ? 'text-white font-semibold'
-                                  : 'text-slate-300 group-hover:text-white'
+                                  ? 'text-on-primary-container font-semibold'
+                                  : 'text-[#4B5563] group-hover:text-primary'
                               }`}
                             >
                               {item.label}
@@ -507,7 +551,7 @@ export default function AppSidebar({
                           badgeValue !== null &&
                           badgeValue !== undefined &&
                           badgeValue > 0 && (
-                            <span className="absolute top-1.5 right-2 h-2 w-2 rounded-full bg-teal-400 ring-2 ring-slate-900" />
+                            <span className="absolute top-1.5 right-2 h-2 w-2 rounded-full bg-danger ring-2 ring-surface" />
                           )}
 
                         {/* Expanded details (badges, lock, arrow) */}
@@ -519,13 +563,13 @@ export default function AppSidebar({
                                 <span
                                   className={`px-1.5 py-0.2 rounded-full text-[10px] font-bold transition-transform duration-200 group-hover:scale-105 ${
                                     isActive
-                                      ? 'bg-white text-teal-800'
+                                      ? 'bg-primary text-white'
                                       : item.badgeVariant === 'danger' ||
                                         item.badgeVariant === 'rose'
-                                      ? 'bg-rose-500/20 text-rose-300 border border-rose-500/30'
+                                      ? 'bg-danger/10 text-danger border border-danger/20'
                                       : item.badgeVariant === 'amber'
-                                      ? 'bg-amber-500/20 text-amber-300 border border-amber-500/30'
-                                      : 'bg-teal-500/20 text-teal-300 border border-teal-500/30'
+                                      ? 'bg-amber-50 text-amber-800 border border-amber-200'
+                                      : 'bg-primary-container text-on-primary-container border border-primary/20'
                                   }`}
                                 >
                                   {badgeValue}
@@ -533,11 +577,11 @@ export default function AppSidebar({
                               )}
 
                             {!isAllowed && (
-                              <Lock className="w-3 h-3 text-slate-500 shrink-0" />
+                              <Lock className="w-3 h-3 text-text-secondary/50 shrink-0" />
                             )}
 
                             {isAllowed && !isActive && (
-                              <ChevronRight className="w-3.5 h-3.5 text-slate-500 opacity-0 -translate-x-1 group-hover:opacity-100 group-hover:translate-x-0 group-hover:text-teal-300 transition-all duration-200 shrink-0" />
+                              <ChevronRight className="w-3.5 h-3.5 text-text-secondary/50 opacity-0 -translate-x-1 group-hover:opacity-100 group-hover:translate-x-0 group-hover:text-primary transition-all duration-200 shrink-0" />
                             )}
                           </div>
                         )}
@@ -553,10 +597,59 @@ export default function AppSidebar({
 
       {/* Footer User Profile & Switcher */}
       <div
-        className={`p-2.5 border-t border-slate-800 bg-slate-950/60 shrink-0 transition-all duration-200 ${
+        className={`p-2.5 border-t border-border bg-canvas shrink-0 transition-all duration-200 relative ${
           isExpanded ? 'px-3' : 'px-0 flex justify-center'
         }`}
       >
+        {/* Profile Popover Menu */}
+        {profileDropdownOpen && isExpanded && (
+          <div className="absolute bottom-full left-2 right-2 mb-2 rounded-xl bg-surface shadow-xl border border-border py-1 z-50 text-xs animate-in fade-in duration-100">
+            <div className="px-3 py-2 border-b border-border">
+              <div className="font-semibold text-text-primary truncate">{userName}</div>
+              <div className="text-[10px] text-text-secondary font-mono truncate">{user?.email || 'owner@heylane.com'}</div>
+              <div className="mt-1 inline-block px-1.5 py-0.5 rounded text-[10px] font-semibold bg-primary-container text-on-primary-container border border-primary/20">
+                {user?.business?.name || currentRole.badge}
+              </div>
+            </div>
+
+            <button
+              onClick={() => {
+                setProfileDropdownOpen(false);
+                navigate('/account/profile');
+              }}
+              className="w-full flex items-center gap-2 px-3 py-2 text-text-primary hover:bg-primary-container/60 hover:text-primary transition-colors text-left"
+            >
+              <User className="w-3.5 h-3.5 text-text-secondary" />
+              <span>My Profile & Security</span>
+            </button>
+
+            <button
+              onClick={() => {
+                setProfileDropdownOpen(false);
+                navigate('/settings/modules');
+              }}
+              className="w-full flex items-center gap-2 px-3 py-2 text-text-primary hover:bg-primary-container/60 hover:text-primary transition-colors text-left"
+            >
+              <SlidersHorizontal className="w-3.5 h-3.5 text-text-secondary" />
+              <span>Business Modules</span>
+            </button>
+
+            <div className="border-t border-border my-1"></div>
+
+            <button
+              onClick={() => {
+                setProfileDropdownOpen(false);
+                logout();
+                navigate('/login');
+              }}
+              className="w-full flex items-center gap-2 px-3 py-2 text-danger hover:bg-danger/10 transition-colors text-left"
+            >
+              <LogOut className="w-3.5 h-3.5" />
+              <span>Sign Out</span>
+            </button>
+          </div>
+        )}
+
         <div
           className={`flex items-center ${
             isExpanded ? 'justify-between' : 'justify-center'
@@ -566,34 +659,43 @@ export default function AppSidebar({
             className={`flex items-center min-w-0 group cursor-pointer transition-transform duration-200 ${
               isExpanded ? 'gap-2.5 hover:translate-x-1' : 'justify-center'
             }`}
-            onClick={() => navigate('/account/profile')}
+            onClick={() => {
+              if (isExpanded) {
+                setProfileDropdownOpen(!profileDropdownOpen);
+              } else {
+                navigate('/account/profile');
+              }
+            }}
             title={`${userName} (Account Profile)`}
           >
-            <div className="h-8 w-8 rounded-full bg-gradient-to-tr from-[#FF6A00] to-orange-500 text-white flex items-center justify-center font-bold text-xs shrink-0 shadow-inner group-hover:scale-105 transition-transform duration-200">
+            <div className="h-8 w-8 rounded-full bg-primary text-white flex items-center justify-center font-bold text-xs shrink-0 shadow-inner group-hover:scale-105 transition-transform duration-200">
               {userInitials}
             </div>
             {isExpanded && (
               <div className="truncate animate-in fade-in duration-150">
-                <div className="text-xs font-semibold text-white truncate group-hover:text-orange-300 transition-colors">
+                <div className="text-xs font-semibold text-text-primary truncate group-hover:text-primary transition-colors">
                   {userName}
                 </div>
-                <div className="text-[10px] text-slate-400 truncate">
+                <div className="text-[10px] text-text-secondary truncate">
                   {businessName}
                 </div>
               </div>
             )}
           </div>
           {isExpanded && (
-            <button
-              onClick={() => {
-                logout();
-                navigate('/login');
-              }}
-              className="p-1.5 rounded-lg text-slate-400 hover:text-white hover:bg-slate-800 hover:scale-110 active:scale-95 transition-all duration-150 animate-in fade-in duration-150"
-              title="Sign Out"
-            >
-              <LogOut className="w-4 h-4" />
-            </button>
+            <div className="flex items-center gap-1">
+              <button
+                onClick={() => {
+                  logout();
+                  navigate('/login');
+                }}
+                className="flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-danger hover:bg-danger/10 text-xs font-semibold transition-all"
+                title="Sign Out"
+              >
+                <LogOut className="w-4 h-4" />
+                <span>Sign Out</span>
+              </button>
+            </div>
           )}
         </div>
       </div>

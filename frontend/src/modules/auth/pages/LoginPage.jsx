@@ -566,7 +566,7 @@ export default function LoginPage() {
   return (
     <div className="w-full max-w-6xl mx-auto rounded-3xl bg-white shadow-2xl border border-slate-200 overflow-hidden font-sans text-slate-800 grid grid-cols-1 lg:grid-cols-12 min-h-[620px] animate-in fade-in duration-200">
       {/* ── LEFT PANEL: Hero & Value Proposition (6 cols) ── */}
-      <div className="lg:col-span-6 bg-slate-900 text-white p-8 lg:p-12 flex flex-col justify-between relative overflow-hidden">
+      <div className="lg:col-span-6 bg-gradient-to-br from-[#0B3328] via-[#004D39] to-[#007F5F] text-white p-8 lg:p-12 flex flex-col justify-between relative overflow-hidden">
         {/* Background Decorative Rings */}
         <div className="absolute inset-0 pointer-events-none opacity-10">
           <svg className="w-full h-full object-cover" fill="none" viewBox="0 0 800 800">
@@ -576,13 +576,13 @@ export default function LoginPage() {
             <rect height="300" rx="40" stroke="currentColor" strokeWidth="2" width="300" x="250" y="250" />
           </svg>
         </div>
-        <div className="absolute -top-32 -left-32 w-80 h-80 rounded-full bg-teal-500/10 blur-3xl pointer-events-none" />
-        <div className="absolute -bottom-32 -right-32 w-80 h-80 rounded-full bg-amber-500/10 blur-3xl pointer-events-none" />
+        <div className="absolute -top-32 -left-32 w-80 h-80 rounded-full bg-white/10 blur-3xl pointer-events-none" />
+        <div className="absolute -bottom-32 -right-32 w-80 h-80 rounded-full bg-[#007F5F]/30 blur-3xl pointer-events-none" />
 
         {/* Top Branding Pill */}
         <div className="relative z-10 space-y-4">
-          <a href={marketingHomeUrl} className="flex items-center gap-3 rounded-lg focus:outline-none focus-visible:ring-2 focus-visible:ring-teal-400" aria-label="Back to HeyLane home">
-            <div className="h-10 w-10 rounded-xl bg-slate-950 border border-slate-700/80 p-1 flex items-center justify-center shrink-0 shadow-lg shadow-emerald-950/40">
+          <a href={marketingHomeUrl} className="flex items-center gap-3 rounded-lg focus:outline-none focus-visible:ring-2 focus-visible:ring-emerald-400" aria-label="Back to HeyLane home">
+            <div className="h-10 w-10 rounded-xl bg-[#004D39] border border-white/20 p-1 flex items-center justify-center shrink-0 shadow-lg">
               <img
                 src="/brand/01-SVG/HeyLane-Symbol.svg"
                 alt="HeyLane"
@@ -595,20 +595,20 @@ export default function LoginPage() {
                 alt="HeyLane Business"
                 className="h-6 w-auto object-contain"
               />
-              <div className="text-[10px] text-emerald-400 font-medium tracking-wider uppercase mt-0.5">
+              <div className="text-[10px] text-emerald-200 font-semibold tracking-wider uppercase mt-0.5">
                 Unified Commercial ERP & POS
               </div>
             </div>
           </a>
 
           <div className="pt-2">
-            <span className="text-[11px] font-semibold text-teal-400 uppercase tracking-widest block mb-1">
+            <span className="text-[11px] font-bold text-emerald-300 uppercase tracking-widest block mb-1">
               Next-Gen POS & Hospitality Suite
             </span>
             <h1 className="text-2xl lg:text-3xl font-extrabold text-white tracking-tight leading-snug">
               All-in-one operating platform for modern Indian businesses.
             </h1>
-            <p className="text-xs lg:text-sm text-slate-300 mt-2 leading-relaxed max-w-md">
+            <p className="text-xs lg:text-sm text-white/85 mt-2 leading-relaxed max-w-md">
               Purpose-built for resilient 16-hour shifts. Powering high-speed billing counters, multi-tier hotel room grids, GST e-invoicing, and customer retention.
             </p>
           </div>
@@ -617,54 +617,54 @@ export default function LoginPage() {
         {/* 3 High-Impact Value Proposition Cards */}
         <div className="relative z-10 space-y-3 my-6">
           {/* Item 1 */}
-          <div className="p-3.5 rounded-2xl bg-slate-800/60 border border-slate-700/60 backdrop-blur-sm flex items-start gap-3">
-            <div className="p-2 rounded-xl bg-teal-500/20 text-teal-300 shrink-0 mt-0.5">
+          <div className="p-3.5 rounded-2xl bg-white/10 border border-white/15 backdrop-blur-sm flex items-start gap-3">
+            <div className="p-2 rounded-xl bg-white/15 text-white shrink-0 mt-0.5">
               <CreditCard className="w-4 h-4" />
             </div>
             <div>
               <div className="flex items-center gap-2">
                 <h3 className="text-xs font-bold text-white">Fast Billing & Inventory</h3>
-                <span className="text-[10px] px-1.5 py-0.2 rounded bg-amber-500/20 text-amber-300 font-semibold">
+                <span className="text-[10px] px-1.5 py-0.2 rounded bg-[#F59E0B]/20 text-[#F59E0B] font-semibold border border-[#F59E0B]/30">
                   F2 Blitz
                 </span>
               </div>
-              <p className="text-[11px] text-slate-300 mt-0.5 leading-relaxed">
+              <p className="text-[11px] text-white/80 mt-0.5 leading-relaxed">
                 Sub-second thermal bill generation, GST e-invoicing auto-sync, kitchen display routing, and low-stock replenishment alerts.
               </p>
             </div>
           </div>
 
           {/* Item 2 */}
-          <div className="p-3.5 rounded-2xl bg-slate-800/60 border border-slate-700/60 backdrop-blur-sm flex items-start gap-3">
-            <div className="p-2 rounded-xl bg-teal-500/20 text-teal-300 shrink-0 mt-0.5">
+          <div className="p-3.5 rounded-2xl bg-white/10 border border-white/15 backdrop-blur-sm flex items-start gap-3">
+            <div className="p-2 rounded-xl bg-white/15 text-white shrink-0 mt-0.5">
               <Hotel className="w-4 h-4" />
             </div>
             <div>
               <div className="flex items-center gap-2">
                 <h3 className="text-xs font-bold text-white">Hotel PMS & Room Grid</h3>
-                <span className="text-[10px] px-1.5 py-0.2 rounded bg-teal-500/20 text-teal-300 font-semibold">
+                <span className="text-[10px] px-1.5 py-0.2 rounded bg-emerald-400/20 text-emerald-200 font-semibold border border-emerald-400/30">
                   Live Tape Chart
                 </span>
               </div>
-              <p className="text-[11px] text-slate-300 mt-0.5 leading-relaxed">
+              <p className="text-[11px] text-white/80 mt-0.5 leading-relaxed">
                 Real-time room occupancy matrix, 45-second guest check-in with digital Aadhaar scan, and consolidated checkout folios.
               </p>
             </div>
           </div>
 
           {/* Item 3 */}
-          <div className="p-3.5 rounded-2xl bg-slate-800/60 border border-slate-700/60 backdrop-blur-sm flex items-start gap-3">
-            <div className="p-2 rounded-xl bg-teal-500/20 text-teal-300 shrink-0 mt-0.5">
+          <div className="p-3.5 rounded-2xl bg-white/10 border border-white/15 backdrop-blur-sm flex items-start gap-3">
+            <div className="p-2 rounded-xl bg-white/15 text-white shrink-0 mt-0.5">
               <Award className="w-4 h-4" />
             </div>
             <div>
               <div className="flex items-center gap-2">
                 <h3 className="text-xs font-bold text-white">Automated WhatsApp Loyalty</h3>
-                <span className="text-[10px] px-1.5 py-0.2 rounded bg-purple-500/20 text-purple-300 font-semibold">
+                <span className="text-[10px] px-1.5 py-0.2 rounded bg-[#F59E0B]/20 text-[#F59E0B] font-semibold border border-[#F59E0B]/30">
                   3.8x Retention
                 </span>
               </div>
-              <p className="text-[11px] text-slate-300 mt-0.5 leading-relaxed">
+              <p className="text-[11px] text-white/80 mt-0.5 leading-relaxed">
                 Zero-friction digital bill receipts on WhatsApp, points accrual, and festive rewards driving repeat footfalls.
               </p>
             </div>
@@ -672,12 +672,12 @@ export default function LoginPage() {
         </div>
 
         {/* Bottom Proof Metrics */}
-        <div className="relative z-10 pt-2 border-t border-slate-800/80 flex items-center justify-between text-xs text-slate-400">
+        <div className="relative z-10 pt-2 border-t border-white/20 flex items-center justify-between text-xs text-white/70">
           <div className="flex items-center gap-2">
-            <ShieldCheck className="w-4 h-4 text-emerald-400" />
-            <span className="text-[11px] text-slate-300">GST Ready · ISO 27001 Certified</span>
+            <ShieldCheck className="w-4 h-4 text-emerald-300" />
+            <span className="text-[11px] text-white/80">GST Ready · ISO 27001 Certified</span>
           </div>
-          <div className="text-[11px] font-mono text-slate-400">
+          <div className="text-[11px] font-mono text-white/70">
             HeyLane Core v4.2
           </div>
         </div>
@@ -691,28 +691,28 @@ export default function LoginPage() {
               {/* Header Title */}
               <div className="space-y-1 mb-6">
                 <div className="flex items-center justify-between">
-                  <h2 className="text-xl lg:text-2xl font-black text-slate-900 tracking-tight">
+                  <h2 className="text-xl lg:text-2xl font-black text-[#1F2937] tracking-tight">
                     Sign in to your store
                   </h2>
-                  <span className="text-[11px] font-semibold text-teal-700 bg-teal-50 border border-teal-200 px-2.5 py-1 rounded-full">
+                  <span className="text-[11px] font-semibold text-[#004D39] bg-[#E8F5E9] border border-[#007F5F]/20 px-2.5 py-1 rounded-full">
                     Business Admin
                   </span>
                 </div>
-                <p className="text-xs text-slate-500">
+                <p className="text-xs text-[#4B5563]">
                   Access your POS terminals, inventory ledger, and multi-vertical analytics.
                 </p>
               </div>
 
               {/* Error Banner */}
               {errorMessage && (
-                <div className="mb-4 p-3 rounded-xl bg-rose-50 border border-rose-200 text-rose-700 text-xs font-medium flex items-center gap-2">
-                  <div className="h-2 w-2 rounded-full bg-rose-500 shrink-0" />
+                <div className="mb-4 p-3 rounded-xl bg-red-50 border border-red-200 text-[#DC2626] text-xs font-medium flex items-center gap-2">
+                  <div className="h-2 w-2 rounded-full bg-[#DC2626] shrink-0" />
                   <span>{errorMessage}</span>
                 </div>
               )}
 
               {/* Mode Switcher Tabs (Phone OTP vs Password) */}
-              <div className="flex rounded-xl bg-slate-100 p-1 mb-6 text-xs font-semibold">
+              <div className="flex rounded-xl bg-[#F7F8FA] border border-[#E5E7EB] p-1 mb-6 text-xs font-semibold">
                 <button
                   type="button"
                   onClick={() => {
@@ -722,8 +722,8 @@ export default function LoginPage() {
                   }}
                   className={`flex-1 py-2 rounded-lg transition-all flex items-center justify-center gap-2 ${
                     authMode === 'phone'
-                      ? 'bg-white text-slate-900 shadow-xs'
-                      : 'text-slate-500 hover:text-slate-800'
+                      ? 'bg-white text-[#1F2937] shadow-xs border border-[#E5E7EB]'
+                      : 'text-[#4B5563] hover:text-[#1F2937]'
                   }`}
                 >
                   <Phone className="w-3.5 h-3.5" />
@@ -737,8 +737,8 @@ export default function LoginPage() {
                   }}
                   className={`flex-1 py-2 rounded-lg transition-all flex items-center justify-center gap-2 ${
                     authMode === 'password'
-                      ? 'bg-white text-slate-900 shadow-xs'
-                      : 'text-slate-500 hover:text-slate-800'
+                      ? 'bg-white text-[#1F2937] shadow-xs border border-[#E5E7EB]'
+                      : 'text-[#4B5563] hover:text-[#1F2937]'
                   }`}
                 >
                   <Mail className="w-3.5 h-3.5" />
@@ -834,17 +834,17 @@ export default function LoginPage() {
               ) : (
                 <form onSubmit={handleLoginSubmit} className="space-y-4">
                   <div>
-                    <label className="block text-xs font-bold text-slate-700 mb-1.5">
+                    <label className="block text-xs font-semibold text-[#1F2937] mb-1.5">
                       Business Email
                     </label>
                     <div className="relative">
-                      <Mail className="w-4 h-4 text-slate-400 absolute left-3.5 top-3" />
+                      <Mail className="w-4 h-4 text-[#4B5563] absolute left-3.5 top-3" />
                       <input
                         type="email"
                         value={email}
                         onChange={(e) => setEmail(e.target.value)}
                         placeholder="owner@chaiandmore.in"
-                        className="w-full pl-10 pr-4 py-2.5 rounded-xl border border-slate-300 text-sm text-slate-900 placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-teal-500/20 focus:border-teal-600 transition-all"
+                        className="w-full pl-10 pr-4 py-2.5 rounded-lg border border-[#E5E7EB] text-sm text-[#1F2937] placeholder-[#4B5563]/60 focus:outline-none focus:ring-2 focus:ring-[#007F5F]/20 focus:border-[#007F5F] transition-all"
                         required
                       />
                     </div>
@@ -852,27 +852,27 @@ export default function LoginPage() {
 
                   <div>
                     <div className="flex items-center justify-between mb-1.5">
-                      <label className="block text-xs font-bold text-slate-700">
+                      <label className="block text-xs font-semibold text-[#1F2937]">
                         Password
                       </label>
-                      <Link to="/forgot-password" className="text-[11px] text-teal-700 hover:underline">
+                      <Link to="/forgot-password" className="text-[11px] text-[#007F5F] hover:underline font-medium">
                         Forgot?
                       </Link>
                     </div>
                     <div className="relative">
-                      <Lock className="w-4 h-4 text-slate-400 absolute left-3.5 top-3" />
+                      <Lock className="w-4 h-4 text-[#4B5563] absolute left-3.5 top-3" />
                       <input
                         type={showPassword ? 'text' : 'password'}
                         value={password}
                         onChange={(e) => setPassword(e.target.value)}
                         placeholder="••••••••••••"
-                        className="w-full pl-10 pr-10 py-2.5 rounded-xl border border-slate-300 text-sm text-slate-900 placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-teal-500/20 focus:border-teal-600 transition-all"
+                        className="w-full pl-10 pr-10 py-2.5 rounded-lg border border-[#E5E7EB] text-sm text-[#1F2937] placeholder-[#4B5563]/60 focus:outline-none focus:ring-2 focus:ring-[#007F5F]/20 focus:border-[#007F5F] transition-all"
                         required
                       />
                       <button
                         type="button"
                         onClick={() => setShowPassword(!showPassword)}
-                        className="absolute right-3.5 top-3 text-slate-400 hover:text-slate-600"
+                        className="absolute right-3.5 top-3 text-[#4B5563] hover:text-[#1F2937]"
                       >
                         {showPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
                       </button>
@@ -882,25 +882,25 @@ export default function LoginPage() {
                   <button
                     type="submit"
                     disabled={loading}
-                    className="w-full py-3.5 rounded-xl bg-teal-600 hover:bg-teal-700 text-white font-bold text-xs tracking-wide shadow-md shadow-teal-700/20 flex items-center justify-center gap-2 transition-all hover:scale-[1.01]"
+                    className="w-full py-3.5 rounded-lg bg-[#007F5F] hover:bg-[#00664C] text-white font-semibold text-xs tracking-wide shadow-sm flex items-center justify-center gap-2 transition-all active:scale-[0.99]"
                   >
                     <span>{loading ? 'Signing in...' : 'Sign In'}</span>
                     <ArrowRight className="w-4 h-4" />
                   </button>
 
                   {/* 1-Click Demo Industry Switcher */}
-                  <div className="pt-3 border-t border-slate-100">
-                    <p className="text-[11px] font-bold text-slate-400 uppercase tracking-wider mb-2 text-center">
+                  <div className="pt-3 border-t border-[#E5E7EB]">
+                    <p className="text-[10px] font-bold text-[#4B5563] uppercase tracking-wider mb-2 text-center">
                       Quick Demo Industry Logins
                     </p>
-                    <div className="grid grid-cols-2 gap-1.5 text-[11px]">
+                    <div className="grid grid-cols-2 gap-1.5 text-xs">
                       <button
                         type="button"
                         onClick={() => {
                           setEmail('owner@kirana.com');
                           setPassword('kirana123');
                         }}
-                        className="p-2 rounded-xl border border-blue-200 bg-blue-50/60 hover:bg-blue-100 text-blue-900 font-bold flex items-center gap-1.5 transition-all"
+                        className="p-2 rounded-lg border border-[#E5E7EB] bg-[#F7F8FA] hover:bg-[#E8F5E9] hover:border-[#007F5F]/40 text-[#1F2937] font-medium flex items-center gap-1.5 transition-all"
                       >
                         <span>🛒 Kirana Store</span>
                       </button>
@@ -910,7 +910,7 @@ export default function LoginPage() {
                           setEmail('owner@hotel.com');
                           setPassword('hotel123');
                         }}
-                        className="p-2 rounded-xl border border-amber-200 bg-amber-50/60 hover:bg-amber-100 text-amber-900 font-bold flex items-center gap-1.5 transition-all"
+                        className="p-2 rounded-lg border border-[#E5E7EB] bg-[#F7F8FA] hover:bg-[#E8F5E9] hover:border-[#007F5F]/40 text-[#1F2937] font-medium flex items-center gap-1.5 transition-all"
                       >
                         <span>🏨 Hotel PMS</span>
                       </button>
@@ -920,7 +920,7 @@ export default function LoginPage() {
                           setEmail('owner@restaurant.com');
                           setPassword('rest123');
                         }}
-                        className="p-2 rounded-xl border border-rose-200 bg-rose-50/60 hover:bg-rose-100 text-rose-900 font-bold flex items-center gap-1.5 transition-all"
+                        className="p-2 rounded-lg border border-[#E5E7EB] bg-[#F7F8FA] hover:bg-[#E8F5E9] hover:border-[#007F5F]/40 text-[#1F2937] font-medium flex items-center gap-1.5 transition-all"
                       >
                         <span>🍽️ Restaurant</span>
                       </button>
@@ -930,7 +930,7 @@ export default function LoginPage() {
                           setEmail('owner@pharmacy.com');
                           setPassword('pharm123');
                         }}
-                        className="p-2 rounded-xl border border-emerald-200 bg-emerald-50/60 hover:bg-emerald-100 text-emerald-900 font-bold flex items-center gap-1.5 transition-all"
+                        className="p-2 rounded-lg border border-[#E5E7EB] bg-[#F7F8FA] hover:bg-[#E8F5E9] hover:border-[#007F5F]/40 text-[#1F2937] font-medium flex items-center gap-1.5 transition-all"
                       >
                         <span>💊 Pharmacy</span>
                       </button>
@@ -940,7 +940,7 @@ export default function LoginPage() {
                           setEmail('salon@heylane.com');
                           setPassword('salon123');
                         }}
-                        className="col-span-2 p-2 rounded-xl border border-pink-200 bg-pink-50/60 hover:bg-pink-100 text-pink-900 font-bold flex items-center justify-center gap-1.5 transition-all"
+                        className="col-span-2 p-2 rounded-lg border border-[#E5E7EB] bg-[#F7F8FA] hover:bg-[#E8F5E9] hover:border-[#007F5F]/40 text-[#1F2937] font-medium flex items-center justify-center gap-1.5 transition-all"
                       >
                         <span>✨ Salon & Spa Owner</span>
                       </button>

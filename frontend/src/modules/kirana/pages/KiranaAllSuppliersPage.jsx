@@ -1240,13 +1240,13 @@ export default function KiranaAllSuppliersPage() {
                 <button
                   type="button"
                   onClick={() => setIsEditModalOpen(false)}
-                  className="px-4 py-2.5 rounded-xl border border-slate-200 text-slate-700 font-bold hover:bg-slate-50 transition-colors"
+                  className="px-4 py-2.5 rounded-lg border border-[#E5E7EB] text-[#4B5563] font-semibold hover:bg-[#F7F8FA] transition-colors"
                 >
                   Cancel
                 </button>
                 <button
                   type="submit"
-                  className="px-5 py-2.5 rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 font-extrabold shadow-md shadow-amber-500/20 transition-all active:scale-95"
+                  className="px-5 py-2.5 rounded-lg bg-[#007F5F] hover:bg-[#00664C] text-white font-semibold shadow-sm transition-all active:scale-95"
                 >
                   Save Changes
                 </button>
@@ -1722,14 +1722,14 @@ export default function KiranaAllSuppliersPage() {
                     <button
                       type="button"
                       onClick={() => setIsDeleteModalOpen(false)}
-                      className="px-4 py-2 rounded-xl border border-slate-200 text-slate-700 font-bold hover:bg-slate-50"
+                      className="px-4 py-2 rounded-lg border border-[#E5E7EB] text-[#4B5563] font-semibold hover:bg-[#F7F8FA]"
                     >
                       Cancel
                     </button>
                     <button
                       type="button"
                       onClick={handleDeactivateInstead}
-                      className="px-4 py-2 rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 font-black shadow-md shadow-amber-500/20"
+                      className="px-4 py-2 rounded-lg bg-[#007F5F] hover:bg-[#00664C] text-white font-semibold shadow-sm"
                     >
                       Deactivate Supplier Instead
                     </button>

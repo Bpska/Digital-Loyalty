@@ -479,12 +479,12 @@ export default function HotelDashboardPage() {
 
       {/* ── 6 Main Sections Grid ── */}
       <div className="space-y-4">
-        <div className="flex items-center justify-between border-b border-slate-200 pb-3">
+        <div className="flex items-center justify-between border-b border-border pb-3">
           <div>
-            <h2 className="text-lg font-bold text-slate-900">Hotel Dashboard — 6 Main Sections</h2>
-            <p className="text-xs text-slate-500">Dedicated operational panels for complete property lifecycle management</p>
+            <h2 className="text-lg font-bold text-text-primary">Hotel Dashboard — 6 Main Sections</h2>
+            <p className="text-xs text-text-secondary">Dedicated operational panels for complete property lifecycle management</p>
           </div>
-          <span className="rounded-full bg-teal-50 px-3 py-1 text-xs font-bold text-teal-700 border border-teal-200">
+          <span className="rounded-full bg-primary-container px-3 py-1 text-xs font-bold text-on-primary-container border border-primary/20">
             6 Main Sections Active
           </span>
         </div>
@@ -495,43 +495,41 @@ export default function HotelDashboardPage() {
             return (
               <div
                 key={sec.id}
-                className="rounded-3xl border border-slate-200 bg-white p-5 shadow-sm hover:shadow-md transition-all duration-200 flex flex-col justify-between group hover:border-slate-300"
+                className="rounded-2xl border border-border bg-surface p-5 shadow-sm hover:shadow-md transition-all duration-200 flex flex-col justify-between group hover:border-primary/40"
               >
                 <div>
                   {/* Card Header */}
                   <div className="flex items-start justify-between gap-3">
                     <div className="flex items-center gap-3">
-                      <div className="flex h-11 w-11 items-center justify-center rounded-2xl bg-teal-50 border border-teal-100 text-teal-700 group-hover:bg-teal-600 group-hover:text-white transition-colors">
+                      <div className="flex h-11 w-11 items-center justify-center rounded-2xl bg-primary-container border border-primary/20 text-primary group-hover:bg-primary group-hover:text-white transition-colors">
                         <Icon className="h-5 w-5" />
                       </div>
                       <div>
-                        <span className="text-[10px] font-mono font-bold text-teal-600 uppercase tracking-wider">
+                        <span className="text-[10px] font-mono font-bold text-primary uppercase tracking-wider">
                           Section {sec.number}
                         </span>
-                        <h3 className="text-base font-bold text-slate-900 leading-tight">
+                        <h3 className="text-base font-bold text-text-primary leading-tight">
                           {sec.title}
                         </h3>
                       </div>
                     </div>
-                    <span className="rounded-lg bg-slate-100 px-2 py-0.5 text-[10px] font-semibold text-slate-600">
+                    <span className="rounded-lg bg-canvas border border-border px-2 py-0.5 text-[10px] font-semibold text-text-secondary">
                       {sec.badge}
                     </span>
                   </div>
 
-                  <p className="mt-2.5 text-xs text-slate-500 leading-relaxed">
+                  <p className="mt-2.5 text-xs text-text-secondary leading-relaxed">
                     {sec.description}
                   </p>
 
                   {/* Micro KPI Row */}
-                  <div className="mt-4 grid grid-cols-2 gap-2 rounded-2xl bg-slate-50/80 p-2.5 border border-slate-100">
+                  <div className="mt-4 grid grid-cols-2 gap-2 rounded-xl bg-canvas p-2.5 border border-border">
                     {sec.kpis.map((kpi, idx) => (
                       <div key={idx} className="flex flex-col">
-                        <span className="text-[10px] text-slate-400 font-medium truncate">{kpi.label}</span>
+                        <span className="text-[10px] text-text-secondary font-medium truncate">{kpi.label}</span>
                         <span className={`text-xs font-bold ${
-                          kpi.highlight === 'emerald' ? 'text-emerald-600' :
-                          kpi.highlight === 'teal' ? 'text-teal-600' :
-                          kpi.highlight === 'blue' ? 'text-blue-600' :
-                          kpi.highlight === 'amber' ? 'text-amber-600' : 'text-slate-800'
+                          kpi.highlight === 'emerald' || kpi.highlight === 'teal' ? 'text-primary' :
+                          kpi.highlight === 'amber' ? 'text-amber-700' : 'text-text-primary'
                         }`}>
                           {kpi.value}
                         </span>
@@ -541,7 +539,7 @@ export default function HotelDashboardPage() {
 
                   {/* Subsections List */}
                   <div className="mt-4 space-y-1.5">
-                    <div className="text-[10px] font-bold uppercase tracking-wider text-slate-400 px-1">
+                    <div className="text-[10px] font-bold uppercase tracking-wider text-text-secondary px-1">
                       Available Subsections
                     </div>
                     {sec.subsections.map((sub, sidx) => {
@@ -550,13 +548,13 @@ export default function HotelDashboardPage() {
                         <Link
                           key={sidx}
                           to={sub.path}
-                          className="flex items-center justify-between rounded-xl px-2.5 py-1.5 text-xs font-medium text-slate-700 hover:bg-teal-50/60 hover:text-teal-900 transition-colors group/sub"
+                          className="flex items-center justify-between rounded-xl px-2.5 py-1.5 text-xs font-medium text-text-secondary hover:bg-primary-container/60 hover:text-primary transition-colors group/sub"
                         >
                           <div className="flex items-center gap-2 truncate">
-                            <SubIcon className="h-3.5 w-3.5 text-slate-400 group-hover/sub:text-teal-600 shrink-0" />
+                            <SubIcon className="h-3.5 w-3.5 text-text-secondary group-hover/sub:text-primary shrink-0" />
                             <span className="truncate">{sub.label}</span>
                           </div>
-                          <ChevronRight className="h-3 w-3 text-slate-400 group-hover/sub:translate-x-0.5 group-hover/sub:text-teal-600 transition-all shrink-0" />
+                          <ChevronRight className="h-3 w-3 text-text-secondary group-hover/sub:translate-x-0.5 group-hover/sub:text-primary transition-all shrink-0" />
                         </Link>
                       );
                     })}
@@ -564,11 +562,11 @@ export default function HotelDashboardPage() {
                 </div>
 
                 {/* Primary Card Button */}
-                <div className="mt-5 pt-3 border-t border-slate-100">
+                <div className="mt-5 pt-3 border-t border-border">
                   <button
                     type="button"
                     onClick={() => navigate(sec.primaryAction.path)}
-                    className="w-full flex items-center justify-center gap-2 rounded-xl bg-slate-900 hover:bg-teal-700 text-white font-semibold text-xs py-2.5 px-3 shadow-sm transition-all active:scale-[0.98]"
+                    className="w-full flex items-center justify-center gap-2 rounded-xl bg-primary hover:bg-primary-hover text-white font-semibold text-xs py-2.5 px-3 shadow-sm transition-all active:scale-[0.98]"
                   >
                     <span>{sec.primaryAction.label}</span>
                     <ArrowRight className="h-3.5 w-3.5" />

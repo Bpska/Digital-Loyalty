@@ -15,7 +15,7 @@ const DialogOverlay = React.forwardRef
   React.createElement(DialogPrimitive.Overlay, {
     ref: ref,
     className: cn(
-      "fixed inset-0 z-50 bg-black/80 backdrop-blur-sm data-[state=open]:animate-fade-in data-[state=closed]:animate-fade-out",
+      "fixed inset-0 z-50 bg-black/40 backdrop-blur-xs data-[state=open]:animate-fade-in data-[state=closed]:animate-fade-out",
       className
     ),
     ...props, __self: this, __source: {fileName: _jsxFileName, lineNumber: 15}}

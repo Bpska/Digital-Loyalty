@@ -213,21 +213,21 @@ export default function ExecutiveDashboard() {
                 onClick={() => setActiveBranch(b.id)}
                 className={`flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-semibold transition-all ${
                   b.id === activeBranchId
-                    ? 'bg-white text-teal-800 shadow-xs'
-                    : 'text-slate-600 hover:text-slate-900'
+                    ? 'bg-surface text-primary shadow-xs'
+                    : 'text-text-secondary hover:text-text-primary'
                 }`}
               >
-                <Store className="w-3.5 h-3.5 text-teal-600" />
+                <Store className="w-3.5 h-3.5 text-primary" />
                 <span>{b.name.split(' ')[0]}</span>
               </button>
             ))}
           </div>
 
           {/* Active Shift Indicator */}
-          <div className="flex items-center gap-2 px-3 py-1.5 rounded-2xl bg-teal-50 border border-teal-200 text-teal-900 text-xs">
-            <span className="w-2 h-2 rounded-full bg-teal-600 animate-ping" />
+          <div className="flex items-center gap-2 px-3 py-1.5 rounded-2xl bg-primary-container border border-primary/20 text-on-primary-container text-xs">
+            <span className="w-2 h-2 rounded-full bg-primary animate-ping" />
             <span className="font-bold">Shift Active:</span>
-            <span className="text-teal-700">{currentUser?.name || 'Administrator'} · {currentUser?.role || 'Active Session'}</span>
+            <span className="text-on-primary-container">{currentUser?.name || 'Administrator'} · {currentUser?.role || 'Active Session'}</span>
           </div>
         </div>
 
@@ -235,7 +235,7 @@ export default function ExecutiveDashboard() {
         <div className="flex flex-wrap items-center gap-2">
           <button
             onClick={() => navigate('/pos/terminal')}
-            className="flex items-center gap-1.5 px-3 py-2 rounded-xl bg-teal-600 hover:bg-teal-700 text-white text-xs font-bold shadow-sm shadow-teal-700/20 transition-all hover:scale-[1.02]"
+            className="flex items-center gap-1.5 px-3 py-2 rounded-xl bg-primary hover:bg-primary-hover text-white text-xs font-bold shadow-sm transition-all hover:scale-[1.02]"
           >
             <Receipt className="w-3.5 h-3.5" />
             <span>+ Quick Bill</span>

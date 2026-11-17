@@ -1185,38 +1185,38 @@ export default function KiranaDashboardPage() {
   return (
     <div className="space-y-6 pb-14 max-w-7xl mx-auto">
       {/* ── TOP SECTION: STORE NAME & ADDRESS ONLY ── */}
-      <div className="bg-gradient-to-b from-slate-900 via-slate-900 to-slate-950 rounded-3xl p-6 md:p-8 text-white shadow-xl border border-slate-800 relative overflow-hidden">
-        <div className="absolute -right-16 -top-16 w-80 h-80 rounded-full bg-emerald-500/10 blur-3xl pointer-events-none" />
-        <div className="absolute -left-16 -bottom-16 w-80 h-80 rounded-full bg-rose-500/10 blur-3xl pointer-events-none" />
+      <div className="bg-gradient-to-r from-[#0B3328] via-[#004D39] to-[#007F5F] rounded-3xl p-6 md:p-8 text-white shadow-xl border border-primary/30 relative overflow-hidden">
+        <div className="absolute -right-16 -top-16 w-80 h-80 rounded-full bg-primary/20 blur-3xl pointer-events-none" />
+        <div className="absolute -left-16 -bottom-16 w-80 h-80 rounded-full bg-primary-hover/20 blur-3xl pointer-events-none" />
 
         <div className="flex flex-col md:flex-row md:items-center justify-between gap-6 relative z-10">
           <div className="space-y-2">
             <div className="flex items-center gap-3">
-              <div className="w-11 h-11 rounded-2xl bg-gradient-to-tr from-emerald-500 to-teal-400 p-0.5 shadow-lg shadow-emerald-500/20 shrink-0">
-                <div className="w-full h-full bg-slate-950 rounded-[14px] flex items-center justify-center">
-                  <Store className="w-6 h-6 text-emerald-400" />
+              <div className="w-11 h-11 rounded-2xl bg-white/10 p-0.5 border border-white/20 shadow-md shrink-0">
+                <div className="w-full h-full bg-[#004D39] rounded-[14px] flex items-center justify-center">
+                  <Store className="w-6 h-6 text-white" />
                 </div>
               </div>
               <div>
-                <h1 className="text-2xl sm:text-3xl lg:text-4xl font-black tracking-tight text-transparent bg-clip-text bg-gradient-to-r from-white via-slate-100 to-emerald-200">
+                <h1 className="text-2xl sm:text-3xl lg:text-4xl font-black tracking-tight text-white">
                   {storeName}
                 </h1>
               </div>
             </div>
 
-            <div className="flex items-center gap-1.5 text-xs text-slate-300 font-medium pl-14">
-              <MapPin className="w-3.5 h-3.5 text-emerald-400 shrink-0" />
-              <span className="tracking-wide text-slate-300/90">{storeAddress}</span>
+            <div className="flex items-center gap-1.5 text-xs text-white/80 font-medium pl-14">
+              <MapPin className="w-3.5 h-3.5 text-white/90 shrink-0" />
+              <span className="tracking-wide text-white/90">{storeAddress}</span>
             </div>
           </div>
 
-          <div className="flex flex-row md:flex-col items-start md:items-end justify-between gap-2 border-t md:border-t-0 pt-4 md:pt-0 border-slate-800">
-            <div className="inline-flex items-center gap-2 px-3 py-1.5 rounded-full bg-emerald-500/15 border border-emerald-500/30 text-emerald-300 text-xs font-bold">
-              <span className="w-2 h-2 rounded-full bg-emerald-400 animate-pulse" />
+          <div className="flex flex-row md:flex-col items-start md:items-end justify-between gap-2 border-t md:border-t-0 pt-4 md:pt-0 border-white/15">
+            <div className="inline-flex items-center gap-2 px-3 py-1.5 rounded-full bg-white/15 border border-white/25 text-white text-xs font-bold">
+              <span className="w-2 h-2 rounded-full bg-white animate-pulse" />
               <span>Counter Live & Active</span>
             </div>
-            <div className="flex items-center gap-2 text-xs text-slate-400 font-mono">
-              <Clock className="w-3.5 h-3.5 text-emerald-400" />
+            <div className="flex items-center gap-2 text-xs text-white/75 font-mono">
+              <Clock className="w-3.5 h-3.5 text-white/80" />
               <span>
                 {currentDateTime.toLocaleDateString('en-IN', {
                   weekday: 'short',
@@ -1229,9 +1229,9 @@ export default function KiranaDashboardPage() {
                 type="button"
                 onClick={() => fetchData(true)}
                 title="Refresh Live Data"
-                className="p-1 hover:text-white rounded-lg hover:bg-slate-800 transition-colors ml-1"
+                className="p-1 hover:text-white rounded-lg hover:bg-white/10 transition-colors ml-1"
               >
-                <RefreshCw className={`w-3.5 h-3.5 ${refreshing ? 'animate-spin text-emerald-400' : ''}`} />
+                <RefreshCw className={`w-3.5 h-3.5 ${refreshing ? 'animate-spin text-white' : ''}`} />
               </button>
             </div>
           </div>
@@ -1248,37 +1248,37 @@ export default function KiranaDashboardPage() {
       {/* ── DASHBOARD SECTION BEGINS ── */}
       <div className="space-y-6">
         {/* ── 0. TOP CRITICAL SECTION: LOW STOCK ITEMS ALERT ── */}
-        <div className="bg-white rounded-3xl border border-rose-200 p-6 md:p-8 shadow-sm hover:shadow-md transition-shadow relative overflow-hidden">
-          {/* Top highlight bar in Rose / Amber */}
-          <div className="absolute top-0 left-0 right-0 h-1.5 bg-gradient-to-r from-rose-600 via-amber-500 to-orange-500" />
+        <div className="bg-surface rounded-3xl border border-border p-6 md:p-8 shadow-xs hover:shadow-md transition-shadow relative overflow-hidden">
+          {/* Top highlight bar */}
+          <div className="absolute top-0 left-0 right-0 h-1.5 bg-danger" />
 
-          <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-6 pb-6 border-b border-slate-100">
+          <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-6 pb-6 border-b border-border">
             {/* Low stock count block */}
             <div className="space-y-2">
               <div className="flex items-center gap-2">
-                <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-black uppercase tracking-wider bg-rose-50 text-rose-700 border border-rose-200">
-                  <AlertTriangle className="w-3.5 h-3.5 text-rose-600" />
+                <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-black uppercase tracking-wider bg-danger/10 text-danger border border-danger/20">
+                  <AlertTriangle className="w-3.5 h-3.5 text-danger" />
                   Low Stock Alert (Live Restock Needed)
                 </span>
-                <span className="text-[11px] font-medium text-slate-500">
+                <span className="text-[11px] font-medium text-text-secondary">
                   (Safety threshold ≤ 5 units)
                 </span>
               </div>
 
               {/* Huge attractive low stock count */}
               <div className="flex items-baseline gap-3">
-                <span className="text-4xl sm:text-5xl lg:text-6xl font-black tracking-tight text-slate-900">
+                <span className="text-4xl sm:text-5xl lg:text-6xl font-black tracking-tight text-text-primary">
                   {lowStockItems.length}
                 </span>
-                <span className="text-xs font-bold text-rose-600 uppercase tracking-wider">
+                <span className="text-xs font-bold text-danger uppercase tracking-wider">
                   {lowStockItems.length === 1 ? 'Product running low' : 'Products running low on stock'}
                 </span>
               </div>
 
-              <p className="text-xs text-slate-500 flex items-center gap-1.5">
-                <ShieldAlert className="w-3.5 h-3.5 text-rose-600" />
+              <p className="text-xs text-text-secondary flex items-center gap-1.5">
+                <ShieldAlert className="w-3.5 h-3.5 text-danger" />
                 Critical items need reordering to prevent retail counter stock-outs •{' '}
-                <span className="font-semibold text-rose-700">{outOfStockCount} items completely out of stock</span>
+                <span className="font-semibold text-danger">{outOfStockCount} items completely out of stock</span>
               </p>
             </div>
 
@@ -1288,11 +1288,11 @@ export default function KiranaDashboardPage() {
               <button
                 type="button"
                 onClick={() => setIsLowStockModalOpen(true)}
-                className="inline-flex items-center gap-2 px-5 py-3 rounded-2xl bg-gradient-to-r from-rose-600 to-amber-600 hover:from-rose-700 hover:to-amber-700 text-white font-bold text-sm shadow-md shadow-rose-600/20 transition-all hover:scale-[1.02] active:scale-[0.98]"
+                className="inline-flex items-center gap-2 px-4 py-2 rounded-lg bg-[#007F5F] hover:bg-[#00664C] text-white font-medium text-xs shadow-sm transition-all focus-visible:ring-2 ring-[#007F5F]"
               >
-                <Eye className="w-4 h-4 stroke-[2.5]" />
+                <Eye className="w-4 h-4" />
                 <span>View Low Stock List</span>
-                <span className="px-2 py-0.5 rounded-full text-[11px] bg-white/20 font-mono">
+                <span className="px-1.5 py-0.5 rounded text-[11px] bg-white/20 font-mono">
                   {lowStockItems.length}
                 </span>
               </button>
@@ -1301,9 +1301,9 @@ export default function KiranaDashboardPage() {
               <button
                 type="button"
                 onClick={handleDownloadLowStockReport}
-                className="inline-flex items-center gap-2 px-5 py-3 rounded-2xl bg-white hover:bg-slate-50 text-slate-800 font-bold text-sm border-2 border-slate-200 hover:border-slate-300 shadow-xs transition-all hover:scale-[1.02] active:scale-[0.98]"
+                className="inline-flex items-center gap-2 px-4 py-2 rounded-lg bg-white hover:bg-[#E8F5E9] text-[#007F5F] font-medium text-xs border border-[#007F5F] shadow-sm transition-all"
               >
-                <Printer className="w-4 h-4 text-rose-600" />
+                <Printer className="w-4 h-4 text-[#007F5F]" />
                 <span>Download / Print Low Stock Report</span>
               </button>
             </div>
@@ -1311,47 +1311,47 @@ export default function KiranaDashboardPage() {
 
           {/* Low Stock Supporting Metrics Grid */}
           <div className="grid grid-cols-2 sm:grid-cols-4 gap-4 pt-6">
-            <div className="p-4 rounded-2xl bg-rose-50/70 border border-rose-100 space-y-1">
-              <span className="text-[11px] font-bold uppercase text-rose-700 tracking-wider">
+            <div className="p-4 rounded-2xl bg-danger/5 border border-danger/20 space-y-1">
+              <span className="text-[11px] font-bold uppercase text-danger tracking-wider">
                 Out of Stock (0)
               </span>
-              <div className="text-2xl font-black text-rose-900 flex items-center gap-1.5">
-                <ShieldAlert className="w-5 h-5 text-rose-600" />
+              <div className="text-2xl font-black text-danger flex items-center gap-1.5">
+                <ShieldAlert className="w-5 h-5 text-danger" />
                 <span>{outOfStockCount}</span>
               </div>
-              <p className="text-[10px] text-slate-500">Urgent restock needed</p>
+              <p className="text-[10px] text-text-secondary">Urgent restock needed</p>
             </div>
 
-            <div className="p-4 rounded-2xl bg-amber-50/70 border border-amber-100 space-y-1">
-              <span className="text-[11px] font-bold uppercase text-amber-700 tracking-wider">
+            <div className="p-4 rounded-2xl bg-amber-50/70 border border-amber-200 space-y-1">
+              <span className="text-[11px] font-bold uppercase text-amber-800 tracking-wider">
                 Critical (1–3 Units)
               </span>
-              <div className="text-2xl font-black text-amber-900 flex items-center gap-1.5">
-                <AlertTriangle className="w-5 h-5 text-amber-600" />
+              <div className="text-2xl font-black text-amber-800 flex items-center gap-1.5">
+                <AlertTriangle className="w-5 h-5 text-amber-700" />
                 <span>{criticalLowStockCount}</span>
               </div>
-              <p className="text-[10px] text-slate-500">Running out very fast</p>
+              <p className="text-[10px] text-text-secondary">Running out very fast</p>
             </div>
 
-            <div className="p-4 rounded-2xl bg-slate-50 border border-slate-100 space-y-1">
-              <span className="text-[11px] font-bold uppercase text-slate-500 tracking-wider">
+            <div className="p-4 rounded-2xl bg-canvas border border-border space-y-1">
+              <span className="text-[11px] font-bold uppercase text-text-secondary tracking-wider">
                 Units to Reorder
               </span>
-              <div className="text-2xl font-black text-slate-900 flex items-center gap-1.5">
-                <Boxes className="w-5 h-5 text-slate-600" />
+              <div className="text-2xl font-black text-text-primary flex items-center gap-1.5">
+                <Boxes className="w-5 h-5 text-text-secondary" />
                 <span>{totalReorderUnitsNeeded}</span>
               </div>
-              <p className="text-[10px] text-slate-500">Total units to purchase</p>
+              <p className="text-[10px] text-text-secondary">Total units to purchase</p>
             </div>
 
-            <div className="p-4 rounded-2xl bg-slate-50 border border-slate-100 space-y-1">
-              <span className="text-[11px] font-bold uppercase text-slate-500 tracking-wider">
+            <div className="p-4 rounded-2xl bg-canvas border border-border space-y-1">
+              <span className="text-[11px] font-bold uppercase text-text-secondary tracking-wider">
                 Est. Restock Value
               </span>
-              <div className="text-2xl font-black text-slate-900 flex items-center gap-1.5">
+              <div className="text-2xl font-black text-text-primary flex items-center gap-1.5">
                 <span>{formatINR(estReorderCost)}</span>
               </div>
-              <p className="text-[10px] text-slate-500">Inventory investment</p>
+              <p className="text-[10px] text-text-secondary">Inventory investment</p>
             </div>
           </div>
         </div>
@@ -1361,117 +1361,117 @@ export default function KiranaDashboardPage() {
           {/* Card 1: Instant Bill */}
           <Link
             to="/kirana/instant-bill"
-            className="group p-6 rounded-3xl bg-white border border-slate-200/90 shadow-xs hover:shadow-lg hover:border-emerald-300 transition-all flex flex-col justify-between"
+            className="group p-6 rounded-xl bg-white border border-[#E5E7EB] shadow-sm hover:border-[#007F5F] transition-all flex flex-col justify-between"
           >
             <div className="space-y-3">
-              <div className="w-12 h-12 rounded-2xl bg-emerald-50 text-emerald-600 flex items-center justify-center border border-emerald-100 group-hover:scale-105 transition-transform">
-                <Zap className="w-6 h-6 stroke-[2.5]" />
+              <div className="w-10 h-10 rounded-lg bg-[#E8F5E9] text-[#007F5F] flex items-center justify-center border border-[#007F5F]/20">
+                <Zap className="w-5 h-5 stroke-[2]" />
               </div>
               <div>
-                <h3 className="font-extrabold text-base text-slate-900 group-hover:text-emerald-700 transition-colors">
+                <h3 className="font-semibold text-base text-[#1F2937] group-hover:text-[#007F5F] transition-colors">
                   Instant Bill
                 </h3>
-                <p className="text-xs text-slate-500 mt-1 leading-relaxed">
+                <p className="text-xs text-[#4B5563] mt-1 leading-relaxed">
                   Select items manually from database, configure custom GST, enter customer phone, and generate bill instantly.
                 </p>
               </div>
             </div>
-            <div className="pt-4 mt-4 border-t border-slate-100 flex items-center justify-between text-xs font-bold text-emerald-700">
+            <div className="pt-4 mt-4 border-t border-[#E5E7EB] flex items-center justify-between text-xs font-medium text-[#007F5F]">
               <span>Open Terminal</span>
-              <ArrowUpRight className="w-4 h-4 group-hover:translate-x-0.5 group-hover:-translate-y-0.5 transition-transform" />
+              <ArrowUpRight className="w-4 h-4 text-[#007F5F] group-hover:translate-x-0.5 group-hover:-translate-y-0.5 transition-transform" />
             </div>
           </Link>
 
           {/* Card 2: Mobile Bill */}
           <Link
             to="/kirana/mobile-bill"
-            className="group p-6 rounded-3xl bg-white border border-slate-200/90 shadow-xs hover:shadow-lg hover:border-blue-300 transition-all flex flex-col justify-between"
+            className="group p-6 rounded-xl bg-white border border-[#E5E7EB] shadow-sm hover:border-[#007F5F] transition-all flex flex-col justify-between"
           >
             <div className="space-y-3">
               <div className="flex items-center justify-between">
-                <div className="w-12 h-12 rounded-2xl bg-blue-50 text-blue-600 flex items-center justify-center border border-blue-100 group-hover:scale-105 transition-transform">
-                  <Smartphone className="w-6 h-6 stroke-[2.5]" />
+                <div className="w-10 h-10 rounded-lg bg-[#E8F5E9] text-[#007F5F] flex items-center justify-center border border-[#007F5F]/20">
+                  <Smartphone className="w-5 h-5 stroke-[2]" />
                 </div>
                 {pendingMobileOrdersCount > 0 && (
-                  <span className="px-2.5 py-0.5 rounded-full text-[11px] font-black bg-blue-100 text-blue-700 animate-pulse">
+                  <span className="px-2 py-0.5 rounded text-[11px] font-semibold bg-[#E8F5E9] text-[#004D39] border border-[#007F5F]/20">
                     {pendingMobileOrdersCount} New
                   </span>
                 )}
               </div>
               <div>
-                <h3 className="font-extrabold text-base text-slate-900 group-hover:text-blue-700 transition-colors">
+                <h3 className="font-semibold text-base text-[#1F2937] group-hover:text-[#007F5F] transition-colors">
                   Mobile Bill
                 </h3>
-                <p className="text-xs text-slate-500 mt-1 leading-relaxed">
+                <p className="text-xs text-[#4B5563] mt-1 leading-relaxed">
                   Incoming order requests sent by customers through the mobile app. Review items and confirm bills.
                 </p>
               </div>
             </div>
-            <div className="pt-4 mt-4 border-t border-slate-100 flex items-center justify-between text-xs font-bold text-blue-700">
+            <div className="pt-4 mt-4 border-t border-[#E5E7EB] flex items-center justify-between text-xs font-medium text-[#007F5F]">
               <span>View App Orders</span>
-              <ArrowUpRight className="w-4 h-4 group-hover:translate-x-0.5 group-hover:-translate-y-0.5 transition-transform" />
+              <ArrowUpRight className="w-4 h-4 text-[#007F5F] group-hover:translate-x-0.5 group-hover:-translate-y-0.5 transition-transform" />
             </div>
           </Link>
 
           {/* Card 3: Bill History */}
           <Link
             to="/kirana/bill-history"
-            className="group p-6 rounded-3xl bg-white border border-slate-200/90 shadow-xs hover:shadow-lg hover:border-purple-300 transition-all flex flex-col justify-between"
+            className="group p-6 rounded-xl bg-white border border-[#E5E7EB] shadow-sm hover:border-[#007F5F] transition-all flex flex-col justify-between"
           >
             <div className="space-y-3">
               <div className="flex items-center justify-between">
-                <div className="w-12 h-12 rounded-2xl bg-purple-50 text-purple-600 flex items-center justify-center border border-purple-100 group-hover:scale-105 transition-transform">
-                  <History className="w-6 h-6 stroke-[2.5]" />
+                <div className="w-10 h-10 rounded-lg bg-[#E8F5E9] text-[#007F5F] flex items-center justify-center border border-[#007F5F]/20">
+                  <History className="w-5 h-5 stroke-[2]" />
                 </div>
-                <span className="px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-purple-50 text-purple-700">
+                <span className="px-2 py-0.5 rounded text-[11px] font-medium bg-[#F7F8FA] text-[#4B5563] border border-[#E5E7EB]">
                   {totalConfirmedBillsCount} Bills
                 </span>
               </div>
               <div>
-                <h3 className="font-extrabold text-base text-slate-900 group-hover:text-purple-700 transition-colors">
+                <h3 className="font-semibold text-base text-[#1F2937] group-hover:text-[#007F5F] transition-colors">
                   Bill History
                 </h3>
-                <p className="text-xs text-slate-500 mt-1 leading-relaxed">
+                <p className="text-xs text-[#4B5563] mt-1 leading-relaxed">
                   Archive of all past confirmed Instant and Mobile bills with date filters, search, and reprint options.
                 </p>
               </div>
             </div>
-            <div className="pt-4 mt-4 border-t border-slate-100 flex items-center justify-between text-xs font-bold text-purple-700">
+            <div className="pt-4 mt-4 border-t border-[#E5E7EB] flex items-center justify-between text-xs font-medium text-[#007F5F]">
               <span>Browse All Bills</span>
-              <ArrowUpRight className="w-4 h-4 group-hover:translate-x-0.5 group-hover:-translate-y-0.5 transition-transform" />
+              <ArrowUpRight className="w-4 h-4 text-[#007F5F] group-hover:translate-x-0.5 group-hover:-translate-y-0.5 transition-transform" />
             </div>
           </Link>
         </div>
 
         {/* ── 1. PRIMARY SECTION: TODAY'S SALE ── */}
-        <div className="bg-white rounded-3xl border border-slate-200/90 p-6 md:p-8 shadow-sm hover:shadow-md transition-shadow relative overflow-hidden">
-          <div className="absolute top-0 left-0 right-0 h-1.5 bg-gradient-to-r from-emerald-500 via-teal-500 to-cyan-500" />
+        <div className="bg-white rounded-xl border border-[#E5E7EB] p-6 md:p-8 shadow-sm relative overflow-hidden">
+          <div className="absolute top-0 left-0 right-0 h-1 bg-[#007F5F]" />
 
-          <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-6 pb-6 border-b border-slate-100">
+          <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-6 pb-6 border-b border-[#E5E7EB]">
             <div className="space-y-2">
               <div className="flex items-center gap-2">
-                <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-black uppercase tracking-wider bg-emerald-50 text-emerald-700 border border-emerald-200">
-                  <TrendingUp className="w-3.5 h-3.5 text-emerald-600" />
+                <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded text-xs font-semibold uppercase tracking-wider bg-[#E8F5E9] text-[#004D39]">
+                  <TrendingUp className="w-3.5 h-3.5 text-[#007F5F]" />
                   Today's Sale
                 </span>
-                <span className="text-[11px] font-medium text-slate-500">
+                <span className="text-[11px] font-medium text-[#4B5563]">
                   (Resets daily at 12:00 AM midnight)
                 </span>
               </div>
 
               <div className="flex items-baseline gap-3">
-                <span className="text-4xl sm:text-5xl lg:text-6xl font-black tracking-tight text-slate-900">
+                <span className="text-3xl sm:text-4xl lg:text-5xl font-bold tracking-tight text-[#1F2937]">
                   {formatINR(todaysSalesTotal)}
                 </span>
-                <span className="text-xs font-bold text-slate-500 uppercase tracking-wider">
+                <span className="text-xs font-medium text-[#4B5563] uppercase tracking-wider">
                   Total revenue today
                 </span>
               </div>
 
-              <p className="text-xs text-slate-500 flex items-center gap-1.5">
-                <Calendar className="w-3.5 h-3.5 text-emerald-600" />
+              <p className="text-xs text-[#4B5563] flex items-center gap-1.5">
+                <Calendar className="w-3.5 h-3.5 text-[#4B5563]" />
                 Transactions for{' '}
-                <span className="font-semibold text-slate-700">
+                <span className="font-semibold text-[#1F2937]">
                   {currentDateTime.toLocaleDateString('en-IN', {
                     weekday: 'long',
                     year: 'numeric',
@@ -1486,11 +1486,11 @@ export default function KiranaDashboardPage() {
               <button
                 type="button"
                 onClick={() => setIsTodayReportModalOpen(true)}
-                className="inline-flex items-center gap-2 px-5 py-3 rounded-2xl bg-gradient-to-r from-emerald-600 to-teal-600 hover:from-emerald-700 hover:to-teal-700 text-white font-bold text-sm shadow-md shadow-emerald-600/20 transition-all hover:scale-[1.02] active:scale-[0.98]"
+                className="inline-flex items-center gap-2 px-4 py-2 rounded-lg bg-[#007F5F] hover:bg-[#00664C] text-white font-medium text-xs shadow-sm transition-all focus-visible:ring-2 ring-[#007F5F]"
               >
-                <Eye className="w-4 h-4 stroke-[2.5]" />
+                <Eye className="w-4 h-4" />
                 <span>View Report</span>
-                <span className="px-2 py-0.5 rounded-full text-[11px] bg-white/20 font-mono">
+                <span className="px-1.5 py-0.5 rounded text-[11px] bg-white/20 font-mono">
                   {todaysBills.length}
                 </span>
               </button>
@@ -1498,89 +1498,89 @@ export default function KiranaDashboardPage() {
               <button
                 type="button"
                 onClick={handleDownloadTodaysReport}
-                className="inline-flex items-center gap-2 px-5 py-3 rounded-2xl bg-white hover:bg-slate-50 text-slate-800 font-bold text-sm border-2 border-slate-200 hover:border-slate-300 shadow-xs transition-all hover:scale-[1.02] active:scale-[0.98]"
+                className="inline-flex items-center gap-2 px-4 py-2 rounded-lg bg-white hover:bg-[#E8F5E9] text-[#007F5F] font-medium text-xs border border-[#007F5F] shadow-sm transition-all"
               >
-                <Printer className="w-4 h-4 text-emerald-600" />
+                <Printer className="w-4 h-4 text-[#007F5F]" />
                 <span>Download / Print Today's Report</span>
               </button>
             </div>
           </div>
 
           <div className="grid grid-cols-2 sm:grid-cols-4 gap-4 pt-6">
-            <div className="p-4 rounded-2xl bg-slate-50 border border-slate-100 space-y-1">
-              <span className="text-[11px] font-bold uppercase text-slate-500 tracking-wider">
+            <div className="p-4 rounded-xl bg-[#F7F8FA] border border-[#E5E7EB] space-y-1">
+              <span className="text-[11px] font-medium uppercase text-[#4B5563] tracking-wider">
                 Bills Created Today
               </span>
-              <div className="text-2xl font-black text-slate-900 flex items-center gap-1.5">
-                <Receipt className="w-5 h-5 text-emerald-600" />
+              <div className="text-2xl font-bold text-[#1F2937] flex items-center gap-1.5">
+                <Receipt className="w-5 h-5 text-[#4B5563]" />
                 <span>{todaysBills.length}</span>
               </div>
-              <p className="text-[10px] text-slate-500">Confirmed bills today</p>
+              <p className="text-[10px] text-[#4B5563]">Confirmed bills today</p>
             </div>
 
-            <div className="p-4 rounded-2xl bg-slate-50 border border-slate-100 space-y-1">
-              <span className="text-[11px] font-bold uppercase text-slate-500 tracking-wider">
+            <div className="p-4 rounded-xl bg-[#F7F8FA] border border-[#E5E7EB] space-y-1">
+              <span className="text-[11px] font-medium uppercase text-[#4B5563] tracking-wider">
                 Items Sold
               </span>
-              <div className="text-2xl font-black text-slate-900 flex items-center gap-1.5">
-                <Package className="w-5 h-5 text-teal-600" />
+              <div className="text-2xl font-bold text-[#1F2937] flex items-center gap-1.5">
+                <Package className="w-5 h-5 text-[#4B5563]" />
                 <span>{todaysItemsSold}</span>
               </div>
-              <p className="text-[10px] text-slate-500">Total units checked out</p>
+              <p className="text-[10px] text-[#4B5563]">Total units checked out</p>
             </div>
 
-            <div className="p-4 rounded-2xl bg-slate-50 border border-slate-100 space-y-1">
-              <span className="text-[11px] font-bold uppercase text-slate-500 tracking-wider">
+            <div className="p-4 rounded-xl bg-[#F7F8FA] border border-[#E5E7EB] space-y-1">
+              <span className="text-[11px] font-medium uppercase text-[#4B5563] tracking-wider">
                 GST / Tax Collected
               </span>
-              <div className="text-2xl font-black text-emerald-700 flex items-center gap-1.5">
+              <div className="text-2xl font-bold text-[#1F2937] flex items-center gap-1.5">
                 <span>{formatINR(todaysTaxCollected)}</span>
               </div>
-              <p className="text-[10px] text-slate-500">Tax accounted for today</p>
+              <p className="text-[10px] text-[#4B5563]">Tax accounted for today</p>
             </div>
 
-            <div className="p-4 rounded-2xl bg-slate-50 border border-slate-100 space-y-1">
-              <span className="text-[11px] font-bold uppercase text-slate-500 tracking-wider">
+            <div className="p-4 rounded-xl bg-[#F7F8FA] border border-[#E5E7EB] space-y-1">
+              <span className="text-[11px] font-medium uppercase text-[#4B5563] tracking-wider">
                 Avg. Bill Value
               </span>
-              <div className="text-2xl font-black text-slate-900 flex items-center gap-1.5">
+              <div className="text-2xl font-bold text-[#1F2937] flex items-center gap-1.5">
                 <span>{formatINR(avgTodayBillValue)}</span>
               </div>
-              <p className="text-[10px] text-slate-500">Per bill ticket size</p>
+              <p className="text-[10px] text-[#4B5563]">Per bill ticket size</p>
             </div>
           </div>
         </div>
 
         {/* ── 2. TOTAL MONTH'S SALES SECTION ── */}
-        <div className="bg-white rounded-3xl border border-slate-200/90 p-6 md:p-8 shadow-sm hover:shadow-md transition-shadow relative overflow-hidden">
-          <div className="absolute top-0 left-0 right-0 h-1.5 bg-gradient-to-r from-blue-600 via-indigo-600 to-sky-500" />
+        <div className="bg-white rounded-xl border border-[#E5E7EB] p-6 md:p-8 shadow-sm relative overflow-hidden">
+          <div className="absolute top-0 left-0 right-0 h-1 bg-[#007F5F]" />
 
-          <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-6 pb-6 border-b border-slate-100">
+          <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-6 pb-6 border-b border-[#E5E7EB]">
             <div className="space-y-2">
               <div className="flex items-center gap-2">
-                <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-black uppercase tracking-wider bg-blue-50 text-blue-700 border border-blue-200">
-                  <CalendarDays className="w-3.5 h-3.5 text-blue-600" />
+                <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded text-xs font-semibold uppercase tracking-wider bg-[#E8F5E9] text-[#004D39]">
+                  <CalendarDays className="w-3.5 h-3.5 text-[#007F5F]" />
                   Total Month's Sale
                 </span>
-                <span className="text-[11px] font-medium text-slate-500">
+                <span className="text-[11px] font-medium text-[#4B5563]">
                   (Resets automatically on 1st of every month)
                 </span>
               </div>
 
               <div className="flex items-baseline gap-3">
-                <span className="text-4xl sm:text-5xl lg:text-6xl font-black tracking-tight text-slate-900">
+                <span className="text-3xl sm:text-4xl lg:text-5xl font-bold tracking-tight text-[#1F2937]">
                   {formatINR(monthsSalesTotal)}
                 </span>
-                <span className="text-xs font-bold text-slate-500 uppercase tracking-wider">
+                <span className="text-xs font-medium text-[#4B5563] uppercase tracking-wider">
                   Total revenue this month
                 </span>
               </div>
 
-              <p className="text-xs text-slate-500 flex items-center gap-1.5">
-                <BarChart3 className="w-3.5 h-3.5 text-blue-600" />
+              <p className="text-xs text-[#4B5563] flex items-center gap-1.5">
+                <BarChart3 className="w-3.5 h-3.5 text-[#4B5563]" />
                 Aggregated sales for{' '}
-                <span className="font-semibold text-slate-700">{currentMonthName}</span>
-                <span className="text-slate-400">• Day-by-day reports included</span>
+                <span className="font-semibold text-[#1F2937]">{currentMonthName}</span>
+                <span className="text-[#4B5563]">• Day-by-day reports included</span>
               </p>
             </div>
 
@@ -1588,11 +1588,11 @@ export default function KiranaDashboardPage() {
               <button
                 type="button"
                 onClick={() => setIsMonthReportModalOpen(true)}
-                className="inline-flex items-center gap-2 px-5 py-3 rounded-2xl bg-gradient-to-r from-blue-600 to-indigo-600 hover:from-blue-700 hover:to-indigo-700 text-white font-bold text-sm shadow-md shadow-blue-600/20 transition-all hover:scale-[1.02] active:scale-[0.98]"
+                className="inline-flex items-center gap-2 px-4 py-2 rounded-lg bg-[#007F5F] hover:bg-[#00664C] text-white font-medium text-xs shadow-sm transition-all focus-visible:ring-2 ring-[#007F5F]"
               >
-                <Eye className="w-4 h-4 stroke-[2.5]" />
+                <Eye className="w-4 h-4" />
                 <span>View Month Report</span>
-                <span className="px-2 py-0.5 rounded-full text-[11px] bg-white/20 font-mono">
+                <span className="px-1.5 py-0.5 rounded text-[11px] bg-white/20 font-mono">
                   {monthsBills.length}
                 </span>
               </button>
@@ -1600,88 +1600,88 @@ export default function KiranaDashboardPage() {
               <button
                 type="button"
                 onClick={handleDownloadMonthsReport}
-                className="inline-flex items-center gap-2 px-5 py-3 rounded-2xl bg-white hover:bg-slate-50 text-slate-800 font-bold text-sm border-2 border-slate-200 hover:border-slate-300 shadow-xs transition-all hover:scale-[1.02] active:scale-[0.98]"
+                className="inline-flex items-center gap-2 px-4 py-2 rounded-lg bg-white hover:bg-[#E8F5E9] text-[#007F5F] font-medium text-xs border border-[#007F5F] shadow-sm transition-all"
               >
-                <Printer className="w-4 h-4 text-blue-600" />
+                <Printer className="w-4 h-4 text-[#007F5F]" />
                 <span>Download / Print Month's Report</span>
               </button>
             </div>
           </div>
 
           <div className="grid grid-cols-2 sm:grid-cols-4 gap-4 pt-6">
-            <div className="p-4 rounded-2xl bg-slate-50 border border-slate-100 space-y-1">
-              <span className="text-[11px] font-bold uppercase text-slate-500 tracking-wider">
+            <div className="p-4 rounded-xl bg-[#F7F8FA] border border-[#E5E7EB] space-y-1">
+              <span className="text-[11px] font-medium uppercase text-[#4B5563] tracking-wider">
                 Bills This Month
               </span>
-              <div className="text-2xl font-black text-slate-900 flex items-center gap-1.5">
-                <Receipt className="w-5 h-5 text-blue-600" />
+              <div className="text-2xl font-bold text-[#1F2937] flex items-center gap-1.5">
+                <Receipt className="w-5 h-5 text-[#4B5563]" />
                 <span>{monthsBills.length}</span>
               </div>
-              <p className="text-[10px] text-slate-500">Total bills in {currentMonthName.split(' ')[0]}</p>
+              <p className="text-[10px] text-[#4B5563]">Total bills in {currentMonthName.split(' ')[0]}</p>
             </div>
 
-            <div className="p-4 rounded-2xl bg-slate-50 border border-slate-100 space-y-1">
-              <span className="text-[11px] font-bold uppercase text-slate-500 tracking-wider">
+            <div className="p-4 rounded-xl bg-[#F7F8FA] border border-[#E5E7EB] space-y-1">
+              <span className="text-[11px] font-medium uppercase text-[#4B5563] tracking-wider">
                 Items Sold
               </span>
-              <div className="text-2xl font-black text-slate-900 flex items-center gap-1.5">
-                <Package className="w-5 h-5 text-indigo-600" />
+              <div className="text-2xl font-bold text-[#1F2937] flex items-center gap-1.5">
+                <Package className="w-5 h-5 text-[#4B5563]" />
                 <span>{monthsItemsSold}</span>
               </div>
-              <p className="text-[10px] text-slate-500">Total units checked out</p>
+              <p className="text-[10px] text-[#4B5563]">Total units checked out</p>
             </div>
 
-            <div className="p-4 rounded-2xl bg-slate-50 border border-slate-100 space-y-1">
-              <span className="text-[11px] font-bold uppercase text-slate-500 tracking-wider">
+            <div className="p-4 rounded-xl bg-[#F7F8FA] border border-[#E5E7EB] space-y-1">
+              <span className="text-[11px] font-medium uppercase text-[#4B5563] tracking-wider">
                 GST / Tax Collected
               </span>
-              <div className="text-2xl font-black text-blue-700 flex items-center gap-1.5">
+              <div className="text-2xl font-bold text-[#1F2937] flex items-center gap-1.5">
                 <span>{formatINR(monthsTaxCollected)}</span>
               </div>
-              <p className="text-[10px] text-slate-500">Monthly tax accumulated</p>
+              <p className="text-[10px] text-[#4B5563]">Monthly tax accumulated</p>
             </div>
 
-            <div className="p-4 rounded-2xl bg-slate-50 border border-slate-100 space-y-1">
-              <span className="text-[11px] font-bold uppercase text-slate-500 tracking-wider">
+            <div className="p-4 rounded-xl bg-[#F7F8FA] border border-[#E5E7EB] space-y-1">
+              <span className="text-[11px] font-medium uppercase text-[#4B5563] tracking-wider">
                 Avg. Bill Value
               </span>
-              <div className="text-2xl font-black text-slate-900 flex items-center gap-1.5">
+              <div className="text-2xl font-bold text-[#1F2937] flex items-center gap-1.5">
                 <span>{formatINR(avgMonthBillValue)}</span>
               </div>
-              <p className="text-[10px] text-slate-500">Per bill ticket size this month</p>
+              <p className="text-[10px] text-[#4B5563]">Per bill ticket size this month</p>
             </div>
           </div>
         </div>
 
         {/* ── 3. CUSTOMERS SECTION ── */}
-        <div className="bg-white rounded-3xl border border-slate-200/90 p-6 md:p-8 shadow-sm hover:shadow-md transition-shadow relative overflow-hidden">
-          <div className="absolute top-0 left-0 right-0 h-1.5 bg-gradient-to-r from-purple-600 via-violet-600 to-indigo-600" />
+        <div className="bg-white rounded-xl border border-[#E5E7EB] p-6 md:p-8 shadow-sm relative overflow-hidden">
+          <div className="absolute top-0 left-0 right-0 h-1 bg-[#007F5F]" />
 
-          <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-6 pb-6 border-b border-slate-100">
+          <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-6 pb-6 border-b border-[#E5E7EB]">
             <div className="space-y-2">
               <div className="flex items-center gap-2">
-                <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-black uppercase tracking-wider bg-purple-50 text-purple-700 border border-purple-200">
-                  <Users className="w-3.5 h-3.5 text-purple-600" />
+                <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded text-xs font-semibold uppercase tracking-wider bg-[#E8F5E9] text-[#004D39]">
+                  <Users className="w-3.5 h-3.5 text-[#007F5F]" />
                   Store Customers Base
                 </span>
-                <span className="text-[11px] font-medium text-slate-500">
+                <span className="text-[11px] font-medium text-[#4B5563]">
                   (Auto-updated as new customers transact)
                 </span>
               </div>
 
               <div className="flex items-baseline gap-3">
-                <span className="text-4xl sm:text-5xl lg:text-6xl font-black tracking-tight text-slate-900">
+                <span className="text-3xl sm:text-4xl lg:text-5xl font-bold tracking-tight text-[#1F2937]">
                   {totalCustomersCount}
                 </span>
-                <span className="text-xs font-bold text-slate-500 uppercase tracking-wider">
+                <span className="text-xs font-medium text-[#4B5563] uppercase tracking-wider">
                   {totalCustomersCount === 1 ? 'Unique customer' : 'Unique customers recorded'}
                 </span>
               </div>
 
-              <p className="text-xs text-slate-500 flex items-center gap-1.5">
-                <UserCheck className="w-3.5 h-3.5 text-purple-600" />
+              <p className="text-xs text-[#4B5563] flex items-center gap-1.5">
+                <UserCheck className="w-3.5 h-3.5 text-[#4B5563]" />
                 Real customers from database orders & mobile app •{' '}
-                <span className="font-semibold text-slate-700">{repeatCustomersCount} repeat buyers</span>
+                <span className="font-semibold text-[#1F2937]">{repeatCustomersCount} repeat buyers</span>
               </p>
             </div>
 
@@ -1689,11 +1689,11 @@ export default function KiranaDashboardPage() {
               <button
                 type="button"
                 onClick={() => setIsCustomerModalOpen(true)}
-                className="inline-flex items-center gap-2 px-5 py-3 rounded-2xl bg-gradient-to-r from-purple-600 to-violet-600 hover:from-purple-700 hover:to-violet-700 text-white font-bold text-sm shadow-md shadow-purple-600/20 transition-all hover:scale-[1.02] active:scale-[0.98]"
+                className="inline-flex items-center gap-2 px-4 py-2 rounded-lg bg-[#007F5F] hover:bg-[#00664C] text-white font-medium text-xs shadow-sm transition-all focus-visible:ring-2 ring-[#007F5F]"
               >
-                <Users className="w-4 h-4 stroke-[2.5]" />
+                <Users className="w-4 h-4" />
                 <span>View Customer Directory</span>
-                <span className="px-2 py-0.5 rounded-full text-[11px] bg-white/20 font-mono">
+                <span className="px-1.5 py-0.5 rounded text-[11px] bg-white/20 font-mono">
                   {totalCustomersCount}
                 </span>
               </button>
@@ -1701,92 +1701,91 @@ export default function KiranaDashboardPage() {
               <button
                 type="button"
                 onClick={handleDownloadCustomerReport}
-                className="inline-flex items-center gap-2 px-5 py-3 rounded-2xl bg-white hover:bg-slate-50 text-slate-800 font-bold text-sm border-2 border-slate-200 hover:border-slate-300 shadow-xs transition-all hover:scale-[1.02] active:scale-[0.98]"
+                className="inline-flex items-center gap-2 px-4 py-2 rounded-lg bg-white hover:bg-[#E8F5E9] text-[#007F5F] font-medium text-xs border border-[#007F5F] shadow-sm transition-all"
               >
-                <Printer className="w-4 h-4 text-purple-600" />
+                <Printer className="w-4 h-4 text-[#007F5F]" />
                 <span>Download / Print Customer List</span>
               </button>
             </div>
           </div>
 
           <div className="grid grid-cols-2 sm:grid-cols-4 gap-4 pt-6">
-            <div className="p-4 rounded-2xl bg-slate-50 border border-slate-100 space-y-1">
-              <span className="text-[11px] font-bold uppercase text-slate-500 tracking-wider">
+            <div className="p-4 rounded-xl bg-[#F7F8FA] border border-[#E5E7EB] space-y-1">
+              <span className="text-[11px] font-medium uppercase text-[#4B5563] tracking-wider">
                 Total Customers
               </span>
-              <div className="text-2xl font-black text-slate-900 flex items-center gap-1.5">
-                <Users className="w-5 h-5 text-purple-600" />
+              <div className="text-2xl font-bold text-[#1F2937] flex items-center gap-1.5">
+                <Users className="w-5 h-5 text-[#4B5563]" />
                 <span>{totalCustomersCount}</span>
               </div>
-              <p className="text-[10px] text-slate-500">Transacted at counter or app</p>
+              <p className="text-[10px] text-[#4B5563]">Transacted at counter or app</p>
             </div>
 
-            <div className="p-4 rounded-2xl bg-slate-50 border border-slate-100 space-y-1">
-              <span className="text-[11px] font-bold uppercase text-slate-500 tracking-wider">
+            <div className="p-4 rounded-xl bg-[#F7F8FA] border border-[#E5E7EB] space-y-1">
+              <span className="text-[11px] font-medium uppercase text-[#4B5563] tracking-wider">
                 Repeat Buyers
               </span>
-              <div className="text-2xl font-black text-slate-900 flex items-center gap-1.5">
-                <UserCheck className="w-5 h-5 text-emerald-600" />
+              <div className="text-2xl font-bold text-[#1F2937] flex items-center gap-1.5">
+                <UserCheck className="w-5 h-5 text-[#16A34A]" />
                 <span>{repeatCustomersCount}</span>
               </div>
-              <p className="text-[10px] text-slate-500">Placed 2+ orders</p>
+              <p className="text-[10px] text-[#4B5563]">Placed 2+ orders</p>
             </div>
 
-            <div className="p-4 rounded-2xl bg-slate-50 border border-slate-100 space-y-1">
-              <span className="text-[11px] font-bold uppercase text-slate-500 tracking-wider">
+            <div className="p-4 rounded-xl bg-[#F7F8FA] border border-[#E5E7EB] space-y-1">
+              <span className="text-[11px] font-medium uppercase text-[#4B5563] tracking-wider">
                 New This Month
               </span>
-              <div className="text-2xl font-black text-indigo-700 flex items-center gap-1.5">
-                <UserPlus className="w-5 h-5 text-indigo-600" />
+              <div className="text-2xl font-bold text-[#1F2937] flex items-center gap-1.5">
+                <UserPlus className="w-5 h-5 text-[#007F5F]" />
                 <span>{newCustomersThisMonthCount}</span>
               </div>
-              <p className="text-[10px] text-slate-500">First order in {currentMonthName.split(' ')[0]}</p>
+              <p className="text-[10px] text-[#4B5563]">First order in {currentMonthName.split(' ')[0]}</p>
             </div>
 
-            <div className="p-4 rounded-2xl bg-slate-50 border border-slate-100 space-y-1">
-              <span className="text-[11px] font-bold uppercase text-slate-500 tracking-wider">
+            <div className="p-4 rounded-xl bg-[#F7F8FA] border border-[#E5E7EB] space-y-1">
+              <span className="text-[11px] font-medium uppercase text-[#4B5563] tracking-wider">
                 Avg. Customer Spend
               </span>
-              <div className="text-2xl font-black text-slate-900 flex items-center gap-1.5">
+              <div className="text-2xl font-bold text-[#1F2937] flex items-center gap-1.5">
                 <span>{formatINR(avgCustomerSpend)}</span>
               </div>
-              <p className="text-[10px] text-slate-500">Lifetime value per customer</p>
+              <p className="text-[10px] text-[#4B5563]">Lifetime value per customer</p>
             </div>
           </div>
         </div>
 
         {/* ── 4. SUPPLIERS & VENDORS SECTION ── */}
-        <div className="bg-white rounded-3xl border border-slate-200/90 p-6 md:p-8 shadow-sm hover:shadow-md transition-shadow relative overflow-hidden">
-          {/* Top highlight bar in Teal / Cyan */}
-          <div className="absolute top-0 left-0 right-0 h-1.5 bg-gradient-to-r from-teal-600 via-cyan-600 to-emerald-600" />
+        <div className="bg-white rounded-xl border border-[#E5E7EB] p-6 md:p-8 shadow-sm relative overflow-hidden">
+          <div className="absolute top-0 left-0 right-0 h-1 bg-[#007F5F]" />
 
-          <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-6 pb-6 border-b border-slate-100">
+          <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-6 pb-6 border-b border-[#E5E7EB]">
             {/* Total Suppliers Count Block */}
             <div className="space-y-2">
               <div className="flex items-center gap-2">
-                <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-black uppercase tracking-wider bg-teal-50 text-teal-700 border border-teal-200">
-                  <Truck className="w-3.5 h-3.5 text-teal-600" />
+                <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded text-xs font-semibold uppercase tracking-wider bg-[#E8F5E9] text-[#004D39]">
+                  <Truck className="w-3.5 h-3.5 text-[#007F5F]" />
                   Kirana Suppliers & Distributors
                 </span>
-                <span className="text-[11px] font-medium text-slate-500">
+                <span className="text-[11px] font-medium text-[#4B5563]">
                   (Direct FMCG vendors, grain mandis & logistics)
                 </span>
               </div>
 
               {/* Huge attractive supplier count */}
               <div className="flex items-baseline gap-3">
-                <span className="text-4xl sm:text-5xl lg:text-6xl font-black tracking-tight text-slate-900">
+                <span className="text-3xl sm:text-4xl lg:text-5xl font-bold tracking-tight text-[#1F2937]">
                   {suppliersList.length}
                 </span>
-                <span className="text-xs font-bold text-slate-500 uppercase tracking-wider">
+                <span className="text-xs font-medium text-[#4B5563] uppercase tracking-wider">
                   {suppliersList.length === 1 ? 'Registered supplier' : 'Registered suppliers'}
                 </span>
               </div>
 
-              <p className="text-xs text-slate-500 flex items-center gap-1.5">
-                <Building2 className="w-3.5 h-3.5 text-teal-600" />
+              <p className="text-xs text-[#4B5563] flex items-center gap-1.5">
+                <Building2 className="w-3.5 h-3.5 text-[#4B5563]" />
                 Active supply chain partners connected to store inventory •{' '}
-                <span className="font-semibold text-slate-700">{formatINR(totalSuppliersOutstandingDue)} pending due</span>
+                <span className="font-semibold text-[#DC2626]">{formatINR(totalSuppliersOutstandingDue)} pending due</span>
               </p>
             </div>
 
@@ -1796,11 +1795,11 @@ export default function KiranaDashboardPage() {
               <button
                 type="button"
                 onClick={() => setIsSupplierModalOpen(true)}
-                className="inline-flex items-center gap-2 px-5 py-3 rounded-2xl bg-gradient-to-r from-teal-600 to-cyan-600 hover:from-teal-700 hover:to-cyan-700 text-white font-bold text-sm shadow-md shadow-teal-600/20 transition-all hover:scale-[1.02] active:scale-[0.98]"
+                className="inline-flex items-center gap-2 px-4 py-2 rounded-lg bg-[#007F5F] hover:bg-[#00664C] text-white font-medium text-xs shadow-sm transition-all focus-visible:ring-2 ring-[#007F5F]"
               >
-                <Truck className="w-4 h-4 stroke-[2.5]" />
+                <Truck className="w-4 h-4" />
                 <span>View Suppliers List</span>
-                <span className="px-2 py-0.5 rounded-full text-[11px] bg-white/20 font-mono">
+                <span className="px-1.5 py-0.5 rounded text-[11px] bg-white/20 font-mono">
                   {suppliersList.length}
                 </span>
               </button>
@@ -1809,9 +1808,9 @@ export default function KiranaDashboardPage() {
               <button
                 type="button"
                 onClick={handleDownloadSuppliersReport}
-                className="inline-flex items-center gap-2 px-5 py-3 rounded-2xl bg-white hover:bg-slate-50 text-slate-800 font-bold text-sm border-2 border-slate-200 hover:border-slate-300 shadow-xs transition-all hover:scale-[1.02] active:scale-[0.98]"
+                className="inline-flex items-center gap-2 px-4 py-2 rounded-lg bg-white hover:bg-[#E8F5E9] text-[#007F5F] font-medium text-xs border border-[#007F5F] shadow-sm transition-all"
               >
-                <Printer className="w-4 h-4 text-teal-600" />
+                <Printer className="w-4 h-4 text-[#007F5F]" />
                 <span>Download / Print Suppliers Directory</span>
               </button>
             </div>
@@ -1819,45 +1818,45 @@ export default function KiranaDashboardPage() {
 
           {/* Supplier Supporting Metrics Grid */}
           <div className="grid grid-cols-2 sm:grid-cols-4 gap-4 pt-6">
-            <div className="p-4 rounded-2xl bg-slate-50 border border-slate-100 space-y-1">
-              <span className="text-[11px] font-bold uppercase text-slate-500 tracking-wider">
+            <div className="p-4 rounded-xl bg-[#F7F8FA] border border-[#E5E7EB] space-y-1">
+              <span className="text-[11px] font-medium uppercase text-[#4B5563] tracking-wider">
                 Total Suppliers
               </span>
-              <div className="text-2xl font-black text-slate-900 flex items-center gap-1.5">
-                <Building2 className="w-5 h-5 text-teal-600" />
+              <div className="text-2xl font-bold text-[#1F2937] flex items-center gap-1.5">
+                <Building2 className="w-5 h-5 text-[#4B5563]" />
                 <span>{suppliersList.length}</span>
               </div>
-              <p className="text-[10px] text-slate-500">Verified supply partners</p>
+              <p className="text-[10px] text-[#4B5563]">Verified supply partners</p>
             </div>
 
-            <div className="p-4 rounded-2xl bg-slate-50 border border-slate-100 space-y-1">
-              <span className="text-[11px] font-bold uppercase text-slate-500 tracking-wider">
+            <div className="p-4 rounded-xl bg-[#F7F8FA] border border-[#E5E7EB] space-y-1">
+              <span className="text-[11px] font-medium uppercase text-[#4B5563] tracking-wider">
                 Total Purchases
               </span>
-              <div className="text-2xl font-black text-slate-900 flex items-center gap-1.5">
+              <div className="text-2xl font-bold text-[#1F2937] flex items-center gap-1.5">
                 <span>{formatINR(totalSuppliersPurchases)}</span>
               </div>
-              <p className="text-[10px] text-slate-500">Stock procurement cost</p>
+              <p className="text-[10px] text-[#4B5563]">Stock procurement cost</p>
             </div>
 
-            <div className="p-4 rounded-2xl bg-slate-50 border border-slate-100 space-y-1">
-              <span className="text-[11px] font-bold uppercase text-slate-500 tracking-wider">
+            <div className="p-4 rounded-xl bg-[#F7F8FA] border border-[#E5E7EB] space-y-1">
+              <span className="text-[11px] font-medium uppercase text-[#4B5563] tracking-wider">
                 Outstanding Due
               </span>
-              <div className="text-2xl font-black text-rose-700 flex items-center gap-1.5">
+              <div className="text-2xl font-bold text-[#DC2626] flex items-center gap-1.5">
                 <span>{formatINR(totalSuppliersOutstandingDue)}</span>
               </div>
-              <p className="text-[10px] text-slate-500">Balance payable to vendors</p>
+              <p className="text-[10px] text-[#4B5563]">Balance payable to vendors</p>
             </div>
 
-            <div className="p-4 rounded-2xl bg-slate-50 border border-slate-100 space-y-1">
-              <span className="text-[11px] font-bold uppercase text-slate-500 tracking-wider">
+            <div className="p-4 rounded-xl bg-[#F7F8FA] border border-[#E5E7EB] space-y-1">
+              <span className="text-[11px] font-medium uppercase text-[#4B5563] tracking-wider">
                 Total Paid
               </span>
-              <div className="text-2xl font-black text-emerald-700 flex items-center gap-1.5">
+              <div className="text-2xl font-bold text-[#16A34A] flex items-center gap-1.5">
                 <span>{formatINR(totalSuppliersPaid)}</span>
               </div>
-              <p className="text-[10px] text-slate-500">Payments cleared to vendors</p>
+              <p className="text-[10px] text-[#4B5563]">Payments cleared to vendors</p>
             </div>
           </div>
         </div>
@@ -1886,7 +1885,7 @@ export default function KiranaDashboardPage() {
                 <button
                   type="button"
                   onClick={handleDownloadLowStockReport}
-                  className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-rose-600 hover:bg-rose-500 text-white text-xs font-bold shadow-xs transition-colors"
+                  className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-[#007F5F] hover:bg-[#00664C] text-white text-xs font-medium shadow-xs transition-colors"
                 >
                   <Download className="w-3.5 h-3.5" />
                   <span>Download Reorder PDF</span>
@@ -2251,7 +2250,7 @@ export default function KiranaDashboardPage() {
                 <button
                   type="button"
                   onClick={handleDownloadMonthsReport}
-                  className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-blue-600 hover:bg-blue-500 text-white text-xs font-bold shadow-xs transition-colors"
+                  className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-[#007F5F] hover:bg-[#00664C] text-white text-xs font-medium shadow-xs transition-colors"
                 >
                   <Download className="w-3.5 h-3.5" />
                   <span>Download Month PDF</span>
@@ -2259,49 +2258,49 @@ export default function KiranaDashboardPage() {
                 <button
                   type="button"
                   onClick={() => setIsMonthReportModalOpen(false)}
-                  className="p-1.5 text-slate-400 hover:text-white rounded-xl hover:bg-slate-800 transition-colors"
+                  className="p-1.5 text-slate-400 hover:text-white rounded-lg hover:bg-slate-800 transition-colors"
                 >
                   <X className="w-5 h-5" />
                 </button>
               </div>
             </div>
 
-            <div className="p-4 bg-blue-50/70 border-b border-blue-100 flex flex-wrap items-center justify-between gap-4">
+            <div className="p-4 bg-[#F7F8FA] border-b border-[#E5E7EB] flex flex-wrap items-center justify-between gap-4">
               <div className="flex items-center gap-6">
                 <div>
-                  <span className="text-[10px] font-bold uppercase text-blue-700 tracking-wider">
+                  <span className="text-[10px] font-bold uppercase text-[#4B5563] tracking-wider">
                     Total Month's Revenue
                   </span>
-                  <p className="text-xl font-black text-blue-950">
+                  <p className="text-xl font-bold text-[#1F2937]">
                     {formatINR(monthsSalesTotal)}
                   </p>
                 </div>
-                <div className="h-8 w-px bg-blue-200" />
+                <div className="h-8 w-px bg-[#E5E7EB]" />
                 <div>
-                  <span className="text-[10px] font-bold uppercase text-blue-700 tracking-wider">
+                  <span className="text-[10px] font-bold uppercase text-[#4B5563] tracking-wider">
                     Bills Generated
                   </span>
-                  <p className="text-xl font-black text-blue-950">{monthsBills.length}</p>
+                  <p className="text-xl font-bold text-[#1F2937]">{monthsBills.length}</p>
                 </div>
-                <div className="h-8 w-px bg-blue-200 hidden sm:block" />
+                <div className="h-8 w-px bg-[#E5E7EB] hidden sm:block" />
                 <div className="hidden sm:block">
-                  <span className="text-[10px] font-bold uppercase text-blue-700 tracking-wider">
+                  <span className="text-[10px] font-bold uppercase text-[#4B5563] tracking-wider">
                     Cash vs UPI
                   </span>
-                  <p className="text-xs font-bold text-blue-950">
+                  <p className="text-xs font-semibold text-[#1F2937]">
                     Cash: {formatINR(monthsPaymentBreakdown.cash)} | UPI: {formatINR(monthsPaymentBreakdown.upi)}
                   </p>
                 </div>
               </div>
 
-              <div className="flex items-center bg-white p-1 rounded-xl border border-blue-200 shadow-2xs">
+              <div className="flex items-center bg-white p-1 rounded-lg border border-[#E5E7EB] shadow-2xs">
                 <button
                   type="button"
                   onClick={() => setMonthReportTab('DAYS')}
-                  className={`px-3 py-1.5 rounded-lg text-xs font-bold transition-all flex items-center gap-1.5 ${
+                  className={`px-3 py-1.5 rounded-md text-xs font-medium transition-all flex items-center gap-1.5 ${
                     monthReportTab === 'DAYS'
-                      ? 'bg-blue-600 text-white shadow-xs'
-                      : 'text-slate-600 hover:text-slate-900'
+                      ? 'bg-[#007F5F] text-white shadow-xs'
+                      : 'text-[#4B5563] hover:text-[#1F2937]'
                   }`}
                 >
                   <CalendarDays className="w-3.5 h-3.5" />
@@ -2310,10 +2309,10 @@ export default function KiranaDashboardPage() {
                 <button
                   type="button"
                   onClick={() => setMonthReportTab('BILLS')}
-                  className={`px-3 py-1.5 rounded-lg text-xs font-bold transition-all flex items-center gap-1.5 ${
+                  className={`px-3 py-1.5 rounded-md text-xs font-medium transition-all flex items-center gap-1.5 ${
                     monthReportTab === 'BILLS'
-                      ? 'bg-blue-600 text-white shadow-xs'
-                      : 'text-slate-600 hover:text-slate-900'
+                      ? 'bg-[#007F5F] text-white shadow-xs'
+                      : 'text-[#4B5563] hover:text-[#1F2937]'
                   }`}
                 >
                   <Receipt className="w-3.5 h-3.5" />
@@ -2469,60 +2468,60 @@ export default function KiranaDashboardPage() {
                           <div
                             key={bill.id}
                             onClick={() => setSelectedBillForReceipt(bill)}
-                            className="p-4 rounded-2xl border border-slate-200 bg-white hover:bg-slate-50/80 hover:border-blue-300 transition-all cursor-pointer shadow-2xs group flex flex-col sm:flex-row sm:items-center justify-between gap-4"
+                            className="p-4 rounded-xl border border-[#E5E7EB] bg-white hover:bg-[#F7F8FA] hover:border-[#007F5F] transition-all cursor-pointer shadow-2xs group flex flex-col sm:flex-row sm:items-center justify-between gap-4"
                           >
                             <div className="flex items-start sm:items-center gap-3.5">
-                              <div className="w-10 h-10 rounded-xl bg-blue-50 text-blue-700 border border-blue-200 flex items-center justify-center shrink-0 group-hover:bg-blue-600 group-hover:text-white transition-colors">
+                              <div className="w-10 h-10 rounded-lg bg-[#E8F5E9] text-[#007F5F] border border-[#007F5F]/20 flex items-center justify-center shrink-0 group-hover:bg-[#007F5F] group-hover:text-white transition-colors">
                                 <Receipt className="w-5 h-5" />
                               </div>
 
                               <div>
                                 <div className="flex items-center gap-2">
-                                  <span className="font-mono font-black text-sm text-slate-900">
+                                  <span className="font-mono font-bold text-sm text-[#1F2937]">
                                     {billNo}
                                   </span>
                                   <span
-                                    className={`px-2 py-0.5 rounded-md text-[10px] font-black uppercase ${
+                                    className={`px-2 py-0.5 rounded text-[10px] font-semibold uppercase ${
                                       isMobile
-                                        ? 'bg-blue-50 text-blue-700 border border-blue-200'
-                                        : 'bg-emerald-50 text-emerald-700 border border-emerald-200'
+                                        ? 'bg-[#E8F5E9] text-[#004D39] border border-[#007F5F]/20'
+                                        : 'bg-[#E8F5E9] text-[#004D39] border border-[#007F5F]/20'
                                     }`}
                                   >
                                     {isMobile ? 'Mobile Bill' : 'Instant Bill'}
                                   </span>
-                                  <span className="text-xs text-slate-400 font-mono">• {dateStr}</span>
+                                  <span className="text-xs text-[#4B5563] font-mono">• {dateStr}</span>
                                 </div>
 
-                                <div className="flex items-center gap-2 mt-1 text-xs text-slate-600">
-                                  <span className="font-semibold text-slate-800">
+                                <div className="flex items-center gap-2 mt-1 text-xs text-[#4B5563]">
+                                  <span className="font-semibold text-[#1F2937]">
                                     {bill.customerName || 'Walk-in Customer'}
                                   </span>
                                   {bill.customerPhone && (
-                                    <span className="font-mono text-slate-400 text-[11px]">
+                                    <span className="font-mono text-[#4B5563] text-[11px]">
                                       ({bill.customerPhone})
                                     </span>
                                   )}
                                   <span>•</span>
-                                  <span className="text-slate-500 font-medium">
+                                  <span className="text-[#4B5563] font-medium">
                                     {itemsCount} {itemsCount === 1 ? 'item' : 'items'}
                                   </span>
                                 </div>
                               </div>
                             </div>
 
-                            <div className="flex items-center justify-between sm:justify-end gap-4 border-t sm:border-t-0 pt-2 sm:pt-0 border-slate-100">
+                            <div className="flex items-center justify-between sm:justify-end gap-4 border-t sm:border-t-0 pt-2 sm:pt-0 border-[#E5E7EB]">
                               <div className="text-left sm:text-right">
-                                <div className="text-base font-black text-slate-900">
+                                <div className="text-base font-bold text-[#1F2937]">
                                   {formatINR(bill.totalAmount)}
                                 </div>
-                                <span className="text-[10px] font-bold text-slate-400 uppercase">
+                                <span className="text-[10px] font-semibold text-[#16A34A] uppercase">
                                   {bill.paymentMethod || 'CASH'} • PAID
                                 </span>
                               </div>
 
                               <button
                                 type="button"
-                                className="inline-flex items-center gap-1 px-3 py-1.5 rounded-xl bg-slate-100 group-hover:bg-blue-600 group-hover:text-white text-slate-700 text-xs font-bold transition-colors"
+                                className="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg bg-[#F7F8FA] group-hover:bg-[#007F5F] group-hover:text-white text-[#4B5563] text-xs font-medium transition-colors"
                               >
                                 <span>View Bill</span>
                                 <ChevronRight className="w-3.5 h-3.5" />
@@ -2577,7 +2576,7 @@ export default function KiranaDashboardPage() {
                 <button
                   type="button"
                   onClick={handleDownloadCustomerReport}
-                  className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-purple-600 hover:bg-purple-500 text-white text-xs font-bold shadow-xs transition-colors"
+                  className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-[#007F5F] hover:bg-[#00664C] text-white text-xs font-medium shadow-xs transition-colors"
                 >
                   <Download className="w-3.5 h-3.5" />
                   <span>Download Directory PDF</span>
@@ -2588,47 +2587,47 @@ export default function KiranaDashboardPage() {
                     setIsCustomerModalOpen(false);
                     setSelectedCustomerForHistory(null);
                   }}
-                  className="p-1.5 text-slate-400 hover:text-white rounded-xl hover:bg-slate-800 transition-colors"
+                  className="p-1.5 text-slate-400 hover:text-white rounded-lg hover:bg-slate-800 transition-colors"
                 >
                   <X className="w-5 h-5" />
                 </button>
               </div>
             </div>
 
-            <div className="p-4 bg-purple-50/70 border-b border-purple-100 flex flex-wrap items-center justify-between gap-4">
+            <div className="p-4 bg-[#F7F8FA] border-b border-[#E5E7EB] flex flex-wrap items-center justify-between gap-4">
               <div className="flex items-center gap-6">
                 <div>
-                  <span className="text-[10px] font-bold uppercase text-purple-700 tracking-wider">
+                  <span className="text-[10px] font-bold uppercase text-[#4B5563] tracking-wider">
                     Total Unique Customers
                   </span>
-                  <p className="text-xl font-black text-purple-950">{totalCustomersCount}</p>
+                  <p className="text-xl font-bold text-[#1F2937]">{totalCustomersCount}</p>
                 </div>
-                <div className="h-8 w-px bg-purple-200" />
+                <div className="h-8 w-px bg-[#E5E7EB]" />
                 <div>
-                  <span className="text-[10px] font-bold uppercase text-purple-700 tracking-wider">
+                  <span className="text-[10px] font-bold uppercase text-[#4B5563] tracking-wider">
                     Repeat Buyers
                   </span>
-                  <p className="text-xl font-black text-purple-950">{repeatCustomersCount}</p>
+                  <p className="text-xl font-bold text-[#1F2937]">{repeatCustomersCount}</p>
                 </div>
-                <div className="h-8 w-px bg-purple-200 hidden sm:block" />
+                <div className="h-8 w-px bg-[#E5E7EB] hidden sm:block" />
                 <div className="hidden sm:block">
-                  <span className="text-[10px] font-bold uppercase text-purple-700 tracking-wider">
+                  <span className="text-[10px] font-bold uppercase text-[#4B5563] tracking-wider">
                     Total Customer Spend
                   </span>
-                  <p className="text-xs font-bold text-purple-950">
+                  <p className="text-xs font-semibold text-[#1F2937]">
                     {formatINR(totalCustomerLifetimeSpend)}
                   </p>
                 </div>
               </div>
 
               <div className="relative w-full sm:w-64">
-                <Search className="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
+                <Search className="w-4 h-4 text-[#4B5563] absolute left-3 top-1/2 -translate-y-1/2" />
                 <input
                   type="text"
                   placeholder="Search by name, phone..."
                   value={customerSearchQuery}
                   onChange={(e) => setCustomerSearchQuery(e.target.value)}
-                  className="w-full pl-9 pr-4 py-1.5 text-xs rounded-xl border border-slate-200 bg-white focus:outline-hidden focus:ring-2 focus:ring-purple-500"
+                  className="w-full pl-9 pr-4 py-1.5 text-xs rounded-lg border border-[#E5E7EB] bg-white focus:outline-hidden focus:ring-2 focus:ring-[#007F5F]"
                 />
               </div>
             </div>
@@ -2662,7 +2661,7 @@ export default function KiranaDashboardPage() {
                         >
                           <div className="p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
                             <div className="flex items-start sm:items-center gap-3.5">
-                              <div className="w-11 h-11 rounded-2xl bg-gradient-to-tr from-purple-600 to-indigo-600 text-white font-black text-sm flex items-center justify-center shrink-0 shadow-xs">
+                              <div className="w-10 h-10 rounded-lg bg-[#E8F5E9] text-[#007F5F] font-bold text-sm flex items-center justify-center shrink-0 border border-[#007F5F]/20">
                                 {(cust.customerName || 'C').charAt(0).toUpperCase()}
                               </div>
 
@@ -2708,10 +2707,10 @@ export default function KiranaDashboardPage() {
                                 onClick={() =>
                                   setSelectedCustomerForHistory(isExpanded ? null : cust)
                                 }
-                                className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-bold transition-all ${
+                                className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium transition-all ${
                                   isExpanded
-                                    ? 'bg-purple-600 text-white shadow-xs'
-                                    : 'bg-purple-50 text-purple-700 hover:bg-purple-100'
+                                    ? 'bg-[#007F5F] text-white shadow-xs'
+                                    : 'bg-white border border-[#007F5F] text-[#007F5F] hover:bg-[#E8F5E9]'
                                 }`}
                               >
                                 <span>{isExpanded ? 'Hide History' : 'View History'}</span>
@@ -2725,8 +2724,8 @@ export default function KiranaDashboardPage() {
                           </div>
 
                           {isExpanded && (
-                            <div className="bg-slate-50 p-4 border-t border-slate-100 space-y-2.5">
-                              <p className="text-[11px] font-bold text-purple-900 uppercase tracking-wider">
+                            <div className="bg-[#F7F8FA] p-4 border-t border-[#E5E7EB] space-y-2.5">
+                              <p className="text-[11px] font-bold text-[#1F2937] uppercase tracking-wider">
                                 Order & Bill History for {cust.customerName}:
                               </p>
 
@@ -2836,7 +2835,7 @@ export default function KiranaDashboardPage() {
                 <button
                   type="button"
                   onClick={handleDownloadSuppliersReport}
-                  className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-teal-600 hover:bg-teal-500 text-white text-xs font-bold shadow-xs transition-colors"
+                  className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-[#007F5F] hover:bg-[#00664C] text-white text-xs font-medium shadow-xs transition-colors"
                 >
                   <Download className="w-3.5 h-3.5" />
                   <span>Download Directory PDF</span>
@@ -2844,47 +2843,47 @@ export default function KiranaDashboardPage() {
                 <button
                   type="button"
                   onClick={() => setIsSupplierModalOpen(false)}
-                  className="p-1.5 text-slate-400 hover:text-white rounded-xl hover:bg-slate-800 transition-colors"
+                  className="p-1.5 text-slate-400 hover:text-white rounded-lg hover:bg-slate-800 transition-colors"
                 >
                   <X className="w-5 h-5" />
                 </button>
               </div>
             </div>
 
-            <div className="p-4 bg-teal-50/70 border-b border-teal-100 flex flex-wrap items-center justify-between gap-4">
+            <div className="p-4 bg-[#F7F8FA] border-b border-[#E5E7EB] flex flex-wrap items-center justify-between gap-4">
               <div className="flex items-center gap-6">
                 <div>
-                  <span className="text-[10px] font-bold uppercase text-teal-700 tracking-wider">
+                  <span className="text-[10px] font-bold uppercase text-[#4B5563] tracking-wider">
                     Total Suppliers
                   </span>
-                  <p className="text-xl font-black text-teal-950">{suppliersList.length}</p>
+                  <p className="text-xl font-bold text-[#1F2937]">{suppliersList.length}</p>
                 </div>
-                <div className="h-8 w-px bg-teal-200" />
+                <div className="h-8 w-px bg-[#E5E7EB]" />
                 <div>
-                  <span className="text-[10px] font-bold uppercase text-teal-700 tracking-wider">
+                  <span className="text-[10px] font-bold uppercase text-[#4B5563] tracking-wider">
                     Total Purchases
                   </span>
-                  <p className="text-xl font-black text-teal-950">{formatINR(totalSuppliersPurchases)}</p>
+                  <p className="text-xl font-bold text-[#1F2937]">{formatINR(totalSuppliersPurchases)}</p>
                 </div>
-                <div className="h-8 w-px bg-teal-200 hidden sm:block" />
+                <div className="h-8 w-px bg-[#E5E7EB] hidden sm:block" />
                 <div className="hidden sm:block">
-                  <span className="text-[10px] font-bold uppercase text-rose-700 tracking-wider">
+                  <span className="text-[10px] font-bold uppercase text-[#DC2626] tracking-wider">
                     Total Outstanding Due
                   </span>
-                  <p className="text-xs font-bold text-rose-700">
+                  <p className="text-xs font-bold text-[#DC2626]">
                     {formatINR(totalSuppliersOutstandingDue)}
                   </p>
                 </div>
               </div>
 
               <div className="relative w-full sm:w-64">
-                <Search className="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
+                <Search className="w-4 h-4 text-[#4B5563] absolute left-3 top-1/2 -translate-y-1/2" />
                 <input
                   type="text"
                   placeholder="Filter supplier, contact..."
                   value={supplierSearchQuery}
                   onChange={(e) => setSupplierSearchQuery(e.target.value)}
-                  className="w-full pl-9 pr-4 py-1.5 text-xs rounded-xl border border-slate-200 bg-white focus:outline-hidden focus:ring-2 focus:ring-teal-500"
+                  className="w-full pl-9 pr-4 py-1.5 text-xs rounded-lg border border-[#E5E7EB] bg-white focus:outline-hidden focus:ring-2 focus:ring-[#007F5F]"
                 />
               </div>
             </div>

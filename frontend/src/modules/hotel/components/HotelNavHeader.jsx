@@ -113,17 +113,17 @@ export default function HotelNavHeader({
   return (
     <div className="space-y-4">
       {/* Top Banner & Actions */}
-      <div className="flex flex-wrap items-center justify-between gap-4 rounded-3xl bg-gradient-to-r from-slate-900 via-slate-800 to-slate-900 p-5 md:p-6 text-white shadow-xl shadow-slate-900/10 border border-slate-700/50">
+      <div className="flex flex-wrap items-center justify-between gap-4 rounded-3xl bg-gradient-to-r from-[#0B3328] via-[#004D39] to-[#007F5F] p-5 md:p-6 text-white shadow-xl shadow-emerald-950/20 border border-emerald-900/40">
         <div className="space-y-1">
           <div className="flex items-center gap-2">
-            <span className="inline-flex items-center gap-1.5 rounded-md bg-teal-500/20 px-2.5 py-0.5 text-[11px] font-black uppercase tracking-wider text-teal-300 border border-teal-500/30">
-              <Hotel className="h-3 w-3" /> KLYRO Hotel PMS Suite
+            <span className="inline-flex items-center gap-1.5 rounded-md bg-white/15 px-2.5 py-0.5 text-[11px] font-black uppercase tracking-wider text-emerald-100 border border-white/20">
+              <Hotel className="h-3 w-3" /> HeyLane Hotel PMS Suite
             </span>
           </div>
           <h1 className="text-2xl md:text-3xl font-black tracking-tight text-white mt-1">
             {title || "Hotel Management & Front Desk"}
           </h1>
-          <p className="text-xs md:text-sm text-slate-300 max-w-2xl">
+          <p className="text-xs md:text-sm text-emerald-100/90 max-w-2xl">
             {subtitle || "Property content, room catalogue, policies, rates, front desk & bookings."}
           </p>
         </div>

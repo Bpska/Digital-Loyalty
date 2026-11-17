@@ -1,88 +1,92 @@
 /**
- * KLYRO Business Admin — Design System Tokens
- * Source of truth: design/design_context.json
- * Palette: Teal (#0F766E), Saffron (#F59E0B), Coral (#E5484D)
- * Typography: Plus Jakarta Sans (Headlines, KPIs), Inter (Body, Inputs, Tabular Data)
+ * HeyLane Business Admin — Design System Tokens
+ * Source of truth: HeyLane-Master.svg, HeyLane-Business.svg
+ * Primary Brand: Emerald (#007F5F)
+ * Primary Container: Mint (#E8F5E9)
+ * Accent Loyalty: Saffron (#F59E0B) — EXCLUSIVELY for loyalty/points/stamps
+ * Text: Charcoal (#1F2937), Slate (#4B5563)
+ * Surfaces: Pure White (#FFFFFF), Canvas (#F7F8FA), Border (#E5E7EB)
  */
 
 :root {
-  /* ── Core Brand Roles (Light) ── */
-  --primary: 175 78% 26%;             /* #0F766E - Deep Teal */
-  --primary-foreground: 0 0% 100%;    /* #FFFFFF */
-  --primary-hover: 175 78% 22%;       /* #0D655E */
-  --primary-container: 168 45% 93%;   /* #E6F4F1 */
-  --on-primary-container: 164 85% 16%;/* #064E3B */
+  /* ── 1. Official Brand Roles (Light) ── */
+  --primary: 165 100% 25%;             /* #007F5F - Emerald */
+  --primary-hover: 165 100% 20%;       /* #00664C - Pressed / Hover */
+  --primary-foreground: 0 0% 100%;    /* #FFFFFF - Pure White */
+  --primary-container: 125 45% 94%;   /* #E8F5E9 - Mint container */
+  --on-primary-container: 165 100% 15%;/* #004D39 - Dark green text on mint */
+  --ring: 165 100% 25%;                /* Focus ring = Primary */
 
-  /* ── Secondary / Loyalty Saffron ── */
-  --loyalty: 38 92% 50%;              /* #F59E0B - Saffron */
+  /* ── 2. Accent Saffron (EXCLUSIVELY Loyalty / Points / Coins / Stamps) ── */
+  --accent-loyalty: 38 92% 50%;        /* #F59E0B - Saffron */
+  --loyalty: 38 92% 50%;
   --loyalty-foreground: 0 0% 100%;
-  --loyalty-container: 48 96% 89%;    /* #FEF3C7 */
+  --loyalty-container: 48 96% 89%;    /* #FEF3C7 - Warm amber tint */
   --on-loyalty-container: 26 83% 31%; /* #92400E */
 
-  /* ── Tertiary / Offer Coral ── */
-  --offer: 358 75% 59%;               /* #E5484D - Coral */
-  --offer-foreground: 0 0% 100%;
-  --offer-container: 0 86% 94%;       /* #FEE2E2 */
-  --on-offer-container: 0 74% 35%;    /* #991B1B */
+  /* ── 3. Typography & Neutrals ── */
+  --text-primary: 221 39% 17%;        /* #1F2937 - Charcoal body headings & metrics */
+  --text-secondary: 220 9% 35%;       /* #4B5563 - Slate helper text & labels */
+  --foreground: 221 39% 17%;          /* #1F2937 */
+  --muted-foreground: 220 9% 35%;     /* #4B5563 */
 
-  /* ── Canvas & Surfaces (Light) ── */
-  --background: 220 20% 97%;          /* #F7F8FA - Surface Canvas */
-  --foreground: 222 47% 11%;          /* #111827 - Text Primary */
-  --surface: 0 0% 100%;               /* #FFFFFF - Layer 1 Card / Sidebar */
-  --surface-foreground: 222 47% 11%;
-  --surface-container: 210 20% 98%;   /* #F9FAFB - Layer 2 Header / Strip */
+  /* ── 4. Canvas & Surfaces ── */
+  --surface: 0 0% 100%;               /* #FFFFFF - Card & Modal Background */
+  --surface-foreground: 221 39% 17%;  /* #1F2937 */
+  --surface-container: 210 20% 98%;   /* #F9FAFB */
   --surface-container-high: 220 18% 95%; /* #F1F3F5 */
-  --surface-highlight: 166 76% 97%;   /* #F0FDFA - Active Row / Selection */
+  --surface-highlight: 125 45% 94%;   /* #E8F5E9 */
 
-  /* ── Card & Popover Primitives ── */
-  --card: 0 0% 100%;
-  --card-foreground: 222 47% 11%;
+  --canvas: 210 20% 98%;              /* #F7F8FA - Page background */
+  --background: 210 20% 98%;          /* #F7F8FA */
+
+  --card: 0 0% 100%;                  /* #FFFFFF */
+  --card-foreground: 221 39% 17%;
   --popover: 0 0% 100%;
-  --popover-foreground: 222 47% 11%;
+  --popover-foreground: 221 39% 17%;
 
-  /* ── Semantic Feedback ── */
-  --success: 142 76% 36%;             /* #16A34A */
-  --success-foreground: 0 0% 100%;
-  --success-container: 138 76% 92%;   /* #DCFCE7 */
-  --on-success-container: 144 70% 29%;/* #15803D */
-
-  --warning: 38 92% 44%;              /* #D97706 */
-  --warning-foreground: 0 0% 100%;
-  --warning-container: 48 96% 89%;    /* #FEF3C7 */
-  --on-warning-container: 32 81% 29%; /* #B45309 */
-
-  --destructive: 0 72% 51%;           /* #DC2626 */
-  --destructive-foreground: 0 0% 100%;
-  --destructive-container: 0 86% 94%; /* #FEE2E2 */
-  --on-destructive-container: 0 74% 42%;/* #B91C1C */
-
-  --info: 217 91% 60%;                /* #2563EB */
-  --info-foreground: 0 0% 100%;
-  --info-container: 214 95% 93%;      /* #EFF6FF */
-  --on-info-container: 224 76% 48%;   /* #1D4ED8 */
-
-  /* ── Neutrals & Borders ── */
-  --muted: 220 14% 96%;               /* #F3F4F6 */
-  --muted-foreground: 218 11% 47%;    /* #6B7280 */
   --border: 220 13% 91%;              /* #E5E7EB */
-  --input: 220 13% 91%;               /* #E5E7EB */
-  --ring: 175 78% 26%;                /* #0F766E */
+  --input: 220 13% 91%;
+  --muted: 210 20% 96%;
 
-  /* ── Chart Series ── */
-  --chart-1: 175 78% 26%;             /* Primary Teal */
-  --chart-2: 38 92% 50%;              /* Loyalty Saffron */
-  --chart-3: 358 75% 59%;             /* Offer Coral */
+  /* ── 5. Status & Semantic Colors ── */
+  --danger: 0 72% 51%;                /* #DC2626 - Destructive actions only */
+  --destructive: 0 72% 51%;
+  --destructive-foreground: 0 0% 100%;
+  --destructive-container: 0 86% 94%;
+  --on-destructive-container: 0 74% 42%;
+
+  --status-success: 142 71% 45%;      /* #16A34A - "Paid"/"Delivered" badges only */
+  --success: 142 71% 45%;
+  --success-foreground: 0 0% 100%;
+  --success-container: 138 76% 92%;
+  --on-success-container: 144 70% 29%;
+
+  --warning: 38 92% 44%;
+  --warning-foreground: 0 0% 100%;
+  --warning-container: 48 96% 89%;
+  --on-warning-container: 32 81% 29%;
+
+  --info: 217 91% 60%;
+  --info-foreground: 0 0% 100%;
+  --info-container: 214 95% 93%;
+  --on-info-container: 224 76% 48%;
+
+  /* ── 6. Chart Series (Harmonized to Emerald & Muted Sequence) ── */
+  --chart-1: 165 100% 25%;            /* #007F5F - Primary Emerald */
+  --chart-2: 38 92% 50%;              /* #F59E0B - Loyalty Saffron (loyalty only) */
+  --chart-3: 165 80% 40%;             /* Lighter Emerald */
   --chart-4: 217 91% 60%;             /* Info Blue */
-  --chart-5: 142 76% 36%;             /* Success Green */
+  --chart-5: 142 71% 45%;             /* Status Success */
 
   /* ── Radii Scale ── */
   --radius-xs: 0.125rem;              /* 2px */
   --radius-sm: 0.25rem;               /* 4px */
-  --radius: 0.375rem;                 /* 6px - Controls, Badges */
-  --radius-md: 0.5rem;                /* 8px - Buttons, Inputs */
-  --radius-lg: 0.75rem;               /* 12px - Cards, Modals */
-  --radius-xl: 1rem;                  /* 16px - Panels */
-  --radius-full: 9999px;              /* Pills */
+  --radius: 0.375rem;                 /* 6px */
+  --radius-md: 0.5rem;                /* 8px */
+  --radius-lg: 0.75rem;               /* 12px */
+  --radius-xl: 1rem;                  /* 16px */
+  --radius-full: 9999px;
 
   /* ── Elevation Shadows ── */
   --shadow-xs: 0 1px 2px 0 rgba(0, 0, 0, 0.04);
@@ -97,37 +101,50 @@
   --drawer-width: 560px;
 }
 
-/* ── Dark Mode Token Overrides ── */
-.dark {
-  --primary: 175 65% 42%;             /* Brighter Teal for dark contrast */
+/* ── Dark Mode Token Overrides (WCAG AA Compliant) ── */
+.dark, [data-theme="dark"] {
+  --primary: 165 75% 36%;             /* #17A378 - Emerald adjusted for dark canvas contrast */
+  --primary-hover: 165 75% 42%;
   --primary-foreground: 0 0% 100%;
-  --primary-hover: 175 65% 48%;
-  --primary-container: 175 78% 18%;
-  --on-primary-container: 168 45% 93%;
+  --primary-container: 165 100% 14%;  /* Dark emerald tint */
+  --on-primary-container: 125 45% 94%;/* Mint text on dark tint */
+  --ring: 165 75% 36%;
 
+  --accent-loyalty: 38 92% 55%;
   --loyalty: 38 92% 55%;
   --loyalty-foreground: 0 0% 10%;
   --loyalty-container: 38 90% 18%;
   --on-loyalty-container: 48 96% 89%;
 
-  --offer: 358 75% 65%;
-  --offer-foreground: 0 0% 100%;
-  --offer-container: 358 70% 18%;
-  --on-offer-container: 0 86% 94%;
+  --text-primary: 210 20% 98%;        /* #F9FAFB */
+  --text-secondary: 218 14% 65%;      /* #94A3B8 */
+  --foreground: 210 20% 98%;
+  --muted-foreground: 218 14% 65%;
 
-  --background: 224 28% 9%;           /* #0F141C - Dark Base Canvas */
-  --foreground: 210 20% 98%;          /* #F9FAFB */
-  --surface: 224 24% 13%;             /* #181F2A - Elevated Dark Card */
+  --canvas: 165 20% 5%;               /* #0B0F0E range near-black */
+  --background: 165 20% 5%;
+  --surface: 220 20% 11%;             /* #141A22 Elevated Dark Card */
   --surface-foreground: 210 20% 98%;
-  --surface-container: 224 24% 16%;   /* #1E2735 - Table Header Strip */
-  --surface-container-high: 224 24% 20%;
-  --surface-highlight: 175 50% 14%;
+  --surface-container: 220 20% 14%;   /* #1B232E Header / Strip */
+  --surface-container-high: 220 20% 18%;
+  --surface-highlight: 165 60% 12%;
 
-  --card: 224 24% 13%;
+  --card: 220 20% 11%;
   --card-foreground: 210 20% 98%;
-  --popover: 224 24% 13%;
+  --popover: 220 20% 11%;
   --popover-foreground: 210 20% 98%;
 
+  --border: 220 16% 20%;
+  --input: 220 16% 20%;
+  --muted: 220 16% 16%;
+
+  --danger: 0 72% 58%;
+  --destructive: 0 72% 58%;
+  --destructive-foreground: 0 0% 100%;
+  --destructive-container: 0 65% 16%;
+  --on-destructive-container: 0 86% 94%;
+
+  --status-success: 142 70% 45%;
   --success: 142 70% 45%;
   --success-foreground: 0 0% 100%;
   --success-container: 144 65% 15%;
@@ -138,25 +155,14 @@
   --warning-container: 38 70% 16%;
   --on-warning-container: 48 96% 89%;
 
-  --destructive: 0 72% 58%;
-  --destructive-foreground: 0 0% 100%;
-  --destructive-container: 0 65% 16%;
-  --on-destructive-container: 0 86% 94%;
-
   --info: 217 91% 65%;
   --info-foreground: 0 0% 100%;
   --info-container: 224 70% 16%;
   --on-info-container: 214 95% 93%;
 
-  --muted: 224 20% 17%;
-  --muted-foreground: 218 14% 65%;
-  --border: 224 16% 22%;              /* Dark Border */
-  --input: 224 16% 22%;
-  --ring: 175 65% 42%;
-
-  --chart-1: 175 65% 42%;
+  --chart-1: 165 75% 36%;
   --chart-2: 38 92% 55%;
-  --chart-3: 358 75% 65%;
+  --chart-3: 165 60% 45%;
   --chart-4: 217 91% 65%;
   --chart-5: 142 70% 45%;
 

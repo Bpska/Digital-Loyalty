@@ -44,8 +44,21 @@ export default function PharmacyDashboardPage() {
   useEffect(() => {
     let alive = true;
     getStoreSnapshot()
-      .then((data) => alive && setSnap(data))
-      .catch((err) => alive && setError(err?.message || 'Failed to load pharmacy data'));
+      .then((data) => {
+        if (alive) {
+          setSnap(data);
+          setError('');
+        }
+      })
+      .catch((err) => {
+        if (alive) {
+          const msg =
+            typeof err === 'string'
+              ? err
+              : err?.message || err?.error || (err?.response?.data?.message) || 'Failed to load pharmacy data';
+          setError(msg);
+        }
+      });
     return () => {
       alive = false;
     };
@@ -282,17 +295,17 @@ export default function PharmacyDashboardPage() {
         </div>
       )}
       {/* ── Top Executive Banner ── */}
-      <div className="bg-gradient-to-r from-slate-900 via-emerald-950 to-slate-900 rounded-2xl p-6 text-white shadow-xl relative overflow-hidden border border-emerald-900/40">
-        <div className="absolute right-0 top-0 bottom-0 w-96 opacity-10 pointer-events-none bg-[radial-gradient(circle_at_center,_var(--tw-gradient-stops))] from-emerald-400 via-transparent to-transparent" />
+      <div className="bg-gradient-to-r from-[#0B3328] via-[#004D39] to-[#007F5F] rounded-2xl p-6 text-white shadow-xl relative overflow-hidden border border-emerald-900/40">
+        <div className="absolute right-0 top-0 bottom-0 w-96 opacity-10 pointer-events-none bg-[radial-gradient(circle_at_center,_var(--tw-gradient-stops))] from-white via-transparent to-transparent" />
 
         <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-6 relative z-10">
           <div>
             <div className="flex items-center gap-2 mb-2">
-              <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-semibold bg-emerald-500/20 text-emerald-300 border border-emerald-500/30">
+              <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-semibold bg-white/15 text-white border border-white/20">
                 <Pill className="w-3.5 h-3.5" />
                 PHARMACY & HEALTHCARE BUSINESS PANEL
               </span>
-              <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-medium bg-emerald-500/20 text-emerald-300 border border-emerald-500/30">
+              <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-medium bg-emerald-400/20 text-emerald-200 border border-emerald-400/30">
                 <span className="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse" />
                 Chemist Counter Active
               </span>
@@ -300,11 +313,11 @@ export default function PharmacyDashboardPage() {
 
             <h1 className="text-2xl md:text-3xl font-bold tracking-tight text-white flex items-center gap-3">
               {businessName}
-              <span className="text-sm font-normal px-2.5 py-0.5 rounded-md bg-white/10 text-slate-300 border border-white/10">
+              <span className="text-sm font-normal px-2.5 py-0.5 rounded-md bg-white/10 text-emerald-100 border border-white/10">
                 {branchName}
               </span>
             </h1>
-            <p className="text-slate-300 text-sm mt-1 max-w-2xl">
+            <p className="text-emerald-100/90 text-sm mt-1 max-w-2xl">
               Comprehensive pharmacy & healthcare management suite covering prescription dispensing, doctor OPD consultations, drug expiry monitoring, and chronic patient loyalty.
             </p>
           </div>
@@ -313,7 +326,7 @@ export default function PharmacyDashboardPage() {
           <div className="flex flex-wrap items-center gap-2.5">
             <Link
               to="/pos/pharmacy"
-              className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-medium text-sm shadow-md shadow-emerald-600/30 transition-all hover:scale-105 active:scale-95"
+              className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-primary hover:bg-primary-hover text-white font-medium text-sm shadow-md shadow-emerald-900/30 transition-all hover:scale-105 active:scale-95"
             >
               <Pill className="w-4 h-4" />
               <span>+ Dispense Rx (POS)</span>

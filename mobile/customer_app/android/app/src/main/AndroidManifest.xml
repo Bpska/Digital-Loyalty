@@ -36,7 +36,7 @@
                 <action android:name="android.intent.action.VIEW" />
                 <category android:name="android.intent.category.DEFAULT" />
                 <category android:name="android.intent.category.BROWSABLE" />
-                <data android:scheme="heylane" android:host="dine-in" />
+                <data android:scheme="heylane" />
             </intent-filter>
             <intent-filter android:autoVerify="true">
                 <action android:name="android.intent.action.VIEW" />
@@ -46,6 +46,20 @@
                 <data android:scheme="https" android:host="app.heylane.in" />
             </intent-filter>
         </activity>
+
+        <!-- HeyLane Glance Home Screen Widget Receiver -->
+        <receiver
+            android:name=".HeyLaneWidgetProvider"
+            android:exported="true"
+            android:label="HeyLane Points">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/heylane_widget_info" />
+        </receiver>
+
         <!-- Don't delete the meta-data below.
              This is used by the Flutter tool to generate GeneratedPluginRegistrant.java -->
         <meta-data
