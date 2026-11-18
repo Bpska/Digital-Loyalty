@@ -1,6 +1,8 @@
 import 'package:scanloyal_customer/features/ordering/presentation/dining_screens.dart';
 import 'package:go_router/go_router.dart';
 import 'package:scanloyal_customer/screens/debug_design_system_screen.dart';
+import 'package:scanloyal_customer/shell/heylane_app_shell.dart';
+import 'package:scanloyal_customer/widgets/heylane_floating_tab_bar.dart';
 import 'package:scanloyal_customer/features/superapp/superapp_root_screen.dart';
 import 'package:scanloyal_customer/features/auth/presentation/complete_profile_screen.dart';
 import 'package:scanloyal_customer/features/auth/presentation/intro_carousel_screen.dart';
@@ -136,6 +138,22 @@ GoRouter createRouter({String initialLocation = '/', bool superapp = true}) => G
     GoRoute(
       path: '/dev/heylane-tokens',
       builder: (_, __) => const DebugDesignSystemScreen(),
+    ),
+    GoRoute(
+      path: '/shell',
+      builder: (_, __) => const HeyLaneAppShell(),
+    ),
+    GoRoute(
+      path: '/shell/maps',
+      builder: (_, __) => const HeyLaneAppShell(initialTab: HeyLaneTab.laneMaps),
+    ),
+    GoRoute(
+      path: '/shell/chat',
+      builder: (_, __) => const HeyLaneAppShell(initialTab: HeyLaneTab.chat),
+    ),
+    GoRoute(
+      path: '/shell/passes',
+      builder: (_, __) => const HeyLaneAppShell(initialTab: HeyLaneTab.passes),
     ),
     GoRoute(
       path: '/dev/catalog',

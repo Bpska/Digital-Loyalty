@@ -1,0 +1,204 @@
+import 'package:flutter/material.dart';
+import 'package:scanloyal_customer/widgets/heylane_floating_tab_bar.dart';
+import 'package:scanloyal_customer/shell/app_shell_controller.dart';
+import 'package:scanloyal_customer/screens/home_tab_placeholder_screen.dart';
+import 'package:scanloyal_customer/screens/lane_maps_tab_placeholder_screen.dart';
+import 'package:scanloyal_customer/screens/chat_tab_placeholder_screen.dart';
+import 'package:scanloyal_customer/screens/passes_tab_placeholder_screen.dart';
+import 'package:scanloyal_customer/screens/place/place_page_placeholder.dart';
+import 'package:scanloyal_customer/screens/vibes/vibes_page_placeholder.dart';
+import 'package:scanloyal_customer/screens/profile/profile_page_placeholder.dart';
+import 'package:scanloyal_customer/screens/rides/rides_page_placeholder.dart';
+import 'package:scanloyal_customer/screens/search/search_page_placeholder.dart';
+import 'package:scanloyal_customer/screens/chat/chat_thread_page_placeholder.dart';
+import 'package:scanloyal_customer/screens/passes/pass_at_counter_page_placeholder.dart';
+import 'package:scanloyal_customer/screens/debug_design_system_screen.dart';
+
+/// The primary HeyLane application shell.
+/// Features:
+/// 1. 4 persistent tabs preserving scroll position and navigation stack.
+/// 2. Floating glass tab bar with day / night / fallback support.
+/// 3. Red unread chat badge.
+/// 4. Tab bar visible on pushed routes (Place, Vibes, Profile, Rides, Search).
+/// 5. Tab bar hidden on full-screen flows (Chat thread, Pass at counter).
+/// 6. Re-tapping active tab scrolls to top, then pops to root.
+class HeyLaneAppShell extends StatefulWidget {
+  final HeyLaneTab initialTab;
+
+  const HeyLaneAppShell({
+    super.key,
+    this.initialTab = HeyLaneTab.home,
+  });
+
+  @override
+  State<HeyLaneAppShell> createState() => _HeyLaneAppShellState();
+}
+
+class _HeyLaneAppShellState extends State<HeyLaneAppShell> {
+  late HeyLaneTab _currentTab;
+  final int _unreadChatCount = 2; // Default per design handoff (see V4Nav badge='2')
+
+  @override
+  void initState() {
+    super.initState();
+    _currentTab = widget.initialTab;
+  }
+
+  void _onTabSelected(HeyLaneTab tab) {
+    if (tab == _currentTab) {
+      // Tapping the active tab: scroll to top, then pop to root
+      final scrollController = AppShellController.tabScrollControllers[tab];
+      if (scrollController != null && scrollController.hasClients) {
+        if (scrollController.offset > 0) {
+          scrollController.animateTo(
+            0,
+            duration: const Duration(milliseconds: 300),
+            curve: Curves.easeOut,
+          );
+          return;
+        }
+      }
+      final navKey = AppShellController.tabNavigatorKeys[tab];
+      if (navKey?.currentState?.canPop() == true) {
+        navKey!.currentState!.popUntil((route) => route.isFirst);
+      }
+    } else {
+      setState(() {
+        _currentTab = tab;
+      });
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    // When Lane Maps is active, use the night glass variant over dark map
+    final TabBarGlassVariant variant = _currentTab == HeyLaneTab.laneMaps
+        ? TabBarGlassVariant.night
+        : TabBarGlassVariant.day;
+
+    return PopScope(
+      canPop: false,
+      onPopInvokedWithResult: (didPop, result) {
+        if (didPop) return;
+        final currentNav = AppShellController.tabNavigatorKeys[_currentTab];
+        if (currentNav?.currentState?.canPop() == true) {
+          currentNav!.currentState!.pop();
+          return;
+        }
+        if (_currentTab != HeyLaneTab.home) {
+          setState(() {
+            _currentTab = HeyLaneTab.home;
+          });
+          return;
+        }
+        // If at root of home tab, pop the shell
+        Navigator.of(context).maybePop();
+      },
+      child: Scaffold(
+        resizeToAvoidBottomInset: false,
+        body: Stack(
+          children: [
+            // Persistent Tab Stacks (IndexedStack ensures keep-alive of states)
+            IndexedStack(
+              index: HeyLaneTab.values.indexOf(_currentTab),
+              children: HeyLaneTab.values.map((tab) {
+                return _TabNavigator(
+                  tab: tab,
+                  navigatorKey: AppShellController.tabNavigatorKeys[tab]!,
+                  scrollController: AppShellController.tabScrollControllers[tab]!,
+                );
+              }).toList(),
+            ),
+
+            // Floating Glass Tab Bar (sits above tab content)
+            HeyLaneFloatingTabBar(
+              activeTab: _currentTab,
+              onTabSelected: _onTabSelected,
+              unreadChatCount: _unreadChatCount,
+              variant: variant,
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class _TabNavigator extends StatelessWidget {
+  final HeyLaneTab tab;
+  final GlobalKey<NavigatorState> navigatorKey;
+  final ScrollController scrollController;
+
+  const _TabNavigator({
+    required this.tab,
+    required this.navigatorKey,
+    required this.scrollController,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return Navigator(
+      key: navigatorKey,
+      onGenerateRoute: (settings) {
+        Widget page;
+
+        switch (settings.name) {
+          case '/place':
+            page = const PlacePagePlaceholder();
+            break;
+          case '/vibes':
+            page = const VibesPagePlaceholder();
+            break;
+          case '/profile':
+            page = const ProfilePagePlaceholder();
+            break;
+          case '/rides':
+            page = const RidesPagePlaceholder();
+            break;
+          case '/search':
+            page = const SearchPagePlaceholder();
+            break;
+          case '/dev/heylane-tokens':
+            page = const DebugDesignSystemScreen();
+            break;
+
+          // Full-screen flows: Pushed to root so the tab bar is completely hidden
+          case '/chat/thread':
+            return MaterialPageRoute(
+              settings: settings,
+              fullscreenDialog: true,
+              builder: (ctx) => const ChatThreadPagePlaceholder(),
+            );
+          case '/pass/counter':
+            return MaterialPageRoute(
+              settings: settings,
+              fullscreenDialog: true,
+              builder: (ctx) => const PassAtCounterPagePlaceholder(),
+            );
+
+          case '/':
+          default:
+            switch (tab) {
+              case HeyLaneTab.home:
+                page = HomeTabPlaceholderScreen(scrollController: scrollController);
+                break;
+              case HeyLaneTab.laneMaps:
+                page = LaneMapsTabPlaceholderScreen(scrollController: scrollController);
+                break;
+              case HeyLaneTab.chat:
+                page = ChatTabPlaceholderScreen(scrollController: scrollController);
+                break;
+              case HeyLaneTab.passes:
+                page = PassesTabPlaceholderScreen(scrollController: scrollController);
+                break;
+            }
+        }
+
+        return MaterialPageRoute(
+          settings: settings,
+          builder: (_) => page,
+        );
+      },
+    );
+  }
+}
