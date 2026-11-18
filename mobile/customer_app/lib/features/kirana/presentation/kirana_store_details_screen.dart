@@ -69,12 +69,7 @@ final class _KiranaStoreDetailsScreenState extends ConsumerState<KiranaStoreDeta
 
     // 4. Authenticated profile lookup if token exists
     if (name.isEmpty || phone.isEmpty) {
-      final candidateUrls = [
-        'http://127.0.0.1:4000/api/v1',
-        'http://192.168.29.13:4000/api/v1',
-        'http://10.0.2.2:4000/api/v1',
-        AppEnvironment.defaultDevBaseUrl,
-      ];
+      final candidateUrls = AppEnvironment.candidateBaseUrls;
       try {
         final token = await const FlutterSecureStorage().read(key: 'refresh_token');
         if (token != null && token.isNotEmpty) {
@@ -115,12 +110,7 @@ final class _KiranaStoreDetailsScreenState extends ConsumerState<KiranaStoreDeta
   }
 
   Future<void> _fetchProducts() async {
-    final candidateBaseUrls = [
-      'http://127.0.0.1:4000/api/v1',
-      'http://192.168.29.13:4000/api/v1',
-      'http://10.0.2.2:4000/api/v1',
-      AppEnvironment.defaultDevBaseUrl,
-    ];
+    final candidateBaseUrls = AppEnvironment.candidateBaseUrls;
 
     for (final base in candidateBaseUrls) {
       try {
@@ -1103,12 +1093,7 @@ final class _KiranaStoreDetailsScreenState extends ConsumerState<KiranaStoreDeta
       await storage.write(key: 'user_phone', value: customerCleanPhone);
     } catch (_) {}
 
-    final candidateBaseUrls = [
-      'http://127.0.0.1:4000/api/v1',
-      'http://192.168.29.13:4000/api/v1',
-      'http://10.0.2.2:4000/api/v1',
-      AppEnvironment.defaultDevBaseUrl,
-    ];
+    final candidateBaseUrls = AppEnvironment.candidateBaseUrls;
 
     final payload = {
       'businessId': widget.store.id,

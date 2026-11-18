@@ -61,12 +61,7 @@ final class _SalonDetailsScreenState extends State<SalonDetailsScreen> with Sing
   }
 
   Future<void> _fetchSalonBookings() async {
-    final candidateBaseUrls = [
-      'http://127.0.0.1:4000/api/v1',
-      'http://192.168.29.13:4000/api/v1',
-      'http://10.0.2.2:4000/api/v1',
-      AppEnvironment.defaultDevBaseUrl,
-    ];
+    final candidateBaseUrls = AppEnvironment.candidateBaseUrls;
 
     for (final base in candidateBaseUrls) {
       try {
@@ -94,12 +89,7 @@ final class _SalonDetailsScreenState extends State<SalonDetailsScreen> with Sing
   }
 
   Future<void> _fetchLiveStaff() async {
-    final candidateBaseUrls = [
-      'http://127.0.0.1:4000/api/v1',
-      'http://192.168.29.13:4000/api/v1',
-      'http://10.0.2.2:4000/api/v1',
-      AppEnvironment.defaultDevBaseUrl,
-    ];
+    final candidateBaseUrls = AppEnvironment.candidateBaseUrls;
 
     for (final base in candidateBaseUrls) {
       try {
@@ -147,12 +137,7 @@ final class _SalonDetailsScreenState extends State<SalonDetailsScreen> with Sing
   }
 
   Future<void> _fetchLiveServices() async {
-    final candidateBaseUrls = [
-      'http://127.0.0.1:4000/api/v1',
-      'http://192.168.29.13:4000/api/v1',
-      'http://10.0.2.2:4000/api/v1',
-      AppEnvironment.defaultDevBaseUrl,
-    ];
+    final candidateBaseUrls = AppEnvironment.candidateBaseUrls;
 
     for (final base in candidateBaseUrls) {
       try {
@@ -1647,12 +1632,7 @@ final class _SalonDetailsScreenState extends State<SalonDetailsScreen> with Sing
       'notes': 'Booked via HeyLane Customer Mobile App',
     };
 
-    final candidateBaseUrls = [
-      'http://127.0.0.1:4000/api/v1',
-      'http://192.168.29.13:4000/api/v1',
-      'http://10.0.2.2:4000/api/v1',
-      AppEnvironment.defaultDevBaseUrl,
-    ];
+    final candidateBaseUrls = AppEnvironment.candidateBaseUrls;
 
     for (final base in candidateBaseUrls) {
       try {

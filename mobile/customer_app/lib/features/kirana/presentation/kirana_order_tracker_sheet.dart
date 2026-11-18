@@ -98,12 +98,7 @@ class _KiranaOrderTrackerSheetState extends State<KiranaOrderTrackerSheet> with 
   }
 
   Future<void> _pollOrderStatus() async {
-    final candidateUrls = [
-      'http://127.0.0.1:4000/api/v1',
-      'http://192.168.29.13:4000/api/v1',
-      'http://10.0.2.2:4000/api/v1',
-      AppEnvironment.defaultDevBaseUrl,
-    ];
+    final candidateUrls = AppEnvironment.candidateBaseUrls;
 
     for (final base in candidateUrls) {
       try {

@@ -45,12 +45,7 @@ final class _KiranaDirectoryScreenState extends State<KiranaDirectoryScreen> {
   }
 
   Future<void> _fetchLiveKiranaStores() async {
-    final candidateBaseUrls = [
-      'http://127.0.0.1:4000/api/v1',
-      'http://192.168.29.13:4000/api/v1',
-      'http://10.0.2.2:4000/api/v1',
-      AppEnvironment.defaultDevBaseUrl,
-    ];
+    final candidateBaseUrls = AppEnvironment.candidateBaseUrls;
 
     for (final base in candidateBaseUrls) {
       try {
