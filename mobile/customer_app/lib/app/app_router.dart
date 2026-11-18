@@ -2,6 +2,13 @@ import 'package:scanloyal_customer/features/ordering/presentation/dining_screens
 import 'package:go_router/go_router.dart';
 import 'package:scanloyal_customer/screens/debug_design_system_screen.dart';
 import 'package:scanloyal_customer/screens/debug_components_gallery_screen.dart';
+import 'package:scanloyal_customer/screens/onboarding/opening_animation_screen.dart';
+import 'package:scanloyal_customer/screens/onboarding/welcome_screen.dart';
+import 'package:scanloyal_customer/screens/onboarding/onboarding_screen.dart';
+import 'package:scanloyal_customer/screens/auth/phone_login_screen.dart';
+import 'package:scanloyal_customer/screens/auth/verify_code_screen.dart';
+import 'package:scanloyal_customer/screens/auth/location_permission_screen.dart' as heylane_loc;
+import 'package:scanloyal_customer/screens/auth/profile_setup_screen.dart' as heylane_prof;
 import 'package:scanloyal_customer/shell/heylane_app_shell.dart';
 import 'package:scanloyal_customer/widgets/heylane_floating_tab_bar.dart';
 import 'package:scanloyal_customer/features/superapp/superapp_root_screen.dart';
@@ -28,7 +35,6 @@ import 'package:scanloyal_customer/features/rewards/presentation/bharatperks_loy
 import 'package:scanloyal_customer/features/rewards/presentation/reward_code_screen.dart';
 import 'package:scanloyal_customer/features/rewards/presentation/reward_redeemed_screen.dart';
 import 'package:scanloyal_customer/features/rewards/presentation/rewards_screen.dart';
-import 'package:scanloyal_customer/features/dev/presentation/design_system_gallery_screen.dart';
 import 'package:scanloyal_customer/features/dev/presentation/screen_catalog_screen.dart';
 import 'package:scanloyal_customer/features/wallet/presentation/business_loyalty_card_detail_screen.dart';
 import 'package:scanloyal_customer/features/wallet/presentation/offline_wallet_screen.dart';
@@ -143,6 +149,36 @@ GoRouter createRouter({String initialLocation = '/', bool superapp = true}) => G
     GoRoute(
       path: '/dev/heylane-components',
       builder: (_, __) => const DebugComponentsGalleryScreen(),
+    ),
+    GoRoute(
+      path: '/opening',
+      builder: (_, __) => const OpeningAnimationScreen(),
+    ),
+    GoRoute(
+      path: '/welcome',
+      builder: (_, __) => const WelcomeScreen(),
+    ),
+    GoRoute(
+      path: '/flow/onboarding',
+      builder: (_, __) => const OnboardingScreen(),
+    ),
+    GoRoute(
+      path: '/flow/login',
+      builder: (_, __) => const PhoneLoginScreen(),
+    ),
+    GoRoute(
+      path: '/flow/verify',
+      builder: (_, state) => VerifyCodeScreen(
+        phoneNumber: state.uri.queryParameters['phone'] ?? '98765 43210',
+      ),
+    ),
+    GoRoute(
+      path: '/flow/location',
+      builder: (_, __) => const heylane_loc.LocationPermissionScreen(),
+    ),
+    GoRoute(
+      path: '/flow/profile-setup',
+      builder: (_, __) => const heylane_prof.ProfileSetupScreen(),
     ),
     GoRoute(
       path: '/shell',

@@ -65,6 +65,7 @@ flutter:
     - assets/icons/outline/
     - assets/icons/duotone-on-dark/
     - assets/fonts/
+    - assets/logo-layers/
 
   fonts:
     - family: Geist
