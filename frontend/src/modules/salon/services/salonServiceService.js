@@ -37,23 +37,29 @@ export const SALON_GENDER_TARGETS = ['Unisex', 'Men Only', 'Women Only', 'Kids']
 
 export const INITIAL_SALON_SERVICES = [];
 
+import { httpClient } from '@/core/api/httpClient';
+
 export async function callSalonApi(endpoint, options = {}) {
   const cleanEndpoint = endpoint.startsWith('/') ? endpoint : `/${endpoint}`;
-  const urls = [
-    `/api/v1${cleanEndpoint}`,
-    `http://127.0.0.1:4000/api/v1${cleanEndpoint}`,
-    `http://localhost:4000/api/v1${cleanEndpoint}`,
-  ];
-
-  for (const url of urls) {
-    try {
-      const res = await fetch(url, options);
-      if (res && (res.ok || res.status === 200 || res.status === 201)) {
-        return res;
-      }
-    } catch (_) {}
+  try {
+    const method = (options.method || 'GET').toLowerCase();
+    const config = {
+      method,
+      url: cleanEndpoint,
+      headers: options.headers,
+    };
+    if (options.body) {
+      config.data = typeof options.body === 'string' ? JSON.parse(options.body) : options.body;
+    }
+    const response = await httpClient(config);
+    return {
+      ok: true,
+      status: 200,
+      json: async () => response?.data ?? response,
+    };
+  } catch (err) {
+    return null;
   }
-  return null;
 }
 
 export const salonServiceService = {

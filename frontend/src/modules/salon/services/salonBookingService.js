@@ -47,23 +47,29 @@ const todayStr = new Date().toISOString().split('T')[0];
 export const INITIAL_SALON_BOOKINGS = [];
 export const INITIAL_SALON_PAYMENTS = [];
 
+import { httpClient } from '@/core/api/httpClient';
+
 export async function callSalonApi(endpoint, options = {}) {
   const cleanEndpoint = endpoint.startsWith('/') ? endpoint : `/${endpoint}`;
-  const urls = [
-    `/api/v1${cleanEndpoint}`,
-    `http://127.0.0.1:4000/api/v1${cleanEndpoint}`,
-    `http://localhost:4000/api/v1${cleanEndpoint}`,
-  ];
-
-  for (const url of urls) {
-    try {
-      const res = await fetch(url, options);
-      if (res && (res.ok || res.status === 200 || res.status === 201)) {
-        return res;
-      }
-    } catch (_) {}
+  try {
+    const method = (options.method || 'GET').toLowerCase();
+    const config = {
+      method,
+      url: cleanEndpoint,
+      headers: options.headers,
+    };
+    if (options.body) {
+      config.data = typeof options.body === 'string' ? JSON.parse(options.body) : options.body;
+    }
+    const response = await httpClient(config);
+    return {
+      ok: true,
+      status: 200,
+      json: async () => response?.data ?? response,
+    };
+  } catch (err) {
+    return null;
   }
-  return null;
 }
 
 export const salonBookingService = {
@@ -199,25 +205,22 @@ export const salonBookingService = {
 
     // Persist to database asynchronously
     try {
-      fetch('http://localhost:4000/api/v1/customer/salon/bookings', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          customerName: newBooking.customerName,
-          customerPhone: newBooking.customerPhone,
-          serviceId: newBooking.serviceId,
-          serviceName: newBooking.serviceName,
-          serviceCategory: newBooking.serviceCategory,
-          durationMinutes: newBooking.durationMinutes,
-          amount: newBooking.amount,
-          bookingDate: newBooking.bookingDate,
-          bookingTime: newBooking.bookingTime,
-          staffId: newBooking.staffId,
-          staffName: newBooking.staffName,
-          paymentMethod: newBooking.paymentMethod,
-          notes: newBooking.notes,
-        }),
+      httpClient.post('/customer/salon/bookings', {
+        customerName: newBooking.customerName,
+        customerPhone: newBooking.customerPhone,
+        serviceId: newBooking.serviceId,
+        serviceName: newBooking.serviceName,
+        serviceCategory: newBooking.serviceCategory,
+        durationMinutes: newBooking.durationMinutes,
+        amount: newBooking.amount,
+        bookingDate: newBooking.bookingDate,
+        bookingTime: newBooking.bookingTime,
+        staffId: newBooking.staffId,
+        staffName: newBooking.staffName,
+        paymentMethod: newBooking.paymentMethod,
+        notes: newBooking.notes,
       }).catch(() => {});
+    } catch (_) {}
     } catch (_) {}
 
     // If prepaid online through QR code at booking time, immediately register in payments ledger

@@ -271,71 +271,83 @@ class _HomeScreenState extends State<HomeScreen> {
       _CategoryItem(name: 'Rides', icon: HeyLaneIconName.catRide, isRides: true),
     ];
 
-    return GridView.builder(
-      physics: const NeverScrollableScrollPhysics(),
-      shrinkWrap: true,
-      gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
-        crossAxisCount: 4,
-        mainAxisSpacing: 14,
-        crossAxisSpacing: 10,
-        childAspectRatio: 0.68,
-      ),
-      itemCount: categories.length,
-      itemBuilder: (context, index) {
-        final item = categories[index];
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        // Calculate item width across 4 columns with spacing
+        const int crossAxisCount = 4;
+        const double crossAxisSpacing = 10;
+        final double itemWidth = (constraints.maxWidth - (crossAxisCount - 1) * crossAxisSpacing) / crossAxisCount;
+        // Total expected height: 64 (tile) + 6 (spacing) + 20 (label) + 6 (safety margin)
+        const double itemHeight = 96.0;
+        final double childAspectRatio = (itemWidth / itemHeight).clamp(0.55, 0.95);
 
-        return GestureDetector(
-          onTap: () {
-            if (item.isRides) {
-              AppShellController.pushNamed(context, '/rides');
-            } else {
-              // Open Lane Maps with pre-applied category
-              Navigator.of(context).pushNamed('/shell/maps');
-            }
-          },
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Stack(
-                clipBehavior: Clip.none,
+        return GridView.builder(
+          physics: const NeverScrollableScrollPhysics(),
+          shrinkWrap: true,
+          gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
+            crossAxisCount: crossAxisCount,
+            mainAxisSpacing: 14,
+            crossAxisSpacing: crossAxisSpacing,
+            childAspectRatio: childAspectRatio,
+          ),
+          itemCount: categories.length,
+          itemBuilder: (context, index) {
+            final item = categories[index];
+
+            return GestureDetector(
+              onTap: () {
+                if (item.isRides) {
+                  AppShellController.pushNamed(context, '/rides');
+                } else {
+                  // Open Lane Maps with pre-applied category
+                  Navigator.of(context).pushNamed('/shell/maps');
+                }
+              },
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
                 children: [
-                  Container(
-                    width: 64,
-                    height: 64,
-                    decoration: BoxDecoration(
-                      color: item.isRides ? HeyLaneColors.night : HeyLaneColors.white,
-                      borderRadius: HeyLaneRadius.borderL,
-                      border: Border.all(
-                        color: item.isRides ? HeyLaneColors.night : HeyLaneColors.hairline,
+                  Stack(
+                    clipBehavior: Clip.none,
+                    children: [
+                      Container(
+                        width: 64,
+                        height: 64,
+                        decoration: BoxDecoration(
+                          color: item.isRides ? HeyLaneColors.night : HeyLaneColors.white,
+                          borderRadius: HeyLaneRadius.borderL,
+                          border: Border.all(
+                            color: item.isRides ? HeyLaneColors.night : HeyLaneColors.hairline,
+                          ),
+                        ),
+                        alignment: Alignment.center,
+                        child: HeyLaneIcon(
+                          item.icon,
+                          size: 28,
+                          color: item.isRides ? HeyLaneColors.white : null,
+                        ),
                       ),
-                    ),
-                    alignment: Alignment.center,
-                    child: HeyLaneIcon(
-                      item.icon,
-                      size: 28,
-                      color: item.isRides ? HeyLaneColors.white : null,
+                      if (item.isRides)
+                        const Positioned(
+                          top: -6,
+                          right: -6,
+                          child: HeyLaneSoonBadge(),
+                        ),
+                    ],
+                  ),
+                  const SizedBox(height: 6),
+                  FittedBox(
+                    fit: BoxFit.scaleDown,
+                    child: Text(
+                      item.name,
+                      style: HeyLaneType.caption(color: HeyLaneColors.ink2),
+                      maxLines: 1,
+                      textAlign: TextAlign.center,
                     ),
                   ),
-                  if (item.isRides)
-                    const Positioned(
-                      top: -6,
-                      right: -6,
-                      child: HeyLaneSoonBadge(),
-                    ),
                 ],
               ),
-              const SizedBox(height: 6),
-              FittedBox(
-                fit: BoxFit.scaleDown,
-                child: Text(
-                  item.name,
-                  style: HeyLaneType.caption(color: HeyLaneColors.ink2),
-                  maxLines: 1,
-                  textAlign: TextAlign.center,
-                ),
-              ),
-            ],
-          ),
+            );
+          },
         );
       },
     );

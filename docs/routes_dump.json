@@ -1,0 +1,2720 @@
+[
+  {
+    "method": "GET",
+    "path": "/api/v1/admin/stats",
+    "handler": "ApiOperation",
+    "file": "apps/api/src/modules/admin/admin.controller.ts",
+    "auth": true,
+    "tenantScoped": false,
+    "idempotent": false
+  },
+  {
+    "method": "GET",
+    "path": "/api/v1/admin/analytics",
+    "handler": "ApiOperation",
+    "file": "apps/api/src/modules/admin/admin.controller.ts",
+    "auth": true,
+    "tenantScoped": false,
+    "idempotent": false
+  },
+  {
+    "method": "GET",
+    "path": "/api/v1/admin/businesses",
+    "handler": "ApiOperation",
+    "file": "apps/api/src/modules/admin/admin.controller.ts",
+    "auth": true,
+    "tenantScoped": false,
+    "idempotent": false
+  },
+  {
+    "method": "PATCH",
+    "path": "/api/v1/admin/businesses/:id/status",
+    "handler": "ApiOperation",
+    "file": "apps/api/src/modules/admin/admin.controller.ts",
+    "auth": true,
+    "tenantScoped": false,
+    "idempotent": false
+  },
+  {
+    "method": "POST",
+    "path": "/api/v1/admin/businesses",
+    "handler": "ApiOperation",
+    "file": "apps/api/src/modules/admin/admin.controller.ts",
+    "auth": true,
+    "tenantScoped": false,
+    "idempotent": false
+  },
+  {
+    "method": "GET",
+    "path": "/api/v1/admin/users",
+    "handler": "ApiOperation",
+    "file": "apps/api/src/modules/admin/admin.controller.ts",
+    "auth": true,
+    "tenantScoped": false,
+    "idempotent": false
+  },
+  {
+    "method": "PATCH",
+    "path": "/api/v1/admin/users/:id/status",
+    "handler": "ApiOperation",
+    "file": "apps/api/src/modules/admin/admin.controller.ts",
+    "auth": true,
+    "tenantScoped": false,
+    "idempotent": false
+  },
+  {
+    "method": "GET",
+    "path": "/api/v1/admin/subscriptions/plans",
+    "handler": "ApiOperation",
+    "file": "apps/api/src/modules/admin/admin.controller.ts",
+    "auth": true,
+    "tenantScoped": false,
+    "idempotent": false
+  },
+  {
+    "method": "POST",
+    "path": "/api/v1/admin/subscriptions/plans",
+    "handler": "ApiOperation",
+    "file": "apps/api/src/modules/admin/admin.controller.ts",
+    "auth": true,
+    "tenantScoped": false,
+    "idempotent": false
+  },
+  {
+    "method": "GET",
+    "path": "/api/v1/admin/subscriptions",
+    "handler": "ApiOperation",
+    "file": "apps/api/src/modules/admin/admin.controller.ts",
+    "auth": true,
+    "tenantScoped": false,
+    "idempotent": false
+  },
+  {
+    "method": "GET",
+    "path": "/api/v1/admin/transactions",
+    "handler": "ApiOperation",
+    "file": "apps/api/src/modules/admin/admin.controller.ts",
+    "auth": true,
+    "tenantScoped": false,
+    "idempotent": false
+  },
+  {
+    "method": "GET",
+    "path": "/api/v1/admin/audit-logs",
+    "handler": "ApiOperation",
+    "file": "apps/api/src/modules/admin/admin.controller.ts",
+    "auth": true,
+    "tenantScoped": false,
+    "idempotent": false
+  },
+  {
+    "method": "GET",
+    "path": "/api/v1/app/config",
+    "handler": "ApiOperation",
+    "file": "apps/api/src/modules/app-config/app-config.controller.ts",
+    "auth": false,
+    "tenantScoped": false,
+    "idempotent": false
+  },
+  {
+    "method": "GET",
+    "path": "/api/v1/business/reports/sales-register",
+    "handler": "RequirePermission",
+    "file": "apps/api/src/modules/billing-reports/billing-reports.controller.ts",
+    "auth": true,
+    "tenantScoped": true,
+    "idempotent": false
+  },
+  {
+    "method": "GET",
+    "path": "/api/v1/business/reports/gst-summary",
+    "handler": "RequirePermission",
+    "file": "apps/api/src/modules/billing-reports/billing-reports.controller.ts",
+    "auth": true,
+    "tenantScoped": true,
+    "idempotent": false
+  },
+  {
+    "method": "GET",
+    "path": "/api/v1/branches",
+    "handler": "ApiOperation",
+    "file": "apps/api/src/modules/branches/branches.controller.ts",
+    "auth": true,
+    "tenantScoped": true,
+    "idempotent": false
+  },
+  {
+    "method": "GET",
+    "path": "/api/v1/branches/business/:businessId",
+    "handler": "ApiOperation",
+    "file": "apps/api/src/modules/branches/branches.controller.ts",
+    "auth": true,
+    "tenantScoped": true,
+    "idempotent": false
+  },
+  {
+    "method": "GET",
+    "path": "/api/v1/branches/:branchId",
+    "handler": "get",
+    "file": "apps/api/src/modules/branches/branches.controller.ts",
+    "auth": true,
+    "tenantScoped": true,
+    "idempotent": false
+  },
+  {
+    "method": "POST",
+    "path": "/api/v1/branches",
+    "handler": "RequirePermission",
+    "file": "apps/api/src/modules/branches/branches.controller.ts",
+    "auth": true,
+    "tenantScoped": true,
+    "idempotent": false
+  },
+  {
+    "method": "PATCH",
+    "path": "/api/v1/branches/:branchId",
+    "handler": "RequirePermission",
+    "file": "apps/api/src/modules/branches/branches.controller.ts",
+    "auth": true,
+    "tenantScoped": true,
+    "idempotent": false
+  },
+  {
+    "method": "DELETE",
+    "path": "/api/v1/branches/:branchId",
+    "handler": "HttpCode",
+    "file": "apps/api/src/modules/branches/branches.controller.ts",
+    "auth": true,
+    "tenantScoped": true,
+    "idempotent": false
+  },
+  {
+    "method": "GET",
+    "path": "/api/v1/business/catalogue/items",
+    "handler": "RequirePermission",
+    "file": "apps/api/src/modules/catalogue/catalogue.controller.ts",
+    "auth": true,
+    "tenantScoped": true,
+    "idempotent": false
+  },
+  {
+    "method": "GET",
+    "path": "/api/v1/business/catalogue/setup",
+    "handler": "RequirePermission",
+    "file": "apps/api/src/modules/catalogue/catalogue.controller.ts",
+    "auth": true,
+    "tenantScoped": true,
+    "idempotent": false
+  },
+  {
+    "method": "GET",
+    "path": "/api/v1/business/catalogue/categories",
+    "handler": "RequirePermission",
+    "file": "apps/api/src/modules/catalogue/catalogue.controller.ts",
+    "auth": true,
+    "tenantScoped": true,
+    "idempotent": false
+  },
+  {
+    "method": "POST",
+    "path": "/api/v1/business/catalogue/categories",
+    "handler": "RequirePermission",
+    "file": "apps/api/src/modules/catalogue/catalogue.controller.ts",
+    "auth": true,
+    "tenantScoped": true,
+    "idempotent": false
+  },
+  {
+    "method": "PUT",
+    "path": "/api/v1/business/catalogue/categories/:id",
+    "handler": "RequirePermission",
+    "file": "apps/api/src/modules/catalogue/catalogue.controller.ts",
+    "auth": true,
+    "tenantScoped": true,
+    "idempotent": false
+  },
+  {
+    "method": "DELETE",
+    "path": "/api/v1/business/catalogue/categories/:id",
+    "handler": "RequirePermission",
+    "file": "apps/api/src/modules/catalogue/catalogue.controller.ts",
+    "auth": true,
+    "tenantScoped": true,
+    "idempotent": false
+  },
+  {
+    "method": "POST",
+    "path": "/api/v1/business/catalogue/setup/retail",
+    "handler": "RequirePermission",
+    "file": "apps/api/src/modules/catalogue/catalogue.controller.ts",
+    "auth": true,
+    "tenantScoped": true,
+    "idempotent": false
+  },
+  {
+    "method": "POST",
+    "path": "/api/v1/business/catalogue/items",
+    "handler": "RequirePermission",
+    "file": "apps/api/src/modules/catalogue/catalogue.controller.ts",
+    "auth": true,
+    "tenantScoped": true,
+    "idempotent": false
+  },
+  {
+    "method": "PUT",
+    "path": "/api/v1/business/catalogue/items/:id",
+    "handler": "RequirePermission",
+    "file": "apps/api/src/modules/catalogue/catalogue.controller.ts",
+    "auth": true,
+    "tenantScoped": true,
+    "idempotent": false
+  },
+  {
+    "method": "DELETE",
+    "path": "/api/v1/business/catalogue/items/:id",
+    "handler": "RequirePermission",
+    "file": "apps/api/src/modules/catalogue/catalogue.controller.ts",
+    "auth": true,
+    "tenantScoped": true,
+    "idempotent": false
+  },
+  {
+    "method": "POST",
+    "path": "/api/v1/business/catalogue/items/:id/duplicate",
+    "handler": "RequirePermission",
+    "file": "apps/api/src/modules/catalogue/catalogue.controller.ts",
+    "auth": true,
+    "tenantScoped": true,
+    "idempotent": false
+  },
+  {
+    "method": "POST",
+    "path": "/api/v1/business/catalogue/stock/adjust",
+    "handler": "RequirePermission",
+    "file": "apps/api/src/modules/catalogue/catalogue.controller.ts",
+    "auth": true,
+    "tenantScoped": true,
+    "idempotent": false
+  },
+  {
+    "method": "POST",
+    "path": "/api/v1/business/catalogue/stock/receive",
+    "handler": "RequirePermission",
+    "file": "apps/api/src/modules/catalogue/catalogue.controller.ts",
+    "auth": true,
+    "tenantScoped": true,
+    "idempotent": false
+  },
+  {
+    "method": "GET",
+    "path": "/api/v1/business/catalogue/stock/balances",
+    "handler": "RequirePermission",
+    "file": "apps/api/src/modules/catalogue/catalogue.controller.ts",
+    "auth": true,
+    "tenantScoped": true,
+    "idempotent": false
+  },
+  {
+    "method": "POST",
+    "path": "/api/v1/business/catalogue/items/bulk-import",
+    "handler": "RequirePermission",
+    "file": "apps/api/src/modules/catalogue/catalogue.controller.ts",
+    "auth": true,
+    "tenantScoped": true,
+    "idempotent": false
+  },
+  {
+    "method": "GET",
+    "path": "/api/v1/business/catalogue/items/export-csv",
+    "handler": "RequirePermission",
+    "file": "apps/api/src/modules/catalogue/catalogue.controller.ts",
+    "auth": true,
+    "tenantScoped": true,
+    "idempotent": false
+  },
+  {
+    "method": "GET",
+    "path": "/api/v1/customer/dashboard",
+    "handler": "dashboard",
+    "file": "apps/api/src/modules/customer/customer.controller.ts",
+    "auth": true,
+    "tenantScoped": false,
+    "idempotent": false
+  },
+  {
+    "method": "GET",
+    "path": "/api/v1/customer/profile",
+    "handler": "profile",
+    "file": "apps/api/src/modules/customer/customer.controller.ts",
+    "auth": true,
+    "tenantScoped": false,
+    "idempotent": false
+  },
+  {
+    "method": "PATCH",
+    "path": "/api/v1/customer/profile",
+    "handler": "updateProfile",
+    "file": "apps/api/src/modules/customer/customer.controller.ts",
+    "auth": true,
+    "tenantScoped": false,
+    "idempotent": false
+  },
+  {
+    "method": "POST",
+    "path": "/api/v1/customer/profile/avatar",
+    "handler": "uploadAvatar",
+    "file": "apps/api/src/modules/customer/customer.controller.ts",
+    "auth": true,
+    "tenantScoped": false,
+    "idempotent": false
+  },
+  {
+    "method": "POST",
+    "path": "/api/v1/customer/support",
+    "handler": "HttpCode",
+    "file": "apps/api/src/modules/customer/customer.controller.ts",
+    "auth": false,
+    "tenantScoped": false,
+    "idempotent": false
+  },
+  {
+    "method": "GET",
+    "path": "/api/v1/customer/support/faqs",
+    "handler": "faqs",
+    "file": "apps/api/src/modules/customer/customer.controller.ts",
+    "auth": false,
+    "tenantScoped": false,
+    "idempotent": false
+  },
+  {
+    "method": "POST",
+    "path": "/api/v1/customer/change-password",
+    "handler": "HttpCode",
+    "file": "apps/api/src/modules/customer/customer.controller.ts",
+    "auth": false,
+    "tenantScoped": false,
+    "idempotent": false
+  },
+  {
+    "method": "DELETE",
+    "path": "/api/v1/customer/account",
+    "handler": "HttpCode",
+    "file": "apps/api/src/modules/customer/customer.controller.ts",
+    "auth": false,
+    "tenantScoped": false,
+    "idempotent": false
+  },
+  {
+    "method": "GET",
+    "path": "/api/v1/customer/nearby-branches",
+    "handler": "nearby",
+    "file": "apps/api/src/modules/customer/customer.controller.ts",
+    "auth": false,
+    "tenantScoped": false,
+    "idempotent": false
+  },
+  {
+    "method": "GET",
+    "path": "/api/v1/customer/vibe",
+    "handler": "vibe",
+    "file": "apps/api/src/modules/customer/customer.controller.ts",
+    "auth": false,
+    "tenantScoped": false,
+    "idempotent": false
+  },
+  {
+    "method": "POST",
+    "path": "/api/v1/customer/vibe/reviews",
+    "handler": "submitVibe",
+    "file": "apps/api/src/modules/customer/customer.controller.ts",
+    "auth": false,
+    "tenantScoped": false,
+    "idempotent": false
+  },
+  {
+    "method": "GET",
+    "path": "/api/v1/customer/analytics/loyalty-frequency",
+    "handler": "loyaltyFrequency",
+    "file": "apps/api/src/modules/customer/customer.controller.ts",
+    "auth": false,
+    "tenantScoped": false,
+    "idempotent": false
+  },
+  {
+    "method": "GET",
+    "path": "/api/v1/customer/rewards",
+    "handler": "rewards",
+    "file": "apps/api/src/modules/customer/customer.controller.ts",
+    "auth": false,
+    "tenantScoped": false,
+    "idempotent": false
+  },
+  {
+    "method": "GET",
+    "path": "/api/v1/customer/rewards/summary",
+    "handler": "rewardsSummary",
+    "file": "apps/api/src/modules/customer/customer.controller.ts",
+    "auth": false,
+    "tenantScoped": false,
+    "idempotent": false
+  },
+  {
+    "method": "GET",
+    "path": "/api/v1/customer/points-history",
+    "handler": "pointsHistory",
+    "file": "apps/api/src/modules/customer/customer.controller.ts",
+    "auth": true,
+    "tenantScoped": false,
+    "idempotent": false
+  },
+  {
+    "method": "GET",
+    "path": "/api/v1/customer/coupons",
+    "handler": "coupons",
+    "file": "apps/api/src/modules/customer/customer.controller.ts",
+    "auth": true,
+    "tenantScoped": false,
+    "idempotent": false
+  },
+  {
+    "method": "POST",
+    "path": "/api/v1/customer/coupons/:id/claim",
+    "handler": "claimCoupon",
+    "file": "apps/api/src/modules/customer/customer.controller.ts",
+    "auth": true,
+    "tenantScoped": false,
+    "idempotent": false
+  },
+  {
+    "method": "GET",
+    "path": "/api/v1/customer/history/summary",
+    "handler": "historySummary",
+    "file": "apps/api/src/modules/customer/customer.controller.ts",
+    "auth": true,
+    "tenantScoped": false,
+    "idempotent": false
+  },
+  {
+    "method": "GET",
+    "path": "/api/v1/customer/checkins/history",
+    "handler": "checkInHistory",
+    "file": "apps/api/src/modules/customer/customer.controller.ts",
+    "auth": true,
+    "tenantScoped": false,
+    "idempotent": false
+  },
+  {
+    "method": "GET",
+    "path": "/api/v1/customer/loyalty-history",
+    "handler": "loyaltyHistory",
+    "file": "apps/api/src/modules/customer/customer.controller.ts",
+    "auth": true,
+    "tenantScoped": false,
+    "idempotent": false
+  },
+  {
+    "method": "GET",
+    "path": "/api/v1/customer/kirana/directory",
+    "handler": "kiranaDirectory",
+    "file": "apps/api/src/modules/customer/customer.controller.ts",
+    "auth": false,
+    "tenantScoped": false,
+    "idempotent": false
+  },
+  {
+    "method": "GET",
+    "path": "/api/v1/customer/kirana/products",
+    "handler": "kiranaProducts",
+    "file": "apps/api/src/modules/customer/customer.controller.ts",
+    "auth": false,
+    "tenantScoped": false,
+    "idempotent": false
+  },
+  {
+    "method": "POST",
+    "path": "/api/v1/customer/kirana/orders",
+    "handler": "createKiranaOrder",
+    "file": "apps/api/src/modules/customer/customer.controller.ts",
+    "auth": false,
+    "tenantScoped": false,
+    "idempotent": true
+  },
+  {
+    "method": "POST",
+    "path": "/api/v1/customer/kirana/manual-bill",
+    "handler": "recordKiranaManualBill",
+    "file": "apps/api/src/modules/customer/customer.controller.ts",
+    "auth": false,
+    "tenantScoped": false,
+    "idempotent": true
+  },
+  {
+    "method": "GET",
+    "path": "/api/v1/customer/kirana/orders",
+    "handler": "listKiranaOrders",
+    "file": "apps/api/src/modules/customer/customer.controller.ts",
+    "auth": false,
+    "tenantScoped": false,
+    "idempotent": false
+  },
+  {
+    "method": "GET",
+    "path": "/api/v1/customer/kirana/customers",
+    "handler": "listKiranaCustomers",
+    "file": "apps/api/src/modules/customer/customer.controller.ts",
+    "auth": false,
+    "tenantScoped": false,
+    "idempotent": false
+  },
+  {
+    "method": "GET",
+    "path": "/api/v1/customer/kirana/suppliers",
+    "handler": "listKiranaSuppliers",
+    "file": "apps/api/src/modules/customer/customer.controller.ts",
+    "auth": false,
+    "tenantScoped": false,
+    "idempotent": false
+  },
+  {
+    "method": "GET",
+    "path": "/api/v1/customer/kirana/low-stock",
+    "handler": "listKiranaLowStock",
+    "file": "apps/api/src/modules/customer/customer.controller.ts",
+    "auth": false,
+    "tenantScoped": false,
+    "idempotent": false
+  },
+  {
+    "method": "GET",
+    "path": "/api/v1/customer/kirana/orders/:id",
+    "handler": "getKiranaOrder",
+    "file": "apps/api/src/modules/customer/customer.controller.ts",
+    "auth": false,
+    "tenantScoped": false,
+    "idempotent": false
+  },
+  {
+    "method": "POST",
+    "path": "/api/v1/customer/kirana/orders/:id/create-bill",
+    "handler": "createKiranaBill",
+    "file": "apps/api/src/modules/customer/customer.controller.ts",
+    "auth": false,
+    "tenantScoped": false,
+    "idempotent": true
+  },
+  {
+    "method": "GET",
+    "path": "/api/v1/customer/notifications",
+    "handler": "notifications",
+    "file": "apps/api/src/modules/customer/customer.controller.ts",
+    "auth": false,
+    "tenantScoped": false,
+    "idempotent": false
+  },
+  {
+    "method": "GET",
+    "path": "/api/v1/customer/orders/:id",
+    "handler": "order",
+    "file": "apps/api/src/modules/customer/customer.controller.ts",
+    "auth": false,
+    "tenantScoped": false,
+    "idempotent": false
+  },
+  {
+    "method": "POST",
+    "path": "/api/v1/customer/notifications/:id/read",
+    "handler": "markRead",
+    "file": "apps/api/src/modules/customer/customer.controller.ts",
+    "auth": true,
+    "tenantScoped": false,
+    "idempotent": false
+  },
+  {
+    "method": "POST",
+    "path": "/api/v1/customer/notifications/read-all",
+    "handler": "markAllRead",
+    "file": "apps/api/src/modules/customer/customer.controller.ts",
+    "auth": true,
+    "tenantScoped": false,
+    "idempotent": false
+  },
+  {
+    "method": "DELETE",
+    "path": "/api/v1/customer/notifications",
+    "handler": "clearNotifications",
+    "file": "apps/api/src/modules/customer/customer.controller.ts",
+    "auth": true,
+    "tenantScoped": false,
+    "idempotent": false
+  },
+  {
+    "method": "POST",
+    "path": "/api/v1/customer/push-devices",
+    "handler": "registerDevice",
+    "file": "apps/api/src/modules/customer/customer.controller.ts",
+    "auth": true,
+    "tenantScoped": false,
+    "idempotent": false
+  },
+  {
+    "method": "POST",
+    "path": "/api/v1/customer/reviews/generate",
+    "handler": "generateReview",
+    "file": "apps/api/src/modules/customer/customer.controller.ts",
+    "auth": true,
+    "tenantScoped": false,
+    "idempotent": false
+  },
+  {
+    "method": "POST",
+    "path": "/api/v1/customer/reviews/track-selection",
+    "handler": "HttpCode",
+    "file": "apps/api/src/modules/customer/customer.controller.ts",
+    "auth": true,
+    "tenantScoped": false,
+    "idempotent": false
+  },
+  {
+    "method": "POST",
+    "path": "/api/v1/customer/reviews/track-click",
+    "handler": "HttpCode",
+    "file": "apps/api/src/modules/customer/customer.controller.ts",
+    "auth": true,
+    "tenantScoped": false,
+    "idempotent": false
+  },
+  {
+    "method": "POST",
+    "path": "/api/v1/customer",
+    "handler": "submit",
+    "file": "apps/api/src/modules/customer/customer.controller.ts",
+    "auth": true,
+    "tenantScoped": false,
+    "idempotent": false
+  },
+  {
+    "method": "GET",
+    "path": "/api/v1/health",
+    "handler": "ApiOperation",
+    "file": "apps/api/src/modules/health/health.controller.ts",
+    "auth": false,
+    "tenantScoped": false,
+    "idempotent": false
+  },
+  {
+    "method": "GET",
+    "path": "/api/v1/health/live",
+    "handler": "ApiOperation",
+    "file": "apps/api/src/modules/health/health.controller.ts",
+    "auth": false,
+    "tenantScoped": false,
+    "idempotent": false
+  },
+  {
+    "method": "GET",
+    "path": "/api/v1/health/ready",
+    "handler": "ApiOperation",
+    "file": "apps/api/src/modules/health/health.controller.ts",
+    "auth": false,
+    "tenantScoped": false,
+    "idempotent": false
+  },
+  {
+    "method": "GET",
+    "path": "/api/v1/business/hotel/properties/:propertyId/ari",
+    "handler": "RequirePermission",
+    "file": "apps/api/src/modules/hotel/hotel-ari.controller.ts",
+    "auth": true,
+    "tenantScoped": true,
+    "idempotent": false
+  },
+  {
+    "method": "POST",
+    "path": "/api/v1/business/hotel/properties/:propertyId/ari/generate",
+    "handler": "RequirePermission",
+    "file": "apps/api/src/modules/hotel/hotel-ari.controller.ts",
+    "auth": true,
+    "tenantScoped": true,
+    "idempotent": false
+  },
+  {
+    "method": "POST",
+    "path": "/api/v1/business/hotel/properties/:propertyId/ari/bulk",
+    "handler": "RequirePermission",
+    "file": "apps/api/src/modules/hotel/hotel-ari.controller.ts",
+    "auth": true,
+    "tenantScoped": true,
+    "idempotent": true
+  },
+  {
+    "method": "POST",
+    "path": "/api/v1/business/hotel/properties/:propertyId/ari/undo-last",
+    "handler": "RequirePermission",
+    "file": "apps/api/src/modules/hotel/hotel-ari.controller.ts",
+    "auth": true,
+    "tenantScoped": true,
+    "idempotent": true
+  },
+  {
+    "method": "POST",
+    "path": "/api/v1/customer/hotel/holds",
+    "handler": "ApiHeader",
+    "file": "apps/api/src/modules/hotel/hotel-booking.controller.ts",
+    "auth": true,
+    "tenantScoped": false,
+    "idempotent": false
+  },
+  {
+    "method": "POST",
+    "path": "/api/v1/customer/hotel/holds/:id/confirm",
+    "handler": "ApiHeader",
+    "file": "apps/api/src/modules/hotel/hotel-booking.controller.ts",
+    "auth": true,
+    "tenantScoped": false,
+    "idempotent": true
+  },
+  {
+    "method": "GET",
+    "path": "/api/v1/customer/hotel/bookings",
+    "handler": "list",
+    "file": "apps/api/src/modules/hotel/hotel-booking.controller.ts",
+    "auth": true,
+    "tenantScoped": false,
+    "idempotent": true
+  },
+  {
+    "method": "GET",
+    "path": "/api/v1/customer/hotel/bookings/:id",
+    "handler": "get",
+    "file": "apps/api/src/modules/hotel/hotel-booking.controller.ts",
+    "auth": true,
+    "tenantScoped": false,
+    "idempotent": true
+  },
+  {
+    "method": "GET",
+    "path": "/api/v1/customer/hotel",
+    "handler": "RequirePermission",
+    "file": "apps/api/src/modules/hotel/hotel-booking.controller.ts",
+    "auth": true,
+    "tenantScoped": false,
+    "idempotent": false
+  },
+  {
+    "method": "GET",
+    "path": "/api/v1/customer/hotel/:id",
+    "handler": "RequirePermission",
+    "file": "apps/api/src/modules/hotel/hotel-booking.controller.ts",
+    "auth": true,
+    "tenantScoped": false,
+    "idempotent": false
+  },
+  {
+    "method": "PATCH",
+    "path": "/api/v1/customer/hotel/:id/status",
+    "handler": "RequirePermission",
+    "file": "apps/api/src/modules/hotel/hotel-booking.controller.ts",
+    "auth": true,
+    "tenantScoped": false,
+    "idempotent": false
+  },
+  {
+    "method": "GET",
+    "path": "/api/v1/business/hotel/storefront",
+    "handler": "RequirePermission",
+    "file": "apps/api/src/modules/hotel/hotel-extranet.controller.ts",
+    "auth": true,
+    "tenantScoped": true,
+    "idempotent": false
+  },
+  {
+    "method": "POST",
+    "path": "/api/v1/business/hotel/storefront/profile",
+    "handler": "RequirePermission",
+    "file": "apps/api/src/modules/hotel/hotel-extranet.controller.ts",
+    "auth": true,
+    "tenantScoped": true,
+    "idempotent": false
+  },
+  {
+    "method": "POST",
+    "path": "/api/v1/business/hotel/storefront/media",
+    "handler": "RequirePermission",
+    "file": "apps/api/src/modules/hotel/hotel-extranet.controller.ts",
+    "auth": true,
+    "tenantScoped": true,
+    "idempotent": false
+  },
+  {
+    "method": "DELETE",
+    "path": "/api/v1/business/hotel/storefront/media/:id",
+    "handler": "RequirePermission",
+    "file": "apps/api/src/modules/hotel/hotel-extranet.controller.ts",
+    "auth": true,
+    "tenantScoped": true,
+    "idempotent": false
+  },
+  {
+    "method": "GET",
+    "path": "/api/v1/business/hotel/promotions",
+    "handler": "RequirePermission",
+    "file": "apps/api/src/modules/hotel/hotel-extranet.controller.ts",
+    "auth": true,
+    "tenantScoped": true,
+    "idempotent": false
+  },
+  {
+    "method": "POST",
+    "path": "/api/v1/business/hotel/promotions",
+    "handler": "RequirePermission",
+    "file": "apps/api/src/modules/hotel/hotel-extranet.controller.ts",
+    "auth": true,
+    "tenantScoped": true,
+    "idempotent": false
+  },
+  {
+    "method": "POST",
+    "path": "/api/v1/business/hotel/promotions/preview-rate",
+    "handler": "RequirePermission",
+    "file": "apps/api/src/modules/hotel/hotel-extranet.controller.ts",
+    "auth": true,
+    "tenantScoped": true,
+    "idempotent": false
+  },
+  {
+    "method": "GET",
+    "path": "/api/v1/business/hotel/extra-pax",
+    "handler": "RequirePermission",
+    "file": "apps/api/src/modules/hotel/hotel-extranet.controller.ts",
+    "auth": true,
+    "tenantScoped": true,
+    "idempotent": false
+  },
+  {
+    "method": "POST",
+    "path": "/api/v1/business/hotel/extra-pax",
+    "handler": "RequirePermission",
+    "file": "apps/api/src/modules/hotel/hotel-extranet.controller.ts",
+    "auth": true,
+    "tenantScoped": true,
+    "idempotent": false
+  },
+  {
+    "method": "POST",
+    "path": "/api/v1/business/hotel/hourly-stays",
+    "handler": "RequirePermission",
+    "file": "apps/api/src/modules/hotel/hotel-extranet.controller.ts",
+    "auth": true,
+    "tenantScoped": true,
+    "idempotent": false
+  },
+  {
+    "method": "GET",
+    "path": "/api/v1/business/hotel/restrictions",
+    "handler": "RequirePermission",
+    "file": "apps/api/src/modules/hotel/hotel-extranet.controller.ts",
+    "auth": true,
+    "tenantScoped": true,
+    "idempotent": false
+  },
+  {
+    "method": "POST",
+    "path": "/api/v1/business/hotel/restrictions/stop-sell",
+    "handler": "RequirePermission",
+    "file": "apps/api/src/modules/hotel/hotel-extranet.controller.ts",
+    "auth": true,
+    "tenantScoped": true,
+    "idempotent": false
+  },
+  {
+    "method": "GET",
+    "path": "/api/v1/business/hotel/payouts/ledger",
+    "handler": "RequirePermission",
+    "file": "apps/api/src/modules/hotel/hotel-extranet.controller.ts",
+    "auth": true,
+    "tenantScoped": true,
+    "idempotent": false
+  },
+  {
+    "method": "GET",
+    "path": "/api/v1/business/hotel/kyc",
+    "handler": "RequirePermission",
+    "file": "apps/api/src/modules/hotel/hotel-extranet.controller.ts",
+    "auth": true,
+    "tenantScoped": true,
+    "idempotent": false
+  },
+  {
+    "method": "PATCH",
+    "path": "/api/v1/business/hotel/kyc/:id/status",
+    "handler": "RequirePermission",
+    "file": "apps/api/src/modules/hotel/hotel-extranet.controller.ts",
+    "auth": true,
+    "tenantScoped": true,
+    "idempotent": false
+  },
+  {
+    "method": "GET",
+    "path": "/api/v1/business/hotel/grc/:bookingId",
+    "handler": "RequirePermission",
+    "file": "apps/api/src/modules/hotel/hotel-extranet.controller.ts",
+    "auth": true,
+    "tenantScoped": true,
+    "idempotent": false
+  },
+  {
+    "method": "POST",
+    "path": "/api/v1/business/hotel/grc",
+    "handler": "RequirePermission",
+    "file": "apps/api/src/modules/hotel/hotel-extranet.controller.ts",
+    "auth": true,
+    "tenantScoped": true,
+    "idempotent": false
+  },
+  {
+    "method": "GET",
+    "path": "/api/v1/business/hotel/police-register",
+    "handler": "RequirePermission",
+    "file": "apps/api/src/modules/hotel/hotel-extranet.controller.ts",
+    "auth": true,
+    "tenantScoped": true,
+    "idempotent": false
+  },
+  {
+    "method": "GET",
+    "path": "/api/v1/business/hotel/inbox/threads",
+    "handler": "RequirePermission",
+    "file": "apps/api/src/modules/hotel/hotel-extranet.controller.ts",
+    "auth": true,
+    "tenantScoped": true,
+    "idempotent": false
+  },
+  {
+    "method": "POST",
+    "path": "/api/v1/business/hotel/inbox/messages",
+    "handler": "RequirePermission",
+    "file": "apps/api/src/modules/hotel/hotel-extranet.controller.ts",
+    "auth": true,
+    "tenantScoped": true,
+    "idempotent": false
+  },
+  {
+    "method": "GET",
+    "path": "/api/v1/business/hotel/reviews",
+    "handler": "RequirePermission",
+    "file": "apps/api/src/modules/hotel/hotel-extranet.controller.ts",
+    "auth": true,
+    "tenantScoped": true,
+    "idempotent": false
+  },
+  {
+    "method": "POST",
+    "path": "/api/v1/business/hotel/reviews/:id/reply",
+    "handler": "RequirePermission",
+    "file": "apps/api/src/modules/hotel/hotel-extranet.controller.ts",
+    "auth": true,
+    "tenantScoped": true,
+    "idempotent": false
+  },
+  {
+    "method": "POST",
+    "path": "/api/v1/business/hotel/reviews/:id/report",
+    "handler": "RequirePermission",
+    "file": "apps/api/src/modules/hotel/hotel-extranet.controller.ts",
+    "auth": true,
+    "tenantScoped": true,
+    "idempotent": false
+  },
+  {
+    "method": "GET",
+    "path": "/api/v1/business/hotel/disputes",
+    "handler": "RequirePermission",
+    "file": "apps/api/src/modules/hotel/hotel-extranet.controller.ts",
+    "auth": true,
+    "tenantScoped": true,
+    "idempotent": false
+  },
+  {
+    "method": "POST",
+    "path": "/api/v1/business/hotel/disputes/no-show",
+    "handler": "RequirePermission",
+    "file": "apps/api/src/modules/hotel/hotel-extranet.controller.ts",
+    "auth": true,
+    "tenantScoped": true,
+    "idempotent": false
+  },
+  {
+    "method": "POST",
+    "path": "/api/v1/business/hotel/disputes/damage-claim",
+    "handler": "RequirePermission",
+    "file": "apps/api/src/modules/hotel/hotel-extranet.controller.ts",
+    "auth": true,
+    "tenantScoped": true,
+    "idempotent": false
+  },
+  {
+    "method": "GET",
+    "path": "/api/v1/business/hotel/operations/night-audit",
+    "handler": "RequirePermission",
+    "file": "apps/api/src/modules/hotel/hotel-extranet.controller.ts",
+    "auth": true,
+    "tenantScoped": true,
+    "idempotent": false
+  },
+  {
+    "method": "POST",
+    "path": "/api/v1/business/hotel/operations/night-audit/execute",
+    "handler": "RequirePermission",
+    "file": "apps/api/src/modules/hotel/hotel-extranet.controller.ts",
+    "auth": true,
+    "tenantScoped": true,
+    "idempotent": false
+  },
+  {
+    "method": "POST",
+    "path": "/api/v1/business/hotel/operations/shift-handover",
+    "handler": "RequirePermission",
+    "file": "apps/api/src/modules/hotel/hotel-extranet.controller.ts",
+    "auth": true,
+    "tenantScoped": true,
+    "idempotent": false
+  },
+  {
+    "method": "GET",
+    "path": "/api/v1/business/hotel/operations/expenses",
+    "handler": "RequirePermission",
+    "file": "apps/api/src/modules/hotel/hotel-extranet.controller.ts",
+    "auth": true,
+    "tenantScoped": true,
+    "idempotent": false
+  },
+  {
+    "method": "POST",
+    "path": "/api/v1/business/hotel/operations/expenses",
+    "handler": "RequirePermission",
+    "file": "apps/api/src/modules/hotel/hotel-extranet.controller.ts",
+    "auth": true,
+    "tenantScoped": true,
+    "idempotent": false
+  },
+  {
+    "method": "GET",
+    "path": "/api/v1/business/hotel/operations/maintenance",
+    "handler": "RequirePermission",
+    "file": "apps/api/src/modules/hotel/hotel-extranet.controller.ts",
+    "auth": true,
+    "tenantScoped": true,
+    "idempotent": false
+  },
+  {
+    "method": "POST",
+    "path": "/api/v1/business/hotel/operations/maintenance",
+    "handler": "RequirePermission",
+    "file": "apps/api/src/modules/hotel/hotel-extranet.controller.ts",
+    "auth": true,
+    "tenantScoped": true,
+    "idempotent": false
+  },
+  {
+    "method": "PATCH",
+    "path": "/api/v1/business/hotel/operations/maintenance/:id",
+    "handler": "RequirePermission",
+    "file": "apps/api/src/modules/hotel/hotel-extranet.controller.ts",
+    "auth": true,
+    "tenantScoped": true,
+    "idempotent": false
+  },
+  {
+    "method": "GET",
+    "path": "/api/v1/business/hotel/operations/lost-found",
+    "handler": "RequirePermission",
+    "file": "apps/api/src/modules/hotel/hotel-extranet.controller.ts",
+    "auth": true,
+    "tenantScoped": true,
+    "idempotent": false
+  },
+  {
+    "method": "POST",
+    "path": "/api/v1/business/hotel/operations/lost-found",
+    "handler": "RequirePermission",
+    "file": "apps/api/src/modules/hotel/hotel-extranet.controller.ts",
+    "auth": true,
+    "tenantScoped": true,
+    "idempotent": false
+  },
+  {
+    "method": "GET",
+    "path": "/api/v1/business/hotel/settings/staff-roles",
+    "handler": "RequirePermission",
+    "file": "apps/api/src/modules/hotel/hotel-extranet.controller.ts",
+    "auth": true,
+    "tenantScoped": true,
+    "idempotent": false
+  },
+  {
+    "method": "POST",
+    "path": "/api/v1/business/hotel/settings/staff-roles",
+    "handler": "RequirePermission",
+    "file": "apps/api/src/modules/hotel/hotel-extranet.controller.ts",
+    "auth": true,
+    "tenantScoped": true,
+    "idempotent": false
+  },
+  {
+    "method": "GET",
+    "path": "/api/v1/business/hotel/settings/audit-logs",
+    "handler": "RequirePermission",
+    "file": "apps/api/src/modules/hotel/hotel-extranet.controller.ts",
+    "auth": true,
+    "tenantScoped": true,
+    "idempotent": false
+  },
+  {
+    "method": "GET",
+    "path": "/api/v1/business/hotel/operations/dashboard",
+    "handler": "RequirePermission",
+    "file": "apps/api/src/modules/hotel/hotel-operations.controller.ts",
+    "auth": true,
+    "tenantScoped": true,
+    "idempotent": false
+  },
+  {
+    "method": "POST",
+    "path": "/api/v1/business/hotel/operations/bookings/:id/assign-rooms",
+    "handler": "RequirePermission",
+    "file": "apps/api/src/modules/hotel/hotel-operations.controller.ts",
+    "auth": true,
+    "tenantScoped": true,
+    "idempotent": true
+  },
+  {
+    "method": "POST",
+    "path": "/api/v1/business/hotel/operations/bookings/:id/check-in",
+    "handler": "RequirePermission",
+    "file": "apps/api/src/modules/hotel/hotel-operations.controller.ts",
+    "auth": true,
+    "tenantScoped": true,
+    "idempotent": true
+  },
+  {
+    "method": "GET",
+    "path": "/api/v1/business/hotel/operations/bookings/:id/folio",
+    "handler": "RequirePermission",
+    "file": "apps/api/src/modules/hotel/hotel-operations.controller.ts",
+    "auth": true,
+    "tenantScoped": true,
+    "idempotent": true
+  },
+  {
+    "method": "POST",
+    "path": "/api/v1/business/hotel/operations/bookings/:id/folio/charges",
+    "handler": "RequirePermission",
+    "file": "apps/api/src/modules/hotel/hotel-operations.controller.ts",
+    "auth": true,
+    "tenantScoped": true,
+    "idempotent": true
+  },
+  {
+    "method": "POST",
+    "path": "/api/v1/business/hotel/operations/bookings/:id/folio/payments",
+    "handler": "RequirePermission",
+    "file": "apps/api/src/modules/hotel/hotel-operations.controller.ts",
+    "auth": true,
+    "tenantScoped": true,
+    "idempotent": true
+  },
+  {
+    "method": "POST",
+    "path": "/api/v1/business/hotel/operations/bookings/:id/check-out",
+    "handler": "RequirePermission",
+    "file": "apps/api/src/modules/hotel/hotel-operations.controller.ts",
+    "auth": true,
+    "tenantScoped": true,
+    "idempotent": true
+  },
+  {
+    "method": "GET",
+    "path": "/api/v1/business/hotel/operations/housekeeping",
+    "handler": "RequirePermission",
+    "file": "apps/api/src/modules/hotel/hotel-operations.controller.ts",
+    "auth": true,
+    "tenantScoped": true,
+    "idempotent": true
+  },
+  {
+    "method": "PUT",
+    "path": "/api/v1/business/hotel/operations/housekeeping/:id",
+    "handler": "RequirePermission",
+    "file": "apps/api/src/modules/hotel/hotel-operations.controller.ts",
+    "auth": true,
+    "tenantScoped": true,
+    "idempotent": true
+  },
+  {
+    "method": "POST",
+    "path": "/api/v1/customer/hotel/bookings/:bookingId/payment-order",
+    "handler": "ApiHeader",
+    "file": "apps/api/src/modules/hotel/hotel-payment.controller.ts",
+    "auth": true,
+    "tenantScoped": false,
+    "idempotent": true
+  },
+  {
+    "method": "POST",
+    "path": "/api/v1/customer/hotel/bookings/:bookingId/payment-verify",
+    "handler": "verify",
+    "file": "apps/api/src/modules/hotel/hotel-payment.controller.ts",
+    "auth": true,
+    "tenantScoped": false,
+    "idempotent": true
+  },
+  {
+    "method": "GET",
+    "path": "/api/v1/customer/hotel/bookings/:bookingId/payments",
+    "handler": "list",
+    "file": "apps/api/src/modules/hotel/hotel-payment.controller.ts",
+    "auth": true,
+    "tenantScoped": false,
+    "idempotent": true
+  },
+  {
+    "method": "POST",
+    "path": "/api/v1/customer/hotel/bookings/:bookingId/cancel",
+    "handler": "ApiHeader",
+    "file": "apps/api/src/modules/hotel/hotel-payment.controller.ts",
+    "auth": true,
+    "tenantScoped": false,
+    "idempotent": true
+  },
+  {
+    "method": "POST",
+    "path": "/api/v1/customer/hotel/bookings/:bookingId/webhook",
+    "handler": "webhook",
+    "file": "apps/api/src/modules/hotel/hotel-payment.controller.ts",
+    "auth": false,
+    "tenantScoped": false,
+    "idempotent": true
+  },
+  {
+    "method": "GET",
+    "path": "/api/v1/customer/hotel/bookings/:bookingId",
+    "handler": "RequirePermission",
+    "file": "apps/api/src/modules/hotel/hotel-payment.controller.ts",
+    "auth": true,
+    "tenantScoped": false,
+    "idempotent": false
+  },
+  {
+    "method": "GET",
+    "path": "/api/v1/public/hotels/offers",
+    "handler": "offers",
+    "file": "apps/api/src/modules/hotel/hotel-pricing.controller.ts",
+    "auth": false,
+    "tenantScoped": false,
+    "idempotent": false
+  },
+  {
+    "method": "GET",
+    "path": "/api/v1/public/hotels/flagships",
+    "handler": "flagships",
+    "file": "apps/api/src/modules/hotel/hotel-pricing.controller.ts",
+    "auth": false,
+    "tenantScoped": false,
+    "idempotent": false
+  },
+  {
+    "method": "GET",
+    "path": "/api/v1/public/hotels/properties",
+    "handler": "properties",
+    "file": "apps/api/src/modules/hotel/hotel-pricing.controller.ts",
+    "auth": false,
+    "tenantScoped": false,
+    "idempotent": false
+  },
+  {
+    "method": "GET",
+    "path": "/api/v1/public/hotels/properties/:id",
+    "handler": "property",
+    "file": "apps/api/src/modules/hotel/hotel-pricing.controller.ts",
+    "auth": false,
+    "tenantScoped": false,
+    "idempotent": false
+  },
+  {
+    "method": "POST",
+    "path": "/api/v1/public/hotels/:propertyId/quotes",
+    "handler": "quote",
+    "file": "apps/api/src/modules/hotel/hotel-pricing.controller.ts",
+    "auth": false,
+    "tenantScoped": true,
+    "idempotent": false
+  },
+  {
+    "method": "POST",
+    "path": "/api/v1/public/hotels/quotes/:quoteId/verify",
+    "handler": "verify",
+    "file": "apps/api/src/modules/hotel/hotel-pricing.controller.ts",
+    "auth": false,
+    "tenantScoped": false,
+    "idempotent": false
+  },
+  {
+    "method": "POST",
+    "path": "/api/v1/public/hotels/:propertyId/book",
+    "handler": "book",
+    "file": "apps/api/src/modules/hotel/hotel-pricing.controller.ts",
+    "auth": false,
+    "tenantScoped": true,
+    "idempotent": false
+  },
+  {
+    "method": "GET",
+    "path": "/api/v1/public/hotels",
+    "handler": "RequirePermission",
+    "file": "apps/api/src/modules/hotel/hotel-pricing.controller.ts",
+    "auth": true,
+    "tenantScoped": false,
+    "idempotent": true
+  },
+  {
+    "method": "POST",
+    "path": "/api/v1/public/hotels/promotions",
+    "handler": "RequirePermission",
+    "file": "apps/api/src/modules/hotel/hotel-pricing.controller.ts",
+    "auth": true,
+    "tenantScoped": false,
+    "idempotent": false
+  },
+  {
+    "method": "POST",
+    "path": "/api/v1/public/hotels/tax-slabs",
+    "handler": "RequirePermission",
+    "file": "apps/api/src/modules/hotel/hotel-pricing.controller.ts",
+    "auth": true,
+    "tenantScoped": false,
+    "idempotent": true
+  },
+  {
+    "method": "GET",
+    "path": "/api/v1/business/hotel/amenities",
+    "handler": "RequirePack",
+    "file": "apps/api/src/modules/hotel/hotel.controller.ts",
+    "auth": true,
+    "tenantScoped": true,
+    "idempotent": false
+  },
+  {
+    "method": "GET",
+    "path": "/api/v1/business/hotel/properties",
+    "handler": "RequirePermission",
+    "file": "apps/api/src/modules/hotel/hotel.controller.ts",
+    "auth": true,
+    "tenantScoped": true,
+    "idempotent": false
+  },
+  {
+    "method": "GET",
+    "path": "/api/v1/business/hotel/properties/:id",
+    "handler": "RequirePermission",
+    "file": "apps/api/src/modules/hotel/hotel.controller.ts",
+    "auth": true,
+    "tenantScoped": true,
+    "idempotent": false
+  },
+  {
+    "method": "POST",
+    "path": "/api/v1/business/hotel/properties",
+    "handler": "RequirePack",
+    "file": "apps/api/src/modules/hotel/hotel.controller.ts",
+    "auth": true,
+    "tenantScoped": true,
+    "idempotent": false
+  },
+  {
+    "method": "PATCH",
+    "path": "/api/v1/business/hotel/properties/:id",
+    "handler": "RequirePermission",
+    "file": "apps/api/src/modules/hotel/hotel.controller.ts",
+    "auth": true,
+    "tenantScoped": true,
+    "idempotent": true
+  },
+  {
+    "method": "POST",
+    "path": "/api/v1/business/hotel/properties/:id/amenities",
+    "handler": "RequirePermission",
+    "file": "apps/api/src/modules/hotel/hotel.controller.ts",
+    "auth": true,
+    "tenantScoped": true,
+    "idempotent": true
+  },
+  {
+    "method": "POST",
+    "path": "/api/v1/business/hotel/properties/:id/policies",
+    "handler": "RequirePermission",
+    "file": "apps/api/src/modules/hotel/hotel.controller.ts",
+    "auth": true,
+    "tenantScoped": true,
+    "idempotent": true
+  },
+  {
+    "method": "POST",
+    "path": "/api/v1/business/hotel/properties/:id/room-types",
+    "handler": "RequirePermission",
+    "file": "apps/api/src/modules/hotel/hotel.controller.ts",
+    "auth": true,
+    "tenantScoped": true,
+    "idempotent": true
+  },
+  {
+    "method": "PATCH",
+    "path": "/api/v1/business/hotel/room-types/:id",
+    "handler": "RequirePermission",
+    "file": "apps/api/src/modules/hotel/hotel.controller.ts",
+    "auth": true,
+    "tenantScoped": true,
+    "idempotent": true
+  },
+  {
+    "method": "POST",
+    "path": "/api/v1/business/hotel/properties/:id/rooms",
+    "handler": "RequirePermission",
+    "file": "apps/api/src/modules/hotel/hotel.controller.ts",
+    "auth": true,
+    "tenantScoped": true,
+    "idempotent": true
+  },
+  {
+    "method": "PATCH",
+    "path": "/api/v1/business/hotel/rooms/:id",
+    "handler": "RequirePermission",
+    "file": "apps/api/src/modules/hotel/hotel.controller.ts",
+    "auth": true,
+    "tenantScoped": true,
+    "idempotent": true
+  },
+  {
+    "method": "POST",
+    "path": "/api/v1/business/hotel/properties/:id/rate-plans",
+    "handler": "RequirePermission",
+    "file": "apps/api/src/modules/hotel/hotel.controller.ts",
+    "auth": true,
+    "tenantScoped": true,
+    "idempotent": true
+  },
+  {
+    "method": "PATCH",
+    "path": "/api/v1/business/hotel/rate-plans/:id",
+    "handler": "RequirePermission",
+    "file": "apps/api/src/modules/hotel/hotel.controller.ts",
+    "auth": true,
+    "tenantScoped": true,
+    "idempotent": true
+  },
+  {
+    "method": "POST",
+    "path": "/api/v1/auth/register/customer",
+    "handler": "ApiOperation",
+    "file": "apps/api/src/modules/identity/identity.controller.ts",
+    "auth": false,
+    "tenantScoped": false,
+    "idempotent": false
+  },
+  {
+    "method": "POST",
+    "path": "/api/v1/identity/register/customer",
+    "handler": "ApiOperation",
+    "file": "apps/api/src/modules/identity/identity.controller.ts",
+    "auth": false,
+    "tenantScoped": false,
+    "idempotent": false
+  },
+  {
+    "method": "POST",
+    "path": "/api/v1/auth/register/business",
+    "handler": "ApiOperation",
+    "file": "apps/api/src/modules/identity/identity.controller.ts",
+    "auth": false,
+    "tenantScoped": false,
+    "idempotent": false
+  },
+  {
+    "method": "POST",
+    "path": "/api/v1/identity/register/business",
+    "handler": "ApiOperation",
+    "file": "apps/api/src/modules/identity/identity.controller.ts",
+    "auth": false,
+    "tenantScoped": false,
+    "idempotent": false
+  },
+  {
+    "method": "POST",
+    "path": "/api/v1/auth/login",
+    "handler": "ApiOperation",
+    "file": "apps/api/src/modules/identity/identity.controller.ts",
+    "auth": false,
+    "tenantScoped": false,
+    "idempotent": false
+  },
+  {
+    "method": "POST",
+    "path": "/api/v1/identity/login",
+    "handler": "ApiOperation",
+    "file": "apps/api/src/modules/identity/identity.controller.ts",
+    "auth": false,
+    "tenantScoped": false,
+    "idempotent": false
+  },
+  {
+    "method": "POST",
+    "path": "/api/v1/auth/refresh",
+    "handler": "ApiOperation",
+    "file": "apps/api/src/modules/identity/identity.controller.ts",
+    "auth": false,
+    "tenantScoped": false,
+    "idempotent": false
+  },
+  {
+    "method": "POST",
+    "path": "/api/v1/identity/refresh",
+    "handler": "ApiOperation",
+    "file": "apps/api/src/modules/identity/identity.controller.ts",
+    "auth": false,
+    "tenantScoped": false,
+    "idempotent": false
+  },
+  {
+    "method": "POST",
+    "path": "/api/v1/auth/forgot-password",
+    "handler": "ApiOperation",
+    "file": "apps/api/src/modules/identity/identity.controller.ts",
+    "auth": false,
+    "tenantScoped": false,
+    "idempotent": false
+  },
+  {
+    "method": "POST",
+    "path": "/api/v1/identity/forgot-password",
+    "handler": "ApiOperation",
+    "file": "apps/api/src/modules/identity/identity.controller.ts",
+    "auth": false,
+    "tenantScoped": false,
+    "idempotent": false
+  },
+  {
+    "method": "POST",
+    "path": "/api/v1/auth/reset-password",
+    "handler": "ApiOperation",
+    "file": "apps/api/src/modules/identity/identity.controller.ts",
+    "auth": false,
+    "tenantScoped": false,
+    "idempotent": false
+  },
+  {
+    "method": "POST",
+    "path": "/api/v1/identity/reset-password",
+    "handler": "ApiOperation",
+    "file": "apps/api/src/modules/identity/identity.controller.ts",
+    "auth": false,
+    "tenantScoped": false,
+    "idempotent": false
+  },
+  {
+    "method": "GET",
+    "path": "/api/v1/auth/me",
+    "handler": "ApiBearerAuth",
+    "file": "apps/api/src/modules/identity/identity.controller.ts",
+    "auth": false,
+    "tenantScoped": false,
+    "idempotent": false
+  },
+  {
+    "method": "GET",
+    "path": "/api/v1/identity/me",
+    "handler": "ApiBearerAuth",
+    "file": "apps/api/src/modules/identity/identity.controller.ts",
+    "auth": false,
+    "tenantScoped": false,
+    "idempotent": false
+  },
+  {
+    "method": "POST",
+    "path": "/api/v1/auth/change-password",
+    "handler": "ApiBearerAuth",
+    "file": "apps/api/src/modules/identity/identity.controller.ts",
+    "auth": true,
+    "tenantScoped": false,
+    "idempotent": false
+  },
+  {
+    "method": "POST",
+    "path": "/api/v1/identity/change-password",
+    "handler": "ApiBearerAuth",
+    "file": "apps/api/src/modules/identity/identity.controller.ts",
+    "auth": true,
+    "tenantScoped": false,
+    "idempotent": false
+  },
+  {
+    "method": "DELETE",
+    "path": "/api/v1/auth/me",
+    "handler": "ApiBearerAuth",
+    "file": "apps/api/src/modules/identity/identity.controller.ts",
+    "auth": true,
+    "tenantScoped": false,
+    "idempotent": false
+  },
+  {
+    "method": "DELETE",
+    "path": "/api/v1/identity/me",
+    "handler": "ApiBearerAuth",
+    "file": "apps/api/src/modules/identity/identity.controller.ts",
+    "auth": true,
+    "tenantScoped": false,
+    "idempotent": false
+  },
+  {
+    "method": "GET",
+    "path": "/api/v1/auth/sessions",
+    "handler": "ApiBearerAuth",
+    "file": "apps/api/src/modules/identity/identity.controller.ts",
+    "auth": true,
+    "tenantScoped": false,
+    "idempotent": false
+  },
+  {
+    "method": "GET",
+    "path": "/api/v1/identity/sessions",
+    "handler": "ApiBearerAuth",
+    "file": "apps/api/src/modules/identity/identity.controller.ts",
+    "auth": true,
+    "tenantScoped": false,
+    "idempotent": false
+  },
+  {
+    "method": "DELETE",
+    "path": "/api/v1/auth/sessions/:sessionId",
+    "handler": "ApiBearerAuth",
+    "file": "apps/api/src/modules/identity/identity.controller.ts",
+    "auth": true,
+    "tenantScoped": false,
+    "idempotent": false
+  },
+  {
+    "method": "DELETE",
+    "path": "/api/v1/identity/sessions/:sessionId",
+    "handler": "ApiBearerAuth",
+    "file": "apps/api/src/modules/identity/identity.controller.ts",
+    "auth": true,
+    "tenantScoped": false,
+    "idempotent": false
+  },
+  {
+    "method": "POST",
+    "path": "/api/v1/auth/logout-everywhere",
+    "handler": "ApiBearerAuth",
+    "file": "apps/api/src/modules/identity/identity.controller.ts",
+    "auth": true,
+    "tenantScoped": false,
+    "idempotent": false
+  },
+  {
+    "method": "POST",
+    "path": "/api/v1/identity/logout-everywhere",
+    "handler": "ApiBearerAuth",
+    "file": "apps/api/src/modules/identity/identity.controller.ts",
+    "auth": true,
+    "tenantScoped": false,
+    "idempotent": false
+  },
+  {
+    "method": "GET",
+    "path": "/api/v1/business/inventory/suppliers",
+    "handler": "RequirePermission",
+    "file": "apps/api/src/modules/inventory/inventory.controller.ts",
+    "auth": true,
+    "tenantScoped": true,
+    "idempotent": false
+  },
+  {
+    "method": "POST",
+    "path": "/api/v1/business/inventory/suppliers",
+    "handler": "RequirePermission",
+    "file": "apps/api/src/modules/inventory/inventory.controller.ts",
+    "auth": true,
+    "tenantScoped": true,
+    "idempotent": false
+  },
+  {
+    "method": "GET",
+    "path": "/api/v1/business/inventory/suppliers/:id",
+    "handler": "RequirePermission",
+    "file": "apps/api/src/modules/inventory/inventory.controller.ts",
+    "auth": true,
+    "tenantScoped": true,
+    "idempotent": false
+  },
+  {
+    "method": "PUT",
+    "path": "/api/v1/business/inventory/suppliers/:id",
+    "handler": "RequirePermission",
+    "file": "apps/api/src/modules/inventory/inventory.controller.ts",
+    "auth": true,
+    "tenantScoped": true,
+    "idempotent": false
+  },
+  {
+    "method": "DELETE",
+    "path": "/api/v1/business/inventory/suppliers/:id",
+    "handler": "RequirePermission",
+    "file": "apps/api/src/modules/inventory/inventory.controller.ts",
+    "auth": true,
+    "tenantScoped": true,
+    "idempotent": false
+  },
+  {
+    "method": "POST",
+    "path": "/api/v1/business/inventory/suppliers/:id/payments",
+    "handler": "RequirePermission",
+    "file": "apps/api/src/modules/inventory/inventory.controller.ts",
+    "auth": true,
+    "tenantScoped": true,
+    "idempotent": true
+  },
+  {
+    "method": "GET",
+    "path": "/api/v1/business/inventory/suppliers/:id/payments",
+    "handler": "RequirePermission",
+    "file": "apps/api/src/modules/inventory/inventory.controller.ts",
+    "auth": true,
+    "tenantScoped": true,
+    "idempotent": false
+  },
+  {
+    "method": "GET",
+    "path": "/api/v1/business/inventory/purchase-orders",
+    "handler": "RequirePermission",
+    "file": "apps/api/src/modules/inventory/inventory.controller.ts",
+    "auth": true,
+    "tenantScoped": true,
+    "idempotent": false
+  },
+  {
+    "method": "POST",
+    "path": "/api/v1/business/inventory/purchase-orders",
+    "handler": "RequirePermission",
+    "file": "apps/api/src/modules/inventory/inventory.controller.ts",
+    "auth": true,
+    "tenantScoped": true,
+    "idempotent": true
+  },
+  {
+    "method": "GET",
+    "path": "/api/v1/business/inventory/purchase-orders/:id",
+    "handler": "RequirePermission",
+    "file": "apps/api/src/modules/inventory/inventory.controller.ts",
+    "auth": true,
+    "tenantScoped": true,
+    "idempotent": false
+  },
+  {
+    "method": "PUT",
+    "path": "/api/v1/business/inventory/purchase-orders/:id/status",
+    "handler": "RequirePermission",
+    "file": "apps/api/src/modules/inventory/inventory.controller.ts",
+    "auth": true,
+    "tenantScoped": true,
+    "idempotent": false
+  },
+  {
+    "method": "GET",
+    "path": "/api/v1/business/inventory/goods-receipts",
+    "handler": "RequirePermission",
+    "file": "apps/api/src/modules/inventory/inventory.controller.ts",
+    "auth": true,
+    "tenantScoped": true,
+    "idempotent": false
+  },
+  {
+    "method": "POST",
+    "path": "/api/v1/business/inventory/goods-receipts",
+    "handler": "RequirePermission",
+    "file": "apps/api/src/modules/inventory/inventory.controller.ts",
+    "auth": true,
+    "tenantScoped": true,
+    "idempotent": false
+  },
+  {
+    "method": "GET",
+    "path": "/api/v1/business/inventory/batches",
+    "handler": "RequirePermission",
+    "file": "apps/api/src/modules/inventory/inventory.controller.ts",
+    "auth": true,
+    "tenantScoped": true,
+    "idempotent": false
+  },
+  {
+    "method": "POST",
+    "path": "/api/v1/business/inventory/batches/:id/quarantine",
+    "handler": "RequirePermission",
+    "file": "apps/api/src/modules/inventory/inventory.controller.ts",
+    "auth": true,
+    "tenantScoped": true,
+    "idempotent": false
+  },
+  {
+    "method": "POST",
+    "path": "/api/v1/business/inventory/batches/:id/rtv",
+    "handler": "RequirePermission",
+    "file": "apps/api/src/modules/inventory/inventory.controller.ts",
+    "auth": true,
+    "tenantScoped": true,
+    "idempotent": false
+  },
+  {
+    "method": "POST",
+    "path": "/api/v1/business/phase7/offline/terminals",
+    "handler": "RequirePermission",
+    "file": "apps/api/src/modules/phase7/phase7.controller.ts",
+    "auth": true,
+    "tenantScoped": true,
+    "idempotent": false
+  },
+  {
+    "method": "POST",
+    "path": "/api/v1/business/phase7/offline/sync",
+    "handler": "RequirePermission",
+    "file": "apps/api/src/modules/phase7/phase7.controller.ts",
+    "auth": true,
+    "tenantScoped": true,
+    "idempotent": false
+  },
+  {
+    "method": "GET",
+    "path": "/api/v1/business/phase7/offline/changes",
+    "handler": "RequirePermission",
+    "file": "apps/api/src/modules/phase7/phase7.controller.ts",
+    "auth": true,
+    "tenantScoped": true,
+    "idempotent": false
+  },
+  {
+    "method": "POST",
+    "path": "/api/v1/business/phase7/gst/exports",
+    "handler": "RequirePermission",
+    "file": "apps/api/src/modules/phase7/phase7.controller.ts",
+    "auth": true,
+    "tenantScoped": true,
+    "idempotent": false
+  },
+  {
+    "method": "GET",
+    "path": "/api/v1/business/phase7/gst/exports",
+    "handler": "RequirePermission",
+    "file": "apps/api/src/modules/phase7/phase7.controller.ts",
+    "auth": true,
+    "tenantScoped": true,
+    "idempotent": false
+  },
+  {
+    "method": "GET",
+    "path": "/api/v1/business/phase7/loyalty/program",
+    "handler": "RequirePermission",
+    "file": "apps/api/src/modules/phase7/phase7.controller.ts",
+    "auth": true,
+    "tenantScoped": true,
+    "idempotent": false
+  },
+  {
+    "method": "POST",
+    "path": "/api/v1/business/phase7/loyalty/program",
+    "handler": "RequirePermission",
+    "file": "apps/api/src/modules/phase7/phase7.controller.ts",
+    "auth": true,
+    "tenantScoped": true,
+    "idempotent": false
+  },
+  {
+    "method": "GET",
+    "path": "/api/v1/business/phase7/loyalty/wallets",
+    "handler": "RequirePermission",
+    "file": "apps/api/src/modules/phase7/phase7.controller.ts",
+    "auth": true,
+    "tenantScoped": true,
+    "idempotent": false
+  },
+  {
+    "method": "GET",
+    "path": "/api/v1/business/phase7/loyalty/wallets/:customerId",
+    "handler": "RequirePermission",
+    "file": "apps/api/src/modules/phase7/phase7.controller.ts",
+    "auth": true,
+    "tenantScoped": true,
+    "idempotent": false
+  },
+  {
+    "method": "POST",
+    "path": "/api/v1/business/phase7/loyalty/adjust",
+    "handler": "RequirePermission",
+    "file": "apps/api/src/modules/phase7/phase7.controller.ts",
+    "auth": true,
+    "tenantScoped": true,
+    "idempotent": false
+  },
+  {
+    "method": "POST",
+    "path": "/api/v1/business/phase7/loyalty/redeem",
+    "handler": "RequirePermission",
+    "file": "apps/api/src/modules/phase7/phase7.controller.ts",
+    "auth": true,
+    "tenantScoped": true,
+    "idempotent": true
+  },
+  {
+    "method": "GET",
+    "path": "/api/v1/customer/dining/businesses",
+    "handler": "list",
+    "file": "apps/api/src/modules/restaurant/dining.controller.ts",
+    "auth": false,
+    "tenantScoped": false,
+    "idempotent": false
+  },
+  {
+    "method": "GET",
+    "path": "/api/v1/customer/dining/businesses/:businessId/menu",
+    "handler": "menu",
+    "file": "apps/api/src/modules/restaurant/dining.controller.ts",
+    "auth": false,
+    "tenantScoped": false,
+    "idempotent": false
+  },
+  {
+    "method": "GET",
+    "path": "/api/v1/customer/dining/resolve",
+    "handler": "resolve",
+    "file": "apps/api/src/modules/restaurant/dining.controller.ts",
+    "auth": false,
+    "tenantScoped": false,
+    "idempotent": false
+  },
+  {
+    "method": "POST",
+    "path": "/api/v1/customer/dining/orders",
+    "handler": "submit",
+    "file": "apps/api/src/modules/restaurant/dining.controller.ts",
+    "auth": false,
+    "tenantScoped": false,
+    "idempotent": true
+  },
+  {
+    "method": "GET",
+    "path": "/api/v1/customer/dining/orders/:id",
+    "handler": "order",
+    "file": "apps/api/src/modules/restaurant/dining.controller.ts",
+    "auth": false,
+    "tenantScoped": false,
+    "idempotent": true
+  },
+  {
+    "method": "POST",
+    "path": "/api/v1/business/restaurant/setup",
+    "handler": "RequirePack",
+    "file": "apps/api/src/modules/restaurant/restaurant.controller.ts",
+    "auth": true,
+    "tenantScoped": true,
+    "idempotent": false
+  },
+  {
+    "method": "GET",
+    "path": "/api/v1/business/restaurant/setup",
+    "handler": "RequirePermission",
+    "file": "apps/api/src/modules/restaurant/restaurant.controller.ts",
+    "auth": true,
+    "tenantScoped": true,
+    "idempotent": false
+  },
+  {
+    "method": "GET",
+    "path": "/api/v1/business/restaurant/tables",
+    "handler": "RequirePermission",
+    "file": "apps/api/src/modules/restaurant/restaurant.controller.ts",
+    "auth": true,
+    "tenantScoped": true,
+    "idempotent": false
+  },
+  {
+    "method": "POST",
+    "path": "/api/v1/business/restaurant/tables",
+    "handler": "RequirePermission",
+    "file": "apps/api/src/modules/restaurant/restaurant.controller.ts",
+    "auth": true,
+    "tenantScoped": true,
+    "idempotent": false
+  },
+  {
+    "method": "PATCH",
+    "path": "/api/v1/business/restaurant/tables/:tableId/status",
+    "handler": "RequirePermission",
+    "file": "apps/api/src/modules/restaurant/restaurant.controller.ts",
+    "auth": true,
+    "tenantScoped": true,
+    "idempotent": false
+  },
+  {
+    "method": "PATCH",
+    "path": "/api/v1/business/restaurant/tables/:tableId",
+    "handler": "RequirePermission",
+    "file": "apps/api/src/modules/restaurant/restaurant.controller.ts",
+    "auth": true,
+    "tenantScoped": true,
+    "idempotent": false
+  },
+  {
+    "method": "DELETE",
+    "path": "/api/v1/business/restaurant/tables/:tableId",
+    "handler": "RequirePermission",
+    "file": "apps/api/src/modules/restaurant/restaurant.controller.ts",
+    "auth": true,
+    "tenantScoped": true,
+    "idempotent": false
+  },
+  {
+    "method": "GET",
+    "path": "/api/v1/business/restaurant/tables/:tableId/qr",
+    "handler": "RequirePermission",
+    "file": "apps/api/src/modules/restaurant/restaurant.controller.ts",
+    "auth": true,
+    "tenantScoped": true,
+    "idempotent": false
+  },
+  {
+    "method": "POST",
+    "path": "/api/v1/business/restaurant/tables/:tableId/open",
+    "handler": "RequirePermission",
+    "file": "apps/api/src/modules/restaurant/restaurant.controller.ts",
+    "auth": true,
+    "tenantScoped": true,
+    "idempotent": false
+  },
+  {
+    "method": "POST",
+    "path": "/api/v1/business/restaurant/sessions/:sessionId/close",
+    "handler": "RequirePermission",
+    "file": "apps/api/src/modules/restaurant/restaurant.controller.ts",
+    "auth": true,
+    "tenantScoped": true,
+    "idempotent": false
+  },
+  {
+    "method": "POST",
+    "path": "/api/v1/business/restaurant/bills/settle",
+    "handler": "settleBill",
+    "file": "apps/api/src/modules/restaurant/restaurant.controller.ts",
+    "auth": true,
+    "tenantScoped": true,
+    "idempotent": true
+  },
+  {
+    "method": "GET",
+    "path": "/api/v1/business/restaurant/bills",
+    "handler": "listBills",
+    "file": "apps/api/src/modules/restaurant/restaurant.controller.ts",
+    "auth": true,
+    "tenantScoped": true,
+    "idempotent": false
+  },
+  {
+    "method": "POST",
+    "path": "/api/v1/business/restaurant/orders",
+    "handler": "RequirePermission",
+    "file": "apps/api/src/modules/restaurant/restaurant.controller.ts",
+    "auth": true,
+    "tenantScoped": true,
+    "idempotent": true
+  },
+  {
+    "method": "POST",
+    "path": "/api/v1/business/restaurant/orders/:documentId/kot",
+    "handler": "RequirePermission",
+    "file": "apps/api/src/modules/restaurant/restaurant.controller.ts",
+    "auth": true,
+    "tenantScoped": true,
+    "idempotent": true
+  },
+  {
+    "method": "GET",
+    "path": "/api/v1/business/restaurant/kitchen",
+    "handler": "RequirePermission",
+    "file": "apps/api/src/modules/restaurant/restaurant.controller.ts",
+    "auth": true,
+    "tenantScoped": true,
+    "idempotent": false
+  },
+  {
+    "method": "POST",
+    "path": "/api/v1/business/restaurant/kitchen/:ticketId/status",
+    "handler": "RequirePermission",
+    "file": "apps/api/src/modules/restaurant/restaurant.controller.ts",
+    "auth": true,
+    "tenantScoped": true,
+    "idempotent": false
+  },
+  {
+    "method": "POST",
+    "path": "/api/v1/business/restaurant/modifier-groups",
+    "handler": "RequirePermission",
+    "file": "apps/api/src/modules/restaurant/restaurant.controller.ts",
+    "auth": true,
+    "tenantScoped": true,
+    "idempotent": false
+  },
+  {
+    "method": "POST",
+    "path": "/api/v1/business/restaurant/items/:itemId/modifier-groups",
+    "handler": "RequirePermission",
+    "file": "apps/api/src/modules/restaurant/restaurant.controller.ts",
+    "auth": true,
+    "tenantScoped": true,
+    "idempotent": false
+  },
+  {
+    "method": "GET",
+    "path": "/api/v1/business/restaurant/recipes",
+    "handler": "RequirePermission",
+    "file": "apps/api/src/modules/restaurant/restaurant.controller.ts",
+    "auth": true,
+    "tenantScoped": true,
+    "idempotent": false
+  },
+  {
+    "method": "POST",
+    "path": "/api/v1/business/restaurant/recipes",
+    "handler": "RequirePermission",
+    "file": "apps/api/src/modules/restaurant/restaurant.controller.ts",
+    "auth": true,
+    "tenantScoped": true,
+    "idempotent": false
+  },
+  {
+    "method": "POST",
+    "path": "/api/v1/business/restaurant/sessions/:sessionId/transfer",
+    "handler": "RequirePermission",
+    "file": "apps/api/src/modules/restaurant/restaurant.controller.ts",
+    "auth": true,
+    "tenantScoped": true,
+    "idempotent": false
+  },
+  {
+    "method": "POST",
+    "path": "/api/v1/business/restaurant/sessions/:sessionId/merge",
+    "handler": "RequirePermission",
+    "file": "apps/api/src/modules/restaurant/restaurant.controller.ts",
+    "auth": true,
+    "tenantScoped": true,
+    "idempotent": false
+  },
+  {
+    "method": "GET",
+    "path": "/api/v1/business/restaurant/erp/outbox",
+    "handler": "RequirePermission",
+    "file": "apps/api/src/modules/restaurant/restaurant.controller.ts",
+    "auth": true,
+    "tenantScoped": true,
+    "idempotent": false
+  },
+  {
+    "method": "POST",
+    "path": "/api/v1/business/restaurant/erp/outbox/:id/retry",
+    "handler": "RequirePermission",
+    "file": "apps/api/src/modules/restaurant/restaurant.controller.ts",
+    "auth": true,
+    "tenantScoped": true,
+    "idempotent": false
+  },
+  {
+    "method": "GET",
+    "path": "/api/v1/business/restaurant/erp/gl-summary",
+    "handler": "RequirePermission",
+    "file": "apps/api/src/modules/restaurant/restaurant.controller.ts",
+    "auth": true,
+    "tenantScoped": true,
+    "idempotent": false
+  },
+  {
+    "method": "POST",
+    "path": "/api/v1/business/restaurant/erp/z-report",
+    "handler": "RequirePermission",
+    "file": "apps/api/src/modules/restaurant/restaurant.controller.ts",
+    "auth": true,
+    "tenantScoped": true,
+    "idempotent": false
+  },
+  {
+    "method": "GET",
+    "path": "/api/v1/business/restaurant/upi-qr",
+    "handler": "RequirePermission",
+    "file": "apps/api/src/modules/restaurant/restaurant.controller.ts",
+    "auth": true,
+    "tenantScoped": true,
+    "idempotent": false
+  },
+  {
+    "method": "GET",
+    "path": "/api/v1/business/sales/customer-loyalty",
+    "handler": "RequirePermission",
+    "file": "apps/api/src/modules/sales/sales.controller.ts",
+    "auth": true,
+    "tenantScoped": true,
+    "idempotent": false
+  },
+  {
+    "method": "GET",
+    "path": "/api/v1/business/sales",
+    "handler": "RequirePermission",
+    "file": "apps/api/src/modules/sales/sales.controller.ts",
+    "auth": true,
+    "tenantScoped": true,
+    "idempotent": false
+  },
+  {
+    "method": "GET",
+    "path": "/api/v1/business/sales/reconcile/:key",
+    "handler": "RequirePermission",
+    "file": "apps/api/src/modules/sales/sales.controller.ts",
+    "auth": true,
+    "tenantScoped": true,
+    "idempotent": false
+  },
+  {
+    "method": "GET",
+    "path": "/api/v1/business/sales/:documentId",
+    "handler": "RequirePermission",
+    "file": "apps/api/src/modules/sales/sales.controller.ts",
+    "auth": true,
+    "tenantScoped": true,
+    "idempotent": false
+  },
+  {
+    "method": "POST",
+    "path": "/api/v1/business/sales",
+    "handler": "RequirePermission",
+    "file": "apps/api/src/modules/sales/sales.controller.ts",
+    "auth": true,
+    "tenantScoped": true,
+    "idempotent": false
+  },
+  {
+    "method": "POST",
+    "path": "/api/v1/business/sales/finalize",
+    "handler": "RequirePermission",
+    "file": "apps/api/src/modules/sales/sales.controller.ts",
+    "auth": true,
+    "tenantScoped": true,
+    "idempotent": true
+  },
+  {
+    "method": "POST",
+    "path": "/api/v1/business/sales/cash-drawers/open",
+    "handler": "RequirePermission",
+    "file": "apps/api/src/modules/sales/sales.controller.ts",
+    "auth": true,
+    "tenantScoped": true,
+    "idempotent": true
+  },
+  {
+    "method": "POST",
+    "path": "/api/v1/business/sales/cash-drawers/:drawerId/close",
+    "handler": "RequirePermission",
+    "file": "apps/api/src/modules/sales/sales.controller.ts",
+    "auth": true,
+    "tenantScoped": true,
+    "idempotent": true
+  },
+  {
+    "method": "GET",
+    "path": "/api/v1/customer/salon/directory",
+    "handler": "getSalonDirectory",
+    "file": "apps/api/src/modules/salon/salon.controller.ts",
+    "auth": false,
+    "tenantScoped": false,
+    "idempotent": false
+  },
+  {
+    "method": "GET",
+    "path": "/api/v1/customer/salon/services",
+    "handler": "listCustomerServices",
+    "file": "apps/api/src/modules/salon/salon.controller.ts",
+    "auth": false,
+    "tenantScoped": false,
+    "idempotent": false
+  },
+  {
+    "method": "GET",
+    "path": "/api/v1/business/salon/services",
+    "handler": "listBusinessServices",
+    "file": "apps/api/src/modules/salon/salon.controller.ts",
+    "auth": false,
+    "tenantScoped": true,
+    "idempotent": false
+  },
+  {
+    "method": "POST",
+    "path": "/api/v1/business/salon/services",
+    "handler": "createService",
+    "file": "apps/api/src/modules/salon/salon.controller.ts",
+    "auth": false,
+    "tenantScoped": true,
+    "idempotent": false
+  },
+  {
+    "method": "DELETE",
+    "path": "/api/v1/business/salon/all-data",
+    "handler": "clearAllSalonData",
+    "file": "apps/api/src/modules/salon/salon.controller.ts",
+    "auth": false,
+    "tenantScoped": true,
+    "idempotent": false
+  },
+  {
+    "method": "DELETE",
+    "path": "/api/v1/business/salon/services/all",
+    "handler": "clearAllServices",
+    "file": "apps/api/src/modules/salon/salon.controller.ts",
+    "auth": false,
+    "tenantScoped": true,
+    "idempotent": false
+  },
+  {
+    "method": "DELETE",
+    "path": "/api/v1/business/salon/services/:id",
+    "handler": "deleteService",
+    "file": "apps/api/src/modules/salon/salon.controller.ts",
+    "auth": false,
+    "tenantScoped": true,
+    "idempotent": false
+  },
+  {
+    "method": "PATCH",
+    "path": "/api/v1/business/salon/services/:id",
+    "handler": "updateService",
+    "file": "apps/api/src/modules/salon/salon.controller.ts",
+    "auth": false,
+    "tenantScoped": true,
+    "idempotent": false
+  },
+  {
+    "method": "PATCH",
+    "path": "/api/v1/business/salon/services/:id/toggle",
+    "handler": "toggleServiceStatus",
+    "file": "apps/api/src/modules/salon/salon.controller.ts",
+    "auth": false,
+    "tenantScoped": true,
+    "idempotent": false
+  },
+  {
+    "method": "GET",
+    "path": "/api/v1/business/salon/staff",
+    "handler": "listStaff",
+    "file": "apps/api/src/modules/salon/salon.controller.ts",
+    "auth": false,
+    "tenantScoped": true,
+    "idempotent": false
+  },
+  {
+    "method": "GET",
+    "path": "/api/v1/customer/salon/staff",
+    "handler": "listCustomerStaff",
+    "file": "apps/api/src/modules/salon/salon.controller.ts",
+    "auth": false,
+    "tenantScoped": false,
+    "idempotent": false
+  },
+  {
+    "method": "POST",
+    "path": "/api/v1/business/salon/staff",
+    "handler": "createStaff",
+    "file": "apps/api/src/modules/salon/salon.controller.ts",
+    "auth": false,
+    "tenantScoped": true,
+    "idempotent": false
+  },
+  {
+    "method": "PATCH",
+    "path": "/api/v1/business/salon/staff/:id",
+    "handler": "updateStaff",
+    "file": "apps/api/src/modules/salon/salon.controller.ts",
+    "auth": false,
+    "tenantScoped": true,
+    "idempotent": false
+  },
+  {
+    "method": "DELETE",
+    "path": "/api/v1/business/salon/staff/:id",
+    "handler": "deleteStaff",
+    "file": "apps/api/src/modules/salon/salon.controller.ts",
+    "auth": false,
+    "tenantScoped": true,
+    "idempotent": false
+  },
+  {
+    "method": "GET",
+    "path": "/api/v1/business/salon/attendance",
+    "handler": "getAttendance",
+    "file": "apps/api/src/modules/salon/salon.controller.ts",
+    "auth": false,
+    "tenantScoped": true,
+    "idempotent": false
+  },
+  {
+    "method": "POST",
+    "path": "/api/v1/business/salon/attendance",
+    "handler": "saveAttendance",
+    "file": "apps/api/src/modules/salon/salon.controller.ts",
+    "auth": false,
+    "tenantScoped": true,
+    "idempotent": false
+  },
+  {
+    "method": "GET",
+    "path": "/api/v1/business/salon/salaries",
+    "handler": "listSalaries",
+    "file": "apps/api/src/modules/salon/salon.controller.ts",
+    "auth": false,
+    "tenantScoped": true,
+    "idempotent": false
+  },
+  {
+    "method": "POST",
+    "path": "/api/v1/business/salon/salaries",
+    "handler": "recordSalaryPayment",
+    "file": "apps/api/src/modules/salon/salon.controller.ts",
+    "auth": false,
+    "tenantScoped": true,
+    "idempotent": false
+  },
+  {
+    "method": "POST",
+    "path": "/api/v1/customer/salon/bookings",
+    "handler": "createCustomerBooking",
+    "file": "apps/api/src/modules/salon/salon.controller.ts",
+    "auth": false,
+    "tenantScoped": false,
+    "idempotent": true
+  },
+  {
+    "method": "GET",
+    "path": "/api/v1/customer/salon/bookings",
+    "handler": "listCustomerBookings",
+    "file": "apps/api/src/modules/salon/salon.controller.ts",
+    "auth": false,
+    "tenantScoped": false,
+    "idempotent": false
+  },
+  {
+    "method": "GET",
+    "path": "/api/v1/customer/salon/bookings/:id",
+    "handler": "getCustomerBookingById",
+    "file": "apps/api/src/modules/salon/salon.controller.ts",
+    "auth": false,
+    "tenantScoped": false,
+    "idempotent": false
+  },
+  {
+    "method": "GET",
+    "path": "/api/v1/business/salon/bookings",
+    "handler": "listBusinessBookings",
+    "file": "apps/api/src/modules/salon/salon.controller.ts",
+    "auth": false,
+    "tenantScoped": true,
+    "idempotent": false
+  },
+  {
+    "method": "PATCH",
+    "path": "/api/v1/business/salon/bookings/:id/status",
+    "handler": "updateBookingStatus",
+    "file": "apps/api/src/modules/salon/salon.controller.ts",
+    "auth": false,
+    "tenantScoped": true,
+    "idempotent": false
+  },
+  {
+    "method": "GET",
+    "path": "/api/v1/customer/salon/notifications",
+    "handler": "listCustomerNotifications",
+    "file": "apps/api/src/modules/salon/salon.controller.ts",
+    "auth": false,
+    "tenantScoped": false,
+    "idempotent": false
+  },
+  {
+    "method": "PATCH",
+    "path": "/api/v1/customer/salon/notifications/:id/read",
+    "handler": "markCustomerNotificationRead",
+    "file": "apps/api/src/modules/salon/salon.controller.ts",
+    "auth": false,
+    "tenantScoped": false,
+    "idempotent": false
+  },
+  {
+    "method": "GET",
+    "path": "/api/v1/customer/salon/bookings/active",
+    "handler": "listActiveCustomerBookings",
+    "file": "apps/api/src/modules/salon/salon.controller.ts",
+    "auth": false,
+    "tenantScoped": false,
+    "idempotent": false
+  },
+  {
+    "method": "GET",
+    "path": "/api/v1/business/salon/payments",
+    "handler": "listPayments",
+    "file": "apps/api/src/modules/salon/salon.controller.ts",
+    "auth": false,
+    "tenantScoped": true,
+    "idempotent": false
+  },
+  {
+    "method": "POST",
+    "path": "/api/v1/business/salon/payments",
+    "handler": "recordPayment",
+    "file": "apps/api/src/modules/salon/salon.controller.ts",
+    "auth": false,
+    "tenantScoped": true,
+    "idempotent": true
+  },
+  {
+    "method": "GET",
+    "path": "/api/v1/business/salon/loyalty/members",
+    "handler": "listLoyaltyMembers",
+    "file": "apps/api/src/modules/salon/salon.controller.ts",
+    "auth": false,
+    "tenantScoped": true,
+    "idempotent": false
+  },
+  {
+    "method": "POST",
+    "path": "/api/v1/business/salon/loyalty/members",
+    "handler": "createLoyaltyMember",
+    "file": "apps/api/src/modules/salon/salon.controller.ts",
+    "auth": false,
+    "tenantScoped": true,
+    "idempotent": false
+  },
+  {
+    "method": "GET",
+    "path": "/api/v1/business/salon/loyalty/coupons",
+    "handler": "listLoyaltyCoupons",
+    "file": "apps/api/src/modules/salon/salon.controller.ts",
+    "auth": false,
+    "tenantScoped": true,
+    "idempotent": false
+  },
+  {
+    "method": "POST",
+    "path": "/api/v1/business/salon/loyalty/coupons",
+    "handler": "createLoyaltyCoupon",
+    "file": "apps/api/src/modules/salon/salon.controller.ts",
+    "auth": false,
+    "tenantScoped": true,
+    "idempotent": false
+  },
+  {
+    "method": "GET",
+    "path": "/api/v1/business/setup",
+    "handler": "RequirePermission",
+    "file": "apps/api/src/modules/setup/setup.controller.ts",
+    "auth": true,
+    "tenantScoped": true,
+    "idempotent": false
+  },
+  {
+    "method": "POST",
+    "path": "/api/v1/business/setup/defaults",
+    "handler": "RequirePermission",
+    "file": "apps/api/src/modules/setup/setup.controller.ts",
+    "auth": true,
+    "tenantScoped": true,
+    "idempotent": false
+  },
+  {
+    "method": "POST",
+    "path": "/api/v1/business/setup",
+    "handler": "RequirePermission",
+    "file": "apps/api/src/modules/setup/setup.controller.ts",
+    "auth": true,
+    "tenantScoped": true,
+    "idempotent": true
+  },
+  {
+    "method": "GET",
+    "path": "/api/v1/tenancy/memberships",
+    "handler": "ApiOperation",
+    "file": "apps/api/src/modules/tenancy/tenancy.controller.ts",
+    "auth": true,
+    "tenantScoped": true,
+    "idempotent": false
+  },
+  {
+    "method": "GET",
+    "path": "/api/v1/tenancy/current",
+    "handler": "ApiOperation",
+    "file": "apps/api/src/modules/tenancy/tenancy.controller.ts",
+    "auth": true,
+    "tenantScoped": true,
+    "idempotent": false
+  },
+  {
+    "method": "GET",
+    "path": "/api/v1/tenancy/staff",
+    "handler": "RequirePermission",
+    "file": "apps/api/src/modules/tenancy/tenancy.controller.ts",
+    "auth": true,
+    "tenantScoped": true,
+    "idempotent": false
+  },
+  {
+    "method": "POST",
+    "path": "/api/v1/tenancy/staff/invite",
+    "handler": "RequirePermission",
+    "file": "apps/api/src/modules/tenancy/tenancy.controller.ts",
+    "auth": true,
+    "tenantScoped": true,
+    "idempotent": false
+  },
+  {
+    "method": "DELETE",
+    "path": "/api/v1/tenancy/staff/:membershipId",
+    "handler": "RequirePermission",
+    "file": "apps/api/src/modules/tenancy/tenancy.controller.ts",
+    "auth": true,
+    "tenantScoped": true,
+    "idempotent": false
+  },
+  {
+    "method": "GET",
+    "path": "/api/v1/tenancy/modules",
+    "handler": "RequirePermission",
+    "file": "apps/api/src/modules/tenancy/tenancy.controller.ts",
+    "auth": true,
+    "tenantScoped": true,
+    "idempotent": false
+  },
+  {
+    "method": "POST",
+    "path": "/api/v1/tenancy/modules",
+    "handler": "RequirePermission",
+    "file": "apps/api/src/modules/tenancy/tenancy.controller.ts",
+    "auth": true,
+    "tenantScoped": true,
+    "idempotent": false
+  },
+  {
+    "method": "GET",
+    "path": "/api/v1/tenancy/audit-logs",
+    "handler": "RequirePermission",
+    "file": "apps/api/src/modules/tenancy/tenancy.controller.ts",
+    "auth": true,
+    "tenantScoped": true,
+    "idempotent": false
+  }
+]
