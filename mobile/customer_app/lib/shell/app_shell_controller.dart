@@ -21,6 +21,14 @@ class AppShellController {
     HeyLaneTab.passes: ScrollController(),
   };
 
+  /// Callback registered by the active HeyLaneAppShell to switch tabs programmatically
+  static void Function(HeyLaneTab tab, {String? categoryFilter})? onSelectTab;
+
+  /// Programmatically switch the active tab with an optional category filter for Lane Maps
+  static void selectTab(HeyLaneTab tab, {String? categoryFilter}) {
+    onSelectTab?.call(tab, categoryFilter: categoryFilter);
+  }
+
   /// Push a route onto the current tab's nested navigator (so the tab bar stays visible)
   static Future<T?> pushNamed<T extends Object?>(
     BuildContext context,

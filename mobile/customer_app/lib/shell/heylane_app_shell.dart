@@ -42,6 +42,26 @@ class _HeyLaneAppShellState extends State<HeyLaneAppShell> {
   void initState() {
     super.initState();
     _currentTab = widget.initialTab;
+    AppShellController.onSelectTab = _switchTabProgrammatically;
+  }
+
+  @override
+  void dispose() {
+    if (AppShellController.onSelectTab == _switchTabProgrammatically) {
+      AppShellController.onSelectTab = null;
+    }
+    super.dispose();
+  }
+
+  void _switchTabProgrammatically(HeyLaneTab tab, {String? categoryFilter}) {
+    if (categoryFilter != null && laneMapsKey.currentState != null) {
+      laneMapsKey.currentState!.setFilterCategory(categoryFilter);
+    }
+    if (_currentTab != tab) {
+      setState(() {
+        _currentTab = tab;
+      });
+    }
   }
 
   void _onTabSelected(HeyLaneTab tab) {
@@ -157,6 +177,18 @@ class _TabNavigator extends StatelessWidget {
             break;
           case '/search':
             page = const SearchPagePlaceholder();
+            break;
+          case '/lane-maps':
+          case '/shell/maps':
+            page = LaneMapsTabPlaceholderScreen(scrollController: scrollController);
+            break;
+          case '/passes':
+          case '/shell/passes':
+            page = PassesScreen(scrollController: scrollController);
+            break;
+          case '/chat':
+          case '/shell/chat':
+            page = ChatTabPlaceholderScreen(scrollController: scrollController);
             break;
           case '/dev/heylane-tokens':
             page = const DebugDesignSystemScreen();

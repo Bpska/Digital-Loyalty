@@ -8,6 +8,8 @@ import 'package:scanloyal_customer/widgets/heylane_icon.dart';
 import 'package:scanloyal_customer/widgets/heylane_button.dart';
 import 'package:scanloyal_customer/widgets/heylane_chip.dart';
 import 'package:scanloyal_customer/widgets/heylane_avatar.dart';
+import 'package:scanloyal_customer/widgets/heylane_floating_tab_bar.dart';
+import 'package:scanloyal_customer/shell/app_shell_controller.dart';
 
 /// SearchScreen: Pushed screen from search field (08b-search.png).
 /// Floating tab bar remains visible.
@@ -221,79 +223,103 @@ class _SearchScreenState extends State<SearchScreen> {
   }
 
   Widget _buildPickedItem(_PickedItem item) {
-    return Container(
-      margin: const EdgeInsets.only(bottom: 12),
-      padding: const EdgeInsets.all(14),
-      decoration: HeyLaneElevation.cardDecoration(borderRadius: HeyLaneRadius.borderL),
-      child: Row(
-        children: [
-          HeyLaneAvatar(name: item.name, size: 44),
-          const SizedBox(width: 14),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(item.name, style: HeyLaneType.label()),
-                const SizedBox(height: 2),
-                Text(
-                  '${item.category} · ${item.distance}',
-                  style: HeyLaneType.caption(color: HeyLaneColors.ink4),
-                ),
-                const SizedBox(height: 4),
-                Row(
-                  children: [
-                    const HeyLaneIcon(HeyLaneIconName.uiStar, size: 14, color: HeyLaneColors.gold),
-                    const SizedBox(width: 4),
-                    Expanded(
-                      child: Text(
-                        item.reason,
-                        style: HeyLaneType.caption(color: HeyLaneColors.ink3).copyWith(
-                          fontWeight: FontWeight.w500,
+    return GestureDetector(
+      behavior: HitTestBehavior.opaque,
+      onTap: () {
+        Navigator.of(context).pushNamed(
+          '/place',
+          arguments: {
+            'placeName': item.name,
+            'categoryEyebrow': '${item.category.toUpperCase()} · PATIA',
+          },
+        );
+      },
+      child: Container(
+        margin: const EdgeInsets.only(bottom: 12),
+        padding: const EdgeInsets.all(14),
+        decoration: HeyLaneElevation.cardDecoration(borderRadius: HeyLaneRadius.borderL),
+        child: Row(
+          children: [
+            HeyLaneAvatar(name: item.name, size: 44),
+            const SizedBox(width: 14),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(item.name, style: HeyLaneType.label()),
+                  const SizedBox(height: 2),
+                  Text(
+                    '${item.category} · ${item.distance}',
+                    style: HeyLaneType.caption(color: HeyLaneColors.ink4),
+                  ),
+                  const SizedBox(height: 4),
+                  Row(
+                    children: [
+                      const HeyLaneIcon(HeyLaneIconName.uiStar, size: 14, color: HeyLaneColors.gold),
+                      const SizedBox(width: 4),
+                      Expanded(
+                        child: Text(
+                          item.reason,
+                          style: HeyLaneType.caption(color: HeyLaneColors.ink3).copyWith(
+                            fontWeight: FontWeight.w500,
+                          ),
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
                         ),
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
                       ),
-                    ),
-                  ],
-                ),
-              ],
+                    ],
+                  ),
+                ],
+              ),
             ),
-          ),
-          const SizedBox(width: 8),
-          const HeyLaneIcon(HeyLaneIconName.uiChevronRight, size: 16, color: HeyLaneColors.ink4),
-        ],
+            const SizedBox(width: 8),
+            const HeyLaneIcon(HeyLaneIconName.uiChevronRight, size: 16, color: HeyLaneColors.ink4),
+          ],
+        ),
       ),
     );
   }
 
   Widget _buildLiveMatchItem(_PickedItem item, String match) {
-    return Container(
-      margin: const EdgeInsets.only(bottom: 10),
-      padding: const EdgeInsets.all(14),
-      decoration: HeyLaneElevation.cardDecoration(borderRadius: HeyLaneRadius.borderM),
-      child: Row(
-        children: [
-          const HeyLaneIcon(HeyLaneIconName.uiPlace, size: 20, color: HeyLaneColors.emerald),
-          const SizedBox(width: 12),
-          Expanded(
-            child: RichText(
-              text: TextSpan(
-                style: HeyLaneType.body(color: HeyLaneColors.ink),
-                children: [
-                  TextSpan(
-                    text: item.name,
-                    style: const TextStyle(fontWeight: FontWeight.w700),
-                  ),
-                  TextSpan(
-                    text: ' · ${item.category} (${item.distance})',
-                    style: TextStyle(color: HeyLaneColors.ink4),
-                  ),
-                ],
+    return GestureDetector(
+      behavior: HitTestBehavior.opaque,
+      onTap: () {
+        Navigator.of(context).pushNamed(
+          '/place',
+          arguments: {
+            'placeName': item.name,
+            'categoryEyebrow': '${item.category.toUpperCase()} · PATIA',
+          },
+        );
+      },
+      child: Container(
+        margin: const EdgeInsets.only(bottom: 10),
+        padding: const EdgeInsets.all(14),
+        decoration: HeyLaneElevation.cardDecoration(borderRadius: HeyLaneRadius.borderM),
+        child: Row(
+          children: [
+            const HeyLaneIcon(HeyLaneIconName.uiPlace, size: 20, color: HeyLaneColors.emerald),
+            const SizedBox(width: 12),
+            Expanded(
+              child: RichText(
+                text: TextSpan(
+                  style: HeyLaneType.body(color: HeyLaneColors.ink),
+                  children: [
+                    TextSpan(
+                      text: item.name,
+                      style: const TextStyle(fontWeight: FontWeight.w700),
+                    ),
+                    TextSpan(
+                      text: ' · ${item.category} (${item.distance})',
+                      style: TextStyle(color: HeyLaneColors.ink4),
+                    ),
+                  ],
+                ),
               ),
             ),
-          ),
-          const HeyLaneIcon(HeyLaneIconName.uiChevronRight, size: 16, color: HeyLaneColors.ink4),
-        ],
+            const HeyLaneIcon(HeyLaneIconName.uiChevronRight, size: 16, color: HeyLaneColors.ink4),
+          ],
+        ),
       ),
     );
   }
@@ -309,19 +335,26 @@ class _SearchScreenState extends State<SearchScreen> {
     return Row(
       children: list.map((cat) {
         return Expanded(
-          child: Container(
-            margin: const EdgeInsets.symmetric(horizontal: 4),
-            padding: const EdgeInsets.symmetric(vertical: 14),
-            decoration: HeyLaneElevation.cardDecoration(borderRadius: HeyLaneRadius.borderM),
-            child: Column(
-              children: [
-                HeyLaneIcon(cat['icon'] as HeyLaneIconName, size: 24),
-                const SizedBox(height: 6),
-                Text(
-                  cat['name'] as String,
-                  style: HeyLaneType.caption(color: HeyLaneColors.ink),
-                ),
-              ],
+          child: GestureDetector(
+            behavior: HitTestBehavior.opaque,
+            onTap: () {
+              Navigator.of(context).pop();
+              AppShellController.selectTab(HeyLaneTab.laneMaps, categoryFilter: cat['name'] as String);
+            },
+            child: Container(
+              margin: const EdgeInsets.symmetric(horizontal: 4),
+              padding: const EdgeInsets.symmetric(vertical: 14),
+              decoration: HeyLaneElevation.cardDecoration(borderRadius: HeyLaneRadius.borderM),
+              child: Column(
+                children: [
+                  HeyLaneIcon(cat['icon'] as HeyLaneIconName, size: 24),
+                  const SizedBox(height: 6),
+                  Text(
+                    cat['name'] as String,
+                    style: HeyLaneType.caption(color: HeyLaneColors.ink),
+                  ),
+                ],
+              ),
             ),
           ),
         );

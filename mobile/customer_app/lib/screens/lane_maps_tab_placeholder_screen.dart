@@ -1,6 +1,9 @@
 import 'package:flutter/material.dart';
 import 'package:scanloyal_customer/screens/lane_maps_screen.dart';
 
+/// Global key to access LaneMapsScreenState from the app shell for category filtering
+final GlobalKey<LaneMapsScreenState> laneMapsKey = GlobalKey<LaneMapsScreenState>();
+
 /// LaneMapsTabPlaceholderScreen - Bridges the tab shell to LaneMapsScreen.
 class LaneMapsTabPlaceholderScreen extends StatelessWidget {
   final ScrollController scrollController;
@@ -12,6 +15,9 @@ class LaneMapsTabPlaceholderScreen extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return LaneMapsScreen(scrollController: scrollController);
+    return LaneMapsScreen(
+      key: laneMapsKey,
+      scrollController: scrollController,
+    );
   }
 }

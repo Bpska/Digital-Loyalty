@@ -4,6 +4,8 @@ import 'package:scanloyal_customer/theme/heylane_type.dart';
 import 'package:scanloyal_customer/widgets/heylane_icon.dart';
 import 'package:scanloyal_customer/widgets/heylane_avatar.dart';
 import 'package:scanloyal_customer/widgets/mini_wheel.dart';
+import 'package:scanloyal_customer/widgets/heylane_floating_tab_bar.dart';
+import 'package:scanloyal_customer/shell/app_shell_controller.dart';
 
 /// ChatThreadScreen: Dedicated full-screen conversation view with a place (13-chat-thread.png / V4Thread.dc.html).
 /// Full screen flow (Tab bar is completely HIDDEN).
@@ -262,11 +264,10 @@ class _ChatThreadScreenState extends State<ChatThreadScreen> {
               // Back button
               GestureDetector(
                 onTap: () => Navigator.of(context).maybePop(),
-                child: Container(
+                child: const SizedBox(
                   width: 44,
                   height: 44,
-                  margin: const EdgeInsets.only(left: -4),
-                  child: const Center(
+                  child: Center(
                     child: HeyLaneIcon(HeyLaneIconName.uiBack, size: 22, color: HeyLaneColors.ink),
                   ),
                 ),
@@ -334,7 +335,11 @@ class _ChatThreadScreenState extends State<ChatThreadScreen> {
 
           // Pinned points bar with MiniWheel
           GestureDetector(
-            onTap: () => Navigator.of(context).pushNamed('/passes'),
+            behavior: HitTestBehavior.opaque,
+            onTap: () {
+              Navigator.of(context).pop();
+              AppShellController.selectTab(HeyLaneTab.passes);
+            },
             child: Container(
               margin: const EdgeInsets.symmetric(horizontal: 4),
               height: 44,
@@ -477,8 +482,10 @@ class _ChatThreadScreenState extends State<ChatThreadScreen> {
                 children: [
                   Expanded(
                     child: GestureDetector(
+                      behavior: HitTestBehavior.opaque,
                       onTap: () {
-                        Navigator.of(context).pushNamed('/lane-maps');
+                        Navigator.of(context).pop();
+                        AppShellController.selectTab(HeyLaneTab.laneMaps);
                       },
                       child: Container(
                         height: 44,

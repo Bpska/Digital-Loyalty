@@ -80,7 +80,6 @@ class _RidesScreenState extends State<RidesScreen> {
                       child: Container(
                         width: 44,
                         height: 44,
-                        margin: const EdgeInsets.only(left: -6),
                         decoration: BoxDecoration(
                           color: HeyLaneColors.nightSurface.withValues(alpha: 0.6),
                           shape: BoxShape.circle,

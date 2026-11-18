@@ -4,6 +4,8 @@ import 'package:scanloyal_customer/theme/heylane_type.dart';
 import 'package:scanloyal_customer/theme/heylane_spacing.dart';
 import 'package:scanloyal_customer/widgets/heylane_icon.dart';
 import 'package:scanloyal_customer/widgets/heylane_avatar.dart';
+import 'package:scanloyal_customer/widgets/heylane_floating_tab_bar.dart';
+import 'package:scanloyal_customer/shell/app_shell_controller.dart';
 
 /// Chat thread list item model
 class ChatThreadItem {
@@ -200,8 +202,9 @@ class _ChatListScreenState extends State<ChatListScreen> {
                   const SizedBox(width: 8),
                   // New-chat action button (night with gold plus icon)
                   GestureDetector(
+                    behavior: HitTestBehavior.opaque,
                     onTap: () {
-                      Navigator.of(context).pushNamed('/lane-maps');
+                      AppShellController.selectTab(HeyLaneTab.laneMaps);
                     },
                     child: Container(
                       width: 44,
@@ -235,8 +238,12 @@ class _ChatListScreenState extends State<ChatListScreen> {
                   final hasPass = place['hasPass'] as bool;
 
                   return GestureDetector(
+                    behavior: HitTestBehavior.opaque,
                     onTap: () {
-                      Navigator.of(context).pushNamed('/chat/thread');
+                      Navigator.of(context).pushNamed(
+                        '/chat/thread',
+                        arguments: {'placeName': place['name'] as String},
+                      );
                     },
                     child: SizedBox(
                       width: 68,
@@ -387,8 +394,12 @@ class _ChatListScreenState extends State<ChatListScreen> {
   // CHAT ROW (ListRow style)
   Widget _buildThreadRow(BuildContext context, ChatThreadItem thread) {
     return GestureDetector(
+      behavior: HitTestBehavior.opaque,
       onTap: () {
-        Navigator.of(context).pushNamed('/chat/thread');
+        Navigator.of(context).pushNamed(
+          '/chat/thread',
+          arguments: {'placeName': thread.name},
+        );
       },
       child: Container(
         padding: const EdgeInsets.symmetric(vertical: 14),
@@ -561,7 +572,7 @@ class _ChatListScreenState extends State<ChatListScreen> {
                 elevation: 0,
               ),
               onPressed: () {
-                Navigator.of(context).pushNamed('/lane-maps');
+                AppShellController.selectTab(HeyLaneTab.laneMaps);
               },
               child: Text('Find places', style: HeyLaneType.label(color: Colors.white)),
             ),

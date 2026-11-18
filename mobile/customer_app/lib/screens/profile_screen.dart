@@ -102,16 +102,16 @@ class _ProfileScreenState extends State<ProfileScreen> {
                 HapticFeedback.lightImpact();
                 Navigator.of(context).maybePop();
               },
-              child: Container(
+              child: const SizedBox(
                 width: 44,
                 height: 44,
-                margin: const EdgeInsets.only(left: -6),
-                alignment: Alignment.center,
-                child: const HeyLaneIcon(
-                  HeyLaneIconName.uiBack,
-                  size: 22,
-                  color: HeyLaneColors.ink,
-                  semanticLabel: 'Back',
+                child: Center(
+                  child: HeyLaneIcon(
+                    HeyLaneIconName.uiBack,
+                    size: 22,
+                    color: HeyLaneColors.ink,
+                    semanticLabel: 'Back',
+                  ),
                 ),
               ),
             ),

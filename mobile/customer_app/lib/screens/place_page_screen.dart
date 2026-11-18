@@ -8,6 +8,8 @@ import 'package:scanloyal_customer/theme/heylane_radius.dart';
 import 'package:scanloyal_customer/widgets/heylane_icon.dart';
 import 'package:scanloyal_customer/widgets/heylane_avatar.dart';
 import 'package:scanloyal_customer/widgets/pass_card.dart';
+import 'package:scanloyal_customer/widgets/heylane_floating_tab_bar.dart';
+import 'package:scanloyal_customer/shell/app_shell_controller.dart';
 
 /// PlacePageScreen: Full detailed place profile view (09-place-page.png / V4Place.dc.html).
 /// Tab bar remains visible.
@@ -299,22 +301,24 @@ class _PlacePageScreenState extends State<PlacePageScreen> {
 
   // QUICK-FACTS STRIP
   Widget _buildQuickFactsStrip() {
-    return Container(
-      margin: const EdgeInsets.fromLTRB(20, -36, 20, 0),
-      height: 76,
-      decoration: BoxDecoration(
-        color: HeyLaneColors.white,
-        borderRadius: BorderRadius.circular(22),
-        border: Border.all(color: HeyLaneColors.hairline),
-        boxShadow: [
-          BoxShadow(
-            color: HeyLaneColors.night.withValues(alpha: 0.14),
-            blurRadius: 32,
-            offset: const Offset(0, 14),
-          ),
-        ],
-      ),
-      child: Row(
+    return Transform.translate(
+      offset: const Offset(0, -36),
+      child: Container(
+        margin: const EdgeInsets.symmetric(horizontal: 20),
+        height: 76,
+        decoration: BoxDecoration(
+          color: HeyLaneColors.white,
+          borderRadius: BorderRadius.circular(22),
+          border: Border.all(color: HeyLaneColors.hairline),
+          boxShadow: [
+            BoxShadow(
+              color: HeyLaneColors.night.withValues(alpha: 0.14),
+              blurRadius: 32,
+              offset: const Offset(0, 14),
+            ),
+          ],
+        ),
+        child: Row(
         children: [
           // Column 1: Walk time
           Expanded(
@@ -383,6 +387,7 @@ class _PlacePageScreenState extends State<PlacePageScreen> {
           ),
         ],
       ),
+    ),
     );
   }
 
@@ -529,7 +534,7 @@ class _PlacePageScreenState extends State<PlacePageScreen> {
             benefit: '10% off eligible bills',
             isActive: false, // Progress state
             onTap: () {
-              Navigator.of(context).pushNamed('/passes');
+              AppShellController.selectTab(HeyLaneTab.passes);
             },
           ),
         ),
@@ -907,8 +912,9 @@ class _PlacePageScreenState extends State<PlacePageScreen> {
 
           // Directions: 52px night circle button with directions icon
           GestureDetector(
+            behavior: HitTestBehavior.opaque,
             onTap: () {
-              Navigator.of(context).pushNamed('/lane-maps');
+              AppShellController.selectTab(HeyLaneTab.laneMaps);
             },
             child: Container(
               width: 52,

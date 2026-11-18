@@ -12,6 +12,8 @@ import 'package:scanloyal_customer/widgets/heylane_card.dart';
 import 'package:scanloyal_customer/widgets/heylane_avatar.dart';
 import 'package:scanloyal_customer/widgets/heylane_progress_and_badges.dart';
 import 'package:scanloyal_customer/widgets/heylane_states.dart';
+import 'package:scanloyal_customer/widgets/heylane_floating_tab_bar.dart';
+import 'package:scanloyal_customer/screens/category/category_directory_screen.dart';
 import 'package:scanloyal_customer/shell/app_shell_controller.dart';
 
 /// HeyLane Home Screen (07-home-with-booking.png & 07b-home-no-booking.png)
@@ -138,6 +140,59 @@ class _HomeScreenState extends State<HomeScreen> {
     );
   }
 
+  void _showAreaPicker(BuildContext context) {
+    final areas = [
+      'Patia, Bhubaneswar',
+      'Saheed Nagar, Bhubaneswar',
+      'Jaydev Vihar, Bhubaneswar',
+      'Khandagiri, Bhubaneswar',
+      'Old Town, Bhubaneswar',
+      'Chandrasekharpur, Bhubaneswar',
+    ];
+
+    showModalBottomSheet(
+      context: context,
+      backgroundColor: Colors.transparent,
+      builder: (ctx) => Container(
+        decoration: const BoxDecoration(
+          color: HeyLaneColors.white,
+          borderRadius: HeyLaneRadius.sheetTop,
+        ),
+        padding: const EdgeInsets.fromLTRB(20, 16, 20, 32),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Center(
+              child: Container(
+                width: 36,
+                height: 5,
+                decoration: BoxDecoration(
+                  color: HeyLaneColors.track,
+                  borderRadius: HeyLaneRadius.borderFull,
+                ),
+              ),
+            ),
+            const SizedBox(height: 16),
+            Text('Select your neighborhood', style: HeyLaneType.title3()),
+            const SizedBox(height: 12),
+            ...areas.map((area) => ListTile(
+                  contentPadding: EdgeInsets.zero,
+                  leading: const HeyLaneIcon(HeyLaneIconName.uiPlace, size: 20, color: HeyLaneColors.emerald),
+                  title: Text(area, style: HeyLaneType.body(color: HeyLaneColors.ink)),
+                  trailing: area.startsWith('Patia')
+                      ? const Icon(Icons.check, color: HeyLaneColors.emerald, size: 20)
+                      : null,
+                  onTap: () {
+                    Navigator.of(ctx).pop();
+                  },
+                )),
+          ],
+        ),
+      ),
+    );
+  }
+
   // 1. Header (Symbol, "Showing places near / Patia, Bhubaneswar ⌄", Profile Avatar)
   Widget _buildHeader(BuildContext context) {
     return Row(
@@ -165,9 +220,7 @@ class _HomeScreenState extends State<HomeScreen> {
         Expanded(
           child: GestureDetector(
             behavior: HitTestBehavior.opaque,
-            onTap: () {
-              // Open area picker
-            },
+            onTap: () => _showAreaPicker(context),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
@@ -261,14 +314,14 @@ class _HomeScreenState extends State<HomeScreen> {
   // 4. Category Tiles (2 rows × 4 columns, 64px white squares)
   Widget _buildCategoryGrid(BuildContext context) {
     final categories = [
-      _CategoryItem(name: 'Cafés', icon: HeyLaneIconName.catCafe),
-      _CategoryItem(name: 'Restaurants', icon: HeyLaneIconName.catRestaurant),
-      _CategoryItem(name: 'Stays', icon: HeyLaneIconName.catStay),
-      _CategoryItem(name: 'Grocery', icon: HeyLaneIconName.catGrocery),
-      _CategoryItem(name: 'Pharmacies', icon: HeyLaneIconName.catPharmacy),
-      _CategoryItem(name: 'Clinics', icon: HeyLaneIconName.catClinic),
-      _CategoryItem(name: 'Salons', icon: HeyLaneIconName.catSalon),
-      _CategoryItem(name: 'Rides', icon: HeyLaneIconName.catRide, isRides: true),
+      _CategoryItem(name: 'Cafés', icon: HeyLaneIconName.catCafe, categoryKey: 'cafe'),
+      _CategoryItem(name: 'Restaurants', icon: HeyLaneIconName.catRestaurant, categoryKey: 'restaurant'),
+      _CategoryItem(name: 'Stays', icon: HeyLaneIconName.catStay, categoryKey: 'stay'),
+      _CategoryItem(name: 'Grocery', icon: HeyLaneIconName.catGrocery, categoryKey: 'grocery'),
+      _CategoryItem(name: 'Pharmacies', icon: HeyLaneIconName.catPharmacy, categoryKey: 'pharmacy'),
+      _CategoryItem(name: 'Clinics', icon: HeyLaneIconName.catClinic, categoryKey: 'clinic'),
+      _CategoryItem(name: 'Salons', icon: HeyLaneIconName.catSalon, categoryKey: 'salon'),
+      _CategoryItem(name: 'Rides', icon: HeyLaneIconName.catRide, categoryKey: 'ride', isRides: true),
     ];
 
     return LayoutBuilder(
@@ -277,9 +330,9 @@ class _HomeScreenState extends State<HomeScreen> {
         const int crossAxisCount = 4;
         const double crossAxisSpacing = 10;
         final double itemWidth = (constraints.maxWidth - (crossAxisCount - 1) * crossAxisSpacing) / crossAxisCount;
-        // Total expected height: 64 (tile) + 6 (spacing) + 20 (label) + 6 (safety margin)
-        const double itemHeight = 96.0;
-        final double childAspectRatio = (itemWidth / itemHeight).clamp(0.55, 0.95);
+        // Total expected height: 64 (tile) + 4 (spacing) + 24 (label) + 12 (flex safety margin for Android text scaling)
+        const double itemHeight = 104.0;
+        final double childAspectRatio = (itemWidth / itemHeight).clamp(0.50, 0.90);
 
         return GridView.builder(
           physics: const NeverScrollableScrollPhysics(),
@@ -295,12 +348,21 @@ class _HomeScreenState extends State<HomeScreen> {
             final item = categories[index];
 
             return GestureDetector(
+              behavior: HitTestBehavior.opaque,
               onTap: () {
                 if (item.isRides) {
                   AppShellController.pushNamed(context, '/rides');
                 } else {
-                  // Open Lane Maps with pre-applied category
-                  Navigator.of(context).pushNamed('/shell/maps');
+                  // Push Category Directory Screen showing all registered businesses in this category
+                  Navigator.of(context).push(
+                    MaterialPageRoute(
+                      builder: (_) => CategoryDirectoryScreen(
+                        categoryTitle: item.name,
+                        categoryIcon: item.icon,
+                        categoryKey: item.categoryKey,
+                      ),
+                    ),
+                  );
                 }
               },
               child: Column(
@@ -364,7 +426,7 @@ class _HomeScreenState extends State<HomeScreen> {
             Text('Upcoming', style: HeyLaneType.title3()),
             HeyLaneButton.text(
               label: 'All bookings',
-              onPressed: () {},
+              onPressed: () => AppShellController.selectTab(HeyLaneTab.chat),
             ),
           ],
         ),
@@ -373,53 +435,57 @@ class _HomeScreenState extends State<HomeScreen> {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Row(
-                children: [
-                  // Gold-accented date badge
-                  Container(
-                    padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
-                    decoration: BoxDecoration(
-                      color: const Color(0x33F5B321),
-                      borderRadius: HeyLaneRadius.borderS,
-                      border: Border.all(color: HeyLaneColors.gold),
+              GestureDetector(
+                behavior: HitTestBehavior.opaque,
+                onTap: () => AppShellController.pushNamed(context, '/place'),
+                child: Row(
+                  children: [
+                    // Gold-accented date badge
+                    Container(
+                      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+                      decoration: BoxDecoration(
+                        color: const Color(0x33F5B321),
+                        borderRadius: HeyLaneRadius.borderS,
+                        border: Border.all(color: HeyLaneColors.gold),
+                      ),
+                      child: Column(
+                        children: [
+                          Text('SAT', style: HeyLaneType.overline(color: HeyLaneColors.gold)),
+                          Text('23', style: HeyLaneType.title2(color: HeyLaneColors.gold)),
+                        ],
+                      ),
                     ),
-                    child: Column(
-                      children: [
-                        Text('SAT', style: HeyLaneType.overline(color: HeyLaneColors.gold)),
-                        Text('23', style: HeyLaneType.title2(color: HeyLaneColors.gold)),
-                      ],
+                    const SizedBox(width: 14),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Row(
+                            children: [
+                              const HeyLaneIcon(HeyLaneIconName.catStay, size: 16, color: HeyLaneColors.gold),
+                              const SizedBox(width: 6),
+                              Text(
+                                'Stay reservation · in 5 days',
+                                style: HeyLaneType.caption(color: HeyLaneColors.textMutedOnDark),
+                              ),
+                            ],
+                          ),
+                          const SizedBox(height: 2),
+                          Text(
+                            'Mayfair Lagoon Heritage',
+                            style: HeyLaneType.title3(color: HeyLaneColors.textOnDark),
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                          ),
+                          Text(
+                            'Deluxe Cottage · Confirmed',
+                            style: HeyLaneType.caption(color: HeyLaneColors.openGreen),
+                          ),
+                        ],
+                      ),
                     ),
-                  ),
-                  const SizedBox(width: 14),
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Row(
-                          children: [
-                            const HeyLaneIcon(HeyLaneIconName.catStay, size: 16, color: HeyLaneColors.gold),
-                            const SizedBox(width: 6),
-                            Text(
-                              'Stay reservation · in 5 days',
-                              style: HeyLaneType.caption(color: HeyLaneColors.textMutedOnDark),
-                            ),
-                          ],
-                        ),
-                        const SizedBox(height: 2),
-                        Text(
-                          'Mayfair Lagoon Heritage',
-                          style: HeyLaneType.title3(color: HeyLaneColors.textOnDark),
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                        ),
-                        Text(
-                          'Deluxe Cottage · Confirmed',
-                          style: HeyLaneType.caption(color: HeyLaneColors.openGreen),
-                        ),
-                      ],
-                    ),
-                  ),
-                ],
+                  ],
+                ),
               ),
               const SizedBox(height: 18),
               Row(
@@ -438,7 +504,7 @@ class _HomeScreenState extends State<HomeScreen> {
                       label: 'Directions',
                       isSheet: true,
                       leadingIcon: HeyLaneIconName.uiDirections,
-                      onPressed: () {},
+                      onPressed: () => AppShellController.selectTab(HeyLaneTab.laneMaps),
                     ),
                   ),
                 ],
@@ -465,66 +531,70 @@ class _HomeScreenState extends State<HomeScreen> {
         const SizedBox(height: 12),
 
         // Closest to a pass card
-        Container(
-          padding: const EdgeInsets.all(18),
-          decoration: HeyLaneElevation.cardDecoration(borderRadius: HeyLaneRadius.borderL),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text('CLOSEST TO A PASS', style: HeyLaneType.overline()),
-              const SizedBox(height: 12),
-              Row(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Container(
-                    width: 48,
-                    height: 48,
-                    decoration: BoxDecoration(
-                      color: HeyLaneColors.night,
-                      borderRadius: HeyLaneRadius.borderM,
+        GestureDetector(
+          behavior: HitTestBehavior.opaque,
+          onTap: () => AppShellController.pushNamed(context, '/place'),
+          child: Container(
+            padding: const EdgeInsets.all(18),
+            decoration: HeyLaneElevation.cardDecoration(borderRadius: HeyLaneRadius.borderL),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text('CLOSEST TO A PASS', style: HeyLaneType.overline()),
+                const SizedBox(height: 12),
+                Row(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Container(
+                      width: 48,
+                      height: 48,
+                      decoration: BoxDecoration(
+                        color: HeyLaneColors.night,
+                        borderRadius: HeyLaneRadius.borderM,
+                      ),
+                      alignment: Alignment.center,
+                      child: const HeyLaneIcon(HeyLaneIconName.catCafe, size: 24, color: HeyLaneColors.gold),
                     ),
-                    alignment: Alignment.center,
-                    child: const HeyLaneIcon(HeyLaneIconName.catCafe, size: 24, color: HeyLaneColors.gold),
-                  ),
-                  const SizedBox(width: 14),
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
+                    const SizedBox(width: 14),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text('Blueberry Cafe', style: HeyLaneType.label()),
+                          Text('Café pass · 10% off bills', style: HeyLaneType.caption()),
+                        ],
+                      ),
+                    ),
+                    Row(
+                      crossAxisAlignment: CrossAxisAlignment.baseline,
+                      textBaseline: TextBaseline.alphabetic,
                       children: [
-                        Text('Blueberry Cafe', style: HeyLaneType.label()),
-                        Text('Café pass · 10% off bills', style: HeyLaneType.caption()),
+                        Text(
+                          '640',
+                          style: HeyLaneType.title1(color: HeyLaneColors.emerald),
+                        ),
+                        Text('/1,000', style: HeyLaneType.caption(color: HeyLaneColors.ink4)),
                       ],
                     ),
-                  ),
-                  Row(
-                    crossAxisAlignment: CrossAxisAlignment.baseline,
-                    textBaseline: TextBaseline.alphabetic,
-                    children: [
-                      Text(
-                        '640',
-                        style: HeyLaneType.title1(color: HeyLaneColors.emerald),
-                      ),
-                      Text('/1,000', style: HeyLaneType.caption(color: HeyLaneColors.ink4)),
-                    ],
-                  ),
-                ],
-              ),
-              const SizedBox(height: 14),
-              const HeyLaneProgressBar(value: 0.64),
-              const SizedBox(height: 8),
-              RichText(
-                text: TextSpan(
-                  style: HeyLaneType.caption(color: HeyLaneColors.ink3),
-                  children: const [
-                    TextSpan(
-                      text: '360 points to go. ',
-                      style: TextStyle(fontWeight: FontWeight.w600, color: HeyLaneColors.ink),
-                    ),
-                    TextSpan(text: 'Points build with every bill at this place.'),
                   ],
                 ),
-              ),
-            ],
+                const SizedBox(height: 14),
+                const HeyLaneProgressBar(value: 0.64),
+                const SizedBox(height: 8),
+                RichText(
+                  text: TextSpan(
+                    style: HeyLaneType.caption(color: HeyLaneColors.ink3),
+                    children: const [
+                      TextSpan(
+                        text: '360 points to go. ',
+                        style: TextStyle(fontWeight: FontWeight.w600, color: HeyLaneColors.ink),
+                      ),
+                      TextSpan(text: 'Points build with every bill at this place.'),
+                    ],
+                  ),
+                ),
+              ],
+            ),
           ),
         ),
 
@@ -536,6 +606,7 @@ class _HomeScreenState extends State<HomeScreen> {
           child: Column(
             children: [
               _buildCompactPassRow(
+                context,
                 place: 'Saheed Mandi Store',
                 sub: 'Grocery pass · active till Mar 2027',
                 chip: 'Member',
@@ -546,6 +617,7 @@ class _HomeScreenState extends State<HomeScreen> {
                 child: Divider(height: 1, color: HeyLaneColors.hairline),
               ),
               _buildCompactPassRow(
+                context,
                 place: 'Apollo Care Pharmacy',
                 sub: '280 / 500 points',
                 chip: '220 to go',
@@ -561,7 +633,7 @@ class _HomeScreenState extends State<HomeScreen> {
           child: HeyLaneButton.text(
             label: 'View all points & passes >',
             onPressed: () {
-              Navigator.of(context).pushNamed('/shell/passes');
+              AppShellController.selectTab(HeyLaneTab.passes);
             },
           ),
         ),
@@ -569,32 +641,37 @@ class _HomeScreenState extends State<HomeScreen> {
     );
   }
 
-  Widget _buildCompactPassRow({
+  Widget _buildCompactPassRow(
+    BuildContext context, {
     required String place,
     required String sub,
     required String chip,
     required bool isMember,
   }) {
-    return Padding(
-      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
-      child: Row(
-        children: [
-          HeyLaneAvatar(name: place, size: 36),
-          const SizedBox(width: 12),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(place, style: HeyLaneType.label()),
-                Text(sub, style: HeyLaneType.caption(color: HeyLaneColors.ink3)),
-              ],
+    return GestureDetector(
+      behavior: HitTestBehavior.opaque,
+      onTap: () => AppShellController.pushNamed(context, '/place'),
+      child: Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+        child: Row(
+          children: [
+            HeyLaneAvatar(name: place, size: 36),
+            const SizedBox(width: 12),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(place, style: HeyLaneType.label()),
+                  Text(sub, style: HeyLaneType.caption(color: HeyLaneColors.ink3)),
+                ],
+              ),
             ),
-          ),
-          if (isMember)
-            const HeyLaneStatusChip.member(label: 'Member')
-          else
-            HeyLaneStatusChip.preorder(label: chip),
-        ],
+            if (isMember)
+              const HeyLaneStatusChip.member(label: 'Member')
+            else
+              HeyLaneStatusChip.preorder(label: chip),
+          ],
+        ),
       ),
     );
   }
@@ -614,46 +691,52 @@ class _HomeScreenState extends State<HomeScreen> {
         const SizedBox(height: 12),
 
         // Small Map Preview (180 tall, radius xl)
-        Container(
-          height: 180,
-          decoration: BoxDecoration(
-            color: HeyLaneColors.nightSurface,
-            borderRadius: HeyLaneRadius.borderXl,
-            boxShadow: HeyLaneElevation.raised,
-          ),
-          child: ClipRRect(
-            borderRadius: HeyLaneRadius.borderXl,
-            child: Stack(
-              children: [
-                // Stylized map grid background
-                Positioned.fill(
-                  child: Container(
-                    decoration: const BoxDecoration(
-                      gradient: LinearGradient(
-                        begin: Alignment.topLeft,
-                        end: Alignment.bottomRight,
-                        colors: [Color(0xFF0F3B2F), Color(0xFF08251E)],
+        GestureDetector(
+          behavior: HitTestBehavior.opaque,
+          onTap: () {
+            AppShellController.selectTab(HeyLaneTab.laneMaps);
+          },
+          child: Container(
+            height: 180,
+            decoration: BoxDecoration(
+              color: HeyLaneColors.nightSurface,
+              borderRadius: HeyLaneRadius.borderXl,
+              boxShadow: HeyLaneElevation.raised,
+            ),
+            child: ClipRRect(
+              borderRadius: HeyLaneRadius.borderXl,
+              child: Stack(
+                children: [
+                  // Stylized map grid background
+                  Positioned.fill(
+                    child: Container(
+                      decoration: const BoxDecoration(
+                        gradient: LinearGradient(
+                          begin: Alignment.topLeft,
+                          end: Alignment.bottomRight,
+                          colors: [Color(0xFF0F3B2F), Color(0xFF08251E)],
+                        ),
                       ),
                     ),
                   ),
-                ),
-                // Nearby map pins mock
-                Positioned(
-                  top: 40,
-                  left: 60,
-                  child: _buildMockPin(HeyLaneIconName.catCafe, true),
-                ),
-                Positioned(
-                  top: 70,
-                  right: 80,
-                  child: _buildMockPin(HeyLaneIconName.catGrocery, false),
-                ),
-                Positioned(
-                  bottom: 30,
-                  left: 140,
-                  child: _buildMockPin(HeyLaneIconName.catPharmacy, true),
-                ),
-              ],
+                  // Nearby map pins mock
+                  Positioned(
+                    top: 40,
+                    left: 60,
+                    child: _buildMockPin(HeyLaneIconName.catCafe, true),
+                  ),
+                  Positioned(
+                    top: 70,
+                    right: 80,
+                    child: _buildMockPin(HeyLaneIconName.catGrocery, false),
+                  ),
+                  Positioned(
+                    bottom: 30,
+                    left: 140,
+                    child: _buildMockPin(HeyLaneIconName.catPharmacy, true),
+                  ),
+                ],
+              ),
             ),
           ),
         ),
@@ -662,8 +745,9 @@ class _HomeScreenState extends State<HomeScreen> {
 
         // Tappable strip below map
         GestureDetector(
+          behavior: HitTestBehavior.opaque,
           onTap: () {
-            Navigator.of(context).pushNamed('/shell/maps');
+            AppShellController.selectTab(HeyLaneTab.laneMaps);
           },
           child: Container(
             padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
@@ -885,11 +969,13 @@ class _HomeScreenState extends State<HomeScreen> {
 class _CategoryItem {
   final String name;
   final HeyLaneIconName icon;
+  final String categoryKey;
   final bool isRides;
 
   _CategoryItem({
     required this.name,
     required this.icon,
+    this.categoryKey = '',
     this.isRides = false,
   });
 }
