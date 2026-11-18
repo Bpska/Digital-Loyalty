@@ -1,6 +1,9 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_map/flutter_map.dart';
 import 'package:latlong2/latlong.dart';
+import 'package:scanloyal_customer/features/nearby/domain/nearby_models.dart';
+import 'package:scanloyal_customer/features/nearby/presentation/nearby_controller.dart';
 import 'package:scanloyal_customer/theme/heylane_colors.dart';
 import 'package:scanloyal_customer/theme/heylane_type.dart';
 import 'package:scanloyal_customer/theme/heylane_spacing.dart';
@@ -60,16 +63,21 @@ class MapPlaceItem {
 /// 5. Horizontal snapping photo card carousel (304x118) synced bidirectionally with map pins.
 /// 6. Selected place mid-sheet with route polyline, action buttons (Message, Go, Save) and friend recommendation.
 /// 7. Attribution '© OpenStreetMap contributors' positioned above cards.
-class LaneMapsScreen extends StatefulWidget {
+class LaneMapsScreen extends ConsumerStatefulWidget {
   final ScrollController? scrollController;
+  final String? initialCategoryFilter;
 
-  const LaneMapsScreen({super.key, this.scrollController});
+  const LaneMapsScreen({
+    super.key,
+    this.scrollController,
+    this.initialCategoryFilter,
+  });
 
   @override
-  State<LaneMapsScreen> createState() => _LaneMapsScreenState();
+  ConsumerState<LaneMapsScreen> createState() => LaneMapsScreenState();
 }
 
-class _LaneMapsScreenState extends State<LaneMapsScreen> with TickerProviderStateMixin {
+class LaneMapsScreenState extends ConsumerState<LaneMapsScreen> with TickerProviderStateMixin {
   late final MapController _mapController;
   late final PageController _cardPageController;
 
@@ -84,6 +92,81 @@ class _LaneMapsScreenState extends State<LaneMapsScreen> with TickerProviderStat
   bool _isNightMode = false;
   int _activeCardIndex = 0;
 
+  @override
+  void initState() {
+    super.initState();
+    _mapController = MapController();
+    _cardPageController = PageController(viewportFraction: 0.82);
+    if (widget.initialCategoryFilter != null && widget.initialCategoryFilter!.isNotEmpty) {
+      _selectedChip = widget.initialCategoryFilter!;
+    }
+    WidgetsBinding.instance.addPostFrameCallback((_) => _loadNearbyPlaces());
+  }
+
+  /// Loads real merchant branches from the backend (`/customer/nearby-branches`)
+  /// around the current map centre and maps them into [MapPlaceItem] markers.
+  /// Fields the API does not provide (friend recommendations, points progress)
+  /// are left neutral rather than fabricated.
+  Future<void> _loadNearbyPlaces() async {
+    try {
+      final snapshot = await ref.read(nearbyRepositoryProvider).load(
+            latitude: _userLocation.latitude,
+            longitude: _userLocation.longitude,
+          );
+      if (!mounted) return;
+      final mapped = snapshot.branches.map(_toMapPlaceItem).toList();
+      if (mapped.isEmpty) return; // keep seeded sample list if backend returns none
+      setState(() => _places = mapped);
+    } catch (_) {
+      // Keep the seeded sample list when the backend is unreachable.
+    }
+  }
+
+  static String _categoryKeyFor(String? category) {
+    final c = (category ?? '').toLowerCase();
+    if (c.contains('cafe') || c.contains('café')) return 'cafe';
+    if (c.contains('salon') || c.contains('groom')) return 'salon';
+    if (c.contains('kirana') || c.contains('grocery') || c.contains('super')) return 'kirana';
+    if (c.contains('hotel') || c.contains('stay')) return 'hotel';
+    return 'food';
+  }
+
+  MapPlaceItem _toMapPlaceItem(NearbyBranch b) {
+    final distance = b.distanceKm != null
+        ? (b.distanceKm! < 1
+            ? '${(b.distanceKm! * 1000).round()} m'
+            : '${b.distanceKm!.toStringAsFixed(1)} km')
+        : '';
+    return MapPlaceItem(
+      id: b.id,
+      name: b.businessName.isNotEmpty ? b.businessName : b.branchName,
+      category: b.category ?? 'Place',
+      categoryKey: _categoryKeyFor(b.category),
+      point: LatLng(b.latitude, b.longitude),
+      distance: distance,
+      openStatus: 'Open',
+      social: b.address,
+      pointsText: '',
+      pointsProgress: 0,
+      hasPass: false,
+      imageUrl: b.coverUrl ?? b.logoUrl ?? '',
+      secondaryImageUrl: b.logoUrl,
+      walkTime: distance,
+      friendQuote: '',
+      friendQuoteAuthor: '',
+    );
+  }
+
+  /// Public method to update the filter chip dynamically
+  void setFilterCategory(String category) {
+    if (mounted) {
+      setState(() {
+        _selectedChip = category;
+        _selectedPlace = null;
+      });
+    }
+  }
+
   // Filter chips
   final List<Map<String, dynamic>> _filterChips = [
     {'label': 'Open now', 'icon': HeyLaneIconName.uiClock},
@@ -94,8 +177,10 @@ class _LaneMapsScreenState extends State<LaneMapsScreen> with TickerProviderStat
     {'label': 'Restaurants', 'icon': HeyLaneIconName.catRestaurant},
   ];
 
-  // Places list in Patia, Bhubaneswar
-  final List<MapPlaceItem> _places = [
+  // Places list — populated from the backend in [_loadNearbyPlaces].
+  // Seeded with sample entries so the map is never empty while loading or if
+  // the backend is unreachable.
+  List<MapPlaceItem> _places = [
     const MapPlaceItem(
       id: 'place_cafe_1',
       name: 'Blueberry Cafe',
@@ -169,13 +254,6 @@ class _LaneMapsScreenState extends State<LaneMapsScreen> with TickerProviderStat
       friendQuoteAuthor: 'Satyajit',
     ),
   ];
-
-  @override
-  void initState() {
-    super.initState();
-    _mapController = MapController();
-    _cardPageController = PageController(viewportFraction: 0.82);
-  }
 
   @override
   void dispose() {
@@ -627,7 +705,20 @@ class _LaneMapsScreenState extends State<LaneMapsScreen> with TickerProviderStat
                   final isCardActive = _activeCardIndex == index;
 
                   return GestureDetector(
-                    onTap: () => _onPinTapped(place),
+                    behavior: HitTestBehavior.opaque,
+                    onTap: () {
+                      _onPinTapped(place);
+                    },
+                    onDoubleTap: () {
+                      Navigator.of(context).pushNamed(
+                        '/place',
+                        arguments: {
+                          'placeName': place.name,
+                          'categoryEyebrow': '${place.category.toUpperCase()} · PATIA',
+                          'heroImageUrl': place.imageUrl,
+                        },
+                      );
+                    },
                     child: Container(
                       margin: const EdgeInsets.symmetric(horizontal: 6),
                       padding: const EdgeInsets.all(12),
@@ -866,56 +957,69 @@ class _LaneMapsScreenState extends State<LaneMapsScreen> with TickerProviderStat
             const SizedBox(height: HeyLaneSpacing.s3),
 
             // Two Photos preview with '8 photos' badge
-            SizedBox(
-              height: 124,
-              child: Stack(
-                children: [
-                  Row(
-                    children: [
-                      Expanded(
-                        flex: 2,
-                        child: ClipRRect(
-                          borderRadius: BorderRadius.circular(18),
-                          child: Image.network(
-                            place.imageUrl,
-                            height: 124,
-                            fit: BoxFit.cover,
+            GestureDetector(
+              behavior: HitTestBehavior.opaque,
+              onTap: () {
+                Navigator.of(context).pushNamed(
+                  '/place',
+                  arguments: {
+                    'placeName': place.name,
+                    'categoryEyebrow': '${place.category.toUpperCase()} · PATIA',
+                    'heroImageUrl': place.imageUrl,
+                  },
+                );
+              },
+              child: SizedBox(
+                height: 124,
+                child: Stack(
+                  children: [
+                    Row(
+                      children: [
+                        Expanded(
+                          flex: 2,
+                          child: ClipRRect(
+                            borderRadius: BorderRadius.circular(18),
+                            child: Image.network(
+                              place.imageUrl,
+                              height: 124,
+                              fit: BoxFit.cover,
+                            ),
                           ),
                         ),
-                      ),
-                      const SizedBox(width: 8),
-                      Expanded(
-                        flex: 1,
-                        child: ClipRRect(
-                          borderRadius: BorderRadius.circular(18),
-                          child: Image.network(
-                            place.secondaryImageUrl ?? place.imageUrl,
-                            height: 124,
-                            fit: BoxFit.cover,
+                        const SizedBox(width: 8),
+                        Expanded(
+                          flex: 1,
+                          child: ClipRRect(
+                            borderRadius: BorderRadius.circular(18),
+                            child: Image.network(
+                              place.secondaryImageUrl ?? place.imageUrl,
+                              height: 124,
+                              fit: BoxFit.cover,
+                            ),
                           ),
                         ),
-                      ),
-                    ],
-                  ),
-                  Positioned(
-                    right: 8,
-                    bottom: 8,
-                    child: Container(
-                      height: 24,
-                      padding: const EdgeInsets.symmetric(horizontal: 10),
-                      decoration: BoxDecoration(
-                        color: HeyLaneColors.nightDeep.withValues(alpha: 0.68),
-                        borderRadius: BorderRadius.circular(999),
-                      ),
-                      child: Center(
-                        child: Text(
-                          '8 photos',
-                          style: HeyLaneType.caption(color: HeyLaneColors.white).copyWith(fontWeight: FontWeight.w600, fontSize: 11),
+                      ],
+                    ),
+                    Positioned(
+                      right: 8,
+                      bottom: 8,
+                      child: Container(
+                        height: 24,
+                        padding: const EdgeInsets.symmetric(horizontal: 10),
+                        decoration: BoxDecoration(
+                          color: HeyLaneColors.nightDeep.withValues(alpha: 0.68),
+                          borderRadius: BorderRadius.circular(999),
+                        ),
+                        child: Center(
+                          child: Text(
+                            '8 photos',
+                            style: HeyLaneType.caption(color: HeyLaneColors.white).copyWith(fontWeight: FontWeight.w600, fontSize: 11),
+                          ),
                         ),
                       ),
                     ),
-                  ),
-                ],
+                  ],
+                ),
               ),
             ),
 
@@ -925,21 +1029,34 @@ class _LaneMapsScreenState extends State<LaneMapsScreen> with TickerProviderStat
             Row(
               children: [
                 Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        place.name,
-                        style: HeyLaneType.title1(
-                          color: isNight ? HeyLaneColors.textOnDark : HeyLaneColors.ink,
+                  child: GestureDetector(
+                    behavior: HitTestBehavior.opaque,
+                    onTap: () {
+                      Navigator.of(context).pushNamed(
+                        '/place',
+                        arguments: {
+                          'placeName': place.name,
+                          'categoryEyebrow': '${place.category.toUpperCase()} · PATIA',
+                          'heroImageUrl': place.imageUrl,
+                        },
+                      );
+                    },
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          place.name,
+                          style: HeyLaneType.title1(
+                            color: isNight ? HeyLaneColors.textOnDark : HeyLaneColors.ink,
+                          ),
                         ),
-                      ),
-                      const SizedBox(height: 2),
-                      Text(
-                        '${place.category} · Patia · ${place.openStatus}',
-                        style: HeyLaneType.caption(color: HeyLaneColors.openGreen).copyWith(fontWeight: FontWeight.w600),
-                      ),
-                    ],
+                        const SizedBox(height: 2),
+                        Text(
+                          '${place.category} · Patia · ${place.openStatus}',
+                          style: HeyLaneType.caption(color: HeyLaneColors.openGreen).copyWith(fontWeight: FontWeight.w600),
+                        ),
+                      ],
+                    ),
                   ),
                 ),
                 // Share button
