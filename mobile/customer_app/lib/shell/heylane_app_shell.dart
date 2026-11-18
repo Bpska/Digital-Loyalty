@@ -4,7 +4,7 @@ import 'package:scanloyal_customer/shell/app_shell_controller.dart';
 import 'package:scanloyal_customer/screens/home_tab_placeholder_screen.dart';
 import 'package:scanloyal_customer/screens/lane_maps_tab_placeholder_screen.dart';
 import 'package:scanloyal_customer/screens/chat_tab_placeholder_screen.dart';
-import 'package:scanloyal_customer/screens/passes_tab_placeholder_screen.dart';
+import 'package:scanloyal_customer/screens/passes_screen.dart';
 import 'package:scanloyal_customer/screens/place/place_page_placeholder.dart';
 import 'package:scanloyal_customer/screens/vibes/vibes_page_placeholder.dart';
 import 'package:scanloyal_customer/screens/profile/profile_page_placeholder.dart';
@@ -189,7 +189,7 @@ class _TabNavigator extends StatelessWidget {
                 page = ChatTabPlaceholderScreen(scrollController: scrollController);
                 break;
               case HeyLaneTab.passes:
-                page = PassesTabPlaceholderScreen(scrollController: scrollController);
+                page = PassesScreen(scrollController: scrollController);
                 break;
             }
         }
