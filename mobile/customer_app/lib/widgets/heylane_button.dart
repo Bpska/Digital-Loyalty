@@ -228,22 +228,26 @@ class _HeyLaneButtonState extends State<HeyLaneButton>
           ),
           const SizedBox(width: 8),
         ] else if (widget.leadingIcon != null) ...[
-          HeyLaneIcon(widget.leadingIcon!, size: 20, color: fg),
-          const SizedBox(width: 8),
+          HeyLaneIcon(widget.leadingIcon!, size: widget.isSheet ? 18 : 20, color: fg),
+          const SizedBox(width: 6),
         ],
-        Text(
-          widget.label,
-          style: (widget.variant == HeyLaneButtonVariant.text ||
-                  widget.variant == HeyLaneButtonVariant.destructive)
-              ? HeyLaneType.body(color: fg).copyWith(fontWeight: FontWeight.w600)
-              : HeyLaneType.bodyL(color: fg).copyWith(
-                  fontWeight: FontWeight.w600,
-                  fontSize: 17,
-                ),
+        Flexible(
+          child: Text(
+            widget.label,
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: (widget.variant == HeyLaneButtonVariant.text ||
+                    widget.variant == HeyLaneButtonVariant.destructive)
+                ? HeyLaneType.body(color: fg).copyWith(fontWeight: FontWeight.w600)
+                : HeyLaneType.bodyL(color: fg).copyWith(
+                    fontWeight: FontWeight.w600,
+                    fontSize: widget.isSheet ? 15 : 17,
+                  ),
+          ),
         ),
         if (widget.trailingIcon != null && !widget.isLoading) ...[
-          const SizedBox(width: 8),
-          HeyLaneIcon(widget.trailingIcon!, size: 20, color: fg),
+          const SizedBox(width: 6),
+          HeyLaneIcon(widget.trailingIcon!, size: widget.isSheet ? 18 : 20, color: fg),
         ],
       ],
     );
@@ -270,7 +274,7 @@ class _HeyLaneButtonState extends State<HeyLaneButton>
         child: Container(
           height: height,
           width: widget.fullWidth ? double.infinity : null,
-          padding: const EdgeInsets.symmetric(horizontal: 20),
+          padding: EdgeInsets.symmetric(horizontal: widget.isSheet ? 12 : 20),
           decoration: BoxDecoration(
             color: bg,
             borderRadius: BorderRadius.circular(18),

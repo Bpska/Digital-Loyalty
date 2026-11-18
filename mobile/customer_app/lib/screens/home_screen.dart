@@ -276,9 +276,9 @@ class _HomeScreenState extends State<HomeScreen> {
       shrinkWrap: true,
       gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
         crossAxisCount: 4,
-        mainAxisSpacing: 12,
+        mainAxisSpacing: 14,
         crossAxisSpacing: 10,
-        childAspectRatio: 0.76,
+        childAspectRatio: 0.68,
       ),
       itemCount: categories.length,
       itemBuilder: (context, index) {
@@ -325,11 +325,14 @@ class _HomeScreenState extends State<HomeScreen> {
                 ],
               ),
               const SizedBox(height: 6),
-              Text(
-                item.name,
-                style: HeyLaneType.caption(color: HeyLaneColors.ink2),
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
+              FittedBox(
+                fit: BoxFit.scaleDown,
+                child: Text(
+                  item.name,
+                  style: HeyLaneType.caption(color: HeyLaneColors.ink2),
+                  maxLines: 1,
+                  textAlign: TextAlign.center,
+                ),
               ),
             ],
           ),
@@ -412,14 +415,16 @@ class _HomeScreenState extends State<HomeScreen> {
                   Expanded(
                     child: HeyLaneButton.primaryDark(
                       label: 'Message',
+                      isSheet: true,
                       leadingIcon: HeyLaneIconName.tabChat,
                       onPressed: () => AppShellController.pushNamed(context, '/chat/thread'),
                     ),
                   ),
-                  const SizedBox(width: 12),
+                  const SizedBox(width: 10),
                   Expanded(
                     child: HeyLaneButton.onDarkSecondary(
                       label: 'Directions',
+                      isSheet: true,
                       leadingIcon: HeyLaneIconName.uiDirections,
                       onPressed: () {},
                     ),
