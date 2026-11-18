@@ -141,16 +141,17 @@ class HeyLaneFloatingTabBar extends StatelessWidget {
                     child: Container(color: topHighlight),
                   ),
 
-                  // Animated sliding lens pill behind active tab
+                  // Sliding lens pill behind active tab (instant switch if reduce motion is on)
                   LayoutBuilder(
                     builder: (context, constraints) {
                       final itemWidth = constraints.maxWidth / HeyLaneTab.values.length;
                       final activeIndex = HeyLaneTab.values.indexOf(activeTab);
+                      final bool disableAnimations = MediaQuery.maybeOf(context)?.disableAnimations == true;
 
                       return Stack(
                         children: [
                           AnimatedPositioned(
-                            duration: HeyLaneMotion.base,
+                            duration: disableAnimations ? Duration.zero : HeyLaneMotion.base,
                             curve: HeyLaneMotion.standard,
                             left: activeIndex * itemWidth,
                             top: 0,

@@ -130,7 +130,7 @@ class _LaneMapsScreenState extends State<LaneMapsScreen> with TickerProviderStat
       imageUrl: 'https://images.unsplash.com/photo-1560066984-138dadb4c035?auto=format&fit=crop&w=600&q=80',
       secondaryImageUrl: 'https://images.unsplash.com/photo-1522337360788-8b13dee7a37e?auto=format&fit=crop&w=600&q=80',
       walkTime: '14 min · 1.1 km',
-      friendQuote: 'Ask for Subrat, best fade and hair treatment in town.',
+      friendQuote: 'Ask for Subrat, classic fade and hair treatment.',
       friendQuoteAuthor: 'Kunal',
     ),
     const MapPlaceItem(

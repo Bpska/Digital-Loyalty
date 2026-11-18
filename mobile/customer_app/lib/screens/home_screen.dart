@@ -717,7 +717,7 @@ class _HomeScreenState extends State<HomeScreen> {
         who: 'Kunal Sharma',
         area: 'Patia',
         place: 'Khandagiri Bakery',
-        quote: 'Ask for the fresh morning batch of sourdough. They remember your cut!',
+        quote: 'Ask for the fresh morning batch of sourdough. They remember your cut.',
       ),
       _VibeItem(
         who: 'Priya Nayak',

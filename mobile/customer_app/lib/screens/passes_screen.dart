@@ -83,7 +83,7 @@ class _PassesScreenState extends State<PassesScreen> {
       memberName: 'Rahul Patnaik',
       points: 400,
       pointsNeeded: 1000,
-      benefit: 'Free home delivery & 5% off',
+      benefit: 'Priority counter & 5% off',
       validity: '600 to go',
       isActive: false,
     ),
@@ -209,7 +209,7 @@ class _PassesScreenState extends State<PassesScreen> {
             placeName: 'Biju Mandi Fresh Produce',
             points: 640,
             needed: 1000,
-            benefit: 'Free delivery & ₹40 voucher',
+            benefit: 'Fresh seasonal bag & ₹40 voucher',
           ),
           _buildFillingUpRow(
             placeName: 'Khandagiri Artisan Bakery',

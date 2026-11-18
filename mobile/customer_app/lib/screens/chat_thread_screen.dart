@@ -34,7 +34,7 @@ class _ChatThreadScreenState extends State<ChatThreadScreen> {
   final ScrollController _scrollController = ScrollController();
 
   final List<String> _quickReplies = [
-    'Thank you!',
+    'Thank you',
     'Make it 5 people',
     'Is parking nearby?',
   ];
@@ -502,7 +502,7 @@ class _ChatThreadScreenState extends State<ChatThreadScreen> {
                   Expanded(
                     child: GestureDetector(
                       onTap: () {
-                        _sendMessage('Running 10 mins late!');
+                        _sendMessage('Running 10 mins late');
                       },
                       child: const SizedBox(
                         height: 44,
