@@ -51,16 +51,32 @@ running backend, and (b) a short Gaps list of client needs with no backend route
 | 0 hardcoded hosts in mobile features | ✅ |
 | Raw `fetch(`/inline `Dio()` are only legitimate external/failover uses | ✅ |
 | `flutter analyze` clean (no new errors) | ✅ |
-| Backend smoke tests (`/health`, `/customer/*`, ...) 200 | ⏳ needs running backend |
-| Per-client login + authenticated read + write end to end | ⏳ needs running backend |
+| Backend smoke tests (`/health`, `/customer/*`, hotels) 200 | ✅ verified 2026-11-18 |
+| Login + authenticated read + authenticated write end to end | ✅ verified 2026-11-18 |
 | `flutter test` / frontend build | ⏳ pending run |
 
-Run to finish verification:
-```powershell
-cd apps/api; npx prisma migrate deploy; node dist/main.js   # leave running
-# new terminal:
-curl http://localhost:4000/api/v1/health
-```
+### Live verification results (backend running on `localhost:4000`)
+
+| Endpoint | Result |
+|---|---|
+| `GET /api/v1/health` | 200 |
+| `GET /customer/dining/businesses` | 200 — real items |
+| `GET /customer/support/faqs` | 200 — real FAQs |
+| `GET /customer/salon/directory` | 200 — real salons |
+| `GET /customer/kirana/directory` | 200 — real stores |
+| `GET /customer/nearby-branches?latitude=&longitude=` | 200 — real branches |
+| `GET /public/hotels/offers` \| `/flagships` \| `/properties` | 200 — real data |
+| `POST /auth/register/business` | 201 — user + business created |
+| `POST /auth/login` | 201 — JWT access token issued |
+| `GET /business/catalogue/items` (Bearer) | 200 — tenant-scoped (empty for new business) |
+| `POST /business/catalogue/categories` (Bearer) | 201 — created, auto-scoped to the token's `businessId` |
+| read-back `GET /business/catalogue/categories` | 200 — shows the created record |
+
+**Two initial smoke "failures" were test-harness errors, not app defects:**
+`nearby-branches` uses query params `latitude`/`longitude` (not `lat`/`lng`), and
+`public/hotels` has no bare-root list route — the real routes are its sub-paths
+(`/offers`, `/flagships`, `/properties`). Mobile already uses `latitude`/`longitude`, so
+clients are aligned.
 
 ## Gaps — client needs with NO backend route (decision required, do not stub)
 
@@ -76,9 +92,11 @@ curl http://localhost:4000/api/v1/health
    fully wired to `auth`/`identity` + `tenancy`, and replace the mock session store with the
    real auth flow if not.
 
-3. **Tenant-context mechanism on `business/*` routes unconfirmed.** The clients attach a
-   business/tenant id, but whether the backend reads it from a header, a JWT claim, or a path
-   param should be confirmed against the controllers so all clients send it the same way.
+3. ~~**Tenant-context mechanism on `business/*` routes unconfirmed.**~~ **RESOLVED.**
+   The authenticated write confirmed tenant context is derived from the **JWT principal**
+   (`@CurrentPrincipal() p` → `p.businessId`): the created category was auto-scoped to the
+   logged-in business with no tenant header or path param sent. Clients therefore only need a
+   valid `Authorization: Bearer <access>` — do **not** add a tenant header.
 
 ## Suggested next actions
 
