@@ -1,6 +1,7 @@
 import 'package:scanloyal_customer/features/ordering/presentation/dining_screens.dart';
 import 'package:go_router/go_router.dart';
 import 'package:scanloyal_customer/screens/debug_design_system_screen.dart';
+import 'package:scanloyal_customer/screens/debug_components_gallery_screen.dart';
 import 'package:scanloyal_customer/shell/heylane_app_shell.dart';
 import 'package:scanloyal_customer/widgets/heylane_floating_tab_bar.dart';
 import 'package:scanloyal_customer/features/superapp/superapp_root_screen.dart';
@@ -138,6 +139,10 @@ GoRouter createRouter({String initialLocation = '/', bool superapp = true}) => G
     GoRoute(
       path: '/dev/heylane-tokens',
       builder: (_, __) => const DebugDesignSystemScreen(),
+    ),
+    GoRoute(
+      path: '/dev/heylane-components',
+      builder: (_, __) => const DebugComponentsGalleryScreen(),
     ),
     GoRoute(
       path: '/shell',
