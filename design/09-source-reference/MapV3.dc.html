@@ -1,0 +1,367 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Lane Maps v3</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,600;12..96,700&amp;family=Geist:wght@400;500;600&amp;display=swap" rel="stylesheet">
+<style>body{margin:0}</style>
+</helmet>
+<div style="width: 390px; height: 844px; position: relative; overflow: hidden; background: {{t.land}}; font-family: 'Geist', system-ui, sans-serif; color: {{t.text}};">
+
+  <!-- Map layer (camera shifts up when a place is open) -->
+  <div style="position: absolute; left: 0; right: 0; top: 0; height: 904px; transform: translateY({{oy}}px);">
+    <img src="{{t.map}}" alt="Map of Patia, Bhubaneswar" style="position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: 50% 40%;">
+    <span aria-hidden="true" style="position: absolute; left: 238px; top: 196px; font-size: 11px; font-weight: 600; letter-spacing: 0.32em; color: {{t.area}};">PATIA</span>
+
+    <sc-if value="{{isPlace}}" hint-placeholder-val="{{false}}">
+      <svg width="390" height="904" viewBox="0 0 390 904" style="position: absolute; inset: 0;" aria-hidden="true">
+        <path d="M172 400 L172 372 L214 368 L214 336" fill="none" stroke="#FFFFFF" stroke-width="8" stroke-linecap="round" stroke-linejoin="round" opacity="0.95"></path>
+        <path d="M172 400 L172 372 L214 368 L214 336" fill="none" stroke="#007F5F" stroke-width="4" stroke-linecap="round" stroke-linejoin="round" stroke-dasharray="0.1 8"></path>
+      </svg>
+    </sc-if>
+
+    <!-- You -->
+    <div style="position: absolute; left: 172px; top: 400px; width: 0; height: 0;">
+      <svg width="80" height="60" viewBox="0 0 80 60" style="position: absolute; left: -40px; top: -58px;" aria-hidden="true"><defs><linearGradient id="v3cone" x1="0" y1="1" x2="0" y2="0"><stop offset="0" stop-color="#F5B321" stop-opacity="0.55"></stop><stop offset="1" stop-color="#F5B321" stop-opacity="0"></stop></linearGradient></defs><path d="M40 58 12 4a60 60 0 0 1 56 0Z" fill="url(#v3cone)"></path></svg>
+      <span role="img" aria-label="You are here" style="position: absolute; left: -11px; top: -11px; width: 22px; height: 22px; border-radius: 999px; background: {{t.puck}}; box-shadow: 0 0 0 3px #F5B321, 0 0 0 12px rgba(245,179,33,0.2), 0 3px 8px rgba(0,0,0,0.3);"></span>
+    </div>
+
+    <!-- Pins -->
+    <sc-for list="{{pins}}" as="p" hint-placeholder-count="6">
+      <button type="button" aria-label="{{p.label}}" style="all: unset; cursor: pointer; position: absolute; left: {{p.x}}px; top: {{p.y}}px; transform: translate(-50%, -100%); display: flex; flex-direction: column; align-items: center; opacity: {{p.op}};">
+        <span style="position: relative; width: 40px; height: 40px; border-radius: 14px; background: {{t.pin}}; box-shadow: {{p.ring}}; display: flex; align-items: center; justify-content: center;">
+          <svg width="24" height="24" viewBox="0 0 24 24" aria-hidden="true"><path d="{{p.f}}" fill="#F5B321"></path><path d="{{p.d}}" fill="none" stroke="#0B3328" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"></path></svg>
+          <sc-if value="{{p.pass}}" hint-placeholder-val="{{false}}">
+            <span style="position: absolute; top: -8px; right: -8px; width: 18px; height: 18px; border-radius: 999px; background: #0B3328; box-shadow: 0 0 0 2px {{t.pin}}; display: flex; align-items: center; justify-content: center;">
+              <svg width="12" height="12" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3.5l2.6 5.3 5.9.9-4.3 4.1 1 5.8-5.2-2.7-5.2 2.7 1-5.8-4.3-4.1 5.9-.9Z" fill="#F5B321"></path></svg>
+            </span>
+          </sc-if>
+          <sc-if value="{{p.friend}}" hint-placeholder-val="{{false}}">
+            <span style="position: absolute; bottom: -6px; left: -10px; width: 22px; height: 22px; border-radius: 999px; background: #007F5F; color: #FFFFFF; font-size: 9px; font-weight: 600; box-shadow: 0 0 0 2px {{t.pin}}; display: flex; align-items: center; justify-content: center;">{{p.friend}}</span>
+          </sc-if>
+        </span>
+        <svg width="14" height="8" viewBox="0 0 14 8" style="margin-top: -1px;" aria-hidden="true"><path d="M0 0h14L8.2 6.6a1.6 1.6 0 0 1-2.4 0Z" fill="{{p.tail}}"></path></svg>
+        <span style="width: 12px; height: 4px; margin-top: 1px; border-radius: 999px; background: rgba(0,0,0,0.28);"></span>
+      </button>
+    </sc-for>
+
+    <button type="button" aria-label="8 places here, zoom in" style="all: unset; cursor: pointer; position: absolute; left: 124px; top: 236px; width: 48px; height: 48px; margin: -24px 0 0 -24px; border-radius: 999px; background: #0B3328; box-shadow: 0 0 0 4px {{t.pin}}, 0 0 0 10px rgba(11,51,40,0.14), 0 8px 18px rgba(11,51,40,0.3); display: flex; align-items: center; justify-content: center; font-family: 'Bricolage Grotesque', sans-serif; font-weight: 700; font-size: 18px; color: #F5B321; opacity: {{clusterOp}};">8</button>
+
+    <!-- Selected pin -->
+    <div style="position: absolute; left: 214px; top: 336px; transform: translate(-50%, -100%); display: flex; flex-direction: column; align-items: center;">
+      <span style="display: flex; align-items: center; gap: 10px; padding: 6px 14px 6px 6px; border-radius: 16px; background: {{t.sel}}; box-shadow: 0 10px 24px rgba(0,0,0,0.35);">
+        <img src="/_blob/58952f4d3a10566406d9015a27003496" alt="" style="width: 36px; height: 36px; border-radius: 11px; object-fit: cover; box-shadow: 0 0 0 2px #F5B321;">
+        <span style="display: flex; flex-direction: column; gap: 1px;">
+          <span style="font-size: 14px; font-weight: 600; color: {{t.selText}}; white-space: nowrap;">Example Café</span>
+          <span style="font-size: 11.5px; color: {{t.selSub}}; white-space: nowrap;">650 m · Open</span>
+        </span>
+      </span>
+      <svg width="16" height="9" viewBox="0 0 16 9" style="margin-top: -1px;" aria-hidden="true"><path d="M0 0h16L9.3 7.6a1.8 1.8 0 0 1-2.6 0Z" fill="{{t.sel}}"></path></svg>
+      <span style="width: 34px; height: 12px; margin-top: -4px; border-radius: 999px; border: 2px solid rgba(0,127,95,0.6); background: rgba(0,127,95,0.14);"></span>
+    </div>
+  </div>
+
+  <!-- Top scrim + search + chips (glass chrome) -->
+  <div style="position: absolute; left: 0; right: 0; top: 0; height: 200px; background: {{t.scrim}}; pointer-events: none;"></div>
+  <sc-if value="{{notSearch}}" hint-placeholder-val="{{true}}">
+    <div style="position: absolute; left: 20px; right: 20px; top: 59px; display: flex; flex-direction: column; gap: 12px;">
+      <a href="MapV3Search.dc.html" style="height: 52px; display: flex; align-items: center; gap: 12px; padding: 0 6px 0 16px; border-radius: 18px; background: {{t.glass}}; backdrop-filter: blur(24px) saturate(180%); -webkit-backdrop-filter: blur(24px) saturate(180%); box-shadow: {{t.glassShadow}}; color: {{t.sub}}; text-decoration: none;">
+        <svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true"><path d="{{I.search.d}}" fill="none" stroke="{{t.text}}" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"></path></svg>
+        <span style="flex: 1; font-size: 16px;">Search Patia</span>
+        <span style="width: 40px; height: 40px; border-radius: 999px; background: #0B3328; color: #F5B321; display: flex; align-items: center; justify-content: center; font-family: 'Bricolage Grotesque', sans-serif; font-weight: 600; font-size: 13px; box-shadow: 0 0 0 2px #F5B321;" aria-label="Your profile">CP</span>
+      </a>
+      <div style="display: flex; gap: 8px; margin-right: -20px; overflow: hidden;">
+        <sc-for list="{{chips}}" as="c" hint-placeholder-count="5">
+          <button type="button" style="all: unset; cursor: pointer; flex-shrink: 0; height: 40px; padding: 0 14px 0 10px; border-radius: 999px; background: {{c.bg}}; backdrop-filter: blur(20px) saturate(180%); -webkit-backdrop-filter: blur(20px) saturate(180%); color: {{c.fg}}; box-shadow: {{c.sh}}; display: flex; align-items: center; gap: 6px; font-size: 13.5px; font-weight: 500;">
+            <svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><path d="{{c.f}}" fill="#F5B321"></path><path d="{{c.d}}" fill="none" stroke="{{c.fg}}" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"></path></svg>
+            {{c.label}}
+          </button>
+        </sc-for>
+      </div>
+    </div>
+  </sc-if>
+
+  <!-- EXPLORE: controls, list button, photo cards -->
+  <sc-if value="{{isExplore}}" hint-placeholder-val="{{true}}">
+    <div style="position: absolute; right: 20px; top: 512px; display: flex; flex-direction: column; gap: 8px;">
+      <button type="button" aria-label="Map layers" style="all: unset; cursor: pointer; width: 44px; height: 44px; border-radius: 999px; background: {{t.glass}}; backdrop-filter: blur(24px) saturate(180%); -webkit-backdrop-filter: blur(24px) saturate(180%); box-shadow: {{t.glassShadow}}; display: flex; align-items: center; justify-content: center;">
+        <svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true"><path d="{{I.layers.d}}" fill="none" stroke="{{t.text}}" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"></path></svg>
+      </button>
+      <button type="button" aria-label="Centre on me" style="all: unset; cursor: pointer; width: 44px; height: 44px; border-radius: 999px; background: {{t.glass}}; backdrop-filter: blur(24px) saturate(180%); -webkit-backdrop-filter: blur(24px) saturate(180%); box-shadow: {{t.glassShadow}}; display: flex; align-items: center; justify-content: center;">
+        <svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true"><path d="{{I.locate.d}}" fill="#F5B321" stroke="{{t.text}}" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"></path></svg>
+      </button>
+    </div>
+    <span style="position: absolute; left: 20px; top: 548px; font-size: 10.5px; color: {{t.sub}}; background: {{t.attrBg}}; padding: 2px 6px; border-radius: 6px;">© OpenStreetMap contributors</span>
+    <button type="button" style="all: unset; cursor: pointer; position: absolute; left: 20px; top: 572px; height: 40px; padding: 0 14px 0 12px; border-radius: 999px; background: {{t.glass}}; backdrop-filter: blur(24px) saturate(180%); -webkit-backdrop-filter: blur(24px) saturate(180%); box-shadow: {{t.glassShadow}}; display: flex; align-items: center; gap: 8px; font-size: 13.5px; font-weight: 600; color: {{t.text}};">
+      <svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><path d="{{I.list.d}}" fill="none" stroke="{{t.text}}" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"></path></svg>
+      List · 12 places
+    </button>
+
+    <div style="position: absolute; left: 0; right: 0; top: 626px; display: flex; gap: 12px; padding-left: 20px;">
+      <sc-for list="{{cards}}" as="k" hint-placeholder-count="2">
+        <a href="MapV3Place.dc.html" style="flex: 0 0 304px; height: 118px; box-sizing: border-box; padding: 12px; border-radius: 24px; background: {{t.card}}; color: {{t.text}}; text-decoration: none; box-shadow: 0 0 0 {{k.edgeW}} {{k.edge}}, 0 12px 30px rgba(11,51,40,0.2); display: flex; gap: 12px;">
+          <span style="position: relative; width: 94px; height: 94px; flex-shrink: 0;">
+            <img src="{{k.img}}" alt="" style="width: 94px; height: 94px; border-radius: 16px; object-fit: cover; display: block;">
+            <span style="position: absolute; left: 6px; bottom: 6px; width: 28px; height: 28px; border-radius: 9px; background: #FFFFFF; box-shadow: 0 2px 6px rgba(0,0,0,0.2); display: flex; align-items: center; justify-content: center;">
+              <svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><path d="{{k.f}}" fill="#F5B321"></path><path d="{{k.d}}" fill="none" stroke="#0B3328" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"></path></svg>
+            </span>
+          </span>
+          <span style="flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 4px;">
+            <span style="display: flex; align-items: flex-start; gap: 8px;">
+              <span style="flex: 1; font-size: 15.5px; font-weight: 600; line-height: 20px;">{{k.name}}</span>
+              <svg width="20" height="20" viewBox="0 0 24 24" aria-label="Save" role="img"><path d="{{I.bookmark.d}}" fill="none" stroke="{{t.sub}}" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"></path></svg>
+            </span>
+            <span style="font-size: 12.5px; line-height: 16px; color: {{t.sub}};">{{k.meta}} · <span style="color: {{t.open}}; font-weight: 600;">{{k.open}}</span></span>
+            <span style="display: flex; align-items: center; gap: 6px; font-size: 12px; line-height: 16px; color: {{t.sub}}; margin-top: 2px;">
+              <span style="display: flex;">
+                <span style="width: 20px; height: 20px; border-radius: 999px; background: #007F5F; color: #FFFFFF; font-size: 8.5px; font-weight: 600; box-shadow: 0 0 0 2px {{t.card}}; display: flex; align-items: center; justify-content: center;">AR</span>
+                <span style="width: 20px; height: 20px; margin-left: -6px; border-radius: 999px; background: #8A5A00; color: #FFFFFF; font-size: 8.5px; font-weight: 600; box-shadow: 0 0 0 2px {{t.card}}; display: flex; align-items: center; justify-content: center;">KS</span>
+              </span>
+              {{k.social}}
+            </span>
+            <span style="margin-top: auto; display: flex; align-items: center; gap: 8px;">
+              <span style="flex: 1; height: 6px; border-radius: 999px; background: {{t.track}}; overflow: hidden;"><span style="display: block; width: {{k.pct}}; height: 100%; border-radius: 999px; background: #F5B321;"></span></span>
+              <span style="font-size: 11.5px; font-weight: 600; color: {{t.text}};">{{k.pts}}</span>
+            </span>
+          </span>
+        </a>
+      </sc-for>
+    </div>
+  </sc-if>
+
+  <!-- SEARCH: focused state with suggestions -->
+  <sc-if value="{{isSearch}}" hint-placeholder-val="{{false}}">
+    <section aria-label="Search" style="position: absolute; inset: 0; background: {{t.land2}}; padding: 59px 20px 0; box-sizing: border-box; display: flex; flex-direction: column; gap: 20px;">
+      <div style="display: flex; align-items: center; gap: 12px;">
+        <label style="flex: 1; height: 52px; display: flex; align-items: center; gap: 12px; padding: 0 16px; border-radius: 18px; background: {{t.card}}; box-shadow: 0 0 0 2px #007F5F, 0 6px 18px rgba(0,127,95,0.14);">
+          <svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true"><path d="{{I.search.d}}" fill="none" stroke="{{t.text}}" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"></path></svg>
+          <span style="position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0);">Search Lane Maps</span>
+          <input type="search" placeholder="Places, dishes, services" style="all: unset; flex: 1; font-size: 16px; color: {{t.text}};">
+        </label>
+        <a href="MapV3.dc.html" style="font-size: 15px; font-weight: 600; color: #007F5F; text-decoration: none; min-height: 44px; display: flex; align-items: center;">Cancel</a>
+      </div>
+      <div style="display: flex; gap: 8px; margin: -4px -20px 0 0; overflow: hidden;">
+        <sc-for list="{{quick}}" as="q" hint-placeholder-count="3">
+          <button type="button" style="all: unset; cursor: pointer; flex-shrink: 0; height: 36px; padding: 0 12px 0 10px; border-radius: 999px; background: {{t.card}}; box-shadow: 0 0 0 1px {{t.hair}}; display: flex; align-items: center; gap: 6px; font-size: 13px; font-weight: 500; color: {{t.text}};">
+            <svg width="16" height="16" viewBox="0 0 24 24" aria-hidden="true"><path d="{{q.f}}" fill="#F5B321"></path><path d="{{q.d}}" fill="none" stroke="{{t.text}}" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"></path></svg>
+            {{q.label}}
+          </button>
+        </sc-for>
+      </div>
+
+      <div style="display: flex; flex-direction: column; gap: 4px;">
+        <div style="display: flex; align-items: center; justify-content: space-between; height: 24px;">
+          <h2 style="margin: 0; font-size: 12px; font-weight: 700; letter-spacing: 0.08em; color: {{t.sub}};">RECENT</h2>
+          <a href="#" style="font-size: 13px; font-weight: 600; color: #007F5F; text-decoration: none;">Clear</a>
+        </div>
+        <sc-for list="{{recent}}" as="r" hint-placeholder-count="3">
+          <a href="#" style="height: 48px; display: flex; align-items: center; gap: 12px; color: {{t.text}}; text-decoration: none; box-shadow: inset 0 -1px 0 {{t.hair}};">
+            <svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true"><path d="{{I.clock.d}}" fill="none" stroke="{{t.sub}}" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"></path></svg>
+            <span style="flex: 1; font-size: 15px;">{{r.q}}</span>
+            <span style="font-size: 12.5px; color: {{t.sub}};">{{r.where}}</span>
+          </a>
+        </sc-for>
+      </div>
+
+      <div style="display: flex; flex-direction: column; gap: 8px;">
+        <h2 style="margin: 0; height: 24px; display: flex; align-items: center; font-size: 12px; font-weight: 700; letter-spacing: 0.08em; color: {{t.sub}};">PICKED FOR YOU</h2>
+        <sc-for list="{{picks}}" as="s" hint-placeholder-count="3">
+          <a href="MapV3Place.dc.html" style="height: 64px; display: flex; align-items: center; gap: 12px; color: {{t.text}}; text-decoration: none;">
+            <img src="{{s.img}}" alt="" style="width: 56px; height: 56px; border-radius: 16px; object-fit: cover; flex-shrink: 0;">
+            <span style="flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 3px;">
+              <span style="font-size: 15px; font-weight: 600; line-height: 20px;">{{s.name}} <span style="font-weight: 400; color: {{t.sub}}; font-size: 13px;">· {{s.dist}}</span></span>
+              <span style="display: flex; align-items: center; gap: 6px; font-size: 12.5px; line-height: 16px; color: {{s.whyFg}};">
+                <svg width="14" height="14" viewBox="0 0 24 24" aria-hidden="true"><path d="{{s.wf}}" fill="#F5B321"></path><path d="{{s.wd}}" fill="none" stroke="{{s.whyFg}}" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"></path></svg>
+                {{s.why}}
+              </span>
+            </span>
+            <svg width="16" height="16" viewBox="0 0 24 24" aria-hidden="true"><path d="{{I.chevR.d}}" fill="none" stroke="{{t.sub}}" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"></path></svg>
+          </a>
+        </sc-for>
+      </div>
+
+      <div style="display: flex; flex-direction: column; gap: 12px;">
+        <h2 style="margin: 0; height: 24px; display: flex; align-items: center; font-size: 12px; font-weight: 700; letter-spacing: 0.08em; color: {{t.sub}};">BROWSE</h2>
+        <div style="display: flex; gap: 16px; margin-right: -20px; overflow: hidden;">
+          <sc-for list="{{browse}}" as="b" hint-placeholder-count="6">
+            <a href="#" style="flex-shrink: 0; width: 64px; display: flex; flex-direction: column; align-items: center; gap: 6px; color: {{t.text}}; text-decoration: none; font-size: 12px; font-weight: 500;">
+              <span style="width: 56px; height: 56px; border-radius: 18px; background: {{t.card}}; box-shadow: 0 0 0 1px {{t.hair}}; display: flex; align-items: center; justify-content: center;">
+                <svg width="28" height="28" viewBox="0 0 24 24" aria-hidden="true"><path d="{{b.f}}" fill="#F5B321"></path><path d="{{b.d}}" fill="none" stroke="{{t.text}}" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"></path></svg>
+              </span>
+              {{b.label}}
+            </a>
+          </sc-for>
+        </div>
+      </div>
+    </section>
+  </sc-if>
+
+  <!-- PLACE: sheet; the tab bar stays visible over it -->
+  <sc-if value="{{isPlace}}" hint-placeholder-val="{{false}}">
+    <section aria-label="Example Café" style="position: absolute; left: 0; right: 0; top: 372px; bottom: 0; background: {{t.card}}; border-radius: 28px 28px 0 0; box-shadow: 0 -12px 32px rgba(11,51,40,0.18); padding: 8px 20px 0; box-sizing: border-box; display: flex; flex-direction: column; gap: 14px; overflow: hidden;">
+      <span aria-hidden="true" style="align-self: center; width: 36px; height: 5px; border-radius: 999px; background: {{t.hair}};"></span>
+      <div style="position: relative; height: 124px; display: flex; gap: 8px;">
+        <img src="/_blob/58952f4d3a10566406d9015a27003496" alt="Example Café" style="flex: 2; min-width: 0; height: 124px; border-radius: 18px; object-fit: cover;">
+        <img src="/_blob/67d1495df68f8a637049b229d38ddd26" alt="" style="flex: 1; min-width: 0; height: 124px; border-radius: 18px; object-fit: cover;">
+        <span style="position: absolute; right: 8px; bottom: 8px; height: 24px; padding: 0 9px; border-radius: 999px; background: rgba(13,23,20,0.62); backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px); color: #FFFFFF; font-size: 11.5px; font-weight: 600; display: flex; align-items: center;">8 photos</span>
+      </div>
+      <div style="display: flex; align-items: center; gap: 12px;">
+        <div style="flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 3px;">
+          <h2 style="margin: 0; font-family: 'Bricolage Grotesque', sans-serif; font-weight: 600; font-size: 22px; line-height: 26px; letter-spacing: -0.01em;">Example Café</h2>
+          <span style="font-size: 13.5px; line-height: 18px; color: {{t.sub}};">Café · Patia · <span style="color: {{t.open}}; font-weight: 600;">Open till 11 pm</span></span>
+        </div>
+        <button type="button" aria-label="Share" style="all: unset; cursor: pointer; width: 44px; height: 44px; border-radius: 999px; background: {{t.soft}}; display: flex; align-items: center; justify-content: center;">
+          <svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true"><path d="{{I.share.d}}" fill="none" stroke="{{t.text}}" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"></path></svg>
+        </button>
+        <a href="MapV3.dc.html" aria-label="Close" style="width: 44px; height: 44px; border-radius: 999px; background: {{t.soft}}; display: flex; align-items: center; justify-content: center;">
+          <svg width="16" height="16" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18" fill="none" stroke="{{t.text}}" stroke-width="2.4" stroke-linecap="round"></path></svg>
+        </a>
+      </div>
+      <div style="display: flex; gap: 8px;">
+        <span style="height: 32px; padding: 0 12px; border-radius: 999px; background: {{t.soft}}; display: flex; align-items: center; gap: 6px; font-size: 13px; font-weight: 500;">
+          <svg width="16" height="16" viewBox="0 0 24 24" aria-hidden="true"><path d="{{I.walk.d}}" fill="none" stroke="{{t.text}}" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"></path></svg>8 min · 650 m
+        </span>
+        <span style="height: 32px; padding: 0 12px; border-radius: 999px; background: #FDF1D3; color: #5E3E00; display: flex; align-items: center; gap: 6px; font-size: 13px; font-weight: 600;">
+          <svg width="16" height="16" viewBox="0 0 24 24" aria-hidden="true"><path d="{{I.pass.f}}" fill="#F5B321"></path><path d="{{I.pass.d}}" fill="none" stroke="#5E3E00" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"></path></svg>640 / 1,000 pts
+        </span>
+      </div>
+      <div style="display: grid; grid-template-columns: 1.5fr 1fr 1fr; gap: 8px;">
+        <a href="#" style="height: 52px; border-radius: 16px; background: #007F5F; color: #FFFFFF; text-decoration: none; display: flex; align-items: center; justify-content: center; gap: 8px; font-size: 15px; font-weight: 600;">
+          <svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true"><path d="{{I.chat.d}}" fill="none" stroke="#FFFFFF" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"></path></svg>Message
+        </a>
+        <a href="#" style="height: 52px; border-radius: 16px; background: {{t.soft}}; color: {{t.text}}; text-decoration: none; display: flex; align-items: center; justify-content: center; gap: 6px; font-size: 14px; font-weight: 600;">
+          <svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true"><path d="{{I.directions.d}}" fill="none" stroke="{{t.text}}" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"></path></svg>Go
+        </a>
+        <a href="#" style="height: 52px; border-radius: 16px; background: {{t.soft}}; color: {{t.text}}; text-decoration: none; display: flex; align-items: center; justify-content: center; gap: 6px; font-size: 14px; font-weight: 600;">
+          <svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true"><path d="{{I.bookmark.d}}" fill="none" stroke="{{t.text}}" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"></path></svg>Save
+        </a>
+      </div>
+      <div style="border-radius: 18px; box-shadow: inset 0 0 0 1px {{t.hair}}; padding: 14px 16px; display: flex; gap: 12px; align-items: flex-start;">
+        <span style="width: 32px; height: 32px; border-radius: 999px; background: #007F5F; color: #FFFFFF; font-size: 11px; font-weight: 600; display: flex; align-items: center; justify-content: center; flex-shrink: 0;">AR</span>
+        <span style="display: flex; flex-direction: column; gap: 4px;">
+          <span style="font-size: 13px; color: {{t.sub}};"><strong style="color: {{t.text}}; font-weight: 600;">Ananya</strong> and 2 others from your circle</span>
+          <span style="font-size: 14px; line-height: 20px;">Quiet before 10, and the filter coffee is the reason I go.</span>
+        </span>
+      </div>
+    </section>
+  </sc-if>
+
+  <!-- Floating glass tab bar -->
+  <nav aria-label="Main" style="position: absolute; left: 16px; right: 16px; bottom: 20px; height: 64px; box-sizing: border-box; padding: 6px; border-radius: 999px; background: {{t.navGlass}}; backdrop-filter: blur(24px) saturate(180%); -webkit-backdrop-filter: blur(24px) saturate(180%); box-shadow: {{t.navShadow}}; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr));">
+    <sc-for list="{{tabs}}" as="b" hint-placeholder-count="4">
+      <a href="{{b.href}}" style="position: relative; border-radius: 999px; background: {{b.lens}}; color: {{b.fg}}; text-decoration: none; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; font-size: 11px; font-weight: {{b.w}};">
+        <svg width="24" height="24" viewBox="0 0 24 24" aria-hidden="true"><path d="{{b.fill}}" fill="#F5B321"></path><path d="{{b.d}}" fill="none" stroke="{{b.fg}}" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"></path></svg>
+        {{b.label}}
+        <sc-if value="{{b.badge}}" hint-placeholder-val="{{false}}">
+          <span style="position: absolute; top: 4px; left: calc(50% + 6px); min-width: 16px; height: 16px; padding: 0 4px; box-sizing: border-box; border-radius: 999px; background: #C8352E; color: #FFFFFF; font-size: 10px; font-weight: 700; display: flex; align-items: center; justify-content: center;">{{b.badge}}</span>
+        </sc-if>
+      </a>
+    </sc-for>
+  </nav>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"mode":{"editor":"enum","options":["explore","search","place"],"default":"explore"},"night":{"editor":"boolean","default":false},"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+  renderVals() {
+    const mode = this.props.mode ?? 'explore';
+    const night = this.props.night ?? false;
+    const C = (cx, cy, r) => `M${cx - r} ${cy}a${r} ${r} 0 1 0 ${2 * r} 0a${r} ${r} 0 1 0 ${-2 * r} 0Z`;
+    const I = {
+      cafe: { f: 'M8.1 5.5h7.8l-1.05 9.5h-5.7Z', d: 'M7.3 5.5h9.4M8.1 5.5l1.05 9.5h5.7l1.05-9.5M3.5 15h17c0 3.1-3.8 5.5-8.5 5.5S3.5 18.1 3.5 15ZM10.5 1.8c-.7.8-.7 1.5 0 2.2M13.5 1.8c-.7.8-.7 1.5 0 2.2' },
+      food: { f: C(13.6, 12, 3.3), d: C(13.6, 12, 6.1) + 'M1.5 3.5v4.4a1.6 1.6 0 0 0 3.2 0V3.5M3.1 3.5v4M3.1 9.5v11M21.7 20.5v-9.3M21.7 11.2c-1 0-1.7-1.7-1.7-3.8s.7-3.9 1.7-3.9 1.7 1.8 1.7 3.9-.7 3.8-1.7 3.8Z' },
+      stay: { f: 'M6.4 9.2h3.4a1.5 1.5 0 0 1 1.5 1.5v2.8H4.9v-2.8a1.5 1.5 0 0 1 1.5-1.5Z', d: 'M3 5v15M3 13.5h18v4.5M3 18h18M21 18v2M11.3 10.2h7.2a2.5 2.5 0 0 1 2.5 2.5v.8M6.4 9.2h3.4a1.5 1.5 0 0 1 1.5 1.5v2.8H4.9v-2.8a1.5 1.5 0 0 1 1.5-1.5Z' },
+      kirana: { f: 'M4.1 11h15.8l-.5 2.6H4.6Z', d: 'M3.5 11h17l-1.7 8a2 2 0 0 1-2 1.5H7.2a2 2 0 0 1-2-1.5ZM7 11c0-3.6 2.2-6.5 5-6.5s5 2.9 5 6.5M9 15.3v2.4M12 15.3v2.4M15 15.3v2.4' },
+      pharmacy: { f: 'M7.9 9.5h8.2v8.2H7.9Z', d: 'M8.2 3h7.6v3.4H8.2ZM7 6.4h10v13.1a1.5 1.5 0 0 1-1.5 1.5h-7A1.5 1.5 0 0 1 7 19.5ZM12 11.1v5M9.5 13.6h5' },
+      clinic: { f: C(18.5, 11.8, 2.1), d: 'M5.5 3v5.5a4.5 4.5 0 0 0 9 0V3M4.3 3h2.4M13.3 3h2.4M10 13v2.8a4.2 4.2 0 0 0 8.5 0v-1.9' + C(18.5, 11.8, 2.1) },
+      salon: { f: C(6.6, 17.6, 2.6) + C(17.4, 17.6, 2.6), d: C(6.6, 17.6, 2.6) + C(17.4, 17.6, 2.6) + 'M8.3 15.6 17.2 3.4M15.7 15.6 6.8 3.4M12 10.3h.01' },
+      search: { f: '', d: C(10.8, 10.8, 6.8) + 'M15.8 15.8 20 20' },
+      home: { f: 'M9.5 20.5v-4.6a2.5 2.5 0 0 1 5 0v4.6Z', d: 'M3.8 10.4 12 3.8l8.2 6.6v8.6a1.5 1.5 0 0 1-1.5 1.5H5.3a1.5 1.5 0 0 1-1.5-1.5ZM9.5 20.5v-4.6a2.5 2.5 0 0 1 5 0v4.6' },
+      maps: { f: 'M16 11c1.7 0 3 1.3 3 2.9 0 2.1-3 4.6-3 4.6s-3-2.5-3-4.6c0-1.6 1.3-2.9 3-2.9Z', d: 'M10.5 18.2 9 17.6l-5.5 2v-13L9 4.6l6 2 5.5-2v5M9 4.6v13M15 6.6v2.2M16 11c1.7 0 3 1.3 3 2.9 0 2.1-3 4.6-3 4.6s-3-2.5-3-4.6c0-1.6 1.3-2.9 3-2.9Z' },
+      chat: { f: 'M8 9.2h8M8 12.6h5', d: 'M5.5 4.5h13a2 2 0 0 1 2 2V15a2 2 0 0 1-2 2H11l-4.5 3.5V17h-1a2 2 0 0 1-2-2V6.5a2 2 0 0 1 2-2ZM8 9.2h8M8 12.6h5' },
+      pass: { f: 'M9.3 8.6l.9 1.8 2 .3-1.45 1.4.35 2-1.8-.95-1.8.95.35-2-1.45-1.4 2-.3Z', d: 'M3.5 7.2c0-.9.7-1.7 1.6-1.7h13.8c.9 0 1.6.8 1.6 1.7v2.3a2.5 2.5 0 0 0 0 5v2.3c0 .9-.7 1.7-1.6 1.7H5.1c-.9 0-1.6-.8-1.6-1.7v-2.3a2.5 2.5 0 0 0 0-5ZM15.5 5.5v1.5M15.5 10.5v3M15.5 17v1.5' },
+      directions: { f: '', d: 'M12 3.3 20.7 12 12 20.7 3.3 12ZM9.6 14v-2.2c0-.6.4-1 1-1h4.1M13 8.9l1.9 1.9L13 12.7' },
+      bookmark: { f: '', d: 'M7 3.5h10a1 1 0 0 1 1 1v16l-6-3.6-6 3.6v-16a1 1 0 0 1 1-1Z' },
+      share: { f: '', d: 'M12 14.5V3.5M8 7.3 12 3.3l4 4M7 10.5H6a1.5 1.5 0 0 0-1.5 1.5v7A1.5 1.5 0 0 0 6 20.5h12a1.5 1.5 0 0 0 1.5-1.5v-7a1.5 1.5 0 0 0-1.5-1.5h-1' },
+      layers: { f: '', d: 'M12 3.5 20.5 8 12 12.5 3.5 8ZM3.5 12 12 16.5 20.5 12M3.5 16 12 20.5 20.5 16' },
+      locate: { f: '', d: 'M20.5 3.5 13.2 20.5l-2.4-7.3-7.3-2.4Z' },
+      list: { f: '', d: 'M8.5 6.5h12M8.5 12h12M8.5 17.5h12M4 6.5h.01M4 12h.01M4 17.5h.01' },
+      clock: { f: '', d: C(12, 12, 8.5) + 'M12 7.5V12l3 2' },
+      walk: { f: '', d: C(13.6, 4.4, 1.8) + 'M12.6 8.6 10.6 14.2M12.6 8.6l2.8 2.8 2.6.7M12.6 8.6 9.3 10.4l-1.1 3.2M10.6 14.2l2.9 2.9.6 3.9M10.6 14.2 8.8 17.7 6.2 20.4' },
+      people: { f: '', d: C(9, 8, 3.2) + 'M3.5 19.5c.4-3 2.7-5 5.5-5s5.1 2 5.5 5M16 5a3 3 0 0 1 0 6M17.5 14.6c1.8.6 2.8 2.4 3 4.9' },
+      chevR: { f: '', d: 'M9.5 6 15.5 12l-6 6' }
+    };
+    const t = night ? {
+      map: '/_blob/6db7e8922de77c59e194112a5914b5b9', land: '#0D2620', land2: '#0D2620', text: '#F4F3EE', sub: '#A9C4B9', area: 'rgba(169,196,185,0.75)',
+      card: '#12332A', soft: '#1B4237', hair: 'rgba(244,243,238,0.12)', track: 'rgba(244,243,238,0.14)',
+      scrim: 'linear-gradient(180deg, rgba(13,38,32,0.85) 0%, rgba(13,38,32,0) 100%)',
+      glass: 'rgba(18,51,42,0.6)', glassShadow: 'inset 0 1px 0 rgba(255,255,255,0.12), 0 0 0 1px rgba(0,0,0,0.3), 0 8px 24px rgba(0,0,0,0.35)',
+      navGlass: 'rgba(18,51,42,0.58)', navShadow: 'inset 0 1px 0 rgba(255,255,255,0.14), inset 0 0 0 1px rgba(255,255,255,0.08), 0 0 0 1px rgba(0,0,0,0.3), 0 14px 34px rgba(0,0,0,0.45)',
+      pin: '#F4F3EE', sel: '#F5B321', selText: '#0B3328', selSub: '#4A3A00', puck: '#F4F3EE', open: '#5FE0A8', attrBg: 'rgba(13,38,32,0.7)'
+    } : {
+      map: '/_blob/8a841af2e4b86c4162f8e7262644227b', land: '#F1EDE2', land2: '#F4F3EE', text: '#0D1714', sub: '#4A5752', area: 'rgba(74,87,82,0.7)',
+      card: '#FFFFFF', soft: '#F4F3EE', hair: 'rgba(11,51,40,0.1)', track: '#EDEBE4',
+      scrim: 'linear-gradient(180deg, rgba(241,237,226,0.9) 0%, rgba(241,237,226,0) 100%)',
+      glass: 'rgba(255,255,255,0.7)', glassShadow: 'inset 0 1px 0 rgba(255,255,255,0.9), 0 0 0 1px rgba(11,51,40,0.08), 0 8px 24px rgba(11,51,40,0.14)',
+      navGlass: 'rgba(255,255,255,0.62)', navShadow: 'inset 0 1px 0 rgba(255,255,255,0.9), inset 0 0 0 1px rgba(255,255,255,0.55), 0 0 0 1px rgba(11,51,40,0.08), 0 14px 34px rgba(11,51,40,0.2)',
+      pin: '#FFFFFF', sel: '#0B3328', selText: '#FFFFFF', selSub: '#A9C4B9', puck: '#0B3328', open: '#007F5F', attrBg: 'rgba(241,237,226,0.85)'
+    };
+    const isPlace = mode === 'place', isSearch = mode === 'search', isExplore = mode === 'explore';
+    const plain = '0 0 0 1px rgba(11,51,40,0.1), 0 6px 14px rgba(0,0,0,0.25)';
+    const gold = '0 0 0 2.5px #F5B321, 0 6px 14px rgba(0,0,0,0.25)';
+    const hide = isPlace ? 0 : 1;
+    const pins = [
+      { label: 'Example Salon, pass active', x: 300, y: 276, ...I.salon, ring: gold, tail: '#F5B321', pass: true, friend: '', op: isPlace ? 0.6 : 1 },
+      { label: 'Example Restaurant, Ananya has been', x: 72, y: 392, ...I.food, ring: plain, tail: t.pin, pass: false, friend: 'AR', op: isPlace ? 0.6 : 1 },
+      { label: 'Example Stay', x: 318, y: 430, ...I.stay, ring: plain, tail: t.pin, pass: false, friend: '', op: hide },
+      { label: 'Example Clinic', x: 52, y: 292, ...I.clinic, ring: plain, tail: t.pin, pass: false, friend: '', op: isPlace ? 0.6 : 1 },
+      { label: 'Example Grocery', x: 252, y: 508, ...I.kirana, ring: plain, tail: t.pin, pass: false, friend: '', op: hide },
+      { label: 'Example Pharmacy', x: 108, y: 520, ...I.pharmacy, ring: plain, tail: t.pin, pass: false, friend: '', op: hide }
+    ];
+    const chipOn = night ? { bg: '#F5B321', fg: '#0B3328', sh: '0 4px 12px rgba(0,0,0,0.3)' } : { bg: '#0B3328', fg: '#FFFFFF', sh: '0 4px 12px rgba(11,51,40,0.25)' };
+    const chipOff = { bg: t.glass, fg: t.text, sh: t.glassShadow };
+    const chips = [
+      { label: 'Open now', ...I.clock, ...chipOn },
+      { label: 'Circle’s picks', ...I.people, ...chipOff },
+      { label: 'My passes', ...I.pass, ...chipOff },
+      { label: 'Cafés', ...I.cafe, ...chipOff },
+      { label: 'Salons', ...I.salon, ...chipOff }
+    ];
+    const cards = [
+      { name: 'Example Café', meta: 'Café · 650 m', open: 'Open', social: 'Ananya +2 have been', pts: '640/1,000', pct: '64%', img: '/_blob/58952f4d3a10566406d9015a27003496', ...I.cafe, edge: '#F5B321', edgeW: '2px' },
+      { name: 'Example Salon', meta: 'Salon · 1.1 km', open: 'Open', social: 'Kunal has been', pts: 'Pass active', pct: '100%', img: '/_blob/1a7995f3338ac54e4e4b46598c359876', ...I.salon, edge: t.hair, edgeW: '1px' }
+    ];
+    const quick = [
+      { label: 'Open now', ...I.clock }, { label: 'Circle’s picks', ...I.people }, { label: 'My passes', ...I.pass }
+    ];
+    const recent = [
+      { q: 'Filter coffee', where: 'Patia' }, { q: 'Example Salon', where: '1.1 km' }, { q: 'Pharmacy open now', where: 'Near you' }
+    ];
+    const g = '#007F5F';
+    const picks = [
+      { name: 'Example Café', dist: '650 m', why: 'Ananya and 2 others have been', img: '/_blob/58952f4d3a10566406d9015a27003496', wf: '', wd: I.people.d, whyFg: night ? '#5FE0A8' : g },
+      { name: 'Example Restaurant', dist: '900 m', why: 'Your circle’s favourite this week', img: '/_blob/67d1495df68f8a637049b229d38ddd26', wf: '', wd: I.people.d, whyFg: night ? '#5FE0A8' : g },
+      { name: 'Example Grocery', dist: '1.4 km', why: '220 points here already', img: '/_blob/0bc5cdd6e6b3ec23a3fa405c691a8a56', wf: I.pass.f, wd: I.pass.d, whyFg: night ? '#F5B321' : '#7A5200' }
+    ];
+    const browse = [
+      { label: 'Cafés', ...I.cafe }, { label: 'Food', ...I.food }, { label: 'Stays', ...I.stay }, { label: 'Grocery', ...I.kirana }, { label: 'Pharmacy', ...I.pharmacy }, { label: 'Clinics', ...I.clinic }, { label: 'Salons', ...I.salon }
+    ];
+    const off = night ? '#C9DCD3' : '#3E4A45';
+    const on = night ? '#F5B321' : '#007F5F';
+    const lens = night ? 'rgba(245,179,33,0.16)' : 'rgba(0,127,95,0.13)';
+    const tabs = [
+      { label: 'Home', href: 'HomeV3.dc.html', d: I.home.d, fill: '', fg: off, w: 500, lens: 'transparent', badge: '' },
+      { label: 'Lane Maps', href: 'MapV3.dc.html', d: I.maps.d, fill: I.maps.f, fg: on, w: 600, lens, badge: '' },
+      { label: 'Chat', href: '#', d: I.chat.d, fill: '', fg: off, w: 500, lens: 'transparent', badge: '2' },
+      { label: 'Passes', href: '#', d: I.pass.d, fill: '', fg: off, w: 500, lens: 'transparent', badge: '' }
+    ];
+    return { t, I, pins, chips, cards, quick, recent, picks, browse, tabs, isPlace, isSearch, isExplore, notSearch: !isSearch, oy: isPlace ? -64 : 0, clusterOp: isPlace ? 0 : 1 };
+  }
+}
+</script>
+</body>
+</html>
