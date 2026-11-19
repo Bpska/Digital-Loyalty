@@ -1,5 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
+import { settingsApi } from '@/modules/settings/api/settingsApi';
+
 const staffRolesMatrix = [
   {
     id: 'role_admin',
@@ -82,7 +84,6 @@ const staffRolesMatrix = [
     }
   }
 ];
-import { settingsApi } from '@/modules/settings/api/settingsApi';
 import {
   Users,
   UserPlus,
@@ -107,6 +108,8 @@ import {
 export default function StaffRolesPage() {
   const navigate = useNavigate();
   const [staffList, setStaffList] = useState([]);
+  const [staffLoading, setStaffLoading] = useState(true);
+  const [staffError, setStaffError] = useState(null);
   const [roles, setRoles] = useState(staffRolesMatrix);
   const [activeTab, setActiveTab] = useState('directory'); // 'directory' | 'matrix'
   const [showInviteDrawer, setShowInviteDrawer] = useState(false);
@@ -123,6 +126,8 @@ export default function StaffRolesPage() {
 
   useEffect(() => {
     async function loadStaff() {
+      setStaffLoading(true);
+      setStaffError(null);
       try {
         const res = await settingsApi.getStaff();
         const members = res?.members || [];
@@ -153,7 +158,10 @@ export default function StaffRolesPage() {
         }));
         setStaffList([...mappedMembers, ...mappedInvites]);
       } catch (e) {
-        console.warn('Staff load fallback:', e);
+        console.error('Failed to load staff:', e);
+        setStaffError('Could not load staff list. Check your connection and try again.');
+      } finally {
+        setStaffLoading(false);
       }
     }
     loadStaff();
@@ -235,6 +243,21 @@ export default function StaffRolesPage() {
     showToast(`Quick-PIN for ${resetPinModal.name} successfully updated!`);
     setResetPinModal(null);
     setNewPinValue('');
+  };
+
+  const handleRemoveStaff = async (staff) => {
+    const confirmed = window.confirm(
+      `Remove ${staff.name} (${staff.role}) from your business? This cannot be undone.`
+    );
+    if (!confirmed) return;
+    try {
+      await settingsApi.removeStaff(staff.id);
+      setStaffList((prev) => prev.filter((s) => s.id !== staff.id));
+      showToast(`${staff.name} has been removed from the team.`);
+    } catch (err) {
+      console.error('Failed to remove staff:', err);
+      showToast('Could not remove staff member. Please try again.');
+    }
   };
 
   const filteredStaff = staffList.filter(staff => {
@@ -640,6 +663,22 @@ export default function StaffRolesPage() {
 
             {/* Table */}
             <div className="overflow-x-auto">
+              {staffLoading ? (
+                <div className="flex items-center justify-center py-16 text-slate-400 text-sm font-bold">
+                  Loading staff directory…
+                </div>
+              ) : staffError ? (
+                <div className="flex flex-col items-center justify-center py-12 gap-3">
+                  <AlertCircle className="h-8 w-8 text-red-400" />
+                  <p className="text-sm font-bold text-slate-700">{staffError}</p>
+                  <button
+                    onClick={() => { setStaffError(null); setStaffLoading(true); settingsApi.getStaff().then(res => { const members = (res?.members || []).map(m => ({ id: m.id, name: m.name || 'Staff Member', email: m.email || '', phone: m.phone || '', role: m.role, branch: 'Main Branch', status: m.isActive ? 'Active' : 'Suspended', pinSet: true, lastActive: 'Active', avatarBg: 'bg-teal-600 text-white' })); const invites = (res?.invites || []).map(inv => ({ id: inv.id, name: inv.email?.split('@')[0] || 'Invited Staff', email: inv.email || '', phone: inv.phone || '', role: inv.role, branch: 'Main Branch', status: 'Invited', pinSet: false, lastActive: 'Pending Acceptance', avatarBg: 'bg-amber-600 text-white' })); setStaffList([...members, ...invites]); }).catch(e => setStaffError('Could not load staff list.')).finally(() => setStaffLoading(false)); }}
+                    className="px-4 py-2 rounded-xl bg-teal-600 text-white text-xs font-bold hover:bg-teal-500"
+                  >
+                    Retry
+                  </button>
+                </div>
+              ) : (
               <table className="w-full text-left text-xs">
                 <thead className="bg-slate-50 text-[11px] uppercase tracking-wider text-slate-500 font-black border-b border-slate-200/80">
                   <tr>
@@ -653,7 +692,13 @@ export default function StaffRolesPage() {
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-slate-100">
-                  {filteredStaff.map((staff) => (
+                  {filteredStaff.length === 0 ? (
+                    <tr>
+                      <td colSpan={7} className="py-12 text-center text-sm font-bold text-slate-400">
+                        No staff members found. Invite your first team member above.
+                      </td>
+                    </tr>
+                  ) : filteredStaff.map((staff) => (
                     <tr key={staff.id} className="hover:bg-slate-50/60 transition-colors">
                       <td className="py-3.5 px-4">
                         <div className="flex items-center gap-3">
@@ -714,12 +759,21 @@ export default function StaffRolesPage() {
                             <SlidersHorizontal className="h-3 w-3 text-slate-500" />
                             <span>Perms</span>
                           </button>
+                          <button
+                            title="Remove from team"
+                            onClick={() => handleRemoveStaff(staff)}
+                            className="px-2.5 py-1 rounded-lg border border-red-200 bg-white hover:bg-red-50 text-red-600 text-[11px] font-bold flex items-center gap-1 transition-colors"
+                          >
+                            <X className="h-3 w-3" />
+                            <span>Remove</span>
+                          </button>
                         </div>
                       </td>
                     </tr>
                   ))}
                 </tbody>
               </table>
+              )}
             </div>
           </div>
         )}
