@@ -1,7 +1,10 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:scanloyal_customer/app/bootstrap.dart';
 import 'package:scanloyal_customer/core/config/app_environment.dart';
+import 'package:scanloyal_customer/features/auth/presentation/session_controller.dart';
+import 'package:scanloyal_customer/theme/heylane_colors.dart';
 import 'package:scanloyal_customer/theme/heylane_theme.dart';
 import 'package:scanloyal_customer/screens/onboarding/opening_animation_screen.dart';
 import 'package:scanloyal_customer/shell/app_shell_controller.dart';
@@ -39,7 +42,26 @@ class HeyLaneApp extends StatelessWidget {
       title: 'HeyLane',
       debugShowCheckedModeBanner: false,
       theme: HeyLaneTheme.lightTheme,
-      home: const OpeningAnimationScreen(isReturningUser: false),
+      home: const _AuthGate(),
+    );
+  }
+}
+
+/// Waits for the session restore check (GET /auth/me on cold start) before
+/// deciding whether to show the full onboarding animation or the fast
+/// returning-user animation straight to the shell.
+class _AuthGate extends ConsumerWidget {
+  const _AuthGate();
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final sessionAsync = ref.watch(sessionControllerProvider);
+    return sessionAsync.when(
+      // Brief branded splash while restoreUser() resolves from secure storage
+      loading: () => const Scaffold(backgroundColor: HeyLaneColors.paper),
+      error: (_, __) => const OpeningAnimationScreen(isReturningUser: false),
+      data: (session) =>
+          OpeningAnimationScreen(isReturningUser: session != null),
     );
   }
 }

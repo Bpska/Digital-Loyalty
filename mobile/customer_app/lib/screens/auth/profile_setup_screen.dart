@@ -48,33 +48,53 @@ class _ProfileSetupScreenState extends ConsumerState<ProfileSetupScreen> {
 
     setState(() => _isLoading = true);
 
-    try {
-      final phone = widget.phoneNumber ?? '9876543210';
-      final cleanDigits = phone.replaceAll(RegExp(r'\D'), '');
-      final uniqueSuffix = cleanDigits.length >= 6 ? cleanDigits.substring(cleanDigits.length - 6) : '${DateTime.now().millisecondsSinceEpoch % 1000000}';
-      final email = '${name.toLowerCase().replaceAll(' ', '_')}_$uniqueSuffix@example.com';
-      final password = _passwordController.text.trim().isNotEmpty
-          ? _passwordController.text.trim()
-          : 'Password123!';
+    final phone = widget.phoneNumber ?? '9876543210';
+    final cleanDigits = phone.replaceAll(RegExp(r'\D'), '');
+    final uniqueSuffix = cleanDigits.length >= 6
+        ? cleanDigits.substring(cleanDigits.length - 6)
+        : '${DateTime.now().millisecondsSinceEpoch % 1000000}';
+    final email =
+        '${name.toLowerCase().replaceAll(' ', '_')}_$uniqueSuffix@example.com';
+    final password = _passwordController.text.trim().isNotEmpty
+        ? _passwordController.text.trim()
+        : 'Password123!';
+    final fullPhone =
+        '+91$uniqueSuffix${DateTime.now().millisecondsSinceEpoch % 10000}'
+            .padRight(13, '0')
+            .substring(0, 13);
 
-      // Register or login via live Nest API / DB
-      await ref.read(sessionControllerProvider.notifier).register(
-            name: name,
-            email: email,
-            phone: '+91$uniqueSuffix${DateTime.now().millisecondsSinceEpoch % 10000}'.padRight(13, '0').substring(0, 13),
-            password: password,
-          );
-    } catch (_) {
-      // Gracefully continue to explore even if already registered or network fallback
+    final notifier = ref.read(sessionControllerProvider.notifier);
+
+    bool ok = await notifier.register(
+      name: name,
+      email: email,
+      phone: fullPhone,
+      password: password,
+    );
+
+    if (!ok) {
+      final msg = notifier.errorMessage ?? '';
+      if (msg.toLowerCase().contains('already registered')) {
+        // Returning user — log in with the same synthesized credentials
+        ok = await notifier.login(email: email, password: password);
+      }
     }
 
-    if (mounted) {
-      setState(() => _isLoading = false);
-      Navigator.of(context).pushAndRemoveUntil(
-        MaterialPageRoute(builder: (_) => const HeyLaneAppShell()),
-        (route) => false,
+    if (!mounted) return;
+    setState(() => _isLoading = false);
+
+    if (!ok) {
+      final error = notifier.errorMessage ?? 'Could not sign in. Please try again.';
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text(error), behavior: SnackBarBehavior.floating),
       );
+      return;
     }
+
+    Navigator.of(context).pushAndRemoveUntil(
+      MaterialPageRoute(builder: (_) => const HeyLaneAppShell()),
+      (route) => false,
+    );
   }
 
   @override
