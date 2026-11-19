@@ -131,17 +131,39 @@ class LaneMapsScreenState extends ConsumerState<LaneMapsScreen> with TickerProvi
     return 'food';
   }
 
+  static String _fallbackImageFor(String categoryKey) {
+    switch (categoryKey) {
+      case 'cafe':
+        return 'https://images.unsplash.com/photo-1554118811-1e0d58224f24?auto=format&fit=crop&w=600&q=80';
+      case 'salon':
+        return 'https://images.unsplash.com/photo-1560066984-138dadb4c035?auto=format&fit=crop&w=600&q=80';
+      case 'hotel':
+        return 'https://images.unsplash.com/photo-1566073771259-6a8506099945?auto=format&fit=crop&w=600&q=80';
+      case 'kirana':
+        return 'https://images.unsplash.com/photo-1542838132-92c53300491e?auto=format&fit=crop&w=600&q=80';
+      default:
+        return 'https://images.unsplash.com/photo-1517248135467-4c7edcad34c4?auto=format&fit=crop&w=600&q=80';
+    }
+  }
+
   MapPlaceItem _toMapPlaceItem(NearbyBranch b) {
     final distance = b.distanceKm != null
         ? (b.distanceKm! < 1
             ? '${(b.distanceKm! * 1000).round()} m'
             : '${b.distanceKm!.toStringAsFixed(1)} km')
         : '';
+    final catKey = _categoryKeyFor(b.category);
+    final fallbackImg = _fallbackImageFor(catKey);
+
+    String img = (b.coverUrl != null && b.coverUrl!.startsWith('http'))
+        ? b.coverUrl!
+        : ((b.logoUrl != null && b.logoUrl!.startsWith('http')) ? b.logoUrl! : fallbackImg);
+
     return MapPlaceItem(
       id: b.id,
       name: b.businessName.isNotEmpty ? b.businessName : b.branchName,
       category: b.category ?? 'Place',
-      categoryKey: _categoryKeyFor(b.category),
+      categoryKey: catKey,
       point: LatLng(b.latitude, b.longitude),
       distance: distance,
       openStatus: 'Open',
@@ -149,8 +171,8 @@ class LaneMapsScreenState extends ConsumerState<LaneMapsScreen> with TickerProvi
       pointsText: '',
       pointsProgress: 0,
       hasPass: false,
-      imageUrl: b.coverUrl ?? b.logoUrl ?? '',
-      secondaryImageUrl: b.logoUrl,
+      imageUrl: img,
+      secondaryImageUrl: fallbackImg,
       walkTime: distance,
       friendQuote: '',
       friendQuoteAuthor: '',
@@ -983,6 +1005,13 @@ class LaneMapsScreenState extends ConsumerState<LaneMapsScreen> with TickerProvi
                               place.imageUrl,
                               height: 124,
                               fit: BoxFit.cover,
+                              errorBuilder: (_, __, ___) => Container(
+                                height: 124,
+                                color: HeyLaneColors.segment,
+                                child: const Center(
+                                  child: HeyLaneIcon(HeyLaneIconName.uiPlace, size: 28, color: HeyLaneColors.ink3),
+                                ),
+                              ),
                             ),
                           ),
                         ),
@@ -995,6 +1024,13 @@ class LaneMapsScreenState extends ConsumerState<LaneMapsScreen> with TickerProvi
                               place.secondaryImageUrl ?? place.imageUrl,
                               height: 124,
                               fit: BoxFit.cover,
+                              errorBuilder: (_, __, ___) => Container(
+                                height: 124,
+                                color: HeyLaneColors.segment,
+                                child: const Center(
+                                  child: HeyLaneIcon(HeyLaneIconName.uiCamera, size: 24, color: HeyLaneColors.ink3),
+                                ),
+                              ),
                             ),
                           ),
                         ),

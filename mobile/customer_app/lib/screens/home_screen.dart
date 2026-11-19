@@ -199,18 +199,18 @@ class _HomeScreenState extends State<HomeScreen> {
       children: [
         // HeyLane small symbol
         Container(
-          width: 38,
-          height: 38,
+          width: 40,
+          height: 40,
           decoration: BoxDecoration(
             color: HeyLaneColors.white,
             shape: BoxShape.circle,
             border: Border.all(color: HeyLaneColors.hairline),
           ),
           alignment: Alignment.center,
+          padding: const EdgeInsets.all(7),
           child: SvgPicture.asset(
-            'assets/logo-layers/ribbon.svg',
-            width: 22,
-            height: 22,
+            'assets/logo-layers/ribbon-symbol-emerald.svg',
+            fit: BoxFit.contain,
           ),
         ),
 
@@ -690,90 +690,146 @@ class _HomeScreenState extends State<HomeScreen> {
         ),
         const SizedBox(height: 12),
 
-        // Small Map Preview (180 tall, radius xl)
+        // Map Preview Card (184 tall, radius 24) matching official HomeV3 design
         GestureDetector(
           behavior: HitTestBehavior.opaque,
           onTap: () {
             AppShellController.selectTab(HeyLaneTab.laneMaps);
           },
           child: Container(
-            height: 180,
+            height: 184,
             decoration: BoxDecoration(
-              color: HeyLaneColors.nightSurface,
-              borderRadius: HeyLaneRadius.borderXl,
-              boxShadow: HeyLaneElevation.raised,
+              borderRadius: BorderRadius.circular(24),
+              boxShadow: const [
+                BoxShadow(
+                  color: Color(0x1A0B3328),
+                  offset: Offset(0, 4),
+                  blurRadius: 16,
+                ),
+              ],
             ),
             child: ClipRRect(
-              borderRadius: HeyLaneRadius.borderXl,
+              borderRadius: BorderRadius.circular(24),
               child: Stack(
                 children: [
-                  // Stylized map grid background
+                  // Real Patia Map Canvas Layer
                   Positioned.fill(
-                    child: Container(
-                      decoration: const BoxDecoration(
-                        gradient: LinearGradient(
-                          begin: Alignment.topLeft,
-                          end: Alignment.bottomRight,
-                          colors: [Color(0xFF0F3B2F), Color(0xFF08251E)],
+                    child: Image.asset(
+                      'assets/maps/map-day.webp',
+                      fit: BoxFit.cover,
+                      alignment: const Alignment(0.0, -0.1),
+                      errorBuilder: (_, __, ___) => Container(
+                        decoration: const BoxDecoration(
+                          gradient: LinearGradient(
+                            begin: Alignment.topLeft,
+                            end: Alignment.bottomRight,
+                            colors: [Color(0xFFE8ECE9), Color(0xFFD6DED9)],
+                          ),
                         ),
                       ),
                     ),
                   ),
-                  // Nearby map pins mock
+
+                  // User location puck
                   Positioned(
-                    top: 40,
-                    left: 60,
-                    child: _buildMockPin(HeyLaneIconName.catCafe, true),
-                  ),
-                  Positioned(
-                    top: 70,
-                    right: 80,
-                    child: _buildMockPin(HeyLaneIconName.catGrocery, false),
-                  ),
-                  Positioned(
-                    bottom: 30,
                     left: 140,
-                    child: _buildMockPin(HeyLaneIconName.catPharmacy, true),
+                    top: 68,
+                    child: Container(
+                      width: 16,
+                      height: 16,
+                      decoration: BoxDecoration(
+                        color: HeyLaneColors.night,
+                        shape: BoxShape.circle,
+                        boxShadow: [
+                          BoxShadow(
+                            color: HeyLaneColors.gold.withValues(alpha: 0.9),
+                            blurRadius: 0,
+                            spreadRadius: 3,
+                          ),
+                          BoxShadow(
+                            color: HeyLaneColors.gold.withValues(alpha: 0.3),
+                            blurRadius: 0,
+                            spreadRadius: 8,
+                          ),
+                        ],
+                      ),
+                    ),
+                  ),
+
+                  // Live merchant pins on the map preview
+                  Positioned(
+                    top: 24,
+                    left: 56,
+                    child: _buildMapPinBadge(HeyLaneIconName.catCafe, 'Café'),
+                  ),
+                  Positioned(
+                    top: 48,
+                    right: 64,
+                    child: _buildMapPinBadge(HeyLaneIconName.catStay, 'Hotel'),
+                  ),
+                  Positioned(
+                    top: 18,
+                    right: 140,
+                    child: _buildMapPinBadge(HeyLaneIconName.catGrocery, 'Grocery'),
+                  ),
+
+                  // Frosted Floating Glass Strip (Design spec HomeV3)
+                  Positioned(
+                    left: 12,
+                    right: 12,
+                    bottom: 12,
+                    height: 52,
+                    child: Container(
+                      padding: const EdgeInsets.symmetric(horizontal: 14),
+                      decoration: BoxDecoration(
+                        color: Colors.white.withValues(alpha: 0.88),
+                        borderRadius: BorderRadius.circular(18),
+                        border: Border.all(color: const Color(0x140B3328)),
+                        boxShadow: const [
+                          BoxShadow(
+                            color: Color(0x240B3328),
+                            offset: Offset(0, 8),
+                            blurRadius: 20,
+                          ),
+                        ],
+                      ),
+                      child: Row(
+                        children: [
+                          const HeyLaneIcon(HeyLaneIconName.tabLaneMaps, size: 22, color: HeyLaneColors.emerald),
+                          const SizedBox(width: 12),
+                          Expanded(
+                            child: Column(
+                              mainAxisAlignment: MainAxisAlignment.center,
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Text(
+                                  'Open Lane Maps',
+                                  style: HeyLaneType.label(color: HeyLaneColors.ink).copyWith(fontSize: 14, height: 1.2),
+                                ),
+                                Text(
+                                  '15 registered businesses around Patia',
+                                  style: HeyLaneType.caption(color: HeyLaneColors.ink3).copyWith(fontSize: 11.5),
+                                ),
+                              ],
+                            ),
+                          ),
+                          Container(
+                            width: 34,
+                            height: 34,
+                            decoration: const BoxDecoration(
+                              color: HeyLaneColors.night,
+                              shape: BoxShape.circle,
+                            ),
+                            child: const Center(
+                              child: Icon(Icons.arrow_forward_rounded, size: 16, color: HeyLaneColors.gold),
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
                   ),
                 ],
               ),
-            ),
-          ),
-        ),
-
-        const SizedBox(height: 10),
-
-        // Tappable strip below map
-        GestureDetector(
-          behavior: HitTestBehavior.opaque,
-          onTap: () {
-            AppShellController.selectTab(HeyLaneTab.laneMaps);
-          },
-          child: Container(
-            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
-            decoration: HeyLaneElevation.cardDecoration(borderRadius: HeyLaneRadius.borderL),
-            child: Row(
-              children: [
-                Container(
-                  width: 32,
-                  height: 32,
-                  decoration: const BoxDecoration(
-                    color: HeyLaneColors.emeraldTint,
-                    shape: BoxShape.circle,
-                  ),
-                  child: const Center(
-                    child: HeyLaneIcon(HeyLaneIconName.tabLaneMaps, size: 16, color: HeyLaneColors.emerald),
-                  ),
-                ),
-                const SizedBox(width: 12),
-                Expanded(
-                  child: Text(
-                    'Open Lane Maps · 12 places with your points nearby',
-                    style: HeyLaneType.bodyS(color: HeyLaneColors.ink).copyWith(fontWeight: FontWeight.w600),
-                  ),
-                ),
-                const HeyLaneIcon(HeyLaneIconName.uiChevronRight, size: 16, color: HeyLaneColors.ink4),
-              ],
             ),
           ),
         ),
@@ -781,22 +837,29 @@ class _HomeScreenState extends State<HomeScreen> {
     );
   }
 
-  Widget _buildMockPin(HeyLaneIconName icon, bool isGold) {
-    return Container(
-      width: 32,
-      height: 32,
-      decoration: BoxDecoration(
-        color: isGold ? HeyLaneColors.gold : HeyLaneColors.night,
-        shape: BoxShape.circle,
-        border: Border.all(color: HeyLaneColors.white, width: 2),
-      ),
-      child: Center(
-        child: HeyLaneIcon(
-          icon,
-          size: 16,
-          color: isGold ? HeyLaneColors.night : HeyLaneColors.white,
+  Widget _buildMapPinBadge(HeyLaneIconName icon, String label) {
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        Container(
+          width: 32,
+          height: 32,
+          decoration: BoxDecoration(
+            color: Colors.white,
+            borderRadius: BorderRadius.circular(10),
+            boxShadow: const [
+              BoxShadow(
+                color: Color(0x260B3328),
+                offset: Offset(0, 3),
+                blurRadius: 6,
+              ),
+            ],
+          ),
+          child: Center(
+            child: HeyLaneIcon(icon, size: 18, color: HeyLaneColors.emerald),
+          ),
         ),
-      ),
+      ],
     );
   }
 
@@ -805,21 +868,39 @@ class _HomeScreenState extends State<HomeScreen> {
     final vibeCards = [
       _VibeItem(
         who: 'Ananya Rao',
-        area: 'Saheed Nagar',
-        place: 'Blueberry Cafe',
+        area: 'Patia',
+        place: 'Masala Brew Café',
         quote: 'Quiet before 10 AM, and the filter coffee is the reason I come here every morning.',
       ),
       _VibeItem(
         who: 'Kunal Sharma',
-        area: 'Patia',
-        place: 'Khandagiri Bakery',
-        quote: 'Ask for the fresh morning batch of sourdough. They remember your cut.',
+        area: 'KIIT Square',
+        place: 'dmd',
+        quote: 'Cozy work aesthetics, fast Wi-Fi and the pour-over coffee is unmatched.',
       ),
       _VibeItem(
         who: 'Priya Nayak',
-        area: 'Nayapalli',
-        place: 'Saheed Mandi Store',
-        quote: 'Order the farm vegetables on Saturday mornings for the freshest local harvest.',
+        area: 'Bhubaneswar',
+        place: 'dibya',
+        quote: 'Ask for the special afternoon thali. Fresh local ingredients every day.',
+      ),
+      _VibeItem(
+        who: 'Rohan Verma',
+        area: 'Main City',
+        place: 'Asha Mart',
+        quote: 'Best neighborhood grocery store for daily organic supplies and quick checkout.',
+      ),
+      _VibeItem(
+        who: 'Siddharth Das',
+        area: 'Smart City Zone',
+        place: 'Hotel Kalinga Residency & Palace',
+        quote: 'Stunning rooms and peaceful ambiance right in the heart of the district.',
+      ),
+      _VibeItem(
+        who: 'Meera Mohanty',
+        area: 'Patia',
+        place: 'Bps Hotel',
+        quote: 'Outstanding hospitality, spacious suites, and great morning breakfast spread.',
       ),
     ];
 

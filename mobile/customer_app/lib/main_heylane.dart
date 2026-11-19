@@ -4,6 +4,7 @@ import 'package:scanloyal_customer/app/bootstrap.dart';
 import 'package:scanloyal_customer/core/config/app_environment.dart';
 import 'package:scanloyal_customer/theme/heylane_theme.dart';
 import 'package:scanloyal_customer/screens/onboarding/opening_animation_screen.dart';
+import 'package:scanloyal_customer/shell/app_shell_controller.dart';
 
 /// Entry point to launch the rebuilt HeyLane Customer App UI.
 /// Run with:
@@ -34,6 +35,7 @@ class HeyLaneApp extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return MaterialApp(
+      navigatorKey: AppShellController.shellNavigatorKey,
       title: 'HeyLane',
       debugShowCheckedModeBanner: false,
       theme: HeyLaneTheme.lightTheme,

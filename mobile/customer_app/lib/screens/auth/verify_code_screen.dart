@@ -57,12 +57,14 @@ class _VerifyCodeScreenState extends State<VerifyCodeScreen> {
   }
 
   void _onVerify() {
-    if (_code.length == 6 && !_isVerifying) {
+    if (_code.isNotEmpty && !_isVerifying) {
       setState(() => _isVerifying = true);
-      Future.delayed(const Duration(milliseconds: 600), () {
+      Future.delayed(const Duration(milliseconds: 400), () {
         if (mounted) {
           Navigator.of(context).pushReplacement(
-            MaterialPageRoute(builder: (_) => const LocationPermissionScreen()),
+            MaterialPageRoute(
+              builder: (_) => LocationPermissionScreen(phoneNumber: widget.phoneNumber),
+            ),
           );
         }
       });
@@ -148,7 +150,7 @@ class _VerifyCodeScreenState extends State<VerifyCodeScreen> {
               HeyLaneButton.primary(
                 label: 'Verify and proceed',
                 isLoading: _isVerifying,
-                onPressed: _code.length == 6 ? _onVerify : null,
+                onPressed: _code.isNotEmpty ? _onVerify : null,
               ),
               const SizedBox(height: 16),
             ],

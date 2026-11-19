@@ -60,7 +60,7 @@ class HeyLaneFloatingTabBar extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final bottomInset = MediaQuery.of(context).padding.bottom;
-    final effectiveBottomInset = bottomInset > 0 ? bottomInset : HeyLaneSpacing.safeBottom;
+    final effectiveBottomInset = bottomInset > 0 ? bottomInset : 8.0;
 
     // Check system accessibility reduced transparency setting
     final bool reduceTransparency =
@@ -79,10 +79,6 @@ class HeyLaneFloatingTabBar extends StatelessWidget {
     final double blurSigma = reduceTransparency ? 0.0 : 24.0;
     final double saturateMultiplier = reduceTransparency ? 1.0 : 1.8;
 
-    final Color topHighlight = isNight
-        ? const Color(0x24FFFFFF) // rgba(255, 255, 255, 0.14)
-        : const Color(0xE6FFFFFF); // rgba(255, 255, 255, 0.90)
-
     final Color innerEdge = isNight
         ? const Color(0x14FFFFFF)
         : const Color(0x8CFFFFFF); // rgba(255, 255, 255, 0.55)
@@ -98,7 +94,7 @@ class HeyLaneFloatingTabBar extends StatelessWidget {
     return Positioned(
       left: HeyLaneSpacing.tabBarInsetSide,
       right: HeyLaneSpacing.tabBarInsetSide,
-      bottom: effectiveBottomInset + HeyLaneSpacing.tabBarInsetBottom,
+      bottom: effectiveBottomInset + 8.0,
       height: HeyLaneSpacing.tabBarHeight,
       child: Container(
         decoration: BoxDecoration(
@@ -132,15 +128,6 @@ class HeyLaneFloatingTabBar extends StatelessWidget {
               ),
               child: Stack(
                 children: [
-                  // Inner top highlight bar
-                  Positioned(
-                    top: 0,
-                    left: 20,
-                    right: 20,
-                    height: 1.0,
-                    child: Container(color: topHighlight),
-                  ),
-
                   // Sliding lens pill behind active tab (instant switch if reduce motion is on)
                   LayoutBuilder(
                     builder: (context, constraints) {

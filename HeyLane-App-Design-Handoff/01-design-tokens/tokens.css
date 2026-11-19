@@ -1,0 +1,33 @@
+/* HeyLane customer app tokens (V4 final). Mirror of tokens.json for web/webview use. */
+:root {
+  --hl-night: #0B3328; --hl-night-deep: #071E18; --hl-night-surface: #12332A; --hl-night-soft: #1B4237;
+  --hl-emerald: #007F5F; --hl-emerald-dark: #00654B; --hl-emerald-tint: #E3F0EA;
+  --hl-gold: #F5B321; --hl-gold-tint: #FDF1D3; --hl-gold-ink: #6B4700; --hl-sos: #B53832;
+  --hl-ink: #0D1714; --hl-ink-2: #3E4A45; --hl-ink-3: #4A5752; --hl-ink-4: #6B746F;
+  --hl-paper: #F4F3EE; --hl-paper-2: #EFEDE5; --hl-segment: #E9E6DC; --hl-track: #EDEBE4; --hl-line: #E3E1D9;
+  --hl-hairline: rgba(11,51,40,0.10); --hl-badge: #C8352E;
+  --hl-on-dark: #F4F3EE; --hl-on-dark-soft: #CFE0D8; --hl-on-dark-muted: #A9C4B9; --hl-open-on-dark: #5FE0A8;
+
+  --hl-font-display: 'Bricolage Grotesque', system-ui, sans-serif;
+  --hl-font-text: 'Geist', system-ui, sans-serif;
+
+  --hl-space-1: 4px; --hl-space-2: 8px; --hl-space-3: 12px; --hl-space-4: 16px; --hl-space-5: 20px; --hl-space-6: 24px; --hl-space-8: 32px; --hl-space-10: 40px;
+  --hl-radius-xs: 8px; --hl-radius-s: 12px; --hl-radius-m: 16px; --hl-radius-l: 20px; --hl-radius-xl: 24px; --hl-radius-xxl: 28px; --hl-radius-full: 999px;
+
+  --hl-safe-top: 59px; --hl-safe-bottom: 34px; --hl-margin: 20px; --hl-section-gap: 32px;
+  --hl-tabbar-h: 64px; --hl-tabbar-inset: 16px; --hl-tabbar-bottom: 20px; --hl-content-bottom: 128px;
+
+  --hl-shadow-card: 0 0 0 1px rgba(11,51,40,0.10);
+  --hl-shadow-raised: 0 0 0 1px rgba(11,51,40,0.06), 0 14px 32px rgba(11,51,40,0.14);
+  --hl-shadow-floating: 0 0 0 1px rgba(11,51,40,0.08), 0 14px 34px rgba(11,51,40,0.20);
+
+  --hl-glass: rgba(255,255,255,0.62);
+  --hl-glass-blur: blur(24px) saturate(180%);
+  --hl-glass-edge: inset 0 1px 0 rgba(255,255,255,0.9), inset 0 0 0 1px rgba(255,255,255,0.55);
+  --hl-glass-dark: rgba(18,51,42,0.58);
+  --hl-glass-fallback: rgba(251,250,246,0.96);
+
+  --hl-ease: cubic-bezier(0.2, 0, 0, 1); --hl-ease-out: cubic-bezier(0.215, 0.61, 0.355, 1); --hl-ease-in-out: cubic-bezier(0.65, 0, 0.35, 1);
+  --hl-dur-fast: 180ms; --hl-dur-base: 240ms; --hl-dur-slow: 400ms;
+}
+@media (prefers-reduced-transparency: reduce) { :root { --hl-glass: var(--hl-glass-fallback); --hl-glass-blur: none; } }

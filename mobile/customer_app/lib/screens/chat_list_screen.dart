@@ -1,4 +1,6 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:scanloyal_customer/features/nearby/presentation/nearby_controller.dart';
 import 'package:scanloyal_customer/theme/heylane_colors.dart';
 import 'package:scanloyal_customer/theme/heylane_type.dart';
 import 'package:scanloyal_customer/theme/heylane_spacing.dart';
@@ -6,6 +8,7 @@ import 'package:scanloyal_customer/widgets/heylane_icon.dart';
 import 'package:scanloyal_customer/widgets/heylane_avatar.dart';
 import 'package:scanloyal_customer/widgets/heylane_floating_tab_bar.dart';
 import 'package:scanloyal_customer/shell/app_shell_controller.dart';
+import 'package:scanloyal_customer/screens/chat_thread_screen.dart';
 
 /// Chat thread list item model
 class ChatThreadItem {
@@ -40,60 +43,60 @@ class ChatThreadItem {
 
 /// ChatListScreen: Chat tab screen (12-chat-list.png / V4Chats.dc.html).
 /// Tab bar remains VISIBLE.
-class ChatListScreen extends StatefulWidget {
+class ChatListScreen extends ConsumerStatefulWidget {
   final ScrollController? scrollController;
 
   const ChatListScreen({super.key, this.scrollController});
 
   @override
-  State<ChatListScreen> createState() => _ChatListScreenState();
+  ConsumerState<ChatListScreen> createState() => _ChatListScreenState();
 }
 
-class _ChatListScreenState extends State<ChatListScreen> {
+class _ChatListScreenState extends ConsumerState<ChatListScreen> {
   int _selectedFilterIndex = 0; // 0 = All, 1 = Unread, 2 = Bookings
-  final bool _isLoading = false;
+  bool _isLoading = false;
   bool _isError = false;
   final bool _isOffline = false;
 
   // "Your places" horizontal row data
-  final List<Map<String, dynamic>> _yourPlaces = [
+  List<Map<String, dynamic>> _yourPlaces = [
     {
-      'name': 'Salon',
-      'progress': 1.0,
-      'hasPass': true,
-      'imageUrl': 'https://images.unsplash.com/photo-1560066984-138dadb4c035?auto=format&fit=crop&w=400&q=80',
-    },
-    {
-      'name': 'Café',
+      'name': 'Masala Brew Café',
       'progress': 0.64,
       'hasPass': false,
       'imageUrl': 'https://images.unsplash.com/photo-1554118811-1e0d58224f24?auto=format&fit=crop&w=400&q=80',
     },
     {
-      'name': 'Grocery',
+      'name': 'dmd',
+      'progress': 0.80,
+      'hasPass': true,
+      'imageUrl': 'https://images.unsplash.com/photo-1517248135467-4c7edcad34c4?auto=format&fit=crop&w=400&q=80',
+    },
+    {
+      'name': 'dibya',
+      'progress': 0.32,
+      'hasPass': false,
+      'imageUrl': 'https://images.unsplash.com/photo-1555396273-367ea4eb4db5?auto=format&fit=crop&w=400&q=80',
+    },
+    {
+      'name': 'Hotel Kalinga Residency & Palace',
+      'progress': 0.45,
+      'hasPass': false,
+      'imageUrl': 'https://images.unsplash.com/photo-1566073771259-6a8506099945?auto=format&fit=crop&w=400&q=80',
+    },
+    {
+      'name': 'Asha Mart',
       'progress': 0.15,
       'hasPass': false,
       'imageUrl': 'https://images.unsplash.com/photo-1542838132-92c53300491e?auto=format&fit=crop&w=400&q=80',
     },
-    {
-      'name': 'Restaurant',
-      'progress': 0.32,
-      'hasPass': false,
-      'imageUrl': 'https://images.unsplash.com/photo-1517248135467-4c7edcad34c4?auto=format&fit=crop&w=400&q=80',
-    },
-    {
-      'name': 'Stay',
-      'progress': 0.0,
-      'hasPass': false,
-      'imageUrl': 'https://images.unsplash.com/photo-1566073771259-6a8506099945?auto=format&fit=crop&w=400&q=80',
-    },
   ];
 
-  // Chat threads data matching V4Chats.dc.html
-  final List<ChatThreadItem> _allThreads = [
+  // Chat threads data matching live registered businesses
+  List<ChatThreadItem> _allThreads = [
     const ChatThreadItem(
-      id: 'thread_cafe_1',
-      name: 'Example Café',
+      id: 'thread_masala_brew',
+      name: 'Masala Brew Café',
       lastMessage: 'Done. Window table held for you till 8:15.',
       time: '7:42 pm',
       imageUrl: 'https://images.unsplash.com/photo-1554118811-1e0d58224f24?auto=format&fit=crop&w=400&q=80',
@@ -105,46 +108,107 @@ class _ChatListScreenState extends State<ChatListScreen> {
       statusChipFg: HeyLaneColors.emeraldDark,
     ),
     const ChatThreadItem(
-      id: 'thread_stay_1',
-      name: 'Example Stay',
-      lastMessage: 'Your room is confirmed. Check-in from 12.',
-      time: '5:10 pm',
-      imageUrl: 'https://images.unsplash.com/photo-1566073771259-6a8506099945?auto=format&fit=crop&w=400&q=80',
-      pointsProgress: 0.20,
-      isUnread: true,
-      statusChipText: 'Booking · Sat 22',
-      statusChipIcon: HeyLaneIconName.uiCalendar,
-      statusChipBg: HeyLaneColors.emeraldTint,
-      statusChipFg: HeyLaneColors.emeraldDark,
-    ),
-    const ChatThreadItem(
-      id: 'thread_salon_1',
-      name: 'Example Salon',
-      lastMessage: 'You: Is 6:30 free tomorrow?',
-      time: 'Yesterday',
-      imageUrl: 'https://images.unsplash.com/photo-1560066984-138dadb4c035?auto=format&fit=crop&w=400&q=80',
-      pointsProgress: 1.0,
+      id: 'thread_dmd',
+      name: 'dmd',
+      lastMessage: 'Your favorite coffee blend is reserved for pickup!',
+      time: '6:15 pm',
+      imageUrl: 'https://images.unsplash.com/photo-1517248135467-4c7edcad34c4?auto=format&fit=crop&w=400&q=80',
+      pointsProgress: 0.80,
       hasPass: true,
-      isUnread: false,
+      isUnread: true,
       statusChipText: 'Member · pass active',
       statusChipIcon: HeyLaneIconName.tabPasses,
       statusChipBg: HeyLaneColors.night,
       statusChipFg: HeyLaneColors.gold,
     ),
     const ChatThreadItem(
-      id: 'thread_grocery_1',
-      name: 'Example Grocery',
-      lastMessage: 'Your preorder is packed. Pick up any time today.',
+      id: 'thread_hotel_kalinga',
+      name: 'Hotel Kalinga Residency & Palace',
+      lastMessage: 'Your sea beach cottage booking is confirmed. Check-in from 12.',
+      time: '5:10 pm',
+      imageUrl: 'https://images.unsplash.com/photo-1566073771259-6a8506099945?auto=format&fit=crop&w=400&q=80',
+      pointsProgress: 0.45,
+      isUnread: false,
+      statusChipText: 'Booking · Sat 22',
+      statusChipIcon: HeyLaneIconName.uiCalendar,
+      statusChipBg: HeyLaneColors.emeraldTint,
+      statusChipFg: HeyLaneColors.emeraldDark,
+    ),
+    const ChatThreadItem(
+      id: 'thread_dibya',
+      name: 'dibya',
+      lastMessage: 'You: Is the special thali available tonight?',
+      time: 'Yesterday',
+      imageUrl: 'https://images.unsplash.com/photo-1555396273-367ea4eb4db5?auto=format&fit=crop&w=400&q=80',
+      pointsProgress: 0.32,
+      hasPass: false,
+      isUnread: false,
+      statusChipText: 'Kitchen open',
+      statusChipIcon: HeyLaneIconName.catRestaurant,
+      statusChipBg: HeyLaneColors.emeraldTint,
+      statusChipFg: HeyLaneColors.emeraldDark,
+    ),
+    const ChatThreadItem(
+      id: 'thread_asha_mart',
+      name: 'Asha Mart',
+      lastMessage: 'Your grocery preorder is packed. Pick up any time today.',
       time: 'Mon',
       imageUrl: 'https://images.unsplash.com/photo-1542838132-92c53300491e?auto=format&fit=crop&w=400&q=80',
-      pointsProgress: 0.44,
+      pointsProgress: 0.15,
+      hasPass: false,
       isUnread: false,
       statusChipText: 'Preorder ready',
       statusChipIcon: HeyLaneIconName.catGrocery,
       statusChipBg: HeyLaneColors.goldTint,
       statusChipFg: HeyLaneColors.goldInk,
     ),
+    const ChatThreadItem(
+      id: 'thread_bps_hotel',
+      name: 'Bps Hotel',
+      lastMessage: 'Thank you for choosing Bps Hotel! We look forward to hosting you.',
+      time: 'Sun',
+      imageUrl: 'https://images.unsplash.com/photo-1566073771259-6a8506099945?auto=format&fit=crop&w=400&q=80',
+      pointsProgress: 0.25,
+      hasPass: false,
+      isUnread: false,
+      statusChipText: 'Inquiry',
+      statusChipIcon: HeyLaneIconName.catStay,
+      statusChipBg: HeyLaneColors.paper,
+      statusChipFg: HeyLaneColors.ink3,
+    ),
   ];
+
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addPostFrameCallback((_) => _loadLiveBusinesses());
+  }
+
+  Future<void> _loadLiveBusinesses() async {
+    try {
+      final snapshot = await ref.read(nearbyRepositoryProvider).load(
+            latitude: 20.3550,
+            longitude: 85.8180,
+          );
+      if (!mounted || snapshot.branches.isEmpty) return;
+      
+      // Update yourPlaces from top registered businesses
+      final places = snapshot.branches.take(5).map((b) {
+        return {
+          'name': b.businessName.isNotEmpty ? b.businessName : b.branchName,
+          'progress': 0.5,
+          'hasPass': false,
+          'imageUrl': b.coverUrl ?? b.logoUrl ?? 'https://images.unsplash.com/photo-1554118811-1e0d58224f24?auto=format&fit=crop&w=400&q=80',
+        };
+      }).toList();
+
+      setState(() {
+        _yourPlaces = places;
+      });
+    } catch (_) {
+      // Keep seeded list
+    }
+  }
 
   List<ChatThreadItem> get _filteredThreads {
     if (_selectedFilterIndex == 1) {
@@ -240,9 +304,11 @@ class _ChatListScreenState extends State<ChatListScreen> {
                   return GestureDetector(
                     behavior: HitTestBehavior.opaque,
                     onTap: () {
-                      Navigator.of(context).pushNamed(
-                        '/chat/thread',
-                        arguments: {'placeName': place['name'] as String},
+                      Navigator.of(context, rootNavigator: true).push(
+                        MaterialPageRoute(
+                          fullscreenDialog: true,
+                          builder: (_) => ChatThreadScreen(placeName: place['name'] as String),
+                        ),
                       );
                     },
                     child: SizedBox(
@@ -396,9 +462,11 @@ class _ChatListScreenState extends State<ChatListScreen> {
     return GestureDetector(
       behavior: HitTestBehavior.opaque,
       onTap: () {
-        Navigator.of(context).pushNamed(
-          '/chat/thread',
-          arguments: {'placeName': thread.name},
+        Navigator.of(context, rootNavigator: true).push(
+          MaterialPageRoute(
+            fullscreenDialog: true,
+            builder: (_) => ChatThreadScreen(placeName: thread.name),
+          ),
         );
       },
       child: Container(

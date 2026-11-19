@@ -198,14 +198,18 @@ class _OpeningAnimationScreenState extends State<OpeningAnimationScreen>
               ),
 
               // Night-green circle expansion ("The pin opens")
-              if (!widget.isReturningUser && circleRadius > 0)
-                Center(
-                  child: Container(
-                    width: circleRadius * 2,
-                    height: circleRadius * 2,
-                    decoration: const BoxDecoration(
-                      color: HeyLaneColors.night,
-                      shape: BoxShape.circle,
+              if (!widget.isReturningUser && circleRadius > 0.001)
+                Positioned.fill(
+                  child: Center(
+                    child: RepaintBoundary(
+                      child: Container(
+                        width: circleRadius * 2,
+                        height: circleRadius * 2,
+                        decoration: const BoxDecoration(
+                          color: HeyLaneColors.night,
+                          shape: BoxShape.circle,
+                        ),
+                      ),
                     ),
                   ),
                 ),

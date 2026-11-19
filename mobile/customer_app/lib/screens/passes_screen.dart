@@ -90,14 +90,16 @@ class _PassesScreenState extends State<PassesScreen> {
   ];
 
   void _openCounterScreen(_PassItemData pass) {
-    AppShellController.pushFullScreen(
-      context,
-      PassAtCounterScreen(
-        placeName: pass.placeName,
-        kind: pass.kind,
-        memberName: pass.memberName ?? 'Rahul Patnaik',
-        benefit: pass.benefit,
-        validity: pass.validity ?? 'Valid till Mar 2027',
+    Navigator.of(context, rootNavigator: true).push(
+      MaterialPageRoute(
+        fullscreenDialog: true,
+        builder: (_) => PassAtCounterScreen(
+          placeName: pass.placeName,
+          kind: pass.kind,
+          memberName: pass.memberName ?? 'Rahul Patnaik',
+          benefit: pass.benefit,
+          validity: pass.validity ?? 'Valid till Mar 2027',
+        ),
       ),
     );
   }

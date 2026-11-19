@@ -1,0 +1,121 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Points and passes</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,600;12..96,700&amp;family=Geist:wght@400;500;600&amp;display=swap" rel="stylesheet">
+<style>body{margin:0}</style>
+</helmet>
+<div style="width: 390px; height: 1540px; position: relative; overflow: hidden; background: #F4F3EE; font-family: 'Geist', system-ui, sans-serif; color: #0D1714;">
+  <div style="padding: 59px 20px 128px; display: flex; flex-direction: column; gap: 32px;">
+    <div style="display: flex; align-items: flex-end; justify-content: space-between;">
+      <div style="display: flex; flex-direction: column; gap: 4px;">
+        <h1 style="margin: 0; font-family: 'Bricolage Grotesque', sans-serif; font-weight: 600; font-size: 34px; line-height: 40px; letter-spacing: -0.02em;">Passes</h1>
+        <p style="margin: 0; font-size: 14.5px; color: #4A5752;">1 active · 2 filling up</p>
+      </div>
+      <a href="V4Map.dc.html" style="height: 40px; padding: 0 14px; border-radius: 999px; background: #FFFFFF; box-shadow: 0 0 0 1px rgba(11,51,40,0.12); color: #0D1714; text-decoration: none; display: flex; align-items: center; font-size: 13.5px; font-weight: 600;">Find places</a>
+    </div>
+
+    <!-- Wallet stack -->
+    <section aria-label="Your pass cards" style="display: flex; flex-direction: column; gap: 12px;">
+      <div style="position: relative; height: 336px;">
+        <a href="V4Place.dc.html" style="position: absolute; left: 3px; top: 0; width: 343px; height: 216px; transform: scale(0.94); transform-origin: 50% 0; text-decoration: none;">
+          <dc-import name="V4PassCard" state="progress" place="Example Grocery" kind="GROCERY PASS" pts="{{p220}}" need="{{n1500}}" img="/_blob/0bc5cdd6e6b3ec23a3fa405c691a8a56" hint-size="343px,216px"></dc-import>
+        </a>
+        <a href="V4Place.dc.html" style="position: absolute; left: 3px; top: 56px; width: 343px; height: 216px; transform: scale(0.97); transform-origin: 50% 0; text-decoration: none;">
+          <dc-import name="V4PassCard" state="progress" place="Example Café" kind="CAFÉ PASS" pts="{{p640}}" need="{{n1000}}" img="/_blob/58952f4d3a10566406d9015a27003496" hint-size="343px,216px"></dc-import>
+        </a>
+        <a href="V4PassDetail.dc.html" style="position: absolute; left: 3px; top: 120px; width: 343px; height: 216px; text-decoration: none;">
+          <dc-import name="V4PassCard" state="active" place="Example Salon" kind="SALON PASS" member="Chinmay K. Panda" img="/_blob/1a7995f3338ac54e4e4b46598c359876" benefit="10% off eligible bills" valid="Valid till Mar 2027" hint-size="343px,216px"></dc-import>
+        </a>
+      </div>
+      <span style="align-self: center; font-size: 13px; color: #4A5752;">Tap a card to show it at the counter</span>
+    </section>
+
+    <!-- Filling up -->
+    <section aria-labelledby="fu" style="display: flex; flex-direction: column; gap: 12px;">
+      <h2 id="fu" style="margin: 0; font-family: 'Bricolage Grotesque', sans-serif; font-weight: 600; font-size: 22px; letter-spacing: -0.01em;">Filling up</h2>
+      <sc-for list="{{progress}}" as="p" hint-placeholder-count="3">
+        <a href="V4Place.dc.html" style="padding: 14px 16px; border-radius: 22px; background: #FFFFFF; box-shadow: 0 0 0 1px rgba(11,51,40,0.1); color: #0D1714; text-decoration: none; display: flex; align-items: center; gap: 14px;">
+          <svg width="56" height="56" viewBox="0 0 56 56" aria-hidden="true">
+            <circle cx="28" cy="28" r="26" fill="#0B3328"></circle>
+            <path d="{{p.dim}}" stroke="rgba(244,243,238,0.18)" stroke-width="2.4" stroke-linecap="round"></path>
+            <path d="{{p.lit}}" stroke="#F5B321" stroke-width="2.4" stroke-linecap="round"></path>
+            <circle cx="28" cy="28" r="7" fill="#0B3328" stroke="#F5B321" stroke-width="1.5"></circle>
+          </svg>
+          <span style="flex: 1; display: flex; flex-direction: column; gap: 3px;">
+            <span style="font-size: 15.5px; font-weight: 600;">{{p.name}}</span>
+            <span style="font-size: 13px; color: #4A5752;">{{p.pts}} of {{p.need}} · {{p.togo}} to go</span>
+          </span>
+          <span style="font-family: 'Bricolage Grotesque', sans-serif; font-weight: 700; font-size: 18px; color: #007F5F;">{{p.pct}}</span>
+        </a>
+      </sc-for>
+    </section>
+
+    <!-- How it works -->
+    <section aria-labelledby="hw" style="border-radius: 26px; background: #0B3328; color: #F4F3EE; padding: 22px; display: flex; flex-direction: column; gap: 16px;">
+      <h2 id="hw" style="margin: 0; font-family: 'Bricolage Grotesque', sans-serif; font-weight: 600; font-size: 20px;">Fill the wheel, get the pass</h2>
+      <sc-for list="{{steps}}" as="s" hint-placeholder-count="3">
+        <div style="display: flex; gap: 14px; align-items: flex-start;">
+          <span style="width: 28px; height: 28px; border-radius: 999px; background: #F5B321; color: #0B3328; font-size: 13px; font-weight: 700; display: flex; align-items: center; justify-content: center; flex-shrink: 0;">{{s.n}}</span>
+          <span style="font-size: 14px; line-height: 20px; color: #CFE0D8; padding-top: 4px;">{{s.t}}</span>
+        </div>
+      </sc-for>
+    </section>
+
+    <!-- Recent -->
+    <section aria-labelledby="ra" style="display: flex; flex-direction: column; gap: 4px;">
+      <h2 id="ra" style="margin: 0 0 8px; font-family: 'Bricolage Grotesque', sans-serif; font-weight: 600; font-size: 22px; letter-spacing: -0.01em;">Recent</h2>
+      <sc-for list="{{recent}}" as="r" hint-placeholder-count="3">
+        <div style="display: flex; gap: 14px;">
+          <span style="width: 12px; display: flex; flex-direction: column; align-items: center;"><span style="width: 12px; height: 12px; margin-top: 4px; border-radius: 999px; background: {{r.dot}}; box-shadow: 0 0 0 3px #F4F3EE, 0 0 0 4px {{r.dot}};"></span><span style="flex: 1; width: 2px; background: #DDDAD0; opacity: {{r.line}};"></span></span>
+          <span style="flex: 1; padding-bottom: 20px; display: flex; flex-direction: column; gap: 2px;"><span style="font-size: 14.5px; font-weight: 600;">{{r.t}}</span><span style="font-size: 12.5px; color: #4A5752;">{{r.s}}</span></span>
+        </div>
+      </sc-for>
+    </section>
+  </div>
+  <div style="position: absolute; left: 0; right: 0; bottom: 0; height: 104px;">
+    <dc-import name="V4Nav" active="passes" hint-size="390px,104px"></dc-import>
+  </div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":1540}}'>
+class Component extends DCLogic {
+  renderVals() {
+    const wheel = (pts, need) => {
+      const n = 24, cx = 28, cy = 28, r1 = 10, r2 = 22, k = Math.round((pts / need) * n);
+      let lit = '', dim = '';
+      for (let i = 0; i < n; i++) {
+        const a = (-90 + i * 15) * Math.PI / 180;
+        const s = `M${(cx + r1 * Math.cos(a)).toFixed(1)} ${(cy + r1 * Math.sin(a)).toFixed(1)}L${(cx + r2 * Math.cos(a)).toFixed(1)} ${(cy + r2 * Math.sin(a)).toFixed(1)}`;
+        if (i < k) lit += s; else dim += s;
+      }
+      return { lit, dim };
+    };
+    const f = (v) => v.toLocaleString('en-IN');
+    const progress = [
+      { name: 'Example Café', pts: '640', need: '1,000', togo: '360', pct: '64%', ...wheel(640, 1000) },
+      { name: 'Example Grocery', pts: '220', need: '1,500', togo: f(1280), pct: '15%', ...wheel(220, 1500) },
+      { name: 'Example Restaurant', pts: '120', need: '800', togo: '680', pct: '15%', ...wheel(120, 800) }
+    ];
+    const steps = [
+      { n: '1', t: 'Pay your bill at a place on HeyLane. Its wheel lights up a little more.' },
+      { n: '2', t: 'Each place sets its own pass: points needed, the benefit, how long it lasts and the minimum bill.' },
+      { n: '3', t: 'Full wheel? Start the pass and show it at the counter.' }
+    ];
+    const recent = [
+      { t: 'Points added at Example Café', s: 'Today · 5th visit', dot: '#007F5F', line: 1 },
+      { t: 'Pass started at Example Salon', s: '14 Mar · valid 12 months', dot: '#F5B321', line: 1 },
+      { t: 'Points added at Example Grocery', s: 'Mon · 2nd visit', dot: '#007F5F', line: 0 }
+    ];
+    return { progress, steps, recent, p220: 220, n1500: 1500, p640: 640, n1000: 1000 };
+  }
+}
+</script>
+</body>
+</html>

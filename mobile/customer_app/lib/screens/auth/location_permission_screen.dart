@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:permission_handler/permission_handler.dart';
 import 'package:scanloyal_customer/theme/heylane_colors.dart';
 import 'package:scanloyal_customer/theme/heylane_type.dart';
 import 'package:scanloyal_customer/theme/heylane_spacing.dart';
@@ -14,11 +15,24 @@ import 'package:scanloyal_customer/screens/auth/profile_setup_screen.dart';
 /// - "Choose my area instead" secondary button -> manual picker fallback
 /// - Tab bar HIDDEN
 class LocationPermissionScreen extends StatelessWidget {
-  const LocationPermissionScreen({super.key});
+  final String? phoneNumber;
+
+  const LocationPermissionScreen({super.key, this.phoneNumber});
+
+  Future<void> _onAllowLocation(BuildContext context) async {
+    try {
+      await Permission.locationWhenInUse.request();
+    } catch (_) {}
+    if (context.mounted) {
+      _onProceed(context);
+    }
+  }
 
   void _onProceed(BuildContext context) {
     Navigator.of(context).pushReplacement(
-      MaterialPageRoute(builder: (_) => const ProfileSetupScreen()),
+      MaterialPageRoute(
+        builder: (_) => ProfileSetupScreen(phoneNumber: phoneNumber),
+      ),
     );
   }
 
@@ -126,7 +140,7 @@ class LocationPermissionScreen extends StatelessWidget {
 
               HeyLaneButton.primary(
                 label: 'Allow location access',
-                onPressed: () => _onProceed(context),
+                onPressed: () => _onAllowLocation(context),
               ),
 
               const SizedBox(height: 12),
