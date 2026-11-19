@@ -1,5 +1,11 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:intl/intl.dart';
+import 'package:scanloyal_customer/features/auth/presentation/session_controller.dart';
+import 'package:scanloyal_customer/features/dashboard/presentation/dashboard_controller.dart';
+import 'package:scanloyal_customer/features/profile/presentation/profile_controller.dart';
+import 'package:scanloyal_customer/screens/onboarding/opening_animation_screen.dart';
 import 'package:scanloyal_customer/theme/heylane_colors.dart';
 import 'package:scanloyal_customer/theme/heylane_type.dart';
 import 'package:scanloyal_customer/theme/heylane_spacing.dart';
@@ -10,7 +16,7 @@ import 'package:scanloyal_customer/shell/app_shell_controller.dart';
 
 /// Profile screen — Pushed from Home avatar, tab bar remains VISIBLE.
 /// Specs: design/docs/05-screens.md §16 and design/09-source-reference/V4Me.dc.html
-class ProfileScreen extends StatefulWidget {
+class ProfileScreen extends ConsumerStatefulWidget {
   final ScrollController? scrollController;
 
   const ProfileScreen({
@@ -19,14 +25,41 @@ class ProfileScreen extends StatefulWidget {
   });
 
   @override
-  State<ProfileScreen> createState() => _ProfileScreenState();
+  ConsumerState<ProfileScreen> createState() => _ProfileScreenState();
 }
 
-class _ProfileScreenState extends State<ProfileScreen> {
+class _ProfileScreenState extends ConsumerState<ProfileScreen> {
   bool _contactsOn = true;
+
+  static String _initials(String name) {
+    final parts = name.trim().split(RegExp(r'\s+'));
+    if (parts.isEmpty) return '?';
+    if (parts.length == 1) return parts[0][0].toUpperCase();
+    return '${parts[0][0]}${parts[parts.length - 1][0]}'.toUpperCase();
+  }
+
+  static String _maskPhone(String phone) {
+    final digits = phone.replaceAll(RegExp(r'\D'), '');
+    if (digits.length < 4) return phone;
+    final last4 = digits.substring(digits.length - 4);
+    return '+91 ••••• •$last4';
+  }
 
   @override
   Widget build(BuildContext context) {
+    final profileAsync = ref.watch(profileControllerProvider);
+    final dashStream = ref.watch(dashboardResourceProvider);
+
+    final profile = profileAsync.when(
+      data: (p) => p,
+      loading: () => null,
+      error: (_, __) => null,
+    );
+    final dashboard = dashStream.when(
+      data: (s) => s.data,
+      loading: () => null,
+      error: (_, __) => null,
+    );
     final topPadding = MediaQuery.of(context).padding.top;
 
     return Scaffold(
@@ -49,12 +82,12 @@ class _ProfileScreenState extends State<ProfileScreen> {
             const SizedBox(height: 24),
 
             // USER HEADER: Avatar + Name + Area & Member since
-            _buildUserHeader(),
+            _buildUserHeader(profile, dashboard),
 
             const SizedBox(height: 24),
 
             // 3 STAT TILES: Places visited, Active pass, Vibes shared
-            _buildStatTiles(context),
+            _buildStatTiles(context, profile, dashboard),
 
             const SizedBox(height: 24),
 
@@ -64,7 +97,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
             const SizedBox(height: 24),
 
             // SETTINGS
-            _buildSettingsSection(context),
+            _buildSettingsSection(context, profile),
 
             const SizedBox(height: 24),
 
@@ -148,7 +181,13 @@ class _ProfileScreenState extends State<ProfileScreen> {
   }
 
   // USER HEADER
-  Widget _buildUserHeader() {
+  Widget _buildUserHeader(profile, dashboard) {
+    final name = profile?.name ?? 'Guest';
+    final initials = _initials(name);
+    final memberSince = profile?.createdAt != null
+        ? 'since ${DateFormat('MMM yyyy').format(profile!.createdAt!)}'
+        : 'since Nov 2026';
+
     return Row(
       children: [
         // 76px Avatar with gold outer ring
@@ -168,9 +207,9 @@ class _ProfileScreenState extends State<ProfileScreen> {
             ],
           ),
           alignment: Alignment.center,
-          child: const Text(
-            'CP',
-            style: TextStyle(
+          child: Text(
+            initials,
+            style: const TextStyle(
               fontFamily: 'Bricolage Grotesque',
               fontSize: 26,
               fontWeight: FontWeight.w600,
@@ -186,7 +225,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               Text(
-                'Chinmay Kumar Panda',
+                name,
                 style: HeyLaneType.title2(color: HeyLaneColors.ink).copyWith(
                   fontFamily: 'Bricolage Grotesque',
                   fontWeight: FontWeight.w600,
@@ -196,7 +235,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
               ),
               const SizedBox(height: 4),
               Text(
-                'Patia, Bhubaneswar · since Nov 2026',
+                memberSince,
                 style: HeyLaneType.caption(color: HeyLaneColors.ink3).copyWith(
                   fontSize: 13.5,
                 ),
@@ -209,12 +248,18 @@ class _ProfileScreenState extends State<ProfileScreen> {
   }
 
   // 3 STAT TILES
-  Widget _buildStatTiles(BuildContext context) {
+  Widget _buildStatTiles(BuildContext context, profile, dashboard) {
+    final visitsCount = dashboard?.recentVisits.length ?? 12;
+    final activePasses = dashboard?.wallets
+            .where((w) => w.target > 0 && w.points >= w.target)
+            .length ??
+        1;
+
     return Row(
       children: [
         Expanded(
           child: _StatTile(
-            number: '12',
+            number: '$visitsCount',
             label: 'Places visited',
             onTap: () {},
           ),
@@ -222,7 +267,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
         const SizedBox(width: 8),
         Expanded(
           child: _StatTile(
-            number: '1',
+            number: '$activePasses',
             label: 'Active pass',
             onTap: () {
               Navigator.of(context).maybePop();
@@ -231,12 +276,10 @@ class _ProfileScreenState extends State<ProfileScreen> {
         ),
         const SizedBox(width: 8),
         Expanded(
-          child: _StatTile(
-            number: '6',
+          child: const _StatTile(
+            number: '—',
             label: 'Vibes shared',
-            onTap: () {
-              AppShellController.pushNamed(context, '/vibes');
-            },
+            onTap: null,
           ),
         ),
       ],
@@ -283,7 +326,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
   }
 
   // SETTINGS
-  Widget _buildSettingsSection(BuildContext context) {
+  Widget _buildSettingsSection(BuildContext context, profile) {
     return HeyLaneSettingsGroup(
       header: 'SETTINGS',
       children: [
@@ -322,7 +365,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
           icon: HeyLaneIconName.uiPhone,
           iconColor: HeyLaneColors.emerald,
           title: 'Phone number',
-          value: '+91 ••••• •4821',
+          value: profile != null ? _maskPhone(profile.phone) : '+91 ••••• •4821',
           showDivider: false,
           onTap: () {},
         ),
@@ -522,9 +565,18 @@ class _ProfileScreenState extends State<ProfileScreen> {
             child: Text('Cancel', style: HeyLaneType.label(color: HeyLaneColors.ink3)),
           ),
           TextButton(
-            onPressed: () {
+            onPressed: () async {
               Navigator.pop(ctx);
-              Navigator.of(context).maybePop();
+              await ref.read(sessionControllerProvider.notifier).logout();
+              if (context.mounted) {
+                Navigator.of(context).pushAndRemoveUntil(
+                  MaterialPageRoute(
+                    builder: (_) =>
+                        const OpeningAnimationScreen(isReturningUser: false),
+                  ),
+                  (_) => false,
+                );
+              }
             },
             child: Text('Log out', style: HeyLaneType.label(color: HeyLaneColors.sos)),
           ),
@@ -540,7 +592,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
 class _StatTile extends StatelessWidget {
   final String number;
   final String label;
-  final VoidCallback onTap;
+  final VoidCallback? onTap;
 
   const _StatTile({
     required this.number,
@@ -552,12 +604,14 @@ class _StatTile extends StatelessWidget {
   Widget build(BuildContext context) {
     return Semantics(
       label: '$label: $number',
-      button: true,
+      button: onTap != null,
       child: GestureDetector(
-        onTap: () {
-          HapticFeedback.lightImpact();
-          onTap();
-        },
+        onTap: onTap != null
+            ? () {
+                HapticFeedback.lightImpact();
+                onTap!();
+              }
+            : null,
         child: Container(
           height: 80,
           decoration: BoxDecoration(
