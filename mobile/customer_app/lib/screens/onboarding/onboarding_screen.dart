@@ -5,6 +5,7 @@ import 'package:scanloyal_customer/theme/heylane_spacing.dart';
 import 'package:scanloyal_customer/theme/heylane_radius.dart';
 import 'package:scanloyal_customer/widgets/heylane_button.dart';
 import 'package:scanloyal_customer/widgets/heylane_card.dart';
+import 'package:scanloyal_customer/widgets/heylane_icon.dart';
 import 'package:scanloyal_customer/widgets/pass_card.dart';
 import 'package:scanloyal_customer/screens/auth/phone_login_screen.dart';
 
@@ -52,7 +53,7 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
         backgroundColor: Colors.transparent,
         leading: _currentIndex > 0
             ? IconButton(
-                icon: const Icon(Icons.arrow_back, color: HeyLaneColors.ink),
+                icon: const HeyLaneIcon(HeyLaneIconName.uiBack, size: 24, color: HeyLaneColors.ink),
                 onPressed: () {
                   _pageController.previousPage(
                     duration: const Duration(milliseconds: 250),

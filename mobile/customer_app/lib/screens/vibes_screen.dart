@@ -3,6 +3,7 @@ import 'package:google_fonts/google_fonts.dart';
 import 'package:scanloyal_customer/theme/heylane_colors.dart';
 import 'package:scanloyal_customer/theme/heylane_type.dart';
 import 'package:scanloyal_customer/theme/heylane_spacing.dart';
+import 'package:scanloyal_customer/widgets/heylane_button.dart';
 import 'package:scanloyal_customer/widgets/heylane_icon.dart';
 import 'package:scanloyal_customer/widgets/heylane_avatar.dart';
 
@@ -269,7 +270,34 @@ class _VibesScreenState extends State<VibesScreen> {
 
             const SizedBox(height: 18),
 
+            // Empty state for "Your circle" when contacts not shared
+            if (_selectedSegment == 0 && _circlePeople.isEmpty)
+              Padding(
+                padding: const EdgeInsets.symmetric(horizontal: HeyLaneSpacing.screenMargin, vertical: 32),
+                child: Column(
+                  children: [
+                    Text(
+                      'Turn on contacts to see what friends say',
+                      textAlign: TextAlign.center,
+                      style: HeyLaneType.title3(color: HeyLaneColors.ink),
+                    ),
+                    const SizedBox(height: 8),
+                    Text(
+                      'Your neighbourhood network is waiting.',
+                      textAlign: TextAlign.center,
+                      style: HeyLaneType.body(color: HeyLaneColors.ink3),
+                    ),
+                    const SizedBox(height: 20),
+                    HeyLaneButton.secondary(
+                      label: 'See Community',
+                      onPressed: () => setState(() => _selectedSegment = 1),
+                    ),
+                  ],
+                ),
+              ),
+
             // c) FRIENDS ROW: Horizontal scroll of avatars with new-vibe rings
+            if (_circlePeople.isNotEmpty)
             SizedBox(
               height: 84,
               child: ListView.separated(

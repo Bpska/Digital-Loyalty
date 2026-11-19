@@ -12,6 +12,7 @@ import 'package:scanloyal_customer/widgets/pass_card.dart';
 import 'package:scanloyal_customer/widgets/mini_wheel.dart';
 import 'package:scanloyal_customer/screens/pass_at_counter_screen.dart';
 import 'package:scanloyal_customer/shell/app_shell_controller.dart';
+import 'package:scanloyal_customer/widgets/heylane_floating_tab_bar.dart';
 
 class _PassItemData {
   final String placeName;
@@ -118,7 +119,9 @@ class _PassesScreenState extends State<PassesScreen> {
           const SizedBox(width: 8),
         ],
       ),
-      body: ListView(
+      body: _walletCards.isEmpty
+          ? _buildEmptyState(context)
+          : ListView(
         controller: widget.scrollController,
         padding: const EdgeInsets.symmetric(
           horizontal: HeyLaneSpacing.screenMargin,
@@ -290,6 +293,37 @@ class _PassesScreenState extends State<PassesScreen> {
           // 128px content bottom padding so items clear floating tab bar
           const SizedBox(height: HeyLaneSpacing.contentBottomPadding),
         ],
+      ),
+    );
+  }
+
+  Widget _buildEmptyState(BuildContext context) {
+    return Center(
+      child: Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 32),
+        child: Column(
+          mainAxisAlignment: MainAxisAlignment.center,
+          children: [
+            const HeyLaneIcon(HeyLaneIconName.tabPasses, size: 56, color: HeyLaneColors.track),
+            const SizedBox(height: 20),
+            Text(
+              'Visit a place on HeyLane to start filling a wheel',
+              textAlign: TextAlign.center,
+              style: HeyLaneType.title3(color: HeyLaneColors.ink),
+            ),
+            const SizedBox(height: 8),
+            Text(
+              'Each visit earns points towards a loyalty pass.',
+              textAlign: TextAlign.center,
+              style: HeyLaneType.body(color: HeyLaneColors.ink3),
+            ),
+            const SizedBox(height: 24),
+            HeyLaneButton.primary(
+              label: 'Find places',
+              onPressed: () => AppShellController.selectTab(HeyLaneTab.laneMaps),
+            ),
+          ],
+        ),
       ),
     );
   }

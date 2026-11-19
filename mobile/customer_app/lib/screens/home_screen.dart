@@ -821,7 +821,7 @@ class _HomeScreenState extends State<HomeScreen> {
                               shape: BoxShape.circle,
                             ),
                             child: const Center(
-                              child: Icon(Icons.arrow_forward_rounded, size: 16, color: HeyLaneColors.gold),
+                              child: HeyLaneIcon(HeyLaneIconName.uiChevronRight, size: 16, color: HeyLaneColors.gold),
                             ),
                           ),
                         ],
