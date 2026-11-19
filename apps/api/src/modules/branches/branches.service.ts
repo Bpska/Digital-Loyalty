@@ -23,6 +23,7 @@ const branchSelect = {
   geofenceRadiusMeters: true,
   isPrimary: true,
   isActive: true,
+  metadata: true,
   createdAt: true,
   updatedAt: true,
 } satisfies Prisma.BranchSelect;

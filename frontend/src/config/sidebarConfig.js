@@ -1415,6 +1415,13 @@ export const OWN_CUSTOM_SIDEBAR_GROUPS = [
     icon: Settings,
     items: [
       {
+        id: 'own-heylane-page',
+        label: 'My HeyLane Page',
+        path: '/settings/heylane-page',
+        icon: Smartphone,
+        permission: 'settings:manage'
+      },
+      {
         id: 'own-business-settings',
         label: 'Store Business Details',
         path: '/settings/business',
@@ -1664,6 +1671,14 @@ export const ALL_CUSTOM_FEATURES = [
   },
 
   // ── Store Configuration & Hardware Features ──
+  {
+    id: 'heylane-page',
+    name: 'My HeyLane Page',
+    category: 'Store Configuration',
+    path: '/settings/heylane-page',
+    icon: Smartphone,
+    description: 'Edit the customer-facing Place page: photos, tagline, location, opening hours, featured offer and vibe tags.'
+  },
   {
     id: 'set-profile',
     name: 'Store Business Profile & GSTIN',
