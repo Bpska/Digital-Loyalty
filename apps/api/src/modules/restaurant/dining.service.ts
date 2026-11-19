@@ -125,7 +125,18 @@ export class DiningService {
     }) ?? missing('Table QR code is inactive or invalid');
   }
 
-  async menu(businessId: string, branchId?: string, q?: DiningTableQuery) {
+  async menu(businessIdOrSlug: string, branchId?: string, q?: DiningTableQuery) {
+    const isUuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(businessIdOrSlug);
+    let businessId = businessIdOrSlug;
+    if (!isUuid) {
+      const b = await this.prisma.business.findFirst({
+        where: { slug: businessIdOrSlug, status: 'ACTIVE', deletedAt: null },
+        select: { id: true }
+      });
+      if (b) {
+        businessId = b.id;
+      }
+    }
     return this.db.forTenant(businessId, async tx => {
       const branch = await this.branch(tx, businessId, branchId);
       const effectiveBranchId = branch.id;

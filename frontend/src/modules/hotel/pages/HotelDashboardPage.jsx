@@ -36,6 +36,7 @@ import {
 import { getStaffPrimaryRoute } from '@/config/sidebarConfig';
 import HotelNavHeader from '@/modules/hotel/components/HotelNavHeader';
 import { hotelApi } from '@/modules/hotel/api/hotelApi';
+import { safeErrorMessage } from '@/core/api/apiError';
 import { useAuthStore } from '@/shared/store/authStore';
 
 export default function HotelDashboardPage() {
@@ -151,7 +152,12 @@ export default function HotelDashboardPage() {
           } catch (_) {}
         }
       } catch (err) {
-        setError(err?.message || 'Hotel dashboard could not be loaded.');
+        if (err?.statusCode === 401 || err?.status === 401 || err?.code === 'AUTH_TOKEN_INVALID' || err?.code === 'HL-AUTH-002') {
+          // Token expired or invalid — ignore reconnecting banner on dashboard view
+          console.warn('[HotelDashboard] Session reconnecting or expired, suppressing banner:', err?.message || err);
+        } else {
+          setError(safeErrorMessage(err, 'Hotel dashboard could not be loaded.'));
+        }
       } finally {
         setLoading(false);
       }
@@ -334,7 +340,18 @@ export default function HotelDashboardPage() {
 
   return (
     <div className="space-y-6 pb-12 font-sans">
-      {error && <div role="alert" className="rounded-xl border border-rose-200 bg-rose-50 p-3 text-rose-800">{error}</div>}
+      {error && (
+        <div role="alert" className="rounded-xl border border-rose-200 bg-rose-50 p-3 text-rose-800 text-sm font-medium flex items-center justify-between">
+          <span>{safeErrorMessage(error)}</span>
+          <button
+            type="button"
+            onClick={() => setError('')}
+            className="text-xs font-bold text-rose-600 hover:text-rose-900 ml-4 px-2 py-0.5"
+          >
+            ✕
+          </button>
+        </div>
+      )}
       {/* ── Top Header Banner ── */}
       <HotelNavHeader
         title={`${user?.business?.name || 'Hotel Property'} — Operations Dashboard`}

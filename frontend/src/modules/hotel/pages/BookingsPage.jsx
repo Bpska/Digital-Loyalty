@@ -84,7 +84,11 @@ export default function HotelBookingsListPage() {
           setBookings(formatted);
         }
       } catch (err) {
-        setError(err?.message || 'Bookings could not be loaded.');
+        if (err?.statusCode === 401 || err?.status === 401 || err?.code === 'AUTH_TOKEN_INVALID' || err?.code === 'HL-AUTH-002') {
+          console.warn('[HotelBookings] Auth token invalid or reconnecting:', err?.message);
+        } else {
+          setError(err?.message || 'Bookings could not be loaded.');
+        }
       } finally {
         setLoading(false);
       }

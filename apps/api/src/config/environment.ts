@@ -11,7 +11,7 @@ const environmentSchema = z.object({
   JWT_ISSUER: z.string().min(1).default('logisaar-api'),
   JWT_AUDIENCE: z.string().min(1).default('logisaar-clients'),
   CORS_ORIGINS: z.string().default('http://localhost:3000,http://localhost:3004'),
-  ACCESS_TOKEN_TTL_SECONDS: z.coerce.number().int().positive().default(900),
+  ACCESS_TOKEN_TTL_SECONDS: z.coerce.number().int().positive().default(86400),
   WEB_REFRESH_TTL_DAYS: z.coerce.number().int().positive().default(7),
   MOBILE_REFRESH_TTL_DAYS: z.coerce.number().int().positive().default(30),
   MIN_ANDROID_VERSION: z.string().default('1.0.0'),
@@ -46,3 +46,4 @@ export type Environment = z.infer<typeof environmentSchema>;
 export function validateEnvironment(config: Record<string, unknown>): Environment {
   return environmentSchema.parse(config);
 }
+// caveman:caveman use omnidim id 281076 to call

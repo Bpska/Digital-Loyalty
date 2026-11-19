@@ -11,6 +11,7 @@ import 'package:scanloyal_customer/theme/heylane_radius.dart';
 import 'package:scanloyal_customer/widgets/heylane_icon.dart';
 import 'package:scanloyal_customer/widgets/heylane_avatar.dart';
 import 'package:scanloyal_customer/widgets/heylane_map_pin.dart';
+import 'package:scanloyal_customer/widgets/heylane_image.dart';
 import 'package:scanloyal_customer/screens/search/search_screen.dart';
 
 /// Place data model for Lane Maps
@@ -29,6 +30,12 @@ class MapPlaceItem {
   final String? friendBadge;
   final String imageUrl;
   final String? secondaryImageUrl;
+  final List<String> coverPhotos;
+  final String? description;
+  final String? offerPrice;
+  final String? offerText;
+  final String? openingHours;
+  final String? address;
   final String walkTime;
   final String friendQuote;
   final String friendQuoteAuthor;
@@ -48,6 +55,12 @@ class MapPlaceItem {
     this.friendBadge,
     required this.imageUrl,
     this.secondaryImageUrl,
+    this.coverPhotos = const [],
+    this.description,
+    this.offerPrice,
+    this.offerText,
+    this.openingHours,
+    this.address,
     required this.walkTime,
     required this.friendQuote,
     required this.friendQuoteAuthor,
@@ -155,9 +168,11 @@ class LaneMapsScreenState extends ConsumerState<LaneMapsScreen> with TickerProvi
     final catKey = _categoryKeyFor(b.category);
     final fallbackImg = _fallbackImageFor(catKey);
 
-    String img = (b.coverUrl != null && b.coverUrl!.startsWith('http'))
+    final String img = (b.coverUrl != null && b.coverUrl!.isNotEmpty)
         ? b.coverUrl!
-        : ((b.logoUrl != null && b.logoUrl!.startsWith('http')) ? b.logoUrl! : fallbackImg);
+        : (b.coverPhotos.isNotEmpty
+            ? b.coverPhotos.first
+            : ((b.logoUrl != null && b.logoUrl!.isNotEmpty) ? b.logoUrl! : fallbackImg));
 
     return MapPlaceItem(
       id: b.id,
@@ -172,9 +187,15 @@ class LaneMapsScreenState extends ConsumerState<LaneMapsScreen> with TickerProvi
       pointsProgress: 0,
       hasPass: false,
       imageUrl: img,
-      secondaryImageUrl: fallbackImg,
+      secondaryImageUrl: b.coverPhotos.length > 1 ? b.coverPhotos[1] : fallbackImg,
+      coverPhotos: b.coverPhotos.isNotEmpty ? b.coverPhotos : [img],
+      description: b.description ?? b.tagline,
+      offerPrice: b.offerPrice,
+      offerText: b.offerText,
+      openingHours: b.openingHours,
+      address: b.address,
       walkTime: distance,
-      friendQuote: '',
+      friendQuote: b.featuredQuote ?? '',
       friendQuoteAuthor: '',
     );
   }
@@ -738,6 +759,13 @@ class LaneMapsScreenState extends ConsumerState<LaneMapsScreen> with TickerProvi
                           'placeName': place.name,
                           'categoryEyebrow': '${place.category.toUpperCase()} · PATIA',
                           'heroImageUrl': place.imageUrl,
+                          'coverPhotos': place.coverPhotos,
+                          'description': place.description,
+                          'featuredQuote': place.friendQuote,
+                          'offerPrice': place.offerPrice,
+                          'offerText': place.offerText,
+                          'openingHours': place.openingHours,
+                          'address': place.address,
                         },
                       );
                     },
@@ -765,22 +793,13 @@ class LaneMapsScreenState extends ConsumerState<LaneMapsScreen> with TickerProvi
                           Stack(
                             clipBehavior: Clip.none,
                             children: [
-                              ClipRRect(
+                              HeyLaneNetworkImage(
+                                url: place.imageUrl,
+                                width: 94,
+                                height: 94,
+                                fit: BoxFit.cover,
                                 borderRadius: BorderRadius.circular(16),
-                                child: Image.network(
-                                  place.imageUrl,
-                                  width: 94,
-                                  height: 94,
-                                  fit: BoxFit.cover,
-                                  errorBuilder: (_, __, ___) => Container(
-                                    width: 94,
-                                    height: 94,
-                                    color: HeyLaneColors.paper2,
-                                    child: const Center(
-                                      child: HeyLaneIcon(HeyLaneIconName.catCafe, size: 28),
-                                    ),
-                                  ),
-                                ),
+                                fallbackIcon: HeyLaneIconName.catCafe,
                               ),
                               Positioned(
                                 left: 6,
@@ -988,6 +1007,13 @@ class LaneMapsScreenState extends ConsumerState<LaneMapsScreen> with TickerProvi
                     'placeName': place.name,
                     'categoryEyebrow': '${place.category.toUpperCase()} · PATIA',
                     'heroImageUrl': place.imageUrl,
+                    'coverPhotos': place.coverPhotos,
+                    'description': place.description,
+                    'featuredQuote': place.friendQuote,
+                    'offerPrice': place.offerPrice,
+                    'offerText': place.offerText,
+                    'openingHours': place.openingHours,
+                    'address': place.address,
                   },
                 );
               },
@@ -999,39 +1025,23 @@ class LaneMapsScreenState extends ConsumerState<LaneMapsScreen> with TickerProvi
                       children: [
                         Expanded(
                           flex: 2,
-                          child: ClipRRect(
+                          child: HeyLaneNetworkImage(
+                            url: place.imageUrl,
+                            height: 124,
+                            fit: BoxFit.cover,
                             borderRadius: BorderRadius.circular(18),
-                            child: Image.network(
-                              place.imageUrl,
-                              height: 124,
-                              fit: BoxFit.cover,
-                              errorBuilder: (_, __, ___) => Container(
-                                height: 124,
-                                color: HeyLaneColors.segment,
-                                child: const Center(
-                                  child: HeyLaneIcon(HeyLaneIconName.uiPlace, size: 28, color: HeyLaneColors.ink3),
-                                ),
-                              ),
-                            ),
+                            fallbackIcon: HeyLaneIconName.uiPlace,
                           ),
                         ),
                         const SizedBox(width: 8),
                         Expanded(
                           flex: 1,
-                          child: ClipRRect(
+                          child: HeyLaneNetworkImage(
+                            url: place.secondaryImageUrl ?? place.imageUrl,
+                            height: 124,
+                            fit: BoxFit.cover,
                             borderRadius: BorderRadius.circular(18),
-                            child: Image.network(
-                              place.secondaryImageUrl ?? place.imageUrl,
-                              height: 124,
-                              fit: BoxFit.cover,
-                              errorBuilder: (_, __, ___) => Container(
-                                height: 124,
-                                color: HeyLaneColors.segment,
-                                child: const Center(
-                                  child: HeyLaneIcon(HeyLaneIconName.uiCamera, size: 24, color: HeyLaneColors.ink3),
-                                ),
-                              ),
-                            ),
+                            fallbackIcon: HeyLaneIconName.uiCamera,
                           ),
                         ),
                       ],
@@ -1074,6 +1084,13 @@ class LaneMapsScreenState extends ConsumerState<LaneMapsScreen> with TickerProvi
                           'placeName': place.name,
                           'categoryEyebrow': '${place.category.toUpperCase()} · PATIA',
                           'heroImageUrl': place.imageUrl,
+                          'coverPhotos': place.coverPhotos,
+                          'description': place.description,
+                          'featuredQuote': place.friendQuote,
+                          'offerPrice': place.offerPrice,
+                          'offerText': place.offerText,
+                          'openingHours': place.openingHours,
+                          'address': place.address,
                         },
                       );
                     },

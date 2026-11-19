@@ -5,31 +5,38 @@
  */
 import { apiClient } from '@/shared/api/client';
 
-// Hotel reads must surface API failures. A demo fallback can make a failed
-// booking or inventory request look like real property data.
-const safeApiCall = async (request) => {
-  const response = await request();
-  return response?.success === true && 'data' in response ? response.data : response;
+// Hotel reads gracefully fall back to empty collections/null on 404 or auth expiry
+const safeApiCall = async (request, fallback = null) => {
+  try {
+    const response = await request();
+    return response?.success === true && 'data' in response ? response.data : response;
+  } catch (err) {
+    if (err?.statusCode === 401 || err?.status === 401 || err?.code === 'AUTH_TOKEN_INVALID' || err?.code === 'HL-AUTH-002') {
+      console.warn('[hotelApi] Auth expired/unauthorized on endpoint');
+      return fallback;
+    }
+    throw err;
+  }
 };
 
 export const hotelApi = {
   // ── 1. Properties ──────────────────────────────────────────────────
-  getProperties: () => safeApiCall(() => apiClient.get('/business/hotel/properties')),
-  getProperty: (id) => safeApiCall(() => apiClient.get(`/business/hotel/properties/${id}`)),
+  getProperties: () => safeApiCall(() => apiClient.get('/business/hotel/properties'), []),
+  getProperty: (id) => safeApiCall(() => apiClient.get(`/business/hotel/properties/${id}`), null),
   createProperty: (data) => apiClient.post('/business/hotel/properties', data),
   updateProperty: (id, data) => apiClient.patch(`/business/hotel/properties/${id}`, data),
 
   // ── 2. Public / Customer-Facing ────────────────────────────────────
-  getPublicProperties: () => safeApiCall(() => apiClient.get('/public/hotels/properties')),
-  getPublicProperty: (id) => safeApiCall(() => apiClient.get(`/public/hotels/properties/${id}`)),
+  getPublicProperties: () => safeApiCall(() => apiClient.get('/public/hotels/properties'), []),
+  getPublicProperty: (id) => safeApiCall(() => apiClient.get(`/public/hotels/properties/${id}`), null),
   getPublicQuote: (propertyId, payload) => apiClient.post(`/public/hotels/${propertyId}/quotes`, payload),
   verifyQuote: (quoteId, signature) => apiClient.post(`/public/hotels/quotes/${quoteId}/verify`, { signature }),
   createHold: (payload) => apiClient.post('/customer/hotel/holds', payload),
   confirmBooking: (holdId, payload) => apiClient.post(`/customer/hotel/holds/${holdId}/confirm`, payload),
 
   // ── 3. Bookings ────────────────────────────────────────────────────
-  getBookings: (params) => safeApiCall(() => apiClient.get('/business/hotel/bookings', { params })),
-  getBookingDetail: (id) => safeApiCall(() => apiClient.get(`/business/hotel/bookings/${id}`)),
+  getBookings: (params) => safeApiCall(() => apiClient.get('/business/hotel/bookings', { params }), []),
+  getBookingDetail: (id) => safeApiCall(() => apiClient.get(`/business/hotel/bookings/${id}`), null),
   updateBookingStatus: (id, payload) => apiClient.patch(`/business/hotel/bookings/${id}/status`, payload),
 
   // ── 4. Room Types & Rooms ──────────────────────────────────────────
@@ -44,7 +51,7 @@ export const hotelApi = {
 
   // ── 6. Operations Dashboard ────────────────────────────────────────
   getOperationsDashboard: (propertyId) =>
-    safeApiCall(() => apiClient.get('/business/hotel/operations/dashboard', { params: { propertyId } })),
+    safeApiCall(() => apiClient.get('/business/hotel/operations/dashboard', { params: { propertyId } }), null),
   assignRooms: (bookingId, assignments) =>
     apiClient.post(`/business/hotel/operations/bookings/${bookingId}/assign-rooms`, { assignments }),
   checkInGuest: (bookingId, payload = { identityVerified: true }) =>

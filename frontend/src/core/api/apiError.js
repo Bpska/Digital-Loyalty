@@ -34,14 +34,24 @@ export class ApiError extends Error {
     // Axios response errors
     if (error.response) {
       const { status, data } = error.response;
-      const message =
-        data?.message ||
-        data?.error ||
-        (typeof data === 'string' ? data : null) ||
-        error.message ||
-        'Server returned an error';
-      const code = data?.code || data?.statusCode || `HTTP_${status}`;
-      const details = data?.errors || data?.details || data || null;
+      let message = null;
+
+      if (typeof data?.message === 'string') {
+        message = data.message;
+      } else if (typeof data?.error === 'string') {
+        message = data.error;
+      } else if (typeof data?.error?.message === 'string') {
+        message = data.error.message;
+      } else if (typeof data === 'string') {
+        message = data;
+      } else if (error.message) {
+        message = error.message;
+      } else {
+        message = 'Server returned an error';
+      }
+
+      const code = data?.code || data?.error?.code || data?.statusCode || `HTTP_${status}`;
+      const details = data?.errors || data?.details || data?.error || data || null;
       return new ApiError(message, status, code, details);
     }
 
@@ -76,6 +86,30 @@ export class ApiError extends Error {
   get isValidationError() {
     return this.statusCode === 422 || this.statusCode === 400;
   }
+}
+
+export function safeErrorMessage(err, defaultMsg = 'An unexpected error occurred') {
+  if (!err) return defaultMsg;
+  if (typeof err === 'string') return err;
+  if (err.message && typeof err.message === 'string' && err.message !== '[object Object]') {
+    return err.message;
+  }
+  if (err.error) {
+    if (typeof err.error === 'string') return err.error;
+    if (typeof err.error.message === 'string') return err.error.message;
+  }
+  if (err.response?.data) {
+    const d = err.response.data;
+    if (typeof d === 'string') return d;
+    if (typeof d.message === 'string') return d.message;
+    if (typeof d.error === 'string') return d.error;
+    if (typeof d.error?.message === 'string') return d.error.message;
+  }
+  try {
+    const str = JSON.stringify(err);
+    if (str && str !== '{}') return str;
+  } catch (_) {}
+  return defaultMsg;
 }
 
 export default ApiError;

@@ -13,4 +13,4 @@ export {
   executeWithRetry,
   default,
 } from '@/core/api/httpClient';
-export { ApiError } from '@/core/api/apiError';
+export { ApiError, safeErrorMessage } from '@/core/api/apiError';
