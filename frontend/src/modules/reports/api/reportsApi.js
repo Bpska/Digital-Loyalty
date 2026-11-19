@@ -23,6 +23,10 @@ export const reportsApi = {
     return Array.isArray(res) ? res : (res?.data || []);
   },
 
+  // ── GST Exports ───────────────────────────────────────────────────
+  generateGstExport: (dto) => apiClient.post('/business/phase7/gst/exports', dto),
+  listGstExports: () => safeApiCall(() => apiClient.get('/business/phase7/gst/exports'), []),
+
   // ── Export ────────────────────────────────────────────────────────
   exportReport: (reportType, format = 'csv') =>
     apiClient.get('/business/reports/sales-register', { params: { reportType, format }, responseType: 'blob' }),

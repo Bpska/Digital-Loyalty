@@ -32,21 +32,6 @@ import { loyaltyApi } from '@/modules/loyalty/api/loyaltyApi';
 const inputClass =
   'mt-1 w-full rounded-xl border border-slate-300 px-3 py-2 text-xs font-bold text-slate-900 focus:outline-none focus:ring-2 focus:ring-teal-500';
 
-// Default initial state for local fallback persistence
-const DEFAULT_REWARDS = [
-  { id: 'rew-1', title: 'Complimentary Room Upgrade', points: 500, category: 'Rooms', desc: 'Upgrade to next available category (Deluxe to Suite) subject to availability.' },
-  { id: 'rew-2', title: 'Buffet Breakfast for Two', points: 200, category: 'Dining', desc: 'Full gourmet buffet breakfast at the rooftop hotel restaurant.' },
-  { id: 'rew-3', title: 'Late Checkout (until 3:00 PM)', points: 150, category: 'Stay Perk', desc: 'Enjoy extended departure with room keycard access till 3 PM.' },
-  { id: 'rew-4', title: 'Spa & Wellness ₹1,000 Credit', points: 300, category: 'Wellness', desc: 'Applicable towards massage treatments and spa therapies.' },
-  { id: 'rew-5', title: 'Welcome Wine & Cheese Platter', points: 250, category: 'F&B', desc: 'Curated fruit, wine, and artisan cheese platter delivered upon arrival.' }
-];
-
-const DEFAULT_COUPONS = [
-  { id: 'cp-1', code: 'HOTELVIP20', discountType: 'PERCENT', discountValue: 20, minSpend: 3000, expiry: '2026-12-31', desc: '20% discount on direct room bookings' },
-  { id: 'cp-2', code: 'SUITE1000', discountType: 'FIXED', discountValue: 1000, minSpend: 5000, expiry: '2026-11-30', desc: 'Flat ₹1,000 voucher on Executive & Suite rooms' },
-  { id: 'cp-3', code: 'DINING15', discountType: 'PERCENT', discountValue: 15, minSpend: 1500, expiry: '2026-12-15', desc: '15% discount on hotel dining & bar orders' }
-];
-
 const DEFAULT_TIERS = [
   { tier: 'Silver', threshold: 0, multiplier: 1.0, perks: 'Welcome beverage on check-in, High-speed Wi-Fi', color: 'from-slate-400 to-slate-600' },
   { tier: 'Gold', threshold: 25000, multiplier: 1.5, perks: 'Priority Check-in, 2:00 PM Late Checkout, 10% F&B Discount', color: 'from-amber-400 to-yellow-600' },
@@ -91,9 +76,9 @@ export default function LoyaltySettingsPage() {
   const [rewardsList, setRewardsList] = useState(() => {
     try {
       const s = localStorage.getItem('klyro_hotel_loyalty_rewards');
-      return s ? JSON.parse(s) : DEFAULT_REWARDS;
+      return s ? JSON.parse(s) : [];
     } catch {
-      return DEFAULT_REWARDS;
+      return [];
     }
   });
 
@@ -101,9 +86,9 @@ export default function LoyaltySettingsPage() {
   const [couponsList, setCouponsList] = useState(() => {
     try {
       const s = localStorage.getItem('klyro_hotel_loyalty_coupons');
-      return s ? JSON.parse(s) : DEFAULT_COUPONS;
+      return s ? JSON.parse(s) : [];
     } catch {
-      return DEFAULT_COUPONS;
+      return [];
     }
   });
 

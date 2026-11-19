@@ -30,8 +30,7 @@ export const dashboardApi = {
   getHotelOperationsDashboard: (propertyId) => safeApiCall(() => apiClient.get(`/hotel/properties/${propertyId}/operations/dashboard`), null),
 
   // Loyalty snapshot for dashboard
-  getLoyaltyRewards: () => safeApiCall(() => apiClient.get('/loyalty/rewards'), []),
-  getLoyaltyCoupons: () => safeApiCall(() => apiClient.get('/loyalty/coupons'), []),
+  getLoyaltyWallets: () => safeApiCall(() => apiClient.get('/business/phase7/loyalty/wallets'), []),
 
   // Current tenancy/business info
   getCurrentBusiness: () => safeApiCall(() => apiClient.get('/tenancy/current'), null),

@@ -1,22 +1,19 @@
-import React, { useState, useMemo, useEffect } from 'react';
+import React, { useState, useMemo, useEffect, useCallback } from 'react';
 import { useNavigate } from 'react-router-dom';
 import {
   TrendingUp,
   Receipt,
   Download,
   Calendar,
-  Filter,
   Search,
   ArrowLeft,
-  CreditCard,
-  QrCode,
   DollarSign,
-  Hotel,
   ShieldCheck,
   Percent,
   FileSpreadsheet,
   CheckCircle2,
-  Printer
+  Printer,
+  AlertTriangle
 } from 'lucide-react';
 import { reportsApi } from '@/modules/reports/api/reportsApi';
 
@@ -26,25 +23,65 @@ export default function SalesReportPage() {
   const [outletFilter, setOutletFilter] = useState('ALL');
   const [channelFilter, setChannelFilter] = useState('ALL');
   const [search, setSearch] = useState('');
+  const [activeTab, setActiveTab] = useState('SALES');
   const [showExportToast, setShowExportToast] = useState(false);
   const [salesRecords, setSalesRecords] = useState([]);
   const [loading, setLoading] = useState(true);
+  const [error, setError] = useState(null);
+  const [gstSummary, setGstSummary] = useState(null);
+  const [gstLoading, setGstLoading] = useState(false);
+  const [gstExporting, setGstExporting] = useState(false);
 
   useEffect(() => {
     async function loadData() {
       try {
         setLoading(true);
+        setError(null);
         const res = await reportsApi.getInvoices();
         const list = Array.isArray(res) ? res : (res?.data || []);
         setSalesRecords(list);
       } catch (err) {
         console.warn('Failed to load sales report:', err);
+        setError('Could not load sales data. Please check your connection.');
       } finally {
         setLoading(false);
       }
     }
     loadData();
   }, [rangePreset, outletFilter]);
+
+  const loadGstSummary = useCallback(async () => {
+    setGstLoading(true);
+    try {
+      const res = await reportsApi.getGstSummary();
+      setGstSummary(res);
+    } catch {
+      setGstSummary(null);
+    } finally {
+      setGstLoading(false);
+    }
+  }, []);
+
+  useEffect(() => {
+    if (activeTab === 'GST') loadGstSummary();
+  }, [activeTab, loadGstSummary]);
+
+  const handleGstExport = async () => {
+    setGstExporting(true);
+    try {
+      const now = new Date();
+      const from = new Date(now.getFullYear(), now.getMonth(), 1).toISOString().slice(0, 10);
+      const to = now.toISOString().slice(0, 10);
+      await reportsApi.generateGstExport({ from, to, format: 'GSTR1' });
+      setShowExportToast(true);
+      setTimeout(() => setShowExportToast(false), 3000);
+    } catch {
+      setShowExportToast(true);
+      setTimeout(() => setShowExportToast(false), 3000);
+    } finally {
+      setGstExporting(false);
+    }
+  };
 
   // Compute aggregate totals dynamically from real database records
   const totals = useMemo(() => {
@@ -63,6 +100,46 @@ export default function SalesReportPage() {
       gst: tax,
       aov
     };
+  }, [salesRecords]);
+
+  const dailySalesTrend = useMemo(() => {
+    const byDate = {};
+    for (const rec of salesRecords) {
+      const d = new Date(rec.finalizedAt || rec.createdAt || Date.now());
+      const key = d.toISOString().slice(0, 10);
+      if (!byDate[key]) byDate[key] = { gross: 0, upi: 0, card: 0, cash: 0, folio: 0, orders: 0 };
+      const bucket = byDate[key];
+      bucket.gross += Number(rec.grandTotal || rec.total || 0);
+      bucket.orders += 1;
+      for (const p of (rec.payments || [])) {
+        const m = (p.method || '').toUpperCase();
+        const amt = Number(p.amount || 0);
+        if (m === 'CASH') bucket.cash += amt;
+        else if (m === 'UPI' || m === 'DIGITAL' || m === 'ONLINE') bucket.upi += amt;
+        else if (m.includes('CARD')) bucket.card += amt;
+        else bucket.folio += amt;
+      }
+    }
+    return Object.entries(byDate)
+      .sort(([a], [b]) => a.localeCompare(b))
+      .map(([date, v]) => ({ date: date.slice(5), ...v }));
+  }, [salesRecords]);
+
+  const tenderBreakdown = useMemo(() => {
+    let cash = 0, upi = 0, card = 0, folio = 0;
+    for (const rec of salesRecords) {
+      for (const p of (rec.payments || [])) {
+        const m = (p.method || '').toUpperCase();
+        const amt = Number(p.amount || 0);
+        if (m === 'CASH') cash += amt;
+        else if (m === 'UPI' || m === 'DIGITAL' || m === 'ONLINE') upi += amt;
+        else if (m.includes('CARD')) card += amt;
+        else folio += amt;
+      }
+    }
+    const total = cash + upi + card + folio;
+    const pct = (v) => total > 0 ? Math.round((v / total) * 100) : 0;
+    return { cash, upi, card, folio, total, cashPct: pct(cash), upiPct: pct(upi), cardPct: pct(card), folioPct: pct(folio) };
   }, [salesRecords]);
 
   const handleExport = () => {
@@ -131,6 +208,32 @@ export default function SalesReportPage() {
         </div>
       )}
 
+      {/* Error banner */}
+      {error && !loading && (
+        <div className="p-4 rounded-xl bg-red-50 border border-red-200 text-red-800 flex items-center gap-2 text-sm font-semibold">
+          <AlertTriangle className="w-5 h-5 shrink-0" />
+          <span>{error}</span>
+        </div>
+      )}
+
+      {/* Tab Switcher: Sales | GST Summary */}
+      <div className="flex items-center gap-1 bg-slate-100 p-1 rounded-lg text-xs font-semibold w-fit">
+        {['SALES', 'GST'].map((tab) => (
+          <button
+            key={tab}
+            onClick={() => setActiveTab(tab)}
+            className={`px-4 py-2 rounded-md transition-colors ${
+              activeTab === tab
+                ? 'bg-white text-teal-800 shadow-sm'
+                : 'text-slate-600 hover:text-slate-900'
+            }`}
+          >
+            {tab === 'SALES' ? 'Sales Report' : 'GST Summary'}
+          </button>
+        ))}
+      </div>
+
+      {activeTab === 'SALES' && (<>
       {/* Range and Controls Filter Bar */}
       <div className="bg-white p-4 rounded-xl border border-slate-200 shadow-sm space-y-3">
         <div className="flex flex-wrap items-center justify-between gap-3">
@@ -304,21 +407,24 @@ export default function SalesReportPage() {
 
           {/* Bar Visualizer */}
           <div className="h-56 flex items-end justify-between gap-2 pt-6 px-1">
-            {DAILY_SALES_TREND.map((day, idx) => {
-              const maxGross = 200000;
+            {dailySalesTrend.length === 0 ? (
+              <div className="w-full flex items-center justify-center text-xs text-slate-400 font-semibold">No daily trend data available</div>
+            ) : dailySalesTrend.map((day, idx) => {
+              const maxGross = Math.max(...dailySalesTrend.map(d => d.gross), 1);
               const heightPercent = Math.min(100, (day.gross / maxGross) * 100);
+              const dayTotal = day.upi + day.card + day.cash + day.folio || 1;
               return (
                 <div key={idx} className="flex-1 flex flex-col items-center h-full justify-end group">
                   <div
                     className="w-full max-w-[28px] rounded-t overflow-hidden flex flex-col justify-end transition-transform group-hover:scale-105"
                     style={{ height: `${heightPercent}%` }}
                   >
-                    <div className="bg-purple-600" style={{ height: '7%' }} title={`Folio: ₹${day.folio}`} />
-                    <div className="bg-amber-500" style={{ height: '12%' }} title={`Cash: ₹${day.cash}`} />
-                    <div className="bg-blue-600" style={{ height: '24%' }} title={`Card: ₹${day.card}`} />
-                    <div className="bg-teal-700" style={{ height: '57%' }} title={`UPI: ₹${day.upi}`} />
+                    <div className="bg-purple-600" style={{ height: `${Math.round((day.folio / dayTotal) * 100)}%` }} title={`Folio: ₹${day.folio}`} />
+                    <div className="bg-amber-500" style={{ height: `${Math.round((day.cash / dayTotal) * 100)}%` }} title={`Cash: ₹${day.cash}`} />
+                    <div className="bg-blue-600" style={{ height: `${Math.round((day.card / dayTotal) * 100)}%` }} title={`Card: ₹${day.card}`} />
+                    <div className="bg-teal-700" style={{ height: `${Math.round((day.upi / dayTotal) * 100)}%` }} title={`UPI: ₹${day.upi}`} />
                   </div>
-                  <span className="text-[10px] text-slate-500 font-semibold mt-2">{day.date.slice(0, 2)}</span>
+                  <span className="text-[10px] text-slate-500 font-semibold mt-2">{day.date.slice(3)}</span>
                 </div>
               );
             })}
@@ -328,19 +434,19 @@ export default function SalesReportPage() {
           <div className="flex flex-wrap items-center justify-center gap-4 pt-3 border-t border-slate-100 text-xs">
             <div className="flex items-center gap-1.5">
               <span className="w-2.5 h-2.5 rounded-full bg-teal-700"></span>
-              <span className="text-slate-600">UPI (58%)</span>
+              <span className="text-slate-600">UPI ({tenderBreakdown.upiPct}%)</span>
             </div>
             <div className="flex items-center gap-1.5">
               <span className="w-2.5 h-2.5 rounded-full bg-blue-600"></span>
-              <span className="text-slate-600">Cards (24%)</span>
+              <span className="text-slate-600">Cards ({tenderBreakdown.cardPct}%)</span>
             </div>
             <div className="flex items-center gap-1.5">
               <span className="w-2.5 h-2.5 rounded-full bg-amber-500"></span>
-              <span className="text-slate-600">Cash (12%)</span>
+              <span className="text-slate-600">Cash ({tenderBreakdown.cashPct}%)</span>
             </div>
             <div className="flex items-center gap-1.5">
               <span className="w-2.5 h-2.5 rounded-full bg-purple-600"></span>
-              <span className="text-slate-600">Folio (6%)</span>
+              <span className="text-slate-600">Folio ({tenderBreakdown.folioPct}%)</span>
             </div>
           </div>
         </div>
@@ -354,9 +460,10 @@ export default function SalesReportPage() {
 
           <div className="space-y-3.5">
             {[
-              { name: "Restaurant Dining & KDS Orders", percentage: totals.gross > 0 ? 60 : 0, revenue: totals.gross > 0 ? (totals.gross * 0.6) : 0, bills: Math.round(totals.orders * 0.6), color: "#0F766E" },
-              { name: "Hotel Rooms & Stay Tariffs", percentage: totals.gross > 0 ? 30 : 0, revenue: totals.gross > 0 ? (totals.gross * 0.3) : 0, bills: Math.round(totals.orders * 0.3), color: "#0284C7" },
-              { name: "Retail & Counter Dispensary", percentage: totals.gross > 0 ? 10 : 0, revenue: totals.gross > 0 ? (totals.gross * 0.1) : 0, bills: Math.round(totals.orders * 0.1), color: "#16A34A" }
+              { name: "UPI & Digital Pay", percentage: tenderBreakdown.upiPct, revenue: tenderBreakdown.upi, bills: salesRecords.filter(r => (r.payments || []).some(p => ['UPI','DIGITAL','ONLINE'].includes((p.method||'').toUpperCase()))).length, color: "#0F766E" },
+              { name: "Card Payments", percentage: tenderBreakdown.cardPct, revenue: tenderBreakdown.card, bills: salesRecords.filter(r => (r.payments || []).some(p => (p.method||'').toUpperCase().includes('CARD'))).length, color: "#0284C7" },
+              { name: "Cash Tenders", percentage: tenderBreakdown.cashPct, revenue: tenderBreakdown.cash, bills: salesRecords.filter(r => (r.payments || []).some(p => (p.method||'').toUpperCase() === 'CASH')).length, color: "#D97706" },
+              ...(tenderBreakdown.folio > 0 ? [{ name: "Folio & Other", percentage: tenderBreakdown.folioPct, revenue: tenderBreakdown.folio, bills: 0, color: "#7C3AED" }] : [])
             ].map((ch, idx) => (
               <div key={idx} className="space-y-1 text-xs">
                 <div className="flex items-center justify-between font-semibold">
@@ -439,6 +546,103 @@ export default function SalesReportPage() {
           </table>
         </div>
       </div>
+      </>)}
+
+      {/* ── GST Summary Tab ── */}
+      {activeTab === 'GST' && (
+        <div className="space-y-6">
+          <div className="bg-white rounded-xl border border-slate-200 shadow-sm p-6 space-y-4">
+            <div className="flex items-center justify-between">
+              <div>
+                <h2 className="font-bold text-slate-900 text-base">GST Tax Summary</h2>
+                <p className="text-xs text-slate-500">Computed from finalized invoices. Use Export to generate GSTR-1 / GSTR-3B filing data.</p>
+              </div>
+              <button
+                onClick={handleGstExport}
+                disabled={gstExporting}
+                className="px-4 py-2 rounded-lg bg-teal-700 hover:bg-teal-800 text-white text-xs font-semibold shadow transition-colors flex items-center gap-1.5 disabled:opacity-50"
+              >
+                <Download className="w-4 h-4" />
+                <span>{gstExporting ? 'Exporting…' : 'Export GSTR-1'}</span>
+              </button>
+            </div>
+
+            {gstLoading ? (
+              <div className="flex items-center justify-center py-12">
+                <div className="animate-spin h-6 w-6 border-4 border-teal-600 border-t-transparent rounded-full" />
+                <span className="ml-3 text-sm text-slate-500">Loading GST data…</span>
+              </div>
+            ) : (
+              <div className="space-y-4">
+                {/* GST tiles computed from sales records */}
+                <div className="grid grid-cols-1 sm:grid-cols-4 gap-4">
+                  <div className="p-4 rounded-xl border border-slate-200 bg-slate-50/50">
+                    <span className="text-[11px] font-semibold text-slate-400 uppercase">Taxable Value</span>
+                    <div className="text-lg font-bold text-slate-900 font-mono mt-1">
+                      ₹{(totals.gross - totals.gst).toLocaleString('en-IN', { minimumFractionDigits: 2 })}
+                    </div>
+                  </div>
+                  <div className="p-4 rounded-xl border border-slate-200 bg-slate-50/50">
+                    <span className="text-[11px] font-semibold text-slate-400 uppercase">CGST</span>
+                    <div className="text-lg font-bold text-slate-900 font-mono mt-1">
+                      ₹{(totals.gst / 2).toLocaleString('en-IN', { minimumFractionDigits: 2 })}
+                    </div>
+                  </div>
+                  <div className="p-4 rounded-xl border border-slate-200 bg-slate-50/50">
+                    <span className="text-[11px] font-semibold text-slate-400 uppercase">SGST</span>
+                    <div className="text-lg font-bold text-slate-900 font-mono mt-1">
+                      ₹{(totals.gst / 2).toLocaleString('en-IN', { minimumFractionDigits: 2 })}
+                    </div>
+                  </div>
+                  <div className="p-4 rounded-xl border border-teal-200 bg-teal-50/30">
+                    <span className="text-[11px] font-semibold text-teal-800 uppercase">Total GST Liability</span>
+                    <div className="text-lg font-bold text-teal-900 font-mono mt-1">
+                      ₹{totals.gst.toLocaleString('en-IN', { minimumFractionDigits: 2 })}
+                    </div>
+                  </div>
+                </div>
+
+                {gstSummary && (
+                  <div className="rounded-xl border border-slate-200 overflow-hidden">
+                    <table className="w-full text-left text-xs border-collapse">
+                      <thead>
+                        <tr className="bg-slate-50 border-b border-slate-200 text-slate-500 font-semibold uppercase">
+                          <th className="px-4 py-3">HSN / SAC</th>
+                          <th className="px-4 py-3 text-right">Taxable (₹)</th>
+                          <th className="px-4 py-3 text-right">CGST (₹)</th>
+                          <th className="px-4 py-3 text-right">SGST (₹)</th>
+                          <th className="px-4 py-3 text-right">IGST (₹)</th>
+                          <th className="px-4 py-3 text-right">Total Tax (₹)</th>
+                        </tr>
+                      </thead>
+                      <tbody className="divide-y divide-slate-100 text-slate-700">
+                        {(Array.isArray(gstSummary) ? gstSummary : gstSummary?.rows || []).map((row, idx) => (
+                          <tr key={idx} className="hover:bg-slate-50">
+                            <td className="px-4 py-3 font-semibold">{row.hsn || row.sac || '—'}</td>
+                            <td className="px-4 py-3 text-right font-mono">₹{Number(row.taxableTotal || 0).toLocaleString('en-IN')}</td>
+                            <td className="px-4 py-3 text-right font-mono">₹{Number(row.cgst || 0).toLocaleString('en-IN')}</td>
+                            <td className="px-4 py-3 text-right font-mono">₹{Number(row.sgst || 0).toLocaleString('en-IN')}</td>
+                            <td className="px-4 py-3 text-right font-mono">₹{Number(row.igst || 0).toLocaleString('en-IN')}</td>
+                            <td className="px-4 py-3 text-right font-mono font-bold">₹{Number((row.cgst || 0) + (row.sgst || 0) + (row.igst || 0)).toLocaleString('en-IN')}</td>
+                          </tr>
+                        ))}
+                      </tbody>
+                    </table>
+                  </div>
+                )}
+
+                {!gstSummary && !gstLoading && (
+                  <div className="p-8 text-center border border-dashed border-slate-200 rounded-xl bg-slate-50/50">
+                    <ShieldCheck className="w-8 h-8 text-slate-300 mx-auto mb-2" />
+                    <p className="text-xs font-semibold text-slate-700">GST breakdown will appear once invoices with tax data are finalized.</p>
+                    <p className="text-[11px] text-slate-400 mt-0.5">Use Export to generate filing-ready GSTR-1 data from the backend.</p>
+                  </div>
+                )}
+              </div>
+            )}
+          </div>
+        </div>
+      )}
     </div>
   );
 }
