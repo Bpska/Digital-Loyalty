@@ -1,8 +1,9 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:scanloyal_customer/features/dashboard/presentation/dashboard_controller.dart';
 import 'package:scanloyal_customer/screens/home_screen.dart';
 
-/// HomeTabPlaceholderScreen delegating to the production HomeScreen
-class HomeTabPlaceholderScreen extends StatelessWidget {
+class HomeTabPlaceholderScreen extends ConsumerWidget {
   final ScrollController scrollController;
 
   const HomeTabPlaceholderScreen({
@@ -11,10 +12,31 @@ class HomeTabPlaceholderScreen extends StatelessWidget {
   });
 
   @override
-  Widget build(BuildContext context) {
-    return HomeScreen(
-      scrollController: scrollController,
-      hasUpcomingBooking: true, // Set to false to verify 07b-home-no-booking.png
+  Widget build(BuildContext context, WidgetRef ref) {
+    final stream = ref.watch(dashboardResourceProvider);
+
+    return stream.when(
+      loading: () => HomeScreen(
+        scrollController: scrollController,
+        isLoading: true,
+      ),
+      error: (err, _) => HomeScreen(
+        scrollController: scrollController,
+        errorMessage: err.toString(),
+        onRetry: () => ref.invalidate(dashboardResourceProvider),
+      ),
+      data: (state) => HomeScreen(
+        scrollController: scrollController,
+        customerName: state.data?.customerName,
+        wallets: state.data?.wallets ?? const [],
+        hasUpcomingBooking: state.data?.recentVisits.isNotEmpty ?? false,
+        isLoading: state.isLoading,
+        isOffline: state.isOffline,
+        errorMessage: state.errorMessage,
+        onRetry: state.isOffline
+            ? () => ref.invalidate(dashboardResourceProvider)
+            : null,
+      ),
     );
   }
 }

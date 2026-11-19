@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_svg/flutter_svg.dart';
+import 'package:scanloyal_customer/features/dashboard/domain/dashboard_models.dart';
 import 'package:scanloyal_customer/theme/heylane_colors.dart';
 import 'package:scanloyal_customer/theme/heylane_type.dart';
 import 'package:scanloyal_customer/theme/heylane_spacing.dart';
@@ -33,15 +34,19 @@ class HomeScreen extends StatefulWidget {
   final bool isOffline;
   final String? errorMessage;
   final VoidCallback? onRetry;
+  final String? customerName;
+  final List<LoyaltyWallet> wallets;
 
   const HomeScreen({
     super.key,
     required this.scrollController,
-    this.hasUpcomingBooking = true,
+    this.hasUpcomingBooking = false,
     this.isLoading = false,
     this.isOffline = false,
     this.errorMessage,
     this.onRetry,
+    this.customerName,
+    this.wallets = const [],
   });
 
   @override
@@ -54,6 +59,11 @@ class _HomeScreenState extends State<HomeScreen> {
     if (hour < 12) return 'Good morning';
     if (hour < 17) return 'Good afternoon';
     return 'Good evening';
+  }
+
+  String _firstName(String fullName) {
+    final parts = fullName.trim().split(RegExp(r'\s+'));
+    return parts.isNotEmpty ? parts.first : fullName;
   }
 
   @override
@@ -251,8 +261,8 @@ class _HomeScreenState extends State<HomeScreen> {
         // Profile avatar (tappable, pushes to Profile screen)
         GestureDetector(
           onTap: () => AppShellController.pushNamed(context, '/profile'),
-          child: const HeyLaneAvatar(
-            name: 'Chinmay K. Panda',
+          child: HeyLaneAvatar(
+            name: widget.customerName ?? 'Guest',
             size: 38,
           ),
         ),
@@ -262,11 +272,14 @@ class _HomeScreenState extends State<HomeScreen> {
 
   // 2. Greeting
   Widget _buildGreeting() {
+    final name = widget.customerName != null && widget.customerName!.isNotEmpty
+        ? _firstName(widget.customerName!)
+        : '';
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         Text(
-          '${_getGreeting()}, Chinmay',
+          name.isNotEmpty ? '${_getGreeting()}, $name' : _getGreeting(),
           style: HeyLaneType.title1(),
         ),
         const SizedBox(height: 4),
@@ -518,6 +531,145 @@ class _HomeScreenState extends State<HomeScreen> {
 
   // 6. Your Points & Passes Section
   Widget _buildPointsAndPassesSection(BuildContext context) {
+    final wallets = widget.wallets;
+    if (wallets.isNotEmpty) {
+      return _buildLivePointsAndPasses(context, wallets);
+    }
+    // Design-spec fallback when no wallets loaded yet (first launch, offline)
+    return _buildDesignSpecPointsAndPasses(context);
+  }
+
+  Widget _buildLivePointsAndPasses(BuildContext context, List<LoyaltyWallet> wallets) {
+    // Sort by progress descending so the user sees their closest-to-pass wallet first
+    final sorted = [...wallets]..sort((a, b) {
+      final pa = a.target > 0 ? a.points / a.target : 0.0;
+      final pb = b.target > 0 ? b.points / b.target : 0.0;
+      return pb.compareTo(pa);
+    });
+    final top = sorted.first;
+    final rest = sorted.skip(1).take(2).toList();
+    final progress = top.target > 0 ? (top.points / top.target).clamp(0.0, 1.0) : 0.0;
+    final toGo = top.target > top.points ? top.target - top.points : 0;
+    final countLabel = wallets.length == 1 ? 'at 1 place' : 'at ${wallets.length} places';
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Row(
+          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+          children: [
+            Text('Your points & passes', style: HeyLaneType.title3()),
+            Text(countLabel, style: HeyLaneType.caption(color: HeyLaneColors.ink3)),
+          ],
+        ),
+        const SizedBox(height: 12),
+        GestureDetector(
+          behavior: HitTestBehavior.opaque,
+          onTap: () => AppShellController.selectTab(HeyLaneTab.passes),
+          child: Container(
+            padding: const EdgeInsets.all(18),
+            decoration: HeyLaneElevation.cardDecoration(borderRadius: HeyLaneRadius.borderL),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text('CLOSEST TO A PASS', style: HeyLaneType.overline()),
+                const SizedBox(height: 12),
+                Row(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Container(
+                      width: 48,
+                      height: 48,
+                      decoration: BoxDecoration(
+                        color: HeyLaneColors.night,
+                        borderRadius: HeyLaneRadius.borderM,
+                      ),
+                      alignment: Alignment.center,
+                      child: const HeyLaneIcon(HeyLaneIconName.catCafe, size: 24, color: HeyLaneColors.gold),
+                    ),
+                    const SizedBox(width: 14),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(top.businessName, style: HeyLaneType.label()),
+                          Text(top.rewardTitle, style: HeyLaneType.caption()),
+                        ],
+                      ),
+                    ),
+                    Row(
+                      crossAxisAlignment: CrossAxisAlignment.baseline,
+                      textBaseline: TextBaseline.alphabetic,
+                      children: [
+                        Text(
+                          '${top.points}',
+                          style: HeyLaneType.title1(color: HeyLaneColors.emerald),
+                        ),
+                        Text('/${top.target}', style: HeyLaneType.caption(color: HeyLaneColors.ink4)),
+                      ],
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 14),
+                HeyLaneProgressBar(value: progress),
+                const SizedBox(height: 8),
+                if (toGo > 0)
+                  RichText(
+                    text: TextSpan(
+                      style: HeyLaneType.caption(color: HeyLaneColors.ink3),
+                      children: [
+                        TextSpan(
+                          text: '$toGo points to go. ',
+                          style: const TextStyle(fontWeight: FontWeight.w600, color: HeyLaneColors.ink),
+                        ),
+                        const TextSpan(text: 'Points build with every bill at this place.'),
+                      ],
+                    ),
+                  ),
+              ],
+            ),
+          ),
+        ),
+        if (rest.isNotEmpty) ...[
+          const SizedBox(height: 12),
+          Container(
+            decoration: HeyLaneElevation.cardDecoration(borderRadius: HeyLaneRadius.borderL),
+            child: Column(
+              children: [
+                for (int i = 0; i < rest.length; i++) ...[
+                  if (i > 0)
+                    const Padding(
+                      padding: EdgeInsets.symmetric(horizontal: 16),
+                      child: Divider(height: 1, color: HeyLaneColors.hairline),
+                    ),
+                  _buildCompactPassRow(
+                    context,
+                    place: rest[i].businessName,
+                    sub: '${rest[i].points} / ${rest[i].target} points',
+                    chip: rest[i].target > rest[i].points ? '${rest[i].target - rest[i].points} to go' : 'Pass ready',
+                    isMember: rest[i].points >= rest[i].target,
+                  ),
+                ],
+              ],
+            ),
+          ),
+        ],
+
+        const SizedBox(height: 8),
+        Align(
+          alignment: Alignment.centerLeft,
+          child: HeyLaneButton.text(
+            label: 'View all points & passes >',
+            onPressed: () {
+              AppShellController.selectTab(HeyLaneTab.passes);
+            },
+          ),
+        ),
+      ],
+    );
+  }
+
+  Widget _buildDesignSpecPointsAndPasses(BuildContext context) {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
@@ -529,8 +681,6 @@ class _HomeScreenState extends State<HomeScreen> {
           ],
         ),
         const SizedBox(height: 12),
-
-        // Closest to a pass card
         GestureDetector(
           behavior: HitTestBehavior.opaque,
           onTap: () => AppShellController.pushNamed(context, '/place'),
@@ -569,10 +719,7 @@ class _HomeScreenState extends State<HomeScreen> {
                       crossAxisAlignment: CrossAxisAlignment.baseline,
                       textBaseline: TextBaseline.alphabetic,
                       children: [
-                        Text(
-                          '640',
-                          style: HeyLaneType.title1(color: HeyLaneColors.emerald),
-                        ),
+                        Text('640', style: HeyLaneType.title1(color: HeyLaneColors.emerald)),
                         Text('/1,000', style: HeyLaneType.caption(color: HeyLaneColors.ink4)),
                       ],
                     ),
@@ -597,10 +744,7 @@ class _HomeScreenState extends State<HomeScreen> {
             ),
           ),
         ),
-
         const SizedBox(height: 12),
-
-        // 2 compact rows
         Container(
           decoration: HeyLaneElevation.cardDecoration(borderRadius: HeyLaneRadius.borderL),
           child: Column(
@@ -626,15 +770,12 @@ class _HomeScreenState extends State<HomeScreen> {
             ],
           ),
         ),
-
         const SizedBox(height: 8),
         Align(
           alignment: Alignment.centerLeft,
           child: HeyLaneButton.text(
             label: 'View all points & passes >',
-            onPressed: () {
-              AppShellController.selectTab(HeyLaneTab.passes);
-            },
+            onPressed: () => AppShellController.selectTab(HeyLaneTab.passes),
           ),
         ),
       ],
