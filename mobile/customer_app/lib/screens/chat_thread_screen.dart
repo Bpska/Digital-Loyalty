@@ -2,6 +2,7 @@ import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:cached_network_image/cached_network_image.dart';
+import 'package:scanloyal_customer/features/chat/campaign_message_card.dart';
 import 'package:scanloyal_customer/features/chat/chat_providers.dart';
 import 'package:scanloyal_customer/theme/heylane_colors.dart';
 import 'package:scanloyal_customer/theme/heylane_type.dart';
@@ -133,7 +134,12 @@ class _ChatThreadScreenState extends ConsumerState<ChatThreadScreen> {
 
     if (type == 'image') return _buildImageMessage(metadata, isMe, timeLabel);
     if (type == 'booking_card') return _buildBookingCard(metadata, timeLabel);
-    if (type == 'campaign_card') return _buildCampaignCard(metadata, timeLabel);
+    if (type == 'campaign_card') {
+      return Padding(
+        padding: const EdgeInsets.only(bottom: 8),
+        child: Align(alignment: Alignment.centerLeft, child: CampaignMessageCard(data: metadata)),
+      );
+    }
     if (type == 'status_update') return _buildStatusUpdate(text);
 
     return Padding(
@@ -237,32 +243,6 @@ class _ChatThreadScreenState extends ConsumerState<ChatThreadScreen> {
     );
   }
 
-  Widget _buildCampaignCard(Map<String, dynamic> metadata, String timeLabel) {
-    final title = metadata['title'] as String? ?? '';
-    final body = metadata['body'] as String? ?? '';
-
-    return Padding(
-      padding: const EdgeInsets.only(bottom: 8),
-      child: Align(
-        alignment: Alignment.centerLeft,
-        child: Container(
-          width: 272,
-          padding: const EdgeInsets.all(14),
-          decoration: BoxDecoration(
-            color: HeyLaneColors.nightSurface,
-            borderRadius: BorderRadius.circular(16),
-          ),
-          child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            Text(title, style: HeyLaneType.label(color: HeyLaneColors.gold)),
-            if (body.isNotEmpty) ...[
-              const SizedBox(height: 6),
-              Text(body, style: HeyLaneType.bodyS(color: HeyLaneColors.textOnDark)),
-            ],
-          ]),
-        ),
-      ),
-    );
-  }
 
   Widget _buildStatusUpdate(String text) {
     return Padding(
