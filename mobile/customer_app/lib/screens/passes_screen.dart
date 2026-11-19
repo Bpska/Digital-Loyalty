@@ -1,4 +1,7 @@
 import 'package:flutter/material.dart';
+import 'package:intl/intl.dart';
+import 'package:scanloyal_customer/features/dashboard/domain/dashboard_models.dart';
+import 'package:scanloyal_customer/features/rewards/domain/reward_models.dart';
 import 'package:scanloyal_customer/theme/heylane_colors.dart';
 import 'package:scanloyal_customer/theme/heylane_type.dart';
 import 'package:scanloyal_customer/theme/heylane_spacing.dart';
@@ -45,9 +48,25 @@ class _PassItemData {
 class PassesScreen extends StatefulWidget {
   final ScrollController scrollController;
 
+  /// Live data props — when non-null and non-empty these replace design-spec placeholders.
+  final List<LoyaltyWallet>? wallets;
+  final List<PointsEntry>? pointsHistory;
+  final String? customerName;
+  final bool isLoading;
+  final bool isOffline;
+  final String? errorMessage;
+  final VoidCallback? onRetry;
+
   const PassesScreen({
     super.key,
     required this.scrollController,
+    this.wallets,
+    this.pointsHistory,
+    this.customerName,
+    this.isLoading = false,
+    this.isOffline = false,
+    this.errorMessage,
+    this.onRetry,
   });
 
   @override
@@ -57,7 +76,7 @@ class PassesScreen extends StatefulWidget {
 class _PassesScreenState extends State<PassesScreen> {
   int _activeStackIndex = 0;
 
-  final List<_PassItemData> _walletCards = [
+  static final List<_PassItemData> _designSpecCards = [
     _PassItemData(
       placeName: 'Blueberry Cafe',
       kind: 'CAFÉ PASS',
@@ -89,6 +108,33 @@ class _PassesScreenState extends State<PassesScreen> {
       isActive: false,
     ),
   ];
+
+  List<_PassItemData> get _walletCards {
+    final live = widget.wallets;
+    if (live == null || live.isEmpty) return _designSpecCards;
+    final name = widget.customerName;
+    final sorted = [...live]
+      ..sort((a, b) {
+        final pa = a.target > 0 ? a.points / a.target : 0.0;
+        final pb = b.target > 0 ? b.points / b.target : 0.0;
+        return pb.compareTo(pa);
+      });
+    return sorted.map((w) {
+      final target = w.target > 0 ? w.target : 1000;
+      return _PassItemData(
+        placeName: w.businessName,
+        kind: '${w.loyaltyType.toUpperCase()} PASS',
+        memberName: name,
+        points: w.points,
+        pointsNeeded: target,
+        benefit: w.rewardTitle.isNotEmpty ? w.rewardTitle : 'Member reward',
+        validity: w.points >= target
+            ? 'Active pass'
+            : '${target - w.points} to go',
+        isActive: false,
+      );
+    }).toList();
+  }
 
   void _openCounterScreen(_PassItemData pass) {
     Navigator.of(context, rootNavigator: true).push(
@@ -205,29 +251,42 @@ class _PassesScreenState extends State<PassesScreen> {
             children: [
               Text('FILLING UP', style: HeyLaneType.overline()),
               const Spacer(),
-              const HeyLaneSampleBadge(),
+              if (widget.wallets == null || widget.wallets!.isEmpty)
+                const HeyLaneSampleBadge(),
             ],
           ),
           const SizedBox(height: HeyLaneSpacing.s3),
 
-          _buildFillingUpRow(
-            placeName: 'Biju Mandi Fresh Produce',
-            points: 640,
-            needed: 1000,
-            benefit: 'Fresh seasonal bag & ₹40 voucher',
-          ),
-          _buildFillingUpRow(
-            placeName: 'Khandagiri Artisan Bakery',
-            points: 850,
-            needed: 1000,
-            benefit: 'Free beverage on every order',
-          ),
-          _buildFillingUpRow(
-            placeName: 'Puri Sweets Corner',
-            points: 250,
-            needed: 1000,
-            benefit: '15% festive sweet discount',
-          ),
+          if (widget.wallets != null && widget.wallets!.isNotEmpty)
+            ...widget.wallets!.map((w) {
+              final target = w.target > 0 ? w.target : 1000;
+              return _buildFillingUpRow(
+                placeName: w.businessName,
+                points: w.points,
+                needed: target,
+                benefit: w.rewardTitle.isNotEmpty ? w.rewardTitle : 'Member reward',
+              );
+            })
+          else ...[
+            _buildFillingUpRow(
+              placeName: 'Biju Mandi Fresh Produce',
+              points: 640,
+              needed: 1000,
+              benefit: 'Fresh seasonal bag & ₹40 voucher',
+            ),
+            _buildFillingUpRow(
+              placeName: 'Khandagiri Artisan Bakery',
+              points: 850,
+              needed: 1000,
+              benefit: 'Free beverage on every order',
+            ),
+            _buildFillingUpRow(
+              placeName: 'Puri Sweets Corner',
+              points: 250,
+              needed: 1000,
+              benefit: '15% festive sweet discount',
+            ),
+          ],
 
           const SizedBox(height: HeyLaneSpacing.sectionGap),
 
@@ -271,24 +330,38 @@ class _PassesScreenState extends State<PassesScreen> {
           // 4. "Recent" timeline
           Text('RECENT ACTIVITY', style: HeyLaneType.overline()),
           const SizedBox(height: HeyLaneSpacing.s3),
-          _buildTimelineItem(
-            place: 'Blueberry Cafe',
-            action: 'Points added · 5th visit',
-            points: '+40 pts',
-            time: 'Yesterday, 4:30 PM',
-          ),
-          _buildTimelineItem(
-            place: 'Saheed Mandi Store',
-            action: 'Points added · 3rd visit',
-            points: '+65 pts',
-            time: '15 Nov, 11:15 AM',
-          ),
-          _buildTimelineItem(
-            place: 'Apollo Care Pharmacy',
-            action: 'Pass started · Welcome bonus',
-            points: '+100 pts',
-            time: '12 Nov, 6:00 PM',
-          ),
+
+          if (widget.pointsHistory != null && widget.pointsHistory!.isNotEmpty)
+            ...widget.pointsHistory!.take(10).map((entry) {
+              final sign = entry.delta >= 0 ? '+' : '';
+              final dateLabel = DateFormat('d MMM, h:mm a').format(entry.occurredAt.toLocal());
+              return _buildTimelineItem(
+                place: entry.businessName,
+                action: entry.reason,
+                points: '$sign${entry.delta} pts',
+                time: dateLabel,
+              );
+            })
+          else ...[
+            _buildTimelineItem(
+              place: 'Blueberry Cafe',
+              action: 'Points added · 5th visit',
+              points: '+40 pts',
+              time: 'Yesterday, 4:30 PM',
+            ),
+            _buildTimelineItem(
+              place: 'Saheed Mandi Store',
+              action: 'Points added · 3rd visit',
+              points: '+65 pts',
+              time: '15 Nov, 11:15 AM',
+            ),
+            _buildTimelineItem(
+              place: 'Apollo Care Pharmacy',
+              action: 'Pass started · Welcome bonus',
+              points: '+100 pts',
+              time: '12 Nov, 6:00 PM',
+            ),
+          ],
 
           // 128px content bottom padding so items clear floating tab bar
           const SizedBox(height: HeyLaneSpacing.contentBottomPadding),

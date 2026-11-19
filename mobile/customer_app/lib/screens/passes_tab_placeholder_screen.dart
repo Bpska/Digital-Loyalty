@@ -1,13 +1,10 @@
 import 'package:flutter/material.dart';
-import 'package:scanloyal_customer/theme/heylane_colors.dart';
-import 'package:scanloyal_customer/theme/heylane_type.dart';
-import 'package:scanloyal_customer/theme/heylane_spacing.dart';
-import 'package:scanloyal_customer/theme/heylane_radius.dart';
-import 'package:scanloyal_customer/widgets/heylane_icon.dart';
-import 'package:scanloyal_customer/shell/app_shell_controller.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:scanloyal_customer/features/dashboard/presentation/dashboard_controller.dart';
+import 'package:scanloyal_customer/features/rewards/presentation/rewards_controller.dart';
+import 'package:scanloyal_customer/screens/passes_screen.dart';
 
-/// Placeholder screen for Passes tab
-class PassesTabPlaceholderScreen extends StatelessWidget {
+class PassesTabPlaceholderScreen extends ConsumerWidget {
   final ScrollController scrollController;
 
   const PassesTabPlaceholderScreen({
@@ -16,47 +13,39 @@ class PassesTabPlaceholderScreen extends StatelessWidget {
   });
 
   @override
-  Widget build(BuildContext context) {
-    return Scaffold(
-      backgroundColor: HeyLaneColors.paper,
-      appBar: AppBar(
-        title: Text('Passes', style: HeyLaneType.title3()),
+  Widget build(BuildContext context, WidgetRef ref) {
+    final dashStream = ref.watch(dashboardResourceProvider);
+    final rewardsAsync = ref.watch(rewardsControllerProvider);
+
+    return dashStream.when(
+      loading: () => PassesScreen(
+        scrollController: scrollController,
+        isLoading: true,
       ),
-      body: ListView(
-        controller: scrollController,
-        padding: const EdgeInsets.symmetric(
-          horizontal: HeyLaneSpacing.screenMargin,
-          vertical: HeyLaneSpacing.s4,
-        ),
-        children: [
-          Container(
-            padding: const EdgeInsets.all(HeyLaneSpacing.s4),
-            decoration: BoxDecoration(
-              color: HeyLaneColors.white,
-              borderRadius: HeyLaneRadius.borderL,
-              border: Border.all(color: HeyLaneColors.hairline),
-            ),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text('Active Passes', style: HeyLaneType.title2()),
-                const SizedBox(height: HeyLaneSpacing.s2),
-                Text(
-                  'Your local merchant loyalty cards and passes. Tapping "Show at Counter" opens the full-screen view (hides tab bar).',
-                  style: HeyLaneType.body(color: HeyLaneColors.ink3),
-                ),
-                const SizedBox(height: HeyLaneSpacing.s4),
-                ElevatedButton.icon(
-                  icon: const HeyLaneIcon(HeyLaneIconName.tabPasses, size: 18, color: HeyLaneColors.white),
-                  label: const Text('Show Pass at Counter (Full Screen)'),
-                  onPressed: () => AppShellController.pushNamed(context, '/pass/counter'),
-                ),
-              ],
-            ),
-          ),
-          const SizedBox(height: HeyLaneSpacing.contentBottomPadding),
-        ],
+      error: (err, _) => PassesScreen(
+        scrollController: scrollController,
+        errorMessage: err.toString(),
+        onRetry: () => ref.invalidate(dashboardResourceProvider),
       ),
+      data: (state) {
+        final pointsHistory = rewardsAsync.when(
+          data: (snap) => snap.points,
+          loading: () => null,
+          error: (_, __) => null,
+        );
+        return PassesScreen(
+          scrollController: scrollController,
+          wallets: state.data?.wallets,
+          pointsHistory: pointsHistory,
+          customerName: state.data?.customerName,
+          isLoading: state.isLoading,
+          isOffline: state.isOffline,
+          errorMessage: state.errorMessage,
+          onRetry: state.isOffline
+              ? () => ref.invalidate(dashboardResourceProvider)
+              : null,
+        );
+      },
     );
   }
 }
