@@ -1,26 +1,26 @@
 import 'package:flutter/material.dart';
 import 'package:scanloyal_customer/screens/chat_thread_screen.dart';
 
-/// ChatThreadPage - Full-screen flow.
-/// TAB BAR IS HIDDEN so composer takes the bottom edge.
 class ChatThreadPagePlaceholder extends StatelessWidget {
+  final String? chatId;
   final String? placeName;
 
   const ChatThreadPagePlaceholder({
     super.key,
+    this.chatId,
     this.placeName,
   });
 
   @override
   Widget build(BuildContext context) {
     final args = ModalRoute.of(context)?.settings.arguments;
-    String name = placeName ?? 'Example Café';
+    String id = chatId ?? '';
+    String name = placeName ?? 'Place';
     if (args is Map<String, dynamic>) {
+      id = args['chatId'] as String? ?? id;
       name = args['placeName'] as String? ?? name;
-    } else if (args is String) {
-      name = args;
     }
 
-    return ChatThreadScreen(placeName: name);
+    return ChatThreadScreen(chatId: id, placeName: name);
   }
 }
