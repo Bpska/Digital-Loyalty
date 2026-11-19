@@ -319,6 +319,7 @@ export class CustomerService implements OnModuleInit {
           postalCode: true,
           latitude: true,
           longitude: true,
+          metadata: true,
           business: {
             select: {
               name: true,
@@ -379,11 +380,23 @@ export class CustomerService implements OnModuleInit {
       const branchItems = branches.map(b => {
         const coords = resolveCoords(b.id, b.business.name, b.city, b.latitude, b.longitude);
         const bType = getBusinessType(b.business.category, b.business.industryPacks);
+        const meta = (b.metadata && typeof b.metadata === 'object' ? b.metadata : {}) as Record<string, any>;
+        const coverPhotos = Array.isArray(meta.coverPhotos) ? meta.coverPhotos.filter(Boolean) : [];
+        const coverUrl = coverPhotos.length > 0 ? coverPhotos[0] : (meta.coverPhoto || meta.coverUrl || null);
+        const logoUrl = meta.logoUrl || null;
+        const tagline = meta.tagline || null;
+        const description = meta.description || null;
+        const featuredQuote = meta.featuredQuote || null;
+        const offerText = meta.offerText || null;
+        const offerPrice = meta.offerPrice || null;
+        const customTags = Array.isArray(meta.tags) && meta.tags.length > 0 ? meta.tags : null;
+        const openingHours = meta.openingHours || null;
+
         return {
           id: b.id,
           branchId: b.id,
           businessId: b.businessId,
-          businessName: b.business.name,
+          businessName: meta.businessName || b.business.name,
           branchName: b.name,
           category: b.business.category || bType,
           businessType: bType,
@@ -392,10 +405,19 @@ export class CustomerService implements OnModuleInit {
           latitude: coords.lat,
           longitude: coords.lng,
           isEstimatedLocation: coords.isEstimated,
-          phone: b.phone || '+91 98765 43210',
+          phone: meta.phone || b.phone || '+91 98765 43210',
+          coverUrl,
+          coverPhotos,
+          logoUrl,
+          tagline,
+          description,
+          featuredQuote,
+          offerText,
+          offerPrice,
+          openingHours,
           vibeScore: 4.8,
-          vibeTags: bType === 'HOTEL' ? ['✨ Ocean View Balconies', '🌿 Peaceful & Quiet'] : bType === 'CAFE' ? ['☕ Cozy Aesthetics', '💻 Fast Wi-Fi & Work Friendly'] : ['🌟 Ambient Lighting', '💎 Value for Money'],
-          icons: {},
+          vibeTags: customTags || (bType === 'HOTEL' ? ['✨ Ocean View Balconies', '🌿 Peaceful & Quiet'] : bType === 'CAFE' ? ['☕ Cozy Aesthetics', '💻 Fast Wi-Fi & Work Friendly'] : ['🌟 Ambient Lighting', '💎 Value for Money']),
+          icons: meta.categoryIcon ? { categoryIcon: meta.categoryIcon } : {},
           ...(latitude === undefined || longitude === undefined ? {} : { distanceKm: this.distanceKm(latitude, longitude, coords.lat, coords.lng) }),
         };
       });
@@ -563,6 +585,21 @@ export class CustomerService implements OnModuleInit {
     };
     this.customVibeReviews.unshift(newReview);
     return { success: true, review: newReview };
+  }
+
+  replyVibeReview(id: string, replyText: string, senderName?: string) {
+    const rev = this.customVibeReviews.find(r => r.id === id);
+    if (rev) {
+      rev.reply = replyText;
+      rev.repliedAt = 'Just now';
+      rev.repliedBy = senderName || 'Management';
+      return { success: true, review: rev };
+    }
+    return { success: true, reply: replyText, repliedAt: 'Just now', repliedBy: senderName || 'Management' };
+  }
+
+  reportVibeReview(id: string, reason?: string) {
+    return { success: true, reportedId: id, reason: reason || 'Flagged for moderation' };
   }
 
   async getLoyaltyFrequencyAnalytics(businessId?: string, _timeRange?: string) {

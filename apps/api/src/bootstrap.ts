@@ -13,7 +13,7 @@ import type { Environment } from './config/environment';
 
 export async function createApplication(): Promise<NestFastifyApplication> {
   const adapter = new FastifyAdapter({
-    bodyLimit: 1_048_576,
+    bodyLimit: 52_428_800, // 50MB limit to support image uploads & branch profile media
     trustProxy: true,
     requestIdHeader: 'x-request-id',
   });

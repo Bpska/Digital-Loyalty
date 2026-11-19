@@ -59,9 +59,16 @@ import {
 // ── GLOBAL DISCOVERY & CITY EXPLORATION (Promoted Top-Level Section) ──
 export const DISCOVERY_SIDEBAR_GROUP = {
   id: 'discovery-explore',
-  title: 'Discovery & City Pulse',
+  title: 'Discovery & Storefront',
   icon: MapPin,
   items: [
+    {
+      id: 'own-heylane-page',
+      label: '📱 My Store Profile / Landing Page',
+      path: '/settings/heylane-page',
+      icon: Smartphone,
+      permission: 'dashboard:view',
+    },
     {
       id: 'lane-map-global',
       label: '🗺️ Lane Map™ (All Businesses)',
@@ -632,9 +639,9 @@ export const HOTEL_SIDEBAR_GROUPS = [
       },
       {
         id: 'hotel-storefront',
-        label: 'Storefront & Photos',
-        path: '/hotel/storefront',
-        icon: Image,
+        label: 'My Store Profile / Landing Page',
+        path: '/hotel/profile',
+        icon: Smartphone,
         permission: 'hotel:manage'
       },
       {
@@ -793,7 +800,7 @@ export const HOTEL_SIDEBAR_GROUPS = [
       },
       {
         id: 'hotel-profile',
-        label: 'Hotel & Admin Profile',
+        label: 'Hotel & Business Profile',
         path: '/hotel/profile',
         icon: Building2,
         permission: 'settings:manage'
@@ -2138,7 +2145,7 @@ export function getStaffPrimaryRoute(staff, defaultFallback = '/pos/counter') {
     'hotel-payouts': '/hotel/payouts',
     'hotel-disputes': '/hotel/disputes',
     'hotel-expenses': '/hotel/operations/expenses',
-    'hotel-storefront': '/hotel/storefront',
+    'hotel-storefront': '/hotel/profile',
     'hotel-extra-pax': '/hotel/hourly-stays',
     'hotel-profile': '/hotel/profile',
     'customers-dir': '/customers',

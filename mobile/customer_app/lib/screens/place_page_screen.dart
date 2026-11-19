@@ -7,6 +7,7 @@ import 'package:scanloyal_customer/theme/heylane_spacing.dart';
 import 'package:scanloyal_customer/theme/heylane_radius.dart';
 import 'package:scanloyal_customer/widgets/heylane_icon.dart';
 import 'package:scanloyal_customer/widgets/heylane_avatar.dart';
+import 'package:scanloyal_customer/widgets/heylane_image.dart';
 import 'package:scanloyal_customer/widgets/pass_card.dart';
 import 'package:scanloyal_customer/widgets/heylane_floating_tab_bar.dart';
 import 'package:scanloyal_customer/shell/app_shell_controller.dart';
@@ -18,6 +19,13 @@ class PlacePageScreen extends StatefulWidget {
   final String categoryEyebrow;
   final String subtitle;
   final String heroImageUrl;
+  final List<String> coverPhotos;
+  final String? description;
+  final String? featuredQuote;
+  final String? offerPrice;
+  final String? offerText;
+  final String? openingHours;
+  final String? address;
   final int points;
   final int pointsNeeded;
   final bool showMenuFlag; // Feature flag for "People order" section (default: false per spec)
@@ -28,6 +36,13 @@ class PlacePageScreen extends StatefulWidget {
     this.categoryEyebrow = 'CAFÉ · PATIA',
     this.subtitle = 'South Indian coffee and tiffin',
     this.heroImageUrl = 'https://images.unsplash.com/photo-1554118811-1e0d58224f24?auto=format&fit=crop&w=1200&q=80',
+    this.coverPhotos = const [],
+    this.description,
+    this.featuredQuote,
+    this.offerPrice,
+    this.offerText,
+    this.openingHours,
+    this.address,
     this.points = 640,
     this.pointsNeeded = 1000,
     this.showMenuFlag = false, // Proposed feature behind flag
@@ -39,8 +54,32 @@ class PlacePageScreen extends StatefulWidget {
 
 class _PlacePageScreenState extends State<PlacePageScreen> {
   bool _isSaved = true;
-  final int _currentPhotoIndex = 0;
-  final int _totalPhotos = 5;
+  late final PageController _photoPageController;
+  int _currentPhotoIndex = 0;
+
+  List<String> get _resolvedPhotos {
+    if (widget.coverPhotos.isNotEmpty) {
+      return widget.coverPhotos;
+    }
+    if (widget.heroImageUrl.isNotEmpty) {
+      return [widget.heroImageUrl];
+    }
+    return [
+      'https://images.unsplash.com/photo-1554118811-1e0d58224f24?auto=format&fit=crop&w=1200&q=80',
+    ];
+  }
+
+  @override
+  void initState() {
+    super.initState();
+    _photoPageController = PageController();
+  }
+
+  @override
+  void dispose() {
+    _photoPageController.dispose();
+    super.dispose();
+  }
 
   final List<Map<String, String>> _menuItems = [
     {'name': 'Filter coffee', 'price': '₹60', 'tag': 'Most ordered'},
@@ -125,21 +164,31 @@ class _PlacePageScreenState extends State<PlacePageScreen> {
 
   // HERO SECTION
   Widget _buildHero(BuildContext context) {
+    final photos = _resolvedPhotos;
+    final totalPhotos = photos.length;
+
     return SizedBox(
       height: 500,
       child: Stack(
         children: [
-          // Background Photo
+          // Background Photo PageView (Horizontal swipeable carousel)
           Positioned.fill(
-            child: Image.network(
-              widget.heroImageUrl,
-              fit: BoxFit.cover,
-              errorBuilder: (_, __, ___) => Container(
-                color: HeyLaneColors.nightSurface,
-                child: const Center(
-                  child: HeyLaneIcon(HeyLaneIconName.catCafe, size: 48, color: HeyLaneColors.gold),
-                ),
-              ),
+            child: PageView.builder(
+              controller: _photoPageController,
+              itemCount: totalPhotos,
+              onPageChanged: (index) {
+                setState(() {
+                  _currentPhotoIndex = index;
+                });
+              },
+              itemBuilder: (context, index) {
+                final photoUrl = photos[index];
+                return HeyLaneNetworkImage(
+                  url: photoUrl,
+                  fit: BoxFit.cover,
+                  fallbackIcon: HeyLaneIconName.catCafe,
+                );
+              },
             ),
           ),
 
@@ -241,25 +290,43 @@ class _PlacePageScreenState extends State<PlacePageScreen> {
                 Row(
                   mainAxisAlignment: MainAxisAlignment.spaceBetween,
                   children: [
-                    Text(
-                      widget.subtitle,
-                      style: HeyLaneType.bodyS(color: Colors.white.withValues(alpha: 0.88)),
+                    Expanded(
+                      child: Text(
+                        widget.subtitle,
+                        style: HeyLaneType.bodyS(color: Colors.white.withValues(alpha: 0.88)),
+                        maxLines: 2,
+                        overflow: TextOverflow.ellipsis,
+                      ),
                     ),
-                    // Photo dots
-                    Row(
-                      children: List.generate(_totalPhotos, (index) {
-                        final isSelected = index == _currentPhotoIndex;
-                        return Container(
-                          margin: const EdgeInsets.only(left: 4),
-                          width: isSelected ? 18 : 6,
-                          height: 4,
-                          decoration: BoxDecoration(
-                            color: isSelected ? HeyLaneColors.white : Colors.white.withValues(alpha: 0.45),
-                            borderRadius: BorderRadius.circular(999),
-                          ),
-                        );
-                      }),
-                    ),
+                    if (totalPhotos > 1) ...[
+                      const SizedBox(width: 8),
+                      // Photo dots
+                      Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: List.generate(totalPhotos, (index) {
+                          final isSelected = index == _currentPhotoIndex;
+                          return GestureDetector(
+                            onTap: () {
+                              _photoPageController.animateToPage(
+                                index,
+                                duration: const Duration(milliseconds: 300),
+                                curve: Curves.easeInOut,
+                              );
+                            },
+                            child: AnimatedContainer(
+                              duration: const Duration(milliseconds: 250),
+                              margin: const EdgeInsets.only(left: 4),
+                              width: isSelected ? 18 : 6,
+                              height: 4,
+                              decoration: BoxDecoration(
+                                color: isSelected ? HeyLaneColors.white : Colors.white.withValues(alpha: 0.45),
+                                borderRadius: BorderRadius.circular(999),
+                              ),
+                            ),
+                          );
+                        }),
+                      ),
+                    ],
                   ],
                 ),
               ],
@@ -393,9 +460,21 @@ class _PlacePageScreenState extends State<PlacePageScreen> {
 
   // FRIEND PULL-QUOTE & VISITS
   Widget _buildFriendQuoteSection(BuildContext context) {
+    final quote = (widget.featuredQuote != null && widget.featuredQuote!.trim().isNotEmpty)
+        ? widget.featuredQuote!
+        : 'Quiet before 10, and the filter coffee is the reason I go.';
+
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
+        if (widget.description != null && widget.description!.trim().isNotEmpty) ...[
+          Text(
+            widget.description!,
+            style: HeyLaneType.body(color: HeyLaneColors.ink2),
+          ),
+          const SizedBox(height: 20),
+        ],
+
         // Giant quotation mark
         Text(
           '“',
@@ -411,7 +490,7 @@ class _PlacePageScreenState extends State<PlacePageScreen> {
 
         // Friend pull quote
         Text(
-          'Quiet before 10, and the filter coffee is the reason I go.',
+          quote,
           style: HeyLaneType.quote(color: HeyLaneColors.ink),
         ),
 
@@ -628,6 +707,13 @@ class _PlacePageScreenState extends State<PlacePageScreen> {
 
   // OFFER TICKET
   Widget _buildOfferTicket() {
+    final price = (widget.offerPrice != null && widget.offerPrice!.trim().isNotEmpty)
+        ? widget.offerPrice!
+        : '₹99';
+    final text = (widget.offerText != null && widget.offerText!.trim().isNotEmpty)
+        ? widget.offerText!
+        : '2 filter coffees before 10 am';
+
     return Container(
       height: 104,
       decoration: BoxDecoration(
@@ -645,9 +731,9 @@ class _PlacePageScreenState extends State<PlacePageScreen> {
                   mainAxisAlignment: MainAxisAlignment.center,
                   children: [
                     Text(
-                      '₹99',
+                      price,
                       style: GoogleFonts.bricolageGrotesque(
-                        fontSize: 30,
+                        fontSize: price.length > 5 ? 24 : 30,
                         height: 1.0,
                         fontWeight: FontWeight.w700,
                         color: HeyLaneColors.night,
@@ -683,12 +769,14 @@ class _PlacePageScreenState extends State<PlacePageScreen> {
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       Text(
-                        '2 filter coffees before 10 am',
+                        text,
                         style: HeyLaneType.label(color: HeyLaneColors.night).copyWith(fontSize: 16),
+                        maxLines: 2,
+                        overflow: TextOverflow.ellipsis,
                       ),
                       const SizedBox(height: 4),
                       Text(
-                        'Weekdays · from this place · Sample',
+                        'Weekdays · from this place · Special',
                         style: HeyLaneType.caption(color: HeyLaneColors.night.withValues(alpha: 0.8)),
                       ),
                     ],
@@ -749,9 +837,10 @@ class _PlacePageScreenState extends State<PlacePageScreen> {
               children: [
                 // Basemap background
                 Positioned.fill(
-                  child: Image.network(
-                    'https://images.unsplash.com/photo-1524661135-423995f22d0b?auto=format&fit=crop&w=800&q=80',
+                  child: HeyLaneNetworkImage(
+                    url: 'https://images.unsplash.com/photo-1524661135-423995f22d0b?auto=format&fit=crop&w=800&q=80',
                     fit: BoxFit.cover,
+                    fallbackIcon: HeyLaneIconName.tabLaneMaps,
                   ),
                 ),
 
@@ -792,15 +881,22 @@ class _PlacePageScreenState extends State<PlacePageScreen> {
         _buildInfoRow(
           icon: HeyLaneIconName.uiClock,
           title: 'Today',
-          value: '7:00 am – 11:00 pm',
+          value: (widget.openingHours != null && widget.openingHours!.trim().isNotEmpty)
+              ? widget.openingHours!
+              : '7:00 am – 11:00 pm',
           valueColor: HeyLaneColors.emerald,
         ),
         _buildInfoRow(
           icon: HeyLaneIconName.uiPlace,
-          title: 'Near KIIT Road, Patia, Bhubaneswar',
+          title: (widget.address != null && widget.address!.trim().isNotEmpty)
+              ? widget.address!
+              : 'Near KIIT Road, Patia, Bhubaneswar',
           trailingWidget: GestureDetector(
             onTap: () {
-              Clipboard.setData(const ClipboardData(text: 'Near KIIT Road, Patia, Bhubaneswar'));
+              final copyText = (widget.address != null && widget.address!.trim().isNotEmpty)
+                  ? widget.address!
+                  : 'Near KIIT Road, Patia, Bhubaneswar';
+              Clipboard.setData(ClipboardData(text: copyText));
               ScaffoldMessenger.of(context).showSnackBar(
                 const SnackBar(content: Text('Address copied to clipboard')),
               );

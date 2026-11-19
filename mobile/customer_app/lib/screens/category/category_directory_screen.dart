@@ -270,6 +270,13 @@ class _CategoryDirectoryScreenState extends ConsumerState<CategoryDirectoryScree
                                 'placeName': b.businessName,
                                 'categoryEyebrow': b.category ?? widget.categoryTitle,
                                 'heroImageUrl': b.coverUrl,
+                                'coverPhotos': b.coverPhotos,
+                                'description': b.description ?? b.tagline,
+                                'featuredQuote': b.featuredQuote,
+                                'offerPrice': b.offerPrice,
+                                'offerText': b.offerText,
+                                'openingHours': b.openingHours,
+                                'address': b.address,
                               },
                             );
                           },

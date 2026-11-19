@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import { NavLink, useLocation, useNavigate } from 'react-router-dom';
 import { useMockSessionStore, ROLES } from '@/store/mockSessionStore';
 import { useAuthStore } from '@/store/authStore';
@@ -52,6 +52,22 @@ export default function AppSidebar({
 
   const [branchDropdownOpen, setBranchDropdownOpen] = useState(false);
   const [profileDropdownOpen, setProfileDropdownOpen] = useState(false);
+  const profileDropdownRef = useRef(null);
+
+  // Close profile dropdown when clicking outside
+  useEffect(() => {
+    const handleClickOutside = (e) => {
+      if (profileDropdownRef.current && !profileDropdownRef.current.contains(e.target)) {
+        setProfileDropdownOpen(false);
+      }
+    };
+    if (profileDropdownOpen) {
+      document.addEventListener('mousedown', handleClickOutside);
+    }
+    return () => {
+      document.removeEventListener('mousedown', handleClickOutside);
+    };
+  }, [profileDropdownOpen]);
 
   const [isHovered, setIsHovered] = useState(false);
   const isExpanded = mobileOpen || isPinned || isHovered;
@@ -597,6 +613,7 @@ export default function AppSidebar({
 
       {/* Footer User Profile & Switcher */}
       <div
+        ref={profileDropdownRef}
         className={`p-2.5 border-t border-border bg-canvas shrink-0 transition-all duration-200 relative ${
           isExpanded ? 'px-3' : 'px-0 flex justify-center'
         }`}

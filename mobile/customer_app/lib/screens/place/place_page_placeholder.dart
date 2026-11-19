@@ -6,12 +6,26 @@ class PlacePagePlaceholder extends StatelessWidget {
   final String? placeName;
   final String? categoryEyebrow;
   final String? heroImageUrl;
+  final List<String>? coverPhotos;
+  final String? description;
+  final String? featuredQuote;
+  final String? offerPrice;
+  final String? offerText;
+  final String? openingHours;
+  final String? address;
 
   const PlacePagePlaceholder({
     super.key,
     this.placeName,
     this.categoryEyebrow,
     this.heroImageUrl,
+    this.coverPhotos,
+    this.description,
+    this.featuredQuote,
+    this.offerPrice,
+    this.offerText,
+    this.openingHours,
+    this.address,
   });
 
   @override
@@ -21,17 +35,52 @@ class PlacePagePlaceholder extends StatelessWidget {
     String name = placeName ?? 'Example Café';
     String eyebrow = categoryEyebrow ?? 'CAFÉ · PATIA';
     String? hero = heroImageUrl;
+    List<String> photos = coverPhotos ?? [];
+    String? desc = description;
+    String? quote = featuredQuote;
+    String? offPrice = offerPrice;
+    String? offText = offerText;
+    String? hours = openingHours;
+    String? addr = address;
 
     if (args is Map<String, dynamic>) {
       name = args['placeName'] as String? ?? name;
       eyebrow = args['categoryEyebrow'] as String? ?? eyebrow;
       hero = args['heroImageUrl'] as String? ?? hero;
+      desc = args['description'] as String? ?? desc;
+      quote = args['featuredQuote'] as String? ?? quote;
+      offPrice = args['offerPrice'] as String? ?? offPrice;
+      offText = args['offerText'] as String? ?? offText;
+      hours = args['openingHours'] as String? ?? hours;
+      addr = args['address'] as String? ?? addr;
+
+      if (args['coverPhotos'] is List) {
+        photos = (args['coverPhotos'] as List)
+            .map((e) => e?.toString() ?? '')
+            .where((url) => url.isNotEmpty)
+            .toList();
+      }
+    }
+
+    if (photos.isEmpty && hero != null && hero.isNotEmpty) {
+      photos = [hero];
     }
 
     return PlacePageScreen(
       placeName: name,
       categoryEyebrow: eyebrow,
-      heroImageUrl: hero ?? 'https://images.unsplash.com/photo-1554118811-1e0d58224f24?auto=format&fit=crop&w=1200&q=80',
+      heroImageUrl: (hero != null && hero.isNotEmpty)
+          ? hero
+          : (photos.isNotEmpty
+              ? photos.first
+              : 'https://images.unsplash.com/photo-1554118811-1e0d58224f24?auto=format&fit=crop&w=1200&q=80'),
+      coverPhotos: photos,
+      description: desc,
+      featuredQuote: quote,
+      offerPrice: offPrice,
+      offerText: offText,
+      openingHours: hours,
+      address: addr,
     );
   }
 }

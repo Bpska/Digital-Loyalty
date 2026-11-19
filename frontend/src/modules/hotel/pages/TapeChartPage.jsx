@@ -111,7 +111,11 @@ export default function TapeChartPage() {
       const bList = Array.isArray(bookRes) ? bookRes : (bookRes?.data || []);
       setBookings(bList);
     } catch (err) {
-      setError(err?.message || 'Tape chart could not be loaded.');
+      if (err?.statusCode === 401 || err?.status === 401 || err?.code === 'AUTH_TOKEN_INVALID' || err?.code === 'HL-AUTH-002') {
+        console.warn('[TapeChart] Auth token invalid or reconnecting:', err?.message);
+      } else {
+        setError(err?.message || 'Tape chart could not be loaded.');
+      }
     } finally {
       setLoading(false);
     }

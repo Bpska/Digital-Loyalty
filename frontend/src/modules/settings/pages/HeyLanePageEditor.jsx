@@ -494,16 +494,45 @@ export default function HeyLanePageEditor() {
   const removePhoto = (idx) =>
     setForm((f) => ({ ...f, coverPhotos: f.coverPhotos.filter((_, i) => i !== idx) }));
 
-  // File picker → data URL
-  const handleFilePick = (e) => {
-    Array.from(e.target.files).forEach((file) => {
+  // Helper to downscale and compress images before uploading
+  const compressImage = (file, maxWidth = 1200, quality = 0.82) => {
+    return new Promise((resolve) => {
       const reader = new FileReader();
-      reader.onload = (ev) => {
-        const url = ev.target.result;
-        setForm((f) => ({ ...f, coverPhotos: [...f.coverPhotos, url] }));
+      reader.onload = (e) => {
+        const img = new window.Image();
+        img.onload = () => {
+          let w = img.width;
+          let h = img.height;
+          if (w > maxWidth) {
+            h = Math.round((h * maxWidth) / w);
+            w = maxWidth;
+          }
+          const canvas = document.createElement('canvas');
+          canvas.width = w;
+          canvas.height = h;
+          const ctx = canvas.getContext('2d');
+          ctx.drawImage(img, 0, 0, w, h);
+          resolve(canvas.toDataURL('image/jpeg', quality));
+        };
+        img.onerror = () => resolve(e.target.result);
+        img.src = e.target.result;
       };
+      reader.onerror = () => resolve(null);
       reader.readAsDataURL(file);
     });
+  };
+
+  // File picker → optimized data URL
+  const handleFilePick = async (e) => {
+    const files = Array.from(e.target.files || []);
+    if (!files.length) return;
+    
+    for (const file of files) {
+      const optimizedUrl = await compressImage(file);
+      if (optimizedUrl) {
+        setForm((f) => ({ ...f, coverPhotos: [...f.coverPhotos, optimizedUrl] }));
+      }
+    }
     e.target.value = '';
   };
 

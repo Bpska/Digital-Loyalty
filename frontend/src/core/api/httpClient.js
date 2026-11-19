@@ -1,7 +1,8 @@
 import axios from 'axios';
 import { ENV } from '../config/env';
-import { ApiError } from './apiError';
+import { ApiError, safeErrorMessage } from './apiError';
 
+export { ApiError, safeErrorMessage };
 export const API_URL = ENV.VITE_API_URL;
 
 /**
@@ -222,15 +223,19 @@ httpClient.interceptors.response.use(
       }
     }
 
-    // Dual-origin failover: seamlessly switch between dedicated api.heylane.in and reverse-proxied /api/v1
+    // Dual-origin failover: seamlessly switch between dedicated api.heylane.in and reverse-proxied /api/v1 (only on production domains)
     if (!error.response && !originalRequest?._fallbackTried && typeof window !== 'undefined') {
-      if (originalRequest) originalRequest._fallbackTried = true;
-      if (originalRequest && (originalRequest.baseURL?.includes('api.heylane.in') || originalRequest.url?.startsWith('https://api.heylane.in'))) {
-        originalRequest.baseURL = '/api/v1';
-        return httpClient(originalRequest);
-      } else if (originalRequest && (originalRequest.baseURL === '/api/v1' || !originalRequest.baseURL || originalRequest.baseURL.includes('localhost') || originalRequest.baseURL.includes('127.0.0.1'))) {
-        originalRequest.baseURL = 'https://api.heylane.in/api/v1';
-        return httpClient(originalRequest);
+      const host = window.location.hostname;
+      const isProdDomain = host.endsWith('heylane.in') || host.endsWith('heylane.com');
+      if (isProdDomain) {
+        if (originalRequest) originalRequest._fallbackTried = true;
+        if (originalRequest && (originalRequest.baseURL?.includes('api.heylane.in') || originalRequest.url?.startsWith('https://api.heylane.in'))) {
+          originalRequest.baseURL = '/api/v1';
+          return httpClient(originalRequest);
+        } else if (originalRequest && (originalRequest.baseURL === '/api/v1' || !originalRequest.baseURL)) {
+          originalRequest.baseURL = 'https://api.heylane.in/api/v1';
+          return httpClient(originalRequest);
+        }
       }
     }
 

@@ -1,3 +1,5 @@
+import { httpClient } from '@/core/api/httpClient';
+
 /**
  * Salon Booking & Payments Ledger Service
  * Manages appointment bookings, slot capacities (maximum 5 bookings per time interval),
@@ -46,8 +48,6 @@ const todayStr = new Date().toISOString().split('T')[0];
 
 export const INITIAL_SALON_BOOKINGS = [];
 export const INITIAL_SALON_PAYMENTS = [];
-
-import { httpClient } from '@/core/api/httpClient';
 
 export async function callSalonApi(endpoint, options = {}) {
   const cleanEndpoint = endpoint.startsWith('/') ? endpoint : `/${endpoint}`;
@@ -220,7 +220,6 @@ export const salonBookingService = {
         paymentMethod: newBooking.paymentMethod,
         notes: newBooking.notes,
       }).catch(() => {});
-    } catch (_) {}
     } catch (_) {}
 
     // If prepaid online through QR code at booking time, immediately register in payments ledger
