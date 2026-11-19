@@ -1,9 +1,8 @@
 import React, { useState } from 'react';
 import { useNavigate, Link } from 'react-router-dom';
 import { useAuthStore } from '@/shared/store/authStore';
-import { useMockSessionStore, ROLES } from '@/shared/store/mockSessionStore';
+import { useMockSessionStore } from '@/shared/store/mockSessionStore';
 import {
-  Store,
   CreditCard,
   Hotel,
   Award,
@@ -14,155 +13,22 @@ import {
   Lock,
   Eye,
   EyeOff,
-  Sparkles,
   CheckCircle2,
-  HelpCircle,
-  KeyRound,
-  FileCheck2,
   ArrowLeft,
   Users,
-  Shield,
   LogIn
 } from 'lucide-react';
-import { KeyHint } from '@/shared/components/ui/KeyHint';
 import { marketingHomeUrl } from '@/config/siteUrls';
 import { getCategoryLandingRoute, getStaffPrimaryRoute } from '@/config/sidebarConfig';
-import { setAuthAccessToken } from '@/core/api/httpClient';
-
-const DEFAULT_STAFF_PANELS = [
-  {
-    id: 'panel-cashier-1',
-    businessCategory: 'CAFE',
-    businessEmail: 'subrajitj44@gmail.com',
-    businessId: 'biz-cafe-1',
-    panelName: 'Cashier Panel',
-    roleTag: 'CASHIER',
-    staffName: 'Rahul Sharma',
-    email: 'cashier@cafe.com',
-    password: 'cashier123',
-    phone: '+91 98765 11223',
-    allowedSections: ['billing'],
-    status: 'ACTIVE',
-    createdAt: '2026-11-01'
-  },
-  {
-    id: 'panel-kitchen-1',
-    businessCategory: 'CAFE',
-    businessEmail: 'subrajitj44@gmail.com',
-    businessId: 'biz-cafe-1',
-    panelName: 'Kitchen Chef Panel',
-    roleTag: 'KITCHEN CHEF',
-    staffName: 'Chef Vikram',
-    email: 'kitchen@cafe.com',
-    password: 'chef123',
-    phone: '+91 98765 44556',
-    allowedSections: ['table-management'],
-    status: 'ACTIVE',
-    createdAt: '2026-11-01'
-  },
-  {
-    id: 'panel-captain-1',
-    businessCategory: 'CAFE',
-    businessEmail: 'subrajitj44@gmail.com',
-    businessId: 'biz-cafe-1',
-    panelName: 'Floor Captain Panel',
-    roleTag: 'FLOOR CAPTAIN',
-    staffName: 'Amit Verma',
-    email: 'captain@cafe.com',
-    password: 'captain123',
-    phone: '+91 98765 77889',
-    allowedSections: ['billing', 'table-management'],
-    status: 'ACTIVE',
-    createdAt: '2026-11-01'
-  },
-  {
-    id: 'panel-manager-1',
-    businessCategory: 'CAFE',
-    businessEmail: 'subrajitj44@gmail.com',
-    businessId: 'biz-cafe-1',
-    panelName: 'Store Manager Panel',
-    roleTag: 'MANAGER',
-    staffName: 'Priya Patel',
-    email: 'manager@cafe.com',
-    password: 'manager123',
-    phone: '+91 98765 99001',
-    allowedSections: ['inventory', 'billing', 'loyalty', 'table-management'],
-    status: 'ACTIVE',
-    createdAt: '2026-10-28'
-  },
-  {
-    id: 'panel-hotel-cashier-1',
-    businessCategory: 'HOTEL',
-    businessEmail: 'subrajitj44@gmail.com',
-    businessId: 'biz-hotel-1',
-    panelName: 'Cashier Panel',
-    roleTag: 'CASHIER',
-    staffName: 'Vikram Joshi (Cashier)',
-    email: 'cashier@hotel.com',
-    password: 'cashier123',
-    phone: '+91 98765 11001',
-    allowedSections: ['pos-counter', 'hotel-payments', 'invoices', 'hotel-shift-handover'],
-    status: 'ACTIVE',
-    createdAt: '2026-11-04'
-  },
-  {
-    id: 'panel-hotel-frontdesk-1',
-    businessCategory: 'HOTEL',
-    businessEmail: 'subrajitj44@gmail.com',
-    businessId: 'biz-hotel-1',
-    panelName: 'Front Desk Panel',
-    roleTag: 'FRONT_DESK',
-    staffName: 'Ananya Sharma (Reception)',
-    email: 'reception@hotel.com',
-    password: 'reception123',
-    phone: '+91 98765 11002',
-    allowedSections: ['hotel-today', 'hotel-frontdesk', 'hotel-bookings', 'hotel-inbox', 'hotel-kyc-police'],
-    status: 'ACTIVE',
-    createdAt: '2026-11-04'
-  },
-  {
-    id: 'panel-hotel-housekeeping-1',
-    businessCategory: 'HOTEL',
-    businessEmail: 'subrajitj44@gmail.com',
-    businessId: 'biz-hotel-1',
-    panelName: 'Housekeeping Panel',
-    roleTag: 'HOUSEKEEPING',
-    staffName: 'Sunita Bai',
-    email: 'housekeeping@hotel.com',
-    password: 'housekeeping123',
-    phone: '+91 98765 11003',
-    allowedSections: ['hotel-housekeeping', 'hotel-rooms'],
-    status: 'ACTIVE',
-    createdAt: '2026-11-04'
-  },
-  {
-    id: 'panel-hotel-manager-1',
-    businessCategory: 'HOTEL',
-    businessEmail: 'subrajitj44@gmail.com',
-    businessId: 'biz-hotel-1',
-    panelName: 'Hotel General Manager Panel',
-    roleTag: 'MANAGER',
-    staffName: 'Rajesh Mehra (GM)',
-    email: 'manager@hotel.com',
-    password: 'manager123',
-    phone: '+91 98765 11004',
-    allowedSections: ['rooms-inventory', 'front-office', 'rates-growth', 'guests-loyalty', 'billing-backoffice'],
-    status: 'ACTIVE',
-    createdAt: '2026-11-04'
-  }
-];
 
 export const getStoredStaffPanels = () => {
-  if (typeof window === 'undefined') return DEFAULT_STAFF_PANELS;
+  if (typeof window === 'undefined') return [];
   try {
     const raw = localStorage.getItem('heylane_staff_panels');
-    if (raw === null) {
-      localStorage.setItem('heylane_staff_panels', JSON.stringify(DEFAULT_STAFF_PANELS));
-      return DEFAULT_STAFF_PANELS;
-    }
+    if (!raw) return [];
     return JSON.parse(raw);
   } catch {
-    return DEFAULT_STAFF_PANELS;
+    return [];
   }
 };
 
@@ -172,41 +38,11 @@ export const getStaffPanelsForBusiness = (category, ownerEmail, businessId) => {
   const normEmail = String(ownerEmail || '').trim().toLowerCase();
 
   return panels.filter((p) => {
-    // 1. If explicit businessId matches
     if (businessId && p.businessId && p.businessId === businessId) return true;
-    // 2. If explicit business email matches and category matches
     if (p.businessEmail && normEmail && p.businessEmail.toLowerCase().trim() === normEmail) {
       if (!p.businessCategory || p.businessCategory.toUpperCase() === normCat) return true;
     }
-    // 3. If explicit business category matches (and not a default cafe/hotel panel belonging to another category)
-    if (p.businessCategory && p.businessCategory.toUpperCase() === normCat) {
-      if (normCat !== 'CAFE' && (p.id?.startsWith('panel-cashier') || p.id?.startsWith('panel-kitchen') || p.id?.startsWith('panel-captain') || p.id?.startsWith('panel-manager'))) {
-        return false;
-      }
-      return true;
-    }
-
-    // 4. Default demo staff panels belong ONLY to CAFE
-    const isDefaultCafeStaff =
-      p.id?.startsWith('panel-cashier') ||
-      p.id?.startsWith('panel-kitchen') ||
-      p.id?.startsWith('panel-captain') ||
-      p.id?.startsWith('panel-manager') ||
-      p.email?.toLowerCase().includes('@cafe.com');
-
-    if (isDefaultCafeStaff) {
-      return normCat === 'CAFE' || normEmail.includes('cafe');
-    }
-
-    // 5. Default demo staff panels for HOTEL
-    const isDefaultHotelStaff =
-      p.id?.startsWith('panel-hotel') ||
-      p.email?.toLowerCase().includes('@hotel.com');
-
-    if (isDefaultHotelStaff) {
-      return normCat === 'HOTEL' || normEmail.includes('hotel');
-    }
-
+    if (p.businessCategory && p.businessCategory.toUpperCase() === normCat) return true;
     return false;
   });
 };
@@ -375,63 +211,10 @@ export default function LoginPage() {
         }
 
         if (!isSuccess) {
-          // Dynamic offline / demo fallback based on entered email
-          const lower = inputEmail.toLowerCase();
-          let cat = 'CAFE';
-          let ownerName = 'Business Owner';
-          let storeName = 'Business Store';
-
-          if (lower.includes('hotel') || lower.includes('stay') || lower.includes('resort') || lower.includes('lodge')) {
-            cat = 'HOTEL';
-            ownerName = 'Kalinga Residency Owner';
-            storeName = 'Hotel Business Panel';
-          } else if (lower.includes('restaurant') || lower.includes('dine') || lower.includes('kitchen') || lower.includes('chef')) {
-            cat = 'RESTAURANT';
-            ownerName = 'Restaurant Owner';
-            storeName = 'Restaurant Business Panel';
-          } else if (lower.includes('pharmacy') || lower.includes('med') || lower.includes('chemist') || lower.includes('drug')) {
-            cat = 'PHARMACY';
-            ownerName = 'Sanjeevani MedStore Owner';
-            storeName = 'Pharmacy Business Panel';
-          } else if (lower.includes('kirana') || lower.includes('retail') || lower.includes('grocery') || lower.includes('supermarket')) {
-            cat = 'KIRANA';
-            ownerName = 'Kirana Store Owner';
-            storeName = 'Retail Business Panel';
-          } else if (lower.includes('custom') || lower.includes('costume')) {
-            cat = 'CUSTOM';
-            ownerName = 'Custom Store Owner';
-            storeName = 'Custom Business Panel';
-          } else if (lower.includes('salon') || lower.includes('spa') || lower.includes('parlour') || lower.includes('beauty')) {
-            cat = 'SALON';
-            ownerName = 'Salon Business Owner';
-            storeName = 'Luxe Salon & Spa Panel';
-          } else {
-            cat = 'CAFE';
-            ownerName = 'Vikramaditya Mohapatra (Café Owner)';
-            storeName = 'Café Business Panel';
-          }
-
-          authUser = {
-            id: `user-${cat.toLowerCase()}-owner`,
-            email: inputEmail,
-            name: ownerName,
-            role: 'BUSINESS_ADMIN',
-            membershipRole: 'OWNER',
-            businessId: `biz-${cat.toLowerCase()}-1`,
-            businessCategory: cat,
-            business: {
-              id: `biz-${cat.toLowerCase()}-1`,
-              name: storeName,
-              role: 'OWNER',
-              category: cat
-            }
-          };
-
-          localStorage.setItem('user', JSON.stringify(authUser));
-          localStorage.setItem('accessToken', 'mock-owner-token');
-          localStorage.setItem('klyro_business_category', cat);
-          setAuthAccessToken('mock-owner-token');
-          useAuthStore.setState({ user: authUser, accessToken: 'mock-owner-token', initialized: true });
+          const storeError = useAuthStore.getState().error;
+          setErrorMessage(storeError || 'Invalid email or password. Please try again.');
+          setLoading(false);
+          return;
         }
 
         const activeCat = (
@@ -495,28 +278,10 @@ export default function LoginPage() {
         }
 
         if (!isSuccess) {
-          const cat = 'CAFE';
-          authUser = {
-            id: `user-${phone}`,
-            email: `phone_${phone}@klyro.local`,
-            phone,
-            name: 'Store Owner',
-            role: 'BUSINESS_ADMIN',
-            membershipRole: 'OWNER',
-            businessId: 'biz-phone-1',
-            businessCategory: cat,
-            business: {
-              id: 'biz-phone-1',
-              name: 'Store Panel',
-              role: 'OWNER',
-              category: cat
-            }
-          };
-          localStorage.setItem('user', JSON.stringify(authUser));
-          localStorage.setItem('accessToken', 'mock-owner-token');
-          localStorage.setItem('klyro_business_category', cat);
-          setAuthAccessToken('mock-owner-token');
-          useAuthStore.setState({ user: authUser, accessToken: 'mock-owner-token', initialized: true });
+          const storeError = useAuthStore.getState().error;
+          setErrorMessage(storeError || 'Invalid OTP code. Please try again.');
+          setLoading(false);
+          return;
         }
 
         const activeCat = (
@@ -888,64 +653,6 @@ export default function LoginPage() {
                     <ArrowRight className="w-4 h-4" />
                   </button>
 
-                  {/* 1-Click Demo Industry Switcher */}
-                  <div className="pt-3 border-t border-[#E5E7EB]">
-                    <p className="text-[10px] font-bold text-[#4B5563] uppercase tracking-wider mb-2 text-center">
-                      Quick Demo Industry Logins
-                    </p>
-                    <div className="grid grid-cols-2 gap-1.5 text-xs">
-                      <button
-                        type="button"
-                        onClick={() => {
-                          setEmail('owner@kirana.com');
-                          setPassword('kirana123');
-                        }}
-                        className="p-2 rounded-lg border border-[#E5E7EB] bg-[#F7F8FA] hover:bg-[#E8F5E9] hover:border-[#007F5F]/40 text-[#1F2937] font-medium flex items-center gap-1.5 transition-all"
-                      >
-                        <span>🛒 Kirana Store</span>
-                      </button>
-                      <button
-                        type="button"
-                        onClick={() => {
-                          setEmail('owner@hotel.com');
-                          setPassword('hotel123');
-                        }}
-                        className="p-2 rounded-lg border border-[#E5E7EB] bg-[#F7F8FA] hover:bg-[#E8F5E9] hover:border-[#007F5F]/40 text-[#1F2937] font-medium flex items-center gap-1.5 transition-all"
-                      >
-                        <span>🏨 Hotel PMS</span>
-                      </button>
-                      <button
-                        type="button"
-                        onClick={() => {
-                          setEmail('owner@restaurant.com');
-                          setPassword('rest123');
-                        }}
-                        className="p-2 rounded-lg border border-[#E5E7EB] bg-[#F7F8FA] hover:bg-[#E8F5E9] hover:border-[#007F5F]/40 text-[#1F2937] font-medium flex items-center gap-1.5 transition-all"
-                      >
-                        <span>🍽️ Restaurant</span>
-                      </button>
-                      <button
-                        type="button"
-                        onClick={() => {
-                          setEmail('owner@pharmacy.com');
-                          setPassword('pharm123');
-                        }}
-                        className="p-2 rounded-lg border border-[#E5E7EB] bg-[#F7F8FA] hover:bg-[#E8F5E9] hover:border-[#007F5F]/40 text-[#1F2937] font-medium flex items-center gap-1.5 transition-all"
-                      >
-                        <span>💊 Pharmacy</span>
-                      </button>
-                      <button
-                        type="button"
-                        onClick={() => {
-                          setEmail('salon@heylane.com');
-                          setPassword('salon123');
-                        }}
-                        className="col-span-2 p-2 rounded-lg border border-[#E5E7EB] bg-[#F7F8FA] hover:bg-[#E8F5E9] hover:border-[#007F5F]/40 text-[#1F2937] font-medium flex items-center justify-center gap-1.5 transition-all"
-                      >
-                        <span>✨ Salon & Spa Owner</span>
-                      </button>
-                    </div>
-                  </div>
                 </form>
               )}
             </>
