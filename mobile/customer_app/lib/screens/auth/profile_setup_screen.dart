@@ -9,7 +9,7 @@ import 'package:scanloyal_customer/widgets/heylane_icon.dart';
 import 'package:scanloyal_customer/widgets/heylane_button.dart';
 import 'package:scanloyal_customer/widgets/heylane_input.dart';
 import 'package:scanloyal_customer/widgets/heylane_progress_and_badges.dart';
-import 'package:scanloyal_customer/shell/heylane_app_shell.dart';
+import 'package:scanloyal_customer/screens/auth/location_permission_screen.dart';
 
 /// ProfileSetupScreen (06-profile-setup.png):
 /// - Progress indicator
@@ -27,11 +27,9 @@ class ProfileSetupScreen extends ConsumerStatefulWidget {
 }
 
 class _ProfileSetupScreenState extends ConsumerState<ProfileSetupScreen> {
-  final TextEditingController _nameController =
-      TextEditingController(text: 'Rahul Patnaik');
-  final TextEditingController _passwordController =
-      TextEditingController(text: 'Password123!');
-  final String _selectedArea = 'Saheed Nagar, Bhubaneswar';
+  final TextEditingController _nameController = TextEditingController();
+  final TextEditingController _passwordController = TextEditingController();
+  final String _selectedArea = 'Patia, Bhubaneswar';
   bool _findFriends = true;
   bool _isLoading = false;
 
@@ -54,7 +52,7 @@ class _ProfileSetupScreenState extends ConsumerState<ProfileSetupScreen> {
         ? cleanDigits.substring(cleanDigits.length - 6)
         : '${DateTime.now().millisecondsSinceEpoch % 1000000}';
     final email =
-        '${name.toLowerCase().replaceAll(' ', '_')}_$uniqueSuffix@example.com';
+        '${name.toLowerCase().replaceAll(' ', '_')}_$uniqueSuffix@heylane.customer.local';
     final password = _passwordController.text.trim().isNotEmpty
         ? _passwordController.text.trim()
         : 'Password123!';
@@ -92,7 +90,7 @@ class _ProfileSetupScreenState extends ConsumerState<ProfileSetupScreen> {
     }
 
     Navigator.of(context).pushAndRemoveUntil(
-      MaterialPageRoute(builder: (_) => const HeyLaneAppShell()),
+      MaterialPageRoute(builder: (_) => const LocationPermissionScreen()),
       (route) => false,
     );
   }

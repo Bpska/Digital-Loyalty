@@ -31,6 +31,10 @@ dependencies:
   latlong2: ^0.10.1
   url_launcher: ^6.3.2
   permission_handler: ^11.3.1
+  shared_preferences: ^2.3.3
+  contacts_service: ^0.6.3
+  share_plus: ^13.3.1
+  geocoding: ^3.0.0
   image_picker: ^1.1.2
   drift: ^2.35.2
   path: ^1.9.1

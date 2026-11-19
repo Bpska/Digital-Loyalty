@@ -1,0 +1,187 @@
+import 'package:cloud_firestore/cloud_firestore.dart';
+import 'package:contacts_service/contacts_service.dart';
+import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:permission_handler/permission_handler.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+import 'package:scanloyal_customer/features/chat/chat_providers.dart';
+import 'package:scanloyal_customer/theme/heylane_colors.dart';
+import 'package:scanloyal_customer/theme/heylane_spacing.dart';
+import 'package:scanloyal_customer/widgets/heylane_icon.dart';
+import 'package:scanloyal_customer/shell/heylane_app_shell.dart';
+import 'package:scanloyal_customer/screens/friends/find_friends_screen.dart';
+
+class ContactsPermissionScreen extends ConsumerStatefulWidget {
+  final bool isOnboarding;
+
+  const ContactsPermissionScreen({super.key, this.isOnboarding = true});
+
+  @override
+  ConsumerState<ContactsPermissionScreen> createState() => _ContactsPermissionScreenState();
+}
+
+class _ContactsPermissionScreenState extends ConsumerState<ContactsPermissionScreen> {
+  bool _isLoading = false;
+
+  Future<void> _onAllow() async {
+    setState(() => _isLoading = true);
+
+    final status = await Permission.contacts.request();
+
+    if (status.isPermanentlyDenied && mounted) {
+      await showDialog(
+        context: context,
+        builder: (ctx) => AlertDialog(
+          title: const Text('Permission Required'),
+          content: const Text('Contacts permission was permanently denied. Please enable it in app settings.'),
+          actions: [
+            TextButton(onPressed: () => Navigator.pop(ctx), child: const Text('Cancel')),
+            TextButton(onPressed: () { Navigator.pop(ctx); openAppSettings(); }, child: const Text('Open Settings')),
+          ],
+        ),
+      );
+      if (mounted) setState(() => _isLoading = false);
+      return;
+    }
+
+    if (status.isGranted) {
+      await _syncContacts();
+    }
+
+    if (mounted) {
+      setState(() => _isLoading = false);
+      _proceed(contactsGranted: status.isGranted);
+    }
+  }
+
+  Future<void> _syncContacts() async {
+    final prefs = await SharedPreferences.getInstance();
+    try {
+      final contacts = await ContactsService.getContacts(withThumbnails: false);
+      final phones = <String>{};
+      for (final c in contacts) {
+        for (final p in c.phones ?? <Item>[]) {
+          final normalized = _normalizePhone(p.value ?? '');
+          if (normalized != null) phones.add(normalized);
+        }
+      }
+
+      await prefs.setBool('contacts_granted', true);
+
+      final uid = ref.read(currentUserIdProvider);
+      if (uid != null && phones.isNotEmpty) {
+        await FirebaseFirestore.instance.collection('users').doc(uid).set({
+          'contactPhones': phones.toList(),
+          'contactsSyncedAt': FieldValue.serverTimestamp(),
+        }, SetOptions(merge: true));
+      }
+    } catch (_) {
+      await prefs.setBool('contacts_granted', true);
+    }
+  }
+
+  String? _normalizePhone(String raw) {
+    final digits = raw.replaceAll(RegExp(r'[^\d]'), '');
+    String number = digits;
+    if (number.startsWith('91') && number.length == 12) {
+      number = number.substring(2);
+    } else if (number.startsWith('0') && number.length == 11) {
+      number = number.substring(1);
+    }
+    if (number.length == 10 && RegExp(r'^[6-9]').hasMatch(number)) {
+      return number;
+    }
+    return null;
+  }
+
+  Future<void> _onSkip() async {
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setBool('contacts_skipped', true);
+    if (mounted) _proceed(contactsGranted: false);
+  }
+
+  void _proceed({required bool contactsGranted}) {
+    if (widget.isOnboarding) {
+      Navigator.of(context).pushAndRemoveUntil(
+        MaterialPageRoute(
+          builder: (_) => contactsGranted
+              ? const FindFriendsScreen(showBackButton: false)
+              : const HeyLaneAppShell(),
+        ),
+        (route) => false,
+      );
+    } else {
+      if (contactsGranted) {
+        Navigator.of(context).pushReplacement(
+          MaterialPageRoute(builder: (_) => const FindFriendsScreen()),
+        );
+      } else {
+        Navigator.of(context).pop();
+      }
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      backgroundColor: HeyLaneColors.paper,
+      body: SafeArea(
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: HeyLaneSpacing.screenMargin, vertical: 24),
+          child: Column(
+            children: [
+              const Spacer(),
+              Container(
+                width: 120, height: 120,
+                decoration: BoxDecoration(
+                  color: HeyLaneColors.gold.withValues(alpha: 0.15),
+                  shape: BoxShape.circle,
+                ),
+                child: const Center(
+                  child: HeyLaneIcon(HeyLaneIconName.uiStar, size: 48, color: HeyLaneColors.gold),
+                ),
+              ),
+              const SizedBox(height: 32),
+              const Text(
+                'Find your friends',
+                textAlign: TextAlign.center,
+                style: TextStyle(fontFamily: 'Bricolage Grotesque', fontSize: 24, fontWeight: FontWeight.w700, color: HeyLaneColors.ink),
+              ),
+              const SizedBox(height: 12),
+              Text(
+                'See which of your contacts are already on HeyLane. Follow them to see their Lane Vibes — reviews and tips about places in Bhubaneswar.',
+                textAlign: TextAlign.center,
+                style: TextStyle(fontFamily: 'Geist', fontSize: 15, height: 1.5, color: HeyLaneColors.ink.withValues(alpha: 0.6)),
+              ),
+              const Spacer(),
+              SizedBox(
+                width: double.infinity, height: 52,
+                child: ElevatedButton(
+                  onPressed: _isLoading ? null : _onAllow,
+                  style: ElevatedButton.styleFrom(
+                    backgroundColor: HeyLaneColors.emerald,
+                    foregroundColor: Colors.white,
+                    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
+                    elevation: 0,
+                  ),
+                  child: _isLoading
+                      ? const SizedBox(width: 20, height: 20, child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white))
+                      : const Text('Allow Contacts', style: TextStyle(fontFamily: 'Geist', fontSize: 16, fontWeight: FontWeight.w600)),
+                ),
+              ),
+              const SizedBox(height: 12),
+              TextButton(
+                onPressed: _isLoading ? null : _onSkip,
+                child: Text(
+                  'Skip for now',
+                  style: TextStyle(fontFamily: 'Geist', fontSize: 15, color: HeyLaneColors.ink.withValues(alpha: 0.5)),
+                ),
+              ),
+              const SizedBox(height: 16),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
