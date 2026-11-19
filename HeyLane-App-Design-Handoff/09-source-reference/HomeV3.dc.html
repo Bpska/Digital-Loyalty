@@ -1,0 +1,259 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>HeyLane home v3</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,600;12..96,700&amp;family=Geist:wght@400;500;600&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+a{color:#007F5F;text-decoration:none}a:hover{color:#0B3328}
+</style>
+</helmet>
+<div style="width: 390px; height: {{rootH}}px; position: relative; overflow: hidden; background: #F4F3EE; font-family: 'Geist', system-ui, sans-serif; color: #0D1714;">
+  <div style="padding: 59px 20px 128px; display: flex; flex-direction: column;">
+
+    <!-- Header -->
+    <header style="height: 48px; display: flex; align-items: center; gap: 12px;">
+      <img src="/_blob/c480755a4ef33c1cbb0616df8ddd9f81" alt="HeyLane" style="width: 36px; height: 36px; display: block;">
+      <button type="button" style="all: unset; cursor: pointer; flex: 1; min-height: 44px; display: flex; flex-direction: column; justify-content: center; gap: 2px;">
+        <span style="font-size: 12px; line-height: 16px; color: #4A5752;">Showing places near</span>
+        <span style="display: flex; align-items: center; gap: 4px; font-size: 16px; font-weight: 600; line-height: 20px;">
+          Patia, Bhubaneswar
+          <svg width="16" height="16" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9.5 12 15.5l6-6" fill="none" stroke="#0D1714" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"></path></svg>
+        </span>
+      </button>
+      <button type="button" aria-label="Your profile" style="all: unset; cursor: pointer; width: 44px; height: 44px; border-radius: 999px; background: #0B3328; color: #F5B321; display: flex; align-items: center; justify-content: center; font-family: 'Bricolage Grotesque', sans-serif; font-weight: 600; font-size: 15px; box-shadow: 0 0 0 2px #F4F3EE, 0 0 0 4px #F5B321;">CP</button>
+    </header>
+
+    <h1 style="margin: 24px 0 0; font-family: 'Bricolage Grotesque', sans-serif; font-weight: 600; font-size: 28px; line-height: 32px; letter-spacing: -0.02em;">Good evening, Chinmay</h1>
+    <p style="margin: 4px 0 0; font-size: 15px; line-height: 20px; color: #4A5752;">What’s good around Patia tonight?</p>
+
+    <a href="MapV3Search.dc.html" style="margin-top: 16px; height: 52px; display: flex; align-items: center; gap: 12px; padding: 0 16px; border-radius: 18px; background: #FFFFFF; box-shadow: 0 0 0 1px rgba(11,51,40,0.1), 0 4px 14px rgba(11,51,40,0.06); color: #4A5752;">
+      <svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true"><path d="{{I.search.d}}" fill="none" stroke="#0D1714" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"></path></svg>
+      <span style="flex: 1; font-size: 16px;">Try “filter coffee” or a place</span>
+    </a>
+
+    <nav aria-label="Categories" style="margin: 24px -4px 0; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); row-gap: 16px;">
+      <sc-for list="{{cats}}" as="c" hint-placeholder-count="8">
+        <a href="#" style="display: flex; flex-direction: column; align-items: center; gap: 8px; color: #0D1714;">
+          <span style="position: relative; width: 64px; height: 64px; border-radius: 20px; background: {{c.bg}}; box-shadow: 0 0 0 1px {{c.edge}}; display: flex; align-items: center; justify-content: center;">
+            <svg width="30" height="30" viewBox="0 0 24 24" aria-hidden="true"><path d="{{c.f}}" fill="#F5B321"></path><path d="{{c.d}}" fill="none" stroke="{{c.sc}}" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"></path></svg>
+            <sc-if value="{{c.soon}}" hint-placeholder-val="{{false}}">
+              <span style="position: absolute; top: -8px; left: 50%; transform: translateX(-50%); height: 18px; padding: 0 7px; border-radius: 999px; background: #F5B321; color: #0B3328; font-size: 10px; font-weight: 700; letter-spacing: 0.04em; display: flex; align-items: center; box-shadow: 0 0 0 2px #F4F3EE;">SOON</span>
+            </sc-if>
+          </span>
+          <span style="font-size: 12px; line-height: 16px; font-weight: 500;">{{c.label}}</span>
+        </a>
+      </sc-for>
+    </nav>
+
+    <sc-if value="{{showBooking}}" hint-placeholder-val="{{true}}">
+      <section aria-labelledby="up3" style="margin-top: 32px;">
+        <div style="height: 24px; display: flex; align-items: center; justify-content: space-between; margin-bottom: 12px;">
+          <h2 id="up3" style="margin: 0; font-family: 'Bricolage Grotesque', sans-serif; font-weight: 600; font-size: 20px; line-height: 24px; letter-spacing: -0.01em;">Upcoming</h2>
+          <a href="#" style="font-size: 14px; font-weight: 600;">All bookings</a>
+        </div>
+        <article style="border-radius: 24px; background: #0B3328; color: #F4F3EE; padding: 16px; display: flex; flex-direction: column; gap: 16px;">
+          <div style="display: flex; align-items: center; gap: 16px;">
+            <div style="width: 56px; height: 64px; border-radius: 16px; background: #F5B321; color: #0B3328; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; flex-shrink: 0;">
+              <span style="font-size: 11px; font-weight: 700; letter-spacing: 0.08em; line-height: 12px;">SAT</span>
+              <span style="font-family: 'Bricolage Grotesque', sans-serif; font-weight: 700; font-size: 26px; line-height: 28px;">22</span>
+            </div>
+            <div style="flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 4px;">
+              <span style="display: flex; align-items: center; gap: 6px; font-size: 12px; line-height: 16px; color: #A9C4B9;">
+                <svg width="14" height="14" viewBox="0 0 24 24" aria-hidden="true"><path d="{{I.stay.d}}" fill="none" stroke="#A9C4B9" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"></path></svg>
+                Stay reservation · in 5 days
+              </span>
+              <span style="font-family: 'Bricolage Grotesque', sans-serif; font-weight: 600; font-size: 19px; line-height: 24px;">Example Stay</span>
+              <span style="font-size: 13px; line-height: 18px; color: #CFE0D8;">Check-in 12:00 · 2 guests · 1 room</span>
+            </div>
+          </div>
+          <div style="display: flex; align-items: center; gap: 8px; font-size: 13px; line-height: 18px; color: #CFE0D8; padding-top: 12px; box-shadow: inset 0 1px 0 rgba(244,243,238,0.12);">
+            <span style="width: 8px; height: 8px; border-radius: 999px; background: #5FE0A8;"></span>
+            Confirmed by the stay · 3.2 km away
+          </div>
+          <div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px;">
+            <a href="#" style="height: 44px; border-radius: 14px; background: #F5B321; color: #0B3328; display: flex; align-items: center; justify-content: center; gap: 8px; font-weight: 600; font-size: 14px;">
+              <svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><path d="{{I.chat.d}}" fill="none" stroke="#0B3328" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"></path></svg>Message
+            </a>
+            <a href="#" style="height: 44px; border-radius: 14px; background: rgba(244,243,238,0.08); box-shadow: inset 0 0 0 1px rgba(244,243,238,0.22); color: #F4F3EE; display: flex; align-items: center; justify-content: center; gap: 8px; font-weight: 600; font-size: 14px;">
+              <svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><path d="{{I.directions.d}}" fill="none" stroke="#F4F3EE" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"></path></svg>Directions
+            </a>
+          </div>
+        </article>
+      </section>
+    </sc-if>
+
+    <section aria-labelledby="pts3" style="margin-top: 32px;">
+      <div style="height: 24px; display: flex; align-items: center; justify-content: space-between; margin-bottom: 12px;">
+        <h2 id="pts3" style="margin: 0; font-family: 'Bricolage Grotesque', sans-serif; font-weight: 600; font-size: 20px; line-height: 24px; letter-spacing: -0.01em;">Your points &amp; passes</h2>
+        <span style="font-size: 13px; color: #4A5752;">at 4 places</span>
+      </div>
+      <article style="border-radius: 24px; background: #FFFFFF; box-shadow: 0 0 0 1px rgba(11,51,40,0.1); overflow: hidden;">
+        <div style="padding: 20px; display: flex; flex-direction: column; gap: 12px;">
+          <span style="font-size: 11px; font-weight: 700; letter-spacing: 0.1em; color: #4A5752; line-height: 16px;">CLOSEST TO A PASS</span>
+          <div style="display: flex; align-items: center; gap: 12px;">
+            <img src="/_blob/58952f4d3a10566406d9015a27003496" alt="" style="width: 48px; height: 48px; border-radius: 16px; object-fit: cover; flex-shrink: 0;">
+            <div style="flex: 1; display: flex; flex-direction: column; gap: 2px;">
+              <span style="font-size: 16px; font-weight: 600; line-height: 20px;">Example Café</span>
+              <span style="font-size: 13px; line-height: 18px; color: #4A5752;">Café pass · 10% off eligible bills</span>
+            </div>
+            <span style="display: flex; align-items: baseline; gap: 2px;">
+              <span style="font-family: 'Bricolage Grotesque', sans-serif; font-weight: 700; font-size: 28px; line-height: 32px; color: #007F5F;">640</span>
+              <span style="font-size: 12px; color: #4A5752;">/1,000</span>
+            </span>
+          </div>
+          <div role="progressbar" aria-label="Café pass progress" aria-valuemin="0" aria-valuemax="1000" aria-valuenow="640" style="height: 8px; border-radius: 999px; background: #EDEBE4; overflow: hidden;">
+            <div style="width: 64%; height: 100%; border-radius: 999px; background: #007F5F;"></div>
+          </div>
+          <span style="font-size: 13px; line-height: 18px; color: #4A5752;"><strong style="color: #0D1714; font-weight: 600;">360 points to go.</strong> Points build with every bill at this place.</span>
+        </div>
+        <sc-for list="{{others}}" as="o" hint-placeholder-count="2">
+          <a href="#" style="height: 64px; padding: 0 20px; display: flex; align-items: center; gap: 12px; color: #0D1714; box-shadow: inset 0 1px 0 #EDEBE4;">
+            <img src="{{o.img}}" alt="" style="width: 40px; height: 40px; border-radius: 13px; object-fit: cover; flex-shrink: 0;">
+            <span style="flex: 1; display: flex; flex-direction: column; gap: 2px;">
+              <span style="font-size: 15px; font-weight: 600; line-height: 20px;">{{o.name}}</span>
+              <span style="font-size: 12.5px; line-height: 16px; color: #4A5752;">{{o.sub}}</span>
+            </span>
+            <span style="height: 24px; padding: 0 10px; border-radius: 999px; background: {{o.chipBg}}; color: {{o.chipFg}}; font-size: 12px; font-weight: 600; display: flex; align-items: center;">{{o.chip}}</span>
+          </a>
+        </sc-for>
+        <a href="#" style="height: 52px; display: flex; align-items: center; justify-content: center; gap: 6px; font-size: 14.5px; font-weight: 600; color: #007F5F; background: #F8F7F2; box-shadow: inset 0 1px 0 #EDEBE4;">
+          View all points &amp; passes
+          <svg width="16" height="16" viewBox="0 0 24 24" aria-hidden="true"><path d="M9.5 6 15.5 12l-6 6" fill="none" stroke="#007F5F" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"></path></svg>
+        </a>
+      </article>
+    </section>
+
+    <section aria-labelledby="map3" style="margin-top: 32px;">
+      <div style="height: 24px; display: flex; align-items: center; justify-content: space-between; margin-bottom: 12px;">
+        <h2 id="map3" style="margin: 0; font-family: 'Bricolage Grotesque', sans-serif; font-weight: 600; font-size: 20px; line-height: 24px; letter-spacing: -0.01em;">Around you</h2>
+        <span style="font-size: 13px; color: #4A5752;">within 5 km</span>
+      </div>
+      <a href="MapV3.dc.html" style="position: relative; display: block; height: 184px; border-radius: 24px; overflow: hidden; box-shadow: 0 0 0 1px rgba(11,51,40,0.1); color: #0D1714;">
+        <img src="/_blob/8a841af2e4b86c4162f8e7262644227b" alt="Map of Patia" style="position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: 50% 47%;">
+        <sc-for list="{{miniPins}}" as="m" hint-placeholder-count="3">
+          <span style="position: absolute; left: {{m.x}}px; top: {{m.y}}px; transform: translate(-50%, -100%); display: flex; flex-direction: column; align-items: center;">
+            <span style="width: 32px; height: 32px; border-radius: 11px; background: #FFFFFF; box-shadow: {{m.ring}}; display: flex; align-items: center; justify-content: center;">
+              <svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true"><path d="{{m.f}}" fill="#F5B321"></path><path d="{{m.d}}" fill="none" stroke="#0B3328" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"></path></svg>
+            </span>
+            <svg width="12" height="7" viewBox="0 0 14 8" style="margin-top: -1px;" aria-hidden="true"><path d="M0 0h14L8.2 6.6a1.6 1.6 0 0 1-2.4 0Z" fill="{{m.tail}}"></path></svg>
+          </span>
+        </sc-for>
+        <span aria-hidden="true" style="position: absolute; left: 168px; top: 92px; width: 16px; height: 16px; margin: -8px 0 0 -8px; border-radius: 999px; background: #0B3328; box-shadow: 0 0 0 3px #F5B321, 0 0 0 10px rgba(245,179,33,0.2);"></span>
+        <span style="position: absolute; left: 12px; right: 12px; bottom: 12px; height: 52px; border-radius: 18px; background: rgba(255,255,255,0.72); backdrop-filter: blur(20px) saturate(180%); -webkit-backdrop-filter: blur(20px) saturate(180%); box-shadow: inset 0 1px 0 rgba(255,255,255,0.9), 0 0 0 1px rgba(11,51,40,0.08), 0 8px 20px rgba(11,51,40,0.16); display: flex; align-items: center; gap: 12px; padding: 0 8px 0 14px;">
+          <svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true"><path d="{{I.maps.f}}" fill="#F5B321"></path><path d="{{I.maps.d}}" fill="none" stroke="#0B3328" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"></path></svg>
+          <span style="flex: 1; display: flex; flex-direction: column;">
+            <span style="font-size: 14px; font-weight: 600; line-height: 18px;">Open Lane Maps</span>
+            <span style="font-size: 12px; line-height: 16px; color: #3E4A45;">2 places with your points nearby</span>
+          </span>
+          <span style="width: 36px; height: 36px; border-radius: 999px; background: #0B3328; display: flex; align-items: center; justify-content: center;">
+            <svg width="16" height="16" viewBox="0 0 24 24" aria-hidden="true"><path d="M9.5 6 15.5 12l-6 6" fill="none" stroke="#F5B321" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"></path></svg>
+          </span>
+        </span>
+      </a>
+    </section>
+
+    <section aria-labelledby="circ3" style="margin-top: 32px;">
+      <div style="height: 24px; display: flex; align-items: center; justify-content: space-between; margin-bottom: 12px;">
+        <h2 id="circ3" style="margin: 0; font-family: 'Bricolage Grotesque', sans-serif; font-weight: 600; font-size: 20px; line-height: 24px; letter-spacing: -0.01em;">From your circle</h2>
+        <a href="#" style="font-size: 14px; font-weight: 600;">Lane Vibes</a>
+      </div>
+      <div style="display: flex; gap: 12px; margin-right: -20px; overflow: hidden;">
+        <sc-for list="{{vibes}}" as="v" hint-placeholder-count="3">
+          <article style="flex: 0 0 264px; height: 204px; border-radius: 22px; background: #FFFFFF; box-shadow: 0 0 0 1px rgba(11,51,40,0.1); overflow: hidden; display: flex; flex-direction: column;">
+            <div style="position: relative; height: 100px;">
+              <img src="{{v.img}}" alt="" style="width: 100%; height: 100%; object-fit: cover; display: block;">
+              <span style="position: absolute; left: 10px; bottom: 10px; height: 26px; padding: 0 10px 0 6px; border-radius: 999px; background: rgba(255,255,255,0.78); backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px); display: flex; align-items: center; gap: 6px; font-size: 12px; font-weight: 600;">
+                <svg width="16" height="16" viewBox="0 0 24 24" aria-hidden="true"><path d="{{v.f}}" fill="#F5B321"></path><path d="{{v.d}}" fill="none" stroke="#0B3328" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"></path></svg>{{v.place}}
+              </span>
+            </div>
+            <div style="padding: 12px 16px 16px; display: flex; flex-direction: column; gap: 8px;">
+              <div style="display: flex; align-items: center; gap: 8px;">
+                <span style="width: 28px; height: 28px; border-radius: 999px; background: {{v.bg}}; color: #FFFFFF; font-size: 11px; font-weight: 600; display: flex; align-items: center; justify-content: center;">{{v.ini}}</span>
+                <span style="font-size: 13.5px; font-weight: 600;">{{v.who}}</span>
+                <span style="font-size: 12px; color: #4A5752;">· your contact</span>
+              </div>
+              <p style="margin: 0; font-size: 14px; line-height: 20px;">{{v.text}}</p>
+            </div>
+          </article>
+        </sc-for>
+      </div>
+    </section>
+  </div>
+
+  <!-- Floating glass tab bar -->
+  <nav aria-label="Main" style="position: absolute; left: 16px; right: 16px; bottom: 20px; height: 64px; box-sizing: border-box; padding: 6px; border-radius: 999px; background: rgba(255,255,255,0.62); backdrop-filter: blur(24px) saturate(180%); -webkit-backdrop-filter: blur(24px) saturate(180%); box-shadow: inset 0 1px 0 rgba(255,255,255,0.9), inset 0 0 0 1px rgba(255,255,255,0.55), 0 0 0 1px rgba(11,51,40,0.08), 0 14px 34px rgba(11,51,40,0.2); display: grid; grid-template-columns: repeat(4, minmax(0, 1fr));">
+    <sc-for list="{{tabs}}" as="b" hint-placeholder-count="4">
+      <a href="{{b.href}}" style="position: relative; border-radius: 999px; background: {{b.lens}}; color: {{b.fg}}; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; font-size: 11px; font-weight: {{b.w}};">
+        <svg width="24" height="24" viewBox="0 0 24 24" aria-hidden="true"><path d="{{b.fill}}" fill="#F5B321"></path><path d="{{b.d}}" fill="none" stroke="{{b.fg}}" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"></path></svg>
+        {{b.label}}
+        <sc-if value="{{b.badge}}" hint-placeholder-val="{{false}}">
+          <span style="position: absolute; top: 4px; left: calc(50% + 6px); min-width: 16px; height: 16px; padding: 0 4px; box-sizing: border-box; border-radius: 999px; background: #C8352E; color: #FFFFFF; font-size: 10px; font-weight: 700; display: flex; align-items: center; justify-content: center;">{{b.badge}}</span>
+        </sc-if>
+      </a>
+    </sc-for>
+  </nav>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"showBooking":{"editor":"boolean","default":true},"$preview":{"width":390,"height":1790}}'>
+class Component extends DCLogic {
+  renderVals() {
+    const showBooking = this.props.showBooking ?? true;
+    const C = (cx, cy, r) => `M${cx - r} ${cy}a${r} ${r} 0 1 0 ${2 * r} 0a${r} ${r} 0 1 0 ${-2 * r} 0Z`;
+    const I = {
+      cafe: { f: 'M8.1 5.5h7.8l-1.05 9.5h-5.7Z', d: 'M7.3 5.5h9.4M8.1 5.5l1.05 9.5h5.7l1.05-9.5M3.5 15h17c0 3.1-3.8 5.5-8.5 5.5S3.5 18.1 3.5 15ZM10.5 1.8c-.7.8-.7 1.5 0 2.2M13.5 1.8c-.7.8-.7 1.5 0 2.2' },
+      food: { f: C(13.6, 12, 3.3), d: C(13.6, 12, 6.1) + 'M1.5 3.5v4.4a1.6 1.6 0 0 0 3.2 0V3.5M3.1 3.5v4M3.1 9.5v11M21.7 20.5v-9.3M21.7 11.2c-1 0-1.7-1.7-1.7-3.8s.7-3.9 1.7-3.9 1.7 1.8 1.7 3.9-.7 3.8-1.7 3.8Z' },
+      stay: { f: 'M6.4 9.2h3.4a1.5 1.5 0 0 1 1.5 1.5v2.8H4.9v-2.8a1.5 1.5 0 0 1 1.5-1.5Z', d: 'M3 5v15M3 13.5h18v4.5M3 18h18M21 18v2M11.3 10.2h7.2a2.5 2.5 0 0 1 2.5 2.5v.8M6.4 9.2h3.4a1.5 1.5 0 0 1 1.5 1.5v2.8H4.9v-2.8a1.5 1.5 0 0 1 1.5-1.5Z' },
+      kirana: { f: 'M4.1 11h15.8l-.5 2.6H4.6Z', d: 'M3.5 11h17l-1.7 8a2 2 0 0 1-2 1.5H7.2a2 2 0 0 1-2-1.5ZM7 11c0-3.6 2.2-6.5 5-6.5s5 2.9 5 6.5M9 15.3v2.4M12 15.3v2.4M15 15.3v2.4' },
+      pharmacy: { f: 'M7.9 9.5h8.2v8.2H7.9Z', d: 'M8.2 3h7.6v3.4H8.2ZM7 6.4h10v13.1a1.5 1.5 0 0 1-1.5 1.5h-7A1.5 1.5 0 0 1 7 19.5ZM12 11.1v5M9.5 13.6h5' },
+      clinic: { f: C(18.5, 11.8, 2.1), d: 'M5.5 3v5.5a4.5 4.5 0 0 0 9 0V3M4.3 3h2.4M13.3 3h2.4M10 13v2.8a4.2 4.2 0 0 0 8.5 0v-1.9' + C(18.5, 11.8, 2.1) },
+      salon: { f: C(6.6, 17.6, 2.6) + C(17.4, 17.6, 2.6), d: C(6.6, 17.6, 2.6) + C(17.4, 17.6, 2.6) + 'M8.3 15.6 17.2 3.4M15.7 15.6 6.8 3.4M12 10.3h.01' },
+      ride: { f: 'M4.1 10C4.4 7.4 6.2 5.6 8.6 5.6h6l1.45 4.4Z', d: 'M3.5 17.5V10.3C3.5 7.6 5.6 5.5 8.3 5.5h6.3c.9 0 1.7.6 2 1.4l3.4 7.1v3.5h-.9M8.8 17.5h6.4M14.6 5.5l2.9 8.5H3.5M3.5 10h12.4' + C(6.7, 17.6, 2.1) + C(17.3, 17.6, 2.1) },
+      search: { f: '', d: C(10.8, 10.8, 6.8) + 'M15.8 15.8 20 20' },
+      home: { f: 'M9.5 20.5v-4.6a2.5 2.5 0 0 1 5 0v4.6Z', d: 'M3.8 10.4 12 3.8l8.2 6.6v8.6a1.5 1.5 0 0 1-1.5 1.5H5.3a1.5 1.5 0 0 1-1.5-1.5ZM9.5 20.5v-4.6a2.5 2.5 0 0 1 5 0v4.6' },
+      maps: { f: 'M16 11c1.7 0 3 1.3 3 2.9 0 2.1-3 4.6-3 4.6s-3-2.5-3-4.6c0-1.6 1.3-2.9 3-2.9Z', d: 'M10.5 18.2 9 17.6l-5.5 2v-13L9 4.6l6 2 5.5-2v5M9 4.6v13M15 6.6v2.2M16 11c1.7 0 3 1.3 3 2.9 0 2.1-3 4.6-3 4.6s-3-2.5-3-4.6c0-1.6 1.3-2.9 3-2.9Z' },
+      chat: { f: 'M8 9.2h8M8 12.6h5', d: 'M5.5 4.5h13a2 2 0 0 1 2 2V15a2 2 0 0 1-2 2H11l-4.5 3.5V17h-1a2 2 0 0 1-2-2V6.5a2 2 0 0 1 2-2ZM8 9.2h8M8 12.6h5' },
+      pass: { f: 'M9.3 8.6l.9 1.8 2 .3-1.45 1.4.35 2-1.8-.95-1.8.95.35-2-1.45-1.4 2-.3Z', d: 'M3.5 7.2c0-.9.7-1.7 1.6-1.7h13.8c.9 0 1.6.8 1.6 1.7v2.3a2.5 2.5 0 0 0 0 5v2.3c0 .9-.7 1.7-1.6 1.7H5.1c-.9 0-1.6-.8-1.6-1.7v-2.3a2.5 2.5 0 0 0 0-5ZM15.5 5.5v1.5M15.5 10.5v3M15.5 17v1.5' },
+      directions: { f: '', d: 'M12 3.3 20.7 12 12 20.7 3.3 12ZM9.6 14v-2.2c0-.6.4-1 1-1h4.1M13 8.9l1.9 1.9L13 12.7' }
+    };
+    const light = { bg: '#FFFFFF', edge: 'rgba(11,51,40,0.1)', sc: '#0B3328' };
+    const cats = [
+      { label: 'Cafés', ...I.cafe, ...light }, { label: 'Restaurants', ...I.food, ...light }, { label: 'Stays', ...I.stay, ...light }, { label: 'Grocery', ...I.kirana, ...light },
+      { label: 'Pharmacies', ...I.pharmacy, ...light }, { label: 'Clinics', ...I.clinic, ...light }, { label: 'Salons', ...I.salon, ...light },
+      { label: 'Rides', soon: true, ...I.ride, bg: '#0B3328', edge: '#0B3328', sc: '#F4F3EE' }
+    ];
+    const others = [
+      { name: 'Example Salon', sub: 'Salon pass · active till Mar 2027', chip: 'Member', chipBg: '#0B3328', chipFg: '#F5B321', img: '/_blob/1a7995f3338ac54e4e4b46598c359876' },
+      { name: 'Example Grocery', sub: 'Grocery pass · needs 1,500 pts', chip: '220 pts', chipBg: '#F4F3EE', chipFg: '#0D1714', img: '/_blob/0bc5cdd6e6b3ec23a3fa405c691a8a56' }
+    ];
+    const gold = '0 0 0 2px #F5B321, 0 4px 10px rgba(11,51,40,0.22)';
+    const plain = '0 0 0 1px rgba(11,51,40,0.1), 0 4px 10px rgba(11,51,40,0.22)';
+    const miniPins = [
+      { x: 92, y: 70, ...I.cafe, ring: gold, tail: '#F5B321' },
+      { x: 250, y: 54, ...I.salon, ring: gold, tail: '#F5B321' },
+      { x: 300, y: 108, ...I.food, ring: plain, tail: '#FFFFFF' }
+    ];
+    const vibes = [
+      { ini: 'AR', bg: '#007F5F', who: 'Ananya', place: 'Example Café', img: '/_blob/58952f4d3a10566406d9015a27003496', text: 'Quiet before 10, and the filter coffee is the reason I go.', ...I.cafe },
+      { ini: 'KS', bg: '#8A5A00', who: 'Kunal', place: 'Example Salon', img: '/_blob/1a7995f3338ac54e4e4b46598c359876', text: 'Ask for the evening slot. They remember your cut.', ...I.salon },
+      { ini: 'PM', bg: '#0B3328', who: 'Priya', place: 'Example Restaurant', img: '/_blob/67d1495df68f8a637049b229d38ddd26', text: 'Order the thali and ask for extra rasam.', ...I.food }
+    ];
+    const off = '#3E4A45';
+    const tabs = [
+      { label: 'Home', href: '#', d: I.home.d, fill: I.home.f, fg: '#007F5F', w: 600, lens: 'rgba(0,127,95,0.13)', badge: '' },
+      { label: 'Lane Maps', href: 'MapV3.dc.html', d: I.maps.d, fill: '', fg: off, w: 500, lens: 'transparent', badge: '' },
+      { label: 'Chat', href: '#', d: I.chat.d, fill: '', fg: off, w: 500, lens: 'transparent', badge: '2' },
+      { label: 'Passes', href: '#', d: I.pass.d, fill: '', fg: off, w: 500, lens: 'transparent', badge: '' }
+    ];
+    return { showBooking, rootH: showBooking ? 1790 : 1534, I, cats, others, miniPins, vibes, tabs };
+  }
+}
+</script>
+</body>
+</html>

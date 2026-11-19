@@ -1,0 +1,102 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Chat with a place</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,600;12..96,700&amp;family=Geist:wght@400;500;600&amp;display=swap" rel="stylesheet">
+<style>body{margin:0}</style>
+</helmet>
+<div style="width: 390px; height: 844px; position: relative; overflow: hidden; background: #F4F3EE; font-family: 'Geist', system-ui, sans-serif; color: #0D1714; display: flex; flex-direction: column;">
+  <!-- Header -->
+  <header style="position: relative; z-index: 2; padding: 59px 12px 12px; display: flex; flex-direction: column; gap: 12px; background: rgba(250,249,245,0.86); backdrop-filter: blur(24px) saturate(180%); -webkit-backdrop-filter: blur(24px) saturate(180%); box-shadow: 0 1px 0 rgba(11,51,40,0.08);">
+    <div style="display: flex; align-items: center; gap: 10px;">
+      <a href="V4Chats.dc.html" aria-label="Back to chats" style="width: 44px; height: 44px; display: flex; align-items: center; justify-content: center;">
+        <svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true"><path d="M14.5 6 8.5 12l6 6" fill="none" stroke="#0D1714" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"></path></svg>
+      </a>
+      <span style="width: 44px; height: 44px; border-radius: 999px; background: conic-gradient(#007F5F 0 64%, #DDDAD0 64% 100%); display: flex; align-items: center; justify-content: center; flex-shrink: 0;"><img src="/_blob/58952f4d3a10566406d9015a27003496" alt="" style="width: 38px; height: 38px; border-radius: 999px; object-fit: cover; box-shadow: 0 0 0 2px #FAF9F5;"></span>
+      <a href="V4Place.dc.html" style="flex: 1; display: flex; flex-direction: column; color: #0D1714; text-decoration: none;">
+        <span style="font-size: 16.5px; font-weight: 600;">Example Café</span>
+        <span style="font-size: 12.5px; color: #4A5752;"><span style="color: #007F5F; font-weight: 600;">Open</span> · Patia · 650 m</span>
+      </a>
+      <a href="V4Place.dc.html" aria-label="Place info" style="width: 44px; height: 44px; border-radius: 999px; display: flex; align-items: center; justify-content: center;">
+        <svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true"><path d="M3.5 12a8.5 8.5 0 1 0 17 0 8.5 8.5 0 1 0-17 0ZM12 11v5.5M12 7.8h.01" fill="none" stroke="#0D1714" stroke-width="1.9" stroke-linecap="round"></path></svg>
+      </a>
+    </div>
+    <a href="V4Passes.dc.html" style="margin: 0 4px; height: 44px; padding: 0 6px 0 8px; border-radius: 14px; background: #0B3328; color: #F4F3EE; text-decoration: none; display: flex; align-items: center; gap: 10px;">
+      <svg width="30" height="30" viewBox="0 0 56 56" aria-hidden="true"><circle cx="28" cy="28" r="26" fill="#0B3328"></circle><path d="{{dim}}" stroke="rgba(244,243,238,0.2)" stroke-width="3" stroke-linecap="round"></path><path d="{{lit}}" stroke="#F5B321" stroke-width="3" stroke-linecap="round"></path></svg>
+      <span style="flex: 1; font-size: 13px;"><strong style="font-weight: 600; color: #F5B321;">640 / 1,000</strong> points here · 360 to your Café pass</span>
+      <svg width="14" height="14" viewBox="0 0 24 24" aria-hidden="true"><path d="M9.5 6 15.5 12l-6 6" fill="none" stroke="#F5B321" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"></path></svg>
+    </a>
+  </header>
+
+  <!-- Conversation -->
+  <div style="flex: 1; padding: 0 16px; display: flex; flex-direction: column; gap: 6px; justify-content: flex-end;">
+    <span style="align-self: center; font-size: 12px; font-weight: 600; color: #4A5752; margin-bottom: 6px;">Today</span>
+    <div style="align-self: flex-end; width: 236px; border-radius: 20px 20px 6px 20px; overflow: hidden; background: #FFFFFF; box-shadow: 0 0 0 1px rgba(11,51,40,0.08);">
+      <img src="/_blob/58952f4d3a10566406d9015a27003496" alt="" style="width: 100%; height: 96px; object-fit: cover; display: block;">
+      <div style="padding: 9px 12px; display: flex; align-items: center; justify-content: space-between;"><span style="font-size: 14px; font-weight: 600;">Example Café</span><span style="font-size: 11.5px; color: #007F5F; font-weight: 600;">From Lane Maps</span></div>
+    </div>
+    <div style="align-self: flex-end; max-width: 76%; padding: 10px 14px; border-radius: 20px 6px 6px 20px; background: #0B3328; color: #FFFFFF; font-size: 15px; line-height: 21px;">Hi, any table for four around 8 tonight?</div>
+    <span style="align-self: flex-end; font-size: 11px; color: #4A5752; margin: 0 4px 6px;">7:38 pm · Seen</span>
+
+    <!-- Structured reply from the place -->
+    <div style="align-self: flex-start; width: 268px; border-radius: 20px 20px 20px 6px; background: #FFFFFF; box-shadow: 0 0 0 1px rgba(11,51,40,0.08), 0 6px 16px rgba(11,51,40,0.06); overflow: hidden;">
+      <div style="padding: 12px 14px; display: flex; flex-direction: column; gap: 10px;">
+        <span style="align-self: flex-start; height: 24px; padding: 0 9px; border-radius: 999px; background: #E3F0EA; color: #00654B; font-size: 12px; font-weight: 700; display: flex; align-items: center; gap: 6px;"><span style="width: 7px; height: 7px; border-radius: 999px; background: #007F5F;"></span>Table held</span>
+        <div style="display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px;">
+          <span style="display: flex; flex-direction: column;"><span style="font-family: 'Bricolage Grotesque', sans-serif; font-weight: 700; font-size: 20px;">4</span><span style="font-size: 11.5px; color: #4A5752;">people</span></span>
+          <span style="display: flex; flex-direction: column;"><span style="font-family: 'Bricolage Grotesque', sans-serif; font-weight: 700; font-size: 20px;">8:00</span><span style="font-size: 11.5px; color: #4A5752;">tonight</span></span>
+          <span style="display: flex; flex-direction: column;"><span style="font-family: 'Bricolage Grotesque', sans-serif; font-weight: 700; font-size: 20px;">8:15</span><span style="font-size: 11.5px; color: #4A5752;">held till</span></span>
+        </div>
+        <span style="font-size: 14px; line-height: 20px;">Done. Window table held for you till 8:15.</span>
+      </div>
+      <div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); box-shadow: inset 0 1px 0 #EDEBE4;">
+        <a href="#" style="height: 44px; display: flex; align-items: center; justify-content: center; font-size: 13.5px; font-weight: 600; color: #007F5F; text-decoration: none; box-shadow: inset -1px 0 0 #EDEBE4;">Directions</a>
+        <a href="#" style="height: 44px; display: flex; align-items: center; justify-content: center; font-size: 13.5px; font-weight: 600; color: #007F5F; text-decoration: none;">Running late</a>
+      </div>
+    </div>
+    <span style="align-self: flex-start; font-size: 11px; color: #4A5752; margin: 0 4px;">Example Café · 7:42 pm</span>
+
+    <div style="display: flex; gap: 8px; margin: 10px -16px 0 0; overflow: hidden;">
+      <span style="flex-shrink: 0; height: 36px; padding: 0 14px; border-radius: 999px; background: #FFFFFF; box-shadow: 0 0 0 1px rgba(11,51,40,0.12); font-size: 13.5px; font-weight: 500; display: flex; align-items: center;">Thank you!</span>
+      <span style="flex-shrink: 0; height: 36px; padding: 0 14px; border-radius: 999px; background: #FFFFFF; box-shadow: 0 0 0 1px rgba(11,51,40,0.12); font-size: 13.5px; font-weight: 500; display: flex; align-items: center;">Make it 5 people</span>
+      <span style="flex-shrink: 0; height: 36px; padding: 0 14px; border-radius: 999px; background: #FFFFFF; box-shadow: 0 0 0 1px rgba(11,51,40,0.12); font-size: 13.5px; font-weight: 500; display: flex; align-items: center;">Is parking nearby?</span>
+    </div>
+  </div>
+
+  <!-- Composer -->
+  <div style="margin-top: 12px; padding: 10px 12px 34px; display: flex; align-items: flex-end; gap: 8px; background: rgba(250,249,245,0.9); backdrop-filter: blur(24px) saturate(180%); -webkit-backdrop-filter: blur(24px) saturate(180%); box-shadow: 0 -1px 0 rgba(11,51,40,0.08);">
+    <button type="button" aria-label="Add photo, location or a place" style="all: unset; cursor: pointer; width: 44px; height: 44px; border-radius: 999px; background: #0B3328; display: flex; align-items: center; justify-content: center;">
+      <svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14" fill="none" stroke="#F5B321" stroke-width="2.4" stroke-linecap="round"></path></svg>
+    </button>
+    <label style="flex: 1; min-height: 44px; display: flex; align-items: center; gap: 8px; padding: 0 6px 0 16px; border-radius: 22px; background: #FFFFFF; box-shadow: 0 0 0 1px rgba(11,51,40,0.12);">
+      <span style="position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0);">Message Example Café</span>
+      <input placeholder="Message Example Café" style="all: unset; flex: 1; font-size: 16px;">
+      <button type="button" aria-label="Send" style="all: unset; cursor: pointer; width: 34px; height: 34px; border-radius: 999px; background: #007F5F; display: flex; align-items: center; justify-content: center;">
+        <svg width="16" height="16" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 19V5M6 11l6-6 6 6" fill="none" stroke="#FFFFFF" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"></path></svg>
+      </button>
+    </label>
+  </div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+  renderVals() {
+    const n = 24, k = Math.round(0.64 * n);
+    let lit = '', dim = '';
+    for (let i = 0; i < n; i++) {
+      const a = (-90 + i * 15) * Math.PI / 180;
+      const s = `M${(28 + 9 * Math.cos(a)).toFixed(1)} ${(28 + 9 * Math.sin(a)).toFixed(1)}L${(28 + 22 * Math.cos(a)).toFixed(1)} ${(28 + 22 * Math.sin(a)).toFixed(1)}`;
+      if (i < k) lit += s; else dim += s;
+    }
+    return { lit, dim };
+  }
+}
+</script>
+</body>
+</html>

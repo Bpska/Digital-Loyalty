@@ -1,0 +1,106 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Profile</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,600;12..96,700&amp;family=Geist:wght@400;500;600&amp;display=swap" rel="stylesheet">
+<style>body{margin:0}</style>
+</helmet>
+<div style="width: 390px; height: 1280px; position: relative; overflow: hidden; background: #F4F3EE; font-family: 'Geist', system-ui, sans-serif; color: #0D1714;">
+  <div style="padding: 59px 20px 128px; display: flex; flex-direction: column; gap: 24px;">
+    <div style="height: 48px; display: flex; align-items: center;">
+      <a href="V4Home.dc.html" aria-label="Back" style="width: 44px; height: 44px; margin-left: -10px; display: flex; align-items: center; justify-content: center;">
+        <svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true"><path d="M14.5 6 8.5 12l6 6" fill="none" stroke="#0D1714" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"></path></svg>
+      </a>
+      <span style="flex: 1;"></span>
+      <a href="#" style="font-size: 15px; font-weight: 600; color: #007F5F; text-decoration: none; min-height: 44px; display: flex; align-items: center;">Edit</a>
+    </div>
+
+    <div style="display: flex; align-items: center; gap: 16px;">
+      <span style="width: 76px; height: 76px; border-radius: 999px; background: #0B3328; color: #F5B321; display: flex; align-items: center; justify-content: center; font-family: 'Bricolage Grotesque', sans-serif; font-weight: 600; font-size: 26px; box-shadow: 0 0 0 3px #F4F3EE, 0 0 0 5px #F5B321;">CP</span>
+      <span style="display: flex; flex-direction: column; gap: 4px;">
+        <span style="font-family: 'Bricolage Grotesque', sans-serif; font-weight: 600; font-size: 24px; line-height: 28px;">Chinmay Kumar Panda</span>
+        <span style="font-size: 14px; color: #4A5752;">Patia, Bhubaneswar · since Nov 2026</span>
+      </span>
+    </div>
+
+    <div style="display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px;">
+      <sc-for list="{{stats}}" as="s" hint-placeholder-count="3">
+        <a href="{{s.href}}" style="height: 80px; border-radius: 20px; background: #FFFFFF; box-shadow: 0 0 0 1px rgba(11,51,40,0.1); color: #0D1714; text-decoration: none; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px;">
+          <span style="font-family: 'Bricolage Grotesque', sans-serif; font-weight: 700; font-size: 24px; color: #007F5F;">{{s.n}}</span>
+          <span style="font-size: 12.5px; color: #4A5752;">{{s.l}}</span>
+        </a>
+      </sc-for>
+    </div>
+
+    <sc-for list="{{groups}}" as="g" hint-placeholder-count="3">
+      <section style="display: flex; flex-direction: column; gap: 8px;">
+        <h2 style="margin: 0 0 0 4px; font-size: 12px; font-weight: 700; letter-spacing: 0.08em; color: #4A5752;">{{g.title}}</h2>
+        <div style="border-radius: 22px; background: #FFFFFF; box-shadow: 0 0 0 1px rgba(11,51,40,0.1); overflow: hidden;">
+          <sc-for list="{{g.rows}}" as="r" hint-placeholder-count="3">
+            <a href="#" style="height: 56px; padding: 0 16px; display: flex; align-items: center; gap: 12px; color: #0D1714; text-decoration: none; box-shadow: inset 0 -1px 0 #EDEBE4;">
+              <span style="width: 32px; height: 32px; border-radius: 10px; background: #F4F3EE; display: flex; align-items: center; justify-content: center;">
+                <svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><path d="{{r.f}}" fill="#F5B321"></path><path d="{{r.d}}" fill="none" stroke="#0B3328" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"></path></svg>
+              </span>
+              <span style="flex: 1; font-size: 15px;">{{r.label}}</span>
+              <span style="font-size: 13.5px; color: #4A5752;">{{r.value}}</span>
+              <svg width="14" height="14" viewBox="0 0 24 24" aria-hidden="true"><path d="M9.5 6 15.5 12l-6 6" fill="none" stroke="#9AA39F" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"></path></svg>
+            </a>
+          </sc-for>
+        </div>
+      </section>
+    </sc-for>
+
+    <a href="#" style="height: 64px; border-radius: 22px; background: #0B3328; color: #F4F3EE; text-decoration: none; padding: 0 16px; display: flex; align-items: center; gap: 12px;">
+      <img src="/_blob/c480755a4ef33c1cbb0616df8ddd9f81" alt="" style="width: 32px; height: 32px; filter: brightness(0) invert(1);">
+      <span style="flex: 1; display: flex; flex-direction: column;"><span style="font-size: 15px; font-weight: 600;">Run a business?</span><span style="font-size: 12.5px; color: #A9C4B9;">HeyLane Business: billing, chat and passes</span></span>
+      <svg width="14" height="14" viewBox="0 0 24 24" aria-hidden="true"><path d="M9.5 6 15.5 12l-6 6" fill="none" stroke="#F5B321" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"></path></svg>
+    </a>
+
+    <div style="display: flex; flex-direction: column; align-items: center; gap: 8px;">
+      <button type="button" style="all: unset; cursor: pointer; min-height: 44px; display: flex; align-items: center; font-size: 15px; font-weight: 600; color: #B53832;">Log out</button>
+      <span style="font-size: 12px; color: #6B746F;">HeyLane 1.0 · Made in Bhubaneswar</span>
+    </div>
+  </div>
+  <div style="position: absolute; left: 0; right: 0; bottom: 0; height: 104px;">
+    <dc-import name="V4Nav" active="home" hint-size="390px,104px"></dc-import>
+  </div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":1280}}'>
+class Component extends DCLogic {
+  renderVals() {
+    const C = (cx, cy, r) => `M${cx - r} ${cy}a${r} ${r} 0 1 0 ${2 * r} 0a${r} ${r} 0 1 0 ${-2 * r} 0Z`;
+    const stats = [
+      { n: '12', l: 'Places visited', href: '#' },
+      { n: '1', l: 'Active pass', href: 'V4Passes.dc.html' },
+      { n: '6', l: 'Vibes shared', href: 'V4Vibes.dc.html' }
+    ];
+    const groups = [
+      { title: 'YOUR ACTIVITY', rows: [
+        { label: 'Saved places', value: '8', f: '', d: 'M7 3.5h10a1 1 0 0 1 1 1v16l-6-3.6-6 3.6v-16a1 1 0 0 1 1-1Z' },
+        { label: 'Your vibes', value: '6', f: '', d: C(9, 8, 3.2) + 'M3.5 19.5c.4-3 2.7-5 5.5-5s5.1 2 5.5 5M16 5a3 3 0 0 1 0 6M17.5 14.6c1.8.6 2.8 2.4 3 4.9' },
+        { label: 'Points history', value: '', f: 'M9.3 8.6l.9 1.8 2 .3-1.45 1.4.35 2-1.8-.95-1.8.95.35-2-1.45-1.4 2-.3Z', d: 'M3.5 7.2c0-.9.7-1.7 1.6-1.7h13.8c.9 0 1.6.8 1.6 1.7v2.3a2.5 2.5 0 0 0 0 5v2.3c0 .9-.7 1.7-1.6 1.7H5.1c-.9 0-1.6-.8-1.6-1.7v-2.3a2.5 2.5 0 0 0 0-5Z' }
+      ] },
+      { title: 'SETTINGS', rows: [
+        { label: 'Language', value: 'English', f: '', d: C(12, 12, 8.5) + 'M3.5 12h17M12 3.5c2.3 2.3 3.4 5.2 3.4 8.5s-1.1 6.2-3.4 8.5c-2.3-2.3-3.4-5.2-3.4-8.5S9.7 5.8 12 3.5Z' },
+        { label: 'Contacts on HeyLane', value: 'On', f: '', d: C(9, 8, 3.2) + 'M3.5 19.5c.4-3 2.7-5 5.5-5s5.1 2 5.5 5' },
+        { label: 'Location', value: 'While using', f: C(12, 10, 2.4), d: 'M12 21s-6.5-5.6-6.5-11a6.5 6.5 0 0 1 13 0c0 5.4-6.5 11-6.5 11Z' },
+        { label: 'Phone number', value: '+91 ••••• •4821', f: '', d: 'M8 2.5h8a1.5 1.5 0 0 1 1.5 1.5v16a1.5 1.5 0 0 1-1.5 1.5H8A1.5 1.5 0 0 1 6.5 20V4A1.5 1.5 0 0 1 8 2.5ZM11 18.5h2' }
+      ] },
+      { title: 'HELP', rows: [
+        { label: 'Help and support', value: '', f: '', d: C(12, 12, 8.5) + 'M9.6 9.4a2.5 2.5 0 0 1 4.8.9c0 1.7-2.4 2-2.4 3.4M12 16.8h.01' },
+        { label: 'Terms and privacy', value: '', f: '', d: 'M6.5 3.5h7l4 4v12a1 1 0 0 1-1 1h-10a1 1 0 0 1-1-1v-15a1 1 0 0 1 1-1ZM13.5 3.5v4h4M8.5 12h7M8.5 15.5h5' }
+      ] }
+    ];
+    return { stats, groups };
+  }
+}
+</script>
+</body>
+</html>

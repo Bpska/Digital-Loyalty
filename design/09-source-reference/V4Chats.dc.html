@@ -1,0 +1,103 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Chats</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,600;12..96,700&amp;family=Geist:wght@400;500;600&amp;display=swap" rel="stylesheet">
+<style>body{margin:0}</style>
+</helmet>
+<div style="width: 390px; height: 844px; position: relative; overflow: hidden; background: #F4F3EE; font-family: 'Geist', system-ui, sans-serif; color: #0D1714;">
+  <div style="padding: 59px 20px 0; display: flex; flex-direction: column; gap: 16px;">
+    <div style="height: 48px; display: flex; align-items: center; justify-content: space-between;">
+      <h1 style="margin: 0; font-family: 'Bricolage Grotesque', sans-serif; font-weight: 600; font-size: 34px; letter-spacing: -0.02em;">Chat</h1>
+      <div style="display: flex; gap: 8px;">
+        <button type="button" aria-label="Search chats" style="all: unset; cursor: pointer; width: 44px; height: 44px; border-radius: 999px; background: #FFFFFF; box-shadow: 0 0 0 1px rgba(11,51,40,0.12); display: flex; align-items: center; justify-content: center;">
+          <svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 10.8a6.8 6.8 0 1 0 13.6 0 6.8 6.8 0 1 0-13.6 0ZM15.8 15.8 20 20" fill="none" stroke="#0D1714" stroke-width="1.9" stroke-linecap="round"></path></svg>
+        </button>
+        <a href="V4Map.dc.html" aria-label="Message a new place" style="width: 44px; height: 44px; border-radius: 999px; background: #0B3328; display: flex; align-items: center; justify-content: center;">
+          <svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14" fill="none" stroke="#F5B321" stroke-width="2.6" stroke-linecap="round"></path></svg>
+        </a>
+      </div>
+    </div>
+  </div>
+
+  <!-- Your places: ring = points progress at that place -->
+  <div style="margin-top: 8px; padding-left: 20px; display: flex; gap: 14px; overflow: hidden;">
+    <sc-for list="{{places}}" as="p" hint-placeholder-count="5">
+      <a href="V4Thread.dc.html" style="width: 68px; flex-shrink: 0; display: flex; flex-direction: column; align-items: center; gap: 6px; color: #0D1714; text-decoration: none;">
+        <span style="width: 64px; height: 64px; border-radius: 999px; background: {{p.ring}}; display: flex; align-items: center; justify-content: center;">
+          <img src="{{p.img}}" alt="" style="width: 56px; height: 56px; border-radius: 999px; object-fit: cover; box-shadow: 0 0 0 3px #F4F3EE;">
+        </span>
+        <span style="font-size: 12px; font-weight: 500; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 68px;">{{p.name}}</span>
+      </a>
+    </sc-for>
+  </div>
+
+  <div style="padding: 16px 20px 0;">
+    <div role="tablist" style="height: 40px; padding: 4px; border-radius: 999px; background: #E9E6DC; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr));">
+      <button type="button" role="tab" aria-selected="true" style="all: unset; cursor: pointer; border-radius: 999px; background: #FFFFFF; box-shadow: 0 2px 6px rgba(11,51,40,0.12); display: flex; align-items: center; justify-content: center; font-size: 13.5px; font-weight: 600;">All</button>
+      <button type="button" role="tab" aria-selected="false" style="all: unset; cursor: pointer; display: flex; align-items: center; justify-content: center; gap: 6px; font-size: 13.5px; font-weight: 500; color: #3E4A45;">Unread <span style="min-width: 18px; height: 18px; border-radius: 999px; background: #C8352E; color: #FFFFFF; font-size: 10.5px; font-weight: 700; display: flex; align-items: center; justify-content: center;">2</span></button>
+      <button type="button" role="tab" aria-selected="false" style="all: unset; cursor: pointer; display: flex; align-items: center; justify-content: center; font-size: 13.5px; font-weight: 500; color: #3E4A45;">Bookings</button>
+    </div>
+  </div>
+
+  <ul style="list-style: none; margin: 8px 0 0; padding: 0 20px; display: flex; flex-direction: column;">
+    <sc-for list="{{threads}}" as="t" hint-placeholder-count="4">
+      <li>
+        <a href="V4Thread.dc.html" style="padding: 14px 0; display: flex; gap: 14px; color: #0D1714; text-decoration: none; box-shadow: inset 0 -1px 0 rgba(11,51,40,0.08);">
+          <img src="{{t.img}}" alt="" style="width: 52px; height: 52px; border-radius: 17px; object-fit: cover; flex-shrink: 0;">
+          <span style="flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 4px;">
+            <span style="display: flex; align-items: baseline; gap: 8px;">
+              <span style="flex: 1; font-size: 16px; font-weight: 600;">{{t.name}}</span>
+              <span style="font-size: 12.5px; color: {{t.timeFg}}; font-weight: {{t.w}};">{{t.time}}</span>
+            </span>
+            <span style="display: flex; align-items: center; gap: 8px;">
+              <span style="flex: 1; font-size: 14px; line-height: 19px; color: {{t.msgFg}}; font-weight: {{t.w}}; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;">{{t.msg}}</span>
+              <sc-if value="{{t.unread}}" hint-placeholder-val="{{false}}"><span style="width: 10px; height: 10px; border-radius: 999px; background: #007F5F;"></span></sc-if>
+            </span>
+            <span style="align-self: flex-start; height: 24px; padding: 0 9px 0 6px; border-radius: 8px; background: {{t.chipBg}}; color: {{t.chipFg}}; display: flex; align-items: center; gap: 5px; font-size: 12px; font-weight: 600;">
+              <svg width="14" height="14" viewBox="0 0 24 24" aria-hidden="true"><path d="{{t.cd}}" fill="none" stroke="{{t.chipFg}}" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"></path></svg>{{t.chip}}
+            </span>
+          </span>
+        </a>
+      </li>
+    </sc-for>
+  </ul>
+  <div style="position: absolute; left: 0; right: 0; bottom: 0; height: 104px;">
+    <dc-import name="V4Nav" active="chat" hint-size="390px,104px"></dc-import>
+  </div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+  renderVals() {
+    const ring = (pct, done) => done ? 'conic-gradient(#F5B321 0 100%)' : `conic-gradient(#007F5F 0 ${pct}%, #DDDAD0 ${pct}% 100%)`;
+    const places = [
+      { name: 'Salon', img: '/_blob/1a7995f3338ac54e4e4b46598c359876', ring: ring(100, true) },
+      { name: 'Café', img: '/_blob/58952f4d3a10566406d9015a27003496', ring: ring(64) },
+      { name: 'Grocery', img: '/_blob/0bc5cdd6e6b3ec23a3fa405c691a8a56', ring: ring(15) },
+      { name: 'Restaurant', img: '/_blob/67d1495df68f8a637049b229d38ddd26', ring: ring(15) },
+      { name: 'Stay', img: '/_blob/67d1495df68f8a637049b229d38ddd26', ring: ring(0) }
+    ];
+    const cal = 'M4 6.5A1.5 1.5 0 0 1 5.5 5h13A1.5 1.5 0 0 1 20 6.5v12a1.5 1.5 0 0 1-1.5 1.5h-13A1.5 1.5 0 0 1 4 18.5ZM4 10h16M8.5 3v4M15.5 3v4';
+    const bag = 'M3.5 11h17l-1.7 8a2 2 0 0 1-2 1.5H7.2a2 2 0 0 1-2-1.5ZM7 11c0-3.6 2.2-6.5 5-6.5s5 2.9 5 6.5';
+    const star = 'M12 3.5l2.6 5.3 5.9.9-4.3 4.1 1 5.8-5.2-2.7-5.2 2.7 1-5.8-4.3-4.1 5.9-.9Z';
+    const u = { timeFg: '#007F5F', msgFg: '#0D1714', w: 600, unread: true };
+    const r = { timeFg: '#4A5752', msgFg: '#4A5752', w: 400, unread: false };
+    const threads = [
+      { name: 'Example Café', msg: 'Done. Window table held for you till 8:15.', time: '7:42 pm', img: '/_blob/58952f4d3a10566406d9015a27003496', chip: 'Table · Tonight 8:00', cd: cal, chipBg: '#E3F0EA', chipFg: '#00654B', ...u },
+      { name: 'Example Stay', msg: 'Your room is confirmed. Check-in from 12.', time: '5:10 pm', img: '/_blob/67d1495df68f8a637049b229d38ddd26', chip: 'Booking · Sat 22', cd: cal, chipBg: '#E3F0EA', chipFg: '#00654B', ...u },
+      { name: 'Example Salon', msg: 'You: Is 6:30 free tomorrow?', time: 'Yesterday', img: '/_blob/1a7995f3338ac54e4e4b46598c359876', chip: 'Member · pass active', cd: star, chipBg: '#0B3328', chipFg: '#F5B321', ...r },
+      { name: 'Example Grocery', msg: 'Your preorder is packed. Pick up any time today.', time: 'Mon', img: '/_blob/0bc5cdd6e6b3ec23a3fa405c691a8a56', chip: 'Preorder ready', cd: bag, chipBg: '#FDF1D3', chipFg: '#6B4700', ...r }
+    ];
+    return { places, threads };
+  }
+}
+</script>
+</body>
+</html>

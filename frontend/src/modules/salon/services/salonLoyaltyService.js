@@ -3,6 +3,8 @@
  * Comprehensive LocalStorage-backed Loyalty & VIP Rewards Management for Salon Panel.
  */
 
+import { httpClient } from '@/core/api/httpClient';
+
 const STORAGE_KEYS = {
   SETTINGS: 'dlv_salon_loyalty_settings',
   TIERS: 'dlv_salon_loyalty_tiers',
@@ -110,13 +112,11 @@ export const salonLoyaltyService = {
 
   async fetchLiveMembers() {
     try {
-      const res = await fetch('http://localhost:4000/api/v1/business/salon/loyalty/members');
-      if (res.ok) {
-        const live = await res.json();
-        if (Array.isArray(live)) {
-          localStorage.setItem(STORAGE_KEYS.MEMBERS, JSON.stringify(live));
-          return live;
-        }
+      const res = await httpClient.get('/business/salon/loyalty/members');
+      const live = res?.data ?? res;
+      if (Array.isArray(live)) {
+        localStorage.setItem(STORAGE_KEYS.MEMBERS, JSON.stringify(live));
+        return live;
       }
     } catch (_) {}
     return this.getMembers();
@@ -147,16 +147,12 @@ export const salonLoyaltyService = {
       updated = [newMember, ...members];
 
       try {
-        fetch('http://localhost:4000/api/v1/business/salon/loyalty/members', {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({
-            customerName: newMember.customerName,
-            phone: newMember.phone,
-            email: newMember.email,
-            tier: newMember.tier,
-            pointsBalance: newMember.pointsBalance,
-          }),
+        httpClient.post('/business/salon/loyalty/members', {
+          customerName: newMember.customerName,
+          phone: newMember.phone,
+          email: newMember.email,
+          tier: newMember.tier,
+          pointsBalance: newMember.pointsBalance,
         }).catch(() => {});
       } catch (_) {}
     }
@@ -318,13 +314,11 @@ export const salonLoyaltyService = {
 
   async fetchLiveCoupons() {
     try {
-      const res = await fetch('http://localhost:4000/api/v1/business/salon/loyalty/coupons');
-      if (res.ok) {
-        const live = await res.json();
-        if (Array.isArray(live)) {
-          localStorage.setItem(STORAGE_KEYS.COUPONS, JSON.stringify(live));
-          return live;
-        }
+      const res = await httpClient.get('/business/salon/loyalty/coupons');
+      const live = res?.data ?? res;
+      if (Array.isArray(live)) {
+        localStorage.setItem(STORAGE_KEYS.COUPONS, JSON.stringify(live));
+        return live;
       }
     } catch (_) {}
     return this.getCoupons();
@@ -354,18 +348,14 @@ export const salonLoyaltyService = {
     localStorage.setItem(STORAGE_KEYS.COUPONS, JSON.stringify(coupons));
 
     try {
-      fetch('http://localhost:4000/api/v1/business/salon/loyalty/coupons', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          code: newCpn.code,
-          discountType: newCpn.discountType,
-          discountValue: newCpn.discountValue,
-          minSpend: newCpn.minSpend,
-          maxDiscount: newCpn.maxDiscount,
-          validTill: newCpn.validTill,
-          description: newCpn.description,
-        }),
+      httpClient.post('/business/salon/loyalty/coupons', {
+        code: newCpn.code,
+        discountType: newCpn.discountType,
+        discountValue: newCpn.discountValue,
+        minSpend: newCpn.minSpend,
+        maxDiscount: newCpn.maxDiscount,
+        validTill: newCpn.validTill,
+        description: newCpn.description,
       }).catch(() => {});
     } catch (_) {}
     return newCpn;

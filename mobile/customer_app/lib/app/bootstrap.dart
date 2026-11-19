@@ -1,9 +1,10 @@
-import 'package:scanloyal_customer/features/ordering/presentation/dining_screens.dart';
+import 'package:scanloyal_customer/features/ordering/presentation/ordering_providers.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:scanloyal_customer/screens/onboarding/opening_animation_screen.dart';
+import 'package:scanloyal_customer/shell/app_shell_controller.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:drift/native.dart';
-import 'package:scanloyal_customer/app/app.dart';
 import 'package:scanloyal_customer/core/api/api_client.dart';
 import 'package:scanloyal_customer/core/auth/secure_session_store.dart';
 import 'package:scanloyal_customer/core/cache/local_first_resource.dart';
@@ -131,7 +132,17 @@ Future<void> bootstrap(AppEnvironment environment, {Widget? rootWidget}) async {
   final api = ApiClient(
     environment: environment,
     sessionStore: sessionStore,
-    onSessionExpired: () async {},
+    onSessionExpired: () async {
+      final nav = AppShellController.shellNavigatorKey.currentState;
+      if (nav != null) {
+        nav.pushAndRemoveUntil(
+          MaterialPageRoute(
+            builder: (_) => const OpeningAnimationScreen(isReturningUser: false),
+          ),
+          (_) => false,
+        );
+      }
+    },
   );
   final AuthRepository repository = environment.allowFakeRepositories
       ? FakeAuthRepository()
@@ -248,7 +259,7 @@ Future<void> bootstrap(AppEnvironment environment, {Widget? rootWidget}) async {
         supportRepositoryProvider.overrideWithValue(supportRepository),
         orderingRepositoryProvider.overrideWithValue(orderingRepository),
       ],
-      child: rootWidget ?? const ScanLoyalApp(),
+      child: rootWidget!,
     ),
   );
 }

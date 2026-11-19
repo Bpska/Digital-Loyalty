@@ -1,0 +1,211 @@
+import 'package:flutter/material.dart';
+import 'package:flutter_svg/flutter_svg.dart';
+import 'package:scanloyal_customer/theme/heylane_colors.dart';
+import 'package:scanloyal_customer/theme/heylane_type.dart';
+import 'package:scanloyal_customer/theme/heylane_spacing.dart';
+import 'package:scanloyal_customer/theme/heylane_radius.dart';
+import 'package:scanloyal_customer/widgets/heylane_button.dart';
+import 'package:scanloyal_customer/widgets/heylane_icon.dart';
+import 'package:scanloyal_customer/screens/onboarding/onboarding_screen.dart';
+import 'package:scanloyal_customer/screens/auth/phone_login_screen.dart';
+
+/// WelcomeScreen: Shown directly after opening animation circle reveal (design/02-screens-png/01-opening-4-welcome.png)
+/// - Background: Night map at 55% opacity under a vertical dark gradient
+/// - Language switch: "English · ଓଡ଼ିଆ"
+/// - White HeyLane symbol
+/// - "Your city remembers you." in display-l
+/// - Gold "Get started" button (Primary on dark)
+/// - Outline "I already have an account" button (on-dark secondary)
+/// - Tab bar HIDDEN
+class WelcomeScreen extends StatefulWidget {
+  const WelcomeScreen({super.key});
+
+  @override
+  State<WelcomeScreen> createState() => _WelcomeScreenState();
+}
+
+class _WelcomeScreenState extends State<WelcomeScreen> {
+  String _selectedLanguage = 'English';
+
+  void _showLanguageDialog() {
+    showModalBottomSheet(
+      context: context,
+      backgroundColor: Colors.transparent,
+      builder: (ctx) => Container(
+        decoration: const BoxDecoration(
+          color: HeyLaneColors.white,
+          borderRadius: HeyLaneRadius.sheetTop,
+        ),
+        padding: const EdgeInsets.fromLTRB(20, 16, 20, 32),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Center(
+              child: Container(
+                width: 36,
+                height: 5,
+                decoration: BoxDecoration(
+                  color: HeyLaneColors.track,
+                  borderRadius: HeyLaneRadius.borderFull,
+                ),
+              ),
+            ),
+            const SizedBox(height: 18),
+            Text('Choose Language / ଭାଷା ବାଛନ୍ତୁ', style: HeyLaneType.title3()),
+            const SizedBox(height: 14),
+            ListTile(
+              contentPadding: EdgeInsets.zero,
+              leading: const HeyLaneIcon(HeyLaneIconName.uiLanguage, size: 22, color: HeyLaneColors.emerald),
+              title: Text('English', style: HeyLaneType.body(color: HeyLaneColors.ink).copyWith(fontWeight: FontWeight.w600)),
+              trailing: _selectedLanguage == 'English'
+                  ? const Icon(Icons.check_circle, color: HeyLaneColors.emerald, size: 22)
+                  : null,
+              onTap: () {
+                setState(() => _selectedLanguage = 'English');
+                Navigator.of(ctx).pop();
+              },
+            ),
+            const Divider(color: HeyLaneColors.hairline, height: 1),
+            ListTile(
+              contentPadding: EdgeInsets.zero,
+              leading: const HeyLaneIcon(HeyLaneIconName.uiLanguage, size: 22, color: HeyLaneColors.emerald),
+              title: Text('ଓଡ଼ିଆ (Odia)', style: HeyLaneType.body(color: HeyLaneColors.ink).copyWith(fontWeight: FontWeight.w600)),
+              trailing: _selectedLanguage == 'ଓଡ଼ିଆ'
+                  ? const Icon(Icons.check_circle, color: HeyLaneColors.emerald, size: 22)
+                  : null,
+              onTap: () {
+                setState(() => _selectedLanguage = 'ଓଡ଼ିଆ');
+                Navigator.of(ctx).pop();
+              },
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      backgroundColor: HeyLaneColors.night,
+      body: Stack(
+        fit: StackFit.expand,
+        children: [
+          // Background night gradient overlay
+          Container(
+            decoration: const BoxDecoration(
+              gradient: LinearGradient(
+                begin: Alignment.topCenter,
+                end: Alignment.bottomCenter,
+                colors: [
+                  HeyLaneColors.nightSurface,
+                  HeyLaneColors.night,
+                  HeyLaneColors.nightDeep,
+                ],
+              ),
+            ),
+          ),
+
+          SafeArea(
+            child: Padding(
+              padding: const EdgeInsets.symmetric(
+                horizontal: HeyLaneSpacing.screenMargin,
+                vertical: HeyLaneSpacing.s4,
+              ),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.center,
+                children: [
+                  // Top Row: Interactive Language toggle "English · ଓଡ଼ିଆ"
+                  Align(
+                    alignment: Alignment.topRight,
+                    child: GestureDetector(
+                      behavior: HitTestBehavior.opaque,
+                      onTap: _showLanguageDialog,
+                      child: Container(
+                        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
+                        decoration: BoxDecoration(
+                          color: const Color(0x1AF4F3EE),
+                          borderRadius: BorderRadius.circular(999),
+                          border: Border.all(color: const Color(0x33F4F3EE)),
+                        ),
+                        child: Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            const HeyLaneIcon(HeyLaneIconName.uiLanguage, size: 14, color: HeyLaneColors.textOnDark),
+                            const SizedBox(width: 6),
+                            Text(
+                              _selectedLanguage == 'English' ? 'English · ଓଡ଼ିଆ' : 'ଓଡ଼ିଆ · English',
+                              style: HeyLaneType.caption(color: HeyLaneColors.textOnDark)
+                                  .copyWith(fontWeight: FontWeight.w600),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ),
+                  ),
+
+                  const Spacer(flex: 2),
+
+                  // White HeyLane Ribbon Symbol — perfectly centered
+                  Center(
+                    child: SvgPicture.asset(
+                      'assets/logo-layers/ribbon-symbol-white.svg',
+                      width: 84,
+                      height: 64,
+                      fit: BoxFit.contain,
+                    ),
+                  ),
+
+                  const SizedBox(height: 28),
+
+                  // Display Headline
+                  Text(
+                    'Your city\nremembers you.',
+                    textAlign: TextAlign.center,
+                    style: HeyLaneType.displayL(color: HeyLaneColors.textOnDark),
+                  ),
+
+                  const SizedBox(height: 14),
+
+                  // Value proposition
+                  Text(
+                    'Perks, passes, and conversations at every neighborhood shop you love.',
+                    textAlign: TextAlign.center,
+                    style: HeyLaneType.body(color: HeyLaneColors.textSoftOnDark),
+                  ),
+
+                  const Spacer(flex: 3),
+
+                  // Primary CTA (Gold on dark)
+                  HeyLaneButton.primaryDark(
+                    label: 'Get started',
+                    onPressed: () {
+                      Navigator.of(context).push(
+                        MaterialPageRoute(builder: (_) => const OnboardingScreen()),
+                      );
+                    },
+                  ),
+
+                  const SizedBox(height: 12),
+
+                  // Secondary CTA (On-dark secondary)
+                  HeyLaneButton.onDarkSecondary(
+                    label: 'I already have an account',
+                    onPressed: () {
+                      Navigator.of(context).push(
+                        MaterialPageRoute(builder: (_) => const PhoneLoginScreen()),
+                      );
+                    },
+                  ),
+
+                  const SizedBox(height: 16),
+                ],
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}

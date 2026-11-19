@@ -13,6 +13,7 @@ import {
   CheckCheck,
   Loader2
 } from 'lucide-react';
+import { httpClient } from '@/core/api/httpClient';
 
 const FALLBACK_NOTIFICATIONS = [];
 
@@ -22,7 +23,7 @@ export default function NotificationsPanel({ isOpen, onClose }) {
   const [loading, setLoading] = useState(false);
   const navigate = useNavigate();
 
-  // Load from MSW endpoint when opened
+  // Load from backend endpoint when opened
   useEffect(() => {
     if (!isOpen) return;
 
@@ -30,12 +31,10 @@ export default function NotificationsPanel({ isOpen, onClose }) {
     const fetchNotifs = async () => {
       try {
         setLoading(true);
-        const res = await fetch('/api/v1/notifications');
-        if (res.ok && isMounted) {
-          const data = await res.json();
-          if (data.notifications) {
-            setNotifications(data.notifications);
-          }
+        const res = await httpClient.get('/notifications');
+        const data = res?.data ?? res;
+        if (data?.notifications && isMounted) {
+          setNotifications(data.notifications);
         }
       } catch (e) {
         // Fallback kept
@@ -61,21 +60,21 @@ export default function NotificationsPanel({ isOpen, onClose }) {
 
   const handleMarkAllRead = async () => {
     try {
-      await fetch('/api/v1/notifications/read-all', { method: 'POST' });
+      await httpClient.post('/notifications/read-all');
     } catch (e) {}
     setNotifications((prev) => prev.map((n) => ({ ...n, unread: false })));
   };
 
   const handleClearAll = async () => {
     try {
-      await fetch('/api/v1/notifications', { method: 'DELETE' });
+      await httpClient.delete('/notifications');
     } catch (e) {}
     setNotifications([]);
   };
 
   const handleNotificationClick = async (n) => {
     try {
-      await fetch(`/api/v1/notifications/${n.id}/read`, { method: 'PATCH' });
+      await httpClient.patch(`/notifications/${n.id}/read`);
     } catch (e) {}
 
     setNotifications((prev) =>

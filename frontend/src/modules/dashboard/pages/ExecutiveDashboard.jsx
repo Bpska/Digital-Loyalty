@@ -51,6 +51,8 @@ export default function ExecutiveDashboard() {
 
   const activeBranch = getActiveBranch();
   const [refreshing, setRefreshing] = useState(false);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState(null);
   const [salesSummary, setSalesSummary] = useState({ grossSales: 0, count: 0, items: [] });
   const [activeTables, setActiveTables] = useState([]);
   const [totalTablesCount, setTotalTablesCount] = useState(0);
@@ -80,6 +82,7 @@ export default function ExecutiveDashboard() {
   }, [activeCategory, navigate]);
 
   const loadData = async () => {
+    setError(null);
     try {
       const sales = await dashboardApi.getDailySalesSummary();
       setSalesSummary(sales || { grossSales: 0, count: 0, items: [] });
@@ -126,22 +129,21 @@ export default function ExecutiveDashboard() {
       }
 
       try {
-        const [rewards, coupons] = await Promise.all([
-          dashboardApi.getLoyaltyRewards().catch(() => []),
-          dashboardApi.getLoyaltyCoupons().catch(() => [])
-        ]);
-        const rewardList = Array.isArray(rewards) ? rewards : (rewards?.data || []);
-        const couponList = Array.isArray(coupons) ? coupons : (coupons?.data || []);
+        const wallets = await dashboardApi.getLoyaltyWallets();
+        const walletList = Array.isArray(wallets) ? wallets : (wallets?.data || []);
         setLoyaltyStats({
-          members: rewardList.length,
-          claims: 0,
-          coupons: couponList.length
+          members: walletList.length,
+          claims: walletList.reduce((sum, w) => sum + Number(w.lifetimeRedeemed || 0), 0),
+          coupons: 0
         });
       } catch (le) {
         // Graceful fallback to zeros
       }
     } catch (e) {
       console.warn('Error loading executive data:', e);
+      setError('Could not load dashboard data. Please check your connection.');
+    } finally {
+      setLoading(false);
     }
   };
 
@@ -275,6 +277,24 @@ export default function ExecutiveDashboard() {
           </button>
         </div>
       </div>
+
+      {/* Loading / Error states */}
+      {loading && (
+        <div className="flex items-center justify-center py-16">
+          <div className="animate-spin h-8 w-8 border-4 border-teal-600 border-t-transparent rounded-full" />
+          <span className="ml-3 text-sm font-semibold text-slate-500">Loading dashboard...</span>
+        </div>
+      )}
+
+      {error && !loading && (
+        <div className="p-4 rounded-2xl border border-red-200 bg-red-50 flex items-center justify-between">
+          <div className="flex items-center gap-2 text-sm font-semibold text-red-800">
+            <AlertTriangle className="w-5 h-5 shrink-0" />
+            <span>{error}</span>
+          </div>
+          <button onClick={handleRefresh} className="text-xs font-bold text-red-700 hover:underline">Retry</button>
+        </div>
+      )}
 
       {/* ── 5 High-Density Metric Pillars ── */}
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-4">
@@ -424,22 +444,22 @@ export default function ExecutiveDashboard() {
               </span>
               <div className="text-2xl font-black text-slate-900 tracking-tight mt-1 flex items-baseline gap-1">
                 <span>{loyaltyStats.members}</span>
-                <span className="text-sm font-normal text-slate-400">rewards</span>
+                <span className="text-sm font-normal text-slate-400">members</span>
               </div>
             </div>
             <span className="px-2 py-0.5 rounded-full bg-purple-50 text-purple-700 font-bold text-[10px]">
-              {loyaltyStats.coupons} Coupons
+              {loyaltyStats.claims} Redeemed
             </span>
           </div>
 
           <div className="mt-4 pt-3 border-t border-slate-100 space-y-1 text-[11px] text-slate-500">
             <div className="flex justify-between">
-              <span>Available Coupons:</span>
-              <span className="font-mono font-semibold text-slate-800">{loyaltyStats.coupons} Offers</span>
+              <span>Active Wallets:</span>
+              <span className="font-mono font-semibold text-slate-800">{loyaltyStats.members} Members</span>
             </div>
             <div className="flex justify-between">
-              <span>Redeemed Vouchers:</span>
-              <span className="font-mono font-semibold text-slate-800">{loyaltyStats.claims} Claims</span>
+              <span>Lifetime Redeemed:</span>
+              <span className="font-mono font-semibold text-slate-800">{loyaltyStats.claims}</span>
             </div>
             <div className="flex justify-between">
               <span>Loyalty Sync:</span>

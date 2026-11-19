@@ -1,0 +1,146 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Lane Vibes</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,600;12..96,700&amp;family=Geist:wght@400;500;600&amp;display=swap" rel="stylesheet">
+<style>body{margin:0}</style>
+</helmet>
+<div style="width: 390px; height: 1720px; position: relative; overflow: hidden; background: #F4F3EE; font-family: 'Geist', system-ui, sans-serif; color: #0D1714;">
+  <div style="padding: 59px 20px 0; display: flex; flex-direction: column; gap: 18px;">
+    <div style="display: flex; align-items: flex-start; gap: 8px;">
+      <a href="V4Home.dc.html" aria-label="Back" style="width: 44px; height: 44px; margin: 0 0 0 -10px; display: flex; align-items: center; justify-content: center;">
+        <svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true"><path d="M14.5 6 8.5 12l6 6" fill="none" stroke="#0D1714" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"></path></svg>
+      </a>
+      <span style="flex: 1;"></span>
+      <a href="#" style="height: 44px; padding: 0 16px 0 12px; border-radius: 999px; background: #0B3328; color: #FFFFFF; display: flex; align-items: center; gap: 6px; font-size: 14px; font-weight: 600; text-decoration: none;">
+        <svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14" fill="none" stroke="#F5B321" stroke-width="2.6" stroke-linecap="round"></path></svg>Share a vibe
+      </a>
+    </div>
+    <div style="display: flex; flex-direction: column; gap: 4px;">
+      <h1 style="margin: 0; font-family: 'Bricolage Grotesque', sans-serif; font-weight: 600; font-size: 34px; line-height: 38px; letter-spacing: -0.02em;">Lane Vibes</h1>
+      <p style="margin: 0; font-size: 15px; color: #4A5752;">What people you know say about Patia.</p>
+    </div>
+    <div role="tablist" style="height: 44px; padding: 4px; border-radius: 999px; background: #E9E6DC; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr));">
+      <button type="button" role="tab" aria-selected="true" style="all: unset; cursor: pointer; border-radius: 999px; background: #FFFFFF; box-shadow: 0 2px 6px rgba(11,51,40,0.12); display: flex; align-items: center; justify-content: center; gap: 6px; font-size: 14px; font-weight: 600;">Your circle <span style="min-width: 18px; height: 18px; padding: 0 5px; box-sizing: border-box; border-radius: 999px; background: #F5B321; color: #0B3328; font-size: 10.5px; font-weight: 700; display: flex; align-items: center; justify-content: center;">3 new</span></button>
+      <button type="button" role="tab" aria-selected="false" style="all: unset; cursor: pointer; display: flex; align-items: center; justify-content: center; font-size: 14px; font-weight: 500; color: #3E4A45;">Community</button>
+    </div>
+  </div>
+
+  <!-- People in your circle: gold ring = new vibe -->
+  <div style="margin-top: 18px; padding-left: 20px; display: flex; gap: 14px; overflow: hidden;">
+    <sc-for list="{{people}}" as="p" hint-placeholder-count="5">
+      <a href="#" style="width: 64px; flex-shrink: 0; display: flex; flex-direction: column; align-items: center; gap: 6px; color: #0D1714; text-decoration: none;">
+        <span style="width: 60px; height: 60px; border-radius: 999px; background: {{p.ring}}; display: flex; align-items: center; justify-content: center;">
+          <span style="width: 52px; height: 52px; border-radius: 999px; background: {{p.bg}}; color: #FFFFFF; font-size: 15px; font-weight: 600; box-shadow: 0 0 0 3px #F4F3EE; display: flex; align-items: center; justify-content: center;">{{p.ini}}</span>
+        </span>
+        <span style="font-size: 12px; font-weight: {{p.w}};">{{p.name}}</span>
+      </a>
+    </sc-for>
+  </div>
+
+  <div style="padding: 24px 20px 128px; display: flex; flex-direction: column; gap: 16px;">
+
+    <!-- Featured vibe -->
+    <article style="position: relative; height: 430px; border-radius: 28px; overflow: hidden; color: #FFFFFF; box-shadow: 0 18px 40px rgba(11,51,40,0.22);">
+      <img src="/_blob/67d1495df68f8a637049b229d38ddd26" alt="Example Restaurant" style="position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover;">
+      <div aria-hidden="true" style="position: absolute; inset: 0; background: linear-gradient(180deg, rgba(0,0,0,0.42) 0%, rgba(0,0,0,0) 28%, rgba(0,0,0,0.05) 40%, rgba(7,30,24,0.92) 100%);"></div>
+      <div style="position: absolute; left: 16px; right: 16px; top: 16px; display: flex; align-items: center; gap: 10px;">
+        <span style="width: 36px; height: 36px; border-radius: 999px; background: #0B3328; font-size: 12px; font-weight: 600; box-shadow: 0 0 0 2px #F5B321; display: flex; align-items: center; justify-content: center;">PM</span>
+        <span style="flex: 1; display: flex; flex-direction: column;"><span style="font-size: 14.5px; font-weight: 600;">Priya</span><span style="font-size: 12px; color: rgba(255,255,255,0.8);">your contact · yesterday</span></span>
+        <button type="button" aria-label="Save place" style="all: unset; cursor: pointer; width: 40px; height: 40px; border-radius: 999px; background: rgba(255,255,255,0.2); backdrop-filter: blur(16px); -webkit-backdrop-filter: blur(16px); box-shadow: inset 0 0 0 1px rgba(255,255,255,0.25); display: flex; align-items: center; justify-content: center;">
+          <svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 3.5h10a1 1 0 0 1 1 1v16l-6-3.6-6 3.6v-16a1 1 0 0 1 1-1Z" fill="none" stroke="#FFFFFF" stroke-width="1.9" stroke-linejoin="round"></path></svg>
+        </button>
+      </div>
+      <div style="position: absolute; left: 20px; right: 20px; bottom: 18px; display: flex; flex-direction: column; gap: 14px;">
+        <span style="font-family: 'Bricolage Grotesque', sans-serif; font-weight: 700; font-size: 56px; line-height: 24px; height: 22px; color: #F5B321;">“</span>
+        <p style="margin: 0; font-family: 'Bricolage Grotesque', sans-serif; font-weight: 500; font-size: 24px; line-height: 30px; letter-spacing: -0.01em;">Order the thali and ask for extra rasam. Everyone in the family left happy.</p>
+        <a href="V4Place.dc.html" style="height: 56px; padding: 0 6px 0 8px; border-radius: 18px; background: rgba(255,255,255,0.16); backdrop-filter: blur(20px) saturate(180%); -webkit-backdrop-filter: blur(20px) saturate(180%); box-shadow: inset 0 1px 0 rgba(255,255,255,0.3), inset 0 0 0 1px rgba(255,255,255,0.18); color: #FFFFFF; text-decoration: none; display: flex; align-items: center; gap: 10px;">
+          <span style="width: 40px; height: 40px; border-radius: 12px; background: #FFFFFF; display: flex; align-items: center; justify-content: center;">
+            <svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true"><path d="M10.3 12a3.3 3.3 0 1 0 6.6 0 3.3 3.3 0 1 0-6.6 0Z" fill="#F5B321"></path><path d="M7.5 12a6.1 6.1 0 1 0 12.2 0 6.1 6.1 0 1 0-12.2 0ZM1.5 3.5v4.4a1.6 1.6 0 0 0 3.2 0V3.5M3.1 3.5v4M3.1 9.5v11M21.7 20.5v-9.3M21.7 11.2c-1 0-1.7-1.7-1.7-3.8s.7-3.9 1.7-3.9 1.7 1.8 1.7 3.9-.7 3.8-1.7 3.8Z" fill="none" stroke="#0B3328" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"></path></svg>
+          </span>
+          <span style="flex: 1; display: flex; flex-direction: column;"><span style="font-size: 15px; font-weight: 600;">Example Restaurant</span><span style="font-size: 12px; color: rgba(255,255,255,0.82);">900 m · <span style="color: #9FF0C9; font-weight: 600;">Open</span> · 2 others in your circle went</span></span>
+          <span style="width: 40px; height: 40px; border-radius: 12px; background: #F5B321; display: flex; align-items: center; justify-content: center;">
+            <svg width="16" height="16" viewBox="0 0 24 24" aria-hidden="true"><path d="M9.5 6 15.5 12l-6 6" fill="none" stroke="#0B3328" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"></path></svg>
+          </span>
+        </a>
+      </div>
+    </article>
+
+    <!-- Quote cards, alternating material -->
+    <sc-for list="{{quotes}}" as="q" hint-placeholder-count="2">
+      <article style="border-radius: 26px; background: {{q.bg}}; color: {{q.fg}}; box-shadow: {{q.sh}}; padding: 20px; display: flex; flex-direction: column; gap: 14px;">
+        <div style="display: flex; align-items: center; gap: 10px;">
+          <span style="width: 34px; height: 34px; border-radius: 999px; background: {{q.av}}; color: #FFFFFF; font-size: 12px; font-weight: 600; display: flex; align-items: center; justify-content: center;">{{q.ini}}</span>
+          <span style="flex: 1; display: flex; flex-direction: column;"><span style="font-size: 14px; font-weight: 600;">{{q.who}}</span><span style="font-size: 12px; color: {{q.sub}};">your contact · {{q.when}}</span></span>
+          <span style="font-family: 'Bricolage Grotesque', sans-serif; font-weight: 700; font-size: 44px; line-height: 20px; height: 20px; color: #F5B321;">”</span>
+        </div>
+        <p style="margin: 0; font-family: 'Bricolage Grotesque', sans-serif; font-weight: 500; font-size: 20px; line-height: 27px; letter-spacing: -0.01em;">{{q.text}}</p>
+        <a href="V4Place.dc.html" style="height: 52px; padding: 0 12px 0 6px; border-radius: 16px; background: {{q.chip}}; color: {{q.fg}}; text-decoration: none; display: flex; align-items: center; gap: 10px;">
+          <img src="{{q.img}}" alt="" style="width: 40px; height: 40px; border-radius: 12px; object-fit: cover;">
+          <span style="flex: 1; display: flex; flex-direction: column;"><span style="font-size: 14px; font-weight: 600;">{{q.place}}</span><span style="font-size: 12px; color: {{q.sub}};">{{q.meta}}</span></span>
+          <svg width="14" height="14" viewBox="0 0 24 24" aria-hidden="true"><path d="M9.5 6 15.5 12l-6 6" fill="none" stroke="{{q.sub}}" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"></path></svg>
+        </a>
+      </article>
+    </sc-for>
+
+    <!-- Places your circle loves -->
+    <section aria-labelledby="loved" style="margin-top: 16px; display: flex; flex-direction: column; gap: 12px;">
+      <h2 id="loved" style="margin: 0; font-family: 'Bricolage Grotesque', sans-serif; font-weight: 600; font-size: 22px; letter-spacing: -0.01em;">Your circle keeps going back</h2>
+      <div style="display: flex; gap: 12px; margin-right: -20px; overflow: hidden;">
+        <sc-for list="{{loved}}" as="l" hint-placeholder-count="3">
+          <a href="V4Place.dc.html" style="flex: 0 0 150px; height: 196px; position: relative; border-radius: 22px; overflow: hidden; color: #FFFFFF; text-decoration: none;">
+            <img src="{{l.img}}" alt="" style="position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover;">
+            <span aria-hidden="true" style="position: absolute; inset: 0; background: linear-gradient(180deg, rgba(0,0,0,0) 40%, rgba(7,30,24,0.9) 100%);"></span>
+            <span style="position: absolute; left: 10px; top: 10px; height: 26px; padding: 0 9px 0 4px; border-radius: 999px; background: rgba(255,255,255,0.85); color: #0D1714; display: flex; align-items: center; gap: 5px; font-size: 11.5px; font-weight: 700;">
+              <span style="display: flex;"><span style="width: 18px; height: 18px; border-radius: 999px; background: #007F5F; box-shadow: 0 0 0 1.5px #FFFFFF;"></span><span style="width: 18px; height: 18px; margin-left: -6px; border-radius: 999px; background: #8A5A00; box-shadow: 0 0 0 1.5px #FFFFFF;"></span></span>{{l.count}}
+            </span>
+            <span style="position: absolute; left: 12px; right: 12px; bottom: 12px; display: flex; flex-direction: column;"><span style="font-size: 14.5px; font-weight: 600;">{{l.name}}</span><span style="font-size: 12px; color: rgba(255,255,255,0.8);">{{l.meta}}</span></span>
+          </a>
+        </sc-for>
+      </div>
+    </section>
+
+    <p style="margin: 8px 0 0; display: flex; gap: 10px; align-items: flex-start; font-size: 13px; line-height: 19px; color: #4A5752;">
+      <svg width="18" height="18" viewBox="0 0 24 24" style="flex-shrink: 0; margin-top: 1px;" aria-hidden="true"><path d="M12 3l7 2.8v5.4c0 4.4-3 8-7 9.8-4-1.8-7-5.4-7-9.8V5.8Z" fill="none" stroke="#007F5F" stroke-width="1.9" stroke-linejoin="round"></path></svg>
+      Community reviews stay open to everyone, and rewards never depend on a positive review.
+    </p>
+  </div>
+
+  <div style="position: absolute; left: 0; right: 0; bottom: 0; height: 104px;">
+    <dc-import name="V4Nav" active="home" hint-size="390px,104px"></dc-import>
+  </div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":1720}}'>
+class Component extends DCLogic {
+  renderVals() {
+    const fresh = 'conic-gradient(from 200deg, #F5B321, #007F5F, #F5B321)';
+    const seen = 'conic-gradient(#DDDAD0 0 100%)';
+    const people = [
+      { name: 'Priya', ini: 'PM', bg: '#0B3328', ring: fresh, w: 600 },
+      { name: 'Kunal', ini: 'KS', bg: '#8A5A00', ring: fresh, w: 600 },
+      { name: 'Ananya', ini: 'AR', bg: '#007F5F', ring: fresh, w: 600 },
+      { name: 'Rahul', ini: 'RD', bg: '#3E4A45', ring: seen, w: 400 },
+      { name: 'Sneha', ini: 'SM', bg: '#6B4700', ring: seen, w: 400 }
+    ];
+    const quotes = [
+      { ini: 'KS', av: '#8A5A00', who: 'Kunal', when: '3 days ago', text: 'Ask for the evening slot. They remember your cut.', place: 'Example Salon', meta: 'Salon · 1.1 km · you have a pass here', img: '/_blob/1a7995f3338ac54e4e4b46598c359876', bg: '#0B3328', fg: '#F4F3EE', sub: '#A9C4B9', chip: 'rgba(244,243,238,0.08)', sh: '0 14px 30px rgba(11,51,40,0.25)' },
+      { ini: 'AR', av: '#007F5F', who: 'Ananya', when: '2 weeks ago', text: 'Quiet before 10, and the filter coffee is the reason I go.', place: 'Example Café', meta: 'Café · 650 m · 640 of your points here', img: '/_blob/58952f4d3a10566406d9015a27003496', bg: '#FFFFFF', fg: '#0D1714', sub: '#4A5752', chip: '#F4F3EE', sh: '0 0 0 1px rgba(11,51,40,0.1)' }
+    ];
+    const loved = [
+      { name: 'Example Café', meta: 'Café · 650 m', count: '4 friends', img: '/_blob/58952f4d3a10566406d9015a27003496' },
+      { name: 'Example Grocery', meta: 'Grocery · 1.4 km', count: '3 friends', img: '/_blob/0bc5cdd6e6b3ec23a3fa405c691a8a56' },
+      { name: 'Example Salon', meta: 'Salon · 1.1 km', count: '2 friends', img: '/_blob/1a7995f3338ac54e4e4b46598c359876' }
+    ];
+    return { people, quotes, loved };
+  }
+}
+</script>
+</body>
+</html>

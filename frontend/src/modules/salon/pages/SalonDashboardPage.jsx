@@ -37,6 +37,7 @@ import { salonStaffService } from '../services/salonStaffService';
 import { salonServiceService } from '../services/salonServiceService';
 import { salonBookingService } from '../services/salonBookingService';
 import { salonLoyaltyService } from '../services/salonLoyaltyService';
+import { httpClient } from '@/core/api/httpClient';
 
 export default function SalonDashboardPage() {
   const { user } = useAuthStore();
@@ -171,8 +172,7 @@ export default function SalonDashboardPage() {
   const handleResetAllData = async () => {
     if (window.confirm('Are you sure you want to remove ALL salon data (staff, services, bookings, payments)? Everything will start completely fresh from 0 in your database.')) {
       try {
-        await fetch('/api/v1/business/salon/all-data', { method: 'DELETE' }).catch(() => null);
-        await fetch('http://127.0.0.1:4000/api/v1/business/salon/all-data', { method: 'DELETE' }).catch(() => null);
+        await httpClient.delete('/business/salon/all-data').catch(() => null);
       } catch (_) {}
 
       if (typeof window !== 'undefined') {

@@ -28,23 +28,29 @@ export function parseMonthKey(monthKey) {
   return { year, monthIndex: month - 1, monthName, label: `${monthName} ${year}` };
 }
 
+import { httpClient } from '@/core/api/httpClient';
+
 export async function callSalonApi(endpoint, options = {}) {
   const cleanEndpoint = endpoint.startsWith('/') ? endpoint : `/${endpoint}`;
-  const urls = [
-    `/api/v1${cleanEndpoint}`,
-    `http://127.0.0.1:4000/api/v1${cleanEndpoint}`,
-    `http://localhost:4000/api/v1${cleanEndpoint}`,
-  ];
-
-  for (const url of urls) {
-    try {
-      const res = await fetch(url, options);
-      if (res && (res.ok || res.status === 200 || res.status === 201)) {
-        return res;
-      }
-    } catch (_) {}
+  try {
+    const method = (options.method || 'GET').toLowerCase();
+    const config = {
+      method,
+      url: cleanEndpoint,
+      headers: options.headers,
+    };
+    if (options.body) {
+      config.data = typeof options.body === 'string' ? JSON.parse(options.body) : options.body;
+    }
+    const response = await httpClient(config);
+    return {
+      ok: true,
+      status: 200,
+      json: async () => response?.data ?? response,
+    };
+  } catch (err) {
+    return null;
   }
-  return null;
 }
 
 export const salonStaffService = {
@@ -156,11 +162,7 @@ export const salonStaffService = {
 
     // Persist updates to database asynchronously
     try {
-      fetch(`http://localhost:4000/api/v1/business/salon/staff/${id}`, {
-        method: 'PATCH',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(updates),
-      }).catch(() => {});
+      httpClient.patch(`/business/salon/staff/${id}`, updates).catch(() => {});
     } catch (_) {}
 
     return updated.find((s) => String(s.id) === String(id));
@@ -176,9 +178,7 @@ export const salonStaffService = {
 
     // Persist deletion to database asynchronously
     try {
-      fetch(`http://localhost:4000/api/v1/business/salon/staff/${id}`, {
-        method: 'DELETE',
-      }).catch(() => {});
+      httpClient.delete(`/business/salon/staff/${id}`).catch(() => {});
     } catch (_) {}
 
     return true;
@@ -202,9 +202,9 @@ export const salonStaffService = {
   async fetchLiveAttendance(monthKey) {
     const key = monthKey || formatMonthKey();
     try {
-      const res = await fetch(`http://localhost:4000/api/v1/business/salon/attendance?monthKey=${key}`);
-      if (res.ok) {
-        const live = await res.json();
+      const res = await httpClient.get(`/business/salon/attendance?monthKey=${key}`);
+      const live = res?.data ?? res;
+      if (live && typeof live === 'object') {
         const all = this.getAllAttendance();
         Object.entries(live).forEach(([staffId, days]) => {
           all[`${staffId}_${key}`] = days;
@@ -237,14 +237,10 @@ export const salonStaffService = {
 
     // Persist to database asynchronously
     try {
-      fetch('http://localhost:4000/api/v1/business/salon/attendance', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          staffId,
-          monthKey,
-          daysData: current,
-        }),
+      httpClient.post('/business/salon/attendance', {
+        staffId,
+        monthKey,
+        daysData: current,
       }).catch(() => {});
     } catch (_) {}
 
@@ -268,14 +264,10 @@ export const salonStaffService = {
     }
 
     try {
-      fetch('http://localhost:4000/api/v1/business/salon/attendance', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          staffId,
-          monthKey,
-          daysData: days,
-        }),
+      httpClient.post('/business/salon/attendance', {
+        staffId,
+        monthKey,
+        daysData: days,
       }).catch(() => {});
     } catch (_) {}
 
@@ -396,16 +388,12 @@ export const salonStaffService = {
     }
 
     try {
-      fetch('http://localhost:4000/api/v1/business/salon/salaries', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          staffId,
-          monthKey,
-          paidAmount: paymentDetails.amount || 0,
-          paymentMethod: record.paymentMethod,
-          notes: record.notes,
-        }),
+      httpClient.post('/business/salon/salaries', {
+        staffId,
+        monthKey,
+        paidAmount: paymentDetails.amount || 0,
+        paymentMethod: record.paymentMethod,
+        notes: record.notes,
       }).catch(() => {});
     } catch (_) {}
 

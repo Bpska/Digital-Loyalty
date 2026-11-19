@@ -25,6 +25,7 @@ import {
   Receipt
 } from 'lucide-react';
 import { KeyHint } from '@/components/ui/KeyHint';
+import { httpClient } from '@/core/api/httpClient';
 
 const QUICK_ACTIONS = [
   { title: 'New Bill (Fast Terminal)', path: '/pos/terminal', icon: PlusCircle, shortcut: 'F2' },
@@ -101,21 +102,9 @@ export default function CommandPalette({ isOpen, onClose }) {
     setLoading(true);
     const timer = setTimeout(async () => {
       try {
-        const res = await fetch(`/api/v1/search?q=${encodeURIComponent(query.trim())}`);
-        if (res.ok) {
-          const data = await res.json();
-          setResults(data.results || []);
-        } else {
-          // Fallback to local filter
-          const clean = query.trim().toLowerCase();
-          setResults(
-            FALLBACK_ITEMS.filter(
-              (item) =>
-                item.title.toLowerCase().includes(clean) ||
-                item.section.toLowerCase().includes(clean)
-            )
-          );
-        }
+        const res = await httpClient.get(`/search?q=${encodeURIComponent(query.trim())}`);
+        const data = res?.data ?? res;
+        setResults(data?.results || []);
       } catch (e) {
         // Fallback to local filter
         const clean = query.trim().toLowerCase();

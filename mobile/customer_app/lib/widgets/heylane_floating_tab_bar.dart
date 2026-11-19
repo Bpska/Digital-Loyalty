@@ -1,0 +1,301 @@
+import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
+import 'package:scanloyal_customer/theme/heylane_colors.dart';
+import 'package:scanloyal_customer/theme/heylane_type.dart';
+import 'package:scanloyal_customer/theme/heylane_spacing.dart';
+import 'package:scanloyal_customer/theme/heylane_radius.dart';
+import 'package:scanloyal_customer/theme/heylane_motion.dart';
+import 'package:scanloyal_customer/theme/heylane_glass.dart';
+import 'package:scanloyal_customer/widgets/heylane_icon.dart';
+
+enum HeyLaneTab {
+  home(
+    label: 'Home',
+    iconName: HeyLaneIconName.tabHome,
+  ),
+  laneMaps(
+    label: 'Lane Maps',
+    iconName: HeyLaneIconName.tabLaneMaps,
+  ),
+  chat(
+    label: 'Chat',
+    iconName: HeyLaneIconName.tabChat,
+  ),
+  passes(
+    label: 'Passes',
+    iconName: HeyLaneIconName.tabPasses,
+  );
+
+  final String label;
+  final HeyLaneIconName iconName;
+  const HeyLaneTab({
+    required this.label,
+    required this.iconName,
+  });
+}
+
+enum TabBarGlassVariant {
+  day,
+  night,
+  fallback,
+}
+
+/// The official HeyLane floating glass tab bar.
+/// Full pill, height 64, inner padding 6.
+/// Floats 16 from left and right edges, 20 above bottom safe edge.
+class HeyLaneFloatingTabBar extends StatelessWidget {
+  final HeyLaneTab activeTab;
+  final ValueChanged<HeyLaneTab> onTabSelected;
+  final int unreadChatCount;
+  final TabBarGlassVariant variant;
+
+  const HeyLaneFloatingTabBar({
+    super.key,
+    required this.activeTab,
+    required this.onTabSelected,
+    this.unreadChatCount = 0,
+    this.variant = TabBarGlassVariant.day,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final bottomInset = MediaQuery.of(context).padding.bottom;
+    final effectiveBottomInset = bottomInset > 0 ? bottomInset : 8.0;
+
+    // Check system accessibility reduced transparency setting
+    final bool reduceTransparency =
+        MediaQuery.maybeOf(context)?.accessibleNavigation == true ||
+        variant == TabBarGlassVariant.fallback;
+
+    final isNight = variant == TabBarGlassVariant.night;
+
+    // Spec colors based on tokens & V4Nav spec
+    final Color barBackground = reduceTransparency
+        ? const Color(0xF5FBF9F4) // paper 96%
+        : isNight
+            ? const Color(0x9412332A) // nightSurface 58%
+            : const Color(0x9EFFFFFF); // white 62%
+
+    final double blurSigma = reduceTransparency ? 0.0 : 24.0;
+    final double saturateMultiplier = reduceTransparency ? 1.0 : 1.8;
+
+    final Color innerEdge = isNight
+        ? const Color(0x14FFFFFF)
+        : const Color(0x8CFFFFFF); // rgba(255, 255, 255, 0.55)
+
+    final Color outerHairline = isNight
+        ? const Color(0x1FF4F3EE)
+        : const Color(0x140B3328); // rgba(11, 51, 40, 0.08)
+
+    final Color lensColor = isNight
+        ? const Color(0x29F5B321) // rgba(245, 179, 33, 0.16)
+        : const Color(0x21007F5F); // rgba(0, 127, 95, 0.13)
+
+    return Positioned(
+      left: HeyLaneSpacing.tabBarInsetSide,
+      right: HeyLaneSpacing.tabBarInsetSide,
+      bottom: effectiveBottomInset + 8.0,
+      height: HeyLaneSpacing.tabBarHeight,
+      child: Container(
+        decoration: BoxDecoration(
+          borderRadius: HeyLaneRadius.borderFull,
+          boxShadow: const [
+            BoxShadow(
+              color: Color(0x330B3328), // 0 14px 34px rgba(11, 51, 40, 0.20)
+              offset: Offset(0, 14),
+              blurRadius: 34,
+              spreadRadius: 0,
+            ),
+          ],
+        ),
+        child: ClipRRect(
+          borderRadius: HeyLaneRadius.borderFull,
+          child: GlassContainer(
+            forceFallback: reduceTransparency,
+            spec: HeyLaneGlassSpec(
+              fill: barBackground,
+              blur: blurSigma,
+              saturate: saturateMultiplier,
+              borderColor: innerEdge,
+              borderWidth: 1.0,
+            ),
+            borderRadius: HeyLaneRadius.borderFull,
+            child: Container(
+              padding: const EdgeInsets.all(6.0),
+              decoration: BoxDecoration(
+                borderRadius: HeyLaneRadius.borderFull,
+                border: Border.all(color: outerHairline, width: 1.0),
+              ),
+              child: Stack(
+                children: [
+                  // Sliding lens pill behind active tab (instant switch if reduce motion is on)
+                  LayoutBuilder(
+                    builder: (context, constraints) {
+                      final itemWidth = constraints.maxWidth / HeyLaneTab.values.length;
+                      final activeIndex = HeyLaneTab.values.indexOf(activeTab);
+                      final bool disableAnimations = MediaQuery.maybeOf(context)?.disableAnimations == true;
+
+                      return Stack(
+                        children: [
+                          AnimatedPositioned(
+                            duration: disableAnimations ? Duration.zero : HeyLaneMotion.base,
+                            curve: HeyLaneMotion.standard,
+                            left: activeIndex * itemWidth,
+                            top: 0,
+                            bottom: 0,
+                            width: itemWidth,
+                            child: Container(
+                              decoration: BoxDecoration(
+                                color: lensColor,
+                                borderRadius: HeyLaneRadius.borderFull,
+                              ),
+                            ),
+                          ),
+                          Row(
+                            children: HeyLaneTab.values.map((tab) {
+                              final isActive = tab == activeTab;
+                              final badgeCount =
+                                  tab == HeyLaneTab.chat ? unreadChatCount : 0;
+
+                              return Expanded(
+                                child: _TabBarItem(
+                                  tab: tab,
+                                  isActive: isActive,
+                                  isNight: isNight,
+                                  badgeCount: badgeCount,
+                                  onTap: () {
+                                    HapticFeedback.lightImpact();
+                                    onTabSelected(tab);
+                                  },
+                                ),
+                              );
+                            }).toList(),
+                          ),
+                        ],
+                      );
+                    },
+                  ),
+                ],
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _TabBarItem extends StatelessWidget {
+  final HeyLaneTab tab;
+  final bool isActive;
+  final bool isNight;
+  final int badgeCount;
+  final VoidCallback onTap;
+
+  const _TabBarItem({
+    required this.tab,
+    required this.isActive,
+    required this.isNight,
+    required this.badgeCount,
+    required this.onTap,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    // Colors for active and inactive states
+    final activeColor = isNight ? HeyLaneColors.gold : HeyLaneColors.emerald;
+    final inactiveColor =
+        isNight ? const Color(0xFFC9DCD3) : HeyLaneColors.ink2; // #3E4A45
+
+    final textColor = isActive ? activeColor : inactiveColor;
+    final fontWeight = isActive ? FontWeight.w600 : FontWeight.w500;
+
+    return Semantics(
+      button: true,
+      selected: isActive,
+      label: tab.label,
+      child: GestureDetector(
+        behavior: HitTestBehavior.opaque,
+        onTap: onTap,
+        child: SizedBox(
+          height: double.infinity,
+          child: Column(
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: [
+              Stack(
+                clipBehavior: Clip.none,
+                children: [
+                  // Animated crossfade between outline and duotone icon
+                  SizedBox(
+                    width: 24,
+                    height: 24,
+                    child: AnimatedCrossFade(
+                      duration: HeyLaneMotion.fast,
+                      firstCurve: HeyLaneMotion.standard,
+                      secondCurve: HeyLaneMotion.standard,
+                      crossFadeState: isActive
+                          ? CrossFadeState.showFirst
+                          : CrossFadeState.showSecond,
+                      firstChild: isNight
+                          ? HeyLaneIcon.onDark(
+                              tab.iconName,
+                              size: 24,
+                              color: activeColor,
+                            )
+                          : HeyLaneIcon(
+                              tab.iconName,
+                              size: 24,
+                            ),
+                      secondChild: HeyLaneIcon.outline(
+                        tab.iconName,
+                        size: 24,
+                        color: inactiveColor,
+                      ),
+                    ),
+                  ),
+
+                  // Red unread badge (16 tall, 10pt bold white, top-right of icon)
+                  if (badgeCount > 0)
+                    Positioned(
+                      top: -4,
+                      right: -10,
+                      child: Container(
+                        height: 16,
+                        constraints: const BoxConstraints(minWidth: 16),
+                        padding: const EdgeInsets.symmetric(horizontal: 4),
+                        decoration: BoxDecoration(
+                          color: HeyLaneColors.badge,
+                          borderRadius: HeyLaneRadius.borderFull,
+                        ),
+                        alignment: Alignment.center,
+                        child: Text(
+                          badgeCount > 99 ? '99+' : badgeCount.toString(),
+                          style: const TextStyle(
+                            fontFamily: 'Geist',
+                            fontSize: 10,
+                            height: 1.0,
+                            fontWeight: FontWeight.w700,
+                            color: HeyLaneColors.white,
+                          ),
+                        ),
+                      ),
+                    ),
+                ],
+              ),
+              const SizedBox(height: 2.0),
+              Text(
+                tab.label,
+                style: HeyLaneType.tab(
+                  color: textColor,
+                  active: isActive,
+                ).copyWith(fontWeight: fontWeight),
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}

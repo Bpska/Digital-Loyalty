@@ -31,6 +31,7 @@ export const settingsApi = {
   getBranches: () => safeApiCall(() => apiClient.get('/branches'), []),
   getBranchById: (id) => safeApiCall(() => apiClient.get(`/branches/${id}`), null),
   createBranch: (data) => apiClient.post('/branches', data),
+  updateBranch: (branchId, data) => apiClient.patch(`/branches/${branchId}`, data),
 
   // ── Command Palette Quick Search ──────────────────────────────────
   searchCatalogueItems: (params) => safeApiCall(() => apiClient.get('/business/catalogue/items', { params }), []),

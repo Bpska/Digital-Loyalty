@@ -26,6 +26,33 @@ final class AppEnvironment {
     return localDevApiUrl;
   }
 
+  /// Android emulator loopback to the host machine's localhost.
+  static const String androidEmulatorApiUrl = 'http://10.0.2.2:4000/api/v1';
+
+  /// Optional LAN address of the dev machine for testing on a physical device
+  /// over Wi-Fi. Supply at build time with
+  /// `--dart-define=LAN_API_BASE_URL=http://<your-ip>:4000/api/v1`.
+  /// Empty when not provided, in which case it is omitted from the candidate list.
+  static const String lanApiUrl = String.fromEnvironment('LAN_API_BASE_URL');
+
+  /// Ordered list of base URLs that live-data screens try in sequence until one
+  /// responds. Centralised here so no feature screen hardcodes a host.
+  /// Order: explicitly configured URL → localhost → Android emulator loopback →
+  /// optional LAN IP → cloud fallback. Duplicates and blanks are removed.
+  static List<String> get candidateBaseUrls {
+    final ordered = <String>[
+      defaultDevBaseUrl,
+      localDevApiUrl,
+      androidEmulatorApiUrl,
+      lanApiUrl,
+      liveCloudApiUrl,
+    ];
+    final seen = <String>{};
+    return ordered
+        .where((url) => url.isNotEmpty && seen.add(url))
+        .toList(growable: false);
+  }
+
   static AppEnvironment dev() {
     const envUrl = String.fromEnvironment('API_BASE_URL');
     final effectiveUrl = envUrl.isNotEmpty ? envUrl : defaultDevBaseUrl;

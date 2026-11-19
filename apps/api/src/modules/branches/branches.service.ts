@@ -23,6 +23,7 @@ const branchSelect = {
   geofenceRadiusMeters: true,
   isPrimary: true,
   isActive: true,
+  metadata: true,
   createdAt: true,
   updatedAt: true,
 } satisfies Prisma.BranchSelect;
@@ -75,7 +76,7 @@ export class BranchesService {
       const exists = await tx.branch.findFirst({ where: { id: branchId, businessId, deletedAt: null }, select: { id: true } });
       if (!exists) throw new DomainException(ErrorCode.RESOURCE_NOT_FOUND, 'Branch not found', HttpStatus.NOT_FOUND);
       if (dto.isPrimary) await tx.branch.updateMany({ where: { businessId, isPrimary: true, id: { not: branchId } }, data: { isPrimary: false } });
-      const branch = await tx.branch.update({ where: { id: branchId }, data: dto, select: branchSelect });
+      const branch = await tx.branch.update({ where: { id: branchId }, data: dto as Prisma.BranchUpdateInput, select: branchSelect });
       await tx.outboxEvent.create({ data: { id: uuidv7(), eventType: 'branch.updated', businessId, branchId, aggregateId: branchId, payload: { branchId } } });
       return branch;
     });

@@ -605,6 +605,7 @@ model Branch {
   geofenceRadiusMeters Int       @default(100) @map("geofence_radius_meters")
   isPrimary            Boolean   @default(false) @map("is_primary")
   isActive             Boolean   @default(true) @map("is_active")
+  metadata             Json?
   deletedAt            DateTime? @map("deleted_at") @db.Timestamptz(3)
   createdAt            DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
   updatedAt            DateTime  @updatedAt @map("updated_at") @db.Timestamptz(3)

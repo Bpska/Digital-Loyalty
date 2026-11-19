@@ -1,0 +1,357 @@
+import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
+import 'package:scanloyal_customer/theme/heylane_colors.dart';
+import 'package:scanloyal_customer/theme/heylane_type.dart';
+import 'package:scanloyal_customer/theme/heylane_glass.dart';
+import 'package:scanloyal_customer/widgets/heylane_icon.dart';
+
+enum HeyLaneButtonVariant {
+  primaryLight,
+  primaryEmerald,
+  primaryDark,
+  secondary,
+  onDarkSecondary,
+  text,
+  destructive,
+}
+
+/// HeyLane Design System Button.
+/// Rules:
+/// - Only one primary button per view.
+/// - Labels start with an action verb ("Send code", "Start exploring", not "OK" / "Submit").
+/// - Pressed state scales smoothly to 0.97 over 100ms.
+class HeyLaneButton extends StatefulWidget {
+  final String label;
+  final VoidCallback? onPressed;
+  final HeyLaneButtonVariant variant;
+  final HeyLaneIconName? leadingIcon;
+  final HeyLaneIconName? trailingIcon;
+  final bool isSheet;
+  final bool isLoading;
+  final bool fullWidth;
+
+  const HeyLaneButton({
+    super.key,
+    required this.label,
+    required this.onPressed,
+    this.variant = HeyLaneButtonVariant.primaryLight,
+    this.leadingIcon,
+    this.trailingIcon,
+    this.isSheet = false,
+    this.isLoading = false,
+    this.fullWidth = true,
+  });
+
+  const HeyLaneButton.primary({
+    super.key,
+    required this.label,
+    required this.onPressed,
+    this.leadingIcon,
+    this.trailingIcon,
+    this.isSheet = false,
+    this.isLoading = false,
+    this.fullWidth = true,
+  }) : variant = HeyLaneButtonVariant.primaryLight;
+
+  const HeyLaneButton.emerald({
+    super.key,
+    required this.label,
+    required this.onPressed,
+    this.leadingIcon,
+    this.trailingIcon,
+    this.isSheet = false,
+    this.isLoading = false,
+    this.fullWidth = true,
+  }) : variant = HeyLaneButtonVariant.primaryEmerald;
+
+  const HeyLaneButton.primaryDark({
+    super.key,
+    required this.label,
+    required this.onPressed,
+    this.leadingIcon,
+    this.trailingIcon,
+    this.isSheet = false,
+    this.isLoading = false,
+    this.fullWidth = true,
+  }) : variant = HeyLaneButtonVariant.primaryDark;
+
+  const HeyLaneButton.secondary({
+    super.key,
+    required this.label,
+    required this.onPressed,
+    this.leadingIcon,
+    this.trailingIcon,
+    this.isSheet = false,
+    this.isLoading = false,
+    this.fullWidth = true,
+  }) : variant = HeyLaneButtonVariant.secondary;
+
+  const HeyLaneButton.onDarkSecondary({
+    super.key,
+    required this.label,
+    required this.onPressed,
+    this.leadingIcon,
+    this.trailingIcon,
+    this.isSheet = false,
+    this.isLoading = false,
+    this.fullWidth = true,
+  }) : variant = HeyLaneButtonVariant.onDarkSecondary;
+
+  const HeyLaneButton.text({
+    super.key,
+    required this.label,
+    required this.onPressed,
+    this.leadingIcon,
+    this.trailingIcon,
+    this.isSheet = false,
+    this.isLoading = false,
+    this.fullWidth = false,
+  }) : variant = HeyLaneButtonVariant.text;
+
+  const HeyLaneButton.destructive({
+    super.key,
+    required this.label,
+    required this.onPressed,
+    this.leadingIcon,
+    this.trailingIcon,
+    this.isSheet = false,
+    this.isLoading = false,
+    this.fullWidth = false,
+  }) : variant = HeyLaneButtonVariant.destructive;
+
+  @override
+  State<HeyLaneButton> createState() => _HeyLaneButtonState();
+}
+
+class _HeyLaneButtonState extends State<HeyLaneButton>
+    with SingleTickerProviderStateMixin {
+  late AnimationController _pressController;
+  late Animation<double> _scaleAnimation;
+
+  @override
+  void initState() {
+    super.initState();
+    _pressController = AnimationController(
+      vsync: this,
+      duration: const Duration(milliseconds: 100),
+    );
+    _scaleAnimation = Tween<double>(begin: 1.0, end: 0.97).animate(
+      CurvedAnimation(parent: _pressController, curve: Curves.easeOut),
+    );
+  }
+
+  @override
+  void dispose() {
+    _pressController.dispose();
+    super.dispose();
+  }
+
+  void _onTapDown(TapDownDetails _) {
+    if (widget.onPressed != null && !widget.isLoading) {
+      _pressController.forward();
+    }
+  }
+
+  void _onTapUp(TapUpDetails _) {
+    if (widget.onPressed != null && !widget.isLoading) {
+      _pressController.reverse();
+    }
+  }
+
+  void _onTapCancel() {
+    _pressController.reverse();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final bool isEnabled = widget.onPressed != null && !widget.isLoading;
+
+    Color bg;
+    Color fg;
+    Border? border;
+    double height = widget.isSheet ? 52.0 : 56.0;
+
+    switch (widget.variant) {
+      case HeyLaneButtonVariant.primaryLight:
+        bg = HeyLaneColors.night;
+        fg = HeyLaneColors.white;
+        break;
+      case HeyLaneButtonVariant.primaryEmerald:
+        bg = HeyLaneColors.emerald;
+        fg = HeyLaneColors.white;
+        break;
+      case HeyLaneButtonVariant.primaryDark:
+        bg = HeyLaneColors.gold;
+        fg = HeyLaneColors.night;
+        break;
+      case HeyLaneButtonVariant.secondary:
+        bg = HeyLaneColors.white;
+        fg = HeyLaneColors.ink;
+        border = Border.all(color: HeyLaneColors.hairline, width: 1.0);
+        height = 48.0;
+        break;
+      case HeyLaneButtonVariant.onDarkSecondary:
+        bg = const Color(0x1AF4F3EE); // rgba(244,243,238,0.1)
+        fg = HeyLaneColors.textOnDark;
+        border = Border.all(color: const Color(0x33F4F3EE), width: 1.0);
+        height = 48.0;
+        break;
+      case HeyLaneButtonVariant.text:
+        bg = Colors.transparent;
+        fg = HeyLaneColors.emerald;
+        height = 44.0;
+        break;
+      case HeyLaneButtonVariant.destructive:
+        bg = Colors.transparent;
+        fg = HeyLaneColors.sos; // #B53832
+        height = 44.0;
+        break;
+    }
+
+    if (!isEnabled) {
+      bg = bg.withValues(alpha: 0.45);
+      fg = fg.withValues(alpha: 0.45);
+    }
+
+    final content = Row(
+      mainAxisSize: widget.fullWidth ? MainAxisSize.max : MainAxisSize.min,
+      mainAxisAlignment: MainAxisAlignment.center,
+      children: [
+        if (widget.isLoading) ...[
+          SizedBox(
+            width: 18,
+            height: 18,
+            child: CircularProgressIndicator(
+              strokeWidth: 2,
+              valueColor: AlwaysStoppedAnimation<Color>(fg),
+            ),
+          ),
+          const SizedBox(width: 8),
+        ] else if (widget.leadingIcon != null) ...[
+          HeyLaneIcon(widget.leadingIcon!, size: widget.isSheet ? 18 : 20, color: fg),
+          const SizedBox(width: 6),
+        ],
+        Flexible(
+          child: Text(
+            widget.label,
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: (widget.variant == HeyLaneButtonVariant.text ||
+                    widget.variant == HeyLaneButtonVariant.destructive)
+                ? HeyLaneType.body(color: fg).copyWith(fontWeight: FontWeight.w600)
+                : HeyLaneType.bodyL(color: fg).copyWith(
+                    fontWeight: FontWeight.w600,
+                    fontSize: widget.isSheet ? 15 : 17,
+                  ),
+          ),
+        ),
+        if (widget.trailingIcon != null && !widget.isLoading) ...[
+          const SizedBox(width: 6),
+          HeyLaneIcon(widget.trailingIcon!, size: widget.isSheet ? 18 : 20, color: fg),
+        ],
+      ],
+    );
+
+    return AnimatedBuilder(
+      animation: _scaleAnimation,
+      builder: (context, child) {
+        return Transform.scale(
+          scale: _scaleAnimation.value,
+          child: child,
+        );
+      },
+      child: GestureDetector(
+        behavior: HitTestBehavior.opaque,
+        onTapDown: _onTapDown,
+        onTapUp: _onTapUp,
+        onTapCancel: _onTapCancel,
+        onTap: isEnabled
+            ? () {
+                HapticFeedback.lightImpact();
+                widget.onPressed?.call();
+              }
+            : null,
+        child: Container(
+          height: height,
+          width: widget.fullWidth ? double.infinity : null,
+          padding: EdgeInsets.symmetric(horizontal: widget.isSheet ? 12 : 20),
+          decoration: BoxDecoration(
+            color: bg,
+            borderRadius: BorderRadius.circular(18),
+            border: border,
+          ),
+          alignment: Alignment.center,
+          child: content,
+        ),
+      ),
+    );
+  }
+}
+
+/// Circular 44px Icon Button (on light or on map/photo)
+class HeyLaneIconButton extends StatelessWidget {
+  final HeyLaneIconName icon;
+  final VoidCallback? onPressed;
+  final bool isGlass;
+  final Color? iconColor;
+  final double size;
+
+  const HeyLaneIconButton({
+    super.key,
+    required this.icon,
+    required this.onPressed,
+    this.isGlass = false,
+    this.iconColor,
+    this.size = 44.0,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    if (isGlass) {
+      return Container(
+        width: size,
+        height: size,
+        decoration: const BoxDecoration(
+          shape: BoxShape.circle,
+        ),
+        child: ClipOval(
+          child: GlassContainer(
+            spec: HeyLaneGlass.lightControl,
+            borderRadius: BorderRadius.circular(size / 2),
+            child: IconButton(
+              icon: HeyLaneIcon(icon, size: 20, color: iconColor ?? HeyLaneColors.ink),
+              onPressed: () {
+                HapticFeedback.lightImpact();
+                onPressed?.call();
+              },
+            ),
+          ),
+        ),
+      );
+    }
+
+    return Container(
+      width: size,
+      height: size,
+      decoration: BoxDecoration(
+        color: HeyLaneColors.white,
+        shape: BoxShape.circle,
+        border: Border.all(color: HeyLaneColors.hairline),
+        boxShadow: const [
+          BoxShadow(
+            color: Color(0x140B3328),
+            offset: Offset(0, 2),
+            blurRadius: 6,
+          ),
+        ],
+      ),
+      child: IconButton(
+        icon: HeyLaneIcon(icon, size: 20, color: iconColor ?? HeyLaneColors.ink),
+        onPressed: () {
+          HapticFeedback.lightImpact();
+          onPressed?.call();
+        },
+      ),
+    );
+  }
+}

@@ -1,5 +1,5 @@
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
-import { IsBoolean, IsInt, IsOptional, IsPhoneNumber, IsString, IsLatitude, IsLongitude, Length, Max, Min } from 'class-validator';
+import { IsBoolean, IsInt, IsOptional, IsPhoneNumber, IsString, IsLatitude, IsLongitude, IsObject, Length, Max, Min } from 'class-validator';
 
 export class CreateBranchDto {
   @ApiPropertyOptional() @IsOptional() @IsLatitude() latitude?: number;
@@ -56,4 +56,14 @@ export class CreateBranchDto {
   @IsOptional()
   @IsBoolean()
   isPrimary?: boolean;
+
+  /**
+   * Rich page content for the customer-facing HeyLane Place page.
+   * Stored as free-form JSON so the shape can evolve without migrations.
+   * Shape: { tagline, description, logoUrl, coverPhotos[], openingHours{}, website, instagram, tags[], featuredQuote, replyInChat, offerText, offerPrice, categoryIcon }
+   */
+  @ApiPropertyOptional({ description: 'Rich page-content metadata for the HeyLane customer app Place page' })
+  @IsOptional()
+  @IsObject()
+  metadata?: Record<string, unknown>;
 }

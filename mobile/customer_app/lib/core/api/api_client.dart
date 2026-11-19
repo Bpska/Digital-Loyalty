@@ -148,9 +148,6 @@ final class _AuthInterceptor extends Interceptor {
 final class _DualOriginFailoverInterceptor extends Interceptor {
   _DualOriginFailoverInterceptor(this.dio);
   final Dio dio;
-  static const localBaseUrl = 'http://127.0.0.1:4000/api/v1';
-  static const lanBaseUrl = 'http://192.168.31.46:4000/api/v1';
-  static const fallbackLanBaseUrl = 'http://192.168.29.13:4000/api/v1';
 
   @override
   Future<void> onError(
@@ -166,10 +163,12 @@ final class _DualOriginFailoverInterceptor extends Interceptor {
       req.extra['failoverTried'] = true;
       final currentBase = req.baseUrl;
 
-      // Prefer USB reverse (127.0.0.1). If that fails, attempt LAN IP.
-      final candidate = currentBase.contains('127.0.0.1') || currentBase.contains('localhost')
-          ? lanBaseUrl
-          : localBaseUrl;
+      // Candidate base URLs provided by AppEnvironment without hardcoding LAN IPs
+      final candidates = AppEnvironment.candidateBaseUrls;
+      final candidate = candidates.firstWhere(
+        (url) => url != currentBase,
+        orElse: () => AppEnvironment.localDevApiUrl,
+      );
 
       final retryOptions = req.copyWith(
         baseUrl: candidate,
