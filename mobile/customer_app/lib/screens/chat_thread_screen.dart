@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:cached_network_image/cached_network_image.dart';
 import 'package:scanloyal_customer/features/chat/campaign_message_card.dart';
 import 'package:scanloyal_customer/features/chat/chat_providers.dart';
+import 'package:scanloyal_customer/features/chat/booking_system.dart';
 import 'package:scanloyal_customer/theme/heylane_colors.dart';
 import 'package:scanloyal_customer/theme/heylane_type.dart';
 import 'package:scanloyal_customer/widgets/heylane_icon.dart';
@@ -133,7 +134,7 @@ class _ChatThreadScreenState extends ConsumerState<ChatThreadScreen> {
     final metadata = data['metadata'] as Map<String, dynamic>? ?? {};
 
     if (type == 'image') return _buildImageMessage(metadata, isMe, timeLabel);
-    if (type == 'booking_card') return _buildBookingCard(metadata, timeLabel);
+    if (type == 'booking_card') return BookingMessageCard(data: metadata, isMe: isMe);
     if (type == 'campaign_card') {
       return Padding(
         padding: const EdgeInsets.only(bottom: 8),
@@ -191,58 +192,6 @@ class _ChatThreadScreenState extends ConsumerState<ChatThreadScreen> {
     );
   }
 
-  Widget _buildBookingCard(Map<String, dynamic> metadata, String timeLabel) {
-    final status = metadata['status'] as String? ?? 'confirmed';
-    final guests = metadata['guests'] as int? ?? 0;
-    final time = metadata['time'] as String? ?? '';
-    final note = metadata['note'] as String? ?? '';
-
-    return Padding(
-      padding: const EdgeInsets.only(bottom: 8),
-      child: Align(
-        alignment: Alignment.centerLeft,
-        child: Container(
-          width: 272,
-          decoration: BoxDecoration(
-            color: HeyLaneColors.white,
-            borderRadius: const BorderRadius.only(
-              topLeft: Radius.circular(20), topRight: Radius.circular(20),
-              bottomRight: Radius.circular(20), bottomLeft: Radius.circular(6),
-            ),
-            border: Border.all(color: HeyLaneColors.hairline),
-            boxShadow: [BoxShadow(color: HeyLaneColors.night.withValues(alpha: 0.08), blurRadius: 16, offset: const Offset(0, 6))],
-          ),
-          child: Padding(
-            padding: const EdgeInsets.all(14),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Container(
-                  height: 24, padding: const EdgeInsets.symmetric(horizontal: 9),
-                  decoration: BoxDecoration(color: HeyLaneColors.emeraldTint, borderRadius: BorderRadius.circular(999)),
-                  child: Row(mainAxisSize: MainAxisSize.min, children: [
-                    Container(width: 7, height: 7, decoration: const BoxDecoration(color: HeyLaneColors.emerald, shape: BoxShape.circle)),
-                    const SizedBox(width: 6),
-                    Text(status, style: const TextStyle(fontFamily: 'Geist', fontSize: 12, fontWeight: FontWeight.w700, color: HeyLaneColors.emeraldDark)),
-                  ]),
-                ),
-                const SizedBox(height: 12),
-                Row(children: [
-                  _buildStatCol('$guests', 'people'),
-                  _buildStatCol(time, 'time'),
-                ]),
-                if (note.isNotEmpty) ...[
-                  const SizedBox(height: 10),
-                  Text(note, style: HeyLaneType.body(color: HeyLaneColors.ink)),
-                ],
-              ],
-            ),
-          ),
-        ),
-      ),
-    );
-  }
-
 
   Widget _buildStatusUpdate(String text) {
     return Padding(
@@ -254,15 +203,6 @@ class _ChatThreadScreenState extends ConsumerState<ChatThreadScreen> {
           child: Text(text, style: HeyLaneType.caption(color: HeyLaneColors.ink3).copyWith(fontWeight: FontWeight.w600)),
         ),
       ),
-    );
-  }
-
-  Widget _buildStatCol(String big, String small) {
-    return Expanded(
-      child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-        Text(big, style: const TextStyle(fontFamily: 'Bricolage Grotesque', fontSize: 20, fontWeight: FontWeight.w700, color: HeyLaneColors.ink)),
-        Text(small, style: const TextStyle(fontFamily: 'Geist', fontSize: 11.5, color: HeyLaneColors.ink3)),
-      ]),
     );
   }
 

@@ -395,7 +395,7 @@ export default function HeyLanePageEditor() {
   useEffect(() => {
     (async () => {
       try {
-        const branches = await safeApiCall(() => httpClient.get('/branches'), []);
+        const branches = await httpClient.get('/branches');
         const branchList = Array.isArray(branches) ? branches : (branches?.data || []);
         const primary =
           branchList.find((b) => b.isPrimary) ||
@@ -540,9 +540,22 @@ export default function HeyLanePageEditor() {
   const handleSave = async () => {
     setSaving(true);
     try {
+      // Normalize phone to E.164 for backend validation
+      let phone = (form.phone || '').replace(/[\s\-()]/g, '');
+      if (phone && !phone.startsWith('+')) {
+        phone = phone.startsWith('91') && phone.length === 12 ? `+${phone}` : `+91${phone}`;
+      }
+
+      // Strip data-URL photos (too large for JSON column) — keep only real URLs
+      const safePhotos = form.coverPhotos.filter((p) => !p.startsWith('data:'));
+      const droppedCount = form.coverPhotos.length - safePhotos.length;
+      if (droppedCount > 0) {
+        showToast('info', `${droppedCount} uploaded photo(s) skipped — use image URLs instead of file uploads for now.`);
+      }
+
       const payload = {
         name: form.name.trim() || 'Example Café',
-        phone: form.phone || undefined,
+        phone: phone.length >= 10 ? phone : undefined,
         addressLine1: form.addressLine1.trim() || 'Near KIIT Road',
         addressLine2: form.addressLine2 || undefined,
         city: form.city.trim() || 'Patia, Bhubaneswar',
@@ -554,7 +567,7 @@ export default function HeyLanePageEditor() {
           tagline: form.tagline,
           description: form.description,
           logoUrl: form.logoUrl,
-          coverPhotos: form.coverPhotos,
+          coverPhotos: safePhotos,
           openingHours: form.openingHours,
           website: form.website,
           instagram: form.instagram,
@@ -589,7 +602,10 @@ export default function HeyLanePageEditor() {
           onClick: () => navigate('/login'),
         });
       } else {
-        const msg = safeErrorMessage(err, 'Save failed. Please try again.');
+        const validationErrors = err?.response?.data?.message;
+        const msg = Array.isArray(validationErrors)
+          ? validationErrors.join(', ')
+          : safeErrorMessage(err, 'Save failed. Please try again.');
         showToast('error', `Could not save: ${msg}`);
       }
     } finally {

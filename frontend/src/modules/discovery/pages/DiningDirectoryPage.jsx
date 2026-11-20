@@ -3,6 +3,7 @@ import { Link, useParams, useSearchParams } from 'react-router-dom';
 import { MapContainer, TileLayer, Marker, Popup } from 'react-leaflet';
 import 'leaflet/dist/leaflet.css';
 import { apiClient } from '@/shared/api/client';
+import { safeErrorMessage } from '@/core/api/httpClient';
 import { useMockSessionStore } from '@/shared/store/mockSessionStore';
 
 export function DiningBusinessPage() {
@@ -14,7 +15,9 @@ export function DiningBusinessPage() {
   useEffect(() => {
     let active = true;
     setMenu(null); setError('');
-    apiClient.get(`/customer/dining/businesses/${businessId}/menu`, { params: { branchId } }).then(r => active && setMenu(r.data ?? r)).catch(e => active && setError(e.message));
+    apiClient.get(`/customer/dining/businesses/${businessId}/menu`, { params: branchId ? { branchId } : {} })
+      .then(r => active && setMenu(r.data ?? r))
+      .catch(e => active && setError(safeErrorMessage(e, 'Could not load storefront details')));
     return () => { active = false; };
   }, [businessId, branchId]);
   return <main className="p-6 text-slate-900"><Link to="/lane-map">Back to Lane Map</Link>

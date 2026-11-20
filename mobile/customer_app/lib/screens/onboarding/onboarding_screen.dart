@@ -182,11 +182,11 @@ class _Slide1Illustration extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return const HeyLanePhotoCard(
-      name: 'Saheed Mandi Store',
-      category: 'GROCERY',
-      meta: 'Saheed Nagar · Open now',
-      pointsStatus: '640 / 1,000 points to pass',
-      pointsProgress: 0.64,
+      name: 'Local Merchant',
+      category: 'COMMERCE',
+      meta: 'Bhubaneswar · Open now',
+      pointsStatus: 'Loyalty Pass Ready',
+      pointsProgress: 1.0,
     );
   }
 }
@@ -197,9 +197,9 @@ class _Slide2Illustration extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return const HeyLaneQuoteCard(
-      quote: 'The only bakery in Saheed Nagar that bakes sourdough fresh at 6 AM every day.',
-      author: 'Chinmay K. Panda',
-      placeName: 'Khandagiri Bakery',
+      quote: 'Direct connection with neighbourhood stores, fresh updates and authentic recommendations.',
+      author: 'Community Member',
+      placeName: 'Local Favourite',
       isNight: true,
     );
   }
@@ -211,11 +211,11 @@ class _Slide3Illustration extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return const PassCard(
-      placeName: 'Blueberry Cafe',
-      kind: 'CAFÉ PASS',
-      memberName: 'Rahul Patnaik',
-      benefit: '10% off eligible bills',
-      validity: 'Valid till Mar 2027',
+      placeName: 'Neighbourhood Store',
+      kind: 'MEMBERSHIP PASS',
+      memberName: 'Member',
+      benefit: 'Special member privileges',
+      validity: 'Active',
       isActive: true,
     );
   }

@@ -535,8 +535,51 @@ class _HomeScreenState extends State<HomeScreen> {
     if (wallets.isNotEmpty) {
       return _buildLivePointsAndPasses(context, wallets);
     }
-    // Design-spec fallback when no wallets loaded yet (first launch, offline)
-    return _buildDesignSpecPointsAndPasses(context);
+    // Empty state when no wallets loaded
+    return _buildEmptyPointsAndPasses(context);
+  }
+
+  Widget _buildEmptyPointsAndPasses(BuildContext context) {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Row(
+          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+          children: [
+            Text('Your points & passes', style: HeyLaneType.title3()),
+            Text('0 places', style: HeyLaneType.caption(color: HeyLaneColors.ink3)),
+          ],
+        ),
+        const SizedBox(height: 12),
+        Container(
+          padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 24),
+          decoration: HeyLaneElevation.cardDecoration(borderRadius: HeyLaneRadius.borderL),
+          child: Center(
+            child: Column(
+              children: [
+                const HeyLaneIcon(HeyLaneIconName.tabPasses, size: 36, color: HeyLaneColors.track),
+                const SizedBox(height: 12),
+                Text(
+                  'No loyalty passes yet',
+                  style: HeyLaneType.label(color: HeyLaneColors.ink),
+                ),
+                const SizedBox(height: 4),
+                Text(
+                  'Visit participating neighbourhood spots to start earning points.',
+                  style: HeyLaneType.caption(color: HeyLaneColors.ink3),
+                  textAlign: TextAlign.center,
+                ),
+                const SizedBox(height: 16),
+                HeyLaneButton.secondary(
+                  label: 'Find places on map',
+                  onPressed: () => AppShellController.selectTab(HeyLaneTab.laneMaps),
+                ),
+              ],
+            ),
+          ),
+        ),
+      ],
+    );
   }
 
   Widget _buildLivePointsAndPasses(BuildContext context, List<LoyaltyWallet> wallets) {
@@ -669,118 +712,7 @@ class _HomeScreenState extends State<HomeScreen> {
     );
   }
 
-  Widget _buildDesignSpecPointsAndPasses(BuildContext context) {
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Row(
-          mainAxisAlignment: MainAxisAlignment.spaceBetween,
-          children: [
-            Text('Your points & passes', style: HeyLaneType.title3()),
-            Text('at 3 places', style: HeyLaneType.caption(color: HeyLaneColors.ink3)),
-          ],
-        ),
-        const SizedBox(height: 12),
-        GestureDetector(
-          behavior: HitTestBehavior.opaque,
-          onTap: () => AppShellController.pushNamed(context, '/place'),
-          child: Container(
-            padding: const EdgeInsets.all(18),
-            decoration: HeyLaneElevation.cardDecoration(borderRadius: HeyLaneRadius.borderL),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text('CLOSEST TO A PASS', style: HeyLaneType.overline()),
-                const SizedBox(height: 12),
-                Row(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Container(
-                      width: 48,
-                      height: 48,
-                      decoration: BoxDecoration(
-                        color: HeyLaneColors.night,
-                        borderRadius: HeyLaneRadius.borderM,
-                      ),
-                      alignment: Alignment.center,
-                      child: const HeyLaneIcon(HeyLaneIconName.catCafe, size: 24, color: HeyLaneColors.gold),
-                    ),
-                    const SizedBox(width: 14),
-                    Expanded(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Text('Blueberry Cafe', style: HeyLaneType.label()),
-                          Text('Café pass · 10% off bills', style: HeyLaneType.caption()),
-                        ],
-                      ),
-                    ),
-                    Row(
-                      crossAxisAlignment: CrossAxisAlignment.baseline,
-                      textBaseline: TextBaseline.alphabetic,
-                      children: [
-                        Text('640', style: HeyLaneType.title1(color: HeyLaneColors.emerald)),
-                        Text('/1,000', style: HeyLaneType.caption(color: HeyLaneColors.ink4)),
-                      ],
-                    ),
-                  ],
-                ),
-                const SizedBox(height: 14),
-                const HeyLaneProgressBar(value: 0.64),
-                const SizedBox(height: 8),
-                RichText(
-                  text: TextSpan(
-                    style: HeyLaneType.caption(color: HeyLaneColors.ink3),
-                    children: const [
-                      TextSpan(
-                        text: '360 points to go. ',
-                        style: TextStyle(fontWeight: FontWeight.w600, color: HeyLaneColors.ink),
-                      ),
-                      TextSpan(text: 'Points build with every bill at this place.'),
-                    ],
-                  ),
-                ),
-              ],
-            ),
-          ),
-        ),
-        const SizedBox(height: 12),
-        Container(
-          decoration: HeyLaneElevation.cardDecoration(borderRadius: HeyLaneRadius.borderL),
-          child: Column(
-            children: [
-              _buildCompactPassRow(
-                context,
-                place: 'Saheed Mandi Store',
-                sub: 'Grocery pass · active till Mar 2027',
-                chip: 'Member',
-                isMember: true,
-              ),
-              const Padding(
-                padding: EdgeInsets.symmetric(horizontal: 16),
-                child: Divider(height: 1, color: HeyLaneColors.hairline),
-              ),
-              _buildCompactPassRow(
-                context,
-                place: 'Apollo Care Pharmacy',
-                sub: '280 / 500 points',
-                chip: '220 to go',
-                isMember: false,
-              ),
-            ],
-          ),
-        ),
-        const SizedBox(height: 8),
-        Align(
-          alignment: Alignment.centerLeft,
-          child: HeyLaneButton.text(
-            label: 'View all points & passes >',
-            onPressed: () => AppShellController.selectTab(HeyLaneTab.passes),
-          ),
-        ),
-      ],
-    );
-  }
+
 
   Widget _buildCompactPassRow(
     BuildContext context, {
@@ -1006,45 +938,6 @@ class _HomeScreenState extends State<HomeScreen> {
 
   // 8. From Your Circle
   Widget _buildFromYourCircleSection(BuildContext context) {
-    final vibeCards = [
-      _VibeItem(
-        who: 'Ananya Rao',
-        area: 'Patia',
-        place: 'Masala Brew Café',
-        quote: 'Quiet before 10 AM, and the filter coffee is the reason I come here every morning.',
-      ),
-      _VibeItem(
-        who: 'Kunal Sharma',
-        area: 'KIIT Square',
-        place: 'dmd',
-        quote: 'Cozy work aesthetics, fast Wi-Fi and the pour-over coffee is unmatched.',
-      ),
-      _VibeItem(
-        who: 'Priya Nayak',
-        area: 'Bhubaneswar',
-        place: 'dibya',
-        quote: 'Ask for the special afternoon thali. Fresh local ingredients every day.',
-      ),
-      _VibeItem(
-        who: 'Rohan Verma',
-        area: 'Main City',
-        place: 'Asha Mart',
-        quote: 'Best neighborhood grocery store for daily organic supplies and quick checkout.',
-      ),
-      _VibeItem(
-        who: 'Siddharth Das',
-        area: 'Smart City Zone',
-        place: 'Hotel Kalinga Residency & Palace',
-        quote: 'Stunning rooms and peaceful ambiance right in the heart of the district.',
-      ),
-      _VibeItem(
-        who: 'Meera Mohanty',
-        area: 'Patia',
-        place: 'Bps Hotel',
-        quote: 'Outstanding hospitality, spacious suites, and great morning breakfast spread.',
-      ),
-    ];
-
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
@@ -1059,83 +952,31 @@ class _HomeScreenState extends State<HomeScreen> {
           ],
         ),
         const SizedBox(height: 12),
-        SizedBox(
-          height: 250,
-          child: ListView.builder(
-            scrollDirection: Axis.horizontal,
-            clipBehavior: Clip.none,
-            itemCount: vibeCards.length,
-            itemBuilder: (context, index) {
-              final item = vibeCards[index];
-
-              return GestureDetector(
-                onTap: () => AppShellController.pushNamed(context, '/vibes'),
-                child: Container(
-                  width: 260,
-                  margin: const EdgeInsets.only(right: 14),
-                  decoration: HeyLaneElevation.cardDecoration(borderRadius: HeyLaneRadius.borderL),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      // Photo container with place name overlay
-                      Container(
-                        height: 130,
-                        decoration: BoxDecoration(
-                          color: HeyLaneColors.nightSurface,
-                          borderRadius: const BorderRadius.vertical(top: Radius.circular(20)),
-                        ),
-                        child: Stack(
-                          fit: StackFit.expand,
-                          children: [
-                            const Center(
-                              child: HeyLaneIcon(HeyLaneIconName.catCafe, size: 36, color: HeyLaneColors.textMutedOnDark),
-                            ),
-                            Positioned(
-                              left: 12,
-                              bottom: 10,
-                              child: Text(
-                                item.place,
-                                style: HeyLaneType.label(color: HeyLaneColors.white),
-                              ),
-                            ),
-                          ],
-                        ),
-                      ),
-                      // Author & Quote text
-                      Padding(
-                        padding: const EdgeInsets.all(12),
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Row(
-                              children: [
-                                HeyLaneAvatar(name: item.who, size: 24),
-                                const SizedBox(width: 8),
-                                Expanded(
-                                  child: Text(
-                                    '${item.who} · ${item.area}',
-                                    style: HeyLaneType.caption(color: HeyLaneColors.ink3),
-                                    maxLines: 1,
-                                    overflow: TextOverflow.ellipsis,
-                                  ),
-                                ),
-                              ],
-                            ),
-                            const SizedBox(height: 6),
-                            Text(
-                              item.quote,
-                              style: HeyLaneType.bodyS(color: HeyLaneColors.ink),
-                              maxLines: 3,
-                              overflow: TextOverflow.ellipsis,
-                            ),
-                          ],
-                        ),
-                      ),
-                    ],
-                  ),
+        Container(
+          padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 24),
+          decoration: HeyLaneElevation.cardDecoration(borderRadius: HeyLaneRadius.borderL),
+          child: Center(
+            child: Column(
+              children: [
+                const HeyLaneIcon(HeyLaneIconName.uiCircle, size: 36, color: HeyLaneColors.track),
+                const SizedBox(height: 12),
+                Text(
+                  'No vibes yet',
+                  style: HeyLaneType.label(color: HeyLaneColors.ink),
                 ),
-              );
-            },
+                const SizedBox(height: 4),
+                Text(
+                  'Connect with contacts to see recommendations from your circle.',
+                  style: HeyLaneType.caption(color: HeyLaneColors.ink3),
+                  textAlign: TextAlign.center,
+                ),
+                const SizedBox(height: 16),
+                HeyLaneButton.secondary(
+                  label: 'Explore Vibes',
+                  onPressed: () => AppShellController.pushNamed(context, '/vibes'),
+                ),
+              ],
+            ),
           ),
         ),
       ],
@@ -1199,19 +1040,5 @@ class _CategoryItem {
     required this.icon,
     this.categoryKey = '',
     this.isRides = false,
-  });
-}
-
-class _VibeItem {
-  final String who;
-  final String area;
-  final String place;
-  final String quote;
-
-  _VibeItem({
-    required this.who,
-    required this.area,
-    required this.place,
-    required this.quote,
   });
 }

@@ -118,8 +118,6 @@ class LaneMapsScreenState extends ConsumerState<LaneMapsScreen> with TickerProvi
 
   /// Loads real merchant branches from the backend (`/customer/nearby-branches`)
   /// around the current map centre and maps them into [MapPlaceItem] markers.
-  /// Fields the API does not provide (friend recommendations, points progress)
-  /// are left neutral rather than fabricated.
   Future<void> _loadNearbyPlaces() async {
     try {
       final snapshot = await ref.read(nearbyRepositoryProvider).load(
@@ -128,10 +126,10 @@ class LaneMapsScreenState extends ConsumerState<LaneMapsScreen> with TickerProvi
           );
       if (!mounted) return;
       final mapped = snapshot.branches.map(_toMapPlaceItem).toList();
-      if (mapped.isEmpty) return; // keep seeded sample list if backend returns none
       setState(() => _places = mapped);
     } catch (_) {
-      // Keep the seeded sample list when the backend is unreachable.
+      // Clear places on failure
+      if (mounted) setState(() => _places = []);
     }
   }
 
@@ -220,83 +218,8 @@ class LaneMapsScreenState extends ConsumerState<LaneMapsScreen> with TickerProvi
     {'label': 'Restaurants', 'icon': HeyLaneIconName.catRestaurant},
   ];
 
-  // Places list — populated from the backend in [_loadNearbyPlaces].
-  // Seeded with sample entries so the map is never empty while loading or if
-  // the backend is unreachable.
-  List<MapPlaceItem> _places = [
-    const MapPlaceItem(
-      id: 'place_cafe_1',
-      name: 'Blueberry Cafe',
-      category: 'Café',
-      categoryKey: 'cafe',
-      point: LatLng(20.3575, 85.8188),
-      distance: '650 m',
-      openStatus: 'Open till 11 pm',
-      social: 'Ananya +2 have been',
-      pointsText: '640 / 1,000 pts',
-      pointsProgress: 0.64,
-      hasPass: true,
-      friendBadge: 'AR',
-      imageUrl: 'https://images.unsplash.com/photo-1554118811-1e0d58224f24?auto=format&fit=crop&w=600&q=80',
-      secondaryImageUrl: 'https://images.unsplash.com/photo-1495474472287-4d71bcdd2085?auto=format&fit=crop&w=600&q=80',
-      walkTime: '8 min · 650 m',
-      friendQuote: 'Quiet before 10, and the filter coffee is the reason I go.',
-      friendQuoteAuthor: 'Ananya',
-    ),
-    const MapPlaceItem(
-      id: 'place_salon_1',
-      name: 'Toni & Guy Patia',
-      category: 'Salon',
-      categoryKey: 'salon',
-      point: LatLng(20.3592, 85.8220),
-      distance: '1.1 km',
-      openStatus: 'Open',
-      social: 'Kunal has been',
-      pointsText: 'Pass active',
-      pointsProgress: 1.0,
-      hasPass: true,
-      imageUrl: 'https://images.unsplash.com/photo-1560066984-138dadb4c035?auto=format&fit=crop&w=600&q=80',
-      secondaryImageUrl: 'https://images.unsplash.com/photo-1522337360788-8b13dee7a37e?auto=format&fit=crop&w=600&q=80',
-      walkTime: '14 min · 1.1 km',
-      friendQuote: 'Ask for Subrat, classic fade and hair treatment.',
-      friendQuoteAuthor: 'Kunal',
-    ),
-    const MapPlaceItem(
-      id: 'place_food_1',
-      name: 'Dalma Odia Kitchen',
-      category: 'Restaurant',
-      categoryKey: 'food',
-      point: LatLng(20.3540, 85.8155),
-      distance: '900 m',
-      openStatus: 'Open till 10:30 pm',
-      social: 'Circle favourite this week',
-      pointsText: '320 / 1,000 pts',
-      pointsProgress: 0.32,
-      friendBadge: 'KS',
-      imageUrl: 'https://images.unsplash.com/photo-1517248135467-4c7edcad34c4?auto=format&fit=crop&w=600&q=80',
-      secondaryImageUrl: 'https://images.unsplash.com/photo-1552566626-52f8b828add9?auto=format&fit=crop&w=600&q=80',
-      walkTime: '11 min · 900 m',
-      friendQuote: 'Authentic mutton aloo jhol and pakhala platter.',
-      friendQuoteAuthor: 'Priyanka',
-    ),
-    const MapPlaceItem(
-      id: 'place_grocery_1',
-      name: 'Saheed Mandi Organics',
-      category: 'Grocery',
-      categoryKey: 'kirana',
-      point: LatLng(20.3530, 85.8210),
-      distance: '1.4 km',
-      openStatus: 'Open till 9:30 pm',
-      social: '220 pts earned here',
-      pointsText: '220 / 500 pts',
-      pointsProgress: 0.44,
-      imageUrl: 'https://images.unsplash.com/photo-1542838132-92c53300491e?auto=format&fit=crop&w=600&q=80',
-      secondaryImageUrl: 'https://images.unsplash.com/photo-1488459716781-31db52582fe9?auto=format&fit=crop&w=600&q=80',
-      walkTime: '18 min · 1.4 km',
-      friendQuote: 'Fresh native veggies every morning at 7am sharp.',
-      friendQuoteAuthor: 'Satyajit',
-    ),
-  ];
+  // Places list — populated dynamically from the backend
+  List<MapPlaceItem> _places = [];
 
   @override
   void dispose() {
@@ -733,7 +656,7 @@ class LaneMapsScreenState extends ConsumerState<LaneMapsScreen> with TickerProvi
           ),
 
           // 5. BOTTOM PHOTO CARD CAROUSEL (Explore mode)
-          if (_selectedPlace == null)
+          if (_selectedPlace == null && _places.isNotEmpty)
             Positioned(
               left: 0,
               right: 0,

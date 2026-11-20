@@ -1,12 +1,17 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:scanloyal_customer/features/auth/domain/auth_models.dart';
 import 'package:scanloyal_customer/features/auth/presentation/session_controller.dart';
 
 final firestoreProvider = Provider<FirebaseFirestore>((_) => FirebaseFirestore.instance);
 
-final currentUserIdProvider = Provider<String?>((ref) {
+final currentUserProvider = Provider<AuthUser?>((ref) {
   final session = ref.watch(sessionControllerProvider).value;
-  return session?.user.id;
+  return session?.user;
+});
+
+final currentUserIdProvider = Provider<String?>((ref) {
+  return ref.watch(currentUserProvider)?.id;
 });
 
 final chatListStreamProvider = StreamProvider.autoDispose<QuerySnapshot>((ref) {
@@ -72,6 +77,38 @@ class ChatService {
 
   Future<void> markAsRead(String chatId) {
     return _db.collection('chats').doc(chatId).update({'unreadCount_user': 0});
+  }
+
+  Future<String> getOrCreateChat({
+    required String businessId,
+    required String businessName,
+    String? businessLogo,
+  }) async {
+    final existingQuery = await _db
+        .collection('chats')
+        .where('participants', arrayContains: _userId)
+        .where('businessId', isEqualTo: businessId)
+        .limit(1)
+        .get();
+
+    if (existingQuery.docs.isNotEmpty) {
+      return existingQuery.docs.first.id;
+    }
+
+    final newDoc = await _db.collection('chats').add({
+      'participants': [_userId, businessId],
+      'businessId': businessId,
+      'businessName': businessName,
+      'businessLogo': businessLogo ?? '',
+      'lastMessage': '',
+      'lastMessageTime': FieldValue.serverTimestamp(),
+      'lastMessageBy': _userId,
+      'unreadCount_user': 0,
+      'unreadCount_business': 0,
+      'status': 'active',
+      'createdAt': FieldValue.serverTimestamp(),
+    });
+    return newDoc.id;
   }
 }
 

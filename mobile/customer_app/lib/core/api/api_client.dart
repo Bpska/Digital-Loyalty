@@ -163,23 +163,23 @@ final class _DualOriginFailoverInterceptor extends Interceptor {
       req.extra['failoverTried'] = true;
       final currentBase = req.baseUrl;
 
-      // Candidate base URLs provided by AppEnvironment without hardcoding LAN IPs
-      final candidates = AppEnvironment.candidateBaseUrls;
-      final candidate = candidates.firstWhere(
-        (url) => url != currentBase,
-        orElse: () => AppEnvironment.localDevApiUrl,
-      );
+      // Candidate base URLs provided by AppEnvironment
+      final candidates = AppEnvironment.candidateBaseUrls
+          .where((url) => url != currentBase)
+          .toList();
 
-      final retryOptions = req.copyWith(
-        baseUrl: candidate,
-        connectTimeout: const Duration(seconds: 3),
-      );
+      for (final candidate in candidates) {
+        final retryOptions = req.copyWith(
+          baseUrl: candidate,
+          connectTimeout: const Duration(seconds: 3),
+        );
 
-      try {
-        final res = await dio.fetch<dynamic>(retryOptions);
-        dio.options.baseUrl = candidate;
-        return handler.resolve(res);
-      } catch (_) {}
+        try {
+          final res = await dio.fetch<dynamic>(retryOptions);
+          dio.options.baseUrl = candidate;
+          return handler.resolve(res);
+        } catch (_) {}
+      }
     }
     handler.next(err);
   }

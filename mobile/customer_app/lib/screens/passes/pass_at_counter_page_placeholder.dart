@@ -21,11 +21,11 @@ class PassAtCounterPagePlaceholder extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final args = ModalRoute.of(context)?.settings.arguments;
-    String name = placeName ?? 'Blueberry Cafe';
-    String passKind = kind ?? 'CAFÉ PASS';
-    String member = memberName ?? 'Rahul Patnaik';
-    String ben = benefit ?? '10% off entire bill · Valid any day';
-    String valid = validity ?? 'Valid till Mar 2027';
+    String name = placeName ?? 'Pass';
+    String passKind = kind ?? 'MEMBERSHIP PASS';
+    String member = memberName ?? 'Member';
+    String ben = benefit ?? 'Member benefit';
+    String valid = validity ?? 'Active';
 
     if (args is Map<String, dynamic>) {
       name = args['placeName'] as String? ?? name;
