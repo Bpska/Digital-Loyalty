@@ -180,78 +180,6 @@ export default function KiranaBillHistoryPage() {
     if (!bill) return;
 
     try {
-      const doc = new jsPDF({
-        orientation: 'portrait',
-        unit: 'mm',
-        format: [80, 200]
-      });
-
-      const pageWidth = 80;
-      let y = 10;
-
-      // Header: Store Name
-      doc.setFont('helvetica', 'bold');
-      doc.setFontSize(13);
-      doc.text(businessName.toUpperCase(), pageWidth / 2, y, { align: 'center' });
-      y += 5;
-
-      doc.setFontSize(8);
-      doc.setFont('helvetica', 'normal');
-      doc.text('OFFICIAL GST / TAX INVOICE', pageWidth / 2, y, { align: 'center' });
-      y += 4;
-      doc.text('Kirana & Supermarket Retail Counter', pageWidth / 2, y, { align: 'center' });
-      y += 6;
-
-      // Divider
-      doc.setDrawColor(180, 180, 180);
-      doc.setLineDashPattern([1, 1], 0);
-      doc.line(5, y, pageWidth - 5, y);
-      y += 5;
-
-      // Invoice info
-      doc.setFontSize(8);
-      doc.setFont('helvetica', 'bold');
-      doc.text(`Invoice No: ${bill.billNumber || 'INV-KIR-2001'}`, 5, y);
-      y += 4;
-      if (bill.orderNumber) {
-        doc.text(`Order Ref: ${bill.orderNumber}`, 5, y);
-        y += 4;
-      }
-
-      doc.setFont('helvetica', 'normal');
-      const dateStr = new Date(bill.billedAt || bill.createdAt || Date.now()).toLocaleString('en-IN', {
-        day: '2-digit',
-        month: 'short',
-        year: 'numeric',
-        hour: '2-digit',
-        minute: '2-digit'
-      });
-      doc.text(`Date & Time: ${dateStr}`, 5, y);
-      y += 4;
-
-      if (bill.customerPhone && bill.customerPhone !== '+919999999999') {
-        doc.text(`Customer: ${bill.customerName || 'Customer'}`, 5, y);
-        y += 4;
-        doc.text(`Phone: ${bill.customerPhone}`, 5, y);
-        y += 4;
-      }
-      doc.text(`Payment: ${bill.paymentMethod || 'CASH'} (PAID)`, 5, y);
-      y += 5;
-
-      // Items Table Header
-      doc.line(5, y, pageWidth - 5, y);
-      y += 4;
-      doc.setFont('helvetica', 'bold');
-      doc.text('ITEM', 5, y);
-      doc.text('QTY', 42, y, { align: 'right' });
-      doc.text('RATE', 58, y, { align: 'right' });
-      doc.text('TOTAL', pageWidth - 5, y, { align: 'right' });
-      y += 2;
-      doc.line(5, y, pageWidth - 5, y);
-      y += 4;
-
-      // Items Rows
-      doc.setFont('helvetica', 'normal');
       let itemsList = [];
       if (Array.isArray(bill.items)) {
         itemsList = bill.items;
@@ -263,44 +191,172 @@ export default function KiranaBillHistoryPage() {
         }
       }
 
-      itemsList.forEach((it) => {
+      const totalHeight = Math.max(160, 115 + itemsList.length * 6.5);
+      const doc = new jsPDF({
+        orientation: 'portrait',
+        unit: 'mm',
+        format: [80, totalHeight]
+      });
+
+      const pageWidth = 80;
+      let y = 0;
+
+      // ── Dashboard Brand Header Banner (#004D39 Deep Forest Green with #007F5F Emerald Accent) ──
+      doc.setFillColor(0, 77, 57);
+      doc.rect(0, 0, pageWidth, 15, 'F');
+      doc.setFillColor(0, 127, 95);
+      doc.rect(0, 15, pageWidth, 1.2, 'F');
+
+      doc.setFont('helvetica', 'bold');
+      doc.setFontSize(10.5);
+      doc.setTextColor(255, 255, 255);
+      doc.text(businessName.toUpperCase(), pageWidth / 2, 7, { align: 'center' });
+
+      doc.setFont('helvetica', 'normal');
+      doc.setFontSize(6.5);
+      doc.setTextColor(232, 245, 233);
+      doc.text('KIRANA & RETAIL SUPERMARKET COUNTER', pageWidth / 2, 11.5, { align: 'center' });
+
+      y = 19;
+
+      // GST Badge Pill (#E8F5E9 Mint with #A7F3D0 Border & #007F5F Text)
+      doc.setFillColor(232, 245, 233);
+      doc.roundedRect(14, y, pageWidth - 28, 5.5, 1.5, 1.5, 'F');
+      doc.setDrawColor(167, 243, 208);
+      doc.roundedRect(14, y, pageWidth - 28, 5.5, 1.5, 1.5, 'S');
+
+      doc.setFont('helvetica', 'bold');
+      doc.setFontSize(7);
+      doc.setTextColor(0, 127, 95);
+      doc.text('OFFICIAL GST / TAX INVOICE', pageWidth / 2, y + 3.8, { align: 'center' });
+      y += 8.5;
+
+      // Invoice info
+      doc.setFontSize(7.5);
+      doc.setFont('helvetica', 'bold');
+      doc.setTextColor(15, 23, 42);
+      doc.text(`Invoice No: ${bill.billNumber || 'INV-KIR-2001'}`, 5, y);
+      y += 3.8;
+      if (bill.orderNumber) {
+        doc.text(`Order Ref: ${bill.orderNumber}`, 5, y);
+        y += 3.8;
+      }
+
+      doc.setFont('helvetica', 'normal');
+      doc.setTextColor(100, 116, 139);
+      const dateStr = new Date(bill.billedAt || bill.createdAt || Date.now()).toLocaleString('en-IN', {
+        day: '2-digit',
+        month: 'short',
+        year: 'numeric',
+        hour: '2-digit',
+        minute: '2-digit'
+      });
+      doc.text(`Date & Time: ${dateStr}`, 5, y);
+      y += 3.8;
+
+      if (bill.customerPhone && bill.customerPhone !== '+919999999999') {
+        doc.text('Customer: ', 5, y);
+        doc.setFont('helvetica', 'bold');
+        doc.setTextColor(0, 77, 57);
+        const safeCustName = doc.splitTextToSize(String(bill.customerName || 'Customer'), 52)[0];
+        doc.text(safeCustName, 20, y);
+        y += 3.8;
+
+        doc.setFont('helvetica', 'normal');
+        doc.setTextColor(100, 116, 139);
+        doc.text(`Phone: ${bill.customerPhone}`, 5, y);
+        y += 3.8;
+      }
+      doc.text(`Payment: ${bill.paymentMethod || 'CASH'} (PAID)`, 5, y);
+      y += 5;
+
+      // Items Table Header (Primary Emerald #007F5F)
+      doc.setFillColor(0, 127, 95);
+      doc.rect(5, y, pageWidth - 10, 5.5, 'F');
+      doc.setFont('helvetica', 'bold');
+      doc.setFontSize(7);
+      doc.setTextColor(255, 255, 255);
+      doc.text('ITEM', 7, y + 3.8);
+      doc.text('QTY', 42, y + 3.8, { align: 'right' });
+      doc.text('RATE', 56, y + 3.8, { align: 'right' });
+      doc.text('TOTAL', pageWidth - 7, y + 3.8, { align: 'right' });
+      y += 5.5;
+
+      // Items Rows
+      itemsList.forEach((it, idx) => {
         const itemLinePrice = (Number(it.price) || 0) * (Number(it.quantity || it.qty) || 1);
-        const itemName = (it.name || it.title || 'Item').slice(0, 18);
-        doc.text(itemName, 5, y);
-        doc.text(`${it.quantity || it.qty || 1}`, 42, y, { align: 'right' });
-        doc.text(`Rs.${it.price}`, 58, y, { align: 'right' });
-        doc.text(`Rs.${itemLinePrice.toFixed(2)}`, pageWidth - 5, y, { align: 'right' });
-        y += 4;
+        const itemName = doc.splitTextToSize(String(it.name || it.title || 'Item'), 28)[0];
+
+        if (idx % 2 === 1) {
+          doc.setFillColor(244, 251, 247);
+          doc.rect(5, y, pageWidth - 10, 4.5, 'F');
+        }
+
+        doc.setFont('helvetica', 'bold');
+        doc.setFontSize(7);
+        doc.setTextColor(15, 23, 42);
+        doc.text(itemName, 7, y + 3.2);
+
+        doc.setFont('helvetica', 'normal');
+        doc.setTextColor(71, 85, 105);
+        doc.text(`${it.quantity || it.qty || 1}`, 42, y + 3.2, { align: 'right' });
+        doc.text(`Rs.${it.price}`, 56, y + 3.2, { align: 'right' });
+
+        doc.setFont('helvetica', 'bold');
+        doc.setTextColor(0, 77, 57);
+        doc.text(`Rs.${itemLinePrice.toFixed(2)}`, pageWidth - 7, y + 3.2, { align: 'right' });
+        y += 4.5;
       });
 
       // Divider
-      y += 1;
+      y += 1.5;
+      doc.setDrawColor(209, 231, 221);
       doc.line(5, y, pageWidth - 5, y);
       y += 4;
 
       // Financial Summary
+      doc.setFont('helvetica', 'normal');
+      doc.setFontSize(7.5);
+      doc.setTextColor(100, 116, 139);
       doc.text('Subtotal:', 42, y, { align: 'right' });
-      doc.text(`Rs.${Number(bill.subtotal || bill.totalAmount || 0).toFixed(2)}`, pageWidth - 5, y, { align: 'right' });
-      y += 4;
+      doc.setTextColor(15, 23, 42);
+      doc.text(`Rs.${Number(bill.subtotal || bill.totalAmount || 0).toFixed(2)}`, pageWidth - 7, y, { align: 'right' });
+      y += 3.8;
 
       if (bill.gstRate) {
+        doc.setTextColor(100, 116, 139);
         doc.text(`GST (${bill.gstRate}%):`, 42, y, { align: 'right' });
-        doc.text(`+ Rs.${Number(bill.taxAmount || 0).toFixed(2)}`, pageWidth - 5, y, { align: 'right' });
-        y += 5;
+        doc.setTextColor(15, 23, 42);
+        doc.text(`+ Rs.${Number(bill.taxAmount || 0).toFixed(2)}`, pageWidth - 7, y, { align: 'right' });
+        y += 4.2;
       }
 
-      // Grand Total
+      // Grand Total Highlight Box (#E8F5E9 Mint with #007F5F Border)
+      doc.setFillColor(232, 245, 233);
+      doc.roundedRect(5, y, pageWidth - 10, 8.5, 1.5, 1.5, 'F');
+      doc.setDrawColor(0, 127, 95);
+      doc.roundedRect(5, y, pageWidth - 10, 8.5, 1.5, 1.5, 'S');
+
       doc.setFont('helvetica', 'bold');
-      doc.setFontSize(10);
-      doc.text('GRAND TOTAL:', 42, y, { align: 'right' });
-      doc.text(`Rs.${Number(bill.totalAmount || 0).toFixed(2)}`, pageWidth - 5, y, { align: 'right' });
-      y += 6;
+      doc.setFontSize(8.5);
+      doc.setTextColor(0, 77, 57);
+      doc.text('GRAND TOTAL:', 8, y + 5.5);
+
+      doc.setFontSize(10.5);
+      doc.setTextColor(0, 127, 95);
+      doc.text(`Rs.${Number(bill.totalAmount || 0).toFixed(2)}`, pageWidth - 7, y + 5.5, { align: 'right' });
+      y += 12.5;
 
       // Footer
-      doc.setFont('helvetica', 'normal');
+      doc.setFont('helvetica', 'bold');
       doc.setFontSize(7);
+      doc.setTextColor(0, 127, 95);
       doc.text('THANK YOU FOR SHOPPING WITH US!', pageWidth / 2, y, { align: 'center' });
       y += 3.5;
+
+      doc.setFont('helvetica', 'normal');
+      doc.setFontSize(6.5);
+      doc.setTextColor(100, 116, 139);
       doc.text('Visit Again! Digital Loyalty App Powered', pageWidth / 2, y, { align: 'center' });
 
       // Save PDF

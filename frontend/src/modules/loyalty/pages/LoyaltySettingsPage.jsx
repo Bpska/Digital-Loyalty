@@ -293,53 +293,51 @@ export default function LoyaltySettingsPage() {
         </div>
       )}
 
-      {/* Top Banner Header */}
-      <div className="rounded-3xl bg-linear-to-r from-amber-600 via-amber-700 to-indigo-950 p-6 sm:p-8 text-white shadow-xl relative overflow-hidden">
-        <div className="absolute top-0 right-0 -mt-6 -mr-6 w-52 h-52 bg-white/10 rounded-full blur-2xl pointer-events-none" />
-        <div className="relative z-10 flex flex-col md:flex-row md:items-center justify-between gap-6">
-          <div className="space-y-2">
-            <div className="flex items-center gap-2">
-              <span className="rounded-lg bg-amber-400 text-slate-950 px-2.5 py-0.5 text-xs font-black uppercase tracking-wider">
-                Hotel Loyalty Suite
-              </span>
-              <span className="text-amber-200 text-xs font-semibold">{headerMeta.badge}</span>
-            </div>
-            <h1 className="text-2xl sm:text-3xl font-black tracking-tight flex items-center gap-3">
-              <Award className="h-8 w-8 text-amber-300 shrink-0" />
-              <span>{headerMeta.title}</span>
-            </h1>
-            <p className="text-amber-100/90 text-xs sm:text-sm max-w-2xl font-medium leading-relaxed">
-              {headerMeta.desc}
-            </p>
+      {/* Top Header */}
+      <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 pb-2 border-b border-slate-200">
+        <div className="space-y-1">
+          <div className="flex items-center gap-2">
+            <span className="rounded-lg bg-amber-100 text-amber-800 border border-amber-300 px-2.5 py-0.5 text-xs font-black uppercase tracking-wider">
+              Loyalty Suite
+            </span>
+            <span className="text-slate-400">•</span>
+            <span className="text-slate-500 text-xs font-semibold">{headerMeta.badge}</span>
           </div>
+          <h1 className="text-2xl sm:text-3xl font-black tracking-tight text-slate-900 flex items-center gap-3">
+            <Award className="h-8 w-8 text-amber-600 shrink-0" />
+            <span>{headerMeta.title}</span>
+          </h1>
+          <p className="text-slate-500 text-xs sm:text-sm max-w-2xl font-medium leading-relaxed">
+            {headerMeta.desc}
+          </p>
+        </div>
 
-          <div className="flex flex-wrap items-center gap-2.5">
+        <div className="flex flex-wrap items-center gap-2.5">
+          <Link
+            to="/customers/loyalty"
+            className="inline-flex items-center gap-2 rounded-xl bg-white hover:bg-slate-50 px-4 py-2.5 text-xs font-bold text-slate-700 border border-slate-300 shadow-xs transition-all"
+          >
+            <Users className="h-4 w-4 text-amber-600" />
+            <span>VIP Members Directory</span>
+          </Link>
+          {activeSection !== 'QR_POSTER' ? (
             <Link
-              to="/customers/loyalty"
-              className="inline-flex items-center gap-2 rounded-xl bg-white/15 hover:bg-white/25 px-4 py-2.5 text-xs font-bold text-white border border-white/20 transition-all backdrop-blur-xs"
+              to="/loyalty/checkins"
+              className="inline-flex items-center gap-2 rounded-xl bg-amber-500 hover:bg-amber-600 px-4 py-2.5 text-xs font-black text-white transition-all shadow-xs active:scale-95"
             >
-              <Users className="h-4 w-4 text-amber-300" />
-              <span>VIP Members Directory</span>
+              <QrCode className="h-4 w-4" />
+              <span>Print QR Standee</span>
             </Link>
-            {activeSection !== 'QR_POSTER' ? (
-              <Link
-                to="/loyalty/checkins"
-                className="inline-flex items-center gap-2 rounded-xl bg-amber-400 hover:bg-amber-300 px-4 py-2.5 text-xs font-black text-slate-950 transition-all shadow-md active:scale-95"
-              >
-                <QrCode className="h-4 w-4" />
-                <span>Print QR Standee</span>
-              </Link>
-            ) : (
-              <button
-                type="button"
-                onClick={() => window.print()}
-                className="inline-flex items-center gap-2 rounded-xl bg-amber-400 hover:bg-amber-300 px-4 py-2.5 text-xs font-black text-slate-950 transition-all shadow-md active:scale-95"
-              >
-                <Printer className="h-4 w-4" />
-                <span>Print Poster</span>
-              </button>
-            )}
-          </div>
+          ) : (
+            <button
+              type="button"
+              onClick={() => window.print()}
+              className="inline-flex items-center gap-2 rounded-xl bg-amber-500 hover:bg-amber-600 px-4 py-2.5 text-xs font-black text-white transition-all shadow-xs active:scale-95"
+            >
+              <Printer className="h-4 w-4" />
+              <span>Print Poster</span>
+            </button>
+          )}
         </div>
       </div>
 

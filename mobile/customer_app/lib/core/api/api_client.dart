@@ -158,28 +158,27 @@ final class _DualOriginFailoverInterceptor extends Interceptor {
     final isConnectionFailure =
         err.type == DioExceptionType.connectionError ||
         err.type == DioExceptionType.connectionTimeout;
+    final isCloud404 = err.response?.statusCode == 404 && req.baseUrl.contains('heylane.in');
 
-    if (isConnectionFailure && req.extra['failoverTried'] != true) {
+    if ((isConnectionFailure || isCloud404) && req.extra['failoverTried'] != true) {
       req.extra['failoverTried'] = true;
       final currentBase = req.baseUrl;
 
-      // Candidate base URLs provided by AppEnvironment without hardcoding LAN IPs
-      final candidates = AppEnvironment.candidateBaseUrls;
-      final candidate = candidates.firstWhere(
-        (url) => url != currentBase,
-        orElse: () => AppEnvironment.localDevApiUrl,
-      );
+      // Candidate base URLs provided by AppEnvironment
+      final candidates = AppEnvironment.candidateBaseUrls.where((url) => url != currentBase);
 
-      final retryOptions = req.copyWith(
-        baseUrl: candidate,
-        connectTimeout: const Duration(seconds: 3),
-      );
+      for (final candidate in candidates) {
+        final retryOptions = req.copyWith(
+          baseUrl: candidate,
+          connectTimeout: const Duration(seconds: 3),
+        );
 
-      try {
-        final res = await dio.fetch<dynamic>(retryOptions);
-        dio.options.baseUrl = candidate;
-        return handler.resolve(res);
-      } catch (_) {}
+        try {
+          final res = await dio.fetch<dynamic>(retryOptions);
+          dio.options.baseUrl = candidate;
+          return handler.resolve(res);
+        } catch (_) {}
+      }
     }
     handler.next(err);
   }

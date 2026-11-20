@@ -1,4 +1,3 @@
-import { kiranaInventoryService } from '@/modules/kirana/services/kiranaInventoryService';
 import React, { useState, useEffect, useMemo, useRef } from 'react';
 import { useNavigate, NavLink } from 'react-router-dom';
 import { useMockSessionStore } from '@/shared/store/mockSessionStore';
@@ -15,7 +14,6 @@ import {
   Banknote,
   UtensilsCrossed,
   ShoppingBag,
-  Hotel,
   Bike,
   Sparkles,
   CheckCircle2,
@@ -28,13 +26,13 @@ import {
   Store,
   User,
   Check,
-  Pill,
-  Stethoscope,
+  LayoutGrid,
   CreditCard as POSIcon
 } from 'lucide-react';
 import { KeyHint } from '@/shared/components/ui/KeyHint';
 import { posApi } from '@/modules/pos/api/posApi';
 import { restaurantApi } from '@/modules/restaurant/api/restaurantApi';
+import { inventoryApi } from '@/modules/inventory/api/inventoryApi';
 
 const sumStock = (item) =>
   (item.variants || []).reduce(
@@ -44,14 +42,29 @@ const sumStock = (item) =>
 
 const mapTerminalItem = (item) => {
   const variant = item.variants?.[0];
+  const menu = variant?.attributes?.menu || item.menuDetails || {};
+  const rawPrice =
+    menu.discountedPrice ??
+    menu.sellingPrice ??
+    variant?.prices?.[0]?.price ??
+    item.sellingPrice ??
+    item.discountedPrice ??
+    item.mrp ??
+    item.price ??
+    0;
+
   return {
     id: item.id,
-    code: variant?.barcode || variant?.sku || '',
+    code: variant?.barcode || variant?.sku || (item.name ? item.name.slice(0, 3).toUpperCase() : ''),
     name: item.name,
-    category: item.category?.name || 'Uncategorized',
-    price: Number(variant?.prices?.[0]?.price ?? item.mrp ?? 0),
+    category:
+      item.category?.name ||
+      item.categoryName ||
+      (typeof item.category === 'string' ? item.category : null) ||
+      'General',
+    price: Number(rawPrice) || 0,
     stock: item.tracksStock ? sumStock(item) : null,
-    veg: item.isVeg !== false,
+    veg: item.isVeg !== false && menu.foodPreference !== 'Non-Vegetarian',
   };
 };
 
@@ -60,7 +73,7 @@ export default function FastBillingPosTerminal() {
   const { getActiveBranch } = useMockSessionStore();
   const activeBranch = getActiveBranch();
 
-  // Mode: Dine-In, Takeaway, Room Service, Delivery
+  // Mode: Dine-In, Takeaway, Delivery
   const [diningMode, setDiningMode] = useState('Dine-In');
   const [tableNumber, setTableNumber] = useState('');
   const [tableCodes, setTableCodes] = useState([]);
@@ -72,7 +85,6 @@ export default function FastBillingPosTerminal() {
   const [items, setItems] = useState([]);
   const [catalogLoading, setCatalogLoading] = useState(true);
   const [catalogError, setCatalogError] = useState('');
-  const [catalogType, setCatalogType] = useState('kitchen'); // 'kitchen' | 'retail'
   const searchInputRef = useRef(null);
 
   // Current logged in user details
@@ -90,34 +102,44 @@ export default function FastBillingPosTerminal() {
 
   useEffect(() => {
     let active = true;
-    (async () => {
+
+    const loadItems = async () => {
       try {
-        const res = await posApi.getItems();
-        let list = Array.isArray(res) ? res : (res?.data || []);
-        if (list.length === 0) {
-          const localActive = kiranaInventoryService.getActiveProducts();
-          list = localActive.map(p => ({
-            id: p.id,
-            name: p.name,
-            category: { name: p.category },
-            mrp: p.sellingPrice,
-            tracksStock: true,
-            variants: [{
-              barcode: p.barcode,
-              sku: p.sku,
-              prices: [{ price: p.sellingPrice }],
-              balances: [{ onHand: p.stock }]
-            }]
-          }));
+        let list = [];
+        try {
+          const res = await inventoryApi.getItems({ isActive: 'all' });
+          list = Array.isArray(res) ? res : (res?.data || []);
+        } catch {
+          try {
+            const res = await posApi.getItems();
+            list = Array.isArray(res) ? res : (res?.data || []);
+          } catch {
+            const res = await restaurantApi.getItems();
+            list = Array.isArray(res) ? res : (res?.data || []);
+          }
         }
+
         if (active) setItems(list.map(mapTerminalItem));
       } catch (err) {
         if (active) setCatalogError(err?.response?.data?.error?.message || err?.message || 'Could not load items');
       } finally {
         if (active) setCatalogLoading(false);
       }
-    })();
-    return () => { active = false; };
+    };
+
+    loadItems();
+
+    const handleSync = () => {
+      loadItems();
+    };
+    window.addEventListener('catalogue_items_changed', handleSync);
+    window.addEventListener('storage', handleSync);
+
+    return () => {
+      active = false;
+      window.removeEventListener('catalogue_items_changed', handleSync);
+      window.removeEventListener('storage', handleSync);
+    };
   }, []);
 
   // Real dining tables (only businesses with the restaurant pack have any)
@@ -265,20 +287,6 @@ export default function FastBillingPosTerminal() {
     } catch (err) {
       console.warn('POS invoice saved locally:', err);
     } finally {
-      // Deduct stock in centralized inventory and record customer sale movement
-      try {
-        cart.forEach(c => {
-          kiranaInventoryService.recordSale({
-            productId: c.id,
-            quantity: c.qty,
-            salePrice: c.price,
-            invoiceId: docNo,
-            user: operatorName
-          });
-        });
-      } catch (e) {
-        console.warn('Inventory sale sync:', e);
-      }
       setIsSubmitting(false);
       setSettledInvoice(inv);
       setCart([]);
@@ -306,7 +314,6 @@ export default function FastBillingPosTerminal() {
             {[
               { id: 'Dine-In', label: 'Dine-In', icon: UtensilsCrossed, badge: tableNumber },
               { id: 'Takeaway', label: 'Takeaway', icon: ShoppingBag },
-              { id: 'Room Service', label: 'Room Service', icon: Hotel },
               { id: 'Delivery', label: 'Delivery', icon: Bike }
             ].map((mode) => {
               const Icon = mode.icon;
@@ -320,14 +327,14 @@ export default function FastBillingPosTerminal() {
                   }}
                   className={`flex items-center gap-1.5 px-3 py-1 rounded-lg font-bold transition-all ${
                     isCurrent
-                      ? 'bg-teal-600 text-white shadow-xs'
+                      ? 'bg-emerald-800 text-white shadow-xs'
                       : 'text-slate-600 hover:text-slate-900 hover:bg-white/80'
                   }`}
                 >
                   <Icon className="w-3.5 h-3.5" />
                   <span>{mode.label}</span>
                   {mode.badge && (
-                    <span className="px-1.5 py-0.2 rounded bg-teal-800 text-[10px] font-mono text-white">
+                    <span className="px-1.5 py-0.2 rounded bg-emerald-950 text-[10px] font-mono text-white">
                       {mode.badge}
                     </span>
                   )}
@@ -337,51 +344,51 @@ export default function FastBillingPosTerminal() {
           </div>
 
           <div className="hidden lg:flex items-center gap-2 px-3 py-1 rounded-xl bg-slate-50 border border-slate-200 text-slate-600">
-            <Store className="w-3.5 h-3.5 text-teal-600" />
+            <Store className="w-3.5 h-3.5 text-emerald-700" />
             <span className="font-bold text-slate-800">{branchName}</span>
           </div>
         </div>
 
-        {/* Center: Mode Switcher Tabs */}
+        {/* Center: Café Mode Switcher Tabs */}
         <div className="hidden xl:flex items-center gap-1 bg-slate-100 p-0.5 rounded-xl border border-slate-200">
           <NavLink
-            to="/pos/counter"
+            to="/pos/tables"
             className={({ isActive }) =>
               `flex items-center gap-1.5 px-3 py-1 rounded-lg text-xs font-bold transition-all ${
                 isActive
-                  ? 'bg-teal-600 text-white shadow-xs'
+                  ? 'bg-emerald-800 text-white shadow-xs'
                   : 'text-slate-600 hover:text-slate-900 hover:bg-white/80'
               }`
             }
           >
-            <POSIcon className="w-3.5 h-3.5" />
-            <span>Counter POS</span>
+            <UtensilsCrossed className="w-3.5 h-3.5" />
+            <span>Table Billing</span>
+          </NavLink>
+          <NavLink
+            to="/pos/items"
+            className={({ isActive }) =>
+              `flex items-center gap-1.5 px-3 py-1 rounded-lg text-xs font-bold transition-all ${
+                isActive
+                  ? 'bg-emerald-800 text-white shadow-xs'
+                  : 'text-slate-600 hover:text-slate-900 hover:bg-white/80'
+              }`
+            }
+          >
+            <ShoppingBag className="w-3.5 h-3.5" />
+            <span>Item Billing</span>
           </NavLink>
           <NavLink
             to="/pos/terminal"
             className={({ isActive }) =>
               `flex items-center gap-1.5 px-3 py-1 rounded-lg text-xs font-bold transition-all ${
                 isActive
-                  ? 'bg-teal-600 text-white shadow-xs'
+                  ? 'bg-emerald-800 text-white shadow-xs'
                   : 'text-slate-600 hover:text-slate-900 hover:bg-white/80'
               }`
             }
           >
-            <ShoppingBag className="w-3.5 h-3.5" />
-            <span>Fast Retail</span>
-          </NavLink>
-          <NavLink
-            to="/pos/pharmacy"
-            className={({ isActive }) =>
-              `flex items-center gap-1.5 px-3 py-1 rounded-lg text-xs font-bold transition-all ${
-                isActive
-                  ? 'bg-teal-600 text-white shadow-xs'
-                  : 'text-slate-600 hover:text-slate-900 hover:bg-white/80'
-              }`
-            }
-          >
-            <Pill className="w-3.5 h-3.5" />
-            <span>Pharmacy (Rx)</span>
+            <POSIcon className="w-3.5 h-3.5" />
+            <span>Fast Terminal</span>
           </NavLink>
         </div>
 
@@ -403,12 +410,12 @@ export default function FastBillingPosTerminal() {
           </div>
 
           <div className="flex items-center gap-2 px-3 py-1 bg-slate-50 border border-slate-200 rounded-xl">
-            <div className="w-6 h-6 rounded-lg bg-teal-600 text-white font-extrabold text-[11px] flex items-center justify-center shadow-xs">
+            <div className="w-6 h-6 rounded-lg bg-emerald-800 text-white font-extrabold text-[11px] flex items-center justify-center shadow-xs">
               {operatorInitials}
             </div>
             <div>
               <span className="text-slate-800 font-bold block text-xs leading-tight">{operatorName}</span>
-              <span className="text-[10px] text-teal-700 font-semibold font-mono">Shift Active</span>
+              <span className="text-[10px] text-emerald-800 font-semibold font-mono">Shift Active</span>
             </div>
           </div>
         </div>
@@ -421,14 +428,14 @@ export default function FastBillingPosTerminal() {
           {/* Fast Search input */}
           <div className="flex items-center gap-3 mb-3">
             <div className="relative flex-1">
-              <Barcode className="w-5 h-5 text-teal-600 absolute left-3.5 top-3" />
+              <Barcode className="w-5 h-5 text-emerald-700 absolute left-3.5 top-3" />
               <input
                 ref={searchInputRef}
                 type="text"
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
                 placeholder="Scan barcode, code (e.g. 102), or item name... [F1]"
-                className="w-full h-11 pl-11 pr-24 bg-white border border-slate-300 rounded-xl text-sm text-slate-900 placeholder-slate-400 focus:outline-none focus:border-teal-600 focus:ring-1 focus:ring-teal-600 shadow-xs font-semibold"
+                className="w-full h-11 pl-11 pr-24 bg-white border border-slate-300 rounded-xl text-sm text-slate-900 placeholder-slate-400 focus:outline-none focus:border-emerald-600 focus:ring-1 focus:ring-emerald-600 shadow-xs font-semibold"
               />
               <div className="absolute right-3 top-2.5 flex items-center gap-1.5">
                 <KeyHint combo="F1" />
@@ -438,25 +445,6 @@ export default function FastBillingPosTerminal() {
                   </button>
                 )}
               </div>
-            </div>
-
-            <div className="flex items-center bg-slate-200/80 p-0.5 rounded-xl border border-slate-200 text-xs font-bold">
-              <button
-                onClick={() => setCatalogType('kitchen')}
-                className={`px-3.5 py-2 rounded-lg transition-all ${
-                  catalogType === 'kitchen' ? 'bg-white text-slate-900 shadow-xs' : 'text-slate-600 hover:text-slate-900'
-                }`}
-              >
-                Kitchen POS
-              </button>
-              <button
-                onClick={() => setCatalogType('retail')}
-                className={`px-3.5 py-2 rounded-lg transition-all ${
-                  catalogType === 'retail' ? 'bg-white text-slate-900 shadow-xs' : 'text-slate-600 hover:text-slate-900'
-                }`}
-              >
-                Retail / Care
-              </button>
             </div>
           </div>
 
@@ -468,8 +456,8 @@ export default function FastBillingPosTerminal() {
                 onClick={() => setSelectedCategory(c)}
                 className={`px-3.5 py-1.5 rounded-xl text-xs font-bold whitespace-nowrap transition-all shadow-xs ${
                   selectedCategory === c
-                    ? 'bg-teal-600 text-white shadow-sm'
-                    : 'bg-white text-slate-700 hover:bg-slate-100 border border-slate-200'
+                    ? 'bg-emerald-800 text-white shadow-sm ring-1 ring-emerald-900'
+                    : 'bg-white text-slate-700 hover:bg-emerald-50 hover:text-emerald-900 border border-slate-200'
                 }`}
               >
                 {c}
@@ -485,7 +473,7 @@ export default function FastBillingPosTerminal() {
               <div className="m-2 rounded-2xl border border-dashed border-slate-300 bg-white p-8 text-center">
                 <p className="font-bold text-slate-800">No items to sell yet</p>
                 <p className="mt-1 text-sm text-slate-500">Add your products or menu items and they appear here ready to bill.</p>
-                <button type="button" onClick={() => navigate('/inventory/items/new')} className="mt-4 rounded-xl bg-teal-600 px-4 py-2 text-sm font-bold text-white hover:bg-teal-700">Add items</button>
+                <button type="button" onClick={() => navigate('/inventory/items/new')} className="mt-4 rounded-xl bg-emerald-800 px-4 py-2 text-sm font-bold text-white hover:bg-emerald-700">Add items</button>
               </div>
             )}
             <div className="grid grid-cols-2 sm:grid-cols-3 xl:grid-cols-4 gap-3">
@@ -493,24 +481,24 @@ export default function FastBillingPosTerminal() {
                 <div
                   key={item.id}
                   onClick={() => addToCart(item)}
-                  className="bg-white border border-slate-200/90 hover:border-teal-500 hover:shadow-md rounded-2xl p-4 flex flex-col justify-between cursor-pointer transition-all active:scale-[0.98] group shadow-xs"
+                  className="bg-white border border-slate-200/90 hover:border-emerald-500 hover:shadow-md rounded-2xl p-4 flex flex-col justify-between cursor-pointer transition-all active:scale-[0.98] group shadow-xs"
                 >
                   <div>
                     <div className="flex items-center justify-between mb-2">
                       <span className={`w-2.5 h-2.5 rounded-full border border-white shadow-xs ${item.veg ? 'bg-emerald-500' : 'bg-red-500'}`} />
-                      <span className="text-[10px] font-mono font-bold px-2 py-0.5 rounded-md bg-slate-100 text-slate-600 border border-slate-200/70">
-                        #{item.code}
+                      <span className="text-[10px] font-extrabold text-emerald-800 bg-emerald-50 px-2 py-0.5 rounded-md border border-emerald-200/60 uppercase tracking-wider truncate max-w-[120px]">
+                        {item.category}
                       </span>
                     </div>
-                    <h4 className="text-sm font-bold text-slate-900 group-hover:text-teal-700 transition-colors line-clamp-1">
+                    <h4 className="text-sm font-bold text-slate-900 group-hover:text-emerald-800 transition-colors line-clamp-1">
                       {item.name}
                     </h4>
-                    <span className="text-[11px] font-medium text-slate-500">{item.category}</span>
+                    <span className="text-[11px] font-medium text-slate-500">{item.veg ? 'Pure Veg' : 'Non-Veg'}</span>
                   </div>
 
                   <div className="mt-3.5 pt-2.5 border-t border-slate-100 flex items-center justify-between">
                     <span className="text-base font-extrabold text-slate-900 font-mono">₹{item.price}.00</span>
-                    <span className="w-7 h-7 rounded-xl bg-teal-50 text-teal-700 group-hover:bg-teal-600 group-hover:text-white flex items-center justify-center text-sm font-bold transition-all shadow-xs">
+                    <span className="w-7 h-7 rounded-xl bg-emerald-50 text-emerald-800 group-hover:bg-emerald-700 group-hover:text-white flex items-center justify-center text-sm font-bold transition-all shadow-xs">
                       +
                     </span>
                   </div>
@@ -525,7 +513,7 @@ export default function FastBillingPosTerminal() {
           {/* Ticket Header */}
           <div className="bg-slate-50 border border-slate-200/80 rounded-2xl p-3 mb-3 flex items-center justify-between text-xs">
             <div className="flex items-center gap-2.5">
-              <div className="w-8 h-8 rounded-xl bg-teal-50 text-teal-700 flex items-center justify-center font-bold">
+              <div className="w-8 h-8 rounded-xl bg-emerald-50 text-emerald-800 flex items-center justify-center font-bold">
                 <ChefHat className="w-4 h-4" />
               </div>
               <div>
@@ -601,7 +589,7 @@ export default function FastBillingPosTerminal() {
                     <div className="flex items-center gap-1.5">
                       <span className="font-bold text-slate-900 truncate">{item.name}</span>
                       {item.kot && (
-                        <span className="text-[9px] px-1.5 py-0.2 bg-teal-100 text-teal-800 rounded font-bold font-mono">
+                        <span className="text-[9px] px-1.5 py-0.2 bg-emerald-100 text-emerald-800 rounded font-bold font-mono">
                           KOT
                         </span>
                       )}
@@ -622,7 +610,7 @@ export default function FastBillingPosTerminal() {
                       <span className="w-7 text-center text-xs font-mono font-bold text-slate-900">{item.qty}</span>
                       <button
                         onClick={() => updateQty(item.id, 1)}
-                        className="w-6 h-6 flex items-center justify-center text-slate-600 hover:text-teal-700 font-bold"
+                        className="w-6 h-6 flex items-center justify-center text-slate-600 hover:text-emerald-700 font-bold"
                       >
                         <Plus className="w-3.5 h-3.5" />
                       </button>
@@ -703,7 +691,7 @@ export default function FastBillingPosTerminal() {
 
             <div className="border-t border-slate-200 pt-2 flex justify-between items-baseline font-bold">
               <span className="text-slate-900 text-sm font-extrabold">Payable</span>
-              <span className="text-2xl text-teal-800 font-mono font-black tracking-tight">₹{totals.grandTotal}.00</span>
+              <span className="text-2xl text-emerald-800 font-mono font-black tracking-tight">₹{totals.grandTotal}.00</span>
             </div>
           </div>
 
@@ -721,7 +709,7 @@ export default function FastBillingPosTerminal() {
                   onClick={() => setPaymentMethod(m.id)}
                   className={`py-2 rounded-xl text-xs font-bold flex items-center justify-center gap-1.5 transition-all ${
                     paymentMethod === m.id
-                      ? 'bg-teal-600 text-white shadow-md border border-teal-600'
+                      ? 'bg-emerald-800 text-white shadow-md border border-emerald-800'
                       : 'bg-white text-slate-700 hover:bg-slate-50 border border-slate-200 shadow-xs'
                   }`}
                 >
@@ -747,7 +735,7 @@ export default function FastBillingPosTerminal() {
             <button
               onClick={handleSettle}
               disabled={cart.length === 0 || isSubmitting}
-              className="py-3 px-3 rounded-xl bg-teal-600 hover:bg-teal-500 disabled:opacity-40 text-white font-black text-xs flex items-center justify-center gap-1.5 shadow-md shadow-teal-600/20 transition-all"
+              className="py-3 px-3 rounded-xl bg-emerald-700 hover:bg-emerald-800 disabled:opacity-40 text-white font-black text-xs flex items-center justify-center gap-1.5 shadow-md shadow-emerald-700/20 transition-all"
             >
               <Printer className="w-4 h-4" />
               <span>{isSubmitting ? 'Billing...' : 'Pay & Bill'}</span>
@@ -764,8 +752,8 @@ export default function FastBillingPosTerminal() {
             {/* Modal Non-Print Header */}
             <div className="no-print flex items-center justify-between pb-3 mb-2 border-b border-slate-200">
               <div className="flex items-center gap-2">
-                <div className="w-8 h-8 rounded-xl bg-teal-50 text-teal-600 flex items-center justify-center border border-teal-200">
-                  <CheckCircle2 className="w-5 h-5" />
+                <div className="w-8 h-8 rounded-xl bg-emerald-50 text-emerald-800 flex items-center justify-center border border-emerald-200">
+                  <CheckCircle2 className="w-5 h-5 text-emerald-600" />
                 </div>
                 <div>
                   <h3 className="text-sm font-black text-slate-900">Order Settled & Billed</h3>
@@ -789,7 +777,7 @@ export default function FastBillingPosTerminal() {
                     <div className="font-black text-sm uppercase tracking-wider text-black">
                       {branchName || 'LOGISAAR RESTAURANT & CAFE'}
                     </div>
-                    <div className="text-[10px] text-slate-700">Fast Retail POS Terminal</div>
+                    <div className="text-[10px] text-slate-700">Café & Restaurant POS Terminal</div>
                     <div className="text-[10px] text-slate-700">GSTIN: 21AABCS9821K1Z2 | FSSAI: 12022019000142</div>
                   </div>
 
@@ -860,7 +848,7 @@ export default function FastBillingPosTerminal() {
               <button
                 type="button"
                 onClick={() => setSettledInvoice(null)}
-                className="py-2.5 px-4 bg-teal-600 hover:bg-teal-500 text-white rounded-xl text-xs font-bold transition-all flex items-center gap-1.5 shadow-md shadow-teal-600/20"
+                className="py-2.5 px-4 bg-emerald-700 hover:bg-emerald-800 text-white rounded-xl text-xs font-bold transition-all flex items-center gap-1.5 shadow-md shadow-emerald-700/20"
               >
                 <Plus className="w-3.5 h-3.5" />
                 <span>Next Order</span>
@@ -881,7 +869,7 @@ export default function FastBillingPosTerminal() {
                   }}
                   className="py-2.5 px-5 bg-slate-900 hover:bg-black text-white rounded-xl text-xs font-bold flex items-center justify-center gap-1.5 shadow-sm transition-all"
                 >
-                  <Printer className="w-4 h-4 text-teal-300" />
+                  <Printer className="w-4 h-4 text-emerald-300" />
                   <span>Print Receipt</span>
                   <KeyHint combo="Ctrl+P" />
                 </button>

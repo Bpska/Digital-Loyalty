@@ -556,21 +556,20 @@ export default function PharmacyDashboardPage() {
                       <div key={idx} className="px-1.5 py-0.5">
                         <div className="text-[10px] font-medium text-slate-500 uppercase tracking-wider">{k.label}</div>
                         <div
-                          className={`text-sm font-bold ${
-                            k.highlight === 'emerald'
+                          className={`text-sm font-bold ${k.highlight === 'emerald'
                               ? 'text-emerald-600'
                               : k.highlight === 'rose'
-                              ? 'text-rose-600'
-                              : k.highlight === 'blue'
-                              ? 'text-blue-600'
-                              : k.highlight === 'amber'
-                              ? 'text-amber-600'
-                              : k.highlight === 'purple'
-                              ? 'text-purple-600'
-                              : k.highlight === 'indigo'
-                              ? 'text-indigo-600'
-                              : 'text-slate-800'
-                          }`}
+                                ? 'text-rose-600'
+                                : k.highlight === 'blue'
+                                  ? 'text-blue-600'
+                                  : k.highlight === 'amber'
+                                    ? 'text-amber-600'
+                                    : k.highlight === 'purple'
+                                      ? 'text-purple-600'
+                                      : k.highlight === 'indigo'
+                                        ? 'text-indigo-600'
+                                        : 'text-slate-800'
+                            }`}
                         >
                           {k.value}
                         </div>
@@ -669,13 +668,12 @@ export default function PharmacyDashboardPage() {
               <div>
                 <div className="flex items-center justify-between">
                   <span
-                    className={`text-[10px] font-bold px-1.5 py-0.5 rounded ${
-                      med.schedule === 'Schedule H1'
+                    className={`text-[10px] font-bold px-1.5 py-0.5 rounded ${med.schedule === 'Schedule H1'
                         ? 'bg-rose-100 text-rose-800'
                         : med.schedule === 'Schedule H'
-                        ? 'bg-amber-100 text-amber-800'
-                        : 'bg-emerald-100 text-emerald-800'
-                    }`}
+                          ? 'bg-amber-100 text-amber-800'
+                          : 'bg-emerald-100 text-emerald-800'
+                      }`}
                   >
                     {med.schedule}
                   </span>

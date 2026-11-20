@@ -44,6 +44,8 @@ import {
   Store
 } from 'lucide-react';
 import { kiranaInventoryService } from '../services/kiranaInventoryService';
+import { kiranaOrderService } from '../services/kiranaOrderService';
+import { useAuthStore } from '@/shared/store/authStore';
 
 // Subcategory suggestions mapped to FMCG Categories
 const SUBCATEGORY_MAP = {
@@ -97,6 +99,14 @@ export default function KiranaAllProductsPage() {
   const [reconcileReason, setReconcileReason] = useState('Physical Stock Correction');
   const [reconcileRemarks, setReconcileRemarks] = useState('');
 
+  const { user } = useAuthStore();
+  const activeBusinessId =
+    user?.business?.id ||
+    user?.businessId ||
+    user?.memberships?.[0]?.businessId ||
+    user?.memberships?.[0]?.business?.id ||
+    '01a183fb-9b37-7076-8714-677ac15e9a92';
+
   // ── 2. EVENT SYNCHRONIZATION ──
   const reloadData = () => {
     setProducts(kiranaInventoryService.getProducts());
@@ -104,6 +114,14 @@ export default function KiranaAllProductsPage() {
   };
 
   useEffect(() => {
+    // Initial sync with backend PostgreSQL products
+    kiranaOrderService.getProducts(activeBusinessId).then((backendProducts) => {
+      if (Array.isArray(backendProducts) && backendProducts.length > 0) {
+        kiranaInventoryService.syncBackendItems(backendProducts);
+        reloadData();
+      }
+    }).catch((err) => console.warn('Could not sync backend products in All Products:', err));
+
     window.addEventListener('kirana_items_changed', reloadData);
     window.addEventListener('kirana_stock_changed', reloadData);
     window.addEventListener('kirana_movements_changed', reloadData);
@@ -116,7 +134,7 @@ export default function KiranaAllProductsPage() {
       window.removeEventListener('kirana_categories_changed', reloadData);
       window.removeEventListener('storage', reloadData);
     };
-  }, []);
+  }, [activeBusinessId]);
 
   const showToast = (msg) => {
     setToastMessage(msg);
@@ -880,32 +898,28 @@ export default function KiranaAllProductsPage() {
           </div>
         </div>
 
-        {/* Responsive Table Container */}
-        <div className="overflow-x-auto w-full">
+        {/* Responsive Table Container (Fits in one screen without horizontal scroll) */}
+        <div className="overflow-x-auto xl:overflow-x-visible w-full">
           <table className="w-full text-left text-xs border-collapse">
             <thead>
               <tr className="bg-[#F7F8FA] border-b border-[#E5E7EB] text-[#4B5563] font-medium uppercase tracking-wider text-[11px]">
-                <th className="py-3 px-4 w-12 text-center">Image</th>
-                <th className="py-3 px-4 min-w-[200px]">Product Name & SKU</th>
-                <th className="py-3 px-4">Barcode</th>
-                <th className="py-3 px-4">Category & Subcategory</th>
-                <th className="py-3 px-4">Brand</th>
-                <th className="py-3 px-4 text-right">Purchase (₹)</th>
-                <th className="py-3 px-4 text-right">Selling (₹)</th>
-                <th className="py-3 px-4 text-right">MRP (₹)</th>
-                <th className="py-3 px-4 text-center">Stock</th>
-                <th className="py-3 px-4 text-center">Stock Status</th>
-                <th className="py-3 px-4 text-center">Product Status</th>
-                <th className="py-3 px-4 text-center">Expiry</th>
-                <th className="py-3 px-4 text-center sticky right-0 bg-[#F7F8FA] shadow-[-4px_0_6px_-2px_rgba(0,0,0,0.05)]">
-                  Actions
-                </th>
+                <th className="py-2.5 px-2 w-12 text-center whitespace-nowrap">Image</th>
+                <th className="py-2.5 px-3 min-w-[180px] whitespace-nowrap">Product Name & SKU</th>
+                <th className="py-2.5 px-2 whitespace-nowrap">Barcode</th>
+                <th className="py-2.5 px-2.5 whitespace-nowrap">Category & Subcategory</th>
+                <th className="py-2.5 px-2 whitespace-nowrap">Brand</th>
+                <th className="py-2.5 px-2 text-right whitespace-nowrap">Purchase (₹)</th>
+                <th className="py-2.5 px-2 text-right whitespace-nowrap">Selling (₹)</th>
+                <th className="py-2.5 px-2 text-right whitespace-nowrap">MRP (₹)</th>
+                <th className="py-2.5 px-2 text-center whitespace-nowrap">Stock</th>
+                <th className="py-2.5 px-2 text-center whitespace-nowrap">Status</th>
+                <th className="py-2.5 px-2 text-center whitespace-nowrap">Actions</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-[#E5E7EB]">
               {paginatedProducts.length === 0 ? (
                 <tr>
-                  <td colSpan={13} className="py-16 text-center text-slate-400">
+                  <td colSpan={11} className="py-16 text-center text-slate-400">
                     <div className="flex flex-col items-center justify-center gap-3">
                       <div className="w-12 h-12 rounded-lg bg-[#F7F8FA] border border-[#E5E7EB] flex items-center justify-center text-[#4B5563]">
                         <Boxes className="w-6 h-6 stroke-[1.5]" />
@@ -933,174 +947,168 @@ export default function KiranaAllProductsPage() {
                   const selling = Number(p.sellingPrice) || 0;
                   const mrp = Number(p.mrp) || selling;
                   const marginPct = selling > 0 ? Math.round(((selling - purchase) / selling) * 100) : 0;
+                  const isStockLow = qty <= (p.minStock || 10);
+                  const isOutOfStock = qty <= 0;
 
                   return (
-                    <tr key={p.id} className="hover:bg-amber-50/40 transition-colors group">
-                      {/* 1. Product Image */}
-                      <td className="py-3 px-4 text-center">
-                        <div className="w-10 h-10 rounded-xl bg-slate-100 border border-slate-200 overflow-hidden mx-auto shrink-0 flex items-center justify-center">
+                    <tr key={p.id} className="hover:bg-slate-50/80 transition-colors group">
+                      {/* 1. Image */}
+                      <td className="py-2.5 px-2 text-center">
+                        <div className="w-9 h-9 rounded-lg bg-slate-100 border border-slate-200 overflow-hidden mx-auto shrink-0 flex items-center justify-center">
                           {p.image ? (
                             <img src={p.image} alt={p.name} className="w-full h-full object-cover" />
                           ) : (
-                            <Boxes className="w-5 h-5 text-slate-400" />
+                            <Boxes className="w-4 h-4 text-slate-400" />
                           )}
                         </div>
                       </td>
 
                       {/* 2. Product Name & SKU */}
-                      <td className="py-3 px-4">
-                        <div className="space-y-0.5">
+                      <td className="py-2.5 px-3 min-w-[180px]">
+                        <div className="space-y-0.5 max-w-[220px]">
                           <button
                             type="button"
                             onClick={() => setViewProduct(p)}
-                            className="font-black text-slate-900 hover:text-amber-600 text-left line-clamp-1 transition-colors"
+                            title={p.name}
+                            className="font-bold text-[#1F2937] hover:text-[#007F5F] text-left truncate block w-full text-xs transition-colors"
                           >
                             {p.name}
                           </button>
-                          <div className="flex items-center gap-1.5">
-                            <span className="font-mono text-[10px] font-bold text-slate-500 bg-slate-100 px-1.5 py-0.5 rounded">
-                              {p.sku}
+                          <div className="flex items-center gap-1.5 flex-wrap">
+                            <span className="font-mono text-[10px] font-semibold text-slate-500 bg-slate-100 px-1.5 py-0.5 rounded border border-slate-200">
+                              {p.sku || `SKU-${p.id?.slice(0, 6)}`}
                             </span>
-                            <span className="text-[10px] text-slate-400 font-semibold">{p.packSize}</span>
+                            {p.packSize && (
+                              <span className="text-[10px] text-slate-400 font-medium">{p.packSize}</span>
+                            )}
                           </div>
                         </div>
                       </td>
 
                       {/* 3. Barcode */}
-                      <td className="py-3 px-4">
+                      <td className="py-2.5 px-2 whitespace-nowrap">
                         {p.barcode ? (
-                          <div className="flex items-center gap-1 text-[11px] font-mono font-bold text-slate-600">
+                          <div className="flex items-center gap-1 text-[11px] font-mono font-medium text-slate-600">
                             <Barcode className="w-3.5 h-3.5 text-slate-400 shrink-0" />
                             <span>{p.barcode}</span>
                           </div>
                         ) : (
-                          <span className="text-[11px] text-slate-300 italic font-medium">None</span>
+                          <span className="text-[11px] text-slate-400 italic">None</span>
                         )}
                       </td>
 
                       {/* 4. Category & Subcategory */}
-                      <td className="py-3 px-4">
+                      <td className="py-2.5 px-2.5">
                         <div className="space-y-0.5">
-                          <span className="inline-block px-2 py-0.5 rounded-md text-[10px] font-black bg-amber-50 text-amber-900 border border-amber-200/70">
+                          <span className="inline-block px-2 py-0.5 rounded-md text-[10px] font-bold bg-[#FEF3C7] text-[#92400E] border border-[#FDE68A]">
                             {p.category}
                           </span>
-                          <p className="text-[11px] font-medium text-slate-500 pl-0.5">{p.subcategory || 'General'}</p>
+                          <p className="text-[10px] text-slate-500 truncate">{p.subcategory || 'General FMCG'}</p>
                         </div>
                       </td>
 
                       {/* 5. Brand */}
-                      <td className="py-3 px-4 font-bold text-slate-800">{p.brand || 'Local / Generic'}</td>
+                      <td className="py-2.5 px-2 font-semibold text-slate-800 text-xs whitespace-nowrap">
+                        {p.brand || 'Store Brand'}
+                      </td>
 
-                      {/* 6. Purchase Price */}
-                      <td className="py-3 px-4 text-right font-mono font-bold text-slate-600">
+                      {/* 6. Purchase (₹) */}
+                      <td className="py-2.5 px-2 text-right font-mono font-medium text-slate-600 text-xs whitespace-nowrap">
                         ₹{purchase.toFixed(2)}
                       </td>
 
-                      {/* 7. Selling Price */}
-                      <td className="py-3 px-4 text-right">
-                        <div className="font-mono font-black text-slate-900">₹{selling.toFixed(2)}</div>
+                      {/* 7. Selling (₹) */}
+                      <td className="py-2.5 px-2 text-right whitespace-nowrap">
+                        <div className="font-mono font-bold text-slate-900 text-xs">₹{selling.toFixed(2)}</div>
                         {marginPct > 0 && (
-                          <span className="text-[10px] font-bold text-emerald-600">+{marginPct}%</span>
+                          <span className="text-[10px] font-bold text-emerald-600 block">+{marginPct}%</span>
                         )}
                       </td>
 
-                      {/* 8. MRP */}
-                      <td className="py-3 px-4 text-right font-mono text-slate-500 font-bold">
+                      {/* 8. MRP (₹) */}
+                      <td className="py-2.5 px-2 text-right font-mono text-slate-500 font-medium text-xs whitespace-nowrap">
                         ₹{mrp.toFixed(2)}
                       </td>
 
-                      {/* 9. Available Stock & Unit */}
-                      <td className="py-3 px-4 text-center">
+                      {/* 9. Stock (Qty & Unit) */}
+                      <td className="py-2.5 px-2 text-center whitespace-nowrap">
                         <button
                           type="button"
                           onClick={() => handleOpenStockReconciliation(p)}
                           title="Click to reconcile stock"
-                          className={`font-mono font-black text-xs px-2 py-1 rounded-lg transition-transform hover:scale-105 ${
-                            qty <= 0
-                              ? 'bg-rose-100 text-rose-800'
-                              : qty <= (p.minStock || 10)
-                              ? 'bg-amber-100 text-amber-900'
-                              : 'bg-slate-100 text-slate-800 hover:bg-slate-200'
+                          className={`font-mono text-xs px-2.5 py-1 rounded-lg transition-transform hover:scale-105 inline-flex flex-col items-center justify-center min-w-[50px] ${
+                            isOutOfStock
+                              ? 'bg-rose-100 text-rose-800 border border-rose-200'
+                              : isStockLow
+                              ? 'bg-amber-100 text-amber-900 border border-amber-200'
+                              : 'bg-slate-100 text-slate-800 hover:bg-slate-200 border border-slate-200'
                           }`}
                         >
-                          {qty} {p.unitType}
+                          <span className="font-bold leading-tight">{qty}</span>
+                          <span className="text-[9.5px] uppercase text-slate-500 font-semibold leading-tight">{p.unitType || 'PCS'}</span>
                         </button>
                       </td>
 
-                      {/* 10. Stock Status Badge */}
-                      <td className="py-3 px-4 text-center">{getStockBadge(p)}</td>
-
-                      {/* 11. Product Status Toggle */}
-                      <td className="py-3 px-4 text-center">
+                      {/* 10. Status Toggle */}
+                      <td className="py-2.5 px-2 text-center whitespace-nowrap">
                         <button
                           type="button"
                           onClick={() => handleToggleStatus(p)}
-                          className={`inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-xs font-black transition-all ${
+                          title={`Product is ${p.status || 'Active'}. Click to toggle.`}
+                          className={`w-7 h-7 rounded-lg inline-flex items-center justify-center transition-all ${
                             p.status === 'Active'
-                              ? 'bg-emerald-50 text-emerald-800 border border-emerald-300 hover:bg-emerald-100'
-                              : 'bg-slate-100 text-slate-600 border border-slate-300 hover:bg-slate-200'
+                              ? 'bg-[#E8F5E9] text-[#007F5F] border border-[#007F5F]/30 hover:bg-[#007F5F] hover:text-white'
+                              : 'bg-slate-100 text-slate-400 border border-slate-200 hover:bg-slate-200'
                           }`}
                         >
-                          <span
-                            className={`w-1.5 h-1.5 rounded-full ${
-                              p.status === 'Active' ? 'bg-emerald-500' : 'bg-slate-400'
-                            }`}
-                          />
-                          {p.status || 'Active'}
+                          <span className="text-xs font-black">
+                            {p.status === 'Active' ? '✓' : '—'}
+                          </span>
                         </button>
                       </td>
 
-                      {/* 12. Expiry */}
-                      <td className="py-3 px-4 text-center text-[11px] font-mono text-slate-600">
-                        {p.expiryDate ? (
-                          <span>{p.expiryDate}</span>
-                        ) : (
-                          <span className="text-slate-300 italic">N/A</span>
-                        )}
-                      </td>
-
-                      {/* 13. Actions */}
-                      <td className="py-3 px-4 text-center sticky right-0 bg-white group-hover:bg-[#F7F8FA] shadow-[-4px_0_6px_-2px_rgba(0,0,0,0.05)]">
-                        <div className="flex items-center justify-center gap-1.5">
+                      {/* 11. Actions */}
+                      <td className="py-2.5 px-2 text-center whitespace-nowrap">
+                        <div className="inline-flex items-center justify-center gap-1">
                           {/* View */}
                           <button
                             type="button"
                             onClick={() => setViewProduct(p)}
-                            title="View Product Details & Stock History"
-                            className="p-1.5 rounded-lg text-[#4B5563] hover:text-[#007F5F] hover:bg-[#E8F5E9] transition-colors"
+                            title="View Product Details"
+                            className="p-1.5 rounded-lg text-slate-500 hover:text-[#007F5F] hover:bg-[#E8F5E9] transition-colors"
                           >
-                            <Eye className="w-4 h-4" />
+                            <Eye className="w-3.5 h-3.5" />
                           </button>
 
                           {/* Edit */}
                           <button
                             type="button"
                             onClick={() => setEditProduct({ ...p })}
-                            title="Edit Product Information"
-                            className="p-1.5 rounded-lg text-[#4B5563] hover:text-[#007F5F] hover:bg-[#E8F5E9] transition-colors"
+                            title="Edit Product"
+                            className="p-1.5 rounded-lg text-slate-500 hover:text-[#007F5F] hover:bg-[#E8F5E9] transition-colors"
                           >
-                            <Edit className="w-4 h-4" />
+                            <Edit className="w-3.5 h-3.5" />
                           </button>
 
-                          {/* Update Stock */}
+                          {/* Stock Button */}
                           <button
                             type="button"
                             onClick={() => handleOpenStockReconciliation(p)}
-                            title="Reconcile Physical Stock"
-                            className="px-2 py-1 rounded-lg border border-[#007F5F] text-[#007F5F] hover:bg-[#E8F5E9] font-medium text-[11px] flex items-center gap-1 transition-colors"
+                            title="Update Stock"
+                            className="px-2 py-1 rounded-lg border border-[#007F5F] text-[#007F5F] hover:bg-[#E8F5E9] font-semibold text-[11px] inline-flex items-center gap-1 transition-colors"
                           >
-                            <RefreshCw className="w-3.5 h-3.5" />
+                            <RefreshCw className="w-3 h-3" />
                             <span>Stock</span>
                           </button>
 
-                          {/* Delete / Archive */}
+                          {/* Delete */}
                           <button
                             type="button"
                             onClick={() => setDeleteProductCandidate(p)}
-                            title="Delete or Archive Product"
-                            className="p-1.5 rounded-lg text-[#4B5563] hover:text-[#DC2626] hover:bg-red-50 transition-colors"
+                            title="Delete Product"
+                            className="p-1.5 rounded-lg text-slate-400 hover:text-[#DC2626] hover:bg-red-50 transition-colors"
                           >
-                            <Trash2 className="w-4 h-4" />
+                            <Trash2 className="w-3.5 h-3.5" />
                           </button>
                         </div>
                       </td>

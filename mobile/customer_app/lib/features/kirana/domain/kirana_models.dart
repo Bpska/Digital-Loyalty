@@ -3,6 +3,8 @@ final class KiranaProductModel {
   final String businessId;
   final String name;
   final String brand;
+  final String category;
+  final String packSize;
   final double mrp;
   final double sellingPrice;
   final String unit;
@@ -13,6 +15,8 @@ final class KiranaProductModel {
     required this.businessId,
     required this.name,
     required this.brand,
+    this.category = 'Grocery & Staples',
+    this.packSize = '1 Unit',
     required this.mrp,
     required this.sellingPrice,
     required this.unit,

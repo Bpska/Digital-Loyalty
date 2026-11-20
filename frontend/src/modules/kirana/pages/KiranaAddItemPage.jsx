@@ -1,4 +1,6 @@
 import { kiranaInventoryService } from '../services/kiranaInventoryService';
+import { kiranaOrderService } from '../services/kiranaOrderService';
+import { useAuthStore } from '@/shared/store/authStore';
 import React, { useState, useEffect, useMemo } from 'react';
 import { useNavigate, useSearchParams, Link } from 'react-router-dom';
 import {
@@ -52,6 +54,14 @@ const DEFAULT_INITIAL_ITEMS = [];
 export default function KiranaAddItemPage() {
   const navigate = useNavigate();
   const [searchParams] = useSearchParams();
+  const { user } = useAuthStore();
+
+  const activeBusinessId =
+    user?.business?.id ||
+    user?.businessId ||
+    user?.memberships?.[0]?.businessId ||
+    user?.memberships?.[0]?.business?.id ||
+    '01a183fb-9b37-7076-8714-677ac15e9a92';
 
   // Load Categories (from localStorage or default 10)
   const [categories, setCategories] = useState(() => {
@@ -64,6 +74,40 @@ export default function KiranaAddItemPage() {
 
   // Load Items (from localStorage or default FMCG items)
   const [items, setItems] = useState(() => kiranaInventoryService.getProducts());
+
+  // Real-time synchronization for inventory changes & backend sync
+  useEffect(() => {
+    const handleSync = () => {
+      setItems(kiranaInventoryService.getProducts());
+    };
+    const handleCategorySync = () => {
+      try {
+        const saved = localStorage.getItem('kirana_categories');
+        if (saved) setCategories(JSON.parse(saved));
+      } catch {}
+    };
+    window.addEventListener('kirana_items_changed', handleSync);
+    window.addEventListener('kirana_categories_changed', handleCategorySync);
+    window.addEventListener('kirana_stock_changed', handleSync);
+    window.addEventListener('storage', handleSync);
+    window.addEventListener('storage', handleCategorySync);
+
+    // Initial load from backend PostgreSQL DB
+    kiranaOrderService.getProducts(activeBusinessId).then((backendProducts) => {
+      if (Array.isArray(backendProducts) && backendProducts.length > 0) {
+        kiranaInventoryService.syncBackendItems(backendProducts);
+        setItems(kiranaInventoryService.getProducts());
+      }
+    }).catch((err) => console.warn('Could not sync backend products:', err));
+
+    return () => {
+      window.removeEventListener('kirana_items_changed', handleSync);
+      window.removeEventListener('kirana_categories_changed', handleCategorySync);
+      window.removeEventListener('kirana_stock_changed', handleSync);
+      window.removeEventListener('storage', handleSync);
+      window.removeEventListener('storage', handleCategorySync);
+    };
+  }, [activeBusinessId]);
 
   // Selected Category (Step 1 of Flow)
   const [selectedCategory, setSelectedCategory] = useState(() => {
@@ -161,7 +205,7 @@ export default function KiranaAddItemPage() {
     const finalMrp = mrp ? Number(mrp) : Math.round(sPrice * 1.1);
 
     const newItem = {
-      id: `item-${Date.now()}`,
+      id: `kitem-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`,
       name: productName.trim(),
       category,
       subcategory: subcategory.trim() || 'General',
@@ -183,8 +227,16 @@ export default function KiranaAddItemPage() {
 
     try {
       const created = kiranaInventoryService.addProduct(newItem);
-      setItems(kiranaInventoryService.getProducts());
+      const allProducts = kiranaInventoryService.getProducts();
+      setItems(allProducts);
+      setSelectedCategory('ALL'); // Ensure newly added item is immediately visible
       showToast(`Product "${created.name}" added successfully under "${category}"! Visible in All Products, POS & Customer App.`);
+
+      // Persist to PostgreSQL Database in background
+      kiranaOrderService.addProduct({
+        ...newItem,
+        businessId: activeBusinessId
+      }).catch((err) => console.warn('Background database sync notice:', err));
     } catch (err) {
       alert(err.message);
       return;

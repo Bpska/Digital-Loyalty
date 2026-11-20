@@ -1,4 +1,4 @@
-import { kiranaInventoryService } from '@/modules/kirana/services/kiranaInventoryService';
+import { inventoryApi } from '@/modules/inventory/api/inventoryApi';
 import { kiranaOrderService } from '@/modules/kirana/services/kiranaOrderService';
 import { useAuthStore } from '@/shared/store/authStore';
 import React, { useState, useEffect, useMemo, useRef } from 'react';
@@ -117,34 +117,39 @@ export default function CounterBillingPage() {
 
   useEffect(() => {
     let active = true;
-    (async () => {
+
+    const loadCatalog = async () => {
       try {
-        const res = await posApi.getItems();
-        let list = Array.isArray(res) ? res : (res?.data || []);
-        if (list.length === 0) {
-          const localActive = kiranaInventoryService.getActiveProducts();
-          list = localActive.map(p => ({
-            id: p.id,
-            name: p.name,
-            category: { name: p.category },
-            mrp: p.sellingPrice,
-            tracksStock: true,
-            variants: [{
-              barcode: p.barcode,
-              sku: p.sku,
-              prices: [{ price: p.sellingPrice }],
-              balances: [{ onHand: p.stock }]
-            }]
-          }));
+        let list = [];
+        try {
+          const res = await inventoryApi.getItems({ isActive: 'all' });
+          list = Array.isArray(res) ? res : (res?.data || []);
+        } catch {
+          const res = await posApi.getItems();
+          list = Array.isArray(res) ? res : (res?.data || []);
         }
+
         if (active) setCatalogItems(list.map(mapCatalogItem));
       } catch (e) {
         if (active) setCatalogError(e?.response?.data?.error?.message || e?.message || 'Could not load items');
       } finally {
         if (active) setCatalogLoading(false);
       }
-    })();
-    return () => { active = false; };
+    };
+
+    loadCatalog();
+
+    const handleSync = () => {
+      loadCatalog();
+    };
+    window.addEventListener('catalogue_items_changed', handleSync);
+    window.addEventListener('storage', handleSync);
+
+    return () => {
+      active = false;
+      window.removeEventListener('catalogue_items_changed', handleSync);
+      window.removeEventListener('storage', handleSync);
+    };
   }, []);
 
   const categoryTabs = useMemo(() => {
@@ -424,21 +429,6 @@ export default function CounterBillingPage() {
         method: tenderMethod,
         customer: customerInfo?.name || 'Walk-in Guest'
       };
-
-      // Deduct stock in centralized inventory and record customer sale audit
-      try {
-        cart.forEach(c => {
-          kiranaInventoryService.recordSale({
-            productId: c.id,
-            quantity: c.qty,
-            salePrice: c.price,
-            invoiceId: doc.docNo || invoiceNum,
-            user: 'Counter Cashier'
-          });
-        });
-      } catch (e) {
-        console.warn('Counter sale stock sync:', e);
-      }
 
       // Sync with customer mobile app:
       // 1. If loaded from an incoming mobile app order -> mark as BILLED with GST & updated totals

@@ -450,7 +450,7 @@ export default function SuppliersMasterPage() {
               Supply chain flow active
             </span>
           </div>
-          <div className="w-10 h-10 rounded-lg bg-indigo-50 flex items-center justify-center text-indigo-700 border border-indigo-100">
+          <div className="w-10 h-10 rounded-lg bg-emerald-50 flex items-center justify-center text-emerald-800 border border-emerald-200/80">
             <Clock className="w-5 h-5" />
           </div>
         </div>

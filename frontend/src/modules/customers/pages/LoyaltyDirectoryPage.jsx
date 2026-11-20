@@ -80,17 +80,23 @@ export default function LoyaltyDirectoryPage() {
       )}
 
       {/* Top Header */}
-      <div className="flex flex-col md:flex-row md:items-end justify-between gap-4 rounded-3xl bg-gradient-to-r from-slate-900 via-slate-800 to-slate-900 p-6 text-white shadow-xl shadow-slate-900/10 border border-slate-700/50">
-        <div className="space-y-1">
-          <div className="flex items-center gap-2">
-            <span className="rounded bg-yellow-500/20 px-2 py-0.5 text-[11px] font-bold uppercase tracking-wider text-yellow-300 border border-yellow-500/30">
-              Loyalty Points
+      <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 pb-2 border-b border-slate-200">
+        <div>
+          <div className="flex items-center gap-2 text-xs font-semibold uppercase tracking-wider text-amber-800 mb-1">
+            <span>Customer & Loyalty</span>
+            <span className="text-slate-300">/</span>
+            <span className="text-amber-700 font-bold">VIP Members</span>
+            <span className="text-slate-400">•</span>
+            <span className="inline-flex items-center gap-1.5 text-xs text-slate-500 font-medium normal-case">
+              <span className="h-2 w-2 rounded-full bg-amber-500"></span>
+              Point Balances & Wallets
             </span>
           </div>
-          <h1 className="text-2xl font-black tracking-tight text-white">
-            Customers & Loyalty Directory
+          <h1 className="text-2xl md:text-3xl font-black tracking-tight text-slate-900 flex items-center gap-2.5">
+            <Award className="w-7 h-7 text-amber-600" />
+            <span>Customers & Loyalty Directory</span>
           </h1>
-          <p className="text-xs text-slate-400 max-w-2xl">
+          <p className="text-xs md:text-sm text-slate-500 mt-1 max-w-2xl">
             Monitor loyalty wallets, point balances, customer spend, and grant fast point overrides.
           </p>
         </div>
@@ -98,14 +104,14 @@ export default function LoyaltyDirectoryPage() {
         <div className="flex items-center gap-2 shrink-0">
           <Link
             to="/loyalty/settings"
-            className="flex items-center gap-1.5 rounded-xl bg-slate-800 px-3.5 py-2 text-xs font-bold text-white hover:bg-slate-700 border border-slate-700 transition-colors"
+            className="flex items-center gap-1.5 rounded-xl bg-white px-3.5 py-2 text-xs font-bold text-slate-700 hover:bg-slate-50 border border-slate-300 shadow-xs transition-colors"
           >
-            <Sliders className="h-4 w-4 text-slate-400" />
+            <Sliders className="h-4 w-4 text-slate-500" />
             <span>Program Rules</span>
           </Link>
           <Link
             to="/loyalty/coupons"
-            className="flex items-center gap-1.5 rounded-xl bg-teal-600 px-4 py-2 text-xs font-bold text-white shadow-lg shadow-teal-600/20 hover:bg-teal-500 transition-all"
+            className="flex items-center gap-1.5 rounded-xl bg-teal-600 px-4 py-2 text-xs font-bold text-white shadow-xs hover:bg-teal-700 transition-all"
           >
             <Gift className="h-4 w-4" />
             <span>Offers & Coupons</span>
