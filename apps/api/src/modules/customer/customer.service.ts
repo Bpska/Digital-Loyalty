@@ -1098,7 +1098,7 @@ export class CustomerService implements OnModuleInit {
       const where: Prisma.ItemWhereInput = {
         isActive: true,
       };
-      if (businessId) {
+      if (businessId && businessId !== 'all') {
         where.businessId = businessId;
       } else {
         const firstKirana = await this.prisma.business.findFirst({
@@ -1110,7 +1110,7 @@ export class CustomerService implements OnModuleInit {
         }
       }
 
-      const items = await this.prisma.item.findMany({
+      let items = await this.prisma.item.findMany({
         where,
         select: {
           id: true,
@@ -1121,16 +1121,48 @@ export class CustomerService implements OnModuleInit {
           baseUnit: {
             select: { name: true, code: true },
           },
+          category: {
+            select: { name: true },
+          },
+          shortName: true,
         },
-        take: 100,
+        take: 200,
         orderBy: { name: 'asc' },
       });
+
+      // If specific businessId has no products, fallback to all active Kirana store products
+      if (items.length === 0 && businessId) {
+        items = await this.prisma.item.findMany({
+          where: {
+            isActive: true,
+            business: { category: 'KIRANA' },
+          },
+          select: {
+            id: true,
+            businessId: true,
+            name: true,
+            brand: true,
+            mrp: true,
+            baseUnit: {
+              select: { name: true, code: true },
+            },
+            category: {
+              select: { name: true },
+            },
+            shortName: true,
+          },
+          take: 200,
+          orderBy: { name: 'asc' },
+        });
+      }
 
       return items.map((i) => ({
         id: i.id,
         businessId: i.businessId,
         name: i.name,
         brand: i.brand || 'Quality Brand',
+        category: i.category?.name || 'Grocery & Staples',
+        packSize: i.shortName || '1 Unit',
         mrp: Number(i.mrp) || 0,
         sellingPrice: Number(i.mrp) || 0,
         unit: i.baseUnit?.code || 'PCS',
@@ -1139,6 +1171,162 @@ export class CustomerService implements OnModuleInit {
     } catch (e) {
       console.error('Failed to list Kirana products:', e);
       return [];
+    }
+  }
+
+  async addKiranaProduct(dto: {
+    businessId?: string;
+    name: string;
+    category?: string;
+    subcategory?: string;
+    brand?: string;
+    sku?: string;
+    barcode?: string;
+    unitType?: string;
+    packSize?: string;
+    purchasePrice?: number;
+    sellingPrice?: number;
+    mrp?: number;
+    stock?: number;
+    expiryDate?: string;
+    status?: string;
+    description?: string;
+  }) {
+    try {
+      let businessId = dto.businessId;
+      if (!businessId || businessId === 'kirana-biz-1' || businessId === 'all') {
+        const firstKirana = await this.prisma.business.findFirst({
+          where: { category: 'KIRANA', status: 'ACTIVE' },
+          select: { id: true },
+        });
+        businessId = firstKirana?.id || '01a183fb-9b37-7076-8714-677ac15e9a92';
+      }
+
+      // 1. Resolve or create Unit
+      const unitCode = (dto.unitType || 'PCS').trim().toUpperCase();
+      let baseUnit = await this.prisma.unit.findFirst({
+        where: {
+          businessId,
+          code: { equals: unitCode, mode: 'insensitive' },
+        },
+      });
+      if (!baseUnit) {
+        baseUnit = await this.prisma.unit.findFirst({
+          where: { businessId },
+        });
+      }
+      if (!baseUnit) {
+        baseUnit = await this.prisma.unit.create({
+          data: {
+            id: uuidv7(),
+            businessId,
+            name: dto.unitType || 'Pieces',
+            code: unitCode,
+            decimalPlaces: 0,
+          },
+        });
+      }
+
+      // 2. Resolve or create Category
+      let categoryId: string | null = null;
+      if (dto.category) {
+        let cat = await this.prisma.itemCategory.findFirst({
+          where: {
+            businessId,
+            name: { equals: dto.category.trim(), mode: 'insensitive' },
+          },
+        });
+        if (!cat) {
+          cat = await this.prisma.itemCategory.create({
+            data: {
+              id: uuidv7(),
+              businessId,
+              name: dto.category.trim(),
+              isActive: true,
+            },
+          });
+        }
+        categoryId = cat.id;
+      }
+
+      // 3. Create Item & Variant
+      const itemId = uuidv7();
+      const variantId = uuidv7();
+      const sku = dto.sku?.trim() || `SKU-${Date.now().toString().slice(-6)}`;
+      const mrpVal = dto.mrp ? Number(dto.mrp) : (dto.sellingPrice ? Number(dto.sellingPrice) : null);
+      const sellingPriceVal = dto.sellingPrice ? Number(dto.sellingPrice) : mrpVal;
+
+      const item = await this.prisma.item.create({
+        data: {
+          id: itemId,
+          businessId,
+          name: dto.name.trim(),
+          brand: dto.brand?.trim() || null,
+          shortName: dto.packSize?.trim() || null,
+          kind: 'GOODS',
+          baseUnitId: baseUnit.id,
+          categoryId,
+          mrp: mrpVal ? new Prisma.Decimal(mrpVal) : null,
+          tracksStock: true,
+          isActive: dto.status !== 'Inactive',
+          variants: {
+            create: {
+              id: variantId,
+              businessId,
+              name: 'Standard',
+              sku,
+              barcode: dto.barcode?.trim() || null,
+            },
+          },
+        },
+      });
+
+      // 4. Default Price List Item if price exists
+      if (sellingPriceVal) {
+        let defaultPriceList = await this.prisma.priceList.findFirst({
+          where: { businessId, isDefault: true },
+        });
+        if (!defaultPriceList) {
+          defaultPriceList = await this.prisma.priceList.create({
+            data: {
+              id: uuidv7(),
+              businessId,
+              name: 'Standard Retail Prices',
+              isDefault: true,
+              isActive: true,
+            },
+          });
+        }
+        await this.prisma.priceListItem.create({
+          data: {
+            id: uuidv7(),
+            businessId,
+            priceListId: defaultPriceList.id,
+            variantId,
+            unitId: baseUnit.id,
+            price: new Prisma.Decimal(sellingPriceVal),
+            validFrom: new Date(),
+          },
+        });
+      }
+
+      return {
+        success: true,
+        item: {
+          id: item.id,
+          businessId: item.businessId,
+          name: item.name,
+          brand: item.brand || 'Quality Brand',
+          category: dto.category || 'Grocery & Staples',
+          mrp: Number(item.mrp) || 0,
+          sellingPrice: sellingPriceVal || Number(item.mrp) || 0,
+          unit: baseUnit.code,
+          inStock: true,
+        },
+      };
+    } catch (e: any) {
+      console.error('Failed to add Kirana product:', e);
+      return { success: false, error: e?.message || 'Failed to save product in database' };
     }
   }
 

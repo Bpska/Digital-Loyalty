@@ -115,6 +115,36 @@ export const kiranaOrderService = {
       console.warn('kiranaOrderService.getLowStockItems error:', err);
       return [];
     }
+  },
+
+  /**
+   * Fetch all registered Kirana products from database
+   */
+  getProducts: async (businessId) => {
+    try {
+      const params = {};
+      if (businessId && businessId !== 'kirana-biz-1' && businessId !== 'all') {
+        params.businessId = businessId;
+      }
+      const res = await httpClient.get('/customer/kirana/products', { params });
+      return Array.isArray(res.data) ? res.data : [];
+    } catch (err) {
+      console.warn('kiranaOrderService.getProducts error:', err);
+      return [];
+    }
+  },
+
+  /**
+   * Add a new product to PostgreSQL database
+   */
+  addProduct: async (productData) => {
+    try {
+      const res = await httpClient.post('/customer/kirana/products', productData);
+      return res.data;
+    } catch (err) {
+      console.warn('kiranaOrderService.addProduct error:', err);
+      return { success: false, error: err?.message };
+    }
   }
 };
 

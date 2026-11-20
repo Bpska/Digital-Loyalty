@@ -92,23 +92,24 @@ export default function CustomersDirectoryPage() {
         </div>
       )}
 
-      {/* Top Header Card */}
-      <div className="flex flex-col md:flex-row md:items-end justify-between gap-4 rounded-3xl bg-gradient-to-r from-slate-900 via-slate-800 to-slate-900 p-6 text-white shadow-xl shadow-slate-900/10 border border-slate-700/50">
-        <div className="space-y-1">
-          <div className="flex items-center gap-2">
-            <span className="rounded bg-teal-500/20 px-2 py-0.5 text-[11px] font-bold uppercase tracking-wider text-teal-300 border border-teal-500/30">
-              Customer CRM
-            </span>
-            <span className="text-slate-500">•</span>
-            <span className="flex items-center gap-1.5 text-xs text-slate-300">
-              <span className="h-2 w-2 rounded-full bg-emerald-400 animate-pulse"></span>
+      {/* Top Header */}
+      <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 pb-2 border-b border-slate-200">
+        <div>
+          <div className="flex items-center gap-2 text-xs font-semibold uppercase tracking-wider text-teal-800 mb-1">
+            <span>Customer & Loyalty</span>
+            <span className="text-slate-300">/</span>
+            <span className="text-teal-700 font-bold">Directory</span>
+            <span className="text-slate-400">•</span>
+            <span className="inline-flex items-center gap-1.5 text-xs text-slate-500 font-medium normal-case">
+              <span className="h-2 w-2 rounded-full bg-emerald-500 animate-pulse"></span>
               Live data from your business
             </span>
           </div>
-          <h1 className="text-2xl font-black tracking-tight text-white">
-            Customer Relationship & Loyalty Directory
+          <h1 className="text-2xl md:text-3xl font-black tracking-tight text-slate-900 flex items-center gap-2.5">
+            <Users className="w-7 h-7 text-teal-600" />
+            <span>Customer Relationship & Loyalty Directory</span>
           </h1>
-          <p className="text-xs text-slate-400 max-w-2xl">
+          <p className="text-xs md:text-sm text-slate-500 mt-1 max-w-2xl">
             Track customer profiles, loyalty points balances, and visit frequency from your billing and loyalty records.
           </p>
         </div>
@@ -116,26 +117,26 @@ export default function CustomersDirectoryPage() {
         <div className="flex flex-wrap items-center gap-2 shrink-0">
           <button
             onClick={handleExportCsv}
-            className="flex items-center gap-1.5 rounded-xl bg-slate-800 px-3.5 py-2 text-xs font-bold text-white hover:bg-slate-700 border border-slate-700 transition-colors"
+            className="flex items-center gap-1.5 rounded-xl bg-white px-3.5 py-2 text-xs font-bold text-slate-700 hover:bg-slate-50 border border-slate-300 shadow-xs transition-colors"
           >
-            <Download className="h-4 w-4 text-slate-400" />
+            <Download className="h-4 w-4 text-slate-500" />
             <span>Export CSV</span>
           </button>
           <button
             onClick={() => navigate('/marketing/campaigns')}
-            className="flex items-center gap-1.5 rounded-xl bg-slate-800 px-3.5 py-2 text-xs font-bold text-white hover:bg-slate-700 border border-slate-700 transition-colors"
+            className="flex items-center gap-1.5 rounded-xl bg-white px-3.5 py-2 text-xs font-bold text-slate-700 hover:bg-slate-50 border border-slate-300 shadow-xs transition-colors"
           >
-            <Send className="h-4 w-4 text-teal-400" />
+            <Send className="h-4 w-4 text-teal-600" />
             <span>Send Campaign</span>
           </button>
           <button
             type="button"
             disabled
             title="Customers are created from billing or the customer app. Manual enrollment has no backend endpoint yet."
-            className="flex items-center gap-1.5 rounded-xl bg-teal-600/50 px-4 py-2 text-xs font-bold text-white cursor-not-allowed"
+            className="flex items-center gap-1.5 rounded-xl bg-teal-50 px-4 py-2 text-xs font-bold text-teal-800 border border-teal-200 cursor-not-allowed"
           >
             <Plus className="h-4 w-4" />
-            <span>Add Member (not available yet)</span>
+            <span>Add Member (auto-enrolled)</span>
           </button>
         </div>
       </div>

@@ -121,7 +121,7 @@ export default function SalonAddServicePage() {
   const savingsPercent = regPriceNum > 0 && savingsAmount > 0 ? Math.round((savingsAmount / regPriceNum) * 100) : 0;
 
   return (
-    <div className="p-4 sm:p-6 lg:p-8 max-w-7xl mx-auto space-y-6 font-sans">
+    <div className="w-full space-y-6 pb-14 font-sans">
       {/* ── Top Header Navigation ── */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-4 border-b border-slate-200">
         <div className="flex items-center gap-3">
@@ -133,9 +133,9 @@ export default function SalonAddServicePage() {
             <ArrowLeft className="w-5 h-5" />
           </Link>
           <div>
-            <div className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-rose-50 text-rose-700 text-xs font-bold mb-1">
-              <Scissors className="w-3.5 h-3.5 text-rose-600" />
-              <span>2. Services Subsection</span>
+            <div className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-emerald-50 text-emerald-800 border border-emerald-200 text-xs font-bold mb-1">
+              <Scissors className="w-3.5 h-3.5 text-emerald-700" />
+              <span>1. Services Subsection</span>
             </div>
             <h1 className="text-xl sm:text-2xl font-extrabold text-slate-900 tracking-tight">
               Add New Salon Service
@@ -175,7 +175,7 @@ export default function SalonAddServicePage() {
         <form onSubmit={handleSubmit} className="lg:col-span-7 bg-white rounded-3xl border border-slate-200/90 shadow-sm p-6 sm:p-7 space-y-5">
           <div className="border-b border-slate-100 pb-3 flex items-center justify-between">
             <h2 className="text-sm font-extrabold text-slate-900 flex items-center gap-2">
-              <Sparkles className="w-4 h-4 text-rose-500" />
+              <Sparkles className="w-4 h-4 text-emerald-600" />
               <span>Service Details & Specifications</span>
             </h2>
             <span className="text-[11px] font-semibold text-slate-400">Fields marked * are required</span>
@@ -184,14 +184,14 @@ export default function SalonAddServicePage() {
           {/* 1. Service Name */}
           <div>
             <label className="block text-xs font-bold text-slate-700 mb-1">
-              Service Name <span className="text-rose-500">*</span>
+              Service Name <span className="text-emerald-600">*</span>
             </label>
             <input
               type="text"
               value={name}
               onChange={(e) => setName(e.target.value)}
               placeholder="e.g. Signature Hair Cut & Beard Styling"
-              className="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-xs text-slate-900 placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-rose-500/20 focus:border-rose-500 transition-all font-semibold"
+              className="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-xs text-slate-900 placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-emerald-500/20 focus:border-emerald-600 transition-all font-semibold"
               required
             />
             {errors.name && <p className="text-[11px] text-rose-600 font-semibold mt-1">{errors.name}</p>}
@@ -201,12 +201,12 @@ export default function SalonAddServicePage() {
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <div>
               <label className="block text-xs font-bold text-slate-700 mb-1">
-                Category <span className="text-rose-500">*</span>
+                Category <span className="text-emerald-600">*</span>
               </label>
               <select
                 value={category}
                 onChange={(e) => setCategory(e.target.value)}
-                className="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-xs text-slate-900 bg-white focus:outline-none focus:ring-2 focus:ring-rose-500/20 focus:border-rose-500 transition-all font-semibold"
+                className="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-xs text-slate-900 bg-white focus:outline-none focus:ring-2 focus:ring-emerald-500/20 focus:border-emerald-600 transition-all font-semibold"
               >
                 {SALON_SERVICE_CATEGORIES.map((cat) => (
                   <option key={cat} value={cat}>
@@ -223,7 +223,7 @@ export default function SalonAddServicePage() {
               <select
                 value={gender}
                 onChange={(e) => setGender(e.target.value)}
-                className="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-xs text-slate-900 bg-white focus:outline-none focus:ring-2 focus:ring-rose-500/20 focus:border-rose-500 transition-all font-semibold"
+                className="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-xs text-slate-900 bg-white focus:outline-none focus:ring-2 focus:ring-emerald-500/20 focus:border-emerald-600 transition-all font-semibold"
               >
                 {SALON_GENDER_TARGETS.map((g) => (
                   <option key={g} value={g}>
@@ -238,9 +238,9 @@ export default function SalonAddServicePage() {
           <div>
             <div className="flex items-center justify-between mb-1">
               <label className="block text-xs font-bold text-slate-700">
-                Service Duration <span className="text-rose-500">*</span>
+                Service Duration <span className="text-emerald-600">*</span>
               </label>
-              <span className="text-xs font-extrabold text-rose-600 font-mono">
+              <span className="text-xs font-extrabold text-emerald-700 font-mono">
                 {durationMinutes} Minutes ({Math.floor(durationMinutes / 60) > 0 ? `${Math.floor(durationMinutes / 60)}h ` : ''}{durationMinutes % 60 > 0 ? `${durationMinutes % 60}m` : ''})
               </span>
             </div>
@@ -254,7 +254,7 @@ export default function SalonAddServicePage() {
                   onClick={() => setDurationMinutes(mins)}
                   className={`px-3 py-1.5 rounded-xl text-xs font-bold border transition-all ${
                     durationMinutes === mins
-                      ? 'bg-rose-500 text-white border-rose-500 shadow-xs'
+                      ? 'bg-[#007F5F] text-white border-[#007F5F] shadow-xs'
                       : 'bg-white hover:bg-slate-50 text-slate-700 border-slate-200'
                   }`}
                 >
@@ -270,7 +270,7 @@ export default function SalonAddServicePage() {
               step="5"
               value={durationMinutes}
               onChange={(e) => setDurationMinutes(parseInt(e.target.value, 10))}
-              className="w-full accent-rose-500 cursor-pointer"
+              className="w-full accent-[#007F5F] cursor-pointer"
             />
             {errors.durationMinutes && <p className="text-[11px] text-rose-600 font-semibold mt-1">{errors.durationMinutes}</p>}
           </div>
@@ -279,7 +279,7 @@ export default function SalonAddServicePage() {
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <div>
               <label className="block text-xs font-bold text-slate-700 mb-1">
-                Standard Price (₹) <span className="text-rose-500">*</span>
+                Standard Price (₹) <span className="text-emerald-600">*</span>
               </label>
               <div className="relative">
                 <span className="absolute left-3.5 top-2.5 text-xs font-bold text-slate-400">₹</span>
@@ -290,7 +290,7 @@ export default function SalonAddServicePage() {
                   value={price}
                   onChange={(e) => setPrice(e.target.value)}
                   placeholder="500"
-                  className="w-full pl-8 pr-3.5 py-2.5 rounded-xl border border-slate-300 text-xs text-slate-900 focus:outline-none focus:ring-2 focus:ring-rose-500/20 focus:border-rose-500 transition-all font-mono font-bold"
+                  className="w-full pl-8 pr-3.5 py-2.5 rounded-xl border border-slate-300 text-xs text-slate-900 focus:outline-none focus:ring-2 focus:ring-emerald-500/20 focus:border-emerald-600 transition-all font-mono font-bold"
                   required
                 />
               </div>
@@ -310,7 +310,7 @@ export default function SalonAddServicePage() {
                   value={offerPrice}
                   onChange={(e) => setOfferPrice(e.target.value)}
                   placeholder="399"
-                  className="w-full pl-8 pr-3.5 py-2.5 rounded-xl border border-slate-300 text-xs text-slate-900 focus:outline-none focus:ring-2 focus:ring-rose-500/20 focus:border-rose-500 transition-all font-mono font-bold"
+                  className="w-full pl-8 pr-3.5 py-2.5 rounded-xl border border-slate-300 text-xs text-slate-900 focus:outline-none focus:ring-2 focus:ring-emerald-500/20 focus:border-emerald-600 transition-all font-mono font-bold"
                 />
               </div>
               {errors.offerPrice && <p className="text-[11px] text-rose-600 font-semibold mt-1">{errors.offerPrice}</p>}
@@ -356,7 +356,7 @@ export default function SalonAddServicePage() {
               value={description}
               onChange={(e) => setDescription(e.target.value)}
               placeholder="Describe the steps, benefits, products used, and styling outcome..."
-              className="w-full px-3.5 py-2 rounded-xl border border-slate-300 text-xs text-slate-900 placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-rose-500/20 focus:border-rose-500 transition-all font-normal leading-relaxed"
+              className="w-full px-3.5 py-2 rounded-xl border border-slate-300 text-xs text-slate-900 placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-emerald-500/20 focus:border-emerald-600 transition-all font-normal leading-relaxed"
             />
           </div>
 
@@ -377,7 +377,7 @@ export default function SalonAddServicePage() {
                   }
                 }}
                 placeholder="e.g. Hair Wash, Hot Towel, Head Massage..."
-                className="flex-1 px-3 py-2 rounded-xl border border-slate-300 text-xs text-slate-900 focus:outline-none focus:ring-2 focus:ring-rose-500/20 focus:border-rose-500"
+                className="flex-1 px-3 py-2 rounded-xl border border-slate-300 text-xs text-slate-900 focus:outline-none focus:ring-2 focus:ring-emerald-500/20 focus:border-emerald-600"
               />
               <button
                 type="button"
@@ -393,14 +393,14 @@ export default function SalonAddServicePage() {
               {includedItems.map((item, idx) => (
                 <span
                   key={idx}
-                  className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-rose-50 text-rose-700 border border-rose-200 text-xs font-semibold"
+                  className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-emerald-50 text-emerald-800 border border-emerald-200 text-xs font-semibold"
                 >
-                  <Check className="w-3 h-3 text-rose-500" />
+                  <Check className="w-3 h-3 text-emerald-600" />
                   <span>{item}</span>
                   <button
                     type="button"
                     onClick={() => handleRemoveItem(idx)}
-                    className="hover:text-rose-900 transition-colors"
+                    className="hover:text-emerald-950 transition-colors"
                   >
                     <X className="w-3 h-3" />
                   </button>
@@ -417,7 +417,7 @@ export default function SalonAddServicePage() {
             <select
               value={popularityBadge}
               onChange={(e) => setPopularityBadge(e.target.value)}
-              className="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-xs text-slate-900 bg-white focus:outline-none focus:ring-2 focus:ring-rose-500/20 focus:border-rose-500 transition-all font-semibold"
+              className="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-xs text-slate-900 bg-white focus:outline-none focus:ring-2 focus:ring-emerald-500/20 focus:border-emerald-600 transition-all font-semibold"
             >
               <option value="">No Badge</option>
               {POPULAR_BADGES.map((b) => (
@@ -440,7 +440,7 @@ export default function SalonAddServicePage() {
             <button
               type="submit"
               disabled={isSubmitting}
-              className="px-6 py-2.5 rounded-xl bg-gradient-to-r from-rose-500 to-pink-600 hover:from-rose-600 hover:to-pink-700 text-white text-xs font-extrabold shadow-md shadow-rose-500/20 flex items-center gap-2 transition-all hover:scale-[1.02] active:scale-[0.98] disabled:opacity-60"
+              className="px-6 py-2.5 rounded-xl bg-[#007F5F] hover:bg-[#005F47] text-white text-xs font-extrabold shadow-md shadow-emerald-900/20 flex items-center gap-2 transition-all hover:scale-[1.02] active:scale-[0.98] disabled:opacity-60"
             >
               <CheckCircle2 className="w-4 h-4" />
               <span>{isSubmitting ? 'Creating Service...' : 'Create Salon Service'}</span>
@@ -452,14 +452,14 @@ export default function SalonAddServicePage() {
         <div className="lg:col-span-5 space-y-4 lg:sticky lg:top-6">
           <div className="flex items-center justify-between px-1">
             <span className="text-xs font-extrabold text-slate-500 uppercase tracking-wider flex items-center gap-1.5">
-              <Eye className="w-4 h-4 text-rose-500" />
+              <Eye className="w-4 h-4 text-emerald-600" />
               <span>Live Customer View Preview</span>
             </span>
             <span className="text-[11px] font-bold text-slate-400">Storefront Card</span>
           </div>
 
           {/* Customer Facing Card */}
-          <div className="bg-white rounded-3xl border border-slate-200/90 shadow-lg p-5 space-y-4 overflow-hidden relative group hover:border-rose-300 transition-all">
+          <div className="bg-white rounded-3xl border border-slate-200/90 shadow-lg p-5 space-y-4 overflow-hidden relative group hover:border-emerald-300 transition-all">
             {/* Top Row: Category & Badges */}
             <div className="flex items-center justify-between gap-2">
               <span className="px-2.5 py-1 rounded-full bg-slate-100 text-slate-700 text-[11px] font-bold">
@@ -467,8 +467,8 @@ export default function SalonAddServicePage() {
               </span>
               <div className="flex items-center gap-1.5">
                 {popularityBadge && (
-                  <span className="px-2.5 py-1 rounded-full bg-rose-50 text-rose-700 border border-rose-200 text-[11px] font-extrabold flex items-center gap-1">
-                    <Sparkles className="w-3 h-3 text-rose-500" />
+                  <span className="px-2.5 py-1 rounded-full bg-amber-50 text-amber-800 border border-amber-200 text-[11px] font-extrabold flex items-center gap-1">
+                    <Sparkles className="w-3 h-3 text-amber-600" />
                     <span>{popularityBadge}</span>
                   </span>
                 )}
@@ -486,7 +486,7 @@ export default function SalonAddServicePage() {
 
             {/* Service Name & Gender */}
             <div>
-              <h3 className="text-base font-extrabold text-slate-900 group-hover:text-rose-600 transition-colors">
+              <h3 className="text-base font-extrabold text-slate-900 group-hover:text-emerald-700 transition-colors">
                 {name || 'Service Name Appears Here'}
               </h3>
               <p className="text-xs text-slate-500 mt-1 line-clamp-2">
@@ -497,7 +497,7 @@ export default function SalonAddServicePage() {
             {/* Quick Meta: Duration & Gender */}
             <div className="flex items-center gap-3 text-xs text-slate-600 pt-1">
               <span className="inline-flex items-center gap-1 font-bold text-slate-800 bg-slate-50 px-2.5 py-1 rounded-lg">
-                <Clock className="w-3.5 h-3.5 text-rose-500" />
+                <Clock className="w-3.5 h-3.5 text-emerald-600" />
                 <span>{durationMinutes} mins</span>
               </span>
               <span className="inline-flex items-center gap-1 text-[11px] text-slate-500">
@@ -518,7 +518,7 @@ export default function SalonAddServicePage() {
                     </div>
                   ))}
                   {includedItems.length > 4 && (
-                    <p className="text-[11px] font-semibold text-rose-600 pl-5">
+                    <p className="text-[11px] font-semibold text-emerald-700 pl-5">
                       +{includedItems.length - 4} more steps included
                     </p>
                   )}
@@ -545,7 +545,7 @@ export default function SalonAddServicePage() {
               <div
                 className={`px-4 py-2 rounded-xl text-xs font-black shadow-sm flex items-center gap-1.5 ${
                   status === 'AVAILABLE'
-                    ? 'bg-rose-500 text-white'
+                    ? 'bg-[#007F5F] text-white'
                     : 'bg-slate-200 text-slate-500 cursor-not-allowed'
                 }`}
               >

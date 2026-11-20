@@ -34,6 +34,7 @@ import { httpClient } from '@/core/api/httpClient';
 import { useAuthStore } from '@/shared/store/authStore';
 import { kiranaOrderService } from '../services/kiranaOrderService';
 import { kiranaInventoryService } from '../services/kiranaInventoryService';
+import { DEFAULT_KIRANA_CATEGORIES } from './KiranaDashboardPage';
 
 // Format Indian Rupee Currency
 const formatINR = (val) => {
@@ -88,7 +89,7 @@ export default function KiranaInstantBillPage() {
   // Ref for thermal printing
   const printableReceiptRef = useRef(null);
 
-  // ── 1. Fetch Real Products from Database ─────────────────────────────────
+  // ── 1. Fetch & Merge Real Products from Database, Local Inventory & POS ──
   useEffect(() => {
     let active = true;
 
@@ -96,85 +97,104 @@ export default function KiranaInstantBillPage() {
       setLoadingProducts(true);
       setProductError(null);
       try {
-        let dbItems = [];
+        const itemMap = new Map();
 
-        // Try POS items API first
+        // 1. Fetch from local Kirana inventory service (owner-created products take priority)
+        try {
+          const localItems = kiranaInventoryService.getProducts();
+          if (Array.isArray(localItems)) {
+            localItems.forEach((p) => {
+              if (p && p.name) {
+                const sp = Number(p.sellingPrice || p.price || p.mrp || 0);
+                itemMap.set(String(p.id), {
+                  id: String(p.id),
+                  name: p.name,
+                  category: p.category || 'General Kirana',
+                  brand: p.brand || 'Kirana Store',
+                  sellingPrice: sp,
+                  price: sp,
+                  mrp: Number(p.mrp || sp),
+                  stock: Number(p.stock ?? 50),
+                  barcode: p.barcode || '',
+                  unit: p.unitType || p.unit || 'pcs'
+                });
+              }
+            });
+          }
+        } catch (e) {
+          console.warn('Kirana local products load error:', e);
+        }
+
+        // 2. Fetch from backend /customer/kirana/products API
+        try {
+          const res = await httpClient.get('/customer/kirana/products', {
+            params: activeBusinessId ? { businessId: activeBusinessId } : {}
+          });
+          const list = res?.data?.products || (Array.isArray(res?.data) ? res.data : []);
+          if (Array.isArray(list)) {
+            list.forEach((item) => {
+              if (item && item.name) {
+                const sp = Number(item.sellingPrice || item.price || item.mrp || 0);
+                const existing = itemMap.get(String(item.id));
+                if (!existing) {
+                  itemMap.set(String(item.id), {
+                    id: String(item.id),
+                    name: item.name,
+                    category: item.category?.name || item.category || 'General Kirana',
+                    brand: item.brand || 'Kirana Store',
+                    sellingPrice: sp,
+                    price: sp,
+                    mrp: Number(item.mrp || sp),
+                    stock: Number(item.stock ?? 50),
+                    barcode: item.barcode || '',
+                    unit: item.unit || 'pcs'
+                  });
+                }
+              }
+            });
+          }
+        } catch (custErr) {
+          console.warn('Customer products API fetch failed:', custErr);
+        }
+
+        // 3. Fetch from POS items API as supplementary catalogue
         try {
           const res = await posApi.getItems();
           const list = Array.isArray(res) ? res : (res?.data || []);
           if (Array.isArray(list) && list.length > 0) {
-            dbItems = list.map((item) => {
-              const variant = (item.variants && item.variants[0]) || {};
-              const priceObj = (variant.prices && variant.prices[0]) || {};
-              const balanceObj = (variant.balances && variant.balances[0]) || {};
-              const sellingPrice = Number(priceObj.price ?? item.mrp ?? 0);
-              const stock = Number(balanceObj.onHand ?? item.stock ?? 100);
+            list.forEach((item) => {
+              if (item && item.name) {
+                const variant = (item.variants && item.variants[0]) || {};
+                const priceObj = (variant.prices && variant.prices[0]) || {};
+                const balanceObj = (variant.balances && variant.balances[0]) || {};
+                const sellingPrice = Number(priceObj.price ?? item.mrp ?? 0);
+                const stock = Number(balanceObj.onHand ?? item.stock ?? 100);
+                const itemId = String(item.id || `pos-${item.name}`);
 
-              return {
-                id: item.id || `item-${Math.random()}`,
-                name: item.name || 'Unnamed Kirana Item',
-                category: item.category?.name || item.category || 'General Kirana',
-                brand: item.brand || 'Kirana Store',
-                sellingPrice,
-                price: sellingPrice,
-                mrp: Number(item.mrp || sellingPrice),
-                stock,
-                barcode: variant.barcode || item.barcode || '',
-                unit: item.unit || 'pcs'
-              };
+                if (!itemMap.has(itemId)) {
+                  itemMap.set(itemId, {
+                    id: itemId,
+                    name: item.name,
+                    category: item.category?.name || item.category || 'General Kirana',
+                    brand: item.brand || 'Kirana Store',
+                    sellingPrice,
+                    price: sellingPrice,
+                    mrp: Number(item.mrp || sellingPrice),
+                    stock,
+                    barcode: variant.barcode || item.barcode || '',
+                    unit: item.unit || 'pcs'
+                  });
+                }
+              }
             });
           }
         } catch (posErr) {
-          console.warn('posApi.getItems fallback to customer products:', posErr);
+          console.warn('posApi.getItems fallback notice:', posErr);
         }
 
-        // If posApi returned empty or failed, fetch from /customer/kirana/products
-        if (dbItems.length === 0) {
-          try {
-            const res = await httpClient.get('/customer/kirana/products', {
-              params: activeBusinessId ? { businessId: activeBusinessId } : {}
-            });
-            const list = res?.data?.products || (Array.isArray(res?.data) ? res.data : []);
-            if (Array.isArray(list) && list.length > 0) {
-              dbItems = list.map((item) => ({
-                id: item.id,
-                name: item.name,
-                category: item.category?.name || item.category || 'General Kirana',
-                brand: item.brand || 'Kirana Store',
-                sellingPrice: Number(item.sellingPrice || item.price || 0),
-                price: Number(item.sellingPrice || item.price || 0),
-                mrp: Number(item.mrp || item.sellingPrice || 0),
-                stock: Number(item.stock ?? 50),
-                barcode: item.barcode || '',
-                unit: item.unit || 'pcs'
-              }));
-            }
-          } catch (custErr) {
-            console.warn('Customer products API fetch failed:', custErr);
-          }
-        }
-
-        // Fallback to active products from local inventory sync
-        if (dbItems.length === 0) {
-          const localActive = kiranaInventoryService.getActiveProducts();
-          if (Array.isArray(localActive) && localActive.length > 0) {
-            dbItems = localActive.map((p) => ({
-              id: p.id,
-              name: p.name,
-              category: p.category || 'General Kirana',
-              brand: p.brand || 'Kirana Store',
-              sellingPrice: Number(p.sellingPrice || 0),
-              price: Number(p.sellingPrice || 0),
-              mrp: Number(p.mrp || p.sellingPrice || 0),
-              stock: Number(p.stock ?? 50),
-              barcode: p.barcode || '',
-              unit: p.unit || 'pcs'
-            }));
-          }
-        }
-
+        const mergedList = Array.from(itemMap.values());
         if (active) {
-          setProducts(dbItems);
+          setProducts(mergedList);
         }
       } catch (err) {
         if (active) {
@@ -188,18 +208,44 @@ export default function KiranaInstantBillPage() {
 
     fetchDatabaseProducts();
 
+    // Real-time synchronization when items or categories are added/updated anywhere
+    const handleSync = () => {
+      fetchDatabaseProducts();
+    };
+    window.addEventListener('kirana_items_changed', handleSync);
+    window.addEventListener('kirana_categories_changed', handleSync);
+    window.addEventListener('kirana_stock_changed', handleSync);
+    window.addEventListener('storage', handleSync);
+
     return () => {
       active = false;
+      window.removeEventListener('kirana_items_changed', handleSync);
+      window.removeEventListener('kirana_categories_changed', handleSync);
+      window.removeEventListener('kirana_stock_changed', handleSync);
+      window.removeEventListener('storage', handleSync);
     };
   }, [activeBusinessId]);
 
-  // Extract unique categories
+  // Extract all categories (from merged products + category catalogue)
   const categories = useMemo(() => {
     const set = new Set();
-    products.forEach((p) => {
-      if (p.category) set.add(p.category);
+    // Categories from registered categories
+    try {
+      const savedCats = kiranaInventoryService.getCategories();
+      if (Array.isArray(savedCats)) {
+        savedCats.forEach((c) => {
+          if (c && c.name && c.status !== 'INACTIVE') set.add(c.name.trim());
+        });
+      }
+    } catch {}
+    DEFAULT_KIRANA_CATEGORIES.forEach((c) => {
+      if (c && c.name) set.add(c.name.trim());
     });
-    return Array.from(set).sort();
+    // Categories from products
+    products.forEach((p) => {
+      if (p.category && p.category.trim()) set.add(p.category.trim());
+    });
+    return Array.from(set).filter(Boolean).sort();
   }, [products]);
 
   // Filtered Products for Search & Category
@@ -421,41 +467,56 @@ export default function KiranaInstantBillPage() {
     if (!confirmedBill) return;
 
     try {
+      const billItems = confirmedBill.items || [];
+      const totalHeight = Math.max(160, 115 + billItems.length * 6.5);
       const doc = new jsPDF({
         orientation: 'portrait',
         unit: 'mm',
-        format: [80, 200] // Standard 80mm thermal receipt format
+        format: [80, totalHeight]
       });
 
       const pageWidth = 80;
-      let y = 10;
+      let y = 0;
 
-      // Header: Store Name
+      // ── Dashboard Brand Header Banner (#004D39 Deep Forest Green with #007F5F Emerald Accent) ──
+      doc.setFillColor(0, 77, 57);
+      doc.rect(0, 0, pageWidth, 15, 'F');
+      doc.setFillColor(0, 127, 95);
+      doc.rect(0, 15, pageWidth, 1.2, 'F');
+
       doc.setFont('helvetica', 'bold');
-      doc.setFontSize(13);
-      doc.text(businessName.toUpperCase(), pageWidth / 2, y, { align: 'center' });
-      y += 5;
+      doc.setFontSize(10.5);
+      doc.setTextColor(255, 255, 255);
+      doc.text(businessName.toUpperCase(), pageWidth / 2, 7, { align: 'center' });
 
-      doc.setFontSize(8);
       doc.setFont('helvetica', 'normal');
-      doc.text('GST / TAX INVOICE - RETAIL COUNTER', pageWidth / 2, y, { align: 'center' });
-      y += 4;
-      doc.text('Kirana & Supermarket Goods Store', pageWidth / 2, y, { align: 'center' });
-      y += 6;
+      doc.setFontSize(6.5);
+      doc.setTextColor(232, 245, 233);
+      doc.text('KIRANA & RETAIL SUPERMARKET COUNTER', pageWidth / 2, 11.5, { align: 'center' });
 
-      // Divider
-      doc.setDrawColor(180, 180, 180);
-      doc.setLineDashPattern([1, 1], 0);
-      doc.line(5, y, pageWidth - 5, y);
-      y += 5;
+      y = 19;
+
+      // GST Badge Pill (#E8F5E9 Mint with #A7F3D0 Border & #007F5F Text)
+      doc.setFillColor(232, 245, 233);
+      doc.roundedRect(14, y, pageWidth - 28, 5.5, 1.5, 1.5, 'F');
+      doc.setDrawColor(167, 243, 208);
+      doc.roundedRect(14, y, pageWidth - 28, 5.5, 1.5, 1.5, 'S');
+
+      doc.setFont('helvetica', 'bold');
+      doc.setFontSize(7);
+      doc.setTextColor(0, 127, 95);
+      doc.text('GST / TAX INVOICE - RETAIL COUNTER', pageWidth / 2, y + 3.8, { align: 'center' });
+      y += 8.5;
 
       // Invoice & Customer Info
-      doc.setFontSize(8);
+      doc.setFontSize(7.5);
       doc.setFont('helvetica', 'bold');
+      doc.setTextColor(15, 23, 42);
       doc.text(`Bill No: ${confirmedBill.billNumber || 'INV-KIR-2001'}`, 5, y);
-      y += 4;
+      y += 3.8;
 
       doc.setFont('helvetica', 'normal');
+      doc.setTextColor(100, 116, 139);
       const dateStr = new Date(confirmedBill.billedAt || Date.now()).toLocaleString('en-IN', {
         day: '2-digit',
         month: 'short',
@@ -464,71 +525,113 @@ export default function KiranaInstantBillPage() {
         minute: '2-digit'
       });
       doc.text(`Date: ${dateStr}`, 5, y);
-      y += 4;
+      y += 3.8;
 
       if (confirmedBill.customerPhone && confirmedBill.customerPhone !== '+919999999999') {
-        doc.text(`Customer: ${confirmedBill.customerName || 'Customer'}`, 5, y);
-        y += 4;
+        doc.text('Customer: ', 5, y);
+        doc.setFont('helvetica', 'bold');
+        doc.setTextColor(0, 77, 57);
+        doc.text(confirmedBill.customerName || 'Customer', 20, y);
+        y += 3.8;
+
+        doc.setFont('helvetica', 'normal');
+        doc.setTextColor(100, 116, 139);
         doc.text(`Phone: ${confirmedBill.customerPhone}`, 5, y);
-        y += 4;
+        y += 3.8;
       }
-      doc.text(`Payment: ${confirmedBill.paymentMethod || 'CASH'}`, 5, y);
+      doc.text(`Payment: ${confirmedBill.paymentMethod || 'CASH'} (PAID)`, 5, y);
       y += 5;
 
-      // Items Table Header
-      doc.line(5, y, pageWidth - 5, y);
-      y += 4;
+      // Items Table Header (Primary Emerald #007F5F)
+      doc.setFillColor(0, 127, 95);
+      doc.rect(5, y, pageWidth - 10, 5.5, 'F');
       doc.setFont('helvetica', 'bold');
-      doc.text('ITEM', 5, y);
-      doc.text('QTY', 42, y, { align: 'right' });
-      doc.text('RATE', 58, y, { align: 'right' });
-      doc.text('TOTAL', pageWidth - 5, y, { align: 'right' });
-      y += 2;
-      doc.line(5, y, pageWidth - 5, y);
-      y += 4;
+      doc.setFontSize(7);
+      doc.setTextColor(255, 255, 255);
+      doc.text('ITEM', 7, y + 3.8);
+      doc.text('QTY', 42, y + 3.8, { align: 'right' });
+      doc.text('RATE', 56, y + 3.8, { align: 'right' });
+      doc.text('TOTAL', pageWidth - 7, y + 3.8, { align: 'right' });
+      y += 5.5;
 
       // Items Rows
-      doc.setFont('helvetica', 'normal');
-      const billItems = confirmedBill.items || [];
-      billItems.forEach((it) => {
+      billItems.forEach((it, idx) => {
         const itemLinePrice = (Number(it.price) || 0) * (Number(it.quantity) || 1);
-        const itemName = (it.name || 'Item').slice(0, 18);
-        doc.text(itemName, 5, y);
-        doc.text(`${it.quantity}`, 42, y, { align: 'right' });
-        doc.text(`Rs.${it.price}`, 58, y, { align: 'right' });
-        doc.text(`Rs.${itemLinePrice.toFixed(2)}`, pageWidth - 5, y, { align: 'right' });
-        y += 4;
+        const itemName = doc.splitTextToSize(String(it.name || 'Item'), 28)[0];
+
+        if (idx % 2 === 1) {
+          doc.setFillColor(244, 251, 247);
+          doc.rect(5, y, pageWidth - 10, 4.5, 'F');
+        }
+
+        doc.setFont('helvetica', 'bold');
+        doc.setFontSize(7);
+        doc.setTextColor(15, 23, 42);
+        doc.text(itemName, 7, y + 3.2);
+
+        doc.setFont('helvetica', 'normal');
+        doc.setTextColor(71, 85, 105);
+        doc.text(`${it.quantity}`, 42, y + 3.2, { align: 'right' });
+        doc.text(`Rs.${it.price}`, 56, y + 3.2, { align: 'right' });
+
+        doc.setFont('helvetica', 'bold');
+        doc.setTextColor(0, 77, 57);
+        doc.text(`Rs.${itemLinePrice.toFixed(2)}`, pageWidth - 7, y + 3.2, { align: 'right' });
+        y += 4.5;
       });
 
       // Divider
-      y += 1;
+      y += 1.5;
+      doc.setDrawColor(209, 231, 221);
       doc.line(5, y, pageWidth - 5, y);
       y += 4;
 
       // Financial Summary
+      doc.setFont('helvetica', 'normal');
+      doc.setFontSize(7.5);
+      doc.setTextColor(100, 116, 139);
       doc.text('Subtotal:', 42, y, { align: 'right' });
-      doc.text(`Rs.${Number(confirmedBill.subtotal || subtotal).toFixed(2)}`, pageWidth - 5, y, { align: 'right' });
-      y += 4;
+      doc.setTextColor(15, 23, 42);
+      doc.text(`Rs.${Number(confirmedBill.subtotal || subtotal).toFixed(2)}`, pageWidth - 7, y, { align: 'right' });
+      y += 3.8;
 
       const billGstRate = confirmedBill.gstRate ?? activeGstRate;
       const billTax = confirmedBill.taxAmount ?? gstAmount;
-      doc.text(`GST (${billGstRate}%):`, 42, y, { align: 'right' });
-      doc.text(`+ Rs.${Number(billTax).toFixed(2)}`, pageWidth - 5, y, { align: 'right' });
-      y += 5;
+      if (billGstRate) {
+        doc.setTextColor(100, 116, 139);
+        doc.text(`GST (${billGstRate}%):`, 42, y, { align: 'right' });
+        doc.setTextColor(15, 23, 42);
+        doc.text(`+ Rs.${Number(billTax).toFixed(2)}`, pageWidth - 7, y, { align: 'right' });
+        y += 4.2;
+      }
 
-      // Grand Total
+      // Grand Total Highlight Box (#E8F5E9 Mint with #007F5F Border)
+      doc.setFillColor(232, 245, 233);
+      doc.roundedRect(5, y, pageWidth - 10, 8.5, 1.5, 1.5, 'F');
+      doc.setDrawColor(0, 127, 95);
+      doc.roundedRect(5, y, pageWidth - 10, 8.5, 1.5, 1.5, 'S');
+
       doc.setFont('helvetica', 'bold');
-      doc.setFontSize(10);
-      doc.text('GRAND TOTAL:', 42, y, { align: 'right' });
-      doc.text(`Rs.${Number(confirmedBill.totalAmount || grandTotal).toFixed(2)}`, pageWidth - 5, y, { align: 'right' });
-      y += 6;
+      doc.setFontSize(8.5);
+      doc.setTextColor(0, 77, 57);
+      doc.text('GRAND TOTAL:', 8, y + 5.5);
+
+      doc.setFontSize(10.5);
+      doc.setTextColor(0, 127, 95);
+      doc.text(`Rs.${Number(confirmedBill.totalAmount || grandTotal).toFixed(2)}`, pageWidth - 7, y + 5.5, { align: 'right' });
+      y += 12.5;
 
       // Footer
-      doc.setFont('helvetica', 'normal');
+      doc.setFont('helvetica', 'bold');
       doc.setFontSize(7);
+      doc.setTextColor(0, 127, 95);
       doc.text('THANK YOU FOR SHOPPING WITH US!', pageWidth / 2, y, { align: 'center' });
       y += 3.5;
-      doc.text('Visit Again! Save on Every Purchase', pageWidth / 2, y, { align: 'center' });
+
+      doc.setFont('helvetica', 'normal');
+      doc.setFontSize(6.5);
+      doc.setTextColor(100, 116, 139);
+      doc.text('Visit Again! Digital Loyalty App Powered', pageWidth / 2, y, { align: 'center' });
 
       // Save PDF
       const fileName = `Bill_${confirmedBill.billNumber || 'Instant'}.pdf`;

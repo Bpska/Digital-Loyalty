@@ -11,6 +11,9 @@ const menuDetails = item => ({
   description: item.description || '', image: item.image || '', itemType: item.itemType || '',
   servingSize: item.servingSize || '', ingredients: item.ingredients || [], customizations: item.customizations || [],
   availableChannels: item.availableChannels || ['Dine-in'], sellingPrice: String(item.sellingPrice),
+  isAvailable: item.status !== 'Unavailable',
+  available: item.status !== 'Unavailable',
+  status: item.status || 'Available',
   ...(item.discountedPrice ? { discountedPrice: String(item.discountedPrice) } : {}),
 });
 

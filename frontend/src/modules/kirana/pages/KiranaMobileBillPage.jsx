@@ -25,7 +25,10 @@ import {
   AlertTriangle,
   RotateCcw,
   Zap,
-  ShoppingBag
+  ShoppingBag,
+  X,
+  Boxes,
+  Layers
 } from 'lucide-react';
 import { jsPDF } from 'jspdf';
 import { posApi } from '@/modules/pos/api/posApi';
@@ -33,6 +36,7 @@ import { httpClient } from '@/core/api/httpClient';
 import { useAuthStore } from '@/shared/store/authStore';
 import { kiranaOrderService } from '../services/kiranaOrderService';
 import { kiranaInventoryService } from '../services/kiranaInventoryService';
+import { DEFAULT_KIRANA_CATEGORIES } from './KiranaDashboardPage';
 
 // Format Indian Rupee Currency
 const formatINR = (val) => {
@@ -86,8 +90,80 @@ export default function KiranaMobileBillPage() {
   // Confirmed Bill Result
   const [confirmedBill, setConfirmedBill] = useState(null);
 
+  // Add Item to Bill from Store Catalogue State
+  const [isAddItemModalOpen, setIsAddItemModalOpen] = useState(false);
+  const [catalogueSearch, setCatalogueSearch] = useState('');
+  const [catalogueCategory, setCatalogueCategory] = useState('ALL');
+  const [storeProducts, setStoreProducts] = useState(() => kiranaInventoryService.getProducts());
+
+  const reloadCatalogue = () => {
+    setStoreProducts(kiranaInventoryService.getProducts());
+  };
+
+  useEffect(() => {
+    window.addEventListener('kirana_items_changed', reloadCatalogue);
+    window.addEventListener('kirana_categories_changed', reloadCatalogue);
+    window.addEventListener('storage', reloadCatalogue);
+    return () => {
+      window.removeEventListener('kirana_items_changed', reloadCatalogue);
+      window.removeEventListener('kirana_categories_changed', reloadCatalogue);
+      window.removeEventListener('storage', reloadCatalogue);
+    };
+  }, []);
+
+  const handleAddStoreProductToBill = (product) => {
+    setBillItems((prev) => {
+      const existingIdx = prev.findIndex(
+        (it) => String(it.id) === String(product.id) || it.name.toLowerCase() === product.name.toLowerCase()
+      );
+      if (existingIdx !== -1) {
+        const copy = [...prev];
+        copy[existingIdx] = { ...copy[existingIdx], quantity: copy[existingIdx].quantity + 1 };
+        return copy;
+      }
+      return [
+        ...prev,
+        {
+          id: product.id,
+          name: product.name,
+          price: Number(product.sellingPrice || product.mrp || 0),
+          quantity: 1,
+          unit: product.unitType || 'pcs'
+        }
+      ];
+    });
+    setIsAddItemModalOpen(false);
+  };
+
   // Printable receipt ref
   const printableReceiptRef = useRef(null);
+
+  const allStoreCategories = useMemo(() => {
+    const set = new Set();
+    try {
+      const saved = kiranaInventoryService.getCategories();
+      if (Array.isArray(saved)) saved.forEach((c) => c?.name && set.add(c.name.trim()));
+    } catch {}
+    DEFAULT_KIRANA_CATEGORIES.forEach((c) => c?.name && set.add(c.name.trim()));
+    storeProducts.forEach((p) => p.category && set.add(p.category.trim()));
+    return ['ALL', ...Array.from(set).filter(Boolean).sort()];
+  }, [storeProducts]);
+
+  const filteredStoreProducts = useMemo(() => {
+    const q = catalogueSearch.trim().toLowerCase();
+    return storeProducts.filter((p) => {
+      const matchCat =
+        catalogueCategory === 'ALL' ||
+        (p.category || '').toLowerCase() === catalogueCategory.toLowerCase();
+      if (!matchCat) return false;
+      if (!q) return true;
+      return (
+        (p.name || '').toLowerCase().includes(q) ||
+        (p.brand || '').toLowerCase().includes(q) ||
+        (p.barcode || '').includes(q)
+      );
+    });
+  }, [storeProducts, catalogueSearch, catalogueCategory]);
 
   // ── 1. Fetch Real Mobile App Orders from Database ────────────────────────
   const fetchOrders = async (isManual = false) => {
@@ -349,45 +425,60 @@ export default function KiranaMobileBillPage() {
     if (!confirmedBill) return;
 
     try {
+      const itemsList = confirmedBill.items || billItems || [];
+      const totalHeight = Math.max(160, 115 + itemsList.length * 6.5);
       const doc = new jsPDF({
         orientation: 'portrait',
         unit: 'mm',
-        format: [80, 200]
+        format: [80, totalHeight]
       });
 
       const pageWidth = 80;
-      let y = 10;
+      let y = 0;
 
-      // Header: Store Name
+      // ── Dashboard Brand Header Banner (#004D39 Deep Forest Green with #007F5F Emerald Accent) ──
+      doc.setFillColor(0, 77, 57);
+      doc.rect(0, 0, pageWidth, 15, 'F');
+      doc.setFillColor(0, 127, 95);
+      doc.rect(0, 15, pageWidth, 1.2, 'F');
+
       doc.setFont('helvetica', 'bold');
-      doc.setFontSize(13);
-      doc.text(businessName.toUpperCase(), pageWidth / 2, y, { align: 'center' });
-      y += 5;
+      doc.setFontSize(10.5);
+      doc.setTextColor(255, 255, 255);
+      doc.text(businessName.toUpperCase(), pageWidth / 2, 7, { align: 'center' });
 
-      doc.setFontSize(8);
       doc.setFont('helvetica', 'normal');
-      doc.text('GST / TAX INVOICE - MOBILE APP ORDER', pageWidth / 2, y, { align: 'center' });
-      y += 4;
-      doc.text('Kirana & Supermarket Goods Store', pageWidth / 2, y, { align: 'center' });
-      y += 6;
+      doc.setFontSize(6.5);
+      doc.setTextColor(232, 245, 233);
+      doc.text('KIRANA & RETAIL SUPERMARKET COUNTER', pageWidth / 2, 11.5, { align: 'center' });
 
-      // Divider
-      doc.setDrawColor(180, 180, 180);
-      doc.setLineDashPattern([1, 1], 0);
-      doc.line(5, y, pageWidth - 5, y);
-      y += 5;
+      y = 19;
+
+      // GST Badge Pill (#E8F5E9 Mint with #A7F3D0 Border & #007F5F Text)
+      doc.setFillColor(232, 245, 233);
+      doc.roundedRect(14, y, pageWidth - 28, 5.5, 1.5, 1.5, 'F');
+      doc.setDrawColor(167, 243, 208);
+      doc.roundedRect(14, y, pageWidth - 28, 5.5, 1.5, 1.5, 'S');
+
+      doc.setFont('helvetica', 'bold');
+      doc.setFontSize(7);
+      doc.setTextColor(0, 127, 95);
+      doc.text('GST / TAX INVOICE - MOBILE APP ORDER', pageWidth / 2, y + 3.8, { align: 'center' });
+      y += 8.5;
 
       // Invoice info
-      doc.setFontSize(8);
+      doc.setFontSize(7.5);
       doc.setFont('helvetica', 'bold');
+      doc.setTextColor(15, 23, 42);
       doc.text(`Bill No: ${confirmedBill.billNumber || 'INV-KIR-2001'}`, 5, y);
-      y += 4;
+      y += 3.8;
       if (confirmedBill.orderNumber) {
         doc.text(`Order No: ${confirmedBill.orderNumber}`, 5, y);
-        y += 4;
+        y += 3.8;
       }
 
       doc.setFont('helvetica', 'normal');
+      doc.setTextColor(100, 116, 139);
       const dateStr = new Date(confirmedBill.billedAt || Date.now()).toLocaleString('en-IN', {
         day: '2-digit',
         month: 'short',
@@ -395,71 +486,114 @@ export default function KiranaMobileBillPage() {
         hour: '2-digit',
         minute: '2-digit'
       });
-      doc.text(`Date: ${dateStr}`, 5, y);
-      y += 4;
+      doc.text(`Date & Time: ${dateStr}`, 5, y);
+      y += 3.8;
 
       if (confirmedBill.customerPhone) {
-        doc.text(`Customer: ${confirmedBill.customerName || 'Customer'}`, 5, y);
-        y += 4;
+        doc.text('Customer: ', 5, y);
+        doc.setFont('helvetica', 'bold');
+        doc.setTextColor(0, 77, 57);
+        const safeCustName = doc.splitTextToSize(String(confirmedBill.customerName || 'Customer'), 52)[0];
+        doc.text(safeCustName, 20, y);
+        y += 3.8;
+
+        doc.setFont('helvetica', 'normal');
+        doc.setTextColor(100, 116, 139);
         doc.text(`Phone: ${confirmedBill.customerPhone}`, 5, y);
-        y += 4;
+        y += 3.8;
       }
-      doc.text(`Payment: ${confirmedBill.paymentMethod || 'CASH'}`, 5, y);
+      doc.text(`Payment: ${confirmedBill.paymentMethod || 'CASH'} (PAID)`, 5, y);
       y += 5;
 
-      // Items Table Header
-      doc.line(5, y, pageWidth - 5, y);
-      y += 4;
+      // Items Table Header (Primary Emerald #007F5F)
+      doc.setFillColor(0, 127, 95);
+      doc.rect(5, y, pageWidth - 10, 5.5, 'F');
       doc.setFont('helvetica', 'bold');
-      doc.text('ITEM', 5, y);
-      doc.text('QTY', 42, y, { align: 'right' });
-      doc.text('RATE', 58, y, { align: 'right' });
-      doc.text('TOTAL', pageWidth - 5, y, { align: 'right' });
-      y += 2;
-      doc.line(5, y, pageWidth - 5, y);
-      y += 4;
+      doc.setFontSize(7);
+      doc.setTextColor(255, 255, 255);
+      doc.text('ITEM', 7, y + 3.8);
+      doc.text('QTY', 42, y + 3.8, { align: 'right' });
+      doc.text('RATE', 56, y + 3.8, { align: 'right' });
+      doc.text('TOTAL', pageWidth - 7, y + 3.8, { align: 'right' });
+      y += 5.5;
 
       // Items Rows
-      doc.setFont('helvetica', 'normal');
-      const itemsList = confirmedBill.items || billItems || [];
-      itemsList.forEach((it) => {
+      itemsList.forEach((it, idx) => {
         const itemLinePrice = (Number(it.price) || 0) * (Number(it.quantity) || 1);
-        const itemName = (it.name || 'Item').slice(0, 18);
-        doc.text(itemName, 5, y);
-        doc.text(`${it.quantity}`, 42, y, { align: 'right' });
-        doc.text(`Rs.${it.price}`, 58, y, { align: 'right' });
-        doc.text(`Rs.${itemLinePrice.toFixed(2)}`, pageWidth - 5, y, { align: 'right' });
-        y += 4;
+        const itemName = doc.splitTextToSize(String(it.name || 'Item'), 28)[0];
+
+        if (idx % 2 === 1) {
+          doc.setFillColor(244, 251, 247);
+          doc.rect(5, y, pageWidth - 10, 4.5, 'F');
+        }
+
+        doc.setFont('helvetica', 'bold');
+        doc.setFontSize(7);
+        doc.setTextColor(15, 23, 42);
+        doc.text(itemName, 7, y + 3.2);
+
+        doc.setFont('helvetica', 'normal');
+        doc.setTextColor(71, 85, 105);
+        doc.text(`${it.quantity}`, 42, y + 3.2, { align: 'right' });
+        doc.text(`Rs.${it.price}`, 56, y + 3.2, { align: 'right' });
+
+        doc.setFont('helvetica', 'bold');
+        doc.setTextColor(0, 77, 57);
+        doc.text(`Rs.${itemLinePrice.toFixed(2)}`, pageWidth - 7, y + 3.2, { align: 'right' });
+        y += 4.5;
       });
 
       // Divider
-      y += 1;
+      y += 1.5;
+      doc.setDrawColor(209, 231, 221);
       doc.line(5, y, pageWidth - 5, y);
       y += 4;
 
       // Financial Summary
+      doc.setFont('helvetica', 'normal');
+      doc.setFontSize(7.5);
+      doc.setTextColor(100, 116, 139);
       doc.text('Subtotal:', 42, y, { align: 'right' });
-      doc.text(`Rs.${Number(confirmedBill.subtotal || subtotal).toFixed(2)}`, pageWidth - 5, y, { align: 'right' });
-      y += 4;
+      doc.setTextColor(15, 23, 42);
+      doc.text(`Rs.${Number(confirmedBill.subtotal || subtotal).toFixed(2)}`, pageWidth - 7, y, { align: 'right' });
+      y += 3.8;
 
       const billGstRate = confirmedBill.gstRate ?? activeGstRate;
       const billTax = confirmedBill.taxAmount ?? gstAmount;
-      doc.text(`GST (${billGstRate}%):`, 42, y, { align: 'right' });
-      doc.text(`+ Rs.${Number(billTax).toFixed(2)}`, pageWidth - 5, y, { align: 'right' });
-      y += 5;
+      if (billGstRate) {
+        doc.setTextColor(100, 116, 139);
+        doc.text(`GST (${billGstRate}%):`, 42, y, { align: 'right' });
+        doc.setTextColor(15, 23, 42);
+        doc.text(`+ Rs.${Number(billTax).toFixed(2)}`, pageWidth - 7, y, { align: 'right' });
+        y += 4.2;
+      }
 
-      // Grand Total
+      // Grand Total Highlight Box (#E8F5E9 Mint with #007F5F Border)
+      doc.setFillColor(232, 245, 233);
+      doc.roundedRect(5, y, pageWidth - 10, 8.5, 1.5, 1.5, 'F');
+      doc.setDrawColor(0, 127, 95);
+      doc.roundedRect(5, y, pageWidth - 10, 8.5, 1.5, 1.5, 'S');
+
       doc.setFont('helvetica', 'bold');
-      doc.setFontSize(10);
-      doc.text('GRAND TOTAL:', 42, y, { align: 'right' });
-      doc.text(`Rs.${Number(confirmedBill.totalAmount || grandTotal).toFixed(2)}`, pageWidth - 5, y, { align: 'right' });
-      y += 6;
+      doc.setFontSize(8.5);
+      doc.setTextColor(0, 77, 57);
+      doc.text('GRAND TOTAL:', 8, y + 5.5);
+
+      doc.setFontSize(10.5);
+      doc.setTextColor(0, 127, 95);
+      doc.text(`Rs.${Number(confirmedBill.totalAmount || grandTotal).toFixed(2)}`, pageWidth - 7, y + 5.5, { align: 'right' });
+      y += 12.5;
 
       // Footer
-      doc.setFont('helvetica', 'normal');
+      doc.setFont('helvetica', 'bold');
       doc.setFontSize(7);
+      doc.setTextColor(0, 127, 95);
       doc.text('ORDER PLACED THROUGH CUSTOMER APP', pageWidth / 2, y, { align: 'center' });
       y += 3.5;
+
+      doc.setFont('helvetica', 'normal');
+      doc.setFontSize(6.5);
+      doc.setTextColor(100, 116, 139);
       doc.text('Thank you! Visit again & enjoy loyalty rewards.', pageWidth / 2, y, { align: 'center' });
 
       // Save PDF
@@ -904,6 +1038,16 @@ export default function KiranaMobileBillPage() {
                 })}
               </div>
 
+              {/* Add Item to Bill from Store Catalogue Trigger */}
+              <button
+                type="button"
+                onClick={() => setIsAddItemModalOpen(true)}
+                className="w-full mt-3 py-2.5 px-3 rounded-xl border border-dashed border-emerald-300 bg-emerald-50/60 hover:bg-emerald-100/60 text-emerald-800 font-bold text-xs flex items-center justify-center gap-1.5 transition-colors shadow-2xs"
+              >
+                <Plus className="w-4 h-4 stroke-[2.5]" />
+                <span>+ Add Item from Store Catalogue</span>
+              </button>
+
               {/* Items Subtotal Row */}
               <div className="pt-3 border-t border-slate-100 flex items-center justify-between text-xs font-bold text-slate-700">
                 <span>Subtotal ({billItems.length} items):</span>
@@ -1232,6 +1376,132 @@ export default function KiranaMobileBillPage() {
               <ArrowLeft className="w-3.5 h-3.5" />
               <span>Return to Kirana Dashboard</span>
             </Link>
+          </div>
+        </div>
+      )}
+
+      {/* ── MODAL: ADD ITEM TO BILL FROM STORE CATALOGUE ── */}
+      {isAddItemModalOpen && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-4 backdrop-blur-xs">
+          <div className="bg-white rounded-3xl max-w-2xl w-full max-h-[85vh] flex flex-col shadow-2xl border border-slate-200 overflow-hidden animate-in fade-in zoom-in duration-200">
+            {/* Header */}
+            <div className="p-5 border-b border-slate-100 flex items-center justify-between bg-slate-50">
+              <div className="flex items-center gap-2.5">
+                <div className="w-9 h-9 rounded-xl bg-emerald-100 text-emerald-800 flex items-center justify-center">
+                  <Boxes className="w-5 h-5" />
+                </div>
+                <div>
+                  <h3 className="font-black text-slate-900 text-sm">Add Product to Mobile Bill</h3>
+                  <p className="text-[11px] text-slate-500">Pick any item from your store catalogue</p>
+                </div>
+              </div>
+              <button
+                type="button"
+                onClick={() => setIsAddItemModalOpen(false)}
+                className="p-1.5 rounded-xl hover:bg-slate-200 text-slate-400 hover:text-slate-700 transition-colors"
+              >
+                <X className="w-5 h-5" />
+              </button>
+            </div>
+
+            {/* Search & Category Filter */}
+            <div className="p-4 border-b border-slate-100 space-y-3 bg-white">
+              <div className="relative">
+                <Search className="w-4 h-4 absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400" />
+                <input
+                  type="text"
+                  placeholder="Search products by name, brand or barcode..."
+                  value={catalogueSearch}
+                  onChange={(e) => setCatalogueSearch(e.target.value)}
+                  className="w-full pl-9 pr-3 py-2 rounded-xl border border-slate-200 bg-slate-50 text-xs font-medium outline-none focus:border-emerald-600 focus:bg-white transition-all"
+                  autoFocus
+                />
+              </div>
+
+              {/* Category Pills */}
+              <div className="flex items-center gap-1.5 overflow-x-auto pb-1 scrollbar-none text-[11px]">
+                {allStoreCategories.map((cat) => (
+                  <button
+                    key={cat}
+                    type="button"
+                    onClick={() => setCatalogueCategory(cat)}
+                    className={`px-2.5 py-1 rounded-lg font-bold shrink-0 transition-all border ${
+                      catalogueCategory === cat
+                        ? 'bg-emerald-700 text-white border-emerald-700'
+                        : 'bg-slate-100 hover:bg-slate-200 text-slate-600 border-slate-200'
+                    }`}
+                  >
+                    {cat}
+                  </button>
+                ))}
+              </div>
+            </div>
+
+            {/* Products List */}
+            <div className="p-4 overflow-y-auto flex-1 space-y-2">
+              {filteredStoreProducts.length === 0 ? (
+                <div className="text-center py-12 text-slate-400 text-xs space-y-1">
+                  <p className="font-bold text-sm text-slate-600">No matching products found</p>
+                  <p>Try searching with another keyword or select All Categories.</p>
+                </div>
+              ) : (
+                filteredStoreProducts.map((p) => (
+                  <div
+                    key={p.id}
+                    className="p-3 rounded-2xl border border-slate-200 hover:border-emerald-300 bg-white hover:bg-emerald-50/20 flex items-center justify-between transition-all"
+                  >
+                    <div className="space-y-0.5">
+                      <div className="flex items-center gap-2">
+                        <span className="font-bold text-xs text-slate-900">{p.name}</span>
+                        {p.category && (
+                          <span className="px-1.5 py-0.5 rounded text-[10px] font-semibold bg-emerald-50 text-emerald-800 border border-emerald-200">
+                            {p.category}
+                          </span>
+                        )}
+                      </div>
+                      <div className="text-[11px] text-slate-500 flex items-center gap-2">
+                        {p.brand && <span>Brand: {p.brand}</span>}
+                        <span>•</span>
+                        <span>Stock: {p.stock ?? 20} {p.unitType || 'pcs'}</span>
+                      </div>
+                    </div>
+
+                    <div className="flex items-center gap-3">
+                      <div className="text-right">
+                        <div className="font-black text-sm text-slate-900">
+                          {formatINR(p.sellingPrice || p.mrp || 0)}
+                        </div>
+                        {p.mrp && Number(p.mrp) > Number(p.sellingPrice || 0) && (
+                          <div className="text-[10px] text-slate-400 line-through">
+                            {formatINR(p.mrp)}
+                          </div>
+                        )}
+                      </div>
+
+                      <button
+                        type="button"
+                        onClick={() => handleAddStoreProductToBill(p)}
+                        className="px-3 py-1.5 rounded-xl bg-emerald-700 hover:bg-emerald-800 text-white font-bold text-xs flex items-center gap-1 shadow-2xs transition-colors"
+                      >
+                        <Plus className="w-3.5 h-3.5" />
+                        <span>Add</span>
+                      </button>
+                    </div>
+                  </div>
+                ))
+              )}
+            </div>
+
+            {/* Footer */}
+            <div className="p-3 border-t border-slate-100 bg-slate-50 text-right">
+              <button
+                type="button"
+                onClick={() => setIsAddItemModalOpen(false)}
+                className="px-4 py-2 rounded-xl text-xs font-bold text-slate-600 hover:bg-slate-200 transition-colors"
+              >
+                Close
+              </button>
+            </div>
           </div>
         </div>
       )}

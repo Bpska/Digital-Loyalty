@@ -117,20 +117,37 @@ export const kiranaInventoryService = {
 
   getProducts: () => {
     try {
+      const isLegacyDummy = (id) => /^item-[0-9]{1,3}$/.test(String(id));
+      let items = [];
       const saved = safeStorage.getItem('kirana_items');
       if (saved) {
         const parsed = JSON.parse(saved);
         if (Array.isArray(parsed)) {
-          // Filter out legacy dummy/mock items (ids like item-1, item-2, etc.)
-          const cleaned = parsed.filter((p) => !String(p.id).startsWith('item-'));
-          if (cleaned.length !== parsed.length) {
-            safeStorage.setItem('kirana_items', JSON.stringify(cleaned));
-          }
-          return cleaned;
+          // Only filter out legacy hardcoded mock items like item-1, item-2 (never user-created items)
+          items = parsed.filter((p) => !isLegacyDummy(p.id));
         }
       }
-    } catch {}
-    return [];
+
+      // Restore any items that were persisted in kirana_custom_products if missing
+      const customSaved = safeStorage.getItem('kirana_custom_products');
+      if (customSaved) {
+        const customParsed = JSON.parse(customSaved);
+        if (Array.isArray(customParsed)) {
+          const itemIds = new Set(items.map((p) => String(p.id)));
+          for (const cp of customParsed) {
+            if (cp && cp.id && !itemIds.has(String(cp.id)) && !isLegacyDummy(cp.id)) {
+              items.unshift(cp);
+              itemIds.add(String(cp.id));
+            }
+          }
+        }
+      }
+
+      safeStorage.setItem('kirana_items', JSON.stringify(items));
+      return items;
+    } catch {
+      return [];
+    }
   },
 
   syncBackendItems: (backendItems) => {
@@ -224,7 +241,7 @@ export const kiranaInventoryService = {
     const nowIso = new Date().toISOString();
 
     const newProduct = {
-      id: productData.id || `item-${Date.now()}`,
+      id: productData.id || `kitem-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`,
       name: productData.name.trim(),
       category: productData.category.trim(),
       subcategory: productData.subcategory ? productData.subcategory.trim() : 'General',
