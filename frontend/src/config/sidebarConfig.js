@@ -87,6 +87,20 @@ export const DISCOVERY_SIDEBAR_GROUP = {
 };
 export const CAFE_SIDEBAR_GROUPS = [
   {
+    id: 'cafe-overview',
+    title: 'Operations Dashboard',
+    icon: LayoutDashboard,
+    items: [
+      {
+        id: 'cafe-dashboard',
+        label: 'Cafe Control Panel',
+        path: '/restaurant/dashboard',
+        icon: LayoutDashboard,
+        permission: 'pos:access'
+      }
+    ]
+  },
+  {
     id: 'inventory',
     title: '1. Inventory System',
     icon: Boxes,
@@ -278,220 +292,8 @@ export const CAFE_SIDEBAR_GROUPS = [
   }
 ];
 
-// ── 2. RESTAURANT BUSINESS PANEL (Cafe + Hotel Hybrid) ───────────
-export const RESTAURANT_SIDEBAR_GROUPS = [
-  {
-    id: 'restaurant-overview',
-    title: 'Operations Dashboard',
-    icon: LayoutDashboard,
-    items: [
-      {
-        id: 'restaurant-dashboard',
-        label: 'Restaurant Control Panel',
-        path: '/restaurant/dashboard',
-        icon: LayoutDashboard,
-        permission: 'pos:access'
-      }
-    ]
-  },
-  {
-    id: 'table-management',
-    title: '1. Table Management',
-    icon: UtensilsCrossed,
-    items: [
-      {
-        id: 'create-table',
-        label: 'Create Table',
-        path: '/cafe/tables',
-        icon: PlusCircle,
-        permission: 'restaurant:tables'
-      },
-      {
-        id: 'tables-floor',
-        label: 'Table & Orders', path: '/restaurant/tables',
-        icon: UtensilsCrossed,
-        permission: 'restaurant:tables'
-      },
-      {
-        id: 'live-orders',
-        label: 'Live Orders Board',
-        path: '/restaurant/live-orders',
-        icon: UtensilsCrossed,
-        badgeKey: 'liveOrders',
-        badgeVariant: 'teal',
-        permission: 'restaurant:orders'
-      },
-      {
-        id: 'kds',
-        label: 'Kitchen Display (KDS)',
-        path: '/restaurant/kds',
-        icon: ChefHat,
-        permission: 'restaurant:kds'
-      }
-    ]
-  },
-  {
-    id: 'billing',
-    title: '2. POS & Billing System',
-    icon: CreditCard,
-    items: [
-      {
-        id: 'billing-tables',
-        label: 'Tables',
-        path: '/pos/tables',
-        icon: UtensilsCrossed,
-        permission: 'pos:access'
-      },
-      {
-        id: 'billing-items',
-        label: 'Items',
-        path: '/pos/items',
-        icon: ShoppingBag,
-        permission: 'pos:access'
-      },
-      {
-        id: 'billing-bill',
-        label: 'Bill',
-        path: '/pos/bill',
-        icon: Receipt,
-        permission: 'pos:access'
-      },
-      {
-        id: 'billing-history',
-        label: 'Bill History',
-        path: '/pos/history',
-        icon: History,
-        permission: 'pos:access'
-      },
-      {
-        id: 'invoices',
-        label: 'Tax & Invoices Ledger',
-        path: '/billing/invoices',
-        icon: FileText,
-        permission: 'billing:invoices'
-      }
-    ]
-  },
-  {
-    id: 'inventory',
-    title: '3. Food Menu & Inventory',
-    icon: Boxes,
-    items: [
-      {
-        id: 'inventory-items',
-        label: 'Menu Items Directory',
-        path: '/inventory/items',
-        icon: Boxes,
-        permission: 'inventory:view'
-      },
-      {
-        id: 'inventory-add',
-        label: 'Add Dish / Recipe',
-        path: '/inventory/items/new',
-        icon: PlusCircle,
-        permission: 'inventory:manage'
-      },
-      {
-        id: 'inventory-categories',
-        label: 'Food Categories',
-        path: '/inventory/categories',
-        icon: Layers,
-        permission: 'inventory:manage'
-      },
-      {
-        id: 'inventory-stock',
-        label: 'Stock Overview',
-        path: '/inventory/stock',
-        icon: Boxes,
-        permission: 'inventory:view'
-      }
-    ]
-  },
-  {
-    id: 'loyalty',
-    title: '4. Diner VIP Loyalty & CRM',
-    icon: Users,
-    items: [
-      {
-        id: 'customers-dir',
-        label: 'Diner Directory',
-        path: '/customers',
-        icon: Users,
-        permission: 'customers:view'
-      },
-      {
-        id: 'customers-loyalty',
-        label: 'VIP Membership Tiers',
-        path: '/customers/loyalty',
-        icon: Award,
-        permission: 'customers:view'
-      },
-      {
-        id: 'loyalty-coupons',
-        label: 'Promo Codes & Offers',
-        path: '/loyalty/coupons',
-        icon: Ticket,
-        permission: 'loyalty:view'
-      },
-      {
-        id: 'loyalty-rewards',
-        label: 'Rewards Catalogue',
-        path: '/loyalty/rewards',
-        icon: Award,
-        permission: 'loyalty:view'
-      },
-      {
-        id: 'marketing-campaigns',
-        label: 'SMS / WhatsApp Blasts',
-        path: '/marketing/campaigns',
-        icon: Send,
-        permission: 'loyalty:manage'
-      }
-    ]
-  },
-  {
-    id: 'staff-roles',
-    title: '5. Staff & Roles Management',
-    icon: Shield,
-    items: [
-      {
-        id: 'create-staff-panel',
-        label: 'Create Staff Panel',
-        path: '/settings/staff-panels',
-        icon: UserPlus,
-        permission: 'settings:manage'
-      },
-      {
-        id: 'settings-staff',
-        label: 'Captain & Chef Roles',
-        path: '/settings/staff',
-        icon: Users,
-        permission: 'settings:manage'
-      },
-      {
-        id: 'settings-modules',
-        label: 'Business Modules',
-        path: '/settings/modules',
-        icon: Layers,
-        permission: 'settings:manage'
-      },
-      {
-        id: 'settings-printers',
-        label: 'KOT Thermal Printers',
-        path: '/settings/printers',
-        icon: Settings,
-        permission: 'settings:manage'
-      },
-      {
-        id: 'settings-audit',
-        label: 'Shift & Audit Log',
-        path: '/settings/audit',
-        icon: FileText,
-        permission: 'settings:audit'
-      }
-    ]
-  }
-];
+// ── 2. RESTAURANT BUSINESS PANEL (Cafe + Restaurant Unified) ───────
+export const RESTAURANT_SIDEBAR_GROUPS = CAFE_SIDEBAR_GROUPS;
 
 // ── 3. HOTEL PMS BUSINESS PANEL (6 Exact Sections Requested) ──────────
 export const HOTEL_SIDEBAR_GROUPS = [
@@ -1854,8 +1656,57 @@ export const SALON_SIDEBAR_GROUPS = [
     ]
   },
   {
+    id: 'salon-services',
+    title: '1. Services Management',
+    icon: Scissors,
+    items: [
+      {
+        id: 'salon-services-add',
+        label: 'Add Service',
+        path: '/salon/services/new',
+        icon: PlusCircle,
+        permission: 'dashboard:view'
+      },
+      {
+        id: 'salon-services-all',
+        label: 'All Services',
+        path: '/salon/services',
+        icon: Scissors,
+        permission: 'dashboard:view'
+      }
+    ]
+  },
+  {
+    id: 'salon-bookings-section',
+    title: '2. Booking Management',
+    icon: CalendarDays,
+    items: [
+      {
+        id: 'salon-bookings-all',
+        label: 'All Bookings',
+        path: '/salon/bookings',
+        icon: CalendarDays,
+        permission: 'dashboard:view'
+      }
+    ]
+  },
+  {
+    id: 'salon-payments-section',
+    title: '3. Payments',
+    icon: Receipt,
+    items: [
+      {
+        id: 'salon-payments-all',
+        label: 'All Payments',
+        path: '/salon/payments',
+        icon: Receipt,
+        permission: 'dashboard:view'
+      }
+    ]
+  },
+  {
     id: 'salon-staff',
-    title: '1. Staff Management',
+    title: '4. Staff Management',
     icon: Users,
     items: [
       {
@@ -1884,55 +1735,6 @@ export const SALON_SIDEBAR_GROUPS = [
         label: 'Staff Salary',
         path: '/salon/staff/salary',
         icon: IndianRupee,
-        permission: 'dashboard:view'
-      }
-    ]
-  },
-  {
-    id: 'salon-services',
-    title: '2. Services Management',
-    icon: Scissors,
-    items: [
-      {
-        id: 'salon-services-add',
-        label: 'Add Service',
-        path: '/salon/services/new',
-        icon: PlusCircle,
-        permission: 'dashboard:view'
-      },
-      {
-        id: 'salon-services-all',
-        label: 'All Services',
-        path: '/salon/services',
-        icon: Scissors,
-        permission: 'dashboard:view'
-      }
-    ]
-  },
-  {
-    id: 'salon-bookings-section',
-    title: '3. Booking Management',
-    icon: CalendarDays,
-    items: [
-      {
-        id: 'salon-bookings-all',
-        label: 'All Bookings',
-        path: '/salon/bookings',
-        icon: CalendarDays,
-        permission: 'dashboard:view'
-      }
-    ]
-  },
-  {
-    id: 'salon-payments-section',
-    title: '4. Payments',
-    icon: Receipt,
-    items: [
-      {
-        id: 'salon-payments-all',
-        label: 'All Payments',
-        path: '/salon/payments',
-        icon: Receipt,
         permission: 'dashboard:view'
       }
     ]
@@ -1986,11 +1788,11 @@ export const INDUSTRY_PANELS = {
   },
   RESTAURANT: {
     id: 'RESTAURANT',
-    label: 'Restaurant Panel',
-    shortLabel: 'Restaurant',
-    badge: '🍽️ Restaurant Panel',
-    color: 'rose',
-    icon: UtensilsCrossed
+    label: 'Café & Restaurant Panel',
+    shortLabel: 'Café',
+    badge: '☕ Café Panel',
+    color: 'emerald',
+    icon: Coffee
   },
   HOTEL: {
     id: 'HOTEL',

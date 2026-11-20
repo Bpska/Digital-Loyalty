@@ -376,7 +376,7 @@ export default function KiranaSupplierDuePage() {
         <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4 bg-white p-5 rounded-2xl border border-slate-200/90 shadow-xs">
           <div>
             <div className="flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-slate-500 mb-1">
-              <Link to="/kirana/suppliers" className="hover:text-indigo-600 transition-colors">
+              <Link to="/kirana/suppliers" className="hover:text-emerald-700 transition-colors">
                 Supplier Management
               </Link>
               <span>/</span>
@@ -425,7 +425,7 @@ export default function KiranaSupplierDuePage() {
             {/* Quick Link to Record Payment */}
             <Link
               to="/kirana/payments"
-              className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white font-black text-xs shadow-md shadow-indigo-600/20 transition-all hover:scale-105 active:scale-95"
+              className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-emerald-700 hover:bg-emerald-800 text-white font-black text-xs shadow-md shadow-emerald-900/20 transition-all hover:scale-105 active:scale-95"
             >
               <CreditCard className="w-4 h-4" />
               <span>Record Payment</span>
@@ -487,12 +487,12 @@ export default function KiranaSupplierDuePage() {
           <div className="bg-white p-4 rounded-2xl border border-slate-200/90 shadow-xs flex flex-col justify-between">
             <div className="flex items-center justify-between">
               <span className="text-[11px] font-bold uppercase tracking-wider text-slate-400">Suppliers with Due</span>
-              <div className="p-2 bg-indigo-50 text-indigo-600 rounded-xl">
+              <div className="p-2 bg-emerald-50 text-emerald-700 rounded-xl">
                 <Truck className="w-4 h-4" />
               </div>
             </div>
             <div className="mt-3">
-              <div className="text-2xl font-black text-indigo-700">{summary.suppliersWithOutstandingCount}</div>
+              <div className="text-2xl font-black text-emerald-800">{summary.suppliersWithOutstandingCount}</div>
               <p className="text-[11px] text-slate-500 mt-0.5">Vendors with payable balances</p>
             </div>
           </div>
@@ -505,7 +505,7 @@ export default function KiranaSupplierDuePage() {
             onClick={() => setActiveTab('SUPPLIERS')}
             className={`px-4 py-2.5 rounded-xl text-xs font-black transition-all flex items-center gap-2 ${
               activeTab === 'SUPPLIERS'
-                ? 'bg-indigo-600 text-white shadow-xs'
+                ? 'bg-emerald-700 text-white shadow-xs'
                 : 'bg-white hover:bg-slate-100 text-slate-600 border border-slate-200'
             }`}
           >
@@ -518,7 +518,7 @@ export default function KiranaSupplierDuePage() {
             onClick={() => setActiveTab('INVOICES')}
             className={`px-4 py-2.5 rounded-xl text-xs font-black transition-all flex items-center gap-2 ${
               activeTab === 'INVOICES'
-                ? 'bg-indigo-600 text-white shadow-xs'
+                ? 'bg-emerald-700 text-white shadow-xs'
                 : 'bg-white hover:bg-slate-100 text-slate-600 border border-slate-200'
             }`}
           >
@@ -544,7 +544,7 @@ export default function KiranaSupplierDuePage() {
             onClick={() => setActiveTab('HISTORY')}
             className={`px-4 py-2.5 rounded-xl text-xs font-black transition-all flex items-center gap-2 ${
               activeTab === 'HISTORY'
-                ? 'bg-indigo-600 text-white shadow-xs'
+                ? 'bg-emerald-700 text-white shadow-xs'
                 : 'bg-white hover:bg-slate-100 text-slate-600 border border-slate-200'
             }`}
           >
@@ -564,7 +564,7 @@ export default function KiranaSupplierDuePage() {
                 placeholder="Search by Supplier, Mobile, Invoice #..."
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
-                className="w-full pl-9 pr-3.5 py-2.5 rounded-xl border border-slate-200 text-xs text-slate-900 placeholder:text-slate-400 focus:outline-hidden focus:ring-2 focus:ring-indigo-500 bg-slate-50/50"
+                className="w-full pl-9 pr-3.5 py-2.5 rounded-xl border border-slate-200 text-xs text-slate-900 placeholder:text-slate-400 focus:outline-hidden focus:ring-2 focus:ring-emerald-500/20 focus:border-emerald-600 bg-slate-50/50"
               />
               {searchQuery && (
                 <button
@@ -583,7 +583,7 @@ export default function KiranaSupplierDuePage() {
               <select
                 value={statusFilter}
                 onChange={(e) => setStatusFilter(e.target.value)}
-                className="py-2.5 px-3 rounded-xl border border-slate-200 text-xs font-semibold text-slate-700 bg-white focus:outline-hidden focus:ring-2 focus:ring-indigo-500"
+                className="py-2.5 px-3 rounded-xl border border-slate-200 text-xs font-semibold text-slate-700 bg-white focus:outline-hidden focus:ring-2 focus:ring-emerald-500/20 focus:border-emerald-600"
               >
                 <option value="ALL">All Outstanding</option>
                 <option value="OVERDUE">Overdue Only</option>
@@ -597,7 +597,7 @@ export default function KiranaSupplierDuePage() {
               <select
                 value={supplierFilter}
                 onChange={(e) => setSupplierFilter(e.target.value)}
-                className="py-2.5 px-3 rounded-xl border border-slate-200 text-xs font-semibold text-slate-700 bg-white focus:outline-hidden focus:ring-2 focus:ring-indigo-500 max-w-[200px]"
+                className="py-2.5 px-3 rounded-xl border border-slate-200 text-xs font-semibold text-slate-700 bg-white focus:outline-hidden focus:ring-2 focus:ring-emerald-500/20 focus:border-emerald-600 max-w-[200px]"
               >
                 <option value="ALL">All Suppliers</option>
                 {suppliers.map((s) => (
@@ -612,7 +612,7 @@ export default function KiranaSupplierDuePage() {
             <select
               value={sortBy}
               onChange={(e) => setSortBy(e.target.value)}
-              className="py-2.5 px-3 rounded-xl border border-slate-200 text-xs font-semibold text-slate-700 bg-white focus:outline-hidden focus:ring-2 focus:ring-indigo-500"
+              className="py-2.5 px-3 rounded-xl border border-slate-200 text-xs font-semibold text-slate-700 bg-white focus:outline-hidden focus:ring-2 focus:ring-emerald-500/20 focus:border-emerald-600"
             >
               <option value="HIGHEST_DUE">Highest Due Balance</option>
               <option value="LOWEST_DUE">Lowest Due Balance</option>
@@ -726,7 +726,7 @@ export default function KiranaSupplierDuePage() {
                               type="button"
                               onClick={() => handleOpenSupplierDetails(s)}
                               title="View Outstanding Details"
-                              className="px-2 py-1 rounded-lg border border-slate-200 hover:bg-indigo-50 hover:text-indigo-600 text-slate-700 font-bold text-[11px] shadow-2xs"
+                              className="px-2 py-1 rounded-lg border border-slate-200 hover:bg-emerald-50 hover:text-emerald-700 text-slate-700 font-bold text-[11px] shadow-2xs"
                             >
                               View Details
                             </button>
@@ -785,7 +785,7 @@ export default function KiranaSupplierDuePage() {
                         }`}
                       >
                         {/* 1. Invoice Number */}
-                        <td className="py-3 px-3.5 font-bold font-mono text-indigo-700">
+                        <td className="py-3 px-3.5 font-bold font-mono text-emerald-800">
                           {inv.invoiceNumber}
                         </td>
 
@@ -813,7 +813,7 @@ export default function KiranaSupplierDuePage() {
                               type="button"
                               onClick={() => handleOpenDueDateModal(inv)}
                               title="Edit Due Date"
-                              className="text-slate-400 hover:text-indigo-600"
+                              className="text-slate-400 hover:text-emerald-700"
                             >
                               <Edit className="w-3 h-3" />
                             </button>
@@ -916,13 +916,13 @@ export default function KiranaSupplierDuePage() {
                         <td className="py-3 px-3.5 text-slate-600 font-medium whitespace-nowrap">
                           {py.paymentDate}
                         </td>
-                        <td className="py-3 px-3.5 font-bold font-mono text-indigo-700">
+                        <td className="py-3 px-3.5 font-bold font-mono text-emerald-800">
                           {py.id.toUpperCase()}
                         </td>
                         <td className="py-3 px-3.5 font-bold text-slate-900">
                           {py.supplierName}
                         </td>
-                        <td className="py-3 px-3.5 font-mono text-indigo-800">
+                        <td className="py-3 px-3.5 font-mono text-emerald-800">
                           {py.invoiceNumber || 'General'}
                         </td>
                         <td className="py-3 px-3.5 text-center">
@@ -997,7 +997,7 @@ export default function KiranaSupplierDuePage() {
           <div className="bg-white rounded-3xl border border-slate-200 max-w-md w-full shadow-2xl overflow-hidden animate-in zoom-in-95">
             <div className="flex items-center justify-between p-5 border-b border-slate-200 bg-slate-50/80">
               <div className="flex items-center gap-2.5">
-                <div className="p-2 bg-indigo-600 text-white rounded-xl">
+                <div className="p-2 bg-emerald-700 text-white rounded-xl">
                   <CalendarClock className="w-5 h-5" />
                 </div>
                 <div>
@@ -1039,7 +1039,7 @@ export default function KiranaSupplierDuePage() {
                   required
                   value={newDueDate}
                   onChange={(e) => setNewDueDate(e.target.value)}
-                  className="w-full py-2.5 px-3 rounded-xl border border-slate-200 text-xs font-semibold"
+                  className="w-full py-2.5 px-3 rounded-xl border border-slate-200 text-xs font-semibold focus:outline-hidden focus:ring-2 focus:ring-emerald-500/20 focus:border-emerald-600"
                 />
                 <p className="text-[10px] text-slate-400">
                   Setting this date updates the invoice schedule and automatically identifies overdue balances.
@@ -1056,7 +1056,7 @@ export default function KiranaSupplierDuePage() {
                 </button>
                 <button
                   type="submit"
-                  className="px-5 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white font-black shadow-md shadow-indigo-600/20"
+                  className="px-5 py-2 rounded-xl bg-emerald-700 hover:bg-emerald-800 text-white font-black shadow-md shadow-emerald-900/20"
                 >
                   Save Due Date
                 </button>
@@ -1147,7 +1147,7 @@ export default function KiranaSupplierDuePage() {
                       {selectedSupplier.pendingInvoices && selectedSupplier.pendingInvoices.length > 0 ? (
                         selectedSupplier.pendingInvoices.map((inv) => (
                           <tr key={inv.id}>
-                            <td className="py-2 px-3 font-mono font-bold text-indigo-700">{inv.invoiceNumber}</td>
+                            <td className="py-2 px-3 font-mono font-bold text-emerald-800">{inv.invoiceNumber}</td>
                             <td className="py-2 px-3 text-slate-600">{inv.purchaseDate}</td>
                             <td className="py-2 px-3 font-mono">
                               <span className={inv.dueDate && inv.dueDate < todayStr ? 'text-red-600 font-bold' : ''}>
@@ -1213,7 +1213,7 @@ export default function KiranaSupplierDuePage() {
                 <button
                   type="button"
                   onClick={() => window.print()}
-                  className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white font-bold text-xs shadow-md shadow-indigo-600/20"
+                  className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-emerald-700 hover:bg-emerald-800 text-white font-bold text-xs shadow-md shadow-emerald-900/20"
                 >
                   <Printer className="w-4 h-4" />
                   <span>Print A4 Statement</span>

@@ -291,6 +291,7 @@ export default function AddItemPage() {
         await inventoryApi.addItem(payload);
       }
       await loadData();
+      window.dispatchEvent(new Event('catalogue_items_changed'));
       showToast('Item saved.');
       setIsModalOpen(false);
     } catch (err) {
@@ -305,6 +306,7 @@ export default function AddItemPage() {
     try {
       await inventoryApi.deleteItem(it.id);
       setItems((prev) => prev.filter((i) => i.id !== it.id));
+      window.dispatchEvent(new Event('catalogue_items_changed'));
       showToast(`Item "${it.name}" removed.`);
     } catch (err) {
       setErrorMessage('Failed to delete item.');

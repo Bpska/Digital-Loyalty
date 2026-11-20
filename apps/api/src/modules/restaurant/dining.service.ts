@@ -181,7 +181,7 @@ export class DiningService {
         const categoryDetails = (v.item.category?.details ?? {}) as Record<string, Prisma.JsonValue>;
         const channelAllowed = (channels: unknown) => {
           if (!Array.isArray(channels) || channels.length === 0) return true;
-          return channels.includes('Dine-in');
+          return channels.some(c => typeof c === 'string' && /dine[- ]?in/i.test(c));
         };
         if (!channelAllowed(categoryDetails.availableChannels)) return [];
         if (!channelAllowed(details.availableChannels)) return [];
@@ -195,12 +195,8 @@ export class DiningService {
         const tax = calculateTax({ quantity: 1, unitPrice: price, taxRate: v.item.taxRate?.rate ?? 0,
           cessRate: v.item.taxRate?.cess ?? 0, priceIncludesTax: v.item.priceIncludesTax, intraState: true,
           exempt: taxProfile?.registration === 'COMPOSITION' || (v.item.taxRate?.isExempt ?? false) });
-        const isStationInactive = Boolean(
-          v.item.kitchenStationId &&
-          stations.length > 0 &&
-          !stations.some(s => s.id === v.item.kitchenStationId && s.isActive)
-        );
-        const isAvailable = Boolean(v.item.isActive && !isStationInactive && details.isAvailable !== false && details.available !== false);
+        // Item is available if marked active and not explicitly marked unavailable by the owner
+        const isAvailable = Boolean(v.item.isActive && details.isAvailable !== false && details.available !== false && details.status !== 'Unavailable');
         const imageUrl = (details.image as string) || (details.imageUrl as string) || (details.photo as string) || '';
         return [{ id: v.id, variantId: v.id, itemId: v.itemId, unitId: v.item.baseUnitId,
           name: v.name === 'Default' ? v.item.name : `${v.item.name} (${v.name})`, category: v.item.category?.name ?? 'Menu',

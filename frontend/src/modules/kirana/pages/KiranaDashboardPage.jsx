@@ -39,12 +39,14 @@ import {
   Building2,
   ShieldAlert,
   Boxes,
-  ArrowDownRight
+  ArrowDownRight,
+  Plus
 } from 'lucide-react';
 import { jsPDF } from 'jspdf';
 import { useAuthStore } from '@/shared/store/authStore';
 import { useMockSessionStore } from '@/shared/store/mockSessionStore';
 import { kiranaOrderService } from '../services/kiranaOrderService';
+import { kiranaInventoryService } from '../services/kiranaInventoryService';
 import { KiranaOrderReceiptModal } from '../components/KiranaOrderReceiptModal';
 
 // Format Indian Rupee Currency
@@ -146,21 +148,25 @@ export default function KiranaDashboardPage() {
   // Single Bill Receipt Modal
   const [selectedBillForReceipt, setSelectedBillForReceipt] = useState(null);
 
-  // Fetch all orders, customers, suppliers & low stock from PostgreSQL DB
+  // Fetch all orders, customers, suppliers, low stock & products from PostgreSQL DB
   const fetchData = async (showSpinner = false) => {
     if (showSpinner) setRefreshing(true);
     try {
       setError('');
-      const [ordersRes, customersRes, suppliersRes, lowStockRes] = await Promise.all([
+      const [ordersRes, customersRes, suppliersRes, lowStockRes, productsRes] = await Promise.all([
         kiranaOrderService.getOrders(activeBusinessId),
         kiranaOrderService.getCustomers(activeBusinessId),
         kiranaOrderService.getSuppliers(activeBusinessId),
-        kiranaOrderService.getLowStockItems(activeBusinessId)
+        kiranaOrderService.getLowStockItems(activeBusinessId),
+        kiranaOrderService.getProducts(activeBusinessId)
       ]);
       setAllOrders(Array.isArray(ordersRes) ? ordersRes : []);
       setDbCustomers(Array.isArray(customersRes) ? customersRes : []);
       setDbSuppliers(Array.isArray(suppliersRes) ? suppliersRes : []);
       setDbLowStockItems(Array.isArray(lowStockRes) ? lowStockRes : []);
+      if (Array.isArray(productsRes) && productsRes.length > 0) {
+        kiranaInventoryService.syncBackendItems(productsRes);
+      }
     } catch (err) {
       console.warn('Failed to fetch kirana data:', err);
       setError('Could not connect to store database. Please check your network.');
@@ -176,7 +182,20 @@ export default function KiranaDashboardPage() {
     const interval = setInterval(() => {
       fetchData(false);
     }, 6000);
-    return () => clearInterval(interval);
+
+    const handleInventorySync = () => {
+      fetchData(false);
+    };
+    window.addEventListener('kirana_items_changed', handleInventorySync);
+    window.addEventListener('kirana_stock_changed', handleInventorySync);
+    window.addEventListener('storage', handleInventorySync);
+
+    return () => {
+      clearInterval(interval);
+      window.removeEventListener('kirana_items_changed', handleInventorySync);
+      window.removeEventListener('kirana_stock_changed', handleInventorySync);
+      window.removeEventListener('storage', handleInventorySync);
+    };
   }, [activeBusinessId]);
 
   // Dynamic Store Name & Address resolution
@@ -218,7 +237,23 @@ export default function KiranaDashboardPage() {
   // 0. LOW STOCK ITEMS DATA (TOP SECTION)
   // ──────────────────────────────────────────────
   const lowStockItems = useMemo(() => {
-    return dbLowStockItems;
+    const localItems = kiranaInventoryService.getProducts() || [];
+    const dbIds = new Set(dbLowStockItems.map((it) => String(it.id)));
+    const localLowStock = localItems
+      .filter((it) => Number(it.stock ?? 0) <= Number(it.minStock || 5) && !dbIds.has(String(it.id)))
+      .map((it) => ({
+        id: it.id,
+        name: it.name,
+        category: it.category,
+        brand: it.brand || 'Store Brand',
+        stock: Number(it.stock) || 0,
+        minStock: Number(it.minStock) || 5,
+        reorderQty: Math.max(10, (Number(it.minStock) || 5) * 3 - (Number(it.stock) || 0)),
+        mrp: Number(it.mrp || it.sellingPrice || 0),
+        alertStatus: Number(it.stock) <= 0 ? 'OUT_OF_STOCK' : 'LOW_STOCK',
+        priority: Number(it.stock) <= 0 ? 'CRITICAL' : 'HIGH'
+      }));
+    return [...dbLowStockItems, ...localLowStock];
   }, [dbLowStockItems]);
 
   const outOfStockCount = useMemo(() => {
@@ -545,23 +580,29 @@ export default function KiranaDashboardPage() {
     try {
       const doc = new jsPDF({ orientation: 'portrait', unit: 'mm', format: 'a4' });
       const pageWidth = doc.internal.pageSize.getWidth();
-      let y = 15;
+      let y = 0;
+
+      // ── Dashboard Brand Header Banner (#004D39 Deep Forest with #007F5F Emerald Accent) ──
+      doc.setFillColor(0, 77, 57);
+      doc.rect(0, 0, pageWidth, 22, 'F');
+      doc.setFillColor(0, 127, 95);
+      doc.rect(0, 22, pageWidth, 2, 'F');
 
       doc.setFont('helvetica', 'bold');
-      doc.setFontSize(18);
-      doc.setTextColor(225, 29, 72); // Rose 600
-      doc.text(storeName.toUpperCase(), pageWidth / 2, y, { align: 'center' });
-      y += 6;
+      doc.setFontSize(15);
+      doc.setTextColor(255, 255, 255);
+      doc.text(storeName.toUpperCase(), pageWidth / 2, 10, { align: 'center' });
 
       doc.setFont('helvetica', 'normal');
-      doc.setFontSize(9);
-      doc.setTextColor(100, 116, 139);
-      doc.text(storeAddress, pageWidth / 2, y, { align: 'center' });
-      y += 8;
+      doc.setFontSize(8);
+      doc.setTextColor(232, 245, 233);
+      doc.text(storeAddress, pageWidth / 2, 16.5, { align: 'center' });
+
+      y = 30;
 
       doc.setFont('helvetica', 'bold');
       doc.setFontSize(12);
-      doc.setTextColor(15, 23, 42);
+      doc.setTextColor(0, 77, 57);
       doc.text('CRITICAL LOW STOCK INVENTORY & RESTOCK CHECKLIST', pageWidth / 2, y, { align: 'center' });
       y += 5;
 
@@ -570,17 +611,17 @@ export default function KiranaDashboardPage() {
       doc.setTextColor(100, 116, 139);
       const dateText = `Audit Time: ${currentDateTime.toLocaleString('en-IN')}`;
       doc.text(dateText, pageWidth / 2, y, { align: 'center' });
-      y += 8;
-
-      doc.setDrawColor(203, 213, 225);
-      doc.line(14, y, pageWidth - 14, y);
       y += 6;
 
-      // Summary Box
-      doc.setFillColor(255, 241, 242); // Rose 50
-      doc.roundedRect(14, y, pageWidth - 28, 28, 3, 3, 'F');
-      doc.setDrawColor(254, 205, 211); // Rose 200
-      doc.roundedRect(14, y, pageWidth - 28, 28, 3, 3, 'S');
+      doc.setDrawColor(209, 231, 221);
+      doc.line(14, y, pageWidth - 14, y);
+      y += 5;
+
+      // Summary Box (Mint Container #E8F5E9 with Emerald Border #A7F3D0)
+      doc.setFillColor(232, 245, 233);
+      doc.roundedRect(14, y, pageWidth - 28, 26, 3, 3, 'F');
+      doc.setDrawColor(167, 243, 208);
+      doc.roundedRect(14, y, pageWidth - 28, 26, 3, 3, 'S');
 
       const colWidth = (pageWidth - 28) / 4;
       const metrics = [
@@ -594,28 +635,28 @@ export default function KiranaDashboardPage() {
         const xPos = 14 + idx * colWidth + colWidth / 2;
         doc.setFont('helvetica', 'bold');
         doc.setFontSize(7.5);
-        doc.setTextColor(100, 116, 139);
-        doc.text(m.label, xPos, y + 9, { align: 'center' });
+        doc.setTextColor(0, 77, 57);
+        doc.text(m.label, xPos, y + 8, { align: 'center' });
 
         doc.setFont('helvetica', 'bold');
-        doc.setFontSize(11);
-        doc.setTextColor(225, 29, 72);
-        doc.text(m.val, xPos, y + 19, { align: 'center' });
+        doc.setFontSize(10.5);
+        doc.setTextColor(idx === 1 && outOfStockCount > 0 ? 220 : 0, idx === 1 && outOfStockCount > 0 ? 38 : 127, idx === 1 && outOfStockCount > 0 ? 38 : 95);
+        doc.text(m.val, xPos, y + 18, { align: 'center' });
       });
 
-      y += 34;
+      y += 32;
 
-      // Table Header
-      doc.setFillColor(225, 29, 72);
+      // Table Header (Primary Emerald #007F5F)
+      doc.setFillColor(0, 127, 95);
       doc.rect(14, y, pageWidth - 28, 7, 'F');
       doc.setFont('helvetica', 'bold');
       doc.setFontSize(8);
       doc.setTextColor(255, 255, 255);
       doc.text('PRODUCT NAME', 16, y + 4.8);
-      doc.text('CATEGORY', 80, y + 4.8);
-      doc.text('CURRENT STOCK', 125, y + 4.8);
-      doc.text('MIN LEVEL', 155, y + 4.8);
-      doc.text('SUGGESTED REORDER', pageWidth - 16, y + 4.8, { align: 'right' });
+      doc.text('CATEGORY', 76, y + 4.8);
+      doc.text('CURRENT STOCK', 118, y + 4.8);
+      doc.text('MIN LEVEL', 148, y + 4.8);
+      doc.text('REORDER QTY', pageWidth - 16, y + 4.8, { align: 'right' });
       y += 7;
 
       if (lowStockItems.length === 0) {
@@ -630,34 +671,42 @@ export default function KiranaDashboardPage() {
             y = 15;
           }
           if (idx % 2 === 1) {
-            doc.setFillColor(255, 241, 242);
+            doc.setFillColor(244, 251, 247);
             doc.rect(14, y, pageWidth - 28, 6.5, 'F');
           }
           doc.setFont('helvetica', 'bold');
           doc.setFontSize(8);
           doc.setTextColor(15, 23, 42);
-          const pName = it.name || 'Product';
-          doc.text(pName.length > 32 ? pName.slice(0, 30) + '...' : pName, 16, y + 4.5);
+          const rawPName = String(it.name || 'Product');
+          const pName = doc.splitTextToSize(rawPName, 55)[0];
+          doc.text(pName, 16, y + 4.5);
 
           doc.setFont('helvetica', 'normal');
           doc.setFontSize(7.5);
           doc.setTextColor(71, 85, 105);
-          doc.text(it.category || 'Grocery', 80, y + 4.5);
+          const catName = doc.splitTextToSize(String(it.category || 'Grocery'), 38)[0];
+          doc.text(catName, 76, y + 4.5);
 
           doc.setFont('helvetica', 'bold');
-          doc.setTextColor(it.stock <= 0 ? 225 : 217, it.stock <= 0 ? 29 : 119, it.stock <= 0 ? 72 : 6);
-          doc.text(`${it.stock} ${it.unit || 'PCS'}`, 125, y + 4.5);
+          doc.setTextColor(it.stock <= 0 ? 220 : 0, it.stock <= 0 ? 38 : 77, it.stock <= 0 ? 38 : 57);
+          doc.text(`${it.stock} ${it.unit || 'PCS'}`, 118, y + 4.5);
 
           doc.setFont('helvetica', 'normal');
           doc.setTextColor(71, 85, 105);
-          doc.text(`${it.minStock || 5} ${it.unit || 'PCS'}`, 155, y + 4.5);
+          doc.text(`${it.minStock || 5} ${it.unit || 'PCS'}`, 148, y + 4.5);
 
           doc.setFont('helvetica', 'bold');
-          doc.setTextColor(15, 118, 110);
+          doc.setTextColor(0, 127, 95);
           doc.text(`+${it.reorderQty || 15} ${it.unit || 'PCS'}`, pageWidth - 16, y + 4.5, { align: 'right' });
           y += 6.5;
         });
       }
+
+      // Footer
+      doc.setFont('helvetica', 'normal');
+      doc.setFontSize(7.5);
+      doc.setTextColor(100, 116, 139);
+      doc.text('Kirana Store Business Management Portal · Official Inventory Audit Report', pageWidth / 2, 285, { align: 'center' });
 
       const fileName = `Kirana_Low_Stock_Report_${currentDateTime.toISOString().split('T')[0]}.pdf`;
       doc.save(fileName);
@@ -665,30 +714,36 @@ export default function KiranaDashboardPage() {
       console.error('Failed to generate low stock report PDF:', e);
       window.print();
     }
-  };
+  }
 
   // ── Download Suppliers Report (jsPDF) ──
   function handleDownloadSuppliersReport() {
     try {
       const doc = new jsPDF({ orientation: 'portrait', unit: 'mm', format: 'a4' });
       const pageWidth = doc.internal.pageSize.getWidth();
-      let y = 15;
+      let y = 0;
+
+      // ── Dashboard Brand Header Banner ──
+      doc.setFillColor(0, 77, 57);
+      doc.rect(0, 0, pageWidth, 22, 'F');
+      doc.setFillColor(0, 127, 95);
+      doc.rect(0, 22, pageWidth, 2, 'F');
 
       doc.setFont('helvetica', 'bold');
-      doc.setFontSize(18);
-      doc.setTextColor(13, 148, 136); // Teal 600
-      doc.text(storeName.toUpperCase(), pageWidth / 2, y, { align: 'center' });
-      y += 6;
+      doc.setFontSize(15);
+      doc.setTextColor(255, 255, 255);
+      doc.text(storeName.toUpperCase(), pageWidth / 2, 10, { align: 'center' });
 
       doc.setFont('helvetica', 'normal');
-      doc.setFontSize(9);
-      doc.setTextColor(100, 116, 139);
-      doc.text(storeAddress, pageWidth / 2, y, { align: 'center' });
-      y += 8;
+      doc.setFontSize(8);
+      doc.setTextColor(232, 245, 233);
+      doc.text(storeAddress, pageWidth / 2, 16.5, { align: 'center' });
+
+      y = 30;
 
       doc.setFont('helvetica', 'bold');
       doc.setFontSize(12);
-      doc.setTextColor(15, 23, 42);
+      doc.setTextColor(0, 77, 57);
       doc.text('KIRANA STORE SUPPLIERS & VENDORS AUDIT DIRECTORY', pageWidth / 2, y, { align: 'center' });
       y += 5;
 
@@ -697,17 +752,17 @@ export default function KiranaDashboardPage() {
       doc.setTextColor(100, 116, 139);
       const dateText = `As of: ${currentDateTime.toLocaleString('en-IN')}`;
       doc.text(dateText, pageWidth / 2, y, { align: 'center' });
-      y += 8;
-
-      doc.setDrawColor(203, 213, 225);
-      doc.line(14, y, pageWidth - 14, y);
       y += 6;
 
-      // Summary Box
-      doc.setFillColor(240, 253, 250); // Teal 50
-      doc.roundedRect(14, y, pageWidth - 28, 28, 3, 3, 'F');
-      doc.setDrawColor(204, 251, 241); // Teal 200
-      doc.roundedRect(14, y, pageWidth - 28, 28, 3, 3, 'S');
+      doc.setDrawColor(209, 231, 221);
+      doc.line(14, y, pageWidth - 14, y);
+      y += 5;
+
+      // Summary Box (Mint Container #E8F5E9 with Emerald Border #A7F3D0)
+      doc.setFillColor(232, 245, 233);
+      doc.roundedRect(14, y, pageWidth - 28, 26, 3, 3, 'F');
+      doc.setDrawColor(167, 243, 208);
+      doc.roundedRect(14, y, pageWidth - 28, 26, 3, 3, 'S');
 
       const colWidth = (pageWidth - 28) / 4;
       const metrics = [
@@ -721,27 +776,27 @@ export default function KiranaDashboardPage() {
         const xPos = 14 + idx * colWidth + colWidth / 2;
         doc.setFont('helvetica', 'bold');
         doc.setFontSize(7.5);
-        doc.setTextColor(100, 116, 139);
-        doc.text(m.label, xPos, y + 9, { align: 'center' });
+        doc.setTextColor(0, 77, 57);
+        doc.text(m.label, xPos, y + 8, { align: 'center' });
 
         doc.setFont('helvetica', 'bold');
-        doc.setFontSize(11);
-        doc.setTextColor(13, 148, 136);
-        doc.text(m.val, xPos, y + 19, { align: 'center' });
+        doc.setFontSize(10.5);
+        doc.setTextColor(idx === 2 && totalSuppliersOutstandingDue > 0 ? 185 : 0, idx === 2 && totalSuppliersOutstandingDue > 0 ? 28 : 127, idx === 2 && totalSuppliersOutstandingDue > 0 ? 28 : 95);
+        doc.text(m.val, xPos, y + 18, { align: 'center' });
       });
 
-      y += 34;
+      y += 32;
 
-      // Table Header
-      doc.setFillColor(13, 148, 136);
+      // Table Header (Primary Emerald #007F5F)
+      doc.setFillColor(0, 127, 95);
       doc.rect(14, y, pageWidth - 28, 7, 'F');
       doc.setFont('helvetica', 'bold');
       doc.setFontSize(8);
       doc.setTextColor(255, 255, 255);
       doc.text('SUPPLIER / DISTRIBUTOR', 16, y + 4.8);
-      doc.text('CONTACT PERSON', 80, y + 4.8);
-      doc.text('PHONE', 125, y + 4.8);
-      doc.text('TERMS', 155, y + 4.8);
+      doc.text('CONTACT PERSON', 76, y + 4.8);
+      doc.text('PHONE', 118, y + 4.8);
+      doc.text('TERMS', 152, y + 4.8);
       doc.text('BALANCE DUE', pageWidth - 16, y + 4.8, { align: 'right' });
       y += 7;
 
@@ -757,28 +812,36 @@ export default function KiranaDashboardPage() {
             y = 15;
           }
           if (idx % 2 === 1) {
-            doc.setFillColor(240, 253, 250);
+            doc.setFillColor(244, 251, 247);
             doc.rect(14, y, pageWidth - 28, 6.5, 'F');
           }
           doc.setFont('helvetica', 'bold');
           doc.setFontSize(8);
           doc.setTextColor(15, 23, 42);
-          const sName = s.name || 'Supplier';
-          doc.text(sName.length > 32 ? sName.slice(0, 30) + '...' : sName, 16, y + 4.5);
+          const rawSName = String(s.name || 'Supplier');
+          const sName = doc.splitTextToSize(rawSName, 56)[0];
+          doc.text(sName, 16, y + 4.5);
 
           doc.setFont('helvetica', 'normal');
           doc.setFontSize(7.5);
           doc.setTextColor(71, 85, 105);
-          doc.text(s.contactPerson || 'Direct', 80, y + 4.5);
-          doc.text(s.phone || 'N/A', 125, y + 4.5);
-          doc.text(`${s.paymentTermsDays || 30} days`, 155, y + 4.5);
+          const cPerson = doc.splitTextToSize(String(s.contactPerson || 'Direct'), 38)[0];
+          doc.text(cPerson, 76, y + 4.5);
+          doc.text(s.phone || 'N/A', 118, y + 4.5);
+          doc.text(`${s.paymentTermsDays || 30} days`, 152, y + 4.5);
 
           doc.setFont('helvetica', 'bold');
-          doc.setTextColor(185, 28, 28);
+          doc.setTextColor(s.outstandingDue > 0 ? 185 : 0, s.outstandingDue > 0 ? 28 : 127, s.outstandingDue > 0 ? 28 : 95);
           doc.text(`Rs. ${Number(s.outstandingDue || 0).toLocaleString('en-IN')}`, pageWidth - 16, y + 4.5, { align: 'right' });
           y += 6.5;
         });
       }
+
+      // Footer
+      doc.setFont('helvetica', 'normal');
+      doc.setFontSize(7.5);
+      doc.setTextColor(100, 116, 139);
+      doc.text('Kirana Store Business Management Portal · Official Supplier Audit Directory', pageWidth / 2, 285, { align: 'center' });
 
       const fileName = `Kirana_Suppliers_Directory_${currentDateTime.toISOString().split('T')[0]}.pdf`;
       doc.save(fileName);
@@ -786,30 +849,36 @@ export default function KiranaDashboardPage() {
       console.error('Failed to generate suppliers report PDF:', e);
       window.print();
     }
-  };
+  }
 
   // ── Download Customer Directory Report (jsPDF) ──
   function handleDownloadCustomerReport() {
     try {
       const doc = new jsPDF({ orientation: 'portrait', unit: 'mm', format: 'a4' });
       const pageWidth = doc.internal.pageSize.getWidth();
-      let y = 15;
+      let y = 0;
+
+      // ── Dashboard Brand Header Banner ──
+      doc.setFillColor(0, 77, 57);
+      doc.rect(0, 0, pageWidth, 22, 'F');
+      doc.setFillColor(0, 127, 95);
+      doc.rect(0, 22, pageWidth, 2, 'F');
 
       doc.setFont('helvetica', 'bold');
-      doc.setFontSize(18);
-      doc.setTextColor(79, 70, 229); // Indigo 600
-      doc.text(storeName.toUpperCase(), pageWidth / 2, y, { align: 'center' });
-      y += 6;
+      doc.setFontSize(15);
+      doc.setTextColor(255, 255, 255);
+      doc.text(storeName.toUpperCase(), pageWidth / 2, 10, { align: 'center' });
 
       doc.setFont('helvetica', 'normal');
-      doc.setFontSize(9);
-      doc.setTextColor(100, 116, 139);
-      doc.text(storeAddress, pageWidth / 2, y, { align: 'center' });
-      y += 8;
+      doc.setFontSize(8);
+      doc.setTextColor(232, 245, 233);
+      doc.text(storeAddress, pageWidth / 2, 16.5, { align: 'center' });
+
+      y = 30;
 
       doc.setFont('helvetica', 'bold');
       doc.setFontSize(12);
-      doc.setTextColor(15, 23, 42);
+      doc.setTextColor(0, 77, 57);
       doc.text('KIRANA STORE CUSTOMERS DIRECTORY & SPEND AUDIT', pageWidth / 2, y, { align: 'center' });
       y += 5;
 
@@ -818,17 +887,17 @@ export default function KiranaDashboardPage() {
       doc.setTextColor(100, 116, 139);
       const dateText = `As of: ${currentDateTime.toLocaleString('en-IN')}`;
       doc.text(dateText, pageWidth / 2, y, { align: 'center' });
-      y += 8;
-
-      doc.setDrawColor(203, 213, 225);
-      doc.line(14, y, pageWidth - 14, y);
       y += 6;
 
-      // Summary Box
-      doc.setFillColor(238, 242, 255); // Indigo 50
-      doc.roundedRect(14, y, pageWidth - 28, 28, 3, 3, 'F');
-      doc.setDrawColor(199, 210, 254); // Indigo 200
-      doc.roundedRect(14, y, pageWidth - 28, 28, 3, 3, 'S');
+      doc.setDrawColor(209, 231, 221);
+      doc.line(14, y, pageWidth - 14, y);
+      y += 5;
+
+      // Summary Box (Mint Container #E8F5E9 with Emerald Border #A7F3D0)
+      doc.setFillColor(232, 245, 233);
+      doc.roundedRect(14, y, pageWidth - 28, 26, 3, 3, 'F');
+      doc.setDrawColor(167, 243, 208);
+      doc.roundedRect(14, y, pageWidth - 28, 26, 3, 3, 'S');
 
       const colWidth = (pageWidth - 28) / 4;
       const metrics = [
@@ -842,27 +911,27 @@ export default function KiranaDashboardPage() {
         const xPos = 14 + idx * colWidth + colWidth / 2;
         doc.setFont('helvetica', 'bold');
         doc.setFontSize(7.5);
-        doc.setTextColor(100, 116, 139);
-        doc.text(m.label, xPos, y + 9, { align: 'center' });
+        doc.setTextColor(0, 77, 57);
+        doc.text(m.label, xPos, y + 8, { align: 'center' });
 
         doc.setFont('helvetica', 'bold');
-        doc.setFontSize(11);
-        doc.setTextColor(79, 70, 229);
-        doc.text(m.val, xPos, y + 19, { align: 'center' });
+        doc.setFontSize(10.5);
+        doc.setTextColor(0, 127, 95);
+        doc.text(m.val, xPos, y + 18, { align: 'center' });
       });
 
-      y += 34;
+      y += 32;
 
-      // Table Header
-      doc.setFillColor(79, 70, 229);
+      // Table Header (Primary Emerald #007F5F)
+      doc.setFillColor(0, 127, 95);
       doc.rect(14, y, pageWidth - 28, 7, 'F');
       doc.setFont('helvetica', 'bold');
       doc.setFontSize(8);
       doc.setTextColor(255, 255, 255);
       doc.text('CUSTOMER NAME', 16, y + 4.8);
-      doc.text('PHONE', 75, y + 4.8);
-      doc.text('TYPE', 115, y + 4.8);
-      doc.text('BILLS COUNT', 150, y + 4.8);
+      doc.text('PHONE', 76, y + 4.8);
+      doc.text('TYPE', 114, y + 4.8);
+      doc.text('ORDERS', 148, y + 4.8);
       doc.text('TOTAL SPENT', pageWidth - 16, y + 4.8, { align: 'right' });
       y += 7;
 
@@ -878,28 +947,36 @@ export default function KiranaDashboardPage() {
             y = 15;
           }
           if (idx % 2 === 1) {
-            doc.setFillColor(245, 247, 255);
+            doc.setFillColor(244, 251, 247);
             doc.rect(14, y, pageWidth - 28, 6.5, 'F');
           }
           doc.setFont('helvetica', 'bold');
           doc.setFontSize(8);
           doc.setTextColor(15, 23, 42);
-          const cName = c.customerName || 'Customer';
-          doc.text(cName.length > 28 ? cName.slice(0, 26) + '...' : cName, 16, y + 4.5);
+          const rawCName = String(c.customerName || 'Customer');
+          const cName = doc.splitTextToSize(rawCName, 56)[0];
+          doc.text(cName, 16, y + 4.5);
 
           doc.setFont('helvetica', 'normal');
           doc.setFontSize(7.5);
           doc.setTextColor(71, 85, 105);
-          doc.text(c.customerPhone || 'N/A', 75, y + 4.5);
-          doc.text(c.customerType || 'Counter Customer', 115, y + 4.5);
-          doc.text(`${c.totalBills || c.bills?.length || 0} bills`, 150, y + 4.5);
+          doc.text(c.customerPhone || 'N/A', 76, y + 4.5);
+          const cType = doc.splitTextToSize(String(c.customerType || 'Counter Customer'), 32)[0];
+          doc.text(cType, 114, y + 4.5);
+          doc.text(`${c.totalBills || c.bills?.length || 0} bills`, 148, y + 4.5);
 
           doc.setFont('helvetica', 'bold');
-          doc.setTextColor(79, 70, 229);
+          doc.setTextColor(0, 127, 95);
           doc.text(`Rs. ${Number(c.totalSpent || 0).toLocaleString('en-IN')}`, pageWidth - 16, y + 4.5, { align: 'right' });
           y += 6.5;
         });
       }
+
+      // Footer
+      doc.setFont('helvetica', 'normal');
+      doc.setFontSize(7.5);
+      doc.setTextColor(100, 116, 139);
+      doc.text('Kirana Store Business Management Portal · Official Customer Audit Directory', pageWidth / 2, 285, { align: 'center' });
 
       const fileName = `Kirana_Customers_Directory_${currentDateTime.toISOString().split('T')[0]}.pdf`;
       doc.save(fileName);
@@ -907,30 +984,36 @@ export default function KiranaDashboardPage() {
       console.error('Failed to generate customer report PDF:', e);
       window.print();
     }
-  };
+  }
 
   // ── Download & Print Today's Report (jsPDF) ──
   function handleDownloadTodaysReport() {
     try {
       const doc = new jsPDF({ orientation: 'portrait', unit: 'mm', format: 'a4' });
       const pageWidth = doc.internal.pageSize.getWidth();
-      let y = 15;
+      let y = 0;
+
+      // ── Dashboard Brand Header Banner ──
+      doc.setFillColor(0, 77, 57);
+      doc.rect(0, 0, pageWidth, 22, 'F');
+      doc.setFillColor(0, 127, 95);
+      doc.rect(0, 22, pageWidth, 2, 'F');
 
       doc.setFont('helvetica', 'bold');
-      doc.setFontSize(18);
-      doc.setTextColor(15, 118, 110);
-      doc.text(storeName.toUpperCase(), pageWidth / 2, y, { align: 'center' });
-      y += 6;
+      doc.setFontSize(15);
+      doc.setTextColor(255, 255, 255);
+      doc.text(storeName.toUpperCase(), pageWidth / 2, 10, { align: 'center' });
 
       doc.setFont('helvetica', 'normal');
-      doc.setFontSize(9);
-      doc.setTextColor(100, 116, 139);
-      doc.text(storeAddress, pageWidth / 2, y, { align: 'center' });
-      y += 8;
+      doc.setFontSize(8);
+      doc.setTextColor(232, 245, 233);
+      doc.text(storeAddress, pageWidth / 2, 16.5, { align: 'center' });
+
+      y = 30;
 
       doc.setFont('helvetica', 'bold');
       doc.setFontSize(12);
-      doc.setTextColor(15, 23, 42);
+      doc.setTextColor(0, 77, 57);
       doc.text("TODAY'S SALES & BILLING AUDIT REPORT", pageWidth / 2, y, { align: 'center' });
       y += 5;
 
@@ -939,16 +1022,17 @@ export default function KiranaDashboardPage() {
       doc.setTextColor(100, 116, 139);
       const dateText = `Date: ${currentDateTime.toLocaleDateString('en-IN', { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' })}  |  Generated At: ${currentDateTime.toLocaleTimeString('en-IN')}`;
       doc.text(dateText, pageWidth / 2, y, { align: 'center' });
-      y += 8;
-
-      doc.setDrawColor(203, 213, 225);
-      doc.line(14, y, pageWidth - 14, y);
       y += 6;
 
-      doc.setFillColor(248, 250, 252);
-      doc.roundedRect(14, y, pageWidth - 28, 28, 3, 3, 'F');
-      doc.setDrawColor(226, 232, 240);
-      doc.roundedRect(14, y, pageWidth - 28, 28, 3, 3, 'S');
+      doc.setDrawColor(209, 231, 221);
+      doc.line(14, y, pageWidth - 14, y);
+      y += 5;
+
+      // Summary Box (Mint Container #E8F5E9 with Emerald Border #A7F3D0)
+      doc.setFillColor(232, 245, 233);
+      doc.roundedRect(14, y, pageWidth - 28, 26, 3, 3, 'F');
+      doc.setDrawColor(167, 243, 208);
+      doc.roundedRect(14, y, pageWidth - 28, 26, 3, 3, 'S');
 
       const colWidth = (pageWidth - 28) / 4;
       const metrics = [
@@ -962,16 +1046,16 @@ export default function KiranaDashboardPage() {
         const xPos = 14 + idx * colWidth + colWidth / 2;
         doc.setFont('helvetica', 'bold');
         doc.setFontSize(7.5);
-        doc.setTextColor(100, 116, 139);
-        doc.text(m.label, xPos, y + 9, { align: 'center' });
+        doc.setTextColor(0, 77, 57);
+        doc.text(m.label, xPos, y + 8, { align: 'center' });
 
         doc.setFont('helvetica', 'bold');
-        doc.setFontSize(11);
-        doc.setTextColor(15, 118, 110);
-        doc.text(m.val, xPos, y + 19, { align: 'center' });
+        doc.setFontSize(10.5);
+        doc.setTextColor(0, 127, 95);
+        doc.text(m.val, xPos, y + 18, { align: 'center' });
       });
 
-      y += 34;
+      y += 32;
 
       doc.setFont('helvetica', 'normal');
       doc.setFontSize(8.5);
@@ -983,7 +1067,8 @@ export default function KiranaDashboardPage() {
       );
       y += 6;
 
-      doc.setFillColor(15, 118, 110);
+      // Table Header (Primary Emerald #007F5F)
+      doc.setFillColor(0, 127, 95);
       doc.rect(14, y, pageWidth - 28, 7, 'F');
       doc.setFont('helvetica', 'bold');
       doc.setFontSize(8);
@@ -991,8 +1076,8 @@ export default function KiranaDashboardPage() {
       doc.text('BILL #', 16, y + 4.8);
       doc.text('TIME', 45, y + 4.8);
       doc.text('CUSTOMER', 70, y + 4.8);
-      doc.text('ITEMS', 115, y + 4.8);
-      doc.text('PAYMENT', 140, y + 4.8);
+      doc.text('ITEMS', 118, y + 4.8);
+      doc.text('PAYMENT', 144, y + 4.8);
       doc.text('AMOUNT', pageWidth - 16, y + 4.8, { align: 'right' });
       y += 7;
 
@@ -1008,7 +1093,7 @@ export default function KiranaDashboardPage() {
             y = 15;
           }
           if (idx % 2 === 1) {
-            doc.setFillColor(248, 250, 252);
+            doc.setFillColor(244, 251, 247);
             doc.rect(14, y, pageWidth - 28, 6.5, 'F');
           }
           doc.setFont('helvetica', 'bold');
@@ -1022,34 +1107,42 @@ export default function KiranaDashboardPage() {
           const timeStr = b.billedAt ? new Date(b.billedAt).toLocaleTimeString('en-IN', { hour: '2-digit', minute: '2-digit' }) : 'Today';
           doc.text(timeStr, 45, y + 4.5);
 
-          const cust = `${b.customerName || 'Customer'} (${b.customerPhone ? b.customerPhone.slice(-4) : 'N/A'})`;
-          doc.text(cust.length > 22 ? cust.slice(0, 20) + '...' : cust, 70, y + 4.5);
+          const rawCust = `${b.customerName || 'Customer'} (${b.customerPhone ? b.customerPhone.slice(-4) : 'N/A'})`;
+          const cust = doc.splitTextToSize(rawCust, 44)[0];
+          doc.text(cust, 70, y + 4.5);
 
           const itemCount = `${b.totalItems || b.items?.length || 1} items`;
-          doc.text(itemCount, 115, y + 4.5);
-          doc.text((b.paymentMethod || 'CASH').toUpperCase(), 140, y + 4.5);
+          doc.text(itemCount, 118, y + 4.5);
+          doc.text((b.paymentMethod || 'CASH').toUpperCase(), 144, y + 4.5);
 
           doc.setFont('helvetica', 'bold');
-          doc.setTextColor(15, 118, 110);
+          doc.setTextColor(0, 127, 95);
           doc.text(`Rs. ${Number(b.totalAmount || 0).toLocaleString('en-IN')}`, pageWidth - 16, y + 4.5, { align: 'right' });
           y += 6.5;
         });
       }
 
       y += 8;
-      doc.setFillColor(241, 245, 249);
+      // Grand Summary Highlight Box
+      doc.setFillColor(232, 245, 233);
       doc.rect(14, y, pageWidth - 28, 8, 'F');
-      doc.setDrawColor(203, 213, 225);
+      doc.setDrawColor(0, 127, 95);
       doc.rect(14, y, pageWidth - 28, 8, 'S');
 
       doc.setFont('helvetica', 'bold');
       doc.setFontSize(9);
-      doc.setTextColor(15, 23, 42);
+      doc.setTextColor(0, 77, 57);
       doc.text("TOTAL TODAY'S SALES:", 16, y + 5.5);
 
       doc.setFontSize(11);
-      doc.setTextColor(15, 118, 110);
+      doc.setTextColor(0, 127, 95);
       doc.text(`Rs. ${todaysSalesTotal.toLocaleString('en-IN')}`, pageWidth - 16, y + 5.5, { align: 'right' });
+
+      // Footer
+      doc.setFont('helvetica', 'normal');
+      doc.setFontSize(7.5);
+      doc.setTextColor(100, 116, 139);
+      doc.text('Kirana Store Business Management Portal · Official Daily Sales Report', pageWidth / 2, 285, { align: 'center' });
 
       const fileName = `Todays_Sales_Report_${currentDateTime.toISOString().split('T')[0]}.pdf`;
       doc.save(fileName);
@@ -1057,30 +1150,36 @@ export default function KiranaDashboardPage() {
       console.error('Failed to generate today report PDF:', e);
       window.print();
     }
-  };
+  }
 
   // ── Download & Print Month's Report (jsPDF) ──
   function handleDownloadMonthsReport() {
     try {
       const doc = new jsPDF({ orientation: 'portrait', unit: 'mm', format: 'a4' });
       const pageWidth = doc.internal.pageSize.getWidth();
-      let y = 15;
+      let y = 0;
+
+      // ── Dashboard Brand Header Banner ──
+      doc.setFillColor(0, 77, 57);
+      doc.rect(0, 0, pageWidth, 22, 'F');
+      doc.setFillColor(0, 127, 95);
+      doc.rect(0, 22, pageWidth, 2, 'F');
 
       doc.setFont('helvetica', 'bold');
-      doc.setFontSize(18);
-      doc.setTextColor(30, 58, 138);
-      doc.text(storeName.toUpperCase(), pageWidth / 2, y, { align: 'center' });
-      y += 6;
+      doc.setFontSize(15);
+      doc.setTextColor(255, 255, 255);
+      doc.text(storeName.toUpperCase(), pageWidth / 2, 10, { align: 'center' });
 
       doc.setFont('helvetica', 'normal');
-      doc.setFontSize(9);
-      doc.setTextColor(100, 116, 139);
-      doc.text(storeAddress, pageWidth / 2, y, { align: 'center' });
-      y += 8;
+      doc.setFontSize(8);
+      doc.setTextColor(232, 245, 233);
+      doc.text(storeAddress, pageWidth / 2, 16.5, { align: 'center' });
+
+      y = 30;
 
       doc.setFont('helvetica', 'bold');
       doc.setFontSize(12);
-      doc.setTextColor(15, 23, 42);
+      doc.setTextColor(0, 77, 57);
       doc.text(`MONTHLY SALES & BILLING AUDIT REPORT - ${currentMonthName.toUpperCase()}`, pageWidth / 2, y, { align: 'center' });
       y += 5;
 
@@ -1089,16 +1188,17 @@ export default function KiranaDashboardPage() {
       doc.setTextColor(100, 116, 139);
       const dateText = `Period: 01 ${currentMonthName} – Till Date  |  Generated At: ${currentDateTime.toLocaleString('en-IN')}`;
       doc.text(dateText, pageWidth / 2, y, { align: 'center' });
-      y += 8;
-
-      doc.setDrawColor(203, 213, 225);
-      doc.line(14, y, pageWidth - 14, y);
       y += 6;
 
-      doc.setFillColor(248, 250, 252);
-      doc.roundedRect(14, y, pageWidth - 28, 28, 3, 3, 'F');
-      doc.setDrawColor(226, 232, 240);
-      doc.roundedRect(14, y, pageWidth - 28, 28, 3, 3, 'S');
+      doc.setDrawColor(209, 231, 221);
+      doc.line(14, y, pageWidth - 14, y);
+      y += 5;
+
+      // Summary Box (Mint Container #E8F5E9 with Emerald Border #A7F3D0)
+      doc.setFillColor(232, 245, 233);
+      doc.roundedRect(14, y, pageWidth - 28, 26, 3, 3, 'F');
+      doc.setDrawColor(167, 243, 208);
+      doc.roundedRect(14, y, pageWidth - 28, 26, 3, 3, 'S');
 
       const colWidth = (pageWidth - 28) / 4;
       const metrics = [
@@ -1112,32 +1212,33 @@ export default function KiranaDashboardPage() {
         const xPos = 14 + idx * colWidth + colWidth / 2;
         doc.setFont('helvetica', 'bold');
         doc.setFontSize(7.5);
-        doc.setTextColor(100, 116, 139);
-        doc.text(m.label, xPos, y + 9, { align: 'center' });
+        doc.setTextColor(0, 77, 57);
+        doc.text(m.label, xPos, y + 8, { align: 'center' });
 
         doc.setFont('helvetica', 'bold');
-        doc.setFontSize(11);
-        doc.setTextColor(30, 58, 138);
-        doc.text(m.val, xPos, y + 19, { align: 'center' });
+        doc.setFontSize(10.5);
+        doc.setTextColor(0, 127, 95);
+        doc.text(m.val, xPos, y + 18, { align: 'center' });
       });
 
-      y += 34;
+      y += 32;
 
       doc.setFont('helvetica', 'bold');
       doc.setFontSize(9.5);
-      doc.setTextColor(30, 58, 138);
+      doc.setTextColor(0, 77, 57);
       doc.text('DAILY SALES SUMMARY (ALL DAYS IN THIS MONTH):', 14, y);
       y += 4;
 
-      doc.setFillColor(30, 58, 138);
+      // Table Header (Primary Emerald #007F5F)
+      doc.setFillColor(0, 127, 95);
       doc.rect(14, y, pageWidth - 28, 6.5, 'F');
       doc.setFont('helvetica', 'bold');
       doc.setFontSize(8);
       doc.setTextColor(255, 255, 255);
       doc.text('DATE', 16, y + 4.5);
       doc.text('DAY', 55, y + 4.5);
-      doc.text('BILLS COUNT', 85, y + 4.5);
-      doc.text('ITEMS SOLD', 125, y + 4.5);
+      doc.text('BILLS COUNT', 88, y + 4.5);
+      doc.text('ITEMS SOLD', 126, y + 4.5);
       doc.text('DAY TOTAL SALES', pageWidth - 16, y + 4.5, { align: 'right' });
       y += 6.5;
 
@@ -1153,7 +1254,7 @@ export default function KiranaDashboardPage() {
             y = 15;
           }
           if (idx % 2 === 1) {
-            doc.setFillColor(248, 250, 252);
+            doc.setFillColor(244, 251, 247);
             doc.rect(14, y, pageWidth - 28, 6, 'F');
           }
           doc.setFont('helvetica', 'bold');
@@ -1164,15 +1265,21 @@ export default function KiranaDashboardPage() {
           doc.setFont('helvetica', 'normal');
           doc.setTextColor(71, 85, 105);
           doc.text(day.dayName, 55, y + 4.2);
-          doc.text(`${day.billsCount} bills`, 85, y + 4.2);
-          doc.text(`${day.itemsCount} items`, 125, y + 4.2);
+          doc.text(`${day.billsCount} bills`, 88, y + 4.2);
+          doc.text(`${day.itemsCount} items`, 126, y + 4.2);
 
           doc.setFont('helvetica', 'bold');
-          doc.setTextColor(30, 58, 138);
+          doc.setTextColor(0, 127, 95);
           doc.text(`Rs. ${day.salesTotal.toLocaleString('en-IN')}`, pageWidth - 16, y + 4.2, { align: 'right' });
           y += 6;
         });
       }
+
+      // Footer
+      doc.setFont('helvetica', 'normal');
+      doc.setFontSize(7.5);
+      doc.setTextColor(100, 116, 139);
+      doc.text('Kirana Store Business Management Portal · Official Monthly Sales Report', pageWidth / 2, 285, { align: 'center' });
 
       const fileName = `Monthly_Sales_Report_${currentDateTime.getFullYear()}_${String(currentDateTime.getMonth() + 1).padStart(2, '0')}.pdf`;
       doc.save(fileName);
@@ -1180,60 +1287,97 @@ export default function KiranaDashboardPage() {
       console.error('Failed to generate monthly report PDF:', e);
       window.print();
     }
-  };
+  }
 
   return (
     <div className="space-y-6 pb-14 max-w-7xl mx-auto">
-      {/* ── TOP SECTION: STORE NAME & ADDRESS ONLY ── */}
-      <div className="bg-gradient-to-r from-[#0B3328] via-[#004D39] to-[#007F5F] rounded-3xl p-6 md:p-8 text-white shadow-xl border border-primary/30 relative overflow-hidden">
-        <div className="absolute -right-16 -top-16 w-80 h-80 rounded-full bg-primary/20 blur-3xl pointer-events-none" />
-        <div className="absolute -left-16 -bottom-16 w-80 h-80 rounded-full bg-primary-hover/20 blur-3xl pointer-events-none" />
+      {/* ── TOP SECTION: KIRANA STORE LIVE BANNER (MATCHING STOREFRONT GRAPHIC & WAVES) ── */}
+      <div className="relative overflow-hidden rounded-2xl bg-gradient-to-r from-[#003827] via-[#004B35] to-[#00442E] text-white shadow-xl border border-emerald-500/25 px-5 sm:px-8 py-5 sm:py-6">
+        {/* Layered Smooth Ambient SVG Wave Curves (Proportional 1024x160) */}
+        <svg
+          className="absolute inset-0 w-full h-full pointer-events-none select-none"
+          preserveAspectRatio="none"
+          viewBox="0 0 1024 160"
+          fill="none"
+          xmlns="http://www.w3.org/2000/svg"
+        >
+          {/* Subtle Ambient Radial Glow Behind Right Store */}
+          <ellipse cx="820" cy="80" rx="280" ry="80" fill="#006648" fillOpacity="0.35" />
 
-        <div className="flex flex-col md:flex-row md:items-center justify-between gap-6 relative z-10">
-          <div className="space-y-2">
-            <div className="flex items-center gap-3">
-              <div className="w-11 h-11 rounded-2xl bg-white/10 p-0.5 border border-white/20 shadow-md shrink-0">
-                <div className="w-full h-full bg-[#004D39] rounded-[14px] flex items-center justify-center">
-                  <Store className="w-6 h-6 text-white" />
-                </div>
-              </div>
-              <div>
-                <h1 className="text-2xl sm:text-3xl lg:text-4xl font-black tracking-tight text-white">
-                  {storeName}
-                </h1>
-              </div>
+          {/* Left subtle curved ambient backdrop */}
+          <path
+            d="M0 30 C120 45, 200 90, 260 160 H0 Z"
+            fill="#00573C"
+            fillOpacity="0.2"
+          />
+
+          {/* Wave 1: Gentle smooth flowing baseline for the store */}
+          <path
+            d="M0 115 C200 95, 380 135, 560 120 C740 105, 880 130, 1024 118 V160 H0 Z"
+            fill="#00271A"
+            fillOpacity="0.75"
+          />
+
+          {/* Wave 2: Soft lower base curve */}
+          <path
+            d="M0 135 C180 120, 360 148, 540 138 C720 128, 880 145, 1024 135 V160 H0 Z"
+            fill="#001F15"
+            fillOpacity="0.85"
+          />
+        </svg>
+
+        {/* Banner Content Layout: Name and Content on LEFT, 3D Illustration on RIGHT */}
+        <div className="relative z-10 flex flex-col md:flex-row items-center justify-between gap-6 lg:gap-8">
+          {/* Left Block: Store Details, Name with Color Gradient & 2-3 Line Description */}
+          <div className="flex-1 space-y-2.5 text-center md:text-left">
+            {/* Store Verified Badge */}
+            <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-[#00271A]/80 border border-emerald-400/30 text-emerald-300 text-xs font-bold tracking-wide shadow-xs backdrop-blur-xs">
+              <span className="w-2 h-2 rounded-full bg-emerald-400 animate-pulse" />
+              <span>Digital Kirana & Supermarket Hub</span>
             </div>
 
-            <div className="flex items-center gap-1.5 text-xs text-white/80 font-medium pl-14">
-              <MapPin className="w-3.5 h-3.5 text-white/90 shrink-0" />
-              <span className="tracking-wide text-white/90">{storeAddress}</span>
+            {/* Attractive Store Name with Warm Gold & Emerald Gradient */}
+            <h1 className="text-2xl sm:text-3xl lg:text-4xl xl:text-[38px] font-black tracking-tight leading-tight">
+              <span className="bg-gradient-to-r from-amber-200 via-amber-300 to-emerald-200 bg-clip-text text-transparent drop-shadow-xs">
+                {storeName || 'Shree Ganesh Kirana & Supermarket'}
+              </span>
+            </h1>
+
+            {/* Location */}
+            <div className="flex items-center justify-center md:justify-start gap-1.5 text-xs sm:text-sm text-emerald-100/90 font-medium">
+              <MapPin className="w-4 h-4 text-amber-300 shrink-0" />
+              <span>{storeAddress || 'Shop 12, Main Market Road, Saheed Nagar, Bhubaneswar'}</span>
+            </div>
+
+            {/* 2-3 Line Description */}
+            <p className="text-xs sm:text-sm text-emerald-100/90 leading-relaxed font-normal max-w-2xl">
+              Your trusted neighborhood digital grocery store providing daily fresh produce, packaged staples, personal care, and household provisions. Powered by smart barcode billing, real-time stock monitoring, and transparent customer khata ledger.
+            </p>
+
+            {/* Highlights Chips */}
+            <div className="flex flex-wrap items-center justify-center md:justify-start gap-2 pt-1 text-[11px] font-semibold text-emerald-100">
+              <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-emerald-950/60 border border-emerald-400/20 backdrop-blur-xs">
+                <span className="w-1.5 h-1.5 rounded-full bg-amber-400" />
+                Daily Fresh Produce & Staples
+              </span>
+              <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-emerald-950/60 border border-emerald-400/20 backdrop-blur-xs">
+                <span className="w-1.5 h-1.5 rounded-full bg-emerald-400" />
+                Instant Barcode & POS Billing
+              </span>
+              <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-emerald-950/60 border border-emerald-400/20 backdrop-blur-xs">
+                <span className="w-1.5 h-1.5 rounded-full bg-teal-400" />
+                Customer Khata & Supplier Sync
+              </span>
             </div>
           </div>
 
-          <div className="flex flex-row md:flex-col items-start md:items-end justify-between gap-2 border-t md:border-t-0 pt-4 md:pt-0 border-white/15">
-            <div className="inline-flex items-center gap-2 px-3 py-1.5 rounded-full bg-white/15 border border-white/25 text-white text-xs font-bold">
-              <span className="w-2 h-2 rounded-full bg-white animate-pulse" />
-              <span>Counter Live & Active</span>
-            </div>
-            <div className="flex items-center gap-2 text-xs text-white/75 font-mono">
-              <Clock className="w-3.5 h-3.5 text-white/80" />
-              <span>
-                {currentDateTime.toLocaleDateString('en-IN', {
-                  weekday: 'short',
-                  day: 'numeric',
-                  month: 'short'
-                })}{' '}
-                • {currentDateTime.toLocaleTimeString('en-IN')}
-              </span>
-              <button
-                type="button"
-                onClick={() => fetchData(true)}
-                title="Refresh Live Data"
-                className="p-1 hover:text-white rounded-lg hover:bg-white/10 transition-colors ml-1"
-              >
-                <RefreshCw className={`w-3.5 h-3.5 ${refreshing ? 'animate-spin text-white' : ''}`} />
-              </button>
-            </div>
+          {/* Right Block: 3D Kirana Store Illustration */}
+          <div className="flex items-center justify-center shrink-0 -my-3 sm:-my-5 select-none pointer-events-none">
+            <img
+              src="/kirana_store_illustration.png"
+              alt="Kirana Store"
+              className="h-32 sm:h-40 md:h-44 lg:h-52 w-auto object-contain drop-shadow-2xl select-none pointer-events-none"
+            />
           </div>
         </div>
       </div>
@@ -1247,39 +1391,49 @@ export default function KiranaDashboardPage() {
 
       {/* ── DASHBOARD SECTION BEGINS ── */}
       <div className="space-y-6">
-        {/* ── 0. TOP CRITICAL SECTION: LOW STOCK ITEMS ALERT ── */}
-        <div className="bg-surface rounded-3xl border border-border p-6 md:p-8 shadow-xs hover:shadow-md transition-shadow relative overflow-hidden">
-          {/* Top highlight bar */}
-          <div className="absolute top-0 left-0 right-0 h-1.5 bg-danger" />
+        {/* ── 0. TOP CRITICAL SECTION: EYE-CATCHING LOW STOCK WARNING ALERT ── */}
+        <div className="rounded-2xl border-2 border-red-300 bg-gradient-to-r from-red-50/90 via-rose-50/60 to-amber-50/40 p-6 md:p-8 shadow-md relative overflow-hidden ring-1 ring-red-400/20">
+          {/* Glowing Animated Top Alert Stripe */}
+          <div className="absolute top-0 left-0 right-0 h-2 bg-gradient-to-r from-red-600 via-rose-500 to-amber-500" />
 
-          <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-6 pb-6 border-b border-border">
-            {/* Low stock count block */}
-            <div className="space-y-2">
-              <div className="flex items-center gap-2">
-                <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-black uppercase tracking-wider bg-danger/10 text-danger border border-danger/20">
-                  <AlertTriangle className="w-3.5 h-3.5 text-danger" />
-                  Low Stock Alert (Live Restock Needed)
+          <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-6 pb-6 border-b border-red-200/80">
+            {/* Low stock count & live warning badge block */}
+            <div className="space-y-2.5">
+              <div className="flex items-center gap-2 flex-wrap">
+                <span className="relative flex h-3 w-3 shrink-0">
+                  <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-red-500 opacity-75"></span>
+                  <span className="relative inline-flex rounded-full h-3 w-3 bg-red-600"></span>
                 </span>
-                <span className="text-[11px] font-medium text-text-secondary">
-                  (Safety threshold ≤ 5 units)
+                <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-black uppercase tracking-wider bg-red-600 text-white shadow-xs">
+                  <AlertTriangle className="w-3.5 h-3.5 animate-pulse" />
+                  Critical Stock Warning · Immediate Restock
+                </span>
+                <span className="text-[11px] font-bold text-red-800 bg-red-100/90 px-2 py-0.5 rounded-md border border-red-200">
+                  Safety Limit: ≤ 5 units
                 </span>
               </div>
 
-              {/* Huge attractive low stock count */}
-              <div className="flex items-baseline gap-3">
-                <span className="text-4xl sm:text-5xl lg:text-6xl font-black tracking-tight text-text-primary">
+              {/* Bold Eye-Catching Low Stock Numbers */}
+              <div className="flex items-baseline gap-3 flex-wrap">
+                <span className="text-5xl sm:text-6xl font-black tracking-tight text-red-600">
                   {lowStockItems.length}
                 </span>
-                <span className="text-xs font-bold text-danger uppercase tracking-wider">
-                  {lowStockItems.length === 1 ? 'Product running low' : 'Products running low on stock'}
+                <span className="text-xs sm:text-sm font-extrabold text-red-700 uppercase tracking-wider">
+                  {lowStockItems.length === 1 ? 'Product running out of stock' : 'Products running out of stock'}
                 </span>
               </div>
 
-              <p className="text-xs text-text-secondary flex items-center gap-1.5">
-                <ShieldAlert className="w-3.5 h-3.5 text-danger" />
-                Critical items need reordering to prevent retail counter stock-outs •{' '}
-                <span className="font-semibold text-danger">{outOfStockCount} items completely out of stock</span>
-              </p>
+              {/* Urgent Breakdown Badges */}
+              <div className="flex items-center gap-2 flex-wrap text-xs pt-0.5">
+                <span className="inline-flex items-center gap-1 font-bold text-red-900 bg-red-100/90 px-2.5 py-1 rounded-md border border-red-300">
+                  <ShieldAlert className="w-3.5 h-3.5 text-red-600" />
+                  {outOfStockCount} Completely Out of Stock (0 Units)
+                </span>
+                <span className="inline-flex items-center gap-1 font-bold text-amber-900 bg-amber-100/90 px-2.5 py-1 rounded-md border border-amber-300">
+                  <AlertTriangle className="w-3.5 h-3.5 text-amber-600" />
+                  {criticalLowStockCount} Dangerously Low (1–3 Units)
+                </span>
+              </div>
             </div>
 
             {/* ACTION BUTTONS FOR LOW STOCK */}
@@ -1288,11 +1442,11 @@ export default function KiranaDashboardPage() {
               <button
                 type="button"
                 onClick={() => setIsLowStockModalOpen(true)}
-                className="inline-flex items-center gap-2 px-4 py-2 rounded-lg bg-[#007F5F] hover:bg-[#00664C] text-white font-medium text-xs shadow-sm transition-all focus-visible:ring-2 ring-[#007F5F]"
+                className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-red-600 hover:bg-red-700 text-white font-bold text-xs shadow-md shadow-red-600/30 transition-all hover:scale-105 active:scale-95"
               >
                 <Eye className="w-4 h-4" />
-                <span>View Low Stock List</span>
-                <span className="px-1.5 py-0.5 rounded text-[11px] bg-white/20 font-mono">
+                <span>Open Restock Checklist</span>
+                <span className="px-1.5 py-0.5 rounded text-[11px] bg-white/20 font-mono font-bold">
                   {lowStockItems.length}
                 </span>
               </button>
@@ -1301,562 +1455,640 @@ export default function KiranaDashboardPage() {
               <button
                 type="button"
                 onClick={handleDownloadLowStockReport}
-                className="inline-flex items-center gap-2 px-4 py-2 rounded-lg bg-white hover:bg-[#E8F5E9] text-[#007F5F] font-medium text-xs border border-[#007F5F] shadow-sm transition-all"
+                className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-white hover:bg-red-50 text-red-700 font-bold text-xs border-2 border-red-300 shadow-xs transition-all hover:border-red-400"
               >
-                <Printer className="w-4 h-4 text-[#007F5F]" />
-                <span>Download / Print Low Stock Report</span>
+                <Printer className="w-4 h-4 text-red-600" />
+                <span>Download Checklist PDF</span>
               </button>
             </div>
           </div>
 
-          {/* Low Stock Supporting Metrics Grid */}
-          <div className="grid grid-cols-2 sm:grid-cols-4 gap-4 pt-6">
-            <div className="p-4 rounded-2xl bg-danger/5 border border-danger/20 space-y-1">
-              <span className="text-[11px] font-bold uppercase text-danger tracking-wider">
+          {/* Low Stock Supporting Metrics Grid (High Visibility Cards) */}
+          <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 sm:gap-4 pt-6">
+            <div className="p-4 rounded-xl bg-white/95 border-2 border-red-300 shadow-xs hover:border-red-400 transition-colors space-y-1">
+              <span className="text-[11px] font-black uppercase text-red-700 tracking-wider block">
                 Out of Stock (0)
               </span>
-              <div className="text-2xl font-black text-danger flex items-center gap-1.5">
-                <ShieldAlert className="w-5 h-5 text-danger" />
+              <div className="text-2xl sm:text-3xl font-black text-red-600 flex items-center gap-1.5">
+                <ShieldAlert className="w-5 h-5 text-red-600 shrink-0" />
                 <span>{outOfStockCount}</span>
               </div>
-              <p className="text-[10px] text-text-secondary">Urgent restock needed</p>
+              <p className="text-[10px] font-bold text-red-600/80">Immediate Restock Required</p>
             </div>
 
-            <div className="p-4 rounded-2xl bg-amber-50/70 border border-amber-200 space-y-1">
-              <span className="text-[11px] font-bold uppercase text-amber-800 tracking-wider">
+            <div className="p-4 rounded-xl bg-white/95 border-2 border-amber-300 shadow-xs hover:border-amber-400 transition-colors space-y-1">
+              <span className="text-[11px] font-black uppercase text-amber-800 tracking-wider block">
                 Critical (1–3 Units)
               </span>
-              <div className="text-2xl font-black text-amber-800 flex items-center gap-1.5">
-                <AlertTriangle className="w-5 h-5 text-amber-700" />
+              <div className="text-2xl sm:text-3xl font-black text-amber-700 flex items-center gap-1.5">
+                <AlertTriangle className="w-5 h-5 text-amber-600 shrink-0" />
                 <span>{criticalLowStockCount}</span>
               </div>
-              <p className="text-[10px] text-text-secondary">Running out very fast</p>
+              <p className="text-[10px] font-bold text-amber-700/80">Running Out Very Fast</p>
             </div>
 
-            <div className="p-4 rounded-2xl bg-canvas border border-border space-y-1">
-              <span className="text-[11px] font-bold uppercase text-text-secondary tracking-wider">
+            <div className="p-4 rounded-xl bg-white/95 border border-slate-200 shadow-xs space-y-1">
+              <span className="text-[11px] font-bold uppercase text-[#4B5563] tracking-wider block">
                 Units to Reorder
               </span>
-              <div className="text-2xl font-black text-text-primary flex items-center gap-1.5">
-                <Boxes className="w-5 h-5 text-text-secondary" />
+              <div className="text-2xl sm:text-3xl font-black text-[#1F2937] flex items-center gap-1.5">
+                <Boxes className="w-5 h-5 text-[#4B5563] shrink-0" />
                 <span>{totalReorderUnitsNeeded}</span>
               </div>
-              <p className="text-[10px] text-text-secondary">Total units to purchase</p>
+              <p className="text-[10px] text-[#4B5563]">Recommended Units</p>
             </div>
 
-            <div className="p-4 rounded-2xl bg-canvas border border-border space-y-1">
-              <span className="text-[11px] font-bold uppercase text-text-secondary tracking-wider">
+            <div className="p-4 rounded-xl bg-white/95 border border-slate-200 shadow-xs space-y-1">
+              <span className="text-[11px] font-bold uppercase text-[#4B5563] tracking-wider block">
                 Est. Restock Value
               </span>
-              <div className="text-2xl font-black text-text-primary flex items-center gap-1.5">
+              <div className="text-2xl sm:text-3xl font-black text-[#007F5F] flex items-center gap-1.5">
                 <span>{formatINR(estReorderCost)}</span>
               </div>
-              <p className="text-[10px] text-text-secondary">Inventory investment</p>
+              <p className="text-[10px] text-[#4B5563]">Estimated Vendor Cost</p>
             </div>
           </div>
         </div>
 
-        {/* ── QUICK ACCESS TO BILLING MODULES (Instant Bill | Mobile Bill | Bill History) ── */}
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-5">
-          {/* Card 1: Instant Bill */}
+        {/* ── QUICK ACCESS TO BILLING MODULES (3 SIMPLE, ATTRACTIVE ACTION BUTTONS) ── */}
+        <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+          {/* Button 1: Instant Bill */}
           <Link
             to="/kirana/instant-bill"
-            className="group p-6 rounded-xl bg-white border border-[#E5E7EB] shadow-sm hover:border-[#007F5F] transition-all flex flex-col justify-between"
+            className="group flex items-center justify-between p-3.5 sm:px-4 sm:py-3.5 rounded-xl bg-white border border-[#E5E7EB] hover:border-[#007F5F] hover:bg-[#E8F5E9]/40 shadow-xs hover:shadow-sm transition-all"
           >
-            <div className="space-y-3">
-              <div className="w-10 h-10 rounded-lg bg-[#E8F5E9] text-[#007F5F] flex items-center justify-center border border-[#007F5F]/20">
+            <div className="flex items-center gap-3 min-w-0">
+              <div className="w-9 h-9 rounded-lg bg-[#E8F5E9] text-[#007F5F] flex items-center justify-center shrink-0 border border-[#007F5F]/20 group-hover:bg-[#007F5F] group-hover:text-white transition-all">
                 <Zap className="w-5 h-5 stroke-[2]" />
               </div>
-              <div>
-                <h3 className="font-semibold text-base text-[#1F2937] group-hover:text-[#007F5F] transition-colors">
+              <div className="min-w-0">
+                <span className="font-bold text-xs sm:text-sm text-[#1F2937] group-hover:text-[#007F5F] transition-colors truncate block">
                   Instant Bill
-                </h3>
-                <p className="text-xs text-[#4B5563] mt-1 leading-relaxed">
-                  Select items manually from database, configure custom GST, enter customer phone, and generate bill instantly.
-                </p>
+                </span>
+                <span className="text-[10.5px] text-[#4B5563] truncate block">
+                  Counter POS Terminal
+                </span>
               </div>
             </div>
-            <div className="pt-4 mt-4 border-t border-[#E5E7EB] flex items-center justify-between text-xs font-medium text-[#007F5F]">
-              <span>Open Terminal</span>
-              <ArrowUpRight className="w-4 h-4 text-[#007F5F] group-hover:translate-x-0.5 group-hover:-translate-y-0.5 transition-transform" />
-            </div>
+            <ArrowUpRight className="w-4 h-4 text-[#4B5563] group-hover:text-[#007F5F] group-hover:translate-x-0.5 group-hover:-translate-y-0.5 transition-all shrink-0 ml-1.5" />
           </Link>
 
-          {/* Card 2: Mobile Bill */}
+          {/* Button 2: Mobile Bill */}
           <Link
             to="/kirana/mobile-bill"
-            className="group p-6 rounded-xl bg-white border border-[#E5E7EB] shadow-sm hover:border-[#007F5F] transition-all flex flex-col justify-between"
+            className="group flex items-center justify-between p-3.5 sm:px-4 sm:py-3.5 rounded-xl bg-white border border-[#E5E7EB] hover:border-[#007F5F] hover:bg-[#E8F5E9]/40 shadow-xs hover:shadow-sm transition-all"
           >
-            <div className="space-y-3">
-              <div className="flex items-center justify-between">
-                <div className="w-10 h-10 rounded-lg bg-[#E8F5E9] text-[#007F5F] flex items-center justify-center border border-[#007F5F]/20">
-                  <Smartphone className="w-5 h-5 stroke-[2]" />
-                </div>
-                {pendingMobileOrdersCount > 0 && (
-                  <span className="px-2 py-0.5 rounded text-[11px] font-semibold bg-[#E8F5E9] text-[#004D39] border border-[#007F5F]/20">
-                    {pendingMobileOrdersCount} New
+            <div className="flex items-center gap-3 min-w-0">
+              <div className="w-9 h-9 rounded-lg bg-[#E8F5E9] text-[#007F5F] flex items-center justify-center shrink-0 border border-[#007F5F]/20 group-hover:bg-[#007F5F] group-hover:text-white transition-all">
+                <Smartphone className="w-5 h-5 stroke-[2]" />
+              </div>
+              <div className="min-w-0">
+                <div className="flex items-center gap-1.5">
+                  <span className="font-bold text-xs sm:text-sm text-[#1F2937] group-hover:text-[#007F5F] transition-colors truncate block">
+                    Mobile Bill
                   </span>
-                )}
-              </div>
-              <div>
-                <h3 className="font-semibold text-base text-[#1F2937] group-hover:text-[#007F5F] transition-colors">
-                  Mobile Bill
-                </h3>
-                <p className="text-xs text-[#4B5563] mt-1 leading-relaxed">
-                  Incoming order requests sent by customers through the mobile app. Review items and confirm bills.
-                </p>
+                  {pendingMobileOrdersCount > 0 && (
+                    <span className="px-1.5 py-0.2 rounded text-[10px] font-bold bg-[#E8F5E9] text-[#004D39] border border-[#007F5F]/20 shrink-0">
+                      {pendingMobileOrdersCount} New
+                    </span>
+                  )}
+                </div>
+                <span className="text-[10.5px] text-[#4B5563] truncate block">
+                  App Customer Orders
+                </span>
               </div>
             </div>
-            <div className="pt-4 mt-4 border-t border-[#E5E7EB] flex items-center justify-between text-xs font-medium text-[#007F5F]">
-              <span>View App Orders</span>
-              <ArrowUpRight className="w-4 h-4 text-[#007F5F] group-hover:translate-x-0.5 group-hover:-translate-y-0.5 transition-transform" />
-            </div>
+            <ArrowUpRight className="w-4 h-4 text-[#4B5563] group-hover:text-[#007F5F] group-hover:translate-x-0.5 group-hover:-translate-y-0.5 transition-all shrink-0 ml-1.5" />
           </Link>
 
-          {/* Card 3: Bill History */}
+          {/* Button 3: Bill History */}
           <Link
             to="/kirana/bill-history"
-            className="group p-6 rounded-xl bg-white border border-[#E5E7EB] shadow-sm hover:border-[#007F5F] transition-all flex flex-col justify-between"
+            className="group flex items-center justify-between p-3.5 sm:px-4 sm:py-3.5 rounded-xl bg-white border border-[#E5E7EB] hover:border-[#007F5F] hover:bg-[#E8F5E9]/40 shadow-xs hover:shadow-sm transition-all"
           >
-            <div className="space-y-3">
-              <div className="flex items-center justify-between">
-                <div className="w-10 h-10 rounded-lg bg-[#E8F5E9] text-[#007F5F] flex items-center justify-center border border-[#007F5F]/20">
-                  <History className="w-5 h-5 stroke-[2]" />
+            <div className="flex items-center gap-3 min-w-0">
+              <div className="w-9 h-9 rounded-lg bg-[#E8F5E9] text-[#007F5F] flex items-center justify-center shrink-0 border border-[#007F5F]/20 group-hover:bg-[#007F5F] group-hover:text-white transition-all">
+                <History className="w-5 h-5 stroke-[2]" />
+              </div>
+              <div className="min-w-0">
+                <div className="flex items-center gap-1.5">
+                  <span className="font-bold text-xs sm:text-sm text-[#1F2937] group-hover:text-[#007F5F] transition-colors truncate block">
+                    Bill History
+                  </span>
+                  <span className="px-1.5 py-0.2 rounded text-[10px] font-semibold bg-[#F7F8FA] text-[#4B5563] border border-[#E5E7EB] shrink-0">
+                    {totalConfirmedBillsCount} Bills
+                  </span>
                 </div>
-                <span className="px-2 py-0.5 rounded text-[11px] font-medium bg-[#F7F8FA] text-[#4B5563] border border-[#E5E7EB]">
-                  {totalConfirmedBillsCount} Bills
+                <span className="text-[10.5px] text-[#4B5563] truncate block">
+                  Past Invoices & Receipts
                 </span>
               </div>
-              <div>
-                <h3 className="font-semibold text-base text-[#1F2937] group-hover:text-[#007F5F] transition-colors">
-                  Bill History
-                </h3>
-                <p className="text-xs text-[#4B5563] mt-1 leading-relaxed">
-                  Archive of all past confirmed Instant and Mobile bills with date filters, search, and reprint options.
-                </p>
-              </div>
             </div>
-            <div className="pt-4 mt-4 border-t border-[#E5E7EB] flex items-center justify-between text-xs font-medium text-[#007F5F]">
-              <span>Browse All Bills</span>
-              <ArrowUpRight className="w-4 h-4 text-[#007F5F] group-hover:translate-x-0.5 group-hover:-translate-y-0.5 transition-transform" />
-            </div>
+            <ArrowUpRight className="w-4 h-4 text-[#4B5563] group-hover:text-[#007F5F] group-hover:translate-x-0.5 group-hover:-translate-y-0.5 transition-all shrink-0 ml-1.5" />
           </Link>
         </div>
 
-        {/* ── 1. PRIMARY SECTION: TODAY'S SALE ── */}
-        <div className="bg-white rounded-xl border border-[#E5E7EB] p-6 md:p-8 shadow-sm relative overflow-hidden">
-          <div className="absolute top-0 left-0 right-0 h-1 bg-[#007F5F]" />
-
-          <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-6 pb-6 border-b border-[#E5E7EB]">
-            <div className="space-y-2">
-              <div className="flex items-center gap-2">
-                <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded text-xs font-semibold uppercase tracking-wider bg-[#E8F5E9] text-[#004D39]">
-                  <TrendingUp className="w-3.5 h-3.5 text-[#007F5F]" />
-                  Today's Sale
-                </span>
-                <span className="text-[11px] font-medium text-[#4B5563]">
-                  (Resets daily at 12:00 AM midnight)
-                </span>
+        {/* ── QUICK ACCESS TO PRODUCTS & INVENTORY (4 SIMPLE, ATTRACTIVE ACTION BUTTONS) ── */}
+        <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
+          {/* Button 1: Add New Product */}
+          <Link
+            to="/kirana/items/new"
+            className="group flex items-center justify-between p-3.5 sm:px-4 sm:py-3.5 rounded-xl bg-white border border-[#E5E7EB] hover:border-[#007F5F] hover:bg-[#E8F5E9]/40 shadow-xs hover:shadow-sm transition-all"
+          >
+            <div className="flex items-center gap-3 min-w-0">
+              <div className="w-9 h-9 rounded-lg bg-[#E8F5E9] text-[#007F5F] flex items-center justify-center shrink-0 border border-[#007F5F]/20 group-hover:bg-[#007F5F] group-hover:text-white transition-all">
+                <Plus className="w-5 h-5 stroke-[2.5]" />
               </div>
-
-              <div className="flex items-baseline gap-3">
-                <span className="text-3xl sm:text-4xl lg:text-5xl font-bold tracking-tight text-[#1F2937]">
-                  {formatINR(todaysSalesTotal)}
+              <div className="min-w-0">
+                <span className="font-bold text-xs sm:text-sm text-[#1F2937] group-hover:text-[#007F5F] transition-colors truncate block">
+                  Add Product
                 </span>
-                <span className="text-xs font-medium text-[#4B5563] uppercase tracking-wider">
-                  Total revenue today
+                <span className="text-[10.5px] text-[#4B5563] truncate block">
+                  New Catalogue Item
                 </span>
               </div>
+            </div>
+            <ArrowUpRight className="w-4 h-4 text-[#4B5563] group-hover:text-[#007F5F] group-hover:translate-x-0.5 group-hover:-translate-y-0.5 transition-all shrink-0 ml-1.5" />
+          </Link>
 
-              <p className="text-xs text-[#4B5563] flex items-center gap-1.5">
-                <Calendar className="w-3.5 h-3.5 text-[#4B5563]" />
-                Transactions for{' '}
-                <span className="font-semibold text-[#1F2937]">
-                  {currentDateTime.toLocaleDateString('en-IN', {
-                    weekday: 'long',
-                    year: 'numeric',
-                    month: 'long',
-                    day: 'numeric'
-                  })}
+          {/* Button 2: All Products Catalogue */}
+          <Link
+            to="/kirana/products"
+            className="group flex items-center justify-between p-3.5 sm:px-4 sm:py-3.5 rounded-xl bg-white border border-[#E5E7EB] hover:border-[#007F5F] hover:bg-[#E8F5E9]/40 shadow-xs hover:shadow-sm transition-all"
+          >
+            <div className="flex items-center gap-3 min-w-0">
+              <div className="w-9 h-9 rounded-lg bg-[#E8F5E9] text-[#007F5F] flex items-center justify-center shrink-0 border border-[#007F5F]/20 group-hover:bg-[#007F5F] group-hover:text-white transition-all">
+                <Boxes className="w-5 h-5 stroke-[2]" />
+              </div>
+              <div className="min-w-0">
+                <span className="font-bold text-xs sm:text-sm text-[#1F2937] group-hover:text-[#007F5F] transition-colors truncate block">
+                  All Products
                 </span>
-              </p>
-            </div>
-
-            <div className="flex flex-wrap items-center gap-3">
-              <button
-                type="button"
-                onClick={() => setIsTodayReportModalOpen(true)}
-                className="inline-flex items-center gap-2 px-4 py-2 rounded-lg bg-[#007F5F] hover:bg-[#00664C] text-white font-medium text-xs shadow-sm transition-all focus-visible:ring-2 ring-[#007F5F]"
-              >
-                <Eye className="w-4 h-4" />
-                <span>View Report</span>
-                <span className="px-1.5 py-0.5 rounded text-[11px] bg-white/20 font-mono">
-                  {todaysBills.length}
+                <span className="text-[10.5px] text-[#4B5563] truncate block">
+                  Store Catalogue
                 </span>
-              </button>
-
-              <button
-                type="button"
-                onClick={handleDownloadTodaysReport}
-                className="inline-flex items-center gap-2 px-4 py-2 rounded-lg bg-white hover:bg-[#E8F5E9] text-[#007F5F] font-medium text-xs border border-[#007F5F] shadow-sm transition-all"
-              >
-                <Printer className="w-4 h-4 text-[#007F5F]" />
-                <span>Download / Print Today's Report</span>
-              </button>
-            </div>
-          </div>
-
-          <div className="grid grid-cols-2 sm:grid-cols-4 gap-4 pt-6">
-            <div className="p-4 rounded-xl bg-[#F7F8FA] border border-[#E5E7EB] space-y-1">
-              <span className="text-[11px] font-medium uppercase text-[#4B5563] tracking-wider">
-                Bills Created Today
-              </span>
-              <div className="text-2xl font-bold text-[#1F2937] flex items-center gap-1.5">
-                <Receipt className="w-5 h-5 text-[#4B5563]" />
-                <span>{todaysBills.length}</span>
               </div>
-              <p className="text-[10px] text-[#4B5563]">Confirmed bills today</p>
             </div>
+            <ArrowUpRight className="w-4 h-4 text-[#4B5563] group-hover:text-[#007F5F] group-hover:translate-x-0.5 group-hover:-translate-y-0.5 transition-all shrink-0 ml-1.5" />
+          </Link>
 
-            <div className="p-4 rounded-xl bg-[#F7F8FA] border border-[#E5E7EB] space-y-1">
-              <span className="text-[11px] font-medium uppercase text-[#4B5563] tracking-wider">
-                Items Sold
-              </span>
-              <div className="text-2xl font-bold text-[#1F2937] flex items-center gap-1.5">
-                <Package className="w-5 h-5 text-[#4B5563]" />
-                <span>{todaysItemsSold}</span>
+          {/* Button 3: Available Stock */}
+          <Link
+            to="/kirana/available-stock"
+            className="group flex items-center justify-between p-3.5 sm:px-4 sm:py-3.5 rounded-xl bg-white border border-[#E5E7EB] hover:border-[#007F5F] hover:bg-[#E8F5E9]/40 shadow-xs hover:shadow-sm transition-all"
+          >
+            <div className="flex items-center gap-3 min-w-0">
+              <div className="w-9 h-9 rounded-lg bg-[#E8F5E9] text-[#007F5F] flex items-center justify-center shrink-0 border border-[#007F5F]/20 group-hover:bg-[#007F5F] group-hover:text-white transition-all">
+                <Layers className="w-5 h-5 stroke-[2]" />
               </div>
-              <p className="text-[10px] text-[#4B5563]">Total units checked out</p>
+              <div className="min-w-0">
+                <span className="font-bold text-xs sm:text-sm text-[#1F2937] group-hover:text-[#007F5F] transition-colors truncate block">
+                  Available Stock
+                </span>
+                <span className="text-[10.5px] text-[#4B5563] truncate block">
+                  Shelf Stock Level
+                </span>
+              </div>
             </div>
+            <ArrowUpRight className="w-4 h-4 text-[#4B5563] group-hover:text-[#007F5F] group-hover:translate-x-0.5 group-hover:-translate-y-0.5 transition-all shrink-0 ml-1.5" />
+          </Link>
 
-            <div className="p-4 rounded-xl bg-[#F7F8FA] border border-[#E5E7EB] space-y-1">
-              <span className="text-[11px] font-medium uppercase text-[#4B5563] tracking-wider">
-                GST / Tax Collected
-              </span>
-              <div className="text-2xl font-bold text-[#1F2937] flex items-center gap-1.5">
-                <span>{formatINR(todaysTaxCollected)}</span>
+          {/* Button 4: Low Stock Alerts (Eye-Catching Alert Style) */}
+          <Link
+            to="/kirana/low-stock"
+            className="group flex items-center justify-between p-3.5 sm:px-4 sm:py-3.5 rounded-xl bg-gradient-to-r from-red-50/90 to-rose-50/80 border-2 border-red-300 hover:border-red-500 hover:shadow-md transition-all shadow-xs ring-1 ring-red-400/20"
+          >
+            <div className="flex items-center gap-3 min-w-0">
+              <div className="w-9 h-9 rounded-lg bg-red-600 text-white flex items-center justify-center shrink-0 shadow-xs group-hover:scale-105 transition-all">
+                <AlertTriangle className="w-5 h-5 stroke-[2.5]" />
               </div>
-              <p className="text-[10px] text-[#4B5563]">Tax accounted for today</p>
-            </div>
-
-            <div className="p-4 rounded-xl bg-[#F7F8FA] border border-[#E5E7EB] space-y-1">
-              <span className="text-[11px] font-medium uppercase text-[#4B5563] tracking-wider">
-                Avg. Bill Value
-              </span>
-              <div className="text-2xl font-bold text-[#1F2937] flex items-center gap-1.5">
-                <span>{formatINR(avgTodayBillValue)}</span>
+              <div className="min-w-0">
+                <div className="flex items-center gap-1.5">
+                  <span className="font-bold text-xs sm:text-sm text-red-900 group-hover:text-red-700 transition-colors truncate block">
+                    Low Stock
+                  </span>
+                  {lowStockItems.length > 0 && (
+                    <span className="px-1.5 py-0.5 rounded text-[10px] font-black bg-red-600 text-white shadow-xs shrink-0 animate-pulse">
+                      {lowStockItems.length} Low
+                    </span>
+                  )}
+                </div>
+                <span className="text-[10.5px] font-semibold text-red-700/80 truncate block">
+                  Reorder Warning
+                </span>
               </div>
-              <p className="text-[10px] text-[#4B5563]">Per bill ticket size</p>
             </div>
-          </div>
+            <ArrowUpRight className="w-4 h-4 text-red-600 group-hover:translate-x-0.5 group-hover:-translate-y-0.5 transition-all shrink-0 ml-1.5" />
+          </Link>
         </div>
 
-        {/* ── 2. TOTAL MONTH'S SALES SECTION ── */}
-        <div className="bg-white rounded-xl border border-[#E5E7EB] p-6 md:p-8 shadow-sm relative overflow-hidden">
-          <div className="absolute top-0 left-0 right-0 h-1 bg-[#007F5F]" />
+        {/* ── 2×2 CORE BUSINESS METRICS GRID (2 ROWS × 2 SECTIONS) ── */}
+        <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+          {/* ── ROW 1, COL 1: TODAY'S SALE ── */}
+          <div className="bg-white rounded-xl border border-[#E5E7EB] p-5 sm:p-6 shadow-sm relative overflow-hidden flex flex-col justify-between">
+            <div className="absolute top-0 left-0 right-0 h-1 bg-[#007F5F]" />
 
-          <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-6 pb-6 border-b border-[#E5E7EB]">
-            <div className="space-y-2">
-              <div className="flex items-center gap-2">
-                <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded text-xs font-semibold uppercase tracking-wider bg-[#E8F5E9] text-[#004D39]">
-                  <CalendarDays className="w-3.5 h-3.5 text-[#007F5F]" />
-                  Total Month's Sale
-                </span>
-                <span className="text-[11px] font-medium text-[#4B5563]">
-                  (Resets automatically on 1st of every month)
-                </span>
+            <div>
+              <div className="flex flex-col sm:flex-row sm:items-start justify-between gap-4 pb-5 border-b border-[#E5E7EB]">
+                <div className="space-y-1.5 min-w-0">
+                  <div className="flex items-center gap-2 flex-wrap">
+                    <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded text-xs font-semibold uppercase tracking-wider bg-[#E8F5E9] text-[#004D39]">
+                      <TrendingUp className="w-3.5 h-3.5 text-[#007F5F]" />
+                      Today's Sale
+                    </span>
+                    <span className="text-[11px] font-medium text-[#4B5563]">
+                      (Resets daily at 12:00 AM midnight)
+                    </span>
+                  </div>
+
+                  <div className="flex items-baseline gap-2.5 flex-wrap">
+                    <span className="text-3xl sm:text-4xl font-bold tracking-tight text-[#1F2937]">
+                      {formatINR(todaysSalesTotal)}
+                    </span>
+                    <span className="text-xs font-medium text-[#4B5563] uppercase tracking-wider">
+                      Total revenue today
+                    </span>
+                  </div>
+
+                  <p className="text-xs text-[#4B5563] flex items-center gap-1.5 truncate">
+                    <Calendar className="w-3.5 h-3.5 text-[#4B5563] shrink-0" />
+                    <span>Transactions for <strong className="font-semibold text-[#1F2937]">{currentDateTime.toLocaleDateString('en-IN', { weekday: 'short', day: 'numeric', month: 'short', year: 'numeric' })}</strong></span>
+                  </p>
+                </div>
+
+                <div className="flex sm:flex-col sm:items-end gap-2 shrink-0">
+                  <button
+                    type="button"
+                    onClick={() => setIsTodayReportModalOpen(true)}
+                    className="inline-flex items-center justify-center gap-1.5 px-3.5 py-2 rounded-lg bg-[#007F5F] hover:bg-[#00664C] text-white font-medium text-xs shadow-sm transition-all focus-visible:ring-2 ring-[#007F5F]"
+                  >
+                    <Eye className="w-3.5 h-3.5" />
+                    <span>View Report</span>
+                    <span className="px-1.5 py-0.5 rounded text-[11px] bg-white/20 font-mono">
+                      {todaysBills.length}
+                    </span>
+                  </button>
+
+                  <button
+                    type="button"
+                    onClick={handleDownloadTodaysReport}
+                    className="inline-flex items-center justify-center gap-1.5 px-3 py-1.5 rounded-lg bg-white hover:bg-[#E8F5E9] text-[#007F5F] font-medium text-xs border border-[#007F5F] shadow-sm transition-all"
+                  >
+                    <Printer className="w-3.5 h-3.5 text-[#007F5F]" />
+                    <span>Download / Print</span>
+                  </button>
+                </div>
               </div>
 
-              <div className="flex items-baseline gap-3">
-                <span className="text-3xl sm:text-4xl lg:text-5xl font-bold tracking-tight text-[#1F2937]">
-                  {formatINR(monthsSalesTotal)}
-                </span>
-                <span className="text-xs font-medium text-[#4B5563] uppercase tracking-wider">
-                  Total revenue this month
-                </span>
+              <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 pt-5">
+                <div className="p-3 rounded-xl bg-[#F7F8FA] border border-[#E5E7EB] space-y-1">
+                  <span className="text-[10px] font-medium uppercase text-[#4B5563] tracking-wider truncate block">
+                    Bills Today
+                  </span>
+                  <div className="text-xl font-bold text-[#1F2937] flex items-center gap-1.5 truncate">
+                    <Receipt className="w-4 h-4 text-[#4B5563] shrink-0" />
+                    <span>{todaysBills.length}</span>
+                  </div>
+                  <p className="text-[9.5px] text-[#4B5563] truncate">Confirmed bills</p>
+                </div>
+
+                <div className="p-3 rounded-xl bg-[#F7F8FA] border border-[#E5E7EB] space-y-1">
+                  <span className="text-[10px] font-medium uppercase text-[#4B5563] tracking-wider truncate block">
+                    Items Sold
+                  </span>
+                  <div className="text-xl font-bold text-[#1F2937] flex items-center gap-1.5 truncate">
+                    <Package className="w-4 h-4 text-[#4B5563] shrink-0" />
+                    <span>{todaysItemsSold}</span>
+                  </div>
+                  <p className="text-[9.5px] text-[#4B5563] truncate">Units checked out</p>
+                </div>
+
+                <div className="p-3 rounded-xl bg-[#F7F8FA] border border-[#E5E7EB] space-y-1">
+                  <span className="text-[10px] font-medium uppercase text-[#4B5563] tracking-wider truncate block">
+                    GST / Tax
+                  </span>
+                  <div className="text-xl font-bold text-[#1F2937] flex items-center gap-1.5 truncate">
+                    <span>{formatINR(todaysTaxCollected)}</span>
+                  </div>
+                  <p className="text-[9.5px] text-[#4B5563] truncate">Tax accounted</p>
+                </div>
+
+                <div className="p-3 rounded-xl bg-[#F7F8FA] border border-[#E5E7EB] space-y-1">
+                  <span className="text-[10px] font-medium uppercase text-[#4B5563] tracking-wider truncate block">
+                    Avg. Bill Value
+                  </span>
+                  <div className="text-xl font-bold text-[#1F2937] flex items-center gap-1.5 truncate">
+                    <span>{formatINR(avgTodayBillValue)}</span>
+                  </div>
+                  <p className="text-[9.5px] text-[#4B5563] truncate">Ticket size</p>
+                </div>
               </div>
-
-              <p className="text-xs text-[#4B5563] flex items-center gap-1.5">
-                <BarChart3 className="w-3.5 h-3.5 text-[#4B5563]" />
-                Aggregated sales for{' '}
-                <span className="font-semibold text-[#1F2937]">{currentMonthName}</span>
-                <span className="text-[#4B5563]">• Day-by-day reports included</span>
-              </p>
-            </div>
-
-            <div className="flex flex-wrap items-center gap-3">
-              <button
-                type="button"
-                onClick={() => setIsMonthReportModalOpen(true)}
-                className="inline-flex items-center gap-2 px-4 py-2 rounded-lg bg-[#007F5F] hover:bg-[#00664C] text-white font-medium text-xs shadow-sm transition-all focus-visible:ring-2 ring-[#007F5F]"
-              >
-                <Eye className="w-4 h-4" />
-                <span>View Month Report</span>
-                <span className="px-1.5 py-0.5 rounded text-[11px] bg-white/20 font-mono">
-                  {monthsBills.length}
-                </span>
-              </button>
-
-              <button
-                type="button"
-                onClick={handleDownloadMonthsReport}
-                className="inline-flex items-center gap-2 px-4 py-2 rounded-lg bg-white hover:bg-[#E8F5E9] text-[#007F5F] font-medium text-xs border border-[#007F5F] shadow-sm transition-all"
-              >
-                <Printer className="w-4 h-4 text-[#007F5F]" />
-                <span>Download / Print Month's Report</span>
-              </button>
-            </div>
-          </div>
-
-          <div className="grid grid-cols-2 sm:grid-cols-4 gap-4 pt-6">
-            <div className="p-4 rounded-xl bg-[#F7F8FA] border border-[#E5E7EB] space-y-1">
-              <span className="text-[11px] font-medium uppercase text-[#4B5563] tracking-wider">
-                Bills This Month
-              </span>
-              <div className="text-2xl font-bold text-[#1F2937] flex items-center gap-1.5">
-                <Receipt className="w-5 h-5 text-[#4B5563]" />
-                <span>{monthsBills.length}</span>
-              </div>
-              <p className="text-[10px] text-[#4B5563]">Total bills in {currentMonthName.split(' ')[0]}</p>
-            </div>
-
-            <div className="p-4 rounded-xl bg-[#F7F8FA] border border-[#E5E7EB] space-y-1">
-              <span className="text-[11px] font-medium uppercase text-[#4B5563] tracking-wider">
-                Items Sold
-              </span>
-              <div className="text-2xl font-bold text-[#1F2937] flex items-center gap-1.5">
-                <Package className="w-5 h-5 text-[#4B5563]" />
-                <span>{monthsItemsSold}</span>
-              </div>
-              <p className="text-[10px] text-[#4B5563]">Total units checked out</p>
-            </div>
-
-            <div className="p-4 rounded-xl bg-[#F7F8FA] border border-[#E5E7EB] space-y-1">
-              <span className="text-[11px] font-medium uppercase text-[#4B5563] tracking-wider">
-                GST / Tax Collected
-              </span>
-              <div className="text-2xl font-bold text-[#1F2937] flex items-center gap-1.5">
-                <span>{formatINR(monthsTaxCollected)}</span>
-              </div>
-              <p className="text-[10px] text-[#4B5563]">Monthly tax accumulated</p>
-            </div>
-
-            <div className="p-4 rounded-xl bg-[#F7F8FA] border border-[#E5E7EB] space-y-1">
-              <span className="text-[11px] font-medium uppercase text-[#4B5563] tracking-wider">
-                Avg. Bill Value
-              </span>
-              <div className="text-2xl font-bold text-[#1F2937] flex items-center gap-1.5">
-                <span>{formatINR(avgMonthBillValue)}</span>
-              </div>
-              <p className="text-[10px] text-[#4B5563]">Per bill ticket size this month</p>
-            </div>
-          </div>
-        </div>
-
-        {/* ── 3. CUSTOMERS SECTION ── */}
-        <div className="bg-white rounded-xl border border-[#E5E7EB] p-6 md:p-8 shadow-sm relative overflow-hidden">
-          <div className="absolute top-0 left-0 right-0 h-1 bg-[#007F5F]" />
-
-          <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-6 pb-6 border-b border-[#E5E7EB]">
-            <div className="space-y-2">
-              <div className="flex items-center gap-2">
-                <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded text-xs font-semibold uppercase tracking-wider bg-[#E8F5E9] text-[#004D39]">
-                  <Users className="w-3.5 h-3.5 text-[#007F5F]" />
-                  Store Customers Base
-                </span>
-                <span className="text-[11px] font-medium text-[#4B5563]">
-                  (Auto-updated as new customers transact)
-                </span>
-              </div>
-
-              <div className="flex items-baseline gap-3">
-                <span className="text-3xl sm:text-4xl lg:text-5xl font-bold tracking-tight text-[#1F2937]">
-                  {totalCustomersCount}
-                </span>
-                <span className="text-xs font-medium text-[#4B5563] uppercase tracking-wider">
-                  {totalCustomersCount === 1 ? 'Unique customer' : 'Unique customers recorded'}
-                </span>
-              </div>
-
-              <p className="text-xs text-[#4B5563] flex items-center gap-1.5">
-                <UserCheck className="w-3.5 h-3.5 text-[#4B5563]" />
-                Real customers from database orders & mobile app •{' '}
-                <span className="font-semibold text-[#1F2937]">{repeatCustomersCount} repeat buyers</span>
-              </p>
-            </div>
-
-            <div className="flex flex-wrap items-center gap-3">
-              <button
-                type="button"
-                onClick={() => setIsCustomerModalOpen(true)}
-                className="inline-flex items-center gap-2 px-4 py-2 rounded-lg bg-[#007F5F] hover:bg-[#00664C] text-white font-medium text-xs shadow-sm transition-all focus-visible:ring-2 ring-[#007F5F]"
-              >
-                <Users className="w-4 h-4" />
-                <span>View Customer Directory</span>
-                <span className="px-1.5 py-0.5 rounded text-[11px] bg-white/20 font-mono">
-                  {totalCustomersCount}
-                </span>
-              </button>
-
-              <button
-                type="button"
-                onClick={handleDownloadCustomerReport}
-                className="inline-flex items-center gap-2 px-4 py-2 rounded-lg bg-white hover:bg-[#E8F5E9] text-[#007F5F] font-medium text-xs border border-[#007F5F] shadow-sm transition-all"
-              >
-                <Printer className="w-4 h-4 text-[#007F5F]" />
-                <span>Download / Print Customer List</span>
-              </button>
             </div>
           </div>
 
-          <div className="grid grid-cols-2 sm:grid-cols-4 gap-4 pt-6">
-            <div className="p-4 rounded-xl bg-[#F7F8FA] border border-[#E5E7EB] space-y-1">
-              <span className="text-[11px] font-medium uppercase text-[#4B5563] tracking-wider">
-                Total Customers
-              </span>
-              <div className="text-2xl font-bold text-[#1F2937] flex items-center gap-1.5">
-                <Users className="w-5 h-5 text-[#4B5563]" />
-                <span>{totalCustomersCount}</span>
-              </div>
-              <p className="text-[10px] text-[#4B5563]">Transacted at counter or app</p>
-            </div>
+          {/* ── ROW 1, COL 2: TOTAL MONTH'S SALE ── */}
+          <div className="bg-white rounded-xl border border-[#E5E7EB] p-5 sm:p-6 shadow-sm relative overflow-hidden flex flex-col justify-between">
+            <div className="absolute top-0 left-0 right-0 h-1 bg-[#007F5F]" />
 
-            <div className="p-4 rounded-xl bg-[#F7F8FA] border border-[#E5E7EB] space-y-1">
-              <span className="text-[11px] font-medium uppercase text-[#4B5563] tracking-wider">
-                Repeat Buyers
-              </span>
-              <div className="text-2xl font-bold text-[#1F2937] flex items-center gap-1.5">
-                <UserCheck className="w-5 h-5 text-[#16A34A]" />
-                <span>{repeatCustomersCount}</span>
-              </div>
-              <p className="text-[10px] text-[#4B5563]">Placed 2+ orders</p>
-            </div>
+            <div>
+              <div className="flex flex-col sm:flex-row sm:items-start justify-between gap-4 pb-5 border-b border-[#E5E7EB]">
+                <div className="space-y-1.5 min-w-0">
+                  <div className="flex items-center gap-2 flex-wrap">
+                    <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded text-xs font-semibold uppercase tracking-wider bg-[#E8F5E9] text-[#004D39]">
+                      <CalendarDays className="w-3.5 h-3.5 text-[#007F5F]" />
+                      Total Month's Sale
+                    </span>
+                    <span className="text-[11px] font-medium text-[#4B5563]">
+                      (Resets 1st of month)
+                    </span>
+                  </div>
 
-            <div className="p-4 rounded-xl bg-[#F7F8FA] border border-[#E5E7EB] space-y-1">
-              <span className="text-[11px] font-medium uppercase text-[#4B5563] tracking-wider">
-                New This Month
-              </span>
-              <div className="text-2xl font-bold text-[#1F2937] flex items-center gap-1.5">
-                <UserPlus className="w-5 h-5 text-[#007F5F]" />
-                <span>{newCustomersThisMonthCount}</span>
-              </div>
-              <p className="text-[10px] text-[#4B5563]">First order in {currentMonthName.split(' ')[0]}</p>
-            </div>
+                  <div className="flex items-baseline gap-2.5 flex-wrap">
+                    <span className="text-3xl sm:text-4xl font-bold tracking-tight text-[#1F2937]">
+                      {formatINR(monthsSalesTotal)}
+                    </span>
+                    <span className="text-xs font-medium text-[#4B5563] uppercase tracking-wider">
+                      Revenue this month
+                    </span>
+                  </div>
 
-            <div className="p-4 rounded-xl bg-[#F7F8FA] border border-[#E5E7EB] space-y-1">
-              <span className="text-[11px] font-medium uppercase text-[#4B5563] tracking-wider">
-                Avg. Customer Spend
-              </span>
-              <div className="text-2xl font-bold text-[#1F2937] flex items-center gap-1.5">
-                <span>{formatINR(avgCustomerSpend)}</span>
-              </div>
-              <p className="text-[10px] text-[#4B5563]">Lifetime value per customer</p>
-            </div>
-          </div>
-        </div>
+                  <p className="text-xs text-[#4B5563] flex items-center gap-1.5 truncate">
+                    <BarChart3 className="w-3.5 h-3.5 text-[#4B5563] shrink-0" />
+                    <span>Aggregated for <strong className="font-semibold text-[#1F2937]">{currentMonthName}</strong></span>
+                  </p>
+                </div>
 
-        {/* ── 4. SUPPLIERS & VENDORS SECTION ── */}
-        <div className="bg-white rounded-xl border border-[#E5E7EB] p-6 md:p-8 shadow-sm relative overflow-hidden">
-          <div className="absolute top-0 left-0 right-0 h-1 bg-[#007F5F]" />
+                <div className="flex sm:flex-col sm:items-end gap-2 shrink-0">
+                  <button
+                    type="button"
+                    onClick={() => setIsMonthReportModalOpen(true)}
+                    className="inline-flex items-center justify-center gap-1.5 px-3.5 py-2 rounded-lg bg-[#007F5F] hover:bg-[#00664C] text-white font-medium text-xs shadow-sm transition-all focus-visible:ring-2 ring-[#007F5F]"
+                  >
+                    <Eye className="w-3.5 h-3.5" />
+                    <span>View Month Report</span>
+                    <span className="px-1.5 py-0.5 rounded text-[11px] bg-white/20 font-mono">
+                      {monthsBills.length}
+                    </span>
+                  </button>
 
-          <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-6 pb-6 border-b border-[#E5E7EB]">
-            {/* Total Suppliers Count Block */}
-            <div className="space-y-2">
-              <div className="flex items-center gap-2">
-                <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded text-xs font-semibold uppercase tracking-wider bg-[#E8F5E9] text-[#004D39]">
-                  <Truck className="w-3.5 h-3.5 text-[#007F5F]" />
-                  Kirana Suppliers & Distributors
-                </span>
-                <span className="text-[11px] font-medium text-[#4B5563]">
-                  (Direct FMCG vendors, grain mandis & logistics)
-                </span>
+                  <button
+                    type="button"
+                    onClick={handleDownloadMonthsReport}
+                    className="inline-flex items-center justify-center gap-1.5 px-3 py-1.5 rounded-lg bg-white hover:bg-[#E8F5E9] text-[#007F5F] font-medium text-xs border border-[#007F5F] shadow-sm transition-all"
+                  >
+                    <Printer className="w-3.5 h-3.5 text-[#007F5F]" />
+                    <span>Download / Print</span>
+                  </button>
+                </div>
               </div>
 
-              {/* Huge attractive supplier count */}
-              <div className="flex items-baseline gap-3">
-                <span className="text-3xl sm:text-4xl lg:text-5xl font-bold tracking-tight text-[#1F2937]">
-                  {suppliersList.length}
-                </span>
-                <span className="text-xs font-medium text-[#4B5563] uppercase tracking-wider">
-                  {suppliersList.length === 1 ? 'Registered supplier' : 'Registered suppliers'}
-                </span>
+              <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 pt-5">
+                <div className="p-3 rounded-xl bg-[#F7F8FA] border border-[#E5E7EB] space-y-1">
+                  <span className="text-[10px] font-medium uppercase text-[#4B5563] tracking-wider truncate block">
+                    Bills This Month
+                  </span>
+                  <div className="text-xl font-bold text-[#1F2937] flex items-center gap-1.5 truncate">
+                    <Receipt className="w-4 h-4 text-[#4B5563] shrink-0" />
+                    <span>{monthsBills.length}</span>
+                  </div>
+                  <p className="text-[9.5px] text-[#4B5563] truncate">Total monthly bills</p>
+                </div>
+
+                <div className="p-3 rounded-xl bg-[#F7F8FA] border border-[#E5E7EB] space-y-1">
+                  <span className="text-[10px] font-medium uppercase text-[#4B5563] tracking-wider truncate block">
+                    Items Sold
+                  </span>
+                  <div className="text-xl font-bold text-[#1F2937] flex items-center gap-1.5 truncate">
+                    <Package className="w-4 h-4 text-[#4B5563] shrink-0" />
+                    <span>{monthsItemsSold}</span>
+                  </div>
+                  <p className="text-[9.5px] text-[#4B5563] truncate">Units checked out</p>
+                </div>
+
+                <div className="p-3 rounded-xl bg-[#F7F8FA] border border-[#E5E7EB] space-y-1">
+                  <span className="text-[10px] font-medium uppercase text-[#4B5563] tracking-wider truncate block">
+                    GST / Tax
+                  </span>
+                  <div className="text-xl font-bold text-[#1F2937] flex items-center gap-1.5 truncate">
+                    <span>{formatINR(monthsTaxCollected)}</span>
+                  </div>
+                  <p className="text-[9.5px] text-[#4B5563] truncate">Monthly tax</p>
+                </div>
+
+                <div className="p-3 rounded-xl bg-[#F7F8FA] border border-[#E5E7EB] space-y-1">
+                  <span className="text-[10px] font-medium uppercase text-[#4B5563] tracking-wider truncate block">
+                    Avg. Bill Value
+                  </span>
+                  <div className="text-xl font-bold text-[#1F2937] flex items-center gap-1.5 truncate">
+                    <span>{formatINR(avgMonthBillValue)}</span>
+                  </div>
+                  <p className="text-[9.5px] text-[#4B5563] truncate">Monthly ticket size</p>
+                </div>
               </div>
-
-              <p className="text-xs text-[#4B5563] flex items-center gap-1.5">
-                <Building2 className="w-3.5 h-3.5 text-[#4B5563]" />
-                Active supply chain partners connected to store inventory •{' '}
-                <span className="font-semibold text-[#DC2626]">{formatINR(totalSuppliersOutstandingDue)} pending due</span>
-              </p>
-            </div>
-
-            {/* ACTION BUTTONS FOR SUPPLIERS */}
-            <div className="flex flex-wrap items-center gap-3">
-              {/* Button 1: View Suppliers Directory */}
-              <button
-                type="button"
-                onClick={() => setIsSupplierModalOpen(true)}
-                className="inline-flex items-center gap-2 px-4 py-2 rounded-lg bg-[#007F5F] hover:bg-[#00664C] text-white font-medium text-xs shadow-sm transition-all focus-visible:ring-2 ring-[#007F5F]"
-              >
-                <Truck className="w-4 h-4" />
-                <span>View Suppliers List</span>
-                <span className="px-1.5 py-0.5 rounded text-[11px] bg-white/20 font-mono">
-                  {suppliersList.length}
-                </span>
-              </button>
-
-              {/* Button 2: Download / Print Suppliers Report */}
-              <button
-                type="button"
-                onClick={handleDownloadSuppliersReport}
-                className="inline-flex items-center gap-2 px-4 py-2 rounded-lg bg-white hover:bg-[#E8F5E9] text-[#007F5F] font-medium text-xs border border-[#007F5F] shadow-sm transition-all"
-              >
-                <Printer className="w-4 h-4 text-[#007F5F]" />
-                <span>Download / Print Suppliers Directory</span>
-              </button>
             </div>
           </div>
 
-          {/* Supplier Supporting Metrics Grid */}
-          <div className="grid grid-cols-2 sm:grid-cols-4 gap-4 pt-6">
-            <div className="p-4 rounded-xl bg-[#F7F8FA] border border-[#E5E7EB] space-y-1">
-              <span className="text-[11px] font-medium uppercase text-[#4B5563] tracking-wider">
-                Total Suppliers
-              </span>
-              <div className="text-2xl font-bold text-[#1F2937] flex items-center gap-1.5">
-                <Building2 className="w-5 h-5 text-[#4B5563]" />
-                <span>{suppliersList.length}</span>
-              </div>
-              <p className="text-[10px] text-[#4B5563]">Verified supply partners</p>
-            </div>
+          {/* ── ROW 2, COL 1: STORE CUSTOMERS BASE ── */}
+          <div className="bg-white rounded-xl border border-[#E5E7EB] p-5 sm:p-6 shadow-sm relative overflow-hidden flex flex-col justify-between">
+            <div className="absolute top-0 left-0 right-0 h-1 bg-[#007F5F]" />
 
-            <div className="p-4 rounded-xl bg-[#F7F8FA] border border-[#E5E7EB] space-y-1">
-              <span className="text-[11px] font-medium uppercase text-[#4B5563] tracking-wider">
-                Total Purchases
-              </span>
-              <div className="text-2xl font-bold text-[#1F2937] flex items-center gap-1.5">
-                <span>{formatINR(totalSuppliersPurchases)}</span>
-              </div>
-              <p className="text-[10px] text-[#4B5563]">Stock procurement cost</p>
-            </div>
+            <div>
+              <div className="flex flex-col sm:flex-row sm:items-start justify-between gap-4 pb-5 border-b border-[#E5E7EB]">
+                <div className="space-y-1.5 min-w-0">
+                  <div className="flex items-center gap-2 flex-wrap">
+                    <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded text-xs font-semibold uppercase tracking-wider bg-[#E8F5E9] text-[#004D39]">
+                      <Users className="w-3.5 h-3.5 text-[#007F5F]" />
+                      Store Customers Base
+                    </span>
+                    <span className="text-[11px] font-medium text-[#4B5563]">
+                      (Auto-updated)
+                    </span>
+                  </div>
 
-            <div className="p-4 rounded-xl bg-[#F7F8FA] border border-[#E5E7EB] space-y-1">
-              <span className="text-[11px] font-medium uppercase text-[#4B5563] tracking-wider">
-                Outstanding Due
-              </span>
-              <div className="text-2xl font-bold text-[#DC2626] flex items-center gap-1.5">
-                <span>{formatINR(totalSuppliersOutstandingDue)}</span>
-              </div>
-              <p className="text-[10px] text-[#4B5563]">Balance payable to vendors</p>
-            </div>
+                  <div className="flex items-baseline gap-2.5 flex-wrap">
+                    <span className="text-3xl sm:text-4xl font-bold tracking-tight text-[#1F2937]">
+                      {totalCustomersCount}
+                    </span>
+                    <span className="text-xs font-medium text-[#4B5563] uppercase tracking-wider">
+                      {totalCustomersCount === 1 ? 'Customer recorded' : 'Unique customers recorded'}
+                    </span>
+                  </div>
 
-            <div className="p-4 rounded-xl bg-[#F7F8FA] border border-[#E5E7EB] space-y-1">
-              <span className="text-[11px] font-medium uppercase text-[#4B5563] tracking-wider">
-                Total Paid
-              </span>
-              <div className="text-2xl font-bold text-[#16A34A] flex items-center gap-1.5">
-                <span>{formatINR(totalSuppliersPaid)}</span>
+                  <p className="text-xs text-[#4B5563] flex items-center gap-1.5 truncate">
+                    <UserCheck className="w-3.5 h-3.5 text-[#4B5563] shrink-0" />
+                    <span>Real database customers • <strong className="font-semibold text-[#1F2937]">{repeatCustomersCount} repeat buyers</strong></span>
+                  </p>
+                </div>
+
+                <div className="flex sm:flex-col sm:items-end gap-2 shrink-0">
+                  <button
+                    type="button"
+                    onClick={() => setIsCustomerModalOpen(true)}
+                    className="inline-flex items-center justify-center gap-1.5 px-3.5 py-2 rounded-lg bg-[#007F5F] hover:bg-[#00664C] text-white font-medium text-xs shadow-sm transition-all focus-visible:ring-2 ring-[#007F5F]"
+                  >
+                    <Users className="w-3.5 h-3.5" />
+                    <span>View Directory</span>
+                    <span className="px-1.5 py-0.5 rounded text-[11px] bg-white/20 font-mono">
+                      {totalCustomersCount}
+                    </span>
+                  </button>
+
+                  <button
+                    type="button"
+                    onClick={handleDownloadCustomerReport}
+                    className="inline-flex items-center justify-center gap-1.5 px-3 py-1.5 rounded-lg bg-white hover:bg-[#E8F5E9] text-[#007F5F] font-medium text-xs border border-[#007F5F] shadow-sm transition-all"
+                  >
+                    <Printer className="w-3.5 h-3.5 text-[#007F5F]" />
+                    <span>Download / Print</span>
+                  </button>
+                </div>
               </div>
-              <p className="text-[10px] text-[#4B5563]">Payments cleared to vendors</p>
+
+              <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 pt-5">
+                <div className="p-3 rounded-xl bg-[#F7F8FA] border border-[#E5E7EB] space-y-1">
+                  <span className="text-[10px] font-medium uppercase text-[#4B5563] tracking-wider truncate block">
+                    Total Customers
+                  </span>
+                  <div className="text-xl font-bold text-[#1F2937] flex items-center gap-1.5 truncate">
+                    <Users className="w-4 h-4 text-[#4B5563] shrink-0" />
+                    <span>{totalCustomersCount}</span>
+                  </div>
+                  <p className="text-[9.5px] text-[#4B5563] truncate">Counter & app</p>
+                </div>
+
+                <div className="p-3 rounded-xl bg-[#F7F8FA] border border-[#E5E7EB] space-y-1">
+                  <span className="text-[10px] font-medium uppercase text-[#4B5563] tracking-wider truncate block">
+                    Repeat Buyers
+                  </span>
+                  <div className="text-xl font-bold text-[#1F2937] flex items-center gap-1.5 truncate">
+                    <UserCheck className="w-4 h-4 text-[#16A34A] shrink-0" />
+                    <span>{repeatCustomersCount}</span>
+                  </div>
+                  <p className="text-[9.5px] text-[#4B5563] truncate">2+ orders</p>
+                </div>
+
+                <div className="p-3 rounded-xl bg-[#F7F8FA] border border-[#E5E7EB] space-y-1">
+                  <span className="text-[10px] font-medium uppercase text-[#4B5563] tracking-wider truncate block">
+                    New This Month
+                  </span>
+                  <div className="text-xl font-bold text-[#1F2937] flex items-center gap-1.5 truncate">
+                    <UserPlus className="w-4 h-4 text-[#007F5F] shrink-0" />
+                    <span>{newCustomersThisMonthCount}</span>
+                  </div>
+                  <p className="text-[9.5px] text-[#4B5563] truncate">New families</p>
+                </div>
+
+                <div className="p-3 rounded-xl bg-[#F7F8FA] border border-[#E5E7EB] space-y-1">
+                  <span className="text-[10px] font-medium uppercase text-[#4B5563] tracking-wider truncate block">
+                    Avg. Customer Spend
+                  </span>
+                  <div className="text-xl font-bold text-[#1F2937] flex items-center gap-1.5 truncate">
+                    <span>{formatINR(avgCustomerSpend)}</span>
+                  </div>
+                  <p className="text-[9.5px] text-[#4B5563] truncate">Lifetime value</p>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          {/* ── ROW 2, COL 2: KIRANA SUPPLIERS & DISTRIBUTORS ── */}
+          <div className="bg-white rounded-xl border border-[#E5E7EB] p-5 sm:p-6 shadow-sm relative overflow-hidden flex flex-col justify-between">
+            <div className="absolute top-0 left-0 right-0 h-1 bg-[#007F5F]" />
+
+            <div>
+              <div className="flex flex-col sm:flex-row sm:items-start justify-between gap-4 pb-5 border-b border-[#E5E7EB]">
+                <div className="space-y-1.5 min-w-0">
+                  <div className="flex items-center gap-2 flex-wrap">
+                    <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded text-xs font-semibold uppercase tracking-wider bg-[#E8F5E9] text-[#004D39]">
+                      <Truck className="w-3.5 h-3.5 text-[#007F5F]" />
+                      Suppliers & Vendors
+                    </span>
+                    <span className="text-[11px] font-medium text-[#4B5563]">
+                      (FMCG & Mandis)
+                    </span>
+                  </div>
+
+                  <div className="flex items-baseline gap-2.5 flex-wrap">
+                    <span className="text-3xl sm:text-4xl font-bold tracking-tight text-[#1F2937]">
+                      {suppliersList.length}
+                    </span>
+                    <span className="text-xs font-medium text-[#4B5563] uppercase tracking-wider">
+                      {suppliersList.length === 1 ? 'Supplier registered' : 'Registered suppliers'}
+                    </span>
+                  </div>
+
+                  <p className="text-xs text-[#4B5563] flex items-center gap-1.5 truncate">
+                    <Building2 className="w-3.5 h-3.5 text-[#4B5563] shrink-0" />
+                    <span>Active suppliers • <strong className="font-semibold text-[#DC2626]">{formatINR(totalSuppliersOutstandingDue)} due</strong></span>
+                  </p>
+                </div>
+
+                <div className="flex sm:flex-col sm:items-end gap-2 shrink-0">
+                  <button
+                    type="button"
+                    onClick={() => setIsSupplierModalOpen(true)}
+                    className="inline-flex items-center justify-center gap-1.5 px-3.5 py-2 rounded-lg bg-[#007F5F] hover:bg-[#00664C] text-white font-medium text-xs shadow-sm transition-all focus-visible:ring-2 ring-[#007F5F]"
+                  >
+                    <Truck className="w-3.5 h-3.5" />
+                    <span>View Suppliers</span>
+                    <span className="px-1.5 py-0.5 rounded text-[11px] bg-white/20 font-mono">
+                      {suppliersList.length}
+                    </span>
+                  </button>
+
+                  <button
+                    type="button"
+                    onClick={handleDownloadSuppliersReport}
+                    className="inline-flex items-center justify-center gap-1.5 px-3 py-1.5 rounded-lg bg-white hover:bg-[#E8F5E9] text-[#007F5F] font-medium text-xs border border-[#007F5F] shadow-sm transition-all"
+                  >
+                    <Printer className="w-3.5 h-3.5 text-[#007F5F]" />
+                    <span>Download / Print</span>
+                  </button>
+                </div>
+              </div>
+
+              <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 pt-5">
+                <div className="p-3 rounded-xl bg-[#F7F8FA] border border-[#E5E7EB] space-y-1">
+                  <span className="text-[10px] font-medium uppercase text-[#4B5563] tracking-wider truncate block">
+                    Total Suppliers
+                  </span>
+                  <div className="text-xl font-bold text-[#1F2937] flex items-center gap-1.5 truncate">
+                    <Building2 className="w-4 h-4 text-[#4B5563] shrink-0" />
+                    <span>{suppliersList.length}</span>
+                  </div>
+                  <p className="text-[9.5px] text-[#4B5563] truncate">Verified partners</p>
+                </div>
+
+                <div className="p-3 rounded-xl bg-[#F7F8FA] border border-[#E5E7EB] space-y-1">
+                  <span className="text-[10px] font-medium uppercase text-[#4B5563] tracking-wider truncate block">
+                    Purchases
+                  </span>
+                  <div className="text-xl font-bold text-[#1F2937] flex items-center gap-1.5 truncate">
+                    <span>{formatINR(totalSuppliersPurchases)}</span>
+                  </div>
+                  <p className="text-[9.5px] text-[#4B5563] truncate">Procurement</p>
+                </div>
+
+                <div className="p-3 rounded-xl bg-[#F7F8FA] border border-[#E5E7EB] space-y-1">
+                  <span className="text-[10px] font-medium uppercase text-[#4B5563] tracking-wider truncate block">
+                    Balance Due
+                  </span>
+                  <div className="text-xl font-bold text-[#DC2626] flex items-center gap-1.5 truncate">
+                    <span>{formatINR(totalSuppliersOutstandingDue)}</span>
+                  </div>
+                  <p className="text-[9.5px] text-[#4B5563] truncate">Payable to vendors</p>
+                </div>
+
+                <div className="p-3 rounded-xl bg-[#F7F8FA] border border-[#E5E7EB] space-y-1">
+                  <span className="text-[10px] font-medium uppercase text-[#4B5563] tracking-wider truncate block">
+                    Total Paid
+                  </span>
+                  <div className="text-xl font-bold text-[#16A34A] flex items-center gap-1.5 truncate">
+                    <span>{formatINR(totalSuppliersPaid)}</span>
+                  </div>
+                  <p className="text-[9.5px] text-[#4B5563] truncate">Cleared to vendors</p>
+                </div>
+              </div>
             </div>
           </div>
         </div>

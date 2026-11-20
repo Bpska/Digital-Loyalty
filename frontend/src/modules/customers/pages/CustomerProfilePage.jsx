@@ -173,39 +173,37 @@ export default function CustomerProfilePage() {
       </div>
 
       {/* Header Profile Card */}
-      <div className="relative overflow-hidden rounded-3xl bg-gradient-to-r from-slate-900 via-slate-800 to-slate-900 p-6 md:p-8 text-white shadow-xl shadow-slate-900/10 border border-slate-700/50">
+      <div className="relative overflow-hidden rounded-3xl bg-white p-6 md:p-8 text-slate-900 shadow-xs border border-slate-200">
         <div className="relative z-10 flex flex-col xl:flex-row xl:items-center justify-between gap-6">
           <div className="flex items-start md:items-center gap-5">
             <div className="relative shrink-0">
-              <div className="h-20 w-20 rounded-2xl bg-gradient-to-br from-amber-400 to-yellow-600 p-0.5 shadow-lg">
-                <div className="h-full w-full rounded-[14px] bg-slate-900 flex items-center justify-center font-black text-2xl text-amber-300">
-                  {customer.initials}
-                </div>
+              <div className="h-20 w-20 rounded-2xl bg-amber-100 border border-amber-300 flex items-center justify-center font-black text-2xl text-amber-800 shadow-sm">
+                {customer.initials}
               </div>
-              <span className="absolute -bottom-1 -right-1 flex h-6 w-6 items-center justify-center rounded-full bg-yellow-400 text-slate-950 shadow">
+              <span className="absolute -bottom-1 -right-1 flex h-6 w-6 items-center justify-center rounded-full bg-amber-500 text-white shadow">
                 <Award className="h-3.5 w-3.5" />
               </span>
             </div>
 
             <div className="space-y-1">
               <div className="flex flex-wrap items-center gap-2">
-                <h1 className="text-2xl font-black tracking-tight text-white">{customer.name}</h1>
-                <span className="inline-flex items-center gap-1 rounded-full bg-yellow-400/20 border border-yellow-400/30 px-2.5 py-0.5 text-xs font-black text-yellow-300">
-                  <Award className="h-3.5 w-3.5" />
+                <h1 className="text-2xl font-black tracking-tight text-slate-900">{customer.name}</h1>
+                <span className="inline-flex items-center gap-1 rounded-full bg-amber-50 border border-amber-200 px-2.5 py-0.5 text-xs font-black text-amber-800">
+                  <Award className="h-3.5 w-3.5 text-amber-600" />
                   <span>{wallet ? 'Loyalty Member' : 'No Loyalty Wallet'}</span>
                 </span>
               </div>
 
-              <div className="flex flex-wrap items-center gap-x-6 gap-y-1 pt-1 text-xs text-slate-300">
-                <span className="flex items-center gap-1.5 font-semibold text-white">
-                  <Phone className="h-3.5 w-3.5 text-teal-400" />
+              <div className="flex flex-wrap items-center gap-x-6 gap-y-1 pt-1 text-xs text-slate-500">
+                <span className="flex items-center gap-1.5 font-semibold text-slate-900">
+                  <Phone className="h-3.5 w-3.5 text-teal-600" />
                   {customer.phone || '—'}
                 </span>
-                <span className="flex items-center gap-1.5 text-slate-400">
+                <span className="flex items-center gap-1.5 text-slate-500">
                   <Mail className="h-3.5 w-3.5 text-slate-400" />
                   {customer.email || '—'}
                 </span>
-                <span className="flex items-center gap-1.5 text-slate-400">
+                <span className="flex items-center gap-1.5 text-slate-500">
                   <Calendar className="h-3.5 w-3.5 text-slate-400" />
                   Member since {customer.joinedDate || '—'}
                 </span>
@@ -217,9 +215,9 @@ export default function CustomerProfilePage() {
           <div className="flex flex-wrap items-center gap-2 shrink-0">
             <button
               onClick={() => setIsAdjustModalOpen(true)}
-              className="flex items-center gap-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 px-3.5 py-2 text-xs font-bold text-white border border-slate-700 transition-colors"
+              className="flex items-center gap-1.5 rounded-xl bg-white hover:bg-slate-50 px-3.5 py-2 text-xs font-bold text-slate-700 border border-slate-300 shadow-xs transition-colors"
             >
-              <SlidersHorizontal className="h-4 w-4 text-purple-400" />
+              <SlidersHorizontal className="h-4 w-4 text-purple-600" />
               <span>Adjust Points</span>
             </button>
           </div>

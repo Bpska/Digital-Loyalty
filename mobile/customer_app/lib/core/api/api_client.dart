@@ -158,8 +158,9 @@ final class _DualOriginFailoverInterceptor extends Interceptor {
     final isConnectionFailure =
         err.type == DioExceptionType.connectionError ||
         err.type == DioExceptionType.connectionTimeout;
+    final isCloud404 = err.response?.statusCode == 404 && req.baseUrl.contains('heylane.in');
 
-    if (isConnectionFailure && req.extra['failoverTried'] != true) {
+    if ((isConnectionFailure || isCloud404) && req.extra['failoverTried'] != true) {
       req.extra['failoverTried'] = true;
       final currentBase = req.baseUrl;
 

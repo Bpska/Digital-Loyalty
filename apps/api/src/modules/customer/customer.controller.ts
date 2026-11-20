@@ -67,6 +67,12 @@ export class CustomerController {
   }
 
   @Public()
+  @Post('kirana/products')
+  addKiranaProduct(@Body() dto: any) {
+    return this.customer.addKiranaProduct(dto);
+  }
+
+  @Public()
   @Post('kirana/orders')
   createKiranaOrder(@Body() dto: any) {
     return this.customer.createKiranaOrder(dto);

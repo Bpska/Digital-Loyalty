@@ -78,6 +78,8 @@ export default function ExecutiveDashboard() {
   React.useEffect(() => {
     if (activeCategory === 'HOTEL' || activeCategory.includes('HOTEL') || activeCategory.includes('RESORT') || activeCategory.includes('LODGE')) {
       navigate('/hotel/dashboard', { replace: true });
+    } else if (activeCategory === 'CAFE' || activeCategory.includes('CAFE') || activeCategory.includes('COFFEE') || activeCategory === 'RESTAURANT' || activeCategory.includes('REST')) {
+      navigate('/restaurant/dashboard', { replace: true });
     }
   }, [activeCategory, navigate]);
 

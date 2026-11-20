@@ -4,18 +4,23 @@ import { Send, BarChart3, Plus } from 'lucide-react';
 export default function MarketingCampaignsPage() {
   return (
     <div className="space-y-6 pb-16 font-sans">
-      {/* Top Header Card */}
-      <div className="flex flex-col md:flex-row md:items-end justify-between gap-4 rounded-3xl bg-gradient-to-r from-slate-900 via-slate-800 to-slate-900 p-6 text-white shadow-xl shadow-slate-900/10 border border-slate-700/50">
-        <div className="space-y-1">
-          <div className="flex items-center gap-2">
-            <span className="rounded bg-emerald-500/20 px-2 py-0.5 text-[11px] font-bold uppercase tracking-wider text-emerald-300 border border-emerald-500/30">
+      {/* Top Header */}
+      <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 pb-2 border-b border-slate-200">
+        <div>
+          <div className="flex items-center gap-2 text-xs font-semibold uppercase tracking-wider text-emerald-800 mb-1">
+            <span>Customer & Loyalty</span>
+            <span className="text-slate-300">/</span>
+            <span className="text-emerald-700 font-bold">Marketing</span>
+            <span className="text-slate-400">•</span>
+            <span className="inline-flex items-center gap-1.5 text-xs text-slate-500 font-medium normal-case">
               Omnichannel Growth Engine
             </span>
           </div>
-          <h1 className="text-2xl font-black tracking-tight text-white">
-            Marketing Campaigns & WhatsApp Broadcasts
+          <h1 className="text-2xl md:text-3xl font-black tracking-tight text-slate-900 flex items-center gap-2.5">
+            <Send className="w-7 h-7 text-emerald-600" />
+            <span>Marketing Campaigns & WhatsApp Broadcasts</span>
           </h1>
-          <p className="text-xs text-slate-400 max-w-2xl">
+          <p className="text-xs md:text-sm text-slate-500 mt-1 max-w-2xl">
             Engage customers via WhatsApp, SMS, and App Push notifications with tracked footfall attribution.
           </p>
         </div>
@@ -24,7 +29,7 @@ export default function MarketingCampaignsPage() {
           <button
             type="button"
             disabled
-            className="flex items-center gap-1.5 rounded-xl bg-slate-800/60 px-3.5 py-2 text-xs font-bold text-slate-400 border border-slate-700 cursor-not-allowed"
+            className="flex items-center gap-1.5 rounded-xl bg-white px-3.5 py-2 text-xs font-bold text-slate-400 border border-slate-200 cursor-not-allowed shadow-xs"
           >
             <BarChart3 className="h-4 w-4" />
             <span>ROI Analytics</span>
@@ -32,7 +37,7 @@ export default function MarketingCampaignsPage() {
           <button
             type="button"
             disabled
-            className="flex items-center gap-1.5 rounded-xl bg-teal-600/50 px-4 py-2 text-xs font-bold text-white cursor-not-allowed"
+            className="flex items-center gap-1.5 rounded-xl bg-emerald-50 px-4 py-2 text-xs font-bold text-emerald-800 border border-emerald-200 cursor-not-allowed"
           >
             <Plus className="h-4 w-4" />
             <span>Create Campaign</span>

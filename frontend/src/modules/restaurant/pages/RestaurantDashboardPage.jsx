@@ -24,6 +24,7 @@ import {
 } from 'lucide-react';
 import { useAuthStore } from '@/shared/store/authStore';
 import { useMockSessionStore } from '@/shared/store/mockSessionStore';
+import { tenantStorageKey } from '@/shared/api/tenantStorage';
 import { useFloor } from '../hooks/useFloor';
 import { useMenuItems } from '../hooks/useMenuItems';
 import { useKitchenBoard } from '../hooks/useKitchenBoard';
@@ -61,192 +62,126 @@ export default function RestaurantDashboardPage() {
     totalTables: tablesList.length,
     occupiedTables,
     availableTables: tablesList.length - occupiedTables,
-    occupancyPct: tablesList.length ? Number(((occupiedTables / tablesList.length) * 100).toFixed(1)) : 0,
-    activeCovers: sessions.reduce((sum, s) => sum + (s.guestCount || 0), 0),
-    totalCapacity: tables.reduce((sum, t) => sum + (t.capacity || 0), 0),
-    activeKots: tickets.length,
+    occupancyPct: tablesList.length ? Math.round((occupiedTables / tablesList.length) * 100) : 0,
+    activeCovers: tablesList.reduce((sum, t) => sum + (t.covers || 0), 0),
+    totalCapacity: tablesList.reduce((sum, t) => sum + (t.capacity || 0), 0),
+    activeKots: tickets.filter((t) => t.status !== 'SERVED' && t.status !== 'CANCELLED').length,
     stationCount: stations.length,
     menuCount: menuItems.length,
     vegCount: menuItems.filter((i) => i.isVeg).length
   };
   const categoryCount = new Set(menuItems.map((i) => i.category)).size;
   const menuHighlights = menuItems.slice(0, 8);
-  const NOT_TRACKED = 'Not available yet';
 
-  // ── 6 Main Sections of the Restaurant Business Panel (Cafe + Hotel Combination) ──
+  // ── 6 Core Operations Hubs (Compact & Action-Oriented) ──
   const RESTAURANT_SECTIONS = [
     {
-      number: '1',
       id: 'dining-tables',
-      title: '1. Tables & Dining Floor Plan',
-      subtitle: 'Table Layout, Occupancy & Seating (Hotel Room-Style Management)',
+      title: 'Tables & Dining Floor',
+      subtitle: 'Floor layout, covers & occupancy',
       icon: UtensilsCrossed,
       color: 'rose',
-      badge: `${stats.occupiedTables}/${stats.totalTables} Tables Seated`,
-      description:
-        'Manage live dining floor layouts, seat walk-ins and reserved parties, assign servers, track table turnaround times, and handle floor transfers.',
-      primaryAction: {
-        label: 'Open Floor Plan',
-        path: '/restaurant/tables',
-        icon: UtensilsCrossed,
-        primary: true
-      },
-      subsections: [
-        { label: 'Live Tables & Floor Plan', path: '/restaurant/tables', icon: UtensilsCrossed },
-        { label: 'Live Orders Kanban', path: '/restaurant/live-orders', icon: Sliders },
-        { label: 'Kitchen KDS Display', path: '/restaurant/kds', icon: ChefHat }
-      ],
-      kpis: [
-        { label: 'Total Tables', value: stats.totalTables },
-        { label: 'Occupied', value: stats.occupiedTables, highlight: 'rose' },
-        { label: 'Vacant', value: stats.availableTables, highlight: 'emerald' },
-        { label: 'Active Covers', value: `${stats.activeCovers} Diners`, highlight: 'blue' }
-      ]
+      badge: `${stats.occupiedTables}/${stats.totalTables} Active`,
+      metric: `${stats.occupiedTables} Occupied Tables • ${stats.activeCovers} Diners Seated`,
+      primaryAction: { label: 'Open Floor Plan', path: '/restaurant/tables' },
+      secondaryAction: { label: 'Live Orders', path: '/restaurant/live-orders' }
     },
     {
-      number: '2',
       id: 'pos-billing',
-      title: '2. POS & Billing System',
-      subtitle: 'Fast Touch POS, Table Tabs & Split GST Billing (Cafe Speed + Folio Ledger)',
+      title: 'POS & Fast Billing',
+      subtitle: 'Touch POS, split tabs & GST bills',
       icon: CreditCard,
       color: 'emerald',
-      badge: 'Fast POS',
-      description:
-        'Rapid counter takeaway orders, table-side KOT billing, split cheques by covers or items, discount applications, and instant GST invoice printing.',
-      primaryAction: {
-        label: 'Launch Fast POS (F2)',
-        path: '/pos/terminal',
-        icon: CreditCard,
-        primary: true
-      },
-      subsections: [
-        { label: 'Fast POS Terminal (F2)', path: '/pos/terminal', icon: CreditCard },
-        { label: 'Counter & Takeaway Billing', path: '/pos/counter', icon: Receipt },
-        { label: 'Tax & Invoices Ledger', path: '/billing/invoices', icon: FileText }
-      ],
-      kpis: [
-        { label: "Today's Sales", value: NOT_TRACKED },
-        { label: 'Closed Bills', value: NOT_TRACKED },
-        { label: 'Avg Spend / Table', value: NOT_TRACKED },
-        { label: 'Dine-In Share', value: NOT_TRACKED }
-      ]
+      badge: 'Speed POS',
+      metric: 'Fast F2 Terminal • Counter Takeaway',
+      primaryAction: { label: 'Launch Fast POS', path: '/pos/terminal' },
+      secondaryAction: { label: 'Open POS Bill', path: '/pos/bill' }
     },
     {
-      number: '3',
       id: 'menu-inventory',
-      title: '3. Food Menu & Recipes',
-      subtitle: 'Dish Catalogue, Pricing, Veg/Non-Veg & Kitchen Ingredients',
+      title: 'Food Menu & Recipes',
+      subtitle: 'Dish pricing, recipes & categories',
       icon: Boxes,
       color: 'amber',
-      badge: `${stats.menuCount} Menu Items`,
-      description:
-        'Create menu categories (Starters, Mains, Mocktails), configure pricing, GST tax rates, recipe ingredients, allergen tags, and manage raw inventory stock.',
-      primaryAction: {
-        label: '+ Add New Dish',
-        path: '/inventory/items/new',
-        icon: PlusCircle,
-        primary: true
-      },
-      subsections: [
-        { label: 'Menu Items Directory', path: '/inventory/items', icon: Boxes },
-        { label: 'Add New Dish / Recipe', path: '/inventory/items/new', icon: PlusCircle },
-        { label: 'Food Categories', path: '/inventory/categories', icon: Layers },
-        { label: 'Raw Stock Overview', path: '/inventory/stock', icon: Boxes }
-      ],
-      kpis: [
-        { label: 'Categories', value: categoryCount },
-        { label: 'Menu Dishes', value: stats.menuCount },
-        { label: 'Veg Dishes', value: stats.vegCount, highlight: 'emerald' },
-        { label: 'Non-Veg', value: stats.menuCount - stats.vegCount, highlight: 'rose' }
-      ]
+      badge: `${stats.menuCount} Dishes`,
+      metric: `${stats.menuCount} Dishes (${stats.vegCount} Veg) • ${categoryCount} Categories`,
+      primaryAction: { label: '+ Add Dish', path: '/inventory/items/new' },
+      secondaryAction: { label: 'Menu Items', path: '/inventory/items' }
     },
     {
-      number: '4',
       id: 'kitchen-kds',
-      title: '4. Kitchen Operations (KDS)',
-      subtitle: 'Live KOT Routing, Chef Display & Ticket Timers',
+      title: 'Kitchen KDS & KOTs',
+      subtitle: 'Chef stations & ticket timers',
       icon: ChefHat,
       color: 'orange',
-      badge: `${stats.activeKots} KOTs In Prep`,
-      description:
-        'Real-time Kitchen Display System (KDS) for chef stations, automatic routing between Main Kitchen, Tandoor, and Bar/Pantry, and KOT turnaround timers.',
-      primaryAction: {
-        label: 'Open Kitchen KDS',
-        path: '/restaurant/kds',
-        icon: ChefHat,
-        primary: true
-      },
-      subsections: [
-        { label: 'Kitchen Display System (KDS)', path: '/restaurant/kds', icon: ChefHat },
-        { label: 'Live Orders Kanban Board', path: '/restaurant/live-orders', icon: Sliders },
-        { label: 'Thermal KOT Printers', path: '/settings/printers', icon: Printer }
-      ],
-      kpis: [
-        { label: 'Active KOTs', value: stats.activeKots, highlight: 'amber' },
-        { label: 'Avg Prep Time', value: NOT_TRACKED },
-        { label: 'Chef Stations', value: stats.stationCount },
-        { label: 'Delayed KOTs', value: tickets.filter((t) => t.elapsed >= 15).length, highlight: 'emerald' }
-      ]
+      badge: `${stats.activeKots} Active KOTs`,
+      metric: `${stats.activeKots} KOTs In Prep • ${stats.stationCount} Stations`,
+      primaryAction: { label: 'Kitchen KDS', path: '/restaurant/kds' },
+      secondaryAction: { label: 'Orders Kanban', path: '/restaurant/live-orders' }
     },
     {
-      number: '5',
       id: 'diner-loyalty',
-      title: '5. Diner VIP Loyalty & CRM',
-      subtitle: 'Guest History, VIP Tiers, Offers & WhatsApp Campaigns (Hotel Hospitality + Cafe Rewards)',
+      title: 'Diner VIP CRM & Loyalty',
+      subtitle: 'Repeat diners, points & offers',
       icon: Award,
       color: 'purple',
-      badge: 'Diner CRM',
-      description:
-        'Track frequent diners, diner birthday reminders, Gold/Platinum tier perks, instant cashback on bills, promo coupon codes, and WhatsApp dinner broadcast specials.',
-      primaryAction: {
-        label: 'Diner Directory',
-        path: '/customers',
-        icon: Users,
-        primary: true
-      },
-      subsections: [
-        { label: 'Diner Directory & Profiles', path: '/customers', icon: Users },
-        { label: 'VIP Membership Tiers', path: '/customers/loyalty', icon: Award },
-        { label: 'Dining Coupons & Offers', path: '/loyalty/coupons', icon: Ticket },
-        { label: 'WhatsApp / SMS Broadcasts', path: '/marketing/campaigns', icon: Send }
-      ],
-      kpis: [
-        { label: 'VIP Diners Today', value: NOT_TRACKED },
-        { label: 'Repeat Rate', value: NOT_TRACKED },
-        { label: 'Active Promo Codes', value: NOT_TRACKED },
-        { label: 'Loyalty Points Issued', value: NOT_TRACKED }
-      ]
+      badge: 'VIP CRM',
+      metric: 'Diner Directory • Loyalty Cashback',
+      primaryAction: { label: 'Diner Directory', path: '/customers' },
+      secondaryAction: { label: 'VIP Tiers', path: '/customers/loyalty' }
     },
     {
-      number: '6',
       id: 'configuration',
-      title: '6. Configuration & Operations',
-      subtitle: 'Captain Roles, Thermal KOT Printers, Shift Audits & F&B Modules',
+      title: 'Settings & Operations',
+      subtitle: 'Staff roles, KOT printers & tax',
       icon: Settings,
       color: 'slate',
-      badge: 'Settings',
-      description:
-        'Set up Captain, Waiter, and Cashier permission matrices, map thermal printers for Kitchen and Bar KOTs, configure business tax numbers, and audit day-end shifts.',
-      primaryAction: {
-        label: 'Captain & Staff Roles',
-        path: '/settings/staff',
-        icon: Shield,
-        primary: true
-      },
-      subsections: [
-        { label: 'Business & F&B Modules', path: '/settings/modules', icon: Layers },
-        { label: 'Captain & Staff Roles', path: '/settings/staff', icon: Shield },
-        { label: 'KOT & Receipt Printers', path: '/settings/printers', icon: Printer },
-        { label: 'Day-End Shift Audit', path: '/settings/audit', icon: FileText }
-      ],
-      kpis: [
-        { label: 'Active Staff', value: NOT_TRACKED },
-        { label: 'Thermal Printers', value: NOT_TRACKED },
-        { label: 'Shift Status', value: NOT_TRACKED },
-        { label: 'Tax Profile', value: NOT_TRACKED }
-      ]
+      badge: 'System Hub',
+      metric: 'Captains & Staff • Thermal Printers',
+      primaryAction: { label: 'Staff Roles', path: '/settings/staff' },
+      secondaryAction: { label: 'Printers', path: '/settings/printers' }
     }
   ];
+
+  const handleBillDish = (dish) => {
+    const price = Number(dish.price) || 0;
+    const gstRate = 5;
+    const tax = Math.round(price * 0.05);
+    const total = price + tax;
+    const orderRef = `ORD-${Date.now().toString().slice(-4)}`;
+
+    const itemObj = {
+      id: dish.id,
+      name: dish.name,
+      price: price,
+      qty: 1,
+      category: dish.category || 'General',
+      veg: dish.isVeg !== false
+    };
+
+    const pendingBillPayload = {
+      tableId: 'COUNTER',
+      tableName: 'Takeaway / Counter Bill',
+      area: 'Counter Takeaway',
+      guestCount: 1,
+      orderRef,
+      kotId: `KOT-${Math.floor(1000 + Math.random() * 9000)}`,
+      time: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
+      items: [itemObj],
+      subtotal: price,
+      gstRate: gstRate,
+      tax: tax,
+      total: total,
+      notes: `Quick Billed: ${dish.name}`,
+      customerPhone: ''
+    };
+
+    try {
+      localStorage.setItem(tenantStorageKey('heylane_pending_bill'), JSON.stringify(pendingBillPayload));
+    } catch {}
+
+    navigate('/pos/bill?tableId=COUNTER');
+  };
 
   return (
     <div className="space-y-6 pb-12">
@@ -255,63 +190,54 @@ export default function RestaurantDashboardPage() {
           {loadError}
         </p>
       )}
+
       {/* ── Top Executive Banner ── */}
-      <div className="bg-gradient-to-r from-[#0B3328] via-[#004D39] to-[#007F5F] rounded-2xl p-6 text-white shadow-xl relative overflow-hidden border border-emerald-900/40">
-        <div className="absolute right-0 top-0 bottom-0 w-96 opacity-10 pointer-events-none bg-[radial-gradient(circle_at_center,_var(--tw-gradient-stops))] from-white via-transparent to-transparent" />
+      <div className="relative overflow-hidden rounded-2xl md:rounded-3xl bg-gradient-to-r from-[#013524] via-[#02442E] to-[#013825] text-white shadow-xl border border-emerald-800/40 p-6 md:p-8 min-h-[240px] md:min-h-[260px] flex flex-col justify-between">
+        {/* Ambient background curves & glow */}
+        <div className="absolute inset-0 pointer-events-none overflow-hidden select-none">
+          <svg className="absolute bottom-0 left-0 w-full h-full opacity-35" preserveAspectRatio="none" viewBox="0 0 1200 300" fill="none">
+            <path d="M0,210 C260,150 480,250 720,195 C960,140 1080,210 1200,175 L1200,300 L0,300 Z" fill="#002115" />
+            <path d="M0,245 C320,195 600,275 840,225 C1040,175 1130,235 1200,215 L1200,300 L0,300 Z" fill="#00180F" />
+          </svg>
+          <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[650px] h-[280px] bg-emerald-400/10 rounded-full blur-3xl pointer-events-none" />
+        </div>
 
-        <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-6 relative z-10">
-          <div>
-            <div className="flex items-center gap-2 mb-2">
-              <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-semibold bg-white/15 text-white border border-white/20">
-                <UtensilsCrossed className="w-3.5 h-3.5" />
-                RESTAURANT OWNER PANEL
-              </span>
-            </div>
+        {/* 3D Cafe Storefront Cutout Illustration */}
+        <div className="absolute right-0 sm:right-2 md:right-4 lg:right-6 bottom-0 pointer-events-none select-none z-10 hidden md:flex items-end justify-end h-full max-w-[62%] lg:max-w-[66%]">
+          <img
+            src="/cafe_storefront_illustration.png"
+            alt="Cafe Storefront"
+            className="h-44 md:h-48 lg:h-56 xl:h-60 w-auto object-contain object-bottom drop-shadow-2xl"
+          />
+        </div>
 
-            <h1 className="text-2xl md:text-3xl font-bold tracking-tight text-white flex items-center gap-3">
-              {businessName || 'Restaurant'}
-              <span className="text-sm font-normal px-2.5 py-0.5 rounded-md bg-white/10 text-emerald-100 border border-white/10">
-                {branchName}
-              </span>
-            </h1>
-            <p className="text-emerald-100/90 text-sm mt-1 max-w-2xl">
-              Unified command center combining Café speed-POS & KDS order taking with Hotel-style table floor management, VIP diner CRM, and folio billing.
-            </p>
+        {/* Foreground Content */}
+        <div className="relative z-20 flex flex-col items-start max-w-xs sm:max-w-sm md:max-w-[340px] lg:max-w-[380px] space-y-2.5">
+          <div className="flex items-center gap-2">
+            <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-bold uppercase tracking-wider bg-emerald-950/80 text-emerald-300 border border-emerald-400/35 backdrop-blur-md shadow-xs">
+              <UtensilsCrossed className="w-3.5 h-3.5 text-amber-400" />
+              <span>CAFE CONTROL PANEL</span>
+            </span>
           </div>
 
-          {/* Quick Actions Launcher */}
-          <div className="flex flex-wrap items-center gap-2.5">
-            <Link
-              to="/restaurant/tables"
-              className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-primary hover:bg-primary-hover text-white font-medium text-sm shadow-md shadow-emerald-900/30 transition-all hover:scale-105 active:scale-95"
-            >
-              <UtensilsCrossed className="w-4 h-4" />
-              <span>+ Take Order / Tables</span>
-            </Link>
+          <h1 className="text-2xl sm:text-3xl lg:text-4xl font-black tracking-tight flex items-center flex-wrap gap-2.5">
+            <span className="bg-gradient-to-r from-amber-200 via-amber-100 to-amber-400 bg-clip-text text-transparent drop-shadow-sm font-black">
+              {businessName || 'subras Cafe'}
+            </span>
+            <span className="inline-flex items-center gap-1.5 text-xs font-semibold px-2.5 py-1 rounded-full bg-emerald-950/80 text-emerald-200 border border-emerald-400/35 backdrop-blur-md shadow-xs">
+              <span className="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse" />
+              {branchName || 'Main Branch'}
+            </span>
+          </h1>
 
-            <Link
-              to="/pos/terminal"
-              className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-white/10 hover:bg-white/20 text-white font-medium text-sm border border-white/20 transition-all"
-            >
-              <CreditCard className="w-4 h-4 text-emerald-400" />
-              <span>Fast POS (F2)</span>
-            </Link>
+          <p className="text-emerald-100/90 text-xs sm:text-sm font-normal leading-relaxed pt-0.5">
+            Unified command center combining Café speed-POS &amp; KDS order taking with Hotel-style table floor management, VIP diner CRM, and folio billing.
+          </p>
 
-            <Link
-              to="/restaurant/kds"
-              className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-white/10 hover:bg-white/20 text-white font-medium text-sm border border-white/20 transition-all"
-            >
-              <ChefHat className="w-4 h-4 text-amber-400" />
-              <span>Kitchen KDS</span>
-            </Link>
-
-            <Link
-              to="/inventory/items/new"
-              className="inline-flex items-center gap-2 px-3.5 py-2.5 rounded-xl bg-white/10 hover:bg-white/20 text-white font-medium text-sm border border-white/20 transition-all"
-            >
-              <PlusCircle className="w-4 h-4 text-rose-300" />
-              <span>+ Add Dish</span>
-            </Link>
+          <div className="flex items-center gap-1.5 pt-1">
+            <div className="w-10 h-1 rounded-full bg-gradient-to-r from-amber-400 to-amber-500 shadow-xs shadow-amber-400/40" />
+            <div className="w-2.5 h-1 rounded-full bg-amber-400/60" />
+            <div className="w-1.5 h-1 rounded-full bg-amber-400/30" />
           </div>
         </div>
       </div>
@@ -346,7 +272,6 @@ export default function RestaurantDashboardPage() {
           <div className="mt-2 text-2xl font-bold text-slate-900">{stats.activeKots} Active</div>
           <div className="text-xs text-slate-500 mt-0.5">{stats.stationCount} kitchen stations</div>
         </div>
-
       </div>
 
       {/* ── Interactive Live Dining Floor Preview ── */}
@@ -458,157 +383,77 @@ export default function RestaurantDashboardPage() {
         </div>
       </div>
 
-      {/* ── 6 Main Sections of Restaurant Business Panel (Cafe + Hotel) ── */}
+      {/* ── 6 Core Operations Hubs (Compact & Action-Oriented) ── */}
       <div>
-        <div className="mb-4">
-          <h2 className="text-xl font-bold text-slate-900 flex items-center gap-2">
-            <LayoutDashboard className="w-5 h-5 text-rose-600" />
-            6 Core Restaurant Operations Hubs
-          </h2>
-          <p className="text-sm text-slate-500">
-            Dedicated sections covering Dining Floor, High-Speed POS, Food Menu, Kitchen KDS, VIP CRM, and System Settings.
-          </p>
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 mb-4">
+          <div>
+            <h2 className="text-lg font-bold text-slate-900 flex items-center gap-2">
+              <span className="w-2.5 h-2.5 rounded-full bg-emerald-500 animate-pulse" />
+              Core Operations Hubs
+            </h2>
+            <p className="text-xs text-slate-500 mt-0.5">
+              Quick access to Dining Floor, Fast POS, Food Menu, Kitchen KDS, VIP CRM, and Settings.
+            </p>
+          </div>
+          <span className="text-xs font-semibold px-2.5 py-1 rounded-full bg-slate-100 text-slate-600 border border-slate-200 self-start sm:self-auto">
+            6 Core Hubs Active
+          </span>
         </div>
 
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
+        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
           {RESTAURANT_SECTIONS.map((sec) => {
             const Icon = sec.icon;
-
-            const colorClasses = {
-              rose: {
-                badge: 'bg-danger/10 text-danger border-danger/20',
-                iconBg: 'bg-danger/10 text-danger',
-                border: 'hover:border-danger/40',
-                btn: 'bg-danger hover:bg-danger/90 text-white'
-              },
-              emerald: {
-                badge: 'bg-primary-container text-on-primary-container border-primary/20',
-                iconBg: 'bg-primary-container text-primary',
-                border: 'hover:border-primary/40',
-                btn: 'bg-primary hover:bg-primary-hover text-white'
-              },
-              amber: {
-                badge: 'bg-amber-50 text-amber-800 border-amber-200',
-                iconBg: 'bg-amber-100 text-amber-800',
-                border: 'hover:border-amber-300',
-                btn: 'bg-primary hover:bg-primary-hover text-white'
-              },
-              orange: {
-                badge: 'bg-amber-50 text-amber-800 border-amber-200',
-                iconBg: 'bg-amber-100 text-amber-800',
-                border: 'hover:border-amber-300',
-                btn: 'bg-primary hover:bg-primary-hover text-white'
-              },
-              purple: {
-                badge: 'bg-primary-container text-on-primary-container border-primary/20',
-                iconBg: 'bg-primary-container text-primary',
-                border: 'hover:border-primary/40',
-                btn: 'bg-primary hover:bg-primary-hover text-white'
-              },
-              slate: {
-                badge: 'bg-canvas text-text-secondary border-border',
-                iconBg: 'bg-canvas text-text-secondary',
-                border: 'hover:border-border',
-                btn: 'bg-primary hover:bg-primary-hover text-white'
-              }
-            }[sec.color] || {
-              badge: 'bg-primary-container text-on-primary-container border-primary/20',
-              iconBg: 'bg-primary-container text-primary',
-              border: 'hover:border-primary/40',
-              btn: 'bg-primary hover:bg-primary-hover text-white'
-            };
 
             return (
               <div
                 key={sec.id}
-                className={`bg-white rounded-2xl border border-slate-200 shadow-xs hover:shadow-md transition-all flex flex-col justify-between overflow-hidden group ${colorClasses?.border || ''}`}
+                className="bg-white rounded-2xl border border-slate-200/90 shadow-2xs hover:shadow-md hover:border-emerald-300 transition-all p-4 flex flex-col justify-between group"
               >
-                <div className="p-5">
-                  {/* Card Header */}
-                  <div className="flex items-start justify-between gap-3 mb-3">
-                    <div className="flex items-center gap-3">
-                      <div className={`w-11 h-11 rounded-xl flex items-center justify-center font-bold ${colorClasses?.iconBg || 'bg-rose-100 text-rose-700'}`}>
-                        <Icon className="w-5 h-5" />
-                      </div>
-                      <div>
-                        <div className="flex items-center gap-2">
-                          <h3 className="font-bold text-slate-900 group-hover:text-rose-600 transition-colors">
-                            {sec.title}
-                          </h3>
-                        </div>
-                        <p className="text-xs text-slate-500 font-medium line-clamp-1">{sec.subtitle}</p>
-                      </div>
+                <div>
+                  {/* Top Row: Icon + Badge */}
+                  <div className="flex items-center justify-between gap-3 mb-2.5">
+                    <div className="w-9 h-9 rounded-xl flex items-center justify-center border border-emerald-200/70 bg-emerald-50/80 text-emerald-700 shadow-2xs transition-transform group-hover:scale-105">
+                      <Icon className="w-4 h-4" />
                     </div>
-
-                    <span className={`text-[11px] font-semibold px-2 py-0.5 rounded-full border shrink-0 ${colorClasses.badge}`}>
+                    <span className="text-[11px] font-semibold px-2 py-0.5 rounded-full border border-emerald-200/80 bg-emerald-50/80 text-emerald-800">
                       {sec.badge}
                     </span>
                   </div>
 
-                  {/* Description */}
-                  <p className="text-xs text-slate-600 leading-relaxed mb-4">
-                    {sec.description}
+                  {/* Title & Subtitle */}
+                  <h3 className="font-bold text-slate-900 text-sm group-hover:text-emerald-800 transition-colors">
+                    {sec.title}
+                  </h3>
+                  <p className="text-xs text-slate-500 font-medium mt-0.5 line-clamp-1">
+                    {sec.subtitle}
                   </p>
 
-                  {/* Section KPIs */}
-                  <div className="grid grid-cols-2 gap-2 bg-slate-50/80 rounded-xl p-2.5 mb-4 border border-slate-100">
-                    {sec.kpis.map((k, idx) => (
-                      <div key={idx} className="px-1.5 py-0.5">
-                        <div className="text-[10px] font-medium text-slate-500 uppercase tracking-wider">{k.label}</div>
-                        <div
-                          className={`text-sm font-bold ${
-                            k.highlight === 'emerald'
-                              ? 'text-emerald-600'
-                              : k.highlight === 'rose'
-                              ? 'text-rose-600'
-                              : k.highlight === 'blue'
-                              ? 'text-blue-600'
-                              : k.highlight === 'amber'
-                              ? 'text-amber-600'
-                              : k.highlight === 'purple'
-                              ? 'text-purple-600'
-                              : 'text-slate-800'
-                          }`}
-                        >
-                          {k.value}
-                        </div>
-                      </div>
-                    ))}
-                  </div>
-
-                  {/* Subsections List */}
-                  <div className="space-y-1.5 pt-1">
-                    <div className="text-[11px] font-semibold text-slate-400 uppercase tracking-wider mb-1">
-                      Direct Modules:
-                    </div>
-                    {sec.subsections.map((sub, sIdx) => {
-                      const SubIcon = sub.icon;
-                      return (
-                        <Link
-                          key={sIdx}
-                          to={sub.path}
-                          className="flex items-center justify-between px-3 py-1.5 rounded-lg text-xs font-medium text-slate-700 hover:bg-slate-100/80 hover:text-rose-600 transition-colors"
-                        >
-                          <span className="flex items-center gap-2">
-                            <SubIcon className="w-3.5 h-3.5 text-slate-400 group-hover:text-rose-500" />
-                            {sub.label}
-                          </span>
-                          <ChevronRight className="w-3.5 h-3.5 text-slate-400" />
-                        </Link>
-                      );
-                    })}
+                  {/* Live Compact Metric Pill */}
+                  <div className="mt-2.5 px-2.5 py-1.5 rounded-lg bg-slate-50 border border-slate-100 flex items-center gap-2 text-xs font-semibold text-slate-700">
+                    <span className="w-2 h-2 rounded-full shrink-0 bg-emerald-500" />
+                    <span className="truncate">{sec.metric}</span>
                   </div>
                 </div>
 
-                {/* Primary Card Action Footer */}
-                <div className="p-3.5 bg-slate-50 border-t border-slate-100">
+                {/* Bottom Action Footer */}
+                <div className="mt-3.5 pt-2.5 border-t border-slate-100 flex items-center justify-between gap-2">
                   <Link
                     to={sec.primaryAction.path}
-                    className={`w-full py-2 px-3 rounded-xl text-xs font-semibold flex items-center justify-center gap-1.5 transition-all shadow-xs ${colorClasses.btn}`}
+                    className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold shadow-2xs transition-all active:scale-95 bg-emerald-700 hover:bg-emerald-800 text-white"
                   >
                     <span>{sec.primaryAction.label}</span>
                     <ArrowRight className="w-3.5 h-3.5" />
                   </Link>
+
+                  {sec.secondaryAction && (
+                    <Link
+                      to={sec.secondaryAction.path}
+                      className="text-xs font-semibold text-emerald-800 hover:text-emerald-950 transition-colors flex items-center gap-0.5 px-2 py-1 rounded-md hover:bg-emerald-50"
+                    >
+                      <span>{sec.secondaryAction.label}</span>
+                      <ChevronRight className="w-3 h-3 text-emerald-600" />
+                    </Link>
+                  )}
                 </div>
               </div>
             );
@@ -683,12 +528,13 @@ export default function RestaurantDashboardPage() {
 
               <div className="flex items-center justify-between mt-3 pt-2 border-t border-slate-200/60">
                 <span className="text-sm font-bold text-emerald-700">{dish.price === null ? 'No price' : `₹${dish.price}`}</span>
-                <Link
-                  to="/pos/terminal"
-                  className="text-xs font-semibold text-rose-600 hover:text-rose-700 inline-flex items-center gap-1"
+                <button
+                  type="button"
+                  onClick={() => handleBillDish(dish)}
+                  className="text-xs font-semibold text-rose-600 hover:text-rose-700 inline-flex items-center gap-1 cursor-pointer transition-colors"
                 >
                   Bill Dish <ChevronRight className="w-3 h-3" />
-                </Link>
+                </button>
               </div>
             </div>
           ))}
@@ -697,4 +543,3 @@ export default function RestaurantDashboardPage() {
     </div>
   );
 }
-

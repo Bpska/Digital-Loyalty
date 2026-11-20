@@ -240,64 +240,306 @@ export default function SalonDashboardPage() {
   });
 
   return (
-    <div className="p-4 sm:p-6 lg:p-8 max-w-7xl mx-auto space-y-6 font-sans">
-      {/* ── Top Header Banner ── */}
-      <div className="bg-gradient-to-r from-[#0B3328] via-[#004D39] to-[#007F5F] text-white rounded-3xl p-6 sm:p-8 shadow-xl border border-emerald-900/40 relative overflow-hidden">
-        {/* Background Decorative Rings */}
-        <div className="absolute inset-0 pointer-events-none opacity-10">
-          <svg className="w-full h-full object-cover" fill="none" viewBox="0 0 800 800">
-            <circle cx="400" cy="400" r="320" stroke="currentColor" strokeDasharray="8 8" strokeWidth="1.5" />
-            <circle cx="400" cy="400" r="220" stroke="currentColor" strokeWidth="1" />
-            <circle cx="400" cy="400" r="120" stroke="currentColor" strokeWidth="1" />
-          </svg>
-        </div>
-        <div className="absolute -top-24 -right-24 w-72 h-72 rounded-full bg-emerald-400/20 blur-3xl pointer-events-none" />
-        <div className="absolute -bottom-24 -left-24 w-72 h-72 rounded-full bg-emerald-300/15 blur-3xl pointer-events-none" />
+    <div className="w-full space-y-6 pb-14 font-sans">
+      {/* ── Top Header Banner (Styled after Luxe Salon & Spa with 3D Interior Background) ── */}
+      <div className="relative overflow-hidden rounded-2xl md:rounded-3xl bg-[#023824] text-white shadow-2xl border border-emerald-500/25 min-h-[220px] sm:min-h-[250px] md:min-h-[270px] lg:min-h-[290px] xl:min-h-[310px] 2xl:min-h-[330px] flex items-center">
+        {/* Subtle Ambient SVG Accents on far edges only */}
+        <svg
+          className="absolute inset-0 w-full h-full pointer-events-none select-none"
+          preserveAspectRatio="none"
+          viewBox="0 0 1200 280"
+          fill="none"
+          xmlns="http://www.w3.org/2000/svg"
+        >
+          {/* Gentle flowing far-right accent curves */}
+          <path
+            d="M1020 0 C1100 90, 1140 160, 1200 220 V280 H1200 V0 Z"
+            fill="#01281A"
+            fillOpacity="0.4"
+          />
+          {/* Subtle bottom base floor curve */}
+          <path
+            d="M0 255 C350 245, 800 265, 1200 250 V280 H0 Z"
+            fill="#012417"
+            fillOpacity="0.4"
+          />
+        </svg>
 
-        <div className="relative z-10 flex flex-col md:flex-row md:items-center justify-between gap-6">
-          <div className="space-y-3">
-            <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-white/15 border border-white/20 text-white text-xs font-bold tracking-wide">
-              <Sparkles className="w-3.5 h-3.5 text-emerald-200" />
-              <span>Salon Business Owner Panel</span>
-            </div>
-            <h1 className="text-2xl sm:text-3xl lg:text-4xl font-extrabold text-white tracking-tight">
-              {businessName}
-            </h1>
-            <p className="text-emerald-100/90 text-xs sm:text-sm max-w-2xl leading-relaxed">
-              Welcome to your dedicated Salon Business Owner Dashboard. Manage staff directory, service catalog, online appointments, and real-time payments ledger.
-            </p>
+        {/* Warm Ambient Glow Behind Salon Lighting across center and right */}
+        <div className="absolute right-[22%] top-1/4 w-72 md:w-96 lg:w-[480px] h-72 md:h-96 lg:h-[480px] rounded-full bg-amber-400/12 blur-3xl pointer-events-none select-none" />
+
+        {/* 3D Salon Interior Cutout Illustration with Responsive Scale & Seamless Alpha Mask */}
+        <div
+          className="absolute right-0 bottom-0 top-0 h-full w-full sm:w-[75%] md:w-[70%] lg:w-[68%] xl:w-[70%] 2xl:w-[72%] flex items-end justify-end pointer-events-none select-none overflow-hidden"
+          style={{
+            WebkitMaskImage: 'linear-gradient(to right, transparent 0%, transparent 6%, rgba(0,0,0,0.6) 20%, black 36%, black 100%)',
+            maskImage: 'linear-gradient(to right, transparent 0%, transparent 6%, rgba(0,0,0,0.6) 20%, black 36%, black 100%)',
+          }}
+        >
+          <img
+            src="/salon_interior_illustration.png"
+            alt="Luxe Salon & Spa Interior"
+            className="h-full w-auto min-w-full md:min-w-[760px] lg:min-w-[900px] xl:min-w-[1100px] 2xl:min-w-[1300px] max-w-none object-cover object-bottom-right drop-shadow-2xl select-none pointer-events-none transition-all duration-300"
+          />
+        </div>
+
+        {/* Left Side: Brand Name, Golden Arc, Description & Status Badges */}
+        <div className="relative z-20 px-6 sm:px-8 lg:px-10 py-6 sm:py-8 lg:py-10 max-w-xl xl:max-w-2xl space-y-3.5">
+          {/* Badge */}
+          <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-[#00271A]/85 border border-emerald-400/35 text-emerald-300 text-xs font-bold tracking-wide shadow-xs backdrop-blur-md">
+            <Sparkles className="w-3.5 h-3.5 text-emerald-300" />
+            <span>Salon Business Owner Panel</span>
           </div>
 
-          <div className="flex flex-col sm:flex-row items-start sm:items-center gap-3">
-            <div className="px-4 py-2.5 rounded-2xl bg-white/10 backdrop-blur-md border border-white/15 flex items-center gap-2.5 text-xs text-white">
-              <ShieldCheck className="w-4 h-4 text-emerald-300" />
-              <div>
-                <p className="text-[10px] text-emerald-100/80 uppercase font-semibold">Active Role</p>
-                <p className="font-bold text-white">Business Owner</p>
-              </div>
-            </div>
+          {/* Heading with Golden Arc Underline */}
+          <div className="space-y-1">
+            <h1 className="text-2xl sm:text-3xl md:text-4xl lg:text-[40px] xl:text-[44px] font-black tracking-tight leading-tight">
+              <span className="bg-gradient-to-r from-amber-200 via-amber-300 to-emerald-200 bg-clip-text text-transparent drop-shadow-sm">
+                {businessName || 'Luxe Salon & Spa'}
+              </span>
+            </h1>
+            <svg width="180" height="12" viewBox="0 0 180 12" fill="none" xmlns="http://www.w3.org/2000/svg" className="mt-1">
+              <path d="M2 9C55 2 125 2 178 9" stroke="url(#goldUnderline)" strokeWidth="2.5" strokeLinecap="round" />
+              <defs>
+                <linearGradient id="goldUnderline" x1="2" y1="6" x2="178" y2="6" gradientUnits="userSpaceOnUse">
+                  <stop stopColor="#F59E0B" stopOpacity="0.2" />
+                  <stop offset="0.3" stopColor="#FDE68A" />
+                  <stop offset="0.6" stopColor="#F59E0B" />
+                  <stop offset="1" stopColor="#D97706" stopOpacity="0.2" />
+                </linearGradient>
+              </defs>
+            </svg>
+          </div>
 
-            <div className="px-4 py-2.5 rounded-2xl bg-white/10 backdrop-blur-md border border-white/15 flex items-center gap-2.5 text-xs text-white">
-              <Calendar className="w-4 h-4 text-emerald-200" />
-              <div>
-                <p className="text-[10px] text-emerald-100/80 uppercase font-semibold">Today</p>
-                <p className="font-bold text-white">{currentDate}</p>
-              </div>
-            </div>
+          {/* Description */}
+          <p className="text-emerald-100/95 text-xs sm:text-sm lg:text-[15px] font-normal leading-relaxed max-w-md sm:max-w-lg xl:max-w-xl drop-shadow-xs">
+            Welcome to your dedicated Salon Business Owner Dashboard. Manage staff directory, service catalog, online appointments, and real-time payments ledger.
+          </p>
 
-            <button
-              onClick={handleResetAllData}
-              className="px-3.5 py-2.5 rounded-2xl bg-danger/80 hover:bg-danger border border-red-400/40 text-white text-xs font-bold flex items-center gap-2 transition-all cursor-pointer shadow-xs"
-              title="Remove all dummy data from PostgreSQL and local cache"
-            >
-              <Trash2 className="w-4 h-4 text-white" />
-              <span>Clean Slate (Reset to 0)</span>
-            </button>
+          {/* Meta Information Pills */}
+          <div className="flex flex-wrap items-center gap-2 pt-1 text-[11px] sm:text-xs font-semibold text-emerald-100">
+            <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-lg bg-[#00251B]/80 border border-emerald-400/25 backdrop-blur-xs">
+              <MapPin className="w-3.5 h-3.5 text-amber-300" />
+              <span>{storeLocation}</span>
+            </span>
+            <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-lg bg-[#00251B]/80 border border-emerald-400/25 backdrop-blur-xs">
+              <Calendar className="w-3.5 h-3.5 text-emerald-300" />
+              <span>{currentDate}</span>
+            </span>
+            <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-lg bg-[#00251B]/80 border border-emerald-400/25 backdrop-blur-xs">
+              <ShieldCheck className="w-3.5 h-3.5 text-emerald-300" />
+              <span>Verified Owner</span>
+            </span>
           </div>
         </div>
       </div>
 
-      {/* ── 1. STAFF MANAGEMENT MODULE HIGHLIGHT CARDS ── */}
+      {/* ── Quick Controls & Action Strip ── */}
+      <div className="flex flex-wrap items-center justify-between gap-3 bg-white p-3.5 rounded-2xl border border-slate-200/80 shadow-xs">
+        <div className="flex items-center gap-2 text-xs font-semibold text-slate-700">
+          <span className="w-2.5 h-2.5 rounded-full bg-emerald-500 animate-pulse" />
+          <span>Operational Status:</span>
+          <span className="px-2 py-0.5 rounded-md bg-emerald-50 text-emerald-700 font-bold border border-emerald-200">
+            Salon Floor Live & Active
+          </span>
+        </div>
+
+        <div className="flex items-center gap-2.5">
+          <Link
+            to="/salon/staff/new"
+            className="px-3 py-1.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-800 text-xs font-bold flex items-center gap-1.5 transition-all"
+          >
+            <UserPlus className="w-3.5 h-3.5 text-slate-600" />
+            <span>+ Add Staff</span>
+          </Link>
+          <Link
+            to="/salon/services/new"
+            className="px-3 py-1.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-800 text-xs font-bold flex items-center gap-1.5 transition-all"
+          >
+            <Scissors className="w-3.5 h-3.5 text-slate-600" />
+            <span>+ Add Service</span>
+          </Link>
+          <button
+            onClick={handleResetAllData}
+            className="px-3 py-1.5 rounded-xl bg-rose-50 hover:bg-rose-100 border border-rose-200 text-rose-700 text-xs font-bold flex items-center gap-1.5 transition-all cursor-pointer"
+            title="Remove all dummy data from PostgreSQL and local cache"
+          >
+            <Trash2 className="w-3.5 h-3.5 text-rose-600" />
+            <span>Clean Slate (Reset to 0)</span>
+          </button>
+        </div>
+      </div>
+
+      {/* ── 1. SERVICES MANAGEMENT MODULE HIGHLIGHT CARDS ── */}
+      <div className="space-y-3">
+        <div className="flex items-center justify-between">
+          <div className="flex items-center gap-2">
+            <div className="w-8 h-8 rounded-xl bg-pink-100 text-pink-600 flex items-center justify-center font-bold">
+              <Scissors className="w-4 h-4" />
+            </div>
+            <div>
+              <h2 className="text-base font-extrabold text-slate-900">1. Services Section</h2>
+              <p className="text-xs text-slate-500">Manage salon service menu, set pricing & duration, and toggle live availability</p>
+            </div>
+          </div>
+          <Link
+            to="/salon/services"
+            className="text-xs font-bold text-pink-600 hover:text-pink-700 flex items-center gap-1 hover:underline"
+          >
+            <span>View All Services</span>
+            <ArrowRight className="w-3.5 h-3.5" />
+          </Link>
+        </div>
+
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+          <Link
+            to="/salon/services/new"
+            className="group p-5 rounded-2xl bg-white border border-slate-200/90 shadow-xs hover:border-pink-400 hover:shadow-md transition-all flex flex-col justify-between"
+          >
+            <div>
+              <div className="w-10 h-10 rounded-xl bg-pink-50 text-pink-600 flex items-center justify-center font-bold group-hover:scale-110 transition-transform">
+                <PlusCircle className="w-5 h-5" />
+              </div>
+              <h3 className="text-sm font-extrabold text-slate-900 mt-3 group-hover:text-pink-600 transition-colors">
+                Add Service
+              </h3>
+              <p className="text-xs text-slate-500 mt-1">
+                Add service with name, duration, price, procedure steps, and availability.
+              </p>
+            </div>
+            <div className="mt-4 flex items-center gap-1.5 text-xs font-bold text-pink-600">
+              <span>Create New Service</span>
+              <ArrowRight className="w-3.5 h-3.5 group-hover:translate-x-1 transition-transform" />
+            </div>
+          </Link>
+
+          <Link
+            to="/salon/services"
+            className="group p-5 rounded-2xl bg-white border border-slate-200/90 shadow-xs hover:border-pink-400 hover:shadow-md transition-all flex flex-col justify-between"
+          >
+            <div>
+              <div className="flex items-center justify-between">
+                <div className="w-10 h-10 rounded-xl bg-purple-50 text-purple-600 flex items-center justify-center font-bold group-hover:scale-110 transition-transform">
+                  <Scissors className="w-5 h-5" />
+                </div>
+                <div className="flex items-center gap-1.5">
+                  <span className="text-lg font-black text-emerald-600 font-mono">
+                    {servicesSummary.availableServices}
+                  </span>
+                  <span className="text-xs font-bold text-slate-400">/ {servicesSummary.totalServices} Live</span>
+                </div>
+              </div>
+              <h3 className="text-sm font-extrabold text-slate-900 mt-3 group-hover:text-purple-600 transition-colors">
+                All Services & Availability
+              </h3>
+              <p className="text-xs text-slate-500 mt-1">
+                Toggle service availability on/off, edit prices, and manage active catalog.
+              </p>
+            </div>
+            <div className="mt-4 flex items-center gap-1.5 text-xs font-bold text-purple-600">
+              <span>Manage Service Catalog</span>
+              <ArrowRight className="w-3.5 h-3.5 group-hover:translate-x-1 transition-transform" />
+            </div>
+          </Link>
+        </div>
+      </div>
+
+      {/* ── 2. BOOKING MANAGEMENT & 3. PAYMENTS MODULE HIGHLIGHTS ── */}
+      <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+        {/* Module 2: Booking Management */}
+        <div className="bg-white rounded-3xl border border-slate-200/90 shadow-sm p-6 space-y-4">
+          <div className="flex items-center justify-between border-b border-slate-100 pb-3">
+            <div className="flex items-center gap-2">
+              <div className="w-8 h-8 rounded-xl bg-blue-100 text-blue-600 flex items-center justify-center font-bold">
+                <Calendar className="w-4 h-4" />
+              </div>
+              <div>
+                <h2 className="text-base font-extrabold text-slate-900">2. Booking Management</h2>
+                <p className="text-xs text-slate-500">Live app appointments & slot fulfillment</p>
+              </div>
+            </div>
+            <span className="text-xs font-mono font-black text-rose-600 bg-rose-50 px-2.5 py-1 rounded-full">
+              {bookingsSummary.pending} Pending
+            </span>
+          </div>
+
+          <div className="grid grid-cols-3 gap-3 text-center">
+            <div className="p-3 rounded-2xl bg-slate-50 border border-slate-200/70">
+              <span className="text-[10px] font-bold text-slate-400 uppercase">Confirmed</span>
+              <p className="text-lg font-black text-blue-600 mt-0.5">{bookingsSummary.confirmed}</p>
+            </div>
+            <div className="p-3 rounded-2xl bg-slate-50 border border-slate-200/70">
+              <span className="text-[10px] font-bold text-slate-400 uppercase">In-Service</span>
+              <p className="text-lg font-black text-purple-600 mt-0.5">{bookingsSummary.inProgress}</p>
+            </div>
+            <div className="p-3 rounded-2xl bg-slate-50 border border-slate-200/70">
+              <span className="text-[10px] font-bold text-slate-400 uppercase">Completed</span>
+              <p className="text-lg font-black text-emerald-600 mt-0.5">{bookingsSummary.completed}</p>
+            </div>
+          </div>
+
+          <div className="pt-2">
+            <Link
+              to="/salon/bookings"
+              className="w-full py-2.5 rounded-xl bg-blue-600 hover:bg-blue-700 text-white font-extrabold text-xs shadow-md transition-all text-center flex items-center justify-center gap-1.5"
+            >
+              <span>Manage All Bookings</span>
+              <ArrowRight className="w-3.5 h-3.5" />
+            </Link>
+          </div>
+        </div>
+
+        {/* Module 3: Payments Ledger */}
+        <div className="bg-white rounded-3xl border border-slate-200/90 shadow-sm p-6 space-y-4">
+          <div className="flex items-center justify-between border-b border-slate-100 pb-3">
+            <div className="flex items-center gap-2">
+              <div className="w-8 h-8 rounded-xl bg-emerald-100 text-emerald-600 flex items-center justify-center font-bold">
+                <Receipt className="w-4 h-4" />
+              </div>
+              <div>
+                <h2 className="text-base font-extrabold text-slate-900">3. Payments Ledger</h2>
+                <p className="text-xs text-slate-500">Completed services, online QR & counter collections</p>
+              </div>
+            </div>
+            <span className="text-xs font-mono font-black text-emerald-600 bg-emerald-50 px-2.5 py-1 rounded-full">
+              ₹{paymentsSummary.totalRevenue.toLocaleString('en-IN')}
+            </span>
+          </div>
+
+          <div className="grid grid-cols-2 gap-3 text-center">
+            <div className="p-3 rounded-2xl bg-slate-50 border border-slate-200/70">
+              <span className="text-[10px] font-bold text-slate-400 uppercase flex items-center justify-center gap-1">
+                <QrCode className="w-3 h-3 text-emerald-600" />
+                <span>UPI / QR</span>
+              </span>
+              <p className="text-base font-black text-emerald-600 mt-0.5 font-mono">
+                ₹{paymentsSummary.upiRevenue.toLocaleString('en-IN')}
+              </p>
+            </div>
+            <div className="p-3 rounded-2xl bg-slate-50 border border-slate-200/70">
+              <span className="text-[10px] font-bold text-slate-400 uppercase flex items-center justify-center gap-1">
+                <IndianRupee className="w-3 h-3 text-amber-600" />
+                <span>Cash on Counter</span>
+              </span>
+              <p className="text-base font-black text-amber-600 mt-0.5 font-mono">
+                ₹{paymentsSummary.cashRevenue.toLocaleString('en-IN')}
+              </p>
+            </div>
+          </div>
+
+          <div className="pt-2">
+            <Link
+              to="/salon/payments"
+              className="w-full py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-extrabold text-xs shadow-md transition-all text-center flex items-center justify-center gap-1.5"
+            >
+              <span>View All Payments & Receipts</span>
+              <ArrowRight className="w-3.5 h-3.5" />
+            </Link>
+          </div>
+        </div>
+      </div>
+
+      {/* ── 4. STAFF MANAGEMENT MODULE HIGHLIGHT CARDS ── */}
       <div className="space-y-3">
         <div className="flex items-center justify-between">
           <div className="flex items-center gap-2">
@@ -305,7 +547,7 @@ export default function SalonDashboardPage() {
               <Users className="w-4 h-4" />
             </div>
             <div>
-              <h2 className="text-base font-extrabold text-slate-900">1. Staff Management</h2>
+              <h2 className="text-base font-extrabold text-slate-900">4. Staff Management</h2>
               <p className="text-xs text-slate-500">Staff directory, monthly attendance calendar, and salary ledger</p>
             </div>
           </div>
@@ -415,175 +657,6 @@ export default function SalonDashboardPage() {
         </div>
       </div>
 
-      {/* ── 2. SERVICES MANAGEMENT MODULE HIGHLIGHT CARDS ── */}
-      <div className="space-y-3">
-        <div className="flex items-center justify-between">
-          <div className="flex items-center gap-2">
-            <div className="w-8 h-8 rounded-xl bg-pink-100 text-pink-600 flex items-center justify-center font-bold">
-              <Scissors className="w-4 h-4" />
-            </div>
-            <div>
-              <h2 className="text-base font-extrabold text-slate-900">2. Services Section</h2>
-              <p className="text-xs text-slate-500">Manage salon service menu, set pricing & duration, and toggle live availability</p>
-            </div>
-          </div>
-          <Link
-            to="/salon/services"
-            className="text-xs font-bold text-pink-600 hover:text-pink-700 flex items-center gap-1 hover:underline"
-          >
-            <span>View All Services</span>
-            <ArrowRight className="w-3.5 h-3.5" />
-          </Link>
-        </div>
-
-        <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-          <Link
-            to="/salon/services/new"
-            className="group p-5 rounded-2xl bg-white border border-slate-200/90 shadow-xs hover:border-pink-400 hover:shadow-md transition-all flex flex-col justify-between"
-          >
-            <div>
-              <div className="w-10 h-10 rounded-xl bg-pink-50 text-pink-600 flex items-center justify-center font-bold group-hover:scale-110 transition-transform">
-                <PlusCircle className="w-5 h-5" />
-              </div>
-              <h3 className="text-sm font-extrabold text-slate-900 mt-3 group-hover:text-pink-600 transition-colors">
-                Add Service
-              </h3>
-              <p className="text-xs text-slate-500 mt-1">
-                Add service with name, duration, price, procedure steps, and availability.
-              </p>
-            </div>
-            <div className="mt-4 flex items-center gap-1.5 text-xs font-bold text-pink-600">
-              <span>Create New Service</span>
-              <ArrowRight className="w-3.5 h-3.5 group-hover:translate-x-1 transition-transform" />
-            </div>
-          </Link>
-
-          <Link
-            to="/salon/services"
-            className="group p-5 rounded-2xl bg-white border border-slate-200/90 shadow-xs hover:border-pink-400 hover:shadow-md transition-all flex flex-col justify-between"
-          >
-            <div>
-              <div className="flex items-center justify-between">
-                <div className="w-10 h-10 rounded-xl bg-purple-50 text-purple-600 flex items-center justify-center font-bold group-hover:scale-110 transition-transform">
-                  <Scissors className="w-5 h-5" />
-                </div>
-                <div className="flex items-center gap-1.5">
-                  <span className="text-lg font-black text-emerald-600 font-mono">
-                    {servicesSummary.availableServices}
-                  </span>
-                  <span className="text-xs font-bold text-slate-400">/ {servicesSummary.totalServices} Live</span>
-                </div>
-              </div>
-              <h3 className="text-sm font-extrabold text-slate-900 mt-3 group-hover:text-purple-600 transition-colors">
-                All Services & Availability
-              </h3>
-              <p className="text-xs text-slate-500 mt-1">
-                Toggle service availability on/off, edit prices, and manage active catalog.
-              </p>
-            </div>
-            <div className="mt-4 flex items-center gap-1.5 text-xs font-bold text-purple-600">
-              <span>Manage Service Catalog</span>
-              <ArrowRight className="w-3.5 h-3.5 group-hover:translate-x-1 transition-transform" />
-            </div>
-          </Link>
-        </div>
-      </div>
-
-      {/* ── 3. BOOKING MANAGEMENT & 4. PAYMENTS MODULE HIGHLIGHTS ── */}
-      <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-        {/* Module 3: Booking Management */}
-        <div className="bg-white rounded-3xl border border-slate-200/90 shadow-sm p-6 space-y-4">
-          <div className="flex items-center justify-between border-b border-slate-100 pb-3">
-            <div className="flex items-center gap-2">
-              <div className="w-8 h-8 rounded-xl bg-blue-100 text-blue-600 flex items-center justify-center font-bold">
-                <Calendar className="w-4 h-4" />
-              </div>
-              <div>
-                <h2 className="text-base font-extrabold text-slate-900">3. Booking Management</h2>
-                <p className="text-xs text-slate-500">Live app appointments & slot fulfillment</p>
-              </div>
-            </div>
-            <span className="text-xs font-mono font-black text-rose-600 bg-rose-50 px-2.5 py-1 rounded-full">
-              {bookingsSummary.pending} Pending
-            </span>
-          </div>
-
-          <div className="grid grid-cols-3 gap-3 text-center">
-            <div className="p-3 rounded-2xl bg-slate-50 border border-slate-200/70">
-              <span className="text-[10px] font-bold text-slate-400 uppercase">Confirmed</span>
-              <p className="text-lg font-black text-blue-600 mt-0.5">{bookingsSummary.confirmed}</p>
-            </div>
-            <div className="p-3 rounded-2xl bg-slate-50 border border-slate-200/70">
-              <span className="text-[10px] font-bold text-slate-400 uppercase">In-Service</span>
-              <p className="text-lg font-black text-purple-600 mt-0.5">{bookingsSummary.inProgress}</p>
-            </div>
-            <div className="p-3 rounded-2xl bg-slate-50 border border-slate-200/70">
-              <span className="text-[10px] font-bold text-slate-400 uppercase">Completed</span>
-              <p className="text-lg font-black text-emerald-600 mt-0.5">{bookingsSummary.completed}</p>
-            </div>
-          </div>
-
-          <div className="pt-2">
-            <Link
-              to="/salon/bookings"
-              className="w-full py-2.5 rounded-xl bg-blue-600 hover:bg-blue-700 text-white font-extrabold text-xs shadow-md transition-all text-center flex items-center justify-center gap-1.5"
-            >
-              <span>Manage All Bookings</span>
-              <ArrowRight className="w-3.5 h-3.5" />
-            </Link>
-          </div>
-        </div>
-
-        {/* Module 4: Payments Ledger */}
-        <div className="bg-white rounded-3xl border border-slate-200/90 shadow-sm p-6 space-y-4">
-          <div className="flex items-center justify-between border-b border-slate-100 pb-3">
-            <div className="flex items-center gap-2">
-              <div className="w-8 h-8 rounded-xl bg-emerald-100 text-emerald-600 flex items-center justify-center font-bold">
-                <Receipt className="w-4 h-4" />
-              </div>
-              <div>
-                <h2 className="text-base font-extrabold text-slate-900">4. Payments Ledger</h2>
-                <p className="text-xs text-slate-500">Completed services, online QR & counter collections</p>
-              </div>
-            </div>
-            <span className="text-xs font-mono font-black text-emerald-600 bg-emerald-50 px-2.5 py-1 rounded-full">
-              ₹{paymentsSummary.totalRevenue.toLocaleString('en-IN')}
-            </span>
-          </div>
-
-          <div className="grid grid-cols-2 gap-3 text-center">
-            <div className="p-3 rounded-2xl bg-slate-50 border border-slate-200/70">
-              <span className="text-[10px] font-bold text-slate-400 uppercase flex items-center justify-center gap-1">
-                <QrCode className="w-3 h-3 text-emerald-600" />
-                <span>UPI / QR</span>
-              </span>
-              <p className="text-base font-black text-emerald-600 mt-0.5 font-mono">
-                ₹{paymentsSummary.upiRevenue.toLocaleString('en-IN')}
-              </p>
-            </div>
-            <div className="p-3 rounded-2xl bg-slate-50 border border-slate-200/70">
-              <span className="text-[10px] font-bold text-slate-400 uppercase flex items-center justify-center gap-1">
-                <IndianRupee className="w-3 h-3 text-amber-600" />
-                <span>Cash on Counter</span>
-              </span>
-              <p className="text-base font-black text-amber-600 mt-0.5 font-mono">
-                ₹{paymentsSummary.cashRevenue.toLocaleString('en-IN')}
-              </p>
-            </div>
-          </div>
-
-          <div className="pt-2">
-            <Link
-              to="/salon/payments"
-              className="w-full py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-extrabold text-xs shadow-md transition-all text-center flex items-center justify-center gap-1.5"
-            >
-              <span>View All Payments & Receipts</span>
-              <ArrowRight className="w-3.5 h-3.5" />
-            </Link>
-          </div>
-        </div>
-      </div>
-
       {/* ── LIVE MOBILE ORDERS & APPOINTMENTS STREAM ── */}
       <div className="bg-white rounded-3xl border border-slate-200/90 shadow-sm p-6 space-y-4">
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-slate-100 pb-3">
@@ -668,193 +741,6 @@ export default function SalonDashboardPage() {
             ))}
           </div>
         )}
-      </div>
-
-      {/* ── 5. SALON LOYALTY & REWARDS MANAGEMENT SECTION ── */}
-      <div className="space-y-3">
-        <div className="flex items-center justify-between">
-          <div className="flex items-center gap-2">
-            <div className="w-8 h-8 rounded-xl bg-amber-100 text-amber-700 flex items-center justify-center font-bold">
-              <Award className="w-4 h-4" />
-            </div>
-            <div>
-              <h2 className="text-base font-extrabold text-slate-900">5. Loyalty Management Section</h2>
-              <p className="text-xs text-slate-500">Reward repeat salon clients, manage VIP tiers, discount vouchers & scannable QR posters</p>
-            </div>
-          </div>
-          <Link
-            to="/salon/loyalty"
-            className="text-xs font-bold text-amber-700 hover:text-amber-800 flex items-center gap-1 hover:underline"
-          >
-            <span>Open Loyalty Hub</span>
-            <ArrowRight className="w-3.5 h-3.5" />
-          </Link>
-        </div>
-
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-          <Link
-            to="/salon/loyalty/rules"
-            className="group p-5 rounded-2xl bg-white border border-slate-200/90 shadow-xs hover:border-amber-400 hover:shadow-md transition-all flex flex-col justify-between"
-          >
-            <div>
-              <div className="w-10 h-10 rounded-xl bg-amber-50 text-amber-700 flex items-center justify-center font-bold group-hover:scale-110 transition-transform">
-                <Sliders className="w-5 h-5" />
-              </div>
-              <h3 className="text-sm font-extrabold text-slate-900 mt-3 group-hover:text-amber-700 transition-colors">
-                Loyalty Rules & Tiers
-              </h3>
-              <p className="text-xs text-slate-500 mt-1">
-                Configure points accrual (10 pts / ₹100), redemption rates, and Silver/Gold/Platinum tier perks.
-              </p>
-            </div>
-            <div className="mt-4 flex items-center gap-1.5 text-xs font-bold text-amber-700">
-              <span>Edit Point Rules</span>
-              <ArrowRight className="w-3.5 h-3.5 group-hover:translate-x-1 transition-transform" />
-            </div>
-          </Link>
-
-          <Link
-            to="/salon/loyalty/members"
-            className="group p-5 rounded-2xl bg-white border border-slate-200/90 shadow-xs hover:border-amber-400 hover:shadow-md transition-all flex flex-col justify-between"
-          >
-            <div>
-              <div className="flex items-center justify-between">
-                <div className="w-10 h-10 rounded-xl bg-rose-50 text-rose-600 flex items-center justify-center font-bold group-hover:scale-110 transition-transform">
-                  <Users className="w-5 h-5" />
-                </div>
-                <span className="text-lg font-black text-rose-600 font-mono">
-                  {loyaltySummary.totalMembers} Members
-                </span>
-              </div>
-              <h3 className="text-sm font-extrabold text-slate-900 mt-3 group-hover:text-rose-600 transition-colors">
-                Customer Members Directory
-              </h3>
-              <p className="text-xs text-slate-500 mt-1">
-                View client points ledger, issue bonus points, and redeem on counter checkout.
-              </p>
-            </div>
-            <div className="mt-4 flex items-center gap-1.5 text-xs font-bold text-rose-600">
-              <span>Manage Members</span>
-              <ArrowRight className="w-3.5 h-3.5 group-hover:translate-x-1 transition-transform" />
-            </div>
-          </Link>
-
-          <Link
-            to="/salon/loyalty/coupons"
-            className="group p-5 rounded-2xl bg-white border border-slate-200/90 shadow-xs hover:border-amber-400 hover:shadow-md transition-all flex flex-col justify-between"
-          >
-            <div>
-              <div className="flex items-center justify-between">
-                <div className="w-10 h-10 rounded-xl bg-pink-50 text-pink-600 flex items-center justify-center font-bold group-hover:scale-110 transition-transform">
-                  <Ticket className="w-5 h-5" />
-                </div>
-                <span className="text-lg font-black text-pink-600 font-mono">
-                  {loyaltySummary.totalActiveCoupons} Active
-                </span>
-              </div>
-              <h3 className="text-sm font-extrabold text-slate-900 mt-3 group-hover:text-pink-600 transition-colors">
-                Offers & Promo Vouchers
-              </h3>
-              <p className="text-xs text-slate-500 mt-1">
-                Create promotional discount codes (e.g. GLAMOUR20, HAIRCUT99) with min spend rules.
-              </p>
-            </div>
-            <div className="mt-4 flex items-center gap-1.5 text-xs font-bold text-pink-600">
-              <span>View Offers & Coupons</span>
-              <ArrowRight className="w-3.5 h-3.5 group-hover:translate-x-1 transition-transform" />
-            </div>
-          </Link>
-
-          <Link
-            to="/salon/loyalty/qr"
-            className="group p-5 rounded-2xl bg-gradient-to-br from-slate-900 to-rose-950 text-white shadow-xs hover:shadow-md transition-all flex flex-col justify-between border border-rose-900/40"
-          >
-            <div>
-              <div className="w-10 h-10 rounded-xl bg-white/10 text-amber-300 flex items-center justify-center font-bold group-hover:scale-110 transition-transform">
-                <QrCode className="w-5 h-5" />
-              </div>
-              <h3 className="text-sm font-extrabold text-white mt-3 group-hover:text-amber-300 transition-colors">
-                Salon QR Check-in Poster
-              </h3>
-              <p className="text-xs text-rose-200/80 mt-1">
-                Ready-to-print luxury counter poster for client walk-in self-check-in & VIP point rewards.
-              </p>
-            </div>
-            <div className="mt-4 flex items-center gap-1.5 text-xs font-bold text-amber-300">
-              <span>Print Counter Poster</span>
-              <ArrowRight className="w-3.5 h-3.5 group-hover:translate-x-1 transition-transform" />
-            </div>
-          </Link>
-        </div>
-      </div>
-
-      {/* ── Business & Owner Credentials Card ── */}
-      <div className="bg-white rounded-3xl border border-slate-200/90 shadow-sm p-6 sm:p-8 space-y-6">
-        <div className="border-b border-slate-100 pb-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-          <div>
-            <h2 className="text-lg font-extrabold text-slate-900 flex items-center gap-2">
-              <Building2 className="w-5 h-5 text-rose-500" />
-              <span>Salon Store Profile & Master Details</span>
-            </h2>
-            <p className="text-xs text-slate-500 mt-0.5">
-              Account parameters registered for this Salon Business Owner.
-            </p>
-          </div>
-          <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200 text-xs font-bold w-fit">
-            <span className="w-2 h-2 rounded-full bg-emerald-500 animate-pulse" />
-            <span>Owner Account Active</span>
-          </span>
-        </div>
-
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-          <div className="p-4 rounded-2xl bg-slate-50/80 border border-slate-200/60 space-y-1">
-            <span className="text-[11px] font-bold uppercase text-slate-400 tracking-wider flex items-center gap-1.5">
-              <User className="w-3.5 h-3.5 text-slate-500" />
-              <span>Owner Name</span>
-            </span>
-            <p className="text-sm font-extrabold text-slate-800">{ownerName}</p>
-          </div>
-
-          <div className="p-4 rounded-2xl bg-slate-50/80 border border-slate-200/60 space-y-1">
-            <span className="text-[11px] font-bold uppercase text-slate-400 tracking-wider flex items-center gap-1.5">
-              <Mail className="w-3.5 h-3.5 text-slate-500" />
-              <span>Owner ID / Email</span>
-            </span>
-            <p className="text-sm font-extrabold text-slate-800 font-mono">{ownerEmail}</p>
-          </div>
-
-          <div className="p-4 rounded-2xl bg-slate-50/80 border border-slate-200/60 space-y-1">
-            <span className="text-[11px] font-bold uppercase text-slate-400 tracking-wider flex items-center gap-1.5">
-              <Phone className="w-3.5 h-3.5 text-slate-500" />
-              <span>Contact Phone</span>
-            </span>
-            <p className="text-sm font-extrabold text-slate-800 font-mono">{ownerPhone}</p>
-          </div>
-
-          <div className="p-4 rounded-2xl bg-slate-50/80 border border-slate-200/60 space-y-1">
-            <span className="text-[11px] font-bold uppercase text-slate-400 tracking-wider flex items-center gap-1.5">
-              <Building2 className="w-3.5 h-3.5 text-slate-500" />
-              <span>Business / Brand Name</span>
-            </span>
-            <p className="text-sm font-extrabold text-slate-800">{businessName}</p>
-          </div>
-
-          <div className="p-4 rounded-2xl bg-slate-50/80 border border-slate-200/60 space-y-1">
-            <span className="text-[11px] font-bold uppercase text-slate-400 tracking-wider flex items-center gap-1.5">
-              <MapPin className="w-3.5 h-3.5 text-slate-500" />
-              <span>Location / City</span>
-            </span>
-            <p className="text-sm font-extrabold text-slate-800">{storeLocation}</p>
-          </div>
-
-          <div className="p-4 rounded-2xl bg-slate-50/80 border border-slate-200/60 space-y-1">
-            <span className="text-[11px] font-bold uppercase text-slate-400 tracking-wider flex items-center gap-1.5">
-              <Sparkles className="w-3.5 h-3.5 text-slate-500" />
-              <span>Industry Category</span>
-            </span>
-            <p className="text-sm font-extrabold text-slate-800">Salon & Spa</p>
-          </div>
-        </div>
       </div>
     </div>
   );

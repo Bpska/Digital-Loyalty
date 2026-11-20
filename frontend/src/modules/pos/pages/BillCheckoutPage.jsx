@@ -482,7 +482,7 @@ export default function BillCheckoutPage() {
         const qty = Number(it.quantity || it.qty || 1);
         const price = Number(it.price || 0);
         const itemLinePrice = price * qty;
-        const itemName = (it.name || it.title || 'Item').slice(0, 18);
+        const itemName = doc.splitTextToSize(String(it.name || it.title || 'Item'), 28)[0];
         doc.text(itemName, 5, y);
         doc.text(`${qty}`, 42, y, { align: 'right' });
         doc.text(`${price.toFixed(0)}`, 58, y, { align: 'right' });
