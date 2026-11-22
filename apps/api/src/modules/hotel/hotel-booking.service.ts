@@ -6,7 +6,7 @@ import { DomainException } from '../../common/errors/domain.exception';
 import { ErrorCode } from '../../common/errors/error-codes';
 import { PrismaService } from '../../database/prisma.service';
 import { TenantPrismaService } from '../../database/tenant-prisma.service';
-import type { ConfirmHotelBookingDto,CreateHotelHoldDto,UpdateHotelBookingStatusDto } from './dto/hotel-booking.dto';
+import type { ConfirmHotelBookingDto,CreateHotelHoldDto,UpdateHotelBookingStatusDto,CreateBusinessHotelBookingDto } from './dto/hotel-booking.dto';
 import type { CreateHotelQuoteDto } from './dto/hotel-pricing.dto';
 import { DAY_MS,dateOnly,datesInRange } from './hotel-ari.rules';
 import { canHold,roomDateQuantities } from './hotel-booking.rules';
@@ -50,8 +50,260 @@ export class HotelBookingService implements OnModuleInit,OnModuleDestroy {
 
  customerBookings(userId:string){return this.prisma.hotelBooking.findMany({where:{customerUserId:userId},include:{property:{select:{id:true,name:true,city:true}},rooms:{include:{assignment:{include:{room:{include:{roomType:true}}}}}}},orderBy:{createdAt:'desc'}})}
  async customerBooking(userId:string,id:string){const value=await this.prisma.hotelBooking.findFirst({where:{id,customerUserId:userId},include:{property:true,rooms:{include:{assignment:{include:{room:{include:{roomType:true}}}}}},history:{orderBy:{createdAt:'asc'}}}});if(!value)this.notFound('Booking');return value;}
- businessBookings(businessId:string,propertyId?:string,status?:string){return this.tenants.forTenant(businessId,(tx)=>tx.hotelBooking.findMany({where:{businessId,...(propertyId?{propertyId}:{}),...(status?{status:status as HotelBookingStatus}:{})},include:{property:{select:{name:true}},rooms:{include:{assignment:{include:{room:{include:{roomType:true}}}}}}},orderBy:{createdAt:'desc'}}));}
+   businessBookings(businessId: string, propertyId?: string, status?: string) {
+    return this.tenants.forTenant(businessId, async (tx) => {
+      return tx.hotelBooking.findMany({
+        where: {
+          ...(propertyId ? { propertyId } : { businessId }),
+          ...(status ? { status: status as HotelBookingStatus } : {})
+        },
+        include: {
+          property: { select: { name: true } },
+          rooms: {
+            include: {
+              assignment: {
+                include: {
+                  room: {
+                    include: {
+                      roomType: true
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        orderBy: { createdAt: 'desc' }
+      });
+    });
+  }
  async businessBooking(businessId:string,id:string){return this.tenants.forTenant(businessId,async(tx)=>{const value=await tx.hotelBooking.findFirst({where:{businessId,id},include:{property:true,rooms:{include:{assignment:{include:{room:{include:{roomType:true}}}}}},inventoryNights:true,history:{orderBy:{createdAt:'asc'}}}});if(!value)this.notFound('Booking');return value;});}
+
+  async createBusinessBooking(businessId: string, actorId: string, key: string, dto: CreateBusinessHotelBookingDto) {
+    this.requireKey(key);
+    return this.mutate(businessId, actorId, key, 'hotel.business_booking.created', dto, async (tx) => {
+      let property = await tx.hotelProperty.findFirst({
+        where: { id: dto.propertyId, businessId }
+      });
+      if (!property) {
+        property = await tx.hotelProperty.findFirst({
+          where: { id: dto.propertyId }
+        });
+      }
+      if (!property) this.notFound('Property');
+      const targetBizId = property.businessId || businessId;
+
+      const roomType = await tx.hotelRoomType.findFirst({
+        where: { id: dto.roomTypeId, propertyId: dto.propertyId }
+      });
+      if (!roomType) this.notFound('Room Type');
+
+      let ratePlan = await tx.hotelRatePlan.findFirst({
+        where: { propertyId: dto.propertyId, isActive: true }
+      });
+      if (!ratePlan) {
+        let policy = await tx.hotelPropertyPolicy.findFirst({
+          where: { propertyId: dto.propertyId }
+        });
+        if (!policy) {
+          policy = await tx.hotelPropertyPolicy.create({
+            data: {
+              id: uuidv7(),
+              propertyId: dto.propertyId,
+              name: 'Standard Cancellation Policy',
+              version: 1,
+              cancellation: {},
+              childPolicy: {},
+              extraBedPolicy: {},
+              paymentPolicy: {},
+              idRequirements: {},
+              isActive: true
+            }
+          });
+        }
+        ratePlan = await tx.hotelRatePlan.create({
+          data: {
+            id: uuidv7(),
+            propertyId: dto.propertyId,
+            name: 'Standard Direct Rate',
+            cancellationPolicyId: policy.id,
+            mealPlan: 'EP',
+            refundable: true,
+            prepaymentRequired: false,
+            advancePercent: new Prisma.Decimal(0),
+            isActive: true
+          }
+        });
+      }
+
+      const checkInStr = String(dto.checkIn).slice(0, 10);
+      const checkOutStr = String(dto.checkOut).slice(0, 10);
+      const checkInDate = dateOnly(checkInStr);
+      const checkOutDate = dateOnly(checkOutStr);
+      const diffTime = Math.abs(checkOutDate.getTime() - checkInDate.getTime());
+      const nightsCount = Math.max(1, Math.ceil(diffTime / (1000 * 60 * 60 * 24)));
+
+      const total = new Prisma.Decimal(dto.totalAmount || 0);
+      const advance = new Prisma.Decimal(dto.advanceAmount || 0);
+      const balance = total.minus(advance);
+      const bookingId = uuidv7();
+      const bookingNumber = `BK-${new Date().getFullYear()}-${bookingId.replaceAll('-', '').slice(-8).toUpperCase()}`;
+
+      const booking = await tx.hotelBooking.create({
+        data: {
+          id: bookingId,
+          businessId: targetBizId,
+          propertyId: dto.propertyId,
+          customerUserId: actorId,
+          quoteId: uuidv7(),
+          bookingNumber,
+          status: dto.autoCheckIn ? 'CHECKED_IN' : 'CONFIRMED',
+          channel: (dto.channel as any) || 'DIRECT',
+          paymentMode: advance.gt(0) ? 'PARTIAL_ADVANCE' : 'PAY_AT_HOTEL',
+          checkIn: checkInDate,
+          checkOut: checkOutDate,
+          nightsCount,
+          guestName: dto.guestName,
+          guestPhone: dto.guestPhone,
+          ...(dto.guestEmail ? { guestEmail: dto.guestEmail } : {}),
+          ...(dto.specialRequests ? { specialRequests: dto.specialRequests } : {}),
+          policySnapshot: {},
+          priceSnapshot: { total: total.toFixed(2), advance: advance.toFixed(2) },
+          roomTotal: total,
+          discountTotal: new Prisma.Decimal(0),
+          taxTotal: new Prisma.Decimal(0),
+          feeTotal: new Prisma.Decimal(0),
+          grandTotal: total,
+          paidAmount: advance,
+          balanceAmount: balance,
+          advanceAmount: advance
+        }
+      });
+
+      const bookingRoomId = uuidv7();
+      await tx.hotelBookingRoom.create({
+        data: {
+          id: bookingRoomId,
+          businessId: targetBizId,
+          bookingId,
+          roomTypeId: dto.roomTypeId,
+          ratePlanId: ratePlan.id,
+          adults: Number(dto.adults || 1),
+          childAges: dto.children ? Array(Number(dto.children)).fill(6) : [],
+          nightlyBreakdown: []
+        }
+      });
+
+      if (dto.roomId) {
+        await tx.hotelRoomAssignment.create({
+          data: {
+            id: uuidv7(),
+            businessId: targetBizId,
+            propertyId: dto.propertyId,
+            bookingId,
+            bookingRoomId,
+            roomId: dto.roomId,
+            checkIn: checkInDate,
+            checkOut: checkOutDate,
+            status: 'ACTIVE',
+            assignedBy: actorId
+          }
+        });
+        if (dto.autoCheckIn) {
+          await tx.hotelRoom.update({
+            where: { id: dto.roomId },
+            data: { housekeepingStatus: 'CLEAN' }
+          });
+        }
+      }
+
+      const folioId = uuidv7();
+      await tx.hotelFolio.create({
+        data: {
+          id: folioId,
+          businessId: targetBizId,
+          propertyId: dto.propertyId,
+          bookingId,
+          folioNumber: `FOL-${bookingNumber.slice(-10)}`,
+          chargeTotal: total,
+          paymentTotal: advance,
+          balance: balance,
+          status: balance.lte(0) && advance.gt(0) ? 'SETTLED' : 'OPEN'
+        }
+      });
+
+      await tx.hotelFolioCharge.create({
+        data: {
+          id: uuidv7(),
+          businessId: targetBizId,
+          folioId,
+          type: 'ACCOMMODATION',
+          description: `Room Booking ${bookingNumber} (${roomType.name})`,
+          quantity: nightsCount,
+          unitPrice: total.div(nightsCount).toDecimalPlaces(2),
+          taxableValue: total,
+          taxAmount: new Prisma.Decimal(0),
+          total: total,
+          sourceType: 'BOOKING',
+          sourceId: bookingId,
+          postedBy: actorId
+        }
+      });
+
+      if (advance.gt(0)) {
+        await tx.hotelFolioPayment.create({
+          data: {
+            id: uuidv7(),
+            businessId: targetBizId,
+            folioId,
+            method: (dto.paymentMode as any) || 'CASH',
+            amount: advance,
+            reference: 'Front Desk advance payment',
+            receivedBy: actorId
+          }
+        });
+      }
+
+      if (dto.autoCheckIn) {
+        await tx.hotelStay.create({
+          data: {
+            id: uuidv7(),
+            businessId: targetBizId,
+            propertyId: dto.propertyId,
+            bookingId,
+            checkedInBy: actorId,
+            identityVerified: true,
+            checkedInAt: new Date()
+          }
+        });
+      }
+
+      await tx.hotelBookingHistory.create({
+        data: {
+          id: uuidv7(),
+          businessId: targetBizId,
+          bookingId,
+          actorId,
+          toStatus: dto.autoCheckIn ? 'CHECKED_IN' : 'CONFIRMED',
+          reason: dto.autoCheckIn ? 'Walk-in instant check-in' : 'Direct booking created at front desk'
+        }
+      });
+
+     return tx.hotelBooking.findUnique({
+       where: { id: bookingId },
+       include: {
+         rooms: {
+           include: {
+             assignment: {
+               include: { room: true }
+             }
+           }
+         },
+         folio: true
+       }
+     });
+   });
+ }
   changeStatus(businessId:string,actorId:string,key:string,id:string,dto:UpdateHotelBookingStatusDto){return this.mutate(businessId,actorId,key,'hotel.booking.status_changed',{id,dto},async(tx)=>{const rows=await tx.$queryRaw<Array<{id:string;status:HotelBookingStatus}>>(Prisma.sql`SELECT id,status FROM hotel_bookings WHERE id=${id}::uuid AND business_id=${businessId}::uuid FOR UPDATE`);const current=rows[0];if(!current)this.notFound('Booking');const allowed:Record<string,HotelBookingStatus[]>={PENDING_PAYMENT:['CANCELLED','EXPIRED'],CONFIRMED:['CANCELLED','NO_SHOW'],CHECKED_OUT:['CLOSED']};if(!allowed[current.status]?.includes(dto.status))throw new DomainException(ErrorCode.VALIDATION_FAILED,`Cannot change ${current.status} to ${dto.status}`,HttpStatus.CONFLICT);if(dto.status==='CANCELLED'||dto.status==='NO_SHOW'||dto.status==='EXPIRED')await this.releaseBooking(tx,businessId,id);const updated=await tx.hotelBooking.update({where:{id},data:{status:dto.status,version:{increment:1},...(dto.status==='CANCELLED'?{cancelledAt:new Date()}:{})}});await tx.hotelBookingHistory.create({data:{id:uuidv7(),businessId,bookingId:id,actorId,fromStatus:current.status,toStatus:dto.status,...(dto.reason?{reason:dto.reason}:{})}});await this.event(tx,businessId,'notification.booking.status_changed',id,{status:dto.status});return updated;});}
 
  async expireDueHolds(){const due=await this.prisma.hotelBookingHold.findMany({where:{status:'ACTIVE',expiresAt:{lte:new Date()}},select:{id:true,businessId:true},take:100});for(const item of due)try{await this.tenants.forTenant(item.businessId,async(tx)=>{const rows=await tx.$queryRaw<Array<{id:string}>>(Prisma.sql`SELECT id FROM hotel_booking_holds WHERE id=${item.id}::uuid AND status='ACTIVE' FOR UPDATE SKIP LOCKED`);if(rows.length)await this.releaseHold(tx,item.businessId,item.id,'EXPIRED');});}catch{/* retry next minute */}}

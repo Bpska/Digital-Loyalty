@@ -49,7 +49,8 @@ import {
   ChevronRight,
   ShieldAlert,
   ArrowRight,
-  UserCog
+  UserCog,
+  LayoutDashboard
 } from 'lucide-react';
 import HotelNavHeader from '../components/HotelNavHeader';
 import { getStaffPrimaryRoute } from '@/config/sidebarConfig';
@@ -57,47 +58,62 @@ import { getStaffPrimaryRoute } from '@/config/sidebarConfig';
 // All Hotel Sections & Subsections available to assign to staff
 export const HOTEL_AVAILABLE_SECTIONS = [
   {
-    groupId: 'rooms-inventory',
-    groupTitle: '1. Rooms System',
-    groupIcon: BedDouble,
-    badgeColor: 'border-blue-200 bg-blue-50 text-blue-800',
-    description: 'Room inventory, room types setup, housekeeping status & maintenance tickets.',
+    groupId: 'hotel-overview',
+    groupTitle: 'Dashboard',
+    groupIcon: LayoutDashboard,
+    badgeColor: 'border-emerald-200 bg-emerald-50 text-emerald-800',
+    description: 'Executive overview, occupancy rates, RevPAR and today business summary.',
     items: [
-      { id: 'hotel-rooms', label: 'Add & Manage Rooms', path: '/hotel/rooms-types?tab=rooms', desc: 'Room numbers, floor layout, clean status' },
-      { id: 'hotel-types', label: 'Room Types & Amenities', path: '/hotel/rooms-types?tab=types', desc: 'Suite, Deluxe, Standard rates & amenities' },
-      { id: 'hotel-housekeeping', label: 'Housekeeping Board', path: '/hotel/housekeeping', desc: 'Room turnaround, cleaning tasks, inspection' },
-      { id: 'hotel-maintenance', label: 'Maintenance & OOO', path: '/hotel/operations/maintenance', desc: 'Out-of-order blocks, repair tickets' }
+      { id: 'hotel-dashboard', label: 'Dashboard & Occupancy', path: '/hotel/dashboard', desc: 'Real-time RevPAR, ADR & today room stats' }
     ]
   },
   {
     groupId: 'front-office',
-    groupTitle: '2. Front Office',
+    groupTitle: '1. Front Desk',
     groupIcon: Hotel,
     badgeColor: 'border-teal-200 bg-teal-50 text-teal-800',
-    description: 'Guest check-in/out, live rooms grid, bookings list, guest chat & police verification.',
+    description: 'Reception dashboard, reservations, check-in, check-out, room allocation, calendar, guests, police register, revenue metrics & reports.',
     items: [
-      { id: 'hotel-dashboard', label: 'Dashboard & Occupancy', path: '/hotel/dashboard', desc: 'Real-time RevPAR, ADR & today room stats' },
-      { id: 'hotel-today', label: 'Front Desk Today', path: '/hotel/front-desk/today', desc: 'Arrivals, departures, stayovers & pending checks' },
-      { id: 'hotel-frontdesk', label: 'Front Desk & Rooms Grid', path: '/hotel/front-desk', desc: 'Visual room tape chart & assignment grid' },
-      { id: 'hotel-bookings', label: 'Booking List', path: '/hotel/bookings', desc: 'All past, present & advance reservation folios' },
-      { id: 'hotel-inbox', label: 'Guest Inbox & Chat', path: '/hotel/inbox', desc: 'Direct guest inquiries & automated concierge' },
-      { id: 'hotel-kyc-police', label: 'e-KYC & Police Register', path: '/hotel/kyc-compliance', desc: 'ID proof capture & mandatory police register' },
-      { id: 'hotel-reviews', label: 'Guest Reviews & Feedback', path: '/hotel/reviews', desc: 'Guest ratings, feedback replies & sentiment' }
+      { id: 'hotel-frontdesk-dashboard', label: '1.1 Front Desk Dashboard', path: '/hotel/front-desk/dashboard', desc: 'Daily reception activities & arrival/departure counters' },
+      { id: 'hotel-frontdesk-bookings', label: '1.2 Bookings & Reservations', path: '/hotel/front-desk/bookings', desc: 'Create and manage guest bookings & walk-ins' },
+      { id: 'hotel-frontdesk-checkin', label: '1.3 Guest Check-in', path: '/hotel/front-desk/check-in', desc: 'Register arriving guests & allocate rooms' },
+      { id: 'hotel-frontdesk-checkout', label: '1.4 Guest Check-out', path: '/hotel/front-desk/check-out', desc: 'Complete departures & settle final bills' },
+      { id: 'hotel-frontdesk-allocation', label: '1.5 Room Allocation', path: '/hotel/front-desk/room-allocation', desc: 'Assign rooms & manage room transfers' },
+      { id: 'hotel-frontdesk-calendar', label: '1.6 Booking Calendar', path: '/hotel/front-desk/calendar', desc: 'View reservations by date and room' },
+      { id: 'hotel-frontdesk-guests', label: '1.7 Guest Management', path: '/hotel/front-desk/guests', desc: 'Maintain guest profiles and stay history' },
+      { id: 'hotel-frontdesk-police', label: '1.8 Guest Verification & Police Register', path: '/hotel/front-desk/police-register', desc: 'Manage identity verification and required guest records' },
+      { id: 'hotel-frontdesk-revenue-dash', label: '1.9 Revenue Dashboard', path: '/hotel/front-desk/revenue-dashboard', desc: 'Live collections, ADR, RevPAR, and folio settlement' },
+      { id: 'hotel-frontdesk-revenue-reports', label: '1.10 Revenue Reports', path: '/hotel/front-desk/revenue-reports', desc: 'Audited financial statements and category yield' }
     ]
   },
   {
-    groupId: 'rates-growth',
-    groupTitle: '3. Rates & Growth',
-    groupIcon: TrendingUp,
-    badgeColor: 'border-indigo-200 bg-indigo-50 text-indigo-800',
-    description: 'Advance date pricing, rates calendar, offers, promo codes & restriction rules.',
+    groupId: 'rooms-inventory',
+    groupTitle: '2. Room Management',
+    groupIcon: BedDouble,
+    badgeColor: 'border-blue-200 bg-blue-50 text-blue-800',
+    description: 'Room inventory, room types, availability calendar, housekeeping cleaning, maintenance, inspections, base tariffs, seasonal rates & packages.',
     items: [
-      { id: 'hotel-bulk-rates', label: 'Advance / Bulk Rates Update', path: '/hotel/rates/bulk-update', desc: 'Date-to-date advance rate schedules' },
-      { id: 'hotel-rates', label: 'Rates & Availability Calendar', path: '/hotel/rates-availability', desc: 'Full month rate calendar & day overrides' },
-      { id: 'hotel-promotions', label: 'Offers & Coupons', path: '/hotel/promotions', desc: 'Room offers, checkout promo codes & simulator' },
-      { id: 'hotel-restrictions', label: 'Restrictions & Stop-Sell', path: '/hotel/restrictions', desc: 'Min stay (MinLoS), CTA, CTD & stop-sell switches' },
-      { id: 'hotel-storefront', label: 'Storefront & Photos', path: '/hotel/storefront', desc: 'Public listing photos, gallery & hotel description' },
-      { id: 'hotel-extra-pax', label: 'Extra Pax & Add-ons', path: '/hotel/hourly-stays', desc: 'Day use, hourly booking & extra bed charges' }
+      { id: 'hotel-rooms', label: '2.1 Manage Rooms', path: '/hotel/rooms', desc: 'Add, edit, view, delete, capacity, amenities & bulk rooms' },
+      { id: 'hotel-types', label: '2.2 Room Types & Facilities', path: '/hotel/room-types', desc: 'Standard, Deluxe, Suite, facilities, AC/TV/WiFi' },
+      { id: 'hotel-availability', label: '2.3 Room Availability', path: '/hotel/room-availability', desc: 'Live availability matrix, calendar, blocking & history' },
+      { id: 'hotel-housekeeping', label: '2.4 Housekeeping & Cleaning', path: '/hotel/housekeeping', desc: 'Cleaning tasks, staff assignments, daily schedule & checklist' },
+      { id: 'hotel-maintenance', label: '2.5 Room Maintenance', path: '/hotel/room-maintenance', desc: 'Repair requests, electrical, plumbing, AC & OOO blocks' },
+      { id: 'hotel-inspection', label: '2.6 Room Inspection', path: '/hotel/room-inspection', desc: 'Pre-checkin, post-checkout, checklists, missing items & damages' },
+      { id: 'hotel-room-pricing', label: '2.7 Room Pricing', path: '/hotel/room-pricing', desc: 'Category-wise standard room prices and tariffs' },
+      { id: 'hotel-seasonal-pricing', label: '2.8 Seasonal Pricing', path: '/hotel/seasonal-pricing', desc: 'Date-specific holiday and festival rates' },
+      { id: 'hotel-discounts-packages', label: '2.9 Discounts & Packages', path: '/hotel/discounts-packages', desc: 'Promo coupons and bundled stay packages' }
+    ]
+  },
+  {
+    groupId: 'billing-backoffice',
+    groupTitle: '3. Finance & Accounts',
+    groupIcon: Receipt,
+    badgeColor: 'border-emerald-200 bg-emerald-50 text-emerald-800',
+    description: 'Guest folios, checkout settlements, damage claims, and daily closing night audit.',
+    items: [
+      { id: 'finance-guest-bills', label: '3.1 Guest Bills & Checkout Payments', path: '/hotel/finance/guest-bills', desc: 'Guest folios, room tariffs, deposits, checkout billing & settlements' },
+      { id: 'finance-refunds-damage', label: '3.2 Refunds & Damage Claims', path: '/hotel/finance/refunds-damage', desc: 'Room damage claims, security deposit deductions & refunds' },
+      { id: 'finance-daily-closing', label: '3.3 Daily Closing & Night Audit', path: '/hotel/finance/daily-closing', desc: 'Day-end revenue balancing, system roll & closing records' }
     ]
   },
   {
@@ -112,24 +128,6 @@ export const HOTEL_AVAILABLE_SECTIONS = [
       { id: 'loyalty-rewards', label: 'Rewards Catalogue & Perks', path: '/loyalty/rewards', desc: 'Free nights, room upgrades, dining discounts & vouchers' },
       { id: 'loyalty-coupons', label: 'Offers & Promo Codes', path: '/loyalty/coupons', desc: 'Discount coupons, percentage off & promotional codes' },
       { id: 'loyalty-checkins', label: 'QR Code Poster & Scanner', path: '/loyalty/checkins', desc: 'In-hotel QR poster for guests to scan and join loyalty' }
-    ]
-  },
-  {
-    groupId: 'billing-backoffice',
-    groupTitle: '5. Billing & Back Office',
-    groupIcon: Receipt,
-    badgeColor: 'border-emerald-200 bg-emerald-50 text-emerald-800',
-    description: 'Folio billing, counter POS, tax invoices, cash handover, payouts & night audit.',
-    items: [
-      { id: 'pos-counter', label: 'Front Desk Billing / POS', path: '/pos/counter', desc: 'Counter billing, walk-in billing & restaurant POS' },
-      { id: 'hotel-payments', label: 'Folio Settlement & Payments', path: '/hotel/payments', desc: 'Room folio checkout, UPI, Card & Cash ledger' },
-      { id: 'invoices', label: 'Tax & Invoices Ledger', path: '/billing/invoices', desc: 'GST compliant invoice slips & receipts' },
-      { id: 'hotel-payouts', label: 'Payouts & Commission Ledger', path: '/hotel/payouts', desc: 'OTA commissions, merchant payouts & bank settle' },
-      { id: 'hotel-disputes', label: 'Disputes & Damage Claims', path: '/hotel/disputes', desc: 'Security deposit holds, damages & chargebacks' },
-      { id: 'hotel-night-audit', label: 'Night Audit & Day-End Close', path: '/hotel/operations/night-audit', desc: 'Daily business rollover & revenue close' },
-      { id: 'hotel-shift-handover', label: 'Shift Handover & Cash Float', path: '/hotel/operations/shift-handover', desc: 'Cash drawer reconcile & staff handover' },
-      { id: 'hotel-expenses', label: 'Hotel Operational Expenses', path: '/hotel/operations/expenses', desc: 'Vendor bills, maintenance bills & petty cash' },
-      { id: 'hotel-performance', label: 'Hotel Performance Report', path: '/reports/hotel', desc: 'RevPAR, ADR, occupancy trends & finance charts' }
     ]
   }
 ];

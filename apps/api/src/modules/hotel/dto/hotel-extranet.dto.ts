@@ -1,3 +1,6 @@
+
+
+
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
 import { IsArray, IsBoolean, IsDateString, IsInt, IsNumber, IsObject, IsOptional, IsString, Length, Max, Min } from 'class-validator';
 
@@ -22,9 +25,9 @@ export class CreateMediaAssetDto {
 }
 
 export class CreatePromotionOfferDto {
-  @ApiProperty() @IsString() code!: string;
+  @ApiPropertyOptional() @IsOptional() @IsString() code?: string;
   @ApiProperty() @IsString() name!: string;
-  @ApiProperty({ enum: ['PERCENTAGE', 'FLAT'] }) @IsString() discountType!: 'PERCENTAGE' | 'FLAT';
+  @ApiProperty({ enum: ['PERCENTAGE', 'FLAT', 'PERCENT', 'FIXED'] }) @IsString() discountType!: string;
   @ApiProperty() @IsNumber() discountValue!: number;
   @ApiPropertyOptional({ default: 0 }) @IsOptional() @IsNumber() minBookingValue?: number;
   @ApiPropertyOptional() @IsOptional() @IsInt() minNights?: number;
@@ -33,6 +36,9 @@ export class CreatePromotionOfferDto {
   @ApiPropertyOptional() @IsOptional() @IsDateString() validTo?: string;
   @ApiPropertyOptional({ default: true }) @IsOptional() @IsBoolean() isStackable?: boolean;
   @ApiPropertyOptional({ default: 'ALL' }) @IsOptional() @IsString() offerType?: string; // LAST_MINUTE, EARLY_BIRD, LONG_STAY, PROMO_CODE
+  @ApiPropertyOptional() @IsOptional() @IsArray() roomTypeIds?: string[];
+  @ApiPropertyOptional() @IsOptional() @IsInt() usageLimit?: number;
+  @ApiPropertyOptional() @IsOptional() @IsBoolean() isActive?: boolean;
 }
 
 export class EffectiveRatePreviewDto {
@@ -131,6 +137,7 @@ export class ExecuteNightAuditDto {
   @ApiProperty() @IsDateString() businessDate!: string;
   @ApiPropertyOptional({ default: false }) @IsOptional() @IsBoolean() rollOverOverdue?: boolean;
   @ApiPropertyOptional({ default: true }) @IsOptional() @IsBoolean() postNightlyTariff?: boolean;
+  @ApiPropertyOptional() @IsOptional() @IsString() notes?: string;
 }
 
 export class SubmitShiftHandoverDto {
@@ -181,5 +188,42 @@ export class CreateLostFoundItemDto {
 export class UpdateRolePermissionsDto {
   @ApiProperty() @IsString() roleName!: string;
   @ApiProperty() @IsArray() permissions!: string[];
+}
+
+export class CreateSeasonalPricingDto {
+  @ApiProperty() @IsString() name!: string;
+  @ApiPropertyOptional() @IsOptional() @IsString() description?: string;
+  @ApiPropertyOptional() @IsOptional() @IsString() roomTypeId?: string;
+  @ApiPropertyOptional({ type: [String] }) @IsOptional() @IsArray() roomTypeIds?: string[];
+  @ApiProperty() @IsDateString() startDate!: string;
+  @ApiProperty() @IsDateString() endDate!: string;
+  @ApiPropertyOptional({ default: 'PERCENT_INCREASE' }) @IsOptional() @IsString() adjustmentType?: string;
+  @ApiProperty() @IsNumber() adjustmentValue!: number;
+  @ApiPropertyOptional({ default: 1 }) @IsOptional() @IsInt() minStayDays?: number;
+}
+
+export class CreateDynamicPricingRuleDto {
+  @ApiProperty() @IsString() name!: string;
+  @ApiPropertyOptional() @IsOptional() @IsString() roomTypeId?: string;
+  @ApiProperty({ default: 0 }) @IsInt() minOccupancyPct!: number;
+  @ApiProperty({ default: 100 }) @IsInt() maxOccupancyPct!: number;
+  @ApiPropertyOptional({ default: 'PERCENT_INCREASE' }) @IsOptional() @IsString() adjustmentType?: string;
+  @ApiProperty() @IsNumber() adjustmentValue!: number;
+  @ApiPropertyOptional() @IsOptional() @IsNumber() minAllowedPrice?: number;
+  @ApiPropertyOptional() @IsOptional() @IsNumber() maxAllowedPrice?: number;
+  @ApiPropertyOptional() @IsOptional() @IsDateString() startDate?: string;
+  @ApiPropertyOptional() @IsOptional() @IsDateString() endDate?: string;
+  @ApiPropertyOptional({ default: 1 }) @IsOptional() @IsInt() priority?: number;
+}
+
+export class CreatePackageDto {
+  @ApiProperty() @IsString() name!: string;
+  @ApiPropertyOptional() @IsOptional() @IsString() description?: string;
+  @ApiPropertyOptional() @IsOptional() @IsString() roomTypeId?: string;
+  @ApiProperty() @IsNumber() price!: number;
+  @ApiPropertyOptional({ default: 1 }) @IsOptional() @IsInt() durationNights?: number;
+  @ApiPropertyOptional({ default: [] }) @IsOptional() @IsArray() includedServices?: string[];
+  @ApiPropertyOptional() @IsOptional() @IsDateString() validFrom?: string;
+  @ApiPropertyOptional() @IsOptional() @IsDateString() validTo?: string;
 }
 

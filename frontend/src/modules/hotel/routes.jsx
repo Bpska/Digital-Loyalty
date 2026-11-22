@@ -3,6 +3,10 @@ import { Route, Navigate } from 'react-router-dom';
 
 // Existing Module Pages (Preserved 100%)
 const HotelDashboardPage = React.lazy(() => import('./pages/HotelDashboardPage.jsx'));
+const RoomManagementPage = React.lazy(() => import('./pages/RoomManagementPage.jsx'));
+const FrontDeskSuitePage = React.lazy(() => import('./pages/FrontDeskSuitePage.jsx'));
+const PricingRevenueSuitePage = React.lazy(() => import('./pages/PricingRevenueSuitePage.jsx'));
+const FinanceAccountsSuitePage = React.lazy(() => import('./pages/FinanceAccountsSuitePage.jsx'));
 const FrontDeskPage = React.lazy(() => import('./pages/FrontDeskPage.jsx'));
 const FrontDeskToday = React.lazy(() => import('./pages/FrontDeskToday.jsx'));
 const RoomsTypesPage = React.lazy(() => import('./pages/RoomsTypesPage.jsx'));
@@ -42,37 +46,83 @@ export function getHotelRoutes() {
       <Route path="/hotel" element={<Navigate to="/hotel/dashboard" replace />} />
       <Route path="/hotel/dashboard" element={<HotelDashboardPage />} />
 
-      {/* ── 1. Rooms & Housekeeping (Existing preserved) ── */}
-      <Route path="/hotel/rooms" element={<Navigate to="/hotel/rooms-types" replace />} />
-      <Route path="/hotel/rooms-types" element={<RoomsTypesPage />} />
-      <Route path="/hotel/tape-chart" element={<TapeChartPage />} />
-      <Route path="/hotel/housekeeping" element={<HousekeepingBoardPage />} />
-
-      {/* ── 2. Front Desk & Bookings (Existing preserved) ── */}
-      <Route path="/hotel/bookings" element={<BookingsPage />} />
+      {/* ── 1. Front Desk (Subsections 1.1 to 1.10) ── */}
+      <Route path="/hotel/front-desk/dashboard" element={<FrontDeskSuitePage defaultTab="dashboard" />} />
+      <Route path="/hotel/front-desk/today" element={<FrontDeskSuitePage defaultTab="dashboard" />} />
+      <Route path="/hotel/front-desk/bookings" element={<FrontDeskSuitePage defaultTab="bookings" />} />
+      <Route path="/hotel/bookings" element={<FrontDeskSuitePage defaultTab="bookings" />} />
       <Route path="/hotel/bookings/:id" element={<BookingDetailPage />} />
       <Route path="/hotel/bookings/:id/grc" element={<DigitalGrcPage />} />
-      <Route path="/hotel/front-desk" element={<FrontDeskPage />} />
-      <Route path="/hotel/front-desk/today" element={<FrontDeskToday />} />
-      <Route path="/hotel/operations" element={<Navigate to="/hotel/front-desk/today" replace />} />
+      <Route path="/hotel/bookings/:id/folio" element={<CheckOutFolioPage />} />
+      <Route path="/hotel/front-desk/check-in" element={<FrontDeskSuitePage defaultTab="check-in" />} />
+      <Route path="/hotel/front-desk/check-out" element={<FrontDeskSuitePage defaultTab="check-out" />} />
+      <Route path="/hotel/front-desk/room-allocation" element={<FrontDeskSuitePage defaultTab="allocation" />} />
+      <Route path="/hotel/front-desk/allocation" element={<FrontDeskSuitePage defaultTab="allocation" />} />
+      <Route path="/hotel/front-desk" element={<FrontDeskSuitePage defaultTab="allocation" />} />
+      <Route path="/hotel/front-desk/calendar" element={<FrontDeskSuitePage defaultTab="calendar" />} />
+      <Route path="/hotel/front-desk/guests" element={<FrontDeskSuitePage defaultTab="guests" />} />
+      <Route path="/hotel/front-desk/police-register" element={<FrontDeskSuitePage defaultTab="police-register" />} />
+      <Route path="/hotel/front-desk/revenue-dashboard" element={<FrontDeskSuitePage defaultTab="revenue-dashboard" />} />
+      <Route path="/hotel/front-desk/revenue-reports" element={<FrontDeskSuitePage defaultTab="revenue-reports" />} />
+      <Route path="/hotel/kyc-compliance" element={<FrontDeskSuitePage defaultTab="police-register" />} />
+      <Route path="/hotel/operations" element={<Navigate to="/hotel/front-desk/dashboard" replace />} />
 
-      {/* ── 3. Loyalty & Customers (Existing preserved) ── */}
+      {/* ── 2. Room Management (Subsections 2.1 to 2.9) ── */}
+      <Route path="/hotel/rooms" element={<RoomManagementPage defaultTab="manage-rooms" />} />
+      <Route path="/hotel/rooms-types" element={<RoomManagementPage defaultTab="manage-rooms" />} />
+      <Route path="/hotel/room-types" element={<RoomManagementPage defaultTab="room-types" />} />
+      <Route path="/hotel/room-availability" element={<RoomManagementPage defaultTab="availability" />} />
+      <Route path="/hotel/housekeeping" element={<RoomManagementPage defaultTab="housekeeping" />} />
+      <Route path="/hotel/room-maintenance" element={<RoomManagementPage defaultTab="maintenance" />} />
+      <Route path="/hotel/room-inspection" element={<RoomManagementPage defaultTab="inspection" />} />
+      <Route path="/hotel/room-pricing" element={<RoomManagementPage defaultTab="room-pricing" />} />
+      <Route path="/hotel/seasonal-pricing" element={<RoomManagementPage defaultTab="seasonal" />} />
+      <Route path="/hotel/discounts-packages" element={<RoomManagementPage defaultTab="discounts" />} />
+      <Route path="/hotel/inspection" element={<Navigate to="/hotel/room-inspection" replace />} />
+      <Route path="/hotel/tape-chart" element={<TapeChartPage />} />
+
+      {/* ── Backward Compatibility Redirects for Moved Pricing & Revenue ── */}
+      <Route path="/hotel/pricing" element={<Navigate to="/hotel/room-pricing" replace />} />
+      <Route path="/hotel/pricing/room-pricing" element={<Navigate to="/hotel/room-pricing" replace />} />
+      <Route path="/hotel/pricing/seasonal" element={<Navigate to="/hotel/seasonal-pricing" replace />} />
+      <Route path="/hotel/pricing/dynamic" element={<Navigate to="/hotel/room-pricing" replace />} />
+      <Route path="/hotel/pricing/discounts" element={<Navigate to="/hotel/discounts-packages" replace />} />
+      <Route path="/hotel/pricing/packages" element={<Navigate to="/hotel/discounts-packages" replace />} />
+      <Route path="/hotel/pricing/revenue-dashboard" element={<Navigate to="/hotel/front-desk/revenue-dashboard" replace />} />
+      <Route path="/hotel/pricing/booking-sources" element={<Navigate to="/hotel/front-desk/revenue-dashboard" replace />} />
+      <Route path="/hotel/pricing/reports" element={<Navigate to="/hotel/front-desk/revenue-reports" replace />} />
+      <Route path="/hotel/revenue" element={<Navigate to="/hotel/front-desk/revenue-dashboard" replace />} />
+
+      {/* ── 3. Finance & Accounts (Subsections 3.1 to 3.3) ── */}
+      <Route path="/hotel/finance" element={<FinanceAccountsSuitePage defaultTab="guest-bills" />} />
+      <Route path="/hotel/finance/guest-bills" element={<FinanceAccountsSuitePage defaultTab="guest-bills" />} />
+      <Route path="/hotel/finance/pos-billing" element={<Navigate to="/hotel/finance/guest-bills" replace />} />
+      <Route path="/hotel/finance/taxes-invoices" element={<Navigate to="/hotel/finance/guest-bills" replace />} />
+      <Route path="/hotel/finance/refunds-damage" element={<FinanceAccountsSuitePage defaultTab="refunds-damage" />} />
+      <Route path="/hotel/finance/daily-closing" element={<FinanceAccountsSuitePage defaultTab="daily-closing" />} />
+
+      {/* ── 4. Loyalty & Customers (Existing preserved) ── */}
       <Route path="/hotel/loyalty" element={<Navigate to="/customers/loyalty" replace />} />
 
-      {/* ── 4. Billing & Folio Settlement (Existing preserved) ── */}
-      <Route path="/hotel/billing" element={<Navigate to="/hotel/payments" replace />} />
-      <Route path="/hotel/payments" element={<PaymentsPage />} />
+      {/* Redirects for removed subsections */}
+      <Route path="/hotel/finance/payouts-commissions" element={<Navigate to="/hotel/finance/guest-bills" replace />} />
+      <Route path="/hotel/finance/shift-handover" element={<Navigate to="/hotel/finance/guest-bills" replace />} />
+      <Route path="/hotel/finance/hotel-expenses" element={<Navigate to="/hotel/finance/guest-bills" replace />} />
+      <Route path="/hotel/finance/performance-reports" element={<Navigate to="/hotel/finance/guest-bills" replace />} />
+
+      {/* Backward Compatibility Routes for Section 5 */}
+      <Route path="/hotel/billing" element={<Navigate to="/hotel/finance/guest-bills" replace />} />
+      <Route path="/hotel/payments" element={<FinanceAccountsSuitePage defaultTab="guest-bills" />} />
       <Route path="/hotel/bookings/:id/folio" element={<CheckOutFolioPage />} />
 
-      {/* ── 5. Rates & Availability (Existing preserved) ── */}
+      {/* ── 6. Rates & Availability (Existing preserved) ── */}
       <Route path="/hotel/rates-availability" element={<RatesAvailabilityPage />} />
       <Route path="/hotel/calendar" element={<Navigate to="/hotel/rates-availability" replace />} />
       <Route path="/hotel/rates/bulk-update" element={<AdvanceBulkRatesPage />} />
       <Route path="/hotel/future-bookings" element={<Navigate to="/hotel/rates-availability" replace />} />
 
-      {/* ── 6. Reports & Settings (Existing preserved) ── */}
+      {/* ── 7. Reports & Settings (Existing preserved) ── */}
       <Route path="/hotel/settings" element={<PropertySettingsPage />} />
-      <Route path="/hotel/pricing" element={<Navigate to="/hotel/settings" replace />} />
       <Route path="/reports/hotel" element={<PerformanceReportPage />} />
 
       {/* ── M8 Storefront (Gallery, Location, Profile Score) ── */}
