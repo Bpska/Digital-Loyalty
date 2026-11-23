@@ -22,7 +22,6 @@ class HomeTabPlaceholderScreen extends ConsumerWidget {
       ),
       error: (err, _) => HomeScreen(
         scrollController: scrollController,
-        errorMessage: err.toString(),
         onRetry: () => ref.invalidate(dashboardResourceProvider),
       ),
       data: (state) => HomeScreen(

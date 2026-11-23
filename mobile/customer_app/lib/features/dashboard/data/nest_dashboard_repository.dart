@@ -131,7 +131,7 @@ final class NestDashboardRepository implements DashboardRepository {
           status: ResourceStatus.offline,
           lastUpdated: DateTime.now(),
           isFromCache: true,
-          errorMessage: 'Offline mode. Log in to sync your account.',
+          errorMessage: null,
         );
       }
     }
