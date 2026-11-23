@@ -23,6 +23,7 @@ class TableQrScannerDialog extends StatefulWidget {
     return showModalBottomSheet<Map<String, String>>(
       context: context,
       isScrollControlled: true,
+      useRootNavigator: true,
       backgroundColor: Colors.transparent,
       builder: (_) => TableQrScannerDialog(
         initialTableCode: initialTableCode,

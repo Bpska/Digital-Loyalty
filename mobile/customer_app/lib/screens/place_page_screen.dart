@@ -1029,9 +1029,13 @@ class _PlacePageScreenState extends State<PlacePageScreen> {
                   children: [
                     const HeyLaneIcon(HeyLaneIconName.tabChat, size: 20, color: HeyLaneColors.white),
                     const SizedBox(width: 8),
-                    Text(
-                      'Message ${widget.placeName}',
-                      style: HeyLaneType.label(color: HeyLaneColors.white).copyWith(fontSize: 15.5),
+                    Flexible(
+                      child: Text(
+                        'Message ${widget.placeName}',
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: HeyLaneType.label(color: HeyLaneColors.white).copyWith(fontSize: 15.5),
+                      ),
                     ),
                   ],
                 ),
