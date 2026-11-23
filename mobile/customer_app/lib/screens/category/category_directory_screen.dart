@@ -267,6 +267,10 @@ class _CategoryDirectoryScreenState extends ConsumerState<CategoryDirectoryScree
                               context,
                               '/place',
                               arguments: {
+                                'businessId': b.businessId,
+                                'branchId': b.id,
+                                'category': b.category,
+                                'phone': b.phone,
                                 'placeName': b.businessName,
                                 'categoryEyebrow': b.category ?? widget.categoryTitle,
                                 'heroImageUrl': b.coverUrl,
