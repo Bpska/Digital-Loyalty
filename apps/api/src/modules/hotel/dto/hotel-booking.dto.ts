@@ -1,6 +1,6 @@
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
 import { HotelBookingStatus } from '@prisma/client';
-import { IsEmail, IsEnum, IsOptional, IsPhoneNumber, IsString, IsUUID, Length, Matches } from 'class-validator';
+import { IsBoolean, IsEmail, IsEnum, IsNumber, IsOptional, IsPhoneNumber, IsString, IsUUID, Length, Matches } from 'class-validator';
 
 export class CreateHotelHoldDto {
   @ApiProperty() @IsUUID() quoteId!: string;
@@ -18,4 +18,23 @@ export class ConfirmHotelBookingDto {
 export class UpdateHotelBookingStatusDto {
   @ApiProperty({ enum: HotelBookingStatus }) @IsEnum(HotelBookingStatus) status!: HotelBookingStatus;
   @ApiPropertyOptional() @IsOptional() @IsString() @Length(2, 500) reason?: string;
+}
+
+export class CreateBusinessHotelBookingDto {
+  @ApiProperty() @IsUUID() propertyId!: string;
+  @ApiProperty() @IsUUID() roomTypeId!: string;
+  @ApiPropertyOptional() @IsOptional() @IsUUID() roomId?: string;
+  @ApiProperty() @IsString() @Length(2, 160) guestName!: string;
+  @ApiProperty() @IsString() guestPhone!: string;
+  @ApiPropertyOptional() @IsOptional() @IsString() guestEmail?: string;
+  @ApiProperty() @IsString() checkIn!: string;
+  @ApiProperty() @IsString() checkOut!: string;
+  @ApiPropertyOptional() @IsOptional() @IsNumber() adults?: number;
+  @ApiPropertyOptional() @IsOptional() @IsNumber() children?: number;
+  @ApiProperty() @IsNumber() totalAmount!: number;
+  @ApiPropertyOptional() @IsOptional() @IsNumber() advanceAmount?: number;
+  @ApiPropertyOptional() @IsOptional() @IsString() paymentMode?: string;
+  @ApiPropertyOptional() @IsOptional() @IsString() channel?: string;
+  @ApiPropertyOptional() @IsOptional() @IsString() specialRequests?: string;
+  @ApiPropertyOptional() @IsOptional() @IsBoolean() autoCheckIn?: boolean;
 }

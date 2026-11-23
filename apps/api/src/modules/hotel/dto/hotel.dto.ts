@@ -66,6 +66,8 @@ export class CreateRoomDto {
   @ApiPropertyOptional() @IsOptional() @IsString() floor?: string;
 }
 export class UpdateRoomDto {
+  @ApiPropertyOptional() @IsOptional() @IsString() @Length(1, 40) number?: string;
+  @ApiPropertyOptional() @IsOptional() @IsUUID() roomTypeId?: string;
   @ApiPropertyOptional({ enum: HotelRoomStatus }) @IsOptional() @IsEnum(HotelRoomStatus) status?: HotelRoomStatus;
   @ApiPropertyOptional({ enum: HousekeepingStatus }) @IsOptional() @IsEnum(HousekeepingStatus) housekeepingStatus?: HousekeepingStatus;
   @ApiPropertyOptional() @IsOptional() @IsString() floor?: string;

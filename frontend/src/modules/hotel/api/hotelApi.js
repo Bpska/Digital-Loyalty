@@ -37,13 +37,16 @@ export const hotelApi = {
   // ── 3. Bookings ────────────────────────────────────────────────────
   getBookings: (params) => safeApiCall(() => apiClient.get('/business/hotel/bookings', { params }), []),
   getBookingDetail: (id) => safeApiCall(() => apiClient.get(`/business/hotel/bookings/${id}`), null),
+  createBusinessBooking: (data) => apiClient.post('/business/hotel/bookings', data),
   updateBookingStatus: (id, payload) => apiClient.patch(`/business/hotel/bookings/${id}/status`, payload),
 
   // ── 4. Room Types & Rooms ──────────────────────────────────────────
   createRoomType: (propertyId, data) => apiClient.post(`/business/hotel/properties/${propertyId}/room-types`, data),
   updateRoomType: (id, data) => apiClient.patch(`/business/hotel/room-types/${id}`, data),
+  deleteRoomType: (id) => apiClient.delete(`/business/hotel/room-types/${id}`),
   createRoom: (propertyId, data) => apiClient.post(`/business/hotel/properties/${propertyId}/rooms`, data),
   updateRoom: (id, data) => apiClient.patch(`/business/hotel/rooms/${id}`, data),
+  deleteRoom: (id) => apiClient.delete(`/business/hotel/rooms/${id}`),
 
   // ── 5. Rate Plans ──────────────────────────────────────────────────
   createRatePlan: (propertyId, data) => apiClient.post(`/business/hotel/properties/${propertyId}/rate-plans`, data),
@@ -52,8 +55,8 @@ export const hotelApi = {
   // ── 6. Operations Dashboard ────────────────────────────────────────
   getOperationsDashboard: (propertyId) =>
     safeApiCall(() => apiClient.get('/business/hotel/operations/dashboard', { params: { propertyId } }), null),
-  assignRooms: (bookingId, assignments) =>
-    apiClient.post(`/business/hotel/operations/bookings/${bookingId}/assign-rooms`, { assignments }),
+  assignRooms: (bookingId, assignments, reason) =>
+    apiClient.post(`/business/hotel/operations/bookings/${bookingId}/assign-rooms`, { assignments, reason }),
   checkInGuest: (bookingId, payload = { identityVerified: true }) =>
     apiClient.post(`/business/hotel/operations/bookings/${bookingId}/check-in`, payload),
 
@@ -70,6 +73,8 @@ export const hotelApi = {
   // ── 8. Housekeeping ────────────────────────────────────────────────
   getHousekeepingBoard: (propertyId) =>
     safeApiCall(() => apiClient.get('/business/hotel/operations/housekeeping', { params: { propertyId } })),
+  createHousekeepingTask: (data) =>
+    apiClient.post('/business/hotel/operations/housekeeping', data),
   updateHousekeepingTask: (id, update) =>
     apiClient.put(`/business/hotel/operations/housekeeping/${id}`, update),
 
@@ -105,8 +110,57 @@ export const hotelApi = {
     safeApiCall(() => apiClient.get('/business/hotel/promotions', { params: { propertyId } })),
   createPromotion: (data, propertyId) =>
     apiClient.post('/business/hotel/promotions', data, { params: { propertyId } }),
+  deletePromotion: (id) =>
+    apiClient.delete(`/business/hotel/promotions/${id}`),
+  togglePromotion: (id, isActive) =>
+    apiClient.patch(`/business/hotel/promotions/${id}/status`, { isActive }),
   previewEffectiveRate: (data) =>
     apiClient.post('/business/hotel/promotions/preview-rate', data),
+
+  // ── Pricing & Revenue (Section 3) ──────────────────────────────────
+  getSeasonalPricing: (propertyId) =>
+    safeApiCall(() => apiClient.get('/business/hotel/seasonal-pricing', { params: { propertyId } })),
+  createSeasonalPricing: (data, propertyId) =>
+    apiClient.post('/business/hotel/seasonal-pricing', data, { params: { propertyId } }),
+  deleteSeasonalPricing: (id) =>
+    apiClient.delete(`/business/hotel/seasonal-pricing/${id}`),
+  toggleSeasonalPricing: (id, isActive) =>
+    apiClient.patch(`/business/hotel/seasonal-pricing/${id}/status`, { isActive }),
+
+  getDynamicPricing: (propertyId) =>
+    safeApiCall(() => apiClient.get('/business/hotel/dynamic-pricing', { params: { propertyId } })),
+  createDynamicPricing: (data, propertyId) =>
+    apiClient.post('/business/hotel/dynamic-pricing', data, { params: { propertyId } }),
+  deleteDynamicPricing: (id) =>
+    apiClient.delete(`/business/hotel/dynamic-pricing/${id}`),
+  toggleDynamicPricing: (id, isActive) =>
+    apiClient.patch(`/business/hotel/dynamic-pricing/${id}/status`, { isActive }),
+
+  getPackages: (propertyId) =>
+    safeApiCall(() => apiClient.get('/business/hotel/packages', { params: { propertyId } })),
+  createPackage: (data, propertyId) =>
+    apiClient.post('/business/hotel/packages', data, { params: { propertyId } }),
+  deletePackage: (id) =>
+    apiClient.delete(`/business/hotel/packages/${id}`),
+  togglePackage: (id, isActive) =>
+    apiClient.patch(`/business/hotel/packages/${id}/status`, { isActive }),
+
+  getRevenueAnalytics: (propertyId, startDate, endDate) =>
+    safeApiCall(() => apiClient.get('/business/hotel/revenue-analytics', { params: { propertyId, startDate, endDate } })),
+
+  // ── Room Category Pricing & Add-on Charges (AC, TV, etc.) ─────────
+  getRoomPricing: (propertyId) =>
+    safeApiCall(() => apiClient.get('/business/hotel/room-pricing', { params: { propertyId } }), []),
+  updateRoomPricing: (data, propertyId) =>
+    apiClient.post('/business/hotel/room-pricing', data, { params: { propertyId } }),
+  getRoomTypes: async (propertyId) => {
+    const list = await hotelApi.getRoomPricing(propertyId);
+    if (Array.isArray(list) && list.length > 0) return list;
+    const prop = await hotelApi.getProperty(propertyId);
+    return prop?.roomTypes || [];
+  },
+  getRatePlans: (propertyId) =>
+    safeApiCall(() => apiClient.get(`/business/hotel/properties/${propertyId}/rate-plans`), []),
 
   // ── M10 Extra Guests & Hourly Stays ───────────────────────────────
   getExtraPax: (propertyId) =>
@@ -159,13 +213,20 @@ export const hotelApi = {
     apiClient.post('/business/hotel/disputes/no-show', { bookingId, notes }, { params: { propertyId } }),
   createDamageClaim: (data, propertyId) =>
     apiClient.post('/business/hotel/disputes/damage-claim', data, { params: { propertyId } }),
+  resolveDispute: (id, status, postToFolio) =>
+    apiClient.patch(`/business/hotel/disputes/${id}/resolve`, { status, postToFolio }),
 
   // ── M17 Operations: Night Audit, Shifts, Expenses, Maintenance ───
+  getFolios: (propertyId) =>
+    safeApiCall(() => apiClient.get('/business/hotel/operations/folios', { params: { propertyId } })),
+
   getNightAudit: (propertyId) =>
     apiClient.get('/business/hotel/operations/night-audit', { params: { propertyId } }),
   executeNightAudit: (data, propertyId) =>
     apiClient.post('/business/hotel/operations/night-audit/execute', data, { params: { propertyId } }),
 
+  getShiftHandovers: (propertyId) =>
+    safeApiCall(() => apiClient.get('/business/hotel/operations/shift-handover', { params: { propertyId } })),
   submitShiftHandover: (data, propertyId) =>
     apiClient.post('/business/hotel/operations/shift-handover', data, { params: { propertyId } }),
 
@@ -173,6 +234,8 @@ export const hotelApi = {
     safeApiCall(() => apiClient.get('/business/hotel/operations/expenses', { params: { propertyId } })),
   createExpense: (data, propertyId) =>
     apiClient.post('/business/hotel/operations/expenses', data, { params: { propertyId } }),
+  deleteExpense: (id) =>
+    apiClient.delete(`/business/hotel/operations/expenses/${id}`),
 
   getMaintenance: (propertyId) =>
     safeApiCall(() => apiClient.get('/business/hotel/operations/maintenance', { params: { propertyId } })),
