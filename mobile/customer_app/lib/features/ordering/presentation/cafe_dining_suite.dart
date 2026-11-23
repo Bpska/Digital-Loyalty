@@ -215,7 +215,7 @@ class _CafeDiningSuiteState extends ConsumerState<CafeDiningSuite> {
         name: 'Bill_$invoiceNo.pdf',
       );
     } catch (e) {
-      if (!mounted) return;
+      if (!mounted || !context.mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(content: Text('Could not generate bill PDF: $e')),
       );
@@ -239,6 +239,89 @@ class _CafeDiningSuiteState extends ConsumerState<CafeDiningSuite> {
           ),
         );
       },
+    );
+  }
+
+  // Quick Manual Table Number Dialog
+  void _openManualTableDialog() {
+    final controller = TextEditingController(text: _activeTableCode ?? '');
+    showDialog<void>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        backgroundColor: HeyLaneColors.white,
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
+        title: Row(
+          children: [
+            Container(
+              padding: const EdgeInsets.all(8),
+              decoration: const BoxDecoration(
+                color: Color(0xFFF0FDF4),
+                shape: BoxShape.circle,
+              ),
+              child: const Icon(Icons.table_restaurant_outlined, color: HeyLaneColors.emerald, size: 24),
+            ),
+            const SizedBox(width: 12),
+            Expanded(
+              child: Text('Enter Table Number', style: HeyLaneType.title3(color: HeyLaneColors.ink)),
+            ),
+          ],
+        ),
+        content: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text('Enter your table number or code to unlock the menu:', style: HeyLaneType.body(color: HeyLaneColors.ink3)),
+            const SizedBox(height: 14),
+            Container(
+              height: 48,
+              decoration: BoxDecoration(
+                color: HeyLaneColors.paper,
+                borderRadius: HeyLaneRadius.borderM,
+                border: Border.all(color: HeyLaneColors.hairline),
+              ),
+              padding: const EdgeInsets.symmetric(horizontal: 14),
+              alignment: Alignment.centerLeft,
+              child: TextField(
+                controller: controller,
+                autofocus: true,
+                style: HeyLaneType.body(color: HeyLaneColors.ink),
+                decoration: const InputDecoration(
+                  hintText: 'e.g. 1, 2, or Table 4',
+                  hintStyle: TextStyle(color: HeyLaneColors.ink4),
+                  border: InputBorder.none,
+                  isDense: true,
+                ),
+              ),
+            ),
+          ],
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(ctx).pop(),
+            child: Text('Cancel', style: HeyLaneType.label(color: HeyLaneColors.ink3)),
+          ),
+          HeyLaneButton.primary(
+            label: 'Unlock Menu',
+            fullWidth: false,
+            onPressed: () {
+              final text = controller.text.trim();
+              if (text.isNotEmpty) {
+                final formatted = RegExp(r'^\d+$').hasMatch(text) ? 'Table $text' : text;
+                setState(() {
+                  _activeTableCode = formatted;
+                });
+                Navigator.of(ctx).pop();
+                ScaffoldMessenger.of(context).showSnackBar(
+                  SnackBar(
+                    backgroundColor: HeyLaneColors.emerald,
+                    content: Text('Menu Unlocked for $formatted!'),
+                  ),
+                );
+              }
+            },
+          ),
+        ],
+      ),
     );
   }
 
@@ -269,6 +352,7 @@ class _CafeDiningSuiteState extends ConsumerState<CafeDiningSuite> {
     showModalBottomSheet<void>(
       context: context,
       isScrollControlled: true,
+      useRootNavigator: true,
       backgroundColor: Colors.transparent,
       builder: (ctx) {
         bool isSubmitting = false;
@@ -494,7 +578,9 @@ class _CafeDiningSuiteState extends ConsumerState<CafeDiningSuite> {
                                         _cart.clear();
                                       });
                                     }
-                                    Navigator.of(context).pop();
+                                    if (context.mounted) {
+                                      Navigator.of(context).pop();
+                                    }
 
                                     // Refresh menu & history
                                     _loadMenu();
@@ -660,6 +746,8 @@ class _CafeDiningSuiteState extends ConsumerState<CafeDiningSuite> {
           }
         });
 
+        final isTableUnlocked = _activeTableCode != null;
+
         return Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
@@ -668,60 +756,218 @@ class _CafeDiningSuiteState extends ConsumerState<CafeDiningSuite> {
 
             const SizedBox(height: 16),
 
-            // 2. Visiting History & Past Bills Section
+            // 2. Visiting History & Past Bills Section (Always available)
             _buildVisitingHistorySection(context, data, visits, totalVisits),
 
-            const SizedBox(height: 24),
+            const SizedBox(height: 20),
 
-            // 3. Live Menu Section
-            _buildMenuHeader(categories),
+            // 3. GATED SECTION: Show prompt if table not set; show full menu if unlocked
+            if (!isTableUnlocked)
+              _buildLockedMenuPromptCard()
+            else ...[
+              // Live Menu Section
+              _buildMenuHeader(categories),
 
-            const SizedBox(height: 12),
+              const SizedBox(height: 12),
 
-            // Items List
-            if (filteredItems.isEmpty)
-              Container(
-                padding: const EdgeInsets.all(24),
-                margin: const EdgeInsets.symmetric(vertical: 8),
-                decoration: BoxDecoration(
-                  color: HeyLaneColors.white,
-                  borderRadius: HeyLaneRadius.borderM,
-                  border: Border.all(color: HeyLaneColors.hairline),
-                ),
-                child: Center(
-                  child: Column(
-                    children: [
-                      const HeyLaneIcon(HeyLaneIconName.catCafe, size: 32, color: HeyLaneColors.ink4),
-                      const SizedBox(height: 8),
-                      Text(
-                        _searchQuery.isNotEmpty ? 'No items match "$_searchQuery"' : 'No items published in this category yet',
-                        style: HeyLaneType.body(color: HeyLaneColors.ink3),
-                        textAlign: TextAlign.center,
-                      ),
-                    ],
+              // Items List
+              if (filteredItems.isEmpty)
+                Container(
+                  padding: const EdgeInsets.all(24),
+                  margin: const EdgeInsets.symmetric(vertical: 8),
+                  decoration: BoxDecoration(
+                    color: HeyLaneColors.white,
+                    borderRadius: HeyLaneRadius.borderM,
+                    border: Border.all(color: HeyLaneColors.hairline),
                   ),
+                  child: Center(
+                    child: Column(
+                      children: [
+                        const HeyLaneIcon(HeyLaneIconName.catCafe, size: 32, color: HeyLaneColors.ink4),
+                        const SizedBox(height: 8),
+                        Text(
+                          _searchQuery.isNotEmpty ? 'No items match "$_searchQuery"' : 'No items published in this category yet',
+                          style: HeyLaneType.body(color: HeyLaneColors.ink3),
+                          textAlign: TextAlign.center,
+                        ),
+                      ],
+                    ),
+                  ),
+                )
+              else
+                ListView.separated(
+                  shrinkWrap: true,
+                  physics: const NeverScrollableScrollPhysics(),
+                  itemCount: filteredItems.length,
+                  separatorBuilder: (_, __) => const SizedBox(height: 10),
+                  itemBuilder: (context, idx) {
+                    final it = filteredItems[idx];
+                    return _buildMenuItemCard(it);
+                  },
                 ),
-              )
-            else
-              ListView.separated(
-                shrinkWrap: true,
-                physics: const NeverScrollableScrollPhysics(),
-                itemCount: filteredItems.length,
-                separatorBuilder: (_, __) => const SizedBox(height: 10),
-                itemBuilder: (context, idx) {
-                  final it = filteredItems[idx];
-                  return _buildMenuItemCard(it);
-                },
-              ),
 
-            // 4. Floating Cart Summary Bar (if items in cart)
-            if (totalCartQty > 0) ...[
-              const SizedBox(height: 16),
-              _buildFloatingCartBar(totalCartQty, totalCartPrice, data, allItems),
+              // Floating Cart Summary Bar (if items in cart)
+              if (totalCartQty > 0) ...[
+                const SizedBox(height: 16),
+                _buildFloatingCartBar(totalCartQty, totalCartPrice, data, allItems),
+              ],
             ],
           ],
         );
       },
+    );
+  }
+
+  // Locked Menu Prompt Card (Shown when table QR is not yet scanned)
+  Widget _buildLockedMenuPromptCard() {
+    return Container(
+      width: double.infinity,
+      padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 24),
+      decoration: BoxDecoration(
+        color: HeyLaneColors.white,
+        borderRadius: BorderRadius.circular(22),
+        border: Border.all(color: const Color(0xFFE2E8F0), width: 1.2),
+        boxShadow: [
+          BoxShadow(
+            color: Colors.black.withValues(alpha: 0.04),
+            blurRadius: 14,
+            offset: const Offset(0, 4),
+          ),
+        ],
+      ),
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Container(
+            width: 68,
+            height: 68,
+            decoration: BoxDecoration(
+              color: const Color(0xFFF0FDF4),
+              shape: BoxShape.circle,
+              border: Border.all(color: const Color(0xFFBBF7D0), width: 2),
+            ),
+            child: const Center(
+              child: Icon(
+                Icons.qr_code_scanner_rounded,
+                size: 34,
+                color: HeyLaneColors.emerald,
+              ),
+            ),
+          ),
+          const SizedBox(height: 16),
+          Text(
+            'Scan Table QR to View Menu',
+            textAlign: TextAlign.center,
+            style: HeyLaneType.title2(color: HeyLaneColors.ink).copyWith(fontSize: 18),
+          ),
+          const SizedBox(height: 6),
+          Text(
+            'Please scan your table QR stand or enter your table number to unlock the live menu and order to your seat.',
+            textAlign: TextAlign.center,
+            style: HeyLaneType.body(color: HeyLaneColors.ink3).copyWith(fontSize: 13, height: 1.4),
+          ),
+          const SizedBox(height: 20),
+          // Action 1: Scan Table QR
+          GestureDetector(
+            behavior: HitTestBehavior.opaque,
+            onTap: _openTableScanner,
+            child: Container(
+              height: 50,
+              width: double.infinity,
+              decoration: BoxDecoration(
+                color: HeyLaneColors.emerald,
+                borderRadius: HeyLaneRadius.borderFull,
+                boxShadow: [
+                  BoxShadow(
+                    color: HeyLaneColors.emerald.withValues(alpha: 0.28),
+                    blurRadius: 10,
+                    offset: const Offset(0, 4),
+                  ),
+                ],
+              ),
+              child: const Row(
+                mainAxisAlignment: MainAxisAlignment.center,
+                children: [
+                  Icon(Icons.qr_code_scanner, color: Colors.white, size: 20),
+                  SizedBox(width: 8),
+                  Text(
+                    'Scan Table QR Code',
+                    style: TextStyle(
+                      color: Colors.white,
+                      fontSize: 15,
+                      fontWeight: FontWeight.w700,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ),
+          const SizedBox(height: 10),
+          // Action 2: Enter Table Number
+          GestureDetector(
+            behavior: HitTestBehavior.opaque,
+            onTap: _openManualTableDialog,
+            child: Container(
+              height: 44,
+              width: double.infinity,
+              decoration: BoxDecoration(
+                color: HeyLaneColors.paper,
+                borderRadius: HeyLaneRadius.borderFull,
+                border: Border.all(color: HeyLaneColors.hairline),
+              ),
+              child: const Row(
+                mainAxisAlignment: MainAxisAlignment.center,
+                children: [
+                  Icon(Icons.table_restaurant_outlined, color: HeyLaneColors.ink, size: 18),
+                  SizedBox(width: 8),
+                  Text(
+                    'Enter Table Number Manually',
+                    style: TextStyle(
+                      color: HeyLaneColors.ink,
+                      fontSize: 13.5,
+                      fontWeight: FontWeight.w600,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ),
+          const SizedBox(height: 16),
+          // Perks list
+          Container(
+            padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+            decoration: BoxDecoration(
+              color: const Color(0xFFF8FAFC),
+              borderRadius: BorderRadius.circular(12),
+              border: Border.all(color: const Color(0xFFEDF2F7)),
+            ),
+            child: Column(
+              children: [
+                _buildLockFeatureRow(Icons.check_circle_outline, 'Live kitchen availability & direct table delivery'),
+                const SizedBox(height: 5),
+                _buildLockFeatureRow(Icons.bolt_outlined, 'Instant dispatch to restaurant live POS & KDS'),
+                const SizedBox(height: 5),
+                _buildLockFeatureRow(Icons.receipt_long_outlined, 'Official digital GST tax invoice with PDF download'),
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildLockFeatureRow(IconData icon, String text) {
+    return Row(
+      children: [
+        Icon(icon, size: 14, color: HeyLaneColors.emerald),
+        const SizedBox(width: 8),
+        Expanded(
+          child: Text(
+            text,
+            style: HeyLaneType.caption(color: HeyLaneColors.ink2).copyWith(fontSize: 11.5),
+          ),
+        ),
+      ],
     );
   }
 

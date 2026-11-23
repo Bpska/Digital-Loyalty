@@ -58,7 +58,7 @@ class _PhoneLoginScreenState extends State<PhoneLoginScreen> {
         backgroundColor: Colors.transparent,
       ),
       body: SafeArea(
-        child: Padding(
+        child: SingleChildScrollView(
           padding: const EdgeInsets.symmetric(
             horizontal: HeyLaneSpacing.screenMargin,
             vertical: HeyLaneSpacing.s4,
@@ -104,7 +104,7 @@ class _PhoneLoginScreenState extends State<PhoneLoginScreen> {
                 },
               ),
 
-              const Spacer(),
+              const SizedBox(height: 32),
 
               Center(
                 child: Text(
@@ -113,7 +113,7 @@ class _PhoneLoginScreenState extends State<PhoneLoginScreen> {
                   style: HeyLaneType.caption(color: HeyLaneColors.ink4),
                 ),
               ),
-              const SizedBox(height: 8),
+              const SizedBox(height: 16),
             ],
           ),
         ),
