@@ -95,6 +95,7 @@ httpClient.interceptors.request.use(
         }
         config.headers['Idempotency-Key'] = config._idempotencyKey;
       }
+      config.headers['idempotency-key'] = config.headers['Idempotency-Key'];
     }
 
     return config;

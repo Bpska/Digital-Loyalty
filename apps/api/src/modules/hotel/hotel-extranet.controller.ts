@@ -5,11 +5,14 @@ import { RequirePermission } from '../../common/auth/require-permission.decorato
 import type { AuthPrincipal } from '../../common/http/request-context';
 import {
   CreateDamageClaimDto,
+  CreateDynamicPricingRuleDto,
   CreateLostFoundItemDto,
   CreateMaintenanceTicketDto,
   CreateMediaAssetDto,
+  CreatePackageDto,
   CreatePromotionOfferDto,
   CreatePropertyExpenseDto,
+  CreateSeasonalPricingDto,
   EffectiveRatePreviewDto,
   ExecuteNightAuditDto,
   MarkNoShowDto,
@@ -73,10 +76,109 @@ export class HotelExtranetController {
     return this.service.createPromotion(p.businessId!, propertyId, dto);
   }
 
+  @Delete('promotions/:id')
+  @RequirePermission('catalogue:manage')
+  deletePromotion(@CurrentPrincipal() p: AuthPrincipal, @Param('id', ParseUUIDPipe) id: string) {
+    return this.service.deletePromotion(p.businessId!, id);
+  }
+
+  @Patch('promotions/:id/status')
+  @RequirePermission('catalogue:manage')
+  togglePromotion(@CurrentPrincipal() p: AuthPrincipal, @Param('id', ParseUUIDPipe) id: string, @Body('isActive') isActive: boolean) {
+    return this.service.togglePromotion(p.businessId!, id, isActive);
+  }
+
   @Post('promotions/preview-rate')
   @RequirePermission('catalogue:read')
   previewRate(@CurrentPrincipal() p: AuthPrincipal, @Body() dto: EffectiveRatePreviewDto) {
     return this.service.previewEffectiveRate(p.businessId!, dto);
+  }
+
+  // ── Seasonal Pricing ──────────────────────────────────────────────
+  @Get('seasonal-pricing')
+  @RequirePermission('catalogue:read')
+  getSeasonalPricing(@CurrentPrincipal() p: AuthPrincipal, @Query('propertyId') propertyId?: string) {
+    return this.service.getSeasonalPricing(p.businessId!, propertyId);
+  }
+
+  @Post('seasonal-pricing')
+  @RequirePermission('catalogue:manage')
+  createSeasonalPricing(@CurrentPrincipal() p: AuthPrincipal, @Body() dto: CreateSeasonalPricingDto, @Query('propertyId') propertyId?: string) {
+    return this.service.createSeasonalPricing(p.businessId!, propertyId, dto);
+  }
+
+  @Delete('seasonal-pricing/:id')
+  @RequirePermission('catalogue:manage')
+  deleteSeasonalPricing(@CurrentPrincipal() p: AuthPrincipal, @Param('id', ParseUUIDPipe) id: string) {
+    return this.service.deleteSeasonalPricing(p.businessId!, id);
+  }
+
+  @Patch('seasonal-pricing/:id/status')
+  @RequirePermission('catalogue:manage')
+  toggleSeasonalPricing(@CurrentPrincipal() p: AuthPrincipal, @Param('id', ParseUUIDPipe) id: string, @Body('isActive') isActive: boolean) {
+    return this.service.toggleSeasonalPricing(p.businessId!, id, isActive);
+  }
+
+  // ── Dynamic Pricing ───────────────────────────────────────────────
+  @Get('dynamic-pricing')
+  @RequirePermission('catalogue:read')
+  getDynamicPricing(@CurrentPrincipal() p: AuthPrincipal, @Query('propertyId') propertyId?: string) {
+    return this.service.getDynamicPricing(p.businessId!, propertyId);
+  }
+
+  @Post('dynamic-pricing')
+  @RequirePermission('catalogue:manage')
+  createDynamicPricing(@CurrentPrincipal() p: AuthPrincipal, @Body() dto: CreateDynamicPricingRuleDto, @Query('propertyId') propertyId?: string) {
+    return this.service.createDynamicPricing(p.businessId!, propertyId, dto);
+  }
+
+  @Delete('dynamic-pricing/:id')
+  @RequirePermission('catalogue:manage')
+  deleteDynamicPricing(@CurrentPrincipal() p: AuthPrincipal, @Param('id', ParseUUIDPipe) id: string) {
+    return this.service.deleteDynamicPricing(p.businessId!, id);
+  }
+
+  @Patch('dynamic-pricing/:id/status')
+  @RequirePermission('catalogue:manage')
+  toggleDynamicPricing(@CurrentPrincipal() p: AuthPrincipal, @Param('id', ParseUUIDPipe) id: string, @Body('isActive') isActive: boolean) {
+    return this.service.toggleDynamicPricing(p.businessId!, id, isActive);
+  }
+
+  // ── Packages ──────────────────────────────────────────────────────
+  @Get('packages')
+  @RequirePermission('catalogue:read')
+  getPackages(@CurrentPrincipal() p: AuthPrincipal, @Query('propertyId') propertyId?: string) {
+    return this.service.getPackages(p.businessId!, propertyId);
+  }
+
+  @Post('packages')
+  @RequirePermission('catalogue:manage')
+  createPackage(@CurrentPrincipal() p: AuthPrincipal, @Body() dto: CreatePackageDto, @Query('propertyId') propertyId?: string) {
+    return this.service.createPackage(p.businessId!, propertyId, dto);
+  }
+
+  @Delete('packages/:id')
+  @RequirePermission('catalogue:manage')
+  deletePackage(@CurrentPrincipal() p: AuthPrincipal, @Param('id', ParseUUIDPipe) id: string) {
+    return this.service.deletePackage(p.businessId!, id);
+  }
+
+  @Patch('packages/:id/status')
+  @RequirePermission('catalogue:manage')
+  togglePackage(@CurrentPrincipal() p: AuthPrincipal, @Param('id', ParseUUIDPipe) id: string, @Body('isActive') isActive: boolean) {
+    return this.service.togglePackage(p.businessId!, id, isActive);
+  }
+
+  // ── Revenue Analytics & Reports ───────────────────────────────────
+  @Get('revenue-analytics')
+  @RequirePermission('orders:read')
+  getRevenueAnalytics(
+    @CurrentPrincipal() p: AuthPrincipal,
+    @Query('propertyId') propertyId?: string,
+    @Query('startDate') startDate?: string,
+    @Query('endDate') endDate?: string
+  ) {
+    return this.service.getRevenueAnalytics(p.businessId!, propertyId, startDate, endDate);
   }
 
   // ── M10 Extra Guests & Hourly Stays ─────────────────────────────
@@ -96,6 +198,19 @@ export class HotelExtranetController {
   @RequirePermission('settings:manage')
   updateHourlyStay(@CurrentPrincipal() p: AuthPrincipal, @Body() dto: UpdateHourlyStayConfigDto, @Query('propertyId') propertyId?: string) {
     return this.service.updateHourlyStayConfig(p.businessId!, propertyId, dto);
+  }
+
+  // ── Room Category Pricing & Optional Add-on Charges ─────────────
+  @Get('room-pricing')
+  @RequirePermission('catalogue:read')
+  getRoomPricing(@CurrentPrincipal() p: AuthPrincipal, @Query('propertyId') propertyId?: string) {
+    return this.service.getRoomPricing(p.businessId!, propertyId);
+  }
+
+  @Post('room-pricing')
+  @RequirePermission('catalogue:manage')
+  updateRoomPricing(@CurrentPrincipal() p: AuthPrincipal, @Body() dto: any, @Query('propertyId') propertyId?: string) {
+    return this.service.updateRoomPricing(p.businessId!, propertyId, dto);
   }
 
   // ── M11 Restrictions & Stop-Sell ────────────────────────────────
@@ -200,6 +315,17 @@ export class HotelExtranetController {
     return this.service.createDamageClaim(p.businessId!, propertyId, dto);
   }
 
+  @Patch('disputes/:id/resolve')
+  @RequirePermission('billing:create')
+  resolveDispute(
+    @CurrentPrincipal() p: AuthPrincipal,
+    @Param('id', ParseUUIDPipe) id: string,
+    @Body('status') status?: string,
+    @Body('postToFolio') postToFolio?: boolean,
+  ) {
+    return this.service.resolveDispute(p.businessId!, id, status, postToFolio);
+  }
+
   // ── M17 Operations & RBAC ───────────────────────────────────────
   @Get('operations/night-audit')
   @RequirePermission('billing:read')
@@ -211,6 +337,12 @@ export class HotelExtranetController {
   @RequirePermission('billing:create')
   executeNightAudit(@CurrentPrincipal() p: AuthPrincipal, @Body() dto: ExecuteNightAuditDto, @Query('propertyId') propertyId?: string) {
     return this.service.executeNightAudit(p.businessId!, propertyId, dto, p.userId);
+  }
+
+  @Get('operations/shift-handover')
+  @RequirePermission('billing:read')
+  getShiftHandovers(@CurrentPrincipal() p: AuthPrincipal, @Query('propertyId') propertyId?: string) {
+    return this.service.getShiftHandovers(p.businessId!, propertyId);
   }
 
   @Post('operations/shift-handover')
@@ -229,6 +361,12 @@ export class HotelExtranetController {
   @RequirePermission('billing:create')
   createExpense(@CurrentPrincipal() p: AuthPrincipal, @Body() dto: CreatePropertyExpenseDto, @Query('propertyId') propertyId?: string) {
     return this.service.createExpense(p.businessId!, propertyId, dto, p.userId);
+  }
+
+  @Delete('operations/expenses/:id')
+  @RequirePermission('billing:create')
+  deleteExpense(@CurrentPrincipal() p: AuthPrincipal, @Param('id', ParseUUIDPipe) id: string) {
+    return this.service.deleteExpense(p.businessId!, id);
   }
 
   @Get('operations/maintenance')

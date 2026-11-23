@@ -72,18 +72,6 @@ class _HomeScreenState extends State<HomeScreen> {
       return _buildLoadingSkeleton();
     }
 
-    if (widget.errorMessage != null && widget.onRetry != null) {
-      return Scaffold(
-        backgroundColor: HeyLaneColors.paper,
-        body: SafeArea(
-          child: HeyLaneErrorState(
-            message: widget.errorMessage!,
-            onRetry: widget.onRetry!,
-          ),
-        ),
-      );
-    }
-
     return Scaffold(
       backgroundColor: HeyLaneColors.paper,
       body: SafeArea(

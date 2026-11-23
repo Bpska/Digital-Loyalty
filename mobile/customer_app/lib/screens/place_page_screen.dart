@@ -10,10 +10,16 @@ import 'package:scanloyal_customer/widgets/heylane_image.dart';
 import 'package:scanloyal_customer/widgets/pass_card.dart';
 import 'package:scanloyal_customer/widgets/heylane_floating_tab_bar.dart';
 import 'package:scanloyal_customer/shell/app_shell_controller.dart';
+import 'package:scanloyal_customer/features/ordering/presentation/cafe_dining_suite.dart';
 
 /// PlacePageScreen: Full detailed place profile view (09-place-page.png / V4Place.dc.html).
 /// Tab bar remains visible.
 class PlacePageScreen extends StatefulWidget {
+  final String? businessId;
+  final String? branchId;
+  final String? businessType;
+  final String? category;
+  final String? phone;
   final String placeName;
   final String categoryEyebrow;
   final String subtitle;
@@ -31,10 +37,22 @@ class PlacePageScreen extends StatefulWidget {
 
   const PlacePageScreen({
     super.key,
+<<<<<<< HEAD
     this.placeName = 'Place',
     this.categoryEyebrow = 'PLACE · PATIA',
     this.subtitle = '',
     this.heroImageUrl = '',
+=======
+    this.businessId,
+    this.branchId,
+    this.businessType,
+    this.category,
+    this.phone,
+    this.placeName = 'Example Café',
+    this.categoryEyebrow = 'CAFÉ · PATIA',
+    this.subtitle = 'South Indian coffee and tiffin',
+    this.heroImageUrl = 'https://images.unsplash.com/photo-1554118811-1e0d58224f24?auto=format&fit=crop&w=1200&q=80',
+>>>>>>> c3d98689449a53334430965a639990774d827d7a
     this.coverPhotos = const [],
     this.description,
     this.featuredQuote,
@@ -52,6 +70,20 @@ class PlacePageScreen extends StatefulWidget {
 }
 
 class _PlacePageScreenState extends State<PlacePageScreen> {
+  bool get isCafeOrDining {
+    final bType = (widget.businessType ?? '').toUpperCase();
+    final cat = '${widget.categoryEyebrow} ${widget.category ?? ''} ${widget.placeName}'.toLowerCase();
+    return bType == 'CAFE' ||
+        bType == 'RESTAURANT' ||
+        cat.contains('caf') ||
+        cat.contains('coffee') ||
+        cat.contains('restaurant') ||
+        cat.contains('food') ||
+        cat.contains('dining') ||
+        cat.contains('bakery') ||
+        cat.contains('eatery') ||
+        cat.contains('roastery');
+  }
   bool _isSaved = true;
   late final PageController _photoPageController;
   int _currentPhotoIndex = 0;
@@ -124,8 +156,18 @@ class _PlacePageScreenState extends State<PlacePageScreen> {
                       // d) YOUR PASS HERE
                       _buildYourPassSection(context),
 
-                      // e) PEOPLE ORDER (MENU) - BEHIND FEATURE FLAG
-                      if (widget.showMenuFlag) ...[
+                      // CAFÉ & DINING SUITE: Live Menu, Table QR Scanner, In-App Ordering & Visiting History with PDF Bills
+                      if (isCafeOrDining) ...[
+                        const SizedBox(height: HeyLaneSpacing.sectionGapLarge),
+                        CafeDiningSuite(
+                          businessId: widget.businessId ?? 'b0000000-0000-4000-8000-000000000001',
+                          branchId: widget.branchId,
+                          businessName: widget.placeName,
+                          branchName: widget.subtitle,
+                          address: widget.address,
+                          phone: widget.phone,
+                        ),
+                      ] else if (widget.showMenuFlag) ...[
                         const SizedBox(height: HeyLaneSpacing.sectionGapLarge),
                         _buildMenuSection(),
                       ],

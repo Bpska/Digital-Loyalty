@@ -3,6 +3,11 @@ import 'package:scanloyal_customer/screens/place_page_screen.dart';
 
 /// PlacePagePlaceholder forwards to the fully implemented PlacePageScreen.
 class PlacePagePlaceholder extends StatelessWidget {
+  final String? businessId;
+  final String? branchId;
+  final String? businessType;
+  final String? category;
+  final String? phone;
   final String? placeName;
   final String? categoryEyebrow;
   final String? heroImageUrl;
@@ -16,6 +21,11 @@ class PlacePagePlaceholder extends StatelessWidget {
 
   const PlacePagePlaceholder({
     super.key,
+    this.businessId,
+    this.branchId,
+    this.businessType,
+    this.category,
+    this.phone,
     this.placeName,
     this.categoryEyebrow,
     this.heroImageUrl,
@@ -32,8 +42,18 @@ class PlacePagePlaceholder extends StatelessWidget {
   Widget build(BuildContext context) {
     // Check if arguments were passed via Navigator.pushNamed(..., arguments: ...)
     final args = ModalRoute.of(context)?.settings.arguments;
+<<<<<<< HEAD
     String name = placeName ?? 'Place';
     String eyebrow = categoryEyebrow ?? 'PLACE · PATIA';
+=======
+    String? bId = businessId;
+    String? brId = branchId;
+    String? bType = businessType;
+    String? cat = category;
+    String? ph = phone;
+    String name = placeName ?? 'Example Café';
+    String eyebrow = categoryEyebrow ?? 'CAFÉ · PATIA';
+>>>>>>> c3d98689449a53334430965a639990774d827d7a
     String? hero = heroImageUrl;
     List<String> photos = coverPhotos ?? [];
     String? desc = description;
@@ -44,6 +64,11 @@ class PlacePagePlaceholder extends StatelessWidget {
     String? addr = address;
 
     if (args is Map<String, dynamic>) {
+      bId = args['businessId'] as String? ?? bId;
+      brId = args['branchId'] as String? ?? brId;
+      bType = args['businessType'] as String? ?? bType;
+      cat = args['category'] as String? ?? cat;
+      ph = args['phone'] as String? ?? ph;
       name = args['placeName'] as String? ?? name;
       eyebrow = args['categoryEyebrow'] as String? ?? eyebrow;
       hero = args['heroImageUrl'] as String? ?? hero;
@@ -67,6 +92,11 @@ class PlacePagePlaceholder extends StatelessWidget {
     }
 
     return PlacePageScreen(
+      businessId: bId,
+      branchId: brId,
+      businessType: bType,
+      category: cat,
+      phone: ph,
       placeName: name,
       categoryEyebrow: eyebrow,
       heroImageUrl: (hero != null && hero.isNotEmpty)
