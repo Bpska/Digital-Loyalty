@@ -86,12 +86,20 @@ class _TableQrScannerDialogState extends State<TableQrScannerDialog>
       String tableCode = rawCode;
       String? tableId;
 
-      // Check if code is a URL (e.g. https://heylane.in/dine?table=4&tableId=xyz)
+      // Check if code is a URL or custom scheme (e.g. heylane://dine-in/order?tableId=xyz or https://...)
       final uri = Uri.tryParse(rawCode);
-      if (uri != null && uri.queryParameters.isNotEmpty) {
+      if (uri != null && (uri.queryParameters.isNotEmpty || uri.scheme == 'heylane' || uri.scheme == 'http' || uri.scheme == 'https')) {
         final q = uri.queryParameters;
-        tableCode = q['table'] ?? q['tableNumber'] ?? q['tableCode'] ?? tableCode;
         tableId = q['tableId'] ?? q['id'];
+        final rawTable = q['table'] ?? q['tableNumber'] ?? q['tableCode'] ?? q['tableName'];
+        if (rawTable != null && rawTable.isNotEmpty) {
+          tableCode = RegExp(r'^\d+$').hasMatch(rawTable) ? 'Table $rawTable' : rawTable;
+        } else if (tableId != null && tableId.isNotEmpty) {
+          final shortId = tableId.length > 4 ? tableId.substring(0, 4).toUpperCase() : tableId.toUpperCase();
+          tableCode = 'Table $shortId';
+        } else {
+          tableCode = 'Dine-In Table';
+        }
       } else if (rawCode.toLowerCase().contains('table')) {
         tableCode = rawCode;
       } else if (RegExp(r'^\d+$').hasMatch(rawCode)) {

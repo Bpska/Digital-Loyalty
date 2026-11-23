@@ -222,6 +222,32 @@ class _CafeDiningSuiteState extends ConsumerState<CafeDiningSuite> {
     }
   }
 
+  // Format table code for safe UI display (prevents long URLs from overflowing)
+  String _formatTableDisplay(String? code) {
+    if (code == null || code.trim().isEmpty) return 'Dine-In Table';
+    final trimmed = code.trim();
+    if (trimmed.startsWith('http://') || trimmed.startsWith('https://') || trimmed.startsWith('heylane://')) {
+      final uri = Uri.tryParse(trimmed);
+      if (uri != null) {
+        final q = uri.queryParameters;
+        final t = q['table'] ?? q['tableNumber'] ?? q['tableCode'] ?? q['tableName'];
+        if (t != null && t.isNotEmpty) {
+          return RegExp(r'^\d+$').hasMatch(t) ? 'Table $t' : t;
+        }
+        final id = q['tableId'] ?? q['id'];
+        if (id != null && id.isNotEmpty) {
+          final shortId = id.length > 4 ? id.substring(0, 4).toUpperCase() : id.toUpperCase();
+          return 'Table $shortId';
+        }
+      }
+      return 'Dine-In Table';
+    }
+    if (RegExp(r'^\d+$').hasMatch(trimmed)) {
+      return 'Table $trimmed';
+    }
+    return trimmed;
+  }
+
   // Open Table QR Scanner Dialog
   void _openTableScanner() {
     TableQrScannerDialog.show(
@@ -232,10 +258,11 @@ class _CafeDiningSuiteState extends ConsumerState<CafeDiningSuite> {
           _activeTableCode = code;
           _activeTableId = id;
         });
+        final display = _formatTableDisplay(code);
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
             backgroundColor: HeyLaneColors.emerald,
-            content: Text('Active Table Set: $code'),
+            content: Text('Active Table Set: $display'),
           ),
         );
       },
@@ -381,7 +408,7 @@ class _CafeDiningSuiteState extends ConsumerState<CafeDiningSuite> {
                             const SizedBox(height: 2),
                             Text(
                               _activeTableCode != null
-                                  ? 'Delivering to ${_activeTableCode!}'
+                                  ? 'Delivering to ${_formatTableDisplay(_activeTableCode)}'
                                   : 'No table selected',
                               style: HeyLaneType.caption(
                                 color: _activeTableCode != null ? HeyLaneColors.emerald : HeyLaneColors.gold,
@@ -614,7 +641,7 @@ class _CafeDiningSuiteState extends ConsumerState<CafeDiningSuite> {
                                       children: [
                                         const HeyLaneIcon(HeyLaneIconName.catCafe, size: 20, color: Colors.white),
                                         const SizedBox(width: 8),
-                                        Text('Send Order to Kitchen', style: HeyLaneType.label(color: Colors.white).copyWith(fontSize: 16)),
+                                        Text('Confirm Order', style: HeyLaneType.label(color: Colors.white).copyWith(fontSize: 16, fontWeight: FontWeight.bold)),
                                       ],
                                     ),
                             ),
@@ -1011,7 +1038,7 @@ class _CafeDiningSuiteState extends ConsumerState<CafeDiningSuite> {
                   children: [
                     Expanded(
                       child: Text(
-                        isTableSet ? 'Active Table: $_activeTableCode' : 'Scan Table QR to Order',
+                        isTableSet ? 'Active Table: ${_formatTableDisplay(_activeTableCode)}' : 'Scan Table QR to Order',
                         style: HeyLaneType.title3(color: HeyLaneColors.ink),
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
@@ -1607,66 +1634,71 @@ class _CafeDiningSuiteState extends ConsumerState<CafeDiningSuite> {
     Map<String, dynamic> data,
     List<Map<String, dynamic>> allItems,
   ) {
-    return Container(
-      decoration: BoxDecoration(
-        color: HeyLaneColors.night,
-        borderRadius: BorderRadius.circular(20),
-        boxShadow: [
-          BoxShadow(
-            color: Colors.black.withValues(alpha: 0.25),
-            blurRadius: 18,
-            offset: const Offset(0, 6),
-          ),
-        ],
-      ),
-      padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 12),
-      child: Row(
-        mainAxisAlignment: MainAxisAlignment.spaceBetween,
-        children: [
-          Row(
-            children: [
-              Container(
-                width: 36,
-                height: 36,
-                decoration: const BoxDecoration(
-                  color: HeyLaneColors.emerald,
-                  shape: BoxShape.circle,
-                ),
-                child: Center(
-                  child: Text(
-                    '$totalQty',
-                    style: const TextStyle(color: Colors.white, fontWeight: FontWeight.bold, fontSize: 14),
-                  ),
+    final displayTable = _formatTableDisplay(_activeTableCode);
+
+    return GestureDetector(
+      behavior: HitTestBehavior.opaque,
+      onTap: () => _openCheckoutSheet(data, allItems),
+      child: Container(
+        decoration: BoxDecoration(
+          color: HeyLaneColors.night,
+          borderRadius: BorderRadius.circular(20),
+          boxShadow: [
+            BoxShadow(
+              color: Colors.black.withValues(alpha: 0.25),
+              blurRadius: 18,
+              offset: const Offset(0, 6),
+            ),
+          ],
+        ),
+        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+        child: Row(
+          children: [
+            Container(
+              width: 36,
+              height: 36,
+              decoration: const BoxDecoration(
+                color: HeyLaneColors.emerald,
+                shape: BoxShape.circle,
+              ),
+              child: Center(
+                child: Text(
+                  '$totalQty',
+                  style: const TextStyle(color: Colors.white, fontWeight: FontWeight.bold, fontSize: 14),
                 ),
               ),
-              const SizedBox(width: 12),
-              Column(
+            ),
+            const SizedBox(width: 10),
+            Expanded(
+              child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
+                mainAxisSize: MainAxisSize.min,
                 children: [
                   Text(
                     '₹${totalPrice.toStringAsFixed(2)}',
-                    style: HeyLaneType.title3(color: Colors.white).copyWith(fontWeight: FontWeight.bold),
+                    style: HeyLaneType.title3(color: Colors.white).copyWith(fontWeight: FontWeight.bold, fontSize: 16),
                   ),
                   Text(
-                    _activeTableCode != null ? 'Serving at $_activeTableCode' : 'Dine-In Cart',
-                    style: HeyLaneType.caption(color: Colors.white70),
+                    'Serving at $displayTable',
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: const TextStyle(color: Colors.white70, fontSize: 11),
                   ),
                 ],
               ),
-            ],
-          ),
-          GestureDetector(
-            onTap: () => _openCheckoutSheet(data, allItems),
-            child: Container(
-              padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 10),
+            ),
+            const SizedBox(width: 8),
+            Container(
+              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
               decoration: BoxDecoration(
                 color: HeyLaneColors.emerald,
                 borderRadius: HeyLaneRadius.borderFull,
               ),
-              child: Row(
-                children: const [
+              child: const Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
                   Text(
-                    'Review Order',
+                    'Confirm Order',
                     style: TextStyle(color: Colors.white, fontWeight: FontWeight.bold, fontSize: 13.5),
                   ),
                   SizedBox(width: 4),
@@ -1674,8 +1706,8 @@ class _CafeDiningSuiteState extends ConsumerState<CafeDiningSuite> {
                 ],
               ),
             ),
-          ),
-        ],
+          ],
+        ),
       ),
     );
   }
