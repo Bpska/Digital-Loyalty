@@ -1,255 +1,293 @@
-# Digital Loyalty Voucher SaaS — Hostinger VPS Deployment Guide
+# HeyLane Platform — Production Deployment Guide
 
-This document outlines the step-by-step production setup and deployment procedures for hosting the multi-tenant SaaS application on a Hostinger VPS.
-
----
-
-## 1. Domain DNS Configuration
-
-Point your domains and subdomains to your VPS IP address by creating **A Records** in your domain registrar's DNS control panel:
-
-| Type | Host / Name | Value (Target) | Description |
-|---|---|---|---|
-| A | `frunko.in` | `your_vps_ip` | Frontend PWA Web Interface |
-| A | `api.frunko.in` | `your_vps_ip` | Backend REST API Service |
+This guide covers end-to-end production deployment of the **HeyLane** multi-tenant SaaS platform (NestJS + Fastify + Prisma + PostgreSQL + Redis backend and React + Vite + Tailwind frontend) on an Ubuntu VPS (Hostinger, AWS EC2, DigitalOcean, etc.).
 
 ---
 
-## 2. Server Provisioning & Setup
+## 1. Current Repository Structure
 
-SSH into your Hostinger Ubuntu VPS and install the core Docker runtime prerequisites:
-
-### SSH Login
-```bash
-ssh root@your_vps_ip
+```text
+HeyLane_System/
+├── apps/
+│   └── api/                    # NestJS 11 + Fastify + Prisma 6 Backend API (@logisaar/api)
+│       ├── prisma/             # Prisma schema & migrations
+│       ├── scripts/            # OpenAPI, migration & cutover scripts
+│       ├── src/                # Modules (auth, hotel, pos, customer, discovery, etc.)
+│       ├── .env.example        # API environment template
+│       ├── Dockerfile
+│       └── package.json
+├── frontend/                   # React 18 + Vite 5 + Tailwind Business & Hotel Panel (dlv-frontend)
+│       ├── src/                # Modules (hotel, restaurant, kirana, salon, marketing, settings, etc.)
+│       ├── .env.example        # Frontend environment template
+│       ├── Dockerfile
+│       ├── nginx.conf
+│       └── package.json
+├── packages/                   # Shared workspace packages
+├── deploy/
+│   └── compose.production.yml  # Production Docker Compose stack
+├── nginx/
+│   └── nginx.conf              # Multi-domain Nginx reverse proxy & SSL config
+├── docs/
+│   └── deployment.md           # This deployment guide
+├── scripts/                    # Monorepo helper scripts (e.g. gen-prisma.js)
+├── uploads/                    # Uploaded media assets
+├── docker-compose.yml          # Full local/staging Docker Compose stack
+├── dev.js                      # Monorepo local dev runner (API + Frontend)
+├── .env.example                # Root environment template
+└── package.json                # Root npm workspaces config (Node >= 22.12.0)
 ```
 
-### Install Docker Engine & Compose
+---
+
+## 2. Server Requirements
+
+| Resource | Minimum (Single-Node Production) | Recommended (Multi-Tenant Production) |
+|---|---|---|
+| **OS** | Ubuntu 22.04 LTS / 24.04 LTS | Ubuntu 24.04 LTS |
+| **CPU** | 2 vCPUs | 4 vCPUs |
+| **RAM** | 2 GB RAM (+ 2 GB swap) | 4 GB – 8 GB RAM |
+| **Storage** | 20 GB SSD | 40 GB+ NVMe SSD |
+| **Runtime** | Docker + Docker Compose v2 | Docker + Docker Compose v2 + Nginx + Certbot |
+
+---
+
+## 3. Domain DNS Configuration
+
+Point your domain and subdomains to your VPS public IP using **A Records** in your DNS provider:
+
+| Type | Host / Name | Value (Target) | Service |
+|---|---|---|---|
+| A | `app.heylane.in` | `<your_vps_ip>` | Frontend Business & Hotel Panel (`frontend`) |
+| A | `api.heylane.in` | `<your_vps_ip>` | Backend REST API (`apps/api`) |
+| A | `heylane.in` | `<your_vps_ip>` | Customer Marketing Site (`heylane-site`, optional) |
+| A | `business.heylane.in` | `<your_vps_ip>` | Business Marketing Site (`heylane-site`, optional) |
+
+---
+
+## 4. Server Provisioning & Docker Setup
+
+SSH into your Ubuntu VPS and install Docker Engine, Docker Compose, Nginx, and Certbot:
+
 ```bash
-# Update package directory
+ssh root@<your_vps_ip>
+```
+
+### Install Docker Engine & Compose Plugin
+```bash
 sudo apt-get update
 sudo apt-get install -y ca-certificates curl gnupg
 
-# Add Docker's official GPG key
 sudo install -m 0755 -d /etc/apt/keyrings
 curl -fsSL https://download.docker.com/linux/ubuntu/gpg | sudo gpg --dearmor -o /etc/apt/keyrings/docker.gpg
 sudo chmod a+r /etc/apt/keyrings/docker.gpg
 
-# Set up the repository
 echo \
   "deb [arch=$(dpkg --print-architecture) signed-by=/etc/apt/keyrings/docker.gpg] https://download.docker.com/linux/ubuntu \
   $(. /etc/os-release && echo "$VERSION_CODENAME") stable" | \
   sudo tee /etc/apt/sources.list.d/docker.list > /dev/null
 
-# Install packages
 sudo apt-get update
 sudo apt-get install -y docker-ce docker-ce-cli containerd.io docker-buildx-plugin docker-compose-plugin
 ```
 
 ---
 
-## 3. Cloning Project & Configuring Environment Variables
+## 5. Clone Repository & Configure Environment Variables
 
-### Clone codebase
-Clone the project repository into `/var/www/dlv-saas`:
+### Clone the Codebase
 ```bash
-mkdir -p /var/www
-git clone <repository_url> /var/www/dlv-saas
-cd /var/www/dlv-saas
+mkdir -p /opt/heylane
+git clone <repository_url> /opt/heylane
+cd /opt/heylane
 ```
 
-### Configure environment
-Copy `.env.example` to both the root directory (for Docker Compose variables) and the `backend` directory (for application configuration):
+### Configure Root Environment (`.env`)
+Copy the root template and set PostgreSQL and Compose variables:
 ```bash
-# Root env (for docker-compose passwords, VITE_API_URL, etc.)
 cp .env.example .env
 nano .env
-
-# Backend env (for Express backend app configurations)
-cp .env.example backend/.env
-nano backend/.env
 ```
+Key root variables:
+- `POSTGRES_PASSWORD`: Strong random database password.
+- `VITE_API_URL`: Public API base URL (e.g. `https://api.heylane.in/api/v1` or `/api/v1` if proxied under the same origin).
+- `IMAGE_PREFIX` & `IMAGE_TAG` *(if using prebuilt registry images with `deploy/compose.production.yml`)*.
 
-Make sure to change the following values in production:
-- **Root `.env`**:
-  - `POSTGRES_PASSWORD` — set a custom secure password (this is used by the database container and the backend connection string).
-- **Backend `backend/.env`**:
-  - `DATABASE_URL` — update the password in the connection string to match your custom secure password.
-  - `JWT_ACCESS_SECRET` & `JWT_REFRESH_SECRET` — generate 32+ character random strings.
-  - `QR_HMAC_SECRET` — secure rotatable signing token.
-  - `FRONTEND_URL` & `BACKEND_URL` — configure to your domains (`https://frunko.in` and `https://api.frunko.in`).
-  - `OTP_PROVIDER` — switch to `msg91` or `twilio` and input keys.
-  - `RAZORPAY_KEY_ID` & `RAZORPAY_KEY_SECRET` — add production keys.
-  - `GOOGLE_CLIENT_ID` & `GOOGLE_CLIENT_SECRET` — configure Google Auth details.
+### Configure Backend API Environment (`apps/api/.env`)
+```bash
+cp apps/api/.env.example apps/api/.env
+nano apps/api/.env
+```
+Update the following production values in `apps/api/.env`:
+- `NODE_ENV=production`
+- `PORT=4000`
+- `DATABASE_URL` & `DIRECT_URL`: `postgresql://heylane:<POSTGRES_PASSWORD>@postgres:5432/heylane` (or `localhost:5432` when running outside Docker)
+- `REDIS_CACHE_URL`: `redis://redis-cache:6379/0`
+- `REDIS_QUEUE_URL`: `redis://redis-queue:6379/0`
+- `JWT_ACCESS_SECRET`: 32+ character random secret
+- `JWT_ISSUER=logisaar-api`
+- `JWT_AUDIENCE=logisaar-clients`
+- `HOTEL_QUOTE_HMAC_SECRET`: Separate 32+ character random secret
+- `CORS_ORIGINS`: Comma-separated allowed origins (e.g. `https://app.heylane.in,https://heylane.in`)
+- `RAZORPAY_KEY_ID`, `RAZORPAY_KEY_SECRET`, `RAZORPAY_WEBHOOK_SECRET`: Production Razorpay keys
+- `EMAIL_SMTP_HOST`, `EMAIL_SMTP_PORT`, `EMAIL_SMTP_USER`, `EMAIL_SMTP_PASS`, `EMAIL_FROM`: Production SMTP credentials
+- `FCM_SERVICE_ACCOUNT_JSON`: Single-line JSON-escaped Firebase service account key (for push notifications)
+- `S3_ENDPOINT`, `S3_BUCKET`, `S3_ACCESS_KEY`, `S3_SECRET_KEY`: Object storage credentials (if using S3/MinIO)
+
+### Configure Frontend Environment (`frontend/.env`)
+```bash
+cp frontend/.env.example frontend/.env
+nano frontend/.env
+```
+Set `VITE_API_URL=https://api.heylane.in/api/v1` (or `/api/v1` when routed through Nginx on the same domain).
 
 ---
 
-## 4. Build and Run Container Orchestration
+## 6. Build & Run the Application
 
-Run the orchestration containers in daemon mode using Docker Compose:
-
+### Option A: Root Docker Compose (`docker-compose.yml`)
+Build and run PostgreSQL 16, Redis Cache, Redis Queue, API (`127.0.0.1:6003 -> 4000`), Frontend (`127.0.0.1:3004 -> 80`), and Marketing Site (`127.0.0.1:2997-2999`):
 ```bash
-# Build and run containers
 docker compose -f docker-compose.yml up -d --build
 ```
 
-### Run Database Migrations & Seeding
-Once the containers are healthy, migrate your schema and seed initial plans and the Super Admin user:
+### Option B: Prebuilt Production Docker Compose (`deploy/compose.production.yml`)
+When deploying prebuilt registry images with `deploy/compose.production.yml`:
+1. Ensure `/opt/heylane/.env` and `/opt/heylane/api.env` (copied from `apps/api/.env`) are present.
+2. Start PostgreSQL, Redis Cache, Redis Queue, API (`127.0.0.1:6003 -> 4000`), and Frontend (`127.0.0.1:6004 -> 80`):
 ```bash
-# Apply database migrations
-docker compose exec backend npx prisma migrate deploy
-
-# Run seed scripts
-docker compose exec backend npm run prisma:seed
+docker compose -f deploy/compose.production.yml up -d
 ```
 
-### Generate VAPID Keys for Web Push Notifications
-Web Push Notifications require VAPID key pairs. Run the VAPID generator script inside the backend container to generate secure credentials:
+### Option C: Direct Host Build (Node.js 22+ & PM2)
+If building directly on the host without Docker for the app tier (with PostgreSQL 16 and Redis 7 running locally or in Docker):
 ```bash
-# Run VAPID key generator script
-docker compose exec backend node scripts/generate-vapid.js
+# Install root workspace dependencies & generate Prisma client
+npm ci
+npm run prisma:generate
+
+# Build backend API
+npm --workspace=@logisaar/api run build
+
+# Build frontend production bundle (outputs to frontend/dist)
+npm --prefix frontend ci
+npm --prefix frontend run build
 ```
-The script will output your VAPID keys to the terminal. To ensure they persist on container restarts and host rebuilds:
-1. **Copy** the generated `VAPID_PUBLIC_KEY` and `VAPID_PRIVATE_KEY` values from the terminal output.
-2. **Open** `backend/.env` on the host machine (`nano backend/.env`).
-3. **Paste** the generated variables at the bottom of the file:
-   ```env
-   VAPID_PUBLIC_KEY="your_generated_public_key"
-   VAPID_PRIVATE_KEY="your_generated_private_key"
-   VAPID_SUBJECT="mailto:your-admin-email@domain.com"
-   ```
-4. **Restart** the backend container to apply the changes:
-   ```bash
-   docker compose restart backend
-   ```
+Start the compiled NestJS API (`apps/api/dist/main.js`) with PM2 or systemd:
+```bash
+cd apps/api
+pm2 start dist/main.js --name heylane-api
+pm2 save
+```
 
 ---
 
-## 5. Nginx Reverse Proxy & SSL Setup
+## 7. Run Database Migrations
 
-Install Nginx and Certbot on the host system to terminate SSL and route requests to our standalone Dockerized apps.
+Once PostgreSQL is healthy, generate the Prisma client and apply all pending Prisma migrations:
 
-### Install Nginx and Certbot
 ```bash
+# Using Docker Compose
+docker compose -f deploy/compose.production.yml exec api npx prisma migrate deploy
+
+# Or directly on host
+npm run prisma:migrate:deploy
+```
+
+---
+
+## 8. Nginx Reverse Proxy & SSL Setup
+
+Install Nginx and Certbot on the host VPS:
+
+```bash
+sudo apt-get update
 sudo apt-get install -y nginx certbot python3-certbot-nginx
 ```
 
-### Configure Nginx Server Blocks
-Create Nginx configuration files:
+Create a site configuration (or adapt `nginx/nginx.conf` from the repository):
+
 ```bash
-sudo nano /etc/nginx/sites-available/dlv-saas
+sudo nano /etc/nginx/sites-available/heylane
 ```
 
-Paste the following configurations:
 ```nginx
-# ==========================================================
-# Digital Loyalty Voucher SaaS — Nginx Server Config
-# ==========================================================
-
-# ─── FRONTEND (Vite PWA) ──────────────────────────────────
+# Frontend Panel (app.heylane.in) — use 127.0.0.1:3004 for root docker-compose.yml (or 6004 for deploy/compose.production.yml)
 server {
-    server_name frunko.in;
+    listen 80;
+    server_name app.heylane.in;
 
     location / {
-        proxy_pass http://localhost:3004;
+        proxy_pass http://127.0.0.1:3004;
         proxy_http_version 1.1;
         proxy_set_header Upgrade $http_upgrade;
-        proxy_set_header Connection 'upgrade';
+        proxy_set_header Connection "upgrade";
         proxy_set_header Host $host;
         proxy_set_header X-Real-IP $remote_addr;
         proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
         proxy_set_header X-Forwarded-Proto $scheme;
-        proxy_cache_bypass $http_upgrade;
     }
 
-    # Static uploads redirect (served by nginx volume or api)
     location /uploads/ {
-        proxy_pass http://localhost:6003/uploads/;
+        proxy_pass http://127.0.0.1:6003/uploads/;
         expires 30d;
         add_header Cache-Control "public, no-transform";
     }
 }
 
-# ─── BACKEND API (Express) ──────────────────────────────
+# Backend API (api.heylane.in)
 server {
-    server_name api.frunko.in;
+    listen 80;
+    server_name api.heylane.in;
+
+    client_max_body_size 25M;
 
     location / {
-        proxy_pass http://localhost:6003;
+        proxy_pass http://127.0.0.1:6003;
         proxy_http_version 1.1;
         proxy_set_header Upgrade $http_upgrade;
-        proxy_set_header Connection 'upgrade';
+        proxy_set_header Connection "upgrade";
         proxy_set_header Host $host;
         proxy_set_header X-Real-IP $remote_addr;
         proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
         proxy_set_header X-Forwarded-Proto $scheme;
-        proxy_cache_bypass $http_upgrade;
     }
 }
 ```
 
-Enable the configuration and restart Nginx:
+Enable the site and issue SSL certificates:
+
 ```bash
-sudo ln -s /etc/nginx/sites-available/dlv-saas /etc/nginx/sites-enabled/
+sudo ln -s /etc/nginx/sites-available/heylane /etc/nginx/sites-enabled/
 sudo nginx -t
 sudo systemctl restart nginx
-```
 
-### Secure with Let's Encrypt SSL
-Use Certbot to automatically issue and configure SSL certificates:
-```bash
-sudo certbot --nginx -d frunko.in -d api.frunko.in
+sudo certbot --nginx -d app.heylane.in -d api.heylane.in
 ```
-
-Select option `2` to redirect all HTTP traffic to HTTPS. Certbot will automatically install cron renew jobs.
 
 ---
 
-## 6. Verification and Health Monitoring
+## 9. Verification, Logs & Maintenance
 
-Verify that your installation is online and running correctly:
+### Health & Endpoint Checks
+- **API Health**: `curl -fsS https://api.heylane.in/api/v1/health`
+- **Swagger API Docs**: `https://api.heylane.in/api/docs`
+- **Frontend App**: `https://app.heylane.in/login`
 
-- App Health Check: `https://api.frunko.in/health` (should return status: "ok")
-- App API Docs: `https://api.frunko.in/api/docs` (interactive Swagger UI)
-- Frontend Home: `https://frunko.in/login` (login interface)
-
-### Logs Auditing
-To inspect container log outputs, run:
+### Container Logs & Database Shell
 ```bash
-docker compose logs -f backend
-docker compose logs -f frontend
+# Stream API and Frontend logs
+docker compose -f deploy/compose.production.yml logs -f api
+docker compose -f deploy/compose.production.yml logs -f frontend
 
-
-
+# Open PostgreSQL shell
+docker compose -f deploy/compose.production.yml exec postgres psql -U heylane -d heylane
 ```
-# 4. Apply any new database migrations (just in case the schema changed)
-docker compose up -d --build
 
-  docker compose exec backend npx prisma migrate deploy
-
-<!-- 1->a arro add in the Footer section click go to hero section . -->
-<!-- 2->Remove the Navbat setionin the Landing page -->
-<!-- 3->Loyality click Demo to Logisaar -->
-<!-- 4->Count option Show Card No. bussn name  -->
-5->pop up and down animation in landing page . how many buus name you are in 500 free qr code in the pricing 
-<!-- 6->4 step chacke . detes about all the original data . remove the A -->
-<!-- 7->groth store data update  -->
-<!-- 8->Cupon code is propoly working / fully  100 % -->
-9->Ux propoly step by step admin dash bord . fully update 
-<!-- 10->Demo update propoy -->
-<!-- 11->icon Costamization . -->
-<!-- 12-> ls re offre name used -->
-13->revew is not propoly genetated
-14->analysi page update custamize
-15->cupon Time Cusamization in the cupon section and notification user 
-16->Click any this in histry the page is full blan in the user panel fix it
-17->click the logo go to the Home page user dashbord
-18->remove the sating in the Loyality appove 
-19->vary fay chaeck in page direc open the today . histry .
-20->total costamaer all the detes are propoly show ing .
-21->ai revies validation propoly .
-22->direa gmail link .
-23-> * simble ad ed 
-24->
-
-docker compose exec postgres psql -U dlv_user -d dlv_db
+### Updating a Live Deployment
+```bash
+cd /opt/heylane
+git pull origin main
+docker compose -f deploy/compose.production.yml pull
+docker compose -f deploy/compose.production.yml up -d
+docker compose -f deploy/compose.production.yml exec api npx prisma migrate deploy
+```
