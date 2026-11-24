@@ -87,6 +87,13 @@ export const DISCOVERY_SIDEBAR_GROUP = {
       icon: Sparkles,
       permission: 'dashboard:view',
     },
+    {
+      id: 'lane-chat-global',
+      label: '💬 Lane Chat™ (Chat, Status & Campaign)',
+      path: '/lane-chat',
+      icon: MessageSquare,
+      permission: 'dashboard:view',
+    },
   ],
 };
 export const CAFE_SIDEBAR_GROUPS = [
@@ -537,6 +544,13 @@ export const HOTEL_SIDEBAR_GROUPS = [
         label: '✨ Lane Vibe™ (Pulse & Reviews)',
         path: '/lane-vibe',
         icon: Sparkles,
+        permission: 'hotel:view'
+      },
+      {
+        id: 'lane-chat',
+        label: '💬 Lane Chat™ (Chat, Status & Campaign)',
+        path: '/lane-chat',
+        icon: MessageSquare,
         permission: 'hotel:view'
       },
       {

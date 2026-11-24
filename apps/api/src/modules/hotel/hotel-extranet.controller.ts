@@ -29,6 +29,7 @@ import {
   UpdateRolePermissionsDto,
   UpdateStopSellDto,
   UpdateStorefrontProfileDto,
+  UploadMediaDto,
 } from './dto/hotel-extranet.dto';
 import { HotelExtranetService } from './hotel-extranet.service';
 
@@ -55,6 +56,12 @@ export class HotelExtranetController {
   @RequirePermission('catalogue:manage')
   addMediaAsset(@CurrentPrincipal() p: AuthPrincipal, @Body() dto: CreateMediaAssetDto, @Query('propertyId') propertyId?: string) {
     return this.service.addMediaAsset(p.businessId!, propertyId, dto);
+  }
+
+  @Post('storefront/upload')
+  @RequirePermission('catalogue:manage')
+  uploadMediaFile(@CurrentPrincipal() p: AuthPrincipal, @Body() dto: UploadMediaDto) {
+    return this.service.uploadMediaFile(p.businessId!, dto);
   }
 
   @Delete('storefront/media/:id')

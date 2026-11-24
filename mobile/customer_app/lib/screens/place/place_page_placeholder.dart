@@ -42,10 +42,6 @@ class PlacePagePlaceholder extends StatelessWidget {
   Widget build(BuildContext context) {
     // Check if arguments were passed via Navigator.pushNamed(..., arguments: ...)
     final args = ModalRoute.of(context)?.settings.arguments;
-<<<<<<< HEAD
-    String name = placeName ?? 'Place';
-    String eyebrow = categoryEyebrow ?? 'PLACE · PATIA';
-=======
     String? bId = businessId;
     String? brId = branchId;
     String? bType = businessType;
@@ -53,7 +49,6 @@ class PlacePagePlaceholder extends StatelessWidget {
     String? ph = phone;
     String name = placeName ?? 'Example Café';
     String eyebrow = categoryEyebrow ?? 'CAFÉ · PATIA';
->>>>>>> c3d98689449a53334430965a639990774d827d7a
     String? hero = heroImageUrl;
     List<String> photos = coverPhotos ?? [];
     String? desc = description;

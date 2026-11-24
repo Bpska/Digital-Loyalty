@@ -31,6 +31,7 @@ import { getStatesRoutes } from '@/modules/states/routes';
 const SetupWizardPage = React.lazy(() => import('@/modules/setup/pages/SetupWizardPage'));
 const LaneMapPage = React.lazy(() => import('@/modules/discovery/pages/LaneMapPage.jsx'));
 const LaneVibePage = React.lazy(() => import('@/modules/marketing/pages/LaneVibePage.jsx'));
+const LaneChatPage = React.lazy(() => import('@/modules/marketing/pages/LaneChatPage.jsx'));
 
 function SetupRedirect() {
   const activeUser = (() => {
@@ -123,6 +124,15 @@ export function getKlyroRoutes() {
           <Route path="/lane-vibe" element={<LaneVibePage />} />
           <Route path="/hotel/lane-vibe" element={<LaneVibePage />} />
           <Route path="/marketing/lane-vibe" element={<LaneVibePage />} />
+
+          {/* Lane Chat (Chat, Status & Campaigns across all panels) */}
+          <Route path="/lane-chat" element={<LaneChatPage />} />
+          <Route path="/hotel/lane-chat" element={<LaneChatPage />} />
+          <Route path="/marketing/lane-chat" element={<LaneChatPage />} />
+          <Route path="/restaurant/lane-chat" element={<LaneChatPage />} />
+          <Route path="/kirana/lane-chat" element={<LaneChatPage />} />
+          <Route path="/salon/lane-chat" element={<LaneChatPage />} />
+          <Route path="/pharmacy/lane-chat" element={<LaneChatPage />} />
           {getSettingsRoutes()}
           {getStatesRoutes()}
         </Route>

@@ -137,6 +137,14 @@ export default function HotelBookingsListPage() {
   // Channel badge helper
   const getChannelBadge = (rawChannel) => {
     const ch = String(rawChannel || '').toUpperCase();
+    if (ch.includes('APP') || ch === 'APP' || ch === 'WEB') {
+      return (
+        <span className="inline-flex items-center gap-1.5 rounded-full bg-emerald-50 text-emerald-800 border border-emerald-300 px-2.5 py-0.5 text-[10px] font-black uppercase">
+          <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse" />
+          HeyLane App (Lead)
+        </span>
+      );
+    }
     if (ch.includes('MMT') || ch.includes('MAKE')) {
       return <span className="rounded-full bg-rose-50 text-rose-700 border border-rose-200 px-2.5 py-0.5 text-[10px] font-black uppercase">MakeMyTrip</span>;
     }
@@ -285,6 +293,7 @@ export default function HotelBookingsListPage() {
             className="rounded-xl border border-slate-200 bg-white px-3 py-1.5 text-xs font-bold text-slate-800 focus:ring-2 focus:ring-teal-500 focus:outline-none"
           >
             <option value="ALL">All Channels</option>
+            <option value="APP">HeyLane App (New Leads)</option>
             <option value="DIRECT">Direct Walk-In</option>
             <option value="BOOKING">Booking.com</option>
             <option value="MAKE">MakeMyTrip</option>

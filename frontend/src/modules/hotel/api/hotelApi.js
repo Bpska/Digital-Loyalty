@@ -102,6 +102,8 @@ export const hotelApi = {
     apiClient.post('/business/hotel/storefront/profile', data, { params: { propertyId } }),
   addMediaAsset: (data, propertyId) =>
     apiClient.post('/business/hotel/storefront/media', data, { params: { propertyId } }),
+  uploadMediaFile: (dataUrl, filename) =>
+    apiClient.post('/business/hotel/storefront/upload', { dataUrl, filename }),
   deleteMediaAsset: (id) =>
     apiClient.delete(`/business/hotel/storefront/media/${id}`),
 

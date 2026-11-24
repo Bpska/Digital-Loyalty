@@ -171,156 +171,192 @@ export default function LoginPage() {
     activateStaffAndNavigate(matched);
   };
 
-  const handleLoginSubmit = async (e) => {
-    e.preventDefault();
+  const [demoLoadingKey, setDemoLoadingKey] = useState(null);
+
+  const performPasswordLogin = async (inputEmail, inputPassword, options = {}) => {
+    const normalizedEmail = String(inputEmail || '').trim();
+    if (!normalizedEmail || !inputPassword) {
+      setErrorMessage('Please enter both business email and password.');
+      return;
+    }
+
     setLoading(true);
+    if (options.demoKey) setDemoLoadingKey(options.demoKey);
     setErrorMessage('');
     clearError();
 
     const allStoredPanels = getStoredStaffPanels();
 
     try {
-      if (authMode === 'password') {
-        const inputEmail = email.trim();
-        if (!inputEmail || !password) {
-          setErrorMessage('Please enter both business email and password.');
-          setLoading(false);
-          return;
-        }
-
-        // Check: If someone enters a staff account directly on the main owner form, block direct login
-        const isStaffAccount = allStoredPanels.some(
-          (p) => p.email.toLowerCase().trim() === inputEmail.toLowerCase()
-        );
-        if (isStaffAccount) {
-          setErrorMessage('Staff accounts cannot sign in here directly. The Business Owner must sign in first with their owner ID and password.');
-          setLoading(false);
-          return;
-        }
-
-        // 1. Authenticate owner with backend or mock store
-        let isSuccess = false;
-        let authUser = null;
-        try {
-          isSuccess = await loginWithPassword(inputEmail, password);
-          if (isSuccess) {
-            authUser = useAuthStore.getState().user;
-          }
-        } catch (err) {
-          isSuccess = false;
-        }
-
-        if (!isSuccess) {
-          const storeError = useAuthStore.getState().error;
-          setErrorMessage(storeError || 'Invalid email or password. Please try again.');
-          setLoading(false);
-          return;
-        }
-
-        const activeCat = (
-          authUser?.businessCategory ||
-          authUser?.business?.category ||
-          authUser?.memberships?.[0]?.business?.category ||
-          (typeof window !== 'undefined' ? localStorage.getItem('klyro_business_category') : null) ||
-          'CAFE'
-        ).toUpperCase();
-        localStorage.setItem('klyro_business_category', activeCat);
-        const landingRoute = getCategoryLandingRoute(activeCat);
-
-        // 2. Check if sub-staff panels actually exist for THIS specific business
-        const businessStaff = getStaffPanelsForBusiness(
-          activeCat,
-          authUser?.email,
-          authUser?.businessId || authUser?.business?.id
-        );
-
-        if (!businessStaff || businessStaff.length === 0) {
-          // NO SUB-STAFF CREATED YET (e.g. Hotel ID or any business where no staff was created)
-          // DIRECTLY OPEN THE MAIN BUSINESS OWNER DASHBOARD!
-          setRole('OWNER');
-          localStorage.removeItem('heylane_active_staff_panel');
-          window.dispatchEvent(new Event('heylane_staff_panel_changed'));
-          window.dispatchEvent(new Event('storage'));
-          navigate(landingRoute, { replace: true });
-          return;
-        }
-
-        // SUB-STAFF EXISTS FOR THIS BUSINESS (e.g. Café where staff was configured)
-        // Show choice screen for this business!
-        setPendingOwnerData({
-          user: authUser,
-          email: authUser.email || inputEmail,
-          name: authUser.name || 'Business Owner',
-          businessName: authUser.business?.name || `${activeCat} Business Panel`,
-          businessCategory: activeCat,
-          businessLanding: landingRoute,
-          staffPanels: businessStaff
-        });
-        setLoginStep('CHOOSE_PANEL');
-      } else {
-        // OTP login flow
-        const otpCode = otp.join('');
-        if (otpCode.length < 6) {
-          setErrorMessage('Please enter all 6 digits of the OTP code.');
-          setLoading(false);
-          return;
-        }
-
-        let isSuccess = false;
-        let authUser = null;
-        try {
-          isSuccess = await verifyOtp(phone, otpCode);
-          if (isSuccess) {
-            authUser = useAuthStore.getState().user;
-          }
-        } catch (err) {
-          isSuccess = false;
-        }
-
-        if (!isSuccess) {
-          const storeError = useAuthStore.getState().error;
-          setErrorMessage(storeError || 'Invalid OTP code. Please try again.');
-          setLoading(false);
-          return;
-        }
-
-        const activeCat = (
-          authUser?.businessCategory ||
-          authUser?.business?.category ||
-          authUser?.memberships?.[0]?.business?.category ||
-          (typeof window !== 'undefined' ? localStorage.getItem('klyro_business_category') : null) ||
-          'CAFE'
-        ).toUpperCase();
-        localStorage.setItem('klyro_business_category', activeCat);
-        const landingRoute = getCategoryLandingRoute(activeCat);
-
-        const businessStaff = getStaffPanelsForBusiness(
-          activeCat,
-          authUser?.email,
-          authUser?.businessId || authUser?.business?.id
-        );
-
-        if (!businessStaff || businessStaff.length === 0) {
-          setRole('OWNER');
-          localStorage.removeItem('heylane_active_staff_panel');
-          window.dispatchEvent(new Event('heylane_staff_panel_changed'));
-          window.dispatchEvent(new Event('storage'));
-          navigate(landingRoute, { replace: true });
-          return;
-        }
-
-        setPendingOwnerData({
-          user: authUser,
-          phone,
-          email: authUser.email,
-          name: authUser.name || 'Business Owner',
-          businessName: authUser.business?.name || `${activeCat} Business Panel`,
-          businessCategory: activeCat,
-          businessLanding: landingRoute,
-          staffPanels: businessStaff
-        });
-        setLoginStep('CHOOSE_PANEL');
+      // Check: If someone enters a staff account directly on the main owner form, block direct login
+      const isStaffAccount = allStoredPanels.some(
+        (p) => p.email.toLowerCase().trim() === normalizedEmail.toLowerCase()
+      );
+      if (isStaffAccount) {
+        setErrorMessage('Staff accounts cannot sign in here directly. The Business Owner must sign in first with their owner ID and password.');
+        return;
       }
+
+      // 1. Authenticate with backend
+      let isSuccess = false;
+      let authUser = null;
+      try {
+        isSuccess = await loginWithPassword(normalizedEmail, inputPassword);
+        if (isSuccess) {
+          authUser = useAuthStore.getState().user;
+        }
+      } catch (err) {
+        isSuccess = false;
+      }
+
+      if (!isSuccess) {
+        const storeError = useAuthStore.getState().error;
+        setErrorMessage(storeError || 'Invalid email or password. Please try again.');
+        return;
+      }
+
+      if (!authUser?.businessId && !authUser?.business?.id) {
+        useAuthStore.getState().logout?.();
+        setErrorMessage('This portal is for business accounts only.');
+        return;
+      }
+
+      const activeCat = (
+        authUser?.businessCategory ||
+        authUser?.business?.category ||
+        authUser?.memberships?.[0]?.business?.category ||
+        (typeof window !== 'undefined' ? localStorage.getItem('klyro_business_category') : null) ||
+        'CAFE'
+      ).toUpperCase();
+      localStorage.setItem('klyro_business_category', activeCat);
+      const landingRoute = getCategoryLandingRoute(activeCat);
+
+      // 2. Check if sub-staff panels actually exist for THIS specific business (skip choice prompt for 1-click demo login)
+      const businessStaff = options.skipStaffPrompt
+        ? []
+        : getStaffPanelsForBusiness(
+            activeCat,
+            authUser?.email,
+            authUser?.businessId || authUser?.business?.id
+          );
+
+      if (!businessStaff || businessStaff.length === 0) {
+        setRole('OWNER');
+        localStorage.removeItem('heylane_active_staff_panel');
+        window.dispatchEvent(new Event('heylane_staff_panel_changed'));
+        window.dispatchEvent(new Event('storage'));
+        navigate(landingRoute, { replace: true });
+        return;
+      }
+
+      setPendingOwnerData({
+        user: authUser,
+        email: authUser.email || normalizedEmail,
+        name: authUser.name || 'Business Owner',
+        businessName: authUser.business?.name || `${activeCat} Business Panel`,
+        businessCategory: activeCat,
+        businessLanding: landingRoute,
+        staffPanels: businessStaff
+      });
+      setLoginStep('CHOOSE_PANEL');
+    } catch (err) {
+      setErrorMessage(err?.message || 'Authentication failed. Please verify credentials.');
+    } finally {
+      setLoading(false);
+      setDemoLoadingKey(null);
+    }
+  };
+
+  const handleDemoPanelLogin = (panel) => {
+    setAuthMode('password');
+    setEmail(panel.email);
+    setPassword(panel.password);
+    performPasswordLogin(panel.email, panel.password, {
+      demoKey: panel.key,
+      skipStaffPrompt: true,
+    });
+  };
+
+  const handleLoginSubmit = async (e) => {
+    e.preventDefault();
+    if (authMode === 'password') {
+      await performPasswordLogin(email, password);
+      return;
+    }
+
+    setLoading(true);
+    setErrorMessage('');
+    clearError();
+
+    try {
+      // OTP login flow
+      const otpCode = otp.join('');
+      if (otpCode.length < 6) {
+        setErrorMessage('Please enter all 6 digits of the OTP code.');
+        setLoading(false);
+        return;
+      }
+
+      let isSuccess = false;
+      let authUser = null;
+      try {
+        isSuccess = await verifyOtp(phone, otpCode);
+        if (isSuccess) {
+          authUser = useAuthStore.getState().user;
+        }
+      } catch (err) {
+        isSuccess = false;
+      }
+
+      if (!isSuccess) {
+        const storeError = useAuthStore.getState().error;
+        setErrorMessage(storeError || 'Invalid OTP code. Please try again.');
+        setLoading(false);
+        return;
+      }
+
+      if (!authUser?.businessId && !authUser?.business?.id) {
+        useAuthStore.getState().logout?.();
+        setErrorMessage('This portal is for business accounts only.');
+        return;
+      }
+
+      const activeCat = (
+        authUser?.businessCategory ||
+        authUser?.business?.category ||
+        authUser?.memberships?.[0]?.business?.category ||
+        (typeof window !== 'undefined' ? localStorage.getItem('klyro_business_category') : null) ||
+        'CAFE'
+      ).toUpperCase();
+      localStorage.setItem('klyro_business_category', activeCat);
+      const landingRoute = getCategoryLandingRoute(activeCat);
+
+      const businessStaff = getStaffPanelsForBusiness(
+        activeCat,
+        authUser?.email,
+        authUser?.businessId || authUser?.business?.id
+      );
+
+      if (!businessStaff || businessStaff.length === 0) {
+        setRole('OWNER');
+        localStorage.removeItem('heylane_active_staff_panel');
+        window.dispatchEvent(new Event('heylane_staff_panel_changed'));
+        window.dispatchEvent(new Event('storage'));
+        navigate(landingRoute, { replace: true });
+        return;
+      }
+
+      setPendingOwnerData({
+        user: authUser,
+        phone,
+        email: authUser.email,
+        name: authUser.name || 'Business Owner',
+        businessName: authUser.business?.name || `${activeCat} Business Panel`,
+        businessCategory: activeCat,
+        businessLanding: landingRoute,
+        staffPanels: businessStaff
+      });
+      setLoginStep('CHOOSE_PANEL');
     } catch (err) {
       setErrorMessage(err?.message || 'Authentication failed. Please verify credentials.');
     } finally {
@@ -649,9 +685,39 @@ export default function LoginPage() {
                     disabled={loading}
                     className="w-full py-3.5 rounded-lg bg-[#007F5F] hover:bg-[#00664C] text-white font-semibold text-xs tracking-wide shadow-sm flex items-center justify-center gap-2 transition-all active:scale-[0.99]"
                   >
-                    <span>{loading ? 'Signing in...' : 'Sign In'}</span>
+                    <span>{loading && !demoLoadingKey ? 'Signing in...' : 'Sign In'}</span>
                     <ArrowRight className="w-4 h-4" />
                   </button>
+
+                  {/* 1-Click Direct Demo Panel Logins */}
+                  <div className="pt-3 border-t border-[#E5E7EB]">
+                    <p className="text-[10px] font-bold text-[#4B5563] uppercase tracking-wider mb-2 text-center">
+                      Direct Demo Panel Login (All Panels)
+                    </p>
+                    <div className="grid grid-cols-2 gap-1.5 text-xs">
+                      {[
+                        { key: 'kirana', label: '🛒 Kirana & Retail', email: 'owner@kirana.com', password: 'kirana123' },
+                        { key: 'hotel', label: '🏨 Hotel PMS', email: 'owner@hotel.com', password: 'hotel123' },
+                        { key: 'restaurant', label: '🍽️ Restaurant & Café', email: 'owner@restaurant.com', password: 'restaurant123' },
+                        { key: 'pharmacy', label: '💊 Pharmacy', email: 'owner@pharmacy.com', password: 'pharm123' },
+                        { key: 'salon', label: '✨ Salon & Spa', email: 'salon@heylane.com', password: 'salon123' },
+                        { key: 'custom', label: '🎛️ Custom Panel', email: 'owner@custom.com', password: 'custom123' },
+                      ].map((panel) => (
+                        <button
+                          key={panel.key}
+                          type="button"
+                          disabled={loading}
+                          onClick={() => handleDemoPanelLogin(panel)}
+                          className="p-2 rounded-lg border border-[#E5E7EB] bg-[#F7F8FA] hover:bg-[#E8F5E9] hover:border-[#007F5F]/40 text-[#1F2937] font-medium flex items-center justify-between gap-1.5 transition-all disabled:opacity-60"
+                        >
+                          <span className="truncate">{panel.label}</span>
+                          {demoLoadingKey === panel.key && (
+                            <span className="text-[10px] font-bold text-[#007F5F]">...</span>
+                          )}
+                        </button>
+                      ))}
+                    </div>
+                  </div>
 
                 </form>
               )}
@@ -881,16 +947,6 @@ export default function LoginPage() {
           {/* New to KLYRO Onboarding Link */}
           <div className="mt-6 pt-5 border-t border-slate-100 space-y-3 text-xs">
             <div className="flex items-center justify-between">
-              <span className="text-slate-500">Looking for Customer App / Stays & Dining?</span>
-              <Link
-                to="/register"
-                className="text-emerald-700 font-bold hover:underline flex items-center gap-1"
-              >
-                <span>Sign Up as Customer</span>
-                <ArrowRight className="w-3.5 h-3.5" />
-              </Link>
-            </div>
-            <div className="flex items-center justify-between border-t border-slate-50 pt-2">
               <span className="text-slate-500">Need a new business account?</span>
               <div className="flex items-center gap-3">
                 <Link

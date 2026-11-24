@@ -5,7 +5,10 @@ import { FastifyAdapter, type NestFastifyApplication } from '@nestjs/platform-fa
 import { DocumentBuilder, SwaggerModule } from '@nestjs/swagger';
 import fastifyCookie, { type FastifyCookieOptions } from '@fastify/cookie';
 import fastifyHelmet, { type FastifyHelmetOptions } from '@fastify/helmet';
+import fastifyStatic from '@fastify/static';
 import type { FastifyPluginAsync, onRequestAsyncHookHandler } from 'fastify';
+import { existsSync, mkdirSync } from 'node:fs';
+import { join } from 'node:path';
 import { Logger } from 'nestjs-pino';
 import { AppModule } from './app.module';
 import { attachRequestContext } from './common/http/request-context.hook';
@@ -25,6 +28,16 @@ export async function createApplication(): Promise<NestFastifyApplication> {
   await app.register(fastifyCookie as unknown as FastifyPluginAsync<FastifyCookieOptions>);
   await app.register(fastifyHelmet as unknown as FastifyPluginAsync<FastifyHelmetOptions>, {
     contentSecurityPolicy: process.env.NODE_ENV === 'production',
+    crossOriginResourcePolicy: { policy: 'cross-origin' },
+  });
+  const uploadsDir = join(process.cwd(), 'uploads');
+  if (!existsSync(uploadsDir)) {
+    mkdirSync(uploadsDir, { recursive: true });
+  }
+  await app.register(fastifyStatic as unknown as FastifyPluginAsync<Record<string, unknown>>, {
+    root: uploadsDir,
+    prefix: '/uploads/',
+    decorateReply: false,
   });
   app.getHttpAdapter().getInstance().addHook(
     'onRequest',

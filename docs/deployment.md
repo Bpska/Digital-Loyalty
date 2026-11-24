@@ -51,16 +51,14 @@ HeyLane_System/
 
 ---
 
-## 3. Domain DNS Configuration
+## 3. Domain DNS Configuration (System Only)
 
-Point your domain and subdomains to your VPS public IP using **A Records** in your DNS provider:
+> **Note:** The marketing websites are hosted completely separately. Only point the **HeyLane System** subdomains (`app` and `api`) to this VPS IP:
 
 | Type | Host / Name | Value (Target) | Service |
 |---|---|---|---|
 | A | `app.heylane.in` | `<your_vps_ip>` | Frontend Business & Hotel Panel (`frontend`) |
 | A | `api.heylane.in` | `<your_vps_ip>` | Backend REST API (`apps/api`) |
-| A | `heylane.in` | `<your_vps_ip>` | Customer Marketing Site (`heylane-site`, optional) |
-| A | `business.heylane.in` | `<your_vps_ip>` | Business Marketing Site (`heylane-site`, optional) |
 
 ---
 
@@ -88,6 +86,10 @@ echo \
 
 sudo apt-get update
 sudo apt-get install -y docker-ce docker-ce-cli containerd.io docker-buildx-plugin docker-compose-plugin
+
+# Grant your non-root user (e.g. ubuntu on AWS EC2) access to Docker
+sudo usermod -aG docker $USER
+newgrp docker
 ```
 
 ---
@@ -145,9 +147,10 @@ Set `VITE_API_URL=https://api.heylane.in/api/v1` (or `/api/v1` when routed throu
 ## 6. Build & Run the Application
 
 ### Option A: Root Docker Compose (`docker-compose.yml`)
-Build and run PostgreSQL 16, Redis Cache, Redis Queue, API (`127.0.0.1:6003 -> 4000`), Frontend (`127.0.0.1:3004 -> 80`), and Marketing Site (`127.0.0.1:2997-2999`):
+Build and run only the core HeyLane System — PostgreSQL 16 (`127.0.0.1:5432`), Redis Cache (`127.0.0.1:6379`), Redis Queue (`127.0.0.1:6380`), Backend API (`127.0.0.1:6003 -> 4000`), and Frontend Panel (`127.0.0.1:3004 -> 80`):
 ```bash
 docker compose -f docker-compose.yml up -d --build
+docker compose exec backend npx prisma migrate deploy
 ```
 
 ### Option B: Prebuilt Production Docker Compose (`deploy/compose.production.yml`)

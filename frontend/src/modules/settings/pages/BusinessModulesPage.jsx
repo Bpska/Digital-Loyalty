@@ -1,5 +1,6 @@
 import React, { useState, useEffect, useCallback } from 'react';
 import { settingsApi } from '@/modules/settings/api/settingsApi';
+import NavbarPositionCard from '@/modules/settings/components/NavbarPositionCard';
 import {
   UtensilsCrossed,
   Hotel,
@@ -185,6 +186,9 @@ export default function BusinessModulesPage() {
             </button>
           </div>
         </div>
+
+        {/* Workspace Layout Customization */}
+        <NavbarPositionCard />
 
         {/* Modules */}
         <div className="flex flex-col gap-4">

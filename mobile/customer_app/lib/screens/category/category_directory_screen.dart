@@ -269,6 +269,7 @@ class _CategoryDirectoryScreenState extends ConsumerState<CategoryDirectoryScree
                               arguments: {
                                 'businessId': b.businessId,
                                 'branchId': b.id,
+                                'businessType': widget.categoryKey == 'stay' ? 'HOTEL' : (widget.categoryKey == 'cafe' ? 'CAFE' : (widget.categoryKey == 'restaurant' ? 'RESTAURANT' : b.category)),
                                 'category': b.category,
                                 'phone': b.phone,
                                 'placeName': b.businessName,

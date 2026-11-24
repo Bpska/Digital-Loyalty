@@ -6,7 +6,7 @@ const BUSINESS_ROLES = ['OWNER', 'ADMIN', 'MANAGER', 'CASHIER', 'KITCHEN', 'STAF
 
 /**
  * Intelligent root route guard that directs authenticated users to their respective portals,
- * or renders the marketing landing page for guests.
+ * or renders the fallback auth/registration page for guests.
  */
 export function LandingGuard({ fallback: FallbackComponent }) {
   const user = useAuthStore((state) => state.user);
@@ -18,37 +18,12 @@ export function LandingGuard({ fallback: FallbackComponent }) {
       BUSINESS_ROLES.includes(user.role) ||
       BUSINESS_ROLES.includes(user.membershipRole);
 
-    if (user.role === 'SUPER_ADMIN') {
-      return <Navigate to="/dashboard/super" replace />;
-    }
-
     if (isBusiness) {
       return <Navigate to="/dashboard/business" replace />;
     }
-
-    // Check for pending QR checkin
-    if (typeof window !== 'undefined') {
-      const pending = sessionStorage.getItem('pendingCheckin');
-      if (pending) {
-        try {
-          const { businessId, branchId, token } = JSON.parse(pending);
-          sessionStorage.removeItem('pendingCheckin');
-          return (
-            <Navigate
-              to={`/checkin?businessId=${businessId}&branchId=${branchId}&token=${token}`}
-              replace
-            />
-          );
-        } catch (_) {
-          // Ignore parse errors
-        }
-      }
-    }
-
-    return <Navigate to="/customer/dashboard" replace />;
   }
 
-  return FallbackComponent ? <FallbackComponent path="/" /> : null;
+  return FallbackComponent ? <FallbackComponent /> : <Navigate to="/register-business" replace />;
 }
 
 export default LandingGuard;

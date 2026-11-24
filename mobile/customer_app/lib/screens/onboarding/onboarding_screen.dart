@@ -7,7 +7,7 @@ import 'package:scanloyal_customer/widgets/heylane_button.dart';
 import 'package:scanloyal_customer/widgets/heylane_card.dart';
 import 'package:scanloyal_customer/widgets/heylane_icon.dart';
 import 'package:scanloyal_customer/widgets/pass_card.dart';
-import 'package:scanloyal_customer/screens/auth/phone_login_screen.dart';
+import 'package:scanloyal_customer/screens/auth/auth_screen.dart';
 
 /// OnboardingScreen: 3 swipeable slides with real component preview illustrations (02-onboarding.png)
 /// - Slide 1: Local Places & Lane Maps
@@ -34,14 +34,14 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
       );
     } else {
       Navigator.of(context).push(
-        MaterialPageRoute(builder: (_) => const PhoneLoginScreen()),
+        MaterialPageRoute(builder: (_) => const AuthScreen(initialIsRegister: true)),
       );
     }
   }
 
   void _onSkip() {
     Navigator.of(context).push(
-      MaterialPageRoute(builder: (_) => const PhoneLoginScreen()),
+      MaterialPageRoute(builder: (_) => const AuthScreen(initialIsRegister: true)),
     );
   }
 

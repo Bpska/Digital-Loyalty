@@ -239,11 +239,27 @@ export default function ExecutiveDashboard() {
         <div className="flex flex-wrap items-center gap-2">
           <button
             onClick={() => navigate('/pos/terminal')}
-            className="flex items-center gap-1.5 px-3 py-2 rounded-xl bg-primary hover:bg-primary-hover text-white text-xs font-bold shadow-sm transition-all hover:scale-[1.02]"
+            className="flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold shadow-sm transition-all hover:scale-[1.02]"
           >
             <Receipt className="w-3.5 h-3.5" />
             <span>+ Quick Bill</span>
             <KeyHint combo="F2" />
+          </button>
+
+          <button
+            onClick={() => navigate('/lane-vibe')}
+            className="flex items-center gap-1.5 px-3 py-2 rounded-xl bg-purple-50 border border-purple-200 hover:bg-purple-100 text-purple-800 text-xs font-bold transition-colors"
+          >
+            <Sparkles className="w-3.5 h-3.5 text-purple-600" />
+            <span>Lane Vibe</span>
+          </button>
+
+          <button
+            onClick={() => navigate('/lane-map')}
+            className="flex items-center gap-1.5 px-3 py-2 rounded-xl bg-emerald-50 border border-emerald-200 hover:bg-emerald-100 text-emerald-800 text-xs font-bold transition-colors"
+          >
+            <Store className="w-3.5 h-3.5 text-emerald-600" />
+            <span>Lane Map</span>
           </button>
 
           {modules.hotel && (

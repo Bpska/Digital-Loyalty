@@ -232,7 +232,7 @@ export default function RoomsTypesPage() {
           if (detailed && detailed.roomTypes && detailed.roomTypes.length > 0) {
             const allLoadedRooms = [];
             const mappedTypes = detailed.roomTypes.map(rt => {
-              const code = rt.name.slice(0, 4).toUpperCase();
+              const code = rt.name.toUpperCase().replace(/[^A-Z0-9]+/g, '-').replace(/^-|-$/g, '') || rt.id.slice(0, 8);
               return {
                 id: rt.id,
                 code,
@@ -257,10 +257,15 @@ export default function RoomsTypesPage() {
                   'Tea & Coffee Maker',
                   '24/7 Room Service'
                 ],
-                thumbnails: [
-                  'https://images.unsplash.com/photo-1618773928121-c32242e63f39?w=800',
-                  'https://images.unsplash.com/photo-1584622650111-993a426fbf0a?w=800'
-                ],
+                thumbnails: (() => {
+                  const dbPhotos = (rt.mediaAssets || []).filter((m) => m.tag !== 'VIDEO').map((m) => m.url);
+                  if (dbPhotos.length > 0) return dbPhotos;
+                  return [
+                    'https://images.unsplash.com/photo-1618773928121-c32242e63f39?w=800',
+                    'https://images.unsplash.com/photo-1584622650111-993a426fbf0a?w=800'
+                  ];
+                })(),
+                videos: (rt.mediaAssets || []).filter((m) => m.tag === 'VIDEO').map((m) => m.url),
                 rooms: (rt.rooms || []).map(r => r.number)
               };
             });
@@ -283,6 +288,15 @@ export default function RoomsTypesPage() {
             });
 
             setRoomTypes(mappedTypes);
+            try {
+              localStorage.setItem('heylane_hotel_room_types', JSON.stringify(mappedTypes));
+            } catch {}
+            if (mappedTypes.length > 0) {
+              setNewUnit((prev) => ({
+                ...prev,
+                type: mappedTypes.some((t) => t.code === prev.type) ? prev.type : mappedTypes[0].code,
+              }));
+            }
             if (allLoadedRooms.length > 0) {
               setRooms(allLoadedRooms);
             }
@@ -830,7 +844,7 @@ export default function RoomsTypesPage() {
       {/* ── MODAL 1: ADD ROOM CATEGORY & AMENITIES ─────────────────────── */}
       {/* ══════════════════════════════════════════════════════════════════ */}
       {isAddCategoryOpen && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/60 backdrop-blur-xs p-4 animate-in fade-in">
+        <div className="fixed inset-0 z-[60] flex items-center justify-center bg-slate-900/60 backdrop-blur-xs p-4 animate-in fade-in">
           <div className="w-full max-w-xl rounded-3xl bg-white p-6 shadow-2xl border border-slate-200 space-y-4 animate-in zoom-in-95 max-h-[92vh] overflow-y-auto text-slate-900">
             <div className="flex items-center justify-between border-b border-slate-100 pb-3">
               <div>
@@ -1000,15 +1014,25 @@ export default function RoomsTypesPage() {
               </div>
 
               <div className="space-y-1">
-                <label className="text-xs font-bold text-slate-700">Room Category *</label>
+                <div className="flex items-center justify-between">
+                  <label className="text-xs font-bold text-slate-700">Room Category *</label>
+                  <button
+                    type="button"
+                    onClick={() => setIsAddCategoryOpen(true)}
+                    className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-emerald-50 hover:bg-emerald-100 text-emerald-800 border border-emerald-200 text-[11px] font-bold transition-colors"
+                  >
+                    <Plus className="h-3 w-3" />
+                    <span>Add Category</span>
+                  </button>
+                </div>
                 <select
                   value={newUnit.type}
                   onChange={(e) => setNewUnit({ ...newUnit, type: e.target.value })}
                   className="w-full rounded-xl border border-slate-200 px-3 py-2 text-xs font-semibold text-slate-900 focus:border-teal-600 focus:outline-none"
                 >
                   {roomTypes.map((rt) => (
-                    <option key={rt.code} value={rt.code}>
-                      {rt.name} ({rt.code}) - ₹{rt.baseTariff}/night
+                    <option key={rt.id || rt.code} value={rt.code}>
+                      {rt.name} - ₹{rt.baseTariff}/night
                     </option>
                   ))}
                 </select>

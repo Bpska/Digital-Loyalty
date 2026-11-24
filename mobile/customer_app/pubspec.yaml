@@ -32,7 +32,6 @@ dependencies:
   url_launcher: ^6.3.2
   permission_handler: ^11.3.1
   shared_preferences: ^2.3.3
-  contacts_service: ^0.6.3
   share_plus: ^13.3.1
   geocoding: ^3.0.0
   image_picker: ^1.1.2
@@ -48,6 +47,7 @@ dependencies:
   printing: ^5.14.3
   home_widget: ^0.7.0
   flutter_svg: ^2.0.17
+  fast_contacts: ^6.0.0
 
 dev_dependencies:
   flutter_test:

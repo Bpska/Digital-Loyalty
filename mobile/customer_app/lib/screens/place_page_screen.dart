@@ -11,6 +11,7 @@ import 'package:scanloyal_customer/widgets/pass_card.dart';
 import 'package:scanloyal_customer/widgets/heylane_floating_tab_bar.dart';
 import 'package:scanloyal_customer/shell/app_shell_controller.dart';
 import 'package:scanloyal_customer/features/ordering/presentation/cafe_dining_suite.dart';
+import 'package:scanloyal_customer/features/hotel/presentation/hotel_booking_suite.dart';
 
 /// PlacePageScreen: Full detailed place profile view (09-place-page.png / V4Place.dc.html).
 /// Tab bar remains visible.
@@ -37,12 +38,6 @@ class PlacePageScreen extends StatefulWidget {
 
   const PlacePageScreen({
     super.key,
-<<<<<<< HEAD
-    this.placeName = 'Place',
-    this.categoryEyebrow = 'PLACE · PATIA',
-    this.subtitle = '',
-    this.heroImageUrl = '',
-=======
     this.businessId,
     this.branchId,
     this.businessType,
@@ -52,7 +47,6 @@ class PlacePageScreen extends StatefulWidget {
     this.categoryEyebrow = 'CAFÉ · PATIA',
     this.subtitle = 'South Indian coffee and tiffin',
     this.heroImageUrl = 'https://images.unsplash.com/photo-1554118811-1e0d58224f24?auto=format&fit=crop&w=1200&q=80',
->>>>>>> c3d98689449a53334430965a639990774d827d7a
     this.coverPhotos = const [],
     this.description,
     this.featuredQuote,
@@ -70,7 +64,21 @@ class PlacePageScreen extends StatefulWidget {
 }
 
 class _PlacePageScreenState extends State<PlacePageScreen> {
+  bool get isHotelOrStay {
+    final bType = (widget.businessType ?? '').toUpperCase();
+    final cat = '${widget.categoryEyebrow} ${widget.category ?? ''} ${widget.placeName}'.toLowerCase();
+    return bType == 'HOTEL' ||
+        bType == 'STAY' ||
+        cat.contains('hotel') ||
+        cat.contains('stay') ||
+        cat.contains('resort') ||
+        cat.contains('lodge') ||
+        cat.contains('inn') ||
+        cat.contains('suites');
+  }
+
   bool get isCafeOrDining {
+    if (isHotelOrStay) return false;
     final bType = (widget.businessType ?? '').toUpperCase();
     final cat = '${widget.categoryEyebrow} ${widget.category ?? ''} ${widget.placeName}'.toLowerCase();
     return bType == 'CAFE' ||
@@ -164,6 +172,15 @@ class _PlacePageScreenState extends State<PlacePageScreen> {
                           branchId: widget.branchId,
                           businessName: widget.placeName,
                           branchName: widget.subtitle,
+                          address: widget.address,
+                          phone: widget.phone,
+                        ),
+                      ] else if (isHotelOrStay) ...[
+                        const SizedBox(height: HeyLaneSpacing.sectionGapLarge),
+                        HotelBookingSuite(
+                          businessId: widget.businessId ?? '',
+                          branchId: widget.branchId,
+                          propertyName: widget.placeName,
                           address: widget.address,
                           phone: widget.phone,
                         ),

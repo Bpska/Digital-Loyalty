@@ -20,12 +20,15 @@ import {
   Check,
   User,
   MapPin,
-  Sparkles
+  Sparkles,
+  PanelTop
 } from 'lucide-react';
 import { KeyHint } from '@/components/ui/KeyHint';
+import { setStoredNavbarPosition } from '@/shared/hooks/useNavbarPosition';
 
 export default function AppSidebar({
   mobileOpen,
+  mobileOnly = false,
   onCloseMobile,
   isPinned = false,
   onTogglePin,
@@ -248,6 +251,8 @@ export default function AppSidebar({
       onMouseEnter={() => setIsHovered(true)}
       onMouseLeave={() => setIsHovered(false)}
       className={`fixed inset-y-0 left-0 bg-gradient-to-b from-[#01261a] via-[#023323] to-[#011c13] text-white flex flex-col border-r border-[#034d35]/70 font-sans transition-[width,transform] duration-250 ease-in-out shadow-2xl shadow-emerald-950/40 ${
+        mobileOnly ? 'md:hidden ' : ''
+      }${
         mobileOpen
           ? 'translate-x-0 w-[256px] z-50 shadow-2xl'
           : '-translate-x-full md:translate-x-0'
@@ -635,7 +640,29 @@ export default function AppSidebar({
               className="w-full flex items-center gap-2 px-3 py-2 text-emerald-200 hover:bg-emerald-800/60 hover:text-white transition-colors text-left"
             >
               <User className="w-3.5 h-3.5 text-emerald-400" />
-              <span>My Profile & Security</span>
+              <span>My Account</span>
+            </button>
+
+            <button
+              onClick={() => {
+                setProfileDropdownOpen(false);
+                navigate('/settings/business');
+              }}
+              className="w-full flex items-center gap-2 px-3 py-2 text-emerald-200 hover:bg-emerald-800/60 hover:text-white transition-colors text-left"
+            >
+              <Building2 className="w-3.5 h-3.5 text-emerald-400" />
+              <span>Business Profile</span>
+            </button>
+
+            <button
+              onClick={() => {
+                setProfileDropdownOpen(false);
+                navigate('/lane-map');
+              }}
+              className="w-full flex items-center gap-2 px-3 py-2 text-emerald-200 hover:bg-emerald-800/60 hover:text-white transition-colors text-left"
+            >
+              <MapPin className="w-3.5 h-3.5 text-emerald-400" />
+              <span>Set Business Location</span>
             </button>
 
             <button
@@ -647,6 +674,17 @@ export default function AppSidebar({
             >
               <SlidersHorizontal className="w-3.5 h-3.5 text-emerald-400" />
               <span>Business Modules</span>
+            </button>
+
+            <button
+              onClick={() => {
+                setProfileDropdownOpen(false);
+                setStoredNavbarPosition('top');
+              }}
+              className="w-full flex items-center gap-2 px-3 py-2 text-emerald-200 hover:bg-emerald-800/60 hover:text-white transition-colors text-left"
+            >
+              <PanelTop className="w-3.5 h-3.5 text-emerald-400" />
+              <span>Switch to Top Navbar</span>
             </button>
 
             <div className="border-t border-emerald-800/80 my-1"></div>

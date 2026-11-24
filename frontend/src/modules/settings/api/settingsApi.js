@@ -14,6 +14,15 @@ export const settingsApi = {
   getCurrentTenancy: () => safeApiCall(() => apiClient.get('/tenancy/current'), null),
   getMemberships: () => safeApiCall(() => apiClient.get('/tenancy/memberships'), []),
 
+  // ── Personal Account (owner login identity) ─────────────────────
+  getMyAccount: () => safeApiCall(() => apiClient.get('/auth/me'), null),
+  updateMyAccount: (data) => apiClient.patch('/auth/me', data),
+  changePassword: (currentPassword, newPassword) =>
+    apiClient.post('/auth/change-password', { currentPassword, newPassword }),
+  getSessions: () => safeApiCall(() => apiClient.get('/auth/sessions'), []),
+  revokeSession: (sessionId) => apiClient.delete(`/auth/sessions/${sessionId}`),
+  logoutEverywhere: () => apiClient.post('/auth/logout-everywhere'),
+
   // ── Staff Management ──────────────────────────────────────────────
   getStaff: () => apiClient.get('/tenancy/staff'),
   inviteStaff: (data) => apiClient.post('/tenancy/staff/invite', data),

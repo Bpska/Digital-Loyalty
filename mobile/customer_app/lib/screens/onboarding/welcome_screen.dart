@@ -8,8 +8,7 @@ import 'package:scanloyal_customer/theme/heylane_spacing.dart';
 import 'package:scanloyal_customer/theme/heylane_radius.dart';
 import 'package:scanloyal_customer/widgets/heylane_button.dart';
 import 'package:scanloyal_customer/widgets/heylane_icon.dart';
-import 'package:scanloyal_customer/screens/onboarding/onboarding_screen.dart';
-import 'package:scanloyal_customer/screens/auth/phone_login_screen.dart';
+import 'package:scanloyal_customer/screens/auth/auth_screen.dart';
 
 /// WelcomeScreen: Shown directly after opening animation circle reveal (design/02-screens-png/01-opening-4-welcome.png)
 /// - Background: Night map at 55% opacity under a vertical dark gradient
@@ -193,7 +192,9 @@ class _WelcomeScreenState extends ConsumerState<WelcomeScreen> {
                     label: 'Get started',
                     onPressed: () {
                       Navigator.of(context).push(
-                        MaterialPageRoute(builder: (_) => const OnboardingScreen()),
+                        MaterialPageRoute(
+                          builder: (_) => const AuthScreen(initialIsRegister: true),
+                        ),
                       );
                     },
                   ),
@@ -205,7 +206,9 @@ class _WelcomeScreenState extends ConsumerState<WelcomeScreen> {
                     label: 'I already have an account',
                     onPressed: () {
                       Navigator.of(context).push(
-                        MaterialPageRoute(builder: (_) => const PhoneLoginScreen()),
+                        MaterialPageRoute(
+                          builder: (_) => const AuthScreen(initialIsRegister: false),
+                        ),
                       );
                     },
                   ),

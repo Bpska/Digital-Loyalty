@@ -28,7 +28,7 @@ export function AuthGuard({ children, redirectTo = '/login', requireBusiness = f
     return <Navigate to={redirectTo} state={{ from: location }} replace />;
   }
   if (requireBusiness && !activeUser.businessId && !activeUser.business?.id) {
-    return <Navigate to={activeUser.role === 'SUPER_ADMIN' ? '/dashboard/super' : '/customer/dashboard'} replace />;
+    return <Navigate to="/login" replace />;
   }
 
   return children ? children : <Outlet />;

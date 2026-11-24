@@ -1,5 +1,5 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
-import 'package:contacts_service/contacts_service.dart';
+import 'package:fast_contacts/fast_contacts.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:permission_handler/permission_handler.dart';
@@ -57,11 +57,13 @@ class _ContactsPermissionScreenState extends ConsumerState<ContactsPermissionScr
   Future<void> _syncContacts() async {
     final prefs = await SharedPreferences.getInstance();
     try {
-      final contacts = await ContactsService.getContacts(withThumbnails: false);
+      final contacts = await FastContacts.getAllContacts(
+        fields: [ContactField.phoneNumbers],
+      );
       final phones = <String>{};
       for (final c in contacts) {
-        for (final p in c.phones ?? <Item>[]) {
-          final normalized = _normalizePhone(p.value ?? '');
+        for (final p in c.phones) {
+          final normalized = _normalizePhone(p.number);
           if (normalized != null) phones.add(normalized);
         }
       }

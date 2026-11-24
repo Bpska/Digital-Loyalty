@@ -13,8 +13,13 @@ import 'package:scanloyal_customer/screens/auth/contacts_permission_screen.dart'
 
 class LocationPermissionScreen extends ConsumerStatefulWidget {
   final bool isOnboarding;
+  final String? phoneNumber;
 
-  const LocationPermissionScreen({super.key, this.isOnboarding = true});
+  const LocationPermissionScreen({
+    super.key,
+    this.isOnboarding = true,
+    this.phoneNumber,
+  });
 
   @override
   ConsumerState<LocationPermissionScreen> createState() => _LocationPermissionScreenState();
