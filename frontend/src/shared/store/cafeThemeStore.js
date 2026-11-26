@@ -7,8 +7,8 @@ export const CAFE_THEME_PRESETS = [
     id: 'black-white',
     name: 'Classic Black & White',
     badge: 'Default',
-    description: 'Clean black navbar, pure white sections & crisp black text',
-    navBg: '#0D0D0D',
+    description: 'Deep night-green navbar (#0B3328), pure white sections & crisp black text',
+    navBg: '#0B3328',
     navText: '#FFFFFF',
     navActiveBg: '#FFFFFF',
     navActiveText: '#0D0D0D',
@@ -176,12 +176,25 @@ export function applyCafeThemeToDocument(theme) {
 
 function loadSavedTheme() {
   try {
-    const raw = localStorage.getItem(tenantStorageKey('heylane_cafe_custom_theme'));
+    const key = tenantStorageKey('heylane_cafe_custom_theme');
+    const migratedKey = tenantStorageKey('heylane_cafe_theme_nav_0b3328_v1');
+    if (!localStorage.getItem(migratedKey)) {
+      localStorage.setItem(migratedKey, '1');
+      const raw = localStorage.getItem(key);
+      if (raw) {
+        const parsed = JSON.parse(raw);
+        if (parsed?.id === 'black-white' && parsed?.navBg === '#0D0D0D') {
+          localStorage.removeItem(key);
+          return DEFAULT_CAFE_THEME;
+        }
+      }
+    }
+    const raw = localStorage.getItem(key);
     if (raw) {
       const parsed = JSON.parse(raw);
       return { ...DEFAULT_CAFE_THEME, ...parsed };
     }
-  } catch {}
+  } catch { }
   return DEFAULT_CAFE_THEME;
 }
 
@@ -202,7 +215,7 @@ export const useCafeThemeStore = create((set) => ({
     };
     try {
       localStorage.setItem(tenantStorageKey('heylane_cafe_custom_theme'), JSON.stringify(merged));
-    } catch {}
+    } catch { }
     applyCafeThemeToDocument(merged);
     set({ theme: merged });
   },
@@ -210,7 +223,7 @@ export const useCafeThemeStore = create((set) => ({
   resetTheme: () => {
     try {
       localStorage.removeItem(tenantStorageKey('heylane_cafe_custom_theme'));
-    } catch {}
+    } catch { }
     applyCafeThemeToDocument(DEFAULT_CAFE_THEME);
     set({ theme: DEFAULT_CAFE_THEME });
   },

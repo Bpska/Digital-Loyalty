@@ -1,4 +1,6 @@
 import 'package:flutter/material.dart';
+import 'package:scanloyal_customer/core/config/app_environment.dart';
+import 'package:scanloyal_customer/features/chat/chat_providers.dart';
 import 'package:scanloyal_customer/theme/heylane_colors.dart';
 import 'package:scanloyal_customer/widgets/heylane_icon.dart';
 
@@ -23,11 +25,23 @@ class HeyLaneNetworkImage extends StatelessWidget {
     this.fallbackIcon = HeyLaneIconName.uiPlace,
   });
 
+  String? _resolveUrl(String? raw) {
+    if (raw == null) return null;
+    final trimmed = raw.trim();
+    if (trimmed.isEmpty) return null;
+    if (trimmed.startsWith('/')) {
+      final base = AppEnvironment.lanApiUrl.isNotEmpty
+          ? AppEnvironment.lanApiUrl
+          : (LaneChatApiClient.workingBaseUrl ?? AppEnvironment.defaultDevBaseUrl);
+      final origin = base.replaceFirst(RegExp(r'/api/v1/?$'), '');
+      return '$origin$trimmed';
+    }
+    return trimmed;
+  }
+
   bool _isValidHttpUrl(String? u) {
-    if (u == null) return false;
-    final trimmed = u.trim();
-    if (trimmed.isEmpty) return false;
-    final uri = Uri.tryParse(trimmed);
+    if (u == null || u.isEmpty) return false;
+    final uri = Uri.tryParse(u);
     if (uri == null) return false;
     return uri.hasScheme && (uri.scheme == 'http' || uri.scheme == 'https') && uri.host.isNotEmpty;
   }
@@ -45,12 +59,13 @@ class HeyLaneNetworkImage extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final resolved = _resolveUrl(url);
     Widget content;
-    if (!_isValidHttpUrl(url)) {
+    if (!_isValidHttpUrl(resolved)) {
       content = _buildFallback(context);
     } else {
       content = Image.network(
-        url!.trim(),
+        resolved!,
         width: width,
         height: height,
         fit: fit,

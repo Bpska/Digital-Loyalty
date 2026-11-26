@@ -813,3 +813,49 @@
 ):not(.cafe-theme-preview *):not(#printable-tax-receipt):not(#printable-tax-receipt *) {
   border-color: var(--cafe-border, #E4E4E7) !important;
 }
+
+/* ── Discovery & Storefront Pages Inside Café Panel ──────────────────────── */
+.cafe-themed-shell .cafe-discovery-page {
+  background-color: var(--cafe-page-bg, #F6F7F8) !important;
+  color: var(--cafe-text, #0D0D0D) !important;
+}
+
+.cafe-themed-shell .cafe-discovery-page :where(.bg-slate-50\/60, .bg-slate-50, .bg-slate-100):not(.cafe-theme-preview *) {
+  background-color: color-mix(in srgb, var(--cafe-accent, #111111) 6%, var(--cafe-page-bg, #F6F7F8)) !important;
+}
+
+.cafe-themed-shell .cafe-discovery-page :where(.border-slate-200, .border-slate-200\/80, .border-slate-100, .border-slate-300) {
+  border-color: var(--cafe-border, #E4E4E7) !important;
+}
+
+.cafe-themed-shell .cafe-discovery-page :where(.text-slate-900, .text-slate-800, .text-slate-700) {
+  color: var(--cafe-text, #0D0D0D) !important;
+}
+
+.cafe-themed-shell .cafe-discovery-page :where(.text-slate-600, .text-slate-500, .text-slate-400) {
+  color: var(--cafe-muted-text, #52525B) !important;
+}
+
+.cafe-themed-shell .cafe-discovery-page :where(.from-emerald-900, .from-teal-900, .bg-slate-900) {
+  background-image: none !important;
+  background-color: var(--cafe-nav-bg, var(--cafe-accent, #111111)) !important;
+  color: var(--cafe-nav-text, #FFFFFF) !important;
+}
+
+.cafe-themed-shell .cafe-discovery-page :where(.from-emerald-900, .from-teal-900, .bg-slate-900) :where(h1, h2, h3, p, span, svg) {
+  color: var(--cafe-nav-text, #FFFFFF) !important;
+}
+
+.cafe-themed-shell .cafe-discovery-page :where(
+  .bg-emerald-600, .bg-emerald-700, .bg-orange-500, .bg-orange-600, .bg-purple-600
+) {
+  background-color: var(--cafe-accent, #111111) !important;
+  border-color: var(--cafe-accent, #111111) !important;
+  color: var(--cafe-accent-text, #FFFFFF) !important;
+}
+
+.cafe-themed-shell .cafe-discovery-page :where(
+  .text-emerald-600, .text-emerald-700, .text-orange-600, .text-orange-500, .text-teal-700
+) {
+  color: var(--cafe-accent, #111111) !important;
+}

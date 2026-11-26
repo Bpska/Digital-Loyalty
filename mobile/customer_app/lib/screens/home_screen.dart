@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_svg/flutter_svg.dart';
 import 'package:scanloyal_customer/features/dashboard/domain/dashboard_models.dart';
+import 'package:scanloyal_customer/features/nearby/presentation/nearby_controller.dart';
 import 'package:scanloyal_customer/theme/heylane_colors.dart';
 import 'package:scanloyal_customer/theme/heylane_type.dart';
 import 'package:scanloyal_customer/theme/heylane_spacing.dart';
@@ -867,9 +869,20 @@ class _HomeScreenState extends State<HomeScreen> {
                                   'Open Lane Maps',
                                   style: HeyLaneType.label(color: HeyLaneColors.ink).copyWith(fontSize: 14, height: 1.2),
                                 ),
-                                Text(
-                                  '15 registered businesses around Patia',
-                                  style: HeyLaneType.caption(color: HeyLaneColors.ink3).copyWith(fontSize: 11.5),
+                                Consumer(
+                                  builder: (context, ref, _) {
+                                    final count = ref.watch(nearbyControllerProvider).maybeWhen(
+                                      data: (s) => s.branches.length,
+                                      orElse: () => 0,
+                                    );
+                                    final text = count == 0
+                                        ? 'Explore registered businesses'
+                                        : '$count registered ${count == 1 ? 'business' : 'businesses'} nearby';
+                                    return Text(
+                                      text,
+                                      style: HeyLaneType.caption(color: HeyLaneColors.ink3).copyWith(fontSize: 11.5),
+                                    );
+                                  },
                                 ),
                               ],
                             ),

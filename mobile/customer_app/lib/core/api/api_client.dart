@@ -172,7 +172,7 @@ final class _DualOriginFailoverInterceptor extends Interceptor {
       for (final candidate in candidates) {
         final retryOptions = req.copyWith(
           baseUrl: candidate,
-          connectTimeout: const Duration(seconds: 3),
+          connectTimeout: const Duration(seconds: 2),
         );
 
         try {
@@ -181,6 +181,7 @@ final class _DualOriginFailoverInterceptor extends Interceptor {
           return handler.resolve(res);
         } catch (_) {}
       }
+      req.extra['disableRetry'] = true;
     }
     handler.next(err);
   }

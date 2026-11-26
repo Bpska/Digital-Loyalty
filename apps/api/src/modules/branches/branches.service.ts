@@ -1,5 +1,7 @@
 import { HttpStatus, Injectable } from '@nestjs/common';
 import { Prisma } from '@prisma/client';
+import { existsSync, mkdirSync, writeFileSync } from 'node:fs';
+import { join } from 'node:path';
 import { v7 as uuidv7 } from 'uuid';
 import { DomainException } from '../../common/errors/domain.exception';
 import { ErrorCode } from '../../common/errors/error-codes';
@@ -24,6 +26,13 @@ const branchSelect = {
   isPrimary: true,
   isActive: true,
   metadata: true,
+  business: {
+    select: {
+      id: true,
+      name: true,
+      category: true,
+    },
+  },
   createdAt: true,
   updatedAt: true,
 } satisfies Prisma.BranchSelect;
@@ -31,6 +40,27 @@ const branchSelect = {
 @Injectable()
 export class BranchesService {
   constructor(private readonly tenantDb: TenantPrismaService) {}
+
+  async uploadMedia(_businessId: string, dataUrl: string) {
+    const match = /^data:(image|video)\/([a-zA-Z0-9.+-]+);base64,(.+)$/.exec(dataUrl || '');
+    if (!match) {
+      throw new DomainException(ErrorCode.VALIDATION_FAILED, 'Invalid image or video data URL', HttpStatus.BAD_REQUEST);
+    }
+    const [, rawKind = 'image', rawExt = 'png', base64Data = ''] = match;
+    const mediaKind = rawKind.toUpperCase();
+    let ext = rawExt.toLowerCase().replace(/[^a-z0-9]/g, '');
+    if (ext === 'jpeg') ext = 'jpg';
+    if (ext === 'quicktime') ext = 'mov';
+    if (ext === 'xmsvideo') ext = 'avi';
+    if (!ext) ext = mediaKind === 'VIDEO' ? 'mp4' : 'png';
+
+    const dir = join(process.cwd(), 'uploads', 'branches');
+    if (!existsSync(dir)) mkdirSync(dir, { recursive: true });
+    const fileName = `${uuidv7()}.${ext}`;
+    const buffer = Buffer.from(base64Data, 'base64');
+    writeFileSync(join(dir, fileName), buffer);
+    return { url: `/uploads/branches/${fileName}`, kind: mediaKind };
+  }
 
   list(businessId: string) {
     return this.tenantDb.forTenant(businessId, (tx) => tx.branch.findMany({

@@ -19,4 +19,4 @@ RUN npm run prisma:generate --workspace=@logisaar/api \
 ENV NODE_ENV=production
 WORKDIR /app/apps/api
 EXPOSE 4000
-CMD ["sh", "-c", "npx prisma migrate deploy && node dist/main.js"]
+CMD ["sh", "-c", "(npx prisma migrate deploy || npx prisma db push) && node dist/main.js"]

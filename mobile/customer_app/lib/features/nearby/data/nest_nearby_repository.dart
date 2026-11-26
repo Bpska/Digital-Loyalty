@@ -1,3 +1,4 @@
+import 'package:dio/dio.dart';
 import 'package:scanloyal_customer/core/api/api_client.dart';
 import 'package:scanloyal_customer/features/nearby/data/drift_nearby_cache.dart';
 import 'package:scanloyal_customer/features/nearby/domain/nearby_models.dart';
@@ -7,6 +8,34 @@ final class NestNearbyRepository implements NearbyRepository {
   NestNearbyRepository(this._api, this._cache);
   final ApiClient _api;
   final DriftNearbyCache _cache;
+
+  Map<String, dynamic> _sanitizeBranchJson(Map<String, dynamic> raw) {
+    final copy = Map<String, dynamic>.from(raw);
+    final oh = copy['openingHours'];
+    if (oh is Map) {
+      final dayNames = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'];
+      final today = dayNames[DateTime.now().weekday - 1];
+      final entry = oh[today] ?? oh[today.toLowerCase()] ?? oh['Monday'] ?? oh['monday'];
+      if (entry is Map) {
+        copy['openingHours'] = entry['closed'] == true
+            ? 'Closed today'
+            : '${entry['open'] ?? '07:00'} – ${entry['close'] ?? '23:00'}';
+      } else {
+        copy['openingHours'] = null;
+      }
+    }
+    final icons = copy['icons'];
+    if (icons is Map) {
+      copy['icons'] = icons.map((k, v) => MapEntry(k.toString(), v?.toString() ?? ''));
+    } else {
+      copy['icons'] = <String, String>{};
+    }
+    copy['address'] = copy['address']?.toString() ?? '';
+    copy['branchName'] = copy['branchName']?.toString() ?? '';
+    copy['businessName'] = copy['businessName']?.toString() ?? '';
+    return copy;
+  }
+
   @override
   Future<NearbySnapshot> load({
     double? latitude,
@@ -30,17 +59,22 @@ final class NestNearbyRepository implements NearbyRepository {
           'limit': 100,
         },
       );
+      final rawList = (response.data?['items'] ?? response.data?['data']) as List? ?? [];
+      final branches = <NearbyBranch>[];
+      for (final item in rawList) {
+        if (item is Map) {
+          try {
+            branches.add(NearbyBranch.fromJson(_sanitizeBranchJson(Map<String, dynamic>.from(item))));
+          } catch (_) {}
+        }
+      }
       final result = NearbySnapshot(
-        branches:
-            ((response.data?['items'] ?? response.data?['data']) as List? ?? [])
-                .cast<Map<String, dynamic>>()
-                .map(NearbyBranch.fromJson)
-                .toList(),
+        branches: branches,
         updatedAt: DateTime.now(),
       );
       await _cache.write(result);
       return result;
-    } catch (_) {
+    } on DioException {
       if (north != null || south != null || east != null || west != null) rethrow;
       final cached = await _cache.read();
       if (cached != null) return cached;

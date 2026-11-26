@@ -65,11 +65,13 @@ export default function LaneVibePage() {
   const [copiedLink, setCopiedLink] = useState(false);
 
   useEffect(() => {
-    fetchVibePulse();
+    fetchVibePulse(false);
+    const interval = setInterval(() => fetchVibePulse(true), 10000);
+    return () => clearInterval(interval);
   }, [businessId]);
 
-  const fetchVibePulse = async () => {
-    setLoading(true);
+  const fetchVibePulse = async (isPoll = false) => {
+    if (!isPoll) setLoading(true);
     setError(null);
     try {
       const res = await vibeApi.getVibeOverview(businessId);
@@ -230,7 +232,7 @@ export default function LaneVibePage() {
   };
 
   return (
-    <div className="space-y-6 max-w-7xl mx-auto pb-12">
+    <div className="cafe-discovery-page space-y-6 max-w-7xl mx-auto pb-12">
       {/* Top Header Banner */}
       <div className="relative overflow-hidden rounded-2xl bg-gradient-to-r from-teal-900 via-slate-900 to-indigo-950 p-6 md:p-8 text-white shadow-xl">
         <div className="absolute -right-12 -top-12 h-64 w-64 rounded-full bg-teal-500/10 blur-3xl pointer-events-none" />

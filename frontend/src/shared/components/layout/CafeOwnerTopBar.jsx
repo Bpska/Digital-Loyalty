@@ -43,6 +43,7 @@ import {
   Building2,
   Check,
   Bell,
+  MessageSquare,
 } from 'lucide-react';
 
 /** Rich SVG mini-illustrations for each dropdown header banner */
@@ -152,6 +153,13 @@ export const CAFE_NAV_MENUS = [
         description: 'Customer ratings, ambience pulse & feedback',
         path: '/lane-vibe',
         icon: Sparkles,
+      },
+      {
+        id: 'lane-chat-global',
+        label: 'Lane Chat™ (Chat, Status & Campaign)',
+        description: 'Direct customer chat, 24h Status updates & campaigns',
+        path: '/lane-chat',
+        icon: MessageSquare,
       },
     ],
   },
@@ -532,8 +540,8 @@ export default function CafeOwnerTopBar({ onOpenNotifications }) {
     <header
       ref={navRef}
       style={{
-        backgroundColor: cafeTheme?.navBg || '#0D0D0D',
-        color: cafeTheme?.navText || '#FFFFFF',
+        backgroundColor: cafeTheme?.navBg || '#0B3328',
+        color: cafeTheme?.navText || '#F4F3EE',
       }}
       className="sticky top-0 z-40 w-full border-b border-white/15 shadow-[0_4px_20px_rgba(0,0,0,0.18)] select-none transition-colors duration-200"
     >
@@ -611,16 +619,20 @@ export default function CafeOwnerTopBar({ onOpenNotifications }) {
                   style={
                     active || isOpen
                       ? {
-                          backgroundColor: cafeTheme?.navActiveBg || '#FFFFFF',
-                          color: cafeTheme?.navActiveText || '#0D0D0D',
+                          backgroundColor: 'rgba(255, 255, 255, 0.11)',
+                          borderColor: 'rgba(255, 255, 255, 0.14)',
+                          color: cafeTheme?.navText || '#F4F3EE',
+                          boxShadow:
+                            'inset 0 1px 0 rgba(255, 255, 255, 0.16), inset 0 -3px 0 #F5B321, 0 2px 6px rgba(0, 0, 0, 0.24)',
                         }
                       : {
-                          color: cafeTheme?.navText || '#FFFFFF',
+                          borderColor: 'transparent',
+                          color: cafeTheme?.navText || '#F4F3EE',
                         }
                   }
-                  className={`flex items-center gap-1 2xl:gap-1.5 px-1.5 2xl:px-2.5 py-1.5 2xl:py-2 rounded-xl text-[11px] 2xl:text-[12px] font-semibold whitespace-nowrap transition-all duration-150 ${
+                  className={`relative flex items-center gap-1 2xl:gap-1.5 px-2.5 2xl:px-3.5 py-1.5 2xl:py-2 rounded-[12px] border text-[11px] 2xl:text-[12px] font-semibold whitespace-nowrap transition-all duration-150 ${
                     active || isOpen
-                      ? 'shadow-md'
+                      ? 'opacity-100'
                       : 'opacity-85 hover:opacity-100 hover:bg-white/10'
                   }`}
                 >
