@@ -5,10 +5,9 @@ import { FastifyAdapter, type NestFastifyApplication } from '@nestjs/platform-fa
 import { DocumentBuilder, SwaggerModule } from '@nestjs/swagger';
 import fastifyCookie, { type FastifyCookieOptions } from '@fastify/cookie';
 import fastifyHelmet, { type FastifyHelmetOptions } from '@fastify/helmet';
-import fastifyStatic from '@fastify/static';
 import type { FastifyPluginAsync, onRequestAsyncHookHandler } from 'fastify';
-import { existsSync, mkdirSync } from 'node:fs';
-import { join } from 'node:path';
+import { createReadStream, existsSync, mkdirSync, statSync } from 'node:fs';
+import { extname, join, resolve, sep } from 'node:path';
 import { Logger } from 'nestjs-pino';
 import { AppModule } from './app.module';
 import { attachRequestContext } from './common/http/request-context.hook';
@@ -34,10 +33,63 @@ export async function createApplication(): Promise<NestFastifyApplication> {
   if (!existsSync(uploadsDir)) {
     mkdirSync(uploadsDir, { recursive: true });
   }
-  await app.register(fastifyStatic as unknown as FastifyPluginAsync<Record<string, unknown>>, {
-    root: uploadsDir,
-    prefix: '/uploads/',
-    decorateReply: false,
+  const uploadRoots = [
+    resolve(uploadsDir),
+    resolve(join(process.cwd(), '..', '..', 'uploads')),
+  ];
+  const uploadMimeTypes: Record<string, string> = {
+    '.jpg': 'image/jpeg',
+    '.jpeg': 'image/jpeg',
+    '.png': 'image/png',
+    '.webp': 'image/webp',
+    '.avif': 'image/avif',
+    '.gif': 'image/gif',
+    '.svg': 'image/svg+xml',
+    '.mp4': 'video/mp4',
+    '.mov': 'video/quicktime',
+    '.avi': 'video/x-msvideo',
+    '.webm': 'video/webm',
+  };
+  const fastifyInstance = app.getHttpAdapter().getInstance();
+  fastifyInstance.route({
+    method: ['GET', 'HEAD'],
+    url: '/uploads/*',
+    handler: (req, reply) => {
+      const rawUrl = req.raw.url || '';
+      const qIdx = rawUrl.indexOf('?');
+      const cleanPath = (qIdx === -1 ? rawUrl : rawUrl.slice(0, qIdx)).replace(/^\/uploads\/+/, '');
+      let relPath = '';
+      try {
+        relPath = decodeURIComponent(cleanPath);
+      } catch {
+        return reply.code(400).send({ message: 'Invalid upload path' });
+      }
+      if (!relPath || relPath.includes('\0') || relPath.includes('..')) {
+        return reply.code(403).send({ message: 'Forbidden' });
+      }
+      for (const root of uploadRoots) {
+        const candidate = resolve(root, relPath);
+        if (!candidate.startsWith(root + sep)) continue;
+        try {
+          const st = statSync(candidate);
+          if (st.isFile()) {
+            const mime = uploadMimeTypes[extname(candidate).toLowerCase()] || 'application/octet-stream';
+            void reply
+              .header('Content-Type', mime)
+              .header('Content-Length', st.size)
+              .header('Cache-Control', 'public, max-age=86400')
+              .header('Cross-Origin-Resource-Policy', 'cross-origin');
+            if (req.method === 'HEAD') {
+              return reply.code(200).send();
+            }
+            return reply.send(createReadStream(candidate));
+          }
+        } catch {
+          // Try next root
+        }
+      }
+      return reply.code(404).send({ message: 'Uploaded file not found' });
+    },
   });
   app.getHttpAdapter().getInstance().addHook(
     'onRequest',

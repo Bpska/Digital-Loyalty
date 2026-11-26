@@ -2250,8 +2250,16 @@ function ScopedTableManagementHub() {
                       {selectedTable.activeOrder.items?.length || 0} Item
                       {(selectedTable.activeOrder.items?.length || 0) === 1 ? '' : 's'} Ordered
                     </div>
-                    <div className="text-[11px] text-[#7D6252]">
-                      {selectedTable.activeOrder.customerName || 'Dine-in Guest'}
+                    <div className="text-[11px] text-[#7D6252] flex flex-wrap items-center gap-1.5">
+                      <span className="font-bold text-[#4A1D0A]">{selectedTable.activeOrder.customerName || 'Dine-in Guest'}</span>
+                      {selectedTable.activeOrder.customerPhone && (
+                        <span className="font-mono text-[10.5px]">· {selectedTable.activeOrder.customerPhone}</span>
+                      )}
+                      {selectedTable.activeOrder.orderSource === 'QR_TABLE' && (
+                        <span className="px-1.5 py-0.5 rounded bg-amber-100 text-amber-900 text-[9.5px] font-extrabold uppercase">
+                          QR
+                        </span>
+                      )}
                     </div>
                   </div>
                   <div className="text-right">
@@ -2750,12 +2758,20 @@ function ScopedTableManagementHub() {
               </div>
             ) : (
               <div className="space-y-4">
-                <div className="flex items-center justify-between text-xs bg-[#FAF3EB] px-3.5 py-2 rounded-xl">
-                  <span className="font-extrabold text-[#5A2912]">
-                    {orderDetailsTable.activeOrder.kotId}
-                  </span>
+                <div className="flex flex-wrap items-center justify-between gap-2 text-xs bg-[#FAF3EB] px-3.5 py-2.5 rounded-xl">
+                  <div className="flex items-center gap-2">
+                    <span className="font-extrabold text-[#5A2912]">
+                      {orderDetailsTable.activeOrder.kotId}
+                    </span>
+                    {orderDetailsTable.activeOrder.orderSource === 'QR_TABLE' && (
+                      <span className="px-1.5 py-0.5 rounded bg-amber-100 text-amber-900 text-[10px] font-extrabold uppercase">
+                        QR Order
+                      </span>
+                    )}
+                  </div>
                   <span className="text-[#6F5444] font-semibold">
-                    {orderDetailsTable.activeOrder.customerName || 'Walk-in Guest'} ·{' '}
+                    {orderDetailsTable.activeOrder.customerName || 'Walk-in Guest'}
+                    {orderDetailsTable.activeOrder.customerPhone ? ` (${orderDetailsTable.activeOrder.customerPhone})` : ''} ·{' '}
                     {orderDetailsTable.activeOrder.time}
                   </span>
                 </div>

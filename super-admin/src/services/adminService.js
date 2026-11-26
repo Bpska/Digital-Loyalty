@@ -101,4 +101,21 @@ export const adminService = {
   async updateSystemSettings() {
     throw new Error('System settings management is not available in the API.');
   },
+
+  // ─── 11. Switch Comparison Moderation ────────────────────────────────
+  async getPendingSwitchItems() {
+    return api.get('/super-admin/switch/pending');
+  },
+
+  async approveSwitchItem(id) {
+    return api.post(`/super-admin/switch/${id}/approve`);
+  },
+
+  async rejectSwitchItem(id, reason) {
+    return api.post(`/super-admin/switch/${id}/reject`, { reason });
+  },
+
+  async toggleBusinessSwitchAutoApprove(businessId, enabled) {
+    return api.put(`/super-admin/businesses/${businessId}/switch-auto-approve`, { enabled });
+  },
 };

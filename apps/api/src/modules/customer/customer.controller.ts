@@ -2,7 +2,7 @@
 import { Body, Controller, Delete, Get, HttpCode, HttpStatus, MessageEvent, Param, Patch, Post, Query, Sse } from '@nestjs/common';
 import { Observable } from 'rxjs';
 import { ApiBearerAuth, ApiTags } from '@nestjs/swagger';
-import { CurrentPrincipal } from '../../common/auth/current-principal.decorator';
+import { CurrentPrincipal, OptionalPrincipal } from '../../common/auth/current-principal.decorator';
 import { Public } from '../../common/auth/public.decorator';
 import { DomainException } from '../../common/errors/domain.exception';
 import { ErrorCode } from '../../common/errors/error-codes';
@@ -42,7 +42,7 @@ export class CustomerController {
   @Public()
   @Get('vibe') vibe(@Query() query: VibeOverviewQueryDto) { return this.customer.getVibeOverview(query.businessId); }
   @Public()
-  @Post('vibe/reviews') submitVibe(@Body() dto: SubmitVibeReviewDto, @CurrentPrincipal() p?: AuthPrincipal) { return this.customer.submitVibeReview(dto, p?.userId); }
+  @Post('vibe/reviews') submitVibe(@Body() dto: SubmitVibeReviewDto, @OptionalPrincipal() p?: AuthPrincipal) { return this.customer.submitVibeReview(dto, p?.userId); }
   @Public()
   @Post('vibe/reviews/:id/reply') replyVibe(@Param('id') id: string, @Body() body: { reply: string; senderName?: string }) { return this.customer.replyVibeReview(id, body.reply, body.senderName); }
   @Public()

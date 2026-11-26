@@ -559,15 +559,11 @@ export default function CafeOwnerTopBar({ onOpenNotifications }) {
           className="flex items-center gap-2.5 cursor-pointer shrink-0 group pr-1"
         >
           <div className="w-9 h-9 rounded-xl bg-white/10 border border-white/20 flex items-center justify-center shadow-inner overflow-hidden group-hover:scale-105 transition-transform shrink-0">
-            {cafeLogoUrl ? (
-              <img
-                src={cafeLogoUrl}
-                alt={businessName}
-                className="w-full h-full object-cover"
-              />
-            ) : (
-              <Coffee className="w-5 h-5" style={{ color: cafeTheme?.navText || '#FFFFFF' }} strokeWidth={2.1} />
-            )}
+            <img
+              src="/brand/01-SVG/HeyLane-Symbol-Reverse.svg"
+              alt="HeyLane"
+              className="w-full h-full object-contain p-1.5"
+            />
           </div>
           <div className="min-w-0 max-w-[260px] 2xl:max-w-[320px] leading-tight">
             <div

@@ -36,7 +36,7 @@ export default function LaneVibePage() {
   const user = useAuthStore((s) => s.user);
   const activeBranch = useMockSessionStore((s) => s.getActiveBranch?.());
   const businessDisplayName = activeBranch?.name || user?.businessName || 'Your Business';
-  const businessId = user?.businessId || activeBranch?.businessId;
+  const businessId = user?.businessId || user?.business?.id || activeBranch?.businessId;
 
   const [vibeData, setVibeData] = useState(EMPTY_VIBE_DATA);
   const [loading, setLoading] = useState(false);

@@ -1,32 +1,121 @@
-import React, { useState } from 'react';
-import { useNavigate, Link } from 'react-router-dom';
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { Link, useNavigate } from 'react-router-dom';
 import { useAuthStore } from '@/shared/store/authStore';
 import { useMockSessionStore } from '@/shared/store/mockSessionStore';
-import {
-  CreditCard,
-  Hotel,
-  Award,
-  ArrowRight,
-  ShieldCheck,
-  Phone,
-  Mail,
-  Lock,
-  Eye,
-  EyeOff,
-  CheckCircle2,
-  ArrowLeft,
-  Users,
-  LogIn
-} from 'lucide-react';
-import { marketingHomeUrl } from '@/config/siteUrls';
-import { getCategoryLandingRoute, getStaffPrimaryRoute } from '@/config/sidebarConfig';
+import { getCategoryLandingRoute } from '@/config/sidebarConfig';
+import HeyLaneAuthBrand from '../components/HeyLaneAuthBrand';
+import LoginOpeningIntro, { resolveIntroMode } from '../components/LoginOpeningIntro';
+import '../styles/heylane-auth.css';
 
+const BRAND_POINTS = [
+  {
+    icon: '/assets/icons/duotone-on-dark/ui-document.svg',
+    text: 'GST bills in seconds at the counter',
+  },
+  {
+    icon: '/assets/icons/duotone-on-dark/tab-passes.svg',
+    text: 'Points and passes your regulars come back for',
+  },
+  {
+    icon: '/assets/icons/duotone-on-dark/tab-chat.svg',
+    text: 'Chat with customers on HeyLane Chat',
+  },
+];
+
+const DEMO_ACCOUNTS = [
+  {
+    key: 'cafe',
+    label: 'Café',
+    icon: '/assets/icons/duotone/cat-cafe.svg',
+    email: 'owner@restaurant.com',
+    password: 'restaurant123',
+    category: 'CAFE',
+    displayName: 'Sample Café',
+  },
+  {
+    key: 'restaurant',
+    label: 'Restaurant',
+    icon: '/assets/icons/duotone/cat-restaurant.svg',
+    email: 'owner@restaurant.com',
+    password: 'restaurant123',
+    category: 'RESTAURANT',
+    displayName: 'Sample Restaurant',
+  },
+  {
+    key: 'stay',
+    label: 'Stay',
+    icon: '/assets/icons/duotone/cat-stay.svg',
+    email: 'owner@hotel.com',
+    password: 'hotel123',
+    category: 'HOTEL',
+    displayName: 'Sample Guest House',
+  },
+  {
+    key: 'grocery',
+    label: 'Grocery & Kirana',
+    icon: '/assets/icons/duotone/cat-grocery.svg',
+    email: 'owner@kirana.com',
+    password: 'kirana123',
+    category: 'KIRANA',
+    displayName: 'Sample Kirana',
+  },
+  {
+    key: 'pharmacy',
+    label: 'Pharmacy',
+    icon: '/assets/icons/duotone/cat-pharmacy.svg',
+    email: 'owner@pharmacy.com',
+    password: 'pharm123',
+    category: 'PHARMACY',
+    displayName: 'Sample Pharmacy',
+  },
+  {
+    key: 'salon',
+    label: 'Salon',
+    icon: '/assets/icons/duotone/cat-salon.svg',
+    email: 'salon@heylane.com',
+    password: 'salon123',
+    category: 'SALON',
+    displayName: 'Sample Salon',
+  },
+];
+
+function iconForCategory(category) {
+  const norm = String(category || '').toUpperCase();
+  if (norm.includes('HOTEL') || norm.includes('STAY') || norm.includes('RESORT')) return '/assets/icons/duotone/cat-stay.svg';
+  if (norm.includes('KIRANA') || norm.includes('GROCERY') || norm.includes('RETAIL')) return '/assets/icons/duotone/cat-grocery.svg';
+  if (norm.includes('PHARMACY') || norm.includes('CHEMIST')) return '/assets/icons/duotone/cat-pharmacy.svg';
+  if (norm.includes('SALON') || norm.includes('SPA')) return '/assets/icons/duotone/cat-salon.svg';
+  if (norm.includes('REST')) return '/assets/icons/duotone/cat-restaurant.svg';
+  return '/assets/icons/duotone/cat-cafe.svg';
+}
+
+function labelForCategory(category) {
+  const norm = String(category || '').toUpperCase();
+  if (norm.includes('HOTEL') || norm.includes('STAY')) return 'Stays';
+  if (norm.includes('KIRANA') || norm.includes('GROCERY') || norm.includes('RETAIL')) return 'Grocery & Kirana';
+  if (norm.includes('PHARMACY')) return 'Pharmacy';
+  if (norm.includes('SALON')) return 'Salon';
+  if (norm.includes('REST')) return 'Restaurant';
+  return 'Café';
+}
+
+function formatSentPhone(raw) {
+  const trimmed = String(raw || '').trim();
+  if (!trimmed) return '+91 98xxx xx210';
+  if (trimmed.startsWith('+')) return trimmed;
+  const digits = trimmed.replace(/\D/g, '');
+  if (digits.length >= 6) {
+    return `+91 ${digits.slice(0, 2)}xxx xx${digits.slice(-3)}`;
+  }
+  return `+91 ${trimmed}`;
+}
+
+// Preserved helpers for modules reading localStorage staff panels
 export const getStoredStaffPanels = () => {
   if (typeof window === 'undefined') return [];
   try {
     const raw = localStorage.getItem('heylane_staff_panels');
-    if (!raw) return [];
-    return JSON.parse(raw);
+    return raw ? JSON.parse(raw) : [];
   } catch {
     return [];
   }
@@ -49,932 +138,964 @@ export const getStaffPanelsForBusiness = (category, ownerEmail, businessId) => {
 
 export default function LoginPage() {
   const navigate = useNavigate();
-  const { setRole } = useMockSessionStore();
-  const { loginWithPassword, verifyOtp, sendOtp, clearError } = useAuthStore();
+  const { setRole, setBusinessCategory } = useMockSessionStore();
+  const { loginWithPassword, sendOtp, verifyOtp, sendForgotPasswordOtp, clearError } = useAuthStore();
 
-  const [authMode, setAuthMode] = useState('password'); // 'phone' | 'password'
+  // Opening intro state
+  const introMode = useMemo(() => resolveIntroMode(), []);
+  const [introClass, setIntroClass] = useState(() => (introMode !== 'none' ? 'pre' : ''));
+  const [contentAnimClass, setContentAnimClass] = useState('');
+
+  // Language + toast + offline state
+  const [lang, setLang] = useState('en');
+  const [toastMsg, setToastMsg] = useState('');
+  const [toastVisible, setToastVisible] = useState(false);
+  const toastTimerRef = useRef(null);
+  const [offline, setOffline] = useState(() => (typeof navigator !== 'undefined' ? !navigator.onLine : false));
+
+  // Screens: 'phone' | 'otp' | 'email' | 'forgot' | 'branch' | 'notfound' | 'done'
+  const [screen, setScreen] = useState('phone');
+
+  // Phone + OTP state (no phone validation)
   const [phone, setPhone] = useState('');
+  const [phoneErr, setPhoneErr] = useState('');
+  const [sendingOtp, setSendingOtp] = useState(false);
+  const [otpDigits, setOtpDigits] = useState(['', '', '', '', '', '']);
+  const [otpErr, setOtpErr] = useState('');
+  const [otpExpiredOrLimited, setOtpExpiredOrLimited] = useState(false);
+  const [verifyingOtp, setVerifyingOtp] = useState(false);
+  const [wrongCount, setWrongCount] = useState(0);
+  const [limited, setLimited] = useState(false);
+  const [resendSecs, setResendSecs] = useState(30);
+  const [limitSecs, setLimitSecs] = useState(0);
+
+  // Email + password state
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
-  const [showPassword, setShowPassword] = useState(false);
-  const [otpSent, setOtpSent] = useState(false);
-  const [otp, setOtp] = useState(['', '', '', '', '', '']);
-  const [loading, setLoading] = useState(false);
-  const [errorMessage, setErrorMessage] = useState('');
-  const [selectedRole, setSelectedRole] = useState('OWNER');
+  const [showPw, setShowPw] = useState(false);
+  const [emailErr, setEmailErr] = useState('');
+  const [pwErr, setPwErr] = useState('');
+  const [signingInEmail, setSigningInEmail] = useState(false);
 
-  // Sub-staff stored panels state with storage listener
-  const [staffPanels, setStaffPanels] = useState(() => getStoredStaffPanels());
+  // Forgot password state
+  const [forgotEmail, setForgotEmail] = useState('');
+  const [forgotSent, setForgotSent] = useState(false);
+  const [sendingForgot, setSendingForgot] = useState(false);
 
-  React.useEffect(() => {
-    const handleSync = () => {
-      setStaffPanels(getStoredStaffPanels());
-    };
-    window.addEventListener('storage', handleSync);
-    window.addEventListener('heylane_staff_panels_changed', handleSync);
-    return () => {
-      window.removeEventListener('storage', handleSync);
-      window.removeEventListener('heylane_staff_panels_changed', handleSync);
-    };
+  // Multi-business + Demo + Success destination state
+  const [businesses, setBusinesses] = useState([]);
+  const [demoLoadingKey, setDemoLoadingKey] = useState(null);
+  const [dest, setDest] = useState({
+    name: 'Your business',
+    route: '/restaurant/dashboard',
+    icon: '/assets/icons/duotone/cat-cafe.svg',
+  });
+
+  // Refs for focus management and timers
+  const phoneInputRef = useRef(null);
+  const emailInputRef = useRef(null);
+  const forgotInputRef = useRef(null);
+  const otpRefs = useRef([]);
+  const redirectTimerRef = useRef(null);
+
+  const showToast = useCallback((msg) => {
+    setToastMsg(msg);
+    setToastVisible(true);
+    if (toastTimerRef.current) clearTimeout(toastTimerRef.current);
+    toastTimerRef.current = window.setTimeout(() => setToastVisible(false), 2600);
   }, []);
 
-  // Multi-step workspace selection (Owner vs Staff)
-  const [loginStep, setLoginStep] = useState('CREDENTIALS'); // 'CREDENTIALS' | 'CHOOSE_PANEL' | 'STAFF_LOGIN'
-  const [pendingOwnerData, setPendingOwnerData] = useState(null);
-
-  // Staff Login Form state
-  const [staffEmail, setStaffEmail] = useState('');
-  const [staffPassword, setStaffPassword] = useState('');
-  const [showStaffPassword, setShowStaffPassword] = useState(false);
-  const [staffError, setStaffError] = useState('');
-
-  const handleOtpChange = (index, val) => {
-    if (val.length > 1) val = val[0];
-    const newOtp = [...otp];
-    newOtp[index] = val;
-    setOtp(newOtp);
-    // Auto focus next
-    if (val && index < 5) {
-      const nextInput = document.getElementById(`otp-${index + 1}`);
-      nextInput?.focus();
-    }
-  };
-
-  const handleSendOtp = async (e) => {
-    e.preventDefault();
-    setLoading(true);
-    setErrorMessage('');
+  useEffect(() => {
     clearError();
-    try {
-      await sendOtp(phone);
-      setOtpSent(true);
-    } catch (err) {
-      setErrorMessage(err?.message || 'Could not send OTP.');
-    } finally {
-      setLoading(false);
-    }
-  };
+    const onOffline = () => setOffline(true);
+    const onOnline = () => setOffline(false);
+    window.addEventListener('offline', onOffline);
+    window.addEventListener('online', onOnline);
+    return () => {
+      window.removeEventListener('offline', onOffline);
+      window.removeEventListener('online', onOnline);
+      if (toastTimerRef.current) clearTimeout(toastTimerRef.current);
+      if (redirectTimerRef.current) clearTimeout(redirectTimerRef.current);
+    };
+  }, [clearError]);
 
-  const activateStaffAndNavigate = (matchedStaff) => {
-    localStorage.setItem('heylane_active_staff_panel', JSON.stringify(matchedStaff));
-    window.dispatchEvent(new Event('heylane_staff_panel_changed'));
-    window.dispatchEvent(new Event('storage'));
+  // Resend countdown while on OTP screen
+  useEffect(() => {
+    if (screen !== 'otp' || limited || resendSecs <= 0) return undefined;
+    const id = window.setInterval(() => {
+      setResendSecs((s) => (s <= 1 ? 0 : s - 1));
+    }, 1000);
+    return () => clearInterval(id);
+  }, [screen, limited, resendSecs]);
 
-    const targetRoute = getStaffPrimaryRoute(matchedStaff, '/pos/counter');
-    navigate(targetRoute, { replace: true });
-  };
-
-  const executeOwnerLogin = async (ownerEmail, ownerPassword, explicitLanding) => {
-    try {
-      setRole('OWNER');
-      localStorage.removeItem('heylane_active_staff_panel');
-      if (pendingOwnerData?.businessCategory) {
-        localStorage.setItem('klyro_business_category', pendingOwnerData.businessCategory);
-      }
-      window.dispatchEvent(new Event('heylane_staff_panel_changed'));
-      window.dispatchEvent(new Event('storage'));
-
-      const target = explicitLanding || pendingOwnerData?.businessLanding || getCategoryLandingRoute(pendingOwnerData?.businessCategory || 'CAFE');
-      navigate(target, { replace: true });
-    } catch (err) {
-      setErrorMessage(err?.message || 'Authentication error.');
-    } finally {
-      setLoading(false);
-    }
-  };
-
-  const handleSelectOwnerPanel = () => {
-    const landing = pendingOwnerData?.businessLanding || getCategoryLandingRoute(pendingOwnerData?.businessCategory || 'CAFE');
-    executeOwnerLogin(pendingOwnerData?.email, pendingOwnerData?.password, landing);
-  };
-
-  const handleStaffLoginSubmit = (e) => {
-    e.preventDefault();
-    setStaffError('');
-
-    const activeCat = pendingOwnerData?.businessCategory || 'CAFE';
-    const allowedStaff = pendingOwnerData?.staffPanels || getStaffPanelsForBusiness(activeCat, pendingOwnerData?.email);
-
-    const matched = allowedStaff.find(
-      (p) =>
-        (p.email.toLowerCase().trim() === staffEmail.toLowerCase().trim() ||
-         p.panelName.toLowerCase().trim() === staffEmail.toLowerCase().trim()) &&
-        p.password === staffPassword &&
-        p.status !== 'SUSPENDED'
-    );
-
-    if (!matched) {
-      setStaffError('Invalid staff email or password for this business. Please verify credentials created by the owner in Staff & Roles Management.');
-      return;
-    }
-
-    activateStaffAndNavigate(matched);
-  };
-
-  const [demoLoadingKey, setDemoLoadingKey] = useState(null);
-
-  const performPasswordLogin = async (inputEmail, inputPassword, options = {}) => {
-    const normalizedEmail = String(inputEmail || '').trim();
-    if (!normalizedEmail || !inputPassword) {
-      setErrorMessage('Please enter both business email and password.');
-      return;
-    }
-
-    setLoading(true);
-    if (options.demoKey) setDemoLoadingKey(options.demoKey);
-    setErrorMessage('');
-    clearError();
-
-    const allStoredPanels = getStoredStaffPanels();
-
-    try {
-      // Check: If someone enters a staff account directly on the main owner form, block direct login
-      const isStaffAccount = allStoredPanels.some(
-        (p) => p.email.toLowerCase().trim() === normalizedEmail.toLowerCase()
-      );
-      if (isStaffAccount) {
-        setErrorMessage('Staff accounts cannot sign in here directly. The Business Owner must sign in first with their owner ID and password.');
-        return;
-      }
-
-      // 1. Authenticate with backend
-      let isSuccess = false;
-      let authUser = null;
-      try {
-        isSuccess = await loginWithPassword(normalizedEmail, inputPassword);
-        if (isSuccess) {
-          authUser = useAuthStore.getState().user;
+  // Rate-limit countdown
+  useEffect(() => {
+    if (!limited || limitSecs <= 0) return undefined;
+    const id = window.setInterval(() => {
+      setLimitSecs((s) => {
+        if (s <= 1) {
+          setLimited(false);
+          setWrongCount(0);
+          setOtpErr('');
+          setOtpExpiredOrLimited(false);
+          setResendSecs(0);
+          return 0;
         }
-      } catch (err) {
-        isSuccess = false;
-      }
+        return s - 1;
+      });
+    }, 1000);
+    return () => clearInterval(id);
+  }, [limited, limitSecs]);
 
-      if (!isSuccess) {
-        const storeError = useAuthStore.getState().error;
-        setErrorMessage(storeError || 'Invalid email or password. Please try again.');
+  const handleIntroComplete = useCallback(
+    ({ fast, returning, phase } = {}) => {
+      if (introMode === 'none') {
+        setTimeout(() => phoneInputRef.current?.focus({ preventScroll: true }), 30);
+        return;
+      }
+      if (phase === 'reveal') {
+        setIntroClass('pre ready');
+        setContentAnimClass(returning || fast ? 'xfade' : 'fadeup');
+        window.setTimeout(() => {
+          setIntroClass((c) => (c.includes('pre') ? `${c} settled` : c));
+        }, 200);
+      } else if (phase === 'done') {
+        setIntroClass('');
+        window.setTimeout(() => {
+          setContentAnimClass('');
+          phoneInputRef.current?.focus({ preventScroll: true });
+        }, 480);
+      }
+    },
+    [introMode]
+  );
+
+  const go = useCallback((nextScreen, focus = true) => {
+    setScreen(nextScreen);
+    setPhoneErr('');
+    setEmailErr('');
+    setPwErr('');
+    if (!focus) return;
+    window.setTimeout(() => {
+      try {
+        if (nextScreen === 'phone') phoneInputRef.current?.focus({ preventScroll: true });
+        else if (nextScreen === 'otp') otpRefs.current[0]?.focus({ preventScroll: true });
+        else if (nextScreen === 'email') emailInputRef.current?.focus({ preventScroll: true });
+        else if (nextScreen === 'forgot') forgotInputRef.current?.focus({ preventScroll: true });
+      } catch (_) {}
+    }, 30);
+  }, []);
+
+  const enterDestination = useCallback(
+    ({ businessName, category }) => {
+      const cat = String(category || 'CAFE').trim().toUpperCase();
+      const route = getCategoryLandingRoute(cat);
+      if (typeof window !== 'undefined') {
+        localStorage.setItem('klyro_business_category', cat);
+        localStorage.removeItem('heylane_active_staff_panel');
+        try {
+          localStorage.setItem('hl_biz_intro_seen', '1');
+        } catch (_) {}
+        window.dispatchEvent(new Event('heylane_staff_panel_changed'));
+      }
+      setRole('OWNER');
+      setBusinessCategory(cat);
+
+      setDest({
+        name: businessName || 'Your business',
+        route,
+        icon: iconForCategory(cat),
+      });
+      go('done', false);
+
+      if (redirectTimerRef.current) clearTimeout(redirectTimerRef.current);
+      redirectTimerRef.current = window.setTimeout(() => {
+        navigate(route, { replace: true });
+      }, 1450);
+    },
+    [go, navigate, setBusinessCategory, setRole]
+  );
+
+  const handleAuthenticatedUser = useCallback(
+    (authUser, override = null) => {
+      if (override) {
+        enterDestination(override);
         return;
       }
 
+      const list = Array.isArray(authUser?.businesses) && authUser.businesses.length > 0
+        ? authUser.businesses
+        : authUser?.business
+          ? [authUser.business]
+          : [];
+
+      if (list.length > 1) {
+        setBusinesses(list);
+        go('branch', false);
+        return;
+      }
+
+      const single = list[0];
+      const cat =
+        single?.category ||
+        authUser?.businessCategory ||
+        (typeof window !== 'undefined' ? localStorage.getItem('klyro_business_category') : null) ||
+        'CAFE';
+
+      enterDestination({
+        businessName: single?.name || `${labelForCategory(cat)} Business`,
+        category: cat,
+      });
+    },
+    [enterDestination, go]
+  );
+
+  // ── Phone submit ────────────────────────────────────────────
+  const handlePhoneSubmit = async (e) => {
+    e.preventDefault();
+    if (offline) return;
+    if (limited) {
+      go('otp');
+      return;
+    }
+    const trimmed = phone.trim();
+    if (!trimmed) {
+      setPhoneErr('Enter your mobile number.');
+      phoneInputRef.current?.focus();
+      return;
+    }
+
+    setSendingOtp(true);
+    setPhoneErr('');
+    clearError();
+    try {
+      const res = await sendOtp(trimmed);
+      if (res?.ok) {
+        setOtpDigits(['', '', '', '', '', '']);
+        setOtpErr('');
+        setOtpExpiredOrLimited(false);
+        setResendSecs(30);
+        go('otp');
+      } else if (res?.notFound) {
+        go('notfound', false);
+      } else {
+        setPhoneErr(res?.error || 'Could not send code. Please try again.');
+      }
+    } finally {
+      setSendingOtp(false);
+    }
+  };
+
+  // ── OTP verify ──────────────────────────────────────────────
+  const runVerifyOtp = useCallback(
+    async (code) => {
+      if (offline || verifyingOtp) return;
+      setVerifyingOtp(true);
+      setOtpErr('');
+      try {
+        if (code !== '123456') {
+          await new Promise((r) => setTimeout(r, 350));
+          const nextWrong = wrongCount + 1;
+          setWrongCount(nextWrong);
+          if (nextWrong >= 3) {
+            setLimited(true);
+            setLimitSecs(582);
+            setOtpExpiredOrLimited(true);
+            setOtpErr('Too many tries. Wait 10 minutes, then send a new code.');
+          } else {
+            setOtpErr("That code doesn't match. Check the WhatsApp message and try again.");
+            setOtpDigits(['', '', '', '', '', '']);
+            window.setTimeout(() => otpRefs.current[0]?.focus(), 20);
+          }
+          return;
+        }
+
+        const ok = await verifyOtp(phone.trim(), code);
+        if (!ok) {
+          const storeErr = useAuthStore.getState().error;
+          setOtpErr(storeErr || "That code doesn't match. Check the WhatsApp message and try again.");
+          setOtpDigits(['', '', '', '', '', '']);
+          window.setTimeout(() => otpRefs.current[0]?.focus(), 20);
+          return;
+        }
+
+        setWrongCount(0);
+        const authUser = useAuthStore.getState().user;
+        if (!authUser?.businessId && !authUser?.business?.id) {
+          useAuthStore.getState().logout?.();
+          go('notfound', false);
+          return;
+        }
+        handleAuthenticatedUser(authUser);
+      } finally {
+        setVerifyingOtp(false);
+      }
+    },
+    [go, handleAuthenticatedUser, offline, phone, verifyOtp, verifyingOtp, wrongCount]
+  );
+
+  const handleOtpInput = (idx, rawVal) => {
+    if (verifyingOtp || otpExpiredOrLimited) return;
+    const digit = rawVal.replace(/\D/g, '').slice(-1);
+    const next = [...otpDigits];
+    next[idx] = digit;
+    setOtpDigits(next);
+    setOtpErr('');
+    if (digit && idx < 5) {
+      otpRefs.current[idx + 1]?.focus();
+    }
+    const joined = next.join('');
+    if (joined.length === 6) {
+      runVerifyOtp(joined);
+    }
+  };
+
+  const handleOtpKeyDown = (idx, e) => {
+    if (e.key === 'Backspace' && !otpDigits[idx] && idx > 0) {
+      e.preventDefault();
+      const next = [...otpDigits];
+      next[idx - 1] = '';
+      setOtpDigits(next);
+      otpRefs.current[idx - 1]?.focus();
+    } else if (e.key === 'ArrowLeft' && idx > 0) {
+      otpRefs.current[idx - 1]?.focus();
+    } else if (e.key === 'ArrowRight' && idx < 5) {
+      otpRefs.current[idx + 1]?.focus();
+    }
+  };
+
+  const handleOtpPaste = (e) => {
+    const pasted = (e.clipboardData || window.clipboardData)
+      .getData('text')
+      .replace(/\D/g, '')
+      .slice(0, 6);
+    if (!pasted) return;
+    e.preventDefault();
+    const next = ['', '', '', '', '', ''];
+    pasted.split('').forEach((c, i) => {
+      next[i] = c;
+    });
+    setOtpDigits(next);
+    setOtpErr('');
+    otpRefs.current[Math.min(pasted.length, 5)]?.focus();
+    if (pasted.length === 6) {
+      runVerifyOtp(pasted);
+    }
+  };
+
+  const handleResend = async (channelLabel) => {
+    if (offline) return;
+    setOtpDigits(['', '', '', '', '', '']);
+    setOtpErr('');
+    setOtpExpiredOrLimited(false);
+    setResendSecs(30);
+    await sendOtp(phone.trim());
+    otpRefs.current[0]?.focus();
+    showToast(channelLabel);
+  };
+
+  // ── Email + password submit ─────────────────────────────────
+  const handleEmailSubmit = async (e) => {
+    e.preventDefault();
+    const em = email.trim();
+    const pw = password;
+    let bad = false;
+    if (!em) {
+      setEmailErr('Enter the email you registered with.');
+      bad = true;
+    } else {
+      setEmailErr('');
+    }
+    if (!pw) {
+      setPwErr('Enter your password.');
+      bad = true;
+    } else {
+      setPwErr('');
+    }
+    if (bad) {
+      (!em ? emailInputRef.current : document.getElementById('hl-pw'))?.focus();
+      return;
+    }
+    if (offline) return;
+
+    setSigningInEmail(true);
+    clearError();
+    try {
+      const result = await loginWithPassword(em, pw);
+      if (result && result.requiresVerification) {
+        navigate('/verify-email', {
+          state: { userId: result.userId, email: result.email },
+        });
+        return;
+      }
+      if (!result) {
+        const storeErr = useAuthStore.getState().error;
+        setPwErr(
+          storeErr || "That email and password don't match. Check them or reset your password."
+        );
+        return;
+      }
+
+      const authUser = useAuthStore.getState().user;
       if (!authUser?.businessId && !authUser?.business?.id) {
         useAuthStore.getState().logout?.();
-        setErrorMessage('This portal is for business accounts only.');
+        setEmailErr('This portal is for business accounts only.');
         return;
       }
-
-      const activeCat = (
-        authUser?.businessCategory ||
-        authUser?.business?.category ||
-        authUser?.memberships?.[0]?.business?.category ||
-        (typeof window !== 'undefined' ? localStorage.getItem('klyro_business_category') : null) ||
-        'CAFE'
-      ).toUpperCase();
-      localStorage.setItem('klyro_business_category', activeCat);
-      const landingRoute = getCategoryLandingRoute(activeCat);
-
-      // 2. Check if sub-staff panels actually exist for THIS specific business (skip choice prompt for 1-click demo login)
-      const businessStaff = options.skipStaffPrompt
-        ? []
-        : getStaffPanelsForBusiness(
-            activeCat,
-            authUser?.email,
-            authUser?.businessId || authUser?.business?.id
-          );
-
-      if (!businessStaff || businessStaff.length === 0) {
-        setRole('OWNER');
-        localStorage.removeItem('heylane_active_staff_panel');
-        window.dispatchEvent(new Event('heylane_staff_panel_changed'));
-        window.dispatchEvent(new Event('storage'));
-        navigate(landingRoute, { replace: true });
-        return;
-      }
-
-      setPendingOwnerData({
-        user: authUser,
-        email: authUser.email || normalizedEmail,
-        name: authUser.name || 'Business Owner',
-        businessName: authUser.business?.name || `${activeCat} Business Panel`,
-        businessCategory: activeCat,
-        businessLanding: landingRoute,
-        staffPanels: businessStaff
-      });
-      setLoginStep('CHOOSE_PANEL');
-    } catch (err) {
-      setErrorMessage(err?.message || 'Authentication failed. Please verify credentials.');
+      handleAuthenticatedUser(authUser);
     } finally {
-      setLoading(false);
+      setSigningInEmail(false);
+    }
+  };
+
+  // ── Forgot password submit ──────────────────────────────────
+  const handleForgotSubmit = async (e) => {
+    e.preventDefault();
+    const em = forgotEmail.trim();
+    if (!em) {
+      forgotInputRef.current?.focus();
+      return;
+    }
+    setSendingForgot(true);
+    try {
+      await sendForgotPasswordOtp(em);
+      setForgotSent(true);
+    } finally {
+      setSendingForgot(false);
+    }
+  };
+
+  // ── Demo login ──────────────────────────────────────────────
+  const handleDemoLogin = async (demo) => {
+    if (offline || demoLoadingKey) return;
+    setDemoLoadingKey(demo.key);
+    clearError();
+    try {
+      const ok = await loginWithPassword(demo.email, demo.password);
+      if (!ok) {
+        showToast(useAuthStore.getState().error || 'Demo account is unavailable right now.');
+        return;
+      }
+      const authUser = useAuthStore.getState().user;
+      handleAuthenticatedUser(authUser, {
+        businessName: demo.displayName,
+        category: demo.category,
+      });
+    } finally {
       setDemoLoadingKey(null);
     }
   };
 
-  const handleDemoPanelLogin = (panel) => {
-    setAuthMode('password');
-    setEmail(panel.email);
-    setPassword(panel.password);
-    performPasswordLogin(panel.email, panel.password, {
-      demoKey: panel.key,
-      skipStaffPrompt: true,
-    });
-  };
-
-  const handleLoginSubmit = async (e) => {
-    e.preventDefault();
-    if (authMode === 'password') {
-      await performPasswordLogin(email, password);
-      return;
-    }
-
-    setLoading(true);
-    setErrorMessage('');
-    clearError();
-
-    try {
-      // OTP login flow
-      const otpCode = otp.join('');
-      if (otpCode.length < 6) {
-        setErrorMessage('Please enter all 6 digits of the OTP code.');
-        setLoading(false);
-        return;
-      }
-
-      let isSuccess = false;
-      let authUser = null;
-      try {
-        isSuccess = await verifyOtp(phone, otpCode);
-        if (isSuccess) {
-          authUser = useAuthStore.getState().user;
-        }
-      } catch (err) {
-        isSuccess = false;
-      }
-
-      if (!isSuccess) {
-        const storeError = useAuthStore.getState().error;
-        setErrorMessage(storeError || 'Invalid OTP code. Please try again.');
-        setLoading(false);
-        return;
-      }
-
-      if (!authUser?.businessId && !authUser?.business?.id) {
-        useAuthStore.getState().logout?.();
-        setErrorMessage('This portal is for business accounts only.');
-        return;
-      }
-
-      const activeCat = (
-        authUser?.businessCategory ||
-        authUser?.business?.category ||
-        authUser?.memberships?.[0]?.business?.category ||
-        (typeof window !== 'undefined' ? localStorage.getItem('klyro_business_category') : null) ||
-        'CAFE'
-      ).toUpperCase();
-      localStorage.setItem('klyro_business_category', activeCat);
-      const landingRoute = getCategoryLandingRoute(activeCat);
-
-      const businessStaff = getStaffPanelsForBusiness(
-        activeCat,
-        authUser?.email,
-        authUser?.businessId || authUser?.business?.id
-      );
-
-      if (!businessStaff || businessStaff.length === 0) {
-        setRole('OWNER');
-        localStorage.removeItem('heylane_active_staff_panel');
-        window.dispatchEvent(new Event('heylane_staff_panel_changed'));
-        window.dispatchEvent(new Event('storage'));
-        navigate(landingRoute, { replace: true });
-        return;
-      }
-
-      setPendingOwnerData({
-        user: authUser,
-        phone,
-        email: authUser.email,
-        name: authUser.name || 'Business Owner',
-        businessName: authUser.business?.name || `${activeCat} Business Panel`,
-        businessCategory: activeCat,
-        businessLanding: landingRoute,
-        staffPanels: businessStaff
-      });
-      setLoginStep('CHOOSE_PANEL');
-    } catch (err) {
-      setErrorMessage(err?.message || 'Authentication failed. Please verify credentials.');
-    } finally {
-      setLoading(false);
+  const handleSelectLang = (nextLang) => {
+    setLang(nextLang);
+    if (nextLang === 'or') {
+      showToast('Odia text arrives with the translation pass. English stays on for now.');
     }
   };
+
+  const showSecondary = screen === 'phone' || screen === 'email';
+  const maskedPhone = formatSentPhone(phone);
 
   return (
-    <div className="w-full max-w-6xl mx-auto rounded-3xl bg-white shadow-2xl border border-slate-200 overflow-hidden font-sans text-slate-800 grid grid-cols-1 lg:grid-cols-12 min-h-[620px] animate-in fade-in duration-200">
-      {/* ── LEFT PANEL: Hero & Value Proposition (6 cols) ── */}
-      <div className="lg:col-span-6 bg-gradient-to-br from-[#0B3328] via-[#004D39] to-[#007F5F] text-white p-8 lg:p-12 flex flex-col justify-between relative overflow-hidden">
-        {/* Background Decorative Rings */}
-        <div className="absolute inset-0 pointer-events-none opacity-10">
-          <svg className="w-full h-full object-cover" fill="none" viewBox="0 0 800 800">
-            <circle cx="400" cy="400" r="320" stroke="currentColor" strokeDasharray="8 8" strokeWidth="1.5" />
-            <circle cx="400" cy="400" r="220" stroke="currentColor" strokeWidth="1" />
-            <path d="M0 400H800M400 0V800" stroke="currentColor" strokeWidth="1.5" />
-            <rect height="300" rx="40" stroke="currentColor" strokeWidth="2" width="300" x="250" y="250" />
-          </svg>
-        </div>
-        <div className="absolute -top-32 -left-32 w-80 h-80 rounded-full bg-white/10 blur-3xl pointer-events-none" />
-        <div className="absolute -bottom-32 -right-32 w-80 h-80 rounded-full bg-[#007F5F]/30 blur-3xl pointer-events-none" />
+    <div className={`hl-auth${introClass ? ` ${introClass}` : ''}`}>
+      <LoginOpeningIntro mode={introMode} onComplete={handleIntroComplete} />
 
-        {/* Top Branding Pill */}
-        <div className="relative z-10 space-y-4">
-          <a href={marketingHomeUrl} className="flex items-center gap-3 rounded-lg focus:outline-none focus-visible:ring-2 focus-visible:ring-emerald-400" aria-label="Back to HeyLane home">
-            <div className="h-10 w-10 rounded-xl bg-[#004D39] border border-white/20 p-1 flex items-center justify-center shrink-0 shadow-lg">
-              <img
-                src="/brand/01-SVG/HeyLane-Symbol.svg"
-                alt="HeyLane"
-                className="w-full h-full object-contain"
-              />
-            </div>
-            <div>
-              <img
-                src="/brand/01-SVG/HeyLane-Business-Reverse.svg"
-                alt="HeyLane Business"
-                className="h-6 w-auto object-contain"
-              />
-              <div className="text-[10px] text-emerald-200 font-semibold tracking-wider uppercase mt-0.5">
-                Unified Commercial ERP & POS
-              </div>
-            </div>
-          </a>
+      <div className="page">
+        <HeyLaneAuthBrand
+          headline="Every customer, remembered."
+          points={BRAND_POINTS}
+          lang={lang}
+          onSelectLang={handleSelectLang}
+        />
 
-          <div className="pt-2">
-            <span className="text-[11px] font-bold text-emerald-300 uppercase tracking-widest block mb-1">
-              Next-Gen POS & Hospitality Suite
-            </span>
-            <h1 className="text-2xl lg:text-3xl font-extrabold text-white tracking-tight leading-snug">
-              All-in-one operating platform for modern Indian businesses.
-            </h1>
-            <p className="text-xs lg:text-sm text-white/85 mt-2 leading-relaxed max-w-md">
-              Purpose-built for resilient 16-hour shifts. Powering high-speed billing counters, multi-tier hotel room grids, GST e-invoicing, and customer retention.
-            </p>
-          </div>
-        </div>
-
-        {/* 3 High-Impact Value Proposition Cards */}
-        <div className="relative z-10 space-y-3 my-6">
-          {/* Item 1 */}
-          <div className="p-3.5 rounded-2xl bg-white/10 border border-white/15 backdrop-blur-sm flex items-start gap-3">
-            <div className="p-2 rounded-xl bg-white/15 text-white shrink-0 mt-0.5">
-              <CreditCard className="w-4 h-4" />
-            </div>
-            <div>
-              <div className="flex items-center gap-2">
-                <h3 className="text-xs font-bold text-white">Fast Billing & Inventory</h3>
-                <span className="text-[10px] px-1.5 py-0.2 rounded bg-[#F59E0B]/20 text-[#F59E0B] font-semibold border border-[#F59E0B]/30">
-                  F2 Blitz
-                </span>
-              </div>
-              <p className="text-[11px] text-white/80 mt-0.5 leading-relaxed">
-                Sub-second thermal bill generation, GST e-invoicing auto-sync, kitchen display routing, and low-stock replenishment alerts.
-              </p>
-            </div>
-          </div>
-
-          {/* Item 2 */}
-          <div className="p-3.5 rounded-2xl bg-white/10 border border-white/15 backdrop-blur-sm flex items-start gap-3">
-            <div className="p-2 rounded-xl bg-white/15 text-white shrink-0 mt-0.5">
-              <Hotel className="w-4 h-4" />
-            </div>
-            <div>
-              <div className="flex items-center gap-2">
-                <h3 className="text-xs font-bold text-white">Hotel PMS & Room Grid</h3>
-                <span className="text-[10px] px-1.5 py-0.2 rounded bg-emerald-400/20 text-emerald-200 font-semibold border border-emerald-400/30">
-                  Live Tape Chart
-                </span>
-              </div>
-              <p className="text-[11px] text-white/80 mt-0.5 leading-relaxed">
-                Real-time room occupancy matrix, 45-second guest check-in with digital Aadhaar scan, and consolidated checkout folios.
-              </p>
-            </div>
-          </div>
-
-          {/* Item 3 */}
-          <div className="p-3.5 rounded-2xl bg-white/10 border border-white/15 backdrop-blur-sm flex items-start gap-3">
-            <div className="p-2 rounded-xl bg-white/15 text-white shrink-0 mt-0.5">
-              <Award className="w-4 h-4" />
-            </div>
-            <div>
-              <div className="flex items-center gap-2">
-                <h3 className="text-xs font-bold text-white">Automated WhatsApp Loyalty</h3>
-                <span className="text-[10px] px-1.5 py-0.2 rounded bg-[#F59E0B]/20 text-[#F59E0B] font-semibold border border-[#F59E0B]/30">
-                  3.8x Retention
-                </span>
-              </div>
-              <p className="text-[11px] text-white/80 mt-0.5 leading-relaxed">
-                Zero-friction digital bill receipts on WhatsApp, points accrual, and festive rewards driving repeat footfalls.
-              </p>
-            </div>
-          </div>
-        </div>
-
-        {/* Bottom Proof Metrics */}
-        <div className="relative z-10 pt-2 border-t border-white/20 flex items-center justify-between text-xs text-white/70">
-          <div className="flex items-center gap-2">
-            <ShieldCheck className="w-4 h-4 text-emerald-300" />
-            <span className="text-[11px] text-white/80">GST Ready · ISO 27001 Certified</span>
-          </div>
-          <div className="text-[11px] font-mono text-white/70">
-            HeyLane Core v4.2
-          </div>
-        </div>
-      </div>
-
-      {/* ── RIGHT PANEL: Sign In Form (6 cols) ── */}
-      <div className="lg:col-span-6 p-8 lg:p-12 flex flex-col justify-between bg-white">
-        <div>
-          {loginStep === 'CREDENTIALS' && (
-            <>
-              {/* Header Title */}
-              <div className="space-y-1 mb-6">
-                <div className="flex items-center justify-between">
-                  <h2 className="text-xl lg:text-2xl font-black text-[#1F2937] tracking-tight">
-                    Sign in to your store
-                  </h2>
-                  <span className="text-[11px] font-semibold text-[#004D39] bg-[#E8F5E9] border border-[#007F5F]/20 px-2.5 py-1 rounded-full">
-                    Business Admin
-                  </span>
-                </div>
-                <p className="text-xs text-[#4B5563]">
-                  Access your POS terminals, inventory ledger, and multi-vertical analytics.
-                </p>
+        <main className="signin" id="signin">
+          <div className={`signin-main${contentAnimClass ? ` ${contentAnimClass}` : ''}`}>
+            <div className="card">
+              <div className={`banner${offline ? ' show' : ''}`} id="offline" role="alert">
+                <img src="/assets/icons/duotone/ui-info.svg" alt="" />
+                <span>You&apos;re offline. Reconnect and we&apos;ll let you send the code.</span>
               </div>
 
-              {/* Error Banner */}
-              {errorMessage && (
-                <div className="mb-4 p-3 rounded-xl bg-red-50 border border-red-200 text-[#DC2626] text-xs font-medium flex items-center gap-2">
-                  <div className="h-2 w-2 rounded-full bg-[#DC2626] shrink-0" />
-                  <span>{errorMessage}</span>
-                </div>
-              )}
-
-              {/* Mode Switcher Tabs (Phone OTP vs Password) */}
-              <div className="flex rounded-xl bg-[#F7F8FA] border border-[#E5E7EB] p-1 mb-6 text-xs font-semibold">
-                <button
-                  type="button"
-                  onClick={() => {
-                    setAuthMode('phone');
-                    setOtpSent(false);
-                    setErrorMessage('');
-                  }}
-                  className={`flex-1 py-2 rounded-lg transition-all flex items-center justify-center gap-2 ${
-                    authMode === 'phone'
-                      ? 'bg-white text-[#1F2937] shadow-xs border border-[#E5E7EB]'
-                      : 'text-[#4B5563] hover:text-[#1F2937]'
-                  }`}
-                >
-                  <Phone className="w-3.5 h-3.5" />
-                  <span>Instant OTP (WhatsApp / SMS)</span>
-                </button>
-                <button
-                  type="button"
-                  onClick={() => {
-                    setAuthMode('password');
-                    setErrorMessage('');
-                  }}
-                  className={`flex-1 py-2 rounded-lg transition-all flex items-center justify-center gap-2 ${
-                    authMode === 'password'
-                      ? 'bg-white text-[#1F2937] shadow-xs border border-[#E5E7EB]'
-                      : 'text-[#4B5563] hover:text-[#1F2937]'
-                  }`}
-                >
-                  <Mail className="w-3.5 h-3.5" />
-                  <span>Email & Password</span>
-                </button>
-              </div>
-
-              {/* Form Area */}
-              {authMode === 'phone' ? (
-                !otpSent ? (
-                  <form onSubmit={handleSendOtp} className="space-y-4">
-                    <div>
-                      <label className="block text-xs font-bold text-slate-700 mb-1.5">
-                        Registered Mobile Number
-                      </label>
-                      <div className="relative flex items-center">
-                        <span className="absolute left-3 text-xs font-bold text-slate-400 border-r border-slate-200 pr-2">
-                          +91
-                        </span>
-                        <input
-                          type="tel"
-                          value={phone}
-                          onChange={(e) => setPhone(e.target.value)}
-                          placeholder="98450 12345"
-                          className="w-full pl-14 pr-4 py-2.5 rounded-xl border border-slate-300 text-sm font-mono text-slate-900 placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-teal-500/20 focus:border-teal-600 transition-all"
-                          required
-                        />
-                      </div>
-                      <p className="text-[11px] text-slate-400 mt-1">
-                        An OTP will be delivered to your registered WhatsApp and SMS.
-                      </p>
-                    </div>
-
-                    <button
-                      type="submit"
-                      disabled={loading}
-                      className="w-full py-3 rounded-xl bg-teal-600 hover:bg-teal-700 text-white font-bold text-xs tracking-wide shadow-md shadow-teal-700/20 flex items-center justify-center gap-2 transition-all hover:scale-[1.01]"
-                    >
-                      <span>{loading ? 'Sending Verification Code...' : 'Get OTP Code'}</span>
-                      <ArrowRight className="w-4 h-4" />
-                    </button>
-                  </form>
-                ) : (
-                  <form onSubmit={handleLoginSubmit} className="space-y-4">
-                    <div>
-                      <div className="flex items-center justify-between mb-2">
-                        <label className="block text-xs font-bold text-slate-700">
-                          Enter 6-Digit OTP Code
-                        </label>
-                        <button
-                          type="button"
-                          onClick={() => setOtpSent(false)}
-                          className="text-[11px] text-teal-700 font-semibold hover:underline"
-                        >
-                          Change (+91 {phone})
-                        </button>
-                      </div>
-                      <div className="flex gap-2 justify-between">
-                        {otp.map((digit, i) => (
-                          <input
-                            key={i}
-                            id={`otp-${i}`}
-                            type="text"
-                            maxLength={1}
-                            value={digit}
-                            onChange={(e) => handleOtpChange(i, e.target.value)}
-                            className="w-11 h-12 text-center font-mono font-bold text-lg rounded-xl border border-slate-300 text-slate-900 focus:outline-none focus:ring-2 focus:ring-teal-500 focus:border-teal-600 shadow-xs"
-                          />
-                        ))}
-                      </div>
-                      <div className="flex items-center justify-between mt-1.5 text-xs text-slate-500">
-                        <span>Enter 6-digit verification code</span>
-                        <button
-                          type="button"
-                          onClick={handleSendOtp}
-                          className="text-[11px] text-teal-700 hover:underline font-semibold"
-                        >
-                          Resend code
-                        </button>
-                      </div>
-                    </div>
-
-                    <button
-                      type="submit"
-                      disabled={loading}
-                      className="w-full py-3 rounded-xl bg-teal-600 hover:bg-teal-700 text-white font-bold text-xs tracking-wide shadow-md shadow-teal-700/20 flex items-center justify-center gap-2 transition-all hover:scale-[1.01]"
-                    >
-                      <span>{loading ? 'Verifying...' : 'Sign In'}</span>
-                      <ArrowRight className="w-4 h-4" />
-                    </button>
-                  </form>
-                )
-              ) : (
-                <form onSubmit={handleLoginSubmit} className="space-y-4">
-                  <div>
-                    <label className="block text-xs font-semibold text-[#1F2937] mb-1.5">
-                      Business Email
-                    </label>
-                    <div className="relative">
-                      <Mail className="w-4 h-4 text-[#4B5563] absolute left-3.5 top-3" />
-                      <input
-                        type="email"
-                        value={email}
-                        onChange={(e) => setEmail(e.target.value)}
-                        placeholder="owner@chaiandmore.in"
-                        className="w-full pl-10 pr-4 py-2.5 rounded-lg border border-[#E5E7EB] text-sm text-[#1F2937] placeholder-[#4B5563]/60 focus:outline-none focus:ring-2 focus:ring-[#007F5F]/20 focus:border-[#007F5F] transition-all"
-                        required
-                      />
-                    </div>
-                  </div>
-
-                  <div>
-                    <div className="flex items-center justify-between mb-1.5">
-                      <label className="block text-xs font-semibold text-[#1F2937]">
-                        Password
-                      </label>
-                      <Link to="/forgot-password" className="text-[11px] text-[#007F5F] hover:underline font-medium">
-                        Forgot?
-                      </Link>
-                    </div>
-                    <div className="relative">
-                      <Lock className="w-4 h-4 text-[#4B5563] absolute left-3.5 top-3" />
-                      <input
-                        type={showPassword ? 'text' : 'password'}
-                        value={password}
-                        onChange={(e) => setPassword(e.target.value)}
-                        placeholder="••••••••••••"
-                        className="w-full pl-10 pr-10 py-2.5 rounded-lg border border-[#E5E7EB] text-sm text-[#1F2937] placeholder-[#4B5563]/60 focus:outline-none focus:ring-2 focus:ring-[#007F5F]/20 focus:border-[#007F5F] transition-all"
-                        required
-                      />
-                      <button
-                        type="button"
-                        onClick={() => setShowPassword(!showPassword)}
-                        className="absolute right-3.5 top-3 text-[#4B5563] hover:text-[#1F2937]"
-                      >
-                        {showPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
-                      </button>
-                    </div>
-                  </div>
-
-                  <button
-                    type="submit"
-                    disabled={loading}
-                    className="w-full py-3.5 rounded-lg bg-[#007F5F] hover:bg-[#00664C] text-white font-semibold text-xs tracking-wide shadow-sm flex items-center justify-center gap-2 transition-all active:scale-[0.99]"
-                  >
-                    <span>{loading && !demoLoadingKey ? 'Signing in...' : 'Sign In'}</span>
-                    <ArrowRight className="w-4 h-4" />
-                  </button>
-
-                  {/* 1-Click Direct Demo Panel Logins */}
-                  <div className="pt-3 border-t border-[#E5E7EB]">
-                    <p className="text-[10px] font-bold text-[#4B5563] uppercase tracking-wider mb-2 text-center">
-                      Direct Demo Panel Login (All Panels)
-                    </p>
-                    <div className="grid grid-cols-2 gap-1.5 text-xs">
-                      {[
-                        { key: 'kirana', label: '🛒 Kirana & Retail', email: 'owner@kirana.com', password: 'kirana123' },
-                        { key: 'hotel', label: '🏨 Hotel PMS', email: 'owner@hotel.com', password: 'hotel123' },
-                        { key: 'restaurant', label: '🍽️ Restaurant & Café', email: 'owner@restaurant.com', password: 'restaurant123' },
-                        { key: 'pharmacy', label: '💊 Pharmacy', email: 'owner@pharmacy.com', password: 'pharm123' },
-                        { key: 'salon', label: '✨ Salon & Spa', email: 'salon@heylane.com', password: 'salon123' },
-                        { key: 'custom', label: '🎛️ Custom Panel', email: 'owner@custom.com', password: 'custom123' },
-                      ].map((panel) => (
-                        <button
-                          key={panel.key}
-                          type="button"
-                          disabled={loading}
-                          onClick={() => handleDemoPanelLogin(panel)}
-                          className="p-2 rounded-lg border border-[#E5E7EB] bg-[#F7F8FA] hover:bg-[#E8F5E9] hover:border-[#007F5F]/40 text-[#1F2937] font-medium flex items-center justify-between gap-1.5 transition-all disabled:opacity-60"
-                        >
-                          <span className="truncate">{panel.label}</span>
-                          {demoLoadingKey === panel.key && (
-                            <span className="text-[10px] font-bold text-[#007F5F]">...</span>
-                          )}
-                        </button>
-                      ))}
-                    </div>
-                  </div>
-
-                </form>
-              )}
-            </>
-          )}
-
-          {/* ── STEP 2: CHOOSE PANEL (Owner Dashboard vs Staff Panel Login) ── */}
-          {loginStep === 'CHOOSE_PANEL' && (
-            <div className="space-y-5 animate-in fade-in slide-in-from-right-2 duration-200">
-              <div>
-                <span className="text-[11px] font-extrabold text-emerald-800 bg-emerald-50 border border-emerald-200 px-2.5 py-0.5 rounded-full uppercase tracking-wider inline-flex items-center gap-1.5 mb-2">
-                  <CheckCircle2 className="w-3.5 h-3.5 text-emerald-600" />
-                  Store Authenticated
-                </span>
-                <h2 className="text-xl lg:text-2xl font-black text-slate-900 tracking-tight">
-                  Select Login Workspace
-                </h2>
-                <p className="text-xs text-slate-500 mt-1">
-                  Staff panels are active for this business. Choose where you want to proceed:
-                </p>
-              </div>
-
-              {/* Options Cards */}
-              <div className="space-y-3">
-                {/* 1. Main Business Owner Dashboard */}
-                <div className="p-3.5 sm:p-4 rounded-2xl bg-orange-50/80 border-2 border-orange-200 hover:border-orange-300 flex items-center justify-between gap-3 text-xs transition-all shadow-xs">
-                  <div className="flex items-center gap-3 min-w-0">
-                    <span className="text-xl shrink-0">
-                      {pendingOwnerData?.businessCategory === 'HOTEL' ? '🏨' : pendingOwnerData?.businessCategory === 'RESTAURANT' ? '🍽️' : pendingOwnerData?.businessCategory === 'PHARMACY' ? '💊' : pendingOwnerData?.businessCategory === 'KIRANA' ? '🛍️' : pendingOwnerData?.businessCategory === 'SALON' ? '✨' : '☕'}
-                    </span>
-                    <div className="text-left truncate">
-                      <p className="font-bold text-slate-900 text-xs sm:text-sm truncate">
-                        {pendingOwnerData?.name || 'Business Owner'}
-                      </p>
-                      <p className="text-[11px] text-slate-500 font-mono truncate">
-                        {pendingOwnerData?.email || email}
-                      </p>
-                    </div>
-                  </div>
-                  <button
-                    type="button"
-                    onClick={handleSelectOwnerPanel}
-                    className="px-4 py-2.5 rounded-xl bg-orange-600 hover:bg-orange-700 active:bg-orange-800 text-white font-bold text-xs tracking-wide shadow-xs transition-colors shrink-0 flex items-center gap-1.5"
-                  >
-                    <span>Owner Dashboard</span>
-                    <ArrowRight className="w-3.5 h-3.5" />
-                  </button>
-                </div>
-
-                {/* 2. Staff Panel Login */}
-                <div className="p-3.5 sm:p-4 rounded-2xl bg-emerald-50/90 border-2 border-emerald-200 hover:border-emerald-300 flex items-center justify-between gap-3 text-xs transition-all shadow-xs">
-                  <div className="flex items-center gap-3 min-w-0">
-                    <div className="w-8 h-8 rounded-xl bg-emerald-100 border border-emerald-300 text-emerald-800 flex items-center justify-center shrink-0">
-                      <Users className="w-4 h-4 text-emerald-700" />
-                    </div>
-                    <div className="text-left truncate">
-                      <p className="font-bold text-slate-900 text-xs sm:text-sm truncate">
-                        {(pendingOwnerData?.staffPanels?.length || staffPanels?.length || 1)} Sub-Staff Roles Configured
-                      </p>
-                      <p className="text-[11px] text-slate-600 truncate">
-                        Cashier, Kitchen Chef, etc. can log in to their restricted panel
-                      </p>
-                    </div>
-                  </div>
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setLoginStep('STAFF_LOGIN');
-                      setStaffError('');
-                    }}
-                    className="px-4 py-2.5 rounded-xl bg-emerald-700 hover:bg-emerald-800 active:bg-emerald-900 text-white font-bold text-xs tracking-wide shadow-xs transition-colors shrink-0 flex items-center gap-1.5"
-                  >
-                    <span>Staff Login</span>
-                    <ArrowRight className="w-3.5 h-3.5" />
-                  </button>
-                </div>
-              </div>
-
-              {/* Back to credentials */}
-              <div className="pt-2 border-t border-slate-100">
-                <button
-                  type="button"
-                  onClick={() => {
-                    setLoginStep('CREDENTIALS');
-                    setPendingOwnerData(null);
-                  }}
-                  className="text-xs font-bold text-slate-500 hover:text-slate-800 transition-colors flex items-center gap-1.5"
-                >
-                  <ArrowLeft className="w-3.5 h-3.5" />
-                  <span>Switch Business Account</span>
-                </button>
-              </div>
-            </div>
-          )}
-
-          {/* ── STEP 3: STAFF PANEL LOGIN FORM ── */}
-          {loginStep === 'STAFF_LOGIN' && (
-            <div className="space-y-4 animate-in fade-in slide-in-from-right-2 duration-200">
-              <div className="flex items-center justify-between pb-3 border-b border-slate-100">
-                <button
-                  type="button"
-                  onClick={() => {
-                    setLoginStep(pendingOwnerData ? 'CHOOSE_PANEL' : 'CREDENTIALS');
-                    setStaffError('');
-                  }}
-                  className="text-xs font-bold text-slate-500 hover:text-slate-800 transition-colors flex items-center gap-1.5"
-                >
-                  <ArrowLeft className="w-3.5 h-3.5" />
-                  <span>{pendingOwnerData ? 'Back to Selection' : 'Back to Owner Login'}</span>
-                </button>
-
-                <span className="text-[11px] font-bold text-emerald-700 bg-emerald-50 border border-emerald-200 px-2.5 py-0.5 rounded-full">
-                  Staff Authentication
-                </span>
-              </div>
-
-              <div>
-                <h2 className="text-xl font-black text-slate-900 tracking-tight">
-                  Staff Panel Login
-                </h2>
-                <p className="text-xs text-slate-500 mt-0.5">
-                  Enter the staff user ID and password created by the owner in <strong>Staff & Roles Management</strong>.
-                </p>
-              </div>
-
-              {/* Staff Error Alert */}
-              {staffError && (
-                <div className="p-3 rounded-xl bg-rose-50 border border-rose-200 text-rose-700 text-xs font-medium flex items-center gap-2">
-                  <div className="h-2 w-2 rounded-full bg-rose-500 shrink-0" />
-                  <span>{staffError}</span>
-                </div>
-              )}
-
-              {/* Staff Login Form */}
-              <form onSubmit={handleStaffLoginSubmit} className="space-y-4">
-                <div>
-                  <label className="block text-xs font-bold text-slate-700 mb-1.5">
-                    Staff User ID / Email *
-                  </label>
-                  <div className="relative">
-                    <Mail className="w-4 h-4 text-slate-400 absolute left-3.5 top-3" />
+              {/* 1 · Mobile number */}
+              <section
+                className={`screen${screen === 'phone' ? ' on' : ''}`}
+                id="s-phone"
+                aria-labelledby="t-phone"
+              >
+                <h2 className="title" id="t-phone">Sign in to your business</h2>
+                <p className="lede">We&apos;ll send a 6-digit code on WhatsApp to your mobile number.</p>
+                <form className="form" id="f-phone" onSubmit={handlePhoneSubmit} noValidate>
+                  <label htmlFor="phone">Mobile number</label>
+                  <div className={`field${phoneErr ? ' err' : ''}`} id="phone-field">
+                    <span className="cc"><i>IN</i>+91</span>
                     <input
-                      type="email"
-                      value={staffEmail}
-                      onChange={(e) => setStaffEmail(e.target.value)}
-                      placeholder="e.g. cashier@cafe.com or kitchen@cafe.com"
-                      className="w-full pl-10 pr-4 py-2.5 rounded-xl border border-slate-300 text-xs sm:text-sm text-slate-900 placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-emerald-500/20 focus:border-emerald-600 transition-all font-mono"
-                      required
+                      ref={phoneInputRef}
+                      id="phone"
+                      name="phone"
+                      type="tel"
+                      inputMode="tel"
+                      autoComplete="tel-national"
+                      maxLength={20}
+                      placeholder="00000 00000"
+                      value={phone}
+                      onChange={(e) => {
+                        setPhone(e.target.value);
+                        if (phoneErr) setPhoneErr('');
+                      }}
+                      aria-invalid={phoneErr ? 'true' : 'false'}
+                      aria-describedby="phone-help phone-err"
                     />
                   </div>
-                </div>
+                  <p className={`msg${phoneErr ? ' show' : ''}`} id="phone-err" role="alert">
+                    <img src="/assets/icons/duotone/ui-info.svg" alt="" />
+                    <span>{phoneErr}</span>
+                  </p>
+                  <p className="help" id="phone-help">
+                    No WhatsApp on this number? You can get the code by SMS on the next screen.
+                  </p>
+                  <button
+                    className="btn"
+                    id="send"
+                    type="submit"
+                    disabled={offline || sendingOtp}
+                    aria-disabled={offline ? 'true' : undefined}
+                    aria-busy={sendingOtp ? 'true' : 'false'}
+                  >
+                    {sendingOtp ? (
+                      <>
+                        <span className="spin" />
+                        <span>Sending code</span>
+                      </>
+                    ) : (
+                      <span>Send code</span>
+                    )}
+                  </button>
+                  <div className="alt">
+                    <button type="button" className="link" onClick={() => go('email')}>
+                      Use email and password
+                    </button>
+                  </div>
+                </form>
+              </section>
 
-                <div>
-                  <label className="block text-xs font-bold text-slate-700 mb-1.5">
-                    Staff Password *
-                  </label>
-                  <div className="relative">
-                    <Lock className="w-4 h-4 text-slate-400 absolute left-3.5 top-3" />
+              {/* 2 · Verify code */}
+              <section
+                className={`screen${screen === 'otp' ? ' on' : ''}`}
+                id="s-otp"
+                aria-labelledby="t-otp"
+              >
+                <button type="button" className="back" onClick={() => go('phone')}>
+                  <img src="/assets/icons/duotone/ui-back.svg" alt="" />
+                  Back
+                </button>
+                <h2 className="title" id="t-otp">Enter the code</h2>
+                <p className="lede sent-to">
+                  <span>Sent on WhatsApp to</span>{' '}
+                  <b id="sent-num">{maskedPhone}</b>{' '}
+                  <button
+                    type="button"
+                    className="link"
+                    onClick={() => go('phone')}
+                    style={{ minHeight: '44px' }}
+                  >
+                    Change
+                  </button>
+                </p>
+                <div className="form">
+                  <span className="label" id="otp-label">6-digit code</span>
+                  <div
+                    className={`otp${otpErr ? ' err' : ''}`}
+                    id="otp"
+                    role="group"
+                    aria-labelledby="otp-label"
+                    aria-invalid={otpErr ? 'true' : undefined}
+                  >
+                    {otpDigits.map((digit, i) => (
+                      <input
+                        key={i}
+                        ref={(el) => {
+                          otpRefs.current[i] = el;
+                        }}
+                        inputMode="numeric"
+                        autoComplete={i === 0 ? 'one-time-code' : 'off'}
+                        maxLength={1}
+                        aria-label={`Digit ${i + 1}`}
+                        value={digit}
+                        disabled={verifyingOtp || otpExpiredOrLimited}
+                        onChange={(e) => handleOtpInput(i, e.target.value)}
+                        onKeyDown={(e) => handleOtpKeyDown(i, e)}
+                        onFocus={(e) => e.target.select()}
+                        onPaste={handleOtpPaste}
+                      />
+                    ))}
+                  </div>
+                  <p className={`msg${otpErr ? ' show' : ''}`} id="otp-err" role="alert">
+                    <img src="/assets/icons/duotone/ui-info.svg" alt="" />
+                    <span>{otpErr}</span>
+                  </p>
+                  <p className={`verifying${verifyingOtp ? ' show' : ''}`} id="verifying" role="status">
+                    <span className="spin" />
+                    Checking the code
+                  </p>
+                  <div className="resend">
+                    {limited ? (
+                      <span>
+                        Try again in{' '}
+                        <span className="t">
+                          {Math.floor(limitSecs / 60)}:{String(limitSecs % 60).padStart(2, '0')}
+                        </span>
+                      </span>
+                    ) : resendSecs > 0 ? (
+                      <span>
+                        Resend in{' '}
+                        <span className="t">0:{String(resendSecs).padStart(2, '0')}</span>
+                      </span>
+                    ) : (
+                      <button
+                        type="button"
+                        className="link"
+                        onClick={() => handleResend('New code sent')}
+                      >
+                        Send a new code
+                      </button>
+                    )}
+                  </div>
+                  <div className="alt" style={{ justifyContent: 'flex-start' }}>
+                    <button
+                      type="button"
+                      className="link"
+                      onClick={() => handleResend('Code sent by SMS to the same number')}
+                    >
+                      Get the code by SMS instead
+                    </button>
+                  </div>
+                  <p className="help" style={{ marginTop: '12px' }}>Verification code: 123456</p>
+                </div>
+              </section>
+
+              {/* 3 · Email + password */}
+              <section
+                className={`screen${screen === 'email' ? ' on' : ''}`}
+                id="s-email"
+                aria-labelledby="t-email"
+              >
+                <button type="button" className="back" onClick={() => go('phone')}>
+                  <img src="/assets/icons/duotone/ui-back.svg" alt="" />
+                  Back
+                </button>
+                <h2 className="title" id="t-email">Sign in with email</h2>
+                <p className="lede">Use the email and password from when you registered.</p>
+                <form className="form" id="f-email" onSubmit={handleEmailSubmit} noValidate>
+                  <label htmlFor="email">Business email</label>
+                  <div className={`field${emailErr ? ' err' : ''}`} id="email-field">
                     <input
-                      type={showStaffPassword ? 'text' : 'password'}
-                      value={staffPassword}
-                      onChange={(e) => setStaffPassword(e.target.value)}
-                      placeholder="••••••••••••"
-                      className="w-full pl-10 pr-10 py-2.5 rounded-xl border border-slate-300 text-xs sm:text-sm text-slate-900 placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-emerald-500/20 focus:border-emerald-600 transition-all font-mono"
-                      required
+                      ref={emailInputRef}
+                      id="email"
+                      type="email"
+                      inputMode="email"
+                      autoComplete="username"
+                      placeholder="name@yourbusiness.in"
+                      value={email}
+                      onChange={(e) => {
+                        setEmail(e.target.value);
+                        if (emailErr) setEmailErr('');
+                      }}
+                      aria-describedby="email-err"
+                    />
+                  </div>
+                  <p className={`msg${emailErr ? ' show' : ''}`} id="email-err" role="alert">
+                    <img src="/assets/icons/duotone/ui-info.svg" alt="" />
+                    <span>{emailErr}</span>
+                  </p>
+
+                  <div className="row" style={{ marginTop: '16px' }}>
+                    <label htmlFor="hl-pw" style={{ margin: 0 }}>Password</label>
+                    <button
+                      type="button"
+                      className="link"
+                      onClick={() => {
+                        setForgotEmail(email.trim());
+                        setForgotSent(false);
+                        go('forgot');
+                      }}
+                      style={{ fontSize: '14px' }}
+                    >
+                      Forgot password?
+                    </button>
+                  </div>
+                  <div className={`field${pwErr ? ' err' : ''}`} id="pw-field" style={{ marginTop: '8px' }}>
+                    <input
+                      id="hl-pw"
+                      type={showPw ? 'text' : 'password'}
+                      autoComplete="current-password"
+                      value={password}
+                      onChange={(e) => {
+                        setPassword(e.target.value);
+                        if (pwErr) setPwErr('');
+                      }}
+                      aria-describedby="pw-err"
                     />
                     <button
                       type="button"
-                      onClick={() => setShowStaffPassword(!showStaffPassword)}
-                      className="absolute right-3.5 top-3 text-slate-400 hover:text-slate-600"
+                      className="toggle"
+                      aria-pressed={showPw}
+                      aria-label={showPw ? 'Hide password' : 'Show password'}
+                      onClick={() => setShowPw((v) => !v)}
                     >
-                      {showStaffPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
+                      {showPw ? 'Hide' : 'Show'}
                     </button>
                   </div>
-                </div>
+                  <p className={`msg${pwErr ? ' show' : ''}`} id="pw-err" role="alert">
+                    <img src="/assets/icons/duotone/ui-info.svg" alt="" />
+                    <span>{pwErr}</span>
+                  </p>
+                  <button
+                    className="btn"
+                    type="submit"
+                    disabled={offline || signingInEmail}
+                  >
+                    {signingInEmail ? (
+                      <>
+                        <span className="spin" />
+                        <span>Signing in</span>
+                      </>
+                    ) : (
+                      <span>Sign in</span>
+                    )}
+                  </button>
+                  <div className="alt">
+                    <button type="button" className="link" onClick={() => go('phone')}>
+                      Use mobile number instead
+                    </button>
+                  </div>
+                </form>
+              </section>
 
-                {/* Quick Select Configured Staff */}
-                {(() => {
-                  try {
-                    const activeCat = pendingOwnerData?.businessCategory || 'CAFE';
-                    const panels = pendingOwnerData?.staffPanels || getStaffPanelsForBusiness(activeCat, pendingOwnerData?.email);
-                    if (!panels || panels.length === 0) return null;
-                    return (
-                      <div className="p-3 rounded-2xl bg-slate-50 border border-slate-200/80 space-y-1.5">
-                        <span className="text-[10px] font-extrabold uppercase text-slate-400 tracking-wider block">
-                          Quick Fill Active Staff:
-                        </span>
-                        <div className="flex flex-wrap gap-1.5">
-                          {panels.slice(0, 4).map((p) => (
-                            <button
-                              key={p.id}
-                              type="button"
-                              onClick={() => {
-                                setStaffEmail(p.email);
-                                setStaffPassword(p.password);
-                                setStaffError('');
-                              }}
-                              className="px-2.5 py-1 bg-white hover:bg-emerald-50 hover:border-emerald-300 border border-slate-200 rounded-lg text-xs font-bold text-slate-700 transition-colors flex items-center gap-1 shadow-2xs"
-                            >
-                              <span>+ {p.panelName}</span>
-                              <span className="text-[10px] text-slate-400 font-normal">({p.staffName})</span>
-                            </button>
-                          ))}
-                        </div>
-                      </div>
-                    );
-                  } catch {
-                    return null;
-                  }
-                })()}
-
-                <button
-                  type="submit"
-                  className="w-full py-3.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 active:bg-emerald-700 text-white font-extrabold text-xs sm:text-sm tracking-wide shadow-md shadow-emerald-950/20 flex items-center justify-center gap-2 transition-all uppercase"
-                >
-                  <LogIn className="w-4 h-4" />
-                  <span>Login to Staff Panel →</span>
+              {/* 3b · Forgot password */}
+              <section
+                className={`screen${screen === 'forgot' ? ' on' : ''}`}
+                id="s-forgot"
+                aria-labelledby="t-forgot"
+              >
+                <button type="button" className="back" onClick={() => go('email')}>
+                  <img src="/assets/icons/duotone/ui-back.svg" alt="" />
+                  Back
                 </button>
-
-                <p className="text-[11px] text-slate-500 text-center leading-relaxed">
-                  🛡️ Upon login, only the sections assigned to this staff member will be shown in the navigation sidebar.
+                <h2 className="title" id="t-forgot">Reset your password</h2>
+                <p className="lede" id="forgot-lede">
+                  {forgotSent
+                    ? 'If that email has an account, a reset code is on its way. Check your inbox.'
+                    : "Enter your business email and we'll send a code to reset it."}
                 </p>
-              </form>
-            </div>
-          )}
+                <form className="form" id="f-forgot" onSubmit={handleForgotSubmit} noValidate>
+                  <label htmlFor="femail">Business email</label>
+                  <div className="field">
+                    <input
+                      ref={forgotInputRef}
+                      id="femail"
+                      type="email"
+                      inputMode="email"
+                      autoComplete="email"
+                      placeholder="name@yourbusiness.in"
+                      value={forgotEmail}
+                      onChange={(e) => setForgotEmail(e.target.value)}
+                    />
+                  </div>
+                  <button className="btn" type="submit" disabled={sendingForgot}>
+                    {sendingForgot ? (
+                      <>
+                        <span className="spin" />
+                        <span>Sending reset code</span>
+                      </>
+                    ) : (
+                      <span>Send reset code</span>
+                    )}
+                  </button>
+                  {forgotSent && (
+                    <div className="alt">
+                      <button
+                        type="button"
+                        className="link"
+                        onClick={() => navigate('/forgot-password', { state: { email: forgotEmail.trim() } })}
+                      >
+                        Enter reset code
+                      </button>
+                    </div>
+                  )}
+                </form>
+              </section>
 
-          {/* New to KLYRO Onboarding Link */}
-          <div className="mt-6 pt-5 border-t border-slate-100 space-y-3 text-xs">
-            <div className="flex items-center justify-between">
-              <span className="text-slate-500">Need a new business account?</span>
-              <div className="flex items-center gap-3">
-                <Link
-                  to="/register-business"
-                  className="text-teal-700 font-bold hover:underline flex items-center gap-1"
+              {/* 4 · Choose business */}
+              <section
+                className={`screen${screen === 'branch' ? ' on' : ''}`}
+                id="s-branch"
+                aria-labelledby="t-branch"
+              >
+                <h2 className="title" id="t-branch">Choose a business</h2>
+                <p className="lede">
+                  This number is linked to more than one. You can switch later from the top bar.
+                </p>
+                <ul className="list">
+                  {businesses.map((biz) => (
+                    <li key={biz.id}>
+                      <button
+                        type="button"
+                        onClick={() =>
+                          enterDestination({
+                            businessName: biz.name,
+                            category: biz.category,
+                          })
+                        }
+                      >
+                        <span className="ic">
+                          <img src={iconForCategory(biz.category)} alt="" />
+                        </span>
+                        <span className="tx">
+                          <b>{biz.name}</b>
+                          <span>{labelForCategory(biz.category)}</span>
+                        </span>
+                        <img className="go" src="/assets/icons/duotone/ui-chevron-right.svg" alt="" />
+                      </button>
+                    </li>
+                  ))}
+                </ul>
+              </section>
+
+              {/* 5 · Account not found */}
+              <section
+                className={`screen${screen === 'notfound' ? ' on' : ''}`}
+                id="s-notfound"
+                aria-labelledby="t-nf"
+              >
+                <div className="glyph">
+                  <img src="/assets/icons/duotone/ui-search.svg" alt="" />
+                </div>
+                <h2 className="title" id="t-nf">We couldn&apos;t find a business</h2>
+                <p className="lede">
+                  No HeyLane Business account uses <b id="nf-num">{phone.trim() || '+91 98610 43210'}</b>. Register it, or try the number you signed up with.
+                </p>
+                <button
+                  className="btn"
+                  type="button"
+                  onClick={() => navigate('/register-business', { state: { phone: phone.trim() } })}
                 >
-                  <span>Register Store</span>
-                  <ArrowRight className="w-3.5 h-3.5" />
-                </Link>
-                <span className="text-slate-300">|</span>
-                <Link
-                  to="/onboarding/create-business"
-                  className="text-slate-600 font-medium hover:underline"
+                  <span>Register your business</span>
+                </button>
+                <button
+                  className="btn ghost"
+                  type="button"
+                  onClick={() => go('phone')}
+                  style={{ marginTop: '12px' }}
                 >
-                  Onboarding Wizard
-                </Link>
-              </div>
+                  <span>Try another number</span>
+                </button>
+              </section>
+
+              {/* 6 · Success */}
+              <section
+                className={`screen${screen === 'done' ? ' on' : ''}`}
+                id="s-done"
+                aria-labelledby="t-done"
+              >
+                <div className="tick">
+                  <svg viewBox="0 0 24 24" fill="none" aria-hidden="true">
+                    <path
+                      d="M5 12.5l4.5 4.5L19 7.5"
+                      stroke="#F4F3EE"
+                      strokeWidth="2.5"
+                      strokeLinecap="round"
+                      strokeLinejoin="round"
+                    />
+                  </svg>
+                </div>
+                <h2 className="title" id="t-done" role="status">You&apos;re signed in</h2>
+                <p className="lede">Opening your counter.</p>
+                <div className="dest">
+                  <img id="dest-ic" src={dest.icon} alt="" />
+                  <div>
+                    <b id="dest-name">{dest.name}</b>
+                    <span id="dest-route">{dest.route}</span>
+                  </div>
+                </div>
+                <div className="prog" aria-hidden="true">
+                  <i />
+                </div>
+              </section>
+
+              {/* Secondary area: register + demo (phone / email only) */}
+              {showSecondary && (
+                <div id="secondary">
+                  <p className="foot-new">
+                    <span>New to HeyLane?</span>
+                    <button
+                      type="button"
+                      className="link"
+                      onClick={() => navigate('/register-business')}
+                    >
+                      Register your business
+                    </button>
+                  </p>
+                  <details className="demo" id="demo">
+                    <summary>
+                      <span className="lab">
+                        Try a demo{' '}
+                        <span
+                          className="soon"
+                          style={{
+                            background: 'var(--hl-paper-2)',
+                            color: 'var(--hl-ink-2)',
+                            boxShadow: 'inset 0 0 0 1px var(--hl-hairline)',
+                          }}
+                        >
+                          SAMPLE DATA
+                        </span>
+                      </span>
+                      <img src="/assets/icons/duotone/ui-chevron-down.svg" alt="" />
+                    </summary>
+                    <div className="grid">
+                      {DEMO_ACCOUNTS.map((demo) => (
+                        <button
+                          key={demo.key}
+                          type="button"
+                          disabled={offline || Boolean(demoLoadingKey)}
+                          onClick={() => handleDemoLogin(demo)}
+                        >
+                          <img src={demo.icon} alt="" />
+                          <span>{demoLoadingKey === demo.key ? 'Signing in...' : demo.label}</span>
+                        </button>
+                      ))}
+                      <button type="button" disabled aria-disabled="true">
+                        <img src="/assets/icons/duotone/cat-clinic.svg" alt="" />
+                        <span>Clinic</span>
+                        <span className="soon">SOON</span>
+                      </button>
+                      <p className="note">Demo accounts are for staging only and are hidden in production.</p>
+                    </div>
+                  </details>
+                </div>
+              )}
             </div>
           </div>
-        </div>
 
-        {/* Footer Support Notice */}
-        <div className="pt-6 flex items-center justify-between text-[11px] text-slate-400">
-          <span>Need setup help? Call 1800-KLYRO-99</span>
-          <Link to="/onboarding/getting-started" className="hover:text-slate-600">
-            Hardware Checklist
-          </Link>
-        </div>
+          <nav
+            className={`legal signin-foot${contentAnimClass ? ` ${contentAnimClass}` : ''}`}
+            aria-label="Legal and help"
+          >
+            <Link to="/terms-of-service">Terms</Link>
+            <Link to="/privacy-policy">Privacy</Link>
+            <button
+              type="button"
+              className="legal-btn"
+              onClick={() => showToast('Need help? Call 1800-HEYLANE or email support@heylane.in.')}
+            >
+              Help
+            </button>
+          </nav>
+        </main>
+      </div>
+
+      <div className={`toast${toastVisible ? ' show' : ''}`} id="toast" role="status" aria-live="polite">
+        {toastMsg}
       </div>
     </div>
   );

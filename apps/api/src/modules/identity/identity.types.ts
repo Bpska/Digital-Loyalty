@@ -27,6 +27,12 @@ export interface AuthenticatedUser {
     role: MembershipRole;
     category?: string | null;
   } | null;
+  businesses?: Array<{
+    id: string;
+    name: string;
+    role: MembershipRole;
+    category?: string | null;
+  }>;
 }
 
 export interface AuthenticationResult {

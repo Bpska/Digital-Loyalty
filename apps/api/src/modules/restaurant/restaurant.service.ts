@@ -89,7 +89,7 @@ export class RestaurantService {
         orderBy: { createdAt: 'desc' }
       });
 
-      // Resolve original customer names and phone numbers from user records
+      // Resolve original customer names and phone numbers from user records + QR submission metadata
       const customerIds = [...new Set(openDocs.map((d) => d.customerId).filter(Boolean))] as string[];
       const customerUsers = customerIds.length > 0
         ? await tx.user.findMany({
@@ -98,6 +98,14 @@ export class RestaurantService {
           })
         : [];
       const userMap = new Map(customerUsers.map((u) => [u.id, u]));
+      const openDocIds = openDocs.map((d) => d.id);
+      const qrEvents = openDocIds.length > 0
+        ? await tx.outboxEvent.findMany({
+            where: { businessId, aggregateId: { in: openDocIds }, eventType: 'restaurant.customer.submitted' },
+            select: { aggregateId: true, payload: true },
+          })
+        : [];
+      const qrEventMap = new Map(qrEvents.map((e) => [e.aggregateId, (e.payload || {}) as Record<string, any>]));
 
       return tables.map((t) => {
         const session = sessions.find((s) => s.tableId === t.id);
@@ -107,6 +115,7 @@ export class RestaurantService {
         let activeOrder = null;
         if (openDoc) {
           const matchedUser = openDoc.customerId ? userMap.get(openDoc.customerId) : null;
+          const qrMeta = qrEventMap.get(openDoc.id);
           activeOrder = {
             id: openDoc.id,
             documentId: openDoc.id,
@@ -115,8 +124,9 @@ export class RestaurantService {
             time: openDoc.createdAt.toLocaleTimeString('en-IN', { hour: '2-digit', minute: '2-digit' }),
             guestCount: session?.guestCount || t.capacity,
             customerId: openDoc.customerId || null,
-            customerName: matchedUser?.name || 'Walk-in Guest',
-            customerPhone: matchedUser?.phone || '',
+            customerName: qrMeta?.customerName || matchedUser?.name || 'Walk-in Guest',
+            customerPhone: qrMeta?.customerPhone || matchedUser?.phone || '',
+            orderSource: qrMeta ? 'QR_TABLE' : 'STAFF',
             items: openDoc.lines.map((l) => ({
               id: l.id,
               variantId: l.variantId,
@@ -452,7 +462,15 @@ export class RestaurantService {
         if (!variant) throw new DomainException(ErrorCode.RESOURCE_NOT_FOUND, 'Order item not found', HttpStatus.NOT_FOUND);
         const categoryDetails = (variant.item.category?.details ?? {}) as Record<string, Prisma.JsonValue>;
         if (Array.isArray(categoryDetails.availableChannels) && categoryDetails.availableChannels.length > 0 && !categoryDetails.availableChannels.includes('Dine-in')) throw new DomainException(ErrorCode.VALIDATION_FAILED, 'Category is not available for dine-in', HttpStatus.CONFLICT);
-        const price = variant.prices.find(p => p.unitId === line.unitId)?.price ?? (line.unitId === variant.item.baseUnitId ? variant.item.mrp : null);
+        const menuDetails = ((variant.attributes as Record<string, Prisma.JsonValue>)?.menu ?? {}) as Record<string, Prisma.JsonValue>;
+        const fallbackMenuPrice = menuDetails.discountedPrice
+          ? new Prisma.Decimal(String(menuDetails.discountedPrice))
+          : menuDetails.sellingPrice
+            ? new Prisma.Decimal(String(menuDetails.sellingPrice))
+            : null;
+        const price = variant.prices.find(p => p.unitId === line.unitId)?.price
+          ?? fallbackMenuPrice
+          ?? (line.unitId === variant.item.baseUnitId ? variant.item.mrp : null);
         if (!price) throw new DomainException(ErrorCode.VALIDATION_FAILED, `No dine-in price for ${variant.item.name}`, HttpStatus.CONFLICT);
         const selected = (line.modifierIds ?? []).map((id) => modifierById.get(id)!);
         const unitPrice = price.plus(selected.reduce((sum, modifier) => sum.plus(modifier.priceDelta), zero()));
@@ -477,10 +495,22 @@ export class RestaurantService {
   async sendToKitchenWithin(tx: Prisma.TransactionClient, businessId: string, actorId: string, documentId: string) {
       const document = await tx.salesDocument.findFirst({ where: { id: documentId, businessId, docType: 'ORDER', status: 'OPEN' }, include: { lines: { include: { variant: { include: { item: true } } } } } });
       if (!document) throw new DomainException(ErrorCode.RESOURCE_NOT_FOUND, 'Open restaurant order not found', HttpStatus.NOT_FOUND);
-      const routable = document.lines.filter((line) => line.variant.item.kitchenStationId && line.kitchenStatus === 'NEW');
+      let defaultStationId: string | null = null;
+      const needsFallback = document.lines.some((line) => !line.variant.item.kitchenStationId);
+      if (needsFallback) {
+        let station = await tx.kitchenStation.findFirst({ where: { businessId, branchId: document.branchId, isActive: true }, orderBy: { createdAt: 'asc' } });
+        if (!station) {
+          station = await tx.kitchenStation.create({ data: { id: uuidv7(), businessId, branchId: document.branchId, name: 'Main Kitchen', isActive: true } });
+        }
+        defaultStationId = station.id;
+      }
+      const routable = document.lines.filter((line) => (line.variant.item.kitchenStationId || defaultStationId) && (line.kitchenStatus === 'NEW' || line.kitchenStatus === null));
       if (!routable.length) throw new DomainException(ErrorCode.VALIDATION_FAILED, 'No new kitchen lines to send', HttpStatus.CONFLICT);
       const groups = new Map<string, typeof routable>();
-      for (const line of routable) groups.set(line.variant.item.kitchenStationId!, [...(groups.get(line.variant.item.kitchenStationId!) ?? []), line]);
+      for (const line of routable) {
+        const sid = line.variant.item.kitchenStationId || defaultStationId!;
+        groups.set(sid, [...(groups.get(sid) ?? []), line]);
+      }
       const tickets = [];
       for (const [stationId, lines] of groups) {
         const existingTicket = await tx.kitchenOrderTicket.findFirst({ where: { businessId, documentId, stationId } });
@@ -499,12 +529,40 @@ export class RestaurantService {
       const bId = await this.resolveBranchId(tx, businessId, branchId || undefined);
       const tickets = await tx.kitchenOrderTicket.findMany({ where: { businessId, branchId: bId, ...(includeCompleted ? {} : { status: { in: ['NEW', 'ACCEPTED', 'PREPARING', 'READY'] as KitchenTicketStatus[] } }) }, orderBy: { createdAt: includeCompleted ? 'desc' : 'asc' }, take: 200 });
       const lines = await tx.kitchenOrderTicketLine.findMany({ where: { businessId, ticketId: { in: tickets.map(t => t.id) } } });
-      const documents = await tx.salesDocument.findMany({ where: { businessId, id: { in: tickets.map(t => t.documentId) } } });
+      const docIds = [...new Set(tickets.map(t => t.documentId))];
+      const documents = docIds.length > 0 ? await tx.salesDocument.findMany({ where: { businessId, id: { in: docIds } } }) : [];
       const tables = await tx.diningTable.findMany({ where: { businessId, branchId: bId } });
+      const customerIds = [...new Set(documents.map(d => d.customerId).filter(Boolean))] as string[];
+      const customerUsers = customerIds.length > 0
+        ? await tx.user.findMany({ where: { id: { in: customerIds } }, select: { id: true, name: true, phone: true } })
+        : [];
+      const userMap = new Map(customerUsers.map(u => [u.id, u]));
+      const qrEvents = docIds.length > 0
+        ? await tx.outboxEvent.findMany({
+            where: { businessId, aggregateId: { in: docIds }, eventType: 'restaurant.customer.submitted' },
+            select: { aggregateId: true, payload: true },
+          })
+        : [];
+      const qrEventMap = new Map(qrEvents.map(e => [e.aggregateId, (e.payload || {}) as Record<string, any>]));
+
       return tickets.map(t => {
         const document = documents.find(d => d.id === t.documentId);
-        return { ...t, tableNumber: tables.find(table => table.id === document?.diningTableId)?.name ?? '', total: document?.grandTotal, orderNumber: document?.docNo ?? t.documentId,
-          lines: lines.filter(l => l.ticketId === t.id).map(l => ({ ...l, quantity: l.qty })) };
+        const table = tables.find(tb => tb.id === document?.diningTableId);
+        const matchedUser = document?.customerId ? userMap.get(document.customerId) : null;
+        const qrMeta = qrEventMap.get(t.documentId);
+        return {
+          ...t,
+          tableId: table?.id ?? document?.diningTableId ?? null,
+          tableCode: table?.code ?? qrMeta?.tableCode ?? '',
+          tableNumber: table?.name ?? qrMeta?.tableName ?? '',
+          customerId: document?.customerId ?? null,
+          customerName: qrMeta?.customerName || matchedUser?.name || (document?.customerId ? 'App Customer' : 'Walk-in Guest'),
+          customerPhone: qrMeta?.customerPhone || matchedUser?.phone || '',
+          orderSource: qrMeta ? 'QR_TABLE' : 'STAFF',
+          total: document?.grandTotal,
+          orderNumber: document?.docNo ?? t.documentId,
+          lines: lines.filter(l => l.ticketId === t.id).map(l => ({ ...l, quantity: l.qty })),
+        };
       });
     });
   }

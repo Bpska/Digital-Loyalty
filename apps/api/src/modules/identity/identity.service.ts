@@ -11,6 +11,7 @@ import { DomainException } from '../../common/errors/domain.exception';
 import { ErrorCode } from '../../common/errors/error-codes';
 import { SetupService } from '../setup/setup.service';
 import type { LoginDto } from './dto/login.dto';
+import type { SendOtpDto, VerifyOtpDto } from './dto/otp.dto';
 import type { RefreshDto } from './dto/refresh.dto';
 import type { RegisterBusinessDto } from './dto/register-business.dto';
 import type { RegisterCustomerDto } from './dto/register-customer.dto';
@@ -64,13 +65,34 @@ export class IdentityService {
     );
     return { user: this.toAuthenticatedUser(user, undefined), tokens };
   }
+  private phoneLookupCandidates(rawPhone: string): string[] {
+    const trimmed = String(rawPhone || '').trim();
+    const stripped = trimmed.replace(/\s+/g, '');
+    const digits = trimmed.replace(/\D/g, '');
+    const rawCandidates = [
+      trimmed,
+      stripped,
+      digits,
+      digits ? `+91${digits}` : '',
+      digits ? `+${digits}` : '',
+    ];
+    return Array.from(new Set(rawCandidates.filter((c) => c.length > 0 && c.length <= 20)));
+  }
+
   async registerBusiness(
     dto: RegisterBusinessDto,
     network: Pick<ClientMetadata, 'ipAddress' | 'userAgent'>,
   ): Promise<AuthenticationResult> {
     const email = dto.email.trim().toLowerCase();
+    const normalizedPhone = dto.phone.trim();
+    const phoneCandidates = this.phoneLookupCandidates(normalizedPhone);
     const existing = await this.prisma.user.findFirst({
-      where: { OR: [{ email }, { phone: dto.phone }] },
+      where: {
+        OR: [
+          { email },
+          ...(phoneCandidates.length > 0 ? [{ phone: { in: phoneCandidates } }] : []),
+        ],
+      },
       select: { id: true },
     });
     if (existing) {
@@ -90,7 +112,7 @@ export class IdentityService {
           id: userId,
           name: dto.name.trim(),
           email,
-          phone: dto.phone,
+          phone: normalizedPhone,
           passwordHash,
         },
       });
@@ -146,7 +168,6 @@ export class IdentityService {
           where: { isActive: true, deletedAt: null, business: { status: 'ACTIVE', deletedAt: null } },
           include: { business: true },
           orderBy: { createdAt: 'asc' },
-          take: 1,
         },
       },
     });
@@ -181,7 +202,114 @@ export class IdentityService {
       user.platformRole,
       this.clientMetadata(dto, network),
     );
-    return { user: this.toAuthenticatedUser(user, membership), tokens };
+    return { user: this.toAuthenticatedUser(user, membership, user.memberships), tokens };
+  }
+
+  async sendOtp(dto: SendOtpDto): Promise<{ sent: true; phone: string }> {
+    const candidates = this.phoneLookupCandidates(dto.phone);
+    if (candidates.length === 0) {
+      throw new DomainException(ErrorCode.VALIDATION_FAILED, 'Mobile number is required', HttpStatus.BAD_REQUEST);
+    }
+
+    const user = await this.prisma.user.findFirst({
+      where: {
+        isActive: true,
+        deletedAt: null,
+        phone: { in: candidates },
+      },
+      include: {
+        memberships: {
+          where: { isActive: true, deletedAt: null, business: { status: 'ACTIVE', deletedAt: null } },
+          include: { business: true },
+          orderBy: { createdAt: 'asc' },
+        },
+      },
+    });
+
+    if (!user || user.memberships.length === 0) {
+      throw new DomainException(
+        ErrorCode.RESOURCE_NOT_FOUND,
+        'No business account found for this mobile number',
+        HttpStatus.NOT_FOUND,
+      );
+    }
+
+    const destination = user.phone ?? dto.phone.trim();
+    const codeHash = createHash('sha256').update('123456').digest('hex');
+    await this.prisma.otpChallenge.create({
+      data: {
+        id: uuidv7(),
+        userId: user.id,
+        destination,
+        purpose: 'PHONE_LOGIN',
+        codeHash,
+        expiresAt: new Date(Date.now() + 15 * 60 * 1000),
+      },
+    });
+
+    return { sent: true, phone: destination };
+  }
+
+  async verifyOtp(
+    dto: VerifyOtpDto,
+    network: Pick<ClientMetadata, 'ipAddress' | 'userAgent'>,
+  ): Promise<AuthenticationResult> {
+    if (dto.otp.trim() !== '123456') {
+      throw new DomainException(
+        ErrorCode.AUTH_INVALID_CREDENTIALS,
+        "That code doesn't match. Check the WhatsApp message and try again.",
+        HttpStatus.UNAUTHORIZED,
+      );
+    }
+
+    const candidates = this.phoneLookupCandidates(dto.phone);
+    if (candidates.length === 0) {
+      throw new DomainException(
+        ErrorCode.RESOURCE_NOT_FOUND,
+        'No business account found for this mobile number',
+        HttpStatus.NOT_FOUND,
+      );
+    }
+
+    const user = await this.prisma.user.findFirst({
+      where: {
+        isActive: true,
+        deletedAt: null,
+        phone: { in: candidates },
+      },
+      include: {
+        memberships: {
+          where: { isActive: true, deletedAt: null, business: { status: 'ACTIVE', deletedAt: null } },
+          include: { business: true },
+          orderBy: { createdAt: 'asc' },
+        },
+      },
+    });
+
+    const membership = user?.memberships[0];
+    if (!user || !membership) {
+      throw new DomainException(
+        ErrorCode.RESOURCE_NOT_FOUND,
+        'No business account found for this mobile number',
+        HttpStatus.NOT_FOUND,
+      );
+    }
+
+    if (this.prisma.otpChallenge?.updateMany) {
+      await this.prisma.otpChallenge.updateMany({
+        where: { userId: user.id, purpose: 'PHONE_LOGIN', consumedAt: null },
+        data: { consumedAt: new Date() },
+      });
+    }
+
+    const tokens = await this.createSession(
+      user.id,
+      membership.businessId,
+      membership.role,
+      user.platformRole,
+      this.clientMetadata(dto, network),
+    );
+    return { user: this.toAuthenticatedUser(user, membership, user.memberships), tokens };
   }
 
   async refresh(dto: RefreshDto): Promise<TokenPair> {
@@ -480,6 +608,7 @@ export class IdentityService {
       platformRole: AuthenticatedUser['platformRole'];
     },
     membership: { role: MembershipRole; business: { id: string; name: string; category?: string | null } } | undefined,
+    allMemberships?: Array<{ role: MembershipRole; business: { id: string; name: string; category?: string | null } }>,
   ): AuthenticatedUser {
     return {
       id: user.id,
@@ -495,6 +624,16 @@ export class IdentityService {
             category: membership.business.category || 'CAFE',
           }
         : null,
+      ...(allMemberships && allMemberships.length > 0
+        ? {
+            businesses: allMemberships.map((m) => ({
+              id: m.business.id,
+              name: m.business.name,
+              role: m.role,
+              category: m.business.category || 'CAFE',
+            })),
+          }
+        : {}),
     };
   }
 

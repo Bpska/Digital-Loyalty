@@ -54,6 +54,17 @@ const getDeviceId = () => {
   return deviceId;
 };
 
+const normalizeRawPhone = (phone) => {
+  const raw = String(phone || "").trim();
+  if (!raw) return "";
+  const stripped = raw.replace(/\s+/g, "");
+  const digits = raw.replace(/\D/g, "");
+  if (!raw.startsWith("+") && digits.length === 10) {
+    return `+91${digits}`;
+  }
+  return stripped.slice(0, 20);
+};
+
 const normalizeNestUser = (user) => {
   if (!user) return null;
   const isSuperAdmin = user.platformRole === "SUPER_ADMIN" || user.role === "SUPER_ADMIN";
@@ -73,7 +84,9 @@ const normalizeNestUser = (user) => {
   const businessCategory = String(rawCat).trim().toUpperCase();
 
   if (typeof window !== "undefined") {
-    localStorage.setItem("klyro_business_category", businessCategory);
+    if (localStorage.getItem("klyro_business_category") !== businessCategory) {
+      localStorage.setItem("klyro_business_category", businessCategory);
+    }
   }
 
   const normalizedBusiness = business
@@ -85,6 +98,27 @@ const normalizeNestUser = (user) => {
       }
     : null;
 
+  const businesses =
+    Array.isArray(user.businesses) && user.businesses.length > 0
+      ? user.businesses.map((b) => ({
+          id: b.id,
+          name: b.name || 'My Store',
+          role: b.role || 'OWNER',
+          category: String(b.category || 'CAFE').trim().toUpperCase(),
+        }))
+      : Array.isArray(user.memberships) && user.memberships.length > 0
+        ? user.memberships
+            .filter((m) => m?.business?.id)
+            .map((m) => ({
+              id: m.business.id,
+              name: m.business.name || 'My Store',
+              role: m.role || 'OWNER',
+              category: String(m.business.category || 'CAFE').trim().toUpperCase(),
+            }))
+        : normalizedBusiness
+          ? [normalizedBusiness]
+          : [];
+
   return {
     ...user,
     role: isSuperAdmin
@@ -94,6 +128,7 @@ const normalizeNestUser = (user) => {
         : "CUSTOMER",
     businessId: business?.id || user.businessId || null,
     business: normalizedBusiness,
+    businesses,
     businessCategory,
     membershipRole: membershipRole || (isSuperAdmin ? "SUPER_ADMIN" : "CUSTOMER"),
   };
@@ -193,13 +228,15 @@ export const useAuthStore = create((set, get) => {
       return null;
     },
 
-    setAuth: (user, accessToken) => {
+    setAuth: (user, accessToken, refreshToken) => {
       if (typeof window !== "undefined") {
         if (user) localStorage.setItem("user", JSON.stringify(user));
         else localStorage.removeItem("user");
 
         if (accessToken) localStorage.setItem("accessToken", accessToken);
         else localStorage.removeItem("accessToken");
+
+        if (refreshToken) localStorage.setItem("refreshToken", refreshToken);
       }
       setAuthAccessToken(accessToken);
       set({ user, accessToken, initialized: true });
@@ -208,12 +245,20 @@ export const useAuthStore = create((set, get) => {
     sendOtp: async (phone) => {
       set({ loading: true, error: null });
       try {
-        await api.post("/auth/otp/send", { phone });
-        set({ otpSent: true, phoneForOtp: phone, loading: false, error: null });
-        return true;
+        const normalizedPhone = normalizeRawPhone(phone);
+        const response = await api.post("/auth/otp/send", { phone: normalizedPhone });
+        set({ otpSent: true, phoneForOtp: normalizedPhone, loading: false, error: null });
+        return { ok: true, phone: response?.phone || normalizedPhone };
       } catch (err) {
-        set({ error: getErrorMessage(err, "Something went wrong"), loading: false });
-        return false;
+        const status = err?.status || err?.statusCode || err?.response?.status;
+        const code = err?.error?.code || err?.response?.data?.error?.code;
+        if (status === 404 || code === "RESOURCE_NOT_FOUND") {
+          set({ loading: false, error: null });
+          return { ok: false, notFound: true };
+        }
+        const message = getErrorMessage(err, "Something went wrong");
+        set({ error: message, loading: false });
+        return { ok: false, error: message };
       }
     },
 
@@ -225,27 +270,46 @@ export const useAuthStore = create((set, get) => {
           throw new Error("Please enter all 6 digits of the OTP code");
         }
 
-        const response = await api.post("/auth/otp/verify", { phone, otp: otpStr });
+        const normalizedPhone = normalizeRawPhone(phone);
+        const response = await api.post("/auth/otp/verify", {
+          phone: normalizedPhone,
+          otp: otpStr,
+          deviceId: getDeviceId(),
+          platform: "WEB",
+        });
         const userData = response.user || response.data?.user;
         const tokens = response.tokens || response.data?.tokens;
         if (!userData || !tokens?.accessToken) throw new Error("OTP verification did not return an authenticated session");
         const user = normalizeNestUser(userData);
         const accessToken = tokens.accessToken;
 
+        setAuthAccessToken(accessToken);
         if (typeof window !== "undefined") {
           localStorage.setItem("user", JSON.stringify(user));
           localStorage.setItem("accessToken", accessToken);
+          if (tokens.refreshToken) {
+            localStorage.setItem("refreshToken", tokens.refreshToken);
+          }
         }
 
         try {
           const { useMockSessionStore } = await import("./mockSessionStore");
           useMockSessionStore.getState().setRole("OWNER");
+          if (user.businessCategory) {
+            useMockSessionStore.getState().setBusinessCategory(user.businessCategory);
+          }
         } catch (_) {}
 
-        set({ user, accessToken, otpSent: false, phoneForOtp: null, loading: false, error: null });
+        set({ user, accessToken, otpSent: false, phoneForOtp: null, loading: false, error: null, initialized: true });
         return true;
       } catch (err) {
-        set({ error: getErrorMessage(err, "Invalid OTP code"), loading: false });
+        const status = err?.status || err?.statusCode || err?.response?.status;
+        const backendMsg =
+          err?.error?.message ||
+          err?.response?.data?.error?.message ||
+          err?.response?.data?.message ||
+          (status === 401 ? "That code doesn't match. Check the WhatsApp message and try again." : null);
+        set({ error: backendMsg || getErrorMessage(err, "Invalid OTP code"), loading: false });
         return false;
       }
     },
@@ -367,14 +431,10 @@ export const useAuthStore = create((set, get) => {
       }
     },
 
-    registerBusiness: async (name, email, phone, password, businessName, address, category, bookingUrl, referralCode) => {
+    registerBusiness: async (name, email, phone, password, businessName, address, category, bookingUrl, referralCode, options = {}) => {
       set({ loading: true, error: null });
       try {
-        let formattedPhone = phone ? String(phone).replace(/\s+/g, "") : "";
-        if (!formattedPhone.startsWith("+")) {
-          const digits = formattedPhone.replace(/\D/g, "");
-          formattedPhone = digits.length === 10 ? `+91${digits}` : `+${digits}`;
-        }
+        const formattedPhone = normalizeRawPhone(phone);
 
         const payload = {
           name: name.trim(),
@@ -395,6 +455,17 @@ export const useAuthStore = create((set, get) => {
           const user = normalizeNestUser(userData);
           const accessToken = tokens?.accessToken;
 
+          if (options?.deferStoreCommit) {
+            set({ loading: false, error: null, initialized: true });
+            return {
+              ok: true,
+              user,
+              accessToken,
+              refreshToken: tokens?.refreshToken || null,
+            };
+          }
+
+          setAuthAccessToken(accessToken);
           if (typeof window !== "undefined") {
             localStorage.setItem("user", JSON.stringify(user));
             if (accessToken) localStorage.setItem("accessToken", accessToken);
@@ -551,7 +622,12 @@ export const useAuthStore = create((set, get) => {
     },
 
     checkSession: async () => {
-      set({ user: null, loading: true, initialized: false });
+      const wasInitialized = get().initialized;
+      if (!wasInitialized) {
+        set({ user: null, loading: true, initialized: false });
+      } else {
+        set({ loading: true });
+      }
       try {
         const token = getAuthAccessToken();
         if (!token) {
@@ -564,7 +640,10 @@ export const useAuthStore = create((set, get) => {
         if (userData?.id) {
           const user = normalizeNestUser(userData);
           if (typeof window !== "undefined") {
-            localStorage.setItem("user", JSON.stringify(user));
+            const serialized = JSON.stringify(user);
+            if (localStorage.getItem("user") !== serialized) {
+              localStorage.setItem("user", serialized);
+            }
           }
           set({ user, accessToken: getAuthAccessToken(), loading: false, initialized: true });
         } else {

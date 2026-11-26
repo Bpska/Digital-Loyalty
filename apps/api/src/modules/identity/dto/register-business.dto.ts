@@ -6,7 +6,6 @@ import {
   IsOptional,
   IsString,
   Length,
-  Matches,
   MaxLength,
 } from 'class-validator';
 
@@ -20,8 +19,9 @@ export class RegisterBusinessDto {
   @IsEmail()
   email!: string;
 
-  @ApiProperty({ example: '+919876543210' })
-  @Matches(/^\+[1-9]\d{7,14}$/)
+  @ApiProperty({ example: '9861043210' })
+  @IsString()
+  @Length(1, 20)
   phone!: string;
 
   @ApiProperty({ minLength: 8, maxLength: 128 })

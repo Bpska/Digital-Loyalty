@@ -1,22 +1,23 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:image_picker/image_picker.dart';
 import 'package:intl/intl.dart';
 import 'package:scanloyal_customer/core/l10n/locale_provider.dart';
 import 'package:scanloyal_customer/features/auth/presentation/session_controller.dart';
 import 'package:scanloyal_customer/features/dashboard/presentation/dashboard_controller.dart';
 import 'package:scanloyal_customer/features/profile/presentation/profile_controller.dart';
 import 'package:scanloyal_customer/screens/onboarding/opening_animation_screen.dart';
-import 'package:scanloyal_customer/theme/heylane_colors.dart';
-import 'package:scanloyal_customer/theme/heylane_type.dart';
-import 'package:scanloyal_customer/theme/heylane_spacing.dart';
-import 'package:scanloyal_customer/theme/heylane_radius.dart';
-import 'package:scanloyal_customer/widgets/heylane_icon.dart';
-import 'package:scanloyal_customer/widgets/heylane_list.dart';
 import 'package:scanloyal_customer/shell/app_shell_controller.dart';
+import 'package:scanloyal_customer/theme/heylane_colors.dart';
+import 'package:scanloyal_customer/theme/heylane_radius.dart';
+import 'package:scanloyal_customer/theme/heylane_spacing.dart';
+import 'package:scanloyal_customer/theme/heylane_type.dart';
+import 'package:scanloyal_customer/theme/theme_mode_provider.dart';
+import 'package:scanloyal_customer/widgets/heylane_icon.dart';
+import 'package:scanloyal_customer/widgets/heylane_image.dart';
 
 /// Profile screen — Pushed from Home avatar, tab bar remains VISIBLE.
-/// Specs: design/docs/05-screens.md §16 and design/09-source-reference/V4Me.dc.html
 class ProfileScreen extends ConsumerStatefulWidget {
   final ScrollController? scrollController;
 
@@ -31,25 +32,405 @@ class ProfileScreen extends ConsumerStatefulWidget {
 
 class _ProfileScreenState extends ConsumerState<ProfileScreen> {
   bool _contactsOn = true;
+  bool _uploadingAvatar = false;
+  final ImagePicker _picker = ImagePicker();
 
   static String _initials(String name) {
     final parts = name.trim().split(RegExp(r'\s+'));
-    if (parts.isEmpty) return '?';
+    if (parts.isEmpty || parts[0].isEmpty) return '?';
     if (parts.length == 1) return parts[0][0].toUpperCase();
     return '${parts[0][0]}${parts[parts.length - 1][0]}'.toUpperCase();
   }
 
   static String _maskPhone(String phone) {
     final digits = phone.replaceAll(RegExp(r'\D'), '');
-    if (digits.length < 4) return phone;
+    if (digits.length < 4) return phone.isNotEmpty ? phone : 'Not set';
     final last4 = digits.substring(digits.length - 4);
     return '+91 ••••• •$last4';
+  }
+
+  String _tr(String key, String lang) {
+    const map = <String, Map<String, String>>{
+      'edit': {'en': 'Edit', 'or': 'ସମ୍ପାଦନ', 'hi': 'संपादित करें'},
+      'places_visited': {'en': 'Places visited', 'or': 'ପରିଦର୍ଶିତ ସ୍ଥାନ', 'hi': 'देखे गए स्थान'},
+      'active_pass': {'en': 'Active pass', 'or': 'ସକ୍ରିୟ ପାସ୍', 'hi': 'सक्रिय पास'},
+      'vibes_shared': {'en': 'Vibes shared', 'or': 'ଭାଇବ୍ସ ସେୟାର', 'hi': 'वाइब्स शेयर'},
+      'your_activity': {'en': 'YOUR ACTIVITY', 'or': 'ଆପଣଙ୍କ କାର୍ଯ୍ୟକଳାପ', 'hi': 'आपकी गतिविधि'},
+      'saved_places': {'en': 'Saved places', 'or': 'ସଂରକ୍ଷିତ ସ୍ଥାନ', 'hi': 'सहेजे गए स्थान'},
+      'your_vibes': {'en': 'Your vibes', 'or': 'ଆପଣଙ୍କ ଭାଇବ୍ସ', 'hi': 'आपके वाइब्स'},
+      'points_history': {'en': 'Points history', 'or': 'ପଏଣ୍ଟ ଇତିହାସ', 'hi': 'पॉइंट्स इतिहास'},
+      'settings': {'en': 'SETTINGS', 'or': 'ସେଟିଂସ୍', 'hi': 'सेटिंग्स'},
+      'language': {'en': 'Language', 'or': 'ଭାଷା', 'hi': 'भाषा'},
+      'dark_mode': {'en': 'Dark mode', 'or': 'ଡାର୍କ ମୋଡ୍', 'hi': 'डार्क मोड'},
+      'contacts': {'en': 'Contacts on HeyLane', 'or': 'HeyLane ରେ କଣ୍ଟାକ୍ଟସ୍', 'hi': 'HeyLane पर संपर्क'},
+      'location': {'en': 'Location', 'or': 'ଅବସ୍ଥାନ', 'hi': 'लोकेशन'},
+      'phone_number': {'en': 'Phone number', 'or': 'ଫୋନ୍ ନମ୍ବର', 'hi': 'फ़ोन नंबर'},
+      'help': {'en': 'HELP', 'or': 'ସହାୟତା', 'hi': 'सहायता'},
+      'help_support': {'en': 'Help and support', 'or': 'ସହାୟତା ଓ ସମର୍ଥନ', 'hi': 'सहायता और समर्थन'},
+      'terms_privacy': {'en': 'Terms and privacy', 'or': 'ନିୟମ ଓ ଗୋପନୀୟତା', 'hi': 'नियम और गोपनीयता'},
+      'logout': {'en': 'Log out', 'or': 'ଲଗ୍ ଆଉଟ୍', 'hi': 'लॉग आउट'},
+    };
+    return map[key]?[lang] ?? map[key]?['en'] ?? key;
+  }
+
+  Future<void> _pickAndUploadAvatar(ImageSource source) async {
+    try {
+      final picked = await _picker.pickImage(
+        source: source,
+        maxWidth: 640,
+        maxHeight: 640,
+        imageQuality: 82,
+      );
+      if (picked == null) return;
+      if (mounted) setState(() => _uploadingAvatar = true);
+      final bytes = await picked.readAsBytes();
+      await ref.read(profileControllerProvider.notifier).upload(bytes, picked.name);
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(
+            backgroundColor: HeyLaneColors.emerald,
+            content: Text('Profile photo updated!'),
+          ),
+        );
+      }
+    } catch (_) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text('Could not upload profile photo. Please try again.')),
+        );
+      }
+    } finally {
+      if (mounted) setState(() => _uploadingAvatar = false);
+    }
+  }
+
+  void _showAvatarPickerSheet(BuildContext context, bool isDark) {
+    final bg = isDark ? HeyLaneColors.nightSurface : HeyLaneColors.white;
+    final text = isDark ? HeyLaneColors.paper : HeyLaneColors.ink;
+    showModalBottomSheet<void>(
+      context: context,
+      backgroundColor: bg,
+      shape: const RoundedRectangleBorder(borderRadius: HeyLaneRadius.sheetTop),
+      builder: (ctx) => SafeArea(
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(20, 14, 20, 20),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Center(
+                child: Container(
+                  width: 38,
+                  height: 4,
+                  decoration: BoxDecoration(
+                    color: HeyLaneColors.ink4.withValues(alpha: 0.4),
+                    borderRadius: BorderRadius.circular(99),
+                  ),
+                ),
+              ),
+              const SizedBox(height: 16),
+              Text('Update Profile Photo', style: HeyLaneType.title3(color: text)),
+              const SizedBox(height: 12),
+              ListTile(
+                contentPadding: EdgeInsets.zero,
+                leading: const Icon(Icons.photo_library_rounded, color: HeyLaneColors.emerald),
+                title: Text('Choose from Gallery', style: HeyLaneType.body(color: text)),
+                onTap: () {
+                  Navigator.pop(ctx);
+                  _pickAndUploadAvatar(ImageSource.gallery);
+                },
+              ),
+              ListTile(
+                contentPadding: EdgeInsets.zero,
+                leading: const Icon(Icons.camera_alt_rounded, color: HeyLaneColors.emerald),
+                title: Text('Take a Photo', style: HeyLaneType.body(color: text)),
+                onTap: () {
+                  Navigator.pop(ctx);
+                  _pickAndUploadAvatar(ImageSource.camera);
+                },
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
+  void _showEditProfileSheet(BuildContext context, dynamic profile, bool isDark) {
+    final nameCtrl = TextEditingController(text: profile?.name ?? '');
+    final emailCtrl = TextEditingController(text: profile?.email ?? '');
+    final bg = isDark ? HeyLaneColors.nightSurface : HeyLaneColors.white;
+    final text = isDark ? HeyLaneColors.paper : HeyLaneColors.ink;
+    bool saving = false;
+
+    showModalBottomSheet<void>(
+      context: context,
+      isScrollControlled: true,
+      backgroundColor: bg,
+      shape: const RoundedRectangleBorder(borderRadius: HeyLaneRadius.sheetTop),
+      builder: (ctx) => StatefulBuilder(
+        builder: (modalCtx, setModalState) => Padding(
+          padding: EdgeInsets.fromLTRB(20, 16, 20, MediaQuery.of(modalCtx).viewInsets.bottom + 24),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Text('Edit Profile', style: HeyLaneType.title3(color: text)),
+              const SizedBox(height: 16),
+              TextField(
+                controller: nameCtrl,
+                style: HeyLaneType.body(color: text),
+                decoration: const InputDecoration(labelText: 'Full Name'),
+              ),
+              const SizedBox(height: 12),
+              TextField(
+                controller: emailCtrl,
+                keyboardType: TextInputType.emailAddress,
+                style: HeyLaneType.body(color: text),
+                decoration: const InputDecoration(labelText: 'Email Address'),
+              ),
+              const SizedBox(height: 18),
+              SizedBox(
+                height: 48,
+                child: ElevatedButton(
+                  style: ElevatedButton.styleFrom(
+                    backgroundColor: HeyLaneColors.emerald,
+                    foregroundColor: Colors.white,
+                    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
+                  ),
+                  onPressed: saving
+                      ? null
+                      : () async {
+                          final name = nameCtrl.text.trim();
+                          if (name.isEmpty) return;
+                          setModalState(() => saving = true);
+                          await ref.read(profileControllerProvider.notifier).updateProfile(name, emailCtrl.text.trim());
+                          if (ctx.mounted) Navigator.pop(ctx);
+                          if (mounted) {
+                            ScaffoldMessenger.of(context).showSnackBar(
+                              const SnackBar(
+                                backgroundColor: HeyLaneColors.emerald,
+                                content: Text('Profile updated successfully'),
+                              ),
+                            );
+                          }
+                        },
+                  child: Text(saving ? 'Saving...' : 'Save Changes'),
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
+  void _showSupportSheet(BuildContext context, bool isDark) {
+    final msgCtrl = TextEditingController();
+    final bg = isDark ? HeyLaneColors.nightSurface : HeyLaneColors.white;
+    final text = isDark ? HeyLaneColors.paper : HeyLaneColors.ink;
+    bool sending = false;
+
+    showModalBottomSheet<void>(
+      context: context,
+      isScrollControlled: true,
+      backgroundColor: bg,
+      shape: const RoundedRectangleBorder(borderRadius: HeyLaneRadius.sheetTop),
+      builder: (ctx) => StatefulBuilder(
+        builder: (modalCtx, setModalState) => Padding(
+          padding: EdgeInsets.fromLTRB(20, 16, 20, MediaQuery.of(modalCtx).viewInsets.bottom + 24),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Text('Help & Support', style: HeyLaneType.title3(color: text)),
+              const SizedBox(height: 6),
+              Text(
+                'Need help? Send us a message or email support@heylane.in.',
+                style: HeyLaneType.caption(color: HeyLaneColors.ink3),
+              ),
+              const SizedBox(height: 14),
+              TextField(
+                controller: msgCtrl,
+                maxLines: 3,
+                style: HeyLaneType.body(color: text),
+                decoration: const InputDecoration(hintText: 'Describe your issue or question...'),
+              ),
+              const SizedBox(height: 14),
+              SizedBox(
+                height: 46,
+                child: ElevatedButton(
+                  style: ElevatedButton.styleFrom(
+                    backgroundColor: HeyLaneColors.emerald,
+                    foregroundColor: Colors.white,
+                    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
+                  ),
+                  onPressed: sending
+                      ? null
+                      : () async {
+                          if (msgCtrl.text.trim().isEmpty) return;
+                          setModalState(() => sending = true);
+                          try {
+                            await ref.read(profileRepositoryProvider).sendSupport(msgCtrl.text.trim());
+                            if (ctx.mounted) Navigator.pop(ctx);
+                            if (mounted) {
+                              ScaffoldMessenger.of(context).showSnackBar(
+                                const SnackBar(
+                                  backgroundColor: HeyLaneColors.emerald,
+                                  content: Text('Support request sent!'),
+                                ),
+                              );
+                            }
+                          } catch (_) {
+                            setModalState(() => sending = false);
+                          }
+                        },
+                  child: Text(sending ? 'Sending...' : 'Send Message'),
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
+  /// Terms & Privacy sheet — contains the fully hidden Delete Account option inside an expandable privacy section.
+  void _showTermsAndPrivacySheet(BuildContext context, bool isDark) {
+    final bg = isDark ? HeyLaneColors.nightSurface : HeyLaneColors.white;
+    final text = isDark ? HeyLaneColors.paper : HeyLaneColors.ink;
+    final muted = isDark ? const Color(0xFF9EB3AA) : HeyLaneColors.ink3;
+    bool showAccountControls = false;
+
+    showModalBottomSheet<void>(
+      context: context,
+      isScrollControlled: true,
+      backgroundColor: bg,
+      shape: const RoundedRectangleBorder(borderRadius: HeyLaneRadius.sheetTop),
+      builder: (ctx) => StatefulBuilder(
+        builder: (modalCtx, setModalState) => SafeArea(
+          child: Padding(
+            padding: const EdgeInsets.fromLTRB(20, 16, 20, 24),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text('Terms & Privacy', style: HeyLaneType.title3(color: text)),
+                const SizedBox(height: 10),
+                Text(
+                  'HeyLane protects your personal data, passes, and neighbourhood activity. Your phone number is only used for account verification and order updates.',
+                  style: HeyLaneType.body(color: muted),
+                ),
+                const SizedBox(height: 16),
+                InkWell(
+                  onTap: () => setModalState(() => showAccountControls = !showAccountControls),
+                  borderRadius: BorderRadius.circular(12),
+                  child: Padding(
+                    padding: const EdgeInsets.symmetric(vertical: 10),
+                    child: Row(
+                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                      children: [
+                        Text(
+                          'Account Data & Privacy Controls',
+                          style: HeyLaneType.caption(color: muted).copyWith(fontWeight: FontWeight.w600),
+                        ),
+                        Icon(
+                          showAccountControls ? Icons.keyboard_arrow_up_rounded : Icons.keyboard_arrow_down_rounded,
+                          color: muted,
+                          size: 20,
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+                if (showAccountControls) ...[
+                  const Divider(height: 1),
+                  const SizedBox(height: 12),
+                  Text(
+                    'Permanently deactivate your HeyLane account and revoke all active sessions. Account data is purged after 30 days.',
+                    style: HeyLaneType.caption(color: muted),
+                  ),
+                  const SizedBox(height: 12),
+                  SizedBox(
+                    width: double.infinity,
+                    child: OutlinedButton(
+                      style: OutlinedButton.styleFrom(
+                        foregroundColor: HeyLaneColors.sos,
+                        side: const BorderSide(color: HeyLaneColors.sos),
+                        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+                      ),
+                      onPressed: () {
+                        Navigator.pop(ctx);
+                        _showDeleteAccountConfirmDialog(context, isDark);
+                      },
+                      child: const Text('Delete Account'),
+                    ),
+                  ),
+                ],
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+
+  void _showDeleteAccountConfirmDialog(BuildContext context, bool isDark) {
+    final bg = isDark ? HeyLaneColors.nightSurface : HeyLaneColors.white;
+    final text = isDark ? HeyLaneColors.paper : HeyLaneColors.ink;
+    final muted = isDark ? const Color(0xFF9EB3AA) : HeyLaneColors.ink3;
+
+    showDialog<void>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        backgroundColor: bg,
+        shape: RoundedRectangleBorder(borderRadius: HeyLaneRadius.borderXl),
+        title: Text('Delete your account?', style: HeyLaneType.title3(color: text)),
+        content: Text(
+          'This will deactivate your HeyLane account and log you out immediately.',
+          style: HeyLaneType.body(color: muted),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(ctx),
+            child: Text('Cancel', style: HeyLaneType.label(color: muted)),
+          ),
+          TextButton(
+            onPressed: () async {
+              Navigator.pop(ctx);
+              try {
+                await ref.read(profileRepositoryProvider).deleteAccount();
+              } catch (_) {}
+              await ref.read(sessionControllerProvider.notifier).logout();
+              if (context.mounted) {
+                Navigator.of(context).pushAndRemoveUntil(
+                  MaterialPageRoute(
+                    builder: (_) => const OpeningAnimationScreen(isReturningUser: false),
+                  ),
+                  (_) => false,
+                );
+              }
+            },
+            child: Text('Delete', style: HeyLaneType.label(color: HeyLaneColors.sos)),
+          ),
+        ],
+      ),
+    );
   }
 
   @override
   Widget build(BuildContext context) {
     final profileAsync = ref.watch(profileControllerProvider);
     final dashStream = ref.watch(dashboardResourceProvider);
+    final lang = ref.watch(localeProvider).languageCode;
+    final themeMode = ref.watch(themeModeProvider);
+    final isDark = themeMode == ThemeMode.dark;
+
+    final bgColor = isDark ? HeyLaneColors.night : HeyLaneColors.paper;
+    final cardColor = isDark ? HeyLaneColors.nightSurface : HeyLaneColors.white;
+    final borderColor = isDark ? const Color(0xFF1F3830) : HeyLaneColors.hairline;
+    final textColor = isDark ? HeyLaneColors.paper : HeyLaneColors.ink;
+    final mutedColor = isDark ? const Color(0xFF9EB3AA) : HeyLaneColors.ink3;
 
     final profile = profileAsync.when(
       data: (p) => p,
@@ -64,7 +445,7 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
     final topPadding = MediaQuery.of(context).padding.top;
 
     return Scaffold(
-      backgroundColor: HeyLaneColors.paper,
+      backgroundColor: bgColor,
       body: SingleChildScrollView(
         controller: widget.scrollController,
         physics: const BouncingScrollPhysics(),
@@ -72,56 +453,33 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
           20,
           topPadding > 0 ? topPadding + 8 : 59,
           20,
-          HeyLaneSpacing.contentBottomPadding, // 128px clears floating tab bar
+          HeyLaneSpacing.contentBottomPadding,
         ),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            // TOP BAR: Back button + Edit link
-            _buildTopBar(context),
-
+            _buildTopBar(context, profile, lang, isDark, textColor),
             const SizedBox(height: 24),
-
-            // USER HEADER: Avatar + Name + Area & Member since
-            _buildUserHeader(profile, dashboard),
-
+            _buildUserHeader(context, profile, isDark, textColor, mutedColor),
             const SizedBox(height: 24),
-
-            // 3 STAT TILES: Places visited, Active pass, Vibes shared
-            _buildStatTiles(context, profile, dashboard),
-
+            _buildStatTiles(context, profile, dashboard, lang, cardColor, borderColor, mutedColor),
             const SizedBox(height: 24),
-
-            // YOUR ACTIVITY
-            _buildActivitySection(context),
-
+            _buildActivitySection(context, lang, cardColor, borderColor, textColor, mutedColor, isDark),
             const SizedBox(height: 24),
-
-            // SETTINGS
-            _buildSettingsSection(context, profile),
-
+            _buildSettingsSection(context, profile, lang, isDark, cardColor, borderColor, textColor, mutedColor),
             const SizedBox(height: 24),
-
-            // HELP
-            _buildHelpSection(context),
-
+            _buildHelpSection(context, lang, isDark, cardColor, borderColor, textColor, mutedColor),
             const SizedBox(height: 24),
-
-            // BUSINESS LINK BANNER
             _buildBusinessBanner(context),
-
             const SizedBox(height: 28),
-
-            // LOG OUT & VERSION FOOTER
-            _buildFooter(context),
+            _buildFooter(context, lang, isDark, mutedColor),
           ],
         ),
       ),
     );
   }
 
-  // TOP BAR
-  Widget _buildTopBar(BuildContext context) {
+  Widget _buildTopBar(BuildContext context, dynamic profile, String lang, bool isDark, Color textColor) {
     return SizedBox(
       height: 48,
       child: Row(
@@ -136,14 +494,14 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
                 HapticFeedback.lightImpact();
                 Navigator.of(context).maybePop();
               },
-              child: const SizedBox(
+              child: SizedBox(
                 width: 44,
                 height: 44,
                 child: Center(
                   child: HeyLaneIcon(
                     HeyLaneIconName.uiBack,
                     size: 22,
-                    color: HeyLaneColors.ink,
+                    color: textColor,
                     semanticLabel: 'Back',
                   ),
                 ),
@@ -156,12 +514,13 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
             child: GestureDetector(
               onTap: () {
                 HapticFeedback.lightImpact();
+                _showEditProfileSheet(context, profile, isDark);
               },
               child: Container(
                 constraints: const BoxConstraints(minHeight: 44, minWidth: 44),
                 alignment: Alignment.centerRight,
                 child: Text(
-                  'Edit',
+                  _tr('edit', lang),
                   style: HeyLaneType.body(color: HeyLaneColors.emerald).copyWith(
                     fontWeight: FontWeight.w600,
                     fontSize: 15,
@@ -175,9 +534,9 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
     );
   }
 
-  // USER HEADER
-  Widget _buildUserHeader(profile, dashboard) {
+  Widget _buildUserHeader(BuildContext context, dynamic profile, bool isDark, Color textColor, Color mutedColor) {
     final name = profile?.name ?? 'Guest';
+    final avatarUrl = profile?.avatarUrl as String?;
     final initials = _initials(name);
     final memberSince = profile?.createdAt != null
         ? 'since ${DateFormat('MMM yyyy').format(profile!.createdAt!)}'
@@ -185,43 +544,73 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
 
     return Row(
       children: [
-        // 76px Avatar with gold outer ring
-        Container(
-          width: 76,
-          height: 76,
-          decoration: BoxDecoration(
-            color: HeyLaneColors.night,
-            shape: BoxShape.circle,
-            border: Border.all(color: HeyLaneColors.gold, width: 2.0),
-            boxShadow: [
-              BoxShadow(
-                color: HeyLaneColors.paper,
-                blurRadius: 0,
-                spreadRadius: 2,
+        GestureDetector(
+          onTap: () {
+            HapticFeedback.lightImpact();
+            _showAvatarPickerSheet(context, isDark);
+          },
+          child: Stack(
+            clipBehavior: Clip.none,
+            children: [
+              Container(
+                width: 76,
+                height: 76,
+                decoration: BoxDecoration(
+                  color: HeyLaneColors.night,
+                  shape: BoxShape.circle,
+                  border: Border.all(color: HeyLaneColors.gold, width: 2.0),
+                ),
+                clipBehavior: Clip.antiAlias,
+                alignment: Alignment.center,
+                child: _uploadingAvatar
+                    ? const SizedBox(
+                        width: 24,
+                        height: 24,
+                        child: CircularProgressIndicator(strokeWidth: 2.2, color: HeyLaneColors.gold),
+                      )
+                    : (avatarUrl != null && avatarUrl.trim().isNotEmpty)
+                        ? HeyLaneNetworkImage(
+                            url: avatarUrl,
+                            width: 76,
+                            height: 76,
+                            fit: BoxFit.cover,
+                            borderRadius: BorderRadius.circular(999),
+                          )
+                        : Text(
+                            initials,
+                            style: const TextStyle(
+                              fontFamily: 'Bricolage Grotesque',
+                              fontSize: 26,
+                              fontWeight: FontWeight.w600,
+                              color: HeyLaneColors.gold,
+                            ),
+                          ),
+              ),
+              Positioned(
+                right: -2,
+                bottom: -2,
+                child: Container(
+                  width: 26,
+                  height: 26,
+                  decoration: BoxDecoration(
+                    color: HeyLaneColors.emerald,
+                    shape: BoxShape.circle,
+                    border: Border.all(color: isDark ? HeyLaneColors.night : HeyLaneColors.paper, width: 2),
+                  ),
+                  child: const Icon(Icons.camera_alt_rounded, size: 13, color: Colors.white),
+                ),
               ),
             ],
           ),
-          alignment: Alignment.center,
-          child: Text(
-            initials,
-            style: const TextStyle(
-              fontFamily: 'Bricolage Grotesque',
-              fontSize: 26,
-              fontWeight: FontWeight.w600,
-              color: HeyLaneColors.gold,
-            ),
-          ),
         ),
-
         const SizedBox(width: 16),
-
         Expanded(
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               Text(
                 name,
-                style: HeyLaneType.title2(color: HeyLaneColors.ink).copyWith(
+                style: HeyLaneType.title2(color: textColor).copyWith(
                   fontFamily: 'Bricolage Grotesque',
                   fontWeight: FontWeight.w600,
                   fontSize: 22,
@@ -231,9 +620,7 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
               const SizedBox(height: 4),
               Text(
                 memberSince,
-                style: HeyLaneType.caption(color: HeyLaneColors.ink3).copyWith(
-                  fontSize: 13.5,
-                ),
+                style: HeyLaneType.caption(color: mutedColor).copyWith(fontSize: 13.5),
               ),
             ],
           ),
@@ -242,110 +629,203 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
     );
   }
 
-  // 3 STAT TILES
-  Widget _buildStatTiles(BuildContext context, profile, dashboard) {
+  Widget _buildStatTiles(
+    BuildContext context,
+    dynamic profile,
+    dynamic dashboard,
+    String lang,
+    Color cardColor,
+    Color borderColor,
+    Color mutedColor,
+  ) {
     final visitsCount = dashboard?.recentVisits.length ?? 0;
-    final activePasses = dashboard?.wallets
-            .where((w) => w.target > 0 && w.points >= w.target)
-            .length ??
-        0;
+    final activePasses = dashboard?.wallets.where((w) => w.target > 0 && w.points >= w.target).length ?? 0;
 
     return Row(
       children: [
         Expanded(
           child: _StatTile(
             number: '$visitsCount',
-            label: 'Places visited',
-            onTap: () {},
+            label: _tr('places_visited', lang),
+            cardColor: cardColor,
+            borderColor: borderColor,
+            mutedColor: mutedColor,
+            onTap: () => Navigator.of(context).maybePop(),
           ),
         ),
         const SizedBox(width: 8),
         Expanded(
           child: _StatTile(
             number: '$activePasses',
-            label: 'Active pass',
-            onTap: () {
-              Navigator.of(context).maybePop();
-            },
+            label: _tr('active_pass', lang),
+            cardColor: cardColor,
+            borderColor: borderColor,
+            mutedColor: mutedColor,
+            onTap: () => Navigator.of(context).maybePop(),
           ),
         ),
         const SizedBox(width: 8),
         Expanded(
-          child: const _StatTile(
+          child: _StatTile(
             number: '0',
-            label: 'Vibes shared',
-            onTap: null,
+            label: _tr('vibes_shared', lang),
+            cardColor: cardColor,
+            borderColor: borderColor,
+            mutedColor: mutedColor,
+            onTap: () => AppShellController.pushNamed(context, '/vibes'),
           ),
         ),
       ],
     );
   }
 
-  // YOUR ACTIVITY
-  Widget _buildActivitySection(BuildContext context) {
-    return HeyLaneSettingsGroup(
-      header: 'YOUR ACTIVITY',
+  Widget _buildGroup({
+    required String header,
+    required List<Widget> children,
+    required Color cardColor,
+    required Color borderColor,
+    required Color mutedColor,
+  }) {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        _ProfileRow(
-          icon: HeyLaneIconName.uiBookmark,
-          iconColor: HeyLaneColors.gold,
-          title: 'Saved places',
-          value: '0',
-          onTap: () {},
+        Padding(
+          padding: const EdgeInsets.only(left: 4, bottom: 8),
+          child: Text(
+            header,
+            style: HeyLaneType.caption(color: mutedColor).copyWith(
+              fontWeight: FontWeight.w700,
+              letterSpacing: 0.8,
+              fontSize: 11.5,
+            ),
+          ),
         ),
-        _ProfileRow(
-          icon: HeyLaneIconName.uiCircle,
-          iconColor: HeyLaneColors.emerald,
-          title: 'Your vibes',
-          value: '0',
-          onTap: () {
-            AppShellController.pushNamed(context, '/vibes');
-          },
-        ),
-        _ProfileRow(
-          icon: HeyLaneIconName.uiStar,
-          iconColor: HeyLaneColors.gold,
-          title: 'Points history',
-          value: '',
-          showDivider: false,
-          onTap: () {
-            Navigator.of(context).maybePop();
-          },
+        Container(
+          decoration: BoxDecoration(
+            color: cardColor,
+            borderRadius: BorderRadius.circular(20),
+            border: Border.all(color: borderColor),
+          ),
+          child: Column(children: children),
         ),
       ],
     );
   }
 
-  // SETTINGS
-  Widget _buildSettingsSection(BuildContext context, profile) {
-    return HeyLaneSettingsGroup(
-      header: 'SETTINGS',
+  Widget _buildActivitySection(
+    BuildContext context,
+    String lang,
+    Color cardColor,
+    Color borderColor,
+    Color textColor,
+    Color mutedColor,
+    bool isDark,
+  ) {
+    return _buildGroup(
+      header: _tr('your_activity', lang),
+      cardColor: cardColor,
+      borderColor: borderColor,
+      mutedColor: mutedColor,
+      children: [
+        _ProfileRow(
+          icon: HeyLaneIconName.uiBookmark,
+          iconColor: HeyLaneColors.gold,
+          title: _tr('saved_places', lang),
+          value: '',
+          textColor: textColor,
+          mutedColor: mutedColor,
+          dividerColor: borderColor,
+          iconBg: isDark ? HeyLaneColors.night : HeyLaneColors.paper,
+          onTap: () {
+            ScaffoldMessenger.of(context).showSnackBar(
+              const SnackBar(content: Text('Your saved places appear on your Home screen.')),
+            );
+          },
+        ),
+        _ProfileRow(
+          icon: HeyLaneIconName.uiCircle,
+          iconColor: HeyLaneColors.emerald,
+          title: _tr('your_vibes', lang),
+          value: '',
+          textColor: textColor,
+          mutedColor: mutedColor,
+          dividerColor: borderColor,
+          iconBg: isDark ? HeyLaneColors.night : HeyLaneColors.paper,
+          onTap: () => AppShellController.pushNamed(context, '/vibes'),
+        ),
+        _ProfileRow(
+          icon: HeyLaneIconName.uiStar,
+          iconColor: HeyLaneColors.gold,
+          title: _tr('points_history', lang),
+          value: '',
+          showDivider: false,
+          textColor: textColor,
+          mutedColor: mutedColor,
+          dividerColor: borderColor,
+          iconBg: isDark ? HeyLaneColors.night : HeyLaneColors.paper,
+          onTap: () => Navigator.of(context).maybePop(),
+        ),
+      ],
+    );
+  }
+
+  Widget _buildSettingsSection(
+    BuildContext context,
+    dynamic profile,
+    String lang,
+    bool isDark,
+    Color cardColor,
+    Color borderColor,
+    Color textColor,
+    Color mutedColor,
+  ) {
+    final iconBg = isDark ? HeyLaneColors.night : HeyLaneColors.paper;
+    return _buildGroup(
+      header: _tr('settings', lang),
+      cardColor: cardColor,
+      borderColor: borderColor,
+      mutedColor: mutedColor,
       children: [
         _ProfileRow(
           icon: HeyLaneIconName.uiLanguage,
           iconColor: HeyLaneColors.emerald,
-          title: 'Language',
-          value: _langLabel(ref.watch(localeProvider).languageCode),
-          onTap: () {
-            _showLanguageDialog(context);
-          },
+          title: _tr('language', lang),
+          value: _langLabel(lang),
+          textColor: textColor,
+          mutedColor: mutedColor,
+          dividerColor: borderColor,
+          iconBg: iconBg,
+          onTap: () => _showLanguageDialog(context, isDark),
+        ),
+        _ProfileSwitchRow(
+          icon: HeyLaneIconName.uiStar,
+          iconColor: HeyLaneColors.gold,
+          title: _tr('dark_mode', lang),
+          value: isDark,
+          textColor: textColor,
+          dividerColor: borderColor,
+          iconBg: iconBg,
+          onChanged: (val) => ref.read(themeModeProvider.notifier).toggleDark(val),
         ),
         _ProfileSwitchRow(
           icon: HeyLaneIconName.uiCircle,
           iconColor: HeyLaneColors.emerald,
-          title: 'Contacts on HeyLane',
+          title: _tr('contacts', lang),
           value: _contactsOn,
-          onChanged: (val) {
-            setState(() {
-              _contactsOn = val;
-            });
-          },
+          textColor: textColor,
+          dividerColor: borderColor,
+          iconBg: iconBg,
+          onChanged: (val) => setState(() => _contactsOn = val),
         ),
         _ProfileRow(
           icon: HeyLaneIconName.uiLocate,
           iconColor: HeyLaneColors.gold,
-          title: 'Location',
+          title: _tr('location', lang),
           value: 'While using',
+          textColor: textColor,
+          mutedColor: mutedColor,
+          dividerColor: borderColor,
+          iconBg: iconBg,
           onTap: () {
             ScaffoldMessenger.of(context).showSnackBar(
               const SnackBar(content: Text('Location permission is active while using')),
@@ -355,48 +835,62 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
         _ProfileRow(
           icon: HeyLaneIconName.uiPhone,
           iconColor: HeyLaneColors.emerald,
-          title: 'Phone number',
-          value: profile != null ? _maskPhone(profile.phone) : '+91 ••••• •4821',
+          title: _tr('phone_number', lang),
+          value: profile != null ? _maskPhone(profile.phone) : 'Not set',
           showDivider: false,
-          onTap: () {},
+          textColor: textColor,
+          mutedColor: mutedColor,
+          dividerColor: borderColor,
+          iconBg: iconBg,
+          onTap: () => _showEditProfileSheet(context, profile, isDark),
         ),
       ],
     );
   }
 
-  // HELP
-  Widget _buildHelpSection(BuildContext context) {
-    return HeyLaneSettingsGroup(
-      header: 'HELP',
+  Widget _buildHelpSection(
+    BuildContext context,
+    String lang,
+    bool isDark,
+    Color cardColor,
+    Color borderColor,
+    Color textColor,
+    Color mutedColor,
+  ) {
+    final iconBg = isDark ? HeyLaneColors.night : HeyLaneColors.paper;
+    return _buildGroup(
+      header: _tr('help', lang),
+      cardColor: cardColor,
+      borderColor: borderColor,
+      mutedColor: mutedColor,
       children: [
         _ProfileRow(
           icon: HeyLaneIconName.uiHelp,
           iconColor: HeyLaneColors.emerald,
-          title: 'Help and support',
+          title: _tr('help_support', lang),
           value: '',
-          onTap: () {
-            ScaffoldMessenger.of(context).showSnackBar(
-              const SnackBar(content: Text('Support: support@heylane.in')),
-            );
-          },
+          textColor: textColor,
+          mutedColor: mutedColor,
+          dividerColor: borderColor,
+          iconBg: iconBg,
+          onTap: () => _showSupportSheet(context, isDark),
         ),
         _ProfileRow(
           icon: HeyLaneIconName.uiDocument,
           iconColor: HeyLaneColors.emerald,
-          title: 'Terms and privacy',
+          title: _tr('terms_privacy', lang),
           value: '',
           showDivider: false,
-          onTap: () {
-            ScaffoldMessenger.of(context).showSnackBar(
-              const SnackBar(content: Text('HeyLane Terms & Privacy Policy')),
-            );
-          },
+          textColor: textColor,
+          mutedColor: mutedColor,
+          dividerColor: borderColor,
+          iconBg: iconBg,
+          onTap: () => _showTermsAndPrivacySheet(context, isDark),
         ),
       ],
     );
   }
 
-  // BUSINESS LINK BANNER
   Widget _buildBusinessBanner(BuildContext context) {
     return Semantics(
       label: 'Run a business? HeyLane Business: billing, chat and passes',
@@ -405,7 +899,7 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
         onTap: () {
           HapticFeedback.lightImpact();
           ScaffoldMessenger.of(context).showSnackBar(
-            const SnackBar(content: Text('HeyLane Business portal')),
+            const SnackBar(content: Text('HeyLane Business portal: app.heylane.in')),
           );
         },
         child: Container(
@@ -414,13 +908,7 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
           decoration: BoxDecoration(
             color: HeyLaneColors.night,
             borderRadius: BorderRadius.circular(22),
-            boxShadow: [
-              BoxShadow(
-                color: HeyLaneColors.night.withValues(alpha: 0.16),
-                blurRadius: 16,
-                offset: const Offset(0, 4),
-              ),
-            ],
+            border: Border.all(color: const Color(0xFF1F3830)),
           ),
           child: Row(
             children: [
@@ -440,12 +928,12 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
                 ),
               ),
               const SizedBox(width: 14),
-              Expanded(
+              const Expanded(
                 child: Column(
                   mainAxisAlignment: MainAxisAlignment.center,
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    const Text(
+                    Text(
                       'Run a business?',
                       style: TextStyle(
                         fontFamily: 'Geist',
@@ -454,8 +942,8 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
                         color: HeyLaneColors.paper,
                       ),
                     ),
-                    const SizedBox(height: 2),
-                    const Text(
+                    SizedBox(height: 2),
+                    Text(
                       'HeyLane Business: billing, chat and passes',
                       style: TextStyle(
                         fontFamily: 'Geist',
@@ -478,8 +966,7 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
     );
   }
 
-  // FOOTER
-  Widget _buildFooter(BuildContext context) {
+  Widget _buildFooter(BuildContext context, String lang, bool isDark, Color mutedColor) {
     return Column(
       children: [
         Semantics(
@@ -488,13 +975,13 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
           child: GestureDetector(
             onTap: () {
               HapticFeedback.mediumImpact();
-              _showLogoutDialog(context);
+              _showLogoutDialog(context, isDark);
             },
             child: Container(
               constraints: const BoxConstraints(minHeight: 44),
               alignment: Alignment.center,
               child: Text(
-                'Log out',
+                _tr('logout', lang),
                 style: HeyLaneType.body(color: HeyLaneColors.sos).copyWith(
                   fontWeight: FontWeight.w600,
                   fontSize: 15,
@@ -506,9 +993,7 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
         const SizedBox(height: 8),
         Text(
           'HeyLane 1.0 · Made in Bhubaneswar',
-          style: HeyLaneType.caption(color: HeyLaneColors.ink4).copyWith(
-            fontSize: 12,
-          ),
+          style: HeyLaneType.caption(color: mutedColor).copyWith(fontSize: 12),
         ),
       ],
     );
@@ -527,46 +1012,63 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
     return 'English';
   }
 
-  void _showLanguageDialog(BuildContext context) {
+  void _showLanguageDialog(BuildContext context, bool isDark) {
     final currentCode = ref.read(localeProvider).languageCode;
-    showDialog(
+    final bg = isDark ? HeyLaneColors.nightSurface : HeyLaneColors.white;
+    final text = isDark ? HeyLaneColors.paper : HeyLaneColors.ink;
+
+    showDialog<void>(
       context: context,
       builder: (ctx) => AlertDialog(
-        backgroundColor: HeyLaneColors.white,
+        backgroundColor: bg,
         shape: RoundedRectangleBorder(borderRadius: HeyLaneRadius.borderXl),
-        title: Text('Select Language', style: HeyLaneType.title3()),
+        title: Text('Select Language', style: HeyLaneType.title3(color: text)),
         content: Column(
           mainAxisSize: MainAxisSize.min,
-          children: _langOptions.map((opt) => ListTile(
-            title: Text(opt.label),
-            trailing: currentCode == opt.code
-                ? const HeyLaneIcon(HeyLaneIconName.uiCircle, size: 16, color: HeyLaneColors.emerald)
-                : null,
-            onTap: () {
-              ref.read(localeProvider.notifier).setLocale(Locale(opt.code));
-              Navigator.pop(ctx);
-            },
-          )).toList(),
+          children: _langOptions
+              .map(
+                (opt) => ListTile(
+                  title: Text(opt.label, style: HeyLaneType.body(color: text)),
+                  trailing: currentCode == opt.code
+                      ? const Icon(Icons.check_circle_rounded, size: 20, color: HeyLaneColors.emerald)
+                      : null,
+                  onTap: () {
+                    ref.read(localeProvider.notifier).setLocale(Locale(opt.code));
+                    Navigator.pop(ctx);
+                    ScaffoldMessenger.of(context).showSnackBar(
+                      SnackBar(
+                        backgroundColor: HeyLaneColors.emerald,
+                        content: Text('Language changed to ${opt.label}'),
+                      ),
+                    );
+                  },
+                ),
+              )
+              .toList(),
         ),
       ),
     );
   }
 
-  void _showLogoutDialog(BuildContext context) {
-    showDialog(
+  void _showLogoutDialog(BuildContext context, bool isDark) {
+    final bg = isDark ? HeyLaneColors.nightSurface : HeyLaneColors.white;
+    final text = isDark ? HeyLaneColors.paper : HeyLaneColors.ink;
+    final muted = isDark ? const Color(0xFF9EB3AA) : HeyLaneColors.ink3;
+
+    showDialog<void>(
       context: context,
       builder: (ctx) => AlertDialog(
-        backgroundColor: HeyLaneColors.white,
+        backgroundColor: bg,
         shape: RoundedRectangleBorder(borderRadius: HeyLaneRadius.borderXl),
-        title: Text('Log out of HeyLane?', style: HeyLaneType.title3()),
+        title: Text('Log out of HeyLane?', style: HeyLaneType.title3(color: text)),
         content: Text(
           'Your active passes and local places will be remembered when you log back in.',
-          style: HeyLaneType.body(color: HeyLaneColors.ink3),
+          style: HeyLaneType.body(color: muted),
         ),
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(ctx),
-            child: Text('Cancel', style: HeyLaneType.label(color: HeyLaneColors.ink3)),
+            child: Text('Cancel', style: HeyLaneType.label(color: muted)),
           ),
           TextButton(
             onPressed: () async {
@@ -575,8 +1077,7 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
               if (context.mounted) {
                 Navigator.of(context).pushAndRemoveUntil(
                   MaterialPageRoute(
-                    builder: (_) =>
-                        const OpeningAnimationScreen(isReturningUser: false),
+                    builder: (_) => const OpeningAnimationScreen(isReturningUser: false),
                   ),
                   (_) => false,
                 );
@@ -590,76 +1091,74 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
   }
 }
 
-// -------------------------------------------------------------
-// Stat Tile
-// -------------------------------------------------------------
 class _StatTile extends StatelessWidget {
   final String number;
   final String label;
+  final Color cardColor;
+  final Color borderColor;
+  final Color mutedColor;
   final VoidCallback? onTap;
 
   const _StatTile({
     required this.number,
     required this.label,
+    required this.cardColor,
+    required this.borderColor,
+    required this.mutedColor,
     required this.onTap,
   });
 
   @override
   Widget build(BuildContext context) {
-    return Semantics(
-      label: '$label: $number',
-      button: onTap != null,
-      child: GestureDetector(
-        onTap: onTap != null
-            ? () {
-                HapticFeedback.lightImpact();
-                onTap!();
-              }
-            : null,
-        child: Container(
-          height: 80,
-          decoration: BoxDecoration(
-            color: HeyLaneColors.white,
-            borderRadius: BorderRadius.circular(20),
-            border: Border.all(color: HeyLaneColors.hairline),
-          ),
-          child: Column(
-            mainAxisAlignment: MainAxisAlignment.center,
-            children: [
-              Text(
-                number,
-                style: const TextStyle(
-                  fontFamily: 'Bricolage Grotesque',
-                  fontWeight: FontWeight.w700,
-                  fontSize: 24,
-                  color: HeyLaneColors.emerald,
-                ),
+    return GestureDetector(
+      onTap: onTap != null
+          ? () {
+              HapticFeedback.lightImpact();
+              onTap!();
+            }
+          : null,
+      child: Container(
+        height: 80,
+        decoration: BoxDecoration(
+          color: cardColor,
+          borderRadius: BorderRadius.circular(20),
+          border: Border.all(color: borderColor),
+        ),
+        child: Column(
+          mainAxisAlignment: MainAxisAlignment.center,
+          children: [
+            Text(
+              number,
+              style: const TextStyle(
+                fontFamily: 'Bricolage Grotesque',
+                fontWeight: FontWeight.w700,
+                fontSize: 24,
+                color: HeyLaneColors.emerald,
               ),
-              const SizedBox(height: 2),
-              Text(
-                label,
-                style: HeyLaneType.caption(color: HeyLaneColors.ink3).copyWith(
-                  fontSize: 12.5,
-                ),
-                textAlign: TextAlign.center,
-              ),
-            ],
-          ),
+            ),
+            const SizedBox(height: 2),
+            Text(
+              label,
+              style: HeyLaneType.caption(color: mutedColor).copyWith(fontSize: 12),
+              textAlign: TextAlign.center,
+            ),
+          ],
         ),
       ),
     );
   }
 }
 
-// -------------------------------------------------------------
-// Profile Row
-// -------------------------------------------------------------
 class _ProfileRow extends StatelessWidget {
   final HeyLaneIconName icon;
   final Color iconColor;
   final String title;
   final String value;
   final bool showDivider;
+  final Color textColor;
+  final Color mutedColor;
+  final Color dividerColor;
+  final Color iconBg;
   final VoidCallback? onTap;
 
   const _ProfileRow({
@@ -668,6 +1167,10 @@ class _ProfileRow extends StatelessWidget {
     required this.title,
     required this.value,
     this.showDivider = true,
+    required this.textColor,
+    required this.mutedColor,
+    required this.dividerColor,
+    required this.iconBg,
     this.onTap,
   });
 
@@ -692,62 +1195,48 @@ class _ProfileRow extends StatelessWidget {
                   width: 32,
                   height: 32,
                   decoration: BoxDecoration(
-                    color: HeyLaneColors.paper,
+                    color: iconBg,
                     borderRadius: BorderRadius.circular(10),
                   ),
-                  child: Center(
-                    child: HeyLaneIcon(
-                      icon,
-                      size: 18,
-                      color: iconColor,
-                    ),
-                  ),
+                  child: Center(child: HeyLaneIcon(icon, size: 18, color: iconColor)),
                 ),
                 const SizedBox(width: 14),
                 Expanded(
                   child: Text(
                     title,
-                    style: HeyLaneType.body(color: HeyLaneColors.ink).copyWith(
-                      fontSize: 15,
-                    ),
+                    style: HeyLaneType.body(color: textColor).copyWith(fontSize: 15),
                   ),
                 ),
                 if (value.isNotEmpty) ...[
                   Text(
                     value,
-                    style: HeyLaneType.caption(color: HeyLaneColors.ink3).copyWith(
-                      fontSize: 13.5,
-                    ),
+                    style: HeyLaneType.caption(color: mutedColor).copyWith(fontSize: 13.5),
                   ),
                   const SizedBox(width: 8),
                 ],
-                const HeyLaneIcon(
-                  HeyLaneIconName.uiChevronRight,
-                  size: 14,
-                  color: HeyLaneColors.ink4,
-                ),
+                HeyLaneIcon(HeyLaneIconName.uiChevronRight, size: 14, color: mutedColor),
               ],
             ),
           ),
         ),
         if (showDivider)
-          const Padding(
-            padding: EdgeInsets.only(left: 62, right: 16),
-            child: Divider(height: 1, color: HeyLaneColors.hairline),
+          Padding(
+            padding: const EdgeInsets.only(left: 62, right: 16),
+            child: Divider(height: 1, color: dividerColor),
           ),
       ],
     );
   }
 }
 
-// -------------------------------------------------------------
-// Profile Switch Row
-// -------------------------------------------------------------
 class _ProfileSwitchRow extends StatelessWidget {
   final HeyLaneIconName icon;
   final Color iconColor;
   final String title;
   final bool value;
+  final Color textColor;
+  final Color dividerColor;
+  final Color iconBg;
   final ValueChanged<bool> onChanged;
 
   const _ProfileSwitchRow({
@@ -755,6 +1244,9 @@ class _ProfileSwitchRow extends StatelessWidget {
     required this.iconColor,
     required this.title,
     required this.value,
+    required this.textColor,
+    required this.dividerColor,
+    required this.iconBg,
     required this.onChanged,
   });
 
@@ -771,24 +1263,16 @@ class _ProfileSwitchRow extends StatelessWidget {
                 width: 32,
                 height: 32,
                 decoration: BoxDecoration(
-                  color: HeyLaneColors.paper,
+                  color: iconBg,
                   borderRadius: BorderRadius.circular(10),
                 ),
-                child: Center(
-                  child: HeyLaneIcon(
-                    icon,
-                    size: 18,
-                    color: iconColor,
-                  ),
-                ),
+                child: Center(child: HeyLaneIcon(icon, size: 18, color: iconColor)),
               ),
               const SizedBox(width: 14),
               Expanded(
                 child: Text(
                   title,
-                  style: HeyLaneType.body(color: HeyLaneColors.ink).copyWith(
-                    fontSize: 15,
-                  ),
+                  style: HeyLaneType.body(color: textColor).copyWith(fontSize: 15),
                 ),
               ),
               Switch.adaptive(
@@ -799,9 +1283,9 @@ class _ProfileSwitchRow extends StatelessWidget {
             ],
           ),
         ),
-        const Padding(
-          padding: EdgeInsets.only(left: 62, right: 16),
-          child: Divider(height: 1, color: HeyLaneColors.hairline),
+        Padding(
+          padding: const EdgeInsets.only(left: 62, right: 16),
+          child: Divider(height: 1, color: dividerColor),
         ),
       ],
     );

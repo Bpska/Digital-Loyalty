@@ -17,6 +17,9 @@ export class SubmitDiningOrder {
   @IsUUID() branchId!: string;
   @IsOptional() @IsUUID() tableId?: string;
   @IsOptional() @IsString() @Length(1, 40) table?: string;
+  @IsOptional() @IsString() @Length(0, 120) customerName?: string;
+  @IsOptional() @IsString() @Length(0, 32) customerPhone?: string;
+  @IsOptional() @IsString() @Length(0, 500) notes?: string;
   @IsArray() @ArrayMinSize(1) @ArrayMaxSize(100)
   @ValidateNested({ each: true }) @Type(() => DiningLine) items!: DiningLine[];
 }

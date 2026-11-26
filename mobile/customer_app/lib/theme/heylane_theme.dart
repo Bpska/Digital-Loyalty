@@ -130,4 +130,89 @@ abstract class HeyLaneTheme {
       ),
     );
   }
+
+  static ThemeData get darkTheme {
+    const darkBg = HeyLaneColors.night;
+    const darkSurface = HeyLaneColors.nightSurface;
+    const darkHairline = Color(0xFF1F3830);
+    const darkText = HeyLaneColors.paper;
+    const darkMuted = Color(0xFF9EB3AA);
+
+    final baseColorScheme = ColorScheme.dark(
+      primary: HeyLaneColors.emerald,
+      onPrimary: HeyLaneColors.white,
+      primaryContainer: const Color(0xFF0A3A2C),
+      onPrimaryContainer: const Color(0xFF7BE3BE),
+      secondary: HeyLaneColors.gold,
+      onSecondary: HeyLaneColors.night,
+      surface: darkSurface,
+      onSurface: darkText,
+      error: HeyLaneColors.danger,
+      onError: HeyLaneColors.white,
+      outline: darkHairline,
+      outlineVariant: darkHairline,
+    );
+
+    return ThemeData(
+      useMaterial3: true,
+      brightness: Brightness.dark,
+      scaffoldBackgroundColor: darkBg,
+      colorScheme: baseColorScheme,
+      canvasColor: darkBg,
+      dividerColor: darkHairline,
+      splashColor: Colors.transparent,
+      highlightColor: Colors.transparent,
+      appBarTheme: const AppBarTheme(
+        backgroundColor: darkBg,
+        foregroundColor: darkText,
+        elevation: 0,
+        centerTitle: false,
+        scrolledUnderElevation: 0,
+        systemOverlayStyle: SystemUiOverlayStyle.light,
+      ),
+      inputDecorationTheme: InputDecorationTheme(
+        filled: true,
+        fillColor: darkSurface,
+        contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
+        hintStyle: HeyLaneType.body(color: darkMuted),
+        labelStyle: HeyLaneType.body(color: darkMuted),
+        errorStyle: HeyLaneType.caption(color: HeyLaneColors.danger),
+        border: OutlineInputBorder(
+          borderRadius: HeyLaneRadius.borderM,
+          borderSide: const BorderSide(color: darkHairline, width: 1.0),
+        ),
+        enabledBorder: OutlineInputBorder(
+          borderRadius: HeyLaneRadius.borderM,
+          borderSide: const BorderSide(color: darkHairline, width: 1.0),
+        ),
+        focusedBorder: OutlineInputBorder(
+          borderRadius: HeyLaneRadius.borderM,
+          borderSide: const BorderSide(color: HeyLaneColors.emerald, width: 1.5),
+        ),
+      ),
+      cardTheme: CardThemeData(
+        color: darkSurface,
+        elevation: 0,
+        shape: RoundedRectangleBorder(
+          borderRadius: HeyLaneRadius.borderL,
+          side: const BorderSide(color: darkHairline, width: 1.0),
+        ),
+        margin: EdgeInsets.zero,
+      ),
+      bottomSheetTheme: const BottomSheetThemeData(
+        backgroundColor: darkSurface,
+        surfaceTintColor: Colors.transparent,
+        shape: RoundedRectangleBorder(
+          borderRadius: HeyLaneRadius.sheetTop,
+        ),
+      ),
+      dialogTheme: DialogThemeData(
+        backgroundColor: darkSurface,
+        surfaceTintColor: Colors.transparent,
+        shape: RoundedRectangleBorder(
+          borderRadius: HeyLaneRadius.borderXl,
+        ),
+      ),
+    );
+  }
 }

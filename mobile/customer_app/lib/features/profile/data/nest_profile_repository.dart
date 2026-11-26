@@ -1,6 +1,5 @@
+import 'dart:convert';
 import 'dart:typed_data';
-import 'package:dio/dio.dart';
-import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:scanloyal_customer/core/api/api_client.dart';
 import 'package:scanloyal_customer/features/profile/domain/profile_models.dart';
 import 'package:scanloyal_customer/features/profile/domain/profile_repository.dart';
@@ -27,14 +26,19 @@ final class NestProfileRepository implements ProfileRepository {
   Future<CustomerProfile> uploadAvatar(
     Uint8List bytes,
     String filename,
-  ) async => CustomerProfile.fromJson(
-    (await _api.dio.post<Map<String, dynamic>>(
+  ) async {
+    final ext = filename.toLowerCase().endsWith('.png')
+        ? 'png'
+        : filename.toLowerCase().endsWith('.webp')
+            ? 'webp'
+            : 'jpeg';
+    final dataUrl = 'data:image/$ext;base64,${base64Encode(bytes)}';
+    final res = await _api.dio.post<Map<String, dynamic>>(
       '/customer/profile/avatar',
-      data: FormData.fromMap({
-        'avatar': MultipartFile.fromBytes(bytes, filename: filename),
-      }),
-    )).data!,
-  );
+      data: {'avatarUrl': dataUrl},
+    );
+    return CustomerProfile.fromJson(res.data!);
+  }
   @override
   Future<void> sendSupport(String message) =>
       _api.dio.post('/customer/support', data: {'message': message});

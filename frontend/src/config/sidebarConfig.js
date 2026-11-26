@@ -1846,7 +1846,7 @@ export function getSidebarGroupsForCategory(category = 'CAFE', modules = {}) {
     categoryGroups = getCustomSidebarGroups(getStoredCustomSections());
   } else if (norm === 'CAFE' || norm.includes('CAFE') || norm.includes('COFFEE')) {
     categoryGroups = CAFE_SIDEBAR_GROUPS;
-  } else if (norm === 'HOTEL' || norm.includes('HOTEL') || norm.includes('RESORT') || norm.includes('LODGE')) {
+  } else if (norm === 'HOTEL' || norm === 'STAY' || norm.includes('HOTEL') || norm.includes('STAY') || norm.includes('RESORT') || norm.includes('LODGE')) {
     categoryGroups = HOTEL_SIDEBAR_GROUPS;
   } else if (norm === 'PHARMACY' || norm.includes('PHARMACY') || norm.includes('CHEMIST') || norm.includes('DRUG')) {
     categoryGroups = PHARMACY_SIDEBAR_GROUPS;
@@ -1873,7 +1873,7 @@ export function getCategoryLandingRoute(category = 'CAFE') {
     return '/custom/dashboard';
   }
 
-  if (norm === 'HOTEL' || norm.includes('HOTEL') || norm.includes('RESORT') || norm.includes('LODGE')) {
+  if (norm === 'HOTEL' || norm === 'STAY' || norm.includes('HOTEL') || norm.includes('STAY') || norm.includes('RESORT') || norm.includes('LODGE')) {
     return '/hotel/rooms-types?tab=types';
   }
   if (norm === 'RESTAURANT' || norm.includes('REST') || norm.includes('DINE') || norm.includes('FNB') || norm.includes('BAR')) {

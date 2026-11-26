@@ -13,7 +13,7 @@ import RootLayout from './pages/layout.js';
 const Login = React.lazy(() => import('./modules/auth/pages/LoginPage.jsx'));
 const VerifyEmail = React.lazy(() => import('./pages/(auth)/verify-email/page.js'));
 const ForgotPassword = React.lazy(() => import('./pages/(auth)/forgot-password/page.js'));
-const RegisterBusiness = React.lazy(() => import('./pages/(auth)/register-business/page.jsx'));
+const RegisterBusiness = React.lazy(() => import('./modules/auth/pages/RegisterBusinessPage.jsx'));
 const PrivacyPolicy = React.lazy(() => import('./pages/privacy-policy.js'));
 const TermsOfService = React.lazy(() => import('./pages/terms-of-service.js'));
 const DesignSystemPage = React.lazy(() => import('./pages/dev/design-system.jsx'));
@@ -57,6 +57,7 @@ export default function App() {
               {/* Public & Auth Routes */}
               <Route path="/" element={<LandingGuard fallback={RegisterBusiness} />} />
               <Route path="/login" element={<Login />} />
+              <Route path="/auth/login" element={<Navigate to="/login" replace />} />
               <Route path="/verify-email" element={<VerifyEmail />} />
               <Route path="/forgot-password" element={<ForgotPassword />} />
               <Route path="/register-business" element={<RegisterBusiness />} />

@@ -85,12 +85,16 @@ class _TableQrScannerDialogState extends State<TableQrScannerDialog>
     try {
       String tableCode = rawCode;
       String? tableId;
+      String? businessId;
+      String? branchId;
 
-      // Check if code is a URL or custom scheme (e.g. heylane://dine-in/order?tableId=xyz or https://...)
+      // Check if code is a URL or custom scheme (e.g. heylane://dine-in/order?tableId=xyz&businessId=...&branchId=...)
       final uri = Uri.tryParse(rawCode);
       if (uri != null && (uri.queryParameters.isNotEmpty || uri.scheme == 'heylane' || uri.scheme == 'http' || uri.scheme == 'https')) {
         final q = uri.queryParameters;
         tableId = q['tableId'] ?? q['id'];
+        businessId = q['businessId'];
+        branchId = q['branchId'];
         final rawTable = q['table'] ?? q['tableNumber'] ?? q['tableCode'] ?? q['tableName'];
         if (rawTable != null && rawTable.isNotEmpty) {
           tableCode = RegExp(r'^\d+$').hasMatch(rawTable) ? 'Table $rawTable' : rawTable;
@@ -107,7 +111,12 @@ class _TableQrScannerDialogState extends State<TableQrScannerDialog>
       }
 
       widget.onTableSelected(tableCode, tableId);
-      Navigator.of(context).pop({'tableCode': tableCode, 'tableId': tableId ?? ''});
+      Navigator.of(context).pop({
+        'tableCode': tableCode,
+        'tableId': tableId ?? '',
+        if (businessId != null && businessId.isNotEmpty) 'businessId': businessId,
+        if (branchId != null && branchId.isNotEmpty) 'branchId': branchId,
+      });
     } catch (e) {
       setState(() {
         _isProcessing = false;

@@ -1366,12 +1366,18 @@ class _PlacePageScreenState extends ConsumerState<PlacePageScreen> {
                                 setModalState(() => submitting = true);
                                 try {
                                   final user = ref.read(sessionControllerProvider).asData?.value?.user;
+                                  final effectiveBizId = (widget.businessId != null && widget.businessId!.isNotEmpty)
+                                      ? widget.businessId!
+                                      : (_profileData?['businessId']?.toString() ?? '');
+                                  final effectiveBranchId = (widget.branchId != null && widget.branchId!.isNotEmpty)
+                                      ? widget.branchId!
+                                      : (_profileData?['branchId']?.toString() ?? '');
                                   await LaneChatApiClient.request(
                                     'POST',
                                     '/customer/vibe/reviews',
                                     data: {
-                                      if (widget.businessId != null && widget.businessId!.isNotEmpty)
-                                        'businessId': widget.businessId,
+                                      if (effectiveBizId.isNotEmpty) 'businessId': effectiveBizId,
+                                      if (effectiveBranchId.isNotEmpty) 'branchId': effectiveBranchId,
                                       if (user?.name != null && user!.name.isNotEmpty)
                                         'guestName': user.name,
                                       'rating': selectedRating,

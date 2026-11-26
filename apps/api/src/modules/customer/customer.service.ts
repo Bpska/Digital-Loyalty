@@ -1,5 +1,7 @@
 /* eslint-disable @typescript-eslint/explicit-function-return-type */
 import { HttpStatus, Injectable, OnModuleInit } from '@nestjs/common';
+import { existsSync, mkdirSync, writeFileSync } from 'node:fs';
+import { join } from 'node:path';
 import { ClientPlatform, Prisma } from '@prisma/client';
 import * as argon2 from 'argon2';
 import { Subject } from 'rxjs';
@@ -115,7 +117,18 @@ export class CustomerService implements OnModuleInit {
 
   async uploadAvatar(userId: string, avatarUrl?: string) {
     await this.requireUser(userId);
-    const effectiveAvatar = avatarUrl || `https://api.dicebear.com/7.x/initials/svg?seed=${userId}`;
+    let effectiveAvatar = avatarUrl?.trim() || `https://api.dicebear.com/7.x/initials/svg?seed=${userId}`;
+    const dataMatch = /^data:image\/([a-zA-Z0-9.+-]+);base64,(.+)$/.exec(effectiveAvatar);
+    if (dataMatch) {
+      let ext = (dataMatch[1] || 'jpg').toLowerCase().replace(/[^a-z0-9]/g, '');
+      if (ext === 'jpeg') ext = 'jpg';
+      if (!ext) ext = 'jpg';
+      const dir = join(process.cwd(), 'uploads', 'avatars');
+      if (!existsSync(dir)) mkdirSync(dir, { recursive: true });
+      const fileName = `${uuidv7()}.${ext}`;
+      writeFileSync(join(dir, fileName), Buffer.from(dataMatch[2] || '', 'base64'));
+      effectiveAvatar = `/uploads/avatars/${fileName}`;
+    }
     const user = await this.prisma.user.update({
       where: { id: userId },
       data: { avatarKey: effectiveAvatar },
@@ -557,10 +570,28 @@ export class CustomerService implements OnModuleInit {
       guestName = u?.name || undefined;
     }
 
+    let branch: { id: string; businessId: string; metadata: Prisma.JsonValue | null } | null = null;
+    try {
+      if (dto.branchId) {
+        branch = await this.prisma.branch.findFirst({
+          where: { id: dto.branchId, deletedAt: null },
+          select: { id: true, businessId: true, metadata: true },
+        });
+      }
+      if (!branch && dto.businessId) {
+        branch = await this.prisma.branch.findFirst({
+          where: { businessId: dto.businessId, deletedAt: null },
+          orderBy: [{ isPrimary: 'desc' }, { createdAt: 'asc' }],
+          select: { id: true, businessId: true, metadata: true },
+        });
+      }
+    } catch {}
+
+    const resolvedBusinessId = branch?.businessId || dto.businessId;
     const id = `vibe-${Date.now()}`;
     const newReview = {
       id,
-      businessId: dto.businessId,
+      businessId: resolvedBusinessId,
       guestName: guestName || 'Verified Guest',
       guestAvatar: 'https://images.unsplash.com/photo-1535713875002-d1d0cf377fde?auto=format&fit=crop&w=150&q=80',
       rating: dto.rating,
@@ -584,21 +615,14 @@ export class CustomerService implements OnModuleInit {
     };
 
     try {
-      if (dto.businessId) {
-        const branch = await this.prisma.branch.findFirst({
-          where: { businessId: dto.businessId, deletedAt: null },
-          orderBy: [{ isPrimary: 'desc' }, { createdAt: 'asc' }],
-          select: { id: true, metadata: true },
+      if (branch) {
+        const meta = branch.metadata && typeof branch.metadata === 'object' ? { ...(branch.metadata as Record<string, any>) } : {};
+        const existing = Array.isArray(meta.vibeReviews) ? meta.vibeReviews : [];
+        meta.vibeReviews = [newReview, ...existing].slice(0, 200);
+        await this.prisma.branch.update({
+          where: { id: branch.id },
+          data: { metadata: meta as Prisma.InputJsonValue },
         });
-        if (branch) {
-          const meta = branch.metadata && typeof branch.metadata === 'object' ? { ...(branch.metadata as Record<string, any>) } : {};
-          const existing = Array.isArray(meta.vibeReviews) ? meta.vibeReviews : [];
-          meta.vibeReviews = [newReview, ...existing].slice(0, 200);
-          await this.prisma.branch.update({
-            where: { id: branch.id },
-            data: { metadata: meta as Prisma.InputJsonValue },
-          });
-        }
       }
     } catch {}
 

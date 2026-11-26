@@ -8,3 +8,10 @@ export const CurrentPrincipal = createParamDecorator(
     return request.context.principal;
   },
 );
+
+export const OptionalPrincipal = createParamDecorator(
+  (_data: unknown, context: ExecutionContext): AuthPrincipal | undefined => {
+    const request = context.switchToHttp().getRequest<ContextualRequest>();
+    return request.context?.principal;
+  },
+);

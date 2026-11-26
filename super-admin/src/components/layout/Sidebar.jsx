@@ -14,6 +14,7 @@ import {
   ChevronLeft,
   ChevronRight,
   ShieldCheck,
+  Sparkles,
   Server
 } from 'lucide-react';
 import { useAuth } from '../../store/authStore';
@@ -28,6 +29,7 @@ const navigationItems = [
   { name: 'Analytics', path: '/analytics', icon: BarChart3 },
   { name: 'Notifications', path: '/notifications', icon: Bell },
   { name: 'Audit Logs', path: '/audit-logs', icon: ScrollText },
+  { name: 'Switch Moderation', path: '/switch-moderation', icon: Sparkles },
   { name: 'System Settings', path: '/settings', icon: Settings },
 ];
 

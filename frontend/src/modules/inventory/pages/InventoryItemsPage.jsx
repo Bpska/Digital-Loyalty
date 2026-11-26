@@ -305,6 +305,25 @@ export default function BusinessInventoryPage() {
                               Rx (Sched {item.drugSchedule || "H"})
                             </span>
                           )}
+                          {item.isSwitchEligible && (
+                            <span
+                              className={`rounded-full px-2 py-0.5 text-[10px] font-bold ${
+                                item.switchApproved
+                                  ? "bg-emerald-100 text-emerald-800"
+                                  : "bg-amber-100 text-amber-800"
+                              }`}
+                            >
+                              {item.switchApproved ? "Live" : "In review"}
+                            </span>
+                          )}
+                          {!item.isSwitchEligible && item.switchRejectionReason && (
+                            <span
+                              title={item.switchRejectionReason}
+                              className="rounded-full bg-rose-100 px-2 py-0.5 text-[10px] font-bold text-rose-800 max-w-[160px] truncate"
+                            >
+                              Rejected: {item.switchRejectionReason}
+                            </span>
+                          )}
                         </div>
                       </td>
 

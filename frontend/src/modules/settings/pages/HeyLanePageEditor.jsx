@@ -199,7 +199,7 @@ function PhotoCard({ url, onRemove, index }) {
 }
 
 function AppPreview({ data }) {
-  const firstPhoto = data.coverPhotos?.[0] || 'https://images.unsplash.com/photo-1554118811-1e0d58224f24?auto=format&fit=crop&w=1200&q=80';
+  const firstPhoto = resolveAdminImg(data.coverPhotos?.[0]) || 'https://images.unsplash.com/photo-1554118811-1e0d58224f24?auto=format&fit=crop&w=1200&q=80';
   const openTill = data.openingHours?.Monday?.close || '11 pm';
 
   return (
