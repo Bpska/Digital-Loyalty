@@ -47,10 +47,11 @@ class PlacePagePlaceholder extends StatelessWidget {
     String? bType = businessType;
     String? cat = category;
     String? ph = phone;
-    String name = placeName ?? 'Example Café';
-    String eyebrow = categoryEyebrow ?? 'CAFÉ · PATIA';
+    String name = placeName ?? '';
+    String eyebrow = categoryEyebrow ?? '';
     String? hero = heroImageUrl;
     List<String> photos = coverPhotos ?? [];
+    String? sub;
     String? desc = description;
     String? quote = featuredQuote;
     String? offPrice = offerPrice;
@@ -66,6 +67,7 @@ class PlacePagePlaceholder extends StatelessWidget {
       ph = args['phone'] as String? ?? ph;
       name = args['placeName'] as String? ?? name;
       eyebrow = args['categoryEyebrow'] as String? ?? eyebrow;
+      sub = args['subtitle'] as String? ?? sub;
       hero = args['heroImageUrl'] as String? ?? hero;
       desc = args['description'] as String? ?? desc;
       quote = args['featuredQuote'] as String? ?? quote;
@@ -94,11 +96,10 @@ class PlacePagePlaceholder extends StatelessWidget {
       phone: ph,
       placeName: name,
       categoryEyebrow: eyebrow,
+      subtitle: sub ?? '',
       heroImageUrl: (hero != null && hero.isNotEmpty)
           ? hero
-          : (photos.isNotEmpty
-              ? photos.first
-              : 'https://images.unsplash.com/photo-1554118811-1e0d58224f24?auto=format&fit=crop&w=1200&q=80'),
+          : (photos.isNotEmpty ? photos.first : ''),
       coverPhotos: photos,
       description: desc,
       featuredQuote: quote,

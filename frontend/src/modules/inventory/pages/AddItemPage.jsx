@@ -32,6 +32,7 @@ import {
   DollarSign
 } from 'lucide-react';
 import { inventoryApi } from '../api/inventoryApi';
+import SwitchComparisonSection from '../components/SwitchComparisonSection';
 
 export default function AddItemPage() {
   const navigate = useNavigate();
@@ -86,6 +87,16 @@ export default function AddItemPage() {
   // Section 4: Availability
   const [itemStatus, setItemStatus] = useState('Available'); // 'Available' | 'Unavailable'
   const [availableFor, setAvailableFor] = useState(['Dine-in', 'Takeaway', 'Online Ordering']);
+
+  // Section 5: Switch Comparison
+  const [switchEnabled, setSwitchEnabled] = useState(false);
+  const [switchWasEnabled, setSwitchWasEnabled] = useState(false);
+  const [switchHeadline, setSwitchHeadline] = useState('');
+  const [switchCons, setSwitchCons] = useState(['', '']);
+  const [switchPros, setSwitchPros] = useState(['', '']);
+  const [switchAlternativeIds, setSwitchAlternativeIds] = useState([]);
+  const [switchValidationErrors, setSwitchValidationErrors] = useState([]);
+  const [editingSwitchMeta, setEditingSwitchMeta] = useState(null);
 
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [toastMessage, setToastMessage] = useState('');
@@ -219,6 +230,14 @@ export default function AddItemPage() {
     setCustomizationsList([]);
     setItemStatus('Available');
     setAvailableFor(['Dine-in', 'Takeaway', 'Online Ordering']);
+    setSwitchEnabled(false);
+    setSwitchWasEnabled(false);
+    setSwitchHeadline('');
+    setSwitchCons(['', '']);
+    setSwitchPros(['', '']);
+    setSwitchAlternativeIds([]);
+    setSwitchValidationErrors([]);
+    setEditingSwitchMeta(null);
     setErrorMessage('');
     setIsModalOpen(true);
   };
@@ -240,19 +259,67 @@ export default function AddItemPage() {
     setCustomizationsList(it.customizations || []);
     setItemStatus(it.status || 'Available');
     setAvailableFor(it.availableChannels || ['Dine-in', 'Takeaway', 'Online Ordering']);
+    const hasSwitch = Boolean(it.isSwitchEligible);
+    setSwitchEnabled(hasSwitch);
+    setSwitchWasEnabled(hasSwitch);
+    setSwitchHeadline(it.switchHeadline || '');
+    const loadedCons = Array.isArray(it.switchCons) && it.switchCons.length >= 2 ? it.switchCons : ['', ''];
+    const loadedPros = Array.isArray(it.switchPros) && it.switchPros.length >= 2 ? it.switchPros : ['', ''];
+    setSwitchCons(loadedCons);
+    setSwitchPros(loadedPros);
+    setSwitchAlternativeIds(
+      Array.isArray(it.switchAlternatives)
+        ? it.switchAlternatives.map((rel) => rel.alternativeProductId).filter(Boolean)
+        : []
+    );
+    setSwitchValidationErrors([]);
+    setEditingSwitchMeta(
+      it.isSwitchEligible
+        ? it.switchApproved
+          ? { label: 'Live', cls: 'bg-emerald-100 text-emerald-800 border border-emerald-200' }
+          : { label: 'In review', cls: 'bg-amber-100 text-amber-800 border border-amber-200' }
+        : it.switchRejectionReason
+          ? { label: `Rejected: ${it.switchRejectionReason}`, cls: 'bg-rose-100 text-rose-800 border border-rose-200' }
+          : null
+    );
     setErrorMessage('');
     setIsModalOpen(true);
   };
 
   const handleImageFileChange = (e) => {
     const file = e.target.files?.[0];
-    if (file) {
-      const reader = new FileReader();
-      reader.onload = () => {
-        setItemImage(reader.result);
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onload = () => {
+      const dataUrl = reader.result;
+      if (typeof dataUrl !== 'string') return;
+      // Convert any browser-supported format (including AVIF/WebP/PNG) to compact JPEG so Flutter Android/iOS renders it reliably
+      const img = new Image();
+      img.onload = () => {
+        try {
+          const maxDim = 800;
+          let { width, height } = img;
+          if (width > maxDim || height > maxDim) {
+            const ratio = Math.min(maxDim / width, maxDim / height);
+            width = Math.round(width * ratio);
+            height = Math.round(height * ratio);
+          }
+          const canvas = document.createElement('canvas');
+          canvas.width = width;
+          canvas.height = height;
+          const ctx = canvas.getContext('2d');
+          ctx.fillStyle = '#FFFFFF';
+          ctx.fillRect(0, 0, width, height);
+          ctx.drawImage(img, 0, 0, width, height);
+          setItemImage(canvas.toDataURL('image/jpeg', 0.82));
+        } catch {
+          setItemImage(dataUrl);
+        }
       };
-      reader.readAsDataURL(file);
-    }
+      img.onerror = () => setItemImage(dataUrl);
+      img.src = dataUrl;
+    };
+    reader.readAsDataURL(file);
   };
 
   const toggleAvailableChannel = (ch) => {
@@ -337,14 +404,62 @@ export default function AddItemPage() {
       const current = items.find(i => i.id === editingId);
       payload.kitchenStationId = current?.kitchenStationId || floor.stations?.[0]?.id;
       if (!payload.kitchenStationId) throw new Error('Complete restaurant setup with a kitchen station first.');
+      const swErrors = [];
+      const cleanCons = switchCons.map((s) => String(s || '').trim()).filter(Boolean);
+      const cleanPros = switchPros.map((s) => String(s || '').trim()).filter(Boolean);
+      if (switchEnabled) {
+        if (!switchHeadline.trim() || switchHeadline.trim().length > 120) {
+          swErrors.push('Switch headline is required (max 120 characters).');
+        }
+        if (cleanCons.length < 2 || cleanCons.length > 5) {
+          swErrors.push('"What it has today" needs 2 to 5 points.');
+        }
+        if (cleanPros.length < 2 || cleanPros.length > 5) {
+          swErrors.push('"Why switch" needs 2 to 5 points.');
+        }
+        if (switchAlternativeIds.length > 15) {
+          swErrors.push('Maximum 15 alternative products allowed.');
+        }
+        if (swErrors.length > 0) {
+          setSwitchValidationErrors(swErrors);
+          throw new Error(swErrors[0]);
+        }
+      }
+      setSwitchValidationErrors([]);
+
+      let savedItemId = editingId;
       if (isEditing && editingId) {
         await inventoryApi.updateItem(editingId, payload);
       } else {
-        await inventoryApi.addItem(payload);
+        const created = await inventoryApi.addItem(payload);
+        savedItemId = created?.id || created?.item?.id || savedItemId;
       }
+
+      let toastText = 'Item saved.';
+      if (savedItemId && (switchEnabled || switchWasEnabled)) {
+        const swRes = await inventoryApi.updateProductSwitch(savedItemId, {
+          enabled: switchEnabled,
+          ...(switchEnabled
+            ? {
+                headline: switchHeadline.trim(),
+                cons: cleanCons,
+                pros: cleanPros,
+                alternativeProductIds: switchAlternativeIds.filter((id) => id !== savedItemId),
+              }
+            : {}),
+        });
+        if (switchEnabled) {
+          toastText = swRes?.autoApproved || swRes?.approved
+            ? 'Live now — Switch comparison is published.'
+            : 'Submitted for review — this will go live once approved.';
+        } else {
+          toastText = 'Item saved and Switch comparison turned off.';
+        }
+      }
+
       await loadData();
       window.dispatchEvent(new Event('catalogue_items_changed'));
-      showToast('Item saved.');
+      showToast(toastText);
       setIsModalOpen(false);
     } catch (err) {
       setErrorMessage(err?.message || 'Could not save item.');
@@ -781,8 +896,8 @@ export default function AddItemPage() {
                     </div>
 
                     {/* Bottom Actions */}
-                    <div className="pt-2 border-t border-[#EAE1D5] flex items-center justify-between">
-                      <div className="flex items-center gap-1 text-[10px] text-[#7E6D62]">
+                    <div className="pt-2 border-t border-[#EAE1D5] flex items-center justify-between gap-2">
+                      <div className="flex flex-wrap items-center gap-1 text-[10px] text-[#7E6D62]">
                         {(it.availableChannels || ['Dine-in']).map((ch) => (
                           <span key={ch} className="px-1 rounded bg-[#F4EDE2] border border-[#EAE0D2]">
                             {ch === 'Dine-in' && '🍽️'}
@@ -790,6 +905,25 @@ export default function AddItemPage() {
                             {ch === 'Online Ordering' && '🌐'}
                           </span>
                         ))}
+                        {it.isSwitchEligible && (
+                          <span
+                            className={`px-1.5 py-0.5 rounded-full text-[9px] font-extrabold ${
+                              it.switchApproved
+                                ? 'bg-emerald-100 text-emerald-800 border border-emerald-200'
+                                : 'bg-amber-100 text-amber-800 border border-amber-200'
+                            }`}
+                          >
+                            {it.switchApproved ? 'Live' : 'In review'}
+                          </span>
+                        )}
+                        {!it.isSwitchEligible && it.switchRejectionReason && (
+                          <span
+                            title={it.switchRejectionReason}
+                            className="px-1.5 py-0.5 rounded-full text-[9px] font-extrabold bg-rose-100 text-rose-800 border border-rose-200 max-w-[140px] truncate"
+                          >
+                            Rejected: {it.switchRejectionReason}
+                          </span>
+                        )}
                       </div>
 
                       <div className="flex items-center gap-1">
@@ -1253,6 +1387,27 @@ export default function AddItemPage() {
                   </div>
                 </div>
               </div>
+
+              {/* Section 5: Switch Comparison */}
+              <SwitchComparisonSection
+                enabled={switchEnabled}
+                onToggleEnabled={setSwitchEnabled}
+                headline={switchHeadline}
+                onChangeHeadline={setSwitchHeadline}
+                cons={switchCons}
+                onChangeCons={setSwitchCons}
+                pros={switchPros}
+                onChangePros={setSwitchPros}
+                alternativeProductIds={switchAlternativeIds}
+                onChangeAlternatives={setSwitchAlternativeIds}
+                allProducts={items}
+                currentProductId={editingId}
+                currentProductName={itemName}
+                currentProductImage={itemImage}
+                proSuggestions={[foodPreference, itemType, ...ingredientsList, ...customizationsList].filter(Boolean)}
+                statusMeta={editingSwitchMeta}
+                validationErrors={switchValidationErrors}
+              />
 
               {/* Form Action Buttons */}
               <div className="pt-3 border-t border-[#EAE0D2] flex items-center justify-end gap-3">

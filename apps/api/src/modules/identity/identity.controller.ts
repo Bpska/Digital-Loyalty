@@ -8,6 +8,7 @@ import { ChangePasswordDto } from './dto/change-password.dto';
 import { ForgotPasswordDto } from './dto/forgot-password.dto';
 import { ResetPasswordDto } from './dto/reset-password.dto';
 import { LoginDto } from './dto/login.dto';
+import { SendOtpDto, VerifyOtpDto } from './dto/otp.dto';
 import { RefreshDto } from './dto/refresh.dto';
 import { RegisterBusinessDto } from './dto/register-business.dto';
 import { RegisterCustomerDto } from './dto/register-customer.dto';
@@ -44,6 +45,23 @@ export class IdentityController {
   @ApiOperation({ summary: 'Authenticate with email and password' })
   login(@Body() dto: LoginDto, @Req() request: FastifyRequest) {
     return this.identity.login(dto, {
+      ...(request.ip === undefined ? {} : { ipAddress: request.ip }),
+      ...(request.headers['user-agent'] === undefined ? {} : { userAgent: request.headers['user-agent'] }),
+    });
+  }
+
+  @Public()
+  @Post('otp/send')
+  @ApiOperation({ summary: 'Request OTP sign-in challenge for a registered business mobile number' })
+  sendOtp(@Body() dto: SendOtpDto) {
+    return this.identity.sendOtp(dto);
+  }
+
+  @Public()
+  @Post('otp/verify')
+  @ApiOperation({ summary: 'Verify OTP code and authenticate business user' })
+  verifyOtp(@Body() dto: VerifyOtpDto, @Req() request: FastifyRequest) {
+    return this.identity.verifyOtp(dto, {
       ...(request.ip === undefined ? {} : { ipAddress: request.ip }),
       ...(request.headers['user-agent'] === undefined ? {} : { userAgent: request.headers['user-agent'] }),
     });

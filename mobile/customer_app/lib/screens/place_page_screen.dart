@@ -1,6 +1,17 @@
+import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:flutter_map/flutter_map.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:geolocator/geolocator.dart';
 import 'package:google_fonts/google_fonts.dart';
+import 'package:latlong2/latlong.dart' hide Path;
+import 'package:share_plus/share_plus.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+import 'package:url_launcher/url_launcher.dart';
+import 'package:scanloyal_customer/features/auth/presentation/session_controller.dart';
+import 'package:scanloyal_customer/features/chat/chat_providers.dart';
+import 'package:scanloyal_customer/screens/chat_thread_screen.dart';
 import 'package:scanloyal_customer/theme/heylane_colors.dart';
 import 'package:scanloyal_customer/theme/heylane_type.dart';
 import 'package:scanloyal_customer/theme/heylane_spacing.dart';
@@ -15,7 +26,7 @@ import 'package:scanloyal_customer/features/hotel/presentation/hotel_booking_sui
 
 /// PlacePageScreen: Full detailed place profile view (09-place-page.png / V4Place.dc.html).
 /// Tab bar remains visible.
-class PlacePageScreen extends StatefulWidget {
+class PlacePageScreen extends ConsumerStatefulWidget {
   final String? businessId;
   final String? branchId;
   final String? businessType;
@@ -43,10 +54,10 @@ class PlacePageScreen extends StatefulWidget {
     this.businessType,
     this.category,
     this.phone,
-    this.placeName = 'Example Café',
-    this.categoryEyebrow = 'CAFÉ · PATIA',
-    this.subtitle = 'South Indian coffee and tiffin',
-    this.heroImageUrl = 'https://images.unsplash.com/photo-1554118811-1e0d58224f24?auto=format&fit=crop&w=1200&q=80',
+    this.placeName = '',
+    this.categoryEyebrow = '',
+    this.subtitle = '',
+    this.heroImageUrl = '',
     this.coverPhotos = const [],
     this.description,
     this.featuredQuote,
@@ -60,10 +71,10 @@ class PlacePageScreen extends StatefulWidget {
   });
 
   @override
-  State<PlacePageScreen> createState() => _PlacePageScreenState();
+  ConsumerState<PlacePageScreen> createState() => _PlacePageScreenState();
 }
 
-class _PlacePageScreenState extends State<PlacePageScreen> {
+class _PlacePageScreenState extends ConsumerState<PlacePageScreen> {
   bool get isHotelOrStay {
     final bType = (widget.businessType ?? '').toUpperCase();
     final cat = '${widget.categoryEyebrow} ${widget.category ?? ''} ${widget.placeName}'.toLowerCase();
@@ -92,38 +103,245 @@ class _PlacePageScreenState extends State<PlacePageScreen> {
         cat.contains('eatery') ||
         cat.contains('roastery');
   }
-  bool _isSaved = true;
-  late final PageController _photoPageController;
-  int _currentPhotoIndex = 0;
+  Future<void> _openDirectChat() async {
+    final bizId = (widget.businessId != null && widget.businessId!.isNotEmpty)
+        ? widget.businessId!
+        : (widget.branchId ?? '');
+    if (bizId.isNotEmpty) {
+      try {
+        final user = ref.read(sessionControllerProvider).value?.user;
+        final res = await LaneChatApiClient.request(
+          'POST',
+          '/customer/chat/threads',
+          data: {
+            'businessId': bizId,
+            if (user?.id != null && user!.id.isNotEmpty) 'customerId': user.id,
+            'customerName': user?.name ?? 'Customer',
+            if (user?.phone != null && user!.phone!.isNotEmpty) 'customerPhone': user.phone,
+            'channel': 'LANE_CHAT',
+            'sender': 'CUSTOMER',
+          },
+        );
+        final data = res.data;
+        if (data is Map && data['thread'] is Map && data['thread']['id'] != null) {
+          final chatId = data['thread']['id'].toString();
+          if (mounted) {
+            Navigator.of(context, rootNavigator: true).push(
+              MaterialPageRoute(
+                fullscreenDialog: true,
+                builder: (_) => ChatThreadScreen(chatId: chatId, placeName: widget.placeName),
+              ),
+            );
+          }
+          return;
+        }
+      } catch (_) {}
+    }
+    if (mounted) {
+      Navigator.of(context).pushNamed('/chat');
+    }
+  }
 
-  List<String> get _resolvedPhotos {
+  bool _isSaved = false;
+  late final PageController _photoPageController;
+  Timer? _heroAutoSlideTimer;
+  int _currentPhotoIndex = 0;
+  Map<String, dynamic>? _profileData;
+  String? _distanceLabel;
+
+  List<Map<String, dynamic>> get _resolvedMedia {
+    final raw = _profileData?['heroMedia'];
+    if (raw is List && raw.isNotEmpty) {
+      return raw.whereType<Map>().map((e) => Map<String, dynamic>.from(e)).toList();
+    }
     if (widget.coverPhotos.isNotEmpty) {
-      return widget.coverPhotos;
+      return widget.coverPhotos.map((u) => {'url': u, 'type': 'IMAGE'}).toList();
     }
     if (widget.heroImageUrl.isNotEmpty) {
-      return [widget.heroImageUrl];
+      return [
+        {'url': widget.heroImageUrl, 'type': 'IMAGE'},
+      ];
     }
     return const [];
+  }
+
+  List<String> get _resolvedPhotos {
+    final imgs = _resolvedMedia
+        .where((m) => (m['type']?.toString().toUpperCase() ?? 'IMAGE') != 'VIDEO')
+        .map((m) => m['url']?.toString() ?? '')
+        .where((u) => u.isNotEmpty)
+        .toList();
+    if (imgs.isNotEmpty) return imgs;
+    if (widget.heroImageUrl.isNotEmpty) return [widget.heroImageUrl];
+    return const [];
+  }
+
+  String get _effectiveAddress {
+    final pAddr = _profileData?['address']?.toString().trim() ?? '';
+    if (pAddr.isNotEmpty) return pAddr;
+    if (widget.address != null && widget.address!.trim().isNotEmpty) {
+      return widget.address!.trim();
+    }
+    return 'Address not provided';
+  }
+
+  String get _effectiveAbout {
+    final pAbout = _profileData?['about']?.toString().trim() ?? '';
+    if (pAbout.isNotEmpty) return pAbout;
+    if (widget.description != null && widget.description!.trim().isNotEmpty) {
+      return widget.description!.trim();
+    }
+    return '';
+  }
+
+  double? get _effectiveLat {
+    final v = _profileData?['latitude'];
+    if (v is num) return v.toDouble();
+    return double.tryParse(v?.toString() ?? '');
+  }
+
+  double? get _effectiveLng {
+    final v = _profileData?['longitude'];
+    if (v is num) return v.toDouble();
+    return double.tryParse(v?.toString() ?? '');
   }
 
   @override
   void initState() {
     super.initState();
     _photoPageController = PageController();
+    _loadFavoriteState();
+    _loadPlaceProfile();
+    _heroAutoSlideTimer = Timer.periodic(const Duration(seconds: 4), (_) {
+      if (!mounted || !_photoPageController.hasClients) return;
+      final count = _resolvedMedia.length;
+      if (count <= 1) return;
+      final next = (_currentPhotoIndex + 1) % count;
+      _photoPageController.animateToPage(
+        next,
+        duration: const Duration(milliseconds: 450),
+        curve: Curves.easeInOut,
+      );
+    });
+  }
+
+  Future<void> _loadFavoriteState() async {
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      final key = 'fav_place_${widget.businessId ?? widget.branchId ?? widget.placeName}';
+      final saved = prefs.getBool(key) ?? false;
+      if (mounted) setState(() => _isSaved = saved);
+    } catch (_) {}
+  }
+
+  Future<void> _toggleFavorite() async {
+    final next = !_isSaved;
+    setState(() => _isSaved = next);
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      final key = 'fav_place_${widget.businessId ?? widget.branchId ?? widget.placeName}';
+      await prefs.setBool(key, next);
+    } catch (_) {}
+    if (mounted) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(next ? 'Added ${widget.placeName} to favorites' : 'Removed from favorites'),
+          duration: const Duration(seconds: 2),
+        ),
+      );
+    }
+  }
+
+  Future<void> _sharePlace() async {
+    final text = '${widget.placeName}\n$_effectiveAddress${_effectiveAbout.isNotEmpty ? '\n\n$_effectiveAbout' : ''}';
+    await SharePlus.instance.share(ShareParams(text: text));
+  }
+
+  Future<void> _openDirections() async {
+    final lat = _effectiveLat;
+    final lng = _effectiveLng;
+    final uri = (lat != null && lng != null)
+        ? Uri.parse('https://www.google.com/maps/dir/?api=1&destination=$lat,$lng')
+        : Uri.parse('https://www.google.com/maps/search/?api=1&query=${Uri.encodeComponent('${widget.placeName} $_effectiveAddress')}');
+    await launchUrl(uri, mode: LaunchMode.externalApplication);
+  }
+
+  Future<void> _loadPlaceProfile() async {
+    final bizId = widget.businessId ?? '';
+    final brId = widget.branchId ?? '';
+    if (bizId.isEmpty && brId.isEmpty) return;
+    try {
+      final res = await LaneChatApiClient.request(
+        'GET',
+        '/customer/place-profile',
+        queryParameters: {
+          if (bizId.isNotEmpty) 'businessId': bizId,
+          if (brId.isNotEmpty) 'branchId': brId,
+        },
+      );
+      if (mounted && res.data is Map) {
+        setState(() {
+          _profileData = Map<String, dynamic>.from(res.data as Map);
+        });
+        _computeLiveDistance();
+      }
+    } catch (_) {}
+  }
+
+  Future<void> _computeLiveDistance() async {
+    final lat = _effectiveLat;
+    final lng = _effectiveLng;
+    if (lat == null || lng == null) return;
+    try {
+      final perm = await Geolocator.checkPermission();
+      if (perm == LocationPermission.denied || perm == LocationPermission.deniedForever) return;
+      final pos = await Geolocator.getCurrentPosition(
+        locationSettings: const LocationSettings(
+          accuracy: LocationAccuracy.medium,
+          timeLimit: Duration(seconds: 5),
+        ),
+      );
+      final meters = Geolocator.distanceBetween(pos.latitude, pos.longitude, lat, lng);
+      final label = meters < 1000
+          ? '${meters.round()} m away'
+          : '${(meters / 1000).toStringAsFixed(1)} km away';
+      if (mounted) setState(() => _distanceLabel = label);
+    } catch (_) {}
+  }
+
+  void _openMediaGallery() {
+    Navigator.of(context, rootNavigator: true).push(
+      MaterialPageRoute(
+        builder: (_) => PlaceMediaGalleryScreen(
+          placeName: widget.placeName,
+          media: _resolvedMedia,
+        ),
+      ),
+    );
+  }
+
+  void _openSelectRooms() {
+    Navigator.of(context, rootNavigator: true).push(
+      MaterialPageRoute(
+        builder: (_) => HotelRoomsSelectionScreen(
+          businessId: widget.businessId ?? '',
+          branchId: widget.branchId,
+          propertyName: widget.placeName,
+          address: _effectiveAddress,
+          phone: widget.phone,
+        ),
+      ),
+    );
   }
 
   @override
   void dispose() {
+    _heroAutoSlideTimer?.cancel();
     _photoPageController.dispose();
     super.dispose();
   }
 
-  final List<Map<String, String>> _menuItems = [
-    {'name': 'Filter coffee', 'price': '₹60', 'tag': 'Most ordered'},
-    {'name': 'Masala dosa', 'price': '₹140', 'tag': ''},
-    {'name': 'Cold coffee', 'price': '₹180', 'tag': ''},
-    {'name': 'Paneer sandwich', 'price': '₹240', 'tag': ''},
-  ];
+  final List<Map<String, String>> _menuItems = const [];
 
   @override
   Widget build(BuildContext context) {
@@ -154,17 +372,26 @@ class _PlacePageScreenState extends State<PlacePageScreen> {
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      // c) FRIEND PULL-QUOTE & CIRCLE VISITS
-                      if ((widget.description != null && widget.description!.trim().isNotEmpty) ||
-                          (widget.featuredQuote != null && widget.featuredQuote!.trim().isNotEmpty)) ...[
-                        _buildFriendQuoteSection(context),
+                      // c) ABOUT THE HOTEL / PLACE (from Admin Panel)
+                      if (_effectiveAbout.isNotEmpty) ...[
+                        _buildAboutSection(context),
                         const SizedBox(height: HeyLaneSpacing.sectionGapLarge),
                       ],
 
-                      // d) YOUR PASS HERE
-                      _buildYourPassSection(context),
+                      // d) HIGHLIGHT IMAGES (from Admin Panel)
+                      _buildHighlightsSection(context),
 
-                      // CAFÉ & DINING SUITE: Live Menu, Table QR Scanner, In-App Ordering & Visiting History with PDF Bills
+                      // e) FACILITIES & AMENITIES (from Admin Panel)
+                      _buildFacilitiesSection(context),
+
+                      // f) LANE VIBE (Real score & guest reviews)
+                      _buildLaneVibeSection(context),
+
+                      // g) HOTEL POLICIES (from Admin Panel)
+                      if (isHotelOrStay || _profileData?['policies'] != null)
+                        _buildPoliciesSection(context),
+
+                      // h) CAFÉ & DINING SUITE (only for Cafe/Restaurant — NOT Hotel inline)
                       if (isCafeOrDining) ...[
                         const SizedBox(height: HeyLaneSpacing.sectionGapLarge),
                         CafeDiningSuite(
@@ -172,16 +399,7 @@ class _PlacePageScreenState extends State<PlacePageScreen> {
                           branchId: widget.branchId,
                           businessName: widget.placeName,
                           branchName: widget.subtitle,
-                          address: widget.address,
-                          phone: widget.phone,
-                        ),
-                      ] else if (isHotelOrStay) ...[
-                        const SizedBox(height: HeyLaneSpacing.sectionGapLarge),
-                        HotelBookingSuite(
-                          businessId: widget.businessId ?? '',
-                          branchId: widget.branchId,
-                          propertyName: widget.placeName,
-                          address: widget.address,
+                          address: _effectiveAddress,
                           phone: widget.phone,
                         ),
                       ] else if (widget.showMenuFlag) ...[
@@ -189,7 +407,7 @@ class _PlacePageScreenState extends State<PlacePageScreen> {
                         _buildMenuSection(),
                       ],
 
-                      // f) OFFER TICKET (Gold fill with perforation pattern - only if offer exists)
+                      // i) OFFER TICKET (Gold fill - only if offer exists)
                       if (widget.offerText != null && widget.offerText!.trim().isNotEmpty) ...[
                         const SizedBox(height: HeyLaneSpacing.sectionGapLarge),
                         _buildOfferTicket(),
@@ -197,7 +415,7 @@ class _PlacePageScreenState extends State<PlacePageScreen> {
 
                       const SizedBox(height: HeyLaneSpacing.sectionGapLarge),
 
-                      // g) GETTING THERE (Small map preview, route, hours table, address)
+                      // j) GETTING THERE (Real interactive map, exact distance, business address)
                       _buildGettingThereSection(context),
                     ],
                   ),
@@ -295,17 +513,25 @@ class _PlacePageScreenState extends State<PlacePageScreen> {
                 const Spacer(),
                 _buildGlassCircleButton(
                   icon: HeyLaneIconName.uiShare,
-                  onTap: () {},
+                  onTap: _sharePlace,
                 ),
                 const SizedBox(width: 8),
-                _buildGlassCircleButton(
-                  icon: HeyLaneIconName.uiBookmark,
-                  iconColor: _isSaved ? HeyLaneColors.gold : HeyLaneColors.white,
-                  onTap: () {
-                    setState(() {
-                      _isSaved = !_isSaved;
-                    });
-                  },
+                GestureDetector(
+                  onTap: _toggleFavorite,
+                  child: Container(
+                    width: 44,
+                    height: 44,
+                    decoration: BoxDecoration(
+                      shape: BoxShape.circle,
+                      color: Colors.white.withValues(alpha: 0.22),
+                      border: Border.all(color: Colors.white.withValues(alpha: 0.25)),
+                    ),
+                    child: Icon(
+                      _isSaved ? Icons.favorite_rounded : Icons.favorite_border_rounded,
+                      color: _isSaved ? const Color(0xFFFF3B5C) : Colors.white,
+                      size: 21,
+                    ),
+                  ),
                 ),
               ],
             ),
@@ -361,11 +587,20 @@ class _PlacePageScreenState extends State<PlacePageScreen> {
                   mainAxisAlignment: MainAxisAlignment.spaceBetween,
                   children: [
                     Expanded(
-                      child: Text(
-                        widget.subtitle,
-                        style: HeyLaneType.bodyS(color: Colors.white.withValues(alpha: 0.88)),
-                        maxLines: 2,
-                        overflow: TextOverflow.ellipsis,
+                      child: Builder(
+                        builder: (_) {
+                          final effectiveSubtitle =
+                              (_profileData?['tagline']?.toString().trim().isNotEmpty == true)
+                                  ? _profileData!['tagline'].toString().trim()
+                                  : widget.subtitle.trim();
+                          if (effectiveSubtitle.isEmpty) return const SizedBox.shrink();
+                          return Text(
+                            effectiveSubtitle,
+                            style: HeyLaneType.bodyS(color: Colors.white.withValues(alpha: 0.88)),
+                            maxLines: 2,
+                            overflow: TextOverflow.ellipsis,
+                          );
+                        },
                       ),
                     ),
                     if (totalPhotos > 1) ...[
@@ -399,6 +634,36 @@ class _PlacePageScreenState extends State<PlacePageScreen> {
                     ],
                   ],
                 ),
+                if (_resolvedMedia.isNotEmpty) ...[
+                  const SizedBox(height: 10),
+                  GestureDetector(
+                    onTap: _openMediaGallery,
+                    child: Container(
+                      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+                      decoration: BoxDecoration(
+                        color: Colors.black.withValues(alpha: 0.55),
+                        borderRadius: BorderRadius.circular(999),
+                        border: Border.all(color: Colors.white.withValues(alpha: 0.3)),
+                      ),
+                      child: Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          const Icon(Icons.photo_library_outlined, size: 15, color: Colors.white),
+                          const SizedBox(width: 6),
+                          Text(
+                            'See all ${_resolvedMedia.length} photos & videos',
+                            style: const TextStyle(
+                              fontFamily: 'Geist',
+                              fontSize: 12,
+                              fontWeight: FontWeight.w600,
+                              color: Colors.white,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ),
+                ],
               ],
             ),
           ),
@@ -457,7 +722,7 @@ class _PlacePageScreenState extends State<PlacePageScreen> {
         ),
         child: Row(
         children: [
-          // Column 1: Walk time
+          // Column 1: Live distance
           Expanded(
             child: Column(
               mainAxisAlignment: MainAxisAlignment.center,
@@ -467,11 +732,17 @@ class _PlacePageScreenState extends State<PlacePageScreen> {
                   children: [
                     const HeyLaneIcon(HeyLaneIconName.catRide, size: 16, color: HeyLaneColors.ink),
                     const SizedBox(width: 4),
-                    Text('8 min', style: HeyLaneType.label(color: HeyLaneColors.ink).copyWith(fontSize: 16, fontWeight: FontWeight.w700)),
+                    Text(
+                      _distanceLabel ?? 'Directions',
+                      style: HeyLaneType.label(color: HeyLaneColors.ink).copyWith(fontSize: 15, fontWeight: FontWeight.w700),
+                    ),
                   ],
                 ),
                 const SizedBox(height: 2),
-                Text('650 m walk', style: HeyLaneType.caption(color: HeyLaneColors.ink3)),
+                Text(
+                  _distanceLabel != null ? 'from you' : 'Tap map',
+                  style: HeyLaneType.caption(color: HeyLaneColors.ink3),
+                ),
               ],
             ),
           ),
@@ -498,7 +769,16 @@ class _PlacePageScreenState extends State<PlacePageScreen> {
                   ],
                 ),
                 const SizedBox(height: 2),
-                Text('till 11 pm', style: HeyLaneType.caption(color: HeyLaneColors.ink3)),
+                Text(
+                  (_profileData?['openingHours']?.toString().trim().isNotEmpty == true)
+                      ? _profileData!['openingHours'].toString().trim()
+                      : ((widget.openingHours != null && widget.openingHours!.trim().isNotEmpty)
+                          ? widget.openingHours!.trim()
+                          : 'See hours'),
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: HeyLaneType.caption(color: HeyLaneColors.ink3),
+                ),
               ],
             ),
           ),
@@ -688,12 +968,13 @@ class _PlacePageScreenState extends State<PlacePageScreen> {
 
   // OFFER TICKET
   Widget _buildOfferTicket() {
-    final price = (widget.offerPrice != null && widget.offerPrice!.trim().isNotEmpty)
-        ? widget.offerPrice!
-        : '₹99';
-    final text = (widget.offerText != null && widget.offerText!.trim().isNotEmpty)
-        ? widget.offerText!
-        : '2 filter coffees before 10 am';
+    final hasPrice = widget.offerPrice != null && widget.offerPrice!.trim().isNotEmpty;
+    final hasText = widget.offerText != null && widget.offerText!.trim().isNotEmpty;
+    if (!hasPrice && !hasText) {
+      return const SizedBox.shrink();
+    }
+    final price = hasPrice ? widget.offerPrice! : 'OFFER';
+    final text = hasText ? widget.offerText! : 'Special offer available';
 
     return Container(
       height: 104,
@@ -797,61 +1078,902 @@ class _PlacePageScreenState extends State<PlacePageScreen> {
     );
   }
 
+  // ABOUT THE HOTEL / BUSINESS
+  Widget _buildAboutSection(BuildContext context) {
+    final about = _effectiveAbout;
+    if (about.isEmpty) return const SizedBox.shrink();
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(
+          isHotelOrStay ? 'About the hotel' : 'About',
+          style: HeyLaneType.title2(),
+        ),
+        const SizedBox(height: 10),
+        Container(
+          width: double.infinity,
+          padding: const EdgeInsets.all(16),
+          decoration: BoxDecoration(
+            color: Colors.white,
+            borderRadius: BorderRadius.circular(20),
+            border: Border.all(color: HeyLaneColors.hairline),
+          ),
+          child: Text(
+            about,
+            style: HeyLaneType.body(color: HeyLaneColors.ink2).copyWith(height: 1.5),
+          ),
+        ),
+        const SizedBox(height: 24),
+      ],
+    );
+  }
+
+  // HIGHLIGHT IMAGES
+  Widget _buildHighlightsSection(BuildContext context) {
+    final raw = _profileData?['highlightImages'];
+    final List<String> urls = [];
+    if (raw is List) {
+      for (final item in raw) {
+        if (item is String && item.trim().isNotEmpty) {
+          urls.add(item.trim());
+        } else if (item is Map && item['url'] != null && item['url'].toString().trim().isNotEmpty) {
+          urls.add(item['url'].toString().trim());
+        }
+      }
+    }
+    if (urls.isEmpty) return const SizedBox.shrink();
+
+    final highlightMedia = urls.map((u) => <String, dynamic>{'url': u, 'type': 'IMAGE'}).toList();
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Row(
+          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+          children: [
+            Text('Highlights', style: HeyLaneType.title2()),
+            GestureDetector(
+              onTap: () {
+                Navigator.of(context).push(
+                  MaterialPageRoute(
+                    builder: (_) => PlaceMediaGalleryScreen(
+                      placeName: '${widget.placeName} • Highlights',
+                      media: highlightMedia,
+                    ),
+                  ),
+                );
+              },
+              child: Text(
+                'See all (${urls.length})',
+                style: HeyLaneType.label(color: HeyLaneColors.emerald),
+              ),
+            ),
+          ],
+        ),
+        const SizedBox(height: 12),
+        SizedBox(
+          height: 144,
+          child: ListView.separated(
+            scrollDirection: Axis.horizontal,
+            itemCount: urls.length,
+            separatorBuilder: (_, __) => const SizedBox(width: 12),
+            itemBuilder: (context, index) {
+              return GestureDetector(
+                onTap: () {
+                  Navigator.of(context).push(
+                    MaterialPageRoute(
+                      builder: (_) => PlaceMediaGalleryScreen(
+                        placeName: '${widget.placeName} • Highlights',
+                        media: highlightMedia,
+                        initialIndex: index,
+                      ),
+                    ),
+                  );
+                },
+                child: ClipRRect(
+                  borderRadius: BorderRadius.circular(18),
+                  child: SizedBox(
+                    width: 204,
+                    height: 144,
+                    child: HeyLaneNetworkImage(
+                      url: urls[index],
+                      fit: BoxFit.cover,
+                      fallbackIcon: HeyLaneIconName.tabLaneMaps,
+                    ),
+                  ),
+                ),
+              );
+            },
+          ),
+        ),
+        const SizedBox(height: 24),
+      ],
+    );
+  }
+
+  // FACILITIES & AMENITIES
+  Widget _buildFacilitiesSection(BuildContext context) {
+    final raw = _profileData?['facilities'];
+    final List<String> facilities = [];
+    if (raw is List) {
+      for (final item in raw) {
+        final s = item?.toString().trim() ?? '';
+        if (s.isNotEmpty) facilities.add(s);
+      }
+    }
+    if (facilities.isEmpty) return const SizedBox.shrink();
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text('Facilities & Amenities', style: HeyLaneType.title2()),
+        const SizedBox(height: 12),
+        Wrap(
+          spacing: 8,
+          runSpacing: 8,
+          children: facilities.map((facility) {
+            return Container(
+              padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+              decoration: BoxDecoration(
+                color: Colors.white,
+                borderRadius: BorderRadius.circular(14),
+                border: Border.all(color: HeyLaneColors.hairline),
+              ),
+              child: Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  const Icon(Icons.check_circle_outline, size: 16, color: HeyLaneColors.emerald),
+                  const SizedBox(width: 7),
+                  Text(
+                    facility,
+                    style: HeyLaneType.caption(color: HeyLaneColors.ink).copyWith(fontWeight: FontWeight.w600),
+                  ),
+                ],
+              ),
+            );
+          }).toList(),
+        ),
+        const SizedBox(height: 24),
+      ],
+    );
+  }
+
+  // LANE VIBE
+  Future<void> _showGiveVibeSheet(BuildContext context) async {
+    int selectedRating = 5;
+    final selectedTags = <String>{};
+    final commentController = TextEditingController();
+    const presetTags = [
+      'Great Service',
+      'Clean & Hygienic',
+      'Peaceful & Quiet',
+      'Value for Money',
+      'Cozy Aesthetics',
+      'Fast WiFi',
+    ];
+    bool submitting = false;
+
+    await showModalBottomSheet<void>(
+      context: context,
+      isScrollControlled: true,
+      backgroundColor: HeyLaneColors.white,
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
+      ),
+      builder: (ctx) {
+        return StatefulBuilder(
+          builder: (ctx, setModalState) {
+            final bottomInset = MediaQuery.of(ctx).viewInsets.bottom;
+            return Padding(
+              padding: EdgeInsets.fromLTRB(20, 16, 20, 24 + bottomInset),
+              child: SingleChildScrollView(
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Center(
+                      child: Container(
+                        width: 40,
+                        height: 4,
+                        decoration: BoxDecoration(
+                          color: HeyLaneColors.hairline,
+                          borderRadius: BorderRadius.circular(999),
+                        ),
+                      ),
+                    ),
+                    const SizedBox(height: 14),
+                    Text('Give Lane Vibe', style: HeyLaneType.title2(color: HeyLaneColors.ink)),
+                    const SizedBox(height: 4),
+                    Text(
+                      'Share your experience at ${widget.placeName}',
+                      style: HeyLaneType.caption(color: HeyLaneColors.ink3),
+                    ),
+                    const SizedBox(height: 16),
+                    Row(
+                      mainAxisAlignment: MainAxisAlignment.center,
+                      children: List.generate(5, (i) {
+                        final star = i + 1;
+                        final active = star <= selectedRating;
+                        return IconButton(
+                          onPressed: () => setModalState(() => selectedRating = star),
+                          icon: Icon(
+                            active ? Icons.star_rounded : Icons.star_outline_rounded,
+                            size: 36,
+                            color: active ? HeyLaneColors.gold : HeyLaneColors.ink3,
+                          ),
+                        );
+                      }),
+                    ),
+                    const SizedBox(height: 12),
+                    Text('What stood out?', style: HeyLaneType.label(color: HeyLaneColors.ink)),
+                    const SizedBox(height: 8),
+                    Wrap(
+                      spacing: 8,
+                      runSpacing: 8,
+                      children: presetTags.map((tag) {
+                        final active = selectedTags.contains(tag);
+                        return GestureDetector(
+                          onTap: () => setModalState(() {
+                            if (active) {
+                              selectedTags.remove(tag);
+                            } else {
+                              selectedTags.add(tag);
+                            }
+                          }),
+                          child: Container(
+                            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 7),
+                            decoration: BoxDecoration(
+                              color: active ? HeyLaneColors.emerald : HeyLaneColors.paper,
+                              borderRadius: BorderRadius.circular(999),
+                              border: Border.all(
+                                color: active ? HeyLaneColors.emerald : HeyLaneColors.hairline,
+                              ),
+                            ),
+                            child: Text(
+                              tag,
+                              style: HeyLaneType.caption(
+                                color: active ? Colors.white : HeyLaneColors.ink2,
+                              ).copyWith(fontWeight: FontWeight.w600),
+                            ),
+                          ),
+                        );
+                      }).toList(),
+                    ),
+                    const SizedBox(height: 14),
+                    TextField(
+                      controller: commentController,
+                      maxLines: 3,
+                      decoration: const InputDecoration(
+                        labelText: 'Your review (Optional)',
+                        hintText: 'How was the vibe, cleanliness, or service?',
+                        border: OutlineInputBorder(borderRadius: BorderRadius.all(Radius.circular(12))),
+                      ),
+                    ),
+                    const SizedBox(height: 16),
+                    SizedBox(
+                      width: double.infinity,
+                      height: 48,
+                      child: ElevatedButton(
+                        style: ElevatedButton.styleFrom(
+                          backgroundColor: HeyLaneColors.emerald,
+                          foregroundColor: Colors.white,
+                          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
+                        ),
+                        onPressed: submitting
+                            ? null
+                            : () async {
+                                setModalState(() => submitting = true);
+                                try {
+                                  final user = ref.read(sessionControllerProvider).asData?.value?.user;
+                                  final effectiveBizId = (widget.businessId != null && widget.businessId!.isNotEmpty)
+                                      ? widget.businessId!
+                                      : (_profileData?['businessId']?.toString() ?? '');
+                                  final effectiveBranchId = (widget.branchId != null && widget.branchId!.isNotEmpty)
+                                      ? widget.branchId!
+                                      : (_profileData?['branchId']?.toString() ?? '');
+                                  await LaneChatApiClient.request(
+                                    'POST',
+                                    '/customer/vibe/reviews',
+                                    data: {
+                                      if (effectiveBizId.isNotEmpty) 'businessId': effectiveBizId,
+                                      if (effectiveBranchId.isNotEmpty) 'branchId': effectiveBranchId,
+                                      if (user?.name != null && user!.name.isNotEmpty)
+                                        'guestName': user.name,
+                                      'rating': selectedRating,
+                                      if (selectedTags.isNotEmpty) 'vibeTags': selectedTags.toList(),
+                                      if (commentController.text.trim().isNotEmpty)
+                                        'comment': commentController.text.trim(),
+                                    },
+                                  );
+                                  if (ctx.mounted) Navigator.of(ctx).pop();
+                                  await _loadPlaceProfile();
+                                  if (mounted) {
+                                    ScaffoldMessenger.of(context).showSnackBar(
+                                      const SnackBar(content: Text('Thanks for sharing your Lane Vibe!')),
+                                    );
+                                  }
+                                } catch (_) {
+                                  setModalState(() => submitting = false);
+                                  if (mounted) {
+                                    ScaffoldMessenger.of(context).showSnackBar(
+                                      const SnackBar(content: Text('Could not submit Lane Vibe. Please try again.')),
+                                    );
+                                  }
+                                }
+                              },
+                        child: Text(
+                          submitting ? 'Submitting...' : 'Submit Lane Vibe',
+                          style: HeyLaneType.label(color: Colors.white),
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            );
+          },
+        );
+      },
+    );
+    commentController.dispose();
+  }
+
+  void _showAllVibesSheet(
+    BuildContext context, {
+    required List<Map<String, dynamic>> reviews,
+    required double? score,
+    required int totalReviews,
+    required List<String> tags,
+  }) {
+    showModalBottomSheet<void>(
+      context: context,
+      isScrollControlled: true,
+      backgroundColor: HeyLaneColors.paper,
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
+      ),
+      builder: (ctx) {
+        return DraggableScrollableSheet(
+          initialChildSize: 0.78,
+          minChildSize: 0.5,
+          maxChildSize: 0.94,
+          expand: false,
+          builder: (_, scrollController) {
+            return Column(
+              children: [
+                const SizedBox(height: 12),
+                Container(
+                  width: 40,
+                  height: 4,
+                  decoration: BoxDecoration(
+                    color: HeyLaneColors.hairline,
+                    borderRadius: BorderRadius.circular(999),
+                  ),
+                ),
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(20, 14, 20, 12),
+                  child: Row(
+                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                    children: [
+                      Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text('All Lane Vibes ($totalReviews)', style: HeyLaneType.title2(color: HeyLaneColors.ink)),
+                          if (score != null && totalReviews > 0)
+                            Text(
+                              '★ ${score.toStringAsFixed(1)} average rating at ${widget.placeName}',
+                              style: HeyLaneType.caption(color: HeyLaneColors.ink3),
+                            ),
+                        ],
+                      ),
+                      GestureDetector(
+                        onTap: () {
+                          Navigator.of(ctx).pop();
+                          _showGiveVibeSheet(context);
+                        },
+                        child: Container(
+                          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+                          decoration: BoxDecoration(
+                            color: HeyLaneColors.emerald,
+                            borderRadius: BorderRadius.circular(999),
+                          ),
+                          child: Text(
+                            '+ Give Vibe',
+                            style: HeyLaneType.caption(color: Colors.white).copyWith(fontWeight: FontWeight.w700),
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+                const Divider(height: 1),
+                Expanded(
+                  child: reviews.isEmpty
+                      ? Center(
+                          child: Text(
+                            'No vibes shared yet.',
+                            style: HeyLaneType.body(color: HeyLaneColors.ink3),
+                          ),
+                        )
+                      : ListView.separated(
+                          controller: scrollController,
+                          padding: const EdgeInsets.all(20),
+                          itemCount: reviews.length,
+                          separatorBuilder: (_, __) => const SizedBox(height: 12),
+                          itemBuilder: (_, index) {
+                            final r = reviews[index];
+                            final author = (r['guestName'] ?? r['author'] ?? r['userName'] ?? r['customerName'] ?? 'Guest').toString();
+                            final comment = (r['comment'] ?? r['text'] ?? r['note'] ?? '').toString().trim();
+                            final rating = r['rating']?.toString() ?? '';
+                            final date = (r['date'] ?? '').toString().trim();
+                            final reply = (r['reply'] ?? '').toString().trim();
+                            final rTags = (r['vibeTags'] is List)
+                                ? (r['vibeTags'] as List).map((e) => e?.toString() ?? '').where((s) => s.isNotEmpty).toList()
+                                : const <String>[];
+
+                            return Container(
+                              padding: const EdgeInsets.all(14),
+                              decoration: BoxDecoration(
+                                color: Colors.white,
+                                borderRadius: BorderRadius.circular(16),
+                                border: Border.all(color: HeyLaneColors.hairline),
+                              ),
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  Row(
+                                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                                    children: [
+                                      Expanded(
+                                        child: Text(author, style: HeyLaneType.label(color: HeyLaneColors.ink)),
+                                      ),
+                                      if (date.isNotEmpty)
+                                        Text(date, style: HeyLaneType.caption(color: HeyLaneColors.ink3)),
+                                      if (rating.isNotEmpty) ...[
+                                        const SizedBox(width: 8),
+                                        Text('★ $rating', style: HeyLaneType.caption(color: HeyLaneColors.emerald).copyWith(fontWeight: FontWeight.w700)),
+                                      ],
+                                    ],
+                                  ),
+                                  if (rTags.isNotEmpty) ...[
+                                    const SizedBox(height: 8),
+                                    Wrap(
+                                      spacing: 6,
+                                      runSpacing: 6,
+                                      children: rTags.map((t) => Container(
+                                        padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+                                        decoration: BoxDecoration(
+                                          color: HeyLaneColors.night.withValues(alpha: 0.06),
+                                          borderRadius: BorderRadius.circular(999),
+                                        ),
+                                        child: Text(t, style: HeyLaneType.caption(color: HeyLaneColors.ink2)),
+                                      )).toList(),
+                                    ),
+                                  ],
+                                  if (comment.isNotEmpty) ...[
+                                    const SizedBox(height: 8),
+                                    Text(comment, style: HeyLaneType.body(color: HeyLaneColors.ink2)),
+                                  ],
+                                  if (reply.isNotEmpty) ...[
+                                    const SizedBox(height: 10),
+                                    Container(
+                                      width: double.infinity,
+                                      padding: const EdgeInsets.all(10),
+                                      decoration: BoxDecoration(
+                                        color: HeyLaneColors.emerald.withValues(alpha: 0.08),
+                                        borderRadius: BorderRadius.circular(10),
+                                      ),
+                                      child: Text(
+                                        'Reply: $reply',
+                                        style: HeyLaneType.caption(color: HeyLaneColors.emerald),
+                                      ),
+                                    ),
+                                  ],
+                                ],
+                              ),
+                            );
+                          },
+                        ),
+                ),
+              ],
+            );
+          },
+        );
+      },
+    );
+  }
+
+  Widget _buildLaneVibeSection(BuildContext context) {
+    final vibe = _profileData?['vibe'];
+    final vibeMap = vibe is Map ? vibe : const <String, dynamic>{};
+
+    final scoreRaw = vibeMap['overallScore'] ?? vibeMap['score'] ?? vibeMap['rating'];
+    final double? score = scoreRaw is num ? scoreRaw.toDouble() : double.tryParse(scoreRaw?.toString() ?? '');
+    final totalReviews = (vibeMap['totalReviews'] ?? vibeMap['reviewCount'] ?? 0) as num;
+    final tagsRaw = vibeMap['popularVibeTags'] ?? vibeMap['tags'];
+    final List<String> tags = tagsRaw is List
+        ? tagsRaw
+            .map((e) => e is Map ? (e['label'] ?? e['tag'] ?? '').toString().trim() : (e?.toString().trim() ?? ''))
+            .where((s) => s.isNotEmpty)
+            .toList()
+        : const [];
+    final reviewsRaw = vibeMap['reviews'];
+    final List<Map<String, dynamic>> reviews = reviewsRaw is List
+        ? reviewsRaw.whereType<Map>().map((e) => Map<String, dynamic>.from(e)).toList()
+        : const [];
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Row(
+          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+          children: [
+            Row(
+              children: [
+                Text('Lane Vibe', style: HeyLaneType.title2()),
+                const SizedBox(width: 8),
+                GestureDetector(
+                  onTap: () => _showAllVibesSheet(
+                    context,
+                    reviews: reviews,
+                    score: score,
+                    totalReviews: totalReviews.toInt(),
+                    tags: tags,
+                  ),
+                  child: Container(
+                    padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+                    decoration: BoxDecoration(
+                      color: HeyLaneColors.emerald.withValues(alpha: 0.12),
+                      borderRadius: BorderRadius.circular(999),
+                    ),
+                    child: Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        const Icon(Icons.star_rounded, size: 15, color: HeyLaneColors.emerald),
+                        const SizedBox(width: 4),
+                        Text(
+                          totalReviews > 0 && score != null
+                              ? '${score.toStringAsFixed(1)} • ${totalReviews.toInt()} ${totalReviews.toInt() == 1 ? 'Vibe' : 'Vibes'} ›'
+                              : '0 Vibes',
+                          style: HeyLaneType.caption(color: HeyLaneColors.emerald).copyWith(fontWeight: FontWeight.w700),
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+              ],
+            ),
+            GestureDetector(
+              onTap: () => _showGiveVibeSheet(context),
+              child: Container(
+                padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+                decoration: BoxDecoration(
+                  color: HeyLaneColors.emerald,
+                  borderRadius: BorderRadius.circular(999),
+                ),
+                child: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    const Icon(Icons.add_rounded, size: 16, color: Colors.white),
+                    const SizedBox(width: 4),
+                    Text(
+                      'Give Vibe',
+                      style: HeyLaneType.caption(color: Colors.white).copyWith(fontWeight: FontWeight.w700),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          ],
+        ),
+        if (tags.isEmpty && reviews.isEmpty) ...[
+          const SizedBox(height: 10),
+          Container(
+            width: double.infinity,
+            padding: const EdgeInsets.all(14),
+            decoration: BoxDecoration(
+              color: Colors.white,
+              borderRadius: BorderRadius.circular(16),
+              border: Border.all(color: HeyLaneColors.hairline),
+            ),
+            child: Text(
+              'No vibes shared yet. Be the first to rate ${widget.placeName}!',
+              style: HeyLaneType.body(color: HeyLaneColors.ink3),
+            ),
+          ),
+        ],
+        if (tags.isNotEmpty) ...[
+          const SizedBox(height: 10),
+          Wrap(
+            spacing: 8,
+            runSpacing: 8,
+            children: tags.map((tag) {
+              return Container(
+                padding: const EdgeInsets.symmetric(horizontal: 11, vertical: 6),
+                decoration: BoxDecoration(
+                  color: HeyLaneColors.night.withValues(alpha: 0.06),
+                  borderRadius: BorderRadius.circular(999),
+                ),
+                child: Text(
+                  tag,
+                  style: HeyLaneType.caption(color: HeyLaneColors.ink).copyWith(fontWeight: FontWeight.w600),
+                ),
+              );
+            }).toList(),
+          ),
+        ],
+        if (reviews.isNotEmpty) ...[
+          const SizedBox(height: 12),
+          ...reviews.take(3).map((r) {
+            final author = (r['guestName'] ?? r['author'] ?? r['userName'] ?? r['customerName'] ?? 'Guest').toString();
+            final comment = (r['comment'] ?? r['text'] ?? r['note'] ?? '').toString().trim();
+            final rating = r['rating']?.toString() ?? '';
+            return Container(
+              width: double.infinity,
+              margin: const EdgeInsets.only(bottom: 8),
+              padding: const EdgeInsets.all(14),
+              decoration: BoxDecoration(
+                color: Colors.white,
+                borderRadius: BorderRadius.circular(16),
+                border: Border.all(color: HeyLaneColors.hairline),
+              ),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Row(
+                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                    children: [
+                      Text(author, style: HeyLaneType.label(color: HeyLaneColors.ink)),
+                      if (rating.isNotEmpty)
+                        Text('★ $rating', style: HeyLaneType.caption(color: HeyLaneColors.emerald)),
+                    ],
+                  ),
+                  if (comment.isNotEmpty) ...[
+                    const SizedBox(height: 6),
+                    Text(comment, style: HeyLaneType.body(color: HeyLaneColors.ink2)),
+                  ],
+                ],
+              ),
+            );
+          }),
+          if (reviews.length > 3)
+            Align(
+              alignment: Alignment.centerLeft,
+              child: TextButton(
+                onPressed: () => _showAllVibesSheet(
+                  context,
+                  reviews: reviews,
+                  score: score,
+                  totalReviews: totalReviews.toInt(),
+                  tags: tags,
+                ),
+                child: Text(
+                  'See all ${totalReviews.toInt()} vibes ›',
+                  style: HeyLaneType.label(color: HeyLaneColors.emerald),
+                ),
+              ),
+            ),
+        ],
+        const SizedBox(height: 24),
+      ],
+    );
+  }
+
+  // HOTEL POLICIES & HOUSE RULES
+  Widget _buildPoliciesSection(BuildContext context) {
+    final policies = _profileData?['policies'];
+    if (policies is! Map) return const SizedBox.shrink();
+
+    final checkIn = (policies['checkInTime'] ?? '').toString().trim();
+    final checkOut = (policies['checkOutTime'] ?? '').toString().trim();
+    final cancellation = (policies['cancellationPolicy'] ?? '').toString().trim();
+    final idReq = (policies['idRequirement'] ?? '').toString().trim();
+    final houseRulesRaw = policies['houseRules'];
+    final List<String> rules = [];
+    if (houseRulesRaw is List) {
+      for (final item in houseRulesRaw) {
+        final s = item?.toString().trim() ?? '';
+        if (s.isNotEmpty) rules.add(s);
+      }
+    } else if (houseRulesRaw is String && houseRulesRaw.trim().isNotEmpty) {
+      for (final line in houseRulesRaw.split('\n')) {
+        final s = line.trim();
+        if (s.isNotEmpty) rules.add(s);
+      }
+    }
+
+    if (checkIn.isEmpty && checkOut.isEmpty && cancellation.isEmpty && idReq.isEmpty && rules.isEmpty) {
+      return const SizedBox.shrink();
+    }
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(isHotelOrStay ? 'Hotel Policies' : 'House Rules & Policies', style: HeyLaneType.title2()),
+        const SizedBox(height: 12),
+        Container(
+          width: double.infinity,
+          padding: const EdgeInsets.all(16),
+          decoration: BoxDecoration(
+            color: Colors.white,
+            borderRadius: BorderRadius.circular(20),
+            border: Border.all(color: HeyLaneColors.hairline),
+          ),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              if (checkIn.isNotEmpty || checkOut.isNotEmpty)
+                Row(
+                  children: [
+                    if (checkIn.isNotEmpty)
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text('Check-in', style: HeyLaneType.caption(color: HeyLaneColors.ink3)),
+                            const SizedBox(height: 2),
+                            Text(checkIn, style: HeyLaneType.label(color: HeyLaneColors.ink)),
+                          ],
+                        ),
+                      ),
+                    if (checkOut.isNotEmpty)
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text('Check-out', style: HeyLaneType.caption(color: HeyLaneColors.ink3)),
+                            const SizedBox(height: 2),
+                            Text(checkOut, style: HeyLaneType.label(color: HeyLaneColors.ink)),
+                          ],
+                        ),
+                      ),
+                  ],
+                ),
+              if (cancellation.isNotEmpty) ...[
+                if (checkIn.isNotEmpty || checkOut.isNotEmpty) const Divider(height: 22),
+                Text('Cancellation', style: HeyLaneType.caption(color: HeyLaneColors.ink3)),
+                const SizedBox(height: 2),
+                Text(cancellation, style: HeyLaneType.body(color: HeyLaneColors.ink2)),
+              ],
+              if (idReq.isNotEmpty) ...[
+                const Divider(height: 22),
+                Text('ID Requirement', style: HeyLaneType.caption(color: HeyLaneColors.ink3)),
+                const SizedBox(height: 2),
+                Text(idReq, style: HeyLaneType.body(color: HeyLaneColors.ink2)),
+              ],
+              if (rules.isNotEmpty) ...[
+                if (checkIn.isNotEmpty || checkOut.isNotEmpty || cancellation.isNotEmpty || idReq.isNotEmpty)
+                  const Divider(height: 22),
+                Text('House Rules', style: HeyLaneType.caption(color: HeyLaneColors.ink3)),
+                const SizedBox(height: 6),
+                ...rules.map((r) => Padding(
+                      padding: const EdgeInsets.only(bottom: 4),
+                      child: Row(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          const Text('• ', style: TextStyle(color: HeyLaneColors.emerald, fontWeight: FontWeight.w700)),
+                          Expanded(child: Text(r, style: HeyLaneType.body(color: HeyLaneColors.ink2))),
+                        ],
+                      ),
+                    )),
+              ],
+            ],
+          ),
+        ),
+        const SizedBox(height: 24),
+      ],
+    );
+  }
+
   // GETTING THERE
   Widget _buildGettingThereSection(BuildContext context) {
+    final lat = _effectiveLat;
+    final lng = _effectiveLng;
+    final hasCoords = lat != null && lng != null;
+    final effectiveHours = (_profileData?['openingHours']?.toString().trim().isNotEmpty == true)
+        ? _profileData!['openingHours'].toString().trim()
+        : ((widget.openingHours != null && widget.openingHours!.trim().isNotEmpty)
+            ? widget.openingHours!
+            : '7:00 am – 11:00 pm');
+
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         Text('Getting there', style: HeyLaneType.title2()),
         const SizedBox(height: 14),
 
-        // Small map preview container
-        Container(
-          height: 168,
-          decoration: BoxDecoration(
-            borderRadius: BorderRadius.circular(24),
-            border: Border.all(color: HeyLaneColors.hairline),
-          ),
-          child: ClipRRect(
-            borderRadius: BorderRadius.circular(24),
-            child: Stack(
-              children: [
-                // Basemap background
-                Positioned.fill(
-                  child: HeyLaneNetworkImage(
-                    url: 'https://images.unsplash.com/photo-1524661135-423995f22d0b?auto=format&fit=crop&w=800&q=80',
-                    fit: BoxFit.cover,
-                    fallbackIcon: HeyLaneIconName.tabLaneMaps,
-                  ),
-                ),
-
-                // Simulated walking route polyline
-                CustomPaint(
-                  size: const Size(double.infinity, 168),
-                  painter: _RoutePreviewPainter(),
-                ),
-
-                // Walking badge
-                Positioned(
-                  right: 12,
-                  bottom: 12,
-                  child: Container(
-                    height: 32,
-                    padding: const EdgeInsets.symmetric(horizontal: 12),
-                    decoration: BoxDecoration(
-                      color: Colors.white.withValues(alpha: 0.85),
-                      borderRadius: BorderRadius.circular(999),
-                      border: Border.all(color: HeyLaneColors.hairline),
+        // Interactive OpenStreetMap or fallback route preview
+        GestureDetector(
+          onTap: _openDirections,
+          child: Container(
+            height: 184,
+            decoration: BoxDecoration(
+              borderRadius: BorderRadius.circular(24),
+              border: Border.all(color: HeyLaneColors.hairline),
+            ),
+            child: ClipRRect(
+              borderRadius: BorderRadius.circular(24),
+              child: Stack(
+                children: [
+                  if (hasCoords)
+                    Positioned.fill(
+                      child: IgnorePointer(
+                        child: FlutterMap(
+                          options: MapOptions(
+                            initialCenter: LatLng(lat, lng),
+                            initialZoom: 15.2,
+                            interactionOptions: const InteractionOptions(flags: InteractiveFlag.none),
+                          ),
+                          children: [
+                            TileLayer(
+                              urlTemplate: 'https://tile.openstreetmap.org/{z}/{x}/{y}.png',
+                              userAgentPackageName: 'com.heylane.customer',
+                            ),
+                            MarkerLayer(
+                              markers: [
+                                Marker(
+                                  point: LatLng(lat, lng),
+                                  width: 44,
+                                  height: 44,
+                                  child: Container(
+                                    decoration: BoxDecoration(
+                                      color: HeyLaneColors.emerald,
+                                      shape: BoxShape.circle,
+                                      border: Border.all(color: Colors.white, width: 3),
+                                      boxShadow: [
+                                        BoxShadow(
+                                          color: Colors.black.withValues(alpha: 0.25),
+                                          blurRadius: 8,
+                                        ),
+                                      ],
+                                    ),
+                                    child: const Icon(Icons.location_on, color: Colors.white, size: 22),
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ],
+                        ),
+                      ),
+                    )
+                  else ...[
+                    Positioned.fill(
+                      child: Container(color: const Color(0xFFEAECE6)),
                     ),
-                    child: Center(
-                      child: Text(
-                        '8 min walk',
-                        style: HeyLaneType.caption(color: HeyLaneColors.ink).copyWith(fontWeight: FontWeight.w600),
+                    CustomPaint(
+                      size: const Size(double.infinity, 184),
+                      painter: _RoutePreviewPainter(),
+                    ),
+                  ],
+
+                  // Exact distance / directions pill
+                  Positioned(
+                    right: 12,
+                    bottom: 12,
+                    child: Container(
+                      height: 34,
+                      padding: const EdgeInsets.symmetric(horizontal: 12),
+                      decoration: BoxDecoration(
+                        color: Colors.white.withValues(alpha: 0.94),
+                        borderRadius: BorderRadius.circular(999),
+                        border: Border.all(color: HeyLaneColors.hairline),
+                      ),
+                      child: Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          const Icon(Icons.directions_rounded, size: 15, color: HeyLaneColors.emerald),
+                          const SizedBox(width: 5),
+                          Text(
+                            _distanceLabel ?? 'Open in Maps',
+                            style: HeyLaneType.caption(color: HeyLaneColors.ink).copyWith(fontWeight: FontWeight.w700),
+                          ),
+                        ],
                       ),
                     ),
                   ),
-                ),
-              ],
+                ],
+              ),
             ),
           ),
         ),
@@ -862,21 +1984,17 @@ class _PlacePageScreenState extends State<PlacePageScreen> {
         _buildInfoRow(
           icon: HeyLaneIconName.uiClock,
           title: 'Today',
-          value: (widget.openingHours != null && widget.openingHours!.trim().isNotEmpty)
-              ? widget.openingHours!
-              : '7:00 am – 11:00 pm',
+          value: effectiveHours,
           valueColor: HeyLaneColors.emerald,
         ),
         _buildInfoRow(
           icon: HeyLaneIconName.uiPlace,
-          title: (widget.address != null && widget.address!.trim().isNotEmpty)
-              ? widget.address!
-              : 'Near KIIT Road, Patia, Bhubaneswar',
+          title: _effectiveAddress,
           trailingWidget: GestureDetector(
             onTap: () {
-              final copyText = (widget.address != null && widget.address!.trim().isNotEmpty)
-                  ? widget.address!
-                  : 'Near KIIT Road, Patia, Bhubaneswar';
+              final copyText = _effectiveAddress != 'Address not provided'
+                  ? _effectiveAddress
+                  : widget.placeName;
               Clipboard.setData(ClipboardData(text: copyText));
               ScaffoldMessenger.of(context).showSnackBar(
                 const SnackBar(content: Text('Address copied to clipboard')),
@@ -897,9 +2015,7 @@ class _PlacePageScreenState extends State<PlacePageScreen> {
           title: 'Replies in HeyLane Chat',
           value: 'Message',
           valueColor: HeyLaneColors.emerald,
-          onTap: () {
-            Navigator.of(context).pushNamed('/chat/thread');
-          },
+          onTap: _openDirectChat,
         ),
       ],
     );
@@ -945,7 +2061,7 @@ class _PlacePageScreenState extends State<PlacePageScreen> {
       height: 64,
       padding: const EdgeInsets.all(6),
       decoration: BoxDecoration(
-        color: Colors.white.withValues(alpha: 0.66),
+        color: Colors.white.withValues(alpha: 0.78),
         borderRadius: BorderRadius.circular(999),
         border: Border.all(color: HeyLaneColors.hairline),
         boxShadow: [
@@ -958,45 +2074,85 @@ class _PlacePageScreenState extends State<PlacePageScreen> {
       ),
       child: Row(
         children: [
-          // "Message <place>" emerald primary button
-          Expanded(
-            child: GestureDetector(
-              onTap: () {
-                Navigator.of(context).pushNamed('/chat/thread');
-              },
-              child: Container(
-                height: 52,
-                decoration: BoxDecoration(
-                  color: HeyLaneColors.emerald,
-                  borderRadius: BorderRadius.circular(999),
-                ),
-                child: Row(
-                  mainAxisAlignment: MainAxisAlignment.center,
-                  children: [
-                    const HeyLaneIcon(HeyLaneIconName.tabChat, size: 20, color: HeyLaneColors.white),
-                    const SizedBox(width: 8),
-                    Flexible(
-                      child: Text(
-                        'Message ${widget.placeName}',
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
+          if (isHotelOrStay) ...[
+            // Primary "Select Room" CTA for hotels
+            Expanded(
+              child: GestureDetector(
+                onTap: _openSelectRooms,
+                child: Container(
+                  height: 52,
+                  decoration: BoxDecoration(
+                    color: HeyLaneColors.emerald,
+                    borderRadius: BorderRadius.circular(999),
+                  ),
+                  child: Row(
+                    mainAxisAlignment: MainAxisAlignment.center,
+                    children: [
+                      const Icon(Icons.bed_rounded, size: 20, color: HeyLaneColors.white),
+                      const SizedBox(width: 8),
+                      Text(
+                        'Select Room',
                         style: HeyLaneType.label(color: HeyLaneColors.white).copyWith(fontSize: 15.5),
                       ),
-                    ),
-                  ],
+                    ],
+                  ),
                 ),
               ),
             ),
-          ),
+            const SizedBox(width: 6),
+            // Chat circle button
+            GestureDetector(
+              behavior: HitTestBehavior.opaque,
+              onTap: _openDirectChat,
+              child: Container(
+                width: 52,
+                height: 52,
+                decoration: const BoxDecoration(
+                  color: HeyLaneColors.night,
+                  shape: BoxShape.circle,
+                ),
+                child: const Center(
+                  child: HeyLaneIcon(HeyLaneIconName.tabChat, size: 20, color: HeyLaneColors.white),
+                ),
+              ),
+            ),
+            const SizedBox(width: 6),
+          ] else ...[
+            // "Message <place>" emerald primary button
+            Expanded(
+              child: GestureDetector(
+                onTap: _openDirectChat,
+                child: Container(
+                  height: 52,
+                  decoration: BoxDecoration(
+                    color: HeyLaneColors.emerald,
+                    borderRadius: BorderRadius.circular(999),
+                  ),
+                  child: Row(
+                    mainAxisAlignment: MainAxisAlignment.center,
+                    children: [
+                      const HeyLaneIcon(HeyLaneIconName.tabChat, size: 20, color: HeyLaneColors.white),
+                      const SizedBox(width: 8),
+                      Flexible(
+                        child: Text(
+                          'Message ${widget.placeName}',
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: HeyLaneType.label(color: HeyLaneColors.white).copyWith(fontSize: 15.5),
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+            ),
+            const SizedBox(width: 6),
+          ],
 
-          const SizedBox(width: 6),
-
-          // Directions: 52px night circle button with directions icon
+          // Directions: 52px night circle button
           GestureDetector(
             behavior: HitTestBehavior.opaque,
-            onTap: () {
-              AppShellController.selectTab(HeyLaneTab.laneMaps);
-            },
+            onTap: _openDirections,
             child: Container(
               width: 52,
               height: 52,
@@ -1010,6 +2166,225 @@ class _PlacePageScreenState extends State<PlacePageScreen> {
             ),
           ),
         ],
+      ),
+    );
+  }
+}
+
+class PlaceMediaGalleryScreen extends StatefulWidget {
+  final String placeName;
+  final List<Map<String, dynamic>> media;
+  final int initialIndex;
+
+  const PlaceMediaGalleryScreen({
+    super.key,
+    required this.placeName,
+    required this.media,
+    this.initialIndex = 0,
+  });
+
+  @override
+  State<PlaceMediaGalleryScreen> createState() => _PlaceMediaGalleryScreenState();
+}
+
+class _PlaceMediaGalleryScreenState extends State<PlaceMediaGalleryScreen> {
+  late int _selectedIndex;
+  late final PageController _pageController;
+
+  @override
+  void initState() {
+    super.initState();
+    _selectedIndex = widget.initialIndex.clamp(0, widget.media.isEmpty ? 0 : widget.media.length - 1);
+    _pageController = PageController(initialPage: _selectedIndex);
+  }
+
+  @override
+  void dispose() {
+    _pageController.dispose();
+    super.dispose();
+  }
+
+  Future<void> _openVideoUrl(String url) async {
+    final uri = Uri.tryParse(url);
+    if (uri != null) {
+      await launchUrl(uri, mode: LaunchMode.externalApplication);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      backgroundColor: HeyLaneColors.night,
+      appBar: AppBar(
+        backgroundColor: HeyLaneColors.night,
+        foregroundColor: HeyLaneColors.white,
+        elevation: 0,
+        title: Text(
+          '${widget.placeName} (${widget.media.isEmpty ? 0 : _selectedIndex + 1}/${widget.media.length})',
+          style: HeyLaneType.label(color: HeyLaneColors.white),
+        ),
+      ),
+      body: widget.media.isEmpty
+          ? Center(
+              child: Text(
+                'No photos or videos available.',
+                style: HeyLaneType.body(color: Colors.white70),
+              ),
+            )
+          : Column(
+              children: [
+                Expanded(
+                  child: PageView.builder(
+                    controller: _pageController,
+                    itemCount: widget.media.length,
+                    onPageChanged: (i) => setState(() => _selectedIndex = i),
+                    itemBuilder: (context, index) {
+                      final item = widget.media[index];
+                      final url = item['url']?.toString() ?? '';
+                      final isVideo = (item['type']?.toString().toUpperCase() ?? 'IMAGE') == 'VIDEO';
+                      final caption = item['caption']?.toString() ?? '';
+
+                      return Stack(
+                        alignment: Alignment.center,
+                        children: [
+                          InteractiveViewer(
+                            minScale: 0.8,
+                            maxScale: 3.5,
+                            child: Center(
+                              child: HeyLaneNetworkImage(
+                                url: url,
+                                fit: BoxFit.contain,
+                                fallbackIcon: HeyLaneIconName.tabLaneMaps,
+                              ),
+                            ),
+                          ),
+                          if (isVideo)
+                            GestureDetector(
+                              onTap: () => _openVideoUrl(url),
+                              child: Container(
+                                padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 12),
+                                decoration: BoxDecoration(
+                                  color: HeyLaneColors.emerald,
+                                  borderRadius: BorderRadius.circular(999),
+                                ),
+                                child: const Row(
+                                  mainAxisSize: MainAxisSize.min,
+                                  children: [
+                                    Icon(Icons.play_arrow_rounded, color: Colors.white, size: 24),
+                                    SizedBox(width: 6),
+                                    Text('Play Video', style: TextStyle(color: Colors.white, fontWeight: FontWeight.w700)),
+                                  ],
+                                ),
+                              ),
+                            ),
+                          if (caption.isNotEmpty)
+                            Positioned(
+                              bottom: 16,
+                              left: 16,
+                              right: 16,
+                              child: Container(
+                                padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+                                decoration: BoxDecoration(
+                                  color: Colors.black.withValues(alpha: 0.65),
+                                  borderRadius: BorderRadius.circular(12),
+                                ),
+                                child: Text(
+                                  caption,
+                                  textAlign: TextAlign.center,
+                                  style: HeyLaneType.caption(color: Colors.white),
+                                ),
+                              ),
+                            ),
+                        ],
+                      );
+                    },
+                  ),
+                ),
+                if (widget.media.length > 1)
+                  SizedBox(
+                    height: 82,
+                    child: ListView.separated(
+                      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
+                      scrollDirection: Axis.horizontal,
+                      itemCount: widget.media.length,
+                      separatorBuilder: (_, __) => const SizedBox(width: 8),
+                      itemBuilder: (context, index) {
+                        final item = widget.media[index];
+                        final url = item['url']?.toString() ?? '';
+                        final isSelected = index == _selectedIndex;
+                        return GestureDetector(
+                          onTap: () {
+                            _pageController.animateToPage(
+                              index,
+                              duration: const Duration(milliseconds: 240),
+                              curve: Curves.easeOut,
+                            );
+                          },
+                          child: Container(
+                            width: 62,
+                            decoration: BoxDecoration(
+                              borderRadius: BorderRadius.circular(10),
+                              border: Border.all(
+                                color: isSelected ? HeyLaneColors.emerald : Colors.white24,
+                                width: isSelected ? 2.5 : 1,
+                              ),
+                            ),
+                            child: ClipRRect(
+                              borderRadius: BorderRadius.circular(8),
+                              child: HeyLaneNetworkImage(
+                                url: url,
+                                fit: BoxFit.cover,
+                                fallbackIcon: HeyLaneIconName.tabLaneMaps,
+                              ),
+                            ),
+                          ),
+                        );
+                      },
+                    ),
+                  ),
+              ],
+            ),
+    );
+  }
+}
+
+class HotelRoomsSelectionScreen extends StatelessWidget {
+  final String businessId;
+  final String? branchId;
+  final String propertyName;
+  final String? address;
+  final String? phone;
+
+  const HotelRoomsSelectionScreen({
+    super.key,
+    required this.businessId,
+    this.branchId,
+    required this.propertyName,
+    this.address,
+    this.phone,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      backgroundColor: HeyLaneColors.paper,
+      appBar: AppBar(
+        backgroundColor: HeyLaneColors.paper,
+        foregroundColor: HeyLaneColors.ink,
+        elevation: 0,
+        title: Text('Select Room', style: HeyLaneType.title2()),
+      ),
+      body: SafeArea(
+        child: SingleChildScrollView(
+          padding: const EdgeInsets.fromLTRB(20, 8, 20, 32),
+          child: HotelBookingSuite(
+            businessId: businessId,
+            branchId: branchId,
+            propertyName: propertyName,
+            address: address,
+            phone: phone,
+          ),
+        ),
       ),
     );
   }

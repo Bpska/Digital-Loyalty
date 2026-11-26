@@ -1,5 +1,6 @@
 import { Body, Controller, Delete, Get, HttpCode, HttpStatus, Param, ParseUUIDPipe, Patch, Post } from '@nestjs/common';
 import { ApiBearerAuth, ApiOperation, ApiTags } from '@nestjs/swagger';
+import { IsString } from 'class-validator';
 import { CurrentPrincipal } from '../../common/auth/current-principal.decorator';
 import { RequirePermission } from '../../common/auth/require-permission.decorator';
 import { DomainException } from '../../common/errors/domain.exception';
@@ -9,11 +10,23 @@ import { BranchesService } from './branches.service';
 import { CreateBranchDto } from './dto/create-branch.dto';
 import { UpdateBranchDto } from './dto/update-branch.dto';
 
+class UploadBranchMediaDto {
+  @IsString()
+  dataUrl!: string;
+}
+
 @ApiTags('branches')
 @ApiBearerAuth()
 @Controller('branches')
 export class BranchesController {
   constructor(private readonly branches: BranchesService) {}
+
+  @Post('upload-media')
+  @RequirePermission('settings:manage')
+  @ApiOperation({ summary: 'Upload an image or video data URL for branch profile/highlights' })
+  uploadMedia(@CurrentPrincipal() principal: AuthPrincipal, @Body() dto: UploadBranchMediaDto) {
+    return this.branches.uploadMedia(this.business(principal), dto.dataUrl);
+  }
 
   @Get()
   @ApiOperation({ summary: 'List branches for the authenticated business' })

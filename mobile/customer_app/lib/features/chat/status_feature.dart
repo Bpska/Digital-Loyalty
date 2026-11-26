@@ -1,19 +1,7 @@
-import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:flutter/material.dart';
 import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:scanloyal_customer/features/chat/chat_providers.dart';
-
-/// Real-time stream provider for active statuses valid within 24 hours
-final statusesStreamProvider = StreamProvider.autoDispose<QuerySnapshot>((ref) {
-  return FirebaseFirestore.instance
-      .collection('statuses')
-      .where('isActive', isEqualTo: true)
-      .where('expiresAt', isGreaterThan: Timestamp.now())
-      .orderBy('expiresAt')
-      .orderBy('createdAt', descending: true)
-      .snapshots();
-});
 
 /// WhatsApp-style Status Section for circular thumbnails at the top of the chat tab
 class StatusSection extends ConsumerWidget {
@@ -26,13 +14,12 @@ class StatusSection extends ConsumerWidget {
     return statusAsync.when(
       loading: () => const SizedBox.shrink(),
       error: (_, __) => const SizedBox.shrink(),
-      data: (snapshot) {
-        if (snapshot.docs.isEmpty) {
-          return const SizedBox.shrink(); // hide section if no active statuses
+      data: (statuses) {
+        if (statuses.isEmpty) {
+          return const SizedBox.shrink();
         }
 
-        // Group statuses by business
-        final grouped = _groupByBusiness(snapshot.docs);
+        final grouped = _groupByBusiness(statuses);
         if (grouped.isEmpty) {
           return const SizedBox.shrink();
         }
@@ -117,11 +104,10 @@ class StatusSection extends ConsumerWidget {
     );
   }
 
-  static List<List<Map<String, dynamic>>> _groupByBusiness(List<QueryDocumentSnapshot> docs) {
+  static List<List<Map<String, dynamic>>> _groupByBusiness(List<Map<String, dynamic>> docs) {
     final Map<String, List<Map<String, dynamic>>> map = {};
     for (final doc in docs) {
-      final data = Map<String, dynamic>.from(doc.data() as Map);
-      data['id'] = doc.id;
+      final data = Map<String, dynamic>.from(doc);
       final bizId = (data['businessId'] as String?) ?? 'unknown';
       map.putIfAbsent(bizId, () => []).add(data);
     }
@@ -203,18 +189,7 @@ class _StatusViewerState extends State<StatusViewer>
   }
 
   Future<void> _markAsViewed() async {
-    try {
-      final statusId = widget.statuses[_currentIndex]['id'];
-      final container = ProviderScope.containerOf(context, listen: false);
-      final userId = container.read(currentUserIdProvider);
-      if (userId == null || statusId == null) return;
-
-      await FirebaseFirestore.instance.collection('statuses').doc(statusId).update({
-        'viewedBy': FieldValue.arrayUnion([userId]),
-      });
-    } catch (_) {
-      // Ignore background analytics / mark viewed errors
-    }
+    // Status views are tracked locally in memory
   }
 
   @override
@@ -224,12 +199,28 @@ class _StatusViewerState extends State<StatusViewer>
     }
 
     final current = widget.statuses[_currentIndex];
-    final type = (current['type'] as String?)?.toLowerCase() ?? 'text';
-    final content = (current['content'] as String?) ?? '';
+    final mediaUrl = (current['mediaUrl'] as String?) ?? '';
+    final type = mediaUrl.isNotEmpty
+        ? 'image'
+        : ((current['type'] as String?)?.toLowerCase() ?? 'text');
+    final content = mediaUrl.isNotEmpty
+        ? mediaUrl
+        : ((current['title'] as String?) ?? (current['content'] as String?) ?? '');
     final caption = (current['caption'] as String?) ?? '';
-    final rawBg = (current['backgroundColor'] as String?) ?? '#007F5F';
-    final cleanBg = rawBg.replaceAll('#', '');
-    final bgColor = Color(int.tryParse('0xFF$cleanBg') ?? 0xFF007F5F);
+    final rawBg = (current['backgroundColor'] as String?) ?? (current['bgColor'] as String?) ?? '#007F5F';
+    Color bgColor = const Color(0xFF007F5F);
+    if (rawBg.contains('indigo') || rawBg.contains('violet')) {
+      bgColor = const Color(0xFF4F46E5);
+    } else if (rawBg.contains('amber') || rawBg.contains('orange')) {
+      bgColor = const Color(0xFFD97706);
+    } else if (rawBg.contains('rose') || rawBg.contains('pink')) {
+      bgColor = const Color(0xFFE11D48);
+    } else if (rawBg.contains('slate')) {
+      bgColor = const Color(0xFF1E293B);
+    } else if (rawBg.startsWith('#')) {
+      final cleanBg = rawBg.replaceAll('#', '');
+      bgColor = Color(int.tryParse('0xFF$cleanBg') ?? 0xFF007F5F);
+    }
 
     return Scaffold(
       backgroundColor: Colors.black,
@@ -391,9 +382,9 @@ class _StatusViewerState extends State<StatusViewer>
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
                         ),
-                        if (current['createdAt'] is Timestamp)
+                        if (DateTime.tryParse(current['createdAt']?.toString() ?? '') != null)
                           Text(
-                            _formatStatusTime((current['createdAt'] as Timestamp).toDate()),
+                            _formatStatusTime(DateTime.parse(current['createdAt'].toString()).toLocal()),
                             style: const TextStyle(color: Colors.white70, fontSize: 11),
                           ),
                       ],

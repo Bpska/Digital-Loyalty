@@ -1,540 +1,519 @@
 import 'package:flutter/material.dart';
-import 'package:google_fonts/google_fonts.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:scanloyal_customer/features/auth/presentation/session_controller.dart';
+import 'package:scanloyal_customer/features/chat/chat_providers.dart';
 import 'package:scanloyal_customer/theme/heylane_colors.dart';
-import 'package:scanloyal_customer/theme/heylane_type.dart';
 import 'package:scanloyal_customer/theme/heylane_spacing.dart';
+import 'package:scanloyal_customer/theme/heylane_type.dart';
 import 'package:scanloyal_customer/widgets/heylane_button.dart';
 import 'package:scanloyal_customer/widgets/heylane_icon.dart';
-import 'package:scanloyal_customer/widgets/heylane_avatar.dart';
 
-/// VibesScreen: "Lane Vibes" (10-lane-vibes.png / V4Vibes.dc.html).
-/// Pushed from Home/Place; Tab Bar remains visible.
-class VibesScreen extends StatefulWidget {
+/// VibesScreen: "Lane Vibes" connected live to /customer/vibe & Business Admin LaneVibePage.
+class VibesScreen extends ConsumerStatefulWidget {
   final ScrollController? scrollController;
 
   const VibesScreen({super.key, this.scrollController});
 
   @override
-  State<VibesScreen> createState() => _VibesScreenState();
+  ConsumerState<VibesScreen> createState() => _VibesScreenState();
 }
 
-class _VibesScreenState extends State<VibesScreen> {
-  int _selectedSegment = 0; // 0 = Your circle, 1 = Community
+class _VibesScreenState extends ConsumerState<VibesScreen> {
+  static const List<String> _vibeTagOptions = [
+    '✨ Cozy Aesthetics',
+    '☕ Great Coffee',
+    '⚡ Fast Service',
+    '🎶 Chill Music',
+    '🧼 Spotless Clean',
+    '💰 Great Value',
+  ];
 
-  // Circle members row data
-  final List<Map<String, dynamic>> _circlePeople = [];
-
-  // Alternating quote cards data
-  final List<Map<String, dynamic>> _quoteCards = [];
-
-  // Places your circle keeps going back to
-  final List<Map<String, String>> _lovedPlaces = [];
+  bool _loading = true;
+  List<Map<String, dynamic>> _reviews = [];
+  List<Map<String, dynamic>> _places = [];
+  Map<String, String> _businessNameMap = {};
 
   @override
-  Widget build(BuildContext context) {
-    final topPadding = MediaQuery.of(context).padding.top;
-    final bottomInset = MediaQuery.of(context).padding.bottom;
+  void initState() {
+    super.initState();
+    _loadVibesAndPlaces();
+  }
 
-    return Scaffold(
-      backgroundColor: HeyLaneColors.paper,
-      body: SingleChildScrollView(
-        controller: widget.scrollController,
-        // Bottom padding ensures complete clearance of the floating tab bar (64 + 20 + bottomInset + margin)
-        padding: EdgeInsets.fromLTRB(
-          0,
-          topPadding + HeyLaneSpacing.s2,
-          0,
-          bottomInset + 128,
-        ),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            // a) HEADER & TITLE ("Lane Vibes" + "Share a vibe" button)
-            Padding(
-              padding: const EdgeInsets.symmetric(horizontal: HeyLaneSpacing.screenMargin),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Row(
-                    children: [
-                      GestureDetector(
-                        onTap: () => Navigator.of(context).maybePop(),
-                        child: const SizedBox(
-                          width: 44,
-                          height: 44,
-                          child: Center(
-                            child: HeyLaneIcon(HeyLaneIconName.uiBack, size: 22, color: HeyLaneColors.ink),
-                          ),
-                        ),
-                      ),
-                      const Spacer(),
-                      // "Share a vibe" action button
-                      GestureDetector(
-                        onTap: () {},
-                        child: Container(
-                          height: 44,
-                          padding: const EdgeInsets.symmetric(horizontal: 16),
-                          decoration: BoxDecoration(
-                            color: HeyLaneColors.night,
-                            borderRadius: BorderRadius.circular(999),
-                          ),
-                          child: Row(
-                            children: [
-                              const HeyLaneIcon(HeyLaneIconName.uiPlus, size: 18, color: HeyLaneColors.gold),
-                              const SizedBox(width: 6),
-                              Text(
-                                'Share a vibe',
-                                style: HeyLaneType.label(color: HeyLaneColors.white).copyWith(fontSize: 14),
-                              ),
-                            ],
-                          ),
-                        ),
-                      ),
-                    ],
-                  ),
-                  const SizedBox(height: 12),
-                  Text('Lane Vibes', style: HeyLaneType.displayL()),
-                  const SizedBox(height: 4),
-                  Text('What people you know say about Patia.', style: HeyLaneType.body(color: HeyLaneColors.ink3)),
-                  const SizedBox(height: 18),
+  Future<void> _loadVibesAndPlaces() async {
+    if (mounted) setState(() => _loading = true);
+    try {
+      final results = await Future.wait([
+        LaneChatApiClient.request('GET', '/customer/vibe'),
+        LaneChatApiClient.request('GET', '/customer/nearby-branches'),
+      ]);
 
-                  // b) SEGMENTED CONTROL: "Your circle" / "Community" with "3 new" badge
-                  Container(
-                    height: 44,
-                    padding: const EdgeInsets.all(4),
+      final vibeData = results[0].data is Map ? Map<String, dynamic>.from(results[0].data as Map) : <String, dynamic>{};
+      final rawReviews = (vibeData['reviews'] as List?)
+              ?.whereType<Map>()
+              .map((e) => Map<String, dynamic>.from(e))
+              .toList() ??
+          [];
+
+      final nearbyData = results[1].data is Map ? Map<String, dynamic>.from(results[1].data as Map) : <String, dynamic>{};
+      final rawPlaces = (nearbyData['items'] as List?)
+              ?.whereType<Map>()
+              .map((e) => Map<String, dynamic>.from(e))
+              .toList() ??
+          [];
+
+      final nameMap = <String, String>{};
+      for (final p in rawPlaces) {
+        final bid = p['businessId']?.toString() ?? '';
+        final bname = p['businessName']?.toString() ?? p['branchName']?.toString() ?? '';
+        if (bid.isNotEmpty && bname.isNotEmpty) {
+          nameMap[bid] = bname;
+        }
+      }
+
+      if (!mounted) return;
+      setState(() {
+        _reviews = rawReviews;
+        _places = rawPlaces;
+        _businessNameMap = nameMap;
+        _loading = false;
+      });
+    } catch (_) {
+      if (mounted) setState(() => _loading = false);
+    }
+  }
+
+  void _openShareVibeSheet(BuildContext context, bool isDark) {
+    final bg = isDark ? HeyLaneColors.nightSurface : HeyLaneColors.white;
+    final text = isDark ? HeyLaneColors.paper : HeyLaneColors.ink;
+    final muted = isDark ? const Color(0xFF9EB3AA) : HeyLaneColors.ink3;
+
+    Map<String, dynamic>? selectedPlace = _places.isNotEmpty ? _places.first : null;
+    int selectedRating = 5;
+    final Set<String> selectedTags = {'✨ Cozy Aesthetics'};
+    final commentCtrl = TextEditingController();
+    bool submitting = false;
+
+    showModalBottomSheet<void>(
+      context: context,
+      isScrollControlled: true,
+      useRootNavigator: true,
+      backgroundColor: bg,
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
+      ),
+      builder: (ctx) => StatefulBuilder(
+        builder: (modalCtx, setModalState) => Padding(
+          padding: EdgeInsets.fromLTRB(20, 16, 20, MediaQuery.of(modalCtx).viewInsets.bottom + 24),
+          child: SingleChildScrollView(
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Center(
+                  child: Container(
+                    width: 40,
+                    height: 4,
                     decoration: BoxDecoration(
-                      color: HeyLaneColors.segment,
-                      borderRadius: BorderRadius.circular(999),
+                      color: muted.withValues(alpha: 0.4),
+                      borderRadius: BorderRadius.circular(99),
                     ),
-                    child: Row(
-                      children: [
-                        // "Your circle"
-                        Expanded(
-                          child: GestureDetector(
-                            onTap: () => setState(() => _selectedSegment = 0),
-                            child: AnimatedContainer(
-                              duration: const Duration(milliseconds: 200),
-                              decoration: BoxDecoration(
-                                color: _selectedSegment == 0 ? HeyLaneColors.white : Colors.transparent,
-                                borderRadius: BorderRadius.circular(999),
-                                boxShadow: _selectedSegment == 0
-                                    ? [
-                                        BoxShadow(
-                                          color: HeyLaneColors.night.withValues(alpha: 0.12),
-                                          blurRadius: 6,
-                                          offset: const Offset(0, 2),
-                                        ),
-                                      ]
-                                    : null,
-                              ),
-                              child: Center(
-                                child: Row(
-                                  mainAxisSize: MainAxisSize.min,
-                                  children: [
-                                    Text(
-                                      'Your circle',
-                                      style: TextStyle(
-                                        fontFamily: 'Geist',
-                                        fontSize: 14,
-                                        fontWeight: _selectedSegment == 0 ? FontWeight.w600 : FontWeight.w500,
-                                        color: HeyLaneColors.ink,
-                                      ),
-                                    ),
-                                    const SizedBox(width: 6),
-                                    // "3 new" badge
-                                    Container(
-                                      padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
-                                      decoration: BoxDecoration(
-                                        color: HeyLaneColors.gold,
-                                        borderRadius: BorderRadius.circular(999),
-                                      ),
-                                      child: const Text(
-                                        '3 new',
-                                        style: TextStyle(
-                                          fontFamily: 'Geist',
-                                          fontSize: 10.5,
-                                          fontWeight: FontWeight.w700,
-                                          color: HeyLaneColors.night,
-                                        ),
-                                      ),
-                                    ),
-                                  ],
-                                ),
-                              ),
-                            ),
-                          ),
-                        ),
-                        // "Community"
-                        Expanded(
-                          child: GestureDetector(
-                            onTap: () => setState(() => _selectedSegment = 1),
-                            child: AnimatedContainer(
-                              duration: const Duration(milliseconds: 200),
-                              decoration: BoxDecoration(
-                                color: _selectedSegment == 1 ? HeyLaneColors.white : Colors.transparent,
-                                borderRadius: BorderRadius.circular(999),
-                                boxShadow: _selectedSegment == 1
-                                    ? [
-                                        BoxShadow(
-                                          color: HeyLaneColors.night.withValues(alpha: 0.12),
-                                          blurRadius: 6,
-                                          offset: const Offset(0, 2),
-                                        ),
-                                      ]
-                                    : null,
-                              ),
-                              child: Center(
-                                child: Text(
-                                  'Community',
-                                  style: TextStyle(
-                                    fontFamily: 'Geist',
-                                    fontSize: 14,
-                                    fontWeight: _selectedSegment == 1 ? FontWeight.w600 : FontWeight.w500,
-                                    color: _selectedSegment == 1 ? HeyLaneColors.ink : HeyLaneColors.ink2,
-                                  ),
-                                ),
-                              ),
-                            ),
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
-                ],
-              ),
-            ),
-
-            const SizedBox(height: 18),
-
-            // Empty state when there are no vibes yet
-            if (_quoteCards.isEmpty && _circlePeople.isEmpty)
-              Padding(
-                padding: const EdgeInsets.symmetric(horizontal: HeyLaneSpacing.screenMargin, vertical: 48),
-                child: Center(
-                  child: Column(
-                    mainAxisAlignment: MainAxisAlignment.center,
-                    children: [
-                      Container(
-                        width: 64,
-                        height: 64,
-                        decoration: const BoxDecoration(
-                          color: HeyLaneColors.paper2,
-                          shape: BoxShape.circle,
-                        ),
-                        child: const Center(
-                          child: HeyLaneIcon(HeyLaneIconName.uiCircle, size: 28, color: HeyLaneColors.ink3),
-                        ),
-                      ),
-                      const SizedBox(height: 16),
-                      Text(
-                        'No vibes yet',
-                        style: HeyLaneType.title3(),
-                      ),
-                      const SizedBox(height: 8),
-                      Text(
-                        'Be the first to share an ambience note or quote about a place.',
-                        style: HeyLaneType.body(color: HeyLaneColors.ink3),
-                        textAlign: TextAlign.center,
-                      ),
-                      const SizedBox(height: 20),
-                      HeyLaneButton.primary(
-                        label: 'Share a vibe',
-                        onPressed: () {},
-                      ),
-                    ],
                   ),
                 ),
-              ),
+                const SizedBox(height: 16),
+                Text('Share a Lane Vibe', style: HeyLaneType.title2(color: text)),
+                const SizedBox(height: 4),
+                Text(
+                  'Your vibe is sent directly to the business owner in real time.',
+                  style: HeyLaneType.caption(color: muted),
+                ),
+                const SizedBox(height: 16),
 
-            // c) FRIENDS ROW: Horizontal scroll of avatars with new-vibe rings
-            if (_circlePeople.isNotEmpty) ...[
-              SizedBox(
-                height: 84,
-                child: ListView.separated(
-                  scrollDirection: Axis.horizontal,
-                  padding: const EdgeInsets.symmetric(horizontal: HeyLaneSpacing.screenMargin),
-                  itemCount: _circlePeople.length,
-                  separatorBuilder: (_, __) => const SizedBox(width: 14),
-                  itemBuilder: (context, index) {
-                    final person = _circlePeople[index];
-                    final hasNew = person['hasNew'] as bool;
-                    final isSeen = person['isSeen'] as bool;
-
-                    return GestureDetector(
-                      onTap: () {},
-                      child: SizedBox(
-                        width: 64,
-                        child: Column(
-                          mainAxisAlignment: MainAxisAlignment.center,
-                          children: [
-                            HeyLaneAvatar(
-                              name: person['name'] as String,
-                              size: 56,
-                              ring: hasNew ? HeyLaneAvatarRing.newVibe : HeyLaneAvatarRing.none,
-                              isVibeSeen: isSeen,
-                            ),
-                            const SizedBox(height: 6),
-                            Text(
-                              person['name'] as String,
-                              style: TextStyle(
-                                fontFamily: 'Geist',
-                                fontSize: 12,
-                                fontWeight: hasNew ? FontWeight.w600 : FontWeight.w400,
-                                color: HeyLaneColors.ink,
+                // Select Place
+                Text('Select Place', style: HeyLaneType.label(color: text)),
+                const SizedBox(height: 6),
+                if (_places.isEmpty)
+                  Text('No nearby places found yet.', style: HeyLaneType.caption(color: muted))
+                else
+                  Container(
+                    padding: const EdgeInsets.symmetric(horizontal: 12),
+                    decoration: BoxDecoration(
+                      color: isDark ? HeyLaneColors.night : HeyLaneColors.paper,
+                      borderRadius: BorderRadius.circular(12),
+                      border: Border.all(color: isDark ? const Color(0xFF1F3830) : HeyLaneColors.hairline),
+                    ),
+                    child: DropdownButtonHideUnderline(
+                      child: DropdownButton<Map<String, dynamic>>(
+                        isExpanded: true,
+                        dropdownColor: bg,
+                        value: selectedPlace,
+                        items: _places
+                            .map(
+                              (p) => DropdownMenuItem<Map<String, dynamic>>(
+                                value: p,
+                                child: Text(
+                                  p['businessName']?.toString() ?? p['branchName']?.toString() ?? 'Place',
+                                  style: HeyLaneType.body(color: text),
+                                  overflow: TextOverflow.ellipsis,
+                                ),
                               ),
-                              maxLines: 1,
-                              overflow: TextOverflow.ellipsis,
-                            ),
-                          ],
-                        ),
+                            )
+                            .toList(),
+                        onChanged: (val) => setModalState(() => selectedPlace = val),
+                      ),
+                    ),
+                  ),
+
+                const SizedBox(height: 16),
+                // Rating stars
+                Text('Your Rating', style: HeyLaneType.label(color: text)),
+                const SizedBox(height: 6),
+                Row(
+                  children: List.generate(5, (idx) {
+                    final star = idx + 1;
+                    final filled = star <= selectedRating;
+                    return IconButton(
+                      padding: EdgeInsets.zero,
+                      constraints: const BoxConstraints(minWidth: 40, minHeight: 40),
+                      onPressed: () => setModalState(() => selectedRating = star),
+                      icon: Icon(
+                        filled ? Icons.star_rounded : Icons.star_outline_rounded,
+                        size: 34,
+                        color: filled ? HeyLaneColors.gold : muted,
                       ),
                     );
-                  },
+                  }),
                 ),
-              ),
-              const SizedBox(height: 16),
-            ],
 
-            // e) ALTERNATING QUOTE CARDS (Night / White alternating)
-            if (_quoteCards.isNotEmpty) ...[
-              Padding(
-                padding: const EdgeInsets.symmetric(horizontal: HeyLaneSpacing.screenMargin),
-                child: Column(
-                  children: _quoteCards.map((q) => _buildQuoteCard(context, q)).toList(),
-                ),
-              ),
-              const SizedBox(height: 24),
-            ],
-
-            // f) "YOUR CIRCLE KEEPS GOING BACK" (Horizontal photo row of places)
-            if (_lovedPlaces.isNotEmpty) ...[
-              Padding(
-                padding: const EdgeInsets.symmetric(horizontal: HeyLaneSpacing.screenMargin),
-                child: Text('Your circle keeps going back', style: HeyLaneType.title2()),
-              ),
-              const SizedBox(height: 12),
-
-              SizedBox(
-                height: 196,
-                child: ListView.separated(
-                  scrollDirection: Axis.horizontal,
-                  padding: const EdgeInsets.symmetric(horizontal: HeyLaneSpacing.screenMargin),
-                  itemCount: _lovedPlaces.length,
-                  separatorBuilder: (_, __) => const SizedBox(width: 12),
-                  itemBuilder: (context, index) {
-                    final place = _lovedPlaces[index];
-
+                const SizedBox(height: 12),
+                // Vibe Tags
+                Text('Vibe Tags', style: HeyLaneType.label(color: text)),
+                const SizedBox(height: 8),
+                Wrap(
+                  spacing: 8,
+                  runSpacing: 8,
+                  children: _vibeTagOptions.map((tag) {
+                    final active = selectedTags.contains(tag);
                     return GestureDetector(
                       onTap: () {
-                        Navigator.of(context).pushNamed('/place');
+                        setModalState(() {
+                          if (active) {
+                            selectedTags.remove(tag);
+                          } else {
+                            selectedTags.add(tag);
+                          }
+                        });
                       },
                       child: Container(
-                        width: 150,
-                        height: 196,
+                        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 7),
                         decoration: BoxDecoration(
-                          borderRadius: BorderRadius.circular(22),
-                        ),
-                        child: ClipRRect(
-                          borderRadius: BorderRadius.circular(22),
-                          child: Stack(
-                            children: [
-                              Positioned.fill(
-                                child: Image.network(
-                                  place['imageUrl']!,
-                                  fit: BoxFit.cover,
-                                ),
-                              ),
-                              // Dark gradient overlay
-                              Positioned.fill(
-                                child: DecoratedBox(
-                                  decoration: BoxDecoration(
-                                    gradient: LinearGradient(
-                                      begin: Alignment.topCenter,
-                                      end: Alignment.bottomCenter,
-                                      colors: [
-                                        Colors.transparent,
-                                        const Color(0xFF071E18).withValues(alpha: 0.92),
-                                      ],
-                                      stops: const [0.4, 1.0],
-                                    ),
-                                  ),
-                                ),
-                              ),
-                              // Place info bottom
-                              Positioned(
-                                left: 12,
-                                right: 12,
-                                bottom: 12,
-                                child: Column(
-                                  crossAxisAlignment: CrossAxisAlignment.start,
-                                  children: [
-                                    Text(
-                                      place['name']!,
-                                      style: const TextStyle(
-                                        fontFamily: 'Geist',
-                                        fontSize: 14.5,
-                                        fontWeight: FontWeight.w600,
-                                        color: HeyLaneColors.white,
-                                      ),
-                                      maxLines: 1,
-                                      overflow: TextOverflow.ellipsis,
-                                    ),
-                                    Text(
-                                      place['meta']!,
-                                      style: TextStyle(
-                                        fontFamily: 'Geist',
-                                        fontSize: 12,
-                                        color: Colors.white.withValues(alpha: 0.8),
-                                      ),
-                                    ),
-                                  ],
-                                ),
-                              ),
-                            ],
+                          color: active ? HeyLaneColors.emerald : (isDark ? HeyLaneColors.night : HeyLaneColors.paper),
+                          borderRadius: BorderRadius.circular(999),
+                          border: Border.all(
+                            color: active ? HeyLaneColors.emerald : (isDark ? const Color(0xFF1F3830) : HeyLaneColors.hairline),
                           ),
+                        ),
+                        child: Text(
+                          tag,
+                          style: HeyLaneType.caption(color: active ? Colors.white : text).copyWith(fontWeight: FontWeight.w600),
                         ),
                       ),
                     );
-                  },
+                  }).toList(),
                 ),
-              ),
-              const SizedBox(height: 24),
-            ],
 
-            // g) TRUST LINE
-            Padding(
-              padding: const EdgeInsets.symmetric(horizontal: HeyLaneSpacing.screenMargin),
-              child: Row(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  const HeyLaneIcon(HeyLaneIconName.uiInfo, size: 18, color: HeyLaneColors.emerald),
-                  const SizedBox(width: 10),
-                  Expanded(
-                    child: Text(
-                      'Community reviews stay open to everyone, and rewards never depend on a positive review.',
-                      style: HeyLaneType.bodyS(color: HeyLaneColors.ink3),
-                    ),
+                const SizedBox(height: 16),
+                TextField(
+                  controller: commentCtrl,
+                  maxLines: 3,
+                  style: HeyLaneType.body(color: text),
+                  decoration: const InputDecoration(
+                    hintText: 'Share what you loved about the ambience, food, or service...',
                   ),
-                ],
-              ),
+                ),
+
+                const SizedBox(height: 18),
+                SizedBox(
+                  width: double.infinity,
+                  height: 48,
+                  child: ElevatedButton(
+                    style: ElevatedButton.styleFrom(
+                      backgroundColor: HeyLaneColors.emerald,
+                      foregroundColor: Colors.white,
+                      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
+                    ),
+                    onPressed: submitting
+                        ? null
+                        : () async {
+                            setModalState(() => submitting = true);
+                            try {
+                              final user = ref.read(sessionControllerProvider).asData?.value?.user;
+                              final bizId = selectedPlace?['businessId']?.toString() ?? '';
+                              final branchId = selectedPlace?['branchId']?.toString() ?? '';
+                              await LaneChatApiClient.request(
+                                'POST',
+                                '/customer/vibe/reviews',
+                                data: {
+                                  if (bizId.isNotEmpty) 'businessId': bizId,
+                                  if (branchId.isNotEmpty) 'branchId': branchId,
+                                  if (user?.name != null && user!.name.isNotEmpty) 'guestName': user.name,
+                                  'rating': selectedRating,
+                                  if (selectedTags.isNotEmpty) 'vibeTags': selectedTags.toList(),
+                                  if (commentCtrl.text.trim().isNotEmpty) 'comment': commentCtrl.text.trim(),
+                                },
+                              );
+                              if (ctx.mounted) Navigator.pop(ctx);
+                              await _loadVibesAndPlaces();
+                              if (mounted) {
+                                ScaffoldMessenger.of(context).showSnackBar(
+                                  const SnackBar(
+                                    backgroundColor: HeyLaneColors.emerald,
+                                    content: Text('Your Lane Vibe has been shared!'),
+                                  ),
+                                );
+                              }
+                            } catch (_) {
+                              setModalState(() => submitting = false);
+                              if (mounted) {
+                                ScaffoldMessenger.of(context).showSnackBar(
+                                  const SnackBar(content: Text('Could not share vibe. Please try again.')),
+                                );
+                              }
+                            }
+                          },
+                    child: Text(submitting ? 'Submitting...' : 'Submit Lane Vibe'),
+                  ),
+                ),
+              ],
             ),
-          ],
+          ),
         ),
       ),
     );
   }
 
-  // QUOTE CARD (Alternating Night & White)
-  Widget _buildQuoteCard(BuildContext context, Map<String, dynamic> q) {
-    final isDark = q['isDark'] as bool;
-    final bgColor = isDark ? HeyLaneColors.night : HeyLaneColors.white;
-    final textColor = isDark ? HeyLaneColors.textOnDark : HeyLaneColors.ink;
-    final subColor = isDark ? HeyLaneColors.textSoftOnDark : HeyLaneColors.ink3;
-    final chipBg = isDark ? Colors.white.withValues(alpha: 0.08) : HeyLaneColors.paper;
+  @override
+  Widget build(BuildContext context) {
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+    final bgColor = isDark ? HeyLaneColors.night : HeyLaneColors.paper;
+    final cardColor = isDark ? HeyLaneColors.nightSurface : HeyLaneColors.white;
+    final borderColor = isDark ? const Color(0xFF1F3830) : HeyLaneColors.hairline;
+    final textColor = isDark ? HeyLaneColors.paper : HeyLaneColors.ink;
+    final mutedColor = isDark ? const Color(0xFF9EB3AA) : HeyLaneColors.ink3;
 
-    return Container(
-      margin: const EdgeInsets.only(bottom: 16),
-      padding: const EdgeInsets.all(20),
-      decoration: BoxDecoration(
-        color: bgColor,
-        borderRadius: BorderRadius.circular(26),
-        border: Border.all(
-          color: isDark ? Colors.transparent : HeyLaneColors.hairline,
-        ),
-        boxShadow: [
-          BoxShadow(
-            color: HeyLaneColors.night.withValues(alpha: isDark ? 0.25 : 0.08),
-            blurRadius: 30,
-            offset: const Offset(0, 14),
-          ),
-        ],
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          // Author row + gold closing quote
-          Row(
-            children: [
-              HeyLaneAvatar(name: q['author'] as String, size: 34),
-              const SizedBox(width: 10),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(q['author'] as String, style: HeyLaneType.label(color: textColor)),
-                    Text('your contact · ${q['time']}', style: HeyLaneType.caption(color: subColor)),
-                  ],
-                ),
-              ),
-              Text(
-                '”',
-                style: TextStyle(
-                  fontFamily: 'Bricolage Grotesque',
-                  fontWeight: FontWeight.w700,
-                  fontSize: 44,
-                  height: 0.6,
-                  color: HeyLaneColors.gold,
-                ),
-              ),
-            ],
-          ),
-
-          const SizedBox(height: 12),
-
-          // Quote Text (Bricolage 20/27)
-          Text(
-            q['text'] as String,
-            style: GoogleFonts.bricolageGrotesque(
-              fontSize: 20,
-              height: 27 / 20,
-              fontWeight: FontWeight.w500,
-              letterSpacing: -0.2,
-              color: textColor,
+    return Scaffold(
+      backgroundColor: bgColor,
+      body: SafeArea(
+        bottom: false,
+        child: RefreshIndicator(
+          color: HeyLaneColors.emerald,
+          onRefresh: _loadVibesAndPlaces,
+          child: ListView(
+            controller: widget.scrollController,
+            physics: const AlwaysScrollableScrollPhysics(parent: BouncingScrollPhysics()),
+            padding: const EdgeInsets.fromLTRB(
+              HeyLaneSpacing.screenMargin,
+              14,
+              HeyLaneSpacing.screenMargin,
+              HeyLaneSpacing.contentBottomPadding,
             ),
-          ),
-
-          const SizedBox(height: 14),
-
-          // Place Strip link at bottom
-          GestureDetector(
-            onTap: () {
-              Navigator.of(context).pushNamed('/place');
-            },
-            child: Container(
-              height: 52,
-              padding: const EdgeInsets.symmetric(horizontal: 10),
-              decoration: BoxDecoration(
-                color: chipBg,
-                borderRadius: BorderRadius.circular(16),
-              ),
-              child: Row(
+            children: [
+              // Header
+              Row(
+                mainAxisAlignment: MainAxisAlignment.spaceBetween,
                 children: [
-                  ClipRRect(
-                    borderRadius: BorderRadius.circular(12),
-                    child: Image.network(
-                      q['imageUrl'] as String,
-                      width: 40,
-                      height: 40,
-                      fit: BoxFit.cover,
+                  Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text('Lane Vibes', style: HeyLaneType.title1(color: textColor)),
+                      const SizedBox(height: 2),
+                      Text(
+                        'Live community vibes synced with local businesses',
+                        style: HeyLaneType.caption(color: mutedColor),
+                      ),
+                    ],
+                  ),
+                  GestureDetector(
+                    onTap: () => _openShareVibeSheet(context, isDark),
+                    child: Container(
+                      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
+                      decoration: BoxDecoration(
+                        color: HeyLaneColors.emerald,
+                        borderRadius: BorderRadius.circular(999),
+                      ),
+                      child: const Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          Icon(Icons.add_rounded, size: 16, color: Colors.white),
+                          SizedBox(width: 4),
+                          Text(
+                            'Share',
+                            style: TextStyle(color: Colors.white, fontSize: 13, fontWeight: FontWeight.w700),
+                          ),
+                        ],
+                      ),
                     ),
                   ),
-                  const SizedBox(width: 10),
-                  Expanded(
-                    child: Column(
-                      mainAxisAlignment: MainAxisAlignment.center,
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(q['placeName'] as String, style: HeyLaneType.label(color: textColor)),
-                        Text(q['placeMeta'] as String, style: HeyLaneType.caption(color: subColor), maxLines: 1, overflow: TextOverflow.ellipsis),
-                      ],
-                    ),
-                  ),
-                  HeyLaneIcon(HeyLaneIconName.uiChevronRight, size: 14, color: subColor),
                 ],
               ),
-            ),
+
+              const SizedBox(height: 20),
+
+              if (_loading)
+                const Padding(
+                  padding: EdgeInsets.symmetric(vertical: 64),
+                  child: Center(child: CircularProgressIndicator(color: HeyLaneColors.emerald)),
+                )
+              else if (_reviews.isEmpty)
+                Padding(
+                  padding: const EdgeInsets.symmetric(vertical: 48),
+                  child: Column(
+                    children: [
+                      Container(
+                        width: 64,
+                        height: 64,
+                        decoration: BoxDecoration(
+                          color: cardColor,
+                          shape: BoxShape.circle,
+                          border: Border.all(color: borderColor),
+                        ),
+                        child: Center(
+                          child: HeyLaneIcon(HeyLaneIconName.uiCircle, size: 28, color: mutedColor),
+                        ),
+                      ),
+                      const SizedBox(height: 16),
+                      Text('No vibes yet', style: HeyLaneType.title3(color: textColor)),
+                      const SizedBox(height: 8),
+                      Text(
+                        'Be the first to share an ambience note or rating about a place.',
+                        style: HeyLaneType.body(color: mutedColor),
+                        textAlign: TextAlign.center,
+                      ),
+                      const SizedBox(height: 20),
+                      HeyLaneButton.primary(
+                        label: 'Share a vibe',
+                        onPressed: () => _openShareVibeSheet(context, isDark),
+                      ),
+                    ],
+                  ),
+                )
+              else
+                ..._reviews.map((rev) {
+                  final guestName = rev['guestName']?.toString() ?? 'Verified Guest';
+                  final rating = (rev['rating'] as num?)?.toInt() ?? 5;
+                  final date = rev['date']?.toString() ?? 'Recently';
+                  final comment = rev['comment']?.toString() ?? '';
+                  final bizId = rev['businessId']?.toString() ?? '';
+                  final bizName = _businessNameMap[bizId] ?? '';
+                  final tags = (rev['vibeTags'] as List?)?.map((e) => e.toString()).where((s) => s.isNotEmpty).toList() ?? [];
+                  final reply = rev['reply']?.toString();
+                  final repliedBy = rev['repliedBy']?.toString() ?? 'Business Owner';
+
+                  return Container(
+                    margin: const EdgeInsets.only(bottom: 14),
+                    padding: const EdgeInsets.all(16),
+                    decoration: BoxDecoration(
+                      color: cardColor,
+                      borderRadius: BorderRadius.circular(20),
+                      border: Border.all(color: borderColor),
+                    ),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Row(
+                          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                          children: [
+                            Expanded(
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  Text(
+                                    guestName,
+                                    style: HeyLaneType.body(color: textColor).copyWith(fontWeight: FontWeight.w700),
+                                  ),
+                                  if (bizName.isNotEmpty)
+                                    Text(
+                                      '$bizName · $date',
+                                      style: HeyLaneType.caption(color: mutedColor),
+                                    )
+                                  else
+                                    Text(date, style: HeyLaneType.caption(color: mutedColor)),
+                                ],
+                              ),
+                            ),
+                            Container(
+                              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+                              decoration: BoxDecoration(
+                                color: HeyLaneColors.emerald.withValues(alpha: 0.14),
+                                borderRadius: BorderRadius.circular(999),
+                              ),
+                              child: Row(
+                                mainAxisSize: MainAxisSize.min,
+                                children: [
+                                  const Icon(Icons.star_rounded, size: 15, color: HeyLaneColors.emerald),
+                                  const SizedBox(width: 3),
+                                  Text(
+                                    '$rating.0',
+                                    style: HeyLaneType.caption(color: HeyLaneColors.emerald).copyWith(fontWeight: FontWeight.w800),
+                                  ),
+                                ],
+                              ),
+                            ),
+                          ],
+                        ),
+                        if (comment.isNotEmpty) ...[
+                          const SizedBox(height: 10),
+                          Text(comment, style: HeyLaneType.body(color: textColor)),
+                        ],
+                        if (tags.isNotEmpty) ...[
+                          const SizedBox(height: 10),
+                          Wrap(
+                            spacing: 6,
+                            runSpacing: 6,
+                            children: tags
+                                .map(
+                                  (t) => Container(
+                                    padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+                                    decoration: BoxDecoration(
+                                      color: isDark ? HeyLaneColors.night : HeyLaneColors.paper,
+                                      borderRadius: BorderRadius.circular(999),
+                                      border: Border.all(color: borderColor),
+                                    ),
+                                    child: Text(t, style: HeyLaneType.caption(color: mutedColor)),
+                                  ),
+                                )
+                                .toList(),
+                          ),
+                        ],
+                        if (reply != null && reply.trim().isNotEmpty) ...[
+                          const SizedBox(height: 12),
+                          Container(
+                            width: double.infinity,
+                            padding: const EdgeInsets.all(12),
+                            decoration: BoxDecoration(
+                              color: HeyLaneColors.emerald.withValues(alpha: 0.08),
+                              borderRadius: BorderRadius.circular(14),
+                              border: Border.all(color: HeyLaneColors.emerald.withValues(alpha: 0.25)),
+                            ),
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Text(
+                                  'Reply from $repliedBy',
+                                  style: HeyLaneType.caption(color: HeyLaneColors.emerald).copyWith(fontWeight: FontWeight.w700),
+                                ),
+                                const SizedBox(height: 4),
+                                Text(reply, style: HeyLaneType.caption(color: textColor)),
+                              ],
+                            ),
+                          ),
+                        ],
+                      ],
+                    ),
+                  );
+                }),
+            ],
           ),
-        ],
+        ),
       ),
     );
   }

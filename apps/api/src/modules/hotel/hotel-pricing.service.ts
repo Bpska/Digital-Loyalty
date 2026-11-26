@@ -41,6 +41,7 @@ export class HotelPricingService {
             include: {
               amenities: { include: { amenity: true } },
               ratePlans: { include: { ratePlan: true } },
+              mediaAssets: true,
             },
           },
           policies: { where: { isActive: true }, take: 1, orderBy: { version: 'desc' } },
@@ -204,6 +205,7 @@ export class HotelPricingService {
             include: {
               amenities: { include: { amenity: true } },
               ratePlans: { include: { ratePlan: true } },
+              mediaAssets: true,
             },
           },
           policies: { where: { isActive: true }, take: 1, orderBy: { version: 'desc' } },
@@ -222,6 +224,7 @@ export class HotelPricingService {
               include: {
                 amenities: { include: { amenity: true } },
                 ratePlans: { include: { ratePlan: true } },
+                mediaAssets: true,
               },
             },
             policies: { where: { isActive: true }, take: 1, orderBy: { version: 'desc' } },
@@ -239,9 +242,9 @@ export class HotelPricingService {
   async publicBook(propertyId: string, key: string | undefined, dto: PublicBookHotelDto) {
     const isUuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(propertyId);
     let prop = await this.prisma.hotelProperty.findFirst({
-      where: isUuid ? { id: propertyId } : { slug: propertyId },
+      where: isUuid ? { OR: [{ id: propertyId }, { businessId: propertyId }] } : { slug: propertyId },
       include: {
-        roomTypes: { where: { isActive: true }, take: 1, include: { ratePlans: { take: 1 } } },
+        roomTypes: { where: { isActive: true }, include: { ratePlans: { take: 1 } } },
         policies: { where: { isActive: true }, take: 1, orderBy: { version: 'desc' } },
       },
     });
@@ -249,7 +252,7 @@ export class HotelPricingService {
     if (!prop) {
       prop = await this.prisma.hotelProperty.findFirst({
         include: {
-          roomTypes: { where: { isActive: true }, take: 1, include: { ratePlans: { take: 1 } } },
+          roomTypes: { where: { isActive: true }, include: { ratePlans: { take: 1 } } },
           policies: { where: { isActive: true }, take: 1, orderBy: { version: 'desc' } },
         },
       });
@@ -270,7 +273,9 @@ export class HotelPricingService {
     const taxes = baseTariff.mul(12).div(100);
     const total = baseTariff.add(taxes);
 
-    const roomType = prop.roomTypes[0];
+    const roomType = (dto.roomTypeId
+      ? prop.roomTypes.find((rt) => rt.id === dto.roomTypeId)
+      : undefined) ?? prop.roomTypes[0];
     const ratePlan = roomType?.ratePlans[0];
 
     const booking = await this.prisma.hotelBooking.create({
@@ -319,6 +324,25 @@ export class HotelPricingService {
         rooms: { include: { assignment: { include: { room: { include: { roomType: true } } } } } },
       },
     });
+
+    await this.prisma.outboxEvent.create({
+      data: {
+        id: uuidv7(),
+        businessId,
+        eventType: 'hotel.booking.created',
+        aggregateId: booking.id,
+        payload: {
+          bookingId: booking.id,
+          bookingNumber: booking.bookingNumber,
+          guestName: booking.guestName,
+          guestPhone: booking.guestPhone,
+          roomTypeName: roomType?.name ?? null,
+          checkIn: dto.checkIn,
+          checkOut: dto.checkOut,
+          grandTotal: Number(booking.grandTotal),
+        } as unknown as Prisma.InputJsonValue,
+      },
+    }).catch(() => {});
 
     return booking;
   }

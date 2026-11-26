@@ -10,6 +10,8 @@ import 'package:uuid/uuid.dart';
 typedef SessionExpired = Future<void> Function();
 
 final class ApiClient {
+  static String? workingBaseUrl;
+
   ApiClient({
     required AppEnvironment environment,
     required SecureSessionStore sessionStore,
@@ -27,7 +29,18 @@ final class ApiClient {
            ),
        _sessionStore = sessionStore,
        _onSessionExpired = onSessionExpired {
-    dio.interceptors.add(InterceptorsWrapper(onRequest: _onRequest));
+    dio.interceptors.add(
+      InterceptorsWrapper(
+        onRequest: _onRequest,
+        onResponse: (response, handler) {
+          final base = response.requestOptions.baseUrl;
+          if (base.isNotEmpty) {
+            ApiClient.workingBaseUrl = base;
+          }
+          handler.next(response);
+        },
+      ),
+    );
     dio.interceptors.add(_DualOriginFailoverInterceptor(dio));
     dio.interceptors.add(SafeRetryInterceptor(dio: dio));
     dio.interceptors.add(
@@ -172,15 +185,17 @@ final class _DualOriginFailoverInterceptor extends Interceptor {
       for (final candidate in candidates) {
         final retryOptions = req.copyWith(
           baseUrl: candidate,
-          connectTimeout: const Duration(seconds: 3),
+          connectTimeout: const Duration(seconds: 2),
         );
 
         try {
           final res = await dio.fetch<dynamic>(retryOptions);
           dio.options.baseUrl = candidate;
+          ApiClient.workingBaseUrl = candidate;
           return handler.resolve(res);
         } catch (_) {}
       }
+      req.extra['disableRetry'] = true;
     }
     handler.next(err);
   }

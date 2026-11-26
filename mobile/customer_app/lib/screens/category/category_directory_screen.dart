@@ -43,11 +43,29 @@ class _CategoryDirectoryScreenState extends ConsumerState<CategoryDirectoryScree
 
     switch (widget.categoryKey) {
       case 'cafe':
-        return combined.contains('cafe') || combined.contains('café') || combined.contains('coffee');
+        return combined.contains('cafe') ||
+            combined.contains('café') ||
+            combined.contains('coffee') ||
+            combined.contains('bakery') ||
+            combined.contains('roastery') ||
+            combined.contains('tea');
       case 'restaurant':
-        return combined.contains('restaurant') || combined.contains('dining') || combined.contains('kitchen') || combined.contains('bistro') || combined.contains('food');
+        return combined.contains('restaurant') ||
+            combined.contains('dining') ||
+            combined.contains('kitchen') ||
+            combined.contains('bistro') ||
+            combined.contains('food') ||
+            combined.contains('eatery');
       case 'stay':
-        return combined.contains('hotel') || combined.contains('stay') || combined.contains('resort') || combined.contains('palace') || combined.contains('lodge');
+        return combined.contains('hotel') ||
+            combined.contains('stay') ||
+            combined.contains('resort') ||
+            combined.contains('palace') ||
+            combined.contains('lodge') ||
+            combined.contains('inn') ||
+            combined.contains('suites') ||
+            combined.contains('villa') ||
+            combined.contains('hostel');
       case 'grocery':
         return combined.contains('kirana') || combined.contains('mart') || combined.contains('grocery') || combined.contains('store') || combined.contains('super');
       case 'pharmacy':
@@ -205,13 +223,8 @@ class _CategoryDirectoryScreenState extends ConsumerState<CategoryDirectoryScree
                 ),
                 data: (snapshot) {
                   final allBranches = snapshot.branches;
-                  // Filter by category
+                  // Filter strictly by category — no cross-category dummy fallback
                   var matching = allBranches.where(_matchesCategory).toList();
-
-                  // Fallback: If no strict category matches, show all registered branches so user sees live database items
-                  if (matching.isEmpty && allBranches.isNotEmpty) {
-                    matching = allBranches;
-                  }
 
                   // Apply search query filter
                   if (_searchQuery.isNotEmpty) {
@@ -258,7 +271,7 @@ class _CategoryDirectoryScreenState extends ConsumerState<CategoryDirectoryScree
                         final b = matching[index];
                         final distance = b.distanceKm != null
                             ? '${b.distanceKm!.toStringAsFixed(1)} km away'
-                            : 'Patia · Bhubaneswar';
+                            : (b.address.isNotEmpty ? b.address : '');
 
                         return GestureDetector(
                           behavior: HitTestBehavior.opaque,
@@ -274,6 +287,7 @@ class _CategoryDirectoryScreenState extends ConsumerState<CategoryDirectoryScree
                                 'phone': b.phone,
                                 'placeName': b.businessName,
                                 'categoryEyebrow': b.category ?? widget.categoryTitle,
+                                'subtitle': b.tagline,
                                 'heroImageUrl': b.coverUrl,
                                 'coverPhotos': b.coverPhotos,
                                 'description': b.description ?? b.tagline,
@@ -322,7 +336,7 @@ class _CategoryDirectoryScreenState extends ConsumerState<CategoryDirectoryScree
                                         const SizedBox(height: 2),
                                       ],
                                       Text(
-                                        b.address.isNotEmpty ? b.address : 'Patia, Bhubaneswar',
+                                        b.address.isNotEmpty ? b.address : 'Address not provided',
                                         style: HeyLaneType.caption(color: HeyLaneColors.ink3),
                                         maxLines: 2,
                                         overflow: TextOverflow.ellipsis,

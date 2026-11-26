@@ -35,65 +35,82 @@ export default function HotelBookingsListPage() {
   const [toastMessage, setToastMessage] = useState(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
+  const [newBookingAlert, setNewBookingAlert] = useState(null);
 
   // Quick Action Drawer
   const [drawerBooking, setDrawerBooking] = useState(null);
   const [drawerTab, setDrawerTab] = useState('grc');
 
   useEffect(() => {
-    async function loadBookings() {
-      setLoading(true);
+    let knownIds = new Set();
+    let initialized = false;
+
+    const formatBooking = (b) => {
+      const firstRoom = b.rooms?.[0];
+      const assignedRoomNumber =
+        firstRoom?.assignment?.room?.number ||
+        b.roomNumber ||
+        b.room?.number ||
+        'Unassigned';
+      const roomTypeName =
+        firstRoom?.assignment?.room?.roomType?.name ||
+        b.roomType?.name ||
+        b.roomType ||
+        'Unspecified';
+      const adults = firstRoom?.adults ?? b.adults ?? 0;
+
+      return {
+        id: b.bookingNumber || b.id || 'BK-HTL',
+        actualBookingId: b.id,
+        guestName: b.guestName || b.customer?.name || 'Hotel Guest',
+        phone: b.guestPhone || b.phone || b.customer?.phone || '',
+        email: b.guestEmail || b.email || b.customer?.email || '',
+        roomNumber: assignedRoomNumber,
+        roomType: roomTypeName,
+        nights: Number(b.nightsCount ?? b.nights ?? 0),
+        adults: Number(adults),
+        checkInDate: b.checkIn ? String(b.checkIn).slice(0, 10) : (b.checkInDate ? String(b.checkInDate).slice(0, 10) : ''),
+        checkOutDate: b.checkOut ? String(b.checkOut).slice(0, 10) : (b.checkOutDate ? String(b.checkOutDate).slice(0, 10) : ''),
+        grandTotal: Number(b.grandTotal || b.roomTotal || b.totalAmount || 0),
+        paidAmount: Number(b.paidAmount || b.paidTotal || 0),
+        balanceDue: Number(b.balanceAmount || b.balanceDue || 0),
+        status: b.status || 'UNKNOWN',
+        sourceChannel: b.channel || b.sourceChannel || '',
+        vipStatus: b.isVip || b.vip ? 'VIP Gold' : null,
+      };
+    };
+
+    async function loadBookings(isPoll = false) {
+      if (!isPoll) setLoading(true);
       try {
         const res = await hotelApi.getBookings();
         const list = Array.isArray(res) ? res : (res?.data || []);
-        {
-          const formatted = list.map((b) => {
-            const firstRoom = b.rooms?.[0];
-            const assignedRoomNumber =
-              firstRoom?.assignment?.room?.number ||
-              b.roomNumber ||
-              b.room?.number ||
-              'Unassigned';
-            const roomTypeName =
-              firstRoom?.assignment?.room?.roomType?.name ||
-              b.roomType?.name ||
-              b.roomType ||
-              'Unspecified';
-            const adults = firstRoom?.adults ?? b.adults ?? 0;
-
-            return {
-              id: b.bookingNumber || b.id || 'BK-HTL',
-              actualBookingId: b.id,
-              guestName: b.guestName || b.customer?.name || 'Hotel Guest',
-              phone: b.guestPhone || b.phone || b.customer?.phone || '',
-              email: b.guestEmail || b.email || b.customer?.email || '',
-              roomNumber: assignedRoomNumber,
-              roomType: roomTypeName,
-              nights: Number(b.nightsCount ?? b.nights ?? 0),
-              adults: Number(adults),
-              checkInDate: b.checkIn ? String(b.checkIn).slice(0, 10) : (b.checkInDate ? String(b.checkInDate).slice(0, 10) : ''),
-              checkOutDate: b.checkOut ? String(b.checkOut).slice(0, 10) : (b.checkOutDate ? String(b.checkOutDate).slice(0, 10) : ''),
-              grandTotal: Number(b.grandTotal || b.roomTotal || b.totalAmount || 0),
-              paidAmount: Number(b.paidAmount || b.paidTotal || 0),
-              balanceDue: Number(b.balanceAmount || b.balanceDue || 0),
-              status: b.status || 'UNKNOWN',
-              sourceChannel: b.channel || b.sourceChannel || '',
-              vipStatus: b.isVip || b.vip ? 'VIP Gold' : null,
-            };
-          });
-          setBookings(formatted);
+        const formatted = list.map(formatBooking);
+        if (initialized) {
+          const newlyAdded = formatted.filter((b) => b.actualBookingId && !knownIds.has(b.actualBookingId));
+          if (newlyAdded.length > 0) {
+            const latest = newlyAdded[0];
+            setNewBookingAlert(
+              `New Booking: ${latest.guestName} (${latest.roomType}) • #${latest.id} • ₹${latest.grandTotal.toLocaleString('en-IN')}`
+            );
+          }
         }
+        knownIds = new Set(formatted.map((b) => b.actualBookingId).filter(Boolean));
+        initialized = true;
+        setBookings(formatted);
       } catch (err) {
         if (err?.statusCode === 401 || err?.status === 401 || err?.code === 'AUTH_TOKEN_INVALID' || err?.code === 'HL-AUTH-002') {
           console.warn('[HotelBookings] Auth token invalid or reconnecting:', err?.message);
-        } else {
+        } else if (!isPoll) {
           setError(err?.message || 'Bookings could not be loaded.');
         }
       } finally {
-        setLoading(false);
+        if (!isPoll) setLoading(false);
       }
     }
-    loadBookings();
+    loadBookings(false);
+    const interval = setInterval(() => loadBookings(true), 8000);
+    return () => clearInterval(interval);
   }, []);
 
   const showToast = (msg) => {
@@ -195,6 +212,23 @@ export default function HotelBookingsListPage() {
         <div className="fixed top-20 right-8 z-50 flex items-center gap-2 rounded-2xl bg-slate-900 px-4 py-3 text-sm font-semibold text-white shadow-2xl border border-teal-500/30 animate-in fade-in slide-in-from-top-4">
           <CheckCircle2 className="h-5 w-5 text-teal-400" />
           <span>{toastMessage}</span>
+        </div>
+      )}
+
+      {newBookingAlert && (
+        <div role="status" className="flex items-center justify-between gap-3 rounded-xl border border-emerald-300 bg-emerald-50 px-4 py-3 text-sm font-semibold text-emerald-900 shadow-xs">
+          <div className="flex items-center gap-2">
+            <Sparkles className="h-4 w-4 text-emerald-600 flex-shrink-0" />
+            <span>{newBookingAlert}</span>
+          </div>
+          <button
+            type="button"
+            onClick={() => setNewBookingAlert(null)}
+            className="rounded-lg p-1 text-emerald-700 hover:bg-emerald-100"
+            aria-label="Dismiss new booking notification"
+          >
+            <X className="h-4 w-4" />
+          </button>
         </div>
       )}
 

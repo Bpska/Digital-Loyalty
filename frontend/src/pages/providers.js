@@ -37,7 +37,11 @@ export default function ClientProviders({
 
     applyTheme();
 
-    const handleAuthChanged = () => {
+    const handleAuthChanged = (e) => {
+      if (e && e.type === "storage") {
+        // Ignore synthetic same-tab `new Event("storage")` and non-token keys to prevent cross-tab /auth/me loops.
+        if (!e.key || e.key !== "accessToken") return;
+      }
       checkSession();
     };
 

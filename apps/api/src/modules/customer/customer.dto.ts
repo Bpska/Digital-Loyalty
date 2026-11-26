@@ -1,5 +1,5 @@
 import { Type } from 'class-transformer';
-import { IsEmail, IsInt, IsLatitude, IsLongitude, IsOptional, IsString, IsUUID, Length, MaxLength, Min, Max } from 'class-validator';
+import { IsArray, IsEmail, IsInt, IsLatitude, IsLongitude, IsObject, IsOptional, IsString, IsUUID, Length, MaxLength, Min, Max } from 'class-validator';
 
 export class CustomerPageDto {
   @IsOptional() @IsUUID() cursor?: string;
@@ -63,12 +63,13 @@ export class SubmitCheckInDto {
 
 export class SubmitVibeReviewDto {
   @IsOptional() @IsString() businessId?: string;
+  @IsOptional() @IsString() branchId?: string;
   @IsOptional() @IsString() guestName?: string;
   @IsInt() @Min(1) @Max(5) rating!: number;
-  @IsOptional() vibeTags?: string[];
-  @IsOptional() dimensionRatings?: Record<string, number>;
+  @IsOptional() @IsArray() @IsString({ each: true }) vibeTags?: string[];
+  @IsOptional() @IsObject() dimensionRatings?: Record<string, number>;
   @IsOptional() @IsString() @MaxLength(2000) comment?: string;
-  @IsOptional() stayDetails?: string;
+  @IsOptional() @IsString() @MaxLength(200) stayDetails?: string;
 }
 
 export class VibeOverviewQueryDto {

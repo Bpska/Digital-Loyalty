@@ -1,4 +1,6 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:scanloyal_customer/features/chat/chat_providers.dart';
 import 'package:scanloyal_customer/widgets/heylane_floating_tab_bar.dart';
 import 'package:scanloyal_customer/shell/app_shell_controller.dart';
 import 'package:scanloyal_customer/screens/home_tab_placeholder_screen.dart';
@@ -22,7 +24,7 @@ import 'package:scanloyal_customer/screens/debug_design_system_screen.dart';
 /// 4. Tab bar visible on pushed routes (Place, Vibes, Profile, Rides, Search).
 /// 5. Tab bar hidden on full-screen flows (Chat thread, Pass at counter).
 /// 6. Re-tapping active tab scrolls to top, then pops to root.
-class HeyLaneAppShell extends StatefulWidget {
+class HeyLaneAppShell extends ConsumerStatefulWidget {
   final HeyLaneTab initialTab;
 
   const HeyLaneAppShell({
@@ -31,12 +33,11 @@ class HeyLaneAppShell extends StatefulWidget {
   });
 
   @override
-  State<HeyLaneAppShell> createState() => _HeyLaneAppShellState();
+  ConsumerState<HeyLaneAppShell> createState() => _HeyLaneAppShellState();
 }
 
-class _HeyLaneAppShellState extends State<HeyLaneAppShell> {
+class _HeyLaneAppShellState extends ConsumerState<HeyLaneAppShell> {
   late HeyLaneTab _currentTab;
-  final int _unreadChatCount = 2; // Default per design handoff (see V4Nav badge='2')
 
   @override
   void initState() {
@@ -134,7 +135,13 @@ class _HeyLaneAppShellState extends State<HeyLaneAppShell> {
             HeyLaneFloatingTabBar(
               activeTab: _currentTab,
               onTabSelected: _onTabSelected,
-              unreadChatCount: _unreadChatCount,
+              unreadChatCount: ref.watch(chatListStreamProvider).maybeWhen(
+                data: (threads) => threads.fold<int>(
+                  0,
+                  (sum, t) => sum + ((t['unreadCount'] as num?)?.toInt() ?? 0),
+                ),
+                orElse: () => 0,
+              ),
               variant: variant,
             ),
           ],

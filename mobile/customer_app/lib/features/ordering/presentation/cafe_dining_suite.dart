@@ -1,5 +1,4 @@
 import 'dart:async';
-import 'dart:convert';
 import 'package:dio/dio.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -12,9 +11,13 @@ import 'package:scanloyal_customer/theme/heylane_type.dart';
 import 'package:scanloyal_customer/theme/heylane_radius.dart';
 import 'package:scanloyal_customer/theme/heylane_elevation.dart';
 import 'package:scanloyal_customer/widgets/heylane_icon.dart';
+import 'package:scanloyal_customer/widgets/heylane_image.dart';
 import 'package:scanloyal_customer/widgets/heylane_button.dart';
 import 'package:scanloyal_customer/features/ordering/presentation/ordering_providers.dart';
+import 'package:scanloyal_customer/features/ordering/presentation/table_menu_ordering_screen.dart';
 import 'package:scanloyal_customer/features/ordering/presentation/table_qr_scanner_dialog.dart';
+import 'package:scanloyal_customer/features/switch_compare/domain/switch_models.dart';
+import 'package:scanloyal_customer/features/switch_compare/presentation/product_switch_widgets.dart';
 
 /// CafeDiningSuite: Full interactive Cafe & Dining experience
 /// - Live menu items with availability & category filters
@@ -248,24 +251,50 @@ class _CafeDiningSuiteState extends ConsumerState<CafeDiningSuite> {
     return trimmed;
   }
 
-  // Open Table QR Scanner Dialog
-  void _openTableScanner() {
-    TableQrScannerDialog.show(
+  // Open dedicated full-screen category-wise menu & ordering page for the active table
+  Future<void> _openDedicatedTableMenu({
+    required String tableCode,
+    String? tableId,
+    String? scannedBusinessId,
+    String? scannedBranchId,
+  }) async {
+    await Navigator.of(context, rootNavigator: true).push(
+      MaterialPageRoute<void>(
+        builder: (_) => TableMenuOrderingScreen(
+          businessId: (scannedBusinessId != null && scannedBusinessId.isNotEmpty) ? scannedBusinessId : widget.businessId,
+          branchId: (scannedBranchId != null && scannedBranchId.isNotEmpty) ? scannedBranchId : widget.branchId,
+          businessName: widget.businessName,
+          tableCode: tableCode,
+          tableId: (tableId != null && tableId.isNotEmpty) ? tableId : null,
+        ),
+      ),
+    );
+    if (mounted) _loadMenu();
+  }
+
+  // Open Table QR Scanner Dialog -> navigate to full dedicated category-wise Menu & Ordering screen
+  Future<void> _openTableScanner() async {
+    final result = await TableQrScannerDialog.show(
       context,
       initialTableCode: _activeTableCode,
       onTableSelected: (code, id) {
-        setState(() {
-          _activeTableCode = code;
-          _activeTableId = id;
-        });
-        final display = _formatTableDisplay(code);
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(
-            backgroundColor: HeyLaneColors.emerald,
-            content: Text('Active Table Set: $display'),
-          ),
-        );
+        if (mounted) {
+          setState(() {
+            _activeTableCode = code;
+            _activeTableId = id;
+          });
+        }
       },
+    );
+    if (result == null || !mounted) return;
+    final code = result['tableCode']?.trim() ?? '';
+    final id = result['tableId']?.trim();
+    if (code.isEmpty) return;
+    await _openDedicatedTableMenu(
+      tableCode: code,
+      tableId: id,
+      scannedBusinessId: result['businessId'],
+      scannedBranchId: result['branchId'],
     );
   }
 
@@ -336,14 +365,10 @@ class _CafeDiningSuiteState extends ConsumerState<CafeDiningSuite> {
                 final formatted = RegExp(r'^\d+$').hasMatch(text) ? 'Table $text' : text;
                 setState(() {
                   _activeTableCode = formatted;
+                  _activeTableId = null;
                 });
                 Navigator.of(ctx).pop();
-                ScaffoldMessenger.of(context).showSnackBar(
-                  SnackBar(
-                    backgroundColor: HeyLaneColors.emerald,
-                    content: Text('Menu Unlocked for $formatted!'),
-                  ),
-                );
+                _openDedicatedTableMenu(tableCode: formatted);
               }
             },
           ),
@@ -1424,7 +1449,30 @@ class _CafeDiningSuiteState extends ConsumerState<CafeDiningSuite> {
     final imageUrl = (item['imageUrl'] as String?)?.trim() ?? '';
     final qty = _cart[itemId] ?? 0;
 
-    return Container(
+    return GestureDetector(
+      onTap: () {
+        final prodId = item['itemId']?.toString() ?? itemId;
+        if (prodId.isEmpty) return;
+        Navigator.of(context, rootNavigator: true).push(
+          MaterialPageRoute<void>(
+            builder: (_) => ProductSwitchDetailScreen(
+              initialProductId: prodId,
+              initialFallbackProduct: SwitchProduct.fromJson({
+                ...item,
+                'id': prodId,
+                'businessId': widget.businessId,
+                'businessName': widget.businessName,
+              }),
+              onAddToCart: (addedProdId, _) {
+                setState(() {
+                  _cart[itemId] = (_cart[itemId] ?? 0) + 1;
+                });
+              },
+            ),
+          ),
+        );
+      },
+      child: Container(
       decoration: HeyLaneElevation.cardDecoration(borderRadius: BorderRadius.circular(16)),
       padding: const EdgeInsets.all(14),
       child: Row(
@@ -1594,27 +1642,19 @@ class _CafeDiningSuiteState extends ConsumerState<CafeDiningSuite> {
             ),
         ],
       ),
+    ),
     );
   }
 
   Widget _buildItemImage(String url, bool isVeg) {
-    if (url.startsWith('data:image')) {
-      try {
-        final commaIdx = url.indexOf(',');
-        if (commaIdx != -1) {
-          final base64Str = url.substring(commaIdx + 1);
-          final bytes = base64Decode(base64Str);
-          return Image.memory(bytes, fit: BoxFit.cover);
-        }
-      } catch (_) {}
-    } else if (url.startsWith('http')) {
-      return Image.network(
-        url,
-        fit: BoxFit.cover,
-        errorBuilder: (_, __, ___) => _defaultPlaceholderIcon(isVeg),
-      );
+    if (url.trim().isEmpty) {
+      return _defaultPlaceholderIcon(isVeg);
     }
-    return _defaultPlaceholderIcon(isVeg);
+    return HeyLaneNetworkImage(
+      url: url,
+      fit: BoxFit.cover,
+      fallbackIcon: HeyLaneIconName.catCafe,
+    );
   }
 
   Widget _defaultPlaceholderIcon(bool isVeg) {

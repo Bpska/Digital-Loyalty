@@ -1,7 +1,8 @@
 /* eslint-disable @typescript-eslint/explicit-function-return-type, @typescript-eslint/no-unused-vars */
-import { Body, Controller, Delete, Get, HttpCode, HttpStatus, Param, Patch, Post, Query } from '@nestjs/common';
+import { Body, Controller, Delete, Get, HttpCode, HttpStatus, MessageEvent, Param, Patch, Post, Query, Sse } from '@nestjs/common';
+import { Observable } from 'rxjs';
 import { ApiBearerAuth, ApiTags } from '@nestjs/swagger';
-import { CurrentPrincipal } from '../../common/auth/current-principal.decorator';
+import { CurrentPrincipal, OptionalPrincipal } from '../../common/auth/current-principal.decorator';
 import { Public } from '../../common/auth/public.decorator';
 import { DomainException } from '../../common/errors/domain.exception';
 import { ErrorCode } from '../../common/errors/error-codes';
@@ -37,9 +38,11 @@ export class CustomerController {
   @Public()
   @Get('nearby-branches') nearby(@Query() query: NearbyBranchesQueryDto) { return this.customer.nearby(query); }
   @Public()
+  @Get('place-profile') placeProfile(@Query('businessId') businessId?: string, @Query('branchId') branchId?: string) { return this.customer.getPlaceProfile(businessId, branchId); }
+  @Public()
   @Get('vibe') vibe(@Query() query: VibeOverviewQueryDto) { return this.customer.getVibeOverview(query.businessId); }
   @Public()
-  @Post('vibe/reviews') submitVibe(@Body() dto: SubmitVibeReviewDto, @CurrentPrincipal() p?: AuthPrincipal) { return this.customer.submitVibeReview(dto, p?.userId); }
+  @Post('vibe/reviews') submitVibe(@Body() dto: SubmitVibeReviewDto, @OptionalPrincipal() p?: AuthPrincipal) { return this.customer.submitVibeReview(dto, p?.userId); }
   @Public()
   @Post('vibe/reviews/:id/reply') replyVibe(@Param('id') id: string, @Body() body: { reply: string; senderName?: string }) { return this.customer.replyVibeReview(id, body.reply, body.senderName); }
   @Public()
@@ -47,9 +50,18 @@ export class CustomerController {
   @Public()
   @Get('chat') laneChat(@Query('businessId') businessId?: string) { return this.customer.getLaneChatOverview(businessId); }
   @Public()
-  @Post('chat/threads') createChatThread(@Body() body: { businessId?: string; customerName: string; customerPhone?: string; channel?: string; initialMessage?: string; senderName?: string }) { return this.customer.createOrOpenChatThread(body); }
+  @Get('chat/feed') customerChatFeed(@Query('customerId') customerId?: string, @Query('customerPhone') customerPhone?: string) { return this.customer.getCustomerChatFeed(customerId, customerPhone); }
+  @Public()
+  @Sse('chat/stream') chatStream(): Observable<MessageEvent> { return this.customer.chatEvents$.asObservable(); }
+  @Public()
+  @Get('chat/threads/:id') getChatThread(@Param('id') id: string, @Query('businessId') businessId?: string) { return this.customer.getChatThread(id, businessId); }
+  @Public()
+  @Post('chat/threads') createChatThread(@Body() body: { businessId?: string; customerId?: string; customerName: string; customerPhone?: string; channel?: string; initialMessage?: string; sender?: 'BUSINESS' | 'CUSTOMER'; senderName?: string }) { return this.customer.createOrOpenChatThread(body); }
   @Public()
   @Post('chat/threads/:id/messages') sendChatMessage(@Param('id') id: string, @Body() body: { businessId?: string; text: string; sender?: 'BUSINESS' | 'CUSTOMER'; senderName?: string }) { return this.customer.sendChatMessage(id, body); }
+
+  @Public()
+  @Post('chat/threads/:id/seen') markChatThreadSeen(@Param('id') id: string, @Body() body: { businessId?: string; reader?: 'BUSINESS' | 'CUSTOMER' }) { return this.customer.markChatThreadSeen(id, body); }
   @Public()
   @Post('chat/statuses') createChatStatus(@Body() body: { businessId?: string; title: string; caption: string; mediaUrl?: string; bgColor?: string; category?: string }) { return this.customer.createChatStatus(body); }
   @Public()

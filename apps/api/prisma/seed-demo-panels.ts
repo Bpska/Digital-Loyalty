@@ -22,7 +22,7 @@ const DEMO_BUSINESSES: DemoBusinessSpec[] = [
     phone: '+919900000001',
     businessName: 'Asha Kirana & Mart',
     category: 'KIRANA',
-    pack: 'KIRANA',
+    pack: 'RETAIL',
   },
   {
     email: 'owner@hotel.com',
@@ -58,7 +58,7 @@ const DEMO_BUSINESSES: DemoBusinessSpec[] = [
     phone: '+919900000005',
     businessName: 'Aura Studio & Spa',
     category: 'SALON',
-    pack: 'SALON',
+    pack: 'RETAIL',
   },
   {
     email: 'owner@custom.com',
@@ -67,7 +67,7 @@ const DEMO_BUSINESSES: DemoBusinessSpec[] = [
     phone: '+919900000006',
     businessName: 'Custom Workspace Store',
     category: 'CUSTOM',
-    pack: 'CUSTOM',
+    pack: 'RETAIL',
   },
 ];
 

@@ -198,9 +198,11 @@ export class DiningService {
         // Item is available if marked active and not explicitly marked unavailable by the owner
         const isAvailable = Boolean(v.item.isActive && details.isAvailable !== false && details.available !== false && details.status !== 'Unavailable');
         const imageUrl = (details.image as string) || (details.imageUrl as string) || (details.photo as string) || '';
-        return [{ id: v.id, variantId: v.id, itemId: v.itemId, unitId: v.item.baseUnitId,
+        return [{ id: v.id, variantId: v.id, itemId: v.itemId, categoryId: v.item.categoryId, unitId: v.item.baseUnitId,
           name: v.name === 'Default' ? v.item.name : `${v.item.name} (${v.name})`, category: v.item.category?.name ?? 'Menu',
-          price: Number(tax.lineTotal), isVeg: v.item.isVeg, isAvailable, description: (details.description as string) || (v.item.shortName ?? ''), imageUrl }];
+          price: Number(tax.lineTotal), isVeg: v.item.isVeg, isAvailable,
+          isSwitchEligible: Boolean(v.item.isSwitchEligible && v.item.switchApproved),
+          description: (details.description as string) || (v.item.shortName ?? ''), imageUrl }];
       });
       // Query recent settled bills / visits for this business & customer
       const settledDocs = (await (tx.salesDocument as any).findMany({
@@ -307,10 +309,30 @@ export class DiningService {
       await tx.diningTable.update({ where: { id: table.id }, data: { status: 'OCCUPIED' } });
       const document = await this.restaurant.createOrderWithin(tx, dto.businessId, userId, createHash('sha256').update(orderKey).digest('hex'), {
         branchId: dto.branchId, tableSessionId: session.id, placeOfSupply,
-        lines: dto.items.map(i => ({ variantId: i.variantId, unitId: variants.find(v => v.id === i.variantId)!.item.baseUnitId, quantity: String(i.quantity), ...(i.note ? { note: i.note } : {}) })),
+        lines: dto.items.map(i => ({ variantId: i.variantId, unitId: variants.find(v => v.id === i.variantId)!.item.baseUnitId, quantity: String(i.quantity), ...(i.note || dto.notes ? { note: i.note || dto.notes } : {}) })),
       }, userId);
       await this.restaurant.sendToKitchenWithin(tx, dto.businessId, userId, document.id);
-      await tx.outboxEvent.create({ data: { id: uuidv7(), businessId: dto.businessId, branchId: dto.branchId, eventType: 'restaurant.customer.submitted', aggregateId: document.id, payload: { payloadHash } } });
+      const user = await tx.user.findUnique({ where: { id: userId }, select: { name: true, phone: true } }).catch(() => null);
+      const resolvedCustomerName = dto.customerName?.trim() || user?.name || 'Dine-in Guest';
+      const resolvedCustomerPhone = dto.customerPhone?.trim() || user?.phone || '';
+      await tx.outboxEvent.create({
+        data: {
+          id: uuidv7(),
+          businessId: dto.businessId,
+          branchId: dto.branchId,
+          eventType: 'restaurant.customer.submitted',
+          aggregateId: document.id,
+          payload: {
+            payloadHash,
+            customerName: resolvedCustomerName,
+            customerPhone: resolvedCustomerPhone,
+            tableId: table.id,
+            tableName: table.name,
+            tableCode: table.code,
+            source: 'QR_TABLE',
+          },
+        },
+      });
       return document;
     });
     return this.order(userId, result.id);

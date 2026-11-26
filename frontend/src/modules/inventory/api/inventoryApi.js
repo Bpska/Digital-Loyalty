@@ -64,6 +64,14 @@ export const inventoryApi = {
     const res = await apiClient.post(`/business/catalogue/items/${itemId}/duplicate`);
     return res?.data ?? res;
   },
+  updateProductSwitch: async (productId, payload) => {
+    const res = await apiClient.put(`/admin/products/${productId}/switch`, payload);
+    return res?.data ?? res;
+  },
+  bulkSwitchTemplate: async (payload) => {
+    const res = await apiClient.post('/admin/products/bulk-switch-template', payload);
+    return res?.data ?? res;
+  },
   // ── Categories ────────────────────────────────────────────────────
   getCategories: async (params = {}) => {
     const res = await apiClient.get('/business/catalogue/categories', { params });

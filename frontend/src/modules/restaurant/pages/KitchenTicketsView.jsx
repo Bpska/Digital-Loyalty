@@ -215,13 +215,16 @@ function ScopedKitchenTicketsView({ title = 'Live Café & Restaurant Orders', is
       // Search filter
       const q = searchQuery.trim().toLowerCase();
       if (q) {
-        const matchTable = ticket.tableNumber?.toLowerCase().includes(q);
+        const matchTable = ticket.tableNumber?.toLowerCase().includes(q) || ticket.tableCode?.toLowerCase().includes(q);
         const matchTicket = String(ticket.ticketNumber || ticket.id || '').toLowerCase().includes(q);
         const matchOrder = String(ticket.orderNumber || '').toLowerCase().includes(q);
+        const matchCustomer =
+          String(ticket.customerName || '').toLowerCase().includes(q) ||
+          String(ticket.customerPhone || '').toLowerCase().includes(q);
         const matchItem = (ticket.lines || []).some((l) =>
           (l.itemName || l.name || '').toLowerCase().includes(q)
         );
-        return matchTable || matchTicket || matchOrder || matchItem;
+        return matchTable || matchTicket || matchOrder || matchCustomer || matchItem;
       }
 
       return true;
@@ -612,11 +615,25 @@ function ScopedKitchenTicketsView({ title = 'Live Café & Restaurant Orders', is
                           </span>
                         )}
                       </div>
-                      <div className="flex items-center gap-1.5 mt-0.5">
-                        <span className="text-xs font-black text-emerald-900">
+                      <div className="flex flex-wrap items-center gap-1.5 mt-1">
+                        <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-emerald-50 border border-emerald-200 text-xs font-black text-emerald-900">
                           {ticket.tableNumber || 'Table Order'}
+                          {ticket.tableCode && !String(ticket.tableNumber || '').includes(ticket.tableCode) ? ` (${ticket.tableCode})` : ''}
                         </span>
+                        {ticket.orderSource === 'QR_TABLE' && (
+                          <span className="inline-flex items-center px-1.5 py-0.5 rounded-md bg-amber-100 text-amber-900 text-[10px] font-extrabold uppercase tracking-wide">
+                            QR Order
+                          </span>
+                        )}
                       </div>
+                      {(ticket.customerName || ticket.customerPhone) && (
+                        <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5 mt-1.5 text-[11px] text-slate-600 font-semibold">
+                          <span className="text-slate-800 font-bold">{ticket.customerName || 'Dine-in Guest'}</span>
+                          {ticket.customerPhone && (
+                            <span className="font-mono text-slate-500">· {ticket.customerPhone}</span>
+                          )}
+                        </div>
+                      )}
                     </div>
 
                     {/* Status Pill */}

@@ -24,7 +24,7 @@ import {
   Camera, MapPin, Clock, Phone, MessageSquare, Tag, Quote,
   Plus, Trash2, Save, CheckCircle2, AlertCircle, Eye, EyeOff,
   Globe, Instagram, Facebook, Loader2, Upload, X, ChevronDown,
-  Image, Ticket, Star, Building2, Sparkles, GripVertical, LogIn
+  Image, Ticket, Star, Building2, Sparkles, GripVertical, LogIn, Lock
 } from 'lucide-react';
 import PageHeader from '@/shared/components/ui/PageHeader';
 import { Card, CardHeader, CardTitle, CardContent } from '@/shared/components/ui/card';
@@ -85,6 +85,7 @@ const emptyState = () => ({
   description: '',
   logoUrl: '',
   coverPhotos: [],
+  highlightPhotos: [],
   openingHours: defaultHours(),
   website: '',
   instagram: '',
@@ -95,7 +96,38 @@ const emptyState = () => ({
   offerText: '',
   offerPrice: '',
   categoryIcon: '☕',
+  checkInTime: '14:00',
+  checkOutTime: '11:00',
+  houseRules: '',
+  cancellationPolicy: '',
+  idRequirement: '',
+  facilities: [],
 });
+
+const FACILITY_PRESETS = [
+  'Free WiFi',
+  'Parking Available',
+  '24/7 Front Desk',
+  'Breakfast Included',
+  'AC Rooms',
+  'Room Service',
+  'Power Backup',
+  'CCTV Security',
+  'Airport Shuttle',
+  'Swimming Pool',
+  'Pet Friendly',
+  'Wheelchair Accessible',
+];
+
+const resolveAdminImg = (url) => {
+  if (!url || typeof url !== 'string') return '';
+  if (url.startsWith('/uploads/')) {
+    const apiBase = import.meta.env.VITE_API_BASE_URL || 'http://127.0.0.1:4000/api/v1';
+    const origin = apiBase.replace(/\/api\/v1\/?$/, '');
+    return `${origin}${url}`;
+  }
+  return url;
+};
 
 // ─── Sub-components ───────────────────────────────────────────────────────────
 
@@ -131,7 +163,7 @@ function PhotoCard({ url, onRemove, index }) {
       {url ? (
         <>
           <img
-            src={url}
+            src={resolveAdminImg(url)}
             alt={`Business photo ${index + 1}`}
             className="w-full h-full object-cover"
             onLoad={() => setLoaded(true)}
@@ -167,7 +199,7 @@ function PhotoCard({ url, onRemove, index }) {
 }
 
 function AppPreview({ data }) {
-  const firstPhoto = data.coverPhotos?.[0] || 'https://images.unsplash.com/photo-1554118811-1e0d58224f24?auto=format&fit=crop&w=1200&q=80';
+  const firstPhoto = resolveAdminImg(data.coverPhotos?.[0]) || 'https://images.unsplash.com/photo-1554118811-1e0d58224f24?auto=format&fit=crop&w=1200&q=80';
   const openTill = data.openingHours?.Monday?.close || '11 pm';
 
   return (
@@ -368,10 +400,16 @@ export default function HeyLanePageEditor() {
   const [saving, setSaving] = useState(false);
   const [toast, setToast] = useState(null); // { type: 'success'|'error', message }
   const [photoInput, setPhotoInput] = useState('');
+  const [highlightInput, setHighlightInput] = useState('');
+  const [facilityInput, setFacilityInput] = useState('');
+  const [registeredCategory, setRegisteredCategory] = useState('BUSINESS');
+  const [registeredName, setRegisteredName] = useState('');
+  const [uploadingMedia, setUploadingMedia] = useState(false);
   const [showPreview, setShowPreview] = useState(false);
   const [activeSection, setActiveSection] = useState('identity');
   const [vibeData, setVibeData] = useState(EMPTY_VIBE_DATA);
   const fileInputRef = useRef(null);
+  const highlightFileInputRef = useRef(null);
   const navigate = useNavigate();
 
   const showToast = useCallback((type, message, action) => {
@@ -427,6 +465,13 @@ export default function HeyLanePageEditor() {
 
         if (primary && primary.id) {
           setBranchId(primary.id);
+          setRegisteredName(primary.business?.name || user?.business?.name || primary.name || '');
+          setRegisteredCategory(
+            primary.business?.category ||
+            user?.business?.category ||
+            user?.businessCategory ||
+            'BUSINESS'
+          );
           const meta = primary.metadata || {};
           const isGenericBranchName =
             !primary.name ||
@@ -439,44 +484,43 @@ export default function HeyLanePageEditor() {
           setForm({
             name: resolvedCafeName,
             phone: primary.phone || user?.phone || '',
-            addressLine1: primary.addressLine1 || 'Near KIIT Road',
+            addressLine1: primary.addressLine1 || '',
             addressLine2: primary.addressLine2 || '',
-            city: primary.city || 'Patia, Bhubaneswar',
-            state: primary.state || 'Odisha',
-            postalCode: primary.postalCode || '751024',
-            latitude: primary.latitude?.toString() || '20.3533',
-            longitude: primary.longitude?.toString() || '85.8266',
-            tagline: meta.tagline || 'South Indian coffee and tiffin',
-            description: meta.description || 'Neighborhood favorite for authentic filter coffee, freshly brewed brews and hot snacks.',
+            city: primary.city || '',
+            state: primary.state || '',
+            postalCode: primary.postalCode || '',
+            latitude: primary.latitude?.toString() || '',
+            longitude: primary.longitude?.toString() || '',
+            tagline: meta.tagline || '',
+            description: meta.description || '',
             logoUrl: meta.logoUrl || '',
-            coverPhotos: Array.isArray(meta.coverPhotos) && meta.coverPhotos.length > 0 ? meta.coverPhotos : [
-              'https://images.unsplash.com/photo-1554118811-1e0d58224f24?auto=format&fit=crop&w=1200&q=80'
-            ],
+            coverPhotos: Array.isArray(meta.coverPhotos) ? meta.coverPhotos.filter(Boolean) : [],
+            highlightPhotos: Array.isArray(meta.highlightPhotos) ? meta.highlightPhotos : [],
             openingHours: meta.openingHours || defaultHours(),
             website: meta.website || '',
             instagram: meta.instagram || '',
             facebook: meta.facebook || '',
-            tags: Array.isArray(meta.tags) && meta.tags.length > 0 ? meta.tags : ['Filter coffee', 'Quiet before 10', 'WiFi available'],
-            featuredQuote: meta.featuredQuote || 'Quiet before 10, and the filter coffee is the reason I go.',
+            tags: Array.isArray(meta.tags) ? meta.tags : [],
+            featuredQuote: meta.featuredQuote || '',
             replyInChat: meta.replyInChat !== undefined ? meta.replyInChat : true,
-            offerText: meta.offerText || '2 filter coffees before 10 am',
-            offerPrice: meta.offerPrice || '₹99',
-            categoryIcon: meta.categoryIcon || '☕',
+            offerText: meta.offerText || '',
+            offerPrice: meta.offerPrice || '',
+            categoryIcon: meta.categoryIcon || '🏨',
+            checkInTime: meta.checkInTime || '',
+            checkOutTime: meta.checkOutTime || '',
+            houseRules: meta.houseRules || '',
+            cancellationPolicy: meta.cancellationPolicy || '',
+            idRequirement: meta.idRequirement || '',
+            facilities: Array.isArray(meta.facilities) ? meta.facilities : [],
           });
         } else {
-          // Graceful fallback to user business details so page works even if no branch was pre-provisioned
+          setRegisteredCategory(user?.business?.category || user?.businessCategory || 'BUSINESS');
+          setRegisteredName(user?.business?.name || '');
           setForm((f) => ({
             ...f,
-            name: user?.business?.name || 'Example Café',
+            name: user?.business?.name || '',
             phone: user?.phone || '',
-            city: 'Patia, Bhubaneswar',
-            tagline: 'South Indian coffee and tiffin',
-            featuredQuote: 'Quiet before 10, and the filter coffee is the reason I go.',
-            offerText: '2 filter coffees before 10 am',
-            offerPrice: '₹99',
-            coverPhotos: [
-              'https://images.unsplash.com/photo-1554118811-1e0d58224f24?auto=format&fit=crop&w=1200&q=80'
-            ]
+            coverPhotos: []
           }));
         }
       } catch (err) {
@@ -553,18 +597,74 @@ export default function HeyLanePageEditor() {
     });
   };
 
-  // File picker → optimized data URL
+  const uploadMediaDataUrl = async (dataUrl) => {
+    const res = await httpClient.post('/branches/upload-media', { dataUrl });
+    const uploadedUrl = res?.url || res?.data?.url;
+    if (!uploadedUrl) throw new Error('Upload did not return a URL');
+    return uploadedUrl;
+  };
+
+  // File picker → compress & upload to backend (/uploads/branches/...)
   const handleFilePick = async (e) => {
     const files = Array.from(e.target.files || []);
     if (!files.length) return;
-    
-    for (const file of files) {
-      const optimizedUrl = await compressImage(file);
-      if (optimizedUrl) {
-        setForm((f) => ({ ...f, coverPhotos: [...f.coverPhotos, optimizedUrl] }));
+    setUploadingMedia(true);
+    try {
+      for (const file of files) {
+        const optimizedUrl = await compressImage(file);
+        if (optimizedUrl) {
+          const serverUrl = await uploadMediaDataUrl(optimizedUrl);
+          setForm((f) => ({ ...f, coverPhotos: [...f.coverPhotos, serverUrl] }));
+        }
       }
+      showToast('success', 'Photo uploaded! Click Save Changes to publish.');
+    } catch (err) {
+      showToast('error', safeErrorMessage(err, 'Failed to upload image.'));
+    } finally {
+      setUploadingMedia(false);
+      e.target.value = '';
     }
-    e.target.value = '';
+  };
+
+  const handleHighlightFilePick = async (e) => {
+    const files = Array.from(e.target.files || []);
+    if (!files.length) return;
+    setUploadingMedia(true);
+    try {
+      for (const file of files) {
+        const optimizedUrl = await compressImage(file);
+        if (optimizedUrl) {
+          const serverUrl = await uploadMediaDataUrl(optimizedUrl);
+          setForm((f) => ({ ...f, highlightPhotos: [...(f.highlightPhotos || []), serverUrl] }));
+        }
+      }
+      showToast('success', 'Highlight photo uploaded! Click Save Changes to publish.');
+    } catch (err) {
+      showToast('error', safeErrorMessage(err, 'Failed to upload highlight image.'));
+    } finally {
+      setUploadingMedia(false);
+      e.target.value = '';
+    }
+  };
+
+  const toggleFacility = (item) =>
+    setForm((f) => {
+      const current = Array.isArray(f.facilities) ? f.facilities : [];
+      return {
+        ...f,
+        facilities: current.includes(item) ? current.filter((x) => x !== item) : [...current, item],
+      };
+    });
+
+  const addCustomFacility = () => {
+    const trimmed = facilityInput.trim();
+    if (!trimmed) return;
+    setForm((f) => {
+      const current = Array.isArray(f.facilities) ? f.facilities : [];
+      if (current.includes(trimmed)) return f;
+      return { ...f, facilities: [...current, trimmed] };
+    });
+    setFacilityInput('');
   };
 
   // ── Save ───────────────────────────────────────────────────────────────────
@@ -576,31 +676,49 @@ export default function HeyLanePageEditor() {
       if (phone && !phone.startsWith('+')) {
         phone = phone.startsWith('91') && phone.length === 12 ? `+${phone}` : `+91${phone}`;
       }
+      const validPhone = /^\+[1-9]\d{7,14}$/.test(phone) ? phone : undefined;
 
-      // Strip data-URL photos (too large for JSON column) — keep only real URLs
-      const safePhotos = form.coverPhotos.filter((p) => !p.startsWith('data:'));
-      const droppedCount = form.coverPhotos.length - safePhotos.length;
-      if (droppedCount > 0) {
-        showToast('info', `${droppedCount} uploaded photo(s) skipped — use image URLs instead of file uploads for now.`);
+      // Upload any remaining data-URL photos to backend instead of dropping them
+      const resolvedCovers = [];
+      for (const p of form.coverPhotos || []) {
+        if (typeof p === 'string' && p.startsWith('data:')) {
+          resolvedCovers.push(await uploadMediaDataUrl(p));
+        } else if (typeof p === 'string' && p.trim()) {
+          resolvedCovers.push(p.trim());
+        }
       }
 
+      const resolvedHighlights = [];
+      for (const h of form.highlightPhotos || []) {
+        if (typeof h === 'string' && h.startsWith('data:')) {
+          resolvedHighlights.push(await uploadMediaDataUrl(h));
+        } else if (typeof h === 'string' && h.trim()) {
+          resolvedHighlights.push(h.trim());
+        }
+      }
+
+      const parsedLat = parseFloat(form.latitude);
+      const parsedLng = parseFloat(form.longitude);
       const cleanCafeName = form.name.trim() || user?.business?.name || 'My Café';
+
       const payload = {
-        name: cleanCafeName,
-        phone: phone.length >= 10 ? phone : undefined,
-        addressLine1: form.addressLine1.trim() || 'Near KIIT Road',
-        addressLine2: form.addressLine2 || undefined,
-        city: form.city.trim() || 'Patia, Bhubaneswar',
-        state: form.state.trim() || 'Odisha',
-        postalCode: form.postalCode.trim() || '751024',
-        latitude: form.latitude ? parseFloat(form.latitude) : 20.3533,
-        longitude: form.longitude ? parseFloat(form.longitude) : 85.8266,
+        ...(branchId ? {} : { name: cleanCafeName }),
+        ...(validPhone ? { phone: validPhone } : {}),
+        addressLine1: form.addressLine1.trim() || 'Not set',
+        ...(form.addressLine2?.trim() ? { addressLine2: form.addressLine2.trim() } : {}),
+        city: form.city.trim() || 'Not set',
+        state: form.state.trim() || 'Not set',
+        postalCode: (form.postalCode || '').trim().length >= 4 ? form.postalCode.trim() : '000000',
+        ...(Number.isFinite(parsedLat) ? { latitude: parsedLat } : {}),
+        ...(Number.isFinite(parsedLng) ? { longitude: parsedLng } : {}),
         metadata: {
           storefrontName: cleanCafeName,
           tagline: form.tagline,
           description: form.description,
           logoUrl: form.logoUrl,
-          coverPhotos: safePhotos,
+          coverPhotos: resolvedCovers,
+          highlightPhotos: resolvedHighlights,
+          facilities: Array.isArray(form.facilities) ? form.facilities : [],
           openingHours: form.openingHours,
           website: form.website,
           instagram: form.instagram,
@@ -611,8 +729,19 @@ export default function HeyLanePageEditor() {
           offerText: form.offerText,
           offerPrice: form.offerPrice,
           categoryIcon: form.categoryIcon,
+          checkInTime: form.checkInTime || '14:00',
+          checkOutTime: form.checkOutTime || '11:00',
+          houseRules: form.houseRules || '',
+          cancellationPolicy: form.cancellationPolicy || '',
+          idRequirement: form.idRequirement || '',
         },
       };
+
+      setForm((f) => ({
+        ...f,
+        coverPhotos: resolvedCovers,
+        highlightPhotos: resolvedHighlights,
+      }));
 
       if (branchId) {
         await httpClient.patch(`/branches/${branchId}`, payload);
@@ -663,7 +792,7 @@ export default function HeyLanePageEditor() {
   }
 
   return (
-    <div className="min-h-screen bg-slate-50/60 pb-24">
+    <div className="cafe-discovery-page min-h-screen bg-slate-50/60 pb-24">
       <PageHeader
         title="My HeyLane Page"
         description="Everything customers see when they tap your business in the HeyLane app"
@@ -778,21 +907,37 @@ export default function HeyLanePageEditor() {
               <CardContent className="space-y-4">
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                   <div>
-                    <FieldLabel>Business Name</FieldLabel>
-                    <Input value={form.name} onChange={(e) => set('name', e.target.value)} placeholder="Example Café" />
+                    <FieldLabel>Business Name (Locked)</FieldLabel>
+                    <div className="flex items-center gap-2 h-9 px-3 rounded-md border border-slate-200 bg-slate-100 text-sm font-semibold text-slate-700">
+                      <Lock className="w-3.5 h-3.5 text-slate-500 flex-shrink-0" />
+                      <span className="truncate">{registeredName || form.name}</span>
+                    </div>
+                    <p className="text-[11px] text-amber-700 mt-1">
+                      Name is set at registration and cannot be changed here. Contact Customer Support to request a change.
+                    </p>
                   </div>
                   <div>
-                    <FieldLabel>Category Icon</FieldLabel>
-                    <select
-                      value={form.categoryIcon}
-                      onChange={(e) => setMeta('categoryIcon', e.target.value)}
-                      className="w-full h-9 px-3 rounded-md border border-input bg-background text-sm font-medium"
-                    >
-                      {CATEGORY_ICONS.map((c) => (
-                        <option key={c.value} value={c.value}>{c.value} {c.label}</option>
-                      ))}
-                    </select>
+                    <FieldLabel>Registered Category (Locked)</FieldLabel>
+                    <div className="flex items-center gap-2 h-9 px-3 rounded-md border border-slate-200 bg-slate-100 text-sm font-semibold text-slate-700">
+                      <Lock className="w-3.5 h-3.5 text-slate-500 flex-shrink-0" />
+                      <span className="uppercase tracking-wide truncate">{registeredCategory}</span>
+                    </div>
+                    <p className="text-[11px] text-amber-700 mt-1">
+                      Category is set once at registration and cannot be changed here. Contact Customer Support to request a change.
+                    </p>
                   </div>
+                </div>
+                <div>
+                  <FieldLabel>Display Icon</FieldLabel>
+                  <select
+                    value={form.categoryIcon}
+                    onChange={(e) => setMeta('categoryIcon', e.target.value)}
+                    className="w-full h-9 px-3 rounded-md border border-input bg-background text-sm font-medium"
+                  >
+                    {CATEGORY_ICONS.map((c) => (
+                      <option key={c.value} value={c.value}>{c.value} {c.label}</option>
+                    ))}
+                  </select>
                 </div>
                 <div>
                   <FieldLabel hint="(shown under the business name in app)">Tagline</FieldLabel>
@@ -837,14 +982,127 @@ export default function HeyLanePageEditor() {
                   Add up to 10 photos. The first photo is the cover shown in the app. Drag to reorder. Use real photo URLs or upload from your device.
                 </p>
 
-                {/* Photo grid */}
+                {/* Photo grid with sequence controls */}
                 {form.coverPhotos.length > 0 && (
                   <div className="grid grid-cols-2 sm:grid-cols-3 gap-3">
                     {form.coverPhotos.map((url, idx) => (
-                      <PhotoCard key={idx} url={url} index={idx} onRemove={() => removePhoto(idx)} />
+                      <div key={idx} className="space-y-1">
+                        <PhotoCard url={url} index={idx} onRemove={() => removePhoto(idx)} />
+                        <div className="flex items-center justify-between px-1 text-[11px] text-slate-500">
+                          <span className="font-semibold">Slide #{idx + 1}</span>
+                          <div className="flex gap-1">
+                            <button
+                              type="button"
+                              disabled={idx === 0}
+                              onClick={() => {
+                                const next = [...form.coverPhotos];
+                                [next[idx - 1], next[idx]] = [next[idx], next[idx - 1]];
+                                setForm((f) => ({ ...f, coverPhotos: next }));
+                              }}
+                              className="px-1.5 py-0.5 rounded bg-slate-100 hover:bg-slate-200 disabled:opacity-40 font-bold"
+                              title="Move earlier"
+                            >
+                              ←
+                            </button>
+                            <button
+                              type="button"
+                              disabled={idx === form.coverPhotos.length - 1}
+                              onClick={() => {
+                                const next = [...form.coverPhotos];
+                                [next[idx], next[idx + 1]] = [next[idx + 1], next[idx]];
+                                setForm((f) => ({ ...f, coverPhotos: next }));
+                              }}
+                              className="px-1.5 py-0.5 rounded bg-slate-100 hover:bg-slate-200 disabled:opacity-40 font-bold"
+                              title="Move later"
+                            >
+                              →
+                            </button>
+                          </div>
+                        </div>
+                      </div>
                     ))}
                   </div>
                 )}
+
+                {/* Highlight Images Section */}
+                <div className="pt-4 border-t border-slate-100 space-y-2.5">
+                  <div className="flex items-center justify-between">
+                    <FieldLabel hint="(featured gallery highlights shown on your profile)">
+                      Highlight Images ({(form.highlightPhotos || []).length})
+                    </FieldLabel>
+                  </div>
+                  {(form.highlightPhotos || []).length > 0 && (
+                    <div className="grid grid-cols-3 sm:grid-cols-4 gap-2">
+                      {form.highlightPhotos.map((url, hIdx) => (
+                        <div key={hIdx} className="relative rounded-lg overflow-hidden border border-slate-200 h-20 bg-slate-50">
+                          <img src={resolveAdminImg(url)} alt={`Highlight ${hIdx + 1}`} className="w-full h-full object-cover" />
+                          <button
+                            type="button"
+                            onClick={() =>
+                              setForm((f) => ({
+                                ...f,
+                                highlightPhotos: (f.highlightPhotos || []).filter((_, i) => i !== hIdx),
+                              }))
+                            }
+                            className="absolute top-1 right-1 w-5 h-5 rounded-full bg-black/70 text-white text-[10px] flex items-center justify-center"
+                          >
+                            ✕
+                          </button>
+                        </div>
+                      ))}
+                    </div>
+                  )}
+                  <div className="flex gap-2">
+                    <Input
+                      value={highlightInput}
+                      onChange={(e) => setHighlightInput(e.target.value)}
+                      placeholder="Paste Highlight Image URL (https://…)"
+                      onKeyDown={(e) => {
+                        if (e.key === 'Enter' && highlightInput.trim()) {
+                          e.preventDefault();
+                          const val = highlightInput.trim();
+                          setForm((f) => ({ ...f, highlightPhotos: [...(f.highlightPhotos || []), val] }));
+                          setHighlightInput('');
+                        }
+                      }}
+                      className="flex-1"
+                    />
+                    <Button
+                      type="button"
+                      variant="outline"
+                      onClick={() => {
+                        const val = highlightInput.trim();
+                        if (!val) return;
+                        setForm((f) => ({ ...f, highlightPhotos: [...(f.highlightPhotos || []), val] }));
+                        setHighlightInput('');
+                      }}
+                      disabled={!highlightInput.trim()}
+                      className="text-xs gap-1"
+                    >
+                      <Plus className="w-3.5 h-3.5" /> Add
+                    </Button>
+                  </div>
+                  <div>
+                    <input
+                      type="file"
+                      accept="image/*"
+                      multiple
+                      className="hidden"
+                      ref={highlightFileInputRef}
+                      onChange={handleHighlightFilePick}
+                    />
+                    <Button
+                      type="button"
+                      variant="outline"
+                      onClick={() => highlightFileInputRef.current?.click()}
+                      disabled={uploadingMedia}
+                      className="text-xs gap-1.5 border-dashed border-slate-300 w-full"
+                    >
+                      <Upload className="w-3.5 h-3.5" />
+                      {uploadingMedia ? 'Uploading…' : 'Upload Highlight Image from device'}
+                    </Button>
+                  </div>
+                </div>
 
                 {/* Add by URL */}
                 <div className="flex gap-2">
@@ -1191,6 +1449,124 @@ export default function HeyLanePageEditor() {
                       />
                     </div>
                   </div>
+
+                {/* Services & Facilities Provided */}
+                <div className="pt-3 mt-3 border-t border-slate-100 space-y-3">
+                  <p className="text-xs font-bold text-slate-700">
+                    Services & Facilities Provided
+                    <span className="ml-1.5 font-normal text-slate-400">(shown as boxes on your app profile)</span>
+                  </p>
+                  <div className="flex flex-wrap gap-2">
+                    {FACILITY_PRESETS.map((item) => {
+                      const active = (form.facilities || []).includes(item);
+                      return (
+                        <button
+                          key={item}
+                          type="button"
+                          onClick={() => toggleFacility(item)}
+                          className={`text-xs px-3 py-1.5 rounded-lg font-medium border transition-all ${
+                            active
+                              ? 'bg-emerald-600 border-emerald-600 text-white shadow-xs'
+                              : 'bg-white border-slate-200 text-slate-600 hover:border-emerald-400'
+                          }`}
+                        >
+                          {active ? '✓ ' : '+ '}{item}
+                        </button>
+                      );
+                    })}
+                    {(form.facilities || [])
+                      .filter((f) => !FACILITY_PRESETS.includes(f))
+                      .map((custom) => (
+                        <button
+                          key={custom}
+                          type="button"
+                          onClick={() => toggleFacility(custom)}
+                          className="text-xs px-3 py-1.5 rounded-lg font-medium border bg-emerald-600 border-emerald-600 text-white shadow-xs"
+                        >
+                          ✓ {custom} ✕
+                        </button>
+                      ))}
+                  </div>
+                  <div className="flex gap-2">
+                    <Input
+                      value={facilityInput}
+                      onChange={(e) => setFacilityInput(e.target.value)}
+                      placeholder="Add custom service or facility (e.g. Rooftop Lounge, EV Charging)"
+                      onKeyDown={(e) => {
+                        if (e.key === 'Enter') {
+                          e.preventDefault();
+                          addCustomFacility();
+                        }
+                      }}
+                      className="flex-1"
+                    />
+                    <Button
+                      type="button"
+                      variant="outline"
+                      onClick={addCustomFacility}
+                      disabled={!facilityInput.trim()}
+                      className="text-xs gap-1"
+                    >
+                      <Plus className="w-3.5 h-3.5" /> Add Service
+                    </Button>
+                  </div>
+                </div>
+
+                {/* Hotel Policies & Check-In / Check-Out */}
+                <div className="pt-3 mt-3 border-t border-slate-100 space-y-3">
+                  <p className="text-xs font-bold text-slate-700">
+                    Hotel / Property Policies & Timings
+                  </p>
+                  <div className="grid grid-cols-2 gap-3">
+                    <div>
+                      <FieldLabel>Check-In Time</FieldLabel>
+                      <Input
+                        value={form.checkInTime || ''}
+                        onChange={(e) => setMeta('checkInTime', e.target.value)}
+                        placeholder="14:00"
+                      />
+                    </div>
+                    <div>
+                      <FieldLabel>Check-Out Time</FieldLabel>
+                      <Input
+                        value={form.checkOutTime || ''}
+                        onChange={(e) => setMeta('checkOutTime', e.target.value)}
+                        placeholder="11:00"
+                      />
+                    </div>
+                  </div>
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                    <div>
+                      <FieldLabel>Cancellation Policy</FieldLabel>
+                      <Input
+                        value={form.cancellationPolicy || ''}
+                        onChange={(e) => setMeta('cancellationPolicy', e.target.value)}
+                        placeholder="Free cancellation up to 24 hrs before check-in"
+                      />
+                    </div>
+                    <div>
+                      <FieldLabel>ID Requirement</FieldLabel>
+                      <Input
+                        value={form.idRequirement || ''}
+                        onChange={(e) => setMeta('idRequirement', e.target.value)}
+                        placeholder="Valid Govt ID required at check-in"
+                      />
+                    </div>
+                  </div>
+                  <div>
+                    <FieldLabel hint="(shown under Policies on the user profile)">
+                      House Rules & Guest Policies
+                    </FieldLabel>
+                    <textarea
+                      value={form.houseRules || ''}
+                      onChange={(e) => setMeta('houseRules', e.target.value)}
+                      placeholder="Valid government ID required at check-in. Quiet hours after 10 PM. Pets on request."
+                      rows={3}
+                      className="w-full p-2.5 rounded-md border border-input bg-background text-sm resize-none focus:outline-none focus:ring-2 focus:ring-emerald-500"
+                    />
+                  </div>
+                </div>
+
                   {(form.offerPrice || form.offerText) && (
                     <div className="mt-3 bg-amber-400 rounded-xl p-3 flex items-center gap-3">
                       <div className="border-r border-amber-500 pr-3">

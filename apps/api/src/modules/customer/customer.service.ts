@@ -1,7 +1,10 @@
 /* eslint-disable @typescript-eslint/explicit-function-return-type */
 import { HttpStatus, Injectable, OnModuleInit } from '@nestjs/common';
+import { existsSync, mkdirSync, writeFileSync } from 'node:fs';
+import { join } from 'node:path';
 import { ClientPlatform, Prisma } from '@prisma/client';
 import * as argon2 from 'argon2';
+import { Subject } from 'rxjs';
 import { v7 as uuidv7 } from 'uuid';
 import { DomainException } from '../../common/errors/domain.exception';
 import { ErrorCode } from '../../common/errors/error-codes';
@@ -41,6 +44,7 @@ export class CustomerService implements OnModuleInit {
     repliedBy: string | null;
   }> = [];
   private laneChatStore = new Map<string, { threads: any[]; statuses: any[]; campaigns: any[] }>();
+  readonly chatEvents$ = new Subject<{ data: { type: string; businessId?: string; threadId?: string; payload?: any } }>();
 
   constructor(private readonly prisma: PrismaService, private readonly cache: RedisCacheService) {}
 
@@ -113,7 +117,18 @@ export class CustomerService implements OnModuleInit {
 
   async uploadAvatar(userId: string, avatarUrl?: string) {
     await this.requireUser(userId);
-    const effectiveAvatar = avatarUrl || `https://api.dicebear.com/7.x/initials/svg?seed=${userId}`;
+    let effectiveAvatar = avatarUrl?.trim() || `https://api.dicebear.com/7.x/initials/svg?seed=${userId}`;
+    const dataMatch = /^data:image\/([a-zA-Z0-9.+-]+);base64,(.+)$/.exec(effectiveAvatar);
+    if (dataMatch) {
+      let ext = (dataMatch[1] || 'jpg').toLowerCase().replace(/[^a-z0-9]/g, '');
+      if (ext === 'jpeg') ext = 'jpg';
+      if (!ext) ext = 'jpg';
+      const dir = join(process.cwd(), 'uploads', 'avatars');
+      if (!existsSync(dir)) mkdirSync(dir, { recursive: true });
+      const fileName = `${uuidv7()}.${ext}`;
+      writeFileSync(join(dir, fileName), Buffer.from(dataMatch[2] || '', 'base64'));
+      effectiveAvatar = `/uploads/avatars/${fileName}`;
+    }
     const user = await this.prisma.user.update({
       where: { id: userId },
       data: { avatarKey: effectiveAvatar },
@@ -294,10 +309,21 @@ export class CustomerService implements OnModuleInit {
   async nearby(query: NearbyBranchesQueryDto) {
     const { latitude, longitude, limit, north, south, east, west } = query;
     const hasBounds = north !== undefined && south !== undefined && east !== undefined && west !== undefined && north >= south;
-    const locationScope = latitude === undefined || longitude === undefined ? 'all' : `${latitude.toFixed(2)}:${longitude.toFixed(2)}`;
-    const boundsScope = hasBounds ? `${north.toFixed(5)}:${south.toFixed(5)}:${east.toFixed(5)}:${west.toFixed(5)}` : 'unbounded';
-    return this.cache.wrap(`public:nearby:v4:${locationScope}:${boundsScope}:limit:${limit}`, 30, async () => {
-      const branches = await this.prisma.branch.findMany({
+    const formatOpeningHours = (raw: unknown): string | null => {
+      if (typeof raw === 'string' && raw.trim()) return raw.trim();
+      if (raw && typeof raw === 'object') {
+        const dayNames = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
+        const today = dayNames[new Date().getDay()] ?? 'Monday';
+        const oh = raw as Record<string, { open?: string; close?: string; closed?: boolean }>;
+        const entry = oh[today] || oh[today.toLowerCase()] || oh['Monday'] || oh['monday'];
+        if (entry) {
+          return entry.closed ? 'Closed today' : `${entry.open || '07:00'} – ${entry.close || '23:00'}`;
+        }
+      }
+      return null;
+    };
+
+    const branches = await this.prisma.branch.findMany({
         where: {
           isActive: true,
           deletedAt: null,
@@ -390,23 +416,23 @@ export class CustomerService implements OnModuleInit {
         const featuredQuote = meta.featuredQuote || null;
         const offerText = meta.offerText || null;
         const offerPrice = meta.offerPrice || null;
-        const customTags = Array.isArray(meta.tags) && meta.tags.length > 0 ? meta.tags : null;
-        const openingHours = meta.openingHours || null;
+        const customTags = Array.isArray(meta.tags) && meta.tags.length > 0 ? meta.tags : [];
+        const openingHours = formatOpeningHours(meta.openingHours);
 
         return {
           id: b.id,
           branchId: b.id,
           businessId: b.businessId,
-          businessName: meta.businessName || b.business.name,
+          businessName: b.business.name || b.name,
           branchName: b.name,
           category: b.business.category || bType,
           businessType: bType,
-          address: [b.addressLine1, b.addressLine2, b.city, b.state, b.postalCode].filter(Boolean).join(', ') || 'Smart City Zone, Bhubaneswar',
-          lane: b.addressLine2 || b.city || 'Smart City Lane',
+          address: [b.addressLine1, b.addressLine2, b.city, b.state, b.postalCode].filter(Boolean).join(', '),
+          lane: b.addressLine2 || b.city || '',
           latitude: coords.lat,
           longitude: coords.lng,
           isEstimatedLocation: coords.isEstimated,
-          phone: meta.phone || b.phone || '+91 98765 43210',
+          phone: meta.phone || b.phone || null,
           coverUrl,
           coverPhotos,
           logoUrl,
@@ -416,15 +442,15 @@ export class CustomerService implements OnModuleInit {
           offerText,
           offerPrice,
           openingHours,
-          vibeScore: 4.8,
-          vibeTags: customTags || (bType === 'HOTEL' ? ['✨ Ocean View Balconies', '🌿 Peaceful & Quiet'] : bType === 'CAFE' ? ['☕ Cozy Aesthetics', '💻 Fast Wi-Fi & Work Friendly'] : ['🌟 Ambient Lighting', '💎 Value for Money']),
-          icons: meta.categoryIcon ? { categoryIcon: meta.categoryIcon } : {},
+          vibeScore: 0,
+          vibeTags: customTags,
+          icons: meta.categoryIcon ? { categoryIcon: String(meta.categoryIcon) } : {},
           ...(latitude === undefined || longitude === undefined ? {} : { distanceKm: this.distanceKm(latitude, longitude, coords.lat, coords.lng) }),
         };
       });
 
       const standaloneItems = standalone.map(biz => {
-        const coords = resolveCoords(biz.id, biz.name, 'Bhubaneswar', null, null);
+        const coords = resolveCoords(biz.id, biz.name, '', null, null);
         const bType = getBusinessType(biz.category, biz.industryPacks);
         return {
           id: biz.id,
@@ -434,21 +460,29 @@ export class CustomerService implements OnModuleInit {
           branchName: 'Main',
           category: biz.category || bType,
           businessType: bType,
-          address: 'Main Commercial Avenue, Bhubaneswar',
-          lane: 'City Center',
+          address: '',
+          lane: '',
           latitude: coords.lat,
           longitude: coords.lng,
           isEstimatedLocation: true,
-          phone: '+91 98765 43210',
-          vibeScore: 4.7,
-          vibeTags: bType === 'HOTEL' ? ['🛎️ 24/7 Front Desk', '🌿 Clean & Hygienic'] : ['✨ Cozy Aesthetics', '🎉 Vibrant Ambience'],
+          phone: null,
+          coverUrl: null,
+          coverPhotos: [],
+          logoUrl: null,
+          tagline: null,
+          description: null,
+          featuredQuote: null,
+          offerText: null,
+          offerPrice: null,
+          openingHours: null,
+          vibeScore: 0,
+          vibeTags: [],
           icons: {},
           ...(latitude === undefined || longitude === undefined ? {} : { distanceKm: this.distanceKm(latitude, longitude, coords.lat, coords.lng) }),
         };
       });
 
       return { items: [...branchItems, ...standaloneItems] };
-    });
   }
 
   async getVibeOverview(businessId?: string) {
@@ -536,10 +570,28 @@ export class CustomerService implements OnModuleInit {
       guestName = u?.name || undefined;
     }
 
+    let branch: { id: string; businessId: string; metadata: Prisma.JsonValue | null } | null = null;
+    try {
+      if (dto.branchId) {
+        branch = await this.prisma.branch.findFirst({
+          where: { id: dto.branchId, deletedAt: null },
+          select: { id: true, businessId: true, metadata: true },
+        });
+      }
+      if (!branch && dto.businessId) {
+        branch = await this.prisma.branch.findFirst({
+          where: { businessId: dto.businessId, deletedAt: null },
+          orderBy: [{ isPrimary: 'desc' }, { createdAt: 'asc' }],
+          select: { id: true, businessId: true, metadata: true },
+        });
+      }
+    } catch {}
+
+    const resolvedBusinessId = branch?.businessId || dto.businessId;
     const id = `vibe-${Date.now()}`;
     const newReview = {
       id,
-      businessId: dto.businessId,
+      businessId: resolvedBusinessId,
       guestName: guestName || 'Verified Guest',
       guestAvatar: 'https://images.unsplash.com/photo-1535713875002-d1d0cf377fde?auto=format&fit=crop&w=150&q=80',
       rating: dto.rating,
@@ -563,21 +615,14 @@ export class CustomerService implements OnModuleInit {
     };
 
     try {
-      if (dto.businessId) {
-        const branch = await this.prisma.branch.findFirst({
-          where: { businessId: dto.businessId, deletedAt: null },
-          orderBy: [{ isPrimary: 'desc' }, { createdAt: 'asc' }],
-          select: { id: true, metadata: true },
+      if (branch) {
+        const meta = branch.metadata && typeof branch.metadata === 'object' ? { ...(branch.metadata as Record<string, any>) } : {};
+        const existing = Array.isArray(meta.vibeReviews) ? meta.vibeReviews : [];
+        meta.vibeReviews = [newReview, ...existing].slice(0, 200);
+        await this.prisma.branch.update({
+          where: { id: branch.id },
+          data: { metadata: meta as Prisma.InputJsonValue },
         });
-        if (branch) {
-          const meta = branch.metadata && typeof branch.metadata === 'object' ? { ...(branch.metadata as Record<string, any>) } : {};
-          const existing = Array.isArray(meta.vibeReviews) ? meta.vibeReviews : [];
-          meta.vibeReviews = [newReview, ...existing].slice(0, 200);
-          await this.prisma.branch.update({
-            where: { id: branch.id },
-            data: { metadata: meta as Prisma.InputJsonValue },
-          });
-        }
       }
     } catch {}
 
@@ -2053,35 +2098,27 @@ export class CustomerService implements OnModuleInit {
   }
 
   async getLaneChatOverview(businessId?: string) {
+    if (!businessId) {
+      return { threads: [], statuses: [], campaigns: [], contacts: [] };
+    }
     const state = await this.readLaneChatState(businessId);
     const now = Date.now();
     const activeStatuses = state.statuses.filter((s: any) => !s.expiresAt || new Date(s.expiresAt).getTime() > now);
-    let contacts: Array<{ id: string; name: string; phone: string | null; email: string | null }> = [];
+    const contacts: Array<{ id: string; name: string; phone: string | null; email: string | null }> = [];
     try {
-      if (businessId) {
-        const bookings = await this.prisma.hotelBooking.findMany({
-          where: { businessId },
-          select: { id: true, guestName: true, guestPhone: true, guestEmail: true },
-          orderBy: { createdAt: 'desc' },
-          take: 50,
-        });
-        const seen = new Set<string>();
-        for (const b of bookings) {
-          const key = (b.guestPhone || b.guestName || '').trim().toLowerCase();
-          if (key && !seen.has(key)) {
-            seen.add(key);
-            contacts.push({ id: b.id, name: b.guestName, phone: b.guestPhone, email: b.guestEmail });
-          }
+      const bookings = await this.prisma.hotelBooking.findMany({
+        where: { businessId },
+        select: { id: true, guestName: true, guestPhone: true, guestEmail: true },
+        orderBy: { createdAt: 'desc' },
+        take: 50,
+      });
+      const seen = new Set<string>();
+      for (const b of bookings) {
+        const key = (b.guestPhone || b.guestName || '').trim().toLowerCase();
+        if (key && !seen.has(key)) {
+          seen.add(key);
+          contacts.push({ id: b.id, name: b.guestName, phone: b.guestPhone, email: b.guestEmail });
         }
-      }
-      if (contacts.length === 0) {
-        const users = await this.prisma.user.findMany({
-          where: { deletedAt: null, isActive: true },
-          select: { id: true, name: true, phone: true, email: true },
-          orderBy: { createdAt: 'desc' },
-          take: 30,
-        });
-        contacts = users;
       }
     } catch {}
     return {
@@ -2092,13 +2129,140 @@ export class CustomerService implements OnModuleInit {
     };
   }
 
-  async createOrOpenChatThread(dto: { businessId?: string; customerName: string; customerPhone?: string; channel?: string; initialMessage?: string; senderName?: string }) {
+  async getCustomerChatFeed(customerId?: string, customerPhone?: string) {
+    const now = Date.now();
+    const threads: any[] = [];
+    const statuses: any[] = [];
+    const campaigns: any[] = [];
+    const availableBusinesses: Array<{ id: string; name: string; category: string }> = [];
+    const seenBiz = new Set<string>();
+    const cleanPhone = (customerPhone || '').replace(/\D/g, '');
+
+    try {
+      const branches = await this.prisma.branch.findMany({
+        where: { deletedAt: null, business: { status: 'ACTIVE', deletedAt: null } },
+        select: {
+          id: true,
+          businessId: true,
+          metadata: true,
+          business: { select: { id: true, name: true, category: true } },
+        },
+        orderBy: [{ isPrimary: 'desc' }, { createdAt: 'asc' }],
+        take: 100,
+      });
+
+      for (const b of branches) {
+        if (b.business && !seenBiz.has(b.business.id)) {
+          seenBiz.add(b.business.id);
+          availableBusinesses.push({
+            id: b.business.id,
+            name: b.business.name,
+            category: b.business.category || 'BUSINESS',
+          });
+        }
+
+        const meta = this.jsonObject(b.metadata) as Record<string, any>;
+        const laneChat = meta.laneChat;
+        if (!laneChat || typeof laneChat !== 'object') continue;
+        const bizName = b.business?.name || 'Business';
+
+        if (Array.isArray(laneChat.statuses)) {
+          for (const st of laneChat.statuses) {
+            if (!st.expiresAt || new Date(st.expiresAt).getTime() > now) {
+              statuses.push({
+                ...st,
+                businessId: st.businessId || b.businessId,
+                businessName: st.businessName || bizName,
+              });
+            }
+          }
+        }
+
+        if (Array.isArray(laneChat.campaigns)) {
+          for (const camp of laneChat.campaigns) {
+            campaigns.push({
+              ...camp,
+              businessId: camp.businessId || b.businessId,
+              businessName: camp.businessName || bizName,
+            });
+          }
+        }
+
+        if (Array.isArray(laneChat.threads) && (customerId || cleanPhone)) {
+          for (const t of laneChat.threads) {
+            const tPhone = String(t.customerPhone || '').replace(/\D/g, '');
+            const matchesCustomer =
+              (customerId && t.customerId === customerId) ||
+              (cleanPhone && tPhone && tPhone.endsWith(cleanPhone.slice(-10)));
+            if (matchesCustomer) {
+              threads.push({
+                ...t,
+                businessId: t.businessId || b.businessId,
+                businessName: t.businessName || bizName,
+              });
+            }
+          }
+        }
+      }
+    } catch {}
+
+    threads.sort((a, b) => new Date(b.updatedAt || 0).getTime() - new Date(a.updatedAt || 0).getTime());
+    statuses.sort((a, b) => new Date(b.createdAt || 0).getTime() - new Date(a.createdAt || 0).getTime());
+    return { threads, statuses, campaigns, availableBusinesses };
+  }
+
+  async getChatThread(threadId: string, businessId?: string) {
+    if (businessId) {
+      const state = await this.readLaneChatState(businessId);
+      const found = state.threads.find((t: any) => t.id === threadId);
+      if (found) return { thread: found };
+    }
+    try {
+      const branches = await this.prisma.branch.findMany({
+        where: { deletedAt: null },
+        select: { businessId: true, metadata: true, business: { select: { name: true } } },
+        take: 100,
+      });
+      for (const b of branches) {
+        const meta = this.jsonObject(b.metadata) as Record<string, any>;
+        const list = meta?.laneChat?.threads;
+        if (Array.isArray(list)) {
+          const found = list.find((t: any) => t.id === threadId);
+          if (found) {
+            return {
+              thread: {
+                ...found,
+                businessId: found.businessId || b.businessId,
+                businessName: found.businessName || b.business?.name || 'Business',
+              },
+            };
+          }
+        }
+      }
+    } catch {}
+    for (const [, st] of this.laneChatStore.entries()) {
+      const found = st.threads.find((t: any) => t.id === threadId);
+      if (found) return { thread: found };
+    }
+    throw new DomainException(ErrorCode.RESOURCE_NOT_FOUND, 'Chat thread not found', HttpStatus.NOT_FOUND);
+  }
+
+  async createOrOpenChatThread(dto: { businessId?: string; customerId?: string; customerName: string; customerPhone?: string; channel?: string; initialMessage?: string; sender?: 'BUSINESS' | 'CUSTOMER'; senderName?: string }) {
     const state = await this.readLaneChatState(dto.businessId);
     const cleanName = (dto.customerName || 'Guest').trim();
     const cleanPhone = (dto.customerPhone || '').trim();
+    let businessName = 'Business';
+    try {
+      if (dto.businessId) {
+        const biz = await this.prisma.business.findUnique({ where: { id: dto.businessId }, select: { name: true } });
+        if (biz?.name) businessName = biz.name;
+      }
+    } catch {}
+
     let thread = state.threads.find((t: any) =>
+      (dto.customerId && t.customerId && t.customerId === dto.customerId) ||
       (cleanPhone && t.customerPhone && t.customerPhone === cleanPhone) ||
-      (!cleanPhone && t.customerName.toLowerCase() === cleanName.toLowerCase()),
+      (!cleanPhone && !dto.customerId && t.customerName.toLowerCase() === cleanName.toLowerCase()),
     );
 
     const nowIso = new Date().toISOString();
@@ -2106,6 +2270,8 @@ export class CustomerService implements OnModuleInit {
       thread = {
         id: `chat-${Date.now()}`,
         businessId: dto.businessId || 'default-business',
+        businessName,
+        customerId: dto.customerId || null,
         customerName: cleanName,
         customerPhone: cleanPhone || null,
         channel: dto.channel || 'LANE_CHAT',
@@ -2115,13 +2281,15 @@ export class CustomerService implements OnModuleInit {
         messages: [],
       };
       state.threads.unshift(thread);
+    } else if (dto.customerId && !thread.customerId) {
+      thread.customerId = dto.customerId;
     }
 
     if (dto.initialMessage?.trim()) {
       const msg = {
         id: `msg-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
-        sender: 'BUSINESS',
-        senderName: dto.senderName || 'Business Team',
+        sender: dto.sender || 'BUSINESS',
+        senderName: dto.senderName || (dto.sender === 'CUSTOMER' ? cleanName : businessName),
         text: dto.initialMessage.trim(),
         createdAt: nowIso,
       };
@@ -2131,11 +2299,23 @@ export class CustomerService implements OnModuleInit {
     }
 
     await this.saveLaneChatState(dto.businessId, state);
+    this.chatEvents$.next({
+      data: {
+        type: 'THREAD_UPDATED',
+        ...(dto.businessId ? { businessId: dto.businessId } : {}),
+        threadId: String(thread.id),
+      },
+    });
     return { success: true, thread };
   }
 
   async sendChatMessage(threadId: string, dto: { businessId?: string; text: string; sender?: 'BUSINESS' | 'CUSTOMER'; senderName?: string }) {
-    const state = await this.readLaneChatState(dto.businessId);
+    let targetBizId = dto.businessId;
+    if (!targetBizId) {
+      const found = await this.getChatThread(threadId);
+      targetBizId = found.thread?.businessId;
+    }
+    const state = await this.readLaneChatState(targetBizId);
     const thread = state.threads.find((t: any) => t.id === threadId);
     if (!thread) {
       throw new DomainException(ErrorCode.RESOURCE_NOT_FOUND, 'Chat thread not found', HttpStatus.NOT_FOUND);
@@ -2147,23 +2327,99 @@ export class CustomerService implements OnModuleInit {
       senderName: dto.senderName || (dto.sender === 'CUSTOMER' ? thread.customerName : 'Business Team'),
       text: (dto.text || '').trim(),
       createdAt: nowIso,
+      seen: false,
+      seenAt: null as string | null,
     };
     thread.messages = [...(thread.messages || []), msg];
     thread.lastMessage = msg.text;
     thread.updatedAt = nowIso;
     thread.unreadCount = dto.sender === 'CUSTOMER' ? (thread.unreadCount || 0) + 1 : 0;
     state.threads = [thread, ...state.threads.filter((t: any) => t.id !== threadId)];
-    await this.saveLaneChatState(dto.businessId, state);
+    await this.saveLaneChatState(targetBizId, state);
+    this.chatEvents$.next({
+      data: {
+        type: 'MESSAGE_CREATED',
+        ...(targetBizId ? { businessId: targetBizId } : {}),
+        threadId,
+        payload: msg,
+      },
+    });
     return { success: true, message: msg, thread };
+  }
+
+  async markChatThreadSeen(threadId: string, dto: { businessId?: string; reader?: 'BUSINESS' | 'CUSTOMER' }) {
+    let targetBizId = dto?.businessId;
+    if (!targetBizId) {
+      try {
+        const branches = await this.prisma.branch.findMany({
+          where: { deletedAt: null },
+          select: { businessId: true, metadata: true },
+          take: 100,
+        });
+        for (const b of branches) {
+          const meta = this.jsonObject(b.metadata) as Record<string, any>;
+          if (Array.isArray(meta?.laneChat?.threads) && meta.laneChat.threads.some((t: any) => t.id === threadId)) {
+            targetBizId = b.businessId;
+            break;
+          }
+        }
+      } catch {}
+    }
+
+    const state = await this.readLaneChatState(targetBizId);
+    const thread = state.threads.find((t: any) => t.id === threadId);
+    if (!thread) {
+      return { success: false, updated: 0 };
+    }
+
+    const reader = dto?.reader === 'CUSTOMER' ? 'CUSTOMER' : 'BUSINESS';
+    const targetSender = reader === 'CUSTOMER' ? 'BUSINESS' : 'CUSTOMER';
+    const nowIso = new Date().toISOString();
+    let updated = 0;
+
+    thread.messages = (thread.messages || []).map((m: any) => {
+      if (m.sender === targetSender && !m.seen) {
+        updated += 1;
+        return { ...m, seen: true, seenAt: nowIso };
+      }
+      return m;
+    });
+
+    if (reader === 'BUSINESS' && (thread.unreadCount || 0) > 0) {
+      thread.unreadCount = 0;
+      updated += 1;
+    }
+
+    if (updated > 0) {
+      await this.saveLaneChatState(targetBizId, state);
+      this.chatEvents$.next({
+        data: {
+          type: 'THREAD_SEEN',
+          ...(targetBizId ? { businessId: targetBizId } : {}),
+          threadId,
+          payload: { reader },
+        },
+      });
+    }
+
+    return { success: true, updated, thread };
   }
 
   async createChatStatus(dto: { businessId?: string; title: string; caption: string; mediaUrl?: string; bgColor?: string; category?: string }) {
     const state = await this.readLaneChatState(dto.businessId);
+    let businessName = 'Business';
+    try {
+      if (dto.businessId) {
+        const biz = await this.prisma.business.findUnique({ where: { id: dto.businessId }, select: { name: true } });
+        if (biz?.name) businessName = biz.name;
+      }
+    } catch {}
     const now = new Date();
     const expiresAt = new Date(now.getTime() + 24 * 60 * 60 * 1000).toISOString();
     const statusItem = {
       id: `status-${Date.now()}`,
       businessId: dto.businessId || 'default-business',
+      businessName,
       title: (dto.title || 'Update').trim(),
       caption: (dto.caption || '').trim(),
       mediaUrl: dto.mediaUrl?.trim() || null,
@@ -2176,6 +2432,13 @@ export class CustomerService implements OnModuleInit {
     };
     state.statuses.unshift(statusItem);
     await this.saveLaneChatState(dto.businessId, state);
+    this.chatEvents$.next({
+      data: {
+        type: 'STATUS_UPDATED',
+        ...(dto.businessId ? { businessId: dto.businessId } : {}),
+        payload: statusItem,
+      },
+    });
     return { success: true, status: statusItem };
   }
 
@@ -2183,6 +2446,9 @@ export class CustomerService implements OnModuleInit {
     const state = await this.readLaneChatState(businessId);
     state.statuses = state.statuses.filter((s: any) => s.id !== id);
     await this.saveLaneChatState(businessId, state);
+    this.chatEvents$.next({
+      data: { type: 'STATUS_UPDATED', ...(businessId ? { businessId } : {}) },
+    });
     return { success: true, deletedId: id };
   }
 
@@ -2217,5 +2483,224 @@ export class CustomerService implements OnModuleInit {
     state.campaigns.unshift(campaign);
     await this.saveLaneChatState(dto.businessId, state);
     return { success: true, campaign };
+  }
+
+  async getPlaceProfile(businessId?: string, branchId?: string) {
+    let targetBizId = businessId?.trim() || undefined;
+    let branch: any = null;
+
+    try {
+      if (branchId) {
+        branch = await this.prisma.branch.findFirst({
+          where: { id: branchId, deletedAt: null },
+          include: {
+            business: {
+              select: {
+                id: true,
+                name: true,
+                category: true,
+                industryPacks: { where: { enabled: true }, select: { pack: true } },
+              },
+            },
+          },
+        });
+        if (branch?.businessId) targetBizId = branch.businessId;
+      }
+
+      if (!branch && targetBizId) {
+        branch = await this.prisma.branch.findFirst({
+          where: { businessId: targetBizId, deletedAt: null },
+          orderBy: [{ isPrimary: 'desc' }, { createdAt: 'asc' }],
+          include: {
+            business: {
+              select: {
+                id: true,
+                name: true,
+                category: true,
+                industryPacks: { where: { enabled: true }, select: { pack: true } },
+              },
+            },
+          },
+        });
+      }
+    } catch {}
+
+    let hotelProperty: any = null;
+    try {
+      if (targetBizId) {
+        hotelProperty = await this.prisma.hotelProperty.findFirst({
+          where: { businessId: targetBizId },
+          include: {
+            amenities: { include: { amenity: true } },
+            policies: { where: { isActive: true }, orderBy: { version: 'desc' }, take: 1 },
+            mediaAssets: { orderBy: { sortOrder: 'asc' } },
+            storefrontProfile: true,
+            roomTypes: {
+              where: { isActive: true },
+              include: { mediaAssets: { orderBy: { sortOrder: 'asc' } } },
+              orderBy: { sort: 'asc' },
+            },
+          },
+        });
+      }
+    } catch {}
+
+    const meta = this.jsonObject(branch?.metadata ?? null) as Record<string, any>;
+    const vibe = await this.getVibeOverview(targetBizId);
+
+    // Build ordered hero media (photos + videos)
+    const heroMedia: Array<{ url: string; type: 'IMAGE' | 'VIDEO'; caption?: string; tag?: string }> = [];
+    const seenUrls = new Set<string>();
+    const addMedia = (url: unknown, type: 'IMAGE' | 'VIDEO' = 'IMAGE', caption?: string, tag?: string) => {
+      const clean = typeof url === 'string' ? url.trim() : '';
+      if (!clean || seenUrls.has(clean)) return;
+      seenUrls.add(clean);
+      heroMedia.push({ url: clean, type, ...(caption ? { caption } : {}), ...(tag ? { tag } : {}) });
+    };
+
+    if (Array.isArray(meta.coverPhotos)) {
+      for (const u of meta.coverPhotos) addMedia(u, 'IMAGE', undefined, 'Hero');
+    }
+    if (Array.isArray(meta.videos)) {
+      for (const v of meta.videos) addMedia(v, 'VIDEO', undefined, 'Video');
+    }
+    // Only fall back to seeded hotelProperty media if admin has not uploaded any coverPhotos
+    if (heroMedia.length === 0) {
+      if (hotelProperty?.storefrontProfile?.coverImage) {
+        addMedia(hotelProperty.storefrontProfile.coverImage, 'IMAGE', undefined, 'Cover');
+      }
+      if (Array.isArray(hotelProperty?.mediaAssets)) {
+        for (const m of hotelProperty.mediaAssets) {
+          addMedia(m.url, m.mediaType === 'VIDEO' ? 'VIDEO' : 'IMAGE', m.caption || undefined, m.tag || undefined);
+        }
+      }
+      if (Array.isArray(hotelProperty?.roomTypes)) {
+        for (const rt of hotelProperty.roomTypes) {
+          if (Array.isArray(rt.mediaAssets)) {
+            for (const rm of rt.mediaAssets) {
+              addMedia(rm.url, rm.mediaType === 'VIDEO' ? 'VIDEO' : 'IMAGE', rm.caption || rt.name, 'Room');
+            }
+          }
+        }
+      }
+    }
+
+    // Highlight images (prefer admin-uploaded highlightPhotos only when present)
+    const highlightImages: string[] = [];
+    if (Array.isArray(meta.highlightPhotos)) {
+      for (const h of meta.highlightPhotos) {
+        if (typeof h === 'string' && h.trim()) highlightImages.push(h.trim());
+      }
+    }
+    if (highlightImages.length === 0 && Array.isArray(hotelProperty?.mediaAssets)) {
+      for (const m of hotelProperty.mediaAssets) {
+        if (
+          m.mediaType !== 'VIDEO' &&
+          typeof m.url === 'string' &&
+          /highlight|feature|exterior|lobby|pool/i.test(String(m.tag || '')) &&
+          !highlightImages.includes(m.url)
+        ) {
+          highlightImages.push(m.url);
+        }
+      }
+    }
+
+    // Facilities / Amenities
+    const facilitySet = new Set<string>();
+    if (Array.isArray(meta.facilities)) {
+      for (const f of meta.facilities) {
+        if (typeof f === 'string' && f.trim()) facilitySet.add(f.trim());
+      }
+    }
+    if (Array.isArray(hotelProperty?.amenities)) {
+      for (const a of hotelProperty.amenities) {
+        if (a?.amenity?.name) facilitySet.add(a.amenity.name);
+      }
+    }
+    if (Array.isArray(meta.tags)) {
+      for (const t of meta.tags) {
+        if (typeof t === 'string' && t.trim()) facilitySet.add(t.trim());
+      }
+    }
+
+    // Format openingHours whether stored as string or day-map object
+    let openingHoursText: string | null = null;
+    if (typeof meta.openingHours === 'string' && meta.openingHours.trim()) {
+      openingHoursText = meta.openingHours.trim();
+    } else if (meta.openingHours && typeof meta.openingHours === 'object') {
+      const dayKeys = ['sunday', 'monday', 'tuesday', 'wednesday', 'thursday', 'friday', 'saturday'];
+      const todayKey = dayKeys[new Date().getDay()] ?? 'monday';
+      const oh = meta.openingHours as Record<string, { open?: string; close?: string; closed?: boolean }>;
+      const todayEntry = oh[todayKey] || oh['monday'];
+      if (todayEntry) {
+        openingHoursText = todayEntry.closed
+          ? 'Closed today'
+          : `${todayEntry.open || '07:00'} – ${todayEntry.close || '23:00'}`;
+      }
+    }
+
+    // Policies
+    const activePolicy = hotelProperty?.policies?.[0] || null;
+    const cancellation = (activePolicy?.cancellation || {}) as Record<string, any>;
+    const childPolicy = (activePolicy?.childPolicy || {}) as Record<string, any>;
+    const idReq = (activePolicy?.idRequirements || {}) as Record<string, any>;
+
+    const addressParts = [
+      branch?.addressLine1 || hotelProperty?.addressLine1,
+      branch?.city || hotelProperty?.city,
+      branch?.state || hotelProperty?.state,
+      branch?.postalCode || hotelProperty?.postalCode,
+    ].filter((x) => typeof x === 'string' && x.trim().length > 0);
+
+    const cancellationPolicyText =
+      (typeof meta.cancellationPolicy === 'string' && meta.cancellationPolicy.trim())
+        ? meta.cancellationPolicy.trim()
+        : (cancellation.freeUntilHours != null
+            ? `Free cancellation up to ${cancellation.freeUntilHours} hours before check-in`
+            : '');
+
+    const idRequirementText =
+      (typeof meta.idRequirement === 'string' && meta.idRequirement.trim())
+        ? meta.idRequirement.trim()
+        : (idReq.localIdAllowed === false
+            ? 'Outstation / Passport ID required'
+            : idReq.localIdAllowed === true
+              ? 'Valid Government ID accepted'
+              : '');
+
+    return {
+      businessId: targetBizId || '',
+      branchId: branch?.id || '',
+      businessName: branch?.business?.name || hotelProperty?.name || branch?.name || '',
+      category: branch?.business?.category || (hotelProperty ? 'HOTEL' : 'BUSINESS'),
+      phone: branch?.phone || '',
+      address: addressParts.join(', '),
+      latitude: branch?.latitude ? Number(branch.latitude) : (hotelProperty?.latitude ? Number(hotelProperty.latitude) : null),
+      longitude: branch?.longitude ? Number(branch.longitude) : (hotelProperty?.longitude ? Number(hotelProperty.longitude) : null),
+      openingHours: openingHoursText,
+      tagline: typeof meta.tagline === 'string' ? meta.tagline.trim() : '',
+      about:
+        (typeof meta.description === 'string' && meta.description.trim())
+          ? meta.description.trim()
+          : (hotelProperty?.description ||
+            hotelProperty?.storefrontProfile?.description ||
+            (typeof meta.tagline === 'string' ? meta.tagline : '')),
+      heroMedia,
+      highlightImages,
+      facilities: Array.from(facilitySet),
+      policies: {
+        checkInTime: (typeof meta.checkInTime === 'string' && meta.checkInTime.trim()) ? meta.checkInTime.trim() : (hotelProperty?.checkInTime || '14:00'),
+        checkOutTime: (typeof meta.checkOutTime === 'string' && meta.checkOutTime.trim()) ? meta.checkOutTime.trim() : (hotelProperty?.checkOutTime || '11:00'),
+        houseRules: (typeof meta.houseRules === 'string' && meta.houseRules.trim()) ? meta.houseRules.trim() : (hotelProperty?.houseRules || ''),
+        cancellationPolicy: cancellationPolicyText,
+        idRequirement: idRequirementText,
+        freeCancellationHours: cancellation.freeUntilHours ?? null,
+        localIdAllowed: idReq.localIdAllowed ?? null,
+        freeChildAgeMax: childPolicy.freeAgeMax ?? null,
+        customPolicies: Array.isArray(meta.policies) ? meta.policies : [],
+      },
+      vibe,
+      roomTypesCount: Array.isArray(hotelProperty?.roomTypes) ? hotelProperty.roomTypes.length : 0,
+    };
   }
 }

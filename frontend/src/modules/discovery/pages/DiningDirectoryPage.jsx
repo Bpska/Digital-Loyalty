@@ -404,7 +404,7 @@ export default function DiningDirectoryPage({ view = false }) {
   }
 
   return (
-    <main className="max-w-7xl mx-auto w-full space-y-5 pb-16">
+    <main className="cafe-discovery-page max-w-7xl mx-auto w-full space-y-5 pb-16">
       {toast && (
         <div
           className={`fixed bottom-6 right-6 z-50 px-4 py-3 rounded-xl shadow-2xl border text-sm font-semibold flex items-center gap-2 ${

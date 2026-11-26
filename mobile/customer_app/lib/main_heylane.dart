@@ -8,6 +8,7 @@ import 'package:scanloyal_customer/core/l10n/locale_provider.dart';
 import 'package:scanloyal_customer/features/auth/presentation/session_controller.dart';
 import 'package:scanloyal_customer/theme/heylane_colors.dart';
 import 'package:scanloyal_customer/theme/heylane_theme.dart';
+import 'package:scanloyal_customer/theme/theme_mode_provider.dart';
 import 'package:scanloyal_customer/screens/onboarding/opening_animation_screen.dart';
 import 'package:scanloyal_customer/shell/app_shell_controller.dart';
 
@@ -40,11 +41,14 @@ class HeyLaneApp extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final locale = ref.watch(localeProvider);
+    final themeMode = ref.watch(themeModeProvider);
     return MaterialApp(
       navigatorKey: AppShellController.shellNavigatorKey,
       title: 'HeyLane',
       debugShowCheckedModeBanner: false,
       theme: HeyLaneTheme.lightTheme,
+      darkTheme: HeyLaneTheme.darkTheme,
+      themeMode: themeMode,
       locale: locale,
       supportedLocales: AppLocalizations.supportedLocales,
       localizationsDelegates: AppLocalizations.localizationsDelegates,

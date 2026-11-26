@@ -448,11 +448,12 @@ model User {
   createdAt       DateTime     @default(now()) @map("created_at") @db.Timestamptz(3)
   updatedAt       DateTime     @updatedAt @map("updated_at") @db.Timestamptz(3)
 
-  memberships    Membership[]
-  sessions       AuthSession[]
-  devices        Device[]
-  otpChallenges  OtpChallenge[]
-  createdInvites StaffInvite[]  @relation("InviteCreator")
+  memberships        Membership[]
+  sessions           AuthSession[]
+  devices            Device[]
+  otpChallenges      OtpChallenge[]
+  createdInvites     StaffInvite[]  @relation("InviteCreator")
+  switchUpdatedItems Item[]         @relation("ItemSwitchUpdatedBy")
 
   @@index([platformRole, isActive])
   @@index([personRole, isActive])
@@ -530,9 +531,10 @@ model Business {
   category  String?        @db.VarChar(100)
   gstin     String?        @unique @db.VarChar(15)
   timezone  String         @default("Asia/Kolkata") @db.VarChar(64)
-  currency  String         @default("INR") @db.Char(3)
-  status    BusinessStatus @default(PENDING)
-  deletedAt DateTime?      @map("deleted_at") @db.Timestamptz(3)
+  currency          String         @default("INR") @db.Char(3)
+  status            BusinessStatus @default(PENDING)
+  switchAutoApprove Boolean        @default(false) @map("switch_auto_approve")
+  deletedAt         DateTime?      @map("deleted_at") @db.Timestamptz(3)
   createdAt DateTime       @default(now()) @map("created_at") @db.Timestamptz(3)
   updatedAt DateTime       @updatedAt @map("updated_at") @db.Timestamptz(3)
 
@@ -937,19 +939,44 @@ model Item {
   drugSchedule         String?       @map("drug_schedule") @db.VarChar(16)
   isVeg                Boolean?      @map("is_veg")
   kitchenStationId     String?       @map("kitchen_station_id") @db.Uuid
-  mrpEnforced          Boolean       @default(false) @map("mrp_enforced")
-  isActive             Boolean       @default(true) @map("is_active")
-  version              Int           @default(0)
-  createdAt            DateTime      @default(now()) @map("created_at") @db.Timestamptz(3)
-  updatedAt            DateTime      @updatedAt @map("updated_at") @db.Timestamptz(3)
-  business             Business      @relation(fields: [businessId], references: [id], onDelete: Cascade)
-  category             ItemCategory? @relation(fields: [categoryId], references: [id], onDelete: Restrict)
-  baseUnit             Unit          @relation(fields: [baseUnitId], references: [id], onDelete: Restrict)
-  taxRate              TaxRate?      @relation(fields: [taxRateId], references: [id], onDelete: Restrict)
-  variants             ItemVariant[]
+  mrpEnforced           Boolean                    @default(false) @map("mrp_enforced")
+  isActive              Boolean                    @default(true) @map("is_active")
+  isSwitchEligible      Boolean                    @default(false) @map("is_switch_eligible")
+  switchHeadline        String?                    @map("switch_headline") @db.VarChar(120)
+  switchCons            Json?                      @map("switch_cons")
+  switchPros            Json?                      @map("switch_pros")
+  switchApproved        Boolean                    @default(false) @map("switch_approved")
+  switchRejectionReason String?                    @map("switch_rejection_reason") @db.VarChar(300)
+  switchUpdatedBy       String?                    @map("switch_updated_by") @db.Uuid
+  switchUpdatedAt       DateTime?                  @map("switch_updated_at") @db.Timestamptz(3)
+  version               Int                        @default(0)
+  createdAt             DateTime                   @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt             DateTime                   @updatedAt @map("updated_at") @db.Timestamptz(3)
+  business              Business                   @relation(fields: [businessId], references: [id], onDelete: Cascade)
+  category              ItemCategory?              @relation(fields: [categoryId], references: [id], onDelete: Restrict)
+  baseUnit              Unit                       @relation(fields: [baseUnitId], references: [id], onDelete: Restrict)
+  taxRate               TaxRate?                   @relation(fields: [taxRateId], references: [id], onDelete: Restrict)
+  switchUpdater         User?                      @relation("ItemSwitchUpdatedBy", fields: [switchUpdatedBy], references: [id], onDelete: SetNull)
+  variants              ItemVariant[]
+  switchAlternatives    ProductSwitchAlternative[] @relation("SwitchSourceProduct")
+  switchReferencedBy    ProductSwitchAlternative[] @relation("SwitchAlternativeProduct")
 
   @@index([businessId, isActive, name])
+  @@index([businessId, isSwitchEligible, switchApproved])
   @@map("items")
+}
+
+model ProductSwitchAlternative {
+  productId            String @map("product_id") @db.Uuid
+  alternativeProductId String @map("alternative_product_id") @db.Uuid
+  sortOrder            Int    @default(0) @map("sort_order")
+
+  product            Item @relation("SwitchSourceProduct", fields: [productId], references: [id], onDelete: Cascade)
+  alternativeProduct Item @relation("SwitchAlternativeProduct", fields: [alternativeProductId], references: [id], onDelete: Cascade)
+
+  @@id([productId, alternativeProductId])
+  @@index([productId, sortOrder])
+  @@map("product_switch_alternatives")
 }
 
 model ItemVariant {

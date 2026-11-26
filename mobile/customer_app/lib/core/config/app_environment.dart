@@ -44,7 +44,7 @@ final class AppEnvironment {
       defaultDevBaseUrl,
       localDevApiUrl,
       androidEmulatorApiUrl,
-      'http://192.168.1.34:4000/api/v1',
+      'http://192.168.31.46:4000/api/v1',
       lanApiUrl,
       liveCloudApiUrl,
     ];

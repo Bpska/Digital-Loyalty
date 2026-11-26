@@ -22,13 +22,11 @@ function getRawEnv() {
   const metaEnv = typeof import.meta !== 'undefined' && import.meta.env ? import.meta.env : {};
   let resolvedApiUrl = metaEnv.VITE_API_URL || '/api/v1';
 
-  // When loaded in production browser, connect directly to the dedicated API subdomain
+  // When loaded in browser behind Nginx (IP or domain), use same-origin /api/v1 to avoid cross-origin CORS blocks
   if (typeof window !== 'undefined') {
     const host = window.location.hostname;
-    if (host === 'app.heylane.in' || host.endsWith('.heylane.in')) {
-      resolvedApiUrl = 'https://api.heylane.in/api/v1';
-    } else if (host === 'app.heylane.com' || host.endsWith('.heylane.com')) {
-      resolvedApiUrl = 'https://api.heylane.com/api/v1';
+    if (host !== 'localhost' && host !== '127.0.0.1') {
+      resolvedApiUrl = '/api/v1';
     }
   }
 

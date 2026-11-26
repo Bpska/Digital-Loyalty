@@ -28,6 +28,7 @@ import { InventoryModule } from './modules/inventory/inventory.module';
 import { PushNotificationModule } from './infrastructure/push/push-notification.module';
 import { AdminModule } from './modules/admin/admin.module';
 import { SalonModule } from './modules/salon/salon.module';
+import { ProductSwitchModule } from './modules/product-switch/product-switch.module';
 
 @Module({
   imports: [
@@ -73,6 +74,7 @@ import { SalonModule } from './modules/salon/salon.module';
     PushNotificationModule,
     AdminModule,
     SalonModule,
+    ProductSwitchModule,
   ],
   providers: [
     { provide: APP_GUARD, useClass: AuthGuard },

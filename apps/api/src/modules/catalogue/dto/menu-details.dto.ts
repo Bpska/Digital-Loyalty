@@ -1,4 +1,4 @@
-import { IsArray, IsIn, IsOptional, IsString, Length, Matches } from 'class-validator';
+import { IsArray, IsBoolean, IsIn, IsOptional, IsString, Length, Matches } from 'class-validator';
 
 // Stored with the existing variant attributes, without a separate menu catalogue.
 export class MenuDetailsDto {
@@ -11,4 +11,7 @@ export class MenuDetailsDto {
   @IsOptional() @IsArray() @IsString({ each: true }) ingredients?: string[];
   @IsOptional() @IsArray() @IsString({ each: true }) customizations?: string[];
   @IsOptional() @IsArray() @IsIn(['Dine-in', 'Takeaway', 'Online Ordering'], { each: true }) availableChannels?: string[];
+  @IsOptional() @IsBoolean() isAvailable?: boolean;
+  @IsOptional() @IsBoolean() available?: boolean;
+  @IsOptional() @IsString() @Length(0, 40) status?: string;
 }
