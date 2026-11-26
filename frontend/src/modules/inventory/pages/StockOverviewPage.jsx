@@ -25,9 +25,24 @@ import {
   RefreshCw
 } from 'lucide-react';
 import { billingApi } from '@/modules/inventory/api/inventoryApi';
+import { useAuthStore } from '@/store/authStore';
+import { useMockSessionStore } from '@/store/mockSessionStore';
 
 export default function StockOverviewPage() {
   const navigate = useNavigate();
+  const { user } = useAuthStore();
+  const { businessCategory } = useMockSessionStore();
+  const activeCat = String(
+    user?.businessCategory ||
+      user?.business?.category ||
+      businessCategory ||
+      (typeof window !== 'undefined' ? localStorage.getItem('klyro_business_category') : '') ||
+      'CAFE',
+  )
+    .trim()
+    .toUpperCase();
+  const isPharmacyMode = activeCat.includes('PHARM') || activeCat.includes('CHEMIST') || activeCat.includes('CLINIC');
+  const isCafeMode = activeCat.includes('CAFE') || activeCat.includes('COFFEE') || activeCat.includes('BAKERY') || activeCat === 'RESTAURANT';
   const [selectedLocation, setSelectedLocation] = useState('all');
   const [locations, setLocations] = useState([
     { id: 'all', name: 'All Locations' }
@@ -254,15 +269,17 @@ export default function StockOverviewPage() {
       <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
         <div>
           <div className="flex items-center gap-2 text-xs font-semibold uppercase tracking-wider text-teal-800 mb-1">
-            <span>Multi-Vertical Enterprise Ledger</span>
+            <span>{isCafeMode ? 'Café Inventory System' : 'Enterprise Stock Ledger'}</span>
             <span className="w-1.5 h-1.5 rounded-full bg-teal-600"></span>
-            <span className="text-teal-700">Active Warehouse Engine</span>
+            <span className="text-teal-700">{isCafeMode ? 'Live Stock & Ingredients' : 'Active Warehouse Engine'}</span>
           </div>
           <h1 className="text-2xl md:text-3xl font-bold tracking-tight text-slate-900">
-            Stock Levels & Valuations
+            {isCafeMode ? 'Café Stock & Ingredients' : 'Stock Levels & Valuations'}
           </h1>
           <p className="text-sm text-slate-500 mt-0.5">
-            Real-time on-hand quantities, warehouse stock balances, and instant inward adjustments.
+            {isCafeMode
+              ? 'Monitor live café item & ingredient stock balances, low-stock alerts, and inward adjustments.'
+              : 'Real-time on-hand quantities, warehouse stock balances, and instant inward adjustments.'}
           </p>
         </div>
 
@@ -278,14 +295,16 @@ export default function StockOverviewPage() {
             <span>Refresh</span>
           </button>
 
-          <button
-            onClick={() => navigate('/inventory/expiry')}
-            className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg bg-rose-50 text-rose-700 border border-rose-200 text-sm font-medium hover:bg-rose-100 transition-colors shadow-sm"
-          >
-            <AlertTriangle className="w-4 h-4 text-rose-600" />
-            <span>Expiry Alerts</span>
-            <span className="text-[10px] bg-rose-200/60 text-rose-800 px-1.5 py-0.5 rounded font-mono">FEFO</span>
-          </button>
+          {isPharmacyMode && (
+            <button
+              onClick={() => navigate('/inventory/expiry')}
+              className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg bg-rose-50 text-rose-700 border border-rose-200 text-sm font-medium hover:bg-rose-100 transition-colors shadow-sm"
+            >
+              <AlertTriangle className="w-4 h-4 text-rose-600" />
+              <span>Expiry Alerts</span>
+              <span className="text-[10px] bg-rose-200/60 text-rose-800 px-1.5 py-0.5 rounded font-mono">FEFO</span>
+            </button>
+          )}
 
           <button
             onClick={() => setShowExportModal(true)}

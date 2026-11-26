@@ -28,19 +28,52 @@ import {
   X
 } from 'lucide-react';
 import { loyaltyApi } from '@/modules/loyalty/api/loyaltyApi';
+import { useAuthStore } from '@/store/authStore';
+import { useMockSessionStore } from '@/store/mockSessionStore';
 
 const inputClass =
   'mt-1 w-full rounded-xl border border-slate-300 px-3 py-2 text-xs font-bold text-slate-900 focus:outline-none focus:ring-2 focus:ring-teal-500';
 
-const DEFAULT_TIERS = [
+const HOTEL_DEFAULT_TIERS = [
   { tier: 'Silver', threshold: 0, multiplier: 1.0, perks: 'Welcome beverage on check-in, High-speed Wi-Fi', color: 'from-slate-400 to-slate-600' },
   { tier: 'Gold', threshold: 25000, multiplier: 1.5, perks: 'Priority Check-in, 2:00 PM Late Checkout, 10% F&B Discount', color: 'from-amber-400 to-yellow-600' },
   { tier: 'Platinum', threshold: 75000, multiplier: 2.0, perks: 'Complimentary Suite Upgrade, Free Buffet Breakfast, 24/7 Dedicated Concierge', color: 'from-purple-500 to-indigo-700' }
 ];
 
+const CAFE_DEFAULT_TIERS = [
+  { tier: 'Coffee Lover', threshold: 0, multiplier: 1.0, perks: 'Welcome bonus points & free café Wi-Fi', color: 'from-amber-600 to-amber-800' },
+  { tier: 'Brew Insider', threshold: 2500, multiplier: 1.5, perks: 'Free extra espresso shot & 10% Happy Hour discount', color: 'from-orange-500 to-amber-600' },
+  { tier: 'Roaster VIP', threshold: 7500, multiplier: 2.0, perks: 'Complimentary birthday dessert, priority table & 15% off combos', color: 'from-rose-600 to-orange-700' }
+];
+
 export default function LoyaltySettingsPage() {
   const location = useLocation();
   const navigate = useNavigate();
+  const { user } = useAuthStore();
+  const { businessCategory } = useMockSessionStore();
+
+  const isCafeMode = useMemo(() => {
+    const raw = String(
+      user?.businessCategory ||
+        user?.business?.category ||
+        businessCategory ||
+        (typeof window !== 'undefined' ? localStorage.getItem('klyro_business_category') : '') ||
+        'CAFE',
+    )
+      .trim()
+      .toUpperCase();
+    return raw.includes('CAFE') || raw.includes('COFFEE') || raw.includes('BAKERY') || raw === 'RESTAURANT';
+  }, [user, businessCategory]);
+
+  const defaultProgramTitle = useMemo(() => {
+    const bizName = user?.business?.name || user?.memberships?.[0]?.business?.name;
+    if (isCafeMode) {
+      return bizName ? `${bizName} Rewards Club` : 'Café Coffee & Rewards Club';
+    }
+    return bizName ? `${bizName} VIP Club` : 'Hotel Royale VIP Club';
+  }, [isCafeMode, user]);
+
+  const storagePrefix = isCafeMode ? 'klyro_cafe_loyalty' : 'klyro_hotel_loyalty';
 
   // Resolve active section from URL
   const resolveSectionFromUrl = () => {
@@ -58,7 +91,7 @@ export default function LoyaltySettingsPage() {
   }, [location.pathname]);
 
   const [form, setForm] = useState({
-    name: 'Hotel Royale VIP Club',
+    name: defaultProgramTitle,
     pointsPer100: '10',
     redemptionValue: '1.0',
     minRedeemPoints: '100',
@@ -75,7 +108,7 @@ export default function LoyaltySettingsPage() {
   // Rewards state
   const [rewardsList, setRewardsList] = useState(() => {
     try {
-      const s = localStorage.getItem('klyro_hotel_loyalty_rewards');
+      const s = localStorage.getItem(`${storagePrefix}_rewards`);
       return s ? JSON.parse(s) : [];
     } catch {
       return [];
@@ -85,7 +118,7 @@ export default function LoyaltySettingsPage() {
   // Coupons state
   const [couponsList, setCouponsList] = useState(() => {
     try {
-      const s = localStorage.getItem('klyro_hotel_loyalty_coupons');
+      const s = localStorage.getItem(`${storagePrefix}_coupons`);
       return s ? JSON.parse(s) : [];
     } catch {
       return [];
@@ -94,30 +127,46 @@ export default function LoyaltySettingsPage() {
 
   // Tiers state
   const [tiersList, setTiersList] = useState(() => {
+    const fallbackTiers = isCafeMode ? CAFE_DEFAULT_TIERS : HOTEL_DEFAULT_TIERS;
     try {
-      const s = localStorage.getItem('klyro_hotel_loyalty_tiers');
-      return s ? JSON.parse(s) : DEFAULT_TIERS;
+      const s = localStorage.getItem(`${storagePrefix}_tiers`);
+      return s ? JSON.parse(s) : fallbackTiers;
     } catch {
-      return DEFAULT_TIERS;
+      return fallbackTiers;
     }
   });
 
   // Stamp card state
   const [stampConfig, setStampConfig] = useState(() => {
+    const defaultStamp = isCafeMode
+      ? { enabled: true, stampsRequired: 6, reward: '1 Complimentary Handcrafted Coffee or Beverage' }
+      : { enabled: true, stampsRequired: 5, reward: '1 Complimentary Night Stay (Deluxe Room)' };
     try {
-      const s = localStorage.getItem('klyro_hotel_loyalty_stamps');
-      return s ? JSON.parse(s) : { enabled: true, stampsRequired: 5, reward: '1 Complimentary Night Stay (Deluxe Room)' };
+      const s = localStorage.getItem(`${storagePrefix}_stamps`);
+      return s ? JSON.parse(s) : defaultStamp;
     } catch {
-      return { enabled: true, stampsRequired: 5, reward: '1 Complimentary Night Stay (Deluxe Room)' };
+      return defaultStamp;
     }
   });
 
   // Modals
   const [showAddRewardModal, setShowAddRewardModal] = useState(false);
-  const [newReward, setNewReward] = useState({ title: '', points: 150, category: 'Rooms', desc: '' });
+  const [newReward, setNewReward] = useState({
+    title: '',
+    points: 150,
+    category: isCafeMode ? 'Beverages' : 'Rooms',
+    desc: '',
+  });
 
   const [showAddCouponModal, setShowAddCouponModal] = useState(false);
-  const [newCoupon, setNewCoupon] = useState({ code: '', discountType: 'PERCENT', discountValue: 10, minSpend: 1000, expiry: '', desc: '' });
+  const [newCoupon, setNewCoupon] = useState({
+    code: '',
+    discountType: 'PERCENT',
+    discountValue: 10,
+    minSpend: isCafeMode ? 299 : 1000,
+    expiry: '',
+    desc: '',
+  });
 
   const showToast = (msg) => {
     setToastMessage(msg);
@@ -127,27 +176,27 @@ export default function LoyaltySettingsPage() {
   // Sync to local storage
   useEffect(() => {
     try {
-      localStorage.setItem('klyro_hotel_loyalty_rewards', JSON.stringify(rewardsList));
+      localStorage.setItem(`${storagePrefix}_rewards`, JSON.stringify(rewardsList));
     } catch {}
-  }, [rewardsList]);
+  }, [rewardsList, storagePrefix]);
 
   useEffect(() => {
     try {
-      localStorage.setItem('klyro_hotel_loyalty_coupons', JSON.stringify(couponsList));
+      localStorage.setItem(`${storagePrefix}_coupons`, JSON.stringify(couponsList));
     } catch {}
-  }, [couponsList]);
+  }, [couponsList, storagePrefix]);
 
   useEffect(() => {
     try {
-      localStorage.setItem('klyro_hotel_loyalty_tiers', JSON.stringify(tiersList));
+      localStorage.setItem(`${storagePrefix}_tiers`, JSON.stringify(tiersList));
     } catch {}
-  }, [tiersList]);
+  }, [tiersList, storagePrefix]);
 
   useEffect(() => {
     try {
-      localStorage.setItem('klyro_hotel_loyalty_stamps', JSON.stringify(stampConfig));
+      localStorage.setItem(`${storagePrefix}_stamps`, JSON.stringify(stampConfig));
     } catch {}
-  }, [stampConfig]);
+  }, [stampConfig, storagePrefix]);
 
   // Load backend program if available
   useEffect(() => {
@@ -156,8 +205,12 @@ export default function LoyaltySettingsPage() {
       .getLoyaltyProgram()
       .then((prog) => {
         if (!alive || !prog) return;
+        const cleanProgName =
+          isCafeMode && prog.name === 'Hotel Royale VIP Club'
+            ? defaultProgramTitle
+            : prog.name || defaultProgramTitle;
         setForm({
-          name: prog.name || 'Hotel Royale VIP Club',
+          name: cleanProgName,
           pointsPer100: String(Number(prog.earnPointsPerRupee || 0.1) * 100),
           redemptionValue: String(Number(prog.redemptionValuePerPoint || 1)),
           minRedeemPoints: String(prog.minRedeemPoints ?? 100),
@@ -216,7 +269,7 @@ export default function LoyaltySettingsPage() {
       desc: newReward.desc.trim()
     };
     setRewardsList([item, ...rewardsList]);
-    setNewReward({ title: '', points: 150, category: 'Rooms', desc: '' });
+    setNewReward({ title: '', points: 150, category: isCafeMode ? 'Beverages' : 'Rooms', desc: '' });
     setShowAddRewardModal(false);
     showToast(`Reward "${item.title}" added to catalogue.`);
   };
@@ -239,7 +292,7 @@ export default function LoyaltySettingsPage() {
       desc: newCoupon.desc.trim()
     };
     setCouponsList([item, ...couponsList]);
-    setNewCoupon({ code: '', discountType: 'PERCENT', discountValue: 10, minSpend: 1000, expiry: '', desc: '' });
+    setNewCoupon({ code: '', discountType: 'PERCENT', discountValue: 10, minSpend: isCafeMode ? 299 : 1000, expiry: '', desc: '' });
     setShowAddCouponModal(false);
     showToast(`Coupon "${item.code}" published.`);
   };
@@ -253,35 +306,41 @@ export default function LoyaltySettingsPage() {
   const earnPreview = form ? Math.floor((1000 * Number(form.pointsPer100 || 0)) / 100) : 0;
   const redeemPreview = form ? Number(form.redemptionValue || 0) * 100 : 0;
 
-  // Header meta based on active route
+  // Header meta based on active route & business vertical
   const headerMeta = useMemo(() => {
     if (activeSection === 'REWARDS') {
       return {
-        badge: 'Subsection 4.3',
-        title: 'Rewards Catalogue & Perks',
-        desc: 'Define redeemable guest rewards including room category upgrades, buffet breakfasts, and spa wellness credits.'
+        badge: isCafeMode ? 'Café Perks' : 'Subsection 4.3',
+        title: isCafeMode ? 'Café Rewards & Coffee Perks' : 'Rewards Catalogue & Perks',
+        desc: isCafeMode
+          ? 'Define redeemable café perks including free handcrafted beverages, bakery desserts, and combo upgrades.'
+          : 'Define redeemable guest rewards including room category upgrades, buffet breakfasts, and spa wellness credits.'
       };
     }
     if (activeSection === 'COUPONS') {
       return {
-        badge: 'Subsection 4.4',
+        badge: isCafeMode ? 'Café Offers' : 'Subsection 4.4',
         title: 'Offers & Promo Codes',
-        desc: 'Create and publish discount promo codes, percentage discounts, and minimum stay thresholds.'
+        desc: isCafeMode
+          ? 'Create happy-hour offers, combo discount vouchers, and café counter promo codes.'
+          : 'Create and publish discount promo codes, percentage discounts, and minimum stay thresholds.'
       };
     }
     if (activeSection === 'QR_POSTER') {
       return {
-        badge: 'Subsection 4.5',
-        title: 'QR Code Poster & Check-in Standee',
-        desc: 'Generate and print reception desk standees for guests to scan and join the VIP loyalty club with welcome points.'
+        badge: isCafeMode ? 'Table & Counter QR' : 'Subsection 4.5',
+        title: isCafeMode ? 'Café Loyalty QR Standee' : 'QR Code Poster & Check-in Standee',
+        desc: isCafeMode
+          ? 'Print counter & table standees so café guests can scan and join your coffee rewards club.'
+          : 'Generate and print reception desk standees for guests to scan and join the VIP loyalty club with welcome points.'
       };
     }
     return {
-      badge: 'Subsection 4.1',
+      badge: isCafeMode ? 'Café Loyalty' : 'Subsection 4.1',
       title: 'Loyalty Program & Points Config',
       desc: 'Base earn rate per ₹100 spent, redemption point worth, minimum point redemption thresholds, and validity periods.'
     };
-  }, [activeSection]);
+  }, [activeSection, isCafeMode]);
 
   return (
     <div className="space-y-6 pb-20 font-sans">
@@ -370,7 +429,7 @@ export default function LoyaltySettingsPage() {
                       required
                       value={form.name}
                       onChange={setField('name')}
-                      placeholder="e.g. Hotel Royale Privilege Club"
+                      placeholder={isCafeMode ? 'e.g. Café Coffee & Rewards Club' : 'e.g. Hotel Royale Privilege Club'}
                       className={inputClass}
                     />
                   </div>
@@ -391,7 +450,7 @@ export default function LoyaltySettingsPage() {
                         className={inputClass}
                       />
                       <p className="text-[11px] text-slate-500">
-                        ₹1,000 reservation earns <strong>{earnPreview} points</strong>.
+                        ₹1,000 {isCafeMode ? 'café order' : 'reservation'} earns <strong>{earnPreview} points</strong>.
                       </p>
                     </div>
 
@@ -452,7 +511,9 @@ export default function LoyaltySettingsPage() {
 
                   <div className="pt-3 flex items-center justify-between border-t border-slate-100">
                     <span className="text-[11px] text-slate-500 font-medium">
-                      Changes apply immediately to Front Desk checkouts and POS bills.
+                      {isCafeMode
+                        ? 'Changes apply immediately to Café POS counter & QR table bills.'
+                        : 'Changes apply immediately to Front Desk checkouts and POS bills.'}
                     </span>
                     <button
                       type="submit"
@@ -466,7 +527,7 @@ export default function LoyaltySettingsPage() {
                 </form>
               </div>
 
-              {/* Digital Stay Stamp Cards Configuration */}
+              {/* Digital Stamp Cards Configuration */}
               <div className="rounded-3xl border border-slate-200 bg-white p-6 space-y-5 shadow-xs">
                 <div className="flex items-center justify-between pb-3 border-b border-slate-100">
                   <div className="flex items-center gap-3">
@@ -474,8 +535,16 @@ export default function LoyaltySettingsPage() {
                       <Smartphone className="w-5 h-5" />
                     </div>
                     <div>
-                      <h3 className="text-sm font-black text-slate-900">Digital Stay Stamp Card (Frequent Guest Reward)</h3>
-                      <p className="text-xs text-slate-500">Reward repeated hotel stays with automated digital stamps.</p>
+                      <h3 className="text-sm font-black text-slate-900">
+                        {isCafeMode
+                          ? 'Digital Coffee Stamp Card (Frequent Guest Reward)'
+                          : 'Digital Stay Stamp Card (Frequent Guest Reward)'}
+                      </h3>
+                      <p className="text-xs text-slate-500">
+                        {isCafeMode
+                          ? 'Reward repeat coffee & dining visits with automated digital stamps.'
+                          : 'Reward repeated hotel stays with automated digital stamps.'}
+                      </p>
                     </div>
                   </div>
                   <label className="flex items-center gap-2 cursor-pointer">
@@ -491,7 +560,9 @@ export default function LoyaltySettingsPage() {
 
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                   <div>
-                    <label className="text-xs font-bold text-slate-700">Stamps Required for Free Stay/Reward</label>
+                    <label className="text-xs font-bold text-slate-700">
+                      {isCafeMode ? 'Stamps Required for Free Coffee / Perk' : 'Stamps Required for Free Stay/Reward'}
+                    </label>
                     <input
                       type="number"
                       min="2"
@@ -507,7 +578,11 @@ export default function LoyaltySettingsPage() {
                       type="text"
                       value={stampConfig.reward}
                       onChange={(e) => setStampConfig({ ...stampConfig, reward: e.target.value })}
-                      placeholder="e.g. 1 Complimentary Night Stay (Deluxe Room)"
+                      placeholder={
+                        isCafeMode
+                          ? 'e.g. 1 Complimentary Handcrafted Coffee or Dessert'
+                          : 'e.g. 1 Complimentary Night Stay (Deluxe Room)'
+                      }
                       className={inputClass}
                     />
                   </div>
@@ -517,7 +592,9 @@ export default function LoyaltySettingsPage() {
                 <div className="rounded-2xl bg-linear-to-br from-slate-900 to-indigo-950 p-5 text-white flex items-center justify-between">
                   <div className="space-y-1">
                     <span className="text-[10px] font-black text-amber-400 uppercase tracking-widest block">Stamp Card Preview</span>
-                    <span className="text-xs font-bold">Collect {stampConfig.stampsRequired} stay stamps → {stampConfig.reward}</span>
+                    <span className="text-xs font-bold">
+                      Collect {stampConfig.stampsRequired} {isCafeMode ? 'coffee' : 'stay'} stamps → {stampConfig.reward}
+                    </span>
                   </div>
                   <div className="flex items-center gap-1.5">
                     {Array.from({ length: Math.min(stampConfig.stampsRequired, 6) }).map((_, i) => (
@@ -544,20 +621,26 @@ export default function LoyaltySettingsPage() {
                 </div>
                 <div className="space-y-3 text-xs text-slate-700">
                   <div className="flex items-center justify-between p-3 rounded-xl bg-white border border-amber-100">
-                    <span>Guest Room Booking Total</span>
-                    <strong className="text-slate-900">₹5,000</strong>
+                    <span>{isCafeMode ? 'Guest Café Bill Total' : 'Guest Room Booking Total'}</span>
+                    <strong className="text-slate-900">{isCafeMode ? '₹500' : '₹5,000'}</strong>
                   </div>
                   <div className="flex items-center justify-between p-3 rounded-xl bg-white border border-amber-100">
                     <span>Points Awarded ({form.pointsPer100} / ₹100)</span>
-                    <strong className="text-amber-700 font-bold">+{Math.floor((5000 * Number(form.pointsPer100 || 0)) / 100)} Points</strong>
+                    <strong className="text-amber-700 font-bold">
+                      +{Math.floor(((isCafeMode ? 500 : 5000) * Number(form.pointsPer100 || 0)) / 100)} Points
+                    </strong>
                   </div>
                   <div className="flex items-center justify-between p-3 rounded-xl bg-white border border-amber-100">
-                    <span>Next Stay Redemption Value</span>
-                    <strong className="text-emerald-700 font-bold">₹{Math.floor((5000 * Number(form.pointsPer100 || 0)) / 100) * Number(form.redemptionValue || 1)} OFF</strong>
+                    <span>{isCafeMode ? 'Next Visit Redemption Value' : 'Next Stay Redemption Value'}</span>
+                    <strong className="text-emerald-700 font-bold">
+                      ₹{Math.floor(((isCafeMode ? 500 : 5000) * Number(form.pointsPer100 || 0)) / 100) * Number(form.redemptionValue || 1)} OFF
+                    </strong>
                   </div>
                 </div>
                 <p className="text-[11px] text-slate-600 leading-relaxed font-medium">
-                  Encourages repeat bookings: guests naturally re-book direct to utilize their earned points rather than booking through OTA commissions.
+                  {isCafeMode
+                    ? 'Drives repeat café visits: guests come back regularly to redeem their earned coffee points on beverages, snacks, and combos.'
+                    : 'Encourages repeat bookings: guests naturally re-book direct to utilize their earned points rather than booking through OTA commissions.'}
                 </p>
               </div>
 
@@ -620,8 +703,14 @@ export default function LoyaltySettingsPage() {
         <div className="space-y-6">
           <div className="flex items-center justify-between">
             <div>
-              <h2 className="text-base font-black text-slate-900">Hotel Rewards & Perks Catalogue</h2>
-              <p className="text-xs text-slate-500">Allow guests to redeem points for room upgrades, free breakfast, late checkout, and wellness vouchers.</p>
+              <h2 className="text-base font-black text-slate-900">
+                {isCafeMode ? 'Café Rewards & Perks Catalogue' : 'Hotel Rewards & Perks Catalogue'}
+              </h2>
+              <p className="text-xs text-slate-500">
+                {isCafeMode
+                  ? 'Allow guests to redeem points for free coffee, bakery items, desserts, and combo upgrades.'
+                  : 'Allow guests to redeem points for room upgrades, free breakfast, late checkout, and wellness vouchers.'}
+              </p>
             </div>
             <button
               type="button"
@@ -672,7 +761,11 @@ export default function LoyaltySettingsPage() {
           <div className="flex items-center justify-between">
             <div>
               <h2 className="text-base font-black text-slate-900">Promotional Discounts & Promo Codes</h2>
-              <p className="text-xs text-slate-500">Active promo codes applied at front-desk billing or direct online reservation checkouts.</p>
+              <p className="text-xs text-slate-500">
+                {isCafeMode
+                  ? 'Active promo codes applied at Café POS counter billing or QR table orders.'
+                  : 'Active promo codes applied at front-desk billing or direct online reservation checkouts.'}
+              </p>
             </div>
             <button
               type="button"
@@ -732,9 +825,13 @@ export default function LoyaltySettingsPage() {
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-8 items-start">
           <div className="space-y-4">
             <div>
-              <h2 className="text-base font-black text-slate-900">In-Hotel QR Standee Poster</h2>
+              <h2 className="text-base font-black text-slate-900">
+                {isCafeMode ? 'Café Counter & Table QR Standee Poster' : 'In-Hotel QR Standee Poster'}
+              </h2>
               <p className="text-xs text-slate-500">
-                Display this standee at Front Desk reception, elevator lobby, and guest tables. Guests scan with any camera app to join your loyalty program and earn instant welcome coins.
+                {isCafeMode
+                  ? 'Place this standee at your café billing counter and dining tables. Guests scan with any camera app to join your loyalty club and earn coffee points.'
+                  : 'Display this standee at Front Desk reception, elevator lobby, and guest tables. Guests scan with any camera app to join your loyalty program and earn instant welcome coins.'}
               </p>
             </div>
 
@@ -760,8 +857,8 @@ export default function LoyaltySettingsPage() {
               <p className="font-bold text-slate-800">Standee Specifications:</p>
               <ul className="list-disc pl-4 space-y-1">
                 <li>Pre-formatted for standard A5 / A4 Acrylic counter display stands</li>
-                <li>Universal QR code: Works with Google Lens, iOS Camera, WhatsApp, and Paytm</li>
-                <li>Zero app download needed: Opens instant lightweight VIP webfolio</li>
+                <li>Universal QR code: Works with Google Lens, iOS Camera, WhatsApp, and UPI apps</li>
+                <li>Zero app download needed: Instant customer loyalty enrollment</li>
               </ul>
             </div>
           </div>
@@ -770,23 +867,31 @@ export default function LoyaltySettingsPage() {
           <div className="rounded-3xl border-2 border-slate-900 bg-linear-to-b from-slate-900 via-slate-900 to-indigo-950 p-8 text-white text-center space-y-6 shadow-2xl max-w-sm mx-auto">
             <div className="space-y-1">
               <span className="rounded-full bg-amber-400/20 text-amber-300 border border-amber-400/30 px-3 py-1 text-[10px] font-black tracking-widest uppercase">
-                Hotel Privilege Club
+                {isCafeMode ? 'Café Rewards Club' : 'Hotel Privilege Club'}
               </span>
               <h3 className="text-xl font-black text-white pt-2">{form.name}</h3>
-              <p className="text-xs text-slate-300 font-medium">Scan & Earn Instant ₹500 Welcome Voucher</p>
+              <p className="text-xs text-slate-300 font-medium">
+                {isCafeMode ? 'Scan & Earn Instant Welcome Coffee Points' : 'Scan & Earn Instant ₹500 Welcome Voucher'}
+              </p>
             </div>
 
             <div className="p-4 bg-white rounded-3xl mx-auto w-52 h-52 flex flex-col items-center justify-center shadow-lg">
               {/* Dynamic QR SVG */}
               <div className="w-44 h-44 bg-slate-950 rounded-2xl p-3 flex flex-col items-center justify-center text-white space-y-2">
                 <QrCode className="w-28 h-28 text-white" />
-                <span className="text-[9px] font-mono tracking-widest text-teal-300">VIP.HEYLANEPMS.COM</span>
+                <span className="text-[9px] font-mono tracking-widest text-teal-300">
+                  {isCafeMode ? 'HEYLANE CAFÉ PASS' : 'VIP.HEYLANEPMS.COM'}
+                </span>
               </div>
             </div>
 
             <div className="space-y-2">
               <p className="text-xs font-bold text-amber-300">Point Camera to Scan</p>
-              <p className="text-[10px] text-slate-400">Unlock early check-in, dining discounts & free room upgrades.</p>
+              <p className="text-[10px] text-slate-400">
+                {isCafeMode
+                  ? 'Unlock free beverages, happy-hour deals & loyalty perks.'
+                  : 'Unlock early check-in, dining discounts & free room upgrades.'}
+              </p>
             </div>
           </div>
         </div>
@@ -808,7 +913,7 @@ export default function LoyaltySettingsPage() {
                 <input
                   type="text"
                   required
-                  placeholder="e.g. Free Welcome Cocktail at Rooftop Bar"
+                  placeholder={isCafeMode ? 'e.g. Free Cappuccino or Chocolate Brownie' : 'e.g. Free Welcome Cocktail at Rooftop Bar'}
                   value={newReward.title}
                   onChange={(e) => setNewReward({ ...newReward, title: e.target.value })}
                   className={inputClass}
@@ -833,11 +938,23 @@ export default function LoyaltySettingsPage() {
                     onChange={(e) => setNewReward({ ...newReward, category: e.target.value })}
                     className={inputClass}
                   >
-                    <option value="Rooms">Rooms</option>
-                    <option value="Dining">Dining</option>
-                    <option value="Stay Perk">Stay Perk</option>
-                    <option value="Wellness">Wellness</option>
-                    <option value="F&B">F&B</option>
+                    {isCafeMode ? (
+                      <>
+                        <option value="Beverages">Beverages</option>
+                        <option value="Desserts & Bakery">Desserts & Bakery</option>
+                        <option value="Quick Snacks">Quick Snacks</option>
+                        <option value="Combo Meals">Combo Meals</option>
+                        <option value="Coffee Pass">Coffee Pass</option>
+                      </>
+                    ) : (
+                      <>
+                        <option value="Rooms">Rooms</option>
+                        <option value="Dining">Dining</option>
+                        <option value="Stay Perk">Stay Perk</option>
+                        <option value="Wellness">Wellness</option>
+                        <option value="F&B">F&B</option>
+                      </>
+                    )}
                   </select>
                 </div>
               </div>
@@ -942,7 +1059,7 @@ export default function LoyaltySettingsPage() {
                 <label className="text-xs font-bold text-slate-700">Description</label>
                 <textarea
                   rows="2"
-                  placeholder="Details and eligible room categories..."
+                  placeholder={isCafeMode ? 'Details and eligible café menu items...' : 'Details and eligible room categories...'}
                   value={newCoupon.desc}
                   onChange={(e) => setNewCoupon({ ...newCoupon, desc: e.target.value })}
                   className={inputClass}

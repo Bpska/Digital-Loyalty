@@ -1,6 +1,8 @@
 import React, { useState, useEffect, useCallback } from 'react';
 import { settingsApi } from '@/modules/settings/api/settingsApi';
 import NavbarPositionCard from '@/modules/settings/components/NavbarPositionCard';
+import { useAuthStore } from '@/store/authStore';
+import { useMockSessionStore } from '@/store/mockSessionStore';
 import {
   UtensilsCrossed,
   Hotel,
@@ -52,6 +54,19 @@ const MODULE_META = {
 const prettyKey = (key) => key.charAt(0).toUpperCase() + key.slice(1);
 
 export default function BusinessModulesPage() {
+  const { user } = useAuthStore();
+  const { businessCategory } = useMockSessionStore();
+  const activeCat = String(
+    user?.businessCategory || user?.business?.category || businessCategory || 'CAFE',
+  )
+    .trim()
+    .toUpperCase();
+  const isCafeMode =
+    activeCat.includes('CAFE') ||
+    activeCat.includes('COFFEE') ||
+    activeCat.includes('BAKERY') ||
+    activeCat === 'RESTAURANT';
+
   const [serverState, setServerState] = useState({});
   const [modules, setModules] = useState({});
   const [loading, setLoading] = useState(true);
@@ -80,7 +95,9 @@ export default function BusinessModulesPage() {
     load();
   }, [load]);
 
-  const keys = Object.keys(modules);
+  const keys = Object.keys(modules).filter((k) =>
+    isCafeMode ? k === 'restaurant' : true,
+  );
   const activeModulesCount = keys.filter((k) => modules[k]).length;
   const dirtyKeys = keys.filter((k) => modules[k] !== serverState[k]);
 

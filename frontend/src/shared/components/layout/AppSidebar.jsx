@@ -90,20 +90,25 @@ export default function AppSidebar({
   const activeBranch = getActiveBranch();
 
   // Determine active business category (CAFE, RESTAURANT, HOTEL, PHARMACY, KIRANA)
+  const userRealCategory = (
+    user?.businessCategory ||
+    user?.business?.category ||
+    user?.memberships?.[0]?.business?.category ||
+    ''
+  ).toUpperCase();
+  const isUserCafe = userRealCategory.includes('CAFE') || userRealCategory.includes('COFFEE') || userRealCategory.includes('BAKERY');
   const isHotelPath = pathname.startsWith('/hotel') || pathname.startsWith('/reports/hotel');
   const isRestaurantPath = pathname.startsWith('/restaurant');
   const isCafePath = pathname.startsWith('/cafe');
   const isKiranaPath = pathname.startsWith('/kirana');
   const isSalonPath = pathname.startsWith('/salon');
   const activeCategory = (
-    (isRestaurantPath ? 'RESTAURANT' : null) ||
     (isCafePath ? 'CAFE' : null) ||
+    (isRestaurantPath ? (isUserCafe ? 'CAFE' : 'RESTAURANT') : null) ||
     (isSalonPath ? 'SALON' : null) ||
     (isKiranaPath ? 'KIRANA' : null) ||
     (isHotelPath ? 'HOTEL' : null) ||
-    user?.businessCategory ||
-    user?.business?.category ||
-    user?.memberships?.[0]?.business?.category ||
+    userRealCategory ||
     storeCategory ||
     (typeof window !== 'undefined' ? localStorage.getItem('klyro_business_category') : null) ||
     'CAFE'

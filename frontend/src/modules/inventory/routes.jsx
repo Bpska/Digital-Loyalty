@@ -7,7 +7,7 @@ const AddCategoryPage = React.lazy(() => import('./pages/AddCategoryPage.jsx'));
 const StockOverviewPage = React.lazy(() => import('./pages/StockOverviewPage.jsx'));
 const StockAdjustmentPage = React.lazy(() => import('./pages/StockAdjustmentPage.jsx'));
 const PharmacyExpiryPage = React.lazy(() => import('./pages/PharmacyExpiryPage.jsx'));
-const SuppliersMasterPage = React.lazy(() => import('@/modules/kirana/pages/KiranaAllSuppliersPage.jsx'));
+const SuppliersMasterPage = React.lazy(() => import('./pages/SuppliersMasterPage.jsx'));
 const PurchaseOrdersPage = React.lazy(() => import('./pages/PurchaseOrdersPage.jsx'));
 const GoodsReceiptPage = React.lazy(() => import('./pages/GoodsReceiptPage.jsx'));
 

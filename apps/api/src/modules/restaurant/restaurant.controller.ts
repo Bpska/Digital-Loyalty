@@ -29,6 +29,11 @@ export class RestaurantController {
     return this.service.setup(p.businessId!, branchId);
   }
 
+  @Get('dashboard')
+  dashboard(@CurrentPrincipal() p: AuthPrincipal, @Query('branchId') branchId?: string) {
+    return this.service.getDashboardAnalytics(p.businessId!, branchId);
+  }
+
   @Get('tables')
   @RequirePermission('orders:read')
   listTables(@CurrentPrincipal() p: AuthPrincipal, @Query('branchId') branchId?: string) {
@@ -154,6 +159,26 @@ export class RestaurantController {
   @RequirePermission('orders:update')
   merge(@CurrentPrincipal() p: AuthPrincipal, @Param('sessionId', new ParseUUIDPipe()) sessionId: string, @Body() dto: MergeSessionDto) {
     return this.service.mergeSession(p.businessId!, sessionId, dto);
+  }
+
+  @Post('tables/:tableId/move')
+  @RequirePermission('orders:update')
+  moveTableOrder(
+    @CurrentPrincipal() p: AuthPrincipal,
+    @Param('tableId', new ParseUUIDPipe()) tableId: string,
+    @Body() dto: TransferTableDto,
+  ) {
+    return this.service.moveTableOrder(p.businessId!, tableId, dto.targetTableId);
+  }
+
+  @Post('tables/:tableId/merge')
+  @RequirePermission('orders:update')
+  mergeTableOrders(
+    @CurrentPrincipal() p: AuthPrincipal,
+    @Param('tableId', new ParseUUIDPipe()) tableId: string,
+    @Body() dto: TransferTableDto,
+  ) {
+    return this.service.mergeTableOrders(p.businessId!, tableId, dto.targetTableId);
   }
 
   // ── ERP Integration, Outbox & Z-Report Endpoints ─────────────────────────

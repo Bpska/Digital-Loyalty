@@ -1,4 +1,4 @@
-import { Body, Controller, Delete, Get, Param, ParseUUIDPipe, Post, Query } from '@nestjs/common';
+import { Body, Controller, Delete, Get, Param, ParseUUIDPipe, Patch, Post, Query } from '@nestjs/common';
 import { ApiBearerAuth, ApiOperation, ApiTags } from '@nestjs/swagger';
 import { MembershipRole } from '@prisma/client';
 import { IsBoolean, IsEmail, IsEnum, IsOptional, IsString, Length, Matches } from 'class-validator';
@@ -6,6 +6,12 @@ import { CurrentPrincipal } from '../../common/auth/current-principal.decorator'
 import { RequirePermission } from '../../common/auth/require-permission.decorator';
 import type { AuthPrincipal } from '../../common/http/request-context';
 import { TenancyService } from './tenancy.service';
+
+export class UpdateTenantDto {
+  @IsString()
+  @Length(2, 160)
+  name!: string;
+}
 
 export class InviteStaffDto {
   @IsString()
@@ -44,6 +50,13 @@ export class TenancyController {
   @ApiOperation({ summary: 'Get the active tenant derived from the verified access token membership' })
   current(@CurrentPrincipal() principal: AuthPrincipal) {
     return this.tenancy.currentTenant(principal);
+  }
+
+  @Patch('current')
+  @RequirePermission('settings:manage')
+  @ApiOperation({ summary: 'Update the active tenant business display name' })
+  updateCurrent(@CurrentPrincipal() principal: AuthPrincipal, @Body() dto: UpdateTenantDto) {
+    return this.tenancy.updateCurrentTenant(principal, dto.name);
   }
 
   @Get('staff')

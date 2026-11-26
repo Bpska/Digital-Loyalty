@@ -235,6 +235,9 @@ const initialCategory = rawCategory || 'CAFE';
 
 const initialModules = getCategoryModules(initialCategory);
 
+let _branchesInFlight = null;
+let _lastBranchesFetchAt = 0;
+
 export const useMockSessionStore = create((set, get) => ({
   role: import.meta.env.DEV ? (initialSaved?.role || 'OWNER') : 'OWNER',
   businessCategory: initialCategory,
@@ -246,32 +249,45 @@ export const useMockSessionStore = create((set, get) => ({
   devBarOpen: false,
   badges: DEFAULT_BADGES,
 
-  loadBranches: async () => {
-    try {
-      const res = await branchesApi.getBranches();
-      const list = Array.isArray(res) ? res : (res?.data || []);
-      if (list && list.length > 0) {
-        const formatted = list.map((b) => ({
-          id: b.id,
-          name: b.name,
-          addressLine1: b.addressLine1 || '',
-          city: b.city || b.location || '',
-          state: b.state || '',
-          postalCode: b.postalCode || '',
-          latitude: b.latitude !== null && b.latitude !== undefined && b.latitude !== '' ? Number(b.latitude) : null,
-          longitude: b.longitude !== null && b.longitude !== undefined && b.longitude !== '' ? Number(b.longitude) : null,
-          gstin: b.gstin || '',
-          type: b.type || '',
-          activeRegisters: b.activeRegisters || 0
-        }));
-        set({ branches: formatted });
-        if (!list.some((b) => b.id === get().activeBranchId)) {
-          set({ activeBranchId: formatted[0].id });
-        }
-      }
-    } catch (err) {
-      console.warn('Could not load remote branches:', err);
+  loadBranches: async (force = false) => {
+    const now = Date.now();
+    if (!force && get().branches?.length > 0 && now - _lastBranchesFetchAt < 5000) {
+      return get().branches;
     }
+    if (_branchesInFlight) {
+      return _branchesInFlight;
+    }
+    _branchesInFlight = (async () => {
+      try {
+        const res = await branchesApi.getBranches();
+        const list = Array.isArray(res) ? res : (res?.data || []);
+        _lastBranchesFetchAt = Date.now();
+        if (list && list.length > 0) {
+          const formatted = list.map((b) => ({
+            id: b.id,
+            name: b.name,
+            addressLine1: b.addressLine1 || '',
+            city: b.city || b.location || '',
+            state: b.state || '',
+            postalCode: b.postalCode || '',
+            latitude: b.latitude !== null && b.latitude !== undefined && b.latitude !== '' ? Number(b.latitude) : null,
+            longitude: b.longitude !== null && b.longitude !== undefined && b.longitude !== '' ? Number(b.longitude) : null,
+            gstin: b.gstin || '',
+            type: b.type || '',
+            activeRegisters: b.activeRegisters || 0
+          }));
+          set({ branches: formatted });
+          if (!list.some((b) => b.id === get().activeBranchId)) {
+            set({ activeBranchId: formatted[0].id });
+          }
+        }
+      } catch (err) {
+        console.warn('Could not load remote branches:', err);
+      } finally {
+        _branchesInFlight = null;
+      }
+    })();
+    return _branchesInFlight;
   },
 
   setRole: (role) => {

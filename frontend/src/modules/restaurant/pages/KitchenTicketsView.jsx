@@ -19,7 +19,12 @@ import {
   ShoppingBag,
   Bell,
   Maximize2,
-  Minimize2
+  Minimize2,
+  Home,
+  ChevronRight,
+  ChevronDown,
+  List,
+  Radio,
 } from 'lucide-react';
 import { useMockSessionStore } from '@/shared/store/mockSessionStore';
 import { restaurantApi } from '@/modules/restaurant/api/restaurantApi';
@@ -59,6 +64,21 @@ function ScopedKitchenTicketsView({ title = 'Live Café & Restaurant Orders', is
   const [searchQuery, setSearchQuery] = useState('');
   const [lastSyncTime, setLastSyncTime] = useState(new Date());
   const [isFullscreen, setIsFullscreen] = useState(false);
+  const [headerMenuOpen, setHeaderMenuOpen] = useState(false);
+
+  useEffect(() => {
+    if (!headerMenuOpen) return;
+    const close = () => setHeaderMenuOpen(false);
+    const onKey = (e) => {
+      if (e.key === 'Escape') close();
+    };
+    window.addEventListener('click', close);
+    window.addEventListener('keydown', onKey);
+    return () => {
+      window.removeEventListener('click', close);
+      window.removeEventListener('keydown', onKey);
+    };
+  }, [headerMenuOpen]);
 
   const toggleFullscreen = () => {
     if (!document.fullscreenElement) {
@@ -209,216 +229,353 @@ function ScopedKitchenTicketsView({ title = 'Live Café & Restaurant Orders', is
   }, [tickets, statusFilter, includeCompleted, searchQuery]);
 
   return (
-    <main className="w-full min-h-screen bg-slate-50 text-slate-900 p-4 sm:p-6 lg:p-8 pb-28 font-sans select-none antialiased overflow-y-auto">
-      {/* ── BREADCRUMB & HEADER ── */}
-      <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 mb-6">
-        <div>
-          <div className="flex items-center gap-2 text-xs font-semibold text-slate-400 mb-1.5">
-            <span className="text-emerald-800 font-bold">☕ Café Operations</span>
-            <span>/</span>
-            <span>4. Table Management</span>
-            <span>/</span>
-            <span className="text-slate-700 font-bold">{isKds ? 'Kitchen KDS' : 'Live Orders'}</span>
-          </div>
-          <div className="flex items-center gap-2.5">
-            <h1 className="text-2xl sm:text-3xl font-black text-slate-900 tracking-tight">
-              {title.replace('Caf?', 'Café')}
-            </h1>
-            <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-emerald-50 border border-emerald-200 text-emerald-800 text-[11px] font-extrabold uppercase shadow-2xs">
-              <span className="w-2 h-2 rounded-full bg-emerald-600 animate-pulse" />
-              {activeBranch?.name || 'Main Branch'}
-            </span>
-          </div>
-          <p className="text-xs sm:text-sm text-slate-500 mt-1">
-            Real-time kitchen order ticket (KOT) board, preparation station tracker, and chef dispatch queue.
-          </p>
-        </div>
-
-        {/* Shortcuts */}
-        <div className="flex flex-wrap items-center gap-2">
-          <span className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl bg-white border border-slate-200 text-[11px] font-bold text-slate-500 shadow-2xs">
-            <RefreshCw className="w-3 h-3 text-emerald-600 animate-spin" />
-            <span>Auto-sync (3s)</span>
-          </span>
-
+    <div
+      className={`${
+        isFullscreen
+          ? 'fixed inset-0 z-50 bg-[#FAF4EC] p-4 sm:p-6 overflow-y-auto'
+          : 'w-full pb-12'
+      } text-[#2B1409] font-sans select-none space-y-4`}
+    >
+      {/* ── ROW 1: BREADCRUMB & HERO ACTION HEADER ── */}
+      <div className="space-y-2.5">
+        <div className="flex items-center gap-1.5 text-xs font-medium text-[#7D6252]">
+          <Link
+            to="/restaurant/dashboard"
+            className="inline-flex items-center gap-1.5 font-bold text-[#4A200D] hover:text-[#B84A14] transition-colors"
+          >
+            <Home className="w-3.5 h-3.5 text-[#5A2912]" />
+            <span>Café Operations</span>
+          </Link>
+          <ChevronRight className="w-3.5 h-3.5 text-[#B49B8A]" />
           <Link
             to="/restaurant/tables"
-            className="flex items-center gap-1.5 px-3 py-2 bg-emerald-700 hover:bg-emerald-800 text-white text-xs font-extrabold rounded-xl shadow-xs transition-colors"
+            className="font-bold text-[#6F5444] hover:text-[#B84A14] transition-colors"
           >
-            <UtensilsCrossed className="w-3.5 h-3.5" />
-            <span>Table & Orders Floor</span>
+            Table Management
           </Link>
+          <ChevronRight className="w-3.5 h-3.5 text-[#B49B8A]" />
+          <span className="font-extrabold text-[#2B1409]">
+            {isKds ? 'Kitchen Display (KDS)' : 'Live Orders'}
+          </span>
+        </div>
 
-          <Link
-            to="/pos/tables"
-            className="flex items-center gap-1.5 px-3 py-2 bg-white hover:bg-emerald-50 border border-slate-200 hover:border-emerald-200 text-slate-800 text-xs font-bold rounded-xl shadow-2xs transition-colors"
-          >
-            <Receipt className="w-3.5 h-3.5 text-emerald-700" />
-            <span>Table Billing</span>
-          </Link>
+        <div className="flex flex-col xl:flex-row xl:items-center justify-between gap-3.5">
+          {/* Left Title + Outlet Badge */}
+          <div className="flex items-start sm:items-center gap-3.5">
+            <div className="w-12 h-12 rounded-2xl bg-gradient-to-br from-[#F59E0B] to-[#EA580C] text-white shadow-[0_6px_16px_rgba(234,88,12,0.28)] flex items-center justify-center shrink-0">
+              {isKds ? <ChefHat className="w-6 h-6" /> : <Radio className="w-6 h-6" />}
+            </div>
+            <div>
+              <div className="flex flex-wrap items-center gap-2.5">
+                <h1 className="text-2xl sm:text-[26px] font-extrabold tracking-tight text-[#4A1D0A] leading-tight">
+                  {title.replace('Caf?', 'Café')}
+                </h1>
+                <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-[#E6F6EC] border border-[#C0E7CE] text-[#146C3B] text-xs font-bold shadow-2xs">
+                  <span className="w-2 h-2 rounded-full bg-[#16A34A] animate-pulse" />
+                  <span className="truncate max-w-[200px]">{activeBranch?.name || 'Café Floor'}</span>
+                </span>
+              </div>
+              <p className="text-xs sm:text-[13px] text-[#6F5444] font-medium mt-0.5">
+                Real-time kitchen order ticket (KOT) board, preparation station tracker, and chef dispatch queue.
+              </p>
+            </div>
+          </div>
 
-          <Link
-            to="/pos/items"
-            className="flex items-center gap-1.5 px-3 py-2 bg-white hover:bg-emerald-50 border border-slate-200 hover:border-emerald-200 text-slate-800 text-xs font-bold rounded-xl shadow-2xs transition-colors"
+          {/* Right Top Action Bar: Primary "Table Floor" + Compact "Menu" Button */}
+          <div
+            className="relative flex flex-wrap items-center gap-1.5 self-start xl:self-center"
+            onClick={(e) => e.stopPropagation()}
           >
-            <ShoppingBag className="w-3.5 h-3.5 text-emerald-700" />
-            <span>Counter POS</span>
-          </Link>
+            <Link
+              to="/restaurant/tables"
+              className="h-8 px-3 rounded-xl bg-gradient-to-r from-[#8B3E12] to-[#6E2E0B] hover:from-[#7A350E] hover:to-[#592306] text-white text-[11.5px] font-extrabold shadow-xs inline-flex items-center gap-1.5 transition-all"
+            >
+              <UtensilsCrossed className="w-3.5 h-3.5" />
+              <span>Table Floor</span>
+            </Link>
 
-          <button
-            onClick={toggleFullscreen}
-            className="flex items-center gap-1.5 px-3 py-2 bg-white hover:bg-emerald-50 border border-slate-200 hover:border-emerald-200 text-slate-800 text-xs font-bold rounded-xl shadow-2xs transition-colors"
-            title="Toggle Fullscreen"
-          >
-            {isFullscreen ? (
-              <Minimize2 className="w-3.5 h-3.5 text-emerald-700" />
-            ) : (
-              <Maximize2 className="w-3.5 h-3.5 text-emerald-700" />
+            <button
+              type="button"
+              onClick={() => setHeaderMenuOpen((v) => !v)}
+              className={`h-8 px-2.5 rounded-xl border text-[11.5px] font-extrabold inline-flex items-center gap-1.5 transition-all cursor-pointer ${
+                headerMenuOpen
+                  ? 'bg-[#FFF3E4] border-[#C87941] text-[#6E2E0B] shadow-2xs'
+                  : 'bg-[#FFFDFB] hover:bg-[#FFF3E6] border-[#E5D2C0] text-[#4A200D] shadow-2xs'
+              }`}
+              title="Open kitchen & POS menu"
+            >
+              <List className="w-3.5 h-3.5 text-[#8B3E12]" />
+              <span>Menu</span>
+              <ChevronDown
+                className={`w-3 h-3 text-[#7D5E49] transition-transform duration-150 ${
+                  headerMenuOpen ? 'rotate-180' : ''
+                }`}
+              />
+            </button>
+
+            {headerMenuOpen && (
+              <div className="absolute right-0 top-[calc(100%+6px)] z-40 w-52 rounded-2xl bg-[#FFFDFB] border border-[#E6D3C1] shadow-[0_14px_34px_rgba(45,20,7,0.16)] p-1.5 space-y-1">
+                <Link
+                  to="/pos/tables"
+                  onClick={() => setHeaderMenuOpen(false)}
+                  className="w-full h-8 px-2.5 rounded-xl bg-[#FDF2E6] hover:bg-[#F9E3CC] text-[#7A350E] text-[11.5px] font-extrabold flex items-center gap-2 transition-colors"
+                >
+                  <Receipt className="w-3.5 h-3.5 text-[#8B3E12] shrink-0" />
+                  <span className="truncate">Table Billing Desk</span>
+                </Link>
+
+                <Link
+                  to="/pos/items"
+                  onClick={() => setHeaderMenuOpen(false)}
+                  className="w-full h-8 px-2.5 rounded-xl hover:bg-[#FAF1E6] text-[#3B1A0B] text-[11.5px] font-extrabold flex items-center gap-2 transition-colors"
+                >
+                  <ShoppingBag className="w-3.5 h-3.5 text-[#8B3E12] shrink-0" />
+                  <span className="truncate">Counter POS</span>
+                </Link>
+
+                <Link
+                  to={isKds ? '/restaurant/live-orders' : '/restaurant/kds'}
+                  onClick={() => setHeaderMenuOpen(false)}
+                  className="w-full h-8 px-2.5 rounded-xl hover:bg-[#FAF1E6] text-[#3B1A0B] text-[11.5px] font-extrabold flex items-center gap-2 transition-colors"
+                >
+                  {isKds ? (
+                    <Radio className="w-3.5 h-3.5 text-[#D95D1E] shrink-0" />
+                  ) : (
+                    <ChefHat className="w-3.5 h-3.5 text-[#8B3E12] shrink-0" />
+                  )}
+                  <span className="truncate">{isKds ? 'Live Orders Board' : 'Kitchen KDS'}</span>
+                </Link>
+
+                <button
+                  type="button"
+                  onClick={() => {
+                    setHeaderMenuOpen(false);
+                    toggleFullscreen();
+                  }}
+                  className="w-full h-8 px-2.5 rounded-xl hover:bg-[#FAF1E6] text-[#3B1A0B] text-[11.5px] font-extrabold flex items-center gap-2 transition-colors cursor-pointer text-left"
+                >
+                  {isFullscreen ? (
+                    <Minimize2 className="w-3.5 h-3.5 text-[#8B3E12] shrink-0" />
+                  ) : (
+                    <Maximize2 className="w-3.5 h-3.5 text-[#8B3E12] shrink-0" />
+                  )}
+                  <span>{isFullscreen ? 'Exit Fullscreen' : 'Fullscreen'}</span>
+                </button>
+
+                <div className="px-2.5 py-1.5 border-t border-[#F2E5D7] flex items-center gap-1.5 text-[10.5px] font-bold text-[#7D6252]">
+                  <RefreshCw className="w-3 h-3 text-[#16A34A] animate-spin shrink-0" />
+                  <span>Auto-sync every 3s</span>
+                </div>
+              </div>
             )}
-            <span>{isFullscreen ? 'Exit Fullscreen' : 'Fullscreen'}</span>
-          </button>
+          </div>
         </div>
       </div>
 
       {/* ── ERROR ALERT ── */}
       {error && (
-        <div role="alert" className="mb-5 p-3.5 bg-rose-50 border border-rose-200 text-rose-800 rounded-2xl flex items-center justify-between text-xs font-bold shadow-xs">
+        <div
+          role="alert"
+          className="p-3.5 rounded-2xl bg-[#FFF1F2] border border-[#FECDD3] text-[#9F1239] text-xs font-bold flex items-center justify-between shadow-2xs"
+        >
           <div className="flex items-center gap-2">
-            <AlertCircle className="w-4 h-4 shrink-0 text-rose-600" />
+            <AlertCircle className="w-4 h-4 shrink-0 text-[#E11D48]" />
             <span>{error}</span>
           </div>
-          <button onClick={() => setError('')} className="text-rose-500 hover:text-rose-700">
+          <button
+            type="button"
+            onClick={() => setError('')}
+            className="p-1 rounded-lg hover:bg-rose-100 cursor-pointer"
+          >
             <X className="w-4 h-4" />
           </button>
         </div>
       )}
 
-      {/* ── METRIC TILES ── */}
-      <div className="grid grid-cols-2 sm:grid-cols-4 gap-3.5 mb-6">
-        <div className="bg-white border border-slate-200/90 rounded-2xl p-4 shadow-2xs">
-          <span className="text-[10px] font-bold text-slate-400 uppercase tracking-wider block">
-            Active KOTs
-          </span>
-          <div className="flex items-baseline justify-between mt-1">
-            <span className="text-2xl font-black text-slate-900 font-mono">{activeTickets.length}</span>
-            <ChefHat className="w-4 h-4 text-slate-400" />
+      {/* ── ROW 2: 4 LIVE KPI SUMMARY CARDS (Matching Table Management) ── */}
+      <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
+        {/* 1. Active KOTs */}
+        <button
+          type="button"
+          onClick={() => setStatusFilter('ALL')}
+          className={`text-left rounded-2xl bg-gradient-to-br from-[#FFFDF9] to-[#FDF2E7] border px-3.5 py-2.5 flex items-center justify-between shadow-2xs cursor-pointer hover:-translate-y-0.5 hover:shadow-sm transition-all ${
+            statusFilter === 'ALL' ? 'border-[#D98245] ring-1 ring-[#D98245]/25' : 'border-[#EFE0D0]'
+          }`}
+        >
+          <div className="flex items-center gap-3">
+            <div className="w-9 h-9 rounded-xl bg-[#FCE5CE] text-[#B84A14] flex items-center justify-center shrink-0">
+              <ChefHat className="w-5 h-5" />
+            </div>
+            <div>
+              <div className="text-[11px] font-bold text-[#6E4932]">Active KOTs</div>
+              <div className="text-xl font-black text-[#3B1A0B] leading-tight">
+                {activeTickets.length}
+              </div>
+            </div>
           </div>
-        </div>
+        </button>
 
-        <div className="bg-white border border-sky-200/80 rounded-2xl p-4 shadow-2xs bg-sky-50/20">
-          <span className="text-[10px] font-extrabold text-sky-800 uppercase tracking-wider block">
-            Incoming / New
-          </span>
-          <div className="flex items-baseline justify-between mt-1">
-            <span className="text-2xl font-black text-sky-700 font-mono">{newTickets.length}</span>
-            <span className="w-2.5 h-2.5 rounded-full bg-sky-500 ring-2 ring-sky-200 animate-pulse" />
+        {/* 2. Incoming / New */}
+        <button
+          type="button"
+          onClick={() => setStatusFilter((s) => (s === 'NEW' ? 'ALL' : 'NEW'))}
+          className={`text-left rounded-2xl bg-gradient-to-br from-[#FFFFFF] to-[#EFF6FF] border px-3.5 py-2.5 flex items-center justify-between shadow-2xs cursor-pointer hover:-translate-y-0.5 hover:shadow-sm transition-all ${
+            statusFilter === 'NEW' ? 'border-[#0284C7] ring-2 ring-[#0284C7]/20' : 'border-[#D4E6FA]'
+          }`}
+        >
+          <div className="flex items-center gap-3">
+            <div className="w-9 h-9 rounded-xl bg-[#DCEEFF] text-[#0369A1] flex items-center justify-center shrink-0">
+              <Bell className="w-5 h-5" />
+            </div>
+            <div>
+              <div className="text-[11px] font-bold text-[#1E4B6E]">Incoming / New</div>
+              <div className="text-xl font-black text-[#0F2940] leading-tight">
+                {newTickets.length}
+              </div>
+            </div>
           </div>
-        </div>
+          <span className="w-2.5 h-2.5 rounded-full bg-[#0284C7] animate-pulse shrink-0" />
+        </button>
 
-        <div className="bg-white border border-amber-200/80 rounded-2xl p-4 shadow-2xs bg-amber-50/20">
-          <span className="text-[10px] font-extrabold text-amber-800 uppercase tracking-wider block">
-            Kitchen Preparing
-          </span>
-          <div className="flex items-baseline justify-between mt-1">
-            <span className="text-2xl font-black text-amber-700 font-mono">{prepTickets.length}</span>
-            <span className="w-2.5 h-2.5 rounded-full bg-amber-500 ring-2 ring-amber-200" />
+        {/* 3. Kitchen Preparing */}
+        <button
+          type="button"
+          onClick={() => setStatusFilter((s) => (s === 'PREPARING' ? 'ALL' : 'PREPARING'))}
+          className={`text-left rounded-2xl bg-gradient-to-br from-[#FFFFFF] to-[#FFF6E5] border px-3.5 py-2.5 flex items-center justify-between shadow-2xs cursor-pointer hover:-translate-y-0.5 hover:shadow-sm transition-all ${
+            statusFilter === 'PREPARING' ? 'border-[#EA580C] ring-2 ring-[#EA580C]/20' : 'border-[#F5E1BA]'
+          }`}
+        >
+          <div className="flex items-center gap-3">
+            <div className="w-9 h-9 rounded-xl bg-[#FDE7C2] text-[#C2520A] flex items-center justify-center shrink-0">
+              <Clock className="w-5 h-5" />
+            </div>
+            <div>
+              <div className="text-[11px] font-bold text-[#6E4418]">Kitchen Preparing</div>
+              <div className="text-xl font-black text-[#3B1A0B] leading-tight">
+                {prepTickets.length}
+              </div>
+            </div>
           </div>
-        </div>
+          <span className="w-2.5 h-2.5 rounded-full bg-[#EA580C] shrink-0" />
+        </button>
 
-        <div className="bg-white border border-emerald-200/80 rounded-2xl p-4 shadow-2xs bg-emerald-50/20">
-          <span className="text-[10px] font-extrabold text-emerald-800 uppercase tracking-wider block">
-            Ready for Service
-          </span>
-          <div className="flex items-baseline justify-between mt-1">
-            <span className="text-2xl font-black text-emerald-700 font-mono">{readyTickets.length}</span>
-            <span className="w-2.5 h-2.5 rounded-full bg-emerald-500 ring-2 ring-emerald-200" />
+        {/* 4. Ready for Service */}
+        <button
+          type="button"
+          onClick={() => setStatusFilter((s) => (s === 'READY' ? 'ALL' : 'READY'))}
+          className={`text-left rounded-2xl bg-gradient-to-br from-[#FFFFFF] to-[#ECFBF1] border px-3.5 py-2.5 flex items-center justify-between shadow-2xs cursor-pointer hover:-translate-y-0.5 hover:shadow-sm transition-all ${
+            statusFilter === 'READY' ? 'border-[#16A34A] ring-2 ring-[#16A34A]/20' : 'border-[#D1EEDB]'
+          }`}
+        >
+          <div className="flex items-center gap-3">
+            <div className="w-9 h-9 rounded-xl bg-[#D7F5E1] text-[#15803D] flex items-center justify-center shrink-0">
+              <CheckCircle2 className="w-5 h-5" />
+            </div>
+            <div>
+              <div className="text-[11px] font-bold text-[#1E4D31]">Ready for Service</div>
+              <div className="text-xl font-black text-[#122B1C] leading-tight">
+                {readyTickets.length}
+              </div>
+            </div>
           </div>
-        </div>
+          <span className="w-2.5 h-2.5 rounded-full bg-[#16A34A] shrink-0" />
+        </button>
       </div>
 
-      {/* ── FILTER & SEARCH TOOLBAR ── */}
-      <div className="bg-white border border-emerald-950/10 rounded-2xl p-4 shadow-2xs mb-6 flex flex-col md:flex-row items-center justify-between gap-3">
-        {/* Search Input */}
-        <div className="relative w-full md:w-80">
-          <Search className="w-4 h-4 text-emerald-700/60 absolute left-3.5 top-3" />
-          <input
-            type="text"
-            placeholder="Search by table, ticket #, or dish..."
-            value={searchQuery}
-            onChange={(e) => setSearchQuery(e.target.value)}
-            className="w-full pl-10 pr-4 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs text-slate-900 placeholder-slate-400 focus:outline-none focus:bg-white focus:border-emerald-600 transition-colors"
-          />
-        </div>
-
-        <div className="flex flex-wrap items-center justify-between md:justify-end gap-3 w-full md:w-auto">
-          {/* Status Tabs */}
-          <div className="flex items-center gap-1.5 overflow-x-auto scrollbar-none pb-1 md:pb-0">
-            {[
-              { id: 'ALL', label: `All Active (${activeTickets.length})` },
-              { id: 'NEW', label: `New (${newTickets.length})` },
-              { id: 'PREPARING', label: `Cooking (${prepTickets.length})` },
-              { id: 'READY', label: `Ready (${readyTickets.length})` }
-            ].map((tab) => (
-              <button
-                key={tab.id}
-                onClick={() => setStatusFilter(tab.id)}
-                className={`px-3 py-1.5 rounded-xl text-xs font-bold whitespace-nowrap transition-all ${
-                  statusFilter === tab.id
-                    ? 'bg-emerald-800 text-white shadow-xs font-extrabold ring-1 ring-emerald-900'
-                    : 'bg-emerald-50/70 hover:bg-emerald-100/90 text-emerald-900 border border-emerald-200/60'
-                }`}
-              >
-                {tab.label}
-              </button>
-            ))}
-          </div>
-
-          {/* Show Completed Toggle */}
-          <label className="flex items-center gap-2 text-xs font-bold text-slate-600 cursor-pointer select-none">
+      {/* ── ROW 3: UNIFIED TICKETS WORKSPACE ── */}
+      <section className="rounded-2xl bg-[#FFFDFB] border border-[#EFE2D3] p-4 shadow-[0_4px_18px_rgba(74,35,15,0.04)] space-y-4">
+        {/* Search + Status Tabs + History Toggle Toolbar */}
+        <div className="flex flex-wrap items-center justify-between gap-2.5 pb-3 border-b border-[#F2E5D7]">
+          <div className="relative flex-1 min-w-[200px] max-w-md">
+            <Search className="w-3.5 h-3.5 text-[#8C6D5B] absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
             <input
-              type="checkbox"
-              checked={includeCompleted}
-              onChange={(e) => setIncludeCompleted(e.target.checked)}
-              className="w-4 h-4 rounded text-emerald-600 focus:ring-emerald-500 border-slate-300"
+              type="text"
+              placeholder="Search by table, ticket #, or dish..."
+              value={searchQuery}
+              onChange={(e) => setSearchQuery(e.target.value)}
+              className="w-full h-8 pl-8 pr-7 rounded-xl bg-[#FAF6F0] border border-[#E6D5C4] text-[11.5px] font-medium text-[#2B1409] placeholder-[#9C8171] focus:outline-none focus:bg-white focus:border-[#B85219] transition-colors"
             />
-            <span className="text-[11px]">Show Served/History</span>
-          </label>
-        </div>
-      </div>
-
-      {/* ── TICKETS GRID ── */}
-      {filteredTickets.length === 0 ? (
-        <div className="py-20 text-center bg-white border-2 border-dashed border-emerald-200 rounded-3xl p-6">
-          <div className="w-16 h-16 rounded-2xl bg-emerald-50 border border-emerald-200/80 text-emerald-700 flex items-center justify-center mx-auto shadow-2xs mb-3">
-            <ChefHat className="w-8 h-8 stroke-[1.5]" />
+            {searchQuery && (
+              <button
+                type="button"
+                onClick={() => setSearchQuery('')}
+                className="absolute right-2.5 top-1/2 -translate-y-1/2 text-[#8C6D5B] hover:text-[#2B1409]"
+              >
+                <X className="w-3 h-3" />
+              </button>
+            )}
           </div>
-          <h4 className="text-base font-black text-slate-800">No active kitchen tickets</h4>
-          <p className="text-xs text-slate-400 max-w-sm mx-auto mt-1 mb-5">
-            {searchQuery || statusFilter !== 'ALL'
-              ? 'No tickets match your filter criteria. Try clearing search or switching status tabs.'
-              : 'The kitchen queue is currently clear. New orders placed from Table Floor or Counter POS will appear here instantly.'}
-          </p>
 
-          <div className="flex flex-wrap items-center justify-center gap-2.5">
-            <Link
-              to="/restaurant/tables"
-              className="inline-flex items-center gap-1.5 px-4 py-2.5 bg-emerald-700 hover:bg-emerald-800 text-white text-xs font-extrabold rounded-xl shadow-xs transition-all"
-            >
-              <UtensilsCrossed className="w-4 h-4" />
-              <span>Take Order at Table</span>
-            </Link>
+          <div className="flex flex-wrap items-center gap-2">
+            {/* Status Tabs */}
+            <div className="flex items-center gap-1.5 overflow-x-auto scrollbar-none">
+              {[
+                { id: 'ALL', label: `All Active (${activeTickets.length})` },
+                { id: 'NEW', label: `New (${newTickets.length})` },
+                { id: 'PREPARING', label: `Cooking (${prepTickets.length})` },
+                { id: 'READY', label: `Ready (${readyTickets.length})` }
+              ].map((tab) => (
+                <button
+                  key={tab.id}
+                  type="button"
+                  onClick={() => setStatusFilter(tab.id)}
+                  className={`h-8 px-2.5 rounded-xl text-[11.5px] font-extrabold whitespace-nowrap transition-all cursor-pointer ${
+                    statusFilter === tab.id
+                      ? 'bg-gradient-to-r from-[#8B3E12] to-[#6E2E0B] text-white shadow-xs'
+                      : 'bg-[#FAF3EB] hover:bg-[#F3E3D2] text-[#4A200D] border border-[#EAD7C4]'
+                  }`}
+                >
+                  {tab.label}
+                </button>
+              ))}
+            </div>
 
-            <Link
-              to="/pos/items"
-              className="inline-flex items-center gap-1.5 px-4 py-2.5 bg-emerald-50 hover:bg-emerald-100 border border-emerald-200 text-emerald-800 text-xs font-bold rounded-xl shadow-2xs transition-all"
-            >
-              <ShoppingBag className="w-4 h-4 text-emerald-700" />
-              <span>Direct Counter Sale</span>
-            </Link>
+            {/* Show Completed Toggle */}
+            <label className="h-8 px-2.5 rounded-xl bg-[#FAF6F0] border border-[#E6D5C4] flex items-center gap-1.5 text-[11px] font-bold text-[#5A3419] cursor-pointer select-none">
+              <input
+                type="checkbox"
+                checked={includeCompleted}
+                onChange={(e) => setIncludeCompleted(e.target.checked)}
+                className="w-3.5 h-3.5 rounded accent-[#8B3E12]"
+              />
+              <span>Show Served/History</span>
+            </label>
           </div>
         </div>
-      ) : (
-        <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-5">
+
+        {/* ── TICKETS GRID ── */}
+        {filteredTickets.length === 0 ? (
+          <div className="py-16 text-center bg-[#FAF4EC]/55 border border-dashed border-[#E5D3C1] rounded-2xl p-6">
+            <div className="w-12 h-12 rounded-2xl bg-[#F7E6D5] text-[#8B3E12] flex items-center justify-center mx-auto mb-3">
+              <ChefHat className="w-6 h-6" />
+            </div>
+            <h4 className="text-sm font-extrabold text-[#3B1A0B]">No active kitchen tickets</h4>
+            <p className="text-xs text-[#7D6252] max-w-sm mx-auto mt-1 mb-5">
+              {searchQuery || statusFilter !== 'ALL'
+                ? 'No tickets match your filter criteria. Try clearing search or switching status tabs.'
+                : 'The kitchen queue is currently clear. New orders placed from Table Floor or Counter POS will appear here instantly.'}
+            </p>
+
+            <div className="flex flex-wrap items-center justify-center gap-2">
+              <Link
+                to="/restaurant/tables"
+                className="h-8 px-3.5 rounded-xl bg-gradient-to-r from-[#8B3E12] to-[#6E2E0B] hover:from-[#7A350E] hover:to-[#592306] text-white text-[11.5px] font-extrabold inline-flex items-center gap-1.5 shadow-xs transition-all"
+              >
+                <UtensilsCrossed className="w-3.5 h-3.5" />
+                <span>Take Order at Table</span>
+              </Link>
+
+              <Link
+                to="/pos/items"
+                className="h-8 px-3.5 rounded-xl bg-[#FAF3EB] hover:bg-[#F3E3D2] border border-[#E5D2C0] text-[#4A200D] text-[11.5px] font-extrabold inline-flex items-center gap-1.5 transition-all"
+              >
+                <ShoppingBag className="w-3.5 h-3.5 text-[#8B3E12]" />
+                <span>Direct Counter Sale</span>
+              </Link>
+            </div>
+          </div>
+        ) : (
+          <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4">
           {filteredTickets.map((ticket) => {
             const isNew = ticket.status === 'NEW';
             const isPrep = ticket.status === 'ACCEPTED' || ticket.status === 'PREPARING';
@@ -581,6 +738,7 @@ function ScopedKitchenTicketsView({ title = 'Live Café & Restaurant Orders', is
           })}
         </div>
       )}
-    </main>
+      </section>
+    </div>
   );
 }

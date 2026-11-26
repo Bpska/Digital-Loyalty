@@ -649,3 +649,167 @@
     size: auto;
   }
 }
+
+/* ── Café Business Panel Dynamic Theme System ──────────────────────────────── */
+.cafe-themed-shell {
+  background-color: var(--cafe-page-bg, #F6F7F8) !important;
+  color: var(--cafe-text, #0D0D0D) !important;
+  transition: background-color 0.2s ease, color 0.2s ease;
+}
+
+.cafe-themed-shell :where(
+  .bg-\[\#FAF4EC\], .bg-\[\#FDF8F2\], .bg-\[\#FBF8F3\], .bg-\[\#FAF6F0\], .bg-\[\#FAF7F2\]
+):not(.cafe-theme-preview *):not(#printable-tax-receipt):not(#printable-tax-receipt *) {
+  background-color: var(--cafe-page-bg, #F6F7F8) !important;
+}
+
+.cafe-themed-shell :where(
+  .bg-white, .bg-white\/80, .bg-\[\#FFFDFB\], .bg-\[\#FFFBF7\], .bg-\[\#FFFDF9\], .bg-\[\#FCFAF7\]
+):not(.cafe-theme-preview *):not(#printable-tax-receipt):not(#printable-tax-receipt *) {
+  background-color: var(--cafe-section-bg, #FFFFFF) !important;
+}
+
+/* Subtle inner tinted backgrounds, selected cards, category pills & icon boxes inside sections */
+.cafe-themed-shell :where(
+  .bg-\[\#F5ECE2\], .bg-\[\#FAF2E8\], .bg-\[\#FFF3E6\], .bg-\[\#FFF6ED\],
+  .bg-\[\#FFF9F4\], .bg-\[\#FDF4EB\], .bg-\[\#FDF0E1\], .bg-\[\#F9E3CA\],
+  .bg-\[\#FFF5EC\], .bg-\[\#FEF6EE\], .bg-\[\#FBF0E4\], .bg-\[\#FFF0E2\],
+  .bg-\[\#F8EFE6\], .bg-\[\#FCE5CE\], .bg-\[\#F7E6D5\], .bg-\[\#FFE8D1\],
+  .bg-\[\#FDEBD7\], .bg-\[\#FFF6EC\], .bg-\[\#F6EDE2\], .bg-\[\#F7F2EA\],
+  .bg-\[\#FAF6EF\], .bg-\[\#FAF3EB\], .bg-\[\#FFF6E8\], .bg-\[\#FFF5E8\],
+  .bg-\[\#F4EDE2\], .bg-\[\#FDF3E5\], .bg-\[\#F1EBE4\], .bg-\[\#F8ECDE\],
+  .bg-\[\#FAF1E6\],
+  .from-\[\#FFF8EE\], .from-\[\#FFFDF9\]
+):not(.cafe-theme-preview *):not(#printable-tax-receipt):not(#printable-tax-receipt *) {
+  background-color: color-mix(in srgb, var(--cafe-accent, #111111) 9%, var(--cafe-section-bg, #FFFFFF)) !important;
+  background-image: none !important;
+}
+
+/* Primary headings & dark body text */
+.cafe-themed-shell :where(
+  .text-\[\#2B1409\], .text-\[\#4A1D0A\], .text-\[\#4A200D\], .text-\[\#3A1B0D\],
+  .text-\[\#3E1A0A\], .text-\[\#331507\], .text-\[\#3B1A0B\], .text-\[\#5A2912\],
+  .text-\[\#5C3D28\], .text-\[\#6E4E3A\], .text-\[\#5C3A24\], .text-\[\#1F0E05\],
+  .text-\[\#291F18\], .text-\[\#231812\], .text-\[\#4A3B32\], .text-\[\#5A4B40\],
+  .text-\[\#5A3419\], .text-\[\#6E4932\]
+):not(.cafe-theme-preview *):not(#printable-tax-receipt):not(#printable-tax-receipt *) {
+  color: var(--cafe-text, #0D0D0D) !important;
+}
+
+/* Muted / secondary text */
+.cafe-themed-shell :where(
+  .text-\[\#7D6252\], .text-\[\#6F5444\], .text-\[\#8C6D5B\], .text-\[\#7A543E\],
+  .text-\[\#9C8171\], .text-\[\#9A7B69\], .text-\[\#8E654D\], .text-\[\#7A4223\],
+  .text-\[\#645347\], .text-\[\#6B5B50\], .text-\[\#7E6D62\], .text-\[\#9C8C80\],
+  .text-\[\#69584C\], .text-\[\#7A695C\], .text-\[\#7D5E49\]
+):not(.cafe-theme-preview *):not(#printable-tax-receipt):not(#printable-tax-receipt *) {
+  color: var(--cafe-muted-text, #52525B) !important;
+}
+
+/* Accent icons, links & highlights inside sections */
+.cafe-themed-shell :where(
+  .text-\[\#C25216\], .text-\[\#C84B0B\], .text-\[\#D44E0B\], .text-\[\#9A4A17\],
+  .text-\[\#7C3B16\], .text-\[\#8B3E12\], .text-\[\#A04E18\], .text-\[\#B45309\],
+  .text-\[\#D97706\], .text-\[\#E9641B\], .text-\[\#6E2E0B\], .text-\[\#B84A14\],
+  .text-\[\#8C4A19\], .text-\[\#9B5123\], .text-\[\#B45F28\], .text-\[\#A7541E\],
+  .text-\[\#8D4B20\]
+):not(.cafe-theme-preview *):not(#printable-tax-receipt):not(#printable-tax-receipt *) {
+  color: var(--cafe-accent, #111111) !important;
+}
+
+/* Solid & gradient accent buttons, active pills, header icon boxes & badges */
+.cafe-themed-shell :where(
+  .bg-\[\#6E2E0B\], .bg-\[\#5A2408\], .bg-\[\#4A1F0A\], .bg-\[\#4A220D\],
+  .bg-\[\#3B1808\], .bg-\[\#7C2D12\], .bg-\[\#78350F\], .bg-\[\#8B3E12\],
+  .bg-\[\#7C360E\], .bg-\[\#A7541E\],
+  .from-\[\#F59E0B\], .from-\[\#8B3E12\], .from-\[\#EA6A1F\], .from-\[\#B85014\],
+  .from-\[\#F97316\], .from-\[\#D97706\], .from-\[\#E9641B\], .from-\[\#A7541E\]
+):not(.cafe-theme-preview *):not(#printable-tax-receipt):not(#printable-tax-receipt *) {
+  background-image: none !important;
+  background-color: var(--cafe-accent, #111111) !important;
+  color: var(--cafe-accent-text, #FFFFFF) !important;
+}
+
+/* Dark terminal / cart headers & owner avatar badge */
+.cafe-themed-shell :where(
+  .from-\[\#5B270E\], .from-\[\#6B2F14\], .from-\[\#331507\]
+):not(.cafe-theme-preview *):not(#printable-tax-receipt):not(#printable-tax-receipt *) {
+  background-image: none !important;
+  background-color: var(--cafe-nav-bg, #0D0D0D) !important;
+  color: var(--cafe-nav-text, #FFFFFF) !important;
+}
+
+.cafe-themed-shell :where(.text-\[\#FFE8D1\]):not(.cafe-theme-preview *):not(#printable-tax-receipt):not(#printable-tax-receipt *) {
+  color: var(--cafe-nav-text, #FFFFFF) !important;
+}
+
+/* Selected / active card borders */
+.cafe-themed-shell :where(
+  .border-\[\#C87941\], .border-\[\#DE9463\], .border-\[\#E29547\]
+):not(.cafe-theme-preview *):not(#printable-tax-receipt):not(#printable-tax-receipt *) {
+  border-color: var(--cafe-accent, #111111) !important;
+  --tw-ring-color: color-mix(in srgb, var(--cafe-accent, #111111) 25%, transparent) !important;
+}
+
+/* Section borders & dividers across all pages */
+.cafe-themed-shell :where(
+  .border-\[\#EEDFD5\], .border-\[\#E8D5C4\], .border-\[\#EAD8CD\], .border-\[\#F1E4DC\],
+  .border-\[\#E8D7C6\], .border-\[\#EAD8C7\], .border-\[\#E2D0BF\], .border-\[\#F2E6DA\],
+  .border-\[\#F0DFCE\], .border-\[\#EDE2D6\], .border-\[\#F3E5D8\], .border-\[\#EEDACA\],
+  .border-\[\#F4EAE0\], .border-\[\#E8CCB3\], .border-\[\#DFB089\], .border-\[\#D4B499\],
+  .border-\[\#F5D8BC\], .border-\[\#FAD4B0\], .border-\[\#F2D2B0\], .border-\[\#E8D2BD\],
+  .border-\[\#FED7AA\], .border-\[\#FDE6D2\], .border-\[\#EFE0D0\], .border-\[\#F4D6B6\],
+  .border-\[\#F0CCA6\], .border-\[\#EAE1D5\], .border-\[\#DECFC0\], .border-\[\#EBE2D5\],
+  .border-\[\#D5C6B5\], .border-\[\#E8DAC8\], .border-\[\#E9D9C7\], .border-\[\#EFE2D3\],
+  .border-\[\#F2E5D7\], .border-\[\#E6D5C4\], .border-\[\#EAD7C4\], .border-\[\#E5D3C1\],
+  .border-\[\#EAE0D2\], .border-\[\#E9D2B8\], .border-\[\#DFD3C6\], .border-\[\#EFE0CF\],
+  .border-\[\#F0E2D3\]
+):not(.cafe-theme-preview *):not(#printable-tax-receipt):not(#printable-tax-receipt *) {
+  border-color: var(--cafe-border, #E4E4E7) !important;
+}
+
+/* Dynamic themed scrollbars inside Café Business Panel */
+.cafe-themed-shell ::-webkit-scrollbar-track {
+  background-color: var(--cafe-page-bg, #F6F7F8);
+}
+
+.cafe-themed-shell ::-webkit-scrollbar-thumb {
+  background-color: color-mix(in srgb, var(--cafe-accent, #111111) 35%, var(--cafe-border, #E4E4E7));
+  border-radius: 9999px;
+}
+
+.cafe-themed-shell ::-webkit-scrollbar-thumb:hover {
+  background-color: var(--cafe-accent, #111111);
+}
+
+/* ── Café Business Panel Dynamic Font System ──────────────────────────────── */
+.cafe-themed-shell,
+.cafe-themed-shell :where(.font-sans, p, span, div, td, th, li):not(.font-mono):not(kbd):not(code):not(.cafe-theme-preview *):not(#printable-tax-receipt):not(#printable-tax-receipt *) {
+  font-family: var(--cafe-font-body, 'Inter', system-ui, sans-serif) !important;
+}
+
+.cafe-themed-shell :where(button, button *, input, select, textarea, header, header *, nav, nav *, label, .font-bold, .font-semibold):not(h1):not(h2):not(h3):not(h4):not(.font-mono):not(kbd):not(code):not(.cafe-theme-preview *):not(#printable-tax-receipt):not(#printable-tax-receipt *) {
+  font-family: var(--cafe-font-ui, var(--cafe-font-body, 'Inter', system-ui, sans-serif)) !important;
+}
+
+.cafe-themed-shell h1,
+.cafe-themed-shell h2,
+.cafe-themed-shell h3,
+.cafe-themed-shell h4,
+.cafe-themed-shell h1 *,
+.cafe-themed-shell h2 *,
+.cafe-themed-shell h3 *,
+.cafe-themed-shell h4 *,
+.cafe-themed-shell .text-2xl:not(.cafe-theme-preview *):not(#printable-tax-receipt):not(#printable-tax-receipt *),
+.cafe-themed-shell .text-xl:not(.cafe-theme-preview *):not(#printable-tax-receipt):not(#printable-tax-receipt *) {
+  font-family: var(--cafe-font-heading, 'Inter', system-ui, sans-serif) !important;
+}
+
+.cafe-themed-shell :where(
+  .divide-\[\#F4EAE0\] > :not([hidden]) ~ :not([hidden]),
+  .divide-\[\#F2E6DA\] > :not([hidden]) ~ :not([hidden]),
+  .divide-\[\#F1E4DC\] > :not([hidden]) ~ :not([hidden]),
+  .divide-\[\#EEDACA\] > :not([hidden]) ~ :not([hidden])
+):not(.cafe-theme-preview *):not(#printable-tax-receipt):not(#printable-tax-receipt *) {
+  border-color: var(--cafe-border, #E4E4E7) !important;
+}

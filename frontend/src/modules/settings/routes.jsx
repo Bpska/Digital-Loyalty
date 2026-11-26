@@ -11,10 +11,14 @@ const PrintersTerminalsPage = React.lazy(() => import('./pages/PrintersTerminals
 const BusinessProfilePage = React.lazy(() => import('./pages/BusinessProfilePage.jsx'));
 const AccountProfilePage = React.lazy(() => import('./pages/AccountProfilePage.jsx'));
 const HeyLanePageEditor = React.lazy(() => import('./pages/HeyLanePageEditor.jsx'));
+const CustomThemePage = React.lazy(() => import('./pages/CustomThemePage.jsx'));
+const CustomFontPage = React.lazy(() => import('./pages/CustomFontPage.jsx'));
 
 export function getSettingsRoutes() {
   return (
     <>
+      <Route path="/settings/custom-theme" element={<CustomThemePage />} />
+      <Route path="/settings/custom-font" element={<CustomFontPage />} />
       <Route path="/settings/staff-panels" element={<CreateStaffPanelPage />} />
       <Route path="/settings/create-staff-panel" element={<CreateStaffPanelPage />} />
       <Route path="/settings/modules" element={<BusinessModulesPage />} />

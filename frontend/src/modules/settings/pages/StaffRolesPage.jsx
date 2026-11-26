@@ -52,14 +52,14 @@ const staffRolesMatrix = [
     }
   },
   {
-    id: 'role_pharmacist',
-    title: 'Pharmacist',
-    badge: 'Licensed',
+    id: 'role_barista_chef',
+    title: 'Barista / Kitchen Chef',
+    badge: 'KDS & Prep',
     userCount: 2,
     permissions: {
-      billingCreate: true,
+      billingCreate: false,
       billingVoid: false,
-      applyDiscount: true,
+      applyDiscount: false,
       inventoryAdjust: true,
       purchaseApprove: false,
       viewReports: false,
@@ -70,7 +70,7 @@ const staffRolesMatrix = [
   {
     id: 'role_captain',
     title: 'Captain / Waiter',
-    badge: 'F&B Mobile',
+    badge: 'Floor & QR Orders',
     userCount: 5,
     permissions: {
       billingCreate: true,

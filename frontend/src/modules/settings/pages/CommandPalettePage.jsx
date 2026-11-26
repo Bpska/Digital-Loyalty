@@ -1,16 +1,17 @@
 import React, { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { apiClient } from '@/shared/api/client';
+import { useAuthStore } from '@/store/authStore';
 
-// Navigation shortcuts (static app routes, not business data)
+// Café-focused navigation shortcuts
 const QUICK_ACTIONS = [
   {
     id: 'qa-pos',
     type: 'quick-action',
     badge: 'Quick Action',
-    title: 'Open Fast Billing POS Terminal',
-    subtitle: 'Launch high-speed keyboard counter billing (F2 / Ctrl+N)',
-    action: '/pos/terminal',
+    title: 'Open Quick Café POS',
+    subtitle: 'Launch fast café counter & takeaway billing',
+    action: '/pos/items',
     icon: 'point_of_sale'
   },
   {
@@ -18,7 +19,7 @@ const QUICK_ACTIONS = [
     type: 'quick-action',
     badge: 'Quick Action',
     title: 'Live Kitchen Display (KDS)',
-    subtitle: 'Monitor kitchen station orders and preparation tickets',
+    subtitle: 'Monitor kitchen & barista preparation tickets',
     action: '/restaurant/kds',
     icon: 'soup_kitchen'
   },
@@ -27,7 +28,7 @@ const QUICK_ACTIONS = [
     type: 'quick-action',
     badge: 'Quick Action',
     title: 'System Audit Log',
-    subtitle: 'Inspect immutable manager overrides and event ledger',
+    subtitle: 'Inspect staff actions and billing activity ledger',
     action: '/settings/audit',
     icon: 'verified_user'
   }
@@ -35,8 +36,12 @@ const QUICK_ACTIONS = [
 
 export default function CommandPalettePage() {
   const navigate = useNavigate();
+  const { user } = useAuthStore();
+  const isHotelMode = String(user?.businessCategory || user?.business?.category || '')
+    .toUpperCase()
+    .includes('HOTEL');
   const [query, setQuery] = useState('');
-  const [filterType, setFilterType] = useState('all'); // 'all' | 'invoice' | 'item' | 'guest' | 'booking' | 'quick-action'
+  const [filterType, setFilterType] = useState('all');
   const [selectedIndex, setSelectedIndex] = useState(0);
   const [searchItems, setSearchItems] = useState(QUICK_ACTIONS);
   const [error, setError] = useState('');
@@ -44,16 +49,15 @@ export default function CommandPalettePage() {
   useEffect(() => {
     async function loadLiveEntities() {
       try {
-        const settled = await Promise.allSettled([
+        const requests = [
           apiClient.get('/business/catalogue/items'),
-          apiClient.get('/business/hotel/bookings'),
+          isHotelMode
+            ? apiClient.get('/business/hotel/bookings')
+            : apiClient.get('/business/restaurant/tables'),
           apiClient.get('/business/sales')
-        ]);
-        const failed = settled.filter((r) => r.status === 'rejected');
-        if (failed.length > 0) {
-          setError(`Some live results could not be loaded: ${failed[0].reason?.message || 'request failed'}`);
-        }
-        const [itemsRes, bkRes, invRes] = settled.map((r) => (r.status === 'fulfilled' ? r.value : []));
+        ];
+        const settled = await Promise.allSettled(requests);
+        const [itemsRes, secRes, invRes] = settled.map((r) => (r.status === 'fulfilled' ? r.value : []));
         const extra = [];
         const items = Array.isArray(itemsRes) ? itemsRes : (itemsRes?.data || []);
         items.forEach(item => {
@@ -61,25 +65,40 @@ export default function CommandPalettePage() {
             id: item.id,
             type: 'item',
             title: item.name,
-            subtitle: `${item.shortName || item.id.slice(0, 8)} • MRP: ₹${Number(item.mrp || 0)}`,
+            subtitle: `${item.category?.name || item.shortName || 'Menu Item'} • ₹${Number(item.mrp || 0)}`,
             badge: 'Live Catalogue',
             icon: 'inventory_2',
-            action: '/inventory/stock'
+            action: '/inventory/items'
           });
         });
 
-        const bks = Array.isArray(bkRes) ? bkRes : (bkRes?.data || []);
-        bks.forEach(b => {
-          extra.push({
-            id: b.id,
-            type: 'booking',
-            title: b.guestName || `Booking #${b.id}`,
-            subtitle: `Room: ${b.roomNumber || 'Assigned'} • Status: ${b.status || 'Active'}`,
-            badge: 'Live Hotel PMS',
-            icon: 'hotel',
-            action: `/hotel/bookings/${b.id}`
+        if (isHotelMode) {
+          const bks = Array.isArray(secRes) ? secRes : (secRes?.data || []);
+          bks.forEach(b => {
+            extra.push({
+              id: b.id,
+              type: 'booking',
+              title: b.guestName || `Booking #${b.id}`,
+              subtitle: `Room: ${b.roomNumber || 'Assigned'} • Status: ${b.status || 'Active'}`,
+              badge: 'Live Hotel PMS',
+              icon: 'hotel',
+              action: `/hotel/bookings/${b.id}`
+            });
           });
-        });
+        } else {
+          const tables = Array.isArray(secRes) ? secRes : (secRes?.data || []);
+          tables.forEach(t => {
+            extra.push({
+              id: t.id,
+              type: 'booking',
+              title: `Table ${t.code || t.name || ''}`,
+              subtitle: `Capacity: ${t.capacity || 4} • Status: ${t.status || 'AVAILABLE'}`,
+              badge: 'Café Floor',
+              icon: 'table_restaurant',
+              action: '/restaurant/tables'
+            });
+          });
+        }
 
         const invs = Array.isArray(invRes) ? invRes : (invRes?.data || []);
         invs.forEach(inv => {
