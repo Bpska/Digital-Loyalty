@@ -37,7 +37,7 @@ export function getRestaurantAppRoutes() {
       <Route path="/cafe" element={<Navigate to="/restaurant/dashboard" replace />} />
       <Route path="/cafe/dashboard" element={<RestaurantDashboardPage />} />
       <Route path="/restaurant/tables" element={<TablesPage />} />
-      <Route path="/cafe/tables" element={<CreateTablePage />} />
+      <Route path="/cafe/tables" element={<Navigate to="/restaurant/tables" replace />} />
       <Route path="/restaurant/live-orders" element={<LiveOrdersKanban />} />
       <Route path="/restaurant/kds" element={<KitchenDisplayPage />} />
       <Route path="/restaurant/recipes" element={<RestaurantRecipesPage />} />

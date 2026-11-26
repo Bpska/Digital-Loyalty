@@ -2,12 +2,15 @@ import React, { useState, useEffect } from 'react';
 import { Outlet, useLocation, Navigate } from 'react-router-dom';
 import AppSidebar from './AppSidebar';
 import AppTopNav from './AppTopNav';
+import CafeOwnerTopBar from './CafeOwnerTopBar';
 import DevToolbar from './DevToolbar';
 import CommandPalette from './CommandPalette';
 import NotificationsPanel from './NotificationsPanel';
 import { useMockSessionStore } from '@/store/mockSessionStore';
 import { useAuthStore } from '@/store/authStore';
 import { useNavbarPosition } from '@/shared/hooks/useNavbarPosition';
+import { useCafeThemeStore, applyCafeThemeToDocument } from '@/shared/store/cafeThemeStore';
+import { useCafeFontStore, applyCafeFontToDocument } from '@/shared/store/cafeFontStore';
 import { useNavigate } from 'react-router-dom';
 import { getStaffPrimaryRoute } from '@/config/sidebarConfig';
 import { Menu } from 'lucide-react';
@@ -21,8 +24,20 @@ export default function AppShell() {
   const navigate = useNavigate();
   const { checkAccess, loadBranches, businessCategory, setBusinessCategory, setRole } = useMockSessionStore();
   const { user, fetchCurrentUser } = useAuthStore();
+  const cafeTheme = useCafeThemeStore((s) => s.theme);
+  const cafeFont = useCafeFontStore((s) => s.fontConfig);
 
   useEffect(() => {
+    applyCafeThemeToDocument(cafeTheme);
+  }, [cafeTheme]);
+
+  useEffect(() => {
+    applyCafeFontToDocument(cafeFont);
+  }, [cafeFont]);
+
+  useEffect(() => {
+    const isPreview = typeof window !== 'undefined' && window.location.search.includes('themePreview=1');
+    if (isPreview) return;
     loadBranches?.();
     fetchCurrentUser?.();
   }, [loadBranches, fetchCurrentUser]);
@@ -32,20 +47,25 @@ export default function AppShell() {
   }, [user?.membershipRole, setRole]);
 
   // Determine active category directly from user profile, store or storage
+  const userRealCategory = (
+    user?.businessCategory ||
+    user?.business?.category ||
+    user?.memberships?.[0]?.business?.category ||
+    ''
+  ).toUpperCase();
+  const isUserCafe = userRealCategory.includes('CAFE') || userRealCategory.includes('COFFEE') || userRealCategory.includes('BAKERY');
   const isHotelPath = pathname.startsWith('/hotel') || pathname.startsWith('/reports/hotel');
   const isRestaurantPath = pathname.startsWith('/restaurant');
   const isCafePath = pathname.startsWith('/cafe');
   const isKiranaPath = pathname.startsWith('/kirana');
   const isSalonPath = pathname.startsWith('/salon');
   const activeCategory = (
-    (isRestaurantPath ? 'RESTAURANT' : null) ||
     (isCafePath ? 'CAFE' : null) ||
+    (isRestaurantPath ? (isUserCafe ? 'CAFE' : 'RESTAURANT') : null) ||
     (isSalonPath ? 'SALON' : null) ||
     (isKiranaPath ? 'KIRANA' : null) ||
     (isHotelPath ? 'HOTEL' : null) ||
-    user?.businessCategory ||
-    user?.business?.category ||
-    user?.memberships?.[0]?.business?.category ||
+    userRealCategory ||
     businessCategory ||
     (typeof window !== 'undefined' ? localStorage.getItem('klyro_business_category') : null) ||
     'CAFE'
@@ -112,17 +132,33 @@ export default function AppShell() {
         navigate('/hotel/dashboard', { replace: true });
       }
     } else if (activeCategory === 'RESTAURANT' || activeCategory.includes('REST') || activeCategory.includes('DINE')) {
-      const isGenericRoute =
+      const isNonDiningRoute =
         pathname === '/dashboard' ||
-        pathname === '/dashboard/business';
-      if (isGenericRoute) {
+        pathname === '/dashboard/today' ||
+        pathname === '/dashboard/business' ||
+        pathname === '/reports' ||
+        pathname === '/reports/sales' ||
+        pathname === '/inventory/stock' ||
+        pathname === '/inventory/stock/adjust' ||
+        pathname === '/pos/pharmacy' ||
+        pathname === '/pos/clinic' ||
+        pathname === '/inventory/expiry';
+      if (isNonDiningRoute) {
         navigate('/restaurant/dashboard', { replace: true });
       }
     } else if (activeCategory === 'CAFE' || activeCategory.includes('CAFE') || activeCategory.includes('COFFEE') || activeCategory.includes('BAKERY')) {
-      const isGenericRoute =
+      const isNonCafeRoute =
         pathname === '/dashboard' ||
-        pathname === '/dashboard/business';
-      if (isGenericRoute) {
+        pathname === '/dashboard/today' ||
+        pathname === '/dashboard/business' ||
+        pathname === '/reports' ||
+        pathname === '/reports/sales' ||
+        pathname === '/inventory/stock' ||
+        pathname === '/inventory/stock/adjust' ||
+        pathname === '/pos/pharmacy' ||
+        pathname === '/pos/clinic' ||
+        pathname === '/inventory/expiry';
+      if (isNonCafeRoute) {
         navigate('/restaurant/dashboard', { replace: true });
       }
     } else if (
@@ -193,6 +229,69 @@ export default function AppShell() {
     );
   }
 
+  // Keyboard shortcut Ctrl+K / Cmd+K and custom trigger event for Command Palette
+  useEffect(() => {
+    const onKeyDown = (e) => {
+      if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k') {
+        e.preventDefault();
+        setCommandOpen((prev) => !prev);
+      }
+    };
+    const onCustomOpen = () => setCommandOpen(true);
+    window.addEventListener('keydown', onKeyDown);
+    window.addEventListener('heylane_open_command_palette', onCustomOpen);
+    return () => {
+      window.removeEventListener('keydown', onKeyDown);
+      window.removeEventListener('heylane_open_command_palette', onCustomOpen);
+    };
+  }, []);
+
+  const isCafeTopNavLayout =
+    activeCategory === 'CAFE' ||
+    activeCategory === 'RESTAURANT' ||
+    activeCategory.includes('CAFE') ||
+    activeCategory.includes('COFFEE') ||
+    activeCategory.includes('BAKERY') ||
+    activeCategory.includes('REST') ||
+    activeCategory.includes('DINE');
+
+  if (isCafeTopNavLayout) {
+    return (
+      <div
+        className="min-h-screen cafe-themed-shell font-sans antialiased flex flex-col"
+        style={{
+          backgroundColor: 'var(--cafe-page-bg, #F6F7F8)',
+          color: 'var(--cafe-text, #0D0D0D)',
+        }}
+      >
+        <CafeOwnerTopBar onOpenNotifications={() => setNotificationsOpen(true)} />
+
+        <main
+          className={`flex-1 flex flex-col min-w-0 ${
+            pathname === '/pos/terminal' || pathname === '/pos/counter'
+              ? 'p-0 overflow-hidden h-[calc(100vh-58px)] max-h-[calc(100vh-58px)]'
+              : pathname.startsWith('/pos/') || pathname.startsWith('/billing/')
+              ? 'p-0 overflow-y-auto overflow-x-hidden flex-1'
+              : 'px-3 sm:px-5 lg:px-6 py-4 md:py-5 overflow-y-auto overflow-x-hidden flex-1'
+          }`}
+        >
+          <div className={pathname.startsWith('/pos/') || pathname.startsWith('/billing/') ? 'w-full h-full' : 'max-w-[1600px] w-full mx-auto'}>
+            <Outlet
+              context={{
+                onOpenCommand: () => setCommandOpen(true),
+                onOpenNotifications: () => setNotificationsOpen(true),
+              }}
+            />
+          </div>
+        </main>
+
+        <CommandPalette isOpen={commandOpen} onClose={() => setCommandOpen(false)} />
+        <NotificationsPanel isOpen={notificationsOpen} onClose={() => setNotificationsOpen(false)} />
+        {typeof window !== 'undefined' && !window.location.search.includes('themePreview=1') && <DevToolbar />}
+      </div>
+    );
+  }
+
   return (
     <div className={`min-h-screen bg-canvas text-text-primary font-sans antialiased flex ${navbarPosition === 'top' ? 'flex-col' : ''}`}>
       {/* Mobile Backdrop */}
@@ -258,7 +357,12 @@ export default function AppShell() {
               : 'p-4 md:p-6 overflow-y-auto overflow-x-hidden flex-1'
           }`}
         >
-          <Outlet />
+          <Outlet
+            context={{
+              onOpenCommand: () => setCommandOpen(true),
+              onOpenNotifications: () => setNotificationsOpen(true),
+            }}
+          />
         </main>
       </div>
 

@@ -30,6 +30,8 @@ import {
 import { jsPDF } from 'jspdf';
 import { tenantStorageKey } from '@/shared/api/tenantStorage';
 import { useMockSessionStore } from '@/shared/store/mockSessionStore';
+import PosHeaderMenu from '../components/PosHeaderMenu';
+import CafeTaxInvoiceReceipt from '../components/CafeTaxInvoiceReceipt';
 import { restaurantApi } from '@/modules/restaurant/api/restaurantApi';
 
 // Format Indian Rupee Currency
@@ -338,58 +340,50 @@ export default function PosBillHistoryPage() {
   };
 
   return (
-    <div className="w-full min-h-screen bg-slate-50 text-slate-900 p-4 sm:p-6 lg:p-8 pb-28 font-sans select-none antialiased overflow-y-auto">
+    <div className="w-full max-w-[1600px] mx-auto px-4 sm:px-6 lg:px-8 pt-5 pb-12 text-[#2B1409] font-sans select-none space-y-4">
       {/* ── BREADCRUMB & HEADER ── */}
-      <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 mb-6">
+      <div className="flex flex-col xl:flex-row xl:items-center justify-between gap-3.5">
         <div>
-          <div className="flex items-center gap-2 text-xs font-semibold text-slate-400 mb-1.5">
-            <span className="text-amber-700 font-bold">☕ Café Operations</span>
+          <div className="flex items-center gap-1.5 text-xs font-medium text-[#7D6252] mb-1.5">
+            <span className="text-[#4A200D] font-bold">☕ Café Operations</span>
             <span>/</span>
-            <span>2. POS & Billing System</span>
+            <span className="text-[#6F5444]">POS & Billing System</span>
             <span>/</span>
-            <span className="text-slate-700 font-bold">Bill History</span>
+            <span className="text-[#2B1409] font-extrabold">Bill History</span>
           </div>
-          <div className="flex items-center gap-2.5">
-            <h1 className="text-2xl sm:text-3xl font-extrabold text-slate-900 tracking-tight">
+          <div className="flex items-center gap-2.5 flex-wrap">
+            <h1 className="text-2xl sm:text-[26px] font-extrabold text-[#4A1D0A] tracking-tight">
               Café POS Bill History
             </h1>
-            <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-purple-50 border border-purple-200 text-purple-800 text-[11px] font-extrabold uppercase">
-              <History className="w-3.5 h-3.5 text-purple-600" />
+            <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-[#E6F6EC] border border-[#C0E7CE] text-[#146C3B] text-xs font-bold">
+              <History className="w-3.5 h-3.5 text-[#16A34A]" />
               Sales & Invoices Ledger
             </span>
           </div>
-          <p className="text-xs sm:text-sm text-slate-500 mt-1">
+          <p className="text-xs sm:text-[13px] text-[#6F5444] font-medium mt-0.5">
             Complete transaction history for all customer dining table orders & counter bills with instant PDF downloads and printing.
           </p>
         </div>
 
-        {/* Action Buttons: Quick Navigation */}
-        <div className="flex flex-wrap items-center gap-2.5">
-          <button
-            onClick={() => navigate('/pos/tables')}
-            className="flex items-center gap-2 px-3.5 py-2.5 bg-white hover:bg-slate-100 border border-slate-200 text-slate-800 text-xs font-extrabold rounded-xl shadow-2xs transition-colors"
-          >
-            <UtensilsCrossed className="w-4 h-4 text-emerald-600" />
-            <span>Tables Billing</span>
-          </button>
-
-          <button
-            onClick={() => navigate('/pos/bill')}
-            className="flex items-center gap-2 px-4 py-2.5 bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-extrabold rounded-xl shadow-sm transition-all"
-          >
-            <Receipt className="w-4 h-4" />
-            <span>+ New Bill Checkout</span>
-          </button>
-
-          <button
-            onClick={() => fetchBills(true)}
-            disabled={refreshing}
-            className="p-2.5 bg-white hover:bg-slate-100 border border-slate-200 text-slate-700 rounded-xl shadow-2xs transition-colors"
-            title="Refresh bills"
-          >
-            <RefreshCw className={`w-4 h-4 ${refreshing ? 'animate-spin text-purple-600' : ''}`} />
-          </button>
-        </div>
+        {/* Action Menu */}
+        <PosHeaderMenu
+          extraAction={
+            <button
+              type="button"
+              onClick={() => fetchBills(true)}
+              disabled={refreshing}
+              className="h-8 w-8 rounded-xl bg-[#FFFDFB] hover:bg-[#FFF3E6] border border-[#E5D2C0] text-[#4A200D] flex items-center justify-center shadow-2xs transition-colors cursor-pointer"
+              title="Refresh bills"
+            >
+              <RefreshCw className={`w-3.5 h-3.5 ${refreshing ? 'animate-spin text-[#8B3E12]' : ''}`} />
+            </button>
+          }
+          items={[
+            { label: '+ New Bill Checkout', to: '/pos/bill', icon: Receipt, highlight: true },
+            { label: 'Tables Billing', to: '/pos/tables', icon: UtensilsCrossed },
+            { label: 'Counter Items Bill', to: '/pos/items', icon: ShoppingBag },
+          ]}
+        />
       </div>
 
       {/* ── KPI STATS CARDS ── */}
@@ -634,146 +628,25 @@ export default function PosBillHistoryPage() {
         </div>
       )}
 
-      {/* ── DETAIL RECEIPT MODAL WITH PRINT & DOWNLOAD BUTTONS ── */}
+      {/* ── DETAIL RECEIPT MODAL (MATCHES REFERENCE BILL FORMAT EXACTLY) ── */}
       {selectedBill && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/60 backdrop-blur-xs animate-in fade-in duration-150">
-          <div className="bg-white border border-slate-200 rounded-3xl w-full max-w-sm p-6 shadow-2xl relative text-slate-900 max-h-[92vh] flex flex-col overflow-hidden">
-            <button
-              onClick={() => setSelectedBill(null)}
-              className="absolute top-4 right-4 text-slate-400 hover:text-slate-700"
-            >
-              <X className="w-5 h-5" />
-            </button>
-
-            {/* Printable Area */}
-            <div id="printable-pos-bill" className="overflow-y-auto pr-1">
-              <div className="text-center pb-3 border-b border-dashed border-slate-300 font-mono text-xs">
-                <h4 className="font-black text-sm text-slate-900">
-                  {selectedBill.branchName || activeBranch?.name || 'CAFE & LOUNGE'}
-                </h4>
-                <p className="text-[10px] text-slate-500">Official GST / Tax Invoice</p>
-                <p className="text-[10px] text-slate-500">Invoice: {selectedBill.invoiceNo}</p>
-                <p className="text-[10px] text-slate-500">
-                  {selectedBill.date} • {selectedBill.time}
-                </p>
-              </div>
-
-              <div className="py-2.5 font-mono text-xs space-y-1 border-b border-dashed border-slate-300">
-                <div className="flex justify-between font-bold">
-                  <span>Table / Location:</span>
-                  <span>{selectedBill.tableName} ({selectedBill.area || 'Dine-In'})</span>
-                </div>
-                {selectedBill.customerName && selectedBill.customerName !== 'Walk-in' && selectedBill.customerName !== 'Valued Guest' && (
-                  <div className="flex justify-between text-[11px] text-slate-900 font-extrabold">
-                    <span>Customer Name:</span>
-                    <span className="text-purple-700">{selectedBill.customerName}</span>
-                  </div>
-                )}
-                {selectedBill.customerPhone && selectedBill.customerPhone !== 'Walk-in Guest' && (
-                  <div className="flex justify-between text-[11px] text-slate-600">
-                    <span>Customer Phone:</span>
-                    <span>{selectedBill.customerPhone}</span>
-                  </div>
-                )}
-                <div className="flex justify-between text-[11px] text-emerald-700 font-bold">
-                  <span>Payment Status:</span>
-                  <span className="uppercase">{selectedBill.paymentMode || 'PAID'} (SUCCESS)</span>
-                </div>
-              </div>
-
-              {/* Items List */}
-              <div className="py-3 font-mono text-xs space-y-1.5 border-b border-dashed border-slate-300">
-                <div className="flex justify-between font-bold text-[11px] text-slate-400 pb-1 border-b border-slate-100">
-                  <span>ITEM</span>
-                  <span>QTY × RATE</span>
-                  <span>AMOUNT</span>
-                </div>
-                {(selectedBill.items || []).map((it, i) => {
-                  const qty = Number(it.quantity || it.qty || 1);
-                  const price = Number(it.price || 0);
-                  return (
-                    <div key={i} className="flex justify-between text-[11px] text-slate-700">
-                      <span className="font-medium max-w-[140px] truncate">{it.name}</span>
-                      <span className="text-slate-400">{qty} × ₹{price}</span>
-                      <span className="font-bold">₹{qty * price}</span>
-                    </div>
-                  );
-                })}
-              </div>
-
-              {/* Financials */}
-              <div className="py-2.5 font-mono text-xs space-y-1">
-                <div className="flex justify-between text-slate-600">
-                  <span>Subtotal:</span>
-                  <span>₹{Number(selectedBill.subtotal || 0).toFixed(2)}</span>
-                </div>
-                {selectedBill.discountAmount > 0 && (
-                  <div className="flex justify-between text-emerald-600">
-                    <span>Discount:</span>
-                    <span>-₹{Number(selectedBill.discountAmount || 0).toFixed(2)}</span>
-                  </div>
-                )}
-                {selectedBill.gstAmount > 0 && (
-                  <div className="flex justify-between text-slate-500 text-[10px]">
-                    <span>GST (CGST + SGST):</span>
-                    <span>₹{Number(selectedBill.gstAmount || 0).toFixed(2)}</span>
-                  </div>
-                )}
-                <div className="flex justify-between font-black text-base text-slate-900 pt-1.5 border-t border-slate-200">
-                  <span>Grand Total:</span>
-                  <span>₹{Number(selectedBill.grandTotal || 0).toFixed(2)}</span>
-                </div>
-              </div>
-
-              <div className="text-center pt-2 text-[10px] text-slate-400 border-t border-dashed border-slate-200">
-                <p>Thank you for dining with us!</p>
-                <p>Please visit again</p>
-              </div>
-            </div>
-
-            {/* ── 2 ACTION BUTTONS: PRINT BILL & DOWNLOAD BILL (PDF) ── */}
-            <div className="mt-4 pt-3 border-t border-slate-100 flex items-center gap-2">
-              <button
-                type="button"
-                onClick={() => window.print()}
-                className="flex-1 py-2.5 bg-slate-900 hover:bg-slate-800 text-white font-bold text-xs rounded-xl flex items-center justify-center gap-1.5 shadow-2xs transition-all hover:scale-[1.02]"
-              >
-                <Printer className="w-3.5 h-3.5 text-emerald-400" />
-                <span>Print Bill</span>
-              </button>
-
-              <button
-                type="button"
-                onClick={() => handleDownloadPdf(selectedBill)}
-                className="flex-1 py-2.5 bg-purple-600 hover:bg-purple-700 text-white font-bold text-xs rounded-xl flex items-center justify-center gap-1.5 shadow-2xs transition-all hover:scale-[1.02]"
-              >
-                <Download className="w-3.5 h-3.5" />
-                <span>Download Bill</span>
-              </button>
-            </div>
-          </div>
-        </div>
+        <CafeTaxInvoiceReceipt
+          receipt={{
+            ...selectedBill,
+            branchName: selectedBill.branchName || activeBranch?.name || 'Puri Sea Beach Resort',
+            address: selectedBill.address || activeBranch?.address || 'Shop 4-5, Ground Floor, Central Square, Bengaluru - 560001',
+            phone: selectedBill.phone || activeBranch?.phone || '+91 98765 43210',
+            gstin: selectedBill.gstin || activeBranch?.gstin || '29ABCDE1234F1Z5',
+            tableName: selectedBill.tableName || 'Takeaway / Counter Sale',
+            area: selectedBill.area || 'Counter Takeaway',
+            customerName: selectedBill.customerName || (selectedBill.customerPhone && selectedBill.customerPhone !== 'Walk-in Guest' ? selectedBill.customerPhone : 'Valued Customer'),
+            cashier: selectedBill.cashier || 'Owner / Cashier',
+            cgstAmount: selectedBill.cgstAmount !== undefined ? selectedBill.cgstAmount : ((Number(selectedBill.gstAmount || 0)) / 2).toFixed(2),
+            sgstAmount: selectedBill.sgstAmount !== undefined ? selectedBill.sgstAmount : ((Number(selectedBill.gstAmount || 0)) / 2).toFixed(2)
+          }}
+          onClose={() => setSelectedBill(null)}
+        />
       )}
-
-      {/* Print Stylesheet */}
-      <style>{`
-        @media print {
-          body * {
-            visibility: hidden;
-          }
-          #printable-pos-bill, #printable-pos-bill * {
-            visibility: visible;
-          }
-          #printable-pos-bill {
-            position: fixed;
-            left: 50%;
-            top: 50%;
-            transform: translate(-50%, -50%) scale(1.1);
-            box-shadow: none;
-            border: none;
-          }
-        }
-      `}</style>
     </div>
   );
 }

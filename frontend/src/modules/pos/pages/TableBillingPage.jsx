@@ -26,10 +26,223 @@ import {
   Zap,
   Flame,
   Plus,
-  Download
+  Download,
+  Home,
+  LayoutGrid,
+  List,
+  User
 } from 'lucide-react';
 import { jsPDF } from 'jspdf';
 import { restaurantApi } from '@/modules/restaurant/api/restaurantApi';
+import PosHeaderMenu from '../components/PosHeaderMenu';
+
+function BillingTableSvg({ id, code, seats = 4, isOccupied = false, isReserved = false }) {
+  const count = Math.min(Math.max(1, Number(seats) || 4), 14);
+  const useSquare = count === 4;
+  const palette = isOccupied
+    ? {
+        uid: `bill-occ-${id || code}`,
+        topLight: '#FCE0B6',
+        topMid: '#E8923A',
+        topDark: '#B85612',
+        topStroke: '#8A3B08',
+        topInnerRing: '#FFF0D6',
+        medallionFill: 'rgba(122, 46, 6, 0.24)',
+        chairLight: '#FDBA4D',
+        chairMid: '#F5821F',
+        chairDark: '#D9580A',
+        chairBack: '#9A3412',
+        chairArm: '#B4430E',
+        chairGlow: 'rgba(234, 88, 12, 0.20)',
+        textMain: '#FFFDF9',
+        textSub: '#FFF0DB',
+      }
+    : isReserved
+    ? {
+        uid: `bill-res-${id || code}`,
+        topLight: '#EFE9FF',
+        topMid: '#9B7BF7',
+        topDark: '#6D3CE0',
+        topStroke: '#4C1D95',
+        topInnerRing: '#F5F0FF',
+        medallionFill: 'rgba(59, 7, 100, 0.24)',
+        chairLight: '#B79CFF',
+        chairMid: '#8B5CF6',
+        chairDark: '#6D28D9',
+        chairBack: '#4C1D95',
+        chairArm: '#5B21B6',
+        chairGlow: 'rgba(124, 58, 237, 0.20)',
+        textMain: '#FFFDF9',
+        textSub: '#EFE8FF',
+      }
+    : {
+        uid: `bill-avl-${id || code}`,
+        topLight: '#FCF0DA',
+        topMid: '#ECC289',
+        topDark: '#CE9654',
+        topStroke: '#9E682B',
+        topInnerRing: '#FFF8EC',
+        medallionFill: 'rgba(255, 250, 240, 0.42)',
+        chairLight: '#5CE085',
+        chairMid: '#22C55E',
+        chairDark: '#15803D',
+        chairBack: '#14532D',
+        chairArm: '#166534',
+        chairGlow: 'rgba(22, 163, 74, 0.16)',
+        textMain: '#2D1407',
+        textSub: '#5A3419',
+      };
+
+  const cx = 80;
+  const cy = 80;
+  const chairs = useSquare
+    ? [
+        { x: cx, y: 22, rot: 0 },
+        { x: 138, y: cy, rot: 90 },
+        { x: cx, y: 138, rot: 180 },
+        { x: 22, y: cy, rot: 270 },
+      ]
+    : Array.from({ length: count }).map((_, idx) => {
+        const deg = (360 / count) * idx - 90;
+        const rad = (deg * Math.PI) / 180;
+        const orbitRadius = count >= 8 ? 58 : 55;
+        return {
+          x: cx + orbitRadius * Math.cos(rad),
+          y: cy + orbitRadius * Math.sin(rad),
+          rot: deg + 90,
+        };
+      });
+
+  const chairScale = count >= 10 ? 0.72 : count >= 7 ? 0.85 : 1;
+  const roundRadius = count >= 8 ? 44 : 42;
+
+  return (
+    <svg
+      viewBox="0 0 160 160"
+      className="w-[122px] h-[122px] mx-auto overflow-visible drop-shadow-[0_6px_10px_rgba(45,20,7,0.14)] group-hover:scale-[1.03] transition-transform duration-200"
+    >
+      <defs>
+        <radialGradient id={`topGrad-${palette.uid}`} cx="34%" cy="30%" r="72%">
+          <stop offset="0%" stopColor={palette.topLight} />
+          <stop offset="48%" stopColor={palette.topMid} />
+          <stop offset="100%" stopColor={palette.topDark} />
+        </radialGradient>
+        <linearGradient id={`chairGrad-${palette.uid}`} x1="0%" y1="0%" x2="0%" y2="100%">
+          <stop offset="0%" stopColor={palette.chairLight} />
+          <stop offset="52%" stopColor={palette.chairMid} />
+          <stop offset="100%" stopColor={palette.chairDark} />
+        </linearGradient>
+      </defs>
+
+      <circle cx="80" cy="82" r="56" fill={palette.chairGlow} />
+
+      {chairs.map((ch, idx) => (
+        <g key={idx} transform={`translate(${ch.x}, ${ch.y}) rotate(${ch.rot}) scale(${chairScale})`}>
+          <rect x="-16.5" y="-5.5" width="4.2" height="14" rx="2.1" fill={palette.chairArm} />
+          <rect x="12.3" y="-5.5" width="4.2" height="14" rx="2.1" fill={palette.chairArm} />
+          <rect
+            x="-13.5"
+            y="-8.5"
+            width="27"
+            height="20"
+            rx="7.5"
+            fill={`url(#chairGrad-${palette.uid})`}
+            stroke={palette.chairBack}
+            strokeWidth="1.35"
+          />
+          <rect x="-10" y="-2.5" width="20" height="10.5" rx="4.5" fill="#FFFFFF" fillOpacity="0.16" />
+          <path
+            d="M-14.5 -3.5 C-14.5 -13, 14.5 -13, 14.5 -3.5 L11.8 -0.5 C11.8 -7.2, -11.8 -7.2, -11.8 -0.5 Z"
+            fill={palette.chairBack}
+          />
+          <path
+            d="M-10.5 -7.5 C-5 -10.2, 5 -10.2, 10.5 -7.5"
+            fill="none"
+            stroke="#FFFFFF"
+            strokeOpacity="0.35"
+            strokeWidth="1.1"
+            strokeLinecap="round"
+          />
+          <line
+            x1="-7.5"
+            y1="3"
+            x2="7.5"
+            y2="3"
+            stroke="#FFFFFF"
+            strokeOpacity="0.32"
+            strokeWidth="1"
+            strokeLinecap="round"
+          />
+        </g>
+      ))}
+
+      {useSquare ? (
+        <g>
+          <rect x="36" y="38.5" width="88" height="88" rx="18" fill="rgba(35, 16, 6, 0.18)" />
+          <rect
+            x="36"
+            y="36"
+            width="88"
+            height="88"
+            rx="18"
+            fill={`url(#topGrad-${palette.uid})`}
+            stroke={palette.topStroke}
+            strokeWidth="2.5"
+          />
+          <rect
+            x="42.5"
+            y="42.5"
+            width="75"
+            height="75"
+            rx="13"
+            fill="none"
+            stroke={palette.topInnerRing}
+            strokeOpacity="0.58"
+            strokeWidth="1.3"
+          />
+          <rect x="53" y="58" width="54" height="44" rx="11" fill={palette.medallionFill} />
+        </g>
+      ) : (
+        <g>
+          <circle cx="80" cy="82.5" r={roundRadius} fill="rgba(35, 16, 6, 0.18)" />
+          <circle
+            cx="80"
+            cy="80"
+            r={roundRadius}
+            fill={`url(#topGrad-${palette.uid})`}
+            stroke={palette.topStroke}
+            strokeWidth="2.5"
+          />
+          <circle
+            cx="80"
+            cy="80"
+            r={roundRadius - 5.5}
+            fill="none"
+            stroke={palette.topInnerRing}
+            strokeOpacity="0.6"
+            strokeWidth="1.3"
+          />
+          <path
+            d="M 54 62 A 32 32 0 0 1 92 50"
+            fill="none"
+            stroke="#FFFFFF"
+            strokeOpacity="0.28"
+            strokeWidth="2"
+            strokeLinecap="round"
+          />
+          <circle cx="80" cy="80" r="25" fill={palette.medallionFill} />
+        </g>
+      )}
+
+      <text x="80" y="77" textAnchor="middle" fill={palette.textMain} fontSize="15.5" fontWeight="900">
+        {code}
+      </text>
+      <text x="80" y="93.5" textAnchor="middle" fill={palette.textSub} fontSize="10.5" fontWeight="800">
+        {count} Seat{count === 1 ? '' : 's'}
+      </text>
+    </svg>
+  );
+}
 
 export default function TableBillingPage() {
   const navigate = useNavigate();
@@ -39,6 +252,7 @@ export default function TableBillingPage() {
   const [tables, setTables] = useState([]);
   const [searchQuery, setSearchQuery] = useState('');
   const [filterMode, setFilterMode] = useState('ALL'); // 'ALL' | 'OCCUPIED' | 'AVAILABLE'
+  const [viewMode, setViewMode] = useState('GRID'); // 'GRID' | 'LIST'
   const [selectedTable, setSelectedTable] = useState(null);
   const [recentInvoices, setRecentInvoices] = useState([]);
   const [toastMessage, setToastMessage] = useState(null);
@@ -237,289 +451,336 @@ export default function TableBillingPage() {
   const totalCollectedToday = recentInvoices.reduce((sum, inv) => sum + (Number(inv.grandTotal) || 0), 0);
 
   return (
-    <div className="w-full min-h-screen bg-slate-50 text-slate-900 p-4 sm:p-6 lg:p-8 pb-28 font-sans select-none antialiased overflow-y-auto">
+    <div className="w-full max-w-[1600px] mx-auto px-4 sm:px-6 lg:px-8 pt-5 pb-12 text-[#2B1409] font-sans select-none space-y-4">
       {/* ── BREADCRUMB & HEADER ── */}
-      <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 mb-6">
-        <div>
-          <div className="flex items-center gap-2 text-xs font-semibold text-slate-400 mb-1.5">
-            <span className="text-emerald-800 font-bold">☕ Café Operations</span>
-            <span>/</span>
-            <span>2. POS & Billing System</span>
-            <span>/</span>
-            <span className="text-slate-700 font-bold">Tables</span>
-          </div>
-          <div className="flex items-center gap-2.5">
-            <h1 className="text-2xl sm:text-3xl font-extrabold text-slate-900 tracking-tight">
-              Cashier Table Billing Desk
-            </h1>
-            <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-emerald-50 border border-emerald-200 text-emerald-800 text-[11px] font-extrabold uppercase">
-              <span className="w-2 h-2 rounded-full bg-emerald-500 animate-pulse" />
-              Cashier Desk
-            </span>
-          </div>
-          <p className="text-xs sm:text-sm text-slate-500 mt-1">
-            Select dining table to preview items and click <strong>Confirm Bill</strong> to free table and proceed to checkout.
-          </p>
+      <div className="space-y-2.5">
+        <div className="flex items-center gap-1.5 text-xs font-medium text-[#7D6252]">
+          <button
+            type="button"
+            onClick={() => navigate('/restaurant/dashboard')}
+            className="inline-flex items-center gap-1.5 font-bold text-[#4A200D] hover:text-[#B84A14] transition-colors cursor-pointer"
+          >
+            <Home className="w-3.5 h-3.5 text-[#5A2912]" />
+            <span>Café Operations</span>
+          </button>
+          <ChevronRight className="w-3.5 h-3.5 text-[#B49B8A]" />
+          <span className="font-bold text-[#6F5444]">POS & Billing System</span>
+          <ChevronRight className="w-3.5 h-3.5 text-[#B49B8A]" />
+          <span className="font-extrabold text-[#2B1409]">Cashier Table Billing Desk</span>
         </div>
 
-        {/* Action Buttons: Direct Items Bill & Bill Checkout */}
-        <div className="flex flex-wrap items-center gap-2.5">
-          <button
-            onClick={() => navigate('/pos/items')}
-            className="flex items-center gap-2 px-3.5 py-2.5 bg-white hover:bg-emerald-50/80 border border-emerald-200 text-emerald-800 text-xs font-extrabold rounded-xl shadow-2xs transition-all"
-            title="Create direct bill by picking items for counter/takeaway customer"
-          >
-            <ShoppingBag className="w-4 h-4 text-emerald-600" />
-            <span>+ Counter Items Bill</span>
-          </button>
+        <div className="flex flex-col xl:flex-row xl:items-center justify-between gap-3.5">
+          <div className="flex items-start sm:items-center gap-3.5">
+            <div className="w-12 h-12 rounded-2xl bg-gradient-to-br from-[#F59E0B] to-[#EA580C] text-white shadow-[0_6px_16px_rgba(234,88,12,0.28)] flex items-center justify-center shrink-0">
+              <Receipt className="w-6 h-6" />
+            </div>
+            <div>
+              <div className="flex flex-wrap items-center gap-2.5">
+                <h1 className="text-2xl sm:text-[26px] font-extrabold tracking-tight text-[#4A1D0A] leading-tight">
+                  Cashier Table Billing Desk
+                </h1>
+                <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-[#E6F6EC] border border-[#C0E7CE] text-[#146C3B] text-xs font-bold shadow-2xs">
+                  <span className="w-2 h-2 rounded-full bg-[#16A34A] animate-pulse" />
+                  <span className="truncate max-w-[200px]">{activeBranch?.name || 'Cashier Desk'}</span>
+                </span>
+              </div>
+              <p className="text-xs sm:text-[13px] text-[#6F5444] font-medium mt-0.5">
+                Select a dining table to preview items and click <strong>Confirm Bill</strong> to free the table and proceed to checkout.
+              </p>
+            </div>
+          </div>
 
-          <button
-            onClick={() => navigate('/pos/bill')}
-            className="flex items-center gap-2 px-4 py-2.5 bg-emerald-700 hover:bg-emerald-800 active:bg-emerald-900 text-white text-xs font-extrabold rounded-xl shadow-sm transition-all"
-          >
-            <Receipt className="w-4 h-4" />
-            <span>Open Bill Checkout</span>
-            <ArrowRight className="w-4 h-4" />
-          </button>
-
-          <button
-            onClick={() => navigate('/pos/history')}
-            className="flex items-center gap-2 px-3.5 py-2.5 bg-emerald-50 hover:bg-emerald-100 border border-emerald-200 text-emerald-800 text-xs font-extrabold rounded-xl shadow-2xs transition-all"
-          >
-            <Receipt className="w-4 h-4 text-emerald-700" />
-            <span>Bill History</span>
-          </button>
+          <PosHeaderMenu
+            items={[
+              { label: 'Counter Items Bill', to: '/pos/items', icon: ShoppingBag },
+              { label: 'Open Bill Checkout', to: '/pos/bill', icon: CreditCard, highlight: true },
+              { label: 'Bill History', to: '/pos/history', icon: FileText },
+            ]}
+          />
         </div>
       </div>
 
       {/* ── TOAST NOTIFICATION ── */}
       {toastMessage && (
-        <div className="mb-5 p-3.5 bg-emerald-700 text-white rounded-2xl flex items-center justify-center gap-2 text-xs font-bold shadow-md animate-in fade-in slide-in-from-top-1">
+        <div className="p-3.5 bg-[#15803D] text-white rounded-2xl flex items-center justify-center gap-2 text-xs font-bold shadow-md">
           <CheckCircle2 className="w-4 h-4 shrink-0" />
           <span>{toastMessage}</span>
         </div>
       )}
 
-      {/* ── CASHIER METRICS BAR ── */}
-      <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 mb-6">
-        <div className="bg-white border border-slate-200/90 hover:border-emerald-200 rounded-2xl p-4 flex items-center gap-4 shadow-2xs transition-colors">
-          <div className="w-11 h-11 rounded-2xl bg-emerald-50 border border-emerald-200 flex items-center justify-center text-emerald-700 font-bold shrink-0">
-            <UtensilsCrossed className="w-5 h-5" />
-          </div>
-          <div>
-            <span className="text-[11px] font-bold text-slate-400 uppercase tracking-wider block">
-              Tables Dining (Unbilled)
-            </span>
-            <div className="flex items-baseline gap-2 mt-0.5">
-              <span className="text-xl font-black text-slate-900 font-mono">{occupiedList.length} Tables</span>
-              <span className={`text-xs font-bold ${occupiedList.length > 0 ? 'text-amber-600' : 'text-emerald-700'}`}>
-                {occupiedList.length > 0 ? 'Pending Bill' : 'All Clear'}
+      {/* ── CASHIER METRICS BAR (3 Warm Cards) ── */}
+      <div className="grid grid-cols-1 sm:grid-cols-3 gap-3.5">
+        <div className="rounded-2xl bg-gradient-to-br from-[#FFFDF9] to-[#FDF2E7] border border-[#EFE0D0] px-4 py-3 flex items-center justify-between shadow-2xs">
+          <div className="flex items-center gap-3">
+            <div className="w-10 h-10 rounded-xl bg-[#FCE5CE] text-[#B84A14] flex items-center justify-center shrink-0">
+              <UtensilsCrossed className="w-5 h-5" />
+            </div>
+            <div>
+              <span className="text-[11px] font-bold text-[#6E4932] block">Tables Dining (Unbilled)</span>
+              <span className="text-xl font-black text-[#3B1A0B] leading-tight">
+                {occupiedList.length} Table{occupiedList.length === 1 ? '' : 's'}
               </span>
             </div>
           </div>
+          <span
+            className={`px-2.5 py-0.5 rounded-full text-[11px] font-extrabold ${
+              occupiedList.length > 0 ? 'bg-[#FFF1D6] text-[#B45309]' : 'bg-[#E5F7EC] text-[#15803D]'
+            }`}
+          >
+            {occupiedList.length > 0 ? 'Pending Bill' : 'All Clear'}
+          </span>
         </div>
 
-        <div className="bg-white border border-slate-200/90 hover:border-emerald-200 rounded-2xl p-4 flex items-center gap-4 shadow-2xs transition-colors">
-          <div className="w-11 h-11 rounded-2xl bg-emerald-50 border border-emerald-200 flex items-center justify-center text-emerald-700 font-bold shrink-0">
-            <DollarSign className="w-5 h-5" />
-          </div>
-          <div>
-            <span className="text-[11px] font-bold text-slate-400 uppercase tracking-wider block">
-              Active Unbilled Amount
-            </span>
-            <div className="flex items-baseline gap-2 mt-0.5">
-              <span className="text-xl font-black text-emerald-700 font-mono">₹{totalPendingBillAmount}</span>
-              <span className="text-xs text-slate-400 font-medium">in queue</span>
+        <div className="rounded-2xl bg-gradient-to-br from-[#FFFFFF] to-[#ECFBF1] border border-[#D1EEDB] px-4 py-3 flex items-center justify-between shadow-2xs">
+          <div className="flex items-center gap-3">
+            <div className="w-10 h-10 rounded-xl bg-[#D7F5E1] text-[#15803D] flex items-center justify-center shrink-0">
+              <DollarSign className="w-5 h-5" />
+            </div>
+            <div>
+              <span className="text-[11px] font-bold text-[#1E4D31] block">Active Unbilled Amount</span>
+              <div className="flex items-baseline gap-1.5">
+                <span className="text-xl font-black text-[#122B1C] leading-tight">₹{totalPendingBillAmount}</span>
+                <span className="text-[11px] font-semibold text-[#4B7A5D]">in queue</span>
+              </div>
             </div>
           </div>
         </div>
 
-        <div className="bg-white border border-slate-200/90 hover:border-emerald-200 rounded-2xl p-4 flex items-center gap-4 shadow-2xs transition-colors">
-          <div className="w-11 h-11 rounded-2xl bg-emerald-50 border border-emerald-200 flex items-center justify-center text-emerald-700 font-bold shrink-0">
-            <Receipt className="w-5 h-5" />
-          </div>
-          <div>
-            <span className="text-[11px] font-bold text-slate-400 uppercase tracking-wider block">
-              Today's Settlements
-            </span>
-            <div className="flex items-baseline gap-2 mt-0.5">
-              <span className="text-xl font-black text-slate-900 font-mono">₹{totalCollectedToday}</span>
-              <span className="text-xs font-bold text-emerald-700 font-mono">({recentInvoices.length} Bills)</span>
+        <div className="rounded-2xl bg-gradient-to-br from-[#FFFFFF] to-[#ECFBF1] border border-[#D1EEDB] px-4 py-3 flex items-center justify-between shadow-2xs">
+          <div className="flex items-center gap-3">
+            <div className="w-10 h-10 rounded-xl bg-[#D7F5E1] text-[#15803D] flex items-center justify-center shrink-0">
+              <Receipt className="w-5 h-5" />
+            </div>
+            <div>
+              <span className="text-[11px] font-bold text-[#1E4D31] block">Today's Settlements</span>
+              <div className="flex items-baseline gap-1.5">
+                <span className="text-xl font-black text-[#122B1C] leading-tight">₹{totalCollectedToday}</span>
+                <span className="text-[11px] font-bold text-[#15803D]">({recentInvoices.length} Bills)</span>
+              </div>
             </div>
           </div>
+          <TrendingUp className="w-5 h-5 text-[#16A34A] shrink-0" />
         </div>
       </div>
 
       {/* ── TWO-COLUMN SPLIT CASHIER DESK LAYOUT ── */}
-      <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+      <div className="grid grid-cols-1 lg:grid-cols-12 gap-4 items-start">
         {/* ════════ LEFT COLUMN (7 COLS): TABLES SELECTION GRID ════════ */}
-        <div className="lg:col-span-7 space-y-4">
-          {/* Quick Search & Filter Pills */}
-          <div className="bg-white border border-slate-200/90 rounded-2xl p-3.5 flex flex-wrap items-center justify-between gap-3 shadow-2xs">
-            <div className="relative flex-1 min-w-[200px]">
-              <Search className="w-4 h-4 text-slate-400 absolute left-3.5 top-2.5" />
+        <div className="lg:col-span-7 rounded-2xl bg-[#FFFDFB] border border-[#EFE2D3] p-4 shadow-[0_4px_18px_rgba(74,35,15,0.04)] space-y-3.5">
+          {/* Quick Search + Filter Pills + View Toggle */}
+          <div className="flex flex-wrap items-center justify-between gap-2 pb-3 border-b border-[#F2E5D7]">
+            <div className="relative flex-1 min-w-[190px]">
+              <Search className="w-3.5 h-3.5 text-[#8C6D5B] absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
               <input
                 type="text"
-                placeholder="Ask customer Table No (e.g. 1, 2, Table 3)..."
+                placeholder="Search by table name, code (e.g. T-1, Table 3)..."
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
-                className="w-full pl-9 pr-3 py-1.5 bg-slate-50 border border-slate-200 rounded-xl text-xs font-medium text-slate-900 placeholder-slate-400 focus:outline-none focus:bg-white focus:border-emerald-600 transition-colors"
+                className="w-full h-8 pl-8 pr-3 rounded-xl bg-[#FAF6F0] border border-[#E6D5C4] text-[11.5px] font-medium text-[#2B1409] placeholder-[#9C8171] focus:outline-none focus:bg-white focus:border-[#B85219] transition-colors"
               />
             </div>
 
-            <div className="flex items-center gap-1.5 text-xs font-bold">
+            <div className="flex flex-wrap items-center gap-1.5 text-[11.5px] font-extrabold">
               <button
+                type="button"
                 onClick={() => setFilterMode('ALL')}
-                className={`px-3 py-1.5 rounded-xl transition-all ${
+                className={`h-8 px-2.5 rounded-xl transition-all cursor-pointer ${
                   filterMode === 'ALL'
-                    ? 'bg-emerald-800 text-white shadow-2xs font-extrabold'
-                    : 'bg-slate-100 hover:bg-slate-200 text-slate-600'
+                    ? 'bg-gradient-to-r from-[#8B3E12] to-[#6E2E0B] text-white shadow-2xs'
+                    : 'bg-[#FAF3EB] hover:bg-[#F3E3D2] text-[#4A200D] border border-[#EAD7C4]'
                 }`}
               >
                 All ({tables.length})
               </button>
 
               <button
+                type="button"
                 onClick={() => setFilterMode('OCCUPIED')}
-                className={`flex items-center gap-1.5 px-3 py-1.5 rounded-xl transition-all ${
+                className={`h-8 flex items-center gap-1.5 px-2.5 rounded-xl transition-all cursor-pointer ${
                   filterMode === 'OCCUPIED'
-                    ? 'bg-amber-600 text-white shadow-2xs font-extrabold'
-                    : 'bg-amber-50 hover:bg-amber-100 border border-amber-200 text-amber-900'
+                    ? 'bg-[#EA580C] text-white shadow-2xs'
+                    : 'bg-[#FFF5E5] hover:bg-[#FDE8C8] border border-[#F5D6A7] text-[#9A3412]'
                 }`}
               >
-                <span className="w-2 h-2 rounded-full bg-amber-400 animate-pulse" />
+                <span className="w-2 h-2 rounded-full bg-[#F59E0B]" />
                 <span>Needs Bill ({occupiedList.length})</span>
               </button>
 
               <button
+                type="button"
                 onClick={() => setFilterMode('AVAILABLE')}
-                className={`px-3 py-1.5 rounded-xl transition-all ${
+                className={`h-8 flex items-center gap-1.5 px-2.5 rounded-xl transition-all cursor-pointer ${
                   filterMode === 'AVAILABLE'
-                    ? 'bg-emerald-700 text-white shadow-2xs font-extrabold'
-                    : 'bg-emerald-50 hover:bg-emerald-100 border border-emerald-200 text-emerald-900'
+                    ? 'bg-[#16A34A] text-white shadow-2xs'
+                    : 'bg-[#E9F9EE] hover:bg-[#D4F3DF] border border-[#CBEED8] text-[#15803D]'
                 }`}
               >
-                Available ({tables.length - occupiedList.length})
+                <span className="w-2 h-2 rounded-full bg-[#16A34A]" />
+                <span>Available ({tables.length - occupiedList.length})</span>
               </button>
+
+              <div className="inline-flex items-center p-0.5 rounded-xl bg-[#F5ECE2] border border-[#E5D3C1] h-8">
+                <button
+                  type="button"
+                  onClick={() => setViewMode('GRID')}
+                  className={`inline-flex items-center gap-1 px-2.5 h-full rounded-lg text-[11px] font-extrabold cursor-pointer ${
+                    viewMode === 'GRID' ? 'bg-[#7C360E] text-white shadow-2xs' : 'text-[#5A3419]'
+                  }`}
+                >
+                  <LayoutGrid className="w-3 h-3" />
+                  <span>Table View</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setViewMode('LIST')}
+                  className={`inline-flex items-center gap-1 px-2.5 h-full rounded-lg text-[11px] font-extrabold cursor-pointer ${
+                    viewMode === 'LIST' ? 'bg-[#7C360E] text-white shadow-2xs' : 'text-[#5A3419]'
+                  }`}
+                >
+                  <List className="w-3 h-3" />
+                  <span>List View</span>
+                </button>
+              </div>
             </div>
           </div>
 
-          {/* Table Cards Grid (Distinct Modern POS Tile Design) */}
+          {/* Table Cards Grid or List View */}
           {tables.length === 0 ? (
-            <div className="bg-white border-2 border-dashed border-emerald-200/80 rounded-3xl p-10 text-center flex flex-col items-center justify-center space-y-3">
-              <div className="w-14 h-14 rounded-2xl bg-emerald-50 text-emerald-700 flex items-center justify-center border border-emerald-200 shadow-2xs">
-                <Coffee className="w-7 h-7" />
+            <div className="bg-[#FAF4EC]/55 border border-dashed border-[#E5D3C1] rounded-2xl p-10 text-center flex flex-col items-center justify-center space-y-3">
+              <div className="w-12 h-12 rounded-2xl bg-[#F7E6D5] text-[#8B3E12] flex items-center justify-center">
+                <Coffee className="w-6 h-6" />
               </div>
               <div className="space-y-1">
-                <h4 className="text-base font-extrabold text-slate-800">No Dining Tables Found</h4>
-                <p className="text-xs text-slate-500 max-w-sm">
-                  No tables have been created in the database yet. Add your cafe or restaurant tables in <strong>Table Management</strong> to start billing.
+                <h4 className="text-sm font-extrabold text-[#3B1A0B]">No Dining Tables Found</h4>
+                <p className="text-xs text-[#7D6252] max-w-sm">
+                  No tables have been created in the database yet. Add your café tables in <strong>Table Management</strong> to start billing.
                 </p>
               </div>
               <button
                 type="button"
                 onClick={() => navigate('/restaurant/tables')}
-                className="mt-2 inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-emerald-700 hover:bg-emerald-800 text-white font-bold text-xs shadow-xs transition-all hover:scale-[1.02] active:scale-[0.98]"
+                className="h-8 px-3.5 rounded-xl bg-gradient-to-r from-[#8B3E12] to-[#6E2E0B] text-white font-extrabold text-xs inline-flex items-center gap-1.5 shadow-xs cursor-pointer"
               >
-                <Plus className="w-4 h-4" />
+                <Plus className="w-3.5 h-3.5" />
                 <span>Go to Table Management</span>
               </button>
             </div>
           ) : filteredTables.length === 0 ? (
-            <div className="bg-white border border-slate-200 rounded-2xl p-8 text-center text-slate-500 text-xs font-semibold">
+            <div className="bg-[#FAF4EC]/55 border border-[#EFE2D3] rounded-2xl p-8 text-center text-[#7D6252] text-xs font-semibold">
               No tables found matching your search or filter.
             </div>
+          ) : viewMode === 'LIST' ? (
+            <div className="overflow-x-auto max-h-[440px] overflow-y-auto rounded-xl border border-[#F2E5D7]">
+              <table className="w-full text-left border-collapse text-xs">
+                <thead className="sticky top-0 bg-[#F9EDE0] text-[#5C2B10] font-extrabold">
+                  <tr>
+                    <th className="py-2.5 px-3">Table</th>
+                    <th className="py-2.5 px-3">Area</th>
+                    <th className="py-2.5 px-3">Seats</th>
+                    <th className="py-2.5 px-3">Status</th>
+                    <th className="py-2.5 px-3 text-right">Bill Due</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-[#F3E6D8]">
+                  {filteredTables.map((table) => {
+                    const isOccupied = table.status === 'OCCUPIED';
+                    const hasOrder = isOccupied && table.activeOrder;
+                    const isSelected = selectedTable?.id === table.id;
+                    const billTotal = hasOrder
+                      ? (Number(table.activeOrder.subtotal) || 0) +
+                        Math.round(((Number(table.activeOrder.subtotal) || 0) * (Number(gstRate) || 0)) / 100)
+                      : 0;
+                    return (
+                      <tr
+                        key={table.id}
+                        onClick={() => setSelectedTable(table)}
+                        className={`cursor-pointer transition-colors ${
+                          isSelected ? 'bg-[#FFF5E8]' : 'hover:bg-[#FDF7F0]'
+                        }`}
+                      >
+                        <td className="py-2.5 px-3 font-extrabold text-[#2B1409]">{table.name}</td>
+                        <td className="py-2.5 px-3 text-[#6F5444]">{table.area || 'Dining Floor'}</td>
+                        <td className="py-2.5 px-3 font-bold">{table.seats}</td>
+                        <td className="py-2.5 px-3">
+                          <span
+                            className={`px-2 py-0.5 rounded-full text-[10.5px] font-extrabold ${
+                              isOccupied ? 'bg-[#FFF1D6] text-[#B45309]' : 'bg-[#E5F7EC] text-[#15803D]'
+                            }`}
+                          >
+                            {isOccupied ? 'Needs Bill' : 'Available'}
+                          </span>
+                        </td>
+                        <td className="py-2.5 px-3 text-right font-mono font-black text-[#2B1409]">
+                          {hasOrder ? `₹${billTotal}` : '—'}
+                        </td>
+                      </tr>
+                    );
+                  })}
+                </tbody>
+              </table>
+            </div>
           ) : (
-            <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-3.5">
+            <div
+              className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-3 max-h-[472px] overflow-y-auto overscroll-contain scroll-smooth pr-1"
+              style={{ scrollbarWidth: 'thin', scrollbarColor: 'var(--cafe-accent, #111111) var(--cafe-page-bg, #F6F7F8)' }}
+            >
               {filteredTables.map((table) => {
                 const isOccupied = table.status === 'OCCUPIED';
                 const hasOrder = isOccupied && table.activeOrder;
                 const isSelected = selectedTable?.id === table.id;
-                const formattedName = table.name ? (table.name.charAt(0).toUpperCase() + table.name.slice(1)) : 'Table';
+                const displayCode = table.code || table.name.replace(/[^0-9]/g, '') || 'T';
+                const billTotal = hasOrder
+                  ? (Number(table.activeOrder.subtotal) || 0) +
+                    Math.round(((Number(table.activeOrder.subtotal) || 0) * (Number(gstRate) || 0)) / 100)
+                  : 0;
 
                 return (
                   <div
                     key={table.id}
                     onClick={() => setSelectedTable(table)}
-                    className={`p-4 rounded-2xl border-2 transition-all cursor-pointer flex flex-col justify-between min-h-[148px] relative group ${
-                      isOccupied
-                        ? 'bg-amber-50/70 border-amber-300 hover:border-amber-500 shadow-2xs hover:shadow-xs'
-                        : isSelected
-                        ? 'bg-emerald-50/40 border-emerald-600 ring-2 ring-emerald-600 ring-offset-2 ring-offset-slate-50 shadow-xs'
-                        : 'bg-white border-slate-200 hover:border-emerald-300 shadow-2xs'
+                    className={`rounded-2xl p-3 border-2 transition-all cursor-pointer flex flex-col justify-between ${
+                      isSelected
+                        ? 'bg-[#FFF6E8] border-[#E29547] shadow-[0_8px_20px_rgba(194,98,10,0.14)]'
+                        : isOccupied
+                        ? 'bg-[#FFFDFB] border-[#F6D6A8] hover:border-[#EA580C]'
+                        : 'bg-[#FFFDFB] border-[#EFE2D3] hover:border-[#C89F7E]'
                     }`}
                   >
-                    {/* Card Top: Number badge + Guest count */}
-                    <div className="flex items-start justify-between">
-                      <div className="flex items-center gap-2.5">
-                        <div
-                          className={`w-9 h-9 rounded-xl flex items-center justify-center font-black text-xs shrink-0 shadow-2xs ${
-                            isOccupied
-                              ? 'bg-amber-500 text-white'
-                              : isSelected
-                              ? 'bg-emerald-700 text-white'
-                              : 'bg-emerald-50 text-emerald-800 border border-emerald-200'
-                          }`}
-                        >
-                          {table.code || table.name.replace(/[^0-9]/g, '') || 'T'}
-                        </div>
-                        <div className="min-w-0">
-                          <h4 className="font-extrabold text-sm text-slate-900 leading-tight truncate capitalize">
-                            {formattedName}
-                          </h4>
-                          <span className="text-[10px] text-slate-400 font-medium">
-                            {table.area || 'Dining Floor'}
-                          </span>
-                        </div>
-                      </div>
-
-                      <span className="flex items-center gap-1 text-[11px] font-bold text-slate-600 bg-slate-50 px-2 py-0.5 rounded-lg border border-slate-200 shrink-0">
-                        <Users className="w-3 h-3 text-emerald-600" />
+                    <div className="flex items-center justify-end">
+                      <span className="inline-flex items-center gap-1 text-[10.5px] font-extrabold text-[#5A3419] bg-[#FAF3EB] px-2 py-0.5 rounded-lg border border-[#EAD7C4]">
+                        <Users className="w-3 h-3 text-[#8B3E12]" />
                         <span>{table.seats}</span>
                       </span>
                     </div>
 
-                    {/* Card Middle: Active Bill or Available */}
-                    <div className="my-2.5">
-                      {hasOrder ? (
-                        <div className="flex items-center justify-between">
-                          <div>
-                            <span className="text-[10px] uppercase font-bold text-amber-800 block tracking-wider">
-                              Active Bill
-                            </span>
-                            <span className="font-mono font-black text-base text-slate-900">
-                              ₹{(() => {
-                                const sub = Number(table.activeOrder.subtotal) || 0;
-                                const tax = Math.round((sub * (Number(gstRate) || 0)) / 100);
-                                return sub + tax;
-                              })()}
-                            </span>
-                          </div>
-                          <span className="text-[10px] px-2 py-0.5 rounded-full bg-amber-200 text-amber-950 font-extrabold">
-                            {table.activeOrder.items?.length || 0} items
-                          </span>
-                        </div>
-                      ) : (
-                        <div className="flex items-center gap-1.5 text-xs font-bold text-emerald-700 bg-emerald-50/80 px-2.5 py-1 rounded-xl w-fit border border-emerald-200/60">
-                          <Check className="w-3.5 h-3.5 text-emerald-600 stroke-[3]" />
-                          <span>Ready • Available</span>
-                        </div>
-                      )}
+                    <div className="my-1">
+                      <BillingTableSvg
+                        id={table.id}
+                        code={displayCode}
+                        seats={table.seats}
+                        isOccupied={isOccupied}
+                        isReserved={table.status === 'RESERVED'}
+                      />
                     </div>
 
-                    {/* Card Bottom: Quick Click Prompt */}
-                    <div className="pt-2 border-t border-slate-100 flex items-center justify-between text-[11px] font-extrabold">
-                      <span className="text-slate-400">
-                        {hasOrder ? table.activeOrder.kotId : 'No bill'}
-                      </span>
+                    <div className="flex justify-center my-1.5">
                       <span
-                        className={`flex items-center gap-0.5 ${
-                          isOccupied ? 'text-amber-800' : isSelected ? 'text-emerald-700' : 'text-slate-400'
+                        className={`inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[10.5px] font-extrabold border ${
+                          isOccupied
+                            ? 'bg-[#FFF1D6] border-[#F6D69C] text-[#B45309]'
+                            : 'bg-[#E5F7EC] border-[#BBE8CC] text-[#15803D]'
                         }`}
                       >
-                        <span>{hasOrder ? 'Inspect & Confirm' : isSelected ? 'Selected Desk' : 'Select'}</span>
-                        <ChevronRight className="w-3.5 h-3.5" />
+                        <span className={`w-1.5 h-1.5 rounded-full ${isOccupied ? 'bg-[#EA580C]' : 'bg-[#16A34A]'}`} />
+                        <span>{isOccupied ? 'Needs Bill' : 'Available'}</span>
                       </span>
+                    </div>
+
+                    <div className="pt-2 border-t border-[#F2E5D7] flex items-center justify-between text-[11px] font-extrabold">
+                      <span className={hasOrder ? 'text-[#2B1409] font-mono font-black text-xs' : 'text-[#9C8171]'}>
+                        {hasOrder ? `₹${billTotal}` : 'No bill'}
+                      </span>
+                      <ChevronRight className="w-3.5 h-3.5 text-[#8B3E12]" />
                     </div>
                   </div>
                 );
@@ -528,43 +789,29 @@ export default function TableBillingPage() {
           )}
         </div>
 
-        {/* ════════ RIGHT COLUMN (5 COLS): LIVE BILL PREVIEW & CONFIRMATION TERMINAL ════════ */}
+        {/* ════════ RIGHT COLUMN (5 COLS): CASHIER TERMINAL ════════ */}
         <div className="lg:col-span-5">
-          <div className="bg-white border-2 border-slate-200 hover:border-emerald-200/80 rounded-3xl p-5 sm:p-6 shadow-sm sticky top-6 space-y-4 transition-colors">
-            {/* Terminal Header */}
-            <div className="pb-3 border-b border-slate-100 flex items-center justify-between">
+          <div className="bg-[#FFFDFB] border border-[#EFE2D3] rounded-2xl overflow-hidden shadow-[0_6px_22px_rgba(74,35,15,0.06)] sticky top-6">
+            {/* Dark Espresso Terminal Header */}
+            <div className="bg-gradient-to-r from-[#5B270E] to-[#3B1707] px-4 py-3 text-white flex items-center justify-between">
               <div className="flex items-center gap-2.5">
-                <div
-                  className={`w-10 h-10 rounded-2xl flex items-center justify-center font-bold shrink-0 ${
-                    selectedTable?.status === 'OCCUPIED'
-                      ? 'bg-amber-50 border border-amber-200 text-amber-800'
-                      : 'bg-emerald-50 border border-emerald-200 text-emerald-700'
-                  }`}
-                >
-                  <Receipt className="w-5 h-5 text-emerald-700" />
+                <div className="w-8 h-8 rounded-xl bg-white/15 flex items-center justify-center shrink-0">
+                  <Receipt className="w-4 h-4 text-[#FDE68A]" />
                 </div>
                 <div>
-                  <span className="text-[10px] font-bold text-slate-400 uppercase tracking-wider block">
-                    Cashier Terminal
-                  </span>
-                  <h3 className="text-lg font-black text-slate-900 leading-tight capitalize">
-                    {selectedTable?.name ? (selectedTable.name.charAt(0).toUpperCase() + selectedTable.name.slice(1)) : 'Select a Table'}
-                  </h3>
+                  <h3 className="text-sm font-extrabold leading-tight">Cashier Terminal</h3>
+                  <span className="text-[10.5px] text-white/75 font-medium block">Table Billing & Checkout</span>
                 </div>
               </div>
 
               {selectedTable && (
-                <span
-                  className={`px-2.5 py-0.5 rounded-full text-[10px] font-black uppercase border ${
-                    selectedTable.status === 'OCCUPIED'
-                      ? 'bg-amber-100 text-amber-900 border-amber-300'
-                      : 'bg-emerald-100 text-emerald-900 border-emerald-300'
-                  }`}
-                >
-                  {selectedTable.status === 'OCCUPIED' ? 'Needs Bill' : 'Available'}
+                <span className="px-2.5 py-1 rounded-full bg-[#15803D] text-white text-[10.5px] font-extrabold">
+                  {selectedTable.code || selectedTable.name} • {selectedTable.area || 'Floor'}
                 </span>
               )}
             </div>
+
+            <div className="p-4 space-y-3.5">
 
             {/* Table Order Breakdown */}
             {selectedTable?.activeOrder && selectedTable.activeOrder.items?.length > 0 ? (
@@ -749,6 +996,7 @@ export default function TableBillingPage() {
                 </div>
               </div>
             )}
+            </div>
           </div>
         </div>
       </div>

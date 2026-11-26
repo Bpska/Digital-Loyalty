@@ -43,6 +43,25 @@ export class TenancyService {
     );
   }
 
+  updateCurrentTenant(principal: AuthPrincipal, name: string) {
+    if (!principal.businessId) {
+      throw new DomainException(
+        ErrorCode.TENANT_MEMBERSHIP_REQUIRED,
+        'The current session is not associated with a business',
+        HttpStatus.FORBIDDEN,
+      );
+    }
+    const businessId = principal.businessId;
+    const trimmedName = name.trim();
+    return this.tenantPrisma.forTenant(businessId, (transaction) =>
+      transaction.business.update({
+        where: { id: businessId },
+        data: { name: trimmedName },
+        select: { id: true, name: true, slug: true, category: true, status: true, timezone: true, currency: true },
+      }),
+    );
+  }
+
   async listStaff(businessId: string) {
     const members = await this.prisma.membership.findMany({
       where: { businessId, deletedAt: null },

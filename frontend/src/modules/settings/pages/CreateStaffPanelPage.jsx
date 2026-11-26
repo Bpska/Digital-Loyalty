@@ -31,35 +31,35 @@ import {
   Settings
 } from 'lucide-react';
 
-// Available sections in Cafe Business Panel
+// Available sections in Cafe Business Panel (matches top bar order)
 const ALL_SYSTEM_SECTIONS = [
   {
+    id: 'inventory',
+    title: '1. Inventory System',
+    description: 'Menu categories and café dish & beverage catalogue.',
+    icon: Boxes,
+    color: 'blue',
+    subsections: ['Add Category', 'Add Item']
+  },
+  {
+    id: 'table-management',
+    title: '2. Table Management',
+    description: 'Visual table management, QR floor plan, Live Orders Board & Kitchen Display (KDS).',
+    icon: UtensilsCrossed,
+    color: 'amber',
+    subsections: ['Table Management', 'Live Orders Board', 'Kitchen Display (KDS)']
+  },
+  {
     id: 'billing',
-    title: '2. POS & Billing System',
+    title: '3. POS & Billing System',
     description: 'Table billing, Items counter checkout, Bill payment & Invoices ledger.',
     icon: CreditCard,
     color: 'emerald',
     subsections: ['Tables', 'Items', 'Bill', 'Tax & Invoices Ledger']
   },
   {
-    id: 'table-management',
-    title: '4. Table Management',
-    description: 'Table creation, QR floor plan, Live Orders Board & Kitchen Display (KDS).',
-    icon: UtensilsCrossed,
-    color: 'amber',
-    subsections: ['Create Table', 'Table & Orders', 'Live Orders Board', 'Kitchen Display (KDS)']
-  },
-  {
-    id: 'inventory',
-    title: '1. Inventory System',
-    description: 'Menu categories, dish catalog, raw stock balances & adjustment logs.',
-    icon: Boxes,
-    color: 'blue',
-    subsections: ['Add Category', 'Add Item', 'Stock Inventory']
-  },
-  {
     id: 'loyalty',
-    title: '3. Customer & Loyalty',
+    title: '4. Customer & Loyalty',
     description: 'Customer directory, membership tiers, loyalty points & promotional offers.',
     icon: Users,
     color: 'purple',
@@ -71,7 +71,7 @@ const ALL_SYSTEM_SECTIONS = [
     description: 'Create staff panels, configure access matrices & business parameters.',
     icon: Shield,
     color: 'slate',
-    subsections: ['Create Staff Panel', 'Staff & Roles Matrix', 'Business Modules', 'Printers']
+    subsections: ['Create Staff Panel', 'Staff & Roles Matrix', 'Printers', 'Audit Log']
   }
 ];
 

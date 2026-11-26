@@ -110,7 +110,8 @@ export class RestaurantService {
           activeOrder = {
             id: openDoc.id,
             documentId: openDoc.id,
-            kotId: openDoc.docNo || `KOT-${openDoc.id.slice(0, 6).toUpperCase()}`,
+            kotId: openDoc.docNo || `#ORD-${openDoc.id.slice(-4).toUpperCase()}`,
+            openedAt: (session?.openedAt || openDoc.createdAt).toISOString(),
             time: openDoc.createdAt.toLocaleTimeString('en-IN', { hour: '2-digit', minute: '2-digit' }),
             guestCount: session?.guestCount || t.capacity,
             customerId: openDoc.customerId || null,
@@ -131,7 +132,12 @@ export class RestaurantService {
         }
         return {
           ...t,
-          status: (openDoc || session || t.status === 'OCCUPIED') ? 'OCCUPIED' : 'AVAILABLE',
+          status:
+            openDoc || session || t.status === 'OCCUPIED'
+              ? 'OCCUPIED'
+              : t.status === 'RESERVED'
+              ? 'RESERVED'
+              : 'AVAILABLE',
           activeSession: session || null,
           activeOrder
         };
@@ -587,6 +593,117 @@ export class RestaurantService {
     });
   }
 
+  moveTableOrder(businessId: string, sourceTableId: string, targetTableId: string) {
+    return this.db.forTenant(businessId, async (tx) => {
+      if (sourceTableId === targetTableId) {
+        throw new DomainException(ErrorCode.VALIDATION_FAILED, 'Choose a different target table', HttpStatus.BAD_REQUEST);
+      }
+      const [source, target] = await Promise.all([
+        tx.diningTable.findFirst({ where: { id: sourceTableId, businessId, isActive: true } }),
+        tx.diningTable.findFirst({ where: { id: targetTableId, businessId, isActive: true } }),
+      ]);
+      if (!source || !target) {
+        throw new DomainException(ErrorCode.RESOURCE_NOT_FOUND, 'Table not found', HttpStatus.NOT_FOUND);
+      }
+      const targetOpenDocs = await tx.salesDocument.count({
+        where: { businessId, diningTableId: targetTableId, status: 'OPEN' },
+      });
+      const targetOpenSessions = await tx.tableSession.count({
+        where: { businessId, tableId: targetTableId, status: 'OPEN' },
+      });
+      if (target.status === 'OCCUPIED' || targetOpenDocs > 0 || targetOpenSessions > 0) {
+        throw new DomainException(ErrorCode.VALIDATION_FAILED, 'Target table is already occupied. Use Merge Order instead.', HttpStatus.CONFLICT);
+      }
+
+      await tx.tableSession.updateMany({
+        where: { businessId, tableId: sourceTableId, status: 'OPEN' },
+        data: { tableId: targetTableId },
+      });
+      await tx.salesDocument.updateMany({
+        where: { businessId, diningTableId: sourceTableId, status: 'OPEN' },
+        data: { diningTableId: targetTableId },
+      });
+      await tx.diningTable.update({ where: { id: sourceTableId }, data: { status: 'AVAILABLE' } });
+      await tx.diningTable.update({ where: { id: targetTableId }, data: { status: 'OCCUPIED' } });
+      return { moved: true, sourceTableId, targetTableId };
+    });
+  }
+
+  mergeTableOrders(businessId: string, sourceTableId: string, targetTableId: string) {
+    return this.db.forTenant(businessId, async (tx) => {
+      if (sourceTableId === targetTableId) {
+        throw new DomainException(ErrorCode.VALIDATION_FAILED, 'Choose a different table to merge with', HttpStatus.BAD_REQUEST);
+      }
+      const [source, target] = await Promise.all([
+        tx.diningTable.findFirst({ where: { id: sourceTableId, businessId, isActive: true } }),
+        tx.diningTable.findFirst({ where: { id: targetTableId, businessId, isActive: true } }),
+      ]);
+      if (!source || !target) {
+        throw new DomainException(ErrorCode.RESOURCE_NOT_FOUND, 'Table not found', HttpStatus.NOT_FOUND);
+      }
+
+      const targetSession = await tx.tableSession.findFirst({
+        where: { businessId, tableId: targetTableId, status: 'OPEN' },
+      });
+      const sourceDocs = await tx.salesDocument.findMany({
+        where: { businessId, diningTableId: sourceTableId, status: 'OPEN' },
+        include: { lines: true },
+        orderBy: { createdAt: 'asc' },
+      });
+      const targetDoc = await tx.salesDocument.findFirst({
+        where: { businessId, diningTableId: targetTableId, status: 'OPEN' },
+        orderBy: { createdAt: 'desc' },
+      });
+
+      if (targetDoc && sourceDocs.length > 0) {
+        for (const sDoc of sourceDocs) {
+          if (sDoc.id === targetDoc.id) continue;
+          await tx.salesLine.updateMany({
+            where: { businessId, documentId: sDoc.id },
+            data: { documentId: targetDoc.id },
+          });
+          await tx.kitchenOrderTicket.updateMany({
+            where: { businessId, documentId: sDoc.id },
+            data: { documentId: targetDoc.id },
+          });
+          await tx.salesDocument.update({
+            where: { id: targetDoc.id },
+            data: {
+              subtotal: targetDoc.subtotal.plus(sDoc.subtotal),
+              taxableTotal: targetDoc.taxableTotal.plus(sDoc.taxableTotal),
+              cgst: targetDoc.cgst.plus(sDoc.cgst),
+              sgst: targetDoc.sgst.plus(sDoc.sgst),
+              igst: targetDoc.igst.plus(sDoc.igst),
+              cess: targetDoc.cess.plus(sDoc.cess),
+              grandTotal: targetDoc.grandTotal.plus(sDoc.grandTotal),
+              balanceDue: targetDoc.balanceDue.plus(sDoc.balanceDue),
+            },
+          });
+          await tx.salesDocument.update({
+            where: { id: sDoc.id },
+            data: { status: 'VOID' },
+          });
+        }
+      } else if (!targetDoc && sourceDocs.length > 0) {
+        await tx.salesDocument.updateMany({
+          where: { businessId, diningTableId: sourceTableId, status: 'OPEN' },
+          data: {
+            diningTableId: targetTableId,
+            ...(targetSession ? { tableSessionId: targetSession.id } : {}),
+          },
+        });
+      }
+
+      await tx.tableSession.updateMany({
+        where: { businessId, tableId: sourceTableId, status: 'OPEN' },
+        data: { status: 'CLOSED', closedAt: new Date() },
+      });
+      await tx.diningTable.update({ where: { id: sourceTableId }, data: { status: 'AVAILABLE' } });
+      await tx.diningTable.update({ where: { id: targetTableId }, data: { status: 'OCCUPIED' } });
+      return { merged: true, sourceTableId, targetTableId };
+    });
+  }
+
   getRecipes(businessId: string) {
     return this.db.forTenant(businessId, async (tx) => {
       const recipes = await tx.recipe.findMany({
@@ -762,5 +879,548 @@ export class RestaurantService {
       payeeVpa: 'billing@heylane',
       payeeName: 'HeyLane Restaurant & Cafe',
     };
+  }
+
+  async getDashboardAnalytics(businessId: string, branchId?: string) {
+    return this.db.forTenant(businessId, async (tx) => {
+      const business = await tx.business.findUnique({
+        where: { id: businessId },
+        select: { id: true, name: true, category: true },
+      });
+
+      let branch = branchId
+        ? await tx.branch.findFirst({ where: { id: branchId, businessId, isActive: true, deletedAt: null } })
+        : null;
+      if (!branch) {
+        branch = await tx.branch.findFirst({
+          where: { businessId, isActive: true, deletedAt: null },
+          orderBy: { createdAt: 'asc' },
+        });
+      }
+      const bId = branch?.id ?? null;
+
+      const [tables, openSessions, items, categories, wallets, docs, kotTickets, purchaseOrders, supplierPayments, cogsMovements] =
+        await Promise.all([
+          bId
+            ? tx.diningTable.findMany({
+                where: { businessId, branchId: bId, isActive: true },
+                orderBy: [{ area: 'asc' }, { code: 'asc' }],
+              })
+            : Promise.resolve([]),
+          bId
+            ? tx.tableSession.findMany({
+                where: { businessId, branchId: bId, status: 'OPEN' },
+              })
+            : Promise.resolve([]),
+          tx.item.findMany({
+            where: { businessId, isActive: true },
+            include: {
+              category: { select: { id: true, name: true } },
+              baseUnit: { select: { id: true, code: true, name: true } },
+              variants: {
+                include: {
+                  prices: { where: { validTo: null }, orderBy: { validFrom: 'desc' }, take: 3 },
+                  balances: { select: { onHand: true, avgCost: true } },
+                },
+              },
+            },
+          }),
+          tx.itemCategory.findMany({
+            where: { businessId, isActive: true },
+            select: { id: true, name: true },
+          }),
+          tx.loyaltyWallet.findMany({
+            where: { businessId },
+            select: { customerId: true, createdAt: true },
+          }),
+          tx.salesDocument.findMany({
+            where: {
+              businessId,
+              ...(bId ? { branchId: bId } : {}),
+              status: { notIn: ['VOID', 'CANCELLED', 'DRAFT'] },
+            },
+            orderBy: { createdAt: 'desc' },
+            take: 1000,
+            include: {
+              lines: {
+                include: {
+                  variant: {
+                    include: {
+                      item: {
+                        include: { category: { select: { id: true, name: true } } },
+                      },
+                    },
+                  },
+                },
+              },
+            },
+          }),
+          bId
+            ? tx.kitchenOrderTicket.findMany({
+                where: { businessId, branchId: bId },
+                orderBy: { createdAt: 'desc' },
+                take: 200,
+              })
+            : Promise.resolve([]),
+          tx.purchaseOrder.findMany({
+            where: {
+              businessId,
+              ...(bId ? { branchId: bId } : {}),
+              status: { not: 'CANCELLED' },
+            },
+            select: { grandTotal: true, createdAt: true },
+            take: 500,
+          }),
+          tx.supplierPayment.findMany({
+            where: { businessId },
+            select: { amount: true, paidAt: true },
+            take: 500,
+          }),
+          tx.stockLedger.findMany({
+            where: {
+              businessId,
+              movementType: { in: ['SALE', 'RECIPE_CONSUMPTION', 'WASTAGE'] },
+            },
+            select: { qtyDelta: true, unitCost: true, createdAt: true },
+            orderBy: { createdAt: 'desc' },
+            take: 2000,
+          }),
+        ]);
+
+      // 1. Date boundaries (Local day boundaries)
+      const now = new Date();
+      const todayStart = new Date(now.getFullYear(), now.getMonth(), now.getDate(), 0, 0, 0, 0);
+      const yesterdayStart = new Date(todayStart.getTime() - 86_400_000);
+      const dayOfWeek = (now.getDay() + 6) % 7; // Mon = 0 .. Sun = 6
+      const thisWeekStart = new Date(todayStart.getTime() - dayOfWeek * 86_400_000);
+      const lastWeekStart = new Date(thisWeekStart.getTime() - 7 * 86_400_000);
+      const thirtyDaysStart = new Date(todayStart.getTime() - 29 * 86_400_000);
+
+      // 2. Table Occupancy & Status Breakdown
+      const openSessionTableIds = new Set(openSessions.map((s) => s.tableId));
+      const openDocTableIds = new Set(
+        docs.filter((d) => d.status === 'OPEN' && d.diningTableId).map((d) => d.diningTableId as string),
+      );
+      let occupiedTables = 0;
+      let reservedTables = 0;
+      let availableTables = 0;
+      for (const t of tables) {
+        const isOcc = t.status === 'OCCUPIED' || openSessionTableIds.has(t.id) || openDocTableIds.has(t.id);
+        if (isOcc) occupiedTables++;
+        else if (t.status === 'RESERVED') reservedTables++;
+        else if (t.status !== 'OUT_OF_SERVICE') availableTables++;
+      }
+      const totalTables = tables.length;
+      const occupancyPct = totalTables > 0 ? Math.round((occupiedTables / totalTables) * 100) : 0;
+
+      // 3. Active Menu Items & Inventory Stock Alerts
+      const sellableItems = items.filter((i) => ['GOODS', 'RECIPE', 'COMBO'].includes(i.kind));
+      let availableMenuCount = 0;
+      const itemImageById = new Map<string, string>();
+      for (const it of items) {
+        const v0 = it.variants[0];
+        const attrs = (v0?.attributes as Record<string, any>) || {};
+        const details = (attrs.menu as Record<string, any>) || attrs;
+        const img = (details?.image as string) || (details?.imageUrl as string) || (details?.photo as string) || '';
+        if (img) itemImageById.set(it.id, img);
+        if (['GOODS', 'RECIPE', 'COMBO'].includes(it.kind)) {
+          const isAvail =
+            it.isActive &&
+            details?.isAvailable !== false &&
+            details?.available !== false &&
+            details?.status !== 'Unavailable';
+          if (isAvail) availableMenuCount++;
+        }
+      }
+
+      const inventoryAlerts = items
+        .filter((i) => i.tracksStock)
+        .map((it) => {
+          const onHand = it.variants.reduce(
+            (sum, v) => sum + v.balances.reduce((bSum, b) => bSum + Number(b.onHand || 0), 0),
+            0,
+          );
+          const rounded = Number(onHand.toFixed(2));
+          const unit = it.baseUnit?.name || it.baseUnit?.code || 'pcs';
+          const status = rounded <= 5 ? 'Low Stock' : rounded <= 15 ? 'Medium' : 'In Stock';
+          return {
+            id: it.id,
+            name: it.name,
+            category: it.category?.name || 'Inventory',
+            onHand: rounded,
+            unit,
+            status,
+          };
+        })
+        .sort((a, b) => a.onHand - b.onHand)
+        .slice(0, 8);
+
+      // 4. Filter Docs by Period
+      const todayDocs = docs.filter((d) => d.createdAt >= todayStart);
+      const yesterdayDocs = docs.filter((d) => d.createdAt >= yesterdayStart && d.createdAt < todayStart);
+      const thisWeekDocs = docs.filter((d) => d.createdAt >= thisWeekStart);
+      const lastWeekDocs = docs.filter((d) => d.createdAt >= lastWeekStart && d.createdAt < thisWeekStart);
+      const thirtyDayDocs = docs.filter((d) => d.createdAt >= thirtyDaysStart);
+
+      const sumGrand = (list: typeof docs) => list.reduce((s, d) => s + Number(d.grandTotal || 0), 0);
+      const pctChange = (curr: number, prev: number) => {
+        if (prev <= 0) return curr > 0 ? 100 : 0;
+        return Number((((curr - prev) / prev) * 100).toFixed(1));
+      };
+
+      const todaySalesTotal = sumGrand(todayDocs);
+      const yesterdaySalesTotal = sumGrand(yesterdayDocs);
+      const allTimeSalesTotal = sumGrand(docs);
+      const thisWeekSalesTotal = sumGrand(thisWeekDocs);
+
+      const todayOrdersCount = todayDocs.length;
+      const yesterdayOrdersCount = yesterdayDocs.length;
+      const allTimeOrdersCount = docs.length;
+      const thisWeekOrdersCount = thisWeekDocs.length;
+
+      const todayAov = todayOrdersCount > 0 ? Math.round(todaySalesTotal / todayOrdersCount) : 0;
+      const yesterdayAov = yesterdayOrdersCount > 0 ? Math.round(yesterdaySalesTotal / yesterdayOrdersCount) : 0;
+      const allTimeAov = allTimeOrdersCount > 0 ? Math.round(allTimeSalesTotal / allTimeOrdersCount) : 0;
+
+      // Distinct Customers
+      const allCustomerIds = new Set<string>();
+      wallets.forEach((w) => allCustomerIds.add(w.customerId));
+      docs.forEach((d) => {
+        if (d.customerId) allCustomerIds.add(d.customerId);
+      });
+      const totalCustomers = allCustomerIds.size;
+      const newWalletsThisWeek = wallets.filter((w) => w.createdAt >= thisWeekStart).length;
+      const prevCustomersBase = Math.max(0, totalCustomers - newWalletsThisWeek);
+      const customersGrowthPct = pctChange(totalCustomers, prevCustomersBase);
+
+      // Helper: Financial Glance for a doc subset & date range
+      const buildGlance = (subset: typeof docs, fromDate?: Date, toDate?: Date) => {
+        const gross = sumGrand(subset);
+        const discountGiven = subset.reduce((s, d) => s + Number(d.discountTotal || 0), 0);
+        const netRevenue = subset.reduce((s, d) => s + Number(d.taxableTotal || d.grandTotal || 0), 0);
+
+        const inRange = (dt: Date) => (!fromDate || dt >= fromDate) && (!toDate || dt < toDate);
+        const poTotal = purchaseOrders
+          .filter((po) => inRange(po.createdAt))
+          .reduce((s, po) => s + Number(po.grandTotal || 0), 0);
+        const spTotal = supplierPayments
+          .filter((sp) => inRange(sp.paidAt))
+          .reduce((s, sp) => s + Number(sp.amount || 0), 0);
+        const cogsTotal = cogsMovements
+          .filter((m) => inRange(m.createdAt))
+          .reduce((s, m) => s + Math.abs(Number(m.qtyDelta || 0)) * Number(m.unitCost || 0), 0);
+
+        const totalExpenses = Number(Math.max(poTotal, spTotal, cogsTotal).toFixed(2));
+        const grossProfit = Number((netRevenue - totalExpenses).toFixed(2));
+        const profitMarginPct = netRevenue > 0 ? Number(((grossProfit / netRevenue) * 100).toFixed(1)) : 0;
+
+        return {
+          grossSales: Number(gross.toFixed(2)),
+          netRevenue: Number(netRevenue.toFixed(2)),
+          discountGiven: Number(discountGiven.toFixed(2)),
+          totalExpenses,
+          grossProfit,
+          profitMarginPct,
+        };
+      };
+
+      // Helper: Hourly Series (8 AM .. 10 PM)
+      const buildHourlySeries = (subset: typeof docs) => {
+        const hours = [8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22];
+        const buckets = new Map<number, { sales: number; orders: number }>();
+        hours.forEach((h) => buckets.set(h, { sales: 0, orders: 0 }));
+        for (const d of subset) {
+          const h = d.createdAt.getHours();
+          const clamped = h < 8 ? 8 : h > 22 ? 22 : h;
+          const entry = buckets.get(clamped)!;
+          entry.sales += Number(d.grandTotal || 0);
+          entry.orders += 1;
+        }
+        return hours.map((h) => {
+          const ampm = h >= 12 ? 'PM' : 'AM';
+          const hr12 = h % 12 === 0 ? 12 : h % 12;
+          const b = buckets.get(h)!;
+          return {
+            hour: `${hr12}:00 ${ampm}`,
+            shortHour: `${hr12} ${ampm}`,
+            sales: Math.round(b.sales),
+            orders: b.orders,
+          };
+        });
+      };
+
+      // Helper: Category Sales Breakdown
+      const buildCategoryBreakdown = (subset: typeof docs) => {
+        const byCat = new Map<string, number>();
+        for (const d of subset) {
+          for (const l of d.lines) {
+            const catName = l.variant?.item?.category?.name || 'Menu';
+            byCat.set(catName, (byCat.get(catName) || 0) + Number(l.lineTotal || 0));
+          }
+        }
+        const total = [...byCat.values()].reduce((s, v) => s + v, 0);
+        const sorted = [...byCat.entries()]
+          .sort((a, b) => b[1] - a[1])
+          .map(([name, amount]) => ({
+            name,
+            amount: Math.round(amount),
+            pct: total > 0 ? Math.round((amount / total) * 100) : 0,
+          }));
+        return { total: Math.round(total), items: sorted };
+      };
+
+      // Catalogue category distribution fallback (when 0 sales exist yet, show real categories from DB)
+      const menuCategoryShare = (() => {
+        const counts = new Map<string, number>();
+        for (const it of sellableItems) {
+          const c = it.category?.name || 'Uncategorised';
+          counts.set(c, (counts.get(c) || 0) + 1);
+        }
+        const tot = sellableItems.length;
+        return [...counts.entries()]
+          .sort((a, b) => b[1] - a[1])
+          .map(([name, count]) => ({
+            name,
+            count,
+            amount: 0,
+            pct: tot > 0 ? Math.round((count / tot) * 100) : 0,
+          }));
+      })();
+
+      // Helper: Top Selling Items
+      const buildTopItems = (subset: typeof docs) => {
+        const map = new Map<
+          string,
+          { id: string; name: string; category: string; isVeg: boolean; imageUrl: string; orders: number; qty: number; revenue: number }
+        >();
+        for (const d of subset) {
+          for (const l of d.lines) {
+            const it = l.variant?.item;
+            if (!it) continue;
+            const cur = map.get(it.id) || {
+              id: it.id,
+              name: it.name,
+              category: it.category?.name || 'Menu',
+              isVeg: it.isVeg !== false,
+              imageUrl: itemImageById.get(it.id) || '',
+              orders: 0,
+              qty: 0,
+              revenue: 0,
+            };
+            cur.orders += 1;
+            cur.qty += Number(l.qty || 0);
+            cur.revenue += Number(l.lineTotal || 0);
+            map.set(it.id, cur);
+          }
+        }
+        return [...map.values()]
+          .sort((a, b) => b.qty - a.qty || b.revenue - a.revenue)
+          .slice(0, 6)
+          .map((x) => ({ ...x, qty: Math.round(x.qty), revenue: Math.round(x.revenue) }));
+      };
+
+      // Helper: Orders by Type (Dine-in, Takeaway, Delivery)
+      const buildOrdersByType = (subset: typeof docs) => {
+        let dineIn = 0;
+        let takeaway = 0;
+        let delivery = 0;
+        for (const d of subset) {
+          if (d.channel === 'ONLINE') delivery++;
+          else if (d.channel === 'DINE_IN' || d.channel === 'TABLE_QR' || d.diningTableId) dineIn++;
+          else takeaway++;
+        }
+        const tot = dineIn + takeaway + delivery;
+        return {
+          total: tot,
+          dineIn: { count: dineIn, pct: tot > 0 ? Math.round((dineIn / tot) * 100) : 0 },
+          takeaway: { count: takeaway, pct: tot > 0 ? Math.round((takeaway / tot) * 100) : 0 },
+          delivery: { count: delivery, pct: tot > 0 ? Math.round((delivery / tot) * 100) : 0 },
+        };
+      };
+
+      // Helper: Peak Hours (2-hour slots 8 AM - 10 PM)
+      const buildPeakHours = (subset: typeof docs) => {
+        const slots = [
+          { label: '8 AM - 10 AM', topLabel: '8 AM', botLabel: '10 AM', start: 8, end: 10, orders: 0 },
+          { label: '10 AM - 12 PM', topLabel: '10 AM', botLabel: '12 PM', start: 10, end: 12, orders: 0 },
+          { label: '12 PM - 2 PM', topLabel: '12 PM', botLabel: '2 PM', start: 12, end: 14, orders: 0 },
+          { label: '2 PM - 4 PM', topLabel: '2 PM', botLabel: '4 PM', start: 14, end: 16, orders: 0 },
+          { label: '4 PM - 6 PM', topLabel: '4 PM', botLabel: '6 PM', start: 16, end: 18, orders: 0 },
+          { label: '6 PM - 8 PM', topLabel: '6 PM', botLabel: '8 PM', start: 18, end: 20, orders: 0 },
+          { label: '8 PM - 10 PM', topLabel: '8 PM', botLabel: '10 PM', start: 20, end: 24, orders: 0 },
+        ];
+        for (const d of subset) {
+          const h = d.createdAt.getHours();
+          if (h < 8) {
+            if (slots[0]) slots[0].orders++;
+          } else {
+            const found = slots.find((s) => h >= s.start && h < s.end);
+            if (found) found.orders++;
+          }
+        }
+        return slots;
+      };
+
+      // Helper: Weekly Mon..Sun series
+      const buildWeeklyTrend = (weekMonday: Date, subset: typeof docs) => {
+        const dayNames = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
+        return dayNames.map((day, idx) => {
+          const dStart = new Date(weekMonday.getTime() + idx * 86_400_000);
+          const dEnd = new Date(dStart.getTime() + 86_400_000);
+          const dayDocs = subset.filter((d) => d.createdAt >= dStart && d.createdAt < dEnd);
+          return {
+            day,
+            date: dStart.toISOString().slice(0, 10),
+            sales: Math.round(sumGrand(dayDocs)),
+            orders: dayDocs.length,
+          };
+        });
+      };
+
+      // Recent Orders list (latest 8 real orders with live KOT / document status)
+      const kotByDocId = new Map<string, string>();
+      for (const kt of kotTickets) {
+        if (!kotByDocId.has(kt.documentId)) kotByDocId.set(kt.documentId, kt.status);
+      }
+      const tableNameMap = new Map(tables.map((t) => [t.id, t.name || t.code]));
+
+      const recentOrders = docs.slice(0, 8).map((d, idx) => {
+        const kotStatus = kotByDocId.get(d.id);
+        let displayStatus = 'Completed';
+        if (d.status === 'OPEN') {
+          if (kotStatus === 'READY') displayStatus = 'Ready';
+          else if (kotStatus === 'SERVED') displayStatus = 'Completed';
+          else displayStatus = 'Preparing';
+        } else if (d.status === 'PARTIALLY_PAID') {
+          displayStatus = 'Pending';
+        }
+
+        let orderType = 'Takeaway';
+        if (d.channel === 'ONLINE') orderType = 'Delivery';
+        else if (d.channel === 'DINE_IN' || d.channel === 'TABLE_QR' || d.diningTableId) orderType = 'Dine-in';
+
+        const shortCode = d.docNo
+          ? `#${d.docNo.split('/').pop() || d.docNo}`
+          : `#ORD-${d.id.slice(-4).toUpperCase()}`;
+
+        return {
+          id: d.id,
+          orderNo: shortCode,
+          fullDocNo: d.docNo || shortCode,
+          type: orderType,
+          tableName: d.diningTableId ? tableNameMap.get(d.diningTableId) || 'Table' : null,
+          amount: Math.round(Number(d.grandTotal || 0)),
+          status: displayStatus,
+          createdAt: d.createdAt.toISOString(),
+          itemSummary: d.lines.map((l) => `${l.variant?.item?.name || 'Item'} ×${Number(l.qty)}`).join(', '),
+          rank: idx + 1,
+        };
+      });
+
+      // Daily sparkline (last 7 days revenue points for Today's Sales mini sparkline)
+      const sparkline7d = Array.from({ length: 7 }, (_, i) => {
+        const s = new Date(todayStart.getTime() - (6 - i) * 86_400_000);
+        const e = new Date(s.getTime() + 86_400_000);
+        return Math.round(sumGrand(docs.filter((d) => d.createdAt >= s && d.createdAt < e)));
+      });
+
+      return {
+        business: {
+          id: business?.id || businessId,
+          name: business?.name || 'Café',
+          category: business?.category || 'CAFE',
+        },
+        branch: branch ? { id: branch.id, name: branch.name, city: branch.city } : null,
+        kpis: {
+          todaySales: Math.round(todaySalesTotal),
+          yesterdaySales: Math.round(yesterdaySalesTotal),
+          thisWeekSales: Math.round(thisWeekSalesTotal),
+          allTimeSales: Math.round(allTimeSalesTotal),
+          salesGrowthPct: pctChange(todaySalesTotal, yesterdaySalesTotal),
+          sparkline7d,
+
+          todayOrders: todayOrdersCount,
+          yesterdayOrders: yesterdayOrdersCount,
+          thisWeekOrders: thisWeekOrdersCount,
+          allTimeOrders: allTimeOrdersCount,
+          ordersGrowthPct: pctChange(todayOrdersCount, yesterdayOrdersCount),
+
+          totalCustomers,
+          customersGrowthPct,
+
+          todayAov,
+          allTimeAov,
+          aovGrowthPct: pctChange(todayAov, yesterdayAov),
+
+          tableOccupancyPct: occupancyPct,
+          occupiedTables,
+          availableTables,
+          reservedTables,
+          totalTables,
+
+          activeMenuItems: sellableItems.length,
+          availableMenuItems: availableMenuCount,
+          allMenuAvailable: sellableItems.length > 0 && availableMenuCount === sellableItems.length,
+          categoryCount: categories.length,
+        },
+        dailySalesSeries: {
+          today: buildHourlySeries(todayDocs),
+          yesterday: buildHourlySeries(yesterdayDocs),
+          allTime: buildHourlySeries(docs),
+        },
+        categorySales: {
+          today: buildCategoryBreakdown(todayDocs),
+          thisWeek: buildCategoryBreakdown(thisWeekDocs),
+          allTime: buildCategoryBreakdown(docs),
+          menuShare: menuCategoryShare,
+        },
+        glance: {
+          today: buildGlance(todayDocs, todayStart),
+          thisWeek: buildGlance(thisWeekDocs, thisWeekStart),
+          allTime: buildGlance(docs),
+        },
+        topSellingItems: {
+          today: buildTopItems(todayDocs),
+          thisWeek: buildTopItems(thisWeekDocs),
+          allTime: buildTopItems(docs),
+          catalogueFallback: sellableItems.slice(0, 5).map((it) => ({
+            id: it.id,
+            name: it.name,
+            category: it.category?.name || 'Menu',
+            isVeg: it.isVeg !== false,
+            imageUrl: itemImageById.get(it.id) || '',
+            orders: 0,
+            qty: 0,
+            revenue: Number(it.variants[0]?.prices[0]?.price ?? it.mrp ?? 0),
+          })),
+        },
+        ordersByType: {
+          today: buildOrdersByType(todayDocs),
+          thisWeek: buildOrdersByType(thisWeekDocs),
+          allTime: buildOrdersByType(docs),
+        },
+        peakHours: {
+          today: buildPeakHours(todayDocs),
+          allTime: buildPeakHours(docs),
+        },
+        weeklySalesTrend: {
+          thisWeek: buildWeeklyTrend(thisWeekStart, thisWeekDocs),
+          lastWeek: buildWeeklyTrend(lastWeekStart, lastWeekDocs),
+          last30Days: Array.from({ length: 7 }, (_, idx) => {
+            const bucketStart = new Date(thirtyDaysStart.getTime() + idx * 4 * 86_400_000);
+            const bucketEnd = new Date(bucketStart.getTime() + 4 * 86_400_000);
+            const sub = thirtyDayDocs.filter((d) => d.createdAt >= bucketStart && d.createdAt < bucketEnd);
+            return {
+              day: bucketStart.toLocaleDateString('en-IN', { day: '2-digit', month: 'short' }),
+              date: bucketStart.toISOString().slice(0, 10),
+              sales: Math.round(sumGrand(sub)),
+              orders: sub.length,
+            };
+          }),
+        },
+        inventoryAlerts,
+        recentOrders,
+      };
+    });
   }
 }

@@ -111,14 +111,23 @@ export default function BusinessProfilePage() {
     if (!branchIdRef.current) return flash('error', 'No branch found — business details cannot be saved yet.');
     setSaving(true);
     try {
+      const cleanName = branchName.trim();
       await settingsApi.updateBranch(branchIdRef.current, {
-        name: branchName.trim() || undefined,
+        name: cleanName || undefined,
         phone: branchPhone.trim() || undefined,
         addressLine1: addressLine1.trim() || undefined,
         city: city.trim() || undefined,
         state: stateName.trim() || undefined,
         postalCode: postalCode.trim() || undefined,
       });
+      if (cleanName.length >= 2) {
+        try {
+          const { default: httpClient } = await import('@/core/api/httpClient');
+          await httpClient.patch('/tenancy/current', { name: cleanName });
+          await useAuthStore.getState().fetchCurrentUser?.();
+          window.dispatchEvent(new CustomEvent('heylane_business_updated', { detail: { name: cleanName } }));
+        } catch (_) {}
+      }
       flash('success', 'Business profile updated.');
     } catch (err) {
       flash('error', err?.error?.message || err?.message || 'Could not save business profile.');

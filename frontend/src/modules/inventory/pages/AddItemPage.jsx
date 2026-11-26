@@ -1,6 +1,6 @@
 import { useMockSessionStore } from '@/shared/store/mockSessionStore';
 import { restaurantApi } from '@/modules/restaurant/api/restaurantApi';
-import React, { useState, useEffect, useMemo } from 'react';
+import React, { useState, useEffect, useMemo, useRef } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import {
   Layers,
@@ -39,9 +39,24 @@ export default function AddItemPage() {
 
   const [categories, setCategories] = useState([]);
   const [items, setItems] = useState([]);
-  const [selectedCategoryId, setSelectedCategoryId] = useState('');
+  const [selectedCategoryId, setSelectedCategoryId] = useState('ALL');
   const [loading, setLoading] = useState(true);
+  const [categorySearchQuery, setCategorySearchQuery] = useState('');
   const [searchQuery, setSearchQuery] = useState('');
+  const categoryScrollRef = useRef(null);
+  const itemsScrollRef = useRef(null);
+
+  useEffect(() => {
+    if (categoryScrollRef.current) {
+      categoryScrollRef.current.scrollTop = 0;
+    }
+  }, [categorySearchQuery]);
+
+  useEffect(() => {
+    if (itemsScrollRef.current) {
+      itemsScrollRef.current.scrollTop = 0;
+    }
+  }, [selectedCategoryId, searchQuery]);
 
   // Modal State
   const [isModalOpen, setIsModalOpen] = useState(false);
@@ -100,17 +115,24 @@ export default function AddItemPage() {
       const activeCats = Array.isArray(cats) ? cats : [];
       setCategories(activeCats);
 
-      // Determine initial active category
+      // Determine initial active category ('ALL' auto-selected by default unless URL specifies a category)
       const paramCatId = searchParams.get('categoryId');
       const paramCatName = searchParams.get('categoryName');
-      const match = activeCats.find(
-        (c) => c.id === paramCatId || (paramCatName && c.name?.toLowerCase().includes(paramCatName.toLowerCase()))
-      );
+      const match =
+        paramCatId || paramCatName
+          ? activeCats.find(
+              (c) =>
+                c.id === paramCatId ||
+                (paramCatName && c.name?.toLowerCase().includes(paramCatName.toLowerCase()))
+            )
+          : null;
 
       if (match) {
         setSelectedCategoryId(match.id);
-      } else if (activeCats.length > 0) {
-        setSelectedCategoryId(activeCats[0].id);
+      } else {
+        setSelectedCategoryId((prev) =>
+          prev && prev !== 'ALL' && activeCats.some((c) => c.id === prev) ? prev : 'ALL'
+        );
       }
 
       // 2. Fetch Items
@@ -129,11 +151,41 @@ export default function AddItemPage() {
     }
   };
 
+  const isAllSelected = selectedCategoryId === 'ALL';
+
+  const filteredCategories = useMemo(() => {
+    const q = categorySearchQuery.trim().toLowerCase();
+    if (!q) return categories;
+    return categories.filter(
+      (cat) =>
+        cat.name?.toLowerCase().includes(q) ||
+        cat.code?.toLowerCase().includes(q) ||
+        cat.description?.toLowerCase().includes(q)
+    );
+  }, [categories, categorySearchQuery]);
+
+  const showAllItemsCard = useMemo(() => {
+    const q = categorySearchQuery.trim().toLowerCase();
+    if (!q) return true;
+    return 'all items'.includes(q);
+  }, [categorySearchQuery]);
+
   const activeCategory = useMemo(() => {
-    return categories.find((c) => c.id === selectedCategoryId) || categories[0] || null;
+    if (selectedCategoryId === 'ALL') return null;
+    return categories.find((c) => c.id === selectedCategoryId) || null;
   }, [categories, selectedCategoryId]);
 
   const itemsInActiveCategory = useMemo(() => {
+    const q = searchQuery.trim().toLowerCase();
+    if (isAllSelected) {
+      return items.filter(
+        (it) =>
+          !q ||
+          it.name?.toLowerCase().includes(q) ||
+          it.description?.toLowerCase().includes(q) ||
+          it.categoryName?.toLowerCase().includes(q)
+      );
+    }
     if (!activeCategory) return [];
     return items.filter((it) => {
       const matchCat =
@@ -142,13 +194,13 @@ export default function AddItemPage() {
         (it.categoryId && activeCategory.id && it.categoryId.toLowerCase().includes(activeCategory.id.toLowerCase()));
 
       const matchSearch =
-        !searchQuery.trim() ||
-        it.name?.toLowerCase().includes(searchQuery.toLowerCase()) ||
-        it.description?.toLowerCase().includes(searchQuery.toLowerCase());
+        !q ||
+        it.name?.toLowerCase().includes(q) ||
+        it.description?.toLowerCase().includes(q);
 
       return matchCat && matchSearch;
     });
-  }, [items, activeCategory, searchQuery]);
+  }, [items, isAllSelected, activeCategory, searchQuery]);
 
   // Open Modal to Add Item
   const handleOpenAddModal = () => {
@@ -366,70 +418,151 @@ export default function AddItemPage() {
           </div>
         )}
 
-        {/* ── STEP 1: CATEGORY SELECTION CARDS (All Categories Shown First) ── */}
-        <div className="space-y-3">
-          <div className="flex items-center justify-between">
+        {/* ── STEP 1: CATEGORY SELECTION CARDS (2-Row Scroll + Category Search) ── */}
+        <div className="rounded-3xl bg-white/80 border border-[#EBE2D5] p-4 md:p-5 space-y-3.5 shadow-2xs">
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
             <div className="flex items-center gap-2">
               <span className="text-xs font-bold text-[#9B5123] uppercase tracking-wider">
                 Step 1: Select Category
               </span>
-              <span className="text-[10px] text-[#7E6D62]">({categories.length} Categories Available)</span>
+              <span className="text-[10px] text-[#7E6D62]">
+                ({categories.length} Categories Available)
+              </span>
             </div>
-            <button
-              onClick={() => navigate('/inventory/categories')}
-              className="text-[11px] text-[#A7541E] hover:text-[#883E10] hover:underline font-semibold flex items-center gap-1"
-            >
-              <span>+ Add New Category</span>
-              <ArrowRight className="w-3 h-3" />
-            </button>
+
+            <div className="flex flex-wrap items-center gap-3">
+              {/* Category Search Input */}
+              <div className="relative w-full sm:w-60">
+                <Search className="w-3.5 h-3.5 text-[#9C8C80] absolute left-3 top-2.5 pointer-events-none" />
+                <input
+                  type="text"
+                  value={categorySearchQuery}
+                  onChange={(e) => setCategorySearchQuery(e.target.value)}
+                  placeholder="Search category..."
+                  className="w-full pl-8 pr-7 py-1.5 rounded-xl bg-[#FAF7F2] border border-[#DECFC0] text-xs text-[#231812] placeholder-[#A49488] focus:outline-none focus:border-[#A7541E] focus:bg-white font-medium transition-colors"
+                />
+                {categorySearchQuery && (
+                  <button
+                    type="button"
+                    onClick={() => setCategorySearchQuery('')}
+                    className="absolute right-2 top-2 text-[#9C8C80] hover:text-[#231812]"
+                    title="Clear category search"
+                  >
+                    <X className="w-3.5 h-3.5" />
+                  </button>
+                )}
+              </div>
+
+              <button
+                onClick={() => navigate('/inventory/categories')}
+                className="text-[11px] text-[#A7541E] hover:text-[#883E10] hover:underline font-semibold flex items-center gap-1 shrink-0"
+              >
+                <span>+ Add New Category</span>
+                <ArrowRight className="w-3 h-3" />
+              </button>
+            </div>
           </div>
 
-          <div className="grid grid-cols-2 sm:grid-cols-2 lg:grid-cols-4 gap-3">
-            {categories.map((cat) => {
-              const isSelected = selectedCategoryId === cat.id;
-              const count = items.filter(
-                (it) => it.categoryId === cat.id || it.categoryName?.toLowerCase() === cat.name?.toLowerCase()
-              ).length;
-
-              return (
-                <button
-                  key={cat.id}
-                  type="button"
-                  onClick={() => setSelectedCategoryId(cat.id)}
-                  className={`p-3.5 rounded-2xl border text-left transition-all duration-200 flex items-center justify-between gap-3 ${
-                    isSelected
-                      ? 'bg-gradient-to-br from-[#FFF8EE] to-[#FDF3E5] border-[#C87941] shadow-md ring-2 ring-[#C87941]/40 scale-[1.02]'
-                      : 'bg-white border-[#EBE2D5] hover:border-[#D5C6B5] hover:bg-[#FAF6EF] shadow-2xs'
-                  }`}
-                >
-                  <div className="flex items-center gap-3 min-w-0">
-                    <div className={`w-10 h-10 rounded-xl flex items-center justify-center text-xl shrink-0 transition-colors ${
-                      isSelected ? 'bg-[#F6EDE2] border border-[#DE9463] text-[#8D4B20]' : 'bg-[#FAF7F2] border border-[#EBE2D5] text-[#4A3B32]'
-                    }`}>
-                      {cat.icon || '☕'}
-                    </div>
-                    <div className="min-w-0">
-                      <div className="flex items-center gap-1.5 mb-0.5">
-                        <span className="px-1.5 py-0.5 rounded font-mono font-bold text-[9px] bg-[#F6EDE2] text-[#A7541E] border border-[#E9D9C7] shrink-0">
-                          {cat.code || 'CAT'}
-                        </span>
-                        <p className={`text-xs font-bold truncate ${isSelected ? 'text-[#8D4B20]' : 'text-[#231812]'}`}>
-                          {cat.name}
+          {!showAllItemsCard && filteredCategories.length === 0 ? (
+            <div className="py-6 text-center rounded-2xl border border-dashed border-[#DECFC0] bg-[#FAF7F2]/60 text-xs text-[#7E6D62]">
+              No categories matching &ldquo;<span className="font-bold text-[#231812]">{categorySearchQuery}</span>&rdquo;.
+            </div>
+          ) : (
+            <div
+              ref={categoryScrollRef}
+              className="max-h-[164px] overflow-y-auto overscroll-contain p-1 pr-1.5 scroll-smooth"
+              style={{ scrollbarWidth: 'thin', scrollbarColor: 'var(--cafe-accent, #111111) var(--cafe-page-bg, #F6F7F8)' }}
+            >
+              <div className="grid grid-cols-2 sm:grid-cols-2 lg:grid-cols-4 gap-3">
+                {/* Auto-Selected First Card: All Items */}
+                {showAllItemsCard && (
+                  <button
+                    type="button"
+                    onClick={() => setSelectedCategoryId('ALL')}
+                    className={`h-[70px] p-3.5 rounded-2xl border text-left transition-all duration-200 flex items-center justify-between gap-3 ${
+                      isAllSelected
+                        ? 'bg-gradient-to-br from-[#FFF8EE] to-[#FDF3E5] border-[#C87941] shadow-md ring-2 ring-[#C87941]/40'
+                        : 'bg-white border-[#EBE2D5] hover:border-[#D5C6B5] hover:bg-[#FAF6EF] shadow-2xs'
+                    }`}
+                  >
+                    <div className="flex items-center gap-3 min-w-0">
+                      <div
+                        className={`w-10 h-10 rounded-xl flex items-center justify-center shrink-0 transition-colors ${
+                          isAllSelected
+                            ? 'bg-[#F6EDE2] border border-[#DE9463] text-[#8D4B20]'
+                            : 'bg-[#FAF7F2] border border-[#EBE2D5] text-[#4A3B32]'
+                        }`}
+                      >
+                        <Layers className="w-5 h-5" />
+                      </div>
+                      <div className="min-w-0">
+                        <div className="flex items-center gap-1.5 mb-0.5">
+                          <span className="px-1.5 py-0.5 rounded font-mono font-bold text-[9px] bg-[#F6EDE2] text-[#A7541E] border border-[#E9D9C7] shrink-0">
+                            ALL
+                          </span>
+                          <p className={`text-xs font-bold truncate ${isAllSelected ? 'text-[#8D4B20]' : 'text-[#231812]'}`}>
+                            All Items
+                          </p>
+                        </div>
+                        <p className="text-[10px] text-[#7E6D62]">
+                          {items.length} item{items.length === 1 ? '' : 's'} registered
                         </p>
                       </div>
-                      <p className="text-[10px] text-[#7E6D62]">
-                        {count} item{count === 1 ? '' : 's'} registered
-                      </p>
                     </div>
-                  </div>
 
-                  {isSelected && (
-                    <span className="w-2.5 h-2.5 rounded-full bg-[#A7541E] shadow-xs shrink-0"></span>
-                  )}
-                </button>
-              );
-            })}
-          </div>
+                    {isAllSelected && (
+                      <span className="w-2.5 h-2.5 rounded-full bg-[#A7541E] shadow-xs shrink-0"></span>
+                    )}
+                  </button>
+                )}
+
+                {filteredCategories.map((cat) => {
+                  const isSelected = selectedCategoryId === cat.id;
+                  const count = items.filter(
+                    (it) => it.categoryId === cat.id || it.categoryName?.toLowerCase() === cat.name?.toLowerCase()
+                  ).length;
+
+                  return (
+                    <button
+                      key={cat.id}
+                      type="button"
+                      onClick={() => setSelectedCategoryId(cat.id)}
+                      className={`h-[70px] p-3.5 rounded-2xl border text-left transition-all duration-200 flex items-center justify-between gap-3 ${
+                        isSelected
+                          ? 'bg-gradient-to-br from-[#FFF8EE] to-[#FDF3E5] border-[#C87941] shadow-md ring-2 ring-[#C87941]/40'
+                          : 'bg-white border-[#EBE2D5] hover:border-[#D5C6B5] hover:bg-[#FAF6EF] shadow-2xs'
+                      }`}
+                    >
+                      <div className="flex items-center gap-3 min-w-0">
+                        <div className={`w-10 h-10 rounded-xl flex items-center justify-center text-xl shrink-0 transition-colors ${
+                          isSelected ? 'bg-[#F6EDE2] border border-[#DE9463] text-[#8D4B20]' : 'bg-[#FAF7F2] border border-[#EBE2D5] text-[#4A3B32]'
+                        }`}>
+                          {cat.icon || '☕'}
+                        </div>
+                        <div className="min-w-0">
+                          <div className="flex items-center gap-1.5 mb-0.5">
+                            <span className="px-1.5 py-0.5 rounded font-mono font-bold text-[9px] bg-[#F6EDE2] text-[#A7541E] border border-[#E9D9C7] shrink-0">
+                              {cat.code || 'CAT'}
+                            </span>
+                            <p className={`text-xs font-bold truncate ${isSelected ? 'text-[#8D4B20]' : 'text-[#231812]'}`}>
+                              {cat.name}
+                            </p>
+                          </div>
+                          <p className="text-[10px] text-[#7E6D62]">
+                            {count} item{count === 1 ? '' : 's'} registered
+                          </p>
+                        </div>
+                      </div>
+
+                      {isSelected && (
+                        <span className="w-2.5 h-2.5 rounded-full bg-[#A7541E] shadow-xs shrink-0"></span>
+                      )}
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+          )}
         </div>
 
         {/* ── STEP 2: ACTIVE CATEGORY WORKSPACE & ADD ITEM ACTION ── */}
@@ -438,19 +571,21 @@ export default function AddItemPage() {
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-4 border-b border-[#EAE1D5]">
             <div className="flex items-center gap-3">
               <div className="w-12 h-12 rounded-2xl bg-[#F6EDE2] border border-[#E8DAC8] text-[#A7541E] flex items-center justify-center text-2xl shrink-0">
-                {activeCategory?.icon || '☕'}
+                {isAllSelected ? <Layers className="w-6 h-6" /> : activeCategory?.icon || '☕'}
               </div>
               <div>
                 <div className="flex items-center gap-2">
                   <h2 className="text-base md:text-lg font-bold text-[#231812]">
-                    {activeCategory?.name || 'Selected Category'}
+                    {isAllSelected ? 'All Items' : activeCategory?.name || 'Selected Category'}
                   </h2>
                   <span className="px-2.5 py-0.5 rounded-lg text-[10px] font-mono font-bold bg-[#F6EDE2] text-[#A7541E] border border-[#E9D9C7]">
-                    {activeCategory?.code || 'ACTIVE'}
+                    {isAllSelected ? `${categories.length} CATEGORIES` : activeCategory?.code || 'ACTIVE'}
                   </span>
                 </div>
                 <p className="text-xs text-[#6B5B50] mt-0.5">
-                  {activeCategory?.description || 'Showing all products configured under this menu category.'}
+                  {isAllSelected
+                    ? 'Showing all menu items across every café category.'
+                    : activeCategory?.description || 'Showing all products configured under this menu category.'}
                 </p>
               </div>
             </div>
@@ -475,7 +610,11 @@ export default function AddItemPage() {
                 type="text"
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
-                placeholder={`Search in ${activeCategory?.name || 'category'}...`}
+                placeholder={
+                  isAllSelected
+                    ? 'Search across all items & categories...'
+                    : `Search in ${activeCategory?.name || 'category'}...`
+                }
                 className="w-full pl-9 pr-3 py-2 rounded-xl bg-[#FAF7F2] border border-[#DECFC0] text-xs text-[#231812] placeholder-[#A49488] focus:outline-none focus:border-[#A7541E] focus:bg-white font-medium"
               />
             </div>
@@ -490,9 +629,19 @@ export default function AddItemPage() {
               <div className="w-12 h-12 rounded-2xl bg-[#F6EDE2] border border-[#E8DAC8] text-[#A7541E] flex items-center justify-center mx-auto">
                 <Coffee className="w-6 h-6" />
               </div>
-              <h3 className="text-sm font-bold text-[#231812]">No Items in this Category Yet</h3>
+              <h3 className="text-sm font-bold text-[#231812]">
+                {isAllSelected ? 'No Menu Items Found' : 'No Items in this Category Yet'}
+              </h3>
               <p className="text-xs text-[#6B5B50] max-w-sm mx-auto">
-                Click the <strong>Add Item</strong> button to add a new product under "{activeCategory?.name}".
+                {isAllSelected ? (
+                  <>
+                    Click the <strong>Add Item</strong> button to add a new menu creation to your café catalogue.
+                  </>
+                ) : (
+                  <>
+                    Click the <strong>Add Item</strong> button to add a new product under &ldquo;{activeCategory?.name}&rdquo;.
+                  </>
+                )}
               </p>
               <button
                 onClick={handleOpenAddModal}
@@ -503,14 +652,19 @@ export default function AddItemPage() {
               </button>
             </div>
           ) : (
-            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
-              {itemsInActiveCategory.map((it) => {
-                const hasDiscount = it.discountedPrice && Number(it.discountedPrice) < Number(it.sellingPrice);
-                return (
-                  <div
-                    key={it.id}
-                    className="p-4 rounded-2xl bg-[#FCFAF7] hover:bg-white border border-[#EBE2D5] hover:border-[#D5C6B5] transition-all shadow-2xs hover:shadow-sm flex flex-col justify-between gap-3 group"
-                  >
+            <div
+              ref={itemsScrollRef}
+              className="max-h-[420px] overflow-y-auto overscroll-contain pr-1.5 scroll-smooth"
+              style={{ scrollbarWidth: 'thin', scrollbarColor: 'var(--cafe-accent, #111111) var(--cafe-page-bg, #F6F7F8)' }}
+            >
+              <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4 pb-1">
+                {itemsInActiveCategory.map((it) => {
+                  const hasDiscount = it.discountedPrice && Number(it.discountedPrice) < Number(it.sellingPrice);
+                  return (
+                    <div
+                      key={it.id}
+                      className="min-h-[194px] p-4 rounded-2xl bg-[#FCFAF7] hover:bg-white border border-[#EBE2D5] hover:border-[#D5C6B5] transition-all shadow-2xs hover:shadow-sm flex flex-col justify-between gap-3 group"
+                    >
                     <div>
                       {/* Top Bar: Food Preference & Status */}
                       <div className="flex items-center justify-between mb-2">
@@ -541,6 +695,11 @@ export default function AddItemPage() {
                           <span className="px-1.5 py-0.5 rounded text-[9px] font-mono text-[#69584C] bg-[#F4EDE2] border border-[#EAE0D2]">
                             {it.servingSize || 'Standard'}
                           </span>
+                          {isAllSelected && it.categoryName && (
+                            <span className="px-1.5 py-0.5 rounded text-[9px] font-bold text-[#8D4B20] bg-[#FDF3E5] border border-[#E9D2B8] truncate max-w-[115px]">
+                              {it.categoryName}
+                            </span>
+                          )}
                         </div>
 
                         <span className={`px-2 py-0.5 rounded-full text-[9px] font-bold ${
@@ -653,6 +812,7 @@ export default function AddItemPage() {
                   </div>
                 );
               })}
+              </div>
             </div>
           )}
         </div>

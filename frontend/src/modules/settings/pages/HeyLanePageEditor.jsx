@@ -428,8 +428,16 @@ export default function HeyLanePageEditor() {
         if (primary && primary.id) {
           setBranchId(primary.id);
           const meta = primary.metadata || {};
+          const isGenericBranchName =
+            !primary.name ||
+            ['main branch', 'primary branch', 'default branch'].includes(primary.name.trim().toLowerCase());
+          const resolvedCafeName =
+            meta.storefrontName ||
+            (!isGenericBranchName ? primary.name : null) ||
+            user?.business?.name ||
+            'My Café';
           setForm({
-            name: primary.name || user?.business?.name || 'Example Café',
+            name: resolvedCafeName,
             phone: primary.phone || user?.phone || '',
             addressLine1: primary.addressLine1 || 'Near KIIT Road',
             addressLine2: primary.addressLine2 || '',
@@ -576,8 +584,9 @@ export default function HeyLanePageEditor() {
         showToast('info', `${droppedCount} uploaded photo(s) skipped — use image URLs instead of file uploads for now.`);
       }
 
+      const cleanCafeName = form.name.trim() || user?.business?.name || 'My Café';
       const payload = {
-        name: form.name.trim() || 'Example Café',
+        name: cleanCafeName,
         phone: phone.length >= 10 ? phone : undefined,
         addressLine1: form.addressLine1.trim() || 'Near KIIT Road',
         addressLine2: form.addressLine2 || undefined,
@@ -587,6 +596,7 @@ export default function HeyLanePageEditor() {
         latitude: form.latitude ? parseFloat(form.latitude) : 20.3533,
         longitude: form.longitude ? parseFloat(form.longitude) : 85.8266,
         metadata: {
+          storefrontName: cleanCafeName,
           tagline: form.tagline,
           description: form.description,
           logoUrl: form.logoUrl,
@@ -616,6 +626,13 @@ export default function HeyLanePageEditor() {
         const createdId = createRes?.id || createRes?.data?.id;
         if (createdId) setBranchId(createdId);
       }
+      if (cleanCafeName.length >= 2) {
+        try {
+          await httpClient.patch('/tenancy/current', { name: cleanCafeName });
+          await useAuthStore.getState().fetchCurrentUser?.();
+        } catch (_) {}
+      }
+      window.dispatchEvent(new CustomEvent('heylane_business_updated', { detail: { name: cleanCafeName } }));
       showToast('success', 'Your HeyLane page has been updated! Changes will appear in the app.');
     } catch (err) {
       const status = err?.statusCode || err?.response?.status || err?.status;

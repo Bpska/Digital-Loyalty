@@ -6,6 +6,12 @@
 import { apiClient, safeApiCall } from '@/shared/api/client';
 
 export const restaurantApi = {
+  // ── Dashboard Analytics (Live DB Aggregation) ─────────────────────
+  getDashboardAnalytics: (params = {}) =>
+    apiClient.get('/business/restaurant/dashboard', {
+      params: typeof params === 'string' ? { branchId: params } : params,
+    }),
+
   // ── Floor Plan & Tables ───────────────────────────────────────────
   getFloorPlan: (params = {}) => apiClient.get('/business/restaurant/setup', { params: typeof params === 'string' ? { branchId: params } : params }),
   getTables: (params = {}) => apiClient.get('/business/restaurant/tables', { params }),
@@ -22,6 +28,10 @@ export const restaurantApi = {
     apiClient.post(`/business/restaurant/sessions/${sessionId}/transfer`, { targetTableId }),
   mergeSession: (sessionId, sourceSessionId) =>
     apiClient.post(`/business/restaurant/sessions/${sessionId}/merge`, { sourceSessionId }),
+  moveTableOrder: (sourceTableId, targetTableId) =>
+    apiClient.post(`/business/restaurant/tables/${sourceTableId}/move`, { targetTableId }),
+  mergeTableOrders: (sourceTableId, targetTableId) =>
+    apiClient.post(`/business/restaurant/tables/${sourceTableId}/merge`, { targetTableId }),
   sendKot: (documentId) => apiClient.post(`/business/restaurant/orders/${documentId}/kot`),
 
   // ── Kitchen Display System (KDS) ─────────────────────────────────

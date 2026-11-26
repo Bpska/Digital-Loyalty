@@ -2,6 +2,8 @@ import { tenantStorageKey } from '@/shared/api/tenantStorage';
 import React, { useState, useEffect } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import { useMockSessionStore } from '@/shared/store/mockSessionStore';
+import PosHeaderMenu from '../components/PosHeaderMenu';
+import CafeTaxInvoiceReceipt from '../components/CafeTaxInvoiceReceipt';
 import {
   Receipt,
   UtensilsCrossed,
@@ -541,57 +543,39 @@ export default function BillCheckoutPage() {
   const occupiedTablesList = allTables.filter((t) => t.status === 'OCCUPIED');
 
   return (
-    <div className="w-full min-h-screen bg-slate-50 text-slate-900 p-4 sm:p-6 lg:p-8 pb-28 font-sans select-none antialiased overflow-y-auto">
+    <div className="w-full max-w-[1600px] mx-auto px-4 sm:px-6 lg:px-8 pt-5 pb-12 text-[#2B1409] font-sans select-none space-y-4">
       {/* ── BREADCRUMB & HEADER ── */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-6">
+      <div className="flex flex-col xl:flex-row xl:items-center justify-between gap-3.5">
         <div>
-          <div className="flex items-center gap-2 text-xs font-semibold text-slate-400 mb-1.5">
-            <span className="text-amber-700 font-bold">☕ Café Operations</span>
+          <div className="flex items-center gap-1.5 text-xs font-medium text-[#7D6252] mb-1.5">
+            <span className="text-[#4A200D] font-bold">☕ Café Operations</span>
             <span>/</span>
-            <span>2. POS & Billing System</span>
+            <span className="text-[#6F5444]">POS & Billing System</span>
             <span>/</span>
-            <span className="text-slate-700 font-bold">Bill (Checkout)</span>
+            <span className="text-[#2B1409] font-extrabold">Bill (Checkout)</span>
           </div>
-          <div className="flex items-center gap-2.5">
-            <h1 className="text-2xl sm:text-3xl font-extrabold text-slate-900 tracking-tight">
+          <div className="flex items-center gap-2.5 flex-wrap">
+            <h1 className="text-2xl sm:text-[26px] font-extrabold text-[#4A1D0A] tracking-tight">
               Create Final Bill & Payment
             </h1>
-            <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-emerald-50 border border-emerald-200 text-emerald-800 text-[11px] font-extrabold uppercase">
-              <ShieldCheck className="w-3.5 h-3.5 text-emerald-600" />
+            <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-[#E6F6EC] border border-[#C0E7CE] text-[#146C3B] text-xs font-bold">
+              <ShieldCheck className="w-3.5 h-3.5 text-[#16A34A]" />
               GST Tax Billing
             </span>
           </div>
-          <p className="text-xs sm:text-sm text-slate-500 mt-1">
+          <p className="text-xs sm:text-[13px] text-[#6F5444] font-medium mt-0.5">
             Apply discounts, configure GST taxes, select payment method, and click <strong>Payment Success</strong> to issue the receipt.
           </p>
         </div>
 
-        {/* Navigation Quick Links */}
-        <div className="flex flex-wrap items-center gap-2 self-start sm:self-auto">
-          <button
-            onClick={() => navigate('/pos/tables')}
-            className="flex items-center gap-1.5 px-3.5 py-2 bg-white hover:bg-slate-100 border border-slate-200 text-slate-800 text-xs sm:text-sm font-bold rounded-xl shadow-2xs transition-colors"
-          >
-            <UtensilsCrossed className="w-4 h-4 text-emerald-600" />
-            <span>Tables</span>
-          </button>
-
-          <button
-            onClick={() => navigate('/pos/items')}
-            className="flex items-center gap-1.5 px-3.5 py-2 bg-white hover:bg-slate-100 border border-slate-200 text-slate-800 text-xs sm:text-sm font-bold rounded-xl shadow-2xs transition-colors"
-          >
-            <ShoppingBag className="w-4 h-4 text-emerald-600" />
-            <span>Items (Counter Menu)</span>
-          </button>
-
-          <button
-            onClick={() => navigate('/pos/history')}
-            className="flex items-center gap-1.5 px-3.5 py-2 bg-purple-50 hover:bg-purple-100 border border-purple-200 text-purple-900 text-xs sm:text-sm font-bold rounded-xl shadow-2xs transition-colors"
-          >
-            <Receipt className="w-4 h-4 text-purple-600" />
-            <span>Bill History</span>
-          </button>
-        </div>
+        {/* Navigation Quick Menu */}
+        <PosHeaderMenu
+          items={[
+            { label: 'Table Billing', to: '/pos/tables', icon: UtensilsCrossed, highlight: true },
+            { label: 'Items (Counter Menu)', to: '/pos/items', icon: ShoppingBag },
+            { label: 'Bill History', to: '/pos/history', icon: Receipt },
+          ]}
+        />
       </div>
 
       {/* ── TOAST ALERT ── */}
@@ -605,19 +589,19 @@ export default function BillCheckoutPage() {
       {/* ── TABLE SWITCHER QUICK BAR ── */}
       <div className="bg-white border border-slate-200/90 rounded-2xl p-4 mb-6 flex flex-wrap items-center justify-between gap-4 shadow-2xs">
         <div className="flex items-center gap-3">
-          <div className="w-10 h-10 rounded-xl bg-emerald-50 border border-emerald-200 flex items-center justify-center text-emerald-700 font-bold">
+          <div className="w-10 h-10 rounded-xl bg-[#F7E6D5] border border-[#EAD7C4] flex items-center justify-center text-[#8B3E12] font-bold">
             <UtensilsCrossed className="w-5 h-5" />
           </div>
           <div>
-            <span className="text-[11px] font-bold text-slate-400 uppercase tracking-wider block">
+            <span className="text-[11px] font-bold text-[#8C6D5B] uppercase tracking-wider block">
               Currently Billing:
             </span>
             <div className="flex items-center gap-2">
-              <span className="text-base font-extrabold text-slate-900">
+              <span className="text-base font-extrabold text-[#2B1409]">
                 {currentTable?.name || 'No Table Selected'}
               </span>
               {currentTable?.area && (
-                <span className="px-2 py-0.2 rounded-md bg-slate-100 text-[10px] font-bold text-slate-700">
+                <span className="px-2 py-0.2 rounded-md bg-[#FAF3EB] border border-[#EAD7C4] text-[10px] font-bold text-[#6E391B]">
                   {currentTable.area}
                 </span>
               )}
@@ -627,11 +611,11 @@ export default function BillCheckoutPage() {
 
         {/* Dropdown to switch to another occupied table directly */}
         <div className="flex items-center gap-2">
-          <span className="text-xs font-bold text-slate-500">Switch Table:</span>
+          <span className="text-xs font-bold text-[#6F5444]">Switch Table:</span>
           <select
             value={selectedTableId}
             onChange={(e) => handleSelectTable(e.target.value)}
-            className="px-3 py-1.5 bg-slate-50 border border-slate-200 rounded-xl text-xs font-bold text-slate-900 focus:outline-none focus:border-emerald-600"
+            className="h-9 px-3 bg-[#FAF6F0] border border-[#E6D5C4] rounded-xl text-xs font-bold text-[#2B1409] focus:outline-none focus:border-[#B85219]"
           >
             {occupiedTablesList.map((t) => (
               <option key={t.id} value={t.id}>
@@ -644,43 +628,43 @@ export default function BillCheckoutPage() {
       </div>
 
       {/* ── MAIN TWO-COLUMN BILLING LAYOUT ── */}
-      <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+      <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
         {/* ════════ LEFT COLUMN (7 COLS): ITEMS & ADJUSTMENTS ════════ */}
-        <div className="lg:col-span-7 space-y-5">
+        <div className="lg:col-span-7 space-y-4">
           {/* 1. Customer Information Card */}
-          <div className="bg-white border border-slate-200/90 rounded-3xl p-5 shadow-xs space-y-3">
-            <span className="text-xs font-extrabold text-slate-800 uppercase tracking-wider block">
+          <div className="bg-[#FFFDFB] border border-[#EFE2D3] rounded-2xl p-5 shadow-[0_4px_18px_rgba(74,35,15,0.04)] space-y-3">
+            <span className="text-xs font-extrabold text-[#4A1D0A] uppercase tracking-wider block">
               Customer Information
             </span>
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
               <div>
-                <label className="block text-[11px] font-bold text-slate-600 mb-1">
+                <label className="block text-[11px] font-bold text-[#5A3419] mb-1">
                   Customer Mobile (Optional)
                 </label>
                 <div className="relative">
-                  <Phone className="w-3.5 h-3.5 text-slate-400 absolute left-3 top-3" />
+                  <Phone className="w-3.5 h-3.5 text-[#8C6D5B] absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
                   <input
                     type="tel"
                     placeholder="e.g. 98765 43210"
                     value={customerPhone}
                     onChange={(e) => setCustomerPhone(e.target.value)}
-                    className="w-full pl-9 pr-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs text-slate-900 placeholder-slate-400 focus:outline-none focus:bg-white focus:border-emerald-600 transition-colors"
+                    className="w-full h-9 pl-9 pr-3 bg-[#FAF6F0] border border-[#E6D5C4] rounded-xl text-xs text-[#2B1409] placeholder-[#9C8171] focus:outline-none focus:bg-white focus:border-[#B85219] transition-colors"
                   />
                 </div>
               </div>
 
               <div>
-                <label className="block text-[11px] font-bold text-slate-600 mb-1">
+                <label className="block text-[11px] font-bold text-[#5A3419] mb-1">
                   Customer Name (Optional)
                 </label>
                 <div className="relative">
-                  <User className="w-3.5 h-3.5 text-slate-400 absolute left-3 top-3" />
+                  <User className="w-3.5 h-3.5 text-[#8C6D5B] absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
                   <input
                     type="text"
                     placeholder="e.g. Rahul Sharma"
                     value={customerName}
                     onChange={(e) => setCustomerName(e.target.value)}
-                    className="w-full pl-9 pr-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs text-slate-900 placeholder-slate-400 focus:outline-none focus:bg-white focus:border-emerald-600 transition-colors"
+                    className="w-full h-9 pl-9 pr-3 bg-[#FAF6F0] border border-[#E6D5C4] rounded-xl text-xs text-[#2B1409] placeholder-[#9C8171] focus:outline-none focus:bg-white focus:border-[#B85219] transition-colors"
                   />
                 </div>
               </div>
@@ -688,21 +672,21 @@ export default function BillCheckoutPage() {
           </div>
 
           {/* 2. Order Items Table Card */}
-          <div className="bg-white border border-slate-200/90 rounded-3xl p-5 shadow-xs space-y-3">
-            <div className="flex items-center justify-between pb-2 border-b border-slate-100">
-              <span className="text-xs font-extrabold text-slate-800 uppercase tracking-wider">
+          <div className="bg-[#FFFDFB] border border-[#EFE2D3] rounded-2xl p-5 shadow-[0_4px_18px_rgba(74,35,15,0.04)] space-y-3">
+            <div className="flex items-center justify-between pb-2.5 border-b border-[#F2E5D7]">
+              <span className="text-xs font-extrabold text-[#4A1D0A] uppercase tracking-wider">
                 Bill Items ({billItems.length})
               </span>
-              <span className="text-xs font-mono font-bold text-slate-500">
+              <span className="text-xs font-mono font-bold text-[#6F5444]">
                 Subtotal: ₹{subtotal}
               </span>
             </div>
 
             {billItems.length === 0 ? (
-              <div className="py-12 text-center text-slate-400">
-                <Coffee className="w-10 h-10 mx-auto mb-2 text-slate-300" />
-                <p className="text-xs font-bold text-slate-700">No items on this bill</p>
-                <p className="text-[11px] text-slate-400 mt-0.5">
+              <div className="py-10 text-center text-[#7D6252]">
+                <Coffee className="w-10 h-10 mx-auto mb-2 text-[#C89F7E]" />
+                <p className="text-xs font-extrabold text-[#3B1A0B]">No items on this bill</p>
+                <p className="text-[11px] text-[#8C6D5B] mt-0.5">
                   Select a table from the Tables section to load its ordered dishes.
                 </p>
               </div>
@@ -711,44 +695,47 @@ export default function BillCheckoutPage() {
                 {billItems.map((item, idx) => (
                   <div
                     key={idx}
-                    className="p-3 bg-slate-50 border border-slate-200/80 rounded-2xl flex items-center justify-between text-xs"
+                    className="p-3 bg-[#FAF3EB]/70 border border-[#EAD7C4] rounded-2xl flex items-center justify-between text-xs"
                   >
                     <div className="flex items-center gap-3 min-w-0">
                       <div className="flex items-center gap-1.5 shrink-0">
                         <button
+                          type="button"
                           onClick={() => handleUpdateItemQty(idx, -1)}
-                          className="w-6 h-6 rounded-lg bg-white border border-slate-200 flex items-center justify-center font-bold text-slate-700 hover:bg-slate-100"
+                          className="w-6 h-6 rounded-lg bg-white border border-[#DFC8B0] flex items-center justify-center font-bold text-[#4A200D] hover:bg-[#FAF1E6] cursor-pointer"
                         >
                           -
                         </button>
-                        <span className="font-mono font-black text-slate-900 w-5 text-center">
+                        <span className="font-mono font-black text-[#2B1409] w-5 text-center">
                           {item.qty}
                         </span>
                         <button
+                          type="button"
                           onClick={() => handleUpdateItemQty(idx, 1)}
-                          className="w-6 h-6 rounded-lg bg-white border border-slate-200 flex items-center justify-center font-bold text-slate-700 hover:bg-slate-100"
+                          className="w-6 h-6 rounded-lg bg-white border border-[#DFC8B0] flex items-center justify-center font-bold text-[#4A200D] hover:bg-[#FAF1E6] cursor-pointer"
                         >
                           +
                         </button>
                       </div>
 
                       <div className="truncate">
-                        <span className="font-extrabold text-slate-900 truncate block">
+                        <span className="font-extrabold text-[#2B1409] truncate block">
                           {item.name}
                         </span>
-                        <span className="text-[11px] text-slate-500 font-mono">
+                        <span className="text-[11px] text-[#7D6252] font-mono">
                           ₹{item.price} each
                         </span>
                       </div>
                     </div>
 
                     <div className="flex items-center gap-3 shrink-0">
-                      <span className="font-mono font-black text-slate-900 text-sm">
+                      <span className="font-mono font-black text-[#4A1D0A] text-sm">
                         ₹{item.price * item.qty}
                       </span>
                       <button
+                        type="button"
                         onClick={() => handleUpdateItemQty(idx, -item.qty)}
-                        className="text-slate-400 hover:text-rose-600 p-1"
+                        className="text-[#9C8171] hover:text-[#DC2626] p-1 cursor-pointer"
                         title="Remove item"
                       >
                         <Trash2 className="w-3.5 h-3.5" />
@@ -761,19 +748,19 @@ export default function BillCheckoutPage() {
           </div>
 
           {/* 3. Discount & Tax Adjustments Card */}
-          <div className="bg-white border border-slate-200/90 rounded-3xl p-5 shadow-xs space-y-4">
-            <span className="text-xs font-extrabold text-slate-800 uppercase tracking-wider block">
+          <div className="bg-[#FFFDFB] border border-[#EFE2D3] rounded-2xl p-5 shadow-[0_4px_18px_rgba(74,35,15,0.04)] space-y-4">
+            <span className="text-xs font-extrabold text-[#4A1D0A] uppercase tracking-wider block">
               Discounts & Tax Configuration
             </span>
 
             {/* Discount Quick Pills */}
             <div>
               <div className="flex items-center justify-between mb-2">
-                <label className="text-[11px] font-bold text-slate-600">
+                <label className="text-[11px] font-bold text-[#5A3419]">
                   Discount Options
                 </label>
                 {discountAmount > 0 && (
-                  <span className="text-xs font-bold text-emerald-600">
+                  <span className="text-xs font-bold text-[#15803D]">
                     -₹{discountAmount} Off
                   </span>
                 )}
@@ -788,10 +775,10 @@ export default function BillCheckoutPage() {
                       setDiscountType('PERCENT');
                       setDiscountValue(pct);
                     }}
-                    className={`px-3.5 py-1.5 rounded-xl text-xs font-bold transition-all ${
+                    className={`px-3.5 py-1.5 rounded-xl text-xs font-extrabold transition-all cursor-pointer ${
                       discountType === 'PERCENT' && discountValue === pct
-                        ? 'bg-emerald-600 text-white shadow-xs'
-                        : 'bg-slate-100 hover:bg-slate-200 text-slate-700'
+                        ? 'bg-gradient-to-r from-[#8B3E12] to-[#6E2E0B] text-white shadow-xs'
+                        : 'bg-[#FAF3EB] hover:bg-[#F3E3D2] border border-[#EAD7C4] text-[#4A200D]'
                     }`}
                   >
                     {pct === 0 ? 'No Discount' : `${pct}% Off`}
@@ -800,9 +787,9 @@ export default function BillCheckoutPage() {
 
                 {/* Custom Flat Discount Input */}
                 <div className="flex items-center gap-1.5 ml-auto">
-                  <span className="text-[11px] font-semibold text-slate-500">Flat:</span>
+                  <span className="text-[11px] font-semibold text-[#6F5444]">Flat:</span>
                   <div className="relative w-24">
-                    <span className="text-xs font-bold text-slate-400 absolute left-2 top-1.5">₹</span>
+                    <span className="text-xs font-bold text-[#8C6D5B] absolute left-2 top-1.5">₹</span>
                     <input
                       type="number"
                       min="0"
@@ -812,7 +799,7 @@ export default function BillCheckoutPage() {
                         setDiscountType('FLAT');
                         setDiscountValue(Number(e.target.value) || 0);
                       }}
-                      className="w-full pl-6 pr-2 py-1 bg-slate-50 border border-slate-200 rounded-lg text-xs font-mono font-bold text-slate-900 focus:outline-none focus:border-emerald-600"
+                      className="w-full pl-6 pr-2 py-1 bg-[#FAF6F0] border border-[#E6D5C4] rounded-lg text-xs font-mono font-bold text-[#2B1409] focus:outline-none focus:border-[#B85219]"
                     />
                   </div>
                 </div>
@@ -820,16 +807,16 @@ export default function BillCheckoutPage() {
             </div>
 
             {/* GST Tax Configuration - Manual % Control */}
-            <div className="pt-4 border-t border-slate-100 space-y-3">
+            <div className="pt-4 border-t border-[#F2E5D7] space-y-3">
               <div className="flex items-center justify-between">
                 <div>
-                  <span className="text-xs font-extrabold text-slate-900 flex items-center gap-1.5">
+                  <span className="text-xs font-extrabold text-[#2B1409] flex items-center gap-1.5">
                     <span>GST Tax Rate:</span>
-                    <span className="px-2 py-0.5 rounded-lg bg-emerald-50 border border-emerald-200 text-emerald-800 text-xs font-black">
+                    <span className="px-2 py-0.5 rounded-lg bg-[#FAF3EB] border border-[#EAD7C4] text-[#6E2E0B] text-xs font-black">
                       {applyGst ? `${gstRate}%` : '0% (Exempt)'}
                     </span>
                   </span>
-                  <span className="text-[11px] text-slate-500 font-medium">
+                  <span className="text-[11px] text-[#7D6252] font-medium">
                     {applyGst && Number(gstRate) > 0 ? (
                       <>Split into CGST ({halfRate}%) + SGST ({halfRate}%)</>
                     ) : (
@@ -848,10 +835,10 @@ export default function BillCheckoutPage() {
                       if (Number(gstRate) === 0) setGstRate(5);
                     }
                   }}
-                  className={`px-3 py-1.5 rounded-xl text-xs font-extrabold transition-all ${
+                  className={`px-3 py-1.5 rounded-xl text-xs font-extrabold transition-all cursor-pointer ${
                     applyGst
-                      ? 'bg-emerald-100 text-emerald-800 border border-emerald-300'
-                      : 'bg-slate-100 text-slate-500'
+                      ? 'bg-[#E6F6EC] text-[#146C3B] border border-[#C0E7CE]'
+                      : 'bg-[#FAF3EB] text-[#7D6252] border border-[#EAD7C4]'
                   }`}
                 >
                   {applyGst ? '✓ GST Enabled' : 'Tax Exempt (0%)'}
@@ -866,10 +853,10 @@ export default function BillCheckoutPage() {
                       key={rate}
                       type="button"
                       onClick={() => handleGstRateChange(rate)}
-                      className={`px-3 py-1.5 rounded-xl text-xs font-extrabold transition-all ${
+                      className={`px-3 py-1.5 rounded-xl text-xs font-extrabold transition-all cursor-pointer ${
                         Number(gstRate) === rate
-                          ? 'bg-slate-900 text-white shadow-xs'
-                          : 'bg-slate-100 hover:bg-slate-200 text-slate-700'
+                          ? 'bg-gradient-to-r from-[#8B3E12] to-[#6E2E0B] text-white shadow-xs'
+                          : 'bg-[#FAF3EB] hover:bg-[#F3E3D2] border border-[#EAD7C4] text-[#4A200D]'
                       }`}
                     >
                       {rate === 0 ? '0%' : `${rate}%`}
@@ -878,7 +865,7 @@ export default function BillCheckoutPage() {
 
                   {/* Manual Cashier GST % Input */}
                   <div className="flex items-center gap-1.5 ml-auto">
-                    <span className="text-xs font-bold text-slate-600">Manual GST:</span>
+                    <span className="text-xs font-bold text-[#5A3419]">Manual GST:</span>
                     <div className="relative w-24">
                       <input
                         type="number"
@@ -888,9 +875,9 @@ export default function BillCheckoutPage() {
                         placeholder="0"
                         value={gstRate}
                         onChange={(e) => handleGstRateChange(e.target.value)}
-                        className="w-full pr-6 pl-2.5 py-1.5 bg-slate-50 border border-slate-200 rounded-xl text-xs font-mono font-black text-slate-900 text-center focus:outline-none focus:bg-white focus:border-emerald-600 transition-colors"
+                        className="w-full pr-6 pl-2.5 py-1.5 bg-[#FAF6F0] border border-[#E6D5C4] rounded-xl text-xs font-mono font-black text-[#2B1409] text-center focus:outline-none focus:bg-white focus:border-[#B85219] transition-colors"
                       />
-                      <span className="absolute right-2 top-1.5 text-xs font-bold text-slate-400">%</span>
+                      <span className="absolute right-2 top-1.5 text-xs font-bold text-[#8C6D5B]">%</span>
                     </div>
                   </div>
                 </div>
@@ -902,51 +889,51 @@ export default function BillCheckoutPage() {
         {/* ════════ RIGHT COLUMN (5 COLS): PAYMENT & FINAL SUMMARY ════════ */}
         <div className="lg:col-span-5 space-y-5">
           {/* Final Bill Breakdown Card */}
-          <div className="bg-white border-2 border-slate-200/90 rounded-3xl p-6 shadow-sm space-y-4">
-            <span className="text-xs font-extrabold text-slate-800 uppercase tracking-wider block pb-2 border-b border-slate-100">
+          <div className="bg-[#FFFDFB] border border-[#EFE2D3] rounded-2xl p-6 shadow-[0_6px_22px_rgba(74,35,15,0.06)] space-y-4">
+            <span className="text-xs font-extrabold text-[#4A1D0A] uppercase tracking-wider block pb-2.5 border-b border-[#F2E5D7]">
               Payment & Settlement
             </span>
 
             {/* Financial Details */}
             <div className="space-y-2 text-xs">
-              <div className="flex items-center justify-between text-slate-500">
+              <div className="flex items-center justify-between text-[#7D6252]">
                 <span>Items Subtotal</span>
-                <span className="font-mono font-bold text-slate-800">₹{subtotal.toFixed(2)}</span>
+                <span className="font-mono font-bold text-[#2B1409]">₹{subtotal.toFixed(2)}</span>
               </div>
 
               {discountAmount > 0 && (
-                <div className="flex items-center justify-between text-emerald-600 font-bold">
+                <div className="flex items-center justify-between text-[#15803D] font-bold">
                   <span>Discount</span>
                   <span className="font-mono">-₹{discountAmount.toFixed(2)}</span>
                 </div>
               )}
 
-              <div className="flex items-center justify-between text-slate-500">
+              <div className="flex items-center justify-between text-[#7D6252]">
                 <span>Taxable Amount</span>
-                <span className="font-mono font-bold text-slate-800">₹{taxableAmount.toFixed(2)}</span>
+                <span className="font-mono font-bold text-[#2B1409]">₹{taxableAmount.toFixed(2)}</span>
               </div>
 
               {applyGst && currentGstRate > 0 && (
                 <>
-                  <div className="flex items-center justify-between text-slate-500 text-[11px]">
+                  <div className="flex items-center justify-between text-[#7D6252] text-[11px]">
                     <span>CGST ({halfRate}%)</span>
-                    <span className="font-mono font-bold text-slate-700">₹{cgstAmount}</span>
+                    <span className="font-mono font-bold text-[#4A200D]">₹{cgstAmount}</span>
                   </div>
-                  <div className="flex items-center justify-between text-slate-500 text-[11px]">
+                  <div className="flex items-center justify-between text-[#7D6252] text-[11px]">
                     <span>SGST ({halfRate}%)</span>
-                    <span className="font-mono font-bold text-slate-700">₹{sgstAmount}</span>
+                    <span className="font-mono font-bold text-[#4A200D]">₹{sgstAmount}</span>
                   </div>
                 </>
               )}
 
               {/* Grand Total */}
-              <div className="pt-3 border-t border-slate-200 flex items-center justify-between">
+              <div className="pt-3 border-t border-[#F2E5D7] flex items-center justify-between">
                 <div>
-                  <span className="text-xs font-bold text-slate-500 block uppercase">Grand Total Due</span>
-                  <span className="text-[10px] text-emerald-600 font-bold">Incl. all taxes</span>
+                  <span className="text-xs font-bold text-[#6F5444] block uppercase">Grand Total Due</span>
+                  <span className="text-[10px] text-[#15803D] font-bold">Incl. all taxes</span>
                 </div>
                 <div className="text-right">
-                  <span className="text-2xl sm:text-3xl font-black text-slate-900 font-mono tracking-tight text-emerald-700">
+                  <span className="text-2xl sm:text-3xl font-black font-mono tracking-tight text-[#8B3E12]">
                     ₹{grandTotal}
                   </span>
                 </div>
@@ -954,8 +941,8 @@ export default function BillCheckoutPage() {
             </div>
 
             {/* Payment Method Selector */}
-            <div className="pt-3 border-t border-slate-100 space-y-2.5">
-              <label className="text-[11px] font-bold text-slate-600 uppercase tracking-wider block">
+            <div className="pt-3 border-t border-[#F2E5D7] space-y-2.5">
+              <label className="text-[11px] font-bold text-[#5A3419] uppercase tracking-wider block">
                 Select Payment Method
               </label>
 
@@ -971,10 +958,10 @@ export default function BillCheckoutPage() {
                       key={m.id}
                       type="button"
                       onClick={() => setPaymentMode(m.id)}
-                      className={`py-2.5 px-2 rounded-2xl flex flex-col items-center justify-center gap-1 text-xs font-bold border transition-all ${
+                      className={`py-2.5 px-2 rounded-2xl flex flex-col items-center justify-center gap-1 text-xs font-extrabold border transition-all cursor-pointer ${
                         paymentMode === m.id
-                          ? 'bg-slate-900 border-slate-900 text-white shadow-xs'
-                          : 'bg-slate-50 border-slate-200 text-slate-700 hover:bg-slate-100'
+                          ? 'bg-gradient-to-r from-[#8B3E12] to-[#6E2E0B] border-[#6E2E0B] text-white shadow-xs'
+                          : 'bg-[#FAF3EB] border-[#EAD7C4] text-[#4A200D] hover:bg-[#F3E3D2]'
                       }`}
                     >
                       <Icon className="w-4 h-4" />
@@ -986,22 +973,22 @@ export default function BillCheckoutPage() {
 
               {/* CASH TENDER CONTROLS */}
               {paymentMode === 'CASH' && (
-                <div className="p-3 bg-slate-50 border border-slate-200 rounded-2xl space-y-2 animate-in fade-in">
+                <div className="p-3 bg-[#FAF6F0] border border-[#E6D5C4] rounded-2xl space-y-2 animate-in fade-in">
                   <div className="flex items-center justify-between text-xs">
-                    <span className="font-bold text-slate-600">Cash Received (₹):</span>
+                    <span className="font-bold text-[#5A3419]">Cash Received (₹):</span>
                     <input
                       type="number"
                       placeholder={grandTotal.toString()}
                       value={cashTendered}
                       onChange={(e) => setCashTendered(e.target.value)}
-                      className="w-28 px-2.5 py-1 bg-white border border-slate-300 rounded-lg text-right font-mono font-extrabold text-sm text-slate-900 focus:outline-none focus:border-emerald-600"
+                      className="w-28 px-2.5 py-1 bg-white border border-[#DFC8B0] rounded-lg text-right font-mono font-extrabold text-sm text-[#2B1409] focus:outline-none focus:border-[#B85219]"
                     />
                   </div>
 
                   {changeDue > 0 && (
-                    <div className="p-2 bg-emerald-50 border border-emerald-200 rounded-xl flex items-center justify-between text-xs">
-                      <span className="font-bold text-emerald-800">Change to return:</span>
-                      <span className="font-mono font-black text-emerald-700 text-sm">₹{changeDue}</span>
+                    <div className="p-2 bg-[#E6F6EC] border border-[#C0E7CE] rounded-xl flex items-center justify-between text-xs">
+                      <span className="font-bold text-[#146C3B]">Change to return:</span>
+                      <span className="font-mono font-black text-[#15803D] text-sm">₹{changeDue}</span>
                     </div>
                   )}
                 </div>
@@ -1009,22 +996,22 @@ export default function BillCheckoutPage() {
 
               {/* UPI DYNAMIC QR SCAN */}
               {paymentMode === 'UPI' && (
-                <div className="p-4 bg-slate-50 border border-slate-200 rounded-2xl text-center space-y-2 animate-in fade-in">
-                  <span className="text-[11px] font-bold text-slate-500 uppercase tracking-wider block">
+                <div className="p-4 bg-[#FAF6F0] border border-[#E6D5C4] rounded-2xl text-center space-y-2 animate-in fade-in">
+                  <span className="text-[11px] font-bold text-[#6F5444] uppercase tracking-wider block">
                     Customer Can Scan at Counter:
                   </span>
                   {upiQrDataUrl ? (
                     <img
                       src={upiQrDataUrl}
                       alt="UPI QR Code"
-                      className="w-36 h-36 mx-auto bg-white p-2 rounded-xl border border-slate-200 shadow-2xs"
+                      className="w-36 h-36 mx-auto bg-white p-2 rounded-xl border border-[#EAD7C4] shadow-2xs"
                     />
                   ) : (
-                    <div className="w-36 h-36 mx-auto bg-white rounded-xl flex items-center justify-center text-slate-400">
+                    <div className="w-36 h-36 mx-auto bg-white rounded-xl flex items-center justify-center text-[#8C6D5B]">
                       Generating...
                     </div>
                   )}
-                  <p className="text-[11px] font-semibold text-slate-600">
+                  <p className="text-[11px] font-semibold text-[#5A3419]">
                     Supports Google Pay, PhonePe, Paytm, BHIM
                   </p>
                 </div>
@@ -1033,9 +1020,10 @@ export default function BillCheckoutPage() {
 
             {/* ── THE PROMINENT "PAYMENT SUCCESS" BUTTON ── */}
             <button
+              type="button"
               onClick={handlePaymentSuccess}
               disabled={billItems.length === 0 || isProcessingPayment}
-              className="w-full py-4 bg-emerald-600 hover:bg-emerald-500 active:bg-emerald-700 disabled:opacity-50 text-white text-sm sm:text-base font-black rounded-2xl shadow-lg shadow-emerald-950/20 flex items-center justify-center gap-2 transition-all transform active:scale-98 tracking-wide uppercase"
+              className="w-full py-3.5 bg-gradient-to-r from-[#8B3E12] to-[#6E2E0B] hover:from-[#7A350E] hover:to-[#592306] disabled:opacity-50 text-white text-sm font-black rounded-2xl shadow-md flex items-center justify-center gap-2 transition-all transform active:scale-98 tracking-wide uppercase cursor-pointer"
             >
               <CheckCircle2 className="w-5 h-5 stroke-[2.5]" />
               <span>
@@ -1046,182 +1034,15 @@ export default function BillCheckoutPage() {
         </div>
       </div>
 
-      {/* ── FINAL BILL RECEIPT MODAL (UPON CLICKING PAYMENT SUCCESS) ── */}
+      {/* ── FINAL BILL RECEIPT MODAL (MATCHES REFERENCE BILL FORMAT EXACTLY) ── */}
       {finalReceipt && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/60 backdrop-blur-xs animate-in fade-in duration-150">
-          <div className="bg-white border border-slate-200 rounded-3xl w-full max-w-md p-6 shadow-2xl relative text-slate-900 max-h-[95vh] overflow-y-auto">
-            <button
-              onClick={() => setFinalReceipt(null)}
-              className="absolute top-5 right-5 text-slate-400 hover:text-slate-700 transition-colors"
-            >
-              <X className="w-5 h-5" />
-            </button>
-
-            {/* Thermal Tax Receipt Paper Preview */}
-            <div
-              id="printable-tax-receipt"
-              className="bg-white text-slate-900 p-5 rounded-2xl border-2 border-slate-200 shadow-inner font-mono text-xs space-y-3"
-            >
-              {/* Header */}
-              <div className="text-center pb-3 border-b-2 border-dashed border-slate-300">
-                <h3 className="font-black text-base text-slate-900 tracking-tight">
-                  {finalReceipt.branchName}
-                </h3>
-                <p className="text-[10px] text-slate-500">{finalReceipt.address}</p>
-                <p className="text-[10px] text-slate-500">Phone: {finalReceipt.phone}</p>
-                <p className="text-[10px] text-slate-600 font-bold mt-1">GSTIN: {finalReceipt.gstin}</p>
-                <span className="inline-block px-2 py-0.5 rounded bg-slate-100 text-[9px] font-black uppercase mt-1">
-                  Tax Invoice
-                </span>
-              </div>
-
-              {/* Invoice Meta */}
-              <div className="text-[11px] space-y-0.5 text-slate-700 pb-2 border-b border-dashed border-slate-200">
-                <div className="flex justify-between">
-                  <span>Invoice No:</span>
-                  <span className="font-bold">{finalReceipt.invoiceNo}</span>
-                </div>
-                <div className="flex justify-between">
-                  <span>Date & Time:</span>
-                  <span>{finalReceipt.date} • {finalReceipt.time}</span>
-                </div>
-                <div className="flex justify-between">
-                  <span>Table:</span>
-                  <span className="font-bold">{finalReceipt.tableName} ({finalReceipt.area})</span>
-                </div>
-                {(finalReceipt.customerName || (finalReceipt.customerPhone && finalReceipt.customerPhone !== 'Walk-in Guest')) && (
-                  <div className="flex justify-between">
-                    <span>Customer:</span>
-                    <span className="font-bold text-slate-900">
-                      {finalReceipt.customerName || 'Guest'}{finalReceipt.customerPhone && finalReceipt.customerPhone !== 'Walk-in Guest' ? ` (${finalReceipt.customerPhone})` : ''}
-                    </span>
-                  </div>
-                )}
-                <div className="flex justify-between">
-                  <span>Cashier:</span>
-                  <span>{finalReceipt.cashier}</span>
-                </div>
-              </div>
-
-              {/* Items Breakdown */}
-              <div className="space-y-1 py-1 border-b-2 border-dashed border-slate-300">
-                <div className="flex justify-between font-bold text-[10px] text-slate-500 uppercase pb-1">
-                  <span>Item</span>
-                  <span>Qty × Rate</span>
-                  <span>Amt</span>
-                </div>
-                {finalReceipt.items.map((it, idx) => (
-                  <div key={idx} className="flex justify-between text-xs">
-                    <span className="truncate max-w-[140px] font-bold">{it.name}</span>
-                    <span className="text-slate-500">{it.qty} × {it.price}</span>
-                    <span className="font-bold">₹{it.price * it.qty}</span>
-                  </div>
-                ))}
-              </div>
-
-              {/* Totals & Tax Calculation */}
-              <div className="space-y-1 text-xs pt-1">
-                <div className="flex justify-between text-slate-600">
-                  <span>Subtotal:</span>
-                  <span>₹{finalReceipt.subtotal.toFixed(2)}</span>
-                </div>
-
-                {finalReceipt.discountAmount > 0 && (
-                  <div className="flex justify-between text-emerald-700 font-bold">
-                    <span>Discount:</span>
-                    <span>-₹{finalReceipt.discountAmount.toFixed(2)}</span>
-                  </div>
-                )}
-
-                <div className="flex justify-between text-slate-600">
-                  <span>Taxable Value:</span>
-                  <span>₹{finalReceipt.taxableAmount.toFixed(2)}</span>
-                </div>
-
-                {finalReceipt.gstAmount > 0 && (
-                  <>
-                    <div className="flex justify-between text-slate-500 text-[10px]">
-                      <span>CGST ({((finalReceipt.gstRate || 0) / 2).toFixed(1)}%):</span>
-                      <span>₹{finalReceipt.cgstAmount}</span>
-                    </div>
-                    <div className="flex justify-between text-slate-500 text-[10px]">
-                      <span>SGST ({((finalReceipt.gstRate || 0) / 2).toFixed(1)}%):</span>
-                      <span>₹{finalReceipt.sgstAmount}</span>
-                    </div>
-                  </>
-                )}
-
-                <div className="flex justify-between text-base font-black text-slate-900 pt-2 border-t-2 border-dashed border-slate-400">
-                  <span>GRAND TOTAL:</span>
-                  <span>₹{finalReceipt.grandTotal}</span>
-                </div>
-
-                <div className="flex justify-between text-xs font-bold text-emerald-700 pt-1">
-                  <span>Payment Mode:</span>
-                  <span className="uppercase">{finalReceipt.paymentMode} (PAID)</span>
-                </div>
-              </div>
-
-              {/* Receipt Footer */}
-              <div className="text-center pt-3 border-t-2 border-dashed border-slate-300 text-[10px] text-slate-500 space-y-0.5">
-                <p className="font-bold text-slate-700">Thank you for dining with us!</p>
-                <p>Please visit again • Have a great day</p>
-              </div>
-            </div>
-
-            {/* Action Buttons: Print, Download, Start New Bill */}
-            <div className="flex items-center gap-2 mt-5">
-              <button
-                type="button"
-                onClick={handlePrintReceipt}
-                className="flex-1 flex items-center justify-center gap-1.5 py-2.5 bg-slate-900 hover:bg-slate-800 text-white text-xs font-bold rounded-xl shadow-xs transition-all hover:scale-[1.02] active:scale-[0.98]"
-              >
-                <Printer className="w-4 h-4 text-emerald-400" />
-                <span>Print Bill</span>
-              </button>
-
-              <button
-                type="button"
-                onClick={() => handleDownloadReceiptPdf(finalReceipt)}
-                className="flex-1 flex items-center justify-center gap-1.5 py-2.5 bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold rounded-xl shadow-xs transition-all hover:scale-[1.02] active:scale-[0.98]"
-              >
-                <Download className="w-4 h-4" />
-                <span>Download Bill</span>
-              </button>
-
-              <button
-                type="button"
-                onClick={handleStartNewBill}
-                className="flex-1 flex items-center justify-center gap-1.5 py-2.5 bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-extrabold rounded-xl shadow-xs transition-all hover:scale-[1.02] active:scale-[0.98]"
-              >
-                <Check className="w-4 h-4 stroke-[3]" />
-                <span>Next Table</span>
-              </button>
-            </div>
-          </div>
-        </div>
+        <CafeTaxInvoiceReceipt
+          receipt={finalReceipt}
+          onClose={() => setFinalReceipt(null)}
+          onNextTable={handleStartNewBill}
+          nextTableLabel="Next Table"
+        />
       )}
-
-      {/* Print Stylesheet */}
-      <style>{`
-        @media print {
-          body * {
-            visibility: hidden;
-          }
-          #printable-tax-receipt, #printable-tax-receipt * {
-            visibility: visible;
-          }
-          #printable-tax-receipt {
-            position: fixed;
-            left: 50%;
-            top: 50%;
-            transform: translate(-50%, -50%) scale(1.1);
-            box-shadow: none;
-            border: none;
-            width: 80mm;
-          }
-        }
-      `}</style>
     </div>
   );
 }

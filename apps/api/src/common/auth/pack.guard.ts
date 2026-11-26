@@ -1,4 +1,4 @@
-import { CanActivate, ExecutionContext, HttpStatus, Injectable } from '@nestjs/common';
+﻿import { CanActivate, ExecutionContext, HttpStatus, Injectable } from '@nestjs/common';
 import { Reflector } from '@nestjs/core';
 import type { IndustryPack } from '@prisma/client';
 import { v7 as uuidv7 } from 'uuid';
@@ -10,7 +10,7 @@ import { REQUIRED_PACKS } from './require-pack.decorator';
 
 @Injectable()
 export class PackGuard implements CanActivate {
-  constructor(private readonly reflector: Reflector, private readonly db: TenantPrismaService) {}
+  constructor(private readonly reflector: Reflector, private readonly db: TenantPrismaService) { }
   async canActivate(context: ExecutionContext): Promise<boolean> {
     const required = this.reflector.getAllAndOverride<IndustryPack[] | undefined>(REQUIRED_PACKS, [context.getHandler(), context.getClass()]) ?? [];
     if (!required.length) return true;
