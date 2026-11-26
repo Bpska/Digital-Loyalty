@@ -6,12 +6,12 @@ import 'package:scanloyal_customer/theme/heylane_type.dart';
 import 'package:scanloyal_customer/theme/heylane_spacing.dart';
 import 'package:scanloyal_customer/theme/heylane_radius.dart';
 import 'package:scanloyal_customer/widgets/heylane_icon.dart';
-import 'package:scanloyal_customer/widgets/heylane_avatar.dart';
 import 'package:scanloyal_customer/widgets/heylane_image.dart';
 import 'package:scanloyal_customer/widgets/pass_card.dart';
 import 'package:scanloyal_customer/widgets/heylane_floating_tab_bar.dart';
 import 'package:scanloyal_customer/shell/app_shell_controller.dart';
 import 'package:scanloyal_customer/features/ordering/presentation/cafe_dining_suite.dart';
+import 'package:scanloyal_customer/features/hotel/presentation/hotel_booking_suite.dart';
 
 /// PlacePageScreen: Full detailed place profile view (09-place-page.png / V4Place.dc.html).
 /// Tab bar remains visible.
@@ -54,7 +54,7 @@ class PlacePageScreen extends StatefulWidget {
     this.offerText,
     this.openingHours,
     this.address,
-    this.points = 640,
+    this.points = 0,
     this.pointsNeeded = 1000,
     this.showMenuFlag = false, // Proposed feature behind flag
   });
@@ -64,7 +64,21 @@ class PlacePageScreen extends StatefulWidget {
 }
 
 class _PlacePageScreenState extends State<PlacePageScreen> {
+  bool get isHotelOrStay {
+    final bType = (widget.businessType ?? '').toUpperCase();
+    final cat = '${widget.categoryEyebrow} ${widget.category ?? ''} ${widget.placeName}'.toLowerCase();
+    return bType == 'HOTEL' ||
+        bType == 'STAY' ||
+        cat.contains('hotel') ||
+        cat.contains('stay') ||
+        cat.contains('resort') ||
+        cat.contains('lodge') ||
+        cat.contains('inn') ||
+        cat.contains('suites');
+  }
+
   bool get isCafeOrDining {
+    if (isHotelOrStay) return false;
     final bType = (widget.businessType ?? '').toUpperCase();
     final cat = '${widget.categoryEyebrow} ${widget.category ?? ''} ${widget.placeName}'.toLowerCase();
     return bType == 'CAFE' ||
@@ -89,9 +103,7 @@ class _PlacePageScreenState extends State<PlacePageScreen> {
     if (widget.heroImageUrl.isNotEmpty) {
       return [widget.heroImageUrl];
     }
-    return [
-      'https://images.unsplash.com/photo-1554118811-1e0d58224f24?auto=format&fit=crop&w=1200&q=80',
-    ];
+    return const [];
   }
 
   @override
@@ -143,9 +155,11 @@ class _PlacePageScreenState extends State<PlacePageScreen> {
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       // c) FRIEND PULL-QUOTE & CIRCLE VISITS
-                      _buildFriendQuoteSection(context),
-
-                      const SizedBox(height: HeyLaneSpacing.sectionGapLarge),
+                      if ((widget.description != null && widget.description!.trim().isNotEmpty) ||
+                          (widget.featuredQuote != null && widget.featuredQuote!.trim().isNotEmpty)) ...[
+                        _buildFriendQuoteSection(context),
+                        const SizedBox(height: HeyLaneSpacing.sectionGapLarge),
+                      ],
 
                       // d) YOUR PASS HERE
                       _buildYourPassSection(context),
@@ -161,15 +175,25 @@ class _PlacePageScreenState extends State<PlacePageScreen> {
                           address: widget.address,
                           phone: widget.phone,
                         ),
+                      ] else if (isHotelOrStay) ...[
+                        const SizedBox(height: HeyLaneSpacing.sectionGapLarge),
+                        HotelBookingSuite(
+                          businessId: widget.businessId ?? '',
+                          branchId: widget.branchId,
+                          propertyName: widget.placeName,
+                          address: widget.address,
+                          phone: widget.phone,
+                        ),
                       ] else if (widget.showMenuFlag) ...[
                         const SizedBox(height: HeyLaneSpacing.sectionGapLarge),
                         _buildMenuSection(),
                       ],
 
-                      const SizedBox(height: HeyLaneSpacing.sectionGapLarge),
-
-                      // f) OFFER TICKET (Gold fill with perforation pattern)
-                      _buildOfferTicket(),
+                      // f) OFFER TICKET (Gold fill with perforation pattern - only if offer exists)
+                      if (widget.offerText != null && widget.offerText!.trim().isNotEmpty) ...[
+                        const SizedBox(height: HeyLaneSpacing.sectionGapLarge),
+                        _buildOfferTicket(),
+                      ],
 
                       const SizedBox(height: HeyLaneSpacing.sectionGapLarge),
 
@@ -206,25 +230,36 @@ class _PlacePageScreenState extends State<PlacePageScreen> {
       height: 500,
       child: Stack(
         children: [
-          // Background Photo PageView (Horizontal swipeable carousel)
+          // Background Photo PageView or Fallback
           Positioned.fill(
-            child: PageView.builder(
-              controller: _photoPageController,
-              itemCount: totalPhotos,
-              onPageChanged: (index) {
-                setState(() {
-                  _currentPhotoIndex = index;
-                });
-              },
-              itemBuilder: (context, index) {
-                final photoUrl = photos[index];
-                return HeyLaneNetworkImage(
-                  url: photoUrl,
-                  fit: BoxFit.cover,
-                  fallbackIcon: HeyLaneIconName.catCafe,
-                );
-              },
-            ),
+            child: totalPhotos > 0
+                ? PageView.builder(
+                    controller: _photoPageController,
+                    itemCount: totalPhotos,
+                    onPageChanged: (index) {
+                      setState(() {
+                        _currentPhotoIndex = index;
+                      });
+                    },
+                    itemBuilder: (context, index) {
+                      final photoUrl = photos[index];
+                      return HeyLaneNetworkImage(
+                        url: photoUrl,
+                        fit: BoxFit.cover,
+                        fallbackIcon: HeyLaneIconName.catCafe,
+                      );
+                    },
+                  )
+                : Container(
+                    color: HeyLaneColors.nightSurface,
+                    child: const Center(
+                      child: HeyLaneIcon(
+                        HeyLaneIconName.catCafe,
+                        size: 64,
+                        color: HeyLaneColors.hairlineOnDark,
+                      ),
+                    ),
+                  ),
           ),
 
           // Gradient scrim
@@ -495,9 +530,7 @@ class _PlacePageScreenState extends State<PlacePageScreen> {
 
   // FRIEND PULL-QUOTE & VISITS
   Widget _buildFriendQuoteSection(BuildContext context) {
-    final quote = (widget.featuredQuote != null && widget.featuredQuote!.trim().isNotEmpty)
-        ? widget.featuredQuote!
-        : 'Quiet before 10, and the filter coffee is the reason I go.';
+    final quote = widget.featuredQuote?.trim();
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -510,116 +543,27 @@ class _PlacePageScreenState extends State<PlacePageScreen> {
           const SizedBox(height: 20),
         ],
 
-        // Giant quotation mark
-        Text(
-          '“',
-          style: TextStyle(
-            fontFamily: 'Bricolage Grotesque',
-            fontWeight: FontWeight.w700,
-            fontSize: 64,
-            height: 0.6,
-            color: HeyLaneColors.gold,
-          ),
-        ),
-        const SizedBox(height: 8),
-
-        // Friend pull quote
-        Text(
-          quote,
-          style: HeyLaneType.quote(color: HeyLaneColors.ink),
-        ),
-
-        const SizedBox(height: 14),
-
-        // Friend contact attribution row
-        Row(
-          children: [
-            const HeyLaneAvatar(
-              name: 'Ananya Ray',
-              size: 36,
-            ),
-            const SizedBox(width: 10),
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text('Ananya', style: HeyLaneType.label(color: HeyLaneColors.ink)),
-                  Text('your contact · 2 weeks ago', style: HeyLaneType.caption(color: HeyLaneColors.ink3)),
-                ],
-              ),
-            ),
-            // Pagination dots indicator
-            Row(
-              children: [
-                Container(width: 16, height: 4, decoration: BoxDecoration(color: HeyLaneColors.ink, borderRadius: BorderRadius.circular(999))),
-                const SizedBox(width: 4),
-                Container(width: 6, height: 4, decoration: BoxDecoration(color: HeyLaneColors.segment, borderRadius: BorderRadius.circular(999))),
-                const SizedBox(width: 4),
-                Container(width: 6, height: 4, decoration: BoxDecoration(color: HeyLaneColors.segment, borderRadius: BorderRadius.circular(999))),
-              ],
-            ),
-          ],
-        ),
-
-        const SizedBox(height: 16),
-
-        // "3 people you know have been" card link
-        GestureDetector(
-          onTap: () {
-            Navigator.of(context).pushNamed('/vibes');
-          },
-          child: Container(
-            height: 48,
-            padding: const EdgeInsets.symmetric(horizontal: 14),
-            decoration: BoxDecoration(
-              color: HeyLaneColors.white,
-              borderRadius: BorderRadius.circular(16),
-              border: Border.all(color: HeyLaneColors.hairline),
-            ),
-            child: Row(
-              children: [
-                // Stacked avatars
-                SizedBox(
-                  width: 58,
-                  height: 24,
-                  child: Stack(
-                    children: const [
-                      Positioned(left: 0, child: HeyLaneAvatar(name: 'Ananya', size: 24)),
-                      Positioned(left: 17, child: HeyLaneAvatar(name: 'Kunal', size: 24)),
-                      Positioned(left: 34, child: HeyLaneAvatar(name: 'Priya', size: 24)),
-                    ],
-                  ),
-                ),
-                const SizedBox(width: 10),
-                Expanded(
-                  child: RichText(
-                    text: TextSpan(
-                      text: '3 people you know ',
-                      style: HeyLaneType.bodyS(color: HeyLaneColors.ink).copyWith(fontWeight: FontWeight.w600),
-                      children: [
-                        TextSpan(
-                          text: 'have been',
-                          style: HeyLaneType.bodyS(color: HeyLaneColors.ink),
-                        ),
-                      ],
-                    ),
-                  ),
-                ),
-                Container(
-                  width: 32,
-                  height: 32,
-                  decoration: BoxDecoration(
-                    color: HeyLaneColors.paper,
-                    borderRadius: BorderRadius.circular(10),
-                  ),
-                  child: const Center(
-                    child: HeyLaneIcon(HeyLaneIconName.uiChevronRight, size: 14, color: HeyLaneColors.ink),
-                  ),
-                ),
-              ],
+        if (quote != null && quote.isNotEmpty) ...[
+          // Giant quotation mark
+          Text(
+            '“',
+            style: TextStyle(
+              fontFamily: 'Bricolage Grotesque',
+              fontWeight: FontWeight.w700,
+              fontSize: 64,
+              height: 0.6,
+              color: HeyLaneColors.gold,
             ),
           ),
-        ),
+          const SizedBox(height: 8),
+
+          // Featured quote
+          Text(
+            quote,
+            style: HeyLaneType.quote(color: HeyLaneColors.ink),
+          ),
+          const SizedBox(height: 16),
+        ],
       ],
     );
   }
@@ -633,7 +577,7 @@ class _PlacePageScreenState extends State<PlacePageScreen> {
           mainAxisAlignment: MainAxisAlignment.spaceBetween,
           children: [
             Text('Your pass here', style: HeyLaneType.title2()),
-            Text('Sample programme', style: HeyLaneType.caption(color: HeyLaneColors.ink3).copyWith(fontWeight: FontWeight.w600)),
+            Text('Loyalty programme', style: HeyLaneType.caption(color: HeyLaneColors.ink3).copyWith(fontWeight: FontWeight.w600)),
           ],
         ),
         const SizedBox(height: 14),
@@ -642,11 +586,13 @@ class _PlacePageScreenState extends State<PlacePageScreen> {
         Center(
           child: PassCard(
             placeName: widget.placeName,
-            kind: 'CAFÉ PASS',
+            kind: widget.categoryEyebrow.contains('·')
+                ? '${widget.categoryEyebrow.split('·').first.trim()} PASS'
+                : 'LOYALTY PASS',
             points: widget.points,
             pointsNeeded: widget.pointsNeeded,
-            benefit: '10% off eligible bills',
-            isActive: false, // Progress state
+            benefit: 'Member discount on eligible bills',
+            isActive: widget.points >= widget.pointsNeeded,
             onTap: () {
               AppShellController.selectTab(HeyLaneTab.passes);
             },
@@ -655,7 +601,7 @@ class _PlacePageScreenState extends State<PlacePageScreen> {
 
         const SizedBox(height: 12),
         Text(
-          'Every bill here lights up more of the wheel. At 1,000 points, start the pass: 10% off eligible bills for 12 months, on bills over ₹300.',
+          'Every bill here lights up more of the wheel. At ${widget.pointsNeeded} points, start the pass for member benefits.',
           style: HeyLaneType.bodyS(color: HeyLaneColors.ink3),
         ),
       ],
@@ -671,7 +617,7 @@ class _PlacePageScreenState extends State<PlacePageScreen> {
           mainAxisAlignment: MainAxisAlignment.spaceBetween,
           children: [
             Text('People order', style: HeyLaneType.title2()),
-            Text('Sample menu', style: HeyLaneType.caption(color: HeyLaneColors.ink3).copyWith(fontWeight: FontWeight.w600)),
+            Text('Popular items', style: HeyLaneType.caption(color: HeyLaneColors.ink3).copyWith(fontWeight: FontWeight.w600)),
           ],
         ),
         const SizedBox(height: 10),

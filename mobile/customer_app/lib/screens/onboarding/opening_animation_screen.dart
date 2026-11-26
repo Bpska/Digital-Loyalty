@@ -99,9 +99,10 @@ class _OpeningAnimationScreenState extends State<OpeningAnimationScreen>
     }
 
     final screenSize = MediaQuery.of(context).size;
+    // Radius from centre to farthest corner = half the diagonal + safety margin
     final maxRadius = math.sqrt(
       screenSize.width * screenSize.width + screenSize.height * screenSize.height,
-    );
+    ) / 2 + 50;
 
     return AnimatedBuilder(
       animation: _controller,
@@ -200,16 +201,13 @@ class _OpeningAnimationScreenState extends State<OpeningAnimationScreen>
               // Night-green circle expansion ("The pin opens")
               if (!widget.isReturningUser && circleRadius > 0.001)
                 Positioned.fill(
-                  child: Center(
-                    child: RepaintBoundary(
-                      child: Container(
-                        width: circleRadius * 2,
-                        height: circleRadius * 2,
-                        decoration: const BoxDecoration(
-                          color: HeyLaneColors.night,
-                          shape: BoxShape.circle,
-                        ),
+                  child: RepaintBoundary(
+                    child: ClipPath(
+                      clipper: _CircleRevealClipper(
+                        center: Offset(screenSize.width / 2, screenSize.height / 2),
+                        radius: circleRadius,
                       ),
+                      child: const ColoredBox(color: HeyLaneColors.night),
                     ),
                   ),
                 ),
@@ -219,6 +217,22 @@ class _OpeningAnimationScreenState extends State<OpeningAnimationScreen>
       },
     );
   }
+}
+
+class _CircleRevealClipper extends CustomClipper<Path> {
+  final Offset center;
+  final double radius;
+
+  _CircleRevealClipper({required this.center, required this.radius});
+
+  @override
+  Path getClip(Size size) {
+    return Path()..addOval(Rect.fromCircle(center: center, radius: radius));
+  }
+
+  @override
+  bool shouldReclip(_CircleRevealClipper oldClipper) =>
+      oldClipper.radius != radius;
 }
 
 class _AssembledLogo extends StatelessWidget {

@@ -45,6 +45,18 @@ export class CustomerController {
   @Public()
   @Post('vibe/reviews/:id/report') reportVibe(@Param('id') id: string, @Body() body: { reason?: string }) { return this.customer.reportVibeReview(id, body.reason); }
   @Public()
+  @Get('chat') laneChat(@Query('businessId') businessId?: string) { return this.customer.getLaneChatOverview(businessId); }
+  @Public()
+  @Post('chat/threads') createChatThread(@Body() body: { businessId?: string; customerName: string; customerPhone?: string; channel?: string; initialMessage?: string; senderName?: string }) { return this.customer.createOrOpenChatThread(body); }
+  @Public()
+  @Post('chat/threads/:id/messages') sendChatMessage(@Param('id') id: string, @Body() body: { businessId?: string; text: string; sender?: 'BUSINESS' | 'CUSTOMER'; senderName?: string }) { return this.customer.sendChatMessage(id, body); }
+  @Public()
+  @Post('chat/statuses') createChatStatus(@Body() body: { businessId?: string; title: string; caption: string; mediaUrl?: string; bgColor?: string; category?: string }) { return this.customer.createChatStatus(body); }
+  @Public()
+  @Delete('chat/statuses/:id') deleteChatStatus(@Param('id') id: string, @Query('businessId') businessId?: string) { return this.customer.deleteChatStatus(id, businessId); }
+  @Public()
+  @Post('chat/campaigns') runChatCampaign(@Body() body: { businessId?: string; name: string; audienceSegment: string; channel?: string; message: string; offerCode?: string }) { return this.customer.runChatCampaign(body); }
+  @Public()
   @Get('analytics/loyalty-frequency') loyaltyFrequency(@Query() query: LoyaltyFrequencyQueryDto) { return this.customer.getLoyaltyFrequencyAnalytics(query.businessId, query.timeRange); }
   @Get('rewards') rewards(@CurrentPrincipal() p: AuthPrincipal) { return this.customer.getCustomerRewards(p.userId); }
   @Get('rewards/summary') rewardsSummary(@CurrentPrincipal() p: AuthPrincipal, @Query() query: CustomerPageDto) { return this.customer.rewardsSummary(p.userId, query); }

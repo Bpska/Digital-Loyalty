@@ -7,14 +7,16 @@ RUN apt-get update && apt-get install -y --no-install-recommends openssl ca-cert
 COPY package.json package-lock.json ./
 COPY apps/api/package.json apps/api/package.json
 COPY packages/contracts/package.json packages/contracts/package.json
-RUN npm ci
+RUN npm ci --no-audit --no-fund && npm cache clean --force
 
 COPY tsconfig.base.json ./
 COPY apps/api apps/api
 COPY packages/contracts packages/contracts
-RUN npm run prisma:generate --workspace=@logisaar/api && npm run build --workspace=@logisaar/api
+RUN npm run prisma:generate --workspace=@logisaar/api \
+    && npm run build --workspace=@logisaar/api \
+    && npm cache clean --force
 
 ENV NODE_ENV=production
 WORKDIR /app/apps/api
 EXPOSE 4000
-CMD ["node", "dist/main.js"]
+CMD ["sh", "-c", "npx prisma migrate deploy && node dist/main.js"]

@@ -40,6 +40,7 @@ export class CustomerService implements OnModuleInit {
     repliedAt: string | null;
     repliedBy: string | null;
   }> = [];
+  private laneChatStore = new Map<string, { threads: any[]; statuses: any[]; campaigns: any[] }>();
 
   constructor(private readonly prisma: PrismaService, private readonly cache: RedisCacheService) {}
 
@@ -450,126 +451,103 @@ export class CustomerService implements OnModuleInit {
     });
   }
 
-  getVibeOverview(businessId?: string) {
-    const matchingCustom = this.customVibeReviews.filter(r => !businessId || r.businessId === businessId);
+  async getVibeOverview(businessId?: string) {
+    // Load persisted vibe reviews from branch metadata in PostgreSQL
+    let persistedReviews: any[] = [];
+    try {
+      const branches = await this.prisma.branch.findMany({
+        where: businessId ? { businessId, deletedAt: null } : { deletedAt: null },
+        select: { id: true, businessId: true, metadata: true },
+        orderBy: [{ isPrimary: 'desc' }, { createdAt: 'asc' }],
+        take: businessId ? 5 : 20,
+      });
+      for (const b of branches) {
+        const meta = b.metadata && typeof b.metadata === 'object' ? (b.metadata as Record<string, any>) : {};
+        if (Array.isArray(meta.vibeReviews)) {
+          for (const rev of meta.vibeReviews) {
+            persistedReviews.push({ ...rev, businessId: rev.businessId || b.businessId });
+          }
+        }
+      }
+    } catch {
+      // Fallback gracefully if branch metadata read fails
+    }
+
+    // Merge with in-memory reviews, deduplicating by id
+    const seen = new Set(persistedReviews.map((r) => r.id));
+    for (const r of this.customVibeReviews) {
+      if ((!businessId || r.businessId === businessId) && !seen.has(r.id)) {
+        persistedReviews.push(r);
+        seen.add(r.id);
+      }
+    }
+
+    const allReviews = persistedReviews;
+    const totalReviews = allReviews.length;
+    const positiveCount = allReviews.filter((r) => Number(r.rating) >= 4).length;
+    const negativeCount = allReviews.filter((r) => Number(r.rating) < 4).length;
+    const avg = (key: string) => {
+      if (totalReviews === 0) return 0;
+      const sum = allReviews.reduce((acc, r) => acc + Number(r.dimensionRatings?.[key] ?? r.rating ?? 5), 0);
+      return Number((sum / totalReviews).toFixed(1));
+    };
+    const overallScore = totalReviews > 0
+      ? Number((allReviews.reduce((acc, r) => acc + Number(r.rating || 5), 0) / totalReviews).toFixed(1))
+      : 0;
+    const recommendationRate = totalReviews > 0 ? Math.round((positiveCount / totalReviews) * 100) : 0;
+
+    const tagCounts = new Map<string, number>();
+    for (const review of allReviews) {
+      if (Array.isArray(review.vibeTags)) {
+        for (const tag of review.vibeTags) {
+          const cleanTag = String(tag || '').trim();
+          if (cleanTag) {
+            tagCounts.set(cleanTag, (tagCounts.get(cleanTag) || 0) + 1);
+          }
+        }
+      }
+    }
+    const popularVibeTags = Array.from(tagCounts.entries())
+      .sort((a, b) => b[1] - a[1])
+      .map(([tag, count]) => ({ tag, count }));
+
     return {
-      overallScore: 4.8,
-      totalReviews: 184 + matchingCustom.length,
-      recommendationRate: 96,
+      overallScore,
+      totalReviews,
+      positiveCount,
+      negativeCount,
+      recommendationRate,
       breakdown: {
-        ambience: 4.9,
-        service: 4.8,
-        cleanliness: 5.0,
-        value: 4.7,
-        musicNoise: 4.6,
+        ambience: avg('ambience'),
+        service: avg('service'),
+        cleanliness: avg('cleanliness'),
+        value: avg('value'),
+        musicNoise: totalReviews > 0 ? avg('musicNoise') : 0,
       },
-      popularVibeTags: [
-        { tag: '✨ Ocean View Balconies', count: 142, icon: 'Sparkles', color: 'teal' },
-        { tag: '🌿 Peaceful & Quiet', count: 128, icon: 'Leaf', color: 'emerald' },
-        { tag: '👨‍👩‍👧 Family Friendly', count: 115, icon: 'Users', color: 'blue' },
-        { tag: '💻 Fast Wi-Fi & Work Friendly', count: 98, icon: 'Wifi', color: 'indigo' },
-        { tag: '☕ Cozy Aesthetics', count: 87, icon: 'Coffee', color: 'amber' },
-        { tag: '🎉 Late Night Dining', count: 76, icon: 'Moon', color: 'purple' },
-        { tag: '🐾 Pet Friendly', count: 45, icon: 'Heart', color: 'rose' },
-      ],
-      reviews: [
-        ...matchingCustom,
-        {
-          id: 'rev-01',
-          businessId: 'hotel-kalinga-residency',
-          guestName: 'Dr. Alok Mishra',
-          guestAvatar: 'https://images.unsplash.com/photo-1534528741775-53994a69daeb?auto=format&fit=crop&w=150&q=80',
-          rating: 5.0,
-          vibeScore: 5.0,
-          date: 'Yesterday at 4:15 PM',
-          stayDetails: 'Deluxe Heritage Room #101 • 3-Night Stay',
-          verified: true,
-          sentiment: 'POSITIVE',
-          vibeTags: ['✨ Ocean View Balconies', '🌿 Peaceful & Quiet'],
-          dimensionRatings: { ambience: 5.0, service: 5.0, cleanliness: 5.0, value: 4.5 },
-          comment: 'Exceptional stay near the Golden Beach! The sea breeze from our private balcony was mesmerizing. Digital check-in with e-KYC was done in literally 40 seconds at the front desk. Housekeeping was pristine and breakfast was royal.',
-          photos: [
-            'https://images.unsplash.com/photo-1590490360182-c33d57733427?auto=format&fit=crop&w=500&q=80',
-            'https://images.unsplash.com/photo-1582719478250-c89cae4dc85b?auto=format&fit=crop&w=500&q=80',
-          ],
-          reply: 'Namaste Dr. Mishra! We are thrilled to hear you enjoyed the ocean views and our paperless digital check-in. It was a pleasure hosting you and your family. Looking forward to your next visit to Puri!',
-          repliedAt: 'Yesterday at 6:30 PM',
-          repliedBy: 'General Manager, Kalinga Residency',
-        },
-        {
-          id: 'rev-02',
-          businessId: 'bocca-cafe',
-          guestName: 'Sarah Jenkins',
-          guestAvatar: 'https://images.unsplash.com/photo-1494790108377-be9c29b29330?auto=format&fit=crop&w=150&q=80',
-          rating: 5.0,
-          vibeScore: 4.9,
-          date: '3 days ago',
-          stayDetails: 'Artisan Pour-Over & Tiramisu • Table #04',
-          verified: true,
-          sentiment: 'POSITIVE',
-          vibeTags: ['💻 Fast Wi-Fi & Work Friendly', '☕ Cozy Aesthetics'],
-          dimensionRatings: { ambience: 5.0, service: 5.0, cleanliness: 5.0, value: 4.8 },
-          comment: 'Working remotely from the rooftop cafe was the highlight of my trip. High-speed 300 Mbps Wi-Fi worked flawlessly even during video calls with London.',
-          photos: ['https://images.unsplash.com/photo-1566073771259-6a8506099945?auto=format&fit=crop&w=500&q=80'],
-          reply: 'Thank you Sarah! Delighted that our high-speed guest fiber supported your work seamlessly. Hope to see you back on your next seaside workcation!',
-          repliedAt: '2 days ago',
-          repliedBy: 'Operations Lead',
-        },
-        {
-          id: 'rev-03',
-          businessId: 'chilika-fresh',
-          guestName: 'Capt. Vikramaditya Rath',
-          guestAvatar: 'https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?auto=format&fit=crop&w=150&q=80',
-          rating: 4.8,
-          vibeScore: 4.7,
-          date: '5 days ago',
-          stayDetails: 'Crab Masala & Prawn Thali • Family Dining',
-          verified: true,
-          sentiment: 'POSITIVE',
-          vibeTags: ['👨‍👩‍👧 Family Friendly', '🎉 Late Night Dining'],
-          dimensionRatings: { ambience: 4.5, service: 5.0, cleanliness: 5.0, value: 4.5 },
-          comment: 'Very polite front desk staff and hassle-free valet parking. Food at the multicuisine restaurant was delicious, specially the authentic prawn malai curry and hot chhena poda for dessert.',
-          photos: [],
-          reply: null,
-          repliedAt: null,
-          repliedBy: null,
-        },
-        {
-          id: 'rev-04',
-          businessId: 'mayfair-lagoon',
-          guestName: 'Priya Mohanty',
-          guestAvatar: 'https://images.unsplash.com/photo-1544005313-94ddf0286df2?auto=format&fit=crop&w=150&q=80',
-          rating: 4.8,
-          vibeScore: 4.8,
-          date: '1 week ago',
-          stayDetails: 'Deluxe Heritage Room #103 • Weekend Stay',
-          verified: true,
-          sentiment: 'POSITIVE',
-          vibeTags: ['🌿 Peaceful & Quiet', '🐾 Pet Friendly'],
-          dimensionRatings: { ambience: 5.0, service: 4.8, cleanliness: 5.0, value: 4.5 },
-          comment: 'One of the few high-standard pet-friendly hotels near the coast. Our golden retriever loved running on the lawn in the morning. Cleanliness was top-tier.',
-          photos: ['https://images.unsplash.com/photo-1582719508461-905c673771fd?auto=format&fit=crop&w=500&q=80'],
-          reply: 'Namaste Priya! We love hosting our furry friends. Give your puppy our warm regards and we hope to welcome both of you back soon!',
-          repliedAt: '6 days ago',
-          repliedBy: 'Guest Relations Manager',
-        },
-      ],
+      popularVibeTags,
+      reviews: allReviews,
     };
   }
 
-  submitVibeReview(dto: SubmitVibeReviewDto, _userId?: string) {
+  async submitVibeReview(dto: SubmitVibeReviewDto, userId?: string) {
+    let guestName = dto.guestName?.trim();
+    if (!guestName && userId) {
+      const u = await this.prisma.user.findUnique({ where: { id: userId }, select: { name: true } }).catch(() => null);
+      guestName = u?.name || undefined;
+    }
+
     const id = `vibe-${Date.now()}`;
     const newReview = {
       id,
       businessId: dto.businessId,
-      guestName: dto.guestName?.trim() || 'Verified Guest',
+      guestName: guestName || 'Verified Guest',
       guestAvatar: 'https://images.unsplash.com/photo-1535713875002-d1d0cf377fde?auto=format&fit=crop&w=150&q=80',
       rating: dto.rating,
       vibeScore: Number(dto.rating.toFixed(1)),
       date: 'Just now',
       stayDetails: dto.stayDetails || 'Verified Customer Visit',
       verified: true,
-      sentiment: dto.rating >= 4 ? 'POSITIVE' : dto.rating === 3 ? 'NEUTRAL' : 'NEGATIVE',
+      sentiment: dto.rating >= 4 ? 'POSITIVE' : 'NEGATIVE',
       vibeTags: dto.vibeTags && dto.vibeTags.length ? dto.vibeTags : ['✨ Cozy Aesthetics'],
       dimensionRatings: {
         ambience: dto.dimensionRatings?.ambience ?? dto.rating,
@@ -583,18 +561,64 @@ export class CustomerService implements OnModuleInit {
       repliedAt: null,
       repliedBy: null,
     };
+
+    try {
+      if (dto.businessId) {
+        const branch = await this.prisma.branch.findFirst({
+          where: { businessId: dto.businessId, deletedAt: null },
+          orderBy: [{ isPrimary: 'desc' }, { createdAt: 'asc' }],
+          select: { id: true, metadata: true },
+        });
+        if (branch) {
+          const meta = branch.metadata && typeof branch.metadata === 'object' ? { ...(branch.metadata as Record<string, any>) } : {};
+          const existing = Array.isArray(meta.vibeReviews) ? meta.vibeReviews : [];
+          meta.vibeReviews = [newReview, ...existing].slice(0, 200);
+          await this.prisma.branch.update({
+            where: { id: branch.id },
+            data: { metadata: meta as Prisma.InputJsonValue },
+          });
+        }
+      }
+    } catch {}
+
     this.customVibeReviews.unshift(newReview);
     return { success: true, review: newReview };
   }
 
-  replyVibeReview(id: string, replyText: string, senderName?: string) {
+  async replyVibeReview(id: string, replyText: string, senderName?: string) {
     const rev = this.customVibeReviews.find(r => r.id === id);
     if (rev) {
       rev.reply = replyText;
       rev.repliedAt = 'Just now';
       rev.repliedBy = senderName || 'Management';
-      return { success: true, review: rev };
     }
+    try {
+      const branches = await this.prisma.branch.findMany({
+        where: { deletedAt: null },
+        select: { id: true, metadata: true },
+        take: 30,
+      });
+      for (const b of branches) {
+        const meta = b.metadata && typeof b.metadata === 'object' ? { ...(b.metadata as Record<string, any>) } : {};
+        if (Array.isArray(meta.vibeReviews)) {
+          const idx = meta.vibeReviews.findIndex((r: any) => r.id === id);
+          if (idx >= 0) {
+            meta.vibeReviews[idx] = {
+              ...meta.vibeReviews[idx],
+              reply: replyText,
+              repliedAt: 'Just now',
+              repliedBy: senderName || 'Management',
+            };
+            await this.prisma.branch.update({
+              where: { id: b.id },
+              data: { metadata: meta as Prisma.InputJsonValue },
+            });
+            break;
+          }
+        }
+      }
+    } catch {}
+    if (rev) return { success: true, review: rev };
     return { success: true, reply: replyText, repliedAt: 'Just now', repliedBy: senderName || 'Management' };
   }
 
@@ -1974,5 +1998,224 @@ export class CustomerService implements OnModuleInit {
 
   private jsonObject(value: Prisma.JsonValue | null): Record<string, Prisma.JsonValue> {
     return value && typeof value === 'object' && !Array.isArray(value) ? value as Record<string, Prisma.JsonValue> : {};
+  }
+
+  private async readLaneChatState(businessId?: string) {
+    const key = businessId || 'default-business';
+    try {
+      if (businessId) {
+        const branch = await this.prisma.branch.findFirst({
+          where: { businessId, deletedAt: null },
+          orderBy: [{ isPrimary: 'desc' }, { createdAt: 'asc' }],
+          select: { id: true, metadata: true },
+        });
+        if (branch) {
+          const meta = this.jsonObject(branch.metadata) as Record<string, any>;
+          if (meta.laneChat && typeof meta.laneChat === 'object') {
+            const state = {
+              threads: Array.isArray(meta.laneChat.threads) ? meta.laneChat.threads : [],
+              statuses: Array.isArray(meta.laneChat.statuses) ? meta.laneChat.statuses : [],
+              campaigns: Array.isArray(meta.laneChat.campaigns) ? meta.laneChat.campaigns : [],
+            };
+            this.laneChatStore.set(key, state);
+            return state;
+          }
+        }
+      }
+    } catch {}
+    return this.laneChatStore.get(key) || { threads: [], statuses: [], campaigns: [] };
+  }
+
+  private async saveLaneChatState(businessId: string | undefined, state: { threads: any[]; statuses: any[]; campaigns: any[] }) {
+    const key = businessId || 'default-business';
+    this.laneChatStore.set(key, state);
+    try {
+      if (businessId) {
+        const branch = await this.prisma.branch.findFirst({
+          where: { businessId, deletedAt: null },
+          orderBy: [{ isPrimary: 'desc' }, { createdAt: 'asc' }],
+          select: { id: true, metadata: true },
+        });
+        if (branch) {
+          const meta = this.jsonObject(branch.metadata) as Record<string, any>;
+          meta.laneChat = {
+            threads: state.threads.slice(0, 200),
+            statuses: state.statuses.slice(0, 100),
+            campaigns: state.campaigns.slice(0, 100),
+          };
+          await this.prisma.branch.update({
+            where: { id: branch.id },
+            data: { metadata: meta as Prisma.InputJsonValue },
+          });
+        }
+      }
+    } catch {}
+  }
+
+  async getLaneChatOverview(businessId?: string) {
+    const state = await this.readLaneChatState(businessId);
+    const now = Date.now();
+    const activeStatuses = state.statuses.filter((s: any) => !s.expiresAt || new Date(s.expiresAt).getTime() > now);
+    let contacts: Array<{ id: string; name: string; phone: string | null; email: string | null }> = [];
+    try {
+      if (businessId) {
+        const bookings = await this.prisma.hotelBooking.findMany({
+          where: { businessId },
+          select: { id: true, guestName: true, guestPhone: true, guestEmail: true },
+          orderBy: { createdAt: 'desc' },
+          take: 50,
+        });
+        const seen = new Set<string>();
+        for (const b of bookings) {
+          const key = (b.guestPhone || b.guestName || '').trim().toLowerCase();
+          if (key && !seen.has(key)) {
+            seen.add(key);
+            contacts.push({ id: b.id, name: b.guestName, phone: b.guestPhone, email: b.guestEmail });
+          }
+        }
+      }
+      if (contacts.length === 0) {
+        const users = await this.prisma.user.findMany({
+          where: { deletedAt: null, isActive: true },
+          select: { id: true, name: true, phone: true, email: true },
+          orderBy: { createdAt: 'desc' },
+          take: 30,
+        });
+        contacts = users;
+      }
+    } catch {}
+    return {
+      threads: state.threads,
+      statuses: activeStatuses,
+      campaigns: state.campaigns,
+      contacts,
+    };
+  }
+
+  async createOrOpenChatThread(dto: { businessId?: string; customerName: string; customerPhone?: string; channel?: string; initialMessage?: string; senderName?: string }) {
+    const state = await this.readLaneChatState(dto.businessId);
+    const cleanName = (dto.customerName || 'Guest').trim();
+    const cleanPhone = (dto.customerPhone || '').trim();
+    let thread = state.threads.find((t: any) =>
+      (cleanPhone && t.customerPhone && t.customerPhone === cleanPhone) ||
+      (!cleanPhone && t.customerName.toLowerCase() === cleanName.toLowerCase()),
+    );
+
+    const nowIso = new Date().toISOString();
+    if (!thread) {
+      thread = {
+        id: `chat-${Date.now()}`,
+        businessId: dto.businessId || 'default-business',
+        customerName: cleanName,
+        customerPhone: cleanPhone || null,
+        channel: dto.channel || 'LANE_CHAT',
+        unreadCount: 0,
+        lastMessage: '',
+        updatedAt: nowIso,
+        messages: [],
+      };
+      state.threads.unshift(thread);
+    }
+
+    if (dto.initialMessage?.trim()) {
+      const msg = {
+        id: `msg-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
+        sender: 'BUSINESS',
+        senderName: dto.senderName || 'Business Team',
+        text: dto.initialMessage.trim(),
+        createdAt: nowIso,
+      };
+      thread.messages = [...(thread.messages || []), msg];
+      thread.lastMessage = msg.text;
+      thread.updatedAt = nowIso;
+    }
+
+    await this.saveLaneChatState(dto.businessId, state);
+    return { success: true, thread };
+  }
+
+  async sendChatMessage(threadId: string, dto: { businessId?: string; text: string; sender?: 'BUSINESS' | 'CUSTOMER'; senderName?: string }) {
+    const state = await this.readLaneChatState(dto.businessId);
+    const thread = state.threads.find((t: any) => t.id === threadId);
+    if (!thread) {
+      throw new DomainException(ErrorCode.RESOURCE_NOT_FOUND, 'Chat thread not found', HttpStatus.NOT_FOUND);
+    }
+    const nowIso = new Date().toISOString();
+    const msg = {
+      id: `msg-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
+      sender: dto.sender || 'BUSINESS',
+      senderName: dto.senderName || (dto.sender === 'CUSTOMER' ? thread.customerName : 'Business Team'),
+      text: (dto.text || '').trim(),
+      createdAt: nowIso,
+    };
+    thread.messages = [...(thread.messages || []), msg];
+    thread.lastMessage = msg.text;
+    thread.updatedAt = nowIso;
+    thread.unreadCount = dto.sender === 'CUSTOMER' ? (thread.unreadCount || 0) + 1 : 0;
+    state.threads = [thread, ...state.threads.filter((t: any) => t.id !== threadId)];
+    await this.saveLaneChatState(dto.businessId, state);
+    return { success: true, message: msg, thread };
+  }
+
+  async createChatStatus(dto: { businessId?: string; title: string; caption: string; mediaUrl?: string; bgColor?: string; category?: string }) {
+    const state = await this.readLaneChatState(dto.businessId);
+    const now = new Date();
+    const expiresAt = new Date(now.getTime() + 24 * 60 * 60 * 1000).toISOString();
+    const statusItem = {
+      id: `status-${Date.now()}`,
+      businessId: dto.businessId || 'default-business',
+      title: (dto.title || 'Update').trim(),
+      caption: (dto.caption || '').trim(),
+      mediaUrl: dto.mediaUrl?.trim() || null,
+      bgColor: dto.bgColor || 'from-emerald-600 to-teal-700',
+      category: dto.category || 'UPDATE',
+      viewsCount: 0,
+      createdAt: now.toISOString(),
+      expiresAt,
+      active: true,
+    };
+    state.statuses.unshift(statusItem);
+    await this.saveLaneChatState(dto.businessId, state);
+    return { success: true, status: statusItem };
+  }
+
+  async deleteChatStatus(id: string, businessId?: string) {
+    const state = await this.readLaneChatState(businessId);
+    state.statuses = state.statuses.filter((s: any) => s.id !== id);
+    await this.saveLaneChatState(businessId, state);
+    return { success: true, deletedId: id };
+  }
+
+  async runChatCampaign(dto: { businessId?: string; name: string; audienceSegment: string; channel?: string; message: string; offerCode?: string }) {
+    const state = await this.readLaneChatState(dto.businessId);
+    let customerCount = state.threads.length;
+    try {
+      if (dto.businessId) {
+        const bookingCount = await this.prisma.hotelBooking.count({ where: { businessId: dto.businessId } });
+        if (bookingCount > customerCount) customerCount = bookingCount;
+      }
+    } catch {}
+    const audienceCount = dto.audienceSegment === 'ALL'
+      ? customerCount
+      : Math.max(0, Math.round(customerCount * (dto.audienceSegment === 'VIP' ? 0.35 : 0.6)));
+
+    const campaign = {
+      id: `camp-${Date.now()}`,
+      businessId: dto.businessId || 'default-business',
+      name: (dto.name || 'Customer Campaign').trim(),
+      audienceSegment: dto.audienceSegment || 'ALL',
+      audienceCount,
+      channel: dto.channel || 'LANE_CHAT',
+      message: (dto.message || '').trim(),
+      offerCode: dto.offerCode?.trim() || null,
+      status: 'SENT',
+      sentCount: audienceCount,
+      deliveredCount: audienceCount,
+      readCount: 0,
+      createdAt: new Date().toISOString(),
+    };
+    state.campaigns.unshift(campaign);
+    await this.saveLaneChatState(dto.businessId, state);
+    return { success: true, campaign };
   }
 }

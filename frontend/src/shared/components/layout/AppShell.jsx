@@ -1,11 +1,13 @@
 import React, { useState, useEffect } from 'react';
 import { Outlet, useLocation, Navigate } from 'react-router-dom';
 import AppSidebar from './AppSidebar';
+import AppTopNav from './AppTopNav';
 import DevToolbar from './DevToolbar';
 import CommandPalette from './CommandPalette';
 import NotificationsPanel from './NotificationsPanel';
 import { useMockSessionStore } from '@/store/mockSessionStore';
 import { useAuthStore } from '@/store/authStore';
+import { useNavbarPosition } from '@/shared/hooks/useNavbarPosition';
 import { useNavigate } from 'react-router-dom';
 import { getStaffPrimaryRoute } from '@/config/sidebarConfig';
 import { Menu } from 'lucide-react';
@@ -14,6 +16,7 @@ export default function AppShell() {
   const [mobileOpen, setMobileOpen] = useState(false);
   const [commandOpen, setCommandOpen] = useState(false);
   const [notificationsOpen, setNotificationsOpen] = useState(false);
+  const [navbarPosition] = useNavbarPosition();
   const { pathname } = useLocation();
   const navigate = useNavigate();
   const { checkAccess, loadBranches, businessCategory, setBusinessCategory, setRole } = useMockSessionStore();
@@ -191,7 +194,7 @@ export default function AppShell() {
   }
 
   return (
-    <div className="min-h-screen bg-canvas text-text-primary font-sans antialiased flex">
+    <div className={`min-h-screen bg-canvas text-text-primary font-sans antialiased flex ${navbarPosition === 'top' ? 'flex-col' : ''}`}>
       {/* Mobile Backdrop */}
       {mobileOpen && (
         <div
@@ -200,9 +203,19 @@ export default function AppShell() {
         />
       )}
 
-      {/* Auto-Collapsing & Hover-Expanding Sidebar with Integrated Controls */}
+      {/* Top Navigation Bar (Default) */}
+      {navbarPosition === 'top' && (
+        <AppTopNav
+          onOpenMobile={() => setMobileOpen(true)}
+          onOpenCommand={() => setCommandOpen(true)}
+          onOpenNotifications={() => setNotificationsOpen(true)}
+        />
+      )}
+
+      {/* Auto-Collapsing & Hover-Expanding Sidebar (Desktop when 'side', or mobile drawer when 'top') */}
       <AppSidebar
         mobileOpen={mobileOpen}
+        mobileOnly={navbarPosition === 'top'}
         onCloseMobile={() => setMobileOpen(false)}
         isPinned={sidebarPinned}
         onTogglePin={togglePin}
@@ -210,28 +223,30 @@ export default function AppShell() {
         onOpenNotifications={() => setNotificationsOpen(true)}
       />
 
-      {/* Main Content Area: 68px mini icon rail offset by default, 256px when pinned */}
+      {/* Main Content Area: full-width in top mode, 68px/256px left offset in side mode */}
       <div
         className={`flex-1 flex flex-col min-w-0 min-h-screen transition-[padding] duration-300 ease-in-out ${
-          sidebarPinned ? 'md:pl-[256px]' : 'md:pl-[68px]'
+          navbarPosition === 'side' ? (sidebarPinned ? 'md:pl-[256px]' : 'md:pl-[68px]') : ''
         }`}
       >
-        {/* Mobile Header Bar (Only visible on small mobile screens) */}
-        <div className="md:hidden h-12 bg-surface border-b border-border px-3 flex items-center justify-between sticky top-0 z-20">
-          <button
-            onClick={() => setMobileOpen(true)}
-            className="p-1.5 rounded-lg text-text-secondary hover:text-text-primary hover:bg-canvas transition-colors"
-            aria-label="Open navigation menu"
-          >
-            <Menu className="w-5 h-5" />
-          </button>
-          <img
-            src="/brand/01-SVG/HeyLane-Business.svg"
-            alt="HeyLane Business"
-            className="h-5 w-auto object-contain"
-          />
-          <div className="w-8" />
-        </div>
+        {/* Mobile Header Bar (Only visible in side mode on small mobile screens; top mode uses AppTopNav) */}
+        {navbarPosition === 'side' && (
+          <div className="md:hidden h-12 bg-surface border-b border-border px-3 flex items-center justify-between sticky top-0 z-20">
+            <button
+              onClick={() => setMobileOpen(true)}
+              className="p-1.5 rounded-lg text-text-secondary hover:text-text-primary hover:bg-canvas transition-colors"
+              aria-label="Open navigation menu"
+            >
+              <Menu className="w-5 h-5" />
+            </button>
+            <img
+              src="/brand/01-SVG/HeyLane-Business.svg"
+              alt="HeyLane Business"
+              className="h-5 w-auto object-contain"
+            />
+            <div className="w-8" />
+          </div>
+        )}
 
         {/* Dynamic Page Content */}
         <main

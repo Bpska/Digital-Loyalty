@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
+import 'package:scanloyal_customer/core/l10n/locale_provider.dart';
 import 'package:scanloyal_customer/features/auth/presentation/session_controller.dart';
 import 'package:scanloyal_customer/features/dashboard/presentation/dashboard_controller.dart';
 import 'package:scanloyal_customer/features/profile/presentation/profile_controller.dart';
@@ -155,12 +156,6 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
             child: GestureDetector(
               onTap: () {
                 HapticFeedback.lightImpact();
-                ScaffoldMessenger.of(context).showSnackBar(
-                  const SnackBar(
-                    content: Text('Edit profile (Sample)'),
-                    duration: Duration(seconds: 2),
-                  ),
-                );
               },
               child: Container(
                 constraints: const BoxConstraints(minHeight: 44, minWidth: 44),
@@ -249,11 +244,11 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
 
   // 3 STAT TILES
   Widget _buildStatTiles(BuildContext context, profile, dashboard) {
-    final visitsCount = dashboard?.recentVisits.length ?? 12;
+    final visitsCount = dashboard?.recentVisits.length ?? 0;
     final activePasses = dashboard?.wallets
             .where((w) => w.target > 0 && w.points >= w.target)
             .length ??
-        1;
+        0;
 
     return Row(
       children: [
@@ -277,7 +272,7 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
         const SizedBox(width: 8),
         Expanded(
           child: const _StatTile(
-            number: '—',
+            number: '0',
             label: 'Vibes shared',
             onTap: null,
           ),
@@ -295,18 +290,14 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
           icon: HeyLaneIconName.uiBookmark,
           iconColor: HeyLaneColors.gold,
           title: 'Saved places',
-          value: '8',
-          onTap: () {
-            ScaffoldMessenger.of(context).showSnackBar(
-              const SnackBar(content: Text('Saved places (Sample)')),
-            );
-          },
+          value: '0',
+          onTap: () {},
         ),
         _ProfileRow(
           icon: HeyLaneIconName.uiCircle,
           iconColor: HeyLaneColors.emerald,
           title: 'Your vibes',
-          value: '6',
+          value: '0',
           onTap: () {
             AppShellController.pushNamed(context, '/vibes');
           },
@@ -334,7 +325,7 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
           icon: HeyLaneIconName.uiLanguage,
           iconColor: HeyLaneColors.emerald,
           title: 'Language',
-          value: 'English',
+          value: _langLabel(ref.watch(localeProvider).languageCode),
           onTap: () {
             _showLanguageDialog(context);
           },
@@ -397,7 +388,7 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
           showDivider: false,
           onTap: () {
             ScaffoldMessenger.of(context).showSnackBar(
-              const SnackBar(content: Text('Terms & Privacy Policy (Sample)')),
+              const SnackBar(content: Text('HeyLane Terms & Privacy Policy')),
             );
           },
         ),
@@ -414,7 +405,7 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
         onTap: () {
           HapticFeedback.lightImpact();
           ScaffoldMessenger.of(context).showSnackBar(
-            const SnackBar(content: Text('HeyLane Business portal (Sample)')),
+            const SnackBar(content: Text('HeyLane Business portal')),
           );
         },
         child: Container(
@@ -523,7 +514,21 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
     );
   }
 
+  static const _langOptions = [
+    (code: 'en', label: 'English'),
+    (code: 'or', label: 'Odia (ଓଡ଼ିଆ)'),
+    (code: 'hi', label: 'Hindi (हिन्दी)'),
+  ];
+
+  static String _langLabel(String code) {
+    for (final opt in _langOptions) {
+      if (opt.code == code) return opt.label;
+    }
+    return 'English';
+  }
+
   void _showLanguageDialog(BuildContext context) {
+    final currentCode = ref.read(localeProvider).languageCode;
     showDialog(
       context: context,
       builder: (ctx) => AlertDialog(
@@ -532,17 +537,16 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
         title: Text('Select Language', style: HeyLaneType.title3()),
         content: Column(
           mainAxisSize: MainAxisSize.min,
-          children: [
-            ListTile(
-              title: const Text('English (English)'),
-              trailing: const HeyLaneIcon(HeyLaneIconName.uiCircle, size: 16, color: HeyLaneColors.emerald),
-              onTap: () => Navigator.pop(ctx),
-            ),
-            ListTile(
-              title: const Text('Odia (ଓଡ଼ିଆ)'),
-              onTap: () => Navigator.pop(ctx),
-            ),
-          ],
+          children: _langOptions.map((opt) => ListTile(
+            title: Text(opt.label),
+            trailing: currentCode == opt.code
+                ? const HeyLaneIcon(HeyLaneIconName.uiCircle, size: 16, color: HeyLaneColors.emerald)
+                : null,
+            onTap: () {
+              ref.read(localeProvider.notifier).setLocale(Locale(opt.code));
+              Navigator.pop(ctx);
+            },
+          )).toList(),
         ),
       ),
     );

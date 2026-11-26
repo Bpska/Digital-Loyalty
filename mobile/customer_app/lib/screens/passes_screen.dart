@@ -76,43 +76,10 @@ class PassesScreen extends StatefulWidget {
 class _PassesScreenState extends State<PassesScreen> {
   int _activeStackIndex = 0;
 
-  static final List<_PassItemData> _designSpecCards = [
-    _PassItemData(
-      placeName: 'Blueberry Cafe',
-      kind: 'CAFÉ PASS',
-      memberName: 'Rahul Patnaik',
-      points: 1000,
-      pointsNeeded: 1000,
-      benefit: '10% off eligible bills',
-      validity: 'Valid till Mar 2027',
-      isActive: true,
-    ),
-    _PassItemData(
-      placeName: 'Saheed Mandi Store',
-      kind: 'GROCERY PASS',
-      memberName: 'Rahul Patnaik',
-      points: 750,
-      pointsNeeded: 1000,
-      benefit: '₹50 off on carts > ₹399',
-      validity: '250 to go',
-      isActive: false,
-    ),
-    _PassItemData(
-      placeName: 'Apollo Care Pharmacy',
-      kind: 'PHARMACY PASS',
-      memberName: 'Rahul Patnaik',
-      points: 400,
-      pointsNeeded: 1000,
-      benefit: 'Priority counter & 5% off',
-      validity: '600 to go',
-      isActive: false,
-    ),
-  ];
-
   List<_PassItemData> get _walletCards {
     final live = widget.wallets;
-    if (live == null || live.isEmpty) return _designSpecCards;
-    final name = widget.customerName;
+    if (live == null || live.isEmpty) return const [];
+    final name = widget.customerName ?? 'You';
     final sorted = [...live]
       ..sort((a, b) {
         final pa = a.target > 0 ? a.points / a.target : 0.0;
@@ -131,7 +98,7 @@ class _PassesScreenState extends State<PassesScreen> {
         validity: w.points >= target
             ? 'Active pass'
             : '${target - w.points} to go',
-        isActive: false,
+        isActive: w.points >= target,
       );
     }).toList();
   }
@@ -143,9 +110,9 @@ class _PassesScreenState extends State<PassesScreen> {
         builder: (_) => PassAtCounterScreen(
           placeName: pass.placeName,
           kind: pass.kind,
-          memberName: pass.memberName ?? 'Rahul Patnaik',
+          memberName: pass.memberName ?? 'Member',
           benefit: pass.benefit,
-          validity: pass.validity ?? 'Valid till Mar 2027',
+          validity: pass.validity ?? 'Active',
         ),
       ),
     );
@@ -342,26 +309,15 @@ class _PassesScreenState extends State<PassesScreen> {
                 time: dateLabel,
               );
             })
-          else ...[
-            _buildTimelineItem(
-              place: 'Blueberry Cafe',
-              action: 'Points added · 5th visit',
-              points: '+40 pts',
-              time: 'Yesterday, 4:30 PM',
+          else
+            Container(
+              padding: const EdgeInsets.symmetric(vertical: 24, horizontal: 16),
+              alignment: Alignment.center,
+              child: Text(
+                'No activity yet',
+                style: HeyLaneType.caption(color: HeyLaneColors.ink3),
+              ),
             ),
-            _buildTimelineItem(
-              place: 'Saheed Mandi Store',
-              action: 'Points added · 3rd visit',
-              points: '+65 pts',
-              time: '15 Nov, 11:15 AM',
-            ),
-            _buildTimelineItem(
-              place: 'Apollo Care Pharmacy',
-              action: 'Pass started · Welcome bonus',
-              points: '+100 pts',
-              time: '12 Nov, 6:00 PM',
-            ),
-          ],
 
           // 128px content bottom padding so items clear floating tab bar
           const SizedBox(height: HeyLaneSpacing.contentBottomPadding),

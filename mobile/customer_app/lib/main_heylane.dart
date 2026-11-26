@@ -3,6 +3,8 @@ import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:scanloyal_customer/app/bootstrap.dart';
 import 'package:scanloyal_customer/core/config/app_environment.dart';
+import 'package:scanloyal_customer/core/l10n/app_localizations.dart';
+import 'package:scanloyal_customer/core/l10n/locale_provider.dart';
 import 'package:scanloyal_customer/features/auth/presentation/session_controller.dart';
 import 'package:scanloyal_customer/theme/heylane_colors.dart';
 import 'package:scanloyal_customer/theme/heylane_theme.dart';
@@ -32,16 +34,20 @@ Future<void> main() async {
   );
 }
 
-class HeyLaneApp extends StatelessWidget {
+class HeyLaneApp extends ConsumerWidget {
   const HeyLaneApp({super.key});
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
+    final locale = ref.watch(localeProvider);
     return MaterialApp(
       navigatorKey: AppShellController.shellNavigatorKey,
       title: 'HeyLane',
       debugShowCheckedModeBanner: false,
       theme: HeyLaneTheme.lightTheme,
+      locale: locale,
+      supportedLocales: AppLocalizations.supportedLocales,
+      localizationsDelegates: AppLocalizations.localizationsDelegates,
       home: const _AuthGate(),
     );
   }

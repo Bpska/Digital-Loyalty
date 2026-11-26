@@ -1,8 +1,8 @@
-# â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
-# Digital Loyalty Voucher SaaS â€” Production Docker Compose
-# â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
+# ─────────────────────────────────────────────────────────────────
+# HeyLane Platform — Docker Compose
+# ─────────────────────────────────────────────────────────────────
 services:
-  # â”€â”€ PostgreSQL Database â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
+  # ── PostgreSQL Database ────────────────────────────────────────
   postgres:
     image: postgres:16-alpine
     container_name: dlv_postgres
@@ -12,7 +12,7 @@ services:
       POSTGRES_USER: dlv_user
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-changeme}
     ports:
-      - '5434:5432'
+      - '127.0.0.1:${POSTGRES_PORT:-5432}:5432'
     volumes:
       - postgres_data:/var/lib/postgresql/data
     healthcheck:
@@ -27,7 +27,7 @@ services:
     restart: unless-stopped
     command: ["redis-server", "--appendonly", "yes", "--maxmemory-policy", "allkeys-lru"]
     ports:
-      - '6379:6379'
+      - '127.0.0.1:${REDIS_CACHE_PORT:-6379}:6379'
     volumes:
       - redis_cache_data:/data
     healthcheck:
@@ -42,7 +42,7 @@ services:
     restart: unless-stopped
     command: ["redis-server", "--appendonly", "yes", "--maxmemory-policy", "noeviction"]
     ports:
-      - '6380:6379'
+      - '127.0.0.1:${REDIS_QUEUE_PORT:-6380}:6379'
     volumes:
       - redis_queue_data:/data
     healthcheck:
@@ -50,29 +50,37 @@ services:
       interval: 5s
       timeout: 3s
       retries: 10
-  # â”€â”€ Backend API â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
+
+  # ── Backend API (NestJS + Fastify + Prisma) ───────────────────
   backend:
     build:
-      context: ./backend
-      dockerfile: Dockerfile
-      target: production
+      context: .
+      dockerfile: apps/api/Dockerfile
     container_name: dlv_backend
     restart: unless-stopped
     ports:
-      - '6003:4000'
+      - '127.0.0.1:${API_PORT:-6003}:4000'
     env_file:
-      - ./backend/.env
+      - ./apps/api/.env
     environment:
-      DATABASE_URL: postgresql://dlv_user:${POSTGRES_PASSWORD:-changeme}@postgres:5432/dlv_db
+      NODE_ENV: production
       PORT: 4000
+      DATABASE_URL: postgresql://dlv_user:${POSTGRES_PASSWORD:-changeme}@postgres:5432/dlv_db
+      DIRECT_URL: postgresql://dlv_user:${POSTGRES_PASSWORD:-changeme}@postgres:5432/dlv_db
+      REDIS_CACHE_URL: redis://redis-cache:6379/0
+      REDIS_QUEUE_URL: redis://redis-queue:6379/0
     volumes:
       - uploads_data:/app/uploads
       - logs_data:/app/logs
     depends_on:
       postgres:
         condition: service_healthy
+      redis-cache:
+        condition: service_healthy
+      redis-queue:
+        condition: service_healthy
 
-  # â”€â”€ Frontend â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
+  # ── Frontend (React + Vite + Nginx) ───────────────────────────
   frontend:
     build:
       context: ./frontend
@@ -83,21 +91,9 @@ services:
     container_name: dlv_frontend
     restart: unless-stopped
     ports:
-      - '3004:80'
+      - '127.0.0.1:${FRONTEND_PORT:-3004}:80'
     depends_on:
       - backend
-
-  # ── HeyLane Marketing Sites (Customer & Business) ──────────────────────
-  heylane-site:
-    build:
-      context: ./heylane-site
-      dockerfile: Dockerfile
-    container_name: heylane_site
-    restart: unless-stopped
-    ports:
-      - '2997:80'
-      - '2999:3000'
-      - '2998:3001'
 
 volumes:
   postgres_data:

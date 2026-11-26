@@ -38,12 +38,13 @@ final class AppEnvironment {
   /// Ordered list of base URLs that live-data screens try in sequence until one
   /// responds. Centralised here so no feature screen hardcodes a host.
   /// Order: explicitly configured URL → localhost → Android emulator loopback →
-  /// optional LAN IP → cloud fallback. Duplicates and blanks are removed.
+  /// local LAN IP → cloud fallback. Duplicates and blanks are removed.
   static List<String> get candidateBaseUrls {
     final ordered = <String>[
       defaultDevBaseUrl,
       localDevApiUrl,
       androidEmulatorApiUrl,
+      'http://192.168.1.34:4000/api/v1',
       lanApiUrl,
       liveCloudApiUrl,
     ];

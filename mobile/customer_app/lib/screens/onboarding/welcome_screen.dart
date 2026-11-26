@@ -1,13 +1,14 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_svg/flutter_svg.dart';
+import 'package:scanloyal_customer/core/l10n/locale_provider.dart';
 import 'package:scanloyal_customer/theme/heylane_colors.dart';
 import 'package:scanloyal_customer/theme/heylane_type.dart';
 import 'package:scanloyal_customer/theme/heylane_spacing.dart';
 import 'package:scanloyal_customer/theme/heylane_radius.dart';
 import 'package:scanloyal_customer/widgets/heylane_button.dart';
 import 'package:scanloyal_customer/widgets/heylane_icon.dart';
-import 'package:scanloyal_customer/screens/onboarding/onboarding_screen.dart';
-import 'package:scanloyal_customer/screens/auth/phone_login_screen.dart';
+import 'package:scanloyal_customer/screens/auth/auth_screen.dart';
 
 /// WelcomeScreen: Shown directly after opening animation circle reveal (design/02-screens-png/01-opening-4-welcome.png)
 /// - Background: Night map at 55% opacity under a vertical dark gradient
@@ -17,17 +18,29 @@ import 'package:scanloyal_customer/screens/auth/phone_login_screen.dart';
 /// - Gold "Get started" button (Primary on dark)
 /// - Outline "I already have an account" button (on-dark secondary)
 /// - Tab bar HIDDEN
-class WelcomeScreen extends StatefulWidget {
+class WelcomeScreen extends ConsumerStatefulWidget {
   const WelcomeScreen({super.key});
 
   @override
-  State<WelcomeScreen> createState() => _WelcomeScreenState();
+  ConsumerState<WelcomeScreen> createState() => _WelcomeScreenState();
 }
 
-class _WelcomeScreenState extends State<WelcomeScreen> {
-  String _selectedLanguage = 'English';
+const _languageOptions = [
+  (code: 'en', label: 'English', native: 'English'),
+  (code: 'or', label: 'Odia', native: 'ଓଡ଼ିଆ'),
+  (code: 'hi', label: 'Hindi', native: 'हिन्दी'),
+];
+
+class _WelcomeScreenState extends ConsumerState<WelcomeScreen> {
+  String _labelForCode(String code) {
+    for (final opt in _languageOptions) {
+      if (opt.code == code) return opt.native;
+    }
+    return 'English';
+  }
 
   void _showLanguageDialog() {
+    final currentCode = ref.read(localeProvider).languageCode;
     showModalBottomSheet(
       context: context,
       backgroundColor: Colors.transparent,
@@ -54,31 +67,28 @@ class _WelcomeScreenState extends State<WelcomeScreen> {
             const SizedBox(height: 18),
             Text('Choose Language / ଭାଷା ବାଛନ୍ତୁ', style: HeyLaneType.title3()),
             const SizedBox(height: 14),
-            ListTile(
-              contentPadding: EdgeInsets.zero,
-              leading: const HeyLaneIcon(HeyLaneIconName.uiLanguage, size: 22, color: HeyLaneColors.emerald),
-              title: Text('English', style: HeyLaneType.body(color: HeyLaneColors.ink).copyWith(fontWeight: FontWeight.w600)),
-              trailing: _selectedLanguage == 'English'
-                  ? const Icon(Icons.check_circle, color: HeyLaneColors.emerald, size: 22)
-                  : null,
-              onTap: () {
-                setState(() => _selectedLanguage = 'English');
-                Navigator.of(ctx).pop();
-              },
-            ),
-            const Divider(color: HeyLaneColors.hairline, height: 1),
-            ListTile(
-              contentPadding: EdgeInsets.zero,
-              leading: const HeyLaneIcon(HeyLaneIconName.uiLanguage, size: 22, color: HeyLaneColors.emerald),
-              title: Text('ଓଡ଼ିଆ (Odia)', style: HeyLaneType.body(color: HeyLaneColors.ink).copyWith(fontWeight: FontWeight.w600)),
-              trailing: _selectedLanguage == 'ଓଡ଼ିଆ'
-                  ? const Icon(Icons.check_circle, color: HeyLaneColors.emerald, size: 22)
-                  : null,
-              onTap: () {
-                setState(() => _selectedLanguage = 'ଓଡ଼ିଆ');
-                Navigator.of(ctx).pop();
-              },
-            ),
+            ..._languageOptions.map((opt) => Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                if (opt != _languageOptions.first)
+                  const Divider(color: HeyLaneColors.hairline, height: 1),
+                ListTile(
+                  contentPadding: EdgeInsets.zero,
+                  leading: const HeyLaneIcon(HeyLaneIconName.uiLanguage, size: 22, color: HeyLaneColors.emerald),
+                  title: Text(
+                    '${opt.native} (${opt.label})',
+                    style: HeyLaneType.body(color: HeyLaneColors.ink).copyWith(fontWeight: FontWeight.w600),
+                  ),
+                  trailing: currentCode == opt.code
+                      ? const Icon(Icons.check_circle, color: HeyLaneColors.emerald, size: 22)
+                      : null,
+                  onTap: () {
+                    ref.read(localeProvider.notifier).setLocale(Locale(opt.code));
+                    Navigator.of(ctx).pop();
+                  },
+                ),
+              ],
+            )),
           ],
         ),
       ),
@@ -135,7 +145,7 @@ class _WelcomeScreenState extends State<WelcomeScreen> {
                             const HeyLaneIcon(HeyLaneIconName.uiLanguage, size: 14, color: HeyLaneColors.textOnDark),
                             const SizedBox(width: 6),
                             Text(
-                              _selectedLanguage == 'English' ? 'English · ଓଡ଼ିଆ' : 'ଓଡ଼ିଆ · English',
+                              _labelForCode(ref.watch(localeProvider).languageCode),
                               style: HeyLaneType.caption(color: HeyLaneColors.textOnDark)
                                   .copyWith(fontWeight: FontWeight.w600),
                             ),
@@ -182,7 +192,9 @@ class _WelcomeScreenState extends State<WelcomeScreen> {
                     label: 'Get started',
                     onPressed: () {
                       Navigator.of(context).push(
-                        MaterialPageRoute(builder: (_) => const OnboardingScreen()),
+                        MaterialPageRoute(
+                          builder: (_) => const AuthScreen(initialIsRegister: true),
+                        ),
                       );
                     },
                   ),
@@ -194,7 +206,9 @@ class _WelcomeScreenState extends State<WelcomeScreen> {
                     label: 'I already have an account',
                     onPressed: () {
                       Navigator.of(context).push(
-                        MaterialPageRoute(builder: (_) => const PhoneLoginScreen()),
+                        MaterialPageRoute(
+                          builder: (_) => const AuthScreen(initialIsRegister: false),
+                        ),
                       );
                     },
                   ),

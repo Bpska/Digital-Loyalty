@@ -36,7 +36,10 @@ import {
   Camera,
   FileText,
   UserCheck,
-  Info
+  Info,
+  ImagePlus,
+  Video,
+  Images
 } from 'lucide-react';
 import { hotelApi } from '@/modules/hotel/api/hotelApi';
 import { safeErrorMessage } from '@/core/api/apiError';
@@ -114,7 +117,9 @@ export default function RoomManagementPage({ defaultTab = 'manage-rooms' }) {
       setProperties(list);
 
       const cachedPropId = typeof window !== 'undefined' ? localStorage.getItem('klyro_selected_hotel_property_id') : '';
-      const propId = targetPropId || (list.some(p => p.id === cachedPropId) ? cachedPropId : null) || selectedPropertyId || list[0]?.id || '9b1deb4d-3b7d-4bad-9bdd-2b0d7b3dcb6d';
+      const validSelected = list.some((p) => p.id === selectedPropertyId) ? selectedPropertyId : null;
+      const validCached = list.some((p) => p.id === cachedPropId) ? cachedPropId : null;
+      const propId = targetPropId || validCached || validSelected || list[0]?.id || '9b1deb4d-3b7d-4bad-9bdd-2b0d7b3dcb6d';
       if (propId) {
         setSelectedPropertyId(propId);
         if (typeof window !== 'undefined') {
@@ -130,15 +135,40 @@ export default function RoomManagementPage({ defaultTab = 'manage-rooms' }) {
           hotelApi.getDisputes(propId).catch(() => [])
         ]);
 
-        setPropertyDetails(detailedProp);
+        const fallbackProp = list.find((p) => p.id === propId) || list[0] || null;
+        const resolvedProp =
+          detailedProp?.roomTypes
+            ? detailedProp
+            : detailedProp?.data?.roomTypes
+            ? detailedProp.data
+            : fallbackProp;
+
+        setPropertyDetails(resolvedProp);
         setOperationsData(ops);
         setHousekeepingTasks(Array.isArray(hkTasks) ? hkTasks : (hkTasks?.data || []));
         setMaintenanceTickets(Array.isArray(maintTickets) ? maintTickets : (maintTickets?.data || []));
         setDisputeClaims(Array.isArray(disputes) ? disputes : (disputes?.data || []));
 
         // Extract Room Types directly from DB
-        const rTypes = detailedProp?.roomTypes || [];
+        const rawTypes = resolvedProp?.roomTypes || [];
+        const rTypes = rawTypes.map((rt) => {
+          const assets = Array.isArray(rt.mediaAssets) ? rt.mediaAssets : [];
+          const propAssets = Array.isArray(resolvedProp?.mediaAssets)
+            ? resolvedProp.mediaAssets.filter((m) => m.roomTypeId === rt.id)
+            : [];
+          const merged = assets.length > 0 ? assets : propAssets;
+          return {
+            ...rt,
+            mediaAssets: merged,
+          };
+        });
         setRoomTypes(rTypes);
+        if (rTypes.length > 0) {
+          setAddRoomForm((prev) => ({
+            ...prev,
+            roomTypeId: rTypes.some((rt) => rt.id === prev.roomTypeId) ? prev.roomTypeId : rTypes[0].id,
+          }));
+        }
 
         // Flatten physical rooms from property & roomTypes
         const rawRooms = [];
@@ -157,6 +187,7 @@ export default function RoomManagementPage({ defaultTab = 'manage-rooms' }) {
                   maxOccupancy: rt.maxOccupancy || 2,
                   maxAdults: rt.maxAdults || 2,
                   maxChildren: rt.maxChildren || 0,
+                  mediaAssets: rt.mediaAssets || [],
                   status: r.status || 'ACTIVE',
                   housekeepingStatus: r.housekeepingStatus || 'CLEAN',
                   updatedAt: r.updatedAt
@@ -221,13 +252,17 @@ export default function RoomManagementPage({ defaultTab = 'manage-rooms' }) {
   const [filterStatus, setFilterStatus] = useState('ALL');
   const [filterHkStatus, setFilterHkStatus] = useState('ALL');
 
-  // Add Room Modal State
+  // Add Room Modal State (supports multiple rooms, multiple images, and video upload)
   const [showAddRoomModal, setShowAddRoomModal] = useState(false);
   const [addRoomForm, setAddRoomForm] = useState({
     number: '',
     floor: '1',
     roomTypeId: ''
   });
+  const [addRoomImages, setAddRoomImages] = useState([]); // [{ id, previewUrl, dataUrl?, url?, name }]
+  const [addRoomVideo, setAddRoomVideo] = useState(null); // { previewUrl, dataUrl?, url?, name }
+  const [savingAddRoom, setSavingAddRoom] = useState(false);
+  const [galleryRoomType, setGalleryRoomType] = useState(null);
 
   // Edit Room Modal State
   const [editingRoom, setEditingRoom] = useState(null);
@@ -268,11 +303,71 @@ export default function RoomManagementPage({ defaultTab = 'manage-rooms' }) {
     return Array.from(set).sort((a, b) => Number(a) - Number(b));
   }, [rooms]);
 
-  // Action: Add Room
+  const readFileAsDataUrl = (file) =>
+    new Promise((resolve, reject) => {
+      const reader = new FileReader();
+      reader.onload = () => resolve(String(reader.result || ''));
+      reader.onerror = reject;
+      reader.readAsDataURL(file);
+    });
+
+  const parseRoomNumbers = (raw) => {
+    const tokens = String(raw || '')
+      .split(',')
+      .map((s) => s.trim())
+      .filter(Boolean);
+    const out = [];
+    for (const token of tokens) {
+      const rangeMatch = /^(\d+)\s*-\s*(\d+)$/.exec(token);
+      if (rangeMatch) {
+        const start = Number(rangeMatch[1]);
+        const end = Number(rangeMatch[2]);
+        if (Number.isInteger(start) && Number.isInteger(end) && end >= start && end - start <= 50) {
+          for (let n = start; n <= end; n++) out.push(String(n));
+          continue;
+        }
+      }
+      out.push(token);
+    }
+    return [...new Set(out)];
+  };
+
+  const handleSelectRoomImages = async (e) => {
+    const files = Array.from(e.target.files || []);
+    if (files.length === 0) return;
+    const loaded = await Promise.all(
+      files.map(async (f) => {
+        const dataUrl = await readFileAsDataUrl(f);
+        return {
+          id: `${Date.now()}-${Math.random().toString(36).slice(2)}`,
+          name: f.name,
+          previewUrl: dataUrl,
+          dataUrl,
+        };
+      })
+    );
+    setAddRoomImages((prev) => [...prev, ...loaded]);
+    e.target.value = '';
+  };
+
+  const handleSelectRoomVideo = async (e) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    if (file.size > 40 * 1024 * 1024) {
+      showNotice('Video file must be under 40 MB.', 'error');
+      return;
+    }
+    const dataUrl = await readFileAsDataUrl(file);
+    setAddRoomVideo({ name: file.name, previewUrl: dataUrl, dataUrl });
+    e.target.value = '';
+  };
+
+  // Action: Add Room (Single or Multiple Rooms + Multiple Images + Video)
   const handleAddRoom = async (e) => {
     e.preventDefault();
-    if (!addRoomForm.number.trim()) {
-      showNotice('Please enter a room number', 'error');
+    const roomNumbers = parseRoomNumbers(addRoomForm.number);
+    if (roomNumbers.length === 0) {
+      showNotice('Please enter one or more room numbers (e.g. 105 or 105, 106 or 105-110)', 'error');
       return;
     }
     const targetRoomTypeId = addRoomForm.roomTypeId || roomTypes[0]?.id;
@@ -281,18 +376,79 @@ export default function RoomManagementPage({ defaultTab = 'manage-rooms' }) {
       return;
     }
     const propId = selectedPropertyId || (typeof window !== 'undefined' && localStorage.getItem('klyro_selected_hotel_property_id')) || properties[0]?.id || '9b1deb4d-3b7d-4bad-9bdd-2b0d7b3dcb6d';
+    setSavingAddRoom(true);
     try {
-      await hotelApi.createRoom(propId, {
-        number: addRoomForm.number.trim(),
-        floor: String(addRoomForm.floor || '1'),
-        roomTypeId: targetRoomTypeId
-      });
-      showNotice(`Room #${addRoomForm.number.trim()} created successfully!`);
+      let createdCount = 0;
+      for (const roomNum of roomNumbers) {
+        if (rooms.some((r) => String(r.number).trim() === roomNum)) continue;
+        await hotelApi.createRoom(propId, {
+          number: roomNum,
+          floor: String(addRoomForm.floor || '1'),
+          roomTypeId: targetRoomTypeId
+        });
+        createdCount++;
+      }
+
+      // Upload & attach multiple images to the selected Room Type
+      let uploadedMediaCount = 0;
+      for (let i = 0; i < addRoomImages.length; i++) {
+        const img = addRoomImages[i];
+        let finalUrl = img.url;
+        if (!finalUrl && img.dataUrl) {
+          const uploaded = await hotelApi.uploadMediaFile(img.dataUrl, img.name);
+          finalUrl = uploaded?.url || uploaded?.data?.url;
+        }
+        if (finalUrl) {
+          await hotelApi.addMediaAsset(
+            {
+              url: finalUrl,
+              roomTypeId: targetRoomTypeId,
+              tag: 'Room Photo',
+              caption: img.name || `Room Photo ${i + 1}`,
+              sortOrder: i,
+              isCover: i === 0,
+            },
+            propId
+          );
+          uploadedMediaCount++;
+        }
+      }
+
+      // Upload & attach video if provided
+      if (addRoomVideo) {
+        let finalVideoUrl = addRoomVideo.url;
+        if (!finalVideoUrl && addRoomVideo.dataUrl) {
+          const uploaded = await hotelApi.uploadMediaFile(addRoomVideo.dataUrl, addRoomVideo.name);
+          finalVideoUrl = uploaded?.url || uploaded?.data?.url;
+        }
+        if (finalVideoUrl) {
+          await hotelApi.addMediaAsset(
+            {
+              url: finalVideoUrl,
+              roomTypeId: targetRoomTypeId,
+              tag: 'VIDEO',
+              caption: addRoomVideo.name || 'Room Walkthrough Video',
+              sortOrder: addRoomImages.length,
+              isCover: false,
+            },
+            propId
+          );
+          uploadedMediaCount++;
+        }
+      }
+
+      showNotice(
+        `Added ${createdCount} room(s)${uploadedMediaCount > 0 ? ` and ${uploadedMediaCount} media item(s)` : ''} successfully!`
+      );
       setShowAddRoomModal(false);
       setAddRoomForm({ number: '', floor: '1', roomTypeId: '' });
+      setAddRoomImages([]);
+      setAddRoomVideo(null);
       await loadRoomManagementData(propId);
     } catch (err) {
-      showNotice(safeErrorMessage(err, 'Failed to create room'), 'error');
+      showNotice(safeErrorMessage(err, 'Failed to create room(s)'), 'error');
+    } finally {
+      setSavingAddRoom(false);
     }
   };
 
@@ -444,7 +600,7 @@ export default function RoomManagementPage({ defaultTab = 'manage-rooms' }) {
         });
         showNotice(`Room category "${typeForm.name}" updated!`);
       } else {
-        await hotelApi.createRoomType(targetPropId, {
+        const created = await hotelApi.createRoomType(targetPropId, {
           name: typeForm.name.trim(),
           description: typeForm.description,
           bedType: typeForm.bedType,
@@ -454,6 +610,10 @@ export default function RoomManagementPage({ defaultTab = 'manage-rooms' }) {
           baseOccupancy,
           sizeSqft
         });
+        const newId = created?.id || created?.data?.id;
+        if (newId) {
+          setAddRoomForm((prev) => ({ ...prev, roomTypeId: newId }));
+        }
         showNotice(`Room category "${typeForm.name}" created!`);
       }
       setShowAddTypeModal(false);
@@ -988,7 +1148,13 @@ export default function RoomManagementPage({ defaultTab = 'manage-rooms' }) {
               </button>
               <button
                 type="button"
-                onClick={() => setShowAddRoomModal(true)}
+                onClick={() => {
+                  setAddRoomForm((prev) => ({
+                    ...prev,
+                    roomTypeId: prev.roomTypeId || roomTypes[0]?.id || ''
+                  }));
+                  setShowAddRoomModal(true);
+                }}
                 className="px-3.5 py-1.5 rounded-xl bg-[#007F5F] hover:bg-[#004D39] text-white text-xs font-bold transition-all flex items-center gap-1.5 shadow-xs active:scale-95"
               >
                 <Plus className="w-3.5 h-3.5" />
@@ -1053,6 +1219,41 @@ export default function RoomManagementPage({ defaultTab = 'manage-rooms' }) {
                           {isOutOfOrder ? 'OUT OF ORDER' : room.housekeepingStatus}
                         </span>
                       </div>
+
+                      {/* Room Type Cover Photo / Media Preview */}
+                      {(() => {
+                        const photos = (room.mediaAssets || []).filter((m) => m.tag !== 'VIDEO');
+                        const videos = (room.mediaAssets || []).filter((m) => m.tag === 'VIDEO');
+                        if (photos.length === 0 && videos.length === 0) return null;
+                        return (
+                          <button
+                            type="button"
+                            onClick={() => setGalleryRoomType(roomTypes.find((rt) => rt.id === room.roomTypeId) || { id: room.roomTypeId, name: room.roomTypeName, bedType: room.bedType, mediaAssets: room.mediaAssets })}
+                            className="w-full mb-2.5 rounded-xl overflow-hidden border border-slate-200 relative group text-left"
+                          >
+                            {photos[0] ? (
+                              <img src={photos[0].url} alt={room.roomTypeName} className="w-full h-24 object-cover group-hover:scale-105 transition-transform duration-300" />
+                            ) : (
+                              <div className="w-full h-24 bg-slate-900 flex items-center justify-center text-white text-xs font-bold gap-1.5">
+                                <Video className="w-4 h-4 text-emerald-400" />
+                                <span>Room Video</span>
+                              </div>
+                            )}
+                            <div className="absolute bottom-1.5 right-1.5 flex items-center gap-1">
+                              {photos.length > 0 && (
+                                <span className="px-1.5 py-0.5 rounded-md bg-black/70 text-white text-[10px] font-bold flex items-center gap-1">
+                                  <Images className="w-3 h-3" /> {photos.length}
+                                </span>
+                              )}
+                              {videos.length > 0 && (
+                                <span className="px-1.5 py-0.5 rounded-md bg-emerald-600/90 text-white text-[10px] font-bold flex items-center gap-1">
+                                  <Video className="w-3 h-3" /> {videos.length}
+                                </span>
+                              )}
+                            </div>
+                          </button>
+                        );
+                      })()}
 
                       {/* Specs */}
                       <div className="space-y-1 py-2 text-[11px] text-slate-600 border-t border-slate-100 mt-2">
@@ -1199,6 +1400,41 @@ export default function RoomManagementPage({ defaultTab = 'manage-rooms' }) {
                       </span>
                     </div>
 
+                    {/* Room Type Photos & Video Preview */}
+                    {(() => {
+                      const photos = (rt.mediaAssets || []).filter((m) => m.tag !== 'VIDEO');
+                      const videos = (rt.mediaAssets || []).filter((m) => m.tag === 'VIDEO');
+                      if (photos.length === 0 && videos.length === 0) return null;
+                      return (
+                        <button
+                          type="button"
+                          onClick={() => setGalleryRoomType(rt)}
+                          className="w-full mb-3 rounded-xl overflow-hidden border border-slate-200 relative group text-left"
+                        >
+                          {photos[0] ? (
+                            <img src={photos[0].url} alt={rt.name} className="w-full h-36 object-cover group-hover:scale-105 transition-transform duration-300" />
+                          ) : (
+                            <div className="w-full h-36 bg-slate-900 flex items-center justify-center text-white text-xs font-bold gap-2">
+                              <Video className="w-5 h-5 text-emerald-400" />
+                              <span>Watch Room Video</span>
+                            </div>
+                          )}
+                          <div className="absolute bottom-2 right-2 flex items-center gap-1.5">
+                            {photos.length > 0 && (
+                              <span className="px-2 py-0.5 rounded-md bg-black/75 text-white text-[10px] font-bold flex items-center gap-1">
+                                <Images className="w-3 h-3" /> {photos.length} Photo{photos.length > 1 ? 's' : ''}
+                              </span>
+                            )}
+                            {videos.length > 0 && (
+                              <span className="px-2 py-0.5 rounded-md bg-emerald-600/90 text-white text-[10px] font-bold flex items-center gap-1">
+                                <Video className="w-3 h-3" /> Video
+                              </span>
+                            )}
+                          </div>
+                        </button>
+                      );
+                    })()}
+
                     <p className="text-xs text-slate-500 line-clamp-2 mb-4">
                       {rt.description || 'Spacious air-conditioned room with modern amenities and high-speed Wi-Fi.'}
                     </p>
@@ -1237,6 +1473,14 @@ export default function RoomManagementPage({ defaultTab = 'manage-rooms' }) {
                   </div>
 
                   <div className="flex items-center gap-2 pt-3 border-t border-slate-100">
+                    <button
+                      type="button"
+                      onClick={() => setGalleryRoomType(rt)}
+                      className="py-1.5 px-3 rounded-xl border border-emerald-200 bg-emerald-50 hover:bg-emerald-100 text-emerald-800 text-xs font-bold transition-all flex items-center gap-1.5"
+                    >
+                      <Images className="w-3.5 h-3.5" />
+                      <span>Photos ({(rt.mediaAssets || []).length})</span>
+                    </button>
                     <button
                       type="button"
                       onClick={() => {
@@ -1685,12 +1929,15 @@ export default function RoomManagementPage({ defaultTab = 'manage-rooms' }) {
       {/* ── MODALS (ADD ROOM, EDIT ROOM, BULK, HK, MAINT, INSPECTION) ── */}
       {/* ═══════════════════════════════════════════════════════════════ */}
 
-      {/* Modal: Add Room */}
+      {/* Modal: Add Room (Multiple Rooms + Multiple Images + Video Upload) */}
       {showAddRoomModal && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-xs p-4">
-          <div className="w-full max-w-md bg-white rounded-3xl p-6 shadow-xl space-y-4">
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-xs p-4 overflow-y-auto">
+          <div className="w-full max-w-xl bg-white rounded-3xl p-6 shadow-xl space-y-4 my-auto max-h-[90vh] overflow-y-auto">
             <div className="flex items-center justify-between">
-              <h3 className="text-base font-extrabold text-slate-900">Add New Hotel Room</h3>
+              <div>
+                <h3 className="text-base font-extrabold text-slate-900">Add Hotel Room(s) & Media</h3>
+                <p className="text-[11px] text-slate-500">Add one or multiple rooms, upload multiple photos, and attach a room video.</p>
+              </div>
               <button
                 type="button"
                 onClick={() => setShowAddRoomModal(false)}
@@ -1699,31 +1946,50 @@ export default function RoomManagementPage({ defaultTab = 'manage-rooms' }) {
                 ✕
               </button>
             </div>
-            <form onSubmit={handleAddRoom} className="space-y-3.5">
-              <div>
-                <label className="text-xs font-bold text-slate-700 block mb-1">Room Number *</label>
-                <input
-                  type="text"
-                  required
-                  placeholder="e.g. 105"
-                  value={addRoomForm.number}
-                  onChange={(e) => setAddRoomForm({ ...addRoomForm, number: e.target.value })}
-                  className="w-full px-3 py-2 rounded-xl border border-slate-200 text-xs focus:ring-1 focus:ring-[#007F5F]"
-                />
+            <form onSubmit={handleAddRoom} className="space-y-4">
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <div>
+                  <label className="text-xs font-bold text-slate-700 block mb-1">Room Number(s) *</label>
+                  <input
+                    type="text"
+                    required
+                    placeholder="e.g. 105 or 105, 106 or 105-110"
+                    value={addRoomForm.number}
+                    onChange={(e) => setAddRoomForm({ ...addRoomForm, number: e.target.value })}
+                    className="w-full px-3 py-2 rounded-xl border border-slate-200 text-xs focus:ring-1 focus:ring-[#007F5F]"
+                  />
+                  <p className="text-[10px] text-slate-400 mt-1">
+                    Tip: Enter comma-separated (101, 102) or range (101-105) to add multiple rooms.
+                  </p>
+                </div>
+                <div>
+                  <label className="text-xs font-bold text-slate-700 block mb-1">Floor Level *</label>
+                  <input
+                    type="text"
+                    required
+                    placeholder="e.g. 1"
+                    value={addRoomForm.floor}
+                    onChange={(e) => setAddRoomForm({ ...addRoomForm, floor: e.target.value })}
+                    className="w-full px-3 py-2 rounded-xl border border-slate-200 text-xs focus:ring-1 focus:ring-[#007F5F]"
+                  />
+                </div>
               </div>
+
               <div>
-                <label className="text-xs font-bold text-slate-700 block mb-1">Floor Level *</label>
-                <input
-                  type="text"
-                  required
-                  placeholder="e.g. 1"
-                  value={addRoomForm.floor}
-                  onChange={(e) => setAddRoomForm({ ...addRoomForm, floor: e.target.value })}
-                  className="w-full px-3 py-2 rounded-xl border border-slate-200 text-xs focus:ring-1 focus:ring-[#007F5F]"
-                />
-              </div>
-              <div>
-                <label className="text-xs font-bold text-slate-700 block mb-1">Room Category *</label>
+                <div className="flex items-center justify-between mb-1">
+                  <label className="text-xs font-bold text-slate-700">Room Type / Category *</label>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setEditingType(null);
+                      setShowAddTypeModal(true);
+                    }}
+                    className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-emerald-50 hover:bg-emerald-100 text-emerald-800 border border-emerald-200 text-[11px] font-bold transition-colors"
+                  >
+                    <Plus className="w-3 h-3" />
+                    <span>Add Category</span>
+                  </button>
+                </div>
                 <select
                   value={addRoomForm.roomTypeId}
                   onChange={(e) => setAddRoomForm({ ...addRoomForm, roomTypeId: e.target.value })}
@@ -1736,6 +2002,76 @@ export default function RoomManagementPage({ defaultTab = 'manage-rooms' }) {
                   ))}
                 </select>
               </div>
+
+              {/* Multiple Images Upload Section */}
+              <div className="rounded-2xl border border-slate-200 bg-slate-50/70 p-3.5 space-y-2.5">
+                <div className="flex items-center justify-between">
+                  <span className="text-xs font-bold text-slate-800 flex items-center gap-1.5">
+                    <ImagePlus className="w-4 h-4 text-emerald-700" />
+                    Multiple Room Photos ({addRoomImages.length})
+                  </span>
+                  <label className="px-3 py-1 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-[11px] font-bold cursor-pointer">
+                    + Upload Images
+                    <input
+                      type="file"
+                      accept="image/*"
+                      multiple
+                      onChange={handleSelectRoomImages}
+                      className="hidden"
+                    />
+                  </label>
+                </div>
+
+                {addRoomImages.length > 0 && (
+                  <div className="grid grid-cols-4 gap-2 pt-1">
+                    {addRoomImages.map((img) => (
+                      <div key={img.id} className="relative rounded-lg overflow-hidden border border-slate-200 bg-white h-16">
+                        <img src={img.previewUrl} alt={img.name} className="w-full h-full object-cover" />
+                        <button
+                          type="button"
+                          onClick={() => setAddRoomImages((prev) => prev.filter((x) => x.id !== img.id))}
+                          className="absolute top-0.5 right-0.5 w-5 h-5 rounded-full bg-black/70 text-white text-[10px] flex items-center justify-center"
+                        >
+                          ✕
+                        </button>
+                      </div>
+                    ))}
+                  </div>
+                )}
+              </div>
+
+              {/* Video Upload Section */}
+              <div className="rounded-2xl border border-slate-200 bg-slate-50/70 p-3.5 space-y-2.5">
+                <div className="flex items-center justify-between">
+                  <span className="text-xs font-bold text-slate-800 flex items-center gap-1.5">
+                    <Video className="w-4 h-4 text-emerald-700" />
+                    Room Walkthrough Video
+                  </span>
+                  <label className="px-3 py-1 rounded-lg bg-slate-900 hover:bg-slate-800 text-white text-[11px] font-bold cursor-pointer">
+                    + Upload Video
+                    <input
+                      type="file"
+                      accept="video/*"
+                      onChange={handleSelectRoomVideo}
+                      className="hidden"
+                    />
+                  </label>
+                </div>
+
+                {addRoomVideo && (
+                  <div className="relative rounded-xl overflow-hidden border border-slate-200 bg-black">
+                    <video src={addRoomVideo.previewUrl} controls className="w-full max-h-36" />
+                    <button
+                      type="button"
+                      onClick={() => setAddRoomVideo(null)}
+                      className="absolute top-1.5 right-1.5 px-2 py-0.5 rounded-md bg-rose-600 text-white text-[10px] font-bold"
+                    >
+                      Remove Video
+                    </button>
+                  </div>
+                )}
+              </div>
+
               <div className="pt-2 flex items-center justify-end gap-2">
                 <button
                   type="button"
@@ -1746,12 +2082,103 @@ export default function RoomManagementPage({ defaultTab = 'manage-rooms' }) {
                 </button>
                 <button
                   type="submit"
-                  className="px-4 py-2 rounded-xl bg-[#007F5F] hover:bg-[#004D39] text-white text-xs font-bold shadow-xs"
+                  disabled={savingAddRoom}
+                  className="px-4 py-2 rounded-xl bg-[#007F5F] hover:bg-[#004D39] text-white text-xs font-bold shadow-xs disabled:opacity-60"
                 >
-                  Create Room
+                  {savingAddRoom ? 'Saving & Uploading…' : 'Create Room(s) & Save Media'}
                 </button>
               </div>
             </form>
+          </div>
+        </div>
+      )}
+
+      {/* Modal: Room Type Photos & Video Gallery */}
+      {galleryRoomType && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/65 backdrop-blur-xs p-4 overflow-y-auto">
+          <div className="w-full max-w-2xl bg-white rounded-3xl p-6 shadow-2xl space-y-4 my-auto max-h-[90vh] overflow-y-auto">
+            <div className="flex items-center justify-between border-b border-slate-100 pb-3">
+              <div>
+                <span className="text-[10px] font-bold uppercase tracking-wider text-emerald-700">Room Type & Media</span>
+                <h3 className="text-lg font-black text-slate-900">{galleryRoomType.name}</h3>
+                <p className="text-xs text-slate-500">{galleryRoomType.bedType} Bed · Max {galleryRoomType.maxOccupancy || 2} Guests</p>
+              </div>
+              <button
+                type="button"
+                onClick={() => setGalleryRoomType(null)}
+                className="w-8 h-8 rounded-full bg-slate-100 hover:bg-slate-200 flex items-center justify-center text-slate-600"
+              >
+                ✕
+              </button>
+            </div>
+
+            {(() => {
+              const allMedia = galleryRoomType.mediaAssets || [];
+              const photos = allMedia.filter((m) => m.tag !== 'VIDEO');
+              const videos = allMedia.filter((m) => m.tag === 'VIDEO');
+              if (allMedia.length === 0) {
+                return (
+                  <div className="p-8 text-center rounded-2xl border border-dashed border-slate-200 text-xs text-slate-500">
+                    No photos or videos uploaded for this room type yet. Use <strong>Add Room</strong> to upload photos and video.
+                  </div>
+                );
+              }
+              return (
+                <div className="space-y-4">
+                  {photos.length > 0 && (
+                    <div>
+                      <h4 className="text-xs font-bold uppercase tracking-wider text-slate-500 mb-2">
+                        Room Photos ({photos.length})
+                      </h4>
+                      <div className="grid grid-cols-2 sm:grid-cols-3 gap-3">
+                        {photos.map((m) => (
+                          <div key={m.id} className="relative rounded-xl overflow-hidden border border-slate-200 bg-slate-100 group">
+                            <img src={m.url} alt={m.caption || galleryRoomType.name} className="w-full h-32 object-cover" />
+                            <button
+                              type="button"
+                              onClick={async () => {
+                                await hotelApi.deleteMediaAsset(m.id);
+                                setGalleryRoomType((prev) => prev ? { ...prev, mediaAssets: (prev.mediaAssets || []).filter((x) => x.id !== m.id) } : null);
+                                await loadRoomManagementData(selectedPropertyId);
+                              }}
+                              className="absolute top-1.5 right-1.5 px-2 py-0.5 rounded-md bg-black/70 text-white text-[10px] font-bold opacity-0 group-hover:opacity-100 transition-opacity"
+                            >
+                              Delete
+                            </button>
+                          </div>
+                        ))}
+                      </div>
+                    </div>
+                  )}
+
+                  {videos.length > 0 && (
+                    <div>
+                      <h4 className="text-xs font-bold uppercase tracking-wider text-slate-500 mb-2">
+                        Room Video ({videos.length})
+                      </h4>
+                      <div className="space-y-2">
+                        {videos.map((v) => (
+                          <div key={v.id} className="relative rounded-xl overflow-hidden border border-slate-200 bg-black">
+                            <video src={v.url} controls className="w-full max-h-64" />
+                            <button
+                              type="button"
+                              onClick={async () => {
+                                await hotelApi.deleteMediaAsset(v.id);
+                                setGalleryRoomType((prev) => prev ? { ...prev, mediaAssets: (prev.mediaAssets || []).filter((x) => x.id !== v.id) } : null);
+                                await loadRoomManagementData(selectedPropertyId);
+                              }}
+                              className="absolute top-2 right-2 px-2.5 py-1 rounded-md bg-rose-600 text-white text-[10px] font-bold"
+                            >
+                              Delete Video
+                            </button>
+                          </div>
+                        ))}
+                      </div>
+                    </div>
+                  )}
+                </div>
+              );
+            })()}
           </div>
         </div>
       )}
@@ -1932,7 +2359,7 @@ export default function RoomManagementPage({ defaultTab = 'manage-rooms' }) {
 
       {/* Modal: Room Category (Add / Edit) */}
       {showAddTypeModal && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-xs p-4 overflow-y-auto">
+        <div className="fixed inset-0 z-[60] flex items-center justify-center bg-black/60 backdrop-blur-xs p-4 overflow-y-auto">
           <div className="w-full max-w-lg bg-white rounded-3xl p-6 shadow-xl space-y-4 my-8">
             <div className="flex items-center justify-between">
               <h3 className="text-base font-extrabold text-slate-900">

@@ -1,0 +1,207 @@
+import 'package:cloud_firestore/cloud_firestore.dart';
+import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:scanloyal_customer/features/bookings/bookings_providers.dart';
+import 'package:scanloyal_customer/theme/heylane_colors.dart';
+import 'package:scanloyal_customer/theme/heylane_type.dart';
+import 'package:scanloyal_customer/theme/heylane_spacing.dart';
+import 'package:scanloyal_customer/widgets/heylane_icon.dart';
+
+class MyBookingsScreen extends StatelessWidget {
+  const MyBookingsScreen({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    return DefaultTabController(
+      length: 3,
+      child: Scaffold(
+        backgroundColor: HeyLaneColors.paper,
+        appBar: AppBar(
+          backgroundColor: HeyLaneColors.paper,
+          surfaceTintColor: Colors.transparent,
+          elevation: 0,
+          leading: IconButton(
+            icon: const HeyLaneIcon(HeyLaneIconName.uiBack, size: 22, color: HeyLaneColors.ink),
+            onPressed: () => Navigator.of(context).maybePop(),
+          ),
+          title: Text('My Bookings', style: HeyLaneType.title2()),
+          bottom: TabBar(
+            indicatorColor: HeyLaneColors.emerald,
+            indicatorWeight: 2.5,
+            labelColor: HeyLaneColors.ink,
+            unselectedLabelColor: HeyLaneColors.ink3,
+            labelStyle: const TextStyle(fontFamily: 'Geist', fontSize: 14, fontWeight: FontWeight.w600),
+            unselectedLabelStyle: const TextStyle(fontFamily: 'Geist', fontSize: 14, fontWeight: FontWeight.w500),
+            tabs: const [
+              Tab(text: 'Upcoming'),
+              Tab(text: 'Past'),
+              Tab(text: 'Cancelled'),
+            ],
+          ),
+        ),
+        body: const TabBarView(
+          children: [
+            _BookingList(statuses: ['pending', 'confirmed']),
+            _BookingList(statuses: ['completed']),
+            _BookingList(statuses: ['cancelled']),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class _BookingList extends ConsumerWidget {
+  final List<String> statuses;
+
+  const _BookingList({required this.statuses});
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final bookingsAsync = ref.watch(bookingsStreamProvider(statuses));
+
+    return bookingsAsync.when(
+      loading: () => _buildSkeletons(),
+      error: (_, __) => Center(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            const HeyLaneIcon(HeyLaneIconName.uiInfo, size: 36, color: HeyLaneColors.sos),
+            const SizedBox(height: 12),
+            Text('Could not load bookings', style: HeyLaneType.title3()),
+            const SizedBox(height: 16),
+            OutlinedButton(
+              onPressed: () => ref.invalidate(bookingsStreamProvider(statuses)),
+              child: const Text('Retry'),
+            ),
+          ],
+        ),
+      ),
+      data: (snapshot) {
+        final docs = snapshot.docs;
+        if (docs.isEmpty) return _buildEmpty();
+        return ListView.builder(
+          padding: const EdgeInsets.all(HeyLaneSpacing.screenMargin),
+          itemCount: docs.length,
+          itemBuilder: (context, index) => _BookingCard(doc: docs[index]),
+        );
+      },
+    );
+  }
+
+  Widget _buildEmpty() {
+    return Center(
+      child: Column(
+        mainAxisAlignment: MainAxisAlignment.center,
+        children: [
+          Container(
+            width: 64, height: 64,
+            decoration: const BoxDecoration(color: HeyLaneColors.paper2, shape: BoxShape.circle),
+            child: const Center(child: HeyLaneIcon(HeyLaneIconName.uiInfo, size: 28, color: HeyLaneColors.ink3)),
+          ),
+          const SizedBox(height: 16),
+          Text('No bookings', style: HeyLaneType.title3()),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildSkeletons() {
+    return Padding(
+      padding: const EdgeInsets.all(HeyLaneSpacing.screenMargin),
+      child: Column(
+        children: List.generate(3, (_) => Container(
+          margin: const EdgeInsets.only(bottom: 16), height: 100,
+          decoration: BoxDecoration(color: HeyLaneColors.white, borderRadius: BorderRadius.circular(20)),
+        )),
+      ),
+    );
+  }
+}
+
+class _BookingCard extends StatelessWidget {
+  final QueryDocumentSnapshot doc;
+
+  const _BookingCard({required this.doc});
+
+  @override
+  Widget build(BuildContext context) {
+    final data = doc.data() as Map<String, dynamic>;
+    final businessName = data['businessName'] as String? ?? 'Unknown';
+    final status = data['status'] as String? ?? 'pending';
+    final date = data['date'] as String? ?? '';
+    final timeSlot = data['timeSlot'] as String? ?? '';
+    final guests = data['guests'] as int? ?? 0;
+    final chatId = data['chatId'] as String?;
+
+    final (chipBg, chipFg, chipLabel) = switch (status) {
+      'confirmed' => (HeyLaneColors.emeraldTint, HeyLaneColors.emeraldDark, 'Confirmed'),
+      'pending' => (const Color(0xFFFFF3D6), HeyLaneColors.gold, 'Pending'),
+      'completed' => (HeyLaneColors.paper2, HeyLaneColors.ink3, 'Completed'),
+      'cancelled' => (const Color(0xFFFFE5E5), HeyLaneColors.sos, 'Cancelled'),
+      _ => (HeyLaneColors.paper2, HeyLaneColors.ink3, status),
+    };
+
+    return GestureDetector(
+      behavior: HitTestBehavior.opaque,
+      onTap: chatId != null
+          ? () => Navigator.pushNamed(context, '/chat', arguments: {
+              'chatId': chatId,
+              'placeName': businessName,
+            })
+          : null,
+      child: Container(
+        margin: const EdgeInsets.only(bottom: 12),
+        padding: const EdgeInsets.all(16),
+        decoration: BoxDecoration(
+          color: HeyLaneColors.white,
+          borderRadius: BorderRadius.circular(20),
+          border: Border.all(color: HeyLaneColors.hairline),
+        ),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Row(
+              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+              children: [
+                Expanded(
+                  child: Text(businessName, style: HeyLaneType.label(color: HeyLaneColors.ink).copyWith(fontSize: 16), maxLines: 1, overflow: TextOverflow.ellipsis),
+                ),
+                Container(
+                  padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+                  decoration: BoxDecoration(color: chipBg, borderRadius: BorderRadius.circular(8)),
+                  child: Text(chipLabel, style: TextStyle(fontFamily: 'Geist', fontSize: 12, fontWeight: FontWeight.w700, color: chipFg)),
+                ),
+              ],
+            ),
+            const SizedBox(height: 12),
+            Row(
+              children: [
+                _detail(Icons.calendar_today, date),
+                const SizedBox(width: 20),
+                _detail(Icons.access_time, timeSlot),
+                const SizedBox(width: 20),
+                _detail(Icons.people_outline, '$guests guests'),
+              ],
+            ),
+            if (chatId != null) ...[
+              const SizedBox(height: 12),
+              Text('Tap to open chat', style: HeyLaneType.caption(color: HeyLaneColors.emerald).copyWith(fontWeight: FontWeight.w600)),
+            ],
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _detail(IconData icon, String text) {
+    return Row(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        Icon(icon, size: 14, color: HeyLaneColors.ink3),
+        const SizedBox(width: 4),
+        Text(text, style: const TextStyle(fontFamily: 'Geist', fontSize: 13, color: HeyLaneColors.ink2)),
+      ],
+    );
+  }
+}

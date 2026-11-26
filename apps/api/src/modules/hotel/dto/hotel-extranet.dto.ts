@@ -24,6 +24,11 @@ export class CreateMediaAssetDto {
   @ApiPropertyOptional({ default: false }) @IsOptional() @IsBoolean() isCover?: boolean;
 }
 
+export class UploadMediaDto {
+  @ApiProperty() @IsString() dataUrl!: string;
+  @ApiPropertyOptional() @IsOptional() @IsString() filename?: string;
+}
+
 export class CreatePromotionOfferDto {
   @ApiPropertyOptional() @IsOptional() @IsString() code?: string;
   @ApiProperty() @IsString() name!: string;

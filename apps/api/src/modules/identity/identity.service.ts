@@ -15,6 +15,7 @@ import type { RefreshDto } from './dto/refresh.dto';
 import type { RegisterBusinessDto } from './dto/register-business.dto';
 import type { RegisterCustomerDto } from './dto/register-customer.dto';
 import type { ChangePasswordDto } from './dto/change-password.dto';
+import type { UpdateProfileDto } from './dto/update-profile.dto';
 import type { ForgotPasswordDto } from './dto/forgot-password.dto';
 import type { ResetPasswordDto } from './dto/reset-password.dto';
 import type {
@@ -290,6 +291,27 @@ export class IdentityService {
       throw new DomainException(ErrorCode.RESOURCE_NOT_FOUND, 'User not found', HttpStatus.NOT_FOUND);
     }
     return user;
+  }
+
+  async updateProfile(userId: string, dto: UpdateProfileDto) {
+    const data: { name?: string; phone?: string } = {};
+    if (dto.name !== undefined) data.name = dto.name.trim();
+    if (dto.phone !== undefined) {
+      const digits = dto.phone.replace(/\D/g, '');
+      const phone = dto.phone.startsWith('+') ? `+${digits}` : digits.length === 10 ? `+91${digits}` : `+${digits}`;
+      const taken = await this.prisma.user.findFirst({
+        where: { phone, id: { not: userId } },
+        select: { id: true },
+      });
+      if (taken) {
+        throw new DomainException(ErrorCode.VALIDATION_FAILED, 'Phone number is already used by another account', HttpStatus.CONFLICT);
+      }
+      data.phone = phone;
+    }
+    if (Object.keys(data).length > 0) {
+      await this.prisma.user.update({ where: { id: userId }, data });
+    }
+    return this.me(userId);
   }
 
   // ─── Authenticated password change ──────────────────────────────────────────

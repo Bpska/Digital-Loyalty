@@ -141,8 +141,10 @@ export default function LaneVibePage() {
 
   const handleAddReview = async () => {
     if (!newReview.guestName || !newReview.comment) return;
-    const createdReview = {
+    const targetBizId = businessId || user?.business?.id || 'default-business';
+    let createdReview = {
       id: `rev-${Date.now()}`,
+      businessId: targetBizId,
       guestName: newReview.guestName,
       guestAvatar: 'https://images.unsplash.com/photo-1535713875002-d1d0cf377fde?auto=format&fit=crop&w=150&q=80',
       rating: Number(newReview.rating),
@@ -150,13 +152,26 @@ export default function LaneVibePage() {
       date: 'Just now',
       stayDetails: newReview.stayDetails,
       verified: true,
-      sentiment: Number(newReview.rating) >= 4 ? 'POSITIVE' : 'NEUTRAL',
+      sentiment: Number(newReview.rating) >= 4 ? 'POSITIVE' : 'NEGATIVE',
       vibeTags: newReview.vibeTags,
       dimensionRatings: newReview.dimensionRatings,
       comment: newReview.comment,
       photos: [],
       reply: null
     };
+
+    try {
+      const saved = await vibeApi.submitNewReview({
+        businessId: targetBizId,
+        guestName: newReview.guestName,
+        rating: Number(newReview.rating),
+        stayDetails: newReview.stayDetails,
+        comment: newReview.comment,
+        vibeTags: newReview.vibeTags,
+        dimensionRatings: newReview.dimensionRatings,
+      });
+      if (saved?.review) createdReview = saved.review;
+    } catch {}
 
     setVibeData((prev) => ({
       ...prev,
@@ -175,11 +190,14 @@ export default function LaneVibePage() {
     });
   };
 
+  const positiveReviews = vibeData.reviews.filter((r) => Number(r.rating) >= 4);
+  const negativeReviews = vibeData.reviews.filter((r) => Number(r.rating) < 4 || r.sentiment === 'NEGATIVE');
+
   // Filtered reviews
   const filteredReviews = vibeData.reviews.filter((r) => {
     if (selectedTag !== 'ALL' && !r.vibeTags.includes(selectedTag)) return false;
-    if (sentimentFilter === 'POSITIVE' && r.rating < 4) return false;
-    if (sentimentFilter === 'CONSTRUCTIVE' && r.rating >= 4) return false;
+    if (sentimentFilter === 'POSITIVE' && Number(r.rating) < 4) return false;
+    if (sentimentFilter === 'NEGATIVE' && Number(r.rating) >= 4 && r.sentiment !== 'NEGATIVE') return false;
     if (sentimentFilter === 'PHOTOS' && (!r.photos || r.photos.length === 0)) return false;
     if (sentimentFilter === 'PENDING_REPLY' && r.reply) return false;
     if (searchQuery.trim()) {
@@ -199,8 +217,14 @@ export default function LaneVibePage() {
     return 'bg-amber-500';
   };
 
+  const targetBizId = businessId || user?.business?.id || 'business';
+  const vibeShareUrl = `${typeof window !== 'undefined' ? window.location.origin : 'https://app.heylane.in'}/vibe/${encodeURIComponent(targetBizId)}`;
+  const repliedCount = vibeData.reviews.filter((r) => Boolean(r.reply)).length;
+  const replyRate = vibeData.reviews.length > 0 ? Math.round((repliedCount / vibeData.reviews.length) * 100) : 0;
+  const verifiedCount = vibeData.reviews.filter((r) => r.verified).length;
+
   const copyVibeLink = () => {
-    navigator.clipboard.writeText('https://app.heylane.in/vibe/puri-bliss-resort');
+    navigator.clipboard.writeText(vibeShareUrl);
     setCopiedLink(true);
     setTimeout(() => setCopiedLink(false), 2500);
   };
@@ -254,9 +278,20 @@ export default function LaneVibePage() {
             </div>
             <div className="flex items-center gap-1 mt-1">
               {[...Array(5)].map((_, i) => (
-                <Star key={i} className="h-3.5 w-3.5 fill-teal-400 text-teal-400" />
+                <Star
+                  key={i}
+                  className={`h-3.5 w-3.5 ${
+                    i < Math.round(Number(vibeData.overallScore || 0))
+                      ? 'fill-teal-400 text-teal-400'
+                      : 'text-slate-600'
+                  }`}
+                />
               ))}
-              <span className="text-xs text-teal-300 font-bold ml-1.5">Top 2% in Puri</span>
+              <span className="text-xs text-teal-300 font-bold ml-1.5">
+                {vibeData.totalReviews > 0
+                  ? `${vibeData.totalReviews} verified ${vibeData.totalReviews === 1 ? 'review' : 'reviews'}`
+                  : 'No reviews yet'}
+              </span>
             </div>
           </div>
 
@@ -266,16 +301,20 @@ export default function LaneVibePage() {
               <span className="text-3xl font-black text-emerald-400">{vibeData.recommendationRate}%</span>
               <TrendingUp className="h-4 w-4 text-emerald-400" />
             </div>
-            <div className="text-xs text-slate-300 mt-1">Based on 184 verified stays</div>
+            <div className="text-xs text-slate-300 mt-1">
+              Based on {vibeData.totalReviews} verified {vibeData.totalReviews === 1 ? 'review' : 'reviews'}
+            </div>
           </div>
 
           <div className="bg-white/5 rounded-xl p-4 backdrop-blur-sm border border-white/5">
             <div className="text-xs text-slate-400 font-medium">Manager Reply Rate</div>
             <div className="flex items-baseline gap-2 mt-1">
-              <span className="text-3xl font-black text-indigo-300">94.5%</span>
+              <span className="text-3xl font-black text-indigo-300">{replyRate}%</span>
               <CheckCircle2 className="h-4 w-4 text-indigo-300" />
             </div>
-            <div className="text-xs text-slate-300 mt-1">Avg turnaround 1.8 hrs</div>
+            <div className="text-xs text-slate-300 mt-1">
+              {repliedCount} of {vibeData.reviews.length} replied
+            </div>
           </div>
 
           <div className="bg-white/5 rounded-xl p-4 backdrop-blur-sm border border-white/5">
@@ -327,7 +366,7 @@ export default function LaneVibePage() {
           </div>
 
           <div className="mt-6 pt-4 border-t border-slate-100 dark:border-slate-800 flex items-center justify-between text-xs text-slate-500">
-            <span>Aggregated from 184 reviews</span>
+            <span>Aggregated from {vibeData.totalReviews} {vibeData.totalReviews === 1 ? 'review' : 'reviews'}</span>
             <span className="text-teal-600 font-semibold cursor-pointer hover:underline">Download Report</span>
           </div>
         </div>
@@ -396,31 +435,78 @@ export default function LaneVibePage() {
           {/* Quick stats bottom row */}
           <div className="mt-6 pt-4 border-t border-slate-100 dark:border-slate-800 grid grid-cols-3 gap-3 text-center">
             <div className="p-2.5 rounded-xl bg-slate-50 dark:bg-slate-800/40">
-              <div className="text-lg font-bold text-slate-900 dark:text-white">99%</div>
-              <div className="text-[11px] text-slate-500">Ocean View Satisfaction</div>
+              <div className="text-lg font-bold text-emerald-600 dark:text-emerald-400">{positiveReviews.length}</div>
+              <div className="text-[11px] text-slate-500">Positive Vibe</div>
             </div>
             <div className="p-2.5 rounded-xl bg-slate-50 dark:bg-slate-800/40">
-              <div className="text-lg font-bold text-slate-900 dark:text-white">40 sec</div>
-              <div className="text-[11px] text-slate-500">Avg Digital Check-In</div>
+              <div className="text-lg font-bold text-rose-600 dark:text-rose-400">{negativeReviews.length}</div>
+              <div className="text-[11px] text-slate-500">Negative Vibe</div>
             </div>
             <div className="p-2.5 rounded-xl bg-slate-50 dark:bg-slate-800/40">
-              <div className="text-lg font-bold text-slate-900 dark:text-white">98%</div>
-              <div className="text-[11px] text-slate-500">Breakfast Rating</div>
+              <div className="text-lg font-bold text-slate-900 dark:text-white">{verifiedCount}</div>
+              <div className="text-[11px] text-slate-500">Verified Guests</div>
             </div>
           </div>
         </div>
       </div>
 
       {/* Reviews List & Control Bar */}
+      {/* Separate Positive Vibe vs Negative Vibe Split */}
+      <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+        <button
+          type="button"
+          onClick={() => setSentimentFilter(sentimentFilter === 'POSITIVE' ? 'ALL' : 'POSITIVE')}
+          className={`text-left rounded-2xl p-4 border-2 transition-all flex items-center justify-between ${
+            sentimentFilter === 'POSITIVE'
+              ? 'bg-emerald-50 border-emerald-500 shadow-sm'
+              : 'bg-white border-slate-200 hover:border-emerald-300'
+          }`}
+        >
+          <div>
+            <span className="text-[11px] font-extrabold uppercase tracking-wider text-emerald-700">
+              Positive Vibe (4–5 ★)
+            </span>
+            <div className="text-2xl font-black text-slate-900 mt-0.5">
+              {positiveReviews.length} <span className="text-xs font-semibold text-slate-500">happy guests</span>
+            </div>
+          </div>
+          <span className="px-3 py-1 rounded-full bg-emerald-100 text-emerald-800 text-xs font-bold">
+            {vibeData.reviews.length > 0 ? Math.round((positiveReviews.length / vibeData.reviews.length) * 100) : 0}% Positive
+          </span>
+        </button>
+
+        <button
+          type="button"
+          onClick={() => setSentimentFilter(sentimentFilter === 'NEGATIVE' ? 'ALL' : 'NEGATIVE')}
+          className={`text-left rounded-2xl p-4 border-2 transition-all flex items-center justify-between ${
+            sentimentFilter === 'NEGATIVE'
+              ? 'bg-rose-50 border-rose-500 shadow-sm'
+              : 'bg-white border-slate-200 hover:border-rose-300'
+          }`}
+        >
+          <div>
+            <span className="text-[11px] font-extrabold uppercase tracking-wider text-rose-700">
+              Negative Vibe (1–3 ★) — Separate Attention
+            </span>
+            <div className="text-2xl font-black text-slate-900 mt-0.5">
+              {negativeReviews.length} <span className="text-xs font-semibold text-slate-500">needs owner action</span>
+            </div>
+          </div>
+          <span className="px-3 py-1 rounded-full bg-rose-100 text-rose-800 text-xs font-bold">
+            {negativeReviews.filter((r) => !r.reply).length} Unreplied
+          </span>
+        </button>
+      </div>
+
       <div className="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-sm overflow-hidden">
         {/* Controls Toolbar */}
         <div className="p-4 md:p-6 border-b border-slate-200 dark:border-slate-800 flex flex-col md:flex-row items-center justify-between gap-4">
           {/* Sentiment Filter Tabs */}
           <div className="flex items-center gap-1.5 overflow-x-auto w-full md:w-auto pb-1 md:pb-0">
             {[
-              { id: 'ALL', label: 'All Reviews' },
-              { id: 'POSITIVE', label: '⭐ 5 & 4 Stars' },
-              { id: 'CONSTRUCTIVE', label: '⚠️ Needs Attention' },
+              { id: 'ALL', label: `All Vibe (${vibeData.reviews.length})` },
+              { id: 'POSITIVE', label: `⭐ Positive Vibe (${positiveReviews.length})` },
+              { id: 'NEGATIVE', label: `⚠️ Negative Vibe (${negativeReviews.length})` },
               { id: 'PHOTOS', label: '📷 With Photos' },
               { id: 'PENDING_REPLY', label: '💬 Awaiting Reply' }
             ].map((tab) => (
@@ -429,7 +515,9 @@ export default function LaneVibePage() {
                 onClick={() => setSentimentFilter(tab.id)}
                 className={`px-3 py-1.5 rounded-lg text-xs font-semibold whitespace-nowrap transition-all ${
                   sentimentFilter === tab.id
-                    ? 'bg-teal-50 dark:bg-teal-950/60 text-teal-700 dark:text-teal-300 border border-teal-200 dark:border-teal-800'
+                    ? tab.id === 'NEGATIVE'
+                      ? 'bg-rose-50 text-rose-700 border border-rose-200'
+                      : 'bg-teal-50 dark:bg-teal-950/60 text-teal-700 dark:text-teal-300 border border-teal-200 dark:border-teal-800'
                     : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white'
                 }`}
               >
@@ -790,7 +878,7 @@ export default function LaneVibePage() {
             {/* QR Mock graphic */}
             <div className="mt-5 mx-auto p-4 bg-white border border-slate-200 rounded-2xl shadow-inner w-48 h-48 flex flex-col items-center justify-center">
               <img
-                src="https://api.qrserver.com/v1/create-qr-code/?size=160x160&data=https://app.heylane.in/vibe/puri-bliss-resort"
+                src={`https://api.qrserver.com/v1/create-qr-code/?size=160x160&data=${encodeURIComponent(vibeShareUrl)}`}
                 alt="Vibe QR Code"
                 className="h-36 w-36"
               />

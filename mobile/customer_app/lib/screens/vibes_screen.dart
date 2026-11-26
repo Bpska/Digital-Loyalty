@@ -22,77 +22,13 @@ class _VibesScreenState extends State<VibesScreen> {
   int _selectedSegment = 0; // 0 = Your circle, 1 = Community
 
   // Circle members row data
-  final List<Map<String, dynamic>> _circlePeople = [
-    {
-      'name': 'Priya',
-      'hasNew': true,
-      'isSeen': false,
-    },
-    {
-      'name': 'Kunal',
-      'hasNew': true,
-      'isSeen': false,
-    },
-    {
-      'name': 'Ananya',
-      'hasNew': true,
-      'isSeen': false,
-    },
-    {
-      'name': 'Rahul',
-      'hasNew': false,
-      'isSeen': true,
-    },
-    {
-      'name': 'Sneha',
-      'hasNew': false,
-      'isSeen': true,
-    },
-  ];
+  final List<Map<String, dynamic>> _circlePeople = [];
 
   // Alternating quote cards data
-  final List<Map<String, dynamic>> _quoteCards = [
-    {
-      'author': 'Kunal',
-      'time': '3 days ago',
-      'text': 'Ask for the evening slot. They remember your cut.',
-      'placeName': 'Example Salon',
-      'placeMeta': 'Salon · 1.1 km · you have a pass here',
-      'isDark': true,
-      'imageUrl': 'https://images.unsplash.com/photo-1560066984-138dadb4c035?auto=format&fit=crop&w=400&q=80',
-    },
-    {
-      'author': 'Ananya',
-      'time': '2 weeks ago',
-      'text': 'Quiet before 10, and the filter coffee is the reason I go.',
-      'placeName': 'Example Café',
-      'placeMeta': 'Café · 650 m · 640 of your points here',
-      'isDark': false,
-      'imageUrl': 'https://images.unsplash.com/photo-1554118811-1e0d58224f24?auto=format&fit=crop&w=400&q=80',
-    },
-  ];
+  final List<Map<String, dynamic>> _quoteCards = [];
 
   // Places your circle keeps going back to
-  final List<Map<String, String>> _lovedPlaces = [
-    {
-      'name': 'Example Café',
-      'meta': 'Café · 650 m',
-      'friendsCount': '4 friends',
-      'imageUrl': 'https://images.unsplash.com/photo-1554118811-1e0d58224f24?auto=format&fit=crop&w=500&q=80',
-    },
-    {
-      'name': 'Example Grocery',
-      'meta': 'Grocery · 1.4 km',
-      'friendsCount': '3 friends',
-      'imageUrl': 'https://images.unsplash.com/photo-1542838132-92c53300491e?auto=format&fit=crop&w=500&q=80',
-    },
-    {
-      'name': 'Example Salon',
-      'meta': 'Salon · 1.1 km',
-      'friendsCount': '2 friends',
-      'imageUrl': 'https://images.unsplash.com/photo-1560066984-138dadb4c035?auto=format&fit=crop&w=500&q=80',
-    },
-  ];
+  final List<Map<String, String>> _lovedPlaces = [];
 
   @override
   Widget build(BuildContext context) {
@@ -270,230 +206,200 @@ class _VibesScreenState extends State<VibesScreen> {
 
             const SizedBox(height: 18),
 
-            // Empty state for "Your circle" when contacts not shared
-            if (_selectedSegment == 0 && _circlePeople.isEmpty)
+            // Empty state when there are no vibes yet
+            if (_quoteCards.isEmpty && _circlePeople.isEmpty)
               Padding(
-                padding: const EdgeInsets.symmetric(horizontal: HeyLaneSpacing.screenMargin, vertical: 32),
-                child: Column(
-                  children: [
-                    Text(
-                      'Turn on contacts to see what friends say',
-                      textAlign: TextAlign.center,
-                      style: HeyLaneType.title3(color: HeyLaneColors.ink),
-                    ),
-                    const SizedBox(height: 8),
-                    Text(
-                      'Your neighbourhood network is waiting.',
-                      textAlign: TextAlign.center,
-                      style: HeyLaneType.body(color: HeyLaneColors.ink3),
-                    ),
-                    const SizedBox(height: 20),
-                    HeyLaneButton.secondary(
-                      label: 'See Community',
-                      onPressed: () => setState(() => _selectedSegment = 1),
-                    ),
-                  ],
+                padding: const EdgeInsets.symmetric(horizontal: HeyLaneSpacing.screenMargin, vertical: 48),
+                child: Center(
+                  child: Column(
+                    mainAxisAlignment: MainAxisAlignment.center,
+                    children: [
+                      Container(
+                        width: 64,
+                        height: 64,
+                        decoration: const BoxDecoration(
+                          color: HeyLaneColors.paper2,
+                          shape: BoxShape.circle,
+                        ),
+                        child: const Center(
+                          child: HeyLaneIcon(HeyLaneIconName.uiCircle, size: 28, color: HeyLaneColors.ink3),
+                        ),
+                      ),
+                      const SizedBox(height: 16),
+                      Text(
+                        'No vibes yet',
+                        style: HeyLaneType.title3(),
+                      ),
+                      const SizedBox(height: 8),
+                      Text(
+                        'Be the first to share an ambience note or quote about a place.',
+                        style: HeyLaneType.body(color: HeyLaneColors.ink3),
+                        textAlign: TextAlign.center,
+                      ),
+                      const SizedBox(height: 20),
+                      HeyLaneButton.primary(
+                        label: 'Share a vibe',
+                        onPressed: () {},
+                      ),
+                    ],
+                  ),
                 ),
               ),
 
             // c) FRIENDS ROW: Horizontal scroll of avatars with new-vibe rings
-            if (_circlePeople.isNotEmpty)
-            SizedBox(
-              height: 84,
-              child: ListView.separated(
-                scrollDirection: Axis.horizontal,
-                padding: const EdgeInsets.symmetric(horizontal: HeyLaneSpacing.screenMargin),
-                itemCount: _circlePeople.length,
-                separatorBuilder: (_, __) => const SizedBox(width: 14),
-                itemBuilder: (context, index) {
-                  final person = _circlePeople[index];
-                  final hasNew = person['hasNew'] as bool;
-                  final isSeen = person['isSeen'] as bool;
+            if (_circlePeople.isNotEmpty) ...[
+              SizedBox(
+                height: 84,
+                child: ListView.separated(
+                  scrollDirection: Axis.horizontal,
+                  padding: const EdgeInsets.symmetric(horizontal: HeyLaneSpacing.screenMargin),
+                  itemCount: _circlePeople.length,
+                  separatorBuilder: (_, __) => const SizedBox(width: 14),
+                  itemBuilder: (context, index) {
+                    final person = _circlePeople[index];
+                    final hasNew = person['hasNew'] as bool;
+                    final isSeen = person['isSeen'] as bool;
 
-                  return GestureDetector(
-                    onTap: () {},
-                    child: SizedBox(
-                      width: 64,
-                      child: Column(
-                        mainAxisAlignment: MainAxisAlignment.center,
-                        children: [
-                          HeyLaneAvatar(
-                            name: person['name'] as String,
-                            size: 56,
-                            ring: hasNew ? HeyLaneAvatarRing.newVibe : HeyLaneAvatarRing.none,
-                            isVibeSeen: isSeen,
-                          ),
-                          const SizedBox(height: 6),
-                          Text(
-                            person['name'] as String,
-                            style: TextStyle(
-                              fontFamily: 'Geist',
-                              fontSize: 12,
-                              fontWeight: hasNew ? FontWeight.w600 : FontWeight.w400,
-                              color: HeyLaneColors.ink,
+                    return GestureDetector(
+                      onTap: () {},
+                      child: SizedBox(
+                        width: 64,
+                        child: Column(
+                          mainAxisAlignment: MainAxisAlignment.center,
+                          children: [
+                            HeyLaneAvatar(
+                              name: person['name'] as String,
+                              size: 56,
+                              ring: hasNew ? HeyLaneAvatarRing.newVibe : HeyLaneAvatarRing.none,
+                              isVibeSeen: isSeen,
                             ),
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                          ),
-                        ],
+                            const SizedBox(height: 6),
+                            Text(
+                              person['name'] as String,
+                              style: TextStyle(
+                                fontFamily: 'Geist',
+                                fontSize: 12,
+                                fontWeight: hasNew ? FontWeight.w600 : FontWeight.w400,
+                                color: HeyLaneColors.ink,
+                              ),
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                            ),
+                          ],
+                        ),
                       ),
-                    ),
-                  );
-                },
+                    );
+                  },
+                ),
               ),
-            ),
-
-            const SizedBox(height: 16),
-
-            // d) FEATURED PHOTO VIBE (430 tall, full photo, gradient, glass place bar)
-            Padding(
-              padding: const EdgeInsets.symmetric(horizontal: HeyLaneSpacing.screenMargin),
-              child: _buildFeaturedVibeCard(context),
-            ),
-
-            const SizedBox(height: 16),
+              const SizedBox(height: 16),
+            ],
 
             // e) ALTERNATING QUOTE CARDS (Night / White alternating)
-            Padding(
-              padding: const EdgeInsets.symmetric(horizontal: HeyLaneSpacing.screenMargin),
-              child: Column(
-                children: _quoteCards.map((q) => _buildQuoteCard(context, q)).toList(),
+            if (_quoteCards.isNotEmpty) ...[
+              Padding(
+                padding: const EdgeInsets.symmetric(horizontal: HeyLaneSpacing.screenMargin),
+                child: Column(
+                  children: _quoteCards.map((q) => _buildQuoteCard(context, q)).toList(),
+                ),
               ),
-            ),
-
-            const SizedBox(height: 24),
+              const SizedBox(height: 24),
+            ],
 
             // f) "YOUR CIRCLE KEEPS GOING BACK" (Horizontal photo row of places)
-            Padding(
-              padding: const EdgeInsets.symmetric(horizontal: HeyLaneSpacing.screenMargin),
-              child: Text('Your circle keeps going back', style: HeyLaneType.title2()),
-            ),
-            const SizedBox(height: 12),
-
-            SizedBox(
-              height: 196,
-              child: ListView.separated(
-                scrollDirection: Axis.horizontal,
+            if (_lovedPlaces.isNotEmpty) ...[
+              Padding(
                 padding: const EdgeInsets.symmetric(horizontal: HeyLaneSpacing.screenMargin),
-                itemCount: _lovedPlaces.length,
-                separatorBuilder: (_, __) => const SizedBox(width: 12),
-                itemBuilder: (context, index) {
-                  final place = _lovedPlaces[index];
+                child: Text('Your circle keeps going back', style: HeyLaneType.title2()),
+              ),
+              const SizedBox(height: 12),
 
-                  return GestureDetector(
-                    onTap: () {
-                      Navigator.of(context).pushNamed('/place');
-                    },
-                    child: Container(
-                      width: 150,
-                      height: 196,
-                      decoration: BoxDecoration(
-                        borderRadius: BorderRadius.circular(22),
-                      ),
-                      child: ClipRRect(
-                        borderRadius: BorderRadius.circular(22),
-                        child: Stack(
-                          children: [
-                            Positioned.fill(
-                              child: Image.network(
-                                place['imageUrl']!,
-                                fit: BoxFit.cover,
+              SizedBox(
+                height: 196,
+                child: ListView.separated(
+                  scrollDirection: Axis.horizontal,
+                  padding: const EdgeInsets.symmetric(horizontal: HeyLaneSpacing.screenMargin),
+                  itemCount: _lovedPlaces.length,
+                  separatorBuilder: (_, __) => const SizedBox(width: 12),
+                  itemBuilder: (context, index) {
+                    final place = _lovedPlaces[index];
+
+                    return GestureDetector(
+                      onTap: () {
+                        Navigator.of(context).pushNamed('/place');
+                      },
+                      child: Container(
+                        width: 150,
+                        height: 196,
+                        decoration: BoxDecoration(
+                          borderRadius: BorderRadius.circular(22),
+                        ),
+                        child: ClipRRect(
+                          borderRadius: BorderRadius.circular(22),
+                          child: Stack(
+                            children: [
+                              Positioned.fill(
+                                child: Image.network(
+                                  place['imageUrl']!,
+                                  fit: BoxFit.cover,
+                                ),
                               ),
-                            ),
-                            // Dark gradient overlay
-                            Positioned.fill(
-                              child: DecoratedBox(
-                                decoration: BoxDecoration(
-                                  gradient: LinearGradient(
-                                    begin: Alignment.topCenter,
-                                    end: Alignment.bottomCenter,
-                                    colors: [
-                                      Colors.transparent,
-                                      const Color(0xFF071E18).withValues(alpha: 0.92),
-                                    ],
-                                    stops: const [0.4, 1.0],
+                              // Dark gradient overlay
+                              Positioned.fill(
+                                child: DecoratedBox(
+                                  decoration: BoxDecoration(
+                                    gradient: LinearGradient(
+                                      begin: Alignment.topCenter,
+                                      end: Alignment.bottomCenter,
+                                      colors: [
+                                        Colors.transparent,
+                                        const Color(0xFF071E18).withValues(alpha: 0.92),
+                                      ],
+                                      stops: const [0.4, 1.0],
+                                    ),
                                   ),
                                 ),
                               ),
-                            ),
-                            // Friends badge on top left
-                            Positioned(
-                              left: 10,
-                              top: 10,
-                              child: Container(
-                                height: 26,
-                                padding: const EdgeInsets.symmetric(horizontal: 8),
-                                decoration: BoxDecoration(
-                                  color: Colors.white.withValues(alpha: 0.88),
-                                  borderRadius: BorderRadius.circular(999),
-                                ),
-                                child: Row(
-                                  mainAxisSize: MainAxisSize.min,
+                              // Place info bottom
+                              Positioned(
+                                left: 12,
+                                right: 12,
+                                bottom: 12,
+                                child: Column(
+                                  crossAxisAlignment: CrossAxisAlignment.start,
                                   children: [
-                                    const SizedBox(
-                                      width: 24,
-                                      height: 16,
-                                      child: Stack(
-                                        children: [
-                                          Positioned(left: 0, child: HeyLaneAvatar(name: 'AR', size: 16)),
-                                          Positioned(left: 8, child: HeyLaneAvatar(name: 'KS', size: 16)),
-                                        ],
-                                      ),
-                                    ),
-                                    const SizedBox(width: 4),
                                     Text(
-                                      place['friendsCount']!,
+                                      place['name']!,
                                       style: const TextStyle(
                                         fontFamily: 'Geist',
-                                        fontSize: 11,
-                                        fontWeight: FontWeight.w700,
-                                        color: HeyLaneColors.ink,
+                                        fontSize: 14.5,
+                                        fontWeight: FontWeight.w600,
+                                        color: HeyLaneColors.white,
+                                      ),
+                                      maxLines: 1,
+                                      overflow: TextOverflow.ellipsis,
+                                    ),
+                                    Text(
+                                      place['meta']!,
+                                      style: TextStyle(
+                                        fontFamily: 'Geist',
+                                        fontSize: 12,
+                                        color: Colors.white.withValues(alpha: 0.8),
                                       ),
                                     ),
                                   ],
                                 ),
                               ),
-                            ),
-                            // Place info bottom
-                            Positioned(
-                              left: 12,
-                              right: 12,
-                              bottom: 12,
-                              child: Column(
-                                crossAxisAlignment: CrossAxisAlignment.start,
-                                children: [
-                                  Text(
-                                    place['name']!,
-                                    style: const TextStyle(
-                                      fontFamily: 'Geist',
-                                      fontSize: 14.5,
-                                      fontWeight: FontWeight.w600,
-                                      color: HeyLaneColors.white,
-                                    ),
-                                    maxLines: 1,
-                                    overflow: TextOverflow.ellipsis,
-                                  ),
-                                  Text(
-                                    place['meta']!,
-                                    style: TextStyle(
-                                      fontFamily: 'Geist',
-                                      fontSize: 12,
-                                      color: Colors.white.withValues(alpha: 0.8),
-                                    ),
-                                  ),
-                                ],
-                              ),
-                            ),
-                          ],
+                            ],
+                          ),
                         ),
                       ),
-                    ),
-                  );
-                },
+                    );
+                  },
+                ),
               ),
-            ),
-
-            const SizedBox(height: 24),
+              const SizedBox(height: 24),
+            ],
 
             // g) TRUST LINE
             Padding(
@@ -507,174 +413,6 @@ class _VibesScreenState extends State<VibesScreen> {
                     child: Text(
                       'Community reviews stay open to everyone, and rewards never depend on a positive review.',
                       style: HeyLaneType.bodyS(color: HeyLaneColors.ink3),
-                    ),
-                  ),
-                ],
-              ),
-            ),
-          ],
-        ),
-      ),
-    );
-  }
-
-  // FEATURED PHOTO VIBE CARD
-  Widget _buildFeaturedVibeCard(BuildContext context) {
-    return Container(
-      height: 430,
-      decoration: BoxDecoration(
-        borderRadius: BorderRadius.circular(28),
-        boxShadow: [
-          BoxShadow(
-            color: HeyLaneColors.night.withValues(alpha: 0.22),
-            blurRadius: 40,
-            offset: const Offset(0, 18),
-          ),
-        ],
-      ),
-      child: ClipRRect(
-        borderRadius: BorderRadius.circular(28),
-        child: Stack(
-          children: [
-            // Full photo
-            Positioned.fill(
-              child: Image.network(
-                'https://images.unsplash.com/photo-1517248135467-4c7edcad34c4?auto=format&fit=crop&w=800&q=80',
-                fit: BoxFit.cover,
-              ),
-            ),
-            // Gradient overlay
-            Positioned.fill(
-              child: DecoratedBox(
-                decoration: BoxDecoration(
-                  gradient: LinearGradient(
-                    begin: Alignment.topCenter,
-                    end: Alignment.bottomCenter,
-                    colors: [
-                      Colors.black.withValues(alpha: 0.42),
-                      Colors.transparent,
-                      Colors.black.withValues(alpha: 0.05),
-                      const Color(0xFF071E18).withValues(alpha: 0.92),
-                    ],
-                    stops: const [0.0, 0.28, 0.40, 1.0],
-                  ),
-                ),
-              ),
-            ),
-            // Top author bar
-            Positioned(
-              left: 16,
-              right: 16,
-              top: 16,
-              child: Row(
-                children: [
-                  const HeyLaneAvatar(name: 'Priya Mishra', size: 36),
-                  const SizedBox(width: 10),
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text('Priya', style: HeyLaneType.label(color: HeyLaneColors.white)),
-                        Text('your contact · yesterday', style: HeyLaneType.caption(color: Colors.white.withValues(alpha: 0.8))),
-                      ],
-                    ),
-                  ),
-                  Container(
-                    width: 40,
-                    height: 40,
-                    decoration: BoxDecoration(
-                      shape: BoxShape.circle,
-                      color: Colors.white.withValues(alpha: 0.2),
-                      border: Border.all(color: Colors.white.withValues(alpha: 0.25)),
-                    ),
-                    child: const Center(
-                      child: HeyLaneIcon(HeyLaneIconName.uiBookmark, size: 18, color: HeyLaneColors.white),
-                    ),
-                  ),
-                ],
-              ),
-            ),
-
-            // Bottom quote & place pill
-            Positioned(
-              left: 20,
-              right: 20,
-              bottom: 18,
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    '“',
-                    style: TextStyle(
-                      fontFamily: 'Bricolage Grotesque',
-                      fontWeight: FontWeight.w700,
-                      fontSize: 56,
-                      height: 0.5,
-                      color: HeyLaneColors.gold,
-                    ),
-                  ),
-                  const SizedBox(height: 6),
-                  Text(
-                    'Order the thali and ask for extra rasam. Everyone in the family left happy.',
-                    style: HeyLaneType.quote(color: HeyLaneColors.white).copyWith(fontSize: 22, height: 1.25),
-                  ),
-                  const SizedBox(height: 14),
-
-                  // Glass Place Bar at bottom
-                  GestureDetector(
-                    onTap: () {
-                      Navigator.of(context).pushNamed('/place');
-                    },
-                    child: Container(
-                      height: 56,
-                      padding: const EdgeInsets.symmetric(horizontal: 10),
-                      decoration: BoxDecoration(
-                        color: Colors.white.withValues(alpha: 0.16),
-                        borderRadius: BorderRadius.circular(18),
-                        border: Border.all(color: Colors.white.withValues(alpha: 0.25)),
-                      ),
-                      child: Row(
-                        children: [
-                          Container(
-                            width: 40,
-                            height: 40,
-                            decoration: BoxDecoration(
-                              color: HeyLaneColors.white,
-                              borderRadius: BorderRadius.circular(12),
-                            ),
-                            child: const Center(
-                              child: HeyLaneIcon(HeyLaneIconName.catRestaurant, size: 22, color: HeyLaneColors.night),
-                            ),
-                          ),
-                          const SizedBox(width: 10),
-                          Expanded(
-                            child: Column(
-                              mainAxisAlignment: MainAxisAlignment.center,
-                              crossAxisAlignment: CrossAxisAlignment.start,
-                              children: [
-                                Text('Example Restaurant', style: HeyLaneType.label(color: HeyLaneColors.white)),
-                                Text(
-                                  '900 m · Open · 2 others in your circle went',
-                                  style: HeyLaneType.caption(color: Colors.white.withValues(alpha: 0.82)),
-                                  maxLines: 1,
-                                  overflow: TextOverflow.ellipsis,
-                                ),
-                              ],
-                            ),
-                          ),
-                          Container(
-                            width: 40,
-                            height: 40,
-                            decoration: BoxDecoration(
-                              color: HeyLaneColors.gold,
-                              borderRadius: BorderRadius.circular(12),
-                            ),
-                            child: const Center(
-                              child: HeyLaneIcon(HeyLaneIconName.uiChevronRight, size: 16, color: HeyLaneColors.night),
-                            ),
-                          ),
-                        ],
-                      ),
                     ),
                   ),
                 ],

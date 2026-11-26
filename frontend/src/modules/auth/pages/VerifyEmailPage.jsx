@@ -85,12 +85,7 @@ export default function VerifyEmailPage() {
     if (success) {
       setVerificationSuccess(true);
       setTimeout(() => {
-        const currentUser = useAuthStore.getState().user;
-        if (currentUser?.role === "SUPER_ADMIN") {
-          navigate("/dashboard/super");
-        } else {
-          navigate("/dashboard");
-        }
+        navigate("/dashboard");
       }, 1000);
     }
   };

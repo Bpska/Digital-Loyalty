@@ -135,6 +135,32 @@ export class DiningService {
       });
       if (b) {
         businessId = b.id;
+      } else {
+        // Also check if slug matches a HotelProperty
+        const prop = await this.prisma.hotelProperty.findFirst({
+          where: { slug: businessIdOrSlug },
+          select: { businessId: true }
+        });
+        if (prop) {
+          businessId = prop.businessId;
+        } else {
+          missing('Business not found');
+        }
+      }
+    } else {
+      // If UUID passed doesn't match a business, check if it was a propertyId
+      const exists = await this.prisma.business.findUnique({
+        where: { id: businessId },
+        select: { id: true }
+      });
+      if (!exists) {
+        const prop = await this.prisma.hotelProperty.findUnique({
+          where: { id: businessId },
+          select: { businessId: true }
+        });
+        if (prop) {
+          businessId = prop.businessId;
+        }
       }
     }
     return this.db.forTenant(businessId, async tx => {

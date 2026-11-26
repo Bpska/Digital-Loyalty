@@ -1,5 +1,7 @@
 import { HttpStatus, Injectable, NotImplementedException } from '@nestjs/common';
 import { Prisma } from '@prisma/client';
+import { existsSync, mkdirSync, writeFileSync } from 'node:fs';
+import { join } from 'node:path';
 import { v7 as uuidv7 } from 'uuid';
 import { DomainException } from '../../common/errors/domain.exception';
 import { ErrorCode } from '../../common/errors/error-codes';
@@ -10,6 +12,7 @@ import type {
   CreateLostFoundItemDto,
   CreateMaintenanceTicketDto,
   CreateMediaAssetDto,
+  UploadMediaDto,
   CreatePromotionOfferDto,
   CreatePropertyExpenseDto,
   EffectiveRatePreviewDto,
@@ -119,6 +122,27 @@ export class HotelExtranetService {
         },
       });
     });
+  }
+
+  async uploadMediaFile(_businessId: string, dto: UploadMediaDto) {
+    const match = /^data:(image|video)\/([a-zA-Z0-9.+-]+);base64,(.+)$/.exec(dto.dataUrl || '');
+    if (!match) {
+      throw new DomainException(ErrorCode.VALIDATION_FAILED, 'Invalid image or video data URL', HttpStatus.BAD_REQUEST);
+    }
+    const [, rawKind = 'image', rawExt = 'png', base64Data = ''] = match;
+    const mediaKind = rawKind.toUpperCase();
+    let ext = rawExt.toLowerCase().replace(/[^a-z0-9]/g, '');
+    if (ext === 'jpeg') ext = 'jpg';
+    if (ext === 'quicktime') ext = 'mov';
+    if (ext === 'xmsvideo') ext = 'avi';
+    if (!ext) ext = mediaKind === 'VIDEO' ? 'mp4' : 'png';
+
+    const dir = join(process.cwd(), 'uploads', 'hotel');
+    if (!existsSync(dir)) mkdirSync(dir, { recursive: true });
+    const fileName = `${uuidv7()}.${ext}`;
+    const buffer = Buffer.from(base64Data, 'base64');
+    writeFileSync(join(dir, fileName), buffer);
+    return { url: `/uploads/hotel/${fileName}`, kind: mediaKind };
   }
 
   async addMediaAsset(businessId: string, propertyId: string | undefined, dto: CreateMediaAssetDto) {

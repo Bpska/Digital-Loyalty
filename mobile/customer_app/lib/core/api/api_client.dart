@@ -165,7 +165,9 @@ final class _DualOriginFailoverInterceptor extends Interceptor {
       final currentBase = req.baseUrl;
 
       // Candidate base URLs provided by AppEnvironment
-      final candidates = AppEnvironment.candidateBaseUrls.where((url) => url != currentBase);
+      final candidates = AppEnvironment.candidateBaseUrls
+          .where((url) => url != currentBase)
+          .toList();
 
       for (final candidate in candidates) {
         final retryOptions = req.copyWith(

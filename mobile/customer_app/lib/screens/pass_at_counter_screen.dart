@@ -28,13 +28,13 @@ class PassAtCounterScreen extends StatefulWidget {
 
   const PassAtCounterScreen({
     super.key,
-    this.placeName = 'Blueberry Cafe',
-    this.kind = 'CAFÉ PASS',
-    this.memberName = 'Rahul Patnaik',
-    this.benefit = '10% off eligible bills',
-    this.validity = 'Valid till Mar 2027',
-    this.visitCount = 14,
-    this.minBill = 250,
+    this.placeName = 'Pass',
+    this.kind = 'PASS',
+    this.memberName = 'Member',
+    this.benefit = 'Member Benefit',
+    this.validity = 'Active',
+    this.visitCount = 0,
+    this.minBill = 0,
   });
 
   @override
@@ -236,7 +236,7 @@ class _PassAtCounterScreenState extends State<PassAtCounterScreen>
 
                   // Actions
                   HeyLaneButton.emerald(
-                    label: 'Message Blueberry Cafe',
+                    label: 'Message ${widget.placeName}',
                     leadingIcon: HeyLaneIconName.tabChat,
                     onPressed: () {},
                   ),

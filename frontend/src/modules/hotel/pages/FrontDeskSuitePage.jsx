@@ -2006,6 +2006,39 @@ export default function FrontDeskSuitePage({ defaultTab = 'dashboard' }) {
                   </div>
                 )}
 
+                {/* 2.5 New Online App Leads Alert */}
+                {bookings.some((b) => b.channel === 'APP' || b.channel === 'WEB') && (
+                  <div className="p-3.5 rounded-2xl bg-teal-50 border border-teal-200 flex flex-col justify-between gap-3">
+                    <div className="flex items-start gap-3">
+                      <div className="w-8 h-8 rounded-xl bg-teal-600 text-white flex items-center justify-center shrink-0">
+                        <Smartphone className="w-4 h-4" />
+                      </div>
+                      <div>
+                        <div className="text-xs font-bold text-teal-950 flex items-center gap-1.5">
+                          <span>HeyLane App Online Leads</span>
+                          <span className="px-1.5 py-0.2 rounded bg-teal-200 text-teal-900 text-[10px] font-mono font-black">
+                            {bookings.filter((b) => b.channel === 'APP' || b.channel === 'WEB').length}
+                          </span>
+                        </div>
+                        <p className="text-[11px] text-teal-800 mt-0.5">
+                          New reservations received from HeyLane Customer App. Verify guest details & pre-assign rooms.
+                        </p>
+                      </div>
+                    </div>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setBookingChannelFilter('APP');
+                        setActiveTab('bookings');
+                      }}
+                      className="self-end px-3 py-1.5 rounded-xl bg-teal-600 hover:bg-teal-700 text-white text-xs font-bold flex items-center gap-1 shadow-xs transition-all"
+                    >
+                      <span>View App Leads</span>
+                      <ArrowRight className="w-3 h-3" />
+                    </button>
+                  </div>
+                )}
+
                 {/* 3. Pending Payments Alert */}
                 {frontDeskMetrics.pendingPayments > 0 && (
                   <div className="p-3.5 rounded-2xl bg-amber-50 border border-amber-200 flex flex-col justify-between gap-3">

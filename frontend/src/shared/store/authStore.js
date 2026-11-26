@@ -160,16 +160,6 @@ export const useAuthStore = create((set, get) => {
         set({ initialized: true });
         return null;
       }
-      if (token.startsWith('mock-')) {
-        try {
-          const rawUser = localStorage.getItem("user");
-          if (rawUser) {
-            const user = JSON.parse(rawUser);
-            set({ user, accessToken: token, initialized: true });
-            return user;
-          }
-        } catch (_) {}
-      }
       try {
         const response = await api.get("/auth/me");
         const userData = response.user || response.data?.user || response.data || response;
@@ -329,69 +319,6 @@ export const useAuthStore = create((set, get) => {
         }
         throw new Error(response.message || "Login failed");
       } catch (err) {
-        const lower = email.trim().toLowerCase();
-        if (lower.includes('kirana') || lower.includes('grocery') || lower.includes('retail') || lower.includes('supermarket')) {
-          const kiranaUser = {
-            id: '01a183fb-9b37-7076-8714-6108c1cfd767',
-            name: 'Kirana Store Owner',
-            email: lower,
-            role: 'BUSINESS_ADMIN',
-            membershipRole: 'OWNER',
-            businessId: '01a183fb-9b37-7076-8714-677ac15e9a92',
-            businessCategory: 'KIRANA',
-            business: {
-              id: '01a183fb-9b37-7076-8714-677ac15e9a92',
-              name: 'Shree Ganesh Kirana & Supermarket',
-              role: 'OWNER',
-              category: 'KIRANA'
-            }
-          };
-          const mockToken = 'mock-kirana-owner-token';
-          if (typeof window !== "undefined") {
-            setAuthAccessToken(mockToken);
-            localStorage.setItem("user", JSON.stringify(kiranaUser));
-            localStorage.setItem("accessToken", mockToken);
-            localStorage.setItem("klyro_business_category", "KIRANA");
-          }
-          try {
-            const { useMockSessionStore } = await import("./mockSessionStore");
-            useMockSessionStore.getState().setRole("OWNER");
-            useMockSessionStore.getState().setBusinessCategory("KIRANA");
-          } catch (_) {}
-          set({ user: kiranaUser, accessToken: mockToken, loading: false, error: null, initialized: true });
-          return true;
-        }
-        if (lower.includes('salon') || lower.includes('spa') || lower.includes('parlour') || lower.includes('beauty')) {
-          const salonUser = {
-            id: 'c0000000-0000-4000-8000-000000000099',
-            name: 'Salon Business Owner',
-            email: lower,
-            role: 'BUSINESS_ADMIN',
-            membershipRole: 'OWNER',
-            businessId: 'b0000000-0000-4000-8000-000000000099',
-            businessCategory: 'SALON',
-            business: {
-              id: 'b0000000-0000-4000-8000-000000000099',
-              name: 'Luxe Salon & Spa',
-              role: 'OWNER',
-              category: 'SALON'
-            }
-          };
-          const mockToken = 'mock-salon-owner-token';
-          if (typeof window !== "undefined") {
-            setAuthAccessToken(mockToken);
-            localStorage.setItem("user", JSON.stringify(salonUser));
-            localStorage.setItem("accessToken", mockToken);
-            localStorage.setItem("klyro_business_category", "SALON");
-          }
-          try {
-            const { useMockSessionStore } = await import("./mockSessionStore");
-            useMockSessionStore.getState().setRole("OWNER");
-            useMockSessionStore.getState().setBusinessCategory("SALON");
-          } catch (_) {}
-          set({ user: salonUser, accessToken: mockToken, loading: false, error: null, initialized: true });
-          return true;
-        }
         const errMsg = getErrorMessage(err, "Invalid email or password");
         set({ error: errMsg, loading: false });
         return false;
@@ -489,36 +416,6 @@ export const useAuthStore = create((set, get) => {
 
         throw new Error(response.message || "Failed to register business");
       } catch (err) {
-        if (import.meta.env.DEV || err?.message?.includes('Network') || err?.code === 'ECONNREFUSED' || !err?.response) {
-          const cat = (category && category.trim()) ? category.trim().toUpperCase() : "SALON";
-          const fallbackUser = {
-            id: `biz-${Date.now()}`,
-            name: name.trim(),
-            email: email.trim().toLowerCase(),
-            phone: formattedPhone,
-            role: 'BUSINESS_ADMIN',
-            membershipRole: 'OWNER',
-            businessCategory: cat,
-            business: {
-              id: `biz-${Date.now()}`,
-              name: businessName.trim(),
-              category: cat,
-              address: address?.trim() || '',
-            }
-          };
-          if (typeof window !== "undefined") {
-            localStorage.setItem("user", JSON.stringify(fallbackUser));
-            localStorage.setItem("accessToken", "mock-registered-token");
-            localStorage.setItem("klyro_business_category", cat);
-          }
-          try {
-            const { useMockSessionStore } = await import("./mockSessionStore");
-            useMockSessionStore.getState().setRole("OWNER");
-            useMockSessionStore.getState().setBusinessCategory(cat);
-          } catch (_) {}
-          set({ user: fallbackUser, accessToken: "mock-registered-token", loading: false, error: null });
-          return true;
-        }
         set({ error: getErrorMessage(err, "Failed to register business"), loading: false });
         return false;
       }
@@ -662,21 +559,6 @@ export const useAuthStore = create((set, get) => {
           set({ user: null, accessToken: null, loading: false, initialized: true });
           return;
         }
-        if (token.startsWith('mock-')) {
-          try {
-            const rawUser = localStorage.getItem("user");
-            if (rawUser) {
-              const user = JSON.parse(rawUser);
-              set({ user, accessToken: token, loading: false, initialized: true });
-              return;
-            }
-          } catch (_) {}
-        }
-        if (false) {
-          if (typeof window !== "undefined") localStorage.removeItem("user");
-          set({ user: null, accessToken: null, loading: false, initialized: true });
-          return;
-        }
         const response = await api.get("/auth/me");
         const userData = response.user || response.data?.user || response.data || response;
         if (userData?.id) {
@@ -689,18 +571,6 @@ export const useAuthStore = create((set, get) => {
           throw new Error("Invalid session");
         }
       } catch (err) {
-        const currentToken = getAuthAccessToken();
-        if (currentToken && currentToken.startsWith('mock-')) {
-          try {
-            const rawUser = localStorage.getItem("user");
-            if (rawUser) {
-              const user = JSON.parse(rawUser);
-              set({ user, accessToken: currentToken, loading: false, initialized: true });
-              return;
-            }
-          } catch (_) {}
-        }
-        // Clear auth if /me returns error (meaning session expired)
         if (typeof window !== "undefined") {
           localStorage.removeItem("user");
           localStorage.removeItem('refreshToken');

@@ -254,7 +254,12 @@ export const useMockSessionStore = create((set, get) => ({
         const formatted = list.map((b) => ({
           id: b.id,
           name: b.name,
+          addressLine1: b.addressLine1 || '',
           city: b.city || b.location || '',
+          state: b.state || '',
+          postalCode: b.postalCode || '',
+          latitude: b.latitude !== null && b.latitude !== undefined && b.latitude !== '' ? Number(b.latitude) : null,
+          longitude: b.longitude !== null && b.longitude !== undefined && b.longitude !== '' ? Number(b.longitude) : null,
           gstin: b.gstin || '',
           type: b.type || '',
           activeRegisters: b.activeRegisters || 0

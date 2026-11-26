@@ -1,4 +1,6 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:scanloyal_customer/features/nearby/presentation/nearby_controller.dart';
 import 'package:scanloyal_customer/theme/heylane_colors.dart';
 import 'package:scanloyal_customer/theme/heylane_type.dart';
 import 'package:scanloyal_customer/theme/heylane_spacing.dart';
@@ -13,47 +15,20 @@ import 'package:scanloyal_customer/shell/app_shell_controller.dart';
 
 /// SearchScreen: Pushed screen from search field (08b-search.png).
 /// Floating tab bar remains visible.
-class SearchScreen extends StatefulWidget {
+class SearchScreen extends ConsumerStatefulWidget {
   const SearchScreen({super.key});
 
   @override
-  State<SearchScreen> createState() => _SearchScreenState();
+  ConsumerState<SearchScreen> createState() => _SearchScreenState();
 }
 
-class _SearchScreenState extends State<SearchScreen> {
+class _SearchScreenState extends ConsumerState<SearchScreen> {
   final TextEditingController _searchController = TextEditingController();
   String _query = '';
   String _activeChip = 'Open now';
 
-  final List<String> _recentSearches = [
-    'Filter coffee near KIIT',
-    'Biju Mandi Saheed Nagar',
-    'Apollo Pharmacy 24h',
-  ];
-
-  final List<_PickedItem> _pickedForYou = [
-    _PickedItem(
-      name: 'Blueberry Cafe',
-      category: 'Café',
-      distance: '350 m',
-      reason: 'Ananya and 2 others have been',
-      points: 640,
-    ),
-    _PickedItem(
-      name: 'Saheed Mandi Produce',
-      category: 'Grocery',
-      distance: '650 m',
-      reason: "Your circle's favourite this week",
-      points: 750,
-    ),
-    _PickedItem(
-      name: 'Khandagiri Bakery',
-      category: 'Bakery',
-      distance: '1.2 km',
-      reason: '220 points here already',
-      points: 220,
-    ),
-  ];
+  final List<String> _recentSearches = [];
+  List<_PickedItem> _places = [];
 
   @override
   void initState() {
@@ -61,6 +36,36 @@ class _SearchScreenState extends State<SearchScreen> {
     _searchController.addListener(() {
       setState(() => _query = _searchController.text.trim());
     });
+    WidgetsBinding.instance.addPostFrameCallback((_) => _loadPlaces());
+  }
+
+  Future<void> _loadPlaces() async {
+    try {
+      final snapshot = await ref.read(nearbyRepositoryProvider).load(
+            latitude: 20.3550,
+            longitude: 85.8180,
+          );
+      if (!mounted) return;
+      final mapped = snapshot.branches.map((b) {
+        final dist = b.distanceKm != null
+            ? (b.distanceKm! < 1
+                ? '${(b.distanceKm! * 1000).round()} m'
+                : '${b.distanceKm!.toStringAsFixed(1)} km')
+            : 'Patia';
+        return _PickedItem(
+          name: b.businessName.isNotEmpty ? b.businessName : b.branchName,
+          category: b.category ?? 'Place',
+          distance: dist,
+          reason: b.tagline ?? b.address,
+          points: 0,
+        );
+      }).toList();
+      setState(() {
+        _places = mapped;
+      });
+    } catch (_) {
+      // Ignored
+    }
   }
 
   @override
@@ -168,41 +173,43 @@ class _SearchScreenState extends State<SearchScreen> {
 
           // 1. RECENT SEARCHES
           if (_query.isEmpty) ...[
-            Row(
-              mainAxisAlignment: MainAxisAlignment.spaceBetween,
-              children: [
-                Text('RECENT', style: HeyLaneType.overline()),
-                HeyLaneButton.text(
-                  label: 'Clear',
-                  onPressed: () => setState(() => _recentSearches.clear()),
-                ),
-              ],
-            ),
-            const SizedBox(height: 8),
-            Container(
-              decoration: HeyLaneElevation.cardDecoration(borderRadius: HeyLaneRadius.borderL),
-              child: Column(
-                children: _recentSearches.map((item) {
-                  return ListTile(
-                    leading: const HeyLaneIcon(HeyLaneIconName.uiClock, size: 18, color: HeyLaneColors.ink4),
-                    title: Text(item, style: HeyLaneType.body()),
-                    trailing: const HeyLaneIcon(HeyLaneIconName.uiChevronRight, size: 16, color: HeyLaneColors.ink4),
-                    onTap: () {
-                      _searchController.text = item;
-                    },
-                  );
-                }).toList(),
+            if (_recentSearches.isNotEmpty) ...[
+              Row(
+                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                children: [
+                  Text('RECENT', style: HeyLaneType.overline()),
+                  HeyLaneButton.text(
+                    label: 'Clear',
+                    onPressed: () => setState(() => _recentSearches.clear()),
+                  ),
+                ],
               ),
-            ),
+              const SizedBox(height: 8),
+              Container(
+                decoration: HeyLaneElevation.cardDecoration(borderRadius: HeyLaneRadius.borderL),
+                child: Column(
+                  children: _recentSearches.map((item) {
+                    return ListTile(
+                      leading: const HeyLaneIcon(HeyLaneIconName.uiClock, size: 18, color: HeyLaneColors.ink4),
+                      title: Text(item, style: HeyLaneType.body()),
+                      trailing: const HeyLaneIcon(HeyLaneIconName.uiChevronRight, size: 16, color: HeyLaneColors.ink4),
+                      onTap: () {
+                        _searchController.text = item;
+                      },
+                    );
+                  }).toList(),
+                ),
+              ),
+              const SizedBox(height: HeyLaneSpacing.sectionGap),
+            ],
 
-            const SizedBox(height: HeyLaneSpacing.sectionGap),
-
-            // 2. PICKED FOR YOU
-            Text('PICKED FOR YOU', style: HeyLaneType.overline()),
-            const SizedBox(height: 12),
-            ..._pickedForYou.map((place) => _buildPickedItem(place)),
-
-            const SizedBox(height: HeyLaneSpacing.sectionGap),
+            // 2. PICKED FOR YOU (From real merchant places)
+            if (_places.isNotEmpty) ...[
+              Text('PLACES AROUND YOU', style: HeyLaneType.overline()),
+              const SizedBox(height: 12),
+              ..._places.take(5).map((place) => _buildPickedItem(place)),
+              const SizedBox(height: HeyLaneSpacing.sectionGap),
+            ],
 
             // 3. BROWSE CATEGORIES
             Text('BROWSE CATEGORIES', style: HeyLaneType.overline()),
@@ -212,7 +219,25 @@ class _SearchScreenState extends State<SearchScreen> {
             // As-you-type live results with bold match
             Text('MATCHING SPOTS', style: HeyLaneType.overline()),
             const SizedBox(height: 12),
-            ..._pickedForYou.map((place) => _buildLiveMatchItem(place, _query)),
+            if (_places.where((p) => p.name.toLowerCase().contains(_query.toLowerCase()) || p.category.toLowerCase().contains(_query.toLowerCase())).isEmpty)
+              Padding(
+                padding: const EdgeInsets.symmetric(vertical: 36),
+                child: Center(
+                  child: Column(
+                    children: [
+                      const HeyLaneIcon(HeyLaneIconName.uiSearch, size: 36, color: HeyLaneColors.ink4),
+                      const SizedBox(height: 12),
+                      Text('No places found', style: HeyLaneType.title3(color: HeyLaneColors.ink)),
+                      const SizedBox(height: 4),
+                      Text('Try searching for another word or category', style: HeyLaneType.caption(color: HeyLaneColors.ink3)),
+                    ],
+                  ),
+                ),
+              )
+            else
+              ..._places
+                  .where((p) => p.name.toLowerCase().contains(_query.toLowerCase()) || p.category.toLowerCase().contains(_query.toLowerCase()))
+                  .map((place) => _buildLiveMatchItem(place, _query)),
           ],
 
           // 128px bottom padding to clear floating tab bar

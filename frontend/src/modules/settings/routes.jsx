@@ -9,6 +9,7 @@ const NotificationsPanelPage = React.lazy(() => import('./pages/NotificationsPan
 const CommandPalettePage = React.lazy(() => import('./pages/CommandPalettePage.jsx'));
 const PrintersTerminalsPage = React.lazy(() => import('./pages/PrintersTerminalsPage.jsx'));
 const BusinessProfilePage = React.lazy(() => import('./pages/BusinessProfilePage.jsx'));
+const AccountProfilePage = React.lazy(() => import('./pages/AccountProfilePage.jsx'));
 const HeyLanePageEditor = React.lazy(() => import('./pages/HeyLanePageEditor.jsx'));
 
 export function getSettingsRoutes() {
@@ -21,8 +22,10 @@ export function getSettingsRoutes() {
       <Route path="/settings/printers" element={<PrintersTerminalsPage />} />
       <Route path="/settings/audit" element={<AuditLogPage />} />
       <Route path="/settings/profile" element={<BusinessProfilePage />} />
+      <Route path="/settings/business" element={<BusinessProfilePage />} />
       <Route path="/business/profile" element={<BusinessProfilePage />} />
-      <Route path="/account/profile" element={<BusinessProfilePage />} />
+      <Route path="/account" element={<AccountProfilePage />} />
+      <Route path="/account/profile" element={<AccountProfilePage />} />
       <Route path="/account/notifications" element={<NotificationsPanelPage />} />
       <Route path="/shared/command-palette" element={<CommandPalettePage />} />
       {/* HeyLane customer-facing page editor */}

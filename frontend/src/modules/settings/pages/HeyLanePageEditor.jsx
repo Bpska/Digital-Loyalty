@@ -33,6 +33,7 @@ import { Input } from '@/shared/components/ui/input';
 import { httpClient, safeApiCall, safeErrorMessage } from '@/core/api/httpClient';
 import { useAuthStore } from '@/shared/store/authStore';
 import { useMockSessionStore } from '@/shared/store/mockSessionStore';
+import { vibeApi, EMPTY_VIBE_DATA } from '@/modules/marketing/api/vibeApi';
 
 // ─── Constants ───────────────────────────────────────────────────────────────
 
@@ -368,6 +369,8 @@ export default function HeyLanePageEditor() {
   const [toast, setToast] = useState(null); // { type: 'success'|'error', message }
   const [photoInput, setPhotoInput] = useState('');
   const [showPreview, setShowPreview] = useState(false);
+  const [activeSection, setActiveSection] = useState('identity');
+  const [vibeData, setVibeData] = useState(EMPTY_VIBE_DATA);
   const fileInputRef = useRef(null);
   const navigate = useNavigate();
 
@@ -378,6 +381,26 @@ export default function HeyLanePageEditor() {
 
   const { user } = useAuthStore();
   const activeBranchFromStore = useMockSessionStore((s) => s.getActiveBranch?.());
+
+  useEffect(() => {
+    const bizId = user?.businessId || activeBranchFromStore?.businessId;
+    vibeApi
+      .getVibeOverview(bizId)
+      .then((res) => {
+        const data = res?.data || res;
+        if (data && typeof data === 'object') {
+          setVibeData({
+            overallScore: data.overallScore ?? 0.0,
+            totalReviews: data.totalReviews ?? (data.reviews?.length ?? 0),
+            recommendationRate: data.recommendationRate ?? 0,
+            breakdown: data.breakdown || EMPTY_VIBE_DATA.breakdown,
+            popularVibeTags: data.popularVibeTags || [],
+            reviews: data.reviews || [],
+          });
+        }
+      })
+      .catch(() => {});
+  }, [user?.businessId, activeBranchFromStore?.businessId]);
 
   // Redirect to login when session expires globally
   useEffect(() => {
@@ -395,7 +418,7 @@ export default function HeyLanePageEditor() {
   useEffect(() => {
     (async () => {
       try {
-        const branches = await safeApiCall(() => httpClient.get('/branches'), []);
+        const branches = await httpClient.get('/branches');
         const branchList = Array.isArray(branches) ? branches : (branches?.data || []);
         const primary =
           branchList.find((b) => b.isPrimary) ||
@@ -540,9 +563,22 @@ export default function HeyLanePageEditor() {
   const handleSave = async () => {
     setSaving(true);
     try {
+      // Normalize phone to E.164 for backend validation
+      let phone = (form.phone || '').replace(/[\s\-()]/g, '');
+      if (phone && !phone.startsWith('+')) {
+        phone = phone.startsWith('91') && phone.length === 12 ? `+${phone}` : `+91${phone}`;
+      }
+
+      // Strip data-URL photos (too large for JSON column) — keep only real URLs
+      const safePhotos = form.coverPhotos.filter((p) => !p.startsWith('data:'));
+      const droppedCount = form.coverPhotos.length - safePhotos.length;
+      if (droppedCount > 0) {
+        showToast('info', `${droppedCount} uploaded photo(s) skipped — use image URLs instead of file uploads for now.`);
+      }
+
       const payload = {
         name: form.name.trim() || 'Example Café',
-        phone: form.phone || undefined,
+        phone: phone.length >= 10 ? phone : undefined,
         addressLine1: form.addressLine1.trim() || 'Near KIIT Road',
         addressLine2: form.addressLine2 || undefined,
         city: form.city.trim() || 'Patia, Bhubaneswar',
@@ -554,7 +590,7 @@ export default function HeyLanePageEditor() {
           tagline: form.tagline,
           description: form.description,
           logoUrl: form.logoUrl,
-          coverPhotos: form.coverPhotos,
+          coverPhotos: safePhotos,
           openingHours: form.openingHours,
           website: form.website,
           instagram: form.instagram,
@@ -589,7 +625,10 @@ export default function HeyLanePageEditor() {
           onClick: () => navigate('/login'),
         });
       } else {
-        const msg = safeErrorMessage(err, 'Save failed. Please try again.');
+        const validationErrors = err?.response?.data?.message;
+        const msg = Array.isArray(validationErrors)
+          ? validationErrors.join(', ')
+          : safeErrorMessage(err, 'Save failed. Please try again.');
         showToast('error', `Could not save: ${msg}`);
       }
     } finally {
@@ -678,12 +717,43 @@ export default function HeyLanePageEditor() {
         </div>
       )}
 
-      <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 pt-6">
-        <div className={`grid gap-6 ${showPreview ? 'grid-cols-1 lg:grid-cols-3' : 'grid-cols-1'}`}>
+      <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 pt-6 space-y-5">
+        {/* Section Tabs */}
+        <div className="flex flex-wrap items-center gap-2 bg-white border border-slate-200 rounded-2xl p-2 shadow-xs">
+          {[
+            { id: 'identity', label: 'Identity', icon: Building2 },
+            { id: 'photos', label: 'Photos', icon: Camera },
+            { id: 'location', label: 'Location', icon: MapPin },
+            { id: 'hours', label: 'Hours', icon: Clock },
+            { id: 'contact', label: 'Contact', icon: MessageSquare },
+            { id: 'vibe', label: 'Vibe & Offers', icon: Sparkles },
+            { id: 'preview', label: 'Preview & Lane Vibe', icon: Eye },
+          ].map(({ id, label, icon: TabIcon }) => {
+            const active = activeSection === id;
+            return (
+              <button
+                key={id}
+                type="button"
+                onClick={() => setActiveSection(id)}
+                className={`px-3.5 py-2 rounded-xl text-xs font-bold inline-flex items-center gap-1.5 transition-all ${
+                  active
+                    ? 'bg-slate-900 text-white shadow-xs'
+                    : 'text-slate-600 hover:bg-slate-100 hover:text-slate-900'
+                }`}
+              >
+                <TabIcon className="w-3.5 h-3.5" />
+                <span>{label}</span>
+              </button>
+            );
+          })}
+        </div>
+
+        <div className={`grid gap-6 ${showPreview && activeSection !== 'preview' ? 'grid-cols-1 lg:grid-cols-3' : 'grid-cols-1'}`}>
           {/* ── LEFT: editor ── */}
-          <div className={`space-y-6 ${showPreview ? 'lg:col-span-2' : ''}`}>
+          <div className={`space-y-6 ${showPreview && activeSection !== 'preview' ? 'lg:col-span-2' : ''}`}>
 
             {/* ── 1. BUSINESS IDENTITY ── */}
+            {activeSection === 'identity' && (
             <Card className="rounded-2xl border-slate-200 shadow-xs">
               <CardHeader className="pb-3">
                 <SectionLabel icon={Building2} color="orange">Business Identity</SectionLabel>
@@ -737,8 +807,10 @@ export default function HeyLanePageEditor() {
                 </div>
               </CardContent>
             </Card>
+            )}
 
             {/* ── 2. PHOTOS ── */}
+            {activeSection === 'photos' && (
             <Card className="rounded-2xl border-slate-200 shadow-xs">
               <CardHeader className="pb-3">
                 <SectionLabel icon={Camera} color="purple">Business Photos</SectionLabel>
@@ -802,8 +874,10 @@ export default function HeyLanePageEditor() {
                 )}
               </CardContent>
             </Card>
+            )}
 
             {/* ── 3. LOCATION ── */}
+            {activeSection === 'location' && (
             <Card className="rounded-2xl border-slate-200 shadow-xs">
               <CardHeader className="pb-3">
                 <SectionLabel icon={MapPin} color="blue">Location</SectionLabel>
@@ -881,8 +955,10 @@ export default function HeyLanePageEditor() {
                 </div>
               </CardContent>
             </Card>
+            )}
 
             {/* ── 4. OPENING HOURS ── */}
+            {activeSection === 'hours' && (
             <Card className="rounded-2xl border-slate-200 shadow-xs">
               <CardHeader className="pb-3">
                 <SectionLabel icon={Clock} color="emerald">Opening Hours</SectionLabel>
@@ -954,8 +1030,10 @@ export default function HeyLanePageEditor() {
                 </div>
               </CardContent>
             </Card>
+            )}
 
             {/* ── 5. CONTACT & CHAT ── */}
+            {activeSection === 'contact' && (
             <Card className="rounded-2xl border-slate-200 shadow-xs">
               <CardHeader className="pb-3">
                 <SectionLabel icon={MessageSquare} color="blue">Contact & Chat</SectionLabel>
@@ -1017,8 +1095,11 @@ export default function HeyLanePageEditor() {
                 </div>
               </CardContent>
             </Card>
+            )}
 
-            {/* ── 6. VIBE TAGS ── */}
+            {/* ── 6. VIBE TAGS & FEATURED CONTENT ── */}
+            {activeSection === 'vibe' && (
+            <>
             <Card className="rounded-2xl border-slate-200 shadow-xs">
               <CardHeader className="pb-3">
                 <SectionLabel icon={Tag} color="purple">Vibe Tags</SectionLabel>
@@ -1105,22 +1186,146 @@ export default function HeyLanePageEditor() {
                 </div>
               </CardContent>
             </Card>
+            </>
+            )}
+
+            {/* ── 7. FULL PREVIEW & LANE VIBE ── */}
+            {activeSection === 'preview' && (
+              <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+                <div className="lg:col-span-5">
+                  <div className="mb-3 flex items-center gap-2">
+                    <Eye className="w-4 h-4 text-slate-500" />
+                    <span className="text-sm font-bold text-slate-700">HeyLane App Preview</span>
+                  </div>
+                  <AppPreview data={form} />
+                </div>
+
+                <div className="lg:col-span-7 space-y-4">
+                  <Card className="rounded-2xl border-slate-200 shadow-xs overflow-hidden">
+                    <div className="bg-gradient-to-r from-[#012a1d] via-[#023323] to-[#03492f] p-5 text-white flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                      <div className="flex items-center gap-3">
+                        <div className="w-10 h-10 rounded-xl bg-white/10 border border-white/20 flex items-center justify-center">
+                          <Sparkles className="w-5 h-5 text-emerald-300" />
+                        </div>
+                        <div>
+                          <span className="text-[10px] font-bold uppercase tracking-wider text-emerald-300">
+                            Live in Application
+                          </span>
+                          <h3 className="text-base font-black">Lane Vibe™ Reputation & Ambience</h3>
+                        </div>
+                      </div>
+                      <button
+                        type="button"
+                        onClick={() => navigate('/lane-vibe')}
+                        className="px-3.5 py-2 rounded-xl bg-white text-[#023323] hover:bg-emerald-50 text-xs font-bold self-start sm:self-center"
+                      >
+                        Open Full Lane Vibe →
+                      </button>
+                    </div>
+
+                    <CardContent className="p-5 space-y-5">
+                      <div className="grid grid-cols-3 gap-3">
+                        <div className="rounded-xl bg-slate-50 border border-slate-200/80 p-3.5 text-center">
+                          <div className="text-2xl font-black text-slate-900">
+                            {Number(vibeData.overallScore || 0).toFixed(1)}
+                          </div>
+                          <div className="text-[11px] font-semibold text-slate-500 flex items-center justify-center gap-1 mt-0.5">
+                            <Star className="w-3.5 h-3.5 text-amber-400 fill-amber-400" />
+                            Vibe Score
+                          </div>
+                        </div>
+                        <div className="rounded-xl bg-slate-50 border border-slate-200/80 p-3.5 text-center">
+                          <div className="text-2xl font-black text-emerald-700">
+                            {vibeData.recommendationRate || 0}%
+                          </div>
+                          <div className="text-[11px] font-semibold text-slate-500 mt-0.5">
+                            Recommend
+                          </div>
+                        </div>
+                        <div className="rounded-xl bg-slate-50 border border-slate-200/80 p-3.5 text-center">
+                          <div className="text-2xl font-black text-slate-900">
+                            {vibeData.totalReviews || 0}
+                          </div>
+                          <div className="text-[11px] font-semibold text-slate-500 mt-0.5">
+                            Guest Reviews
+                          </div>
+                        </div>
+                      </div>
+
+                      <div>
+                        <p className="text-xs font-bold text-slate-700 mb-2">Active Vibe Tags on Your Place</p>
+                        {form.tags.length > 0 ? (
+                          <div className="flex flex-wrap gap-1.5">
+                            {form.tags.map((t) => (
+                              <span key={t} className="text-xs px-2.5 py-1 rounded-full bg-purple-50 text-purple-800 border border-purple-200 font-semibold">
+                                {t}
+                              </span>
+                            ))}
+                          </div>
+                        ) : (
+                          <p className="text-xs text-slate-400">No vibe tags selected yet. Add tags in the Vibe & Offers tab.</p>
+                        )}
+                      </div>
+
+                      <div>
+                        <p className="text-xs font-bold text-slate-700 mb-2">Recent Lane Vibe Reviews</p>
+                        {Array.isArray(vibeData.reviews) && vibeData.reviews.length > 0 ? (
+                          <div className="space-y-2.5">
+                            {vibeData.reviews.slice(0, 3).map((rev, i) => (
+                              <div key={rev.id || i} className="rounded-xl border border-slate-200 bg-slate-50/70 p-3 text-xs">
+                                <div className="flex items-center justify-between">
+                                  <span className="font-bold text-slate-900">{rev.guestName || 'Guest'}</span>
+                                  <span className="font-bold text-amber-600">★ {rev.rating || 5}</span>
+                                </div>
+                                {rev.comment && <p className="text-slate-600 mt-1">{rev.comment}</p>}
+                              </div>
+                            ))}
+                          </div>
+                        ) : (
+                          <p className="text-xs text-slate-400">No guest reviews recorded yet.</p>
+                        )}
+                      </div>
+                    </CardContent>
+                  </Card>
+                </div>
+              </div>
+            )}
 
           </div>{/* end left col */}
 
           {/* ── RIGHT: live preview ── */}
-          {showPreview && (
+          {showPreview && activeSection !== 'preview' && (
             <div className="lg:col-span-1">
-              <div className="sticky top-6">
-                <div className="mb-3 flex items-center gap-2">
-                  <Eye className="w-4 h-4 text-slate-500" />
-                  <span className="text-sm font-bold text-slate-700">App Preview</span>
-                  <span className="text-xs text-slate-400">(live as you type)</span>
+              <div className="sticky top-6 space-y-4">
+                <div>
+                  <div className="mb-3 flex items-center gap-2">
+                    <Eye className="w-4 h-4 text-slate-500" />
+                    <span className="text-sm font-bold text-slate-700">App Preview</span>
+                    <span className="text-xs text-slate-400">(live as you type)</span>
+                  </div>
+                  <AppPreview data={form} />
                 </div>
-                <AppPreview data={form} />
-                <p className="text-xs text-slate-400 text-center mt-3">
-                  Approximate preview — actual app rendering may vary
-                </p>
+
+                <div className="rounded-2xl bg-white border border-slate-200 p-4 shadow-xs space-y-2.5">
+                  <div className="flex items-center justify-between">
+                    <span className="text-xs font-bold text-slate-900 flex items-center gap-1.5">
+                      <Sparkles className="w-3.5 h-3.5 text-emerald-600" />
+                      Lane Vibe™ Pulse
+                    </span>
+                    <button
+                      type="button"
+                      onClick={() => navigate('/lane-vibe')}
+                      className="text-[11px] font-bold text-emerald-700 hover:underline"
+                    >
+                      Open →
+                    </button>
+                  </div>
+                  <div className="flex items-center gap-3 text-xs">
+                    <span className="font-black text-slate-900">★ {Number(vibeData.overallScore || 0).toFixed(1)}</span>
+                    <span className="text-slate-500">{vibeData.totalReviews || 0} reviews</span>
+                    <span className="text-emerald-700 font-semibold">{vibeData.recommendationRate || 0}% recommend</span>
+                  </div>
+                </div>
               </div>
             </div>
           )}
