@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Match HeyLaneColors.paper to avoid a flash at the native/Flutter handoff. -->
+    <color name="launch_background">#F4F3EE</color>
+</resources>

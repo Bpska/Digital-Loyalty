@@ -1,0 +1,175 @@
+import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_svg/flutter_svg.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:scanloyal_customer/features/auth/domain/auth_models.dart';
+import 'package:scanloyal_customer/features/auth/presentation/session_controller.dart';
+import 'package:scanloyal_customer/screens/auth/auth_screen.dart';
+
+void main() {
+  TestWidgetsFlutterBinding.ensureInitialized();
+  setUpAll(() async {
+    await SvgAssetLoader(
+      'assets/logo-layers/ribbon-symbol-emerald.svg',
+    ).loadBytes(null);
+  });
+
+  Future<_Session> show(WidgetTester tester, {bool register = false}) async {
+    final container = ProviderContainer(
+      overrides: [sessionControllerProvider.overrideWith(_Session.new)],
+    );
+    addTearDown(container.dispose);
+    await tester.pumpWidget(
+      UncontrolledProviderScope(
+        container: container,
+        child: MaterialApp(home: AuthScreen(initialIsRegister: register)),
+      ),
+    );
+    await tester.pumpAndSettle();
+    return container.read(sessionControllerProvider.notifier) as _Session;
+  }
+
+  Future<void> submit(WidgetTester tester) async {
+    final button = find.byKey(const ValueKey('auth-submit'));
+    await tester.ensureVisible(button);
+    await tester.tap(button);
+    await tester.pumpAndSettle();
+  }
+
+  testWidgets('login displays required validation without sending a request', (
+    tester,
+  ) async {
+    final session = await show(tester);
+    await submit(tester);
+    expect(find.text('Enter a valid email address.'), findsOneWidget);
+    expect(find.text('Enter your password.'), findsOneWidget);
+    expect(session.calls, 0);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets(
+    'registration validates confirmation before creating an account',
+    (tester) async {
+      final session = await show(tester, register: true);
+      for (final field in {
+        'auth-name': 'Ananya Rao',
+        'auth-email': 'ananya@example.com',
+        'auth-phone': '9876543210',
+        'auth-password': 'A valid password',
+        'auth-confirm-password': 'Different password',
+      }.entries) {
+        await tester.ensureVisible(find.byKey(ValueKey(field.key)));
+        await tester.enterText(find.byKey(ValueKey(field.key)), field.value);
+      }
+      await submit(tester);
+      expect(find.text('Passwords do not match.'), findsOneWidget);
+      expect(session.calls, 0);
+      expect(tester.takeException(), isNull);
+    },
+  );
+
+  testWidgets(
+    'login preserves password spaces and displays server errors inline',
+    (tester) async {
+      final session = await show(tester);
+      await tester.enterText(
+        find.byKey(const ValueKey('auth-email')),
+        ' User@Example.com ',
+      );
+      await tester.enterText(
+        find.byKey(const ValueKey('auth-password')),
+        '  secret password  ',
+      );
+      await submit(tester);
+      expect(session.email, 'user@example.com');
+      expect(session.password, '  secret password  ');
+      expect(session.calls, 1);
+      expect(find.text('Invalid email or password.'), findsOneWidget);
+      expect(find.byType(AuthScreen), findsOneWidget);
+    },
+  );
+
+  testWidgets('password visibility and mode switching preserve input', (
+    tester,
+  ) async {
+    await show(tester);
+    final password = find.byKey(const ValueKey('auth-password'));
+    await tester.enterText(
+      find.byKey(const ValueKey('auth-email')),
+      'user@example.com',
+    );
+    await tester.ensureVisible(password);
+    await tester.tap(find.byTooltip('Show password'));
+    await tester.pumpAndSettle();
+    expect(
+      tester
+          .widget<EditableText>(
+            find.descendant(of: password, matching: find.byType(EditableText)),
+          )
+          .obscureText,
+      isFalse,
+    );
+    await tester.ensureVisible(find.text('Register'));
+    await tester.tap(find.text('Register'));
+    await tester.pumpAndSettle();
+    expect(find.byKey(const ValueKey('auth-confirm-password')), findsOneWidget);
+    expect(
+      tester
+          .widget<TextFormField>(find.byKey(const ValueKey('auth-email')))
+          .controller!
+          .text,
+      'user@example.com',
+    );
+  });
+
+  testWidgets(
+    'registration stays scrollable on a small phone with keyboard open',
+    (tester) async {
+      tester.view.physicalSize = const Size(320, 640);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.resetPhysicalSize);
+      addTearDown(tester.view.resetDevicePixelRatio);
+      await show(tester, register: true);
+      final confirm = find.byKey(const ValueKey('auth-confirm-password'));
+      await tester.ensureVisible(confirm);
+      await tester.tap(confirm);
+      tester.view.viewInsets = const FakeViewPadding(bottom: 280);
+      addTearDown(tester.view.resetViewInsets);
+      await tester.pumpAndSettle();
+      await tester.ensureVisible(find.byKey(const ValueKey('auth-submit')));
+      await tester.pumpAndSettle();
+      expect(
+        find.byKey(const ValueKey('auth-submit')).hitTestable(),
+        findsOneWidget,
+      );
+      expect(tester.takeException(), isNull);
+    },
+  );
+}
+
+class _Session extends SessionController {
+  int calls = 0;
+  String? email, password;
+  @override
+  AuthSession? build() => null;
+  @override
+  String? get errorMessage => 'Invalid email or password.';
+  @override
+  Future<bool> login({required String email, required String password}) async {
+    calls++;
+    this.email = email;
+    this.password = password;
+    return false;
+  }
+
+  @override
+  Future<bool> register({
+    required String name,
+    required String email,
+    required String phone,
+    required String password,
+  }) async {
+    calls++;
+    return false;
+  }
+}

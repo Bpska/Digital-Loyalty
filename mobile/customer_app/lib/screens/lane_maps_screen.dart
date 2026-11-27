@@ -1,5 +1,3 @@
-import 'dart:async';
-
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_map/flutter_map.dart';
@@ -8,6 +6,7 @@ import 'package:latlong2/latlong.dart';
 import 'package:share_plus/share_plus.dart';
 import 'package:url_launcher/url_launcher.dart';
 import 'package:scanloyal_customer/features/auth/presentation/session_controller.dart';
+import 'package:scanloyal_customer/core/location/user_location_provider.dart';
 import 'package:scanloyal_customer/features/chat/chat_providers.dart';
 import 'package:scanloyal_customer/features/nearby/domain/nearby_models.dart';
 import 'package:scanloyal_customer/features/nearby/presentation/nearby_controller.dart';
@@ -106,16 +105,19 @@ class LaneMapsScreen extends ConsumerStatefulWidget {
   ConsumerState<LaneMapsScreen> createState() => LaneMapsScreenState();
 }
 
-class LaneMapsScreenState extends ConsumerState<LaneMapsScreen> with TickerProviderStateMixin {
+class LaneMapsScreenState extends ConsumerState<LaneMapsScreen>
+    with TickerProviderStateMixin, WidgetsBindingObserver {
   late final MapController _mapController;
   late final PageController _cardPageController;
 
-  LatLng _userLocation = const LatLng(20.2961, 85.8245);
-  LatLng _initialCenter = const LatLng(20.2961, 85.8245);
-  static const double _initialZoom = 15.0;
-  StreamSubscription<Position>? _positionSub;
+  // A broad browsing view is not presented as the user's position.
+  LatLng _userLocation = const LatLng(20.5937, 78.9629);
+  LatLng _initialCenter = const LatLng(20.5937, 78.9629);
+  double _initialZoom = 4.5;
+  bool _hasUserLocation = false;
+  int _placesRevision = 0;
 
-  double _currentZoom = _initialZoom;
+  double _currentZoom = 4.5;
   String _selectedChip = 'Open now';
   MapPlaceItem? _selectedPlace;
   bool _isNightMode = false;
@@ -124,76 +126,62 @@ class LaneMapsScreenState extends ConsumerState<LaneMapsScreen> with TickerProvi
   @override
   void initState() {
     super.initState();
+    WidgetsBinding.instance.addObserver(this);
     _mapController = MapController();
     _cardPageController = PageController(viewportFraction: 0.82);
-    if (widget.initialCategoryFilter != null && widget.initialCategoryFilter!.isNotEmpty) {
+    final saved = ref.read(userLocationProvider).location;
+    if (saved != null) {
+      _hasUserLocation = true;
+      _userLocation = LatLng(saved.latitude, saved.longitude);
+      _initialCenter = _userLocation;
+      _initialZoom = _currentZoom = 15;
+    }
+    ref.listenManual(userLocationProvider, (previous, next) {
+      if (previous?.location == next.location) return;
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted) _syncUserLocation(next);
+      });
+    });
+    if (widget.initialCategoryFilter != null &&
+        widget.initialCategoryFilter!.isNotEmpty) {
       _selectedChip = widget.initialCategoryFilter!;
     }
     WidgetsBinding.instance.addPostFrameCallback((_) {
       _loadNearbyPlaces();
-      _initLiveLocation();
     });
   }
 
-  Future<void> _initLiveLocation() async {
-    try {
-      final serviceEnabled = await Geolocator.isLocationServiceEnabled();
-      if (!serviceEnabled) return;
-      var permission = await Geolocator.checkPermission();
-      if (permission == LocationPermission.denied) {
-        permission = await Geolocator.requestPermission();
+  void _syncUserLocation(UserLocationState next) {
+    final location = next.location;
+    setState(() {
+      _hasUserLocation = location != null;
+      _selectedPlace = null;
+      if (location != null) {
+        _userLocation = LatLng(location.latitude, location.longitude);
+        _currentZoom = 15;
       }
-      if (permission == LocationPermission.denied ||
-          permission == LocationPermission.deniedForever) {
-        return;
-      }
-
-      final pos = await Geolocator.getCurrentPosition(
-        locationSettings: const LocationSettings(
-          accuracy: LocationAccuracy.high,
-          timeLimit: Duration(seconds: 8),
-        ),
-      );
-      if (!mounted) return;
-      final live = LatLng(pos.latitude, pos.longitude);
-      setState(() {
-        _userLocation = live;
-        _initialCenter = live;
-      });
-      _mapController.move(live, _currentZoom);
-      _loadNearbyPlaces();
-
-      await _positionSub?.cancel();
-      _positionSub = Geolocator.getPositionStream(
-        locationSettings: const LocationSettings(
-          accuracy: LocationAccuracy.high,
-          distanceFilter: 15,
-        ),
-      ).listen((nextPos) {
-        if (!mounted) return;
-        setState(() {
-          _userLocation = LatLng(nextPos.latitude, nextPos.longitude);
-        });
-      });
-    } catch (_) {
-      // Keep fallback coordinates when GPS is unavailable
-    }
+    });
+    if (location != null) _mapController.move(_userLocation, _currentZoom);
+    _loadNearbyPlaces();
   }
 
   /// Loads real merchant branches from the backend (`/customer/nearby-branches`)
   /// around the current map centre and maps them into [MapPlaceItem] markers.
   Future<void> _loadNearbyPlaces() async {
+    final revision = ++_placesRevision;
     try {
-      final snapshot = await ref.read(nearbyRepositoryProvider).load(
-            latitude: _userLocation.latitude,
-            longitude: _userLocation.longitude,
+      final snapshot = await ref
+          .read(nearbyRepositoryProvider)
+          .load(
+            latitude: _hasUserLocation ? _userLocation.latitude : null,
+            longitude: _hasUserLocation ? _userLocation.longitude : null,
           );
-      if (!mounted) return;
+      if (!mounted || revision != _placesRevision) return;
       final mapped = snapshot.branches.map(_toMapPlaceItem).toList();
       setState(() => _places = mapped);
     } catch (_) {
       // Clear places on failure
-      if (mounted) setState(() => _places = []);
+      if (mounted && revision == _placesRevision) setState(() => _places = []);
     }
   }
 
@@ -201,7 +189,9 @@ class LaneMapsScreenState extends ConsumerState<LaneMapsScreen> with TickerProvi
     final c = (category ?? '').toLowerCase();
     if (c.contains('cafe') || c.contains('café')) return 'cafe';
     if (c.contains('salon') || c.contains('groom')) return 'salon';
-    if (c.contains('kirana') || c.contains('grocery') || c.contains('super')) return 'kirana';
+    if (c.contains('kirana') || c.contains('grocery') || c.contains('super')) {
+      return 'kirana';
+    }
     if (c.contains('hotel') || c.contains('stay')) return 'hotel';
     return 'food';
   }
@@ -209,15 +199,19 @@ class LaneMapsScreenState extends ConsumerState<LaneMapsScreen> with TickerProvi
   static String _fallbackImageFor(String categoryKey) => '';
 
   MapPlaceItem _toMapPlaceItem(NearbyBranch b) {
-    final computedKm = b.distanceKm ??
-        (Geolocator.distanceBetween(
-              _userLocation.latitude,
-              _userLocation.longitude,
-              b.latitude,
-              b.longitude,
-            ) /
-            1000.0);
-    final distance = computedKm < 1
+    final computedKm = !_hasUserLocation
+        ? null
+        : b.distanceKm ??
+              (Geolocator.distanceBetween(
+                    _userLocation.latitude,
+                    _userLocation.longitude,
+                    b.latitude,
+                    b.longitude,
+                  ) /
+                  1000.0);
+    final distance = computedKm == null
+        ? 'Distance unavailable'
+        : computedKm < 1
         ? '${(computedKm * 1000).round()} m'
         : '${computedKm.toStringAsFixed(1)} km';
     final catKey = _categoryKeyFor(b.category);
@@ -226,8 +220,10 @@ class LaneMapsScreenState extends ConsumerState<LaneMapsScreen> with TickerProvi
     final String img = (b.coverUrl != null && b.coverUrl!.isNotEmpty)
         ? b.coverUrl!
         : (b.coverPhotos.isNotEmpty
-            ? b.coverPhotos.first
-            : ((b.logoUrl != null && b.logoUrl!.isNotEmpty) ? b.logoUrl! : fallbackImg));
+              ? b.coverPhotos.first
+              : ((b.logoUrl != null && b.logoUrl!.isNotEmpty)
+                    ? b.logoUrl!
+                    : fallbackImg));
 
     return MapPlaceItem(
       id: b.id,
@@ -247,7 +243,9 @@ class LaneMapsScreenState extends ConsumerState<LaneMapsScreen> with TickerProvi
       hasPass: false,
       imageUrl: img,
       secondaryImageUrl: b.coverPhotos.length > 1 ? b.coverPhotos[1] : '',
-      coverPhotos: b.coverPhotos.isNotEmpty ? b.coverPhotos : (img.isNotEmpty ? [img] : const []),
+      coverPhotos: b.coverPhotos.isNotEmpty
+          ? b.coverPhotos
+          : (img.isNotEmpty ? [img] : const []),
       description: b.description ?? b.tagline,
       offerPrice: b.offerPrice,
       offerText: b.offerText,
@@ -284,8 +282,18 @@ class LaneMapsScreenState extends ConsumerState<LaneMapsScreen> with TickerProvi
   final Set<String> _savedPlaceIds = {};
 
   @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state == AppLifecycleState.resumed &&
+        !ref.read(userLocationProvider).loading) {
+      ref.read(userLocationProvider.notifier).locate(requestPermission: false);
+    }
+  }
+
+  @override
   void dispose() {
-    _positionSub?.cancel();
+    WidgetsBinding.instance.removeObserver(this);
+    _placesRevision++;
+    _mapController.dispose();
     _cardPageController.dispose();
     super.dispose();
   }
@@ -324,12 +332,28 @@ class LaneMapsScreenState extends ConsumerState<LaneMapsScreen> with TickerProvi
     }
   }
 
-  void _recenterOnUser() {
-    setState(() {
-      _selectedPlace = null;
-    });
-    _mapController.move(_userLocation, 15.5);
-    _initLiveLocation();
+  Future<void> _recenterOnUser() async {
+    final current = ref.read(userLocationProvider);
+    if (current.loading) return;
+    final source = ref.read(userLocationSourceProvider);
+    if (current.issue == UserLocationIssue.permanentlyDenied) {
+      await source.openAppSettings();
+      return;
+    }
+    if (current.issue == UserLocationIssue.servicesDisabled) {
+      await source.openLocationSettings();
+      return;
+    }
+    final located = await ref.read(userLocationProvider.notifier).locate();
+    if (!mounted || located) return;
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        content: Text(
+          ref.read(userLocationProvider).message ??
+              'Could not find your location. Please try again.',
+        ),
+      ),
+    );
   }
 
   void _openPlacePage(MapPlaceItem place) {
@@ -345,7 +369,8 @@ class LaneMapsScreenState extends ConsumerState<LaneMapsScreen> with TickerProvi
         'category': place.category,
         'phone': place.phone,
         'placeName': place.name,
-        'categoryEyebrow': '${place.category.toUpperCase()} · ${area.toUpperCase()}',
+        'categoryEyebrow':
+            '${place.category.toUpperCase()} · ${area.toUpperCase()}',
         'heroImageUrl': place.imageUrl,
         'coverPhotos': place.coverPhotos,
         'description': place.description,
@@ -359,14 +384,15 @@ class LaneMapsScreenState extends ConsumerState<LaneMapsScreen> with TickerProvi
   }
 
   void _openSearchScreen() {
-    Navigator.of(context).push(
-      MaterialPageRoute(builder: (_) => const SearchScreen()),
-    );
+    Navigator.of(
+      context,
+    ).push(MaterialPageRoute(builder: (_) => const SearchScreen()));
   }
 
   @override
   Widget build(BuildContext context) {
-    final isNight = _isNightMode || Theme.of(context).brightness == Brightness.dark;
+    final isNight =
+        _isNightMode || Theme.of(context).brightness == Brightness.dark;
     final topPadding = MediaQuery.of(context).padding.top;
     final bottomPadding = MediaQuery.of(context).padding.bottom;
 
@@ -382,7 +408,7 @@ class LaneMapsScreenState extends ConsumerState<LaneMapsScreen> with TickerProvi
             options: MapOptions(
               initialCenter: _initialCenter,
               initialZoom: _initialZoom,
-              minZoom: 11.0,
+              minZoom: 3.5,
               maxZoom: 18.0,
               onPositionChanged: (pos, hasGesture) {
                 if ((pos.zoom - _currentZoom).abs() > 0.4) {
@@ -408,16 +434,48 @@ class LaneMapsScreenState extends ConsumerState<LaneMapsScreen> with TickerProvi
                   return ColorFiltered(
                     colorFilter: isNight
                         ? const ColorFilter.matrix([
-                            0.2, 0.4, 0.1, 0, -35,
-                            0.2, 0.4, 0.1, 0, -35,
-                            0.2, 0.4, 0.1, 0, -30,
-                            0,   0,   0,   1, 0,
+                            0.2,
+                            0.4,
+                            0.1,
+                            0,
+                            -35,
+                            0.2,
+                            0.4,
+                            0.1,
+                            0,
+                            -35,
+                            0.2,
+                            0.4,
+                            0.1,
+                            0,
+                            -30,
+                            0,
+                            0,
+                            0,
+                            1,
+                            0,
                           ])
                         : const ColorFilter.matrix([
-                            0.92, 0.04, 0.04, 0, 10,
-                            0.04, 0.90, 0.04, 0, 10,
-                            0.04, 0.04, 0.86, 0, 8,
-                            0,    0,    0,    1, 0,
+                            0.92,
+                            0.04,
+                            0.04,
+                            0,
+                            10,
+                            0.04,
+                            0.90,
+                            0.04,
+                            0,
+                            10,
+                            0.04,
+                            0.04,
+                            0.86,
+                            0,
+                            8,
+                            0,
+                            0,
+                            0,
+                            1,
+                            0,
                           ]),
                     child: tileWidget,
                   );
@@ -425,25 +483,45 @@ class LaneMapsScreenState extends ConsumerState<LaneMapsScreen> with TickerProvi
               ),
 
               // Walking route polyline when place is selected
-              if (_selectedPlace != null)
+              if (_selectedPlace != null && _hasUserLocation)
                 PolylineLayer(
                   polylines: [
                     // Outer white glow line
                     Polyline(
                       points: [
                         _userLocation,
-                        LatLng((_userLocation.latitude + _selectedPlace!.point.latitude) / 2 + 0.0004, _userLocation.longitude),
-                        LatLng(_selectedPlace!.point.latitude, _selectedPlace!.point.longitude),
+                        LatLng(
+                          (_userLocation.latitude +
+                                      _selectedPlace!.point.latitude) /
+                                  2 +
+                              0.0004,
+                          _userLocation.longitude,
+                        ),
+                        LatLng(
+                          _selectedPlace!.point.latitude,
+                          _selectedPlace!.point.longitude,
+                        ),
                       ],
                       strokeWidth: 8.0,
-                      color: isNight ? HeyLaneColors.nightSurface : HeyLaneColors.white,
+                      color: isNight
+                          ? HeyLaneColors.nightSurface
+                          : HeyLaneColors.white,
                     ),
                     // Inner emerald dashed polyline
                     Polyline(
                       points: [
                         _userLocation,
-                        LatLng((_userLocation.latitude + _selectedPlace!.point.latitude) / 2 + 0.0004, _userLocation.longitude),
-                        LatLng(_selectedPlace!.point.latitude, _selectedPlace!.point.longitude),
+                        LatLng(
+                          (_userLocation.latitude +
+                                      _selectedPlace!.point.latitude) /
+                                  2 +
+                              0.0004,
+                          _userLocation.longitude,
+                        ),
+                        LatLng(
+                          _selectedPlace!.point.latitude,
+                          _selectedPlace!.point.longitude,
+                        ),
                       ],
                       strokeWidth: 4.0,
                       color: HeyLaneColors.emerald,
@@ -456,15 +534,16 @@ class LaneMapsScreenState extends ConsumerState<LaneMapsScreen> with TickerProvi
               MarkerLayer(
                 markers: [
                   // 'You' puck with heading cone
-                  Marker(
-                    point: _userLocation,
-                    width: 70,
-                    height: 70,
-                    child: const HeyLaneMapPinWidget(
-                      type: HeyLanePinType.youPuck,
-                      categoryKey: 'you',
+                  if (_hasUserLocation)
+                    Marker(
+                      point: _userLocation,
+                      width: 70,
+                      height: 70,
+                      child: const HeyLaneMapPinWidget(
+                        type: HeyLanePinType.youPuck,
+                        categoryKey: 'you',
+                      ),
                     ),
-                  ),
 
                   // Map place pins
                   ..._places.map((place) {
@@ -488,7 +567,8 @@ class LaneMapsScreenState extends ConsumerState<LaneMapsScreen> with TickerProvi
                         type: pinType,
                         categoryKey: place.categoryKey,
                         placeName: place.name,
-                        metaText: '${place.distance} · ${place.openStatus.split(' ').first}',
+                        metaText:
+                            '${place.distance} · ${place.openStatus.split(' ').first}',
                         hasPointsOrPass: place.hasPass,
                         friendName: place.friendBadge,
                         isNight: isNight,
@@ -541,12 +621,18 @@ class LaneMapsScreenState extends ConsumerState<LaneMapsScreen> with TickerProvi
                   onTap: _openSearchScreen,
                   child: Container(
                     height: 52,
-                    padding: const EdgeInsets.symmetric(horizontal: HeyLaneSpacing.s3),
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: HeyLaneSpacing.s3,
+                    ),
                     decoration: BoxDecoration(
-                      color: isNight ? HeyLaneColors.nightSurface.withValues(alpha: 0.7) : HeyLaneColors.white.withValues(alpha: 0.85),
+                      color: isNight
+                          ? HeyLaneColors.nightSurface.withValues(alpha: 0.7)
+                          : HeyLaneColors.white.withValues(alpha: 0.85),
                       borderRadius: BorderRadius.circular(18),
                       border: Border.all(
-                        color: isNight ? HeyLaneColors.hairlineOnDark : HeyLaneColors.hairline,
+                        color: isNight
+                            ? HeyLaneColors.hairlineOnDark
+                            : HeyLaneColors.hairline,
                       ),
                       boxShadow: [
                         BoxShadow(
@@ -561,14 +647,18 @@ class LaneMapsScreenState extends ConsumerState<LaneMapsScreen> with TickerProvi
                         HeyLaneIcon(
                           HeyLaneIconName.uiSearch,
                           size: 22,
-                          color: isNight ? HeyLaneColors.ink4 : HeyLaneColors.ink3,
+                          color: isNight
+                              ? HeyLaneColors.ink4
+                              : HeyLaneColors.ink3,
                         ),
                         const SizedBox(width: HeyLaneSpacing.s3),
                         Expanded(
                           child: Text(
                             'Search places nearby',
                             style: HeyLaneType.body(
-                              color: isNight ? HeyLaneColors.ink4 : HeyLaneColors.ink3,
+                              color: isNight
+                                  ? HeyLaneColors.ink4
+                                  : HeyLaneColors.ink3,
                             ),
                           ),
                         ),
@@ -578,7 +668,13 @@ class LaneMapsScreenState extends ConsumerState<LaneMapsScreen> with TickerProvi
                             Navigator.of(context).pushNamed('/profile');
                           },
                           child: HeyLaneAvatar(
-                            name: ref.watch(sessionControllerProvider).value?.user.name ?? 'User',
+                            name:
+                                ref
+                                    .watch(sessionControllerProvider)
+                                    .value
+                                    ?.user
+                                    .name ??
+                                'User',
                             size: 38,
                           ),
                         ),
@@ -595,7 +691,8 @@ class LaneMapsScreenState extends ConsumerState<LaneMapsScreen> with TickerProvi
                   child: ListView.separated(
                     scrollDirection: Axis.horizontal,
                     itemCount: _filterChips.length,
-                    separatorBuilder: (_, __) => const SizedBox(width: HeyLaneSpacing.s2),
+                    separatorBuilder: (_, __) =>
+                        const SizedBox(width: HeyLaneSpacing.s2),
                     itemBuilder: (context, index) {
                       final chip = _filterChips[index];
                       final isSelected = chip['label'] == _selectedChip;
@@ -612,19 +709,29 @@ class LaneMapsScreenState extends ConsumerState<LaneMapsScreen> with TickerProvi
                           padding: const EdgeInsets.symmetric(horizontal: 14),
                           decoration: BoxDecoration(
                             color: isSelected
-                                ? (isNight ? HeyLaneColors.gold : HeyLaneColors.night)
+                                ? (isNight
+                                      ? HeyLaneColors.gold
+                                      : HeyLaneColors.night)
                                 : (isNight
-                                    ? HeyLaneColors.nightSurface.withValues(alpha: 0.75)
-                                    : HeyLaneColors.white.withValues(alpha: 0.85)),
+                                      ? HeyLaneColors.nightSurface.withValues(
+                                          alpha: 0.75,
+                                        )
+                                      : HeyLaneColors.white.withValues(
+                                          alpha: 0.85,
+                                        )),
                             borderRadius: HeyLaneRadius.borderFull,
                             border: Border.all(
                               color: isSelected
                                   ? Colors.transparent
-                                  : (isNight ? HeyLaneColors.hairlineOnDark : HeyLaneColors.hairline),
+                                  : (isNight
+                                        ? HeyLaneColors.hairlineOnDark
+                                        : HeyLaneColors.hairline),
                             ),
                             boxShadow: [
                               BoxShadow(
-                                color: HeyLaneColors.ink.withValues(alpha: 0.06),
+                                color: HeyLaneColors.ink.withValues(
+                                  alpha: 0.06,
+                                ),
                                 blurRadius: 12,
                                 offset: const Offset(0, 4),
                               ),
@@ -636,16 +743,24 @@ class LaneMapsScreenState extends ConsumerState<LaneMapsScreen> with TickerProvi
                                 chip['icon'] as HeyLaneIconName,
                                 size: 16,
                                 color: isSelected
-                                    ? (isNight ? HeyLaneColors.night : HeyLaneColors.white)
-                                    : (isNight ? HeyLaneColors.textOnDark : HeyLaneColors.ink),
+                                    ? (isNight
+                                          ? HeyLaneColors.night
+                                          : HeyLaneColors.white)
+                                    : (isNight
+                                          ? HeyLaneColors.textOnDark
+                                          : HeyLaneColors.ink),
                               ),
                               const SizedBox(width: 6),
                               Text(
                                 chip['label'] as String,
                                 style: HeyLaneType.caption(
                                   color: isSelected
-                                      ? (isNight ? HeyLaneColors.night : HeyLaneColors.white)
-                                      : (isNight ? HeyLaneColors.textOnDark : HeyLaneColors.ink),
+                                      ? (isNight
+                                            ? HeyLaneColors.night
+                                            : HeyLaneColors.white)
+                                      : (isNight
+                                            ? HeyLaneColors.textOnDark
+                                            : HeyLaneColors.ink),
                                 ).copyWith(fontWeight: FontWeight.w600),
                               ),
                             ],
@@ -667,7 +782,9 @@ class LaneMapsScreenState extends ConsumerState<LaneMapsScreen> with TickerProvi
               children: [
                 // Day / Night Toggle button
                 _buildCircleMapControl(
-                  icon: isNight ? HeyLaneIconName.uiClock : HeyLaneIconName.uiLayers,
+                  icon: isNight
+                      ? HeyLaneIconName.uiClock
+                      : HeyLaneIconName.uiLayers,
                   onTap: () {
                     setState(() {
                       _isNightMode = !_isNightMode;
@@ -693,9 +810,16 @@ class LaneMapsScreenState extends ConsumerState<LaneMapsScreen> with TickerProvi
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Container(
-                  padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 6,
+                    vertical: 2,
+                  ),
                   decoration: BoxDecoration(
-                    color: (isNight ? HeyLaneColors.nightDeep : HeyLaneColors.paper).withValues(alpha: 0.85),
+                    color:
+                        (isNight
+                                ? HeyLaneColors.nightDeep
+                                : HeyLaneColors.paper)
+                            .withValues(alpha: 0.85),
                     borderRadius: BorderRadius.circular(6),
                   ),
                   child: Text(
@@ -715,10 +839,14 @@ class LaneMapsScreenState extends ConsumerState<LaneMapsScreen> with TickerProvi
                     height: 40,
                     padding: const EdgeInsets.symmetric(horizontal: 14),
                     decoration: BoxDecoration(
-                      color: isNight ? HeyLaneColors.nightSurface.withValues(alpha: 0.8) : HeyLaneColors.white.withValues(alpha: 0.9),
+                      color: isNight
+                          ? HeyLaneColors.nightSurface.withValues(alpha: 0.8)
+                          : HeyLaneColors.white.withValues(alpha: 0.9),
                       borderRadius: HeyLaneRadius.borderFull,
                       border: Border.all(
-                        color: isNight ? HeyLaneColors.hairlineOnDark : HeyLaneColors.hairline,
+                        color: isNight
+                            ? HeyLaneColors.hairlineOnDark
+                            : HeyLaneColors.hairline,
                       ),
                       boxShadow: [
                         BoxShadow(
@@ -731,11 +859,17 @@ class LaneMapsScreenState extends ConsumerState<LaneMapsScreen> with TickerProvi
                     child: Row(
                       mainAxisSize: MainAxisSize.min,
                       children: [
-                        const HeyLaneIcon(HeyLaneIconName.uiList, size: 16, color: HeyLaneColors.ink),
+                        const HeyLaneIcon(
+                          HeyLaneIconName.uiList,
+                          size: 16,
+                          color: HeyLaneColors.ink,
+                        ),
                         const SizedBox(width: 8),
                         Text(
                           'List · ${_places.length} places',
-                          style: HeyLaneType.caption(color: HeyLaneColors.ink).copyWith(fontWeight: FontWeight.w600),
+                          style: HeyLaneType.caption(
+                            color: HeyLaneColors.ink,
+                          ).copyWith(fontWeight: FontWeight.w600),
                         ),
                       ],
                     ),
@@ -750,7 +884,11 @@ class LaneMapsScreenState extends ConsumerState<LaneMapsScreen> with TickerProvi
             Positioned(
               left: 0,
               right: 0,
-              bottom: bottomPadding + 64 + 20 + 12, // 12px above floating glass tab bar
+              bottom:
+                  bottomPadding +
+                  64 +
+                  20 +
+                  12, // 12px above floating glass tab bar
               height: 118,
               child: PageView.builder(
                 controller: _cardPageController,
@@ -770,10 +908,16 @@ class LaneMapsScreenState extends ConsumerState<LaneMapsScreen> with TickerProvi
                       margin: const EdgeInsets.symmetric(horizontal: 6),
                       padding: const EdgeInsets.all(12),
                       decoration: BoxDecoration(
-                        color: isNight ? HeyLaneColors.nightSurface : HeyLaneColors.white,
+                        color: isNight
+                            ? HeyLaneColors.nightSurface
+                            : HeyLaneColors.white,
                         borderRadius: BorderRadius.circular(24),
                         border: Border.all(
-                          color: isCardActive ? HeyLaneColors.gold : (isNight ? HeyLaneColors.hairlineOnDark : HeyLaneColors.hairline),
+                          color: isCardActive
+                              ? HeyLaneColors.gold
+                              : (isNight
+                                    ? HeyLaneColors.hairlineOnDark
+                                    : HeyLaneColors.hairline),
                           width: isCardActive ? 2 : 1,
                         ),
                         boxShadow: [
@@ -809,14 +953,18 @@ class LaneMapsScreenState extends ConsumerState<LaneMapsScreen> with TickerProvi
                                     borderRadius: BorderRadius.circular(9),
                                     boxShadow: [
                                       BoxShadow(
-                                        color: Colors.black.withValues(alpha: 0.2),
+                                        color: Colors.black.withValues(
+                                          alpha: 0.2,
+                                        ),
                                         blurRadius: 6,
                                       ),
                                     ],
                                   ),
                                   child: Center(
                                     child: HeyLaneIcon(
-                                      place.categoryKey == 'cafe' ? HeyLaneIconName.catCafe : HeyLaneIconName.catSalon,
+                                      place.categoryKey == 'cafe'
+                                          ? HeyLaneIconName.catCafe
+                                          : HeyLaneIconName.catSalon,
                                       size: 16,
                                       color: HeyLaneColors.night,
                                     ),
@@ -839,19 +987,27 @@ class LaneMapsScreenState extends ConsumerState<LaneMapsScreen> with TickerProvi
                                       child: Text(
                                         place.name,
                                         style: HeyLaneType.title3(
-                                          color: isNight ? HeyLaneColors.textOnDark : HeyLaneColors.ink,
+                                          color: isNight
+                                              ? HeyLaneColors.textOnDark
+                                              : HeyLaneColors.ink,
                                         ),
                                         maxLines: 1,
                                         overflow: TextOverflow.ellipsis,
                                       ),
                                     ),
-                                    const HeyLaneIcon(HeyLaneIconName.uiBookmark, size: 18, color: HeyLaneColors.ink3),
+                                    const HeyLaneIcon(
+                                      HeyLaneIconName.uiBookmark,
+                                      size: 18,
+                                      color: HeyLaneColors.ink3,
+                                    ),
                                   ],
                                 ),
                                 const SizedBox(height: 2),
                                 Text(
                                   '${place.category} · ${place.distance} · ${place.openStatus}',
-                                  style: HeyLaneType.caption(color: HeyLaneColors.openGreen).copyWith(fontWeight: FontWeight.w600),
+                                  style: HeyLaneType.caption(
+                                    color: HeyLaneColors.openGreen,
+                                  ).copyWith(fontWeight: FontWeight.w600),
                                   maxLines: 1,
                                   overflow: TextOverflow.ellipsis,
                                 ),
@@ -866,7 +1022,9 @@ class LaneMapsScreenState extends ConsumerState<LaneMapsScreen> with TickerProvi
                                     Expanded(
                                       child: Text(
                                         place.social,
-                                        style: HeyLaneType.caption(color: HeyLaneColors.ink3).copyWith(fontSize: 11),
+                                        style: HeyLaneType.caption(
+                                          color: HeyLaneColors.ink3,
+                                        ).copyWith(fontSize: 11),
                                         maxLines: 1,
                                         overflow: TextOverflow.ellipsis,
                                       ),
@@ -879,11 +1037,18 @@ class LaneMapsScreenState extends ConsumerState<LaneMapsScreen> with TickerProvi
                                   children: [
                                     Expanded(
                                       child: ClipRRect(
-                                        borderRadius: BorderRadius.circular(999),
+                                        borderRadius: BorderRadius.circular(
+                                          999,
+                                        ),
                                         child: LinearProgressIndicator(
                                           value: place.pointsProgress,
-                                          backgroundColor: isNight ? HeyLaneColors.nightSoft : HeyLaneColors.track,
-                                          valueColor: const AlwaysStoppedAnimation<Color>(HeyLaneColors.gold),
+                                          backgroundColor: isNight
+                                              ? HeyLaneColors.nightSoft
+                                              : HeyLaneColors.track,
+                                          valueColor:
+                                              const AlwaysStoppedAnimation<
+                                                Color
+                                              >(HeyLaneColors.gold),
                                           minHeight: 6,
                                         ),
                                       ),
@@ -891,9 +1056,15 @@ class LaneMapsScreenState extends ConsumerState<LaneMapsScreen> with TickerProvi
                                     const SizedBox(width: 8),
                                     Text(
                                       place.pointsText,
-                                      style: HeyLaneType.caption(
-                                        color: isNight ? HeyLaneColors.textOnDark : HeyLaneColors.ink,
-                                      ).copyWith(fontWeight: FontWeight.w600, fontSize: 11),
+                                      style:
+                                          HeyLaneType.caption(
+                                            color: isNight
+                                                ? HeyLaneColors.textOnDark
+                                                : HeyLaneColors.ink,
+                                          ).copyWith(
+                                            fontWeight: FontWeight.w600,
+                                            fontSize: 11,
+                                          ),
                                     ),
                                   ],
                                 ),
@@ -987,7 +1158,9 @@ class LaneMapsScreenState extends ConsumerState<LaneMapsScreen> with TickerProvi
                 width: 36,
                 height: 5,
                 decoration: BoxDecoration(
-                  color: isNight ? HeyLaneColors.hairlineOnDark : HeyLaneColors.hairlineStrong,
+                  color: isNight
+                      ? HeyLaneColors.hairlineOnDark
+                      : HeyLaneColors.hairlineStrong,
                   borderRadius: BorderRadius.circular(999),
                 ),
               ),
@@ -1034,13 +1207,21 @@ class LaneMapsScreenState extends ConsumerState<LaneMapsScreen> with TickerProvi
                         height: 24,
                         padding: const EdgeInsets.symmetric(horizontal: 10),
                         decoration: BoxDecoration(
-                          color: HeyLaneColors.nightDeep.withValues(alpha: 0.68),
+                          color: HeyLaneColors.nightDeep.withValues(
+                            alpha: 0.68,
+                          ),
                           borderRadius: BorderRadius.circular(999),
                         ),
                         child: Center(
                           child: Text(
                             '${place.coverPhotos.length} ${place.coverPhotos.length == 1 ? 'photo' : 'photos'}',
-                            style: HeyLaneType.caption(color: HeyLaneColors.white).copyWith(fontWeight: FontWeight.w600, fontSize: 11),
+                            style:
+                                HeyLaneType.caption(
+                                  color: HeyLaneColors.white,
+                                ).copyWith(
+                                  fontWeight: FontWeight.w600,
+                                  fontSize: 11,
+                                ),
                           ),
                         ),
                       ),
@@ -1065,13 +1246,17 @@ class LaneMapsScreenState extends ConsumerState<LaneMapsScreen> with TickerProvi
                         Text(
                           place.name,
                           style: HeyLaneType.title1(
-                            color: isNight ? HeyLaneColors.textOnDark : HeyLaneColors.ink,
+                            color: isNight
+                                ? HeyLaneColors.textOnDark
+                                : HeyLaneColors.ink,
                           ),
                         ),
                         const SizedBox(height: 2),
                         Text(
                           '${place.category}${place.address != null && place.address!.isNotEmpty ? ' · ${place.address}' : ''} · ${place.openStatus}',
-                          style: HeyLaneType.caption(color: HeyLaneColors.openGreen).copyWith(fontWeight: FontWeight.w600),
+                          style: HeyLaneType.caption(
+                            color: HeyLaneColors.openGreen,
+                          ).copyWith(fontWeight: FontWeight.w600),
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
                         ),
@@ -1085,7 +1270,8 @@ class LaneMapsScreenState extends ConsumerState<LaneMapsScreen> with TickerProvi
                   onTap: () {
                     SharePlus.instance.share(
                       ShareParams(
-                        text: '${place.name} (${place.category})${place.address != null && place.address!.isNotEmpty ? ' — ${place.address}' : ''}',
+                        text:
+                            '${place.name} (${place.category})${place.address != null && place.address!.isNotEmpty ? ' — ${place.address}' : ''}',
                       ),
                     );
                   },
@@ -1113,14 +1299,23 @@ class LaneMapsScreenState extends ConsumerState<LaneMapsScreen> with TickerProvi
                     height: 32,
                     padding: const EdgeInsets.symmetric(horizontal: 12),
                     decoration: BoxDecoration(
-                      color: isNight ? HeyLaneColors.nightSoft : HeyLaneColors.paper,
+                      color: isNight
+                          ? HeyLaneColors.nightSoft
+                          : HeyLaneColors.paper,
                       borderRadius: BorderRadius.circular(999),
                     ),
                     child: Row(
                       children: [
-                        const HeyLaneIcon(HeyLaneIconName.catRide, size: 16, color: HeyLaneColors.ink),
+                        const HeyLaneIcon(
+                          HeyLaneIconName.catRide,
+                          size: 16,
+                          color: HeyLaneColors.ink,
+                        ),
                         const SizedBox(width: 6),
-                        Text(place.walkTime, style: HeyLaneType.caption(color: HeyLaneColors.ink)),
+                        Text(
+                          place.walkTime,
+                          style: HeyLaneType.caption(color: HeyLaneColors.ink),
+                        ),
                       ],
                     ),
                   ),
@@ -1136,14 +1331,22 @@ class LaneMapsScreenState extends ConsumerState<LaneMapsScreen> with TickerProvi
                     child: Row(
                       mainAxisSize: MainAxisSize.min,
                       children: [
-                        const HeyLaneIcon(HeyLaneIconName.tabPasses, size: 16, color: HeyLaneColors.goldInk),
+                        const HeyLaneIcon(
+                          HeyLaneIconName.tabPasses,
+                          size: 16,
+                          color: HeyLaneColors.goldInk,
+                        ),
                         const SizedBox(width: 6),
                         Flexible(
                           child: Text(
                             place.pointsText.isNotEmpty
                                 ? place.pointsText
-                                : (place.offerText?.isNotEmpty == true ? place.offerText! : place.category),
-                            style: HeyLaneType.caption(color: HeyLaneColors.goldInk).copyWith(fontWeight: FontWeight.w700),
+                                : (place.offerText?.isNotEmpty == true
+                                      ? place.offerText!
+                                      : place.category),
+                            style: HeyLaneType.caption(
+                              color: HeyLaneColors.goldInk,
+                            ).copyWith(fontWeight: FontWeight.w700),
                             maxLines: 1,
                             overflow: TextOverflow.ellipsis,
                           ),
@@ -1168,11 +1371,15 @@ class LaneMapsScreenState extends ConsumerState<LaneMapsScreen> with TickerProvi
                       style: ElevatedButton.styleFrom(
                         backgroundColor: HeyLaneColors.emerald,
                         foregroundColor: HeyLaneColors.white,
-                        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(16),
+                        ),
                         elevation: 0,
                       ),
                       onPressed: () async {
-                        final bizId = place.businessId.isNotEmpty ? place.businessId : place.id;
+                        final bizId = place.businessId.isNotEmpty
+                            ? place.businessId
+                            : place.id;
                         final chatSvc = ref.read(chatServiceProvider);
                         if (chatSvc != null) {
                           try {
@@ -1184,7 +1391,10 @@ class LaneMapsScreenState extends ConsumerState<LaneMapsScreen> with TickerProvi
                               Navigator.of(context, rootNavigator: true).push(
                                 MaterialPageRoute(
                                   fullscreenDialog: true,
-                                  builder: (_) => ChatThreadScreen(chatId: chatId, placeName: place.name),
+                                  builder: (_) => ChatThreadScreen(
+                                    chatId: chatId,
+                                    placeName: place.name,
+                                  ),
                                 ),
                               );
                             }
@@ -1195,10 +1405,16 @@ class LaneMapsScreenState extends ConsumerState<LaneMapsScreen> with TickerProvi
                           Navigator.of(context).pushNamed('/chat');
                         }
                       },
-                      icon: const HeyLaneIcon(HeyLaneIconName.tabChat, size: 20, color: HeyLaneColors.white),
+                      icon: const HeyLaneIcon(
+                        HeyLaneIconName.tabChat,
+                        size: 20,
+                        color: HeyLaneColors.white,
+                      ),
                       label: Text(
                         'Message',
-                        style: HeyLaneType.label(color: HeyLaneColors.white).copyWith(fontSize: 15),
+                        style: HeyLaneType.label(
+                          color: HeyLaneColors.white,
+                        ).copyWith(fontSize: 15),
                       ),
                     ),
                   ),
@@ -1210,19 +1426,41 @@ class LaneMapsScreenState extends ConsumerState<LaneMapsScreen> with TickerProvi
                     height: 52,
                     child: OutlinedButton.icon(
                       style: OutlinedButton.styleFrom(
-                        backgroundColor: isNight ? HeyLaneColors.nightSoft : HeyLaneColors.paper,
-                        foregroundColor: isNight ? HeyLaneColors.textOnDark : HeyLaneColors.ink,
-                        side: BorderSide(color: isNight ? HeyLaneColors.hairlineOnDark : HeyLaneColors.hairline),
-                        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+                        backgroundColor: isNight
+                            ? HeyLaneColors.nightSoft
+                            : HeyLaneColors.paper,
+                        foregroundColor: isNight
+                            ? HeyLaneColors.textOnDark
+                            : HeyLaneColors.ink,
+                        side: BorderSide(
+                          color: isNight
+                              ? HeyLaneColors.hairlineOnDark
+                              : HeyLaneColors.hairline,
+                        ),
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(16),
+                        ),
                       ),
                       onPressed: () async {
                         final uri = Uri.parse(
                           'https://www.google.com/maps/dir/?api=1&destination=${place.point.latitude},${place.point.longitude}',
                         );
-                        await launchUrl(uri, mode: LaunchMode.externalApplication);
+                        await launchUrl(
+                          uri,
+                          mode: LaunchMode.externalApplication,
+                        );
                       },
-                      icon: const HeyLaneIcon(HeyLaneIconName.uiDirections, size: 18, color: HeyLaneColors.ink),
-                      label: Text('Go', style: HeyLaneType.caption(color: HeyLaneColors.ink).copyWith(fontWeight: FontWeight.w600)),
+                      icon: const HeyLaneIcon(
+                        HeyLaneIconName.uiDirections,
+                        size: 18,
+                        color: HeyLaneColors.ink,
+                      ),
+                      label: Text(
+                        'Go',
+                        style: HeyLaneType.caption(
+                          color: HeyLaneColors.ink,
+                        ).copyWith(fontWeight: FontWeight.w600),
+                      ),
                     ),
                   ),
                 ),
@@ -1235,14 +1473,22 @@ class LaneMapsScreenState extends ConsumerState<LaneMapsScreen> with TickerProvi
                       style: OutlinedButton.styleFrom(
                         backgroundColor: _savedPlaceIds.contains(place.id)
                             ? HeyLaneColors.emeraldTint
-                            : (isNight ? HeyLaneColors.nightSoft : HeyLaneColors.paper),
-                        foregroundColor: isNight ? HeyLaneColors.textOnDark : HeyLaneColors.ink,
+                            : (isNight
+                                  ? HeyLaneColors.nightSoft
+                                  : HeyLaneColors.paper),
+                        foregroundColor: isNight
+                            ? HeyLaneColors.textOnDark
+                            : HeyLaneColors.ink,
                         side: BorderSide(
                           color: _savedPlaceIds.contains(place.id)
                               ? HeyLaneColors.emerald
-                              : (isNight ? HeyLaneColors.hairlineOnDark : HeyLaneColors.hairline),
+                              : (isNight
+                                    ? HeyLaneColors.hairlineOnDark
+                                    : HeyLaneColors.hairline),
                         ),
-                        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(16),
+                        ),
                       ),
                       onPressed: () {
                         setState(() {
@@ -1253,10 +1499,16 @@ class LaneMapsScreenState extends ConsumerState<LaneMapsScreen> with TickerProvi
                           }
                         });
                       },
-                      icon: const HeyLaneIcon(HeyLaneIconName.uiBookmark, size: 18, color: HeyLaneColors.ink),
+                      icon: const HeyLaneIcon(
+                        HeyLaneIconName.uiBookmark,
+                        size: 18,
+                        color: HeyLaneColors.ink,
+                      ),
                       label: Text(
                         _savedPlaceIds.contains(place.id) ? 'Saved' : 'Save',
-                        style: HeyLaneType.caption(color: HeyLaneColors.ink).copyWith(fontWeight: FontWeight.w600),
+                        style: HeyLaneType.caption(
+                          color: HeyLaneColors.ink,
+                        ).copyWith(fontWeight: FontWeight.w600),
                       ),
                     ),
                   ),
@@ -1273,27 +1525,40 @@ class LaneMapsScreenState extends ConsumerState<LaneMapsScreen> with TickerProvi
                 width: double.infinity,
                 padding: const EdgeInsets.all(14),
                 decoration: BoxDecoration(
-                  color: isNight ? HeyLaneColors.nightSoft : HeyLaneColors.paper,
+                  color: isNight
+                      ? HeyLaneColors.nightSoft
+                      : HeyLaneColors.paper,
                   borderRadius: BorderRadius.circular(18),
-                  border: Border.all(color: isNight ? HeyLaneColors.hairlineOnDark : HeyLaneColors.hairline),
+                  border: Border.all(
+                    color: isNight
+                        ? HeyLaneColors.hairlineOnDark
+                        : HeyLaneColors.hairline,
+                  ),
                 ),
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Text(
-                      (place.description != null && place.description!.trim().isNotEmpty)
+                      (place.description != null &&
+                              place.description!.trim().isNotEmpty)
                           ? place.description!.trim()
                           : (place.friendQuote.trim().isNotEmpty
-                              ? place.friendQuote.trim()
-                              : 'Tap to view full ${place.name} profile, offerings & live details.'),
-                      style: HeyLaneType.body(color: isNight ? HeyLaneColors.textOnDark : HeyLaneColors.ink),
+                                ? place.friendQuote.trim()
+                                : 'Tap to view full ${place.name} profile, offerings & live details.'),
+                      style: HeyLaneType.body(
+                        color: isNight
+                            ? HeyLaneColors.textOnDark
+                            : HeyLaneColors.ink,
+                      ),
                       maxLines: 3,
                       overflow: TextOverflow.ellipsis,
                     ),
                     const SizedBox(height: 6),
                     Text(
                       'Open Full Profile →',
-                      style: HeyLaneType.caption(color: HeyLaneColors.emerald).copyWith(fontWeight: FontWeight.w700),
+                      style: HeyLaneType.caption(
+                        color: HeyLaneColors.emerald,
+                      ).copyWith(fontWeight: FontWeight.w700),
                     ),
                   ],
                 ),

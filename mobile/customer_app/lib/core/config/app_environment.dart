@@ -11,19 +11,22 @@ final class AppEnvironment {
   final Uri apiBaseUrl;
   final bool allowFakeRepositories;
 
-  /// Primary local development API URL
-  static const String localDevApiUrl = 'http://127.0.0.1:4000/api/v1';
+  /// Primary local development API URL (current PC Wi-Fi LAN IP)
+  static const String localDevApiUrl = 'http://192.168.1.35:4000/api/v1';
+
+  /// Localhost loopback fallback (desktop/web/iOS simulator)
+  static const String loopbackApiUrl = 'http://127.0.0.1:4000/api/v1';
 
   /// Primary live cloud API URL (production HTTPS endpoint)
   static const String liveCloudApiUrl = 'https://api.heylane.in/api/v1';
 
   /// Default API URL based on environment:
-  /// In development, prioritizes the local NestJS backend (port 4000).
+  /// In development, prioritizes localhost (USB reverse on a physical phone).
   /// DualOriginFailoverInterceptor automatically fails over between local and cloud.
   static String get defaultDevBaseUrl {
     const envUrl = String.fromEnvironment('API_BASE_URL');
     if (envUrl.isNotEmpty) return envUrl;
-    return localDevApiUrl;
+    return loopbackApiUrl;
   }
 
   /// Android emulator loopback to the host machine's localhost.
@@ -42,10 +45,10 @@ final class AppEnvironment {
   static List<String> get candidateBaseUrls {
     final ordered = <String>[
       defaultDevBaseUrl,
+      loopbackApiUrl,
+      lanApiUrl,
       localDevApiUrl,
       androidEmulatorApiUrl,
-      'http://192.168.31.46:4000/api/v1',
-      lanApiUrl,
       liveCloudApiUrl,
     ];
     final seen = <String>{};
@@ -71,7 +74,8 @@ final class AppEnvironment {
   /// Convenience preset that connects to the NestJS backend with real repositories.
   static AppEnvironment devBackend({String? baseUrl}) {
     const envUrl = String.fromEnvironment('API_BASE_URL');
-    final effectiveUrl = baseUrl ?? (envUrl.isNotEmpty ? envUrl : defaultDevBaseUrl);
+    final effectiveUrl =
+        baseUrl ?? (envUrl.isNotEmpty ? envUrl : defaultDevBaseUrl);
     return AppEnvironment(
       flavor: AppFlavor.dev,
       apiBaseUrl: Uri.parse(effectiveUrl),
@@ -82,7 +86,10 @@ final class AppEnvironment {
   static AppEnvironment staging() => AppEnvironment(
     flavor: AppFlavor.staging,
     apiBaseUrl: Uri.parse(
-      const String.fromEnvironment('API_BASE_URL', defaultValue: 'https://api.heylane.in/api/v1'),
+      const String.fromEnvironment(
+        'API_BASE_URL',
+        defaultValue: 'https://api.heylane.in/api/v1',
+      ),
     ),
     allowFakeRepositories: const bool.fromEnvironment(
       'ALLOW_FAKE_REPOSITORIES',
@@ -92,8 +99,13 @@ final class AppEnvironment {
 
   static AppEnvironment prod() {
     const envUrl = String.fromEnvironment('API_BASE_URL');
-    final baseUrl = envUrl.isNotEmpty ? envUrl : 'https://api.heylane.in/api/v1';
-    const allowFakes = bool.fromEnvironment('ALLOW_FAKE_REPOSITORIES', defaultValue: false);
+    final baseUrl = envUrl.isNotEmpty
+        ? envUrl
+        : 'https://api.heylane.in/api/v1';
+    const allowFakes = bool.fromEnvironment(
+      'ALLOW_FAKE_REPOSITORIES',
+      defaultValue: false,
+    );
     if (baseUrl.isEmpty || !baseUrl.startsWith('https://')) {
       throw StateError('Production requires an HTTPS API_BASE_URL.');
     }

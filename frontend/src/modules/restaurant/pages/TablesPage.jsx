@@ -2797,6 +2797,7 @@ function ScopedTableManagementHub() {
                       ₹{Number(orderDetailsTable.activeOrder.subtotal || 0).toLocaleString('en-IN')}
                     </span>
                   </div>
+                  {Number(orderDetailsTable.activeOrder.discountAmount || 0) > 0 && <div className="flex justify-between text-[#15803D]"><span>Promo {orderDetailsTable.activeOrder.couponCode || 'discount'}</span><span>-₹{Number(orderDetailsTable.activeOrder.discountAmount).toLocaleString('en-IN')}</span></div>}
                   <div className="flex justify-between text-[#6F5444]">
                     <span>Tax / GST</span>
                     <span>

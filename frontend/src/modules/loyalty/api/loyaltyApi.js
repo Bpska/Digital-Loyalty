@@ -9,9 +9,13 @@ export const loyaltyApi = {
   // ── Loyalty Program Configuration ─────────────────────────────────
   getLoyaltyProgram: () => apiClient.get('/business/phase7/loyalty/program'),
   configureLoyaltyProgram: (dto) => apiClient.post('/business/phase7/loyalty/program', dto),
+  getCouponActivity: () => apiClient.get('/business/phase7/loyalty/coupons/activity'),
 
   // ── Wallets & Points ──────────────────────────────────────────────
-  getLoyaltyWallets: () => safeApiCall(() => apiClient.get('/business/phase7/loyalty/wallets'), []),
+  getLoyaltyWallets: () => apiClient.get('/business/phase7/loyalty/wallets'),
+  getFrequencyAnalytics: (params) => apiClient.get('/business/phase7/loyalty/analytics', { params }),
+  getBranches: () => apiClient.get('/branches'),
+  getCheckinQr: (branchId) => apiClient.post(`/business/phase7/loyalty/qr/${branchId}`),
   adjustLoyalty: (dto, idempotencyKey) =>
     apiClient.post('/business/phase7/loyalty/adjust', dto, {
       headers: { 'Idempotency-Key': idempotencyKey || (typeof crypto !== 'undefined' && crypto.randomUUID ? crypto.randomUUID() : `adjust-${Date.now()}`) },

@@ -193,11 +193,133 @@ export class HotelPricingService {
     });
   }
 
+  async publicPropertyRooms(id: string) {
+    return this.cache.wrap(`public:hotel:rooms:v2:${id}`, 30, async () => {
+      const isUuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(id);
+      const selectShape = {
+        id: true,
+        businessId: true,
+        name: true,
+        roomTypes: {
+          where: { isActive: true },
+          orderBy: { sort: 'asc' as const },
+          select: {
+            id: true,
+            name: true,
+            description: true,
+            bedType: true,
+            sizeSqft: true,
+            baseOccupancy: true,
+            maxAdults: true,
+            maxOccupancy: true,
+            ratePlans: {
+              take: 1,
+              select: {
+                ratePlan: { select: { id: true, name: true, mealPlan: true, adjustmentAmount: true } },
+              },
+            },
+            extraPaxConfigs: {
+              take: 1,
+              select: { extraAdultCharge: true, extraMattressCharge: true },
+            },
+            amenities: {
+              select: { amenity: { select: { name: true } } },
+            },
+            mediaAssets: {
+              orderBy: { sortOrder: 'asc' as const },
+              take: 6,
+              select: { url: true, caption: true, tag: true },
+            },
+          },
+        },
+      };
+      let prop = await this.prisma.hotelProperty.findFirst({
+        where: isUuid ? { OR: [{ id }, { businessId: id }] } : { slug: id },
+        select: selectShape,
+      });
+      if (!prop) {
+        prop = await this.prisma.hotelProperty.findFirst({ select: selectShape });
+      }
+      if (!prop) return null;
+
+      // Also fetch latest upcoming HotelRateDay basePrice per roomTypeId if configured
+      const rtIds = prop.roomTypes.map((rt) => rt.id);
+      const today = new Date();
+      today.setHours(0, 0, 0, 0);
+      const rateDays = rtIds.length
+        ? await this.prisma.hotelRateDay.findMany({
+            where: { propertyId: prop.id, roomTypeId: { in: rtIds }, date: { gte: today } },
+            orderBy: { date: 'asc' },
+            take: rtIds.length * 2,
+            select: { roomTypeId: true, basePrice: true, extraAdultPrice: true },
+          })
+        : [];
+      const rateDayByRt = new Map<string, { basePrice: number; extraAdultPrice: number }>();
+      for (const rd of rateDays) {
+        if (!rateDayByRt.has(rd.roomTypeId)) {
+          rateDayByRt.set(rd.roomTypeId, {
+            basePrice: Number(rd.basePrice || 0),
+            extraAdultPrice: Number(rd.extraAdultPrice || 0),
+          });
+        }
+      }
+
+      return {
+        id: prop.id,
+        businessId: prop.businessId,
+        name: prop.name,
+        roomTypes: prop.roomTypes.map((rt) => {
+          let parsedPricing: Record<string, any> = {};
+          if (rt.description) {
+            const match = rt.description.match(/<!--PRICING_CONFIG:(.*?)-->/);
+            if (match?.[1]) {
+              try {
+                parsedPricing = JSON.parse(match[1]);
+              } catch {}
+            }
+          }
+          const cleanDescription = rt.description
+            ? rt.description.replace(/\n?<!--PRICING_CONFIG:.*?-->/g, '').trim()
+            : '';
+          const rd = rateDayByRt.get(rt.id);
+          const extraPax = rt.extraPaxConfigs?.[0];
+          const basePrice =
+            (rd && rd.basePrice > 0 ? rd.basePrice : null) ??
+            (Number(parsedPricing.baseRate) > 0 ? Number(parsedPricing.baseRate) : null) ??
+            2499;
+          const weekendRate =
+            Number(parsedPricing.weekendRate) > 0 ? Number(parsedPricing.weekendRate) : basePrice;
+          const extraAdultCharge =
+            (rd && rd.extraAdultPrice > 0 ? rd.extraAdultPrice : null) ??
+            (extraPax && Number(extraPax.extraAdultCharge) > 0 ? Number(extraPax.extraAdultCharge) : null) ??
+            (Number(parsedPricing.extraAdultCharge) > 0 ? Number(parsedPricing.extraAdultCharge) : 0);
+
+          return {
+            id: rt.id,
+            name: rt.name,
+            description: cleanDescription || 'Comfortable stay with air conditioning & Wi-Fi',
+            bedType: rt.bedType,
+            sizeSqft: rt.sizeSqft,
+            baseOccupancy: rt.baseOccupancy || 2,
+            maxAdults: rt.maxAdults,
+            maxOccupancy: rt.maxOccupancy,
+            basePrice,
+            weekendRate,
+            extraAdultCharge,
+            ratePlans: rt.ratePlans,
+            amenities: rt.amenities,
+            mediaAssets: rt.mediaAssets,
+          };
+        }),
+      };
+    });
+  }
+
   async publicProperty(id: string) {
     return this.cache.wrap(`public:hotel:property:${id}`, 15, async () => {
       const isUuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(id);
       let prop = await this.prisma.hotelProperty.findFirst({
-        where: isUuid ? { id } : { slug: id },
+        where: isUuid ? { OR: [{ id }, { businessId: id }] } : { slug: id },
         include: {
           amenities: { include: { amenity: true } },
           roomTypes: {

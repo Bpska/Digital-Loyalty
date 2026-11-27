@@ -36,14 +36,17 @@ class PassesTabPlaceholderScreen extends ConsumerWidget {
         return PassesScreen(
           scrollController: scrollController,
           wallets: state.data?.wallets,
+          coupons: state.data?.coupons,
+          rewards: state.data?.rewards,
           pointsHistory: pointsHistory,
           customerName: state.data?.customerName,
           isLoading: state.isLoading,
           isOffline: state.isOffline,
           errorMessage: state.errorMessage,
-          onRetry: state.isOffline
-              ? () => ref.invalidate(dashboardResourceProvider)
-              : null,
+          onRetry: () {
+            ref.invalidate(dashboardResourceProvider);
+            ref.invalidate(rewardsControllerProvider);
+          },
         );
       },
     );

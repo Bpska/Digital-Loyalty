@@ -471,8 +471,8 @@ export class SalesService {
       // Award loyalty points to customer on successful billing
       if (customerId) {
         const program = await tx.loyaltyProgram.findFirst({ where: { businessId, isActive: true } });
-        const earnRate = program?.earnPointsPerRupee ? Number(program.earnPointsPerRupee) : 0.10;
-        const points = Math.max(1, Math.floor(Number(total) * earnRate));
+        const earnRate = program ? Number(program.earnPointsPerRupee) : 0;
+        const points = Math.floor(Number(total) * earnRate);
         if (points > 0) {
           let wallet = await tx.loyaltyWallet.findUnique({
             where: { businessId_customerId: { businessId, customerId } },

@@ -62,9 +62,10 @@ class SafeRetryInterceptor extends Interceptor {
 
     // 4. Calculate bounded exponential backoff with jitter
     final nextAttempt = currentAttempt + 1;
-    final backoffMs = (initialDelay.inMilliseconds *
-            math.pow(backoffMultiplier, currentAttempt))
-        .toInt();
+    final backoffMs =
+        (initialDelay.inMilliseconds *
+                math.pow(backoffMultiplier, currentAttempt))
+            .toInt();
     final cappedMs = math.min(backoffMs, maxDelay.inMilliseconds);
     // Add 0-25% random jitter to avoid thundering herd
     final jitterMs = _random.nextInt((cappedMs * 0.25).toInt() + 1);
@@ -85,17 +86,13 @@ class SafeRetryInterceptor extends Interceptor {
     } on DioException catch (retryErr) {
       handler.next(retryErr);
     } catch (e) {
-      handler.next(
-        DioException(
-          requestOptions: request,
-          error: e,
-        ),
-      );
+      handler.next(DioException(requestOptions: request, error: e));
     }
   }
 
   /// Determines whether a request is safe or verified idempotent.
   bool _isSafeOrIdempotent(RequestOptions options) {
+    if (options.extra['disableRetry'] == true) return false;
     final method = options.method.toUpperCase();
 
     // Safe read operations (RFC 7231)
@@ -109,7 +106,8 @@ class SafeRetryInterceptor extends Interceptor {
     }
 
     // Mutating operations are ONLY retryable if an Idempotency-Key header is verified
-    final idempotencyHeader = options.headers['Idempotency-Key'] ??
+    final idempotencyHeader =
+        options.headers['Idempotency-Key'] ??
         options.headers['idempotency-key'] ??
         options.headers['X-Idempotency-Key'];
 
@@ -135,7 +133,8 @@ class SafeRetryInterceptor extends Interceptor {
       case DioExceptionType.badResponse:
         final status = err.response?.statusCode;
         // Only transient server gateway / service unavailable errors
-        return status != null && (status == 502 || status == 503 || status == 504);
+        return status != null &&
+            (status == 502 || status == 503 || status == 504);
       case DioExceptionType.badCertificate:
       case DioExceptionType.cancel:
       case DioExceptionType.unknown:

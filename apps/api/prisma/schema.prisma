@@ -2483,6 +2483,7 @@ model LoyaltyProgram {
   minRedeemPoints       Int      @default(100) @map("min_redeem_points")
   maxRedeemPercent      Decimal  @default(20) @map("max_redeem_percent") @db.Decimal(5, 2)
   pointsValidityDays    Int?     @map("points_validity_days")
+  config                Json?    @map("config")
   createdAt             DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
   updatedAt             DateTime @updatedAt @map("updated_at") @db.Timestamptz(3)
 

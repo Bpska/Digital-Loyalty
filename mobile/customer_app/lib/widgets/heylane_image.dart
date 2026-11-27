@@ -107,8 +107,8 @@ class _HeyLaneNetworkImageState extends State<HeyLaneNetworkImage> {
       return;
     }
 
-    // If URL points to localhost / 127.0.0.1 / 10.0.2.2, allow failover across candidate origins
-    if ((uri.host == '127.0.0.1' || uri.host == 'localhost' || uri.host == '10.0.2.2') && uri.path.startsWith('/uploads/')) {
+    // If URL points to localhost / 127.0.0.1 / 10.0.2.2 / LAN IP, allow failover across candidate origins
+    if ((uri.host == '127.0.0.1' || uri.host == 'localhost' || uri.host == '10.0.2.2' || uri.host.startsWith('192.168.') || uri.host.startsWith('172.') || uri.host.startsWith('10.')) && uri.path.startsWith('/uploads/')) {
       final pathWithQuery = uri.hasQuery ? '${uri.path}?${uri.query}' : uri.path;
       final list = <String>[
         ..._orderedOrigins().map((origin) => '$origin$pathWithQuery'),

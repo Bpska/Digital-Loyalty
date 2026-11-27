@@ -4,6 +4,7 @@ import { v7 as uuidv7 } from 'uuid';
 import { DomainException } from '../../common/errors/domain.exception';
 import { ErrorCode } from '../../common/errors/error-codes';
 import { TenantPrismaService } from '../../database/tenant-prisma.service';
+import { resolveCoupon, couponDiscount, allocateCouponDiscount } from '../phase7/coupon.rules';
 import { calculateTax } from '../billing-core/tax-calculator';
 import type { CreateRestaurantOrderDto, CreateTableDto, OpenTableDto, ProvisionRestaurantDto, UpdateKitchenStatusDto, UpdateTableDto } from './dto/restaurant.dto';
 import { canTransitionKitchenTicket } from './restaurant-rules';
@@ -136,7 +137,9 @@ export class RestaurantService {
               total: Number(l.lineTotal)
             })),
             subtotal: Number(openDoc.subtotal),
-            tax: Number(openDoc.grandTotal.minus(openDoc.subtotal)),
+            tax: Number(openDoc.cgst.plus(openDoc.sgst).plus(openDoc.igst).plus(openDoc.cess)),
+            discountAmount: Number(openDoc.discountTotal),
+            couponCode: qrMeta?.couponCode || null,
             total: Number(openDoc.grandTotal)
           };
         }
@@ -426,16 +429,7 @@ export class RestaurantService {
     return this.db.forTenant(businessId, (tx) => this.createOrderWithin(tx, businessId, actorId, idempotencyKey, dto));
   }
 
-  async createOrderWithin(tx: Prisma.TransactionClient, businessId: string, actorId: string, idempotencyKey: string, dto: CreateRestaurantOrderDto, customerId?: string) {
-      await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtextextended(${businessId + ':' + idempotencyKey}, 0))`;
-      const replay = await tx.salesDocument.findUnique({ where: { businessId_idempotencyKey: { businessId, idempotencyKey } }, include: { lines: true } });
-      if (replay) {
-        if (replay.createdBy !== actorId || (customerId && replay.customerId !== customerId)) throw new DomainException(ErrorCode.VALIDATION_FAILED, 'Idempotency key belongs to another order', HttpStatus.CONFLICT);
-        return replay;
-      }
-      if (dto.terminalId && !await tx.billingTerminal.findFirst({ where: { id: dto.terminalId, businessId, branchId: dto.branchId, isActive: true } })) throw new DomainException(ErrorCode.RESOURCE_NOT_FOUND, 'Billing terminal not found', HttpStatus.NOT_FOUND);
-      const session = await tx.tableSession.findFirst({ where: { id: dto.tableSessionId, businessId, branchId: dto.branchId, status: 'OPEN' } });
-      if (!session) throw new DomainException(ErrorCode.RESOURCE_NOT_FOUND, 'Open table session not found', HttpStatus.NOT_FOUND);
+  async priceOrderWithin(tx: Prisma.TransactionClient, businessId: string, dto: Pick<CreateRestaurantOrderDto, 'branchId' | 'placeOfSupply' | 'lines' | 'couponCode'>) {
       const existingTaxProfile = await tx.businessTaxProfile.findFirst({ where: { businessId, effectiveTo: null }, orderBy: { effectiveFrom: 'desc' } });
       const branch = await tx.branch.findFirst({ where: { businessId } });
       const activeTaxProfile = existingTaxProfile ?? {
@@ -481,9 +475,31 @@ export class RestaurantService {
         const tax = calculateTax({ quantity: qty, unitPrice, taxRate: variant.item.taxRate?.rate ?? 0, cessRate: variant.item.taxRate?.cess ?? 0, priceIncludesTax: variant.item.priceIncludesTax, intraState: activeTaxProfile.stateCode === dto.placeOfSupply, exempt: activeTaxProfile.registration === 'COMPOSITION' || (variant.item.taxRate?.isExempt ?? false) });
         return { line, variant, selected, qty, baseQty: qty.mul(factor), unitPrice, tax };
       });
+      const coupon = dto.couponCode ? await resolveCoupon(tx, businessId, dto.couponCode) : null;
+      const couponAmount = coupon ? couponDiscount(coupon, prepared.reduce((sum, line) => sum.plus(line.tax.gross), zero())) : zero();
+      if (coupon) {
+        const allocations = allocateCouponDiscount(prepared.map((line) => line.tax.gross), couponAmount);
+        prepared.forEach((entry, index) => {
+          entry.tax = calculateTax({ quantity: entry.qty, unitPrice: entry.unitPrice, discount: allocations[index]!, taxRate: entry.variant.item.taxRate?.rate ?? 0, cessRate: entry.variant.item.taxRate?.cess ?? 0, priceIncludesTax: entry.variant.item.priceIncludesTax, intraState: activeTaxProfile.stateCode === dto.placeOfSupply, exempt: activeTaxProfile.registration === 'COMPOSITION' || (entry.variant.item.taxRate?.isExempt ?? false) });
+        });
+      }
+      return { prepared, coupon, couponAmount };
+  }
+
+  async createOrderWithin(tx: Prisma.TransactionClient, businessId: string, actorId: string, idempotencyKey: string, dto: CreateRestaurantOrderDto, customerId?: string) {
+      await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtextextended(${businessId + ':' + idempotencyKey}, 0))`;
+      const replay = await tx.salesDocument.findUnique({ where: { businessId_idempotencyKey: { businessId, idempotencyKey } }, include: { lines: true } });
+      if (replay) {
+        if (replay.createdBy !== actorId || (customerId && replay.customerId !== customerId)) throw new DomainException(ErrorCode.VALIDATION_FAILED, 'Idempotency key belongs to another order', HttpStatus.CONFLICT);
+        return replay;
+      }
+      if (dto.terminalId && !await tx.billingTerminal.findFirst({ where: { id: dto.terminalId, businessId, branchId: dto.branchId, isActive: true } })) throw new DomainException(ErrorCode.RESOURCE_NOT_FOUND, 'Billing terminal not found', HttpStatus.NOT_FOUND);
+      const session = await tx.tableSession.findFirst({ where: { id: dto.tableSessionId, businessId, branchId: dto.branchId, status: 'OPEN' } });
+      if (!session) throw new DomainException(ErrorCode.RESOURCE_NOT_FOUND, 'Open table session not found', HttpStatus.NOT_FOUND);
+      const { prepared, coupon, couponAmount } = await this.priceOrderWithin(tx, businessId, dto);
       const sum = (pick: (line: typeof prepared[number]) => Prisma.Decimal) => prepared.reduce((value, line) => value.plus(pick(line)), zero());
       const id = uuidv7();
-      const document = await tx.salesDocument.create({ data: { id, businessId, branchId: dto.branchId, terminalId: dto.terminalId ?? null, customerId: customerId ?? null, docType: SalesDocumentType.ORDER, channel: 'DINE_IN', status: SalesDocumentStatus.OPEN, diningTableId: session.tableId, tableSessionId: session.id, placeOfSupply: dto.placeOfSupply, subtotal: sum((l) => l.tax.gross), discountTotal: zero(), taxableTotal: sum((l) => l.tax.taxableValue), cgst: sum((l) => l.tax.cgst), sgst: sum((l) => l.tax.sgst), igst: sum((l) => l.tax.igst), cess: sum((l) => l.tax.cess), roundOff: zero(), grandTotal: sum((l) => l.tax.lineTotal), paidTotal: zero(), balanceDue: sum((l) => l.tax.lineTotal), idempotencyKey, createdBy: actorId, lines: { create: prepared.map((entry) => ({ id: uuidv7(), businessId, variantId: entry.variant.id, unitId: entry.line.unitId, qty: entry.qty, baseQty: entry.baseQty, mrp: entry.variant.item.mrp, unitPrice: entry.unitPrice, discount: zero(), taxableValue: entry.tax.taxableValue, taxRate: entry.variant.item.taxRate?.rate ?? zero(), cgst: entry.tax.cgst, sgst: entry.tax.sgst, igst: entry.tax.igst, cess: entry.tax.cess, lineTotal: entry.tax.lineTotal, hsnSac: entry.variant.item.hsnSac, modifiers: entry.selected.map((m) => ({ id: m.id, name: m.name, priceDelta: m.priceDelta.toFixed(2) })), kitchenStatus: entry.variant.item.kitchenStationId ? 'NEW' : null, note: entry.line.note ?? null })) } }, include: { lines: true } });
+      const document = await tx.salesDocument.create({ data: { id, businessId, branchId: dto.branchId, terminalId: dto.terminalId ?? null, customerId: customerId ?? null, docType: SalesDocumentType.ORDER, channel: 'DINE_IN', status: SalesDocumentStatus.OPEN, diningTableId: session.tableId, tableSessionId: session.id, placeOfSupply: dto.placeOfSupply, subtotal: sum((l) => l.tax.gross), discountTotal: sum((l) => l.tax.discount), taxableTotal: sum((l) => l.tax.taxableValue), cgst: sum((l) => l.tax.cgst), sgst: sum((l) => l.tax.sgst), igst: sum((l) => l.tax.igst), cess: sum((l) => l.tax.cess), roundOff: zero(), grandTotal: sum((l) => l.tax.lineTotal), paidTotal: zero(), balanceDue: sum((l) => l.tax.lineTotal), idempotencyKey, createdBy: actorId, discounts: { create: coupon ? [{ id: uuidv7(), businessId, source: 'COUPON', sourceRef: coupon.code, amount: couponAmount }] : [] }, lines: { create: prepared.map((entry) => ({ id: uuidv7(), businessId, variantId: entry.variant.id, unitId: entry.line.unitId, qty: entry.qty, baseQty: entry.baseQty, mrp: entry.variant.item.mrp, unitPrice: entry.unitPrice, discount: entry.tax.discount, taxableValue: entry.tax.taxableValue, taxRate: entry.variant.item.taxRate?.rate ?? zero(), cgst: entry.tax.cgst, sgst: entry.tax.sgst, igst: entry.tax.igst, cess: entry.tax.cess, lineTotal: entry.tax.lineTotal, hsnSac: entry.variant.item.hsnSac, modifiers: entry.selected.map((m) => ({ id: m.id, name: m.name, priceDelta: m.priceDelta.toFixed(2) })), kitchenStatus: entry.variant.item.kitchenStationId ? 'NEW' : null, note: entry.line.note ?? null })) } }, include: { lines: true } });
       await tx.outboxEvent.create({ data: { id: uuidv7(), businessId, branchId: dto.branchId, eventType: 'restaurant.order.opened', aggregateId: id, payload: { documentId: id, tableSessionId: session.id } } });
       return document;
   }

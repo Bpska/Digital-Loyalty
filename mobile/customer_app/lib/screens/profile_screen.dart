@@ -8,12 +8,14 @@ import 'package:scanloyal_customer/features/auth/presentation/session_controller
 import 'package:scanloyal_customer/features/dashboard/presentation/dashboard_controller.dart';
 import 'package:scanloyal_customer/features/profile/presentation/profile_controller.dart';
 import 'package:scanloyal_customer/screens/onboarding/opening_animation_screen.dart';
+import 'package:scanloyal_customer/screens/visiting_history_screen.dart';
 import 'package:scanloyal_customer/shell/app_shell_controller.dart';
 import 'package:scanloyal_customer/theme/heylane_colors.dart';
 import 'package:scanloyal_customer/theme/heylane_radius.dart';
 import 'package:scanloyal_customer/theme/heylane_spacing.dart';
 import 'package:scanloyal_customer/theme/heylane_type.dart';
 import 'package:scanloyal_customer/theme/theme_mode_provider.dart';
+import 'package:scanloyal_customer/widgets/heylane_floating_tab_bar.dart';
 import 'package:scanloyal_customer/widgets/heylane_icon.dart';
 import 'package:scanloyal_customer/widgets/heylane_image.dart';
 
@@ -650,7 +652,18 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
             cardColor: cardColor,
             borderColor: borderColor,
             mutedColor: mutedColor,
-            onTap: () => Navigator.of(context).maybePop(),
+            onTap: () {
+              Navigator.of(context).push(
+                MaterialPageRoute(
+                  builder: (_) => VisitingHistoryScreen(
+                    title: 'Digital Bills & Visiting History',
+                    totalVisits: visitsCount,
+                    recentVisits: dashboard?.recentVisits ?? const [],
+                    loadAllDigitalBills: true,
+                  ),
+                ),
+              );
+            },
           ),
         ),
         const SizedBox(width: 8),
@@ -661,7 +674,10 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
             cardColor: cardColor,
             borderColor: borderColor,
             mutedColor: mutedColor,
-            onTap: () => Navigator.of(context).maybePop(),
+            onTap: () {
+              Navigator.of(context).maybePop();
+              AppShellController.selectTab(HeyLaneTab.passes);
+            },
           ),
         ),
         const SizedBox(width: 8),
@@ -754,16 +770,28 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
           onTap: () => AppShellController.pushNamed(context, '/vibes'),
         ),
         _ProfileRow(
-          icon: HeyLaneIconName.uiStar,
-          iconColor: HeyLaneColors.gold,
-          title: _tr('points_history', lang),
+          icon: HeyLaneIconName.uiDocument,
+          iconColor: HeyLaneColors.emerald,
+          title: 'Digital Bills & Visiting History',
           value: '',
           showDivider: false,
           textColor: textColor,
           mutedColor: mutedColor,
           dividerColor: borderColor,
           iconBg: isDark ? HeyLaneColors.night : HeyLaneColors.paper,
-          onTap: () => Navigator.of(context).maybePop(),
+          onTap: () {
+            final dash = ref.read(dashboardResourceProvider).asData?.value.data;
+            Navigator.of(context).push(
+              MaterialPageRoute(
+                builder: (_) => VisitingHistoryScreen(
+                  title: 'Digital Bills & Visiting History',
+                  totalVisits: dash?.recentVisits.length ?? 0,
+                  recentVisits: dash?.recentVisits ?? const [],
+                  loadAllDigitalBills: true,
+                ),
+              ),
+            );
+          },
         ),
       ],
     );

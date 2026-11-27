@@ -12,21 +12,28 @@ import {
 } from 'lucide-react';
 import { loadCustomerDirectory } from '@/modules/customers/api/customersApi';
 import { loyaltyApi } from '@/modules/loyalty/api/loyaltyApi';
+import { useAuthStore } from '@/store/authStore';
 import LoyalCustomerFrequencyChart from '@/modules/dashboard/components/LoyalCustomerFrequencyChart';
 
 const money = (v) => new Intl.NumberFormat('en-IN', { style: 'currency', currency: 'INR', maximumFractionDigits: 0 }).format(Number(v || 0));
 
-export default function LoyaltyDirectoryPage() {
+export default function LoyaltyDirectoryPage({ basePath = '/loyalty' }) {
+  const { user } = useAuthStore();
+  const businessId = user?.businessId || user?.business?.id || user?.memberships?.[0]?.business?.id;
   const [customers, setCustomers] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
   const [reloadKey, setReloadKey] = useState(0);
+  const [granting, setGranting] = useState(false);
   const [selectedCustomerId, setSelectedCustomerId] = useState('');
   const [searchQuery, setSearchQuery] = useState('');
   const [toastMessage, setToastMessage] = useState(null);
 
   useEffect(() => {
     let alive = true;
+    setLoading(true);
+    setError('');
+    setCustomers([]);
     loadCustomerDirectory()
       .then((list) => alive && setCustomers(list))
       .catch((err) => alive && setError(err?.message || 'Failed to load loyalty members'))
@@ -34,7 +41,7 @@ export default function LoyaltyDirectoryPage() {
     return () => {
       alive = false;
     };
-  }, [reloadKey]);
+  }, [businessId, reloadKey]);
 
   const selectedCustomer = customers.find((c) => c.id === selectedCustomerId) || customers[0] || null;
 
@@ -55,7 +62,8 @@ export default function LoyaltyDirectoryPage() {
   }, [customers, searchQuery]);
 
   const handleGrantPoints = async (pts) => {
-    if (!selectedCustomer) return;
+    if (!selectedCustomer || granting) return;
+    setGranting(true);
     try {
       await loyaltyApi.adjustLoyalty({
         customerId: selectedCustomer.id,
@@ -66,6 +74,8 @@ export default function LoyaltyDirectoryPage() {
       showToast(`Granted +${pts} loyalty points to ${selectedCustomer.name}.`);
     } catch (err) {
       showToast(err?.message || 'Could not grant points.');
+    } finally {
+      setGranting(false);
     }
   };
 
@@ -103,14 +113,14 @@ export default function LoyaltyDirectoryPage() {
 
         <div className="flex items-center gap-2 shrink-0">
           <Link
-            to="/loyalty/settings"
+            to={`${basePath}/settings`}
             className="flex items-center gap-1.5 rounded-xl bg-white px-3.5 py-2 text-xs font-bold text-slate-700 hover:bg-slate-50 border border-slate-300 shadow-xs transition-colors"
           >
             <Sliders className="h-4 w-4 text-slate-500" />
             <span>Program Rules</span>
           </Link>
           <Link
-            to="/loyalty/coupons"
+            to={`${basePath}/coupons`}
             className="flex items-center gap-1.5 rounded-xl bg-teal-600 px-4 py-2 text-xs font-bold text-white shadow-xs hover:bg-teal-700 transition-all"
           >
             <Gift className="h-4 w-4" />
@@ -261,18 +271,21 @@ export default function LoyaltyDirectoryPage() {
             <label className="text-[11px] font-bold text-slate-500 uppercase tracking-wider">Fast Points Grant</label>
             <div className="grid grid-cols-3 gap-2">
               <button
+                disabled={granting || loading}
                 onClick={() => handleGrantPoints(50)}
                 className="rounded-xl bg-slate-100 hover:bg-slate-200 py-2 text-xs font-bold text-slate-800 transition-colors"
               >
                 +50 Pts
               </button>
               <button
+                disabled={granting || loading}
                 onClick={() => handleGrantPoints(100)}
                 className="rounded-xl bg-slate-100 hover:bg-slate-200 py-2 text-xs font-bold text-slate-800 transition-colors"
               >
                 +100 Pts
               </button>
               <button
+                disabled={granting || loading}
                 onClick={() => handleGrantPoints(250)}
                 className="rounded-xl bg-purple-100 hover:bg-purple-200 py-2 text-xs font-bold text-purple-900 transition-colors"
               >

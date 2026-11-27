@@ -19,6 +19,7 @@ import {
 } from '@/shared/store/cafeThemeStore';
 import { useCafeFontStore } from '@/shared/store/cafeFontStore';
 import LivePanelPreview from '../components/LivePanelPreview';
+import NavbarPositionCard from '../components/NavbarPositionCard';
 
 const COLOR_PICKER_FIELDS = [
   {
@@ -323,6 +324,9 @@ export default function CustomThemePage() {
           />
         </div>
       </div>
+
+      {/* Navigation Bar Position (Top Navbar Default / Side Navbar) */}
+      <NavbarPositionCard />
     </div>
   );
 }

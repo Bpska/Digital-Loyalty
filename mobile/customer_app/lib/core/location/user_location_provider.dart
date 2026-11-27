@@ -1,0 +1,282 @@
+import 'dart:async';
+import 'dart:convert';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:geocoding/geocoding.dart';
+import 'package:geolocator/geolocator.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+
+class UserLocationFix {
+  const UserLocationFix(this.latitude, this.longitude, {this.accuracy = 0});
+  final double latitude;
+  final double longitude;
+  final double accuracy;
+}
+
+class UserArea {
+  const UserArea({this.area = '', this.city = ''});
+  final String area;
+  final String city;
+}
+
+abstract interface class UserLocationSource {
+  Future<bool> servicesEnabled();
+  Future<LocationPermission> permission({bool request = false});
+  Future<UserLocationFix> currentPosition();
+  Future<UserArea> resolveArea(double latitude, double longitude);
+  Future<void> openLocationSettings();
+  Future<void> openAppSettings();
+}
+
+class DeviceUserLocationSource implements UserLocationSource {
+  @override
+  Future<bool> servicesEnabled() => Geolocator.isLocationServiceEnabled();
+
+  @override
+  Future<LocationPermission> permission({bool request = false}) async {
+    final current = await Geolocator.checkPermission();
+    return request && current == LocationPermission.denied
+        ? Geolocator.requestPermission()
+        : current;
+  }
+
+  @override
+  Future<UserLocationFix> currentPosition() async {
+    final position = await Geolocator.getCurrentPosition(
+      locationSettings: const LocationSettings(
+        accuracy: LocationAccuracy.high,
+        timeLimit: Duration(seconds: 12),
+      ),
+    );
+    return UserLocationFix(
+      position.latitude,
+      position.longitude,
+      accuracy: position.accuracy,
+    );
+  }
+
+  @override
+  Future<UserArea> resolveArea(double latitude, double longitude) async {
+    final places = await placemarkFromCoordinates(
+      latitude,
+      longitude,
+    ).timeout(const Duration(seconds: 6));
+    if (places.isEmpty) return const UserArea();
+    final place = places.first;
+    String first(List<String?> values) => values
+        .map((v) => v?.trim() ?? '')
+        .firstWhere((v) => v.isNotEmpty, orElse: () => '');
+    final city = first([
+      place.locality,
+      place.subAdministrativeArea,
+      place.administrativeArea,
+      place.country,
+    ]);
+    final area = first([place.subLocality, place.thoroughfare]);
+    return UserArea(area: area == city ? '' : area, city: city);
+  }
+
+  @override
+  Future<void> openLocationSettings() async {
+    await Geolocator.openLocationSettings();
+  }
+
+  @override
+  Future<void> openAppSettings() async {
+    await Geolocator.openAppSettings();
+  }
+}
+
+class SavedUserLocation {
+  const SavedUserLocation({
+    required this.latitude,
+    required this.longitude,
+    required this.area,
+    required this.city,
+    required this.updatedAt,
+    this.accuracy = 0,
+  });
+  final double latitude;
+  final double longitude;
+  final String area;
+  final String city;
+  final double accuracy;
+  final DateTime updatedAt;
+  String get label {
+    final name = [
+      area,
+      city,
+    ].where((value) => value.isNotEmpty).toSet().join(', ');
+    return name.isEmpty ? 'Current location' : name;
+  }
+
+  String get shortLabel => area.isNotEmpty ? area : city;
+  bool get approximate => accuracy > 1000;
+  Map<String, dynamic> toJson() => {
+    'latitude': latitude,
+    'longitude': longitude,
+    'area': area,
+    'city': city,
+    'accuracy': accuracy,
+    'updatedAt': updatedAt.toIso8601String(),
+  };
+  static SavedUserLocation? parse(String? raw) {
+    try {
+      if (raw == null) return null;
+      final data = jsonDecode(raw) as Map<String, dynamic>;
+      final lat = (data['latitude'] as num).toDouble(),
+          lng = (data['longitude'] as num).toDouble();
+      if (!lat.isFinite || !lng.isFinite || lat.abs() > 90 || lng.abs() > 180) {
+        return null;
+      }
+      return SavedUserLocation(
+        latitude: lat,
+        longitude: lng,
+        area: data['area'] as String? ?? '',
+        city: data['city'] as String? ?? '',
+        accuracy: (data['accuracy'] as num?)?.toDouble() ?? 0,
+        updatedAt: DateTime.parse(data['updatedAt'] as String),
+      );
+    } catch (_) {
+      return null;
+    }
+  }
+}
+
+enum UserLocationIssue {
+  denied,
+  permanentlyDenied,
+  servicesDisabled,
+  unavailable,
+}
+
+class UserLocationState {
+  const UserLocationState({
+    this.location,
+    this.loading = false,
+    this.issue,
+    this.message,
+    this.fresh = false,
+  });
+  final SavedUserLocation? location;
+  final bool loading;
+  final bool fresh;
+  final UserLocationIssue? issue;
+  final String? message;
+}
+
+final userLocationSourceProvider = Provider<UserLocationSource>(
+  (ref) => DeviceUserLocationSource(),
+);
+final userLocationProvider =
+    NotifierProvider<UserLocationController, UserLocationState>(
+      UserLocationController.new,
+    );
+
+class UserLocationController extends Notifier<UserLocationState> {
+  static const storageKey = 'user_location_v2';
+  int _revision = 0;
+  bool _disposed = false;
+
+  @override
+  UserLocationState build() {
+    _disposed = false;
+    ref.onDispose(() {
+      _disposed = true;
+      _revision++;
+    });
+    // Permission is never requested automatically on the home screen.
+    Future.microtask(() {
+      if (!_disposed) locate(requestPermission: false);
+    });
+    return const UserLocationState(loading: true);
+  }
+
+  Future<bool> locate({bool requestPermission = true}) async {
+    final revision = ++_revision;
+    bool active() => !_disposed && revision == _revision;
+    final source = ref.read(userLocationSourceProvider);
+    final previous = state.location;
+    state = UserLocationState(location: previous, loading: true);
+    SharedPreferences? prefs;
+    SavedUserLocation? cached = previous;
+    try {
+      prefs = await SharedPreferences.getInstance();
+      if (!active()) return false;
+      cached ??= SavedUserLocation.parse(prefs.getString(storageKey));
+      final permission = await source.permission(request: requestPermission);
+      if (!active()) return false;
+      if (permission != LocationPermission.always &&
+          permission != LocationPermission.whileInUse) {
+        await prefs.remove(storageKey);
+        await prefs.setBool('location_granted', false);
+        if (!active()) return false;
+        final permanent = permission == LocationPermission.deniedForever;
+        state = UserLocationState(
+          issue: permanent
+              ? UserLocationIssue.permanentlyDenied
+              : UserLocationIssue.denied,
+          message: permanent
+              ? 'Enable location for HeyLane in app settings to find your area.'
+              : 'Allow location access to see places around your actual area.',
+        );
+        return false;
+      }
+      if (!await source.servicesEnabled()) {
+        if (active()) {
+          state = UserLocationState(
+            location: cached,
+            issue: UserLocationIssue.servicesDisabled,
+            message: 'Turn on your phone’s location services, then try again.',
+          );
+        }
+        return false;
+      }
+      if (!active()) return false;
+      state = UserLocationState(location: cached, loading: true);
+      final fix = await source.currentPosition();
+      if (!active()) return false;
+      if (!fix.latitude.isFinite ||
+          !fix.longitude.isFinite ||
+          fix.latitude.abs() > 90 ||
+          fix.longitude.abs() > 180) {
+        throw StateError('Invalid device location');
+      }
+      var area = const UserArea();
+      try {
+        area = await source.resolveArea(fix.latitude, fix.longitude);
+      } catch (_) {
+        /* Coordinates remain usable without a street-name lookup. */
+      }
+      if (!active()) return false;
+      final location = SavedUserLocation(
+        latitude: fix.latitude,
+        longitude: fix.longitude,
+        area: area.area,
+        city: area.city,
+        accuracy: fix.accuracy,
+        updatedAt: DateTime.now(),
+      );
+      state = UserLocationState(location: location, fresh: true);
+      // Store coordinates and their matching place name as one snapshot.
+      try {
+        await prefs.setString(storageKey, jsonEncode(location.toJson()));
+        if (active()) {
+          await prefs.setBool('location_granted', true);
+          await prefs.remove('location_skipped');
+        }
+      } catch (_) {
+        /* A preferences failure must not hide a valid GPS fix. */
+      }
+      return active();
+    } catch (_) {
+      if (active()) {
+        state = UserLocationState(
+          location: cached,
+          issue: UserLocationIssue.unavailable,
+          message: 'Could not update your location. Please try again.',
+        );
+      }
+      return false;
+    }
+  }
+}

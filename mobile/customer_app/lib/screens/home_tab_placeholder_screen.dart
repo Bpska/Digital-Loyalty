@@ -1,28 +1,29 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:scanloyal_customer/features/dashboard/presentation/dashboard_controller.dart';
+import 'package:scanloyal_customer/features/nearby/presentation/nearby_controller.dart';
 import 'package:scanloyal_customer/screens/home_screen.dart';
 
 class HomeTabPlaceholderScreen extends ConsumerWidget {
   final ScrollController scrollController;
 
-  const HomeTabPlaceholderScreen({
-    super.key,
-    required this.scrollController,
-  });
+  const HomeTabPlaceholderScreen({super.key, required this.scrollController});
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final stream = ref.watch(dashboardResourceProvider);
+    void retry() {
+      ref.invalidate(dashboardResourceProvider);
+      ref.invalidate(nearbyControllerProvider);
+    }
 
     return stream.when(
-      loading: () => HomeScreen(
-        scrollController: scrollController,
-        isLoading: true,
-      ),
+      loading: () =>
+          HomeScreen(scrollController: scrollController, isLoading: true),
       error: (err, _) => HomeScreen(
         scrollController: scrollController,
-        onRetry: () => ref.invalidate(dashboardResourceProvider),
+        errorMessage: 'Could not update your account. Please try again.',
+        onRetry: retry,
       ),
       data: (state) => HomeScreen(
         scrollController: scrollController,
@@ -32,9 +33,7 @@ class HomeTabPlaceholderScreen extends ConsumerWidget {
         isLoading: state.isLoading,
         isOffline: state.isOffline,
         errorMessage: state.errorMessage,
-        onRetry: state.isOffline
-            ? () => ref.invalidate(dashboardResourceProvider)
-            : null,
+        onRetry: retry,
       ),
     );
   }

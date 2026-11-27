@@ -269,9 +269,22 @@ export class DiningService {
     });
   }
 
+  async quoteCoupon(dto: SubmitDiningOrder) {
+    if (!dto.couponCode?.trim()) throw new DomainException(ErrorCode.VALIDATION_FAILED, 'Enter a promo code', HttpStatus.BAD_REQUEST);
+    return this.db.forTenant(dto.businessId, async tx => {
+      const branch = await this.branch(tx, dto.businessId, dto.branchId);
+      const tax = await tx.businessTaxProfile.findFirst({ where: { businessId: dto.businessId, effectiveTo: null }, orderBy: { effectiveFrom: 'desc' } });
+      const variants = await tx.itemVariant.findMany({ where: { businessId: dto.businessId, id: { in: dto.items.map((item) => item.variantId) } }, select: { id: true, item: { select: { baseUnitId: true } } } });
+      if (variants.length !== new Set(dto.items.map((item) => item.variantId)).size) throw new DomainException(ErrorCode.VALIDATION_FAILED, 'An item is no longer available', HttpStatus.BAD_REQUEST);
+      const priced = await this.restaurant.priceOrderWithin(tx, dto.businessId, { branchId: dto.branchId, placeOfSupply: tax?.stateCode || branch.state?.slice(0, 2) || '21', couponCode: dto.couponCode!, lines: dto.items.map((item) => ({ variantId: item.variantId, unitId: variants.find((variant) => variant.id === item.variantId)!.item.baseUnitId, quantity: String(item.quantity) })) });
+      const sum = (field: 'gross' | 'lineTotal' | 'cgst' | 'sgst' | 'igst' | 'cess') => priced.prepared.reduce((total, line) => total.plus(line.tax[field]), new Prisma.Decimal(0));
+      return { businessId: dto.businessId, code: priced.coupon!.code, subtotal: sum('gross').toFixed(2), discountAmount: priced.couponAmount.toFixed(2), tax: sum('cgst').plus(sum('sgst')).plus(sum('igst')).plus(sum('cess')).toFixed(2), totalAfterDiscount: sum('lineTotal').toFixed(2) };
+    });
+  }
+
   async submit(userId: string, key: string, dto: SubmitDiningOrder) {
     if (!key || key.length > 128) throw new DomainException(ErrorCode.IDEMPOTENCY_KEY_REQUIRED, 'A valid Idempotency-Key is required', HttpStatus.BAD_REQUEST);
-    const payloadHash = createHash('sha256').update(JSON.stringify({ businessId: dto.businessId, branchId: dto.branchId, tableId: dto.tableId ?? null, table: dto.table ?? null, items: dto.items.map(i => ({ variantId: i.variantId, quantity: i.quantity, note: i.note ?? null })) })).digest('hex');
+    const payloadHash = createHash('sha256').update(JSON.stringify({ businessId: dto.businessId, branchId: dto.branchId, tableId: dto.tableId ?? null, table: dto.table ?? null, couponCode: dto.couponCode?.trim().toUpperCase() ?? null, items: dto.items.map(i => ({ variantId: i.variantId, quantity: i.quantity, note: i.note ?? null })) })).digest('hex');
     const orderKey = `customer:${userId}:${key}`;
     const result = await this.db.forTenant(dto.businessId, async tx => {
       // Serializes retries and simultaneous orders at the same table in one transaction.
@@ -308,7 +321,7 @@ export class DiningService {
       if (!session) session = await tx.tableSession.create({ data: { id: uuidv7(), businessId: dto.businessId, branchId: dto.branchId, tableId: table.id, guestCount: 1, openedBy: userId } });
       await tx.diningTable.update({ where: { id: table.id }, data: { status: 'OCCUPIED' } });
       const document = await this.restaurant.createOrderWithin(tx, dto.businessId, userId, createHash('sha256').update(orderKey).digest('hex'), {
-        branchId: dto.branchId, tableSessionId: session.id, placeOfSupply,
+        branchId: dto.branchId, tableSessionId: session.id, placeOfSupply, ...(dto.couponCode ? { couponCode: dto.couponCode } : {}),
         lines: dto.items.map(i => ({ variantId: i.variantId, unitId: variants.find(v => v.id === i.variantId)!.item.baseUnitId, quantity: String(i.quantity), ...(i.note || dto.notes ? { note: i.note || dto.notes } : {}) })),
       }, userId);
       await this.restaurant.sendToKitchenWithin(tx, dto.businessId, userId, document.id);
@@ -330,6 +343,8 @@ export class DiningService {
             tableName: table.name,
             tableCode: table.code,
             source: 'QR_TABLE',
+            couponCode: dto.couponCode?.trim().toUpperCase() ?? null,
+            discountAmount: Number(document.discountTotal),
           },
         },
       });
@@ -341,7 +356,7 @@ export class DiningService {
   async order(userId: string, id: string) {
     const identity = await this.db.forCustomer(userId, tx => tx.salesDocument.findFirst({ where: { id, customerId: userId, docType: 'ORDER' }, select: { businessId: true } })) ?? missing('Order not found');
     return this.db.forTenant(identity.businessId, async tx => {
-      const doc = await tx.salesDocument.findFirst({ where: { id, businessId: identity.businessId, customerId: userId, docType: 'ORDER' }, include: { lines: { include: { variant: { include: { item: true } } } } } }) ?? missing('Order not found');
+      const doc = await tx.salesDocument.findFirst({ where: { id, businessId: identity.businessId, customerId: userId, docType: 'ORDER' }, include: { discounts: true, lines: { include: { variant: { include: { item: true } } } } } }) ?? missing('Order not found');
       const table = await tx.diningTable.findFirst({ where: { id: doc.diningTableId ?? '', businessId: doc.businessId } });
       const user = await tx.user.findUnique({ where: { id: userId }, select: { id: true, name: true, phone: true } });
       const tickets = await tx.kitchenOrderTicket.findMany({ where: { businessId: doc.businessId, documentId: id } });
@@ -351,7 +366,7 @@ export class DiningService {
         : active.length ? stages[Math.min(...active.map(t => stages.indexOf(t.status)))] : doc.status;
       return { id: doc.id, businessId: doc.businessId, branchId: doc.branchId, orderNumber: doc.docNo ?? doc.id, tableNumber: table?.name ?? '',
         customerId: userId, customerName: user?.name || 'Customer', customerPhone: user?.phone || '',
-        status, version: doc.version, subtotal: Number(doc.taxableTotal), tax: Number(doc.grandTotal.minus(doc.taxableTotal)), grandTotal: Number(doc.grandTotal), createdAt: doc.createdAt.toISOString(),
+        status, version: doc.version, discountTotal: Number(doc.discountTotal), couponCode: doc.discounts.find((d) => d.source === 'COUPON')?.sourceRef ?? null, itemsSubtotal: Number(doc.subtotal), subtotal: Number(doc.taxableTotal), tax: Number(doc.grandTotal.minus(doc.taxableTotal)), grandTotal: Number(doc.grandTotal), createdAt: doc.createdAt.toISOString(),
         items: doc.lines.map(l => ({ menuItem: { id: l.variantId, name: l.variant.item.name, description: '', price: Number(l.unitPrice), category: 'Menu' }, quantity: Number(l.qty), instructions: l.note })) };
     });
   }

@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:dio/dio.dart';
 import 'package:scanloyal_customer/core/api/api_client.dart';
 import 'package:scanloyal_customer/core/cache/local_first_resource.dart';
 import 'package:scanloyal_customer/features/dashboard/data/drift_dashboard_cache.dart';
@@ -20,6 +21,44 @@ final class NestDashboardRepository implements DashboardRepository {
   final ConcurrentRequestDeduplicator _deduplicator;
   final ScopedContextTracker _scopeTracker;
 
+  static CustomerDashboard _parseDashboard(Map<String, dynamic> raw) {
+    final normalizedVisits = (raw['recentVisits'] as List<dynamic>? ?? const [])
+        .whereType<Map>()
+        .map((v) {
+          final map = Map<String, dynamic>.from(v);
+          final businessName = (map['businessName'] ?? 'Partner Store').toString();
+          return <String, dynamic>{
+            'id': (map['id'] ?? '').toString(),
+            'businessName': businessName,
+            'branchName': (map['branchName'] ?? businessName).toString(),
+            'occurredAt': (map['occurredAt'] ?? DateTime.now().toIso8601String()).toString(),
+            'summary': (map['summary'] ?? map['note'] ?? 'Store Visit').toString(),
+          };
+        })
+        .toList();
+
+    final normalized = <String, dynamic>{
+      ...raw,
+      'customerName': (raw['customerName'] ?? '').toString(),
+      'wallets': raw['wallets'] is List ? raw['wallets'] : const <dynamic>[],
+      'rewards': raw['rewards'] is List ? raw['rewards'] : const <dynamic>[],
+      'coupons': raw['coupons'] is List ? raw['coupons'] : const <dynamic>[],
+      'recentVisits': normalizedVisits,
+      'bannerUrls': raw['bannerUrls'] is List ? raw['bannerUrls'] : const <dynamic>[],
+    };
+    return CustomerDashboard.fromJson(normalized);
+  }
+
+  static bool _isNetworkOfflineError(Object error) {
+    if (error is DioException) {
+      return error.type == DioExceptionType.connectionError ||
+          error.type == DioExceptionType.connectionTimeout ||
+          error.type == DioExceptionType.sendTimeout ||
+          error.type == DioExceptionType.receiveTimeout;
+    }
+    return false;
+  }
+
   @override
   Future<CustomerDashboard> loadDashboard({bool forceRefresh = false}) async {
     final accountId = _scopeTracker.currentAccountId ?? 'me';
@@ -38,7 +77,7 @@ final class NestDashboardRepository implements DashboardRepository {
           final response = await _api.dio.get<Map<String, dynamic>>(
             '/customer/dashboard',
           );
-          final dashboard = CustomerDashboard.fromJson(response.data!);
+          final dashboard = _parseDashboard(response.data ?? const <String, dynamic>{});
           if (_scopeTracker.isScopeValid(expectedAccount: accountId == 'me' ? null : accountId)) {
             await _cache.write(accountId, dashboard);
           }
@@ -89,7 +128,7 @@ final class NestDashboardRepository implements DashboardRepository {
           final response = await _api.dio.get<Map<String, dynamic>>(
             '/customer/dashboard',
           );
-          final dashboard = CustomerDashboard.fromJson(response.data!);
+          final dashboard = _parseDashboard(response.data ?? const <String, dynamic>{});
           if (_scopeTracker.isScopeValid(expectedAccount: accountId == 'me' ? null : accountId)) {
             await _cache.write(accountId, dashboard);
           }
@@ -109,10 +148,11 @@ final class NestDashboardRepository implements DashboardRepository {
         isFromCache: false,
       );
     } catch (e) {
+      final isOffline = _isNetworkOfflineError(e);
       // Preserve current content when a refresh fails
       if (cached != null && cached.hasData) {
         yield cached.copyWith(
-          status: ResourceStatus.offline,
+          status: isOffline ? ResourceStatus.offline : ResourceStatus.stale,
           errorMessage: e.toString(),
         );
       } else {
@@ -128,10 +168,10 @@ final class NestDashboardRepository implements DashboardRepository {
         );
         yield ResourceState(
           data: fallback,
-          status: ResourceStatus.offline,
+          status: isOffline ? ResourceStatus.offline : ResourceStatus.error,
           lastUpdated: DateTime.now(),
-          isFromCache: true,
-          errorMessage: null,
+          isFromCache: false,
+          errorMessage: e.toString(),
         );
       }
     }
