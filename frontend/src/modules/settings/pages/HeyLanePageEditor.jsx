@@ -101,8 +101,101 @@ const emptyState = () => ({
   houseRules: '',
   cancellationPolicy: '',
   idRequirement: '',
+  policies: [],
   facilities: [],
 });
+
+const getCategoryPolicyProfile = (rawCategory) => {
+  const cat = String(rawCategory || '').toUpperCase();
+  if (/HOTEL|STAY|RESORT|LODGE|HOSTEL|VILLA|PALACE/.test(cat)) {
+    return {
+      key: 'HOTEL',
+      title: 'Hotel & Stay Policies',
+      showTimings: true,
+      cancellationLabel: 'Cancellation & Refund Policy',
+      cancellationPlaceholder: 'Free cancellation up to 24 hrs before check-in',
+      secondaryLabel: 'ID & Check-in Requirement',
+      secondaryPlaceholder: 'Valid Govt ID (Aadhaar / Passport) required at check-in',
+      rulesLabel: 'House Rules & Guest Policies',
+      rulesPlaceholder: 'Quiet hours after 10 PM.\nPets allowed on prior request.\nUnmarried couples allowed with valid ID.',
+      presets: [
+        { title: 'Early Check-In', description: 'Subject to room availability; nominal charges may apply.' },
+        { title: 'Extra Guest Policy', description: 'Children under 6 stay free with existing bedding.' },
+        { title: 'Smoking Policy', description: 'Non-smoking rooms; designated smoking zone available.' },
+      ],
+    };
+  }
+  if (/CAFE|CAFÉ|COFFEE|BAKERY|TEA|RESTAURANT|DINING|FOOD|EATERY|BAR/.test(cat)) {
+    return {
+      key: 'CAFE',
+      title: 'Café & Dining Policies',
+      showTimings: false,
+      cancellationLabel: 'Order Cancellation & Takeaway Policy',
+      cancellationPlaceholder: 'Orders cannot be cancelled once kitchen preparation starts',
+      secondaryLabel: 'Table Reservation & Seating Policy',
+      secondaryPlaceholder: 'Reserved tables are held for 15 mins; walk-ins welcome',
+      rulesLabel: 'Café Rules & Dining Guidelines',
+      rulesPlaceholder: 'Outside food and beverages are not permitted.\nLaptops welcome during off-peak hours.\nAllergy info available on request.',
+      presets: [
+        { title: 'Outside Food', description: 'Outside food and beverages are not permitted inside the seating area.' },
+        { title: 'Last Kitchen Order', description: 'Last order is accepted 30 minutes before closing time.' },
+        { title: 'Pet Friendly Seating', description: 'Well-behaved pets are welcome in the outdoor seating area.' },
+      ],
+    };
+  }
+  if (/SALON|SPA|BEAUTY|PARLOUR|WELLNESS|BARBER/.test(cat)) {
+    return {
+      key: 'SALON',
+      title: 'Salon & Appointment Policies',
+      showTimings: false,
+      cancellationLabel: 'Reschedule & Cancellation Policy',
+      cancellationPlaceholder: 'Free reschedule up to 4 hours before appointment',
+      secondaryLabel: 'Late Arrival Grace Period',
+      secondaryPlaceholder: '15-minute grace period; late arrivals may be rescheduled',
+      rulesLabel: 'Hygiene & Studio Guidelines',
+      rulesPlaceholder: 'Patch test recommended 24 hrs prior for hair color services.\nSanitized tools used for every client.',
+      presets: [
+        { title: 'Patch Test', description: 'Recommended for first-time hair color or chemical treatments.' },
+        { title: 'Hygiene Guarantee', description: 'All tools and stations are sterilized between appointments.' },
+        { title: 'Service Redo Policy', description: 'Complimentary touch-up within 7 days if unsatisfied.' },
+      ],
+    };
+  }
+  if (/PHARMACY|MEDICAL|CLINIC|HOSPITAL|HEALTH|DOCTOR/.test(cat)) {
+    return {
+      key: 'PHARMACY',
+      title: 'Pharmacy & Clinic Policies',
+      showTimings: false,
+      cancellationLabel: 'Return & Medicine Exchange Policy',
+      cancellationPlaceholder: 'Unopened strips returnable within 7 days with original bill (no cold-chain returns)',
+      secondaryLabel: 'Prescription (Rx) Requirement',
+      secondaryPlaceholder: 'Valid doctor prescription mandatory for Schedule H/H1 medicines',
+      rulesLabel: 'Patient & Dispensing Guidelines',
+      rulesPlaceholder: 'Cold-chain & refrigerated medicines are non-returnable.\nGeneric equivalents offered only with patient consent.',
+      presets: [
+        { title: 'Prescription Verification', description: 'Schedule H & H1 medicines require a valid prescription.' },
+        { title: 'Cold-Chain Items', description: 'Insulin and vaccines cannot be returned once dispensed.' },
+        { title: 'Home Delivery', description: 'Express local delivery available for verified orders.' },
+      ],
+    };
+  }
+  return {
+    key: 'RETAIL',
+    title: 'Store & Shopping Policies',
+    showTimings: false,
+    cancellationLabel: 'Return & Refund Policy',
+    cancellationPlaceholder: 'Easy 7-day return or exchange with original invoice and packaging',
+    secondaryLabel: 'Delivery & Pickup Policy',
+    secondaryPlaceholder: 'Same-day local delivery or instant store pickup available',
+    rulesLabel: 'Store Guidelines & Terms',
+    rulesPlaceholder: 'Please check items and expiry dates at billing counter.\nOriginal invoice required for warranty or exchange.',
+    presets: [
+      { title: 'Exchange Window', description: 'Unused items with tags can be exchanged within 7 days.' },
+      { title: 'Invoice & Warranty', description: 'Keep your digital HeyLane bill for warranty claims.' },
+      { title: 'Perishable Items', description: 'Fresh produce and dairy are eligible for same-day quality replacement.' },
+    ],
+  };
+};
 
 const FACILITY_PRESETS = [
   'Free WiFi',
@@ -511,6 +604,7 @@ export default function HeyLanePageEditor() {
             houseRules: meta.houseRules || '',
             cancellationPolicy: meta.cancellationPolicy || '',
             idRequirement: meta.idRequirement || '',
+            policies: Array.isArray(meta.policies) ? meta.policies : [],
             facilities: Array.isArray(meta.facilities) ? meta.facilities : [],
           });
         } else {
@@ -729,11 +823,20 @@ export default function HeyLanePageEditor() {
           offerText: form.offerText,
           offerPrice: form.offerPrice,
           categoryIcon: form.categoryIcon,
-          checkInTime: form.checkInTime || '14:00',
-          checkOutTime: form.checkOutTime || '11:00',
+          policySectionTitle: getCategoryPolicyProfile(registeredCategory || user?.businessCategory).title,
+          policyCancellationLabel: getCategoryPolicyProfile(registeredCategory || user?.businessCategory).cancellationLabel,
+          policySecondaryLabel: getCategoryPolicyProfile(registeredCategory || user?.businessCategory).secondaryLabel,
+          checkInTime: getCategoryPolicyProfile(registeredCategory || user?.businessCategory).showTimings ? (form.checkInTime || '14:00') : '',
+          checkOutTime: getCategoryPolicyProfile(registeredCategory || user?.businessCategory).showTimings ? (form.checkOutTime || '11:00') : '',
           houseRules: form.houseRules || '',
           cancellationPolicy: form.cancellationPolicy || '',
           idRequirement: form.idRequirement || '',
+          policies: (Array.isArray(form.policies) ? form.policies : [])
+            .map((p) => ({
+              title: String(p?.title || '').trim(),
+              description: String(p?.description || '').trim(),
+            }))
+            .filter((p) => p.title || p.description),
         },
       };
 
@@ -1512,60 +1615,159 @@ export default function HeyLanePageEditor() {
                   </div>
                 </div>
 
-                {/* Hotel Policies & Check-In / Check-Out */}
-                <div className="pt-3 mt-3 border-t border-slate-100 space-y-3">
-                  <p className="text-xs font-bold text-slate-700">
-                    Hotel / Property Policies & Timings
-                  </p>
-                  <div className="grid grid-cols-2 gap-3">
-                    <div>
-                      <FieldLabel>Check-In Time</FieldLabel>
-                      <Input
-                        value={form.checkInTime || ''}
-                        onChange={(e) => setMeta('checkInTime', e.target.value)}
-                        placeholder="14:00"
-                      />
+                {/* Category-Specific Policies & Rules */}
+                {(() => {
+                  const policyProfile = getCategoryPolicyProfile(registeredCategory || user?.businessCategory);
+                  const customPolicies = Array.isArray(form.policies) ? form.policies : [];
+                  return (
+                    <div className="pt-3 mt-3 border-t border-slate-100 space-y-3">
+                      <div className="flex items-center justify-between gap-2">
+                        <p className="text-xs font-bold text-slate-700">
+                          {policyProfile.title}
+                        </p>
+                        <span className="text-[10px] font-bold uppercase tracking-wider px-2 py-0.5 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200">
+                          {policyProfile.key}
+                        </span>
+                      </div>
+
+                      {policyProfile.showTimings && (
+                        <div className="grid grid-cols-2 gap-3">
+                          <div>
+                            <FieldLabel>Check-In Time</FieldLabel>
+                            <Input
+                              value={form.checkInTime || ''}
+                              onChange={(e) => setMeta('checkInTime', e.target.value)}
+                              placeholder="14:00"
+                            />
+                          </div>
+                          <div>
+                            <FieldLabel>Check-Out Time</FieldLabel>
+                            <Input
+                              value={form.checkOutTime || ''}
+                              onChange={(e) => setMeta('checkOutTime', e.target.value)}
+                              placeholder="11:00"
+                            />
+                          </div>
+                        </div>
+                      )}
+
+                      <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                        <div>
+                          <FieldLabel>{policyProfile.cancellationLabel}</FieldLabel>
+                          <Input
+                            value={form.cancellationPolicy || ''}
+                            onChange={(e) => setMeta('cancellationPolicy', e.target.value)}
+                            placeholder={policyProfile.cancellationPlaceholder}
+                          />
+                        </div>
+                        <div>
+                          <FieldLabel>{policyProfile.secondaryLabel}</FieldLabel>
+                          <Input
+                            value={form.idRequirement || ''}
+                            onChange={(e) => setMeta('idRequirement', e.target.value)}
+                            placeholder={policyProfile.secondaryPlaceholder}
+                          />
+                        </div>
+                      </div>
+
+                      <div>
+                        <FieldLabel hint="(one rule per line — shown under Policies in the app)">
+                          {policyProfile.rulesLabel}
+                        </FieldLabel>
+                        <textarea
+                          value={form.houseRules || ''}
+                          onChange={(e) => setMeta('houseRules', e.target.value)}
+                          placeholder={policyProfile.rulesPlaceholder}
+                          rows={3}
+                          className="w-full p-2.5 rounded-md border border-input bg-background text-sm resize-none focus:outline-none focus:ring-2 focus:ring-emerald-500"
+                        />
+                      </div>
+
+                      {/* Quick Category Policy Presets */}
+                      <div className="space-y-1.5">
+                        <div className="text-[11px] font-semibold text-slate-500">
+                          Quick Add {policyProfile.key} Policies
+                        </div>
+                        <div className="flex flex-wrap gap-1.5">
+                          {policyProfile.presets.map((preset) => {
+                            const exists = customPolicies.some(
+                              (p) => p.title?.toLowerCase() === preset.title.toLowerCase()
+                            );
+                            return (
+                              <button
+                                key={preset.title}
+                                type="button"
+                                disabled={exists}
+                                onClick={() => setMeta('policies', [...customPolicies, { ...preset }])}
+                                className="text-[11px] font-semibold px-2.5 py-1 rounded-full bg-slate-50 hover:bg-emerald-50 border border-slate-200 hover:border-emerald-300 text-slate-700 hover:text-emerald-800 disabled:opacity-40 transition-colors"
+                              >
+                                + {preset.title}
+                              </button>
+                            );
+                          })}
+                        </div>
+                      </div>
+
+                      {/* Custom Policies List */}
+                      <div className="space-y-2 pt-1">
+                        <div className="flex items-center justify-between">
+                          <span className="text-xs font-semibold text-slate-700">
+                            Additional Custom Policies ({customPolicies.length})
+                          </span>
+                          <Button
+                            type="button"
+                            variant="outline"
+                            size="sm"
+                            onClick={() =>
+                              setMeta('policies', [...customPolicies, { title: '', description: '' }])
+                            }
+                          >
+                            + Add Policy
+                          </Button>
+                        </div>
+
+                        {customPolicies.map((pol, idx) => (
+                          <div
+                            key={idx}
+                            className="p-2.5 rounded-lg border border-slate-200 bg-slate-50/70 space-y-2"
+                          >
+                            <div className="flex items-center gap-2">
+                              <Input
+                                value={pol.title || ''}
+                                onChange={(e) => {
+                                  const next = [...customPolicies];
+                                  next[idx] = { ...next[idx], title: e.target.value };
+                                  setMeta('policies', next);
+                                }}
+                                placeholder="Policy title (e.g. Allergy Notice, Dress Code)"
+                                className="bg-white h-8 text-xs font-semibold"
+                              />
+                              <button
+                                type="button"
+                                onClick={() =>
+                                  setMeta('policies', customPolicies.filter((_, i) => i !== idx))
+                                }
+                                className="px-2 py-1 text-xs font-bold text-rose-600 hover:bg-rose-50 rounded"
+                              >
+                                Remove
+                              </button>
+                            </div>
+                            <Input
+                              value={pol.description || ''}
+                              onChange={(e) => {
+                                const next = [...customPolicies];
+                                next[idx] = { ...next[idx], description: e.target.value };
+                                setMeta('policies', next);
+                              }}
+                              placeholder="Policy details shown to customers..."
+                              className="bg-white h-8 text-xs"
+                            />
+                          </div>
+                        ))}
+                      </div>
                     </div>
-                    <div>
-                      <FieldLabel>Check-Out Time</FieldLabel>
-                      <Input
-                        value={form.checkOutTime || ''}
-                        onChange={(e) => setMeta('checkOutTime', e.target.value)}
-                        placeholder="11:00"
-                      />
-                    </div>
-                  </div>
-                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                    <div>
-                      <FieldLabel>Cancellation Policy</FieldLabel>
-                      <Input
-                        value={form.cancellationPolicy || ''}
-                        onChange={(e) => setMeta('cancellationPolicy', e.target.value)}
-                        placeholder="Free cancellation up to 24 hrs before check-in"
-                      />
-                    </div>
-                    <div>
-                      <FieldLabel>ID Requirement</FieldLabel>
-                      <Input
-                        value={form.idRequirement || ''}
-                        onChange={(e) => setMeta('idRequirement', e.target.value)}
-                        placeholder="Valid Govt ID required at check-in"
-                      />
-                    </div>
-                  </div>
-                  <div>
-                    <FieldLabel hint="(shown under Policies on the user profile)">
-                      House Rules & Guest Policies
-                    </FieldLabel>
-                    <textarea
-                      value={form.houseRules || ''}
-                      onChange={(e) => setMeta('houseRules', e.target.value)}
-                      placeholder="Valid government ID required at check-in. Quiet hours after 10 PM. Pets on request."
-                      rows={3}
-                      className="w-full p-2.5 rounded-md border border-input bg-background text-sm resize-none focus:outline-none focus:ring-2 focus:ring-emerald-500"
-                    />
-                  </div>
-                </div>
+                  );
+                })()}
 
                   {(form.offerPrice || form.offerText) && (
                     <div className="mt-3 bg-amber-400 rounded-xl p-3 flex items-center gap-3">

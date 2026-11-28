@@ -15,6 +15,7 @@ import 'package:scanloyal_customer/widgets/heylane_image.dart';
 import 'package:scanloyal_customer/widgets/heylane_button.dart';
 import 'package:scanloyal_customer/features/ordering/presentation/ordering_providers.dart';
 import 'package:scanloyal_customer/features/ordering/presentation/table_menu_ordering_screen.dart';
+import 'package:scanloyal_customer/screens/visiting_history_screen.dart';
 import 'package:scanloyal_customer/features/ordering/presentation/table_qr_scanner_dialog.dart';
 import 'package:scanloyal_customer/features/switch_compare/domain/switch_models.dart';
 import 'package:scanloyal_customer/features/switch_compare/presentation/product_switch_widgets.dart';
@@ -1198,9 +1199,22 @@ class _CafeDiningSuiteState extends ConsumerState<CafeDiningSuite> {
                 ),
                 const SizedBox(width: 6),
                 GestureDetector(
-                  onTap: () => setState(() => _showVisitingHistory = !_showVisitingHistory),
+                  onTap: () {
+                    Navigator.of(context).push(
+                      MaterialPageRoute(
+                        builder: (_) => VisitingHistoryScreen(
+                          title: '${widget.businessName} · Visits',
+                          subtitle: totalVisits > 0
+                              ? 'You have visited ${widget.businessName} $totalVisits time${totalVisits == 1 ? '' : 's'}'
+                              : 'Your past visits and bills at ${widget.businessName}',
+                          totalVisits: totalVisits,
+                          businessVisits: visits,
+                        ),
+                      ),
+                    );
+                  },
                   child: Container(
-                    padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 6),
+                    padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
                     decoration: BoxDecoration(
                       color: const Color(0xFFF3E8FF),
                       borderRadius: BorderRadius.circular(8),
@@ -1209,17 +1223,18 @@ class _CafeDiningSuiteState extends ConsumerState<CafeDiningSuite> {
                       mainAxisSize: MainAxisSize.min,
                       children: [
                         Text(
-                          _showVisitingHistory ? 'Hide' : 'Bills (${visits.length})',
+                          'View (${visits.length})',
                           style: const TextStyle(
                             color: Color(0xFF7E22CE),
                             fontWeight: FontWeight.bold,
                             fontSize: 11,
                           ),
                         ),
-                        Icon(
-                          _showVisitingHistory ? Icons.keyboard_arrow_up : Icons.keyboard_arrow_down,
+                        const SizedBox(width: 2),
+                        const Icon(
+                          Icons.chevron_right_rounded,
                           size: 16,
-                          color: const Color(0xFF7E22CE),
+                          color: Color(0xFF7E22CE),
                         ),
                       ],
                     ),
@@ -1525,6 +1540,21 @@ class _CafeDiningSuiteState extends ConsumerState<CafeDiningSuite> {
                         overflow: TextOverflow.ellipsis,
                       ),
                     ),
+                    if (item['isSwitchEligible'] == true) ...[
+                      const SizedBox(width: 6),
+                      Container(
+                        padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+                        decoration: BoxDecoration(
+                          color: const Color(0xFFECFDF5),
+                          borderRadius: BorderRadius.circular(6),
+                          border: Border.all(color: const Color(0xFFA7F3D0)),
+                        ),
+                        child: const Text(
+                          'Switch ✨',
+                          style: TextStyle(fontSize: 10, fontWeight: FontWeight.w800, color: HeyLaneColors.emerald),
+                        ),
+                      ),
+                    ],
                   ],
                 ),
                 const SizedBox(height: 4),

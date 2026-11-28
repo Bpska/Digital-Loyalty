@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:intl/intl.dart';
 import 'package:scanloyal_customer/features/dashboard/domain/dashboard_models.dart';
 import 'package:scanloyal_customer/features/rewards/domain/reward_models.dart';
@@ -10,14 +11,15 @@ import 'package:scanloyal_customer/theme/heylane_elevation.dart';
 import 'package:scanloyal_customer/widgets/heylane_icon.dart';
 import 'package:scanloyal_customer/widgets/heylane_button.dart';
 import 'package:scanloyal_customer/widgets/heylane_chip.dart';
-import 'package:scanloyal_customer/widgets/heylane_progress_and_badges.dart';
 import 'package:scanloyal_customer/widgets/pass_card.dart';
+import 'package:scanloyal_customer/widgets/loyalty_card_carousel.dart';
 import 'package:scanloyal_customer/widgets/mini_wheel.dart';
 import 'package:scanloyal_customer/screens/pass_at_counter_screen.dart';
 import 'package:scanloyal_customer/shell/app_shell_controller.dart';
 import 'package:scanloyal_customer/widgets/heylane_floating_tab_bar.dart';
 
 class _PassItemData {
+  final String businessId;
   final String placeName;
   final String kind;
   final String? memberName;
@@ -28,11 +30,12 @@ class _PassItemData {
   final bool isActive;
 
   _PassItemData({
+    required this.businessId,
     required this.placeName,
     required this.kind,
     this.memberName,
-    this.points = 640,
-    this.pointsNeeded = 1000,
+    required this.points,
+    required this.pointsNeeded,
     required this.benefit,
     this.validity,
     this.isActive = true,
@@ -40,16 +43,18 @@ class _PassItemData {
 }
 
 /// PassesScreen: Primary Passes tab UI.
-/// - Wallet stack: active card in front, 2 behind at scale 0.97/0.94, offset 56-64px so headers show.
-/// - Tapping a card brings it forward; tapping the active card opens pass-at-counter.
+/// - Swipe loyalty cards one at a time with native sound and haptic feedback.
+/// - Tapping the selected card opens pass-at-counter.
 /// - "Filling up" section with MiniWheel rows.
 /// - "Fill the wheel, get the pass" 3-step explanation.
 /// - "Recent" timeline.
 class PassesScreen extends StatefulWidget {
   final ScrollController scrollController;
 
-  /// Live data props — when non-null and non-empty these replace design-spec placeholders.
+  /// Loyalty data supplied by the authenticated customer API.
   final List<LoyaltyWallet>? wallets;
+  final List<CustomerCoupon>? coupons;
+  final List<CustomerReward>? rewards;
   final List<PointsEntry>? pointsHistory;
   final String? customerName;
   final bool isLoading;
@@ -61,6 +66,8 @@ class PassesScreen extends StatefulWidget {
     super.key,
     required this.scrollController,
     this.wallets,
+    this.coupons,
+    this.rewards,
     this.pointsHistory,
     this.customerName,
     this.isLoading = false,
@@ -74,8 +81,6 @@ class PassesScreen extends StatefulWidget {
 }
 
 class _PassesScreenState extends State<PassesScreen> {
-  int _activeStackIndex = 0;
-
   List<_PassItemData> get _walletCards {
     final live = widget.wallets;
     if (live == null || live.isEmpty) return const [];
@@ -87,18 +92,24 @@ class _PassesScreenState extends State<PassesScreen> {
         return pb.compareTo(pa);
       });
     return sorted.map((w) {
-      final target = w.target > 0 ? w.target : 1000;
+      final isStamp = w.loyaltyType.toUpperCase() == 'STAMP';
+      final target = w.target > 0 ? w.target : (isStamp ? 6 : 100);
+      final progressValue = isStamp ? w.stamps : w.points;
+      final complete = progressValue >= target;
       return _PassItemData(
+        businessId: w.businessId,
         placeName: w.businessName,
-        kind: '${w.loyaltyType.toUpperCase()} PASS',
+        kind: isStamp ? 'STAMP PASS' : '${w.loyaltyType.toUpperCase()} PASS',
         memberName: name,
-        points: w.points,
+        points: progressValue,
         pointsNeeded: target,
         benefit: w.rewardTitle.isNotEmpty ? w.rewardTitle : 'Member reward',
-        validity: w.points >= target
-            ? 'Active pass'
-            : '${target - w.points} to go',
-        isActive: w.points >= target,
+        validity: complete
+            ? (isStamp ? 'Stamp complete!' : 'Active pass')
+            : (isStamp
+                  ? '${target - progressValue} stamps to go'
+                  : '${target - progressValue} pts to go'),
+        isActive: complete,
       );
     }).toList();
   }
@@ -120,11 +131,47 @@ class _PassesScreenState extends State<PassesScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final cards = _walletCards;
+    final hasData =
+        cards.isNotEmpty ||
+        (widget.coupons?.isNotEmpty ?? false) ||
+        (widget.rewards?.isNotEmpty ?? false);
+    if (!hasData && widget.isLoading) {
+      return const Scaffold(body: Center(child: CircularProgressIndicator()));
+    }
+    if (!hasData && widget.errorMessage != null) {
+      return Scaffold(
+        appBar: AppBar(title: const Text('Passes')),
+        body: Center(
+          child: Padding(
+            padding: const EdgeInsets.all(24),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                const Text(
+                  'Could not load your loyalty passes. Please try again.',
+                ),
+                const SizedBox(height: 16),
+                TextButton(
+                  onPressed: widget.onRetry,
+                  child: const Text('Retry'),
+                ),
+              ],
+            ),
+          ),
+        ),
+      );
+    }
     return Scaffold(
       backgroundColor: HeyLaneColors.paper,
       appBar: AppBar(
         title: Text('Passes', style: HeyLaneType.displayL()),
         actions: [
+          IconButton(
+            onPressed: widget.onRetry,
+            tooltip: 'Refresh passes',
+            icon: const Icon(Icons.refresh),
+          ),
           HeyLaneButton.text(
             label: 'Find places',
             onPressed: () => AppShellController.pushNamed(context, '/search'),
@@ -132,197 +179,198 @@ class _PassesScreenState extends State<PassesScreen> {
           const SizedBox(width: 8),
         ],
       ),
-      body: _walletCards.isEmpty
+      bottomNavigationBar:
+          hasData && (widget.isOffline || widget.errorMessage != null)
+          ? const SafeArea(
+              child: Padding(
+                padding: EdgeInsets.all(12),
+                child: Text(
+                  'Showing saved passes. Refresh to check current rewards.',
+                  textAlign: TextAlign.center,
+                ),
+              ),
+            )
+          : null,
+      body:
+          (cards.isEmpty &&
+              (widget.coupons == null || widget.coupons!.isEmpty) &&
+              (widget.rewards == null || widget.rewards!.isEmpty))
           ? _buildEmptyState(context)
           : ListView(
-        controller: widget.scrollController,
-        padding: const EdgeInsets.symmetric(
-          horizontal: HeyLaneSpacing.screenMargin,
-          vertical: HeyLaneSpacing.s2,
-        ),
-        children: [
-          Text(
-            'Your neighborhood loyalty passes. Konark wheel fills with each visit.',
-            style: HeyLaneType.body(color: HeyLaneColors.ink3),
-          ),
-          const SizedBox(height: 20),
+              controller: widget.scrollController,
+              padding: const EdgeInsets.symmetric(
+                horizontal: HeyLaneSpacing.screenMargin,
+                vertical: HeyLaneSpacing.s2,
+              ),
+              children: [
+                Text(
+                  'Your neighborhood loyalty passes, stamp cards, and active coupon codes.',
+                  style: HeyLaneType.body(color: HeyLaneColors.ink3),
+                ),
+                const SizedBox(height: 20),
 
-          // 1. Wallet Stack (3 cards overlapping, offset 60px)
-          SizedBox(
-            height: 216.0 + (2 * 56.0),
-            child: Stack(
-              children: List.generate(_walletCards.length, (index) {
-                // Calculate display order relative to active index
-                final relIndex = (index - _activeStackIndex) % _walletCards.length;
-                final pos = (relIndex < 0) ? relIndex + _walletCards.length : relIndex;
+                if (cards.isNotEmpty) ...[
+                  LoyaltyCardCarousel(
+                    cardIds: cards.map((card) => card.businessId).toList(),
+                    itemBuilder: (context, index) {
+                      final card = cards[index];
+                      return PassCard(
+                        placeName: card.placeName,
+                        kind: card.kind,
+                        memberName: card.memberName,
+                        points: card.points,
+                        pointsNeeded: card.pointsNeeded,
+                        benefit: card.benefit,
+                        validity: card.validity,
+                        isActive: card.isActive,
+                        onTap: () => _openCounterScreen(card),
+                      );
+                    },
+                  ),
 
-                final double topOffset = pos * 56.0;
-                final double scale = 1.0 - (pos * 0.03);
-                final bool isTop = pos == 0;
-
-                return AnimatedPositioned(
-                  duration: const Duration(milliseconds: 280),
-                  curve: Curves.easeOut,
-                  top: topOffset,
-                  left: 0,
-                  right: 0,
-                  child: Center(
-                    child: Transform.scale(
-                      scale: scale,
-                      alignment: Alignment.topCenter,
-                      child: PassCard(
-                        placeName: _walletCards[index].placeName,
-                        kind: _walletCards[index].kind,
-                        memberName: _walletCards[index].memberName,
-                        points: _walletCards[index].points,
-                        pointsNeeded: _walletCards[index].pointsNeeded,
-                        benefit: _walletCards[index].benefit,
-                        validity: _walletCards[index].validity,
-                        isActive: _walletCards[index].isActive,
-                        onTap: () {
-                          if (isTop) {
-                            _openCounterScreen(_walletCards[index]);
-                          } else {
-                            setState(() {
-                              _activeStackIndex = index;
-                            });
-                          }
-                        },
-                      ),
+                  const SizedBox(height: 12),
+                  Center(
+                    child: Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        const HeyLaneIcon(
+                          HeyLaneIconName.uiInfo,
+                          size: 14,
+                          color: HeyLaneColors.ink4,
+                        ),
+                        const SizedBox(width: 6),
+                        Flexible(
+                          child: Text(
+                            cards.length > 1
+                                ? 'Swipe to switch. Tap a card to show it at the counter.'
+                                : 'Tap your card to show it at the counter.',
+                            textAlign: TextAlign.center,
+                            style: HeyLaneType.caption(
+                              color: HeyLaneColors.ink4,
+                            ),
+                          ),
+                        ),
+                      ],
                     ),
                   ),
-                );
-              }),
-            ),
-          ),
 
-          const SizedBox(height: 12),
-          Center(
-            child: Row(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                const HeyLaneIcon(HeyLaneIconName.uiInfo, size: 14, color: HeyLaneColors.ink4),
-                const SizedBox(width: 6),
-                Text(
-                  'Tap the top card to show it at the counter',
-                  style: HeyLaneType.caption(color: HeyLaneColors.ink4),
+                  const SizedBox(height: HeyLaneSpacing.sectionGap),
+
+                  // 2. Business Loyalty Cards (All configured businesses: points, visits & stamp progress)
+                  Row(
+                    children: [
+                      Text('LOYALTY PROGRAMS & VISITS', style: HeyLaneType.overline()),
+                      const Spacer(),
+                      Text(
+                        '${widget.wallets!.length} active',
+                        style: HeyLaneType.caption(color: HeyLaneColors.emerald)
+                            .copyWith(fontWeight: FontWeight.w700),
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: HeyLaneSpacing.s3),
+
+                  ...widget.wallets!.map((w) => _buildBusinessLoyaltyCard(context, w)),
+                ],
+
+                // 2b. Live Coupon Codes from Businesses
+                if (widget.coupons != null && widget.coupons!.isNotEmpty) ...[
+                  const SizedBox(height: HeyLaneSpacing.sectionGap),
+                  Text('COUPON CODES', style: HeyLaneType.overline()),
+                  const SizedBox(height: HeyLaneSpacing.s3),
+                  ...widget.coupons!.map((c) => _buildCouponRow(context, c)),
+                ],
+
+                // 2c. Live Loyalty Rewards
+                if (widget.rewards != null && widget.rewards!.isNotEmpty) ...[
+                  const SizedBox(height: HeyLaneSpacing.sectionGap),
+                  Text('LOYALTY REWARDS', style: HeyLaneType.overline()),
+                  const SizedBox(height: HeyLaneSpacing.s3),
+                  ...widget.rewards!.map((r) => _buildRewardRow(context, r)),
+                ],
+
+                const SizedBox(height: HeyLaneSpacing.sectionGap),
+
+                // 3. "Fill the wheel, get the pass" 3-step explanation
+                Container(
+                  padding: const EdgeInsets.all(20),
+                  decoration: HeyLaneElevation.cardDecoration(
+                    borderRadius: HeyLaneRadius.borderL,
+                  ),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        'Fill the wheel, get the pass',
+                        style: HeyLaneType.title3(),
+                      ),
+                      const SizedBox(height: 6),
+                      Text(
+                        'Every merchant runs their own fair program. Rewards never depend on positive reviews.',
+                        style: HeyLaneType.bodyS(color: HeyLaneColors.ink3),
+                      ),
+                      const SizedBox(height: 16),
+                      _buildStep(
+                        step: '1',
+                        title: 'Visit your favorite local spots',
+                        desc:
+                            'Earn points every time you shop or dine in your lane.',
+                      ),
+                      const SizedBox(height: 12),
+                      _buildStep(
+                        step: '2',
+                        title: 'Konark wheel lights up',
+                        desc:
+                            '24 gold spokes fill as you approach the milestone.',
+                      ),
+                      const SizedBox(height: 12),
+                      _buildStep(
+                        step: '3',
+                        title: 'Show card at billing',
+                        desc:
+                            'Enjoy member rates, free items, and neighborhood perks.',
+                      ),
+                    ],
+                  ),
                 ),
+
+                const SizedBox(height: HeyLaneSpacing.sectionGap),
+
+                // 4. "Recent" timeline
+                Text('RECENT ACTIVITY', style: HeyLaneType.overline()),
+                const SizedBox(height: HeyLaneSpacing.s3),
+
+                if (widget.pointsHistory != null &&
+                    widget.pointsHistory!.isNotEmpty)
+                  ...widget.pointsHistory!.take(10).map((entry) {
+                    final sign = entry.delta >= 0 ? '+' : '';
+                    final dateLabel = DateFormat(
+                      'd MMM, h:mm a',
+                    ).format(entry.occurredAt.toLocal());
+                    return _buildTimelineItem(
+                      place: entry.businessName,
+                      action: entry.reason,
+                      points: '$sign${entry.delta} pts',
+                      time: dateLabel,
+                    );
+                  })
+                else
+                  Container(
+                    padding: const EdgeInsets.symmetric(
+                      vertical: 24,
+                      horizontal: 16,
+                    ),
+                    alignment: Alignment.center,
+                    child: Text(
+                      'No activity yet',
+                      style: HeyLaneType.caption(color: HeyLaneColors.ink3),
+                    ),
+                  ),
+
+                // 128px content bottom padding so items clear floating tab bar
+                const SizedBox(height: HeyLaneSpacing.contentBottomPadding),
               ],
             ),
-          ),
-
-          const SizedBox(height: HeyLaneSpacing.sectionGap),
-
-          // 2. Filling up section (Mini wheel rows)
-          Row(
-            children: [
-              Text('FILLING UP', style: HeyLaneType.overline()),
-              const Spacer(),
-              if (widget.wallets == null || widget.wallets!.isEmpty)
-                const HeyLaneSampleBadge(),
-            ],
-          ),
-          const SizedBox(height: HeyLaneSpacing.s3),
-
-          if (widget.wallets != null && widget.wallets!.isNotEmpty)
-            ...widget.wallets!.map((w) {
-              final target = w.target > 0 ? w.target : 1000;
-              return _buildFillingUpRow(
-                placeName: w.businessName,
-                points: w.points,
-                needed: target,
-                benefit: w.rewardTitle.isNotEmpty ? w.rewardTitle : 'Member reward',
-              );
-            })
-          else ...[
-            _buildFillingUpRow(
-              placeName: 'Biju Mandi Fresh Produce',
-              points: 640,
-              needed: 1000,
-              benefit: 'Fresh seasonal bag & ₹40 voucher',
-            ),
-            _buildFillingUpRow(
-              placeName: 'Khandagiri Artisan Bakery',
-              points: 850,
-              needed: 1000,
-              benefit: 'Free beverage on every order',
-            ),
-            _buildFillingUpRow(
-              placeName: 'Puri Sweets Corner',
-              points: 250,
-              needed: 1000,
-              benefit: '15% festive sweet discount',
-            ),
-          ],
-
-          const SizedBox(height: HeyLaneSpacing.sectionGap),
-
-          // 3. "Fill the wheel, get the pass" 3-step explanation
-          Container(
-            padding: const EdgeInsets.all(20),
-            decoration: HeyLaneElevation.cardDecoration(borderRadius: HeyLaneRadius.borderL),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text('Fill the wheel, get the pass', style: HeyLaneType.title3()),
-                const SizedBox(height: 6),
-                Text(
-                  'Every merchant runs their own fair program. Rewards never depend on positive reviews.',
-                  style: HeyLaneType.bodyS(color: HeyLaneColors.ink3),
-                ),
-                const SizedBox(height: 16),
-                _buildStep(
-                  step: '1',
-                  title: 'Visit your favorite local spots',
-                  desc: 'Earn points every time you shop or dine in your lane.',
-                ),
-                const SizedBox(height: 12),
-                _buildStep(
-                  step: '2',
-                  title: 'Konark wheel lights up',
-                  desc: '24 gold spokes fill as you approach the milestone.',
-                ),
-                const SizedBox(height: 12),
-                _buildStep(
-                  step: '3',
-                  title: 'Show card at billing',
-                  desc: 'Enjoy member rates, free items, and neighborhood perks.',
-                ),
-              ],
-            ),
-          ),
-
-          const SizedBox(height: HeyLaneSpacing.sectionGap),
-
-          // 4. "Recent" timeline
-          Text('RECENT ACTIVITY', style: HeyLaneType.overline()),
-          const SizedBox(height: HeyLaneSpacing.s3),
-
-          if (widget.pointsHistory != null && widget.pointsHistory!.isNotEmpty)
-            ...widget.pointsHistory!.take(10).map((entry) {
-              final sign = entry.delta >= 0 ? '+' : '';
-              final dateLabel = DateFormat('d MMM, h:mm a').format(entry.occurredAt.toLocal());
-              return _buildTimelineItem(
-                place: entry.businessName,
-                action: entry.reason,
-                points: '$sign${entry.delta} pts',
-                time: dateLabel,
-              );
-            })
-          else
-            Container(
-              padding: const EdgeInsets.symmetric(vertical: 24, horizontal: 16),
-              alignment: Alignment.center,
-              child: Text(
-                'No activity yet',
-                style: HeyLaneType.caption(color: HeyLaneColors.ink3),
-              ),
-            ),
-
-          // 128px content bottom padding so items clear floating tab bar
-          const SizedBox(height: HeyLaneSpacing.contentBottomPadding),
-        ],
-      ),
     );
   }
 
@@ -333,7 +381,11 @@ class _PassesScreenState extends State<PassesScreen> {
         child: Column(
           mainAxisAlignment: MainAxisAlignment.center,
           children: [
-            const HeyLaneIcon(HeyLaneIconName.tabPasses, size: 56, color: HeyLaneColors.track),
+            const HeyLaneIcon(
+              HeyLaneIconName.tabPasses,
+              size: 56,
+              color: HeyLaneColors.track,
+            ),
             const SizedBox(height: 20),
             Text(
               'Visit a place on HeyLane to start filling a wheel',
@@ -349,10 +401,200 @@ class _PassesScreenState extends State<PassesScreen> {
             const SizedBox(height: 24),
             HeyLaneButton.primary(
               label: 'Find places',
-              onPressed: () => AppShellController.selectTab(HeyLaneTab.laneMaps),
+              onPressed: () =>
+                  AppShellController.selectTab(HeyLaneTab.laneMaps),
             ),
           ],
         ),
+      ),
+    );
+  }
+
+  Widget _buildBusinessLoyaltyCard(BuildContext context, LoyaltyWallet w) {
+    final meta = w.icons;
+    final programName = (meta['programName'] ?? '').trim().isNotEmpty
+        ? meta['programName']!.trim()
+        : '${w.businessName} Loyalty';
+    final pointsPer100 = double.tryParse(meta['pointsPer100'] ?? '') ?? 10.0;
+    final ptValue = double.tryParse(meta['redemptionValuePerPoint'] ?? '') ?? 0.25;
+    final minRedeem = int.tryParse(meta['minRedeemPoints'] ?? '') ?? 100;
+    final maxRedeemPct = double.tryParse(meta['maxRedeemPercent'] ?? '') ?? 50.0;
+    final stampEnabled = meta['stampEnabled'] == 'true' || w.loyaltyType.toUpperCase() == 'STAMP';
+    final stampsRequired = int.tryParse(meta['stampsRequired'] ?? '') ?? (w.target > 0 ? w.target : 6);
+    final stampReward = (meta['stampReward'] ?? '').trim().isNotEmpty
+        ? meta['stampReward']!.trim()
+        : w.rewardTitle;
+    final visits = int.tryParse(meta['timesVisited'] ?? '') ?? w.stamps;
+    final stampComplete = stampEnabled && visits >= stampsRequired;
+
+    final ptsRateLabel = pointsPer100 == pointsPer100.roundToDouble()
+        ? '${pointsPer100.toInt()} pts / ₹100'
+        : '${pointsPer100.toStringAsFixed(1)} pts / ₹100';
+    final ptValLabel = ptValue == ptValue.roundToDouble()
+        ? '1 pt = ₹${ptValue.toInt()}'
+        : '1 pt = ₹${ptValue.toStringAsFixed(2)}';
+
+    final target = stampEnabled ? stampsRequired : (minRedeem > 0 ? minRedeem : 100);
+    final current = stampEnabled ? visits : w.points;
+    final remaining = (target - current).clamp(0, target);
+
+    return Container(
+      margin: const EdgeInsets.only(bottom: HeyLaneSpacing.s4),
+      padding: const EdgeInsets.all(16),
+      decoration: HeyLaneElevation.cardDecoration(borderRadius: HeyLaneRadius.borderL),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              MiniWheel(
+                size: 52,
+                points: current,
+                pointsNeeded: target,
+              ),
+              const SizedBox(width: 14),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(w.businessName, style: HeyLaneType.title3()),
+                    const SizedBox(height: 2),
+                    Text(
+                      programName,
+                      style: HeyLaneType.caption(color: HeyLaneColors.emerald)
+                          .copyWith(fontWeight: FontWeight.w700),
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                    ),
+                  ],
+                ),
+              ),
+              const SizedBox(width: 8),
+              HeyLaneStatusChip.member(
+                label: remaining == 0
+                    ? (stampEnabled ? 'Stamp Done!' : 'Active!')
+                    : '$visits Visit${visits == 1 ? '' : 's'}',
+              ),
+            ],
+          ),
+          const SizedBox(height: 12),
+
+          // Points & Visits summary strip
+          Wrap(
+            spacing: 10,
+            runSpacing: 6,
+            children: [
+              _buildMetaPill(Icons.stars_rounded, '${w.points} pts balance'),
+              _buildMetaPill(Icons.directions_walk_rounded, '$visits visit${visits == 1 ? '' : 's'}'),
+              _buildMetaPill(Icons.trending_up_rounded, 'Earn $ptsRateLabel'),
+              _buildMetaPill(Icons.currency_rupee_rounded, '$ptValLabel (up to ${maxRedeemPct.toInt()}% off)'),
+            ],
+          ),
+
+          if (stampEnabled) ...[
+            const SizedBox(height: 14),
+            Container(
+              width: double.infinity,
+              padding: const EdgeInsets.all(14),
+              decoration: BoxDecoration(
+                gradient: const LinearGradient(
+                  colors: [Color(0xFF0F2C24), Color(0xFF173D32)],
+                  begin: Alignment.topLeft,
+                  end: Alignment.bottomRight,
+                ),
+                borderRadius: HeyLaneRadius.borderM,
+              ),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Row(
+                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                    children: [
+                      Text('STAMP CARD', style: HeyLaneType.overline(color: HeyLaneColors.gold)),
+                      Container(
+                        padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 3),
+                        decoration: BoxDecoration(
+                          color: stampComplete
+                              ? HeyLaneColors.emerald
+                              : Colors.white.withValues(alpha: 0.14),
+                          borderRadius: BorderRadius.circular(999),
+                        ),
+                        child: Text(
+                          stampComplete
+                              ? 'STAMP COMPLETE!'
+                              : '$visits / $stampsRequired stamps',
+                          style: HeyLaneType.caption(color: HeyLaneColors.white)
+                              .copyWith(fontWeight: FontWeight.w700),
+                        ),
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 6),
+                  Text(
+                    stampReward.isNotEmpty
+                        ? 'Collect $stampsRequired stamps → $stampReward'
+                        : 'Collect $stampsRequired stamps to unlock your free reward',
+                    style: HeyLaneType.caption(color: Colors.white.withValues(alpha: 0.9))
+                        .copyWith(fontWeight: FontWeight.w600),
+                  ),
+                  const SizedBox(height: 10),
+                  Wrap(
+                    spacing: 8,
+                    runSpacing: 8,
+                    children: List.generate(stampsRequired.clamp(1, 12), (i) {
+                      final filled = i < visits;
+                      return Container(
+                        width: 30,
+                        height: 30,
+                        decoration: BoxDecoration(
+                          shape: BoxShape.circle,
+                          color: filled
+                              ? HeyLaneColors.gold
+                              : Colors.white.withValues(alpha: 0.10),
+                          border: Border.all(
+                            color: filled
+                                ? HeyLaneColors.gold
+                                : Colors.white.withValues(alpha: 0.28),
+                            width: 1.5,
+                          ),
+                        ),
+                        alignment: Alignment.center,
+                        child: filled
+                            ? const Icon(Icons.check_rounded, size: 16, color: Color(0xFF0F2C24))
+                            : Text(
+                                '${i + 1}',
+                                style: HeyLaneType.caption(color: Colors.white.withValues(alpha: 0.7))
+                                    .copyWith(fontWeight: FontWeight.w700),
+                              ),
+                      );
+                    }),
+                  ),
+                ],
+              ),
+            ),
+          ],
+        ],
+      ),
+    );
+  }
+
+  Widget _buildMetaPill(IconData icon, String label) {
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+      decoration: BoxDecoration(
+        color: HeyLaneColors.paper2,
+        borderRadius: BorderRadius.circular(8),
+      ),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Icon(icon, size: 13, color: HeyLaneColors.emerald),
+          const SizedBox(width: 4),
+          Text(
+            label,
+            style: HeyLaneType.caption(color: HeyLaneColors.ink2).copyWith(fontWeight: FontWeight.w600),
+          ),
+        ],
       ),
     );
   }
@@ -362,18 +604,18 @@ class _PassesScreenState extends State<PassesScreen> {
     required int points,
     required int needed,
     required String benefit,
+    String unitLabel = 'points',
   }) {
+    final remaining = (needed - points).clamp(0, needed);
     return Container(
       margin: const EdgeInsets.only(bottom: HeyLaneSpacing.s3),
       padding: const EdgeInsets.all(16),
-      decoration: HeyLaneElevation.cardDecoration(borderRadius: HeyLaneRadius.borderL),
+      decoration: HeyLaneElevation.cardDecoration(
+        borderRadius: HeyLaneRadius.borderL,
+      ),
       child: Row(
         children: [
-          MiniWheel(
-            size: 52,
-            points: points,
-            pointsNeeded: needed,
-          ),
+          MiniWheel(size: 52, points: points, pointsNeeded: needed),
           const SizedBox(width: 14),
           Expanded(
             child: Column(
@@ -382,7 +624,7 @@ class _PassesScreenState extends State<PassesScreen> {
                 Text(placeName, style: HeyLaneType.label()),
                 const SizedBox(height: 2),
                 Text(
-                  '$points / $needed points · $benefit',
+                  '$points / $needed $unitLabel · $benefit',
                   style: HeyLaneType.caption(color: HeyLaneColors.ink3),
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
@@ -391,7 +633,167 @@ class _PassesScreenState extends State<PassesScreen> {
             ),
           ),
           const SizedBox(width: 8),
-          HeyLaneStatusChip.member(label: '${needed - points} to go'),
+          HeyLaneStatusChip.member(
+            label: remaining == 0 ? 'Complete!' : '$remaining to go',
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildCouponRow(BuildContext context, CustomerCoupon coupon) {
+    final code = (coupon.code ?? '').trim();
+    return Container(
+      margin: const EdgeInsets.only(bottom: HeyLaneSpacing.s3),
+      padding: const EdgeInsets.all(16),
+      decoration: BoxDecoration(
+        color: HeyLaneColors.white,
+        borderRadius: HeyLaneRadius.borderL,
+        border: Border.all(color: HeyLaneColors.gold.withValues(alpha: 0.6)),
+      ),
+      child: Row(
+        children: [
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  coupon.businessName,
+                  style: HeyLaneType.caption(
+                    color: HeyLaneColors.ink3,
+                  ).copyWith(fontWeight: FontWeight.w700),
+                ),
+                const SizedBox(height: 2),
+                Text(coupon.title, style: HeyLaneType.label()),
+                if (coupon.description.isNotEmpty) ...[
+                  const SizedBox(height: 2),
+                  Text(
+                    coupon.description,
+                    style: HeyLaneType.caption(color: HeyLaneColors.ink3),
+                    maxLines: 2,
+                    overflow: TextOverflow.ellipsis,
+                  ),
+                ],
+              ],
+            ),
+          ),
+          if (code.isNotEmpty) ...[
+            const SizedBox(width: 10),
+            InkWell(
+              onTap: () {
+                Clipboard.setData(ClipboardData(text: code));
+                ScaffoldMessenger.of(context).showSnackBar(
+                  SnackBar(content: Text('Coupon "$code" copied!')),
+                );
+              },
+              borderRadius: BorderRadius.circular(10),
+              child: Container(
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 12,
+                  vertical: 8,
+                ),
+                decoration: BoxDecoration(
+                  color: HeyLaneColors.goldTint,
+                  borderRadius: BorderRadius.circular(10),
+                  border: Border.all(color: HeyLaneColors.gold),
+                ),
+                child: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Text(
+                      code,
+                      style: HeyLaneType.label(
+                        color: HeyLaneColors.goldInk,
+                      ).copyWith(fontWeight: FontWeight.w800),
+                    ),
+                    const SizedBox(width: 6),
+                    const Icon(
+                      Icons.copy_rounded,
+                      size: 14,
+                      color: HeyLaneColors.goldInk,
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          ],
+        ],
+      ),
+    );
+  }
+
+  Widget _buildRewardRow(BuildContext context, CustomerReward reward) {
+    final unlocked = reward.status.toLowerCase() == 'unlocked';
+    final code = (reward.code ?? '').trim();
+    return Container(
+      margin: const EdgeInsets.only(bottom: HeyLaneSpacing.s2),
+      padding: const EdgeInsets.all(14),
+      decoration: BoxDecoration(
+        color: HeyLaneColors.white,
+        borderRadius: HeyLaneRadius.borderM,
+        border: Border.all(
+          color: unlocked ? HeyLaneColors.emerald : HeyLaneColors.hairline,
+        ),
+      ),
+      child: Row(
+        children: [
+          Icon(
+            unlocked ? Icons.card_giftcard_rounded : Icons.lock_outline_rounded,
+            size: 20,
+            color: unlocked ? HeyLaneColors.emerald : HeyLaneColors.ink4,
+          ),
+          const SizedBox(width: 12),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  reward.businessName,
+                  style: HeyLaneType.caption(color: HeyLaneColors.ink3),
+                ),
+                Text(reward.title, style: HeyLaneType.label()),
+              ],
+            ),
+          ),
+          if (unlocked && code.isNotEmpty)
+            InkWell(
+              onTap: () {
+                Clipboard.setData(ClipboardData(text: code));
+                ScaffoldMessenger.of(context).showSnackBar(
+                  SnackBar(content: Text('Reward code "$code" copied!')),
+                );
+              },
+              child: Container(
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 10,
+                  vertical: 6,
+                ),
+                decoration: BoxDecoration(
+                  color: HeyLaneColors.emeraldTint,
+                  borderRadius: BorderRadius.circular(999),
+                ),
+                child: Text(
+                  code,
+                  style: HeyLaneType.caption(
+                    color: HeyLaneColors.emerald,
+                  ).copyWith(fontWeight: FontWeight.w700),
+                ),
+              ),
+            )
+          else
+            Container(
+              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
+              decoration: BoxDecoration(
+                color: HeyLaneColors.paper2,
+                borderRadius: BorderRadius.circular(999),
+              ),
+              child: Text(
+                unlocked ? 'Unlocked' : 'Locked',
+                style: HeyLaneType.caption(
+                  color: unlocked ? HeyLaneColors.emerald : HeyLaneColors.ink3,
+                ).copyWith(fontWeight: FontWeight.w700),
+              ),
+            ),
         ],
       ),
     );
@@ -461,7 +863,11 @@ class _PassesScreenState extends State<PassesScreen> {
               shape: BoxShape.circle,
             ),
             child: const Center(
-              child: HeyLaneIcon(HeyLaneIconName.tabPasses, size: 18, color: HeyLaneColors.goldInk),
+              child: HeyLaneIcon(
+                HeyLaneIconName.tabPasses,
+                size: 18,
+                color: HeyLaneColors.goldInk,
+              ),
             ),
           ),
           const SizedBox(width: 12),
@@ -470,7 +876,10 @@ class _PassesScreenState extends State<PassesScreen> {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text(place, style: HeyLaneType.label()),
-                Text(action, style: HeyLaneType.caption(color: HeyLaneColors.ink3)),
+                Text(
+                  action,
+                  style: HeyLaneType.caption(color: HeyLaneColors.ink3),
+                ),
               ],
             ),
           ),

@@ -17,7 +17,8 @@ final class NestAuthRepository implements AuthRepository {
     try {
       if (Platform.isAndroid) return 'ANDROID';
       if (Platform.isIOS) return 'IOS';
-      if (Platform.isWindows || Platform.isMacOS || Platform.isLinux) return 'WEB';
+      if (Platform.isWindows || Platform.isMacOS || Platform.isLinux)
+        return 'WEB';
     } catch (_) {}
     return 'ANDROID';
   }
@@ -145,6 +146,26 @@ final class NestAuthRepository implements AuthRepository {
         phone: data['phone'] as String?,
         platformRole: data['platformRole'] as String? ?? 'CUSTOMER',
       );
+    } on DioException catch (error) {
+      final status = error.response?.statusCode;
+      final unavailable =
+          error.type == DioExceptionType.connectionError ||
+          error.type == DioExceptionType.connectionTimeout ||
+          error.type == DioExceptionType.sendTimeout ||
+          error.type == DioExceptionType.receiveTimeout ||
+          (status != null && status >= 500);
+      if (unavailable) {
+        final id = await _sessionStore.readUserId();
+        if (id != null && id.isNotEmpty) {
+          return AuthUser(
+            id: id,
+            name: await _sessionStore.readUserName() ?? 'Customer',
+            phone: await _sessionStore.readUserPhone(),
+            platformRole: 'CUSTOMER',
+          );
+        }
+      }
+      return null;
     } catch (_) {
       return null;
     }

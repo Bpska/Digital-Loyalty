@@ -3,11 +3,12 @@ import { Body, Controller, Delete, Get, HttpCode, HttpStatus, MessageEvent, Para
 import { Observable } from 'rxjs';
 import { ApiBearerAuth, ApiTags } from '@nestjs/swagger';
 import { CurrentPrincipal, OptionalPrincipal } from '../../common/auth/current-principal.decorator';
+import { RequirePermission } from '../../common/auth/require-permission.decorator';
 import { Public } from '../../common/auth/public.decorator';
 import { DomainException } from '../../common/errors/domain.exception';
 import { ErrorCode } from '../../common/errors/error-codes';
 import type { AuthPrincipal } from '../../common/http/request-context';
-import { ChangeCustomerPasswordDto, CustomerPageDto, GenerateReviewDto, LoyaltyFrequencyQueryDto, NearbyBranchesQueryDto, RegisterPushDeviceDto, SubmitCheckInDto, SubmitVibeReviewDto, SupportMessageDto, TrackReviewDto, UpdateCustomerProfileDto, VibeOverviewQueryDto } from './customer.dto';
+import { ChangeCustomerPasswordDto, CouponQueryDto, ValidateCouponDto, CustomerPageDto, GenerateReviewDto, LoyaltyFrequencyQueryDto, NearbyBranchesQueryDto, RegisterPushDeviceDto, SubmitCheckInDto, SubmitVibeReviewDto, SupportMessageDto, TrackReviewDto, UpdateCustomerProfileDto, VibeOverviewQueryDto } from './customer.dto';
 import { CustomerService } from './customer.service';
 
 @ApiTags('customer')
@@ -38,7 +39,7 @@ export class CustomerController {
   @Public()
   @Get('nearby-branches') nearby(@Query() query: NearbyBranchesQueryDto) { return this.customer.nearby(query); }
   @Public()
-  @Get('place-profile') placeProfile(@Query('businessId') businessId?: string, @Query('branchId') branchId?: string) { return this.customer.getPlaceProfile(businessId, branchId); }
+  @Get('place-profile') placeProfile(@Query('businessId') businessId?: string, @Query('branchId') branchId?: string, @OptionalPrincipal() p?: AuthPrincipal) { return this.customer.getPlaceProfile(businessId, branchId, p?.userId); }
   @Public()
   @Get('vibe') vibe(@Query() query: VibeOverviewQueryDto) { return this.customer.getVibeOverview(query.businessId); }
   @Public()
@@ -68,14 +69,16 @@ export class CustomerController {
   @Delete('chat/statuses/:id') deleteChatStatus(@Param('id') id: string, @Query('businessId') businessId?: string) { return this.customer.deleteChatStatus(id, businessId); }
   @Public()
   @Post('chat/campaigns') runChatCampaign(@Body() body: { businessId?: string; name: string; audienceSegment: string; channel?: string; message: string; offerCode?: string }) { return this.customer.runChatCampaign(body); }
-  @Public()
-  @Get('analytics/loyalty-frequency') loyaltyFrequency(@Query() query: LoyaltyFrequencyQueryDto) { return this.customer.getLoyaltyFrequencyAnalytics(query.businessId, query.timeRange); }
+  @RequirePermission('reports:view')
+  @Get('analytics/loyalty-frequency') loyaltyFrequency(@CurrentPrincipal() p: AuthPrincipal, @Query() query: LoyaltyFrequencyQueryDto) { return this.customer.getLoyaltyFrequencyAnalytics(p.businessId, query.timeRange); }
   @Get('rewards') rewards(@CurrentPrincipal() p: AuthPrincipal) { return this.customer.getCustomerRewards(p.userId); }
   @Get('rewards/summary') rewardsSummary(@CurrentPrincipal() p: AuthPrincipal, @Query() query: CustomerPageDto) { return this.customer.rewardsSummary(p.userId, query); }
   @Get('points-history') pointsHistory(@CurrentPrincipal() p: AuthPrincipal, @Query() query: CustomerPageDto) { return this.customer.pointsHistory(p.userId, query); }
-  @Get('coupons') coupons(@CurrentPrincipal() p: AuthPrincipal) { return this.customer.getCustomerCoupons(p.userId); }
+  @Get('coupons') coupons(@CurrentPrincipal() p: AuthPrincipal, @Query() query: CouponQueryDto = {}) { return this.customer.getCustomerCoupons(p.userId, query.businessId); }
+  @Post('coupons/validate') validateCoupon(@Body() dto: ValidateCouponDto) { return this.customer.validateCoupon(dto.businessId, dto.code, dto.subtotal); }
   @Post('coupons/:id/claim') claimCoupon(@CurrentPrincipal() p: AuthPrincipal, @Param('id') id: string) { return this.customer.claimCoupon(p.userId, id); }
   @Get('history/summary') historySummary(@CurrentPrincipal() p: AuthPrincipal, @Query() query: CustomerPageDto) { return this.customer.historySummary(p.userId, query); }
+  @Get('digital-bills') digitalBills(@CurrentPrincipal() p: AuthPrincipal) { return this.customer.getCustomerDigitalBills(p.userId); }
   @Get('checkins/history') checkInHistory(@CurrentPrincipal() p: AuthPrincipal, @Query() query: CustomerPageDto) { return this.customer.checkInHistory(p.userId, query); }
   @Get('loyalty-history') loyaltyHistory(@CurrentPrincipal() p: AuthPrincipal, @Query() query: CustomerPageDto) { return this.customer.loyaltyHistory(p.userId, query); }
   @Public()

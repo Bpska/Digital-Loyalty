@@ -1,5 +1,3 @@
-import 'dart:async';
-
 import 'package:dio/dio.dart';
 import 'package:scanloyal_customer/core/auth/secure_session_store.dart';
 import 'package:scanloyal_customer/core/config/app_environment.dart';
@@ -17,7 +15,8 @@ final class ApiClient {
     required SecureSessionStore sessionStore,
     required SessionExpired onSessionExpired,
     Dio? customDio,
-  }) : dio = customDio ??
+  }) : dio =
+           customDio ??
            Dio(
              BaseOptions(
                baseUrl: environment.apiBaseUrl.toString(),
@@ -36,12 +35,23 @@ final class ApiClient {
           final base = response.requestOptions.baseUrl;
           if (base.isNotEmpty) {
             ApiClient.workingBaseUrl = base;
+            dio.options.baseUrl = base;
           }
           handler.next(response);
         },
+        onError: (error, handler) {
+          // A 401 still proves that this backend is reachable. Refresh the
+          // session against the backend that answered, not a failed LAN host.
+          if (error.response != null && error.response?.statusCode != 404) {
+            final base = error.requestOptions.baseUrl;
+            dio.options.baseUrl = base;
+            ApiClient.workingBaseUrl = base;
+          }
+          handler.next(error);
+        },
       ),
     );
-    dio.interceptors.add(_DualOriginFailoverInterceptor(dio));
+    dio.interceptors.add(_DualOriginFailoverInterceptor(dio, environment));
     dio.interceptors.add(SafeRetryInterceptor(dio: dio));
     dio.interceptors.add(
       _AuthInterceptor(
@@ -96,7 +106,7 @@ final class _AuthInterceptor extends Interceptor {
   final String? Function() accessToken;
   final Future<void> Function(TokenPair tokens) setTokens;
   final SessionExpired onSessionExpired;
-  Completer<String?>? _refreshCompleter;
+  Future<String?>? _refreshFuture;
 
   @override
   Future<void> onError(
@@ -106,13 +116,25 @@ final class _AuthInterceptor extends Interceptor {
     final request = error.requestOptions;
     if (error.response?.statusCode != 401 ||
         request.extra['skipAuth'] == true ||
+        request.extra['authRefreshTried'] == true ||
         request.extra['retriedAfterRefresh'] == true ||
         request.path.endsWith('/auth/refresh')) {
       handler.next(error);
       return;
     }
 
-    final token = await _refreshOnce();
+    request.extra['authRefreshTried'] = true;
+    String? token;
+    try {
+      token = await _refreshOnce(request.baseUrl);
+    } on DioException catch (refreshError) {
+      // Connectivity errors must not delete a valid refresh token.
+      handler.next(refreshError);
+      return;
+    } catch (error) {
+      handler.next(DioException(requestOptions: request, error: error));
+      return;
+    }
     if (token == null) {
       await sessionStore.clearSession();
       await onSessionExpired();
@@ -129,38 +151,49 @@ final class _AuthInterceptor extends Interceptor {
     }
   }
 
-  Future<String?> _refreshOnce() async {
-    final active = _refreshCompleter;
-    if (active != null) return active.future;
-    final completer = Completer<String?>();
-    _refreshCompleter = completer;
+  Future<String?> _refreshOnce(String baseUrl) {
+    return _refreshFuture ??= _performRefresh(baseUrl).whenComplete(() {
+      _refreshFuture = null;
+    });
+  }
+
+  Future<String?> _performRefresh(String baseUrl) async {
+    final refreshToken = await sessionStore.readRefreshToken();
+    if (refreshToken == null || refreshToken.isEmpty) return null;
     try {
-      final refreshToken = await sessionStore.readRefreshToken();
-      if (refreshToken == null) {
-        completer.complete(null);
-        return null;
-      }
-      final response = await Dio(BaseOptions(baseUrl: dio.options.baseUrl))
-          .post<Map<String, dynamic>>(
+      final request =
+          Options(
+            method: 'POST',
+            extra: {
+              'skipAuth': true,
+              'disableRetry': true,
+              'disableFailover': true,
+            },
+          ).compose(
+            dio.options,
             '/auth/refresh',
             data: {'refreshToken': refreshToken},
           );
+      final response = await dio.fetch<Map<String, dynamic>>(
+        request.copyWith(baseUrl: baseUrl),
+      );
       final tokens = TokenPair.fromJson(response.data!);
       await setTokens(tokens);
-      completer.complete(tokens.accessToken);
       return tokens.accessToken;
-    } catch (_) {
-      completer.complete(null);
-      return null;
-    } finally {
-      _refreshCompleter = null;
+    } on DioException catch (error) {
+      if (error.response?.statusCode == 401 ||
+          error.response?.statusCode == 403) {
+        return null;
+      }
+      rethrow;
     }
   }
 }
 
 final class _DualOriginFailoverInterceptor extends Interceptor {
-  _DualOriginFailoverInterceptor(this.dio);
+  _DualOriginFailoverInterceptor(this.dio, this.environment);
   final Dio dio;
+  final AppEnvironment environment;
 
   @override
   Future<void> onError(
@@ -168,17 +201,36 @@ final class _DualOriginFailoverInterceptor extends Interceptor {
     ErrorInterceptorHandler handler,
   ) async {
     final req = err.requestOptions;
+    if (req.extra['disableFailover'] == true) {
+      handler.next(err);
+      return;
+    }
     final isConnectionFailure =
         err.type == DioExceptionType.connectionError ||
         err.type == DioExceptionType.connectionTimeout;
-    final isCloud404 = err.response?.statusCode == 404 && req.baseUrl.contains('heylane.in');
+    final isCloud404 =
+        err.response?.statusCode == 404 && req.baseUrl.contains('heylane.in');
 
-    if ((isConnectionFailure || isCloud404) && req.extra['failoverTried'] != true) {
+    if ((isConnectionFailure || isCloud404) &&
+        req.extra['failoverTried'] != true) {
       req.extra['failoverTried'] = true;
       final currentBase = req.baseUrl;
 
-      // Candidate base URLs provided by AppEnvironment
-      final candidates = AppEnvironment.candidateBaseUrls
+      // Local and cloud accounts can belong to different databases. Only try
+      // connection aliases for this backend; don't send a local session to cloud.
+      final cloudHost = Uri.parse(AppEnvironment.liveCloudApiUrl).host;
+      final origins =
+          environment.flavor == AppFlavor.dev &&
+              environment.apiBaseUrl.host != cloudHost
+          ? [
+              environment.apiBaseUrl.toString(),
+              ...AppEnvironment.candidateBaseUrls.where(
+                (url) => Uri.parse(url).host != cloudHost,
+              ),
+            ]
+          : [environment.apiBaseUrl.toString()];
+      final candidates = origins
+          .toSet()
           .where((url) => url != currentBase)
           .toList();
 
@@ -186,6 +238,7 @@ final class _DualOriginFailoverInterceptor extends Interceptor {
         final retryOptions = req.copyWith(
           baseUrl: candidate,
           connectTimeout: const Duration(seconds: 2),
+          extra: {...req.extra, 'disableRetry': true},
         );
 
         try {
@@ -193,7 +246,17 @@ final class _DualOriginFailoverInterceptor extends Interceptor {
           dio.options.baseUrl = candidate;
           ApiClient.workingBaseUrl = candidate;
           return handler.resolve(res);
-        } catch (_) {}
+        } on DioException catch (candidateError) {
+          final response = candidateError.response;
+          // Don't try a different database after a reachable backend rejects
+          // credentials, validates input, or reports a server error.
+          if (response != null && response.statusCode != 404) {
+            return handler.reject(candidateError);
+          }
+          if (candidateError.requestOptions.extra['disableFailover'] == true) {
+            return handler.reject(candidateError);
+          }
+        }
       }
       req.extra['disableRetry'] = true;
     }

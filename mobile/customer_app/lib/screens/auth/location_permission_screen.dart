@@ -1,117 +1,74 @@
-import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:geolocator/geolocator.dart';
-import 'package:geocoding/geocoding.dart';
-import 'package:permission_handler/permission_handler.dart';
-import 'package:shared_preferences/shared_preferences.dart';
-import 'package:scanloyal_customer/features/chat/chat_providers.dart';
+import 'package:scanloyal_customer/core/location/user_location_provider.dart';
 import 'package:scanloyal_customer/theme/heylane_colors.dart';
-import 'package:scanloyal_customer/theme/heylane_spacing.dart';
-import 'package:scanloyal_customer/widgets/heylane_icon.dart';
+import 'package:scanloyal_customer/theme/heylane_type.dart';
 import 'package:scanloyal_customer/screens/auth/contacts_permission_screen.dart';
 
 class LocationPermissionScreen extends ConsumerStatefulWidget {
-  final bool isOnboarding;
-  final String? phoneNumber;
-
   const LocationPermissionScreen({
     super.key,
     this.isOnboarding = true,
     this.phoneNumber,
   });
-
+  final bool isOnboarding;
+  final String? phoneNumber;
   @override
-  ConsumerState<LocationPermissionScreen> createState() => _LocationPermissionScreenState();
+  ConsumerState<LocationPermissionScreen> createState() =>
+      _LocationPermissionScreenState();
 }
 
-class _LocationPermissionScreenState extends ConsumerState<LocationPermissionScreen> {
-  bool _isLoading = false;
+class _LocationPermissionScreenState
+    extends ConsumerState<LocationPermissionScreen>
+    with WidgetsBindingObserver {
+  bool _busy = false;
+  bool _attempted = false;
+
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addObserver(this);
+  }
+
+  @override
+  void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
+    super.dispose();
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state == AppLifecycleState.resumed &&
+        !_busy &&
+        !ref.read(userLocationProvider).loading) {
+      ref.read(userLocationProvider.notifier).locate(requestPermission: false);
+    }
+  }
 
   Future<void> _onAllow() async {
-    setState(() => _isLoading = true);
-
-    final serviceEnabled = await Geolocator.isLocationServiceEnabled();
-    if (!serviceEnabled && mounted) {
-      await showDialog(
-        context: context,
-        builder: (ctx) => AlertDialog(
-          title: const Text('Location Services Disabled'),
-          content: const Text('Please enable location services to continue.'),
-          actions: [
-            TextButton(onPressed: () => Navigator.pop(ctx), child: const Text('Cancel')),
-            TextButton(onPressed: () { Navigator.pop(ctx); Geolocator.openLocationSettings(); }, child: const Text('Open Settings')),
-          ],
-        ),
-      );
-      if (mounted) setState(() => _isLoading = false);
+    if (_busy) return;
+    final location = ref.read(userLocationProvider);
+    final source = ref.read(userLocationSourceProvider);
+    if (location.issue == UserLocationIssue.permanentlyDenied) {
+      await source.openAppSettings();
       return;
     }
-
-    final status = await Permission.locationWhenInUse.request();
-
-    if (status.isPermanentlyDenied && mounted) {
-      await showDialog(
-        context: context,
-        builder: (ctx) => AlertDialog(
-          title: const Text('Permission Required'),
-          content: const Text('Location permission was permanently denied. Please enable it in app settings.'),
-          actions: [
-            TextButton(onPressed: () => Navigator.pop(ctx), child: const Text('Cancel')),
-            TextButton(onPressed: () { Navigator.pop(ctx); openAppSettings(); }, child: const Text('Open Settings')),
-          ],
-        ),
-      );
-      if (mounted) setState(() => _isLoading = false);
+    if (location.issue == UserLocationIssue.servicesDisabled) {
+      await source.openLocationSettings();
       return;
     }
-
-    if (status.isGranted) {
-      await _saveLocation();
-    }
-
-    if (mounted) {
-      setState(() => _isLoading = false);
+    if (location.fresh) {
       _proceed();
+      return;
     }
-  }
-
-  Future<void> _saveLocation() async {
-    final prefs = await SharedPreferences.getInstance();
-    try {
-      final pos = await Geolocator.getCurrentPosition(
-        locationSettings: const LocationSettings(accuracy: LocationAccuracy.high, timeLimit: Duration(seconds: 10)),
-      );
-      await prefs.setDouble('user_lat', pos.latitude);
-      await prefs.setDouble('user_lng', pos.longitude);
-
-      String city = 'Bhubaneswar';
-      try {
-        final placemarks = await placemarkFromCoordinates(pos.latitude, pos.longitude);
-        if (placemarks.isNotEmpty) {
-          city = placemarks.first.locality ?? placemarks.first.subAdministrativeArea ?? city;
-        }
-      } catch (_) {}
-      await prefs.setString('user_city', city);
-      await prefs.setBool('location_granted', true);
-
-      final uid = ref.read(currentUserIdProvider);
-      if (uid != null) {
-        await FirebaseFirestore.instance.collection('users').doc(uid).set({
-          'location': GeoPoint(pos.latitude, pos.longitude),
-          'city': city,
-          'locationUpdatedAt': FieldValue.serverTimestamp(),
-        }, SetOptions(merge: true));
-      }
-    } catch (_) {
-      await prefs.setBool('location_granted', true);
-    }
-  }
-
-  Future<void> _onSkip() async {
-    final prefs = await SharedPreferences.getInstance();
-    await prefs.setBool('location_skipped', true);
-    if (mounted) _proceed();
+    setState(() {
+      _busy = true;
+      _attempted = true;
+    });
+    final success = await ref.read(userLocationProvider.notifier).locate();
+    if (!mounted) return;
+    setState(() => _busy = false);
+    if (success) _proceed();
   }
 
   void _proceed() {
@@ -126,62 +83,162 @@ class _LocationPermissionScreenState extends ConsumerState<LocationPermissionScr
 
   @override
   Widget build(BuildContext context) {
+    final location = ref.watch(userLocationProvider);
+    final busy = _busy || location.loading;
+    final label = location.issue == UserLocationIssue.permanentlyDenied
+        ? 'Open app settings'
+        : location.issue == UserLocationIssue.servicesDisabled
+        ? 'Turn on location'
+        : location.fresh
+        ? 'Continue'
+        : 'Use my current location';
     return Scaffold(
       backgroundColor: HeyLaneColors.paper,
       body: SafeArea(
-        child: Padding(
-          padding: const EdgeInsets.symmetric(horizontal: HeyLaneSpacing.screenMargin, vertical: 24),
-          child: Column(
-            children: [
-              const Spacer(),
-              Container(
-                width: 120, height: 120,
-                decoration: BoxDecoration(
-                  color: HeyLaneColors.emerald.withValues(alpha: 0.1),
-                  shape: BoxShape.circle,
-                ),
-                child: const Center(
-                  child: HeyLaneIcon(HeyLaneIconName.uiLocate, size: 48, color: HeyLaneColors.emerald),
-                ),
-              ),
-              const SizedBox(height: 32),
-              Text(
-                'Find places near you',
-                textAlign: TextAlign.center,
-                style: const TextStyle(fontFamily: 'Bricolage Grotesque', fontSize: 24, fontWeight: FontWeight.w700, color: HeyLaneColors.ink),
-              ),
-              const SizedBox(height: 12),
-              Text(
-                'Allow location access so Lane Maps can show cafés, salons, restaurants and more around you in Bhubaneswar.',
-                textAlign: TextAlign.center,
-                style: TextStyle(fontFamily: 'Geist', fontSize: 15, height: 1.5, color: HeyLaneColors.ink.withValues(alpha: 0.6)),
-              ),
-              const Spacer(),
-              SizedBox(
-                width: double.infinity, height: 52,
-                child: ElevatedButton(
-                  onPressed: _isLoading ? null : _onAllow,
-                  style: ElevatedButton.styleFrom(
-                    backgroundColor: HeyLaneColors.emerald,
-                    foregroundColor: Colors.white,
-                    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
-                    elevation: 0,
+        child: Center(
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(maxWidth: 520),
+            child: SingleChildScrollView(
+              padding: const EdgeInsets.symmetric(horizontal: 26, vertical: 30),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  Container(
+                    height: 230,
+                    decoration: BoxDecoration(
+                      color: HeyLaneColors.night,
+                      borderRadius: BorderRadius.circular(30),
+                    ),
+                    child: Center(
+                      child: Container(
+                        width: 110,
+                        height: 110,
+                        decoration: BoxDecoration(
+                          shape: BoxShape.circle,
+                          color: HeyLaneColors.emerald.withValues(alpha: 0.3),
+                          border: Border.all(
+                            color: HeyLaneColors.textSoftOnDark.withValues(
+                              alpha: 0.25,
+                            ),
+                          ),
+                        ),
+                        child: const Icon(
+                          Icons.my_location_rounded,
+                          size: 48,
+                          color: HeyLaneColors.gold,
+                        ),
+                      ),
+                    ),
                   ),
-                  child: _isLoading
-                      ? const SizedBox(width: 20, height: 20, child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white))
-                      : const Text('Allow Location', style: TextStyle(fontFamily: 'Geist', fontSize: 16, fontWeight: FontWeight.w600)),
-                ),
+                  const SizedBox(height: 30),
+                  Text(
+                    'Your neighbourhood,\nfound for you.',
+                    style: HeyLaneType.displayL().copyWith(fontSize: 30),
+                  ),
+                  const SizedBox(height: 12),
+                  Text(
+                    'Use your phone’s location to show your area, nearby places and local rewards.',
+                    style: HeyLaneType.body(
+                      color: HeyLaneColors.ink3,
+                    ).copyWith(height: 1.5),
+                  ),
+                  const SizedBox(height: 22),
+                  Container(
+                    padding: const EdgeInsets.all(18),
+                    decoration: BoxDecoration(
+                      color: HeyLaneColors.white,
+                      borderRadius: BorderRadius.circular(20),
+                      border: Border.all(color: HeyLaneColors.line),
+                    ),
+                    child: Row(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        const Icon(
+                          Icons.location_on_outlined,
+                          color: HeyLaneColors.emerald,
+                        ),
+                        const SizedBox(width: 12),
+                        Expanded(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text(
+                                location.location?.label ??
+                                    (busy
+                                        ? 'Finding your area...'
+                                        : 'Location is your choice'),
+                                style: HeyLaneType.label(),
+                              ),
+                              const SizedBox(height: 5),
+                              Text(
+                                location.location != null
+                                    ? (location.location!.approximate
+                                          ? 'Approximate area from your phone'
+                                          : 'This area will appear on your home page.')
+                                    : 'You can continue without sharing your location.',
+                                style: HeyLaneType.caption(
+                                  color: HeyLaneColors.ink3,
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                  if ((_attempted ||
+                          location.issue ==
+                              UserLocationIssue.permanentlyDenied ||
+                          location.issue ==
+                              UserLocationIssue.servicesDisabled) &&
+                      location.message != null) ...[
+                    const SizedBox(height: 14),
+                    Semantics(
+                      liveRegion: true,
+                      child: Text(
+                        location.message!,
+                        style: HeyLaneType.body(color: HeyLaneColors.ink3),
+                      ),
+                    ),
+                  ],
+                  const SizedBox(height: 26),
+                  SizedBox(
+                    height: 54,
+                    child: FilledButton(
+                      onPressed: busy ? null : _onAllow,
+                      style: FilledButton.styleFrom(
+                        backgroundColor: HeyLaneColors.emerald,
+                        foregroundColor: HeyLaneColors.white,
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(15),
+                        ),
+                      ),
+                      child: busy
+                          ? const SizedBox(
+                              width: 22,
+                              height: 22,
+                              child: CircularProgressIndicator(
+                                strokeWidth: 2,
+                                color: HeyLaneColors.white,
+                              ),
+                            )
+                          : Text(
+                              label,
+                              style: const TextStyle(
+                                fontWeight: FontWeight.w700,
+                                fontSize: 15,
+                              ),
+                            ),
+                    ),
+                  ),
+                  const SizedBox(height: 10),
+                  TextButton(
+                    onPressed: busy ? null : _proceed,
+                    child: const Text('Not now'),
+                  ),
+                ],
               ),
-              const SizedBox(height: 12),
-              TextButton(
-                onPressed: _isLoading ? null : _onSkip,
-                child: Text(
-                  'Skip for now',
-                  style: TextStyle(fontFamily: 'Geist', fontSize: 15, color: HeyLaneColors.ink.withValues(alpha: 0.5)),
-                ),
-              ),
-              const SizedBox(height: 16),
-            ],
+            ),
           ),
         ),
       ),

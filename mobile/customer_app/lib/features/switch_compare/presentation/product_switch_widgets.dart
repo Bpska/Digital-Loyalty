@@ -418,37 +418,56 @@ class ProductSwitchDock extends StatelessWidget {
                   label: 'Alternative product: ${alt.name}, price ₹${alt.price.toStringAsFixed(0)}',
                   child: GestureDetector(
                     onTap: () => onSelect(alt),
-                    child: Column(
-                      children: [
-                        Container(
-                          padding: const EdgeInsets.all(2),
-                          decoration: BoxDecoration(
-                            borderRadius: BorderRadius.circular(14),
-                            border: Border.all(
-                              color: isSelected ? HeyLaneColors.emerald : HeyLaneColors.hairline,
-                              width: isSelected ? 2 : 1,
+                    child: AnimatedScale(
+                      scale: isSelected ? 1.06 : 0.96,
+                      duration: const Duration(milliseconds: 200),
+                      curve: Curves.easeOutBack,
+                      child: Column(
+                        children: [
+                          AnimatedContainer(
+                            duration: const Duration(milliseconds: 200),
+                            padding: const EdgeInsets.all(2.5),
+                            decoration: BoxDecoration(
+                              borderRadius: BorderRadius.circular(15),
+                              border: Border.all(
+                                color: isSelected ? HeyLaneColors.emerald : HeyLaneColors.hairline,
+                                width: isSelected ? 2.5 : 1,
+                              ),
+                              boxShadow: isSelected
+                                  ? [
+                                      BoxShadow(
+                                        color: HeyLaneColors.emerald.withValues(alpha: 0.28),
+                                        blurRadius: 8,
+                                        offset: const Offset(0, 2),
+                                      ),
+                                    ]
+                                  : null,
+                            ),
+                            child: HeyLaneNetworkImage(
+                              url: alt.thumbUrl,
+                              width: 48,
+                              height: 48,
+                              borderRadius: BorderRadius.circular(11),
+                              fallbackIcon: HeyLaneIconName.catCafe,
                             ),
                           ),
-                          child: HeyLaneNetworkImage(
-                            url: alt.thumbUrl,
-                            width: 48,
-                            height: 48,
-                            borderRadius: BorderRadius.circular(11),
-                            fallbackIcon: HeyLaneIconName.catCafe,
+                          const SizedBox(height: 4),
+                          SizedBox(
+                            width: 58,
+                            child: Text(
+                              alt.name,
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              textAlign: TextAlign.center,
+                              style: TextStyle(
+                                fontSize: 10,
+                                fontWeight: isSelected ? FontWeight.w800 : FontWeight.w600,
+                                color: isSelected ? HeyLaneColors.emerald : HeyLaneColors.ink2,
+                              ),
+                            ),
                           ),
-                        ),
-                        const SizedBox(height: 4),
-                        SizedBox(
-                          width: 56,
-                          child: Text(
-                            alt.name,
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                            textAlign: TextAlign.center,
-                            style: const TextStyle(fontSize: 10, fontWeight: FontWeight.w700, color: HeyLaneColors.ink2),
-                          ),
-                        ),
-                      ],
+                        ],
+                      ),
                     ),
                   ),
                 );
@@ -524,14 +543,32 @@ class _ProductSwitchDetailScreenState extends ConsumerState<ProductSwitchDetailS
           return Column(
             children: [
               Expanded(
-                child: SingleChildScrollView(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      ProductHeroCarousel(
-                        product: data.product,
-                        switchStory: data.switchStory,
+                child: AnimatedSwitcher(
+                  duration: const Duration(milliseconds: 280),
+                  switchInCurve: Curves.easeOutCubic,
+                  switchOutCurve: Curves.easeInCubic,
+                  transitionBuilder: (child, animation) {
+                    return FadeTransition(
+                      opacity: animation,
+                      child: SlideTransition(
+                        position: Tween<Offset>(
+                          begin: const Offset(0.06, 0),
+                          end: Offset.zero,
+                        ).animate(animation),
+                        child: child,
                       ),
+                    );
+                  },
+                  child: SingleChildScrollView(
+                    key: ValueKey(data.product.id),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        ProductHeroCarousel(
+                          key: ValueKey('carousel_${data.product.id}'),
+                          product: data.product,
+                          switchStory: data.switchStory,
+                        ),
                       if (data.switchStory != null) ...[
                         SwitchRibbonBanner(
                           categoryName: data.product.categoryName,
@@ -602,6 +639,7 @@ class _ProductSwitchDetailScreenState extends ConsumerState<ProductSwitchDetailS
                       ),
                     ],
                   ),
+                ),
                 ),
               ),
 

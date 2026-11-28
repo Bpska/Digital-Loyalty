@@ -6,7 +6,6 @@ import 'package:scanloyal_customer/shell/app_shell_controller.dart';
 import 'package:scanloyal_customer/screens/home_tab_placeholder_screen.dart';
 import 'package:scanloyal_customer/screens/lane_maps_tab_placeholder_screen.dart';
 import 'package:scanloyal_customer/screens/chat_tab_placeholder_screen.dart';
-import 'package:scanloyal_customer/screens/passes_screen.dart';
 import 'package:scanloyal_customer/screens/place/place_page_placeholder.dart';
 import 'package:scanloyal_customer/screens/vibes/vibes_page_placeholder.dart';
 import 'package:scanloyal_customer/screens/profile/profile_page_placeholder.dart';
@@ -15,6 +14,8 @@ import 'package:scanloyal_customer/screens/search/search_page_placeholder.dart';
 import 'package:scanloyal_customer/screens/chat/chat_thread_page_placeholder.dart';
 import 'package:scanloyal_customer/screens/passes/pass_at_counter_page_placeholder.dart';
 import 'package:scanloyal_customer/screens/debug_design_system_screen.dart';
+import 'package:scanloyal_customer/widgets/lazy_tab_stack.dart';
+import 'package:scanloyal_customer/screens/passes_tab_placeholder_screen.dart';
 
 /// The primary HeyLane application shell.
 /// Features:
@@ -27,10 +28,7 @@ import 'package:scanloyal_customer/screens/debug_design_system_screen.dart';
 class HeyLaneAppShell extends ConsumerStatefulWidget {
   final HeyLaneTab initialTab;
 
-  const HeyLaneAppShell({
-    super.key,
-    this.initialTab = HeyLaneTab.home,
-  });
+  const HeyLaneAppShell({super.key, this.initialTab = HeyLaneTab.home});
 
   @override
   ConsumerState<HeyLaneAppShell> createState() => _HeyLaneAppShellState();
@@ -119,14 +117,16 @@ class _HeyLaneAppShellState extends ConsumerState<HeyLaneAppShell> {
         resizeToAvoidBottomInset: false,
         body: Stack(
           children: [
-            // Persistent Tab Stacks (IndexedStack ensures keep-alive of states)
-            IndexedStack(
+            // Build the initial tab only; keep later visits alive without ticking
+            // the hidden map, shimmer, and other offscreen animations.
+            LazyTabStack(
               index: HeyLaneTab.values.indexOf(_currentTab),
               children: HeyLaneTab.values.map((tab) {
                 return _TabNavigator(
                   tab: tab,
                   navigatorKey: AppShellController.tabNavigatorKeys[tab]!,
-                  scrollController: AppShellController.tabScrollControllers[tab]!,
+                  scrollController:
+                      AppShellController.tabScrollControllers[tab]!,
                 );
               }).toList(),
             ),
@@ -135,13 +135,16 @@ class _HeyLaneAppShellState extends ConsumerState<HeyLaneAppShell> {
             HeyLaneFloatingTabBar(
               activeTab: _currentTab,
               onTabSelected: _onTabSelected,
-              unreadChatCount: ref.watch(chatListStreamProvider).maybeWhen(
-                data: (threads) => threads.fold<int>(
-                  0,
-                  (sum, t) => sum + ((t['unreadCount'] as num?)?.toInt() ?? 0),
-                ),
-                orElse: () => 0,
-              ),
+              unreadChatCount: ref
+                  .watch(chatListStreamProvider)
+                  .maybeWhen(
+                    data: (threads) => threads.fold<int>(
+                      0,
+                      (sum, t) =>
+                          sum + ((t['unreadCount'] as num?)?.toInt() ?? 0),
+                    ),
+                    orElse: () => 0,
+                  ),
               variant: variant,
             ),
           ],
@@ -187,11 +190,15 @@ class _TabNavigator extends StatelessWidget {
             break;
           case '/lane-maps':
           case '/shell/maps':
-            page = LaneMapsTabPlaceholderScreen(scrollController: scrollController);
+            page = LaneMapsTabPlaceholderScreen(
+              scrollController: scrollController,
+            );
             break;
           case '/passes':
           case '/shell/passes':
-            page = PassesScreen(scrollController: scrollController);
+            page = PassesTabPlaceholderScreen(
+              scrollController: scrollController,
+            );
             break;
           case '/chat':
           case '/shell/chat':
@@ -219,24 +226,29 @@ class _TabNavigator extends StatelessWidget {
           default:
             switch (tab) {
               case HeyLaneTab.home:
-                page = HomeTabPlaceholderScreen(scrollController: scrollController);
+                page = HomeTabPlaceholderScreen(
+                  scrollController: scrollController,
+                );
                 break;
               case HeyLaneTab.laneMaps:
-                page = LaneMapsTabPlaceholderScreen(scrollController: scrollController);
+                page = LaneMapsTabPlaceholderScreen(
+                  scrollController: scrollController,
+                );
                 break;
               case HeyLaneTab.chat:
-                page = ChatTabPlaceholderScreen(scrollController: scrollController);
+                page = ChatTabPlaceholderScreen(
+                  scrollController: scrollController,
+                );
                 break;
               case HeyLaneTab.passes:
-                page = PassesScreen(scrollController: scrollController);
+                page = PassesTabPlaceholderScreen(
+                  scrollController: scrollController,
+                );
                 break;
             }
         }
 
-        return MaterialPageRoute(
-          settings: settings,
-          builder: (_) => page,
-        );
+        return MaterialPageRoute(settings: settings, builder: (_) => page);
       },
     );
   }

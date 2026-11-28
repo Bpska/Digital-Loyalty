@@ -255,7 +255,7 @@ export default function AppShell() {
     activeCategory.includes('REST') ||
     activeCategory.includes('DINE');
 
-  if (isCafeTopNavLayout) {
+  if (isCafeTopNavLayout && navbarPosition === 'top') {
     return (
       <div
         className="min-h-screen cafe-themed-shell font-sans antialiased flex flex-col"
@@ -293,7 +293,17 @@ export default function AppShell() {
   }
 
   return (
-    <div className={`min-h-screen bg-canvas text-text-primary font-sans antialiased flex ${navbarPosition === 'top' ? 'flex-col' : ''}`}>
+    <div
+      className={`min-h-screen ${isCafeTopNavLayout ? 'cafe-themed-shell' : 'bg-canvas text-text-primary'} font-sans antialiased flex ${navbarPosition === 'top' ? 'flex-col' : ''}`}
+      style={
+        isCafeTopNavLayout
+          ? {
+              backgroundColor: 'var(--cafe-page-bg, #F6F7F8)',
+              color: 'var(--cafe-text, #0D0D0D)',
+            }
+          : undefined
+      }
+    >
       {/* Mobile Backdrop */}
       {mobileOpen && (
         <div

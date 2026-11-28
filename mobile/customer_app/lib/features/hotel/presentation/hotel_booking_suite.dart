@@ -1,6 +1,7 @@
 import 'package:dio/dio.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:scanloyal_customer/core/api/api_client.dart';
 import 'package:scanloyal_customer/core/config/app_environment.dart';
 import 'package:scanloyal_customer/theme/heylane_colors.dart';
 import 'package:scanloyal_customer/theme/heylane_type.dart';
@@ -81,30 +82,58 @@ class _HotelBookingSuiteState extends ConsumerState<HotelBookingSuite> {
     super.dispose();
   }
 
+  List<String> _orderedBaseUrls() {
+    final ordered = <String>[
+      if (ApiClient.workingBaseUrl != null && ApiClient.workingBaseUrl!.isNotEmpty)
+        ApiClient.workingBaseUrl!,
+      ...AppEnvironment.candidateBaseUrls,
+    ];
+    final seen = <String>{};
+    return ordered.where((u) => u.isNotEmpty && seen.add(u)).toList(growable: false);
+  }
+
   Future<void> _fetchPropertyAndRooms() async {
     setState(() => _isLoadingRooms = true);
-    final dio = Dio();
-    final candidates = AppEnvironment.candidateBaseUrls;
+    final dio = Dio(
+      BaseOptions(
+        connectTimeout: const Duration(seconds: 2),
+        receiveTimeout: const Duration(seconds: 4),
+      ),
+    );
+    final candidates = _orderedBaseUrls();
 
     for (final base in candidates) {
       try {
-        final res = await dio.get<dynamic>(
-          '$base/public/hotels/properties',
-          options: Options(receiveTimeout: const Duration(seconds: 4)),
-        );
-
-        if (res.data is List && (res.data as List).isNotEmpty) {
-          final list = res.data as List;
-          // Find matching property for this business
-          dynamic matched;
-          for (final p in list) {
-            if (p['businessId'] == widget.businessId) {
-              matched = p;
-              break;
-            }
+        // Fast single-property rooms endpoint first (avoids downloading all hotels)
+        dynamic matched;
+        try {
+          final res = await dio.get<dynamic>(
+            '$base/public/hotels/properties/${widget.businessId}/rooms',
+          );
+          if (res.data is Map && (res.data as Map).isNotEmpty) {
+            matched = res.data;
           }
-          matched ??= list.first;
+        } on DioException catch (e) {
+          if (e.response?.statusCode == 404) {
+            // Backward-compatible fallback if older backend lacks /rooms route
+            final res = await dio.get<dynamic>('$base/public/hotels/properties');
+            if (res.data is List && (res.data as List).isNotEmpty) {
+              final list = res.data as List;
+              for (final p in list) {
+                if (p['businessId'] == widget.businessId) {
+                  matched = p;
+                  break;
+                }
+              }
+              matched ??= list.first;
+            }
+          } else {
+            rethrow;
+          }
+        }
 
+        if (matched is Map) {
+          ApiClient.workingBaseUrl = base;
           _propertyId = matched['id'] as String?;
           final roomTypes = matched['roomTypes'] as List? ?? [];
 
@@ -113,10 +142,19 @@ class _HotelBookingSuiteState extends ConsumerState<HotelBookingSuite> {
               final plans = rt['ratePlans'] as List? ?? [];
               final firstPlan = plans.isNotEmpty ? plans.first : null;
               final nestedPlan = firstPlan is Map ? (firstPlan['ratePlan'] ?? firstPlan) : null;
-              final price = ((firstPlan is Map ? (firstPlan['basePrice'] ?? firstPlan['price']) : null) ??
-                      (nestedPlan is Map ? (nestedPlan['basePrice'] ?? nestedPlan['price']) : null) ??
-                      rt['basePrice'] ??
-                      2499) as num;
+              final rawPrice =
+                  rt['basePrice'] ??
+                  rt['baseRate'] ??
+                  (firstPlan is Map ? (firstPlan['basePrice'] ?? firstPlan['price']) : null) ??
+                  (nestedPlan is Map ? (nestedPlan['basePrice'] ?? nestedPlan['price']) : null) ??
+                  2499;
+              final price = (rawPrice is num ? rawPrice : num.tryParse(rawPrice.toString()) ?? 2499);
+              final rawWeekend = rt['weekendRate'] ?? price;
+              final weekendRate = (rawWeekend is num ? rawWeekend : num.tryParse(rawWeekend.toString()) ?? price);
+              final rawExtraAdult = rt['extraAdultCharge'] ?? 0;
+              final extraAdultCharge = (rawExtraAdult is num ? rawExtraAdult : num.tryParse(rawExtraAdult.toString()) ?? 0);
+              final rawDesc = (rt['description'] ?? 'Comfortable stay with air conditioning & Wi-Fi').toString();
+              final cleanDesc = rawDesc.replaceAll(RegExp(r'\n?<!--PRICING_CONFIG:.*?-->'), '').trim();
               final rawMedia = rt['mediaAssets'] as List? ?? [];
               final images = rawMedia
                   .whereType<Map>()
@@ -133,12 +171,15 @@ class _HotelBookingSuiteState extends ConsumerState<HotelBookingSuite> {
               return {
                 'id': rt['id'],
                 'name': rt['name'] ?? 'Room',
-                'description': rt['description'] ?? 'Comfortable stay with air conditioning & Wi-Fi',
+                'description': cleanDesc.isNotEmpty ? cleanDesc : 'Comfortable stay with air conditioning & Wi-Fi',
                 'bedType': rt['bedType'] ?? 'King Bed',
                 'sizeSqft': rt['sizeSqft'] ?? 320,
+                'baseOccupancy': rt['baseOccupancy'] ?? 2,
                 'maxAdults': rt['maxAdults'] ?? 2,
                 'maxOccupancy': rt['maxOccupancy'] ?? 3,
-                'pricePerNight': price.toInt(),
+                'pricePerNight': price.round(),
+                'weekendRate': weekendRate.round(),
+                'extraAdultCharge': extraAdultCharge.round(),
                 'images': images,
                 'amenities': amenities,
               };
@@ -189,12 +230,48 @@ class _HotelBookingSuiteState extends ConsumerState<HotelBookingSuite> {
 
   int get _selectedRoomPrice {
     if (_roomOptions.isEmpty) return 0;
-    return (_roomOptions[_selectedRoomIndex]['pricePerNight'] as int?) ?? 0;
+    final idx = _selectedRoomIndex.clamp(0, _roomOptions.length - 1);
+    return (_roomOptions[idx]['pricePerNight'] as int?) ?? 0;
   }
 
-  int get _baseTariff => _selectedRoomPrice * _nights * _roomsCount;
+  int _calculateRoomTariff(Map<String, dynamic> room) {
+    final weekdayRate = (room['pricePerNight'] as int?) ?? 0;
+    final weekendRate = (room['weekendRate'] as int?) ?? weekdayRate;
+    final baseOcc = (room['baseOccupancy'] as int?) ?? 2;
+    final extraAdultRate = (room['extraAdultCharge'] as int?) ?? 0;
 
-  int get _taxAmount => (_baseTariff * 0.12).round();
+    int nightsTotal = 0;
+    for (int i = 0; i < _nights; i++) {
+      final day = _checkInDate.add(Duration(days: i));
+      final isWeekend = day.weekday == DateTime.friday || day.weekday == DateTime.saturday;
+      nightsTotal += isWeekend ? weekendRate : weekdayRate;
+    }
+
+    final roomsSubtotal = nightsTotal * _roomsCount;
+    final includedAdults = baseOcc * _roomsCount;
+    final extraAdults = _adultsCount > includedAdults ? (_adultsCount - includedAdults) : 0;
+    final extraAdultTotal = extraAdults * extraAdultRate * _nights;
+    return roomsSubtotal + extraAdultTotal;
+  }
+
+  double _gstRateForPerNight(int perRoomNight) {
+    if (perRoomNight <= 1000) return 0.0;
+    if (perRoomNight <= 7500) return 0.12;
+    return 0.18;
+  }
+
+  int get _baseTariff {
+    if (_roomOptions.isEmpty) return 0;
+    final idx = _selectedRoomIndex.clamp(0, _roomOptions.length - 1);
+    return _calculateRoomTariff(_roomOptions[idx]);
+  }
+
+  int get _taxAmount {
+    final perRoomNight = (_nights > 0 && _roomsCount > 0)
+        ? (_baseTariff / (_nights * _roomsCount)).round()
+        : _selectedRoomPrice;
+    return (_baseTariff * _gstRateForPerNight(perRoomNight)).round();
+  }
 
   int get _totalAmount => _baseTariff + _taxAmount;
 
@@ -243,8 +320,13 @@ class _HotelBookingSuiteState extends ConsumerState<HotelBookingSuite> {
 
     setState(() => _isSubmitting = true);
 
-    final dio = Dio();
-    final candidates = AppEnvironment.candidateBaseUrls;
+    final dio = Dio(
+      BaseOptions(
+        connectTimeout: const Duration(seconds: 2),
+        receiveTimeout: const Duration(seconds: 6),
+      ),
+    );
+    final candidates = _orderedBaseUrls();
     final propId = _propertyId ?? widget.businessId;
 
     final payload = {
@@ -325,8 +407,11 @@ class _HotelBookingSuiteState extends ConsumerState<HotelBookingSuite> {
     final images = (room['images'] as List?)?.whereType<String>().toList() ?? const <String>[];
     final amenities = (room['amenities'] as List?)?.whereType<String>().toList() ?? const <String>[];
     final price = (room['pricePerNight'] as int?) ?? 0;
-    final roomBase = price * _nights * _roomsCount;
-    final roomTax = (roomBase * 0.12).round();
+    final roomBase = _calculateRoomTariff(room);
+    final perRoomNight = (_nights > 0 && _roomsCount > 0)
+        ? (roomBase / (_nights * _roomsCount)).round()
+        : price;
+    final roomTax = (roomBase * _gstRateForPerNight(perRoomNight)).round();
     final roomTotal = roomBase + roomTax;
 
     showModalBottomSheet<void>(

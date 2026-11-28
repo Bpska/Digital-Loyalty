@@ -848,41 +848,358 @@ class _PlacePageScreenState extends ConsumerState<PlacePageScreen> {
     );
   }
 
-  // YOUR PASS HERE
+  // YOUR PASS HERE — Live Loyalty Program (Points, Stamp Card, Coupons & Rewards)
   Widget _buildYourPassSection(BuildContext context) {
+    final rawLoyalty = _profileData?['loyalty'];
+    final loyalty = rawLoyalty is Map ? Map<String, dynamic>.from(rawLoyalty) : const <String, dynamic>{};
+    if (loyalty.isEmpty) return const SizedBox.shrink();
+
+    final programName = (loyalty['programName']?.toString().trim().isNotEmpty == true)
+        ? loyalty['programName'].toString().trim()
+        : '${widget.placeName} Rewards';
+    final pointsPer100 = (loyalty['pointsPer100'] as num?)?.toDouble() ?? 10.0;
+    final ptValue = (loyalty['redemptionValuePerPoint'] as num?)?.toDouble() ?? 0.25;
+    final minRedeem = (loyalty['minRedeemPoints'] as num?)?.toInt() ?? 100;
+    final maxRedeemPct = (loyalty['maxRedeemPercent'] as num?)?.toDouble() ?? 50.0;
+    final userPoints = (loyalty['userPoints'] as num?)?.toInt() ?? widget.points;
+    final userStamps = (loyalty['userStamps'] as num?)?.toInt() ?? 0;
+
+    final rawStamp = loyalty['stampCard'];
+    final stampCard = rawStamp is Map ? Map<String, dynamic>.from(rawStamp) : null;
+    final stampEnabled = stampCard != null && stampCard['enabled'] != false;
+    final stampsRequired = (stampCard?['stampsRequired'] as num?)?.toInt() ?? 6;
+    final stampReward = (stampCard?['reward']?.toString().trim() ?? '');
+    final stampComplete = stampEnabled && userStamps >= stampsRequired;
+
+    final coupons = (loyalty['coupons'] is List)
+        ? (loyalty['coupons'] as List).whereType<Map>().map((e) => Map<String, dynamic>.from(e)).toList()
+        : const <Map<String, dynamic>>[];
+
+    final rewards = (loyalty['rewards'] is List)
+        ? (loyalty['rewards'] as List).whereType<Map>().map((e) => Map<String, dynamic>.from(e)).toList()
+        : const <Map<String, dynamic>>[];
+
+    final ptsRateLabel = pointsPer100 == pointsPer100.roundToDouble()
+        ? '${pointsPer100.toInt()} pts / ₹100'
+        : '${pointsPer100.toStringAsFixed(1)} pts / ₹100';
+    final ptValLabel = ptValue == ptValue.roundToDouble()
+        ? '1 pt = ₹${ptValue.toInt()}'
+        : '1 pt = ₹${ptValue.toStringAsFixed(2)}';
+
+    final benefitLine = stampEnabled && stampReward.isNotEmpty
+        ? stampReward
+        : (rewards.isNotEmpty
+            ? '${rewards.first['title']} (${rewards.first['points']} pts)'
+            : '$ptsRateLabel · $ptValLabel');
+
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         Row(
           mainAxisAlignment: MainAxisAlignment.spaceBetween,
           children: [
-            Text('Your pass here', style: HeyLaneType.title2()),
-            Text('Loyalty programme', style: HeyLaneType.caption(color: HeyLaneColors.ink3).copyWith(fontWeight: FontWeight.w600)),
+            Expanded(
+              child: Text(programName, style: HeyLaneType.title2()),
+            ),
+            Container(
+              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+              decoration: BoxDecoration(
+                color: HeyLaneColors.emeraldTint,
+                borderRadius: BorderRadius.circular(999),
+              ),
+              child: Text(
+                'Loyalty active',
+                style: HeyLaneType.caption(color: HeyLaneColors.emerald).copyWith(fontWeight: FontWeight.w700),
+              ),
+            ),
           ],
         ),
-        const SizedBox(height: 14),
+        const SizedBox(height: 12),
 
-        // Konark Wheel PassCard in progress state
+        // 1. Konark Wheel Loyalty PassCard
         Center(
           child: PassCard(
             placeName: widget.placeName,
-            kind: widget.categoryEyebrow.contains('·')
-                ? '${widget.categoryEyebrow.split('·').first.trim()} PASS'
-                : 'LOYALTY PASS',
-            points: widget.points,
-            pointsNeeded: widget.pointsNeeded,
-            benefit: 'Member discount on eligible bills',
-            isActive: widget.points >= widget.pointsNeeded,
+            kind: stampEnabled ? 'STAMP & POINTS PASS' : 'LOYALTY PASS',
+            points: userPoints,
+            pointsNeeded: minRedeem > 0 ? minRedeem : 100,
+            benefit: benefitLine,
+            validity: '$ptsRateLabel · $ptValLabel',
+            isActive: userPoints >= (minRedeem > 0 ? minRedeem : 100) || stampComplete,
             onTap: () {
               AppShellController.selectTab(HeyLaneTab.passes);
             },
           ),
         ),
-
         const SizedBox(height: 12),
+
+        // Earn & Redemption Rate Summary Strip
+        Container(
+          width: double.infinity,
+          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+          decoration: BoxDecoration(
+            color: HeyLaneColors.white,
+            borderRadius: HeyLaneRadius.borderM,
+            border: Border.all(color: HeyLaneColors.hairline),
+          ),
+          child: Wrap(
+            spacing: 12,
+            runSpacing: 8,
+            children: [
+              _buildLoyaltyPill(Icons.stars_rounded, 'Earn $ptsRateLabel'),
+              _buildLoyaltyPill(Icons.currency_rupee_rounded, ptValLabel),
+              _buildLoyaltyPill(Icons.redeem_rounded, 'Min $minRedeem pts (up to ${maxRedeemPct.toInt()}% off)'),
+            ],
+          ),
+        ),
+
+        // 2. Stamp Card Progress
+        if (stampEnabled) ...[
+          const SizedBox(height: 16),
+          Container(
+            width: double.infinity,
+            padding: const EdgeInsets.all(16),
+            decoration: BoxDecoration(
+              gradient: const LinearGradient(
+                colors: [Color(0xFF0F2C24), Color(0xFF173D32)],
+                begin: Alignment.topLeft,
+                end: Alignment.bottomRight,
+              ),
+              borderRadius: HeyLaneRadius.borderL,
+            ),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Row(
+                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                  children: [
+                    Text(
+                      'STAMP CARD',
+                      style: HeyLaneType.overline(color: HeyLaneColors.gold),
+                    ),
+                    Container(
+                      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+                      decoration: BoxDecoration(
+                        color: stampComplete
+                            ? HeyLaneColors.emerald
+                            : Colors.white.withValues(alpha: 0.14),
+                        borderRadius: BorderRadius.circular(999),
+                      ),
+                      child: Text(
+                        stampComplete
+                            ? 'STAMP COMPLETE!'
+                            : '$userStamps / $stampsRequired stamps',
+                        style: HeyLaneType.caption(color: HeyLaneColors.white).copyWith(fontWeight: FontWeight.w700),
+                      ),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 8),
+                Text(
+                  stampReward.isNotEmpty
+                      ? 'Collect $stampsRequired stamps → $stampReward'
+                      : 'Collect $stampsRequired stamps to unlock your free reward',
+                  style: HeyLaneType.bodyS(color: Colors.white.withValues(alpha: 0.92)).copyWith(fontWeight: FontWeight.w600),
+                ),
+                const SizedBox(height: 14),
+                Wrap(
+                  spacing: 8,
+                  runSpacing: 8,
+                  children: List.generate(stampsRequired.clamp(1, 12), (i) {
+                    final filled = i < userStamps;
+                    return Container(
+                      width: 34,
+                      height: 34,
+                      decoration: BoxDecoration(
+                        shape: BoxShape.circle,
+                        color: filled
+                            ? HeyLaneColors.gold
+                            : Colors.white.withValues(alpha: 0.10),
+                        border: Border.all(
+                          color: filled
+                              ? HeyLaneColors.gold
+                              : Colors.white.withValues(alpha: 0.28),
+                          width: 1.5,
+                        ),
+                      ),
+                      alignment: Alignment.center,
+                      child: filled
+                          ? const Icon(Icons.check_rounded, size: 18, color: Color(0xFF0F2C24))
+                          : Text(
+                              '${i + 1}',
+                              style: HeyLaneType.caption(color: Colors.white.withValues(alpha: 0.7))
+                                  .copyWith(fontWeight: FontWeight.w700),
+                            ),
+                    );
+                  }),
+                ),
+                if (stampComplete) ...[
+                  const SizedBox(height: 12),
+                  Text(
+                    'Show this card at the counter to claim your reward!',
+                    style: HeyLaneType.caption(color: HeyLaneColors.gold).copyWith(fontWeight: FontWeight.w600),
+                  ),
+                ],
+              ],
+            ),
+          ),
+        ],
+
+        // 3. Business Coupon Codes
+        if (coupons.isNotEmpty) ...[
+          const SizedBox(height: 16),
+          Text('COUPON CODES', style: HeyLaneType.overline()),
+          const SizedBox(height: 8),
+          ...coupons.map((c) {
+            final code = (c['code'] ?? '').toString().toUpperCase();
+            final discountType = (c['discountType'] ?? 'PERCENT').toString().toUpperCase();
+            final discountVal = (c['discountValue'] as num?)?.toInt() ?? 0;
+            final minSpend = (c['minSpend'] as num?)?.toInt() ?? 0;
+            final expiry = (c['expiry'] ?? '').toString();
+            final desc = (c['desc'] ?? '').toString();
+            final discountTitle = (discountType == 'PERCENT' || discountType == 'PERCENTAGE')
+                ? 'Flat $discountVal% OFF'
+                : '₹$discountVal OFF';
+
+            return Container(
+              margin: const EdgeInsets.only(bottom: 10),
+              padding: const EdgeInsets.all(14),
+              decoration: BoxDecoration(
+                color: HeyLaneColors.white,
+                borderRadius: HeyLaneRadius.borderM,
+                border: Border.all(color: HeyLaneColors.gold.withValues(alpha: 0.55)),
+              ),
+              child: Row(
+                children: [
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          discountTitle,
+                          style: HeyLaneType.label(color: HeyLaneColors.ink).copyWith(fontWeight: FontWeight.w800),
+                        ),
+                        if (desc.isNotEmpty) ...[
+                          const SizedBox(height: 2),
+                          Text(desc, style: HeyLaneType.caption(color: HeyLaneColors.ink3)),
+                        ],
+                        const SizedBox(height: 4),
+                        Text(
+                          [
+                            if (minSpend > 0) 'Min bill ₹$minSpend',
+                            if (expiry.isNotEmpty) 'Valid till $expiry',
+                          ].join(' · '),
+                          style: HeyLaneType.caption(color: HeyLaneColors.ink4),
+                        ),
+                      ],
+                    ),
+                  ),
+                  const SizedBox(width: 10),
+                  InkWell(
+                    onTap: () {
+                      Clipboard.setData(ClipboardData(text: code));
+                      ScaffoldMessenger.of(context).showSnackBar(
+                        SnackBar(content: Text('Coupon "$code" copied!')),
+                      );
+                    },
+                    borderRadius: BorderRadius.circular(10),
+                    child: Container(
+                      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+                      decoration: BoxDecoration(
+                        color: HeyLaneColors.goldTint,
+                        borderRadius: BorderRadius.circular(10),
+                        border: Border.all(color: HeyLaneColors.gold),
+                      ),
+                      child: Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          Text(
+                            code,
+                            style: HeyLaneType.label(color: HeyLaneColors.goldInk).copyWith(
+                              fontWeight: FontWeight.w800,
+                              letterSpacing: 0.6,
+                            ),
+                          ),
+                          const SizedBox(width: 6),
+                          const Icon(Icons.copy_rounded, size: 14, color: HeyLaneColors.goldInk),
+                        ],
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            );
+          }),
+        ],
+
+        // 4. Rewards Catalogue
+        if (rewards.isNotEmpty) ...[
+          const SizedBox(height: 16),
+          Text('REDEEMABLE REWARDS', style: HeyLaneType.overline()),
+          const SizedBox(height: 8),
+          ...rewards.map((r) {
+            final title = (r['title'] ?? '').toString();
+            final pts = (r['points'] as num?)?.toInt() ?? 0;
+            final desc = (r['desc'] ?? '').toString();
+            final unlocked = userPoints >= pts;
+            return Container(
+              margin: const EdgeInsets.only(bottom: 8),
+              padding: const EdgeInsets.all(14),
+              decoration: BoxDecoration(
+                color: HeyLaneColors.white,
+                borderRadius: HeyLaneRadius.borderM,
+                border: Border.all(color: unlocked ? HeyLaneColors.emerald : HeyLaneColors.hairline),
+              ),
+              child: Row(
+                children: [
+                  Icon(
+                    unlocked ? Icons.card_giftcard_rounded : Icons.lock_outline_rounded,
+                    size: 20,
+                    color: unlocked ? HeyLaneColors.emerald : HeyLaneColors.ink4,
+                  ),
+                  const SizedBox(width: 12),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(title, style: HeyLaneType.label(color: HeyLaneColors.ink)),
+                        if (desc.isNotEmpty)
+                          Text(desc, style: HeyLaneType.caption(color: HeyLaneColors.ink3)),
+                      ],
+                    ),
+                  ),
+                  const SizedBox(width: 8),
+                  Container(
+                    padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
+                    decoration: BoxDecoration(
+                      color: unlocked ? HeyLaneColors.emeraldTint : HeyLaneColors.paper2,
+                      borderRadius: BorderRadius.circular(999),
+                    ),
+                    child: Text(
+                      unlocked ? 'Unlocked · $pts pts' : '$pts pts',
+                      style: HeyLaneType.caption(
+                        color: unlocked ? HeyLaneColors.emerald : HeyLaneColors.ink3,
+                      ).copyWith(fontWeight: FontWeight.w700),
+                    ),
+                  ),
+                ],
+              ),
+            );
+          }),
+        ],
+      ],
+    );
+  }
+
+  Widget _buildLoyaltyPill(IconData icon, String label) {
+    return Row(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        Icon(icon, size: 15, color: HeyLaneColors.emerald),
+        const SizedBox(width: 4),
         Text(
-          'Every bill here lights up more of the wheel. At ${widget.pointsNeeded} points, start the pass for member benefits.',
-          style: HeyLaneType.bodyS(color: HeyLaneColors.ink3),
+          label,
+          style: HeyLaneType.caption(color: HeyLaneColors.ink2).copyWith(fontWeight: FontWeight.w600),
         ),
       ],
     );
@@ -1765,8 +2082,11 @@ class _PlacePageScreenState extends ConsumerState<PlacePageScreen> {
     final policies = _profileData?['policies'];
     if (policies is! Map) return const SizedBox.shrink();
 
-    final checkIn = (policies['checkInTime'] ?? '').toString().trim();
-    final checkOut = (policies['checkOutTime'] ?? '').toString().trim();
+    final sectionTitleRaw = (policies['sectionTitle'] ?? '').toString().trim();
+    final cancellationLabelRaw = (policies['cancellationLabel'] ?? '').toString().trim();
+    final secondaryLabelRaw = (policies['secondaryLabel'] ?? '').toString().trim();
+    final checkIn = isHotelOrStay ? (policies['checkInTime'] ?? '').toString().trim() : '';
+    final checkOut = isHotelOrStay ? (policies['checkOutTime'] ?? '').toString().trim() : '';
     final cancellation = (policies['cancellationPolicy'] ?? '').toString().trim();
     final idReq = (policies['idRequirement'] ?? '').toString().trim();
     final houseRulesRaw = policies['houseRules'];
@@ -1783,14 +2103,52 @@ class _PlacePageScreenState extends ConsumerState<PlacePageScreen> {
       }
     }
 
-    if (checkIn.isEmpty && checkOut.isEmpty && cancellation.isEmpty && idReq.isEmpty && rules.isEmpty) {
+    final customRaw = policies['customPolicies'];
+    final List<Map<String, String>> customPolicies = [];
+    if (customRaw is List) {
+      for (final item in customRaw) {
+        if (item is Map) {
+          final t = (item['title'] ?? '').toString().trim();
+          final d = (item['description'] ?? item['body'] ?? '').toString().trim();
+          if (t.isNotEmpty || d.isNotEmpty) {
+            customPolicies.add({'title': t, 'description': d});
+          }
+        }
+      }
+    }
+
+    if (checkIn.isEmpty &&
+        checkOut.isEmpty &&
+        cancellation.isEmpty &&
+        idReq.isEmpty &&
+        rules.isEmpty &&
+        customPolicies.isEmpty) {
       return const SizedBox.shrink();
     }
+
+    final catUpper = '${widget.businessType ?? ''} ${widget.category ?? ''} ${_profileData?['category'] ?? ''}'.toUpperCase();
+    final defaultTitle = isHotelOrStay
+        ? 'Hotel & Stay Policies'
+        : catUpper.contains('CAFE') || catUpper.contains('RESTAURANT') || catUpper.contains('FOOD')
+            ? 'Café & Dining Policies'
+            : catUpper.contains('SALON') || catUpper.contains('SPA')
+                ? 'Salon & Appointment Policies'
+                : catUpper.contains('PHARMACY') || catUpper.contains('CLINIC')
+                    ? 'Pharmacy & Clinic Policies'
+                    : 'Store & House Policies';
+
+    final heading = sectionTitleRaw.isNotEmpty ? sectionTitleRaw : defaultTitle;
+    final cancelLabel = cancellationLabelRaw.isNotEmpty ? cancellationLabelRaw : 'Cancellation Policy';
+    final secondaryLabel = secondaryLabelRaw.isNotEmpty
+        ? secondaryLabelRaw
+        : (isHotelOrStay ? 'ID Requirement' : 'Additional Policy');
+
+    bool hasAbove = false;
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Text(isHotelOrStay ? 'Hotel Policies' : 'House Rules & Policies', style: HeyLaneType.title2()),
+        Text(heading, style: HeyLaneType.title2()),
         const SizedBox(height: 12),
         Container(
           width: double.infinity,
@@ -1803,49 +2161,97 @@ class _PlacePageScreenState extends ConsumerState<PlacePageScreen> {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              if (checkIn.isNotEmpty || checkOut.isNotEmpty)
-                Row(
-                  children: [
-                    if (checkIn.isNotEmpty)
-                      Expanded(
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Text('Check-in', style: HeyLaneType.caption(color: HeyLaneColors.ink3)),
-                            const SizedBox(height: 2),
-                            Text(checkIn, style: HeyLaneType.label(color: HeyLaneColors.ink)),
-                          ],
+              if (checkIn.isNotEmpty || checkOut.isNotEmpty) ...[
+                Builder(builder: (_) {
+                  hasAbove = true;
+                  return Row(
+                    children: [
+                      if (checkIn.isNotEmpty)
+                        Expanded(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text('Check-in', style: HeyLaneType.caption(color: HeyLaneColors.ink3)),
+                              const SizedBox(height: 2),
+                              Text(checkIn, style: HeyLaneType.label(color: HeyLaneColors.ink)),
+                            ],
+                          ),
                         ),
-                      ),
-                    if (checkOut.isNotEmpty)
-                      Expanded(
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Text('Check-out', style: HeyLaneType.caption(color: HeyLaneColors.ink3)),
-                            const SizedBox(height: 2),
-                            Text(checkOut, style: HeyLaneType.label(color: HeyLaneColors.ink)),
-                          ],
+                      if (checkOut.isNotEmpty)
+                        Expanded(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text('Check-out', style: HeyLaneType.caption(color: HeyLaneColors.ink3)),
+                              const SizedBox(height: 2),
+                              Text(checkOut, style: HeyLaneType.label(color: HeyLaneColors.ink)),
+                            ],
+                          ),
                         ),
-                      ),
-                  ],
-                ),
+                    ],
+                  );
+                }),
+              ],
               if (cancellation.isNotEmpty) ...[
-                if (checkIn.isNotEmpty || checkOut.isNotEmpty) const Divider(height: 22),
-                Text('Cancellation', style: HeyLaneType.caption(color: HeyLaneColors.ink3)),
-                const SizedBox(height: 2),
-                Text(cancellation, style: HeyLaneType.body(color: HeyLaneColors.ink2)),
+                if (hasAbove) const Divider(height: 22),
+                Builder(builder: (_) {
+                  hasAbove = true;
+                  return Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(cancelLabel, style: HeyLaneType.caption(color: HeyLaneColors.ink3)),
+                      const SizedBox(height: 2),
+                      Text(cancellation, style: HeyLaneType.body(color: HeyLaneColors.ink2)),
+                    ],
+                  );
+                }),
               ],
               if (idReq.isNotEmpty) ...[
-                const Divider(height: 22),
-                Text('ID Requirement', style: HeyLaneType.caption(color: HeyLaneColors.ink3)),
-                const SizedBox(height: 2),
-                Text(idReq, style: HeyLaneType.body(color: HeyLaneColors.ink2)),
+                if (hasAbove) const Divider(height: 22),
+                Builder(builder: (_) {
+                  hasAbove = true;
+                  return Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(secondaryLabel, style: HeyLaneType.caption(color: HeyLaneColors.ink3)),
+                      const SizedBox(height: 2),
+                      Text(idReq, style: HeyLaneType.body(color: HeyLaneColors.ink2)),
+                    ],
+                  );
+                }),
+              ],
+              if (customPolicies.isNotEmpty) ...[
+                if (hasAbove) const Divider(height: 22),
+                Builder(builder: (_) {
+                  hasAbove = true;
+                  return Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: customPolicies.asMap().entries.map((entry) {
+                      final p = entry.value;
+                      return Padding(
+                        padding: EdgeInsets.only(bottom: entry.key == customPolicies.length - 1 ? 0 : 10),
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            if ((p['title'] ?? '').isNotEmpty)
+                              Text(
+                                p['title']!,
+                                style: HeyLaneType.caption(color: HeyLaneColors.ink).copyWith(fontWeight: FontWeight.w700),
+                              ),
+                            if ((p['description'] ?? '').isNotEmpty) ...[
+                              const SizedBox(height: 2),
+                              Text(p['description']!, style: HeyLaneType.body(color: HeyLaneColors.ink2)),
+                            ],
+                          ],
+                        ),
+                      );
+                    }).toList(),
+                  );
+                }),
               ],
               if (rules.isNotEmpty) ...[
-                if (checkIn.isNotEmpty || checkOut.isNotEmpty || cancellation.isNotEmpty || idReq.isNotEmpty)
-                  const Divider(height: 22),
-                Text('House Rules', style: HeyLaneType.caption(color: HeyLaneColors.ink3)),
+                if (hasAbove) const Divider(height: 22),
+                Text(isHotelOrStay ? 'House Rules' : 'Guidelines & Rules', style: HeyLaneType.caption(color: HeyLaneColors.ink3)),
                 const SizedBox(height: 6),
                 ...rules.map((r) => Padding(
                       padding: const EdgeInsets.only(bottom: 4),

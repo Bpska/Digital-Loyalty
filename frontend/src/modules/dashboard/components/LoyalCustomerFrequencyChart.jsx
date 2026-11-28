@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import {
   Users,
   Award,
@@ -26,66 +26,44 @@ import {
   Cell
 } from 'recharts';
 import { Card, CardHeader, CardTitle, CardDescription, CardContent } from '@/shared/components/ui/card';
-import { apiClient, safeApiCall } from '@/shared/api/client';
+import { loyaltyApi } from '@/modules/loyalty/api/loyaltyApi';
+import { useAuthStore } from '@/store/authStore';
 
-const FALLBACK_DATA = {
-  summary: {
-    totalCustomers: 288,
-    repeatCustomers: 170,
-    repeatCustomerRate: 68.4,
-    totalVisits: 582,
-    avgVisitsPerCustomer: 3.8,
-    avgDaysBetweenVisits: 5.2
-  },
-  distribution: [
-    { tier: '1st Visit (New)', label: '1 Visit', minVisits: 1, maxVisits: 1, count: 118, percentage: 41, color: '#3B82F6' },
-    { tier: '2-3 Visits (Returning)', label: '2-3 Visits', minVisits: 2, maxVisits: 3, count: 84, percentage: 29, color: '#10B981' },
-    { tier: '4-6 Visits (Frequent)', label: '4-6 Visits', minVisits: 4, maxVisits: 6, count: 48, percentage: 17, color: '#F59E0B' },
-    { tier: '7-10 Visits (Loyalists)', label: '7-10 Visits', minVisits: 7, maxVisits: 10, count: 26, percentage: 9, color: '#8B5CF6' },
-    { tier: '10+ Visits (VIP Champions)', label: '10+ Visits', minVisits: 10, maxVisits: 999, count: 12, percentage: 4, color: '#EC4899' }
-  ],
-  weeklyTrends: [
-    { day: 'Mon', newVisits: 14, repeatVisits: 32, totalVisits: 46 },
-    { day: 'Tue', newVisits: 18, repeatVisits: 38, totalVisits: 56 },
-    { day: 'Wed', newVisits: 22, repeatVisits: 45, totalVisits: 67 },
-    { day: 'Thu', newVisits: 19, repeatVisits: 51, totalVisits: 70 },
-    { day: 'Fri', newVisits: 28, repeatVisits: 64, totalVisits: 92 },
-    { day: 'Sat', newVisits: 38, repeatVisits: 82, totalVisits: 120 },
-    { day: 'Sun', newVisits: 42, repeatVisits: 89, totalVisits: 131 }
-  ],
-  topLoyalCustomers: [
-    { id: 'c-01', name: 'Dr. Alok Mishra', phone: '+91 98765 11223', visitsCount: 16, totalSpend: 24850, loyaltyTier: 'Platinum VIP', lastVisit: 'Yesterday' },
-    { id: 'c-02', name: 'Sarah Jenkins', phone: '+91 98765 22334', visitsCount: 12, totalSpend: 18400, loyaltyTier: 'Gold Regular', lastVisit: '3 days ago' },
-    { id: 'c-03', name: 'Capt. Vikramaditya Rath', phone: '+91 98765 33445', visitsCount: 9, totalSpend: 14200, loyaltyTier: 'Gold Regular', lastVisit: '5 days ago' },
-    { id: 'c-04', name: 'Priya Mohanty', phone: '+91 98765 44556', visitsCount: 8, totalSpend: 11900, loyaltyTier: 'Silver Member', lastVisit: '1 week ago' },
-    { id: 'c-05', name: 'Sourav Patnaik', phone: '+91 98765 55667', visitsCount: 6, totalSpend: 8750, loyaltyTier: 'Silver Member', lastVisit: '2 weeks ago' }
-  ]
+const EMPTY_DATA = {
+  summary: { totalCustomers: 0, repeatCustomers: 0, repeatCustomerRate: 0, totalVisits: 0, avgVisitsPerCustomer: 0, avgDaysBetweenVisits: 0 },
+  distribution: [], weeklyTrends: [], topLoyalCustomers: [],
 };
 
 export default function LoyalCustomerFrequencyChart({ businessId }) {
-  const [data, setData] = useState(FALLBACK_DATA);
-  const [loading, setLoading] = useState(false);
+  const { user } = useAuthStore();
+  const currentBusinessId = user?.businessId || user?.business?.id || user?.memberships?.[0]?.business?.id;
+  const requestId = useRef(0);
+  const [data, setData] = useState(EMPTY_DATA);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState('');
   const [activeTab, setActiveTab] = useState('FREQUENCY'); // 'FREQUENCY' | 'TIMELINE'
   const [timeRange, setTimeRange] = useState('30D');
 
   useEffect(() => {
+    setData(EMPTY_DATA);
     fetchFrequencyAnalytics();
-  }, [businessId, timeRange]);
+    return () => { requestId.current++; };
+  }, [currentBusinessId, businessId, timeRange]);
 
   const fetchFrequencyAnalytics = async () => {
+    const request = ++requestId.current;
     setLoading(true);
     try {
-      const res = await safeApiCall(
-        () => apiClient.get('/customer/analytics/loyalty-frequency', { params: { businessId, timeRange } }),
-        FALLBACK_DATA
-      );
-      if (res && res.distribution) {
-        setData(res);
-      }
-    } catch {
-      // keep fallback
+      setError('');
+      const res = await loyaltyApi.getFrequencyAnalytics({ timeRange });
+      if (request !== requestId.current) return;
+      setData(res);
+    } catch (err) {
+      if (request !== requestId.current) return;
+      setData(EMPTY_DATA);
+      setError(err?.message || 'Could not load loyalty analytics.');
     } finally {
-      setLoading(false);
+      if (request === requestId.current) setLoading(false);
     }
   };
 
@@ -209,6 +187,9 @@ export default function LoyalCustomerFrequencyChart({ businessId }) {
       </CardHeader>
 
       <CardContent className="p-6 space-y-6">
+        {error && <p role="alert" className="text-sm text-rose-700">{error}</p>}
+        {loading && <p role="status" className="text-sm text-slate-500">Loading analytics...</p>}
+        {!loading && !error && summary.totalCustomers === 0 && <p className="text-sm text-slate-500">No customer visits recorded for this period.</p>}
         {/* CHART SECTION */}
         <div className="rounded-2xl bg-slate-50/70 p-4 border border-slate-100">
           <div className="flex items-center justify-between mb-4">

@@ -198,22 +198,22 @@ export default function SalonAllBookingsPage() {
 
       // Auto-credit salon VIP loyalty points to the customer
       let earnedPoints = 0;
+      let loyaltyMessage = '';
       try {
-        earnedPoints = Math.max(1, Math.round((amt / 100) * 10)); // 10 pts per ₹100
-        salonLoyaltyService.issuePoints({
+        earnedPoints = await salonLoyaltyService.issuePoints({
           phone: settlingBooking.customerPhone,
-          points: earnedPoints,
           orderAmount: amt,
-          bookingNumber: settlingBooking.bookingNumber,
-          reason: `Earned ${earnedPoints} VIP points for ${settlingBooking.serviceName}`
+          bookingNumber: settlingBooking.id,
+          reason: `Service payment for ${settlingBooking.serviceName}`
         });
       } catch (e) {
-        console.warn('Loyalty auto-accrual error:', e);
+        loyaltyMessage = ' Loyalty points could not be credited: ' + (e?.message || 'Please retry from the loyalty directory.');
       }
 
       await loadBookings();
       showToast(
-        `✓ Service completed & payment of ₹${amt.toLocaleString('en-IN')} recorded for ${settlingBooking.bookingNumber}! (+${earnedPoints} VIP Points added to client wallet)`
+        `Service completed & payment of ${amt.toLocaleString('en-IN')} recorded for ${settlingBooking.bookingNumber}.` +
+        (earnedPoints > 0 ? ` ${earnedPoints} loyalty points credited.` : '') + loyaltyMessage
       );
       setSettlingBooking(null);
     } catch (err) {

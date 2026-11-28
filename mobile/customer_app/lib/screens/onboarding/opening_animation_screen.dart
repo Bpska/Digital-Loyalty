@@ -6,19 +6,18 @@ import 'package:scanloyal_customer/theme/heylane_type.dart';
 import 'package:scanloyal_customer/screens/onboarding/welcome_screen.dart';
 import 'package:scanloyal_customer/shell/heylane_app_shell.dart';
 
-/// OpeningAnimationScreen:
-/// Cold start logo reveal sequence based on design/docs/08-motion-and-opening-animation.md
-/// - 0.04–0.59s: Ribbon reveals from centre with heightFactor clip (inOut Cubic(0.65,0,0.35,1))
-/// - 0.22–0.92s: H, e, y, L, a, n, e wipe up from bottom and rise 5pt (staggered 45ms, Cubic(0.215,0.61,0.355,1))
-/// - 1.25–1.75s: "Your city remembers you." fades up 8pt (new users only)
-/// - 2.20–2.90s: Night-green circle grows from ribbon centre to fill screen
-/// - 2.90–3.40s: Welcome content fades up (or cross-fade to Home if returning user)
+/// Reveals the brand while the session restores, then fades into the first page.
+/// SVG decoding and the destination's first layout happen while motion is idle.
 class OpeningAnimationScreen extends StatefulWidget {
   final bool isReturningUser;
+  final bool isSessionReady;
+  final Widget? destination;
 
   const OpeningAnimationScreen({
     super.key,
     this.isReturningUser = false,
+    this.isSessionReady = true,
+    this.destination,
   });
 
   @override
@@ -26,236 +25,294 @@ class OpeningAnimationScreen extends StatefulWidget {
 }
 
 class _OpeningAnimationScreenState extends State<OpeningAnimationScreen>
-    with SingleTickerProviderStateMixin {
-  late AnimationController _controller;
-
-  // Timings (total duration: 3.4s for new user, 1.1s for returning user)
-  static const double _totalDurationMs = 3400.0;
+    with TickerProviderStateMixin {
+  static const _introEnd = 1100 / 3400;
+  late final _controller = AnimationController(
+    vsync: this,
+    duration: const Duration(milliseconds: 3400),
+  );
+  late final _handoff = AnimationController(
+    vsync: this,
+    duration: const Duration(milliseconds: 280),
+  );
+  late final _fadeCurve = CurvedAnimation(
+    parent: _handoff,
+    curve: Curves.easeInOut,
+  );
+  late final _splashOpacity = ReverseAnimation(_fadeCurve);
+  bool _started = false;
+  bool _introComplete = false;
+  bool _finishing = false;
+  bool _openingComplete = false;
+  bool _reduceMotion = false;
+  Widget? _destination;
 
   @override
-  void initState() {
-    super.initState();
-    final duration = widget.isReturningUser
-        ? const Duration(milliseconds: 1100)
-        : const Duration(milliseconds: 3400);
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    _reduceMotion = MediaQuery.disableAnimationsOf(context);
+    if (_started) return;
+    _started = true;
+    WidgetsBinding.instance.addPostFrameCallback((_) => _startOpening());
+  }
 
-    _controller = AnimationController(vsync: this, duration: duration);
-
-    _controller.forward().then((_) {
-      if (mounted) {
-        if (widget.isReturningUser) {
-          Navigator.of(context).pushReplacement(
-            PageRouteBuilder(
-              pageBuilder: (_, __, ___) => const HeyLaneAppShell(),
-              transitionsBuilder: (_, a, __, c) =>
-                  FadeTransition(opacity: a, child: c),
-              transitionDuration: const Duration(milliseconds: 200),
-            ),
-          );
-        } else {
-          Navigator.of(context).pushReplacement(
-            PageRouteBuilder(
-              pageBuilder: (_, __, ___) => const WelcomeScreen(),
-              transitionsBuilder: (_, a, __, c) =>
-                  FadeTransition(opacity: a, child: c),
-              transitionDuration: const Duration(milliseconds: 300),
-            ),
-          );
-        }
+  Future<void> _startOpening() async {
+    if (!mounted) return;
+    // Each loader shares flutter_svg's cache with the rendered logo layers.
+    try {
+      await Future.wait([
+        SvgAssetLoader('assets/logo-layers/ribbon.svg').loadBytes(context),
+        for (var i = 0; i < 7; i++)
+          SvgAssetLoader('assets/logo-layers/l$i.svg').loadBytes(context),
+      ]);
+    } catch (error) {
+      // An unavailable brand asset must not block access to the app.
+      debugPrint('Opening logo preload failed: $error');
+    }
+    if (!mounted) return;
+    try {
+      if (_reduceMotion) {
+        _controller.value = _introEnd;
+      } else {
+        await _controller
+            .animateTo(_introEnd, duration: const Duration(milliseconds: 1100))
+            .orCancel;
       }
-    });
+      if (!mounted) return;
+      _introComplete = true;
+      _finishOpening();
+    } on TickerCanceled {
+      // The user left this screen while the opening was running.
+    }
+  }
+
+  @override
+  void didUpdateWidget(covariant OpeningAnimationScreen oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (widget.isSessionReady && !oldWidget.isSessionReady) _finishOpening();
+  }
+
+  Future<void> _finishOpening() async {
+    if (!mounted || !_introComplete || !widget.isSessionReady || _finishing) {
+      return;
+    }
+    _finishing = true;
+    try {
+      if (!widget.isReturningUser && !_reduceMotion) {
+        await _controller.forward().orCancel;
+        if (!mounted) return;
+      }
+      // Lay out only the initial page beneath the stationary, opaque splash.
+      // Keep it mounted throughout the fade so there is no second route build.
+      setState(() {
+        _destination =
+            widget.destination ??
+            (widget.isReturningUser
+                ? const HeyLaneAppShell()
+                : const WelcomeScreen());
+      });
+      await WidgetsBinding.instance.endOfFrame;
+      if (!mounted) return;
+      if (_reduceMotion) {
+        _handoff.value = 1;
+      } else {
+        await _handoff.forward().orCancel;
+      }
+      if (mounted) setState(() => _openingComplete = true);
+    } on TickerCanceled {
+      // Both animation futures are cancelled safely when this screen is removed.
+    }
   }
 
   @override
   void dispose() {
+    _fadeCurve.dispose();
     _controller.dispose();
+    _handoff.dispose();
     super.dispose();
   }
 
-  double _interval(double startS, double endS) {
-    final start = (startS * 1000) / _totalDurationMs;
-    final end = (endS * 1000) / _totalDurationMs;
-    return Interval(
-      start.clamp(0.0, 1.0),
-      end.clamp(0.0, 1.0),
-    ).transform(_controller.value);
-  }
-
   @override
   Widget build(BuildContext context) {
-    final bool disableAnimations = MediaQuery.of(context).disableAnimations;
-
-    if (disableAnimations) {
-      // Reduce Motion: instantly assembled logo
-      return const Scaffold(
-        backgroundColor: HeyLaneColors.paper,
-        body: Center(
-          child: SizedBox(
-            width: 280,
-            child: _AssembledLogo(),
+    return Stack(
+      fit: StackFit.expand,
+      children: [
+        if (_destination != null)
+          TickerMode(
+            enabled: _openingComplete,
+            child: RepaintBoundary(child: _destination!),
           ),
-        ),
-      );
-    }
-
-    final screenSize = MediaQuery.of(context).size;
-    // Radius from centre to farthest corner = half the diagonal + safety margin
-    final maxRadius = math.sqrt(
-      screenSize.width * screenSize.width + screenSize.height * screenSize.height,
-    ) / 2 + 50;
-
-    return AnimatedBuilder(
-      animation: _controller,
-      builder: (context, child) {
-        // 1. Ribbon Animation (0.04s - 0.59s, Cubic(0.65, 0, 0.35, 1))
-        final ribbonProgress = _interval(0.04, 0.59);
-        final ribbonCurve = const Cubic(0.65, 0.0, 0.35, 1.0).transform(ribbonProgress);
-        final ribbonOpacity = _interval(0.04, 0.22).clamp(0.0, 1.0);
-
-        // 2. Letters Animation (0.22s - 0.92s, 45ms stagger, 0.43s each, Cubic(0.215, 0.61, 0.355, 1))
-        const letterCurve = Cubic(0.215, 0.61, 0.355, 1.0);
-        final List<double> letterProgress = List.generate(7, (i) {
-          final start = 0.22 + (i * 0.045);
-          final end = start + 0.43;
-          final p = _interval(start, end);
-          return letterCurve.transform(p);
-        });
-
-        // 3. Tagline (1.25s - 1.75s, 8pt rise)
-        final taglineProgress = _interval(1.25, 1.75);
-        final taglineOpacity = taglineProgress.clamp(0.0, 1.0);
-        final taglineRise = (1.0 - taglineProgress) * 8.0;
-
-        // 4. Night-Green Circle Expansion (2.20s - 2.90s, Cubic(0.65, 0, 0.35, 1))
-        final circleProgress = _interval(2.20, 2.90);
-        final circleCurve = const Cubic(0.65, 0.0, 0.35, 1.0).transform(circleProgress);
-        final circleRadius = circleCurve * maxRadius;
-
-        return Scaffold(
-          backgroundColor: HeyLaneColors.paper,
-          body: Stack(
-            fit: StackFit.expand,
-            children: [
-              // Logo & Tagline Container (centred, width 280)
-              Center(
-                child: Column(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    SizedBox(
-                      width: 280,
-                      height: 72,
-                      child: Stack(
-                        alignment: Alignment.center,
-                        children: [
-                          // Ribbon symbol (reveals with heightFactor)
-                          Opacity(
-                            opacity: ribbonOpacity,
-                            child: ClipRect(
-                              child: Align(
-                                alignment: Alignment.center,
-                                heightFactor: ribbonCurve,
-                                child: SvgPicture.asset(
-                                  'assets/logo-layers/ribbon.svg',
-                                  width: 280,
-                                ),
-                              ),
-                            ),
-                          ),
-
-                          // 7 Staggered Letters: l0 to l6
-                          ...List.generate(7, (i) {
-                            final p = letterProgress[i];
-                            return Opacity(
-                              opacity: p.clamp(0.0, 1.0),
-                              child: Transform.translate(
-                                offset: Offset(0, (1.0 - p) * 5.0),
-                                child: SvgPicture.asset(
-                                  'assets/logo-layers/l$i.svg',
-                                  width: 280,
-                                ),
-                              ),
-                            );
-                          }),
-                        ],
-                      ),
-                    ),
-
-                    const SizedBox(height: 24),
-
-                    // Tagline "Your city remembers you."
-                    if (!widget.isReturningUser)
-                      Opacity(
-                        opacity: taglineOpacity,
-                        child: Transform.translate(
-                          offset: Offset(0, taglineRise),
-                          child: Text(
-                            'Your city remembers you.',
-                            style: HeyLaneType.title3(color: HeyLaneColors.ink3),
-                          ),
-                        ),
-                      ),
-                  ],
+        if (!_openingComplete)
+          // Block taps on the destination until its first frame is fully visible.
+          AbsorbPointer(
+            child: FadeTransition(
+              opacity: _splashOpacity,
+              child: RepaintBoundary(
+                child: _OpeningArtwork(
+                  animation: _controller,
+                  isReturningUser: widget.isReturningUser,
+                  reduceMotion: _reduceMotion,
                 ),
               ),
-
-              // Night-green circle expansion ("The pin opens")
-              if (!widget.isReturningUser && circleRadius > 0.001)
-                Positioned.fill(
-                  child: RepaintBoundary(
-                    child: ClipPath(
-                      clipper: _CircleRevealClipper(
-                        center: Offset(screenSize.width / 2, screenSize.height / 2),
-                        radius: circleRadius,
-                      ),
-                      child: const ColoredBox(color: HeyLaneColors.night),
-                    ),
-                  ),
-                ),
-            ],
+            ),
           ),
-        );
-      },
-    );
-  }
-}
-
-class _CircleRevealClipper extends CustomClipper<Path> {
-  final Offset center;
-  final double radius;
-
-  _CircleRevealClipper({required this.center, required this.radius});
-
-  @override
-  Path getClip(Size size) {
-    return Path()..addOval(Rect.fromCircle(center: center, radius: radius));
-  }
-
-  @override
-  bool shouldReclip(_CircleRevealClipper oldClipper) =>
-      oldClipper.radius != radius;
-}
-
-class _AssembledLogo extends StatelessWidget {
-  const _AssembledLogo();
-
-  @override
-  Widget build(BuildContext context) {
-    return Column(
-      mainAxisSize: MainAxisSize.min,
-      children: [
-        SizedBox(
-          width: 280,
-          height: 72,
-          child: Stack(
-            children: [
-              SvgPicture.asset('assets/logo-layers/ribbon.svg', width: 280),
-              ...List.generate(7, (i) => SvgPicture.asset('assets/logo-layers/l$i.svg', width: 280)),
-            ],
-          ),
-        ),
-        const SizedBox(height: 24),
-        Text('Your city remembers you.', style: HeyLaneType.title3(color: HeyLaneColors.ink3)),
       ],
     );
   }
+}
+
+double _interval(Animation<double> animation, double start, double end) =>
+    Interval(start / 3.4, end / 3.4).transform(animation.value);
+
+class _OpeningArtwork extends StatelessWidget {
+  const _OpeningArtwork({
+    required this.animation,
+    required this.isReturningUser,
+    required this.reduceMotion,
+  });
+
+  final Animation<double> animation;
+  final bool isReturningUser;
+  final bool reduceMotion;
+
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      backgroundColor: HeyLaneColors.paper,
+      body: Stack(
+        fit: StackFit.expand,
+        children: [
+          Center(
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                SizedBox(
+                  width: 280,
+                  height: 72,
+                  child: Stack(
+                    alignment: Alignment.center,
+                    children: [
+                      AnimatedBuilder(
+                        animation: animation,
+                        child: const _LogoLayer(asset: 'ribbon'),
+                        builder: (context, child) {
+                          final progress = reduceMotion
+                              ? 1.0
+                              : const Cubic(
+                                  0.65,
+                                  0,
+                                  0.35,
+                                  1,
+                                ).transform(_interval(animation, 0.04, 0.59));
+                          return Opacity(
+                            opacity: reduceMotion
+                                ? 1
+                                : _interval(animation, 0.04, 0.22),
+                            child: ClipRect(
+                              child: Align(
+                                heightFactor: progress,
+                                child: child,
+                              ),
+                            ),
+                          );
+                        },
+                      ),
+                      for (var i = 0; i < 7; i++)
+                        AnimatedBuilder(
+                          animation: animation,
+                          child: _LogoLayer(asset: 'l$i'),
+                          builder: (context, child) {
+                            final start = 0.22 + i * 0.045;
+                            final progress = reduceMotion
+                                ? 1.0
+                                : const Cubic(0.215, 0.61, 0.355, 1).transform(
+                                    _interval(animation, start, start + 0.43),
+                                  );
+                            return Opacity(
+                              opacity: progress,
+                              child: Transform.translate(
+                                offset: Offset(0, (1 - progress) * 5),
+                                child: child,
+                              ),
+                            );
+                          },
+                        ),
+                    ],
+                  ),
+                ),
+                // Reserve the same space before and after session restoration.
+                const SizedBox(height: 24),
+                AnimatedBuilder(
+                  animation: animation,
+                  child: Text(
+                    'Your city remembers you.',
+                    style: HeyLaneType.title3(color: HeyLaneColors.ink3),
+                  ),
+                  builder: (context, child) {
+                    final progress = isReturningUser
+                        ? 0.0
+                        : reduceMotion
+                        ? 1.0
+                        : _interval(animation, 1.25, 1.75);
+                    return Opacity(
+                      opacity: progress,
+                      child: Transform.translate(
+                        offset: Offset(0, (1 - progress) * 8),
+                        child: child,
+                      ),
+                    );
+                  },
+                ),
+              ],
+            ),
+          ),
+          if (!isReturningUser && !reduceMotion)
+            IgnorePointer(
+              child: CustomPaint(painter: _CircleRevealPainter(animation)),
+            ),
+        ],
+      ),
+    );
+  }
+}
+
+class _LogoLayer extends StatelessWidget {
+  const _LogoLayer({required this.asset});
+  final String asset;
+
+  @override
+  Widget build(BuildContext context) => RepaintBoundary(
+    child: SvgPicture.asset(
+      'assets/logo-layers/$asset.svg',
+      width: 280,
+      height: 72,
+    ),
+  );
+}
+
+class _CircleRevealPainter extends CustomPainter {
+  _CircleRevealPainter(this.animation) : super(repaint: animation);
+  final Animation<double> animation;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final progress = const Cubic(
+      0.65,
+      0,
+      0.35,
+      1,
+    ).transform(_interval(animation, 2.20, 2.90));
+    if (progress == 0) return;
+    final radius =
+        math.sqrt(size.width * size.width + size.height * size.height) / 2 + 50;
+    canvas.drawCircle(
+      size.center(Offset.zero),
+      radius * progress,
+      Paint()..color = HeyLaneColors.night,
+    );
+  }
+
+  @override
+  bool shouldRepaint(_CircleRevealPainter oldDelegate) =>
+      oldDelegate.animation != animation;
 }

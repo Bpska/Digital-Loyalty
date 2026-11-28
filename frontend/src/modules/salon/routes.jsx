@@ -49,6 +49,9 @@ export function getSalonRoutes() {
       {/* 5. Loyalty & VIP Rewards Module */}
       <Route path="/salon/loyalty" element={<SalonLoyaltyPage />} />
       <Route path="/salon/loyalty/rules" element={<SalonLoyaltyPage />} />
+      <Route path="/salon/loyalty/settings" element={<SalonLoyaltyPage />} />
+      <Route path="/salon/loyalty/rewards" element={<SalonLoyaltyPage />} />
+      <Route path="/salon/loyalty/checkins" element={<SalonLoyaltyPage />} />
       <Route path="/salon/loyalty/members" element={<SalonLoyaltyPage />} />
       <Route path="/salon/loyalty/coupons" element={<SalonLoyaltyPage />} />
       <Route path="/salon/loyalty/qr" element={<SalonLoyaltyPage />} />

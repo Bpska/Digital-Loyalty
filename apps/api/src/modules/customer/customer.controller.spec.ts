@@ -25,6 +25,12 @@ describe('CustomerController mobile contracts', () => {
     expect(profile).toHaveBeenCalledWith('customer-id');
   });
 
+  it('uses the authenticated business for analytics even when another is requested', async () => {
+    (service as any).getLoyaltyFrequencyAnalytics = jest.fn().mockResolvedValue({});
+    await controller.loyaltyFrequency({ ...principal, businessId: 'own-business' }, { businessId: 'other-business', timeRange: '7D' });
+    expect(service.getLoyaltyFrequencyAnalytics).toHaveBeenCalledWith('own-business', '7D');
+  });
+
   it('returns stable collection envelopes for rewards, coupons, and notifications', async () => {
     (service as any).getCustomerRewards = jest.fn().mockResolvedValue({ items: [] });
     (service as any).getCustomerCoupons = jest.fn().mockResolvedValue({ items: [] });
@@ -32,6 +38,6 @@ describe('CustomerController mobile contracts', () => {
 
     await expect(controller.rewards(principal)).resolves.toEqual({ items: [] });
     await expect(controller.coupons(principal)).resolves.toEqual({ items: [] });
-    await expect(controller.notifications(principal)).resolves.toEqual({ items: [] });
+    await expect(controller.notifications(undefined, principal)).resolves.toEqual({ items: [] });
   });
 });

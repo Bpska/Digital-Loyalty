@@ -1,5 +1,15 @@
 import { Type } from 'class-transformer';
-import { IsArray, IsEmail, IsInt, IsLatitude, IsLongitude, IsObject, IsOptional, IsString, IsUUID, Length, MaxLength, Min, Max } from 'class-validator';
+import { IsArray, IsEmail, IsInt, IsLatitude, IsLongitude, IsObject, IsOptional, IsString, IsUUID, Length, MaxLength, Min, Max, Matches } from 'class-validator';
+
+export class CouponQueryDto {
+  @IsOptional() @IsUUID() businessId?: string;
+}
+
+export class ValidateCouponDto {
+  @IsUUID() businessId!: string;
+  @IsString() @Length(1, 64) code!: string;
+  @Matches(/^\d{1,12}(\.\d{1,2})?$/) subtotal!: string;
+}
 
 export class CustomerPageDto {
   @IsOptional() @IsUUID() cursor?: string;

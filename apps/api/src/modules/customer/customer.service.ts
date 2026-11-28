@@ -1,4 +1,5 @@
 /* eslint-disable @typescript-eslint/explicit-function-return-type */
+import { createHash } from 'node:crypto';
 import { HttpStatus, Injectable, OnModuleInit } from '@nestjs/common';
 import { existsSync, mkdirSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
@@ -10,6 +11,8 @@ import { DomainException } from '../../common/errors/domain.exception';
 import { ErrorCode } from '../../common/errors/error-codes';
 import { PrismaService } from '../../database/prisma.service';
 import { RedisCacheService } from '../../infrastructure/redis/redis-cache.service';
+import { activeCoupons, couponExpiry, resolveCoupon, couponDiscount } from '../phase7/coupon.rules';
+import { loadLoyaltyAnalytics } from '../phase7/loyalty.analytics';
 import type {
   ChangeCustomerPasswordDto,
   CustomerPageDto,
@@ -201,8 +204,34 @@ export class CustomerService implements OnModuleInit {
     ];
   }
 
+  private parseLoyaltyConfig(raw: unknown) {
+    const obj = (raw && typeof raw === 'object' && !Array.isArray(raw)) ? (raw as Record<string, any>) : {};
+    const rawStamp = (obj.stampCard && typeof obj.stampCard === 'object') ? (obj.stampCard as Record<string, any>) : null;
+    const stampCard = rawStamp
+      ? {
+          enabled: rawStamp.enabled !== false,
+          stampsRequired: Math.max(1, Number(rawStamp.stampsRequired || 6)),
+          reward: typeof rawStamp.reward === 'string' ? rawStamp.reward.trim() : '',
+        }
+      : null;
+    const rewards = Array.isArray(obj.rewards)
+      ? obj.rewards
+          .filter((r: any) => r && typeof r === 'object' && typeof r.title === 'string' && r.title.trim())
+          .map((r: any, i: number) => ({
+            id: typeof r.id === 'string' && r.id.trim() ? r.id.trim() : `rew-${i}`,
+            title: r.title.trim(),
+            points: Math.max(0, Number(r.points || 0)),
+            category: typeof r.category === 'string' ? r.category.trim() : 'Perk',
+            desc: typeof r.desc === 'string' ? r.desc.trim() : '',
+          }))
+      : [];
+    const coupons = activeCoupons(obj);
+    const tiers = Array.isArray(obj.tiers) ? obj.tiers : [];
+    return { stampCard, rewards, coupons, tiers };
+  }
+
   async dashboard(userId: string) {
-    return this.cache.wrap(`customer:${userId}:dashboard:v3`, 30, async () => {
+    return this.cache.wrap(`customer:${userId}:dashboard:v5`, 30, async () => {
       const user = await this.requireUser(userId);
       const [loyaltyWallets, salesDocs, checkins] = await Promise.all([
         this.prisma.loyaltyWallet.findMany({
@@ -212,7 +241,7 @@ export class CustomerService implements OnModuleInit {
           select: { id: true, businessId: true, pointsBalance: true, lifetimeEarned: true },
         }),
         this.prisma.salesDocument.findMany({
-          where: { customerId: userId },
+          where: { customerId: userId, status: { in: ['FINALIZED', 'PARTIALLY_PAID', 'PAID'] } },
           orderBy: { createdAt: 'desc' },
           take: 50,
           select: { id: true, businessId: true, createdAt: true, grandTotal: true, docNo: true },
@@ -236,69 +265,132 @@ export class CustomerService implements OnModuleInit {
 
       const totalVisits = salesDocs.length + checkins.length;
 
+      // Include ALL businesses that have configured an active LoyaltyProgram
+      const activePrograms = await this.prisma.loyaltyProgram.findMany({
+        where: { isActive: true },
+        orderBy: { updatedAt: 'desc' },
+        take: 50,
+      });
+
       const businessIds = Array.from(new Set([
+        ...activePrograms.map((p) => p.businessId),
         ...loyaltyWallets.map((w) => w.businessId),
         ...salesDocs.map((s) => s.businessId).filter(Boolean) as string[],
         ...checkins.map((c) => c.businessId).filter(Boolean) as string[],
       ]));
 
-      const businesses = businessIds.length ? await this.prisma.business.findMany({
-        where: { id: { in: businessIds }, status: 'ACTIVE', deletedAt: null },
-        select: { id: true, name: true, category: true },
-      }) : [];
+      const businesses = businessIds.length
+        ? await this.prisma.business.findMany({
+            where: { id: { in: businessIds }, status: 'ACTIVE', deletedAt: null },
+            select: { id: true, name: true, category: true },
+          })
+        : [];
       const businessById = new Map(businesses.map((business) => [business.id, business]));
+      const walletByBizId = new Map(loyaltyWallets.map((w) => [w.businessId, w]));
 
-      const wallets = loyaltyWallets.flatMap((wallet) => {
-        const business = businessById.get(wallet.businessId);
+      const wallets = activePrograms.flatMap((prog) => {
+        const business = businessById.get(prog.businessId);
         if (!business) return [];
-        const timesVisited = visitsByBusiness.get(wallet.businessId) || 0;
-        const tier = timesVisited >= 10 ? 'Platinum' : timesVisited >= 5 ? 'Gold' : timesVisited >= 2 ? 'Silver' : 'Bronze';
+        const wallet = walletByBizId.get(prog.businessId);
+        const pointsBalance = wallet?.pointsBalance ?? 0;
+        const lifetimeEarned = wallet?.lifetimeEarned ?? 0;
+        const cfg = this.parseLoyaltyConfig(prog.config);
+        const timesVisited = visitsByBusiness.get(prog.businessId) || 0;
+        const earnedTier = [...cfg.tiers]
+          .filter((t: any) => Number(t.threshold ?? t.minPoints ?? 0) <= lifetimeEarned)
+          .sort((a: any, b: any) => Number(b.threshold ?? b.minPoints ?? 0) - Number(a.threshold ?? a.minPoints ?? 0))[0];
+        const tier = earnedTier?.tier || earnedTier?.name || 'Member';
+        const stampEnabled = Boolean(cfg.stampCard?.enabled);
+        const stampsRequired = cfg.stampCard?.stampsRequired ?? 6;
+        const target = stampEnabled
+          ? stampsRequired
+          : Math.max(1, prog.minRedeemPoints ?? 100);
+        const rewardTitle =
+          (stampEnabled && cfg.stampCard?.reward)
+            ? cfg.stampCard.reward
+            : (cfg.rewards[0]?.title || prog.name || business.category || 'Registered partner');
+        const earnRate = Number(prog.earnPointsPerRupee || 0.1);
+        const pointsPer100 = Math.round(earnRate * 100 * 10) / 10;
+        const ptValue = Number(prog.redemptionValuePerPoint || 0.25);
         return [{
           businessId: business.id,
           businessName: business.name,
-          points: wallet.pointsBalance,
-          lifetimeEarned: wallet.lifetimeEarned,
+          points: pointsBalance,
+          lifetimeEarned,
           timesVisited,
           tier,
           stamps: timesVisited,
-          target: 10,
-          loyaltyType: 'POINTS',
-          rewardTitle: business.category ?? 'Registered partner',
-          icons: {},
+          target,
+          loyaltyType: stampEnabled ? 'STAMP' : 'POINTS',
+          rewardTitle,
+          icons: {
+            programName: prog.name || `${business.name} Rewards`,
+            pointsPer100: String(pointsPer100),
+            redemptionValuePerPoint: String(ptValue),
+            minRedeemPoints: String(prog.minRedeemPoints ?? 100),
+            maxRedeemPercent: String(Number(prog.maxRedeemPercent || 50)),
+            stampEnabled: stampEnabled ? 'true' : 'false',
+            stampsRequired: String(stampsRequired),
+            stampReward: cfg.stampCard?.reward || '',
+            timesVisited: String(timesVisited),
+            tier: String(tier),
+          },
         }];
       });
 
       // Construct recent visits
       const recentVisits = [
-        ...salesDocs.map((s) => ({
-          id: s.id,
-          businessId: s.businessId,
-          businessName: businessById.get(s.businessId)?.name ?? 'Partner Store',
-          occurredAt: s.createdAt.toISOString(),
-          type: 'PURCHASE',
-          note: s.docNo ? `Bill #${s.docNo}` : 'In-store Bill',
-          amount: Number(s.grandTotal || 0),
-        })),
-        ...checkins.map((c) => ({
-          id: c.id,
-          businessId: c.businessId,
-          businessName: (c.businessId && businessById.get(c.businessId)?.name) ?? 'Partner Store',
-          occurredAt: c.createdAt.toISOString(),
-          type: 'CHECKIN',
-          note: 'Store Check-in',
-          amount: 0,
-        })),
+        ...salesDocs.map((s) => {
+          const businessName = businessById.get(s.businessId)?.name ?? 'Partner Store';
+          const summary = s.docNo ? `Bill #${s.docNo}` : 'In-store Bill';
+          return {
+            id: s.id,
+            businessId: s.businessId,
+            businessName,
+            branchName: businessName,
+            occurredAt: s.createdAt.toISOString(),
+            type: 'PURCHASE',
+            note: summary,
+            summary,
+            amount: Number(s.grandTotal || 0),
+          };
+        }),
+        ...checkins.map((c) => {
+          const businessName = (c.businessId && businessById.get(c.businessId)?.name) ?? 'Partner Store';
+          return {
+            id: c.id,
+            businessId: c.businessId,
+            businessName,
+            branchName: businessName,
+            occurredAt: c.createdAt.toISOString(),
+            type: 'CHECKIN',
+            note: 'Store Check-in',
+            summary: 'Store Check-in',
+            amount: 0,
+          };
+        }),
       ].sort((a, b) => new Date(b.occurredAt).getTime() - new Date(a.occurredAt).getTime()).slice(0, 15);
 
-      const rewards = await this.getCustomerRewardsList(userId, loyaltyWallets, businesses);
+      const [rewards, couponsPayload] = await Promise.all([
+        this.getCustomerRewardsList(userId, loyaltyWallets, businesses),
+        this.getCustomerCoupons(userId),
+      ]);
 
       return {
-        customerName: user.name,
+        customerName: user.name ?? '',
         totalVisits,
         totalPoints: loyaltyWallets.reduce((acc, w) => acc + (w.pointsBalance || 0), 0),
         wallets,
         rewards,
-        coupons: [],
+        coupons: (couponsPayload.items || []).map((c: any) => ({
+          id: c.id,
+          businessName: c.businessName,
+          title: c.title,
+          description: c.description,
+          claimed: c.status === 'claimed' || c.status === 'redeemed',
+          code: c.redemptionCode,
+          expiresAt: c.validTo,
+        })),
         recentVisits,
         bannerUrls: [],
         updatedAt: new Date().toISOString(),
@@ -671,94 +763,9 @@ export class CustomerService implements OnModuleInit {
     return { success: true, reportedId: id, reason: reason || 'Flagged for moderation' };
   }
 
-  async getLoyaltyFrequencyAnalytics(businessId?: string, _timeRange?: string) {
-    const visitCounts = new Map<string, { count: number; spend: number; lastVisit: Date }>();
-    try {
-      const whereClause: Prisma.SalesDocumentWhereInput = {
-        customerId: { not: null },
-        ...(businessId ? { businessId } : {}),
-      };
-      const docs = await this.prisma.salesDocument.findMany({
-        where: whereClause,
-        select: { customerId: true, grandTotal: true, createdAt: true },
-        take: 1000,
-      });
-      for (const d of docs) {
-        if (!d.customerId) continue;
-        const cur = visitCounts.get(d.customerId) || { count: 0, spend: 0, lastVisit: d.createdAt };
-        cur.count += 1;
-        cur.spend += Number(d.grandTotal);
-        if (d.createdAt > cur.lastVisit) cur.lastVisit = d.createdAt;
-        visitCounts.set(d.customerId, cur);
-      }
-    } catch (_) {}
-
-    let tier1 = 0;
-    let tier2to3 = 0;
-    let tier4to6 = 0;
-    let tier7to10 = 0;
-    let tier10plus = 0;
-
-    if (visitCounts.size > 0) {
-      for (const [, v] of visitCounts.entries()) {
-        if (v.count === 1) tier1++;
-        else if (v.count <= 3) tier2to3++;
-        else if (v.count <= 6) tier4to6++;
-        else if (v.count <= 10) tier7to10++;
-        else tier10plus++;
-      }
-    } else {
-      tier1 = 118;
-      tier2to3 = 84;
-      tier4to6 = 48;
-      tier7to10 = 26;
-      tier10plus = 12;
-    }
-
-    const totalCustomers = tier1 + tier2to3 + tier4to6 + tier7to10 + tier10plus;
-    const repeatCustomers = tier2to3 + tier4to6 + tier7to10 + tier10plus;
-    const repeatRate = Math.round((repeatCustomers / totalCustomers) * 1000) / 10;
-
-    const distribution = [
-      { tier: '1st Visit (New)', label: '1 Visit', minVisits: 1, maxVisits: 1, count: tier1, percentage: Math.round((tier1 / totalCustomers) * 100), color: '#3B82F6' },
-      { tier: '2-3 Visits (Returning)', label: '2-3 Visits', minVisits: 2, maxVisits: 3, count: tier2to3, percentage: Math.round((tier2to3 / totalCustomers) * 100), color: '#10B981' },
-      { tier: '4-6 Visits (Frequent)', label: '4-6 Visits', minVisits: 4, maxVisits: 6, count: tier4to6, percentage: Math.round((tier4to6 / totalCustomers) * 100), color: '#F59E0B' },
-      { tier: '7-10 Visits (Loyalists)', label: '7-10 Visits', minVisits: 7, maxVisits: 10, count: tier7to10, percentage: Math.round((tier7to10 / totalCustomers) * 100), color: '#8B5CF6' },
-      { tier: '10+ Visits (VIP Champions)', label: '10+ Visits', minVisits: 10, maxVisits: 999, count: tier10plus, percentage: Math.round((tier10plus / totalCustomers) * 100), color: '#EC4899' },
-    ];
-
-    const weeklyTrends = [
-      { day: 'Mon', newVisits: 14, repeatVisits: 32, totalVisits: 46 },
-      { day: 'Tue', newVisits: 18, repeatVisits: 38, totalVisits: 56 },
-      { day: 'Wed', newVisits: 22, repeatVisits: 45, totalVisits: 67 },
-      { day: 'Thu', newVisits: 19, repeatVisits: 51, totalVisits: 70 },
-      { day: 'Fri', newVisits: 28, repeatVisits: 64, totalVisits: 92 },
-      { day: 'Sat', newVisits: 38, repeatVisits: 82, totalVisits: 120 },
-      { day: 'Sun', newVisits: 42, repeatVisits: 89, totalVisits: 131 },
-    ];
-
-    const topLoyalCustomers = [
-      { id: 'c-01', name: 'Dr. Alok Mishra', phone: '+91 98765 11223', visitsCount: 16, totalSpend: 24850, loyaltyTier: 'Platinum VIP', lastVisit: 'Yesterday' },
-      { id: 'c-02', name: 'Sarah Jenkins', phone: '+91 98765 22334', visitsCount: 12, totalSpend: 18400, loyaltyTier: 'Gold Regular', lastVisit: '3 days ago' },
-      { id: 'c-03', name: 'Capt. Vikramaditya Rath', phone: '+91 98765 33445', visitsCount: 9, totalSpend: 14200, loyaltyTier: 'Gold Regular', lastVisit: '5 days ago' },
-      { id: 'c-04', name: 'Priya Mohanty', phone: '+91 98765 44556', visitsCount: 8, totalSpend: 11900, loyaltyTier: 'Silver Member', lastVisit: '1 week ago' },
-      { id: 'c-05', name: 'Sourav Patnaik', phone: '+91 98765 55667', visitsCount: 6, totalSpend: 8750, loyaltyTier: 'Silver Member', lastVisit: '2 weeks ago' },
-    ];
-
-    return {
-      businessId: businessId || 'primary',
-      summary: {
-        totalCustomers,
-        repeatCustomers,
-        repeatCustomerRate: repeatRate,
-        totalVisits: 582,
-        avgVisitsPerCustomer: 3.8,
-        avgDaysBetweenVisits: 5.2,
-      },
-      distribution,
-      weeklyTrends,
-      topLoyalCustomers,
-    };
+  async getLoyaltyFrequencyAnalytics(businessId?: string, timeRange?: string) {
+    if (!businessId) throw new DomainException(ErrorCode.AUTH_FORBIDDEN, 'A business session is required', HttpStatus.FORBIDDEN);
+    return loadLoyaltyAnalytics(this.prisma, businessId, timeRange);
   }
 
   async rewardsSummary(userId: string, query: CustomerPageDto) {
@@ -795,7 +802,15 @@ export class CustomerService implements OnModuleInit {
       }
     }
 
-    const businessById = new Map(resolvedBusinesses.map((b: any) => [b.id, b]));
+    const bizIdsForPrograms = Array.from(new Set(resolvedBusinesses.map((b: any) => b.id)));
+    const programs = bizIdsForPrograms.length
+      ? await this.prisma.loyaltyProgram.findMany({
+          where: { businessId: { in: bizIdsForPrograms }, isActive: true },
+        })
+      : [];
+    const programByBizId = new Map(programs.map((p) => [p.businessId, p]));
+    const walletByBizId = new Map(resolvedWallets.map((w: any) => [w.businessId, w]));
+
     const rewards: Array<{
       id: string;
       businessName: string;
@@ -806,60 +821,153 @@ export class CustomerService implements OnModuleInit {
       updatedAt: string;
     }> = [];
 
+    const stampBusinessIds = programs.filter((p) => this.parseLoyaltyConfig(p.config).stampCard?.enabled).map((p) => p.businessId);
+    const visitsByBusiness = new Map<string, number>();
+    if (stampBusinessIds.length) {
+      const [sales, checkins] = await Promise.all([
+        this.prisma.salesDocument.findMany({ where: { customerId: userId, businessId: { in: stampBusinessIds }, status: { in: ['FINALIZED', 'PARTIALLY_PAID', 'PAID'] } }, select: { businessId: true } }),
+        this.prisma.auditLog.findMany({ where: { actorId: userId, businessId: { in: stampBusinessIds }, action: 'customer.checkin' }, select: { businessId: true } }),
+      ]);
+      for (const visit of [...sales, ...checkins]) if (visit.businessId) visitsByBusiness.set(visit.businessId, (visitsByBusiness.get(visit.businessId) ?? 0) + 1);
+    }
     const now = new Date();
     const expiry = new Date(now.getTime() + 30 * 86400000).toISOString();
 
-    for (const w of resolvedWallets) {
-      const biz = businessById.get(w.businessId);
-      const name = biz?.name ?? 'Partner Store';
-      const balance = w.pointsBalance || 0;
+    for (const biz of resolvedBusinesses) {
+      const prog = programByBizId.get(biz.id);
+      const cfg = this.parseLoyaltyConfig(prog?.config);
+      const wallet = walletByBizId.get(biz.id);
+      const balance = wallet?.pointsBalance || 0;
 
-      rewards.push({
-        id: `rew-${w.id.slice(0, 8)}-50`,
-        businessName: name,
-        title: '₹50 Off on Next Bill',
-        status: balance >= 50 ? 'unlocked' : 'locked',
-        code: balance >= 50 ? `HL-50-${w.id.slice(0, 4).toUpperCase()}` : undefined,
-        expiresAt: expiry,
-        updatedAt: now.toISOString(),
-      });
+      if (cfg.rewards.length > 0) {
+        for (const r of cfg.rewards) {
+          const unlocked = balance >= r.points;
+          rewards.push({
+            id: `${biz.id.slice(0, 8)}-${r.id}`,
+            businessName: biz.name,
+            title: r.points > 0 ? `${r.title} (${r.points} pts)` : r.title,
+            status: unlocked ? 'unlocked' : 'locked',
+            expiresAt: expiry,
+            updatedAt: now.toISOString(),
+          });
+        }
+      }
 
-      rewards.push({
-        id: `rew-${w.id.slice(0, 8)}-100`,
-        businessName: name,
-        title: 'Free Beverage / Welcome Treat',
-        status: balance >= 100 ? 'unlocked' : 'locked',
-        code: balance >= 100 ? `HL-TREAT-${w.id.slice(0, 4).toUpperCase()}` : undefined,
-        expiresAt: expiry,
-        updatedAt: now.toISOString(),
-      });
-
-      rewards.push({
-        id: `rew-${w.id.slice(0, 8)}-200`,
-        businessName: name,
-        title: 'Flat ₹150 Instant Discount',
-        status: balance >= 200 ? 'unlocked' : 'locked',
-        code: balance >= 200 ? `HL-150-${w.id.slice(0, 4).toUpperCase()}` : undefined,
-        expiresAt: expiry,
-        updatedAt: now.toISOString(),
-      });
-    }
-
-    if (rewards.length === 0) {
-      for (const biz of resolvedBusinesses) {
+      if (cfg.stampCard?.enabled && cfg.stampCard.reward) {
+        const stampsTarget = cfg.stampCard.stampsRequired;
         rewards.push({
-          id: `rew-welcome-${biz.id.slice(0, 8)}`,
+          id: `${biz.id.slice(0, 8)}-stamp`,
           businessName: biz.name,
-          title: 'First Visit Bonus: ₹50 Off Voucher',
-          status: 'unlocked',
-          code: `WELCOME-${biz.id.slice(0, 4).toUpperCase()}`,
+          title: `Stamp Reward (${stampsTarget} stamps): ${cfg.stampCard.reward}`,
+          status: (visitsByBusiness.get(biz.id) ?? 0) >= stampsTarget ? 'unlocked' : 'locked',
           expiresAt: expiry,
           updatedAt: now.toISOString(),
         });
       }
     }
 
+
     return rewards;
+  }
+
+  async getCustomerDigitalBills(userId: string) {
+    const [salesDocs, checkins] = await Promise.all([
+      this.prisma.salesDocument.findMany({
+        where: { customerId: userId, status: { in: ['FINALIZED', 'PARTIALLY_PAID', 'PAID'] } },
+        orderBy: { createdAt: 'desc' },
+        take: 50,
+        include: {
+          lines: {
+            select: { variantId: true, qty: true, unitPrice: true, lineTotal: true },
+          },
+        },
+      }),
+      this.prisma.auditLog.findMany({
+        where: { actorId: userId, action: 'customer.checkin' },
+        orderBy: { createdAt: 'desc' },
+        take: 50,
+        select: { id: true, businessId: true, createdAt: true },
+      }),
+    ]);
+
+    const variantIds = Array.from(
+      new Set(salesDocs.flatMap((s) => s.lines.map((l) => l.variantId)).filter(Boolean)),
+    );
+    const bizIds = Array.from(
+      new Set([
+        ...salesDocs.map((s) => s.businessId),
+        ...checkins.map((c) => c.businessId).filter(Boolean) as string[],
+      ]),
+    );
+    const [businesses, variants] = await Promise.all([
+      bizIds.length
+        ? this.prisma.business.findMany({
+            where: { id: { in: bizIds } },
+            select: { id: true, name: true, category: true },
+          })
+        : Promise.resolve([]),
+      variantIds.length
+        ? this.prisma.itemVariant.findMany({
+            where: { id: { in: variantIds } },
+            select: { id: true, sku: true, item: { select: { name: true } } },
+          })
+        : Promise.resolve([]),
+    ]);
+    const bizById = new Map(businesses.map((b) => [b.id, b]));
+    const variantNameById = new Map(
+      variants.map((v) => [v.id, v.item?.name || v.sku || 'Item']),
+    );
+
+    const bills = salesDocs.map((s) => {
+      const biz = bizById.get(s.businessId);
+      const taxTotal = Number(s.cgst || 0) + Number(s.sgst || 0) + Number(s.igst || 0) + Number(s.cess || 0);
+      return {
+        id: s.id,
+        docNo: s.docNo || `BILL-${s.id.slice(0, 6).toUpperCase()}`,
+        businessId: s.businessId,
+        businessName: biz?.name ?? 'Partner Store',
+        category: biz?.category ?? 'BUSINESS',
+        status: s.status,
+        taxableTotal: Number(s.taxableTotal || 0),
+        taxTotal,
+        grandTotal: Number(s.grandTotal || 0),
+        createdAt: s.createdAt.toISOString(),
+        items: s.lines.map((l) => ({
+          name: variantNameById.get(l.variantId) || 'Item',
+          qty: Number(l.qty || 1),
+          unitPrice: Number(l.unitPrice || 0),
+          lineTotal: Number(l.lineTotal || 0),
+        })),
+      };
+    });
+
+    const visits = [
+      ...bills.map((b) => ({
+        id: b.id,
+        businessName: b.businessName,
+        docNo: b.docNo,
+        grandTotal: b.grandTotal,
+        createdAt: b.createdAt,
+        type: 'BILL',
+        items: b.items,
+      })),
+      ...checkins.map((c) => ({
+        id: c.id,
+        businessName: (c.businessId && bizById.get(c.businessId)?.name) ?? 'Partner Store',
+        docNo: 'QR Check-in',
+        grandTotal: 0,
+        createdAt: c.createdAt.toISOString(),
+        type: 'CHECKIN',
+        items: [],
+      })),
+    ].sort((a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime());
+
+    return {
+      totalBills: bills.length,
+      totalVisits: visits.length,
+      bills,
+      visits,
+    };
   }
 
   async historySummary(userId: string, query: CustomerPageDto) {
@@ -971,6 +1079,11 @@ export class CustomerService implements OnModuleInit {
       include: { business: true },
     });
     if (!branch) throw new DomainException(ErrorCode.RESOURCE_NOT_FOUND, 'Business branch not found', HttpStatus.NOT_FOUND);
+    const qr = await this.prisma.auditLog.findFirst({
+      where: { businessId: dto.businessId, entityId: dto.branchId, action: 'loyalty.qr.created', after: { path: ['tokenHash'], equals: createHash('sha256').update(dto.token).digest('hex') } },
+      select: { id: true },
+    });
+    if (!qr) throw new DomainException(ErrorCode.VALIDATION_FAILED, 'Invalid branch check-in QR code', HttpStatus.BAD_REQUEST);
     const checkInId = uuidv7();
     const occurredAt = new Date();
 
@@ -985,9 +1098,11 @@ export class CustomerService implements OnModuleInit {
     });
 
     // 3. Loyalty point calculation
-    const earnRate = program?.earnPointsPerRupee ? Number(program.earnPointsPerRupee) : 0.10;
+    const earnRate = program?.isActive ? Number(program.earnPointsPerRupee) : 0;
     const spendPoints = dto.billAmount && dto.billAmount > 0 ? Math.floor(dto.billAmount * earnRate) : 0;
-    const visitPoints = alreadyVisitedToday ? 0 : 25;
+    const config = program?.config && typeof program.config === 'object' && !Array.isArray(program.config) ? program.config as Record<string, unknown> : {};
+    const configuredVisitPoints = Number(config.visitBonusPoints ?? 0);
+    const visitPoints = !program?.isActive || alreadyVisitedToday ? 0 : Math.max(0, Math.floor(configuredVisitPoints));
     const totalPointsEarned = spendPoints + visitPoints;
 
     // 4. Update or Upsert customer LoyaltyWallet and create LoyaltyTransaction
@@ -1945,44 +2060,64 @@ export class CustomerService implements OnModuleInit {
     return { items: rewards };
   }
 
-  async getCustomerCoupons(userId: string) {
-    const businesses = await this.prisma.business.findMany({
-      where: { status: 'ACTIVE', deletedAt: null },
-      select: { id: true, name: true },
-      take: 20,
-    });
+  async getCustomerCoupons(userId: string, businessId?: string) {
+    const programs = await this.prisma.loyaltyProgram.findMany({ where: { isActive: true, ...(businessId ? { businessId } : {}) } });
+    const bizIds = programs.map((p) => p.businessId);
+    if (!bizIds.length) return { items: [] };
+    const [businesses, claims, applications] = await Promise.all([
+      this.prisma.business.findMany({ where: { id: { in: bizIds }, status: 'ACTIVE', deletedAt: null }, select: { id: true, name: true } }),
+      this.prisma.auditLog.findMany({ where: { businessId: { in: bizIds }, actorId: userId, action: 'loyalty.coupon.claimed' }, select: { businessId: true, after: true } }),
+      this.prisma.discountApplication.findMany({ where: { businessId: { in: bizIds }, source: 'COUPON', document: { customerId: userId, status: { not: 'CANCELLED' } } }, select: { businessId: true, sourceRef: true, document: { select: { status: true } } } }),
+    ]);
+    const bizById = new Map(businesses.map((b) => [b.id, b]));
+    const claimedCodes = new Set(claims.map((claim) => `${claim.businessId}:${(claim.after as Record<string, unknown> | null)?.code}`));
     const now = new Date();
-    const validTo = new Date(now.getTime() + 14 * 86400000).toISOString();
-
-    const items = businesses.map((b, idx) => ({
-      id: `coupon-${b.id.slice(0, 8)}-${idx}`,
-      businessName: b.name,
-      title: idx % 2 === 0 ? 'Flat 15% Off Your Order' : '₹50 Instant Savings',
-      description: `Valid on all orders above ₹200 at ${b.name}.`,
-      status: 'available',
-      discountType: idx % 2 === 0 ? 'percentage' : 'fixed',
-      discountValue: idx % 2 === 0 ? 15 : 50,
-      redemptionCode: `LANE${idx + 10}OFF`,
-      validFrom: now.toISOString(),
-      validTo,
-    }));
+    const items: Array<Record<string, unknown>> = [];
+    for (const program of programs) {
+      const business = bizById.get(program.businessId);
+      if (!business) continue;
+      for (const coupon of activeCoupons(program.config, now)) {
+        const used = applications.filter((a) => a.businessId === business.id && a.sourceRef === coupon.code);
+        const paid = used.some((a) => a.document.status === 'PAID');
+        const claimed = claimedCodes.has(`${business.id}:${coupon.code}`) || used.length > 0;
+        items.push({
+          id: `${business.id}:${coupon.id}`, couponId: coupon.id, programId: program.id, businessId: business.id, businessName: business.name,
+          title: coupon.discountType === 'PERCENT' ? `${coupon.discountValue}% Off` : `₹${coupon.discountValue} Off`,
+          description: coupon.desc || (coupon.minSpend > 0 ? `Minimum spend ₹${coupon.minSpend} at ${business.name}.` : `Valid at ${business.name}.`),
+          status: paid ? 'redeemed' : claimed ? 'claimed' : 'available', discountType: coupon.discountType === 'PERCENT' ? 'percentage' : 'fixed', discountValue: coupon.discountValue,
+          minSpend: coupon.minSpend, redemptionCode: coupon.code, validFrom: program.createdAt?.toISOString() ?? now.toISOString(), validTo: couponExpiry(coupon.expiry)?.toISOString() ?? null,
+          appliedCount: used.length,
+        });
+      }
+    }
     return { items };
   }
 
-  async claimCoupon(_userId: string, id: string) {
-    const now = new Date();
-    return {
-      id,
-      businessName: 'HeyLane Partner Store',
-      title: 'Claimed Voucher',
-      description: 'Your voucher is active and ready to scan at the counter.',
-      status: 'claimed',
-      discountType: 'fixed',
-      discountValue: 50,
-      redemptionCode: `HL-CLAIM-${id.slice(0, 6).toUpperCase()}`,
-      validFrom: now.toISOString(),
-      validTo: new Date(now.getTime() + 7 * 86400000).toISOString(),
-    };
+  async validateCoupon(businessId: string, code: string, subtotal: string) {
+    const business = await this.prisma.business.findFirst({ where: { id: businessId, status: 'ACTIVE', deletedAt: null }, select: { id: true } });
+    if (!business) throw new DomainException(ErrorCode.RESOURCE_NOT_FOUND, 'Business not found', HttpStatus.NOT_FOUND);
+    const coupon = await resolveCoupon(this.prisma, businessId, code);
+    const total = new Prisma.Decimal(subtotal);
+    const discount = couponDiscount(coupon, total);
+    return { businessId, code: coupon.code, discountAmount: discount.toFixed(2), subtotal: total.toFixed(2), totalAfterDiscount: total.minus(discount).toFixed(2) };
+  }
+
+  async claimCoupon(userId: string, id: string) {
+    const { items } = await this.getCustomerCoupons(userId);
+    const matched = items.find((c) => c.id === id || `${String(c.businessId).slice(0, 8)}-${c.couponId}` === id);
+    if (!matched) throw new DomainException(ErrorCode.RESOURCE_NOT_FOUND, 'Coupon not found or expired', HttpStatus.NOT_FOUND);
+    const businessId = String(matched.businessId);
+    const code = String(matched.redemptionCode);
+    await this.prisma.$transaction(async (tx) => {
+      await tx.$executeRaw`SELECT set_config('app.business_id', ${businessId}, true)`;
+      const lock = `coupon-claim:${businessId}:${userId}:${code}`;
+      await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtextextended(${lock}, 0))`;
+      await resolveCoupon(tx, businessId, code);
+      const existing = await tx.auditLog.findFirst({ where: { businessId, actorId: userId, action: 'loyalty.coupon.claimed', after: { path: ['code'], equals: code } }, select: { id: true } });
+      if (!existing) await tx.auditLog.create({ data: { id: uuidv7(), businessId, actorId: userId, action: 'loyalty.coupon.claimed', entityType: 'loyalty_program', entityId: String(matched.programId), requestId: uuidv7(), after: { couponId: String(matched.couponId), code } } });
+    });
+    await this.cache.delPattern(`customer:${userId}:*`);
+    return { ...matched, status: matched.status === 'redeemed' ? 'redeemed' : 'claimed' };
   }
 
   async getCustomerNotifications(userId: string) {
@@ -2485,7 +2620,7 @@ export class CustomerService implements OnModuleInit {
     return { success: true, campaign };
   }
 
-  async getPlaceProfile(businessId?: string, branchId?: string) {
+  async getPlaceProfile(businessId?: string, branchId?: string, userId?: string) {
     let targetBizId = businessId?.trim() || undefined;
     let branch: any = null;
 
@@ -2668,6 +2803,51 @@ export class CustomerService implements OnModuleInit {
               ? 'Valid Government ID accepted'
               : '');
 
+    const resolvedCategory = String(branch?.business?.category || (hotelProperty ? 'HOTEL' : 'BUSINESS')).toUpperCase();
+    const isHotelCategory = /HOTEL|STAY|RESORT|LODGE|HOSTEL|VILLA|PALACE/.test(resolvedCategory) || Boolean(hotelProperty);
+
+    // Loyalty program & customer balance for this business
+    let loyalty: Record<string, unknown> | null = null;
+    if (targetBizId) {
+      try {
+        const prog = await this.prisma.loyaltyProgram.findUnique({ where: { businessId: targetBizId } });
+        if (prog && prog.isActive) {
+          const cfg = this.parseLoyaltyConfig(prog.config);
+          let userPoints = 0;
+          let userStamps = 0;
+          if (userId) {
+            const [wallet, salesCount, checkinCount] = await Promise.all([
+              this.prisma.loyaltyWallet.findUnique({
+                where: { businessId_customerId: { businessId: targetBizId, customerId: userId } },
+                select: { pointsBalance: true },
+              }),
+              this.prisma.salesDocument.count({ where: { businessId: targetBizId, customerId: userId, status: { in: ['FINALIZED', 'PARTIALLY_PAID', 'PAID'] } } }),
+              this.prisma.auditLog.count({ where: { businessId: targetBizId, actorId: userId, action: 'customer.checkin' } }),
+            ]);
+            userPoints = wallet?.pointsBalance ?? 0;
+            userStamps = salesCount + checkinCount;
+          }
+          const earnRate = Number(prog.earnPointsPerRupee ?? 0);
+          loyalty = {
+            programName: prog.name,
+            isActive: prog.isActive,
+            earnPointsPerRupee: earnRate,
+            pointsPer100: Math.round(earnRate * 100 * 10) / 10,
+            redemptionValuePerPoint: Number(prog.redemptionValuePerPoint ?? 0),
+            minRedeemPoints: prog.minRedeemPoints,
+            maxRedeemPercent: Number(prog.maxRedeemPercent ?? 0),
+            pointsValidityDays: prog.pointsValidityDays,
+            stampCard: cfg.stampCard,
+            rewards: cfg.rewards,
+            coupons: cfg.coupons,
+            tiers: cfg.tiers,
+            userPoints,
+            userStamps,
+          };
+        }
+      } catch {}
+    }
+
     return {
       businessId: targetBizId || '',
       branchId: branch?.id || '',
@@ -2689,8 +2869,15 @@ export class CustomerService implements OnModuleInit {
       highlightImages,
       facilities: Array.from(facilitySet),
       policies: {
-        checkInTime: (typeof meta.checkInTime === 'string' && meta.checkInTime.trim()) ? meta.checkInTime.trim() : (hotelProperty?.checkInTime || '14:00'),
-        checkOutTime: (typeof meta.checkOutTime === 'string' && meta.checkOutTime.trim()) ? meta.checkOutTime.trim() : (hotelProperty?.checkOutTime || '11:00'),
+        sectionTitle: (typeof meta.policySectionTitle === 'string' && meta.policySectionTitle.trim()) ? meta.policySectionTitle.trim() : '',
+        secondaryLabel: (typeof meta.policySecondaryLabel === 'string' && meta.policySecondaryLabel.trim()) ? meta.policySecondaryLabel.trim() : '',
+        cancellationLabel: (typeof meta.policyCancellationLabel === 'string' && meta.policyCancellationLabel.trim()) ? meta.policyCancellationLabel.trim() : '',
+        checkInTime: isHotelCategory
+          ? ((typeof meta.checkInTime === 'string' && meta.checkInTime.trim()) ? meta.checkInTime.trim() : (hotelProperty?.checkInTime || '14:00'))
+          : '',
+        checkOutTime: isHotelCategory
+          ? ((typeof meta.checkOutTime === 'string' && meta.checkOutTime.trim()) ? meta.checkOutTime.trim() : (hotelProperty?.checkOutTime || '11:00'))
+          : '',
         houseRules: (typeof meta.houseRules === 'string' && meta.houseRules.trim()) ? meta.houseRules.trim() : (hotelProperty?.houseRules || ''),
         cancellationPolicy: cancellationPolicyText,
         idRequirement: idRequirementText,
@@ -2700,6 +2887,7 @@ export class CustomerService implements OnModuleInit {
         customPolicies: Array.isArray(meta.policies) ? meta.policies : [],
       },
       vibe,
+      loyalty,
       roomTypesCount: Array.isArray(hotelProperty?.roomTypes) ? hotelProperty.roomTypes.length : 0,
     };
   }

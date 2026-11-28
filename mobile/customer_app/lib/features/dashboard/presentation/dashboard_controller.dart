@@ -57,7 +57,7 @@ class DashboardController extends _$DashboardController {
 @riverpod
 Stream<ResourceState<CustomerDashboard>> dashboardResource(Ref ref) {
   final repo = ref.watch(dashboardRepositoryProvider);
-  return repo.watchDashboard();
+  return repo.watchDashboard(forceRefresh: true);
 }
 
 @Riverpod(keepAlive: true)

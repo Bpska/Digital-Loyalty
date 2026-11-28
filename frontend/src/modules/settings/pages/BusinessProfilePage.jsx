@@ -20,6 +20,7 @@ import { useAuthStore } from '@/shared/store/authStore';
 import { useMockSessionStore } from '@/shared/store/mockSessionStore';
 import { settingsApi } from '@/modules/settings/api/settingsApi';
 import { getSidebarGroupsForCategory, INDUSTRY_PANELS } from '@/config/sidebarConfig';
+import NavbarPositionCard from '@/modules/settings/components/NavbarPositionCard';
 
 const unwrap = (res) => (res && typeof res === 'object' && 'data' in res && !Array.isArray(res) ? res.data : res);
 const cleanTitle = (t = '') => String(t).replace(/^\d+\.\s*/, '').trim();
@@ -323,6 +324,9 @@ export default function BusinessProfilePage() {
           </div>
         </div>
       </section>
+
+      {/* Navigation Bar Position (Top / Side) */}
+      <NavbarPositionCard />
     </div>
   );
 }

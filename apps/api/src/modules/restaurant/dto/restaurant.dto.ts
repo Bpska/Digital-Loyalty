@@ -48,6 +48,7 @@ class RestaurantOrderLineDto {
 }
 
 export class CreateRestaurantOrderDto {
+  @ApiPropertyOptional() @IsOptional() @IsString() @Length(1,64) couponCode?: string;
   @ApiProperty() @IsUUID() branchId!: string;
   @ApiPropertyOptional() @IsOptional() @IsUUID() terminalId?: string;
   @ApiProperty() @IsUUID() tableSessionId!: string;

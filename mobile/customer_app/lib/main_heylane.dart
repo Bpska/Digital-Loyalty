@@ -6,7 +6,6 @@ import 'package:scanloyal_customer/core/config/app_environment.dart';
 import 'package:scanloyal_customer/core/l10n/app_localizations.dart';
 import 'package:scanloyal_customer/core/l10n/locale_provider.dart';
 import 'package:scanloyal_customer/features/auth/presentation/session_controller.dart';
-import 'package:scanloyal_customer/theme/heylane_colors.dart';
 import 'package:scanloyal_customer/theme/heylane_theme.dart';
 import 'package:scanloyal_customer/theme/theme_mode_provider.dart';
 import 'package:scanloyal_customer/screens/onboarding/opening_animation_screen.dart';
@@ -29,10 +28,7 @@ Future<void> main() async {
     ),
   );
 
-  await bootstrap(
-    AppEnvironment.devBackend(),
-    rootWidget: const HeyLaneApp(),
-  );
+  await bootstrap(AppEnvironment.devBackend(), rootWidget: const HeyLaneApp());
 }
 
 class HeyLaneApp extends ConsumerWidget {
@@ -57,21 +53,28 @@ class HeyLaneApp extends ConsumerWidget {
   }
 }
 
-/// Waits for the session restore check (GET /auth/me on cold start) before
-/// deciding whether to show the full onboarding animation or the fast
-/// returning-user animation straight to the shell.
-class _AuthGate extends ConsumerWidget {
+/// Run the logo reveal alongside session restore and choose the destination once.
+/// Later login/loading updates must not restart the launch animation underneath
+/// an active authentication route.
+class _AuthGate extends ConsumerStatefulWidget {
   const _AuthGate();
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  ConsumerState<_AuthGate> createState() => _AuthGateState();
+}
+
+class _AuthGateState extends ConsumerState<_AuthGate> {
+  bool? _isReturningUser;
+
+  @override
+  Widget build(BuildContext context) {
     final sessionAsync = ref.watch(sessionControllerProvider);
-    return sessionAsync.when(
-      // Brief branded splash while restoreUser() resolves from secure storage
-      loading: () => const Scaffold(backgroundColor: HeyLaneColors.paper),
-      error: (_, __) => const OpeningAnimationScreen(isReturningUser: false),
-      data: (session) =>
-          OpeningAnimationScreen(isReturningUser: session != null),
+    if (_isReturningUser == null && !sessionAsync.isLoading) {
+      _isReturningUser = sessionAsync.value != null;
+    }
+    return OpeningAnimationScreen(
+      isReturningUser: _isReturningUser ?? false,
+      isSessionReady: _isReturningUser != null,
     );
   }
 }

@@ -1,8 +1,9 @@
 import 'dart:async';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:riverpod_annotation/riverpod_annotation.dart';
 import 'package:scanloyal_customer/core/location/location_service.dart';
+import 'package:scanloyal_customer/core/location/user_location_provider.dart';
 import 'package:scanloyal_customer/core/performance/performance_tracker.dart';
-import 'package:scanloyal_customer/features/checkin/presentation/checkin_controller.dart';
 import 'package:scanloyal_customer/features/nearby/domain/nearby_models.dart';
 import 'package:scanloyal_customer/features/nearby/domain/nearby_repository.dart';
 part 'nearby_controller.g.dart';
@@ -22,7 +23,14 @@ class NearbyController extends _$NearbyController {
       _viewportDebounce?.cancel();
       _requestRevision++;
     });
-    return ref.read(nearbyRepositoryProvider).load();
+    final coordinates = ref.watch(
+      userLocationProvider.select(
+        (state) => (state.location?.latitude, state.location?.longitude),
+      ),
+    );
+    return ref
+        .read(nearbyRepositoryProvider)
+        .load(latitude: coordinates.$1, longitude: coordinates.$2);
   }
 
   Future<void> refresh() async {
@@ -43,7 +51,14 @@ class NearbyController extends _$NearbyController {
 
   Future<LocationCoordinates?> _location() async {
     try {
-      final value = await ref.read(locationServiceProvider).currentPosition();
+      await ref.read(userLocationProvider.notifier).locate();
+      final current = ref.read(userLocationProvider);
+      final location = current.location;
+      if (location == null) {
+        locationIssue = current.message;
+        return null;
+      }
+      final value = LocationCoordinates(location.latitude, location.longitude);
       locationIssue = null;
       return value;
     } on Exception catch (error) {
@@ -65,9 +80,15 @@ class NearbyController extends _$NearbyController {
     _viewportDebounce = Timer(const Duration(milliseconds: 350), () async {
       PerformanceTracker.instance.resourceStarted('mapViewportRequests');
       try {
-        final result = await ref.read(nearbyRepositoryProvider).load(
-          north: north, south: south, east: east, west: west, forceRefresh: true,
-        );
+        final result = await ref
+            .read(nearbyRepositoryProvider)
+            .load(
+              north: north,
+              south: south,
+              east: east,
+              west: west,
+              forceRefresh: true,
+            );
         if (!_disposed && revision == _requestRevision) {
           state = AsyncData(result);
         }

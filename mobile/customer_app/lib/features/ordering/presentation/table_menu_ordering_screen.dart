@@ -1,9 +1,13 @@
+import 'dart:convert';
 import 'package:dio/dio.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:uuid/uuid.dart';
 import 'package:scanloyal_customer/features/auth/presentation/session_controller.dart';
 import 'package:scanloyal_customer/features/ordering/presentation/ordering_providers.dart';
+import 'package:scanloyal_customer/features/ordering/presentation/coupon_code_field.dart';
+import 'package:scanloyal_customer/features/dashboard/presentation/dashboard_controller.dart';
+import 'package:scanloyal_customer/features/coupons/presentation/coupons_controller.dart';
 import 'package:scanloyal_customer/features/ordering/presentation/table_qr_scanner_dialog.dart';
 import 'package:scanloyal_customer/features/switch_compare/domain/switch_models.dart';
 import 'package:scanloyal_customer/features/switch_compare/presentation/product_switch_widgets.dart';
@@ -31,10 +35,12 @@ class TableMenuOrderingScreen extends ConsumerStatefulWidget {
   });
 
   @override
-  ConsumerState<TableMenuOrderingScreen> createState() => _TableMenuOrderingScreenState();
+  ConsumerState<TableMenuOrderingScreen> createState() =>
+      _TableMenuOrderingScreenState();
 }
 
-class _TableMenuOrderingScreenState extends ConsumerState<TableMenuOrderingScreen> {
+class _TableMenuOrderingScreenState
+    extends ConsumerState<TableMenuOrderingScreen> {
   final TextEditingController _searchController = TextEditingController();
   CancelToken? _cancelToken;
 
@@ -84,15 +90,19 @@ class _TableMenuOrderingScreenState extends ConsumerState<TableMenuOrderingScree
     final api = ref.read(diningApiProvider);
     try {
       Response<Map<String, dynamic>> res;
-      if ((_activeTableId != null && _activeTableId!.isNotEmpty) || _activeTableCode.isNotEmpty) {
+      if ((_activeTableId != null && _activeTableId!.isNotEmpty) ||
+          _activeTableCode.isNotEmpty) {
         try {
           res = await api.dio.get<Map<String, dynamic>>(
             '/customer/dining/resolve',
             queryParameters: {
               'businessId': _activeBusinessId,
-              if (_activeBranchId != null && _activeBranchId!.isNotEmpty) 'branchId': _activeBranchId,
-              if (_activeTableId != null && _activeTableId!.isNotEmpty) 'tableId': _activeTableId,
-              if (_activeTableId == null || _activeTableId!.isEmpty) 'table': _activeTableCode,
+              if (_activeBranchId != null && _activeBranchId!.isNotEmpty)
+                'branchId': _activeBranchId,
+              if (_activeTableId != null && _activeTableId!.isNotEmpty)
+                'tableId': _activeTableId,
+              if (_activeTableId == null || _activeTableId!.isEmpty)
+                'table': _activeTableCode,
             },
             cancelToken: _cancelToken,
           );
@@ -101,7 +111,8 @@ class _TableMenuOrderingScreenState extends ConsumerState<TableMenuOrderingScree
           res = await api.dio.get<Map<String, dynamic>>(
             '/customer/dining/businesses/$_activeBusinessId/menu',
             queryParameters: {
-              if (_activeBranchId != null && _activeBranchId!.isNotEmpty) 'branchId': _activeBranchId,
+              if (_activeBranchId != null && _activeBranchId!.isNotEmpty)
+                'branchId': _activeBranchId,
             },
             cancelToken: _cancelToken,
           );
@@ -110,26 +121,35 @@ class _TableMenuOrderingScreenState extends ConsumerState<TableMenuOrderingScree
         res = await api.dio.get<Map<String, dynamic>>(
           '/customer/dining/businesses/$_activeBusinessId/menu',
           queryParameters: {
-            if (_activeBranchId != null && _activeBranchId!.isNotEmpty) 'branchId': _activeBranchId,
+            if (_activeBranchId != null && _activeBranchId!.isNotEmpty)
+              'branchId': _activeBranchId,
           },
           cancelToken: _cancelToken,
         );
       }
 
       final data = res.data ?? <String, dynamic>{};
-      final rawItems = (data['items'] as List?)?.whereType<Map>().map((e) => Map<String, dynamic>.from(e)).toList() ?? [];
+      final rawItems =
+          (data['items'] as List?)
+              ?.whereType<Map>()
+              .map((e) => Map<String, dynamic>.from(e))
+              .toList() ??
+          [];
 
       if (!mounted) return;
       setState(() {
         _menuData = data;
         _items = rawItems;
-        if (data['branchId'] is String && (data['branchId'] as String).isNotEmpty) {
+        if (data['branchId'] is String &&
+            (data['branchId'] as String).isNotEmpty) {
           _activeBranchId = data['branchId'] as String;
         }
-        if (data['tableId'] is String && (data['tableId'] as String).isNotEmpty) {
+        if (data['tableId'] is String &&
+            (data['tableId'] as String).isNotEmpty) {
           _activeTableId = data['tableId'] as String;
         }
-        if (data['tableNumber'] is String && (data['tableNumber'] as String).isNotEmpty) {
+        if (data['tableNumber'] is String &&
+            (data['tableNumber'] as String).isNotEmpty) {
           _activeTableCode = data['tableNumber'] as String;
         }
         _loading = false;
@@ -138,7 +158,8 @@ class _TableMenuOrderingScreenState extends ConsumerState<TableMenuOrderingScree
       if (!mounted) return;
       setState(() {
         _loading = false;
-        _error = 'Could not load café menu. Please check your connection and try again.';
+        _error =
+            'Could not load café menu. Please check your connection and try again.';
       });
     }
   }
@@ -169,12 +190,15 @@ class _TableMenuOrderingScreenState extends ConsumerState<TableMenuOrderingScree
     return _items.where((item) {
       final cat = (item['category']?.toString().trim() ?? '');
       final effectiveCat = cat.isNotEmpty ? cat : 'Menu';
-      if (_selectedCategory != 'All' && effectiveCat != _selectedCategory) return false;
+      if (_selectedCategory != 'All' && effectiveCat != _selectedCategory)
+        return false;
       if (_vegOnly && item['isVeg'] == false) return false;
       if (q.isNotEmpty) {
         final name = (item['name']?.toString() ?? '').toLowerCase();
         final desc = (item['description']?.toString() ?? '').toLowerCase();
-        if (!name.contains(q) && !desc.contains(q) && !effectiveCat.toLowerCase().contains(q)) {
+        if (!name.contains(q) &&
+            !desc.contains(q) &&
+            !effectiveCat.toLowerCase().contains(q)) {
           return false;
         }
       }
@@ -277,6 +301,10 @@ class _TableMenuOrderingScreenState extends ConsumerState<TableMenuOrderingScree
       backgroundColor: Colors.transparent,
       builder: (sheetCtx) {
         bool isSubmitting = false;
+        bool isValidatingCoupon = false;
+        Map<String, dynamic>? appliedCoupon;
+        String? submissionKey;
+        String? submissionFingerprint;
         String? submitError;
 
         return StatefulBuilder(
@@ -301,9 +329,29 @@ class _TableMenuOrderingScreenState extends ConsumerState<TableMenuOrderingScree
               }
             }
 
+            final validCoupon =
+                appliedCoupon != null &&
+                    double.tryParse(
+                          appliedCoupon!['cartSubtotal'].toString(),
+                        ) ==
+                        double.parse(subtotal.toStringAsFixed(2))
+                ? appliedCoupon
+                : null;
+            final couponDiscount =
+                double.tryParse(
+                  validCoupon?['discountAmount']?.toString() ?? '',
+                ) ??
+                0;
+            final estimatedTotal =
+                double.tryParse(
+                  validCoupon?['totalAfterDiscount']?.toString() ?? '',
+                ) ??
+                subtotal;
+
             if (currentItems.isEmpty) {
               WidgetsBinding.instance.addPostFrameCallback((_) {
-                if (Navigator.of(sheetCtx).canPop()) Navigator.of(sheetCtx).pop();
+                if (Navigator.of(sheetCtx).canPop())
+                  Navigator.of(sheetCtx).pop();
               });
             }
 
@@ -340,21 +388,34 @@ class _TableMenuOrderingScreenState extends ConsumerState<TableMenuOrderingScree
                           Container(
                             padding: const EdgeInsets.all(10),
                             decoration: BoxDecoration(
-                              color: HeyLaneColors.emerald.withValues(alpha: 0.12),
+                              color: HeyLaneColors.emerald.withValues(
+                                alpha: 0.12,
+                              ),
                               borderRadius: BorderRadius.circular(14),
                             ),
-                            child: const Icon(Icons.shopping_bag_rounded, color: HeyLaneColors.emerald, size: 22),
+                            child: const Icon(
+                              Icons.shopping_bag_rounded,
+                              color: HeyLaneColors.emerald,
+                              size: 22,
+                            ),
                           ),
                           const SizedBox(width: 12),
                           Expanded(
                             child: Column(
                               crossAxisAlignment: CrossAxisAlignment.start,
                               children: [
-                                Text('Your Table Cart', style: HeyLaneType.title3(color: HeyLaneColors.ink)),
+                                Text(
+                                  'Your Table Cart',
+                                  style: HeyLaneType.title3(
+                                    color: HeyLaneColors.ink,
+                                  ),
+                                ),
                                 const SizedBox(height: 2),
                                 Text(
                                   '$_displayTable · $_displayBusinessName',
-                                  style: HeyLaneType.caption(color: HeyLaneColors.ink3),
+                                  style: HeyLaneType.caption(
+                                    color: HeyLaneColors.ink3,
+                                  ),
                                   maxLines: 1,
                                   overflow: TextOverflow.ellipsis,
                                 ),
@@ -363,7 +424,10 @@ class _TableMenuOrderingScreenState extends ConsumerState<TableMenuOrderingScree
                           ),
                           IconButton(
                             onPressed: () => Navigator.of(sheetCtx).pop(),
-                            icon: const Icon(Icons.close_rounded, color: HeyLaneColors.ink3),
+                            icon: const Icon(
+                              Icons.close_rounded,
+                              color: HeyLaneColors.ink3,
+                            ),
                           ),
                         ],
                       ),
@@ -388,7 +452,9 @@ class _TableMenuOrderingScreenState extends ConsumerState<TableMenuOrderingScree
                                 decoration: BoxDecoration(
                                   color: Colors.white,
                                   borderRadius: BorderRadius.circular(16),
-                                  border: Border.all(color: HeyLaneColors.hairline),
+                                  border: Border.all(
+                                    color: HeyLaneColors.hairline,
+                                  ),
                                 ),
                                 child: Row(
                                   children: [
@@ -396,16 +462,24 @@ class _TableMenuOrderingScreenState extends ConsumerState<TableMenuOrderingScree
                                     const SizedBox(width: 10),
                                     Expanded(
                                       child: Column(
-                                        crossAxisAlignment: CrossAxisAlignment.start,
+                                        crossAxisAlignment:
+                                            CrossAxisAlignment.start,
                                         children: [
                                           Text(
                                             ci['name'] as String,
-                                            style: HeyLaneType.body(color: HeyLaneColors.ink).copyWith(fontWeight: FontWeight.w700),
+                                            style:
+                                                HeyLaneType.body(
+                                                  color: HeyLaneColors.ink,
+                                                ).copyWith(
+                                                  fontWeight: FontWeight.w700,
+                                                ),
                                           ),
                                           const SizedBox(height: 2),
                                           Text(
                                             '₹${(ci['price'] as double).toStringAsFixed(0)} each',
-                                            style: HeyLaneType.caption(color: HeyLaneColors.ink3),
+                                            style: HeyLaneType.caption(
+                                              color: HeyLaneColors.ink3,
+                                            ),
                                           ),
                                         ],
                                       ),
@@ -427,7 +501,9 @@ class _TableMenuOrderingScreenState extends ConsumerState<TableMenuOrderingScree
                                       child: Text(
                                         '₹${(ci['lineTotal'] as double).toStringAsFixed(0)}',
                                         textAlign: TextAlign.right,
-                                        style: HeyLaneType.body(color: HeyLaneColors.ink).copyWith(fontWeight: FontWeight.w800),
+                                        style: HeyLaneType.body(
+                                          color: HeyLaneColors.ink,
+                                        ).copyWith(fontWeight: FontWeight.w800),
                                       ),
                                     ),
                                   ],
@@ -436,7 +512,12 @@ class _TableMenuOrderingScreenState extends ConsumerState<TableMenuOrderingScree
                             }),
 
                             const SizedBox(height: 10),
-                            Text('Guest Details (shown to café staff)', style: HeyLaneType.label(color: HeyLaneColors.ink2)),
+                            Text(
+                              'Guest Details (shown to café staff)',
+                              style: HeyLaneType.label(
+                                color: HeyLaneColors.ink2,
+                              ),
+                            ),
                             const SizedBox(height: 8),
                             Row(
                               children: [
@@ -461,8 +542,38 @@ class _TableMenuOrderingScreenState extends ConsumerState<TableMenuOrderingScree
                             const SizedBox(height: 10),
                             _CompactTextField(
                               controller: noteController,
-                              hint: 'Cooking instructions (e.g. less sugar, extra hot)',
+                              hint:
+                                  'Cooking instructions (e.g. less sugar, extra hot)',
                               icon: Icons.edit_note_rounded,
+                            ),
+                            const SizedBox(height: 18),
+                            CouponCodeField(
+                              businessId: _activeBusinessId,
+                              cartData: {
+                                'businessId': _activeBusinessId,
+                                'branchId':
+                                    _activeBranchId ?? _menuData['branchId'],
+                                'items': currentItems
+                                    .map(
+                                      (item) => {
+                                        'variantId': item['variantId'],
+                                        'quantity': item['quantity'],
+                                      },
+                                    )
+                                    .toList(),
+                              },
+                              subtotal: subtotal,
+                              enabled: !isSubmitting,
+                              onApplied: (quote) {
+                                if (sheetCtx.mounted)
+                                  setModalState(() => appliedCoupon = quote);
+                              },
+                              onValidating: (value) {
+                                if (sheetCtx.mounted)
+                                  setModalState(
+                                    () => isValidatingCoupon = value,
+                                  );
+                              },
                             ),
                           ],
                         ),
@@ -490,20 +601,58 @@ class _TableMenuOrderingScreenState extends ConsumerState<TableMenuOrderingScree
                             Row(
                               mainAxisAlignment: MainAxisAlignment.spaceBetween,
                               children: [
-                                Text('Items Total', style: HeyLaneType.body(color: HeyLaneColors.ink3)),
-                                Text('₹${subtotal.toStringAsFixed(2)}', style: HeyLaneType.title3(color: HeyLaneColors.ink)),
+                                Text(
+                                  'Items Total',
+                                  style: HeyLaneType.body(
+                                    color: HeyLaneColors.ink3,
+                                  ),
+                                ),
+                                Text(
+                                  '₹${subtotal.toStringAsFixed(2)}',
+                                  style: HeyLaneType.title3(
+                                    color: HeyLaneColors.ink,
+                                  ),
+                                ),
                               ],
                             ),
+                            if (validCoupon != null) ...[
+                              const SizedBox(height: 6),
+                              Row(
+                                mainAxisAlignment:
+                                    MainAxisAlignment.spaceBetween,
+                                children: [
+                                  Text('Promo code ${validCoupon['code']}'),
+                                  Text(
+                                    '- Rs. ${couponDiscount.toStringAsFixed(2)}',
+                                  ),
+                                ],
+                              ),
+                              const SizedBox(height: 6),
+                              Row(
+                                mainAxisAlignment:
+                                    MainAxisAlignment.spaceBetween,
+                                children: [
+                                  const Text('Estimated total'),
+                                  Text(
+                                    'Rs. ${estimatedTotal.toStringAsFixed(2)}',
+                                  ),
+                                ],
+                              ),
+                            ],
                             const SizedBox(height: 4),
                             Text(
                               'Order will be sent directly to the kitchen for $_displayTable.',
-                              style: HeyLaneType.caption(color: HeyLaneColors.ink3),
+                              style: HeyLaneType.caption(
+                                color: HeyLaneColors.ink3,
+                              ),
                             ),
                             if (submitError != null) ...[
                               const SizedBox(height: 8),
                               Text(
                                 submitError!,
-                                style: HeyLaneType.caption(color: Colors.red.shade700).copyWith(fontWeight: FontWeight.w600),
+                                style: HeyLaneType.caption(
+                                  color: Colors.red.shade700,
+                                ).copyWith(fontWeight: FontWeight.w600),
                               ),
                             ],
                             const SizedBox(height: 12),
@@ -514,15 +663,23 @@ class _TableMenuOrderingScreenState extends ConsumerState<TableMenuOrderingScree
                                   backgroundColor: HeyLaneColors.emerald,
                                   foregroundColor: Colors.white,
                                   disabledBackgroundColor: HeyLaneColors.ink4,
-                                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(999)),
+                                  shape: RoundedRectangleBorder(
+                                    borderRadius: BorderRadius.circular(999),
+                                  ),
                                   elevation: 0,
                                 ),
-                                onPressed: isSubmitting
+                                onPressed: isSubmitting || isValidatingCoupon
                                     ? null
                                     : () async {
-                                        final branchId = _activeBranchId ?? _menuData['branchId']?.toString();
-                                        if (branchId == null || branchId.isEmpty) {
-                                          setModalState(() => submitError = 'Branch information is missing. Please reload the menu.');
+                                        final branchId =
+                                            _activeBranchId ??
+                                            _menuData['branchId']?.toString();
+                                        if (branchId == null ||
+                                            branchId.isEmpty) {
+                                          setModalState(
+                                            () => submitError =
+                                                'Branch information is missing. Please reload the menu.',
+                                          );
                                           return;
                                         }
                                         setModalState(() {
@@ -530,29 +687,79 @@ class _TableMenuOrderingScreenState extends ConsumerState<TableMenuOrderingScree
                                           submitError = null;
                                         });
                                         try {
-                                          final api = ref.read(diningApiProvider);
-                                          final key = const Uuid().v4();
+                                          final api = ref.read(
+                                            diningApiProvider,
+                                          );
                                           final payload = <String, dynamic>{
                                             'businessId': _activeBusinessId,
+                                            if (validCoupon != null)
+                                              'couponCode': validCoupon['code'],
                                             'branchId': branchId,
-                                            if (_activeTableId != null && _activeTableId!.isNotEmpty) 'tableId': _activeTableId,
+                                            if (_activeTableId != null &&
+                                                _activeTableId!.isNotEmpty)
+                                              'tableId': _activeTableId,
                                             'table': _activeTableCode,
-                                            if (nameController.text.trim().isNotEmpty) 'customerName': nameController.text.trim(),
-                                            if (phoneController.text.trim().isNotEmpty) 'customerPhone': phoneController.text.trim(),
-                                            if (noteController.text.trim().isNotEmpty) 'notes': noteController.text.trim(),
-                                            'items': currentItems.map((i) => {
-                                              'variantId': i['variantId'],
-                                              'quantity': i['quantity'],
-                                              if (noteController.text.trim().isNotEmpty) 'note': noteController.text.trim(),
-                                            }).toList(),
+                                            if (nameController.text
+                                                .trim()
+                                                .isNotEmpty)
+                                              'customerName': nameController
+                                                  .text
+                                                  .trim(),
+                                            if (phoneController.text
+                                                .trim()
+                                                .isNotEmpty)
+                                              'customerPhone': phoneController
+                                                  .text
+                                                  .trim(),
+                                            if (noteController.text
+                                                .trim()
+                                                .isNotEmpty)
+                                              'notes': noteController.text
+                                                  .trim(),
+                                            'items': currentItems
+                                                .map(
+                                                  (i) => {
+                                                    'variantId': i['variantId'],
+                                                    'quantity': i['quantity'],
+                                                    if (noteController.text
+                                                        .trim()
+                                                        .isNotEmpty)
+                                                      'note': noteController
+                                                          .text
+                                                          .trim(),
+                                                  },
+                                                )
+                                                .toList(),
                                           };
 
-                                          final res = await api.dio.post<Map<String, dynamic>>(
-                                            '/customer/dining/orders',
-                                            data: payload,
-                                            options: Options(headers: {'idempotency-key': key}),
+                                          final fingerprint = jsonEncode(
+                                            payload,
                                           );
-                                          final placed = res.data ?? <String, dynamic>{};
+                                          if (submissionKey == null ||
+                                              submissionFingerprint !=
+                                                  fingerprint) {
+                                            submissionKey = const Uuid().v4();
+                                            submissionFingerprint = fingerprint;
+                                          }
+                                          final res = await api.dio
+                                              .post<Map<String, dynamic>>(
+                                                '/customer/dining/orders',
+                                                data: payload,
+                                                options: Options(
+                                                  headers: {
+                                                    'idempotency-key':
+                                                        submissionKey,
+                                                  },
+                                                ),
+                                              );
+                                          final placed =
+                                              res.data ?? <String, dynamic>{};
+                                          ref.invalidate(
+                                            dashboardResourceProvider,
+                                          );
+                                          ref.invalidate(
+                                            couponsControllerProvider,
+                                          );
 
                                           if (mounted) {
                                             setState(() {
@@ -564,11 +771,19 @@ class _TableMenuOrderingScreenState extends ConsumerState<TableMenuOrderingScree
                                             Navigator.of(sheetCtx).pop();
                                           }
                                           if (mounted) {
-                                            _showOrderConfirmationDialog(placed);
+                                            _showOrderConfirmationDialog(
+                                              placed,
+                                            );
                                           }
                                         } on DioException catch (e) {
                                           final msg = e.response?.data is Map
-                                              ? (e.response?.data['error']?['message'] ?? e.response?.data['message'] ?? 'Could not place order')
+                                              ? (e
+                                                        .response
+                                                        ?.data['error']?['message'] ??
+                                                    e
+                                                        .response
+                                                        ?.data['message'] ??
+                                                    'Could not place order')
                                               : 'Could not place order. Please sign in and try again.';
                                           setModalState(() {
                                             isSubmitting = false;
@@ -577,7 +792,8 @@ class _TableMenuOrderingScreenState extends ConsumerState<TableMenuOrderingScree
                                         } catch (e) {
                                           setModalState(() {
                                             isSubmitting = false;
-                                            submitError = 'Could not place order. Please try again.';
+                                            submitError =
+                                                'Could not place order. Please try again.';
                                           });
                                         }
                                       },
@@ -585,16 +801,29 @@ class _TableMenuOrderingScreenState extends ConsumerState<TableMenuOrderingScree
                                     ? const SizedBox(
                                         width: 22,
                                         height: 22,
-                                        child: CircularProgressIndicator(strokeWidth: 2.5, color: Colors.white),
+                                        child: CircularProgressIndicator(
+                                          strokeWidth: 2.5,
+                                          color: Colors.white,
+                                        ),
                                       )
                                     : Row(
-                                        mainAxisAlignment: MainAxisAlignment.center,
+                                        mainAxisAlignment:
+                                            MainAxisAlignment.center,
                                         children: [
-                                          const Icon(Icons.restaurant_menu_rounded, size: 19),
+                                          const Icon(
+                                            Icons.restaurant_menu_rounded,
+                                            size: 19,
+                                          ),
                                           const SizedBox(width: 8),
                                           Text(
-                                            'Place Order · ₹${subtotal.toStringAsFixed(0)}',
-                                            style: HeyLaneType.label(color: Colors.white).copyWith(fontSize: 15, fontWeight: FontWeight.w800),
+                                            'Place Order · ₹${estimatedTotal.toStringAsFixed(0)}',
+                                            style:
+                                                HeyLaneType.label(
+                                                  color: Colors.white,
+                                                ).copyWith(
+                                                  fontSize: 15,
+                                                  fontWeight: FontWeight.w800,
+                                                ),
                                           ),
                                         ],
                                       ),
@@ -615,8 +844,13 @@ class _TableMenuOrderingScreenState extends ConsumerState<TableMenuOrderingScree
   }
 
   void _showOrderConfirmationDialog(Map<String, dynamic> order) {
-    final orderNo = order['orderNumber']?.toString() ?? order['id']?.toString().substring(0, 8).toUpperCase() ?? 'CONFIRMED';
-    final tableName = order['tableNumber']?.toString().isNotEmpty == true ? order['tableNumber'].toString() : _displayTable;
+    final orderNo =
+        order['orderNumber']?.toString() ??
+        order['id']?.toString().substring(0, 8).toUpperCase() ??
+        'CONFIRMED';
+    final tableName = order['tableNumber']?.toString().isNotEmpty == true
+        ? order['tableNumber'].toString()
+        : _displayTable;
     final total = (order['grandTotal'] as num?)?.toDouble();
 
     showDialog<void>(
@@ -635,10 +869,17 @@ class _TableMenuOrderingScreenState extends ConsumerState<TableMenuOrderingScree
                 color: HeyLaneColors.emerald.withValues(alpha: 0.14),
                 shape: BoxShape.circle,
               ),
-              child: const Icon(Icons.check_circle_rounded, color: HeyLaneColors.emerald, size: 40),
+              child: const Icon(
+                Icons.check_circle_rounded,
+                color: HeyLaneColors.emerald,
+                size: 40,
+              ),
             ),
             const SizedBox(height: 14),
-            Text('Order Sent to Kitchen!', style: HeyLaneType.title2(color: HeyLaneColors.ink)),
+            Text(
+              'Order Sent to Kitchen!',
+              style: HeyLaneType.title2(color: HeyLaneColors.ink),
+            ),
             const SizedBox(height: 6),
             Text(
               'Your order for $tableName has been received by $_displayBusinessName.',
@@ -661,10 +902,16 @@ class _TableMenuOrderingScreenState extends ConsumerState<TableMenuOrderingScree
                   _ConfirmRow(label: 'Table', value: tableName),
                   if (total != null) ...[
                     const SizedBox(height: 6),
-                    _ConfirmRow(label: 'Total', value: '₹${total.toStringAsFixed(2)}'),
+                    _ConfirmRow(
+                      label: 'Total',
+                      value: '₹${total.toStringAsFixed(2)}',
+                    ),
                   ],
                   const SizedBox(height: 6),
-                  const _ConfirmRow(label: 'Status', value: 'Preparing in Kitchen'),
+                  const _ConfirmRow(
+                    label: 'Status',
+                    value: 'Preparing in Kitchen',
+                  ),
                 ],
               ),
             ),
@@ -676,11 +923,16 @@ class _TableMenuOrderingScreenState extends ConsumerState<TableMenuOrderingScree
                 style: ElevatedButton.styleFrom(
                   backgroundColor: HeyLaneColors.emerald,
                   foregroundColor: Colors.white,
-                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(999)),
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(999),
+                  ),
                   elevation: 0,
                 ),
                 onPressed: () => Navigator.of(ctx).pop(),
-                child: const Text('Order More Items', style: TextStyle(fontWeight: FontWeight.w700)),
+                child: const Text(
+                  'Order More Items',
+                  style: TextStyle(fontWeight: FontWeight.w700),
+                ),
               ),
             ),
           ],
@@ -707,7 +959,9 @@ class _TableMenuOrderingScreenState extends ConsumerState<TableMenuOrderingScree
           children: [
             Text(
               _displayBusinessName,
-              style: HeyLaneType.title3(color: Colors.white).copyWith(fontWeight: FontWeight.w800),
+              style: HeyLaneType.title3(
+                color: Colors.white,
+              ).copyWith(fontWeight: FontWeight.w800),
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
             ),
@@ -717,12 +971,17 @@ class _TableMenuOrderingScreenState extends ConsumerState<TableMenuOrderingScree
                 Container(
                   width: 7,
                   height: 7,
-                  decoration: const BoxDecoration(color: Color(0xFF34D399), shape: BoxShape.circle),
+                  decoration: const BoxDecoration(
+                    color: Color(0xFF34D399),
+                    shape: BoxShape.circle,
+                  ),
                 ),
                 const SizedBox(width: 6),
                 Text(
                   '$_displayTable · Dine-In Menu',
-                  style: HeyLaneType.caption(color: Colors.white70).copyWith(fontWeight: FontWeight.w600),
+                  style: HeyLaneType.caption(
+                    color: Colors.white70,
+                  ).copyWith(fontWeight: FontWeight.w600),
                 ),
               ],
             ),
@@ -736,11 +995,19 @@ class _TableMenuOrderingScreenState extends ConsumerState<TableMenuOrderingScree
               style: TextButton.styleFrom(
                 backgroundColor: Colors.white.withValues(alpha: 0.14),
                 foregroundColor: Colors.white,
-                padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
-                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(999)),
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 12,
+                  vertical: 6,
+                ),
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(999),
+                ),
               ),
               icon: const Icon(Icons.qr_code_scanner_rounded, size: 16),
-              label: const Text('Table', style: TextStyle(fontSize: 12, fontWeight: FontWeight.w700)),
+              label: const Text(
+                'Table',
+                style: TextStyle(fontSize: 12, fontWeight: FontWeight.w700),
+              ),
             ),
           ),
         ],
@@ -755,12 +1022,18 @@ class _TableMenuOrderingScreenState extends ConsumerState<TableMenuOrderingScree
               color: HeyLaneColors.emerald.withValues(alpha: 0.12),
               child: Row(
                 children: [
-                  const Icon(Icons.check_circle_rounded, color: HeyLaneColors.emerald, size: 18),
+                  const Icon(
+                    Icons.check_circle_rounded,
+                    color: HeyLaneColors.emerald,
+                    size: 18,
+                  ),
                   const SizedBox(width: 8),
                   Expanded(
                     child: Text(
                       'Order #${_lastPlacedOrder!['orderNumber'] ?? ''} sent to kitchen for $_displayTable',
-                      style: HeyLaneType.caption(color: HeyLaneColors.emerald).copyWith(fontWeight: FontWeight.w700),
+                      style: HeyLaneType.caption(
+                        color: HeyLaneColors.emerald,
+                      ).copyWith(fontWeight: FontWeight.w700),
                     ),
                   ),
                 ],
@@ -784,7 +1057,11 @@ class _TableMenuOrderingScreenState extends ConsumerState<TableMenuOrderingScree
                     padding: const EdgeInsets.symmetric(horizontal: 12),
                     child: Row(
                       children: [
-                        const Icon(Icons.search_rounded, size: 18, color: HeyLaneColors.ink3),
+                        const Icon(
+                          Icons.search_rounded,
+                          size: 18,
+                          color: HeyLaneColors.ink3,
+                        ),
                         const SizedBox(width: 8),
                         Expanded(
                           child: TextField(
@@ -793,7 +1070,10 @@ class _TableMenuOrderingScreenState extends ConsumerState<TableMenuOrderingScree
                             style: HeyLaneType.body(color: HeyLaneColors.ink),
                             decoration: const InputDecoration(
                               hintText: 'Search dishes, coffee, snacks...',
-                              hintStyle: TextStyle(color: HeyLaneColors.ink4, fontSize: 13.5),
+                              hintStyle: TextStyle(
+                                color: HeyLaneColors.ink4,
+                                fontSize: 13.5,
+                              ),
                               border: InputBorder.none,
                               isDense: true,
                             ),
@@ -805,7 +1085,11 @@ class _TableMenuOrderingScreenState extends ConsumerState<TableMenuOrderingScree
                               _searchController.clear();
                               setState(() => _searchQuery = '');
                             },
-                            child: const Icon(Icons.close_rounded, size: 16, color: HeyLaneColors.ink3),
+                            child: const Icon(
+                              Icons.close_rounded,
+                              size: 16,
+                              color: HeyLaneColors.ink3,
+                            ),
                           ),
                       ],
                     ),
@@ -819,9 +1103,15 @@ class _TableMenuOrderingScreenState extends ConsumerState<TableMenuOrderingScree
                     height: 42,
                     padding: const EdgeInsets.symmetric(horizontal: 12),
                     decoration: BoxDecoration(
-                      color: _vegOnly ? const Color(0xFFECFDF5) : HeyLaneColors.paper,
+                      color: _vegOnly
+                          ? const Color(0xFFECFDF5)
+                          : HeyLaneColors.paper,
                       borderRadius: BorderRadius.circular(12),
-                      border: Border.all(color: _vegOnly ? HeyLaneColors.emerald : HeyLaneColors.hairline),
+                      border: Border.all(
+                        color: _vegOnly
+                            ? HeyLaneColors.emerald
+                            : HeyLaneColors.hairline,
+                      ),
                     ),
                     child: Row(
                       children: [
@@ -829,8 +1119,11 @@ class _TableMenuOrderingScreenState extends ConsumerState<TableMenuOrderingScree
                         const SizedBox(width: 6),
                         Text(
                           'Veg',
-                          style: HeyLaneType.caption(color: _vegOnly ? HeyLaneColors.emerald : HeyLaneColors.ink2)
-                              .copyWith(fontWeight: FontWeight.w700),
+                          style: HeyLaneType.caption(
+                            color: _vegOnly
+                                ? HeyLaneColors.emerald
+                                : HeyLaneColors.ink2,
+                          ).copyWith(fontWeight: FontWeight.w700),
                         ),
                       ],
                     ),
@@ -855,29 +1148,53 @@ class _TableMenuOrderingScreenState extends ConsumerState<TableMenuOrderingScree
                   final selected = _selectedCategory == cat;
                   final count = cat == 'All'
                       ? _items.length
-                      : _items.where((i) => ((i['category']?.toString().trim() ?? '').isNotEmpty ? i['category'].toString().trim() : 'Menu') == cat).length;
+                      : _items
+                            .where(
+                              (i) =>
+                                  ((i['category']?.toString().trim() ?? '')
+                                          .isNotEmpty
+                                      ? i['category'].toString().trim()
+                                      : 'Menu') ==
+                                  cat,
+                            )
+                            .length;
                   return GestureDetector(
                     onTap: () => setState(() => _selectedCategory = cat),
                     child: AnimatedContainer(
                       duration: const Duration(milliseconds: 180),
-                      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 6),
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 14,
+                        vertical: 6,
+                      ),
                       decoration: BoxDecoration(
-                        color: selected ? HeyLaneColors.night : HeyLaneColors.paper,
+                        color: selected
+                            ? HeyLaneColors.night
+                            : HeyLaneColors.paper,
                         borderRadius: BorderRadius.circular(999),
-                        border: Border.all(color: selected ? HeyLaneColors.night : HeyLaneColors.hairline),
+                        border: Border.all(
+                          color: selected
+                              ? HeyLaneColors.night
+                              : HeyLaneColors.hairline,
+                        ),
                       ),
                       child: Row(
                         children: [
                           Text(
                             cat,
-                            style: HeyLaneType.caption(color: selected ? Colors.white : HeyLaneColors.ink2)
-                                .copyWith(fontWeight: FontWeight.w700),
+                            style: HeyLaneType.caption(
+                              color: selected
+                                  ? Colors.white
+                                  : HeyLaneColors.ink2,
+                            ).copyWith(fontWeight: FontWeight.w700),
                           ),
                           const SizedBox(width: 5),
                           Text(
                             '$count',
-                            style: HeyLaneType.caption(color: selected ? Colors.white70 : HeyLaneColors.ink3)
-                                .copyWith(fontSize: 11),
+                            style: HeyLaneType.caption(
+                              color: selected
+                                  ? Colors.white70
+                                  : HeyLaneColors.ink3,
+                            ).copyWith(fontSize: 11),
                           ),
                         ],
                       ),
@@ -892,93 +1209,129 @@ class _TableMenuOrderingScreenState extends ConsumerState<TableMenuOrderingScree
           // Main Category-Wise Menu List
           Expanded(
             child: _loading
-                ? const Center(child: CircularProgressIndicator(color: HeyLaneColors.emerald))
+                ? const Center(
+                    child: CircularProgressIndicator(
+                      color: HeyLaneColors.emerald,
+                    ),
+                  )
                 : _error != null
-                    ? Center(
-                        child: Padding(
-                          padding: const EdgeInsets.all(24),
-                          child: Column(
-                            mainAxisSize: MainAxisSize.min,
-                            children: [
-                              const Icon(Icons.wifi_off_rounded, size: 42, color: HeyLaneColors.ink3),
-                              const SizedBox(height: 12),
-                              Text(_error!, textAlign: TextAlign.center, style: HeyLaneType.body(color: HeyLaneColors.ink2)),
-                              const SizedBox(height: 16),
-                              ElevatedButton(
-                                style: ElevatedButton.styleFrom(
-                                  backgroundColor: HeyLaneColors.emerald,
-                                  foregroundColor: Colors.white,
-                                ),
-                                onPressed: _loadMenu,
-                                child: const Text('Retry'),
-                              ),
-                            ],
+                ? Center(
+                    child: Padding(
+                      padding: const EdgeInsets.all(24),
+                      child: Column(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          const Icon(
+                            Icons.wifi_off_rounded,
+                            size: 42,
+                            color: HeyLaneColors.ink3,
                           ),
-                        ),
-                      )
-                    : grouped.isEmpty
-                        ? Center(
-                            child: Padding(
-                              padding: const EdgeInsets.all(24),
-                              child: Column(
-                                mainAxisSize: MainAxisSize.min,
+                          const SizedBox(height: 12),
+                          Text(
+                            _error!,
+                            textAlign: TextAlign.center,
+                            style: HeyLaneType.body(color: HeyLaneColors.ink2),
+                          ),
+                          const SizedBox(height: 16),
+                          ElevatedButton(
+                            style: ElevatedButton.styleFrom(
+                              backgroundColor: HeyLaneColors.emerald,
+                              foregroundColor: Colors.white,
+                            ),
+                            onPressed: _loadMenu,
+                            child: const Text('Retry'),
+                          ),
+                        ],
+                      ),
+                    ),
+                  )
+                : grouped.isEmpty
+                ? Center(
+                    child: Padding(
+                      padding: const EdgeInsets.all(24),
+                      child: Column(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          const Icon(
+                            Icons.restaurant_menu_rounded,
+                            size: 44,
+                            color: HeyLaneColors.ink3,
+                          ),
+                          const SizedBox(height: 12),
+                          Text(
+                            'No menu items found',
+                            style: HeyLaneType.title3(color: HeyLaneColors.ink),
+                          ),
+                          const SizedBox(height: 6),
+                          Text(
+                            _searchQuery.isNotEmpty || _vegOnly
+                                ? 'Try clearing your search or filters.'
+                                : 'This café has not published any dine-in menu items yet.',
+                            textAlign: TextAlign.center,
+                            style: HeyLaneType.body(color: HeyLaneColors.ink3),
+                          ),
+                        ],
+                      ),
+                    ),
+                  )
+                : RefreshIndicator(
+                    color: HeyLaneColors.emerald,
+                    onRefresh: _loadMenu,
+                    child: ListView(
+                      padding: EdgeInsets.fromLTRB(
+                        16,
+                        14,
+                        16,
+                        totalCart > 0 ? 104 : 28,
+                      ),
+                      children: grouped.entries.map((entry) {
+                        final catName = entry.key;
+                        final catItems = entry.value;
+                        return Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Padding(
+                              padding: const EdgeInsets.only(
+                                top: 6,
+                                bottom: 10,
+                              ),
+                              child: Row(
                                 children: [
-                                  const Icon(Icons.restaurant_menu_rounded, size: 44, color: HeyLaneColors.ink3),
-                                  const SizedBox(height: 12),
-                                  Text('No menu items found', style: HeyLaneType.title3(color: HeyLaneColors.ink)),
-                                  const SizedBox(height: 6),
                                   Text(
-                                    _searchQuery.isNotEmpty || _vegOnly
-                                        ? 'Try clearing your search or filters.'
-                                        : 'This café has not published any dine-in menu items yet.',
-                                    textAlign: TextAlign.center,
-                                    style: HeyLaneType.body(color: HeyLaneColors.ink3),
+                                    catName,
+                                    style: HeyLaneType.title2(
+                                      color: HeyLaneColors.ink,
+                                    ).copyWith(fontWeight: FontWeight.w800),
+                                  ),
+                                  const SizedBox(width: 8),
+                                  Container(
+                                    padding: const EdgeInsets.symmetric(
+                                      horizontal: 8,
+                                      vertical: 2,
+                                    ),
+                                    decoration: BoxDecoration(
+                                      color: HeyLaneColors.emerald.withValues(
+                                        alpha: 0.12,
+                                      ),
+                                      borderRadius: BorderRadius.circular(999),
+                                    ),
+                                    child: Text(
+                                      '${catItems.length}',
+                                      style: HeyLaneType.caption(
+                                        color: HeyLaneColors.emerald,
+                                      ).copyWith(fontWeight: FontWeight.w800),
+                                    ),
                                   ),
                                 ],
                               ),
                             ),
-                          )
-                        : RefreshIndicator(
-                            color: HeyLaneColors.emerald,
-                            onRefresh: _loadMenu,
-                            child: ListView(
-                              padding: EdgeInsets.fromLTRB(16, 14, 16, totalCart > 0 ? 104 : 28),
-                              children: grouped.entries.map((entry) {
-                                final catName = entry.key;
-                                final catItems = entry.value;
-                                return Column(
-                                  crossAxisAlignment: CrossAxisAlignment.start,
-                                  children: [
-                                    Padding(
-                                      padding: const EdgeInsets.only(top: 6, bottom: 10),
-                                      child: Row(
-                                        children: [
-                                          Text(
-                                            catName,
-                                            style: HeyLaneType.title2(color: HeyLaneColors.ink).copyWith(fontWeight: FontWeight.w800),
-                                          ),
-                                          const SizedBox(width: 8),
-                                          Container(
-                                            padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
-                                            decoration: BoxDecoration(
-                                              color: HeyLaneColors.emerald.withValues(alpha: 0.12),
-                                              borderRadius: BorderRadius.circular(999),
-                                            ),
-                                            child: Text(
-                                              '${catItems.length}',
-                                              style: HeyLaneType.caption(color: HeyLaneColors.emerald).copyWith(fontWeight: FontWeight.w800),
-                                            ),
-                                          ),
-                                        ],
-                                      ),
-                                    ),
-                                    ...catItems.map((item) => _buildMenuItemCard(item)),
-                                    const SizedBox(height: 10),
-                                  ],
-                                );
-                              }).toList(),
-                            ),
-                          ),
+                            ...catItems.map((item) => _buildMenuItemCard(item)),
+                            const SizedBox(height: 10),
+                          ],
+                        );
+                      }).toList(),
+                    ),
+                  ),
           ),
         ],
       ),
@@ -1008,29 +1361,48 @@ class _TableMenuOrderingScreenState extends ConsumerState<TableMenuOrderingScree
                     child: Row(
                       children: [
                         Container(
-                          padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 10,
+                            vertical: 5,
+                          ),
                           decoration: BoxDecoration(
                             color: Colors.white.withValues(alpha: 0.2),
                             borderRadius: BorderRadius.circular(10),
                           ),
                           child: Text(
                             '$totalCart ${totalCart == 1 ? 'ITEM' : 'ITEMS'}',
-                            style: const TextStyle(color: Colors.white, fontSize: 12, fontWeight: FontWeight.w800),
+                            style: const TextStyle(
+                              color: Colors.white,
+                              fontSize: 12,
+                              fontWeight: FontWeight.w800,
+                            ),
                           ),
                         ),
                         const SizedBox(width: 12),
                         Expanded(
                           child: Text(
                             '₹${_cartSubtotal.toStringAsFixed(0)}',
-                            style: const TextStyle(color: Colors.white, fontSize: 17, fontWeight: FontWeight.w900),
+                            style: const TextStyle(
+                              color: Colors.white,
+                              fontSize: 17,
+                              fontWeight: FontWeight.w900,
+                            ),
                           ),
                         ),
                         const Text(
                           'View Cart & Order',
-                          style: TextStyle(color: Colors.white, fontSize: 14, fontWeight: FontWeight.w800),
+                          style: TextStyle(
+                            color: Colors.white,
+                            fontSize: 14,
+                            fontWeight: FontWeight.w800,
+                          ),
                         ),
                         const SizedBox(width: 6),
-                        const Icon(Icons.arrow_forward_rounded, color: Colors.white, size: 18),
+                        const Icon(
+                          Icons.arrow_forward_rounded,
+                          color: Colors.white,
+                          size: 18,
+                        ),
                       ],
                     ),
                   ),
@@ -1043,7 +1415,8 @@ class _TableMenuOrderingScreenState extends ConsumerState<TableMenuOrderingScree
 
   void _openProductDetail(Map<String, dynamic> item) {
     final prodId = item['itemId']?.toString() ?? item['id']?.toString() ?? '';
-    final variantId = item['variantId']?.toString() ?? item['id']?.toString() ?? '';
+    final variantId =
+        item['variantId']?.toString() ?? item['id']?.toString() ?? '';
     if (prodId.isEmpty) return;
     Navigator.of(context, rootNavigator: true).push(
       MaterialPageRoute<void>(
@@ -1057,7 +1430,9 @@ class _TableMenuOrderingScreenState extends ConsumerState<TableMenuOrderingScree
           }),
           onAddToCart: (addedProdId, _) {
             final match = _items.firstWhere(
-              (it) => it['itemId']?.toString() == addedProdId || it['id']?.toString() == addedProdId,
+              (it) =>
+                  it['itemId']?.toString() == addedProdId ||
+                  it['id']?.toString() == addedProdId,
               orElse: () => {'id': variantId},
             );
             final targetCartId = match['id']?.toString() ?? variantId;
@@ -1084,143 +1459,168 @@ class _TableMenuOrderingScreenState extends ConsumerState<TableMenuOrderingScree
     return GestureDetector(
       onTap: () => _openProductDetail(item),
       child: Container(
-      margin: const EdgeInsets.only(bottom: 12),
-      padding: const EdgeInsets.all(14),
-      decoration: BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.circular(18),
-        border: Border.all(color: qty > 0 ? HeyLaneColors.emerald.withValues(alpha: 0.5) : HeyLaneColors.hairline),
-        boxShadow: [
-          BoxShadow(
-            color: Colors.black.withValues(alpha: 0.03),
-            blurRadius: 8,
-            offset: const Offset(0, 2),
+        margin: const EdgeInsets.only(bottom: 12),
+        padding: const EdgeInsets.all(14),
+        decoration: BoxDecoration(
+          color: Colors.white,
+          borderRadius: BorderRadius.circular(18),
+          border: Border.all(
+            color: qty > 0
+                ? HeyLaneColors.emerald.withValues(alpha: 0.5)
+                : HeyLaneColors.hairline,
           ),
-        ],
-      ),
-      child: Row(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          // Left: Veg indicator, Name, Description, Price
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Row(
-                  children: [
-                    _VegIndicator(isVeg: isVeg),
-                    if (isSwitchEligible) ...[
-                      const SizedBox(width: 8),
-                      Container(
-                        padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
-                        decoration: BoxDecoration(
-                          color: const Color(0xFFECFDF5),
-                          borderRadius: BorderRadius.circular(6),
-                          border: Border.all(color: const Color(0xFFA7F3D0)),
+          boxShadow: [
+            BoxShadow(
+              color: Colors.black.withValues(alpha: 0.03),
+              blurRadius: 8,
+              offset: const Offset(0, 2),
+            ),
+          ],
+        ),
+        child: Row(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            // Left: Veg indicator, Name, Description, Price
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Row(
+                    children: [
+                      _VegIndicator(isVeg: isVeg),
+                      if (isSwitchEligible) ...[
+                        const SizedBox(width: 8),
+                        Container(
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 6,
+                            vertical: 2,
+                          ),
+                          decoration: BoxDecoration(
+                            color: const Color(0xFFECFDF5),
+                            borderRadius: BorderRadius.circular(6),
+                            border: Border.all(color: const Color(0xFFA7F3D0)),
+                          ),
+                          child: const Text(
+                            'Switch ✨',
+                            style: TextStyle(
+                              fontSize: 10,
+                              fontWeight: FontWeight.w800,
+                              color: HeyLaneColors.emerald,
+                            ),
+                          ),
                         ),
-                        child: const Text(
-                          'Switch ✨',
-                          style: TextStyle(fontSize: 10, fontWeight: FontWeight.w800, color: HeyLaneColors.emerald),
+                      ],
+                      if (!isAvailable) ...[
+                        const SizedBox(width: 8),
+                        Container(
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 6,
+                            vertical: 2,
+                          ),
+                          decoration: BoxDecoration(
+                            color: Colors.red.shade50,
+                            borderRadius: BorderRadius.circular(6),
+                          ),
+                          child: Text(
+                            'Unavailable',
+                            style: TextStyle(
+                              fontSize: 10,
+                              fontWeight: FontWeight.w700,
+                              color: Colors.red.shade700,
+                            ),
+                          ),
                         ),
-                      ),
+                      ],
                     ],
-                    if (!isAvailable) ...[
-                      const SizedBox(width: 8),
-                      Container(
-                        padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
-                        decoration: BoxDecoration(
-                          color: Colors.red.shade50,
-                          borderRadius: BorderRadius.circular(6),
-                        ),
-                        child: Text(
-                          'Unavailable',
-                          style: TextStyle(fontSize: 10, fontWeight: FontWeight.w700, color: Colors.red.shade700),
-                        ),
-                      ),
-                    ],
-                  ],
-                ),
-                const SizedBox(height: 6),
-                Text(
-                  name,
-                  style: HeyLaneType.title3(color: HeyLaneColors.ink).copyWith(fontWeight: FontWeight.w800),
-                ),
-                if (description.isNotEmpty) ...[
-                  const SizedBox(height: 4),
+                  ),
+                  const SizedBox(height: 6),
                   Text(
-                    description,
-                    maxLines: 2,
-                    overflow: TextOverflow.ellipsis,
-                    style: HeyLaneType.caption(color: HeyLaneColors.ink3),
+                    name,
+                    style: HeyLaneType.title3(
+                      color: HeyLaneColors.ink,
+                    ).copyWith(fontWeight: FontWeight.w800),
+                  ),
+                  if (description.isNotEmpty) ...[
+                    const SizedBox(height: 4),
+                    Text(
+                      description,
+                      maxLines: 2,
+                      overflow: TextOverflow.ellipsis,
+                      style: HeyLaneType.caption(color: HeyLaneColors.ink3),
+                    ),
+                  ],
+                  const SizedBox(height: 8),
+                  Text(
+                    '₹${price.toStringAsFixed(0)}',
+                    style: HeyLaneType.title3(
+                      color: HeyLaneColors.emerald,
+                    ).copyWith(fontWeight: FontWeight.w800),
                   ),
                 ],
-                const SizedBox(height: 8),
-                Text(
-                  '₹${price.toStringAsFixed(0)}',
-                  style: HeyLaneType.title3(color: HeyLaneColors.emerald).copyWith(fontWeight: FontWeight.w800),
-                ),
-              ],
+              ),
             ),
-          ),
-          const SizedBox(width: 12),
+            const SizedBox(width: 12),
 
-          // Right: Item Photo + ADD / Stepper
-          Column(
-            children: [
-              if (imageUrl.isNotEmpty) ...[
-                HeyLaneNetworkImage(
-                  url: imageUrl,
-                  width: 88,
-                  height: 76,
-                  borderRadius: BorderRadius.circular(14),
-                  fallbackIcon: HeyLaneIconName.catCafe,
-                ),
-                const SizedBox(height: 8),
-              ],
-              if (!isAvailable)
-                Container(
-                  width: 88,
-                  height: 34,
-                  alignment: Alignment.center,
-                  decoration: BoxDecoration(
-                    color: HeyLaneColors.paper2,
-                    borderRadius: BorderRadius.circular(10),
-                  ),
-                  child: Text('Sold Out', style: HeyLaneType.caption(color: HeyLaneColors.ink3)),
-                )
-              else if (qty == 0)
-                GestureDetector(
-                  onTap: () => _incrementItem(id),
-                  child: Container(
+            // Right: Item Photo + ADD / Stepper
+            Column(
+              children: [
+                if (imageUrl.isNotEmpty) ...[
+                  HeyLaneNetworkImage(
+                    url: imageUrl,
                     width: 88,
-                    height: 36,
+                    height: 76,
+                    borderRadius: BorderRadius.circular(14),
+                    fallbackIcon: HeyLaneIconName.catCafe,
+                  ),
+                  const SizedBox(height: 8),
+                ],
+                if (!isAvailable)
+                  Container(
+                    width: 88,
+                    height: 34,
                     alignment: Alignment.center,
                     decoration: BoxDecoration(
-                      color: const Color(0xFFECFDF5),
+                      color: HeyLaneColors.paper2,
                       borderRadius: BorderRadius.circular(10),
-                      border: Border.all(color: HeyLaneColors.emerald),
                     ),
-                    child: const Text(
-                      'ADD +',
-                      style: TextStyle(
-                        color: HeyLaneColors.emerald,
-                        fontSize: 12.5,
-                        fontWeight: FontWeight.w800,
+                    child: Text(
+                      'Sold Out',
+                      style: HeyLaneType.caption(color: HeyLaneColors.ink3),
+                    ),
+                  )
+                else if (qty == 0)
+                  GestureDetector(
+                    onTap: () => _incrementItem(id),
+                    child: Container(
+                      width: 88,
+                      height: 36,
+                      alignment: Alignment.center,
+                      decoration: BoxDecoration(
+                        color: const Color(0xFFECFDF5),
+                        borderRadius: BorderRadius.circular(10),
+                        border: Border.all(color: HeyLaneColors.emerald),
+                      ),
+                      child: const Text(
+                        'ADD +',
+                        style: TextStyle(
+                          color: HeyLaneColors.emerald,
+                          fontSize: 12.5,
+                          fontWeight: FontWeight.w800,
+                        ),
                       ),
                     ),
+                  )
+                else
+                  _QuantityStepper(
+                    qty: qty,
+                    onAdd: () => _incrementItem(id),
+                    onRemove: () => _decrementItem(id),
                   ),
-                )
-              else
-                _QuantityStepper(
-                  qty: qty,
-                  onAdd: () => _incrementItem(id),
-                  onRemove: () => _decrementItem(id),
-                ),
-            ],
-          ),
-        ],
+              ],
+            ),
+          ],
+        ),
       ),
-    ),
     );
   }
 }
@@ -1282,7 +1682,11 @@ class _QuantityStepper extends StatelessWidget {
           ),
           Text(
             '$qty',
-            style: const TextStyle(color: Colors.white, fontSize: 13, fontWeight: FontWeight.w800),
+            style: const TextStyle(
+              color: Colors.white,
+              fontSize: 13,
+              fontWeight: FontWeight.w800,
+            ),
           ),
           GestureDetector(
             onTap: onAdd,
@@ -1329,10 +1733,15 @@ class _CompactTextField extends StatelessWidget {
             child: TextField(
               controller: controller,
               keyboardType: keyboardType,
-              style: HeyLaneType.caption(color: HeyLaneColors.ink).copyWith(fontSize: 13),
+              style: HeyLaneType.caption(
+                color: HeyLaneColors.ink,
+              ).copyWith(fontSize: 13),
               decoration: InputDecoration(
                 hintText: hint,
-                hintStyle: const TextStyle(color: HeyLaneColors.ink4, fontSize: 12.5),
+                hintStyle: const TextStyle(
+                  color: HeyLaneColors.ink4,
+                  fontSize: 12.5,
+                ),
                 border: InputBorder.none,
                 isDense: true,
               ),
@@ -1355,7 +1764,12 @@ class _ConfirmRow extends StatelessWidget {
       mainAxisAlignment: MainAxisAlignment.spaceBetween,
       children: [
         Text(label, style: HeyLaneType.caption(color: HeyLaneColors.ink3)),
-        Text(value, style: HeyLaneType.caption(color: HeyLaneColors.ink).copyWith(fontWeight: FontWeight.w800)),
+        Text(
+          value,
+          style: HeyLaneType.caption(
+            color: HeyLaneColors.ink,
+          ).copyWith(fontWeight: FontWeight.w800),
+        ),
       ],
     );
   }
