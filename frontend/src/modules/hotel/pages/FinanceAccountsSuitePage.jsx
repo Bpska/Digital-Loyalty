@@ -1,3 +1,4 @@
+import HotelNavHeader from '../components/HotelNavHeader';
 import React, { useState, useEffect, useMemo, useCallback } from 'react';
 import { useSearchParams, useNavigate, Link } from 'react-router-dom';
 import {
@@ -42,265 +43,8 @@ import { hotelApi } from '@/modules/hotel/api/hotelApi';
 import { safeErrorMessage } from '@/core/api/apiError';
 
 // ── Realistic Dummy Sample Datasets for Easy Understanding (3-4 per Subsection) ──
-const INITIAL_DUMMY_FOLIOS = [
-  {
-    id: 'demo-fol-101',
-    bookingId: 'demo-bkg-101',
-    folioNumber: 'FOL-2026-101',
-    status: 'OPEN',
-    chargeTotal: 5880,
-    paymentTotal: 2000,
-    balance: 3880,
-    createdAt: '2026-11-20T10:30:00Z',
-    isDemo: true,
-    booking: {
-      id: 'demo-bkg-101',
-      bookingNumber: 'BKG-7701',
-      guestName: 'Rajesh Sharma',
-      guestPhone: '+91 98765 43210',
-      guestEmail: 'rajesh.sharma@example.com',
-      source: 'OTA (MakeMyTrip)',
-      checkIn: '2026-11-20T12:00:00Z',
-      checkOut: '2026-11-22T11:00:00Z',
-      rooms: [
-        {
-          assignment: {
-            room: {
-              number: '204',
-              category: { name: 'Executive AC Deluxe' }
-            }
-          }
-        }
-      ]
-    },
-    charges: [
-      { description: 'Executive AC Deluxe Room Tariff (2 Nights @ ₹2,200)', type: 'ROOM', total: 4400 },
-      { description: 'In-Room Dining: Multi-Cuisine Dinner Buffet', type: 'FOOD', total: 850 },
-      { description: 'Statutory GST (CGST 6% + SGST 6%)', type: 'TAX', total: 630 }
-    ],
-    payments: [
-      { id: 'pay-1', method: 'UPI', amount: 2000, reference: 'UPI/9028172910', createdAt: '2026-11-20T12:15:00Z' }
-    ]
-  },
-  {
-    id: 'demo-fol-102',
-    bookingId: 'demo-bkg-102',
-    folioNumber: 'FOL-2026-102',
-    status: 'OPEN',
-    chargeTotal: 9464,
-    paymentTotal: 9464,
-    balance: 0,
-    createdAt: '2026-11-19T14:00:00Z',
-    isDemo: true,
-    booking: {
-      id: 'demo-bkg-102',
-      bookingNumber: 'BKG-7702',
-      guestName: 'Ananya Roy',
-      guestPhone: '+91 94370 12890',
-      guestEmail: 'ananya.roy@example.com',
-      source: 'Direct Walk-In',
-      checkIn: '2026-11-19T14:00:00Z',
-      checkOut: '2026-11-21T11:00:00Z',
-      rooms: [
-        {
-          assignment: {
-            room: {
-              number: '108',
-              category: { name: 'Super Deluxe Suite' }
-            }
-          }
-        }
-      ]
-    },
-    charges: [
-      { description: 'Super Deluxe Suite Tariff (2 Nights @ ₹3,400)', type: 'ROOM', total: 6800 },
-      { description: 'Airport Pickup & Drop Taxi Service', type: 'SERVICE', total: 1200 },
-      { description: 'Express Laundry & Dry Cleaning (6 Items)', type: 'LAUNDRY', total: 450 },
-      { description: 'Statutory GST (CGST 6% + SGST 6%)', type: 'TAX', total: 1014 }
-    ],
-    payments: [
-      { id: 'pay-2', method: 'CARD', amount: 9464, reference: 'HDFC-POS-882190', createdAt: '2026-11-21T09:30:00Z' }
-    ]
-  },
-  {
-    id: 'demo-fol-103',
-    bookingId: 'demo-bkg-103',
-    folioNumber: 'FOL-2026-103',
-    status: 'CLOSED',
-    chargeTotal: 8960,
-    paymentTotal: 8960,
-    balance: 0,
-    createdAt: '2026-11-17T11:00:00Z',
-    isDemo: true,
-    booking: {
-      id: 'demo-bkg-103',
-      bookingNumber: 'BKG-7695',
-      guestName: 'Vikramaditya Patnaik',
-      guestPhone: '+91 98610 55432',
-      guestEmail: 'v.patnaik@tcs.com',
-      source: 'Corporate (TCS Bhubaneswar)',
-      checkIn: '2026-11-17T12:00:00Z',
-      checkOut: '2026-11-20T10:00:00Z',
-      rooms: [
-        {
-          assignment: {
-            room: {
-              number: '302',
-              category: { name: 'Ocean View Superior' }
-            }
-          }
-        }
-      ]
-    },
-    charges: [
-      { description: 'Ocean View Superior Accommodation (3 Nights @ ₹2,667)', type: 'ROOM', total: 8000 },
-      { description: 'Corporate GST (CGST 6% + SGST 6%)', type: 'TAX', total: 960 }
-    ],
-    payments: [
-      { id: 'pay-3', method: 'BANK_TRANSFER', amount: 8960, reference: 'NEFT-TCS-CORP-9921', createdAt: '2026-11-20T10:15:00Z' }
-    ]
-  },
-  {
-    id: 'demo-fol-104',
-    bookingId: 'demo-bkg-104',
-    folioNumber: 'FOL-2026-104',
-    status: 'OPEN',
-    chargeTotal: 3136,
-    paymentTotal: 0,
-    balance: 3136,
-    createdAt: '2026-11-21T09:00:00Z',
-    isDemo: true,
-    booking: {
-      id: 'demo-bkg-104',
-      bookingNumber: 'BKG-7708',
-      guestName: 'Priya Dash',
-      guestPhone: '+91 97781 67890',
-      guestEmail: 'priya.dash@example.com',
-      source: 'Agoda Direct',
-      checkIn: '2026-11-21T11:00:00Z',
-      checkOut: '2026-11-23T10:00:00Z',
-      rooms: [
-        {
-          assignment: {
-            room: {
-              number: '115',
-              category: { name: 'Standard Double Non-AC' }
-            }
-          }
-        }
-      ]
-    },
-    charges: [
-      { description: 'Standard Double Non-AC Room (2 Nights @ ₹1,400)', type: 'ROOM', total: 2800 },
-      { description: 'Statutory GST (CGST 6% + SGST 6%)', type: 'TAX', total: 336 }
-    ],
-    payments: []
-  }
-];
 
-const INITIAL_DUMMY_POS_ORDERS = [];
 
-const INITIAL_DUMMY_DISPUTES = [
-  {
-    id: 'demo-disp-1',
-    createdAt: '2026-11-21T11:30:00Z',
-    bookingNumber: 'BKG-7701 (Room #204)',
-    type: 'DAMAGE_CLAIM',
-    description: 'Broken smart TV remote control & wall paint scratches near headboard during stay.',
-    amount: 1200,
-    postedToFolio: true,
-    status: 'OPEN',
-    isDemo: true
-  },
-  {
-    id: 'demo-disp-2',
-    createdAt: '2026-11-20T15:00:00Z',
-    bookingNumber: 'BKG-7688 (Room #112)',
-    type: 'REFUND_REQUEST',
-    description: 'Early checkout authorized by GM due to medical emergency; unused night tariff refunded.',
-    amount: 2200,
-    postedToFolio: false,
-    status: 'APPROVED',
-    isDemo: true
-  },
-  {
-    id: 'demo-disp-3',
-    createdAt: '2026-11-19T10:15:00Z',
-    bookingNumber: 'BKG-7674 (Room #301)',
-    type: 'MISSING_INVENTORY',
-    description: 'Housekeeping reported 2 luxury bath towels missing upon guest departure.',
-    amount: 850,
-    postedToFolio: true,
-    status: 'RESOLVED',
-    isDemo: true
-  },
-  {
-    id: 'demo-disp-4',
-    createdAt: '2026-11-18T18:45:00Z',
-    bookingNumber: 'BKG-7650 (Room #105)',
-    type: 'DISPUTE',
-    description: 'Guest disputed minibar bill for 3 beverages. Verified seal intact; charges waived.',
-    amount: 210,
-    postedToFolio: false,
-    status: 'REJECTED',
-    isDemo: true
-  }
-];
-
-const INITIAL_DUMMY_NIGHT_AUDITS = [
-  {
-    id: 'demo-audit-1',
-    businessDate: '2026-11-20',
-    totalRevenue: 48750,
-    roomRevenue: 43200,
-    taxCollected: 5550,
-    arrivalsCount: 6,
-    departuresCount: 4,
-    status: 'SEALED',
-    auditor: 'Amit Kumar (Night Mgr)',
-    notes: 'All 14 occupied rooms tariff posted. Daily credit card & UPI batches reconciled.',
-    isDemo: true
-  },
-  {
-    id: 'demo-audit-2',
-    businessDate: '2026-11-19',
-    totalRevenue: 54200,
-    roomRevenue: 48000,
-    taxCollected: 6200,
-    arrivalsCount: 8,
-    departuresCount: 7,
-    status: 'SEALED',
-    auditor: 'Sunita Nayak (Duty Mgr)',
-    notes: 'Weekend peak checkouts reconciled without cash float or billing discrepancies.',
-    isDemo: true
-  },
-  {
-    id: 'demo-audit-3',
-    businessDate: '2026-11-18',
-    totalRevenue: 39800,
-    roomRevenue: 35500,
-    taxCollected: 4300,
-    arrivalsCount: 5,
-    departuresCount: 5,
-    status: 'SEALED',
-    auditor: 'Amit Kumar (Night Mgr)',
-    notes: 'Roll-over executed for 1 unfulfilled OTA reservation to No-Show status.',
-    isDemo: true
-  },
-  {
-    id: 'demo-audit-4',
-    businessDate: '2026-11-17',
-    totalRevenue: 44600,
-    roomRevenue: 39800,
-    taxCollected: 4800,
-    arrivalsCount: 7,
-    departuresCount: 6,
-    status: 'SEALED',
-    auditor: 'Rajiv Sahoo (Night Auditor)',
-    notes: 'Audit sealed with 13 rooms occupied. Room night revenue ledger locked.',
-    isDemo: true
-  }
-];
 
 export default function FinanceAccountsSuitePage({ defaultTab = 'guest-bills' }) {
   const [searchParams, setSearchParams] = useSearchParams();
@@ -344,10 +88,10 @@ export default function FinanceAccountsSuitePage({ defaultTab = 'guest-bills' })
   const [invoices, setInvoices] = useState([]);
 
   // 5.4 Disputes & Damage Claims
-  const [disputes, setDisputes] = useState(INITIAL_DUMMY_DISPUTES);
+  const [disputes, setDisputes] = useState([]);
 
   // 5.5 Daily Closing & Night Audit
-  const [nightAuditLogs, setNightAuditLogs] = useState(INITIAL_DUMMY_NIGHT_AUDITS);
+  const [nightAuditLogs, setNightAuditLogs] = useState([]);
 
   // Analytics for KPI summaries
   const [revenueAnalytics, setRevenueAnalytics] = useState(null);
@@ -430,10 +174,7 @@ export default function FinanceAccountsSuitePage({ defaultTab = 'guest-bills' })
         });
       });
 
-      setPosOrders((prev) => {
-        const counterOrders = prev.filter((o) => o.destination === 'Direct Walk-in Counter');
-        return [...counterOrders, ...extractedPosOrders];
-      });
+      setPosOrders(extractedPosOrders);
 
       const dispList = Array.isArray(dispRes) ? dispRes : (dispRes?.data || []);
       setDisputes(dispList);
@@ -482,28 +223,8 @@ export default function FinanceAccountsSuitePage({ defaultTab = 'guest-bills' })
   const handleCollectPayment = async (e) => {
     e.preventDefault();
     try {
-      const isDemo = String(paymentForm.bookingId).startsWith('demo-');
       const amt = Number(paymentForm.amount);
-      if (isDemo) {
-        setFolios((prev) =>
-          prev.map((f) => {
-            if (f.bookingId === paymentForm.bookingId) {
-              const newPaymentTotal = Number(f.paymentTotal) + amt;
-              const newBalance = Math.max(0, Number(f.chargeTotal) - newPaymentTotal);
-              return {
-                ...f,
-                paymentTotal: newPaymentTotal,
-                balance: newBalance,
-              };
-            }
-            return f;
-          })
-        );
-        setShowCollectPaymentModal(false);
-        setSuccessMsg(`Payment of ₹${amt.toLocaleString('en-IN')} recorded successfully.`);
-        setTimeout(() => setSuccessMsg(''), 4000);
-        return;
-      }
+
 
       await hotelApi.addFolioPayment(paymentForm.bookingId, {
         method: paymentForm.method,
@@ -526,37 +247,8 @@ export default function FinanceAccountsSuitePage({ defaultTab = 'guest-bills' })
       const amt = Number(chargeForm.amount);
       const qty = Number(chargeForm.quantity || 1);
       const totalCharge = Math.round(amt * qty * 1.12);
-      const isDemo = String(chargeForm.bookingId).startsWith('demo-');
 
-      if (isDemo) {
-        setFolios((prev) =>
-          prev.map((f) => {
-            if (f.bookingId === chargeForm.bookingId) {
-              const newChargeTotal = Number(f.chargeTotal) + totalCharge;
-              const newBalance = Number(f.balance) + totalCharge;
-              const updatedCharges = [
-                ...(f.charges || []),
-                {
-                  description: `${chargeForm.description || 'Extra Service Charge'} (Qty: ${qty})`,
-                  type: chargeForm.type,
-                  total: totalCharge
-                }
-              ];
-              return {
-                ...f,
-                chargeTotal: newChargeTotal,
-                balance: newBalance,
-                charges: updatedCharges
-              };
-            }
-            return f;
-          })
-        );
-        setShowAddChargeModal(false);
-        setSuccessMsg(`Service charge of ₹${totalCharge.toLocaleString('en-IN')} posted to room folio.`);
-        setTimeout(() => setSuccessMsg(''), 4000);
-        return;
-      }
+
 
       await hotelApi.addFolioCharge(chargeForm.bookingId, {
         type: chargeForm.type,
@@ -583,29 +275,7 @@ export default function FinanceAccountsSuitePage({ defaultTab = 'guest-bills' })
       const totalOrderAmt = Number(posItemQty * posItemRate);
       if (posSelectedBookingId) {
         // Linked directly to Room Folio
-        const isDemo = String(posSelectedBookingId).startsWith('demo-');
-        if (isDemo) {
-          setFolios((prev) =>
-            prev.map((f) => {
-              if (f.bookingId === posSelectedBookingId) {
-                return {
-                  ...f,
-                  chargeTotal: Number(f.chargeTotal) + totalOrderAmt,
-                  balance: Number(f.balance) + totalOrderAmt,
-                  charges: [
-                    ...(f.charges || []),
-                    {
-                      description: `POS Order: ${posItemTitle} (Qty: ${posItemQty})`,
-                      type: posCategory === 'RESTAURANT' ? 'FOOD' : 'SERVICE',
-                      total: totalOrderAmt
-                    }
-                  ]
-                };
-              }
-              return f;
-            })
-          );
-        } else {
+
           await hotelApi.addFolioCharge(posSelectedBookingId, {
             type: posCategory === 'RESTAURANT' ? 'FOOD' : 'SERVICE',
             description: `POS Order: ${posItemTitle} (Qty: ${posItemQty})`,
@@ -615,39 +285,12 @@ export default function FinanceAccountsSuitePage({ defaultTab = 'guest-bills' })
             taxAmount: Math.round(posItemQty * posItemRate * 0.05),
             total: Math.round(posItemQty * posItemRate * 1.05),
           });
-        }
 
-        const newOrder = {
-          id: `pos-${Date.now()}`,
-          orderNumber: `POS-${Math.floor(1000 + Math.random() * 9000)}`,
-          createdAt: new Date().toISOString().replace('T', ' ').slice(0, 16),
-          category: posCategory,
-          itemTitle: `${posItemTitle} (Qty: ${posItemQty})`,
-          quantity: posItemQty,
-          rate: posItemRate,
-          total: totalOrderAmt,
-          destination: `Room Folio (${posItemTitle})`,
-          paymentMethod: 'ROOM_FOLIO',
-          status: 'BILLED TO ROOM'
-        };
-        setPosOrders((prev) => [newOrder, ...prev]);
-        setSuccessMsg(`Order posted to Room Folio (${posItemTitle}) for ₹${totalOrderAmt.toLocaleString('en-IN')}`);
+
+        await refreshFinanceData(selectedPropertyId);
+        setSuccessMsg('Order saved to the guest folio.');
       } else {
-        const newOrder = {
-          id: `pos-${Date.now()}`,
-          orderNumber: `POS-${Math.floor(1000 + Math.random() * 9000)}`,
-          createdAt: new Date().toISOString().replace('T', ' ').slice(0, 16),
-          category: posCategory,
-          itemTitle: `${posItemTitle} (Qty: ${posItemQty})`,
-          quantity: posItemQty,
-          rate: posItemRate,
-          total: totalOrderAmt,
-          destination: 'Direct Walk-in Counter',
-          paymentMethod: posPaymentMethod,
-          status: 'PAID (COUNTER)'
-        };
-        setPosOrders((prev) => [newOrder, ...prev]);
-        setSuccessMsg(`Direct POS counter bill settled via ${posPaymentMethod} for ₹${totalOrderAmt.toLocaleString('en-IN')}`);
+        throw new Error('Select a guest booking to save a room charge. Use Counter Billing for a walk-in sale.');
       }
       setPosItemTitle('');
       setPosItemQty(1);
@@ -661,19 +304,14 @@ export default function FinanceAccountsSuitePage({ defaultTab = 'guest-bills' })
   const handleCreateDamageClaim = async (e) => {
     e.preventDefault();
     try {
-      const isDemo = String(claimForm.bookingId).startsWith('demo-') || !claimForm.bookingId;
-      const newClaim = {
-        id: `claim-${Date.now()}`,
-        createdAt: new Date().toISOString(),
-        bookingNumber: claimForm.bookingId || 'Room #104 (Walk-in)',
-        type: claimForm.type,
-        description: claimForm.description,
+      if (!selectedPropertyId || !claimForm.bookingId) throw new Error('Select a saved guest booking first.');
+      await hotelApi.createDamageClaim({
+        bookingId: claimForm.bookingId,
         amount: Number(claimForm.amount),
-        postedToFolio: claimForm.postToFolio,
-        status: 'OPEN',
-        isDemo: true
-      };
-      setDisputes((prev) => [newClaim, ...prev]);
+        description: claimForm.description,
+        postToFolio: claimForm.postToFolio,
+      }, selectedPropertyId);
+      await refreshFinanceData(selectedPropertyId);
       setShowDamageClaimModal(false);
       setSuccessMsg('Damage claim registered and posted to guest account.');
       setTimeout(() => setSuccessMsg(''), 4000);
@@ -684,15 +322,7 @@ export default function FinanceAccountsSuitePage({ defaultTab = 'guest-bills' })
 
   const handleResolveClaim = async (id, status, postToFolio) => {
     try {
-      const isDemo = String(id).startsWith('demo-') || String(id).startsWith('claim-');
-      if (isDemo) {
-        setDisputes((prev) =>
-          prev.map((d) => (d.id === id ? { ...d, status, postedToFolio: postToFolio } : d))
-        );
-        setSuccessMsg(`Claim status updated to ${status}`);
-        setTimeout(() => setSuccessMsg(''), 3000);
-        return;
-      }
+
       await hotelApi.resolveDispute(id, status, postToFolio);
       setSuccessMsg(`Claim status updated to ${status}`);
       setTimeout(() => setSuccessMsg(''), 3000);
@@ -706,20 +336,9 @@ export default function FinanceAccountsSuitePage({ defaultTab = 'guest-bills' })
   const handleExecuteNightAudit = async (e) => {
     e.preventDefault();
     try {
-      const newAuditLog = {
-        id: `audit-${Date.now()}`,
-        businessDate: nightAuditForm.businessDate,
-        totalRevenue: Math.max(48750, Math.round(totalCollected * 0.95)),
-        roomRevenue: Math.max(43200, Math.round(totalBilled * 0.85)),
-        taxCollected: Math.max(5550, Math.round(totalBilled * 0.12)),
-        arrivalsCount: 6,
-        departuresCount: 4,
-        status: 'SEALED',
-        auditor: 'Night Auditor (Duty Session)',
-        notes: nightAuditForm.notes,
-        isDemo: true
-      };
-      setNightAuditLogs((prev) => [newAuditLog, ...prev]);
+      if (!selectedPropertyId) throw new Error('Set up a hotel property first.');
+      await hotelApi.executeNightAudit(nightAuditForm, selectedPropertyId);
+      await refreshFinanceData(selectedPropertyId);
       setShowNightAuditModal(false);
       setSuccessMsg('Night audit completed & daily revenue ledger sealed successfully.');
       setTimeout(() => setSuccessMsg(''), 4000);
@@ -732,15 +351,7 @@ export default function FinanceAccountsSuitePage({ defaultTab = 'guest-bills' })
   const handleFinalCheckout = async (bookingId) => {
     if (!window.confirm('Are you sure you want to finalize settlement and complete checkout for this guest?')) return;
     try {
-      const isDemo = String(bookingId).startsWith('demo-');
-      if (isDemo) {
-        setFolios((prev) =>
-          prev.map((f) => (f.bookingId === bookingId ? { ...f, status: 'CLOSED' } : f))
-        );
-        setSuccessMsg('Guest checkout completed, folio sealed as CLOSED, and room flagged for housekeeping.');
-        setTimeout(() => setSuccessMsg(''), 4000);
-        return;
-      }
+
       await hotelApi.checkoutFolio(bookingId);
       setSuccessMsg('Guest checkout completed, folio sealed, and housekeeping task dispatched.');
       setTimeout(() => setSuccessMsg(''), 4000);
@@ -778,102 +389,25 @@ export default function FinanceAccountsSuitePage({ defaultTab = 'guest-bills' })
 
   return (
     <div className="space-y-6 pb-16 font-sans">
-      {/* ── 🌟 Master Finance & Accounts Header Banner with 3D Hotel Model ── */}
-      <div className="w-full rounded-3xl bg-white border border-slate-200/90 shadow-sm overflow-hidden">
-        <div className="relative overflow-hidden bg-gradient-to-r from-[#00271D] via-[#00382B] to-[#004A37] px-6 sm:px-8 lg:px-10 py-7 sm:py-8 lg:py-9 min-h-[240px] lg:min-h-[270px] text-white flex items-center">
-          {/* Subtle Organic Background Waves */}
-          <div className="absolute inset-0 pointer-events-none overflow-hidden">
-            <svg
-              className="absolute -bottom-2 left-0 w-full h-24 sm:h-32 text-[#001D14] opacity-60"
-              viewBox="0 0 1440 120"
-              fill="none"
-              preserveAspectRatio="none"
-            >
-              <path
-                d="M0,60 C320,110 500,20 740,60 C980,100 1200,30 1440,75 L1440,120 L0,120 Z"
-                fill="currentColor"
-              />
-              <path
-                d="M0,85 C380,30 640,110 920,50 C1160,10 1340,70 1440,85 L1440,120 L0,120 Z"
-                fill="#00140E"
-                fillOpacity="0.75"
-              />
-            </svg>
-            {/* Warm Ambient Radial Glow Behind Hotel Model */}
-            <div className="absolute top-1/2 right-12 -translate-y-1/2 w-80 h-80 bg-amber-400/15 rounded-full blur-3xl" />
-            <div className="absolute bottom-0 right-0 w-72 h-72 bg-emerald-400/10 rounded-full blur-2xl" />
-          </div>
-
-          <div className="w-full flex flex-col lg:flex-row items-start lg:items-center justify-between gap-6 z-10">
-            {/* Left Content Column - Constrained to prevent any overlap */}
-            <div className="w-full lg:w-[48%] xl:w-[46%] max-w-lg lg:max-w-[480px] xl:max-w-[540px] space-y-3 z-20 relative">
-              <div className="flex flex-wrap items-center gap-2 mb-1">
-                {properties.length > 1 && (
-                  <select
+      {/* Section heading and property actions */}
+      <HotelNavHeader
+        title={({"guest-bills":"Guest Bills & Checkout","refunds-damage":"Refunds & Damage Claims","daily-closing":"Daily Closing & Night Audit"})[activeTab] || 'Finance & Accounts'}
+        subtitle="Manage guest folios, payments, claims, and daily closing."
+        actionSlot={<>
+          {properties.length > 1 ? (<select aria-label="Hotel property"
                     value={selectedPropertyId}
                     onChange={handlePropertyChange}
-                    className="inline-flex items-center rounded-full bg-white/10 hover:bg-white/20 px-3.5 py-1 text-xs font-semibold text-emerald-100 border border-white/20 focus:outline-none focus:ring-1 focus:ring-emerald-400 cursor-pointer transition-all"
+                    className="inline-flex items-center justify-center gap-2 rounded-xl border border-slate-300 bg-white px-4 py-2.5 text-xs font-bold text-slate-700 hover:bg-slate-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-600 disabled:opacity-50"
                   >
                     {properties.map((p) => (
-                      <option key={p.id} value={p.id} className="bg-slate-900 text-white">
+                      <option key={p.id} value={p.id} className="bg-white text-slate-900">
                         {p.name} {p.city ? `· ${p.city}` : ''}
                       </option>
                     ))}
-                  </select>
-                )}
-              </div>
+                  </select>) : (<span className="inline-flex items-center rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs font-semibold text-slate-600">{properties.find((property) => property.id === selectedPropertyId)?.name || 'Hotel Property'}</span>)}
 
-              <div>
-                <div className="inline-block">
-                  <h1 className="text-2xl sm:text-3xl lg:text-4xl font-black tracking-tight text-white drop-shadow-sm flex items-center gap-2">
-                    <span>3. Finance & Accounts</span>
-                  </h1>
-                  {/* Yellow/Golden Curved Underline Swoosh */}
-                  <svg
-                    className="w-48 sm:w-56 h-3 sm:h-3.5 mt-1"
-                    viewBox="0 0 240 16"
-                    fill="none"
-                    xmlns="http://www.w3.org/2000/svg"
-                  >
-                    <path
-                      d="M4 13C65 2 175 2 236 13C185 6 75 6 4 13Z"
-                      fill="url(#goldUnderlineSwooshFinance)"
-                    />
-                    <defs>
-                      <linearGradient id="goldUnderlineSwooshFinance" x1="4" y1="8" x2="236" y2="8" gradientUnits="userSpaceOnUse">
-                        <stop stopColor="#EAB308" />
-                        <stop offset="0.5" stopColor="#FDE047" />
-                        <stop offset="1" stopColor="#EAB308" stopOpacity="0.85" />
-                      </linearGradient>
-                    </defs>
-                  </svg>
-                </div>
-
-                <p className="text-emerald-100/90 text-xs sm:text-sm font-normal mt-2 leading-relaxed max-w-md lg:max-w-lg">
-                  Complete hotel financial lifecycle: guest folio checkout settlements, room damage claims &amp; refunds, and daily night audit closing.
-                </p>
-              </div>
-
-              <div className="flex flex-wrap items-center gap-2 pt-1">
-                <div className="px-3 py-1.5 rounded-xl bg-black/25 backdrop-blur-md border border-white/10 text-xs font-medium text-emerald-100 flex items-center gap-1.5">
-                  <ShieldCheck className="w-3.5 h-3.5 text-emerald-300" />
-                  <span>Double-Entry Folio Integrity</span>
-                </div>
-              </div>
-            </div>
-
-            {/* Right: 3D Luxury Hotel Model - Crystal Clear with Complete Roof Clearance */}
-            <div className="relative lg:absolute lg:inset-y-0 lg:right-4 xl:right-8 z-10 flex items-end justify-end pointer-events-none select-none w-full lg:w-[48%] xl:w-[50%] pb-3 sm:pb-4 lg:pb-5">
-              <img
-                src="/hotel_resort_illustration.png"
-                alt="3D Hotel Resort"
-                className="w-auto h-auto max-h-48 sm:max-h-52 md:max-h-56 lg:max-h-[210px] xl:max-h-[225px] max-w-full object-contain object-right-bottom drop-shadow-[0_16px_32px_rgba(0,0,0,0.6)] filter contrast-[1.04] brightness-[1.02]"
-                loading="eager"
-              />
-            </div>
-          </div>
-        </div>
-      </div>
+        </>}
+      />
 
       {/* Notifications */}
       {error && (
@@ -898,22 +432,7 @@ export default function FinanceAccountsSuitePage({ defaultTab = 'guest-bills' })
       {/* ── 5.1 GUEST BILLS & CHECKOUT PAYMENTS ── */}
       {activeTab === 'guest-bills' && (
         <div className="space-y-6">
-          {/* Explanatory Guide Banner */}
-          <div className="bg-emerald-50/90 border border-emerald-200 rounded-2xl p-4 flex items-start gap-3">
-            <div className="w-8 h-8 rounded-xl bg-emerald-700 text-white flex items-center justify-center shrink-0 mt-0.5">
-              <Receipt className="w-4 h-4" />
-            </div>
-            <div className="text-xs space-y-1">
-              <div className="flex items-center gap-2">
-                <span className="font-extrabold text-emerald-950">How Guest Folios &amp; Bills Work:</span>
-                <span className="px-2 py-0.5 rounded-full bg-emerald-200/80 text-emerald-900 text-[10px] font-bold">Interactive Demo Data</span>
-              </div>
-              <p className="text-emerald-800 leading-relaxed">
-                Every checked-in room has an automated folio tracking stay tariff, restaurant dining, and payments.
-                Click <strong>&ldquo;Collect&rdquo;</strong> to record payments, <strong>&ldquo;+ Charge&rdquo;</strong> to add food or service items, <strong>&ldquo;Checkout&rdquo;</strong> once the balance is ₹0, or the <strong>Printer icon</strong> to generate the GST tax invoice.
-              </p>
-            </div>
-          </div>
+
 
           {/* Summary KPIs */}
           <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
@@ -1129,21 +648,7 @@ export default function FinanceAccountsSuitePage({ defaultTab = 'guest-bills' })
       {/* ── 5.2 REFUNDS & DAMAGE CLAIMS ── */}
       {activeTab === 'refunds-damage' && (
         <div className="space-y-6">
-          {/* Explanatory Guide Banner */}
-          <div className="bg-purple-50/90 border border-purple-200 rounded-2xl p-4 flex items-start gap-3">
-            <div className="w-8 h-8 rounded-xl bg-purple-700 text-white flex items-center justify-center shrink-0 mt-0.5">
-              <Scale className="w-4 h-4" />
-            </div>
-            <div className="text-xs space-y-1">
-              <div className="flex items-center gap-2">
-                <span className="font-extrabold text-purple-950">How Refunds &amp; Damage Claims Work:</span>
-                <span className="px-2 py-0.5 rounded-full bg-purple-200/80 text-purple-900 text-[10px] font-bold">Interactive Demo Data</span>
-              </div>
-              <p className="text-purple-800 leading-relaxed">
-                Protects the hotel from property damages and missing inventory, while processing legitimate guest refunds. Clicking <strong>&ldquo;Approve &amp; Charge&rdquo;</strong> automatically deducts or posts the penalty to the guest&apos;s folio or security deposit.
-              </p>
-            </div>
-          </div>
+
 
           <div className="bg-white p-5 rounded-2xl border border-slate-200 shadow-sm flex flex-col sm:flex-row sm:items-center justify-between gap-4">
             <div>
@@ -1255,21 +760,7 @@ export default function FinanceAccountsSuitePage({ defaultTab = 'guest-bills' })
       {/* ── 5.3 DAILY CLOSING & NIGHT AUDIT ── */}
       {activeTab === 'daily-closing' && (
         <div className="space-y-6">
-          {/* Explanatory Guide Banner */}
-          <div className="bg-slate-100 border border-slate-300 rounded-2xl p-4 flex items-start gap-3">
-            <div className="w-8 h-8 rounded-xl bg-slate-800 text-white flex items-center justify-center shrink-0 mt-0.5">
-              <Moon className="w-4 h-4" />
-            </div>
-            <div className="text-xs space-y-1">
-              <div className="flex items-center gap-2">
-                <span className="font-extrabold text-slate-900">How Daily Closing &amp; Night Audit Works:</span>
-                <span className="px-2 py-0.5 rounded-full bg-slate-200 text-slate-800 text-[10px] font-bold">Interactive Demo Data</span>
-              </div>
-              <p className="text-slate-700 leading-relaxed">
-                Executed once every 24 hours (normally at midnight). It seals the business date, automatically posts nightly room accommodation tariffs to all occupied folios, rolls unfulfilled arrivals into No-Shows, and freezes the daily revenue ledger.
-              </p>
-            </div>
-          </div>
+
 
           <div className="bg-white p-5 rounded-2xl border border-slate-200 shadow-sm flex flex-col sm:flex-row sm:items-center justify-between gap-4">
             <div>

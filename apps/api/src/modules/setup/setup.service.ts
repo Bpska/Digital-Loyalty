@@ -1,3 +1,4 @@
+import { ensureRegisteredHotelProperty } from '../hotel/registered-hotel-property';
 import { HttpStatus, Injectable } from '@nestjs/common';
 import { IndustryPack, Prisma } from '@prisma/client';
 import { v7 as uuidv7 } from 'uuid';
@@ -23,8 +24,15 @@ export class SetupService {
    * business category (plus a kitchen station for food service). Address and GST details
    * are filled in later by the setup wizard.
    */
-  provisionDefaults(businessId: string) {
-    return this.db.forTenant(businessId, (tx) => this.ensureDefaults(tx, businessId));
+  provisionDefaults(businessId: string, address?: string) {
+    return this.db.forTenant(businessId, async (tx) => {
+      const defaults = await this.ensureDefaults(tx, businessId);
+      if (address?.trim()) {
+        await tx.branch.update({ where: { id: defaults.branch.id }, data: { addressLine1: address.trim() } });
+      }
+      await ensureRegisteredHotelProperty(tx, businessId);
+      return defaults;
+    });
   }
 
   status(businessId: string) {
@@ -95,6 +103,23 @@ export class SetupService {
       if (existing) await tx.businessTaxProfile.update({ where: { id: existing.id }, data: taxData });
       else await tx.businessTaxProfile.create({ data: { id: uuidv7(), businessId, ...taxData, effectiveFrom: new Date() } });
       await tx.business.update({ where: { id: businessId }, data: { gstin } });
+
+      if (pack === 'HOTEL') {
+        await ensureRegisteredHotelProperty(tx, businessId);
+        // Keep the registration-linked property in sync when onboarding saves its address.
+        await tx.hotelProperty.updateMany({
+          where: { id: businessId, businessId, branchId: branch.id },
+          data: {
+            addressLine1: dto.branch.addressLine1.trim(),
+            addressLine2: dto.branch.addressLine2?.trim() || null,
+            city: dto.branch.city.trim(),
+            state: dto.branch.state.trim(),
+            postalCode: dto.branch.postalCode.trim(),
+            ...(dto.branch.phone === undefined ? {} : { contactPhone: dto.branch.phone }),
+            gstin,
+          },
+        });
+      }
 
       if (dto.invoicePrefix) {
         await tx.billingTerminal.updateMany({ where: { businessId, branchId: branch.id, name: MAIN_TERMINAL }, data: { invoiceSeriesPrefix: dto.invoicePrefix.trim().toUpperCase() } });

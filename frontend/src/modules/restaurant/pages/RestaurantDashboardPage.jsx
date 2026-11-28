@@ -1626,7 +1626,7 @@ export default function RestaurantDashboardPage() {
               </Link>
             </div>
           ) : (
-            <div className="space-y-2.5 flex-1 overflow-y-auto overflow-x-hidden">
+            <div className="space-y-2.5 flex-1 overflow-y-auto overflow-x-hidden no-scrollbar">
               {(analytics.recentOrders || []).slice(0, 10).map((ord) => {
                 const typeStyle =
                   ord.type === 'Dine-in'

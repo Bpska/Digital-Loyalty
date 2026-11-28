@@ -16,19 +16,19 @@ import {
   Sparkles,
   ExternalLink
 } from 'lucide-react';
-import HotelNavHeader from '@/modules/hotel/components/HotelNavHeader';
 import { hotelApi } from '@/modules/hotel/api/hotelApi';
 
 export default function CheckOutFolioPage() {
   const { id } = useParams();
   const navigate = useNavigate();
-  const bookingId = id || 'HTL-9402';
+  const bookingId = id;
+  const [property, setProperty] = useState({});
 
   const [booking, setBooking] = useState({
     id: bookingId,
     guestName: 'Hotel Guest',
-    guestPhone: '+91 98000 00000',
-    guestEmail: 'guest@example.com',
+    guestPhone: '',
+    guestEmail: '',
     roomNumber: 'Auto',
     nights: 1,
     balanceDue: 0,
@@ -53,6 +53,7 @@ export default function CheckOutFolioPage() {
           hotelApi.getFolio(bookingId)
         ]);
         if (bkRes) {
+          if (bkRes.propertyId) setProperty(await hotelApi.getProperty(bkRes.propertyId) || {});
           setBooking(prev => ({
             ...prev,
             ...bkRes,
@@ -112,18 +113,18 @@ export default function CheckOutFolioPage() {
       </div>
 
       {/* Main Folio Header */}
-      <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 rounded-3xl bg-slate-900 p-6 text-white shadow-xl">
+      <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 pb-4 border-b border-slate-200">
         <div>
           <div className="flex items-center gap-2">
-            <span className="rounded-full bg-teal-500/20 text-teal-300 border border-teal-500/40 text-[10px] font-black uppercase px-2.5 py-0.5">
+            <span className="rounded-full bg-teal-500/20 text-teal-700 border border-teal-500/40 text-[10px] font-black uppercase px-2.5 py-0.5">
               GST Tax Folio
             </span>
-            <span className="font-mono text-xs text-slate-400">Invoice: #HTL-INV-2026-0418</span>
+            <span className="font-mono text-xs text-slate-600">Invoice: #HTL-INV-2026-0418</span>
           </div>
-          <h1 className="text-2xl md:text-3xl font-black text-white mt-1">
+          <h1 className="text-2xl md:text-3xl font-black text-slate-900 mt-1">
             Check-out & Settle Folio: {booking.guestName}
           </h1>
-          <p className="text-xs text-slate-400">
+          <p className="text-xs text-slate-600">
             Room #{booking.roomNumber} • {booking.roomType} • Check-in: {booking.checkInDate} → Check-out: {booking.checkOutDate}
           </p>
         </div>
@@ -131,9 +132,9 @@ export default function CheckOutFolioPage() {
         <div className="flex items-center gap-2">
           <button
             onClick={() => setShowPrintModal(true)}
-            className="inline-flex items-center gap-1.5 rounded-xl bg-slate-800 px-4 py-2 text-xs font-bold text-white hover:bg-slate-700 border border-slate-700 transition-colors"
+            className="inline-flex items-center justify-center gap-2 rounded-xl border border-slate-300 bg-white px-4 py-2.5 text-xs font-bold text-slate-700 hover:bg-slate-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-600 disabled:opacity-50"
           >
-            <Printer className="h-4 w-4 text-slate-400" />
+            <Printer className="h-4 w-4 text-slate-600" />
             <span>Print Tax Invoice</span>
           </button>
         </div>
@@ -147,10 +148,10 @@ export default function CheckOutFolioPage() {
             {/* Business Header */}
             <div className="flex items-start justify-between border-b border-slate-100 pb-4">
               <div>
-                <h3 className="text-lg font-black text-slate-900">{INITIAL_HOTEL_PROPERTY.name}</h3>
-                <p className="text-xs text-slate-500">{INITIAL_HOTEL_PROPERTY.address}</p>
+                <h3 className="text-lg font-black text-slate-900">{property.name || 'Hotel'}</h3>
+                <p className="text-xs text-slate-500">{property.addressLine1 || ''}</p>
                 <div className="mt-1 flex items-center gap-2 text-[11px] font-bold text-slate-600">
-                  <span>GSTIN: {INITIAL_HOTEL_PROPERTY.gstin}</span>
+                  <span>GSTIN: {property.gstin || 'Not provided'}</span>
                   <span>•</span>
                   <span>State: 21 (Odisha)</span>
                 </div>
@@ -394,9 +395,9 @@ export default function CheckOutFolioPage() {
             {/* Receipt Preview */}
             <div className="border border-slate-200 rounded-2xl p-6 bg-slate-50/50 space-y-4 font-mono text-xs">
               <div className="text-center border-b border-dashed border-slate-300 pb-3 space-y-1">
-                <div className="font-black text-base text-slate-900">{INITIAL_HOTEL_PROPERTY.name}</div>
-                <div className="text-[11px] text-slate-500">{INITIAL_HOTEL_PROPERTY.address}</div>
-                <div className="text-[11px] font-bold text-slate-700">GSTIN: {INITIAL_HOTEL_PROPERTY.gstin}</div>
+                <div className="font-black text-base text-slate-900">{property.name || 'Hotel'}</div>
+                <div className="text-[11px] text-slate-500">{property.addressLine1 || ''}</div>
+                <div className="text-[11px] font-bold text-slate-700">GSTIN: {property.gstin || 'Not provided'}</div>
                 <div className="text-xs font-black text-teal-800">TAX INVOICE #HTL-INV-2026-0418</div>
               </div>
 

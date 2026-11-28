@@ -41,14 +41,8 @@ export class HotelExtranetService {
   constructor(private readonly db: TenantPrismaService) {}
 
   private async getActivePropertyId(tx: any, businessId: string, propertyId?: string): Promise<string> {
-    if (propertyId) {
-      const byId = await tx.hotelProperty.findFirst({ where: { id: propertyId } });
-      if (byId) return byId.id;
-    }
     const prop = await tx.hotelProperty.findFirst({ where: { businessId, ...(propertyId ? { id: propertyId } : {}) } });
     if (prop) return prop.id;
-    const anyProp = await tx.hotelProperty.findFirst({ orderBy: { createdAt: 'asc' } });
-    if (anyProp) return anyProp.id;
     throw new DomainException(ErrorCode.RESOURCE_NOT_FOUND, 'Property not found for business', HttpStatus.NOT_FOUND);
   }
 
@@ -79,10 +73,10 @@ export class HotelExtranetService {
         property,
         profile: profile || {
           completenessScore: calculatedScore,
-          railwayDistanceKm: 2.5,
-          busStandDistanceKm: 1.2,
-          airportDistanceKm: 62.0,
-          arrivalInstructions: 'Take VIP Road from Railway Station, landmark opposite Grand Avenue.',
+          railwayDistanceKm: null,
+          busStandDistanceKm: null,
+          airportDistanceKm: null,
+          arrivalInstructions: '',
         },
         media,
         completeness: {
@@ -386,16 +380,16 @@ export class HotelExtranetService {
 
       return roomTypes.map((rt) => {
         let pricing: any = {
-          baseRate: 2500,
-          weekendRate: 2800,
-          extraAdultCharge: 500,
-          extraChildCharge: 300,
-          extraBedCharge: 600,
+          baseRate: 0,
+          weekendRate: 0,
+          extraAdultCharge: 0,
+          extraChildCharge: 0,
+          extraBedCharge: 0,
           optionalCharges: {
-            ac: { enabled: true, charge: 350, label: 'Air Conditioning (AC)', note: 'Customer can opt-out to save ₹350/day' },
-            tv: { enabled: true, charge: 150, label: 'Smart / Cable TV', note: 'Customer can opt-out to save ₹150/day' },
-            wifi: { enabled: false, charge: 100, label: 'High-Speed Wi-Fi', note: 'Optional 100 Mbps internet' },
-            breakfast: { enabled: false, charge: 250, label: 'Daily Breakfast', note: 'Buffet breakfast per guest' },
+            ac: { enabled: false, charge: 0, label: 'Air Conditioning (AC)' },
+            tv: { enabled: false, charge: 0, label: 'Smart / Cable TV' },
+            wifi: { enabled: false, charge: 0, label: 'Wi-Fi' },
+            breakfast: { enabled: false, charge: 0, label: 'Breakfast' },
             custom: [],
           },
         };
@@ -419,7 +413,7 @@ export class HotelExtranetService {
         return {
           ...rt,
           cleanDescription: rt.description ? rt.description.replace(/\n?<!--PRICING_CONFIG:.*?-->/g, '').trim() : '',
-          baseRate: pricing.baseRate || 2500,
+          baseRate: pricing.baseRate ?? 0,
           pricing,
         };
       });
@@ -1164,12 +1158,12 @@ export class HotelExtranetService {
 
       return rules.map((r: any) => {
         const matched = r.roomTypeId ? roomTypes.find((rt) => rt.id === r.roomTypeId) : null;
-        let baseRate = 2500;
+        let baseRate = 0;
         if (matched?.description) {
           const m = matched.description.match(/<!--PRICING_CONFIG:(.*?)-->/);
           if (m && m[1]) {
             try {
-              baseRate = JSON.parse(m[1]).baseRate || 2500;
+              baseRate = JSON.parse(m[1]).baseRate ?? 0;
             } catch (_) {}
           }
         }

@@ -1,3 +1,4 @@
+import HotelNavHeader from '../components/HotelNavHeader';
 import React, { useState, useEffect, useMemo, useCallback } from 'react';
 import { useSearchParams, useNavigate, Link } from 'react-router-dom';
 import {
@@ -792,8 +793,8 @@ export default function PricingRevenueSuitePage({
     setPricingForm({
       roomTypeId: rt.id,
       name: rt.name,
-      baseRate: Number(pricing.baseRate || rt.baseRate || 2500),
-      weekendRate: Number(pricing.weekendRate || Math.round(Number(pricing.baseRate || rt.baseRate || 2500) * 1.15)),
+      baseRate: Number(pricing.baseRate || rt.baseRate || 0),
+      weekendRate: Number(pricing.weekendRate || Math.round(Number(pricing.baseRate || rt.baseRate || 0) * 1.15)),
       extraAdultCharge: Number(pricing.extraAdultCharge || 500),
       extraChildCharge: Number(pricing.extraChildCharge || 300),
       extraBedCharge: Number(pricing.extraBedCharge || 600),
@@ -837,8 +838,8 @@ export default function PricingRevenueSuitePage({
     setPricingForm({
       roomTypeId: cat.id,
       name: cat.name,
-      baseRate: Number(pricing.baseRate || cat.baseRate || 2500),
-      weekendRate: Number(pricing.weekendRate || Math.round(Number(pricing.baseRate || cat.baseRate || 2500) * 1.15)),
+      baseRate: Number(pricing.baseRate || cat.baseRate || 0),
+      weekendRate: Number(pricing.weekendRate || Math.round(Number(pricing.baseRate || cat.baseRate || 0) * 1.15)),
       extraAdultCharge: Number(pricing.extraAdultCharge || 500),
       extraChildCharge: Number(pricing.extraChildCharge || 300),
       extraBedCharge: Number(pricing.extraBedCharge || 600),
@@ -980,107 +981,26 @@ export default function PricingRevenueSuitePage({
 
   return (
     <div className="space-y-6 pb-16 font-sans">
-      {/* ── 🌟 Master Pricing & Revenue Header Banner with 3D Hotel Model ── */}
+      {/* Section heading and property actions */}
       {showHeader && (
-        <div className="w-full rounded-3xl bg-white border border-slate-200/90 shadow-sm overflow-hidden">
-          <div className="relative overflow-hidden bg-gradient-to-r from-[#00271D] via-[#00382B] to-[#004A37] px-6 sm:px-8 lg:px-10 py-7 sm:py-8 lg:py-9 min-h-[240px] lg:min-h-[270px] text-white flex items-center">
-            {/* Subtle Organic Background Waves */}
-            <div className="absolute inset-0 pointer-events-none overflow-hidden">
-              <svg
-                className="absolute -bottom-2 left-0 w-full h-24 sm:h-32 text-[#001D14] opacity-60"
-                viewBox="0 0 1440 120"
-                fill="none"
-                preserveAspectRatio="none"
-              >
-                <path
-                  d="M0,60 C320,110 500,20 740,60 C980,100 1200,30 1440,75 L1440,120 L0,120 Z"
-                  fill="currentColor"
-                />
-                <path
-                  d="M0,85 C380,30 640,110 920,50 C1160,10 1340,70 1440,85 L1440,120 L0,120 Z"
-                  fill="#00140E"
-                  fillOpacity="0.75"
-                />
-              </svg>
-              {/* Warm Ambient Radial Glow Behind Hotel Model */}
-              <div className="absolute top-1/2 right-12 -translate-y-1/2 w-80 h-80 bg-amber-400/15 rounded-full blur-3xl" />
-              <div className="absolute bottom-0 right-0 w-72 h-72 bg-emerald-400/10 rounded-full blur-2xl" />
-            </div>
-
-            <div className="w-full flex flex-col lg:flex-row items-start lg:items-center justify-between gap-6 z-10">
-              {/* Left Content Column - Constrained to prevent any overlap */}
-              <div className="w-full lg:w-[48%] xl:w-[46%] max-w-lg lg:max-w-[480px] xl:max-w-[540px] space-y-3 z-20 relative">
-                <div className="flex flex-wrap items-center gap-2 mb-1">
-                  <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-emerald-500/20 border border-emerald-400/30 text-emerald-300 text-xs font-bold uppercase tracking-wider">
-                    <span className="w-2 h-2 rounded-full bg-emerald-400 animate-pulse" />
-                    <span>Section 3 · Revenue Suite</span>
-                  </span>
-                  {properties.length > 1 && (
-                    <select
+        <HotelNavHeader
+        title={({"room-pricing":"Room Pricing","seasonal":"Seasonal Pricing","discounts":"Discounts & Packages","dashboard":"Revenue Dashboard","reports":"Revenue Reports"})[activeTab] || 'Pricing & Revenue'}
+        subtitle="Manage rates, offers, and property revenue."
+        actionSlot={<>
+          {properties.length > 1 ? (<select aria-label="Hotel property"
                       value={selectedPropertyId}
                       onChange={handlePropertyChange}
-                      className="inline-flex items-center rounded-full bg-white/10 hover:bg-white/20 px-3.5 py-1 text-xs font-semibold text-emerald-100 border border-white/20 focus:outline-none focus:ring-1 focus:ring-emerald-400 cursor-pointer transition-all"
+                      className="inline-flex items-center justify-center gap-2 rounded-xl border border-slate-300 bg-white px-4 py-2.5 text-xs font-bold text-slate-700 hover:bg-slate-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-600 disabled:opacity-50"
                     >
                       {properties.map((p) => (
-                        <option key={p.id} value={p.id} className="bg-slate-900 text-white">
+                        <option key={p.id} value={p.id} className="bg-white text-slate-900">
                           {p.name} {p.city ? `· ${p.city}` : ''}
                         </option>
                       ))}
-                    </select>
-                  )}
-                </div>
+                    </select>) : (<span className="inline-flex items-center rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs font-semibold text-slate-600">{properties.find((property) => property.id === selectedPropertyId)?.name || 'Hotel Property'}</span>)}
 
-                <div>
-                  <div className="inline-block">
-                    <h1 className="text-2xl sm:text-3xl lg:text-4xl font-black tracking-tight text-white drop-shadow-sm flex items-center gap-2">
-                      <span>3. Pricing & Revenue</span>
-                    </h1>
-                    {/* Yellow/Golden Curved Underline Swoosh */}
-                    <svg
-                      className="w-48 sm:w-56 h-3 sm:h-3.5 mt-1"
-                      viewBox="0 0 240 16"
-                      fill="none"
-                      xmlns="http://www.w3.org/2000/svg"
-                    >
-                      <path
-                        d="M4 13C65 2 175 2 236 13C185 6 75 6 4 13Z"
-                        fill="url(#goldUnderlineSwooshPricing)"
-                      />
-                      <defs>
-                        <linearGradient id="goldUnderlineSwooshPricing" x1="4" y1="8" x2="236" y2="8" gradientUnits="userSpaceOnUse">
-                          <stop stopColor="#EAB308" />
-                          <stop offset="0.5" stopColor="#FDE047" />
-                          <stop offset="1" stopColor="#EAB308" stopOpacity="0.85" />
-                        </linearGradient>
-                      </defs>
-                    </svg>
-                  </div>
-
-                  <p className="text-emerald-100/90 text-xs sm:text-sm font-normal mt-2 leading-relaxed max-w-md lg:max-w-lg">
-                    Standard room pricing, seasonal holiday rates, promotional packages, revenue analytics, and financial reports.
-                  </p>
-                </div>
-
-                <div className="flex flex-wrap items-center gap-2 pt-1">
-                  <div className="px-3 py-1.5 rounded-xl bg-black/25 backdrop-blur-md border border-white/10 text-xs font-medium text-emerald-100 flex items-center gap-1.5">
-                    <Clock className="w-3.5 h-3.5 text-emerald-300" />
-                    <span>100% Live DB Sync</span>
-                  </div>
-                </div>
-              </div>
-
-              {/* Right: 3D Luxury Hotel Model - Crystal Clear with Complete Roof Clearance */}
-              <div className="relative lg:absolute lg:inset-y-0 lg:right-4 xl:right-8 z-10 flex items-end justify-end pointer-events-none select-none w-full lg:w-[48%] xl:w-[50%] pb-3 sm:pb-4 lg:pb-5">
-                <img
-                  src="/hotel_resort_illustration.png"
-                  alt="3D Hotel Resort"
-                  className="w-auto h-auto max-h-48 sm:max-h-52 md:max-h-56 lg:max-h-[210px] xl:max-h-[225px] max-w-full object-contain object-right-bottom drop-shadow-[0_16px_32px_rgba(0,0,0,0.6)] filter contrast-[1.04] brightness-[1.02]"
-                  loading="eager"
-                />
-              </div>
-            </div>
-          </div>
-        </div>
+        </>}
+      />
       )}
 
       {/* Notifications */}
@@ -1172,7 +1092,7 @@ export default function PricingRevenueSuitePage({
                   }`}
                 >
                   <span>{rt.name}</span>
-                  <span className="text-[10px] font-mono opacity-80">₹{rt.baseRate || 2500}</span>
+                  <span className="text-[10px] font-mono opacity-80">₹{rt.baseRate || 0}</span>
                 </button>
               ))}
             </div>
@@ -1194,7 +1114,7 @@ export default function PricingRevenueSuitePage({
                   const wifiCharge = Number(opt.wifi?.charge ?? 100);
                   const hasBreakfast = Boolean(opt.breakfast?.enabled);
                   const breakfastCharge = Number(opt.breakfast?.charge ?? 250);
-                  const baseRate = Number(pricing.baseRate || rt.baseRate || 2500);
+                  const baseRate = Number(pricing.baseRate || rt.baseRate || 0);
 
                   return (
                     <div
@@ -1963,49 +1883,26 @@ export default function PricingRevenueSuitePage({
       {/* ── SUBSECTION 3.5: REVENUE DASHBOARD ── */}
       {activeTab === 'dashboard' && (
         <div className="space-y-6">
-          {/* Header Banner */}
-          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 bg-white p-5 sm:p-6 rounded-2xl border border-slate-200 shadow-sm">
-            <div>
-              <div className="flex items-center gap-2">
-                <span className="px-2.5 py-0.5 rounded-full text-[11px] font-black uppercase tracking-wider bg-emerald-100 text-emerald-800 border border-emerald-200">
-                  Revenue Suite · Live Analytics
-                </span>
-                <span className="text-xs text-emerald-700 font-bold flex items-center gap-1">
-                  <span className="w-2 h-2 rounded-full bg-emerald-500 animate-pulse" />
-                  <span>100% Live DB Sync ({revenueData?.recentTransactions?.length || 0} Transactions)</span>
-                </span>
-              </div>
-              <h2 className="text-xl font-black text-slate-900 tracking-tight flex items-center gap-2 mt-1">
-                <BarChart3 className="w-5 h-5 text-[#007F5F]" />
-                <span>Revenue Performance & Financial Dashboard</span>
-              </h2>
-              <p className="text-xs text-slate-500 mt-1 max-w-2xl leading-relaxed">
-                Automatic real-time hotel collections, ADR, RevPAR, room category yield, channel distribution, and audited ledger transactions.
-              </p>
-            </div>
-            <div className="flex items-center gap-2">
-              <button
+          <div className="flex flex-wrap items-center justify-end gap-2.5 print:hidden"><button
                 type="button"
                 onClick={handleRefreshRevenueDashboard}
                 disabled={isRefreshingDashboard}
-                className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold transition-all disabled:opacity-50"
+                className="inline-flex items-center justify-center gap-2 rounded-xl border border-slate-300 bg-white px-4 py-2.5 text-xs font-bold text-slate-700 hover:bg-slate-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-600 disabled:opacity-50"
               >
                 <RefreshCw className={`w-3.5 h-3.5 ${isRefreshingDashboard ? 'animate-spin' : ''}`} />
                 <span>Refresh Live DB</span>
               </button>
-              <button
+<button
                 type="button"
                 onClick={() => {
                   setActiveDrilldownTitle('All Revenue Transactions');
                   setShowTransactionModal(true);
                 }}
-                className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-[#007F5F] hover:bg-[#004D39] text-white text-xs font-black transition-all shadow-sm active:scale-95 shrink-0"
+                className="inline-flex items-center justify-center gap-2 rounded-xl border border-slate-300 bg-white px-4 py-2.5 text-xs font-bold text-slate-700 hover:bg-slate-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-600 disabled:opacity-50"
               >
                 <Eye className="w-4 h-4" />
                 <span>View Underlying Transactions</span>
-              </button>
-            </div>
-          </div>
+              </button></div>
 
           {/* ── STEP 2 & STEP 6: DATE RANGE SELECTOR & ROOM TYPE FILTER TOOLBAR ── */}
           <div className="bg-white p-4 rounded-2xl border border-slate-200 shadow-sm space-y-3">
@@ -2589,50 +2486,31 @@ export default function PricingRevenueSuitePage({
             </div>
           </div>
 
-          {/* Screen Top Header Banner */}
-          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 bg-white p-5 rounded-2xl border border-slate-200 shadow-sm print:hidden">
-            <div>
-              <div className="flex items-center gap-2 mb-1">
-                <span className="px-2.5 py-0.5 rounded-full text-[11px] font-black uppercase tracking-wider bg-emerald-50 text-emerald-800 border border-emerald-200">
-                  Live Database Reports
-                </span>
-              </div>
-              <h2 className="text-xl font-black text-slate-900 tracking-tight flex items-center gap-2">
-                <FileText className="w-5 h-5 text-[#007F5F]" />
-                <span>Revenue Reports & Audited Statements</span>
-              </h2>
-              <p className="text-xs text-slate-500 mt-0.5">
-                Generate date-wise revenue statements, category yield, channel distribution, and printable financial records from live database records.
-              </p>
-            </div>
-            <div className="flex flex-wrap items-center gap-2">
-              <button
+          <div className="flex flex-wrap items-center justify-end gap-2.5 print:hidden"><button
                 type="button"
                 onClick={handleRefreshRevenueDashboard}
                 disabled={isRefreshingDashboard}
-                className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl border border-slate-200 bg-white hover:bg-slate-50 text-slate-700 text-xs font-bold transition-all disabled:opacity-60 shadow-sm"
+                className="inline-flex items-center justify-center gap-2 rounded-xl border border-slate-300 bg-white px-4 py-2.5 text-xs font-bold text-slate-700 hover:bg-slate-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-600 disabled:opacity-50"
               >
                 <RefreshCw className={`w-3.5 h-3.5 ${isRefreshingDashboard ? 'animate-spin text-[#007F5F]' : ''}`} />
                 <span>Refresh Data</span>
               </button>
-              <button
+<button
                 type="button"
                 onClick={handleExportReportCsv}
-                className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl border border-slate-200 bg-white hover:bg-slate-50 text-slate-800 text-xs font-bold transition-all shadow-sm"
+                className="inline-flex items-center justify-center gap-2 rounded-xl border border-slate-300 bg-white px-4 py-2.5 text-xs font-bold text-slate-700 hover:bg-slate-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-600 disabled:opacity-50"
               >
                 <Download className="w-3.5 h-3.5 text-slate-600" />
                 <span>Export CSV</span>
               </button>
-              <button
+<button
                 type="button"
                 onClick={() => window.print()}
-                className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-[#007F5F] hover:bg-[#00382B] text-white text-xs font-bold transition-all shadow-sm"
+                className="inline-flex items-center justify-center gap-2 rounded-xl border border-slate-300 bg-white px-4 py-2.5 text-xs font-bold text-slate-700 hover:bg-slate-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-600 disabled:opacity-50"
               >
                 <Printer className="w-3.5 h-3.5" />
                 <span>Print Statement</span>
-              </button>
-            </div>
-          </div>
+              </button></div>
 
           {/* Interactive Filters Bar */}
           <div className="bg-white p-4 rounded-2xl border border-slate-200 shadow-sm flex flex-wrap items-center justify-between gap-3 text-xs print:hidden">
@@ -3245,7 +3123,7 @@ export default function PricingRevenueSuitePage({
                         <div className="truncate mr-2">
                           <span className="text-xs font-bold block truncate">{rt.name}</span>
                           <span className="text-[10px] text-slate-500 font-normal">
-                            Base: ₹{rt.baseRate || 2500}/night
+                            Base: ₹{rt.baseRate || 0}/night
                           </span>
                         </div>
                         {isSelected && (
@@ -3419,7 +3297,7 @@ export default function PricingRevenueSuitePage({
                         return sel.includes('ALL') || sel.includes(rt.id);
                       })
                       .map((rt) => {
-                        const base = Number(rt.baseRate || 2500);
+                        const base = Number(rt.baseRate || 0);
                         const isFixed = seasonalForm.adjustmentType === 'FIXED_PRICE' || seasonalForm.adjustmentType === 'FIXED_AMOUNT';
                         const newRate = isFixed
                           ? Number(seasonalForm.adjustmentValue)
@@ -4072,7 +3950,7 @@ export default function PricingRevenueSuitePage({
                       </div>
                       <div className="mt-2 flex items-baseline justify-between text-[11px]">
                         <span className="text-slate-500">{rt.bedType ? rt.bedType.split(' ')[0] : 'Room'}</span>
-                        <span className="font-mono font-bold text-emerald-700">₹{rt.baseRate || 2500}</span>
+                        <span className="font-mono font-bold text-emerald-700">₹{rt.baseRate || 0}</span>
                       </div>
                     </button>
                   );

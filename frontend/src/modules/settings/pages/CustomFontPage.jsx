@@ -17,6 +17,8 @@ import {
   getFontById,
 } from '@/shared/store/cafeFontStore';
 import { useCafeThemeStore } from '@/shared/store/cafeThemeStore';
+import { useMockSessionStore } from '@/shared/store/mockSessionStore';
+import { useAuthStore } from '@/shared/store/authStore';
 import LivePanelPreview from '../components/LivePanelPreview';
 
 const MANUAL_FONT_SLOTS = [
@@ -41,6 +43,50 @@ export default function CustomFontPage() {
   const navigate = useNavigate();
   const { fontConfig: savedFont, saveFont, resetFont } = useCafeFontStore();
   const { theme: activeTheme } = useCafeThemeStore();
+  const { businessCategory } = useMockSessionStore();
+  const { user } = useAuthStore();
+
+  const resolvedCat = String(
+    businessCategory ||
+      user?.businessCategory ||
+      user?.business?.category ||
+      (typeof window !== 'undefined' ? localStorage.getItem('klyro_business_category') : '') ||
+      'CAFE',
+  ).toUpperCase();
+  const isSalonPanel =
+    resolvedCat === 'SALON' ||
+    resolvedCat.includes('SALON') ||
+    resolvedCat.includes('SPA') ||
+    resolvedCat.includes('PARLOUR') ||
+    resolvedCat.includes('BEAUTY');
+  const isKiranaPanel =
+    resolvedCat === 'KIRANA' ||
+    resolvedCat === 'RETAIL' ||
+    resolvedCat.includes('KIRANA') ||
+    resolvedCat.includes('GROCERY') ||
+    resolvedCat.includes('SUPERMARKET') ||
+    resolvedCat.includes('RETAIL');
+  const isHotelPanel =
+    resolvedCat === 'HOTEL' ||
+    resolvedCat === 'STAY' ||
+    resolvedCat.includes('HOTEL') ||
+    resolvedCat.includes('STAY') ||
+    resolvedCat.includes('RESORT') ||
+    resolvedCat.includes('LODGE');
+  const dashboardRoute = isSalonPanel
+    ? '/salon/dashboard'
+    : isKiranaPanel
+    ? '/kirana/dashboard'
+    : isHotelPanel
+    ? '/hotel/dashboard'
+    : '/restaurant/dashboard';
+  const panelLabel = isSalonPanel
+    ? 'Salon Business Panel'
+    : isKiranaPanel
+    ? 'Kirana Business Panel'
+    : isHotelPanel
+    ? 'Hotel Business Panel'
+    : 'Café Business Panel';
 
   // Draft font edited live before clicking Save
   const [draftFont, setDraftFont] = useState(() => ({ ...savedFont }));
@@ -75,7 +121,7 @@ export default function CustomFontPage() {
   const handleSave = () => {
     saveFont(draftFont);
     applyCafeFontToDocument(draftFont);
-    showToast('✓ Font style saved and applied across your entire Café Business Panel!');
+    showToast(`✓ Font style saved and applied across your entire ${panelLabel}!`);
   };
 
   const handleResetDefault = () => {
@@ -95,7 +141,7 @@ export default function CustomFontPage() {
           <div className="flex items-center gap-2 text-xs font-medium opacity-70 mb-1">
             <button
               type="button"
-              onClick={() => navigate('/restaurant/dashboard')}
+              onClick={() => navigate(dashboardRoute)}
               className="inline-flex items-center gap-1 hover:underline cursor-pointer"
             >
               <ArrowLeft className="w-3.5 h-3.5" />

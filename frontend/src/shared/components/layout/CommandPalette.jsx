@@ -21,15 +21,28 @@ import {
   Loader2,
   Receipt,
   Coffee,
+  Scissors,
+  CalendarDays,
   Layers,
   ShoppingBag,
   ClipboardList,
+  Truck,
+  Zap,
+  AlertTriangle,
 } from 'lucide-react';
 import { KeyHint } from '@/components/ui/KeyHint';
 import { httpClient } from '@/core/api/httpClient';
 import { useAuthStore } from '@/store/authStore';
 import { useMockSessionStore } from '@/store/mockSessionStore';
-import { CAFE_NAV_MENUS } from './CafeOwnerTopBar';
+import { CAFE_NAV_MENUS, SALON_NAV_MENUS, KIRANA_NAV_MENUS, HOTEL_NAV_MENUS } from './CafeOwnerTopBar';
+import { salonServiceService } from '@/modules/salon/services/salonServiceService';
+import { salonBookingService } from '@/modules/salon/services/salonBookingService';
+import { salonStaffService } from '@/modules/salon/services/salonStaffService';
+import { salonLoyaltyService } from '@/modules/salon/services/salonLoyaltyService';
+import { kiranaInventoryService } from '@/modules/kirana/services/kiranaInventoryService';
+import { kiranaOrderService } from '@/modules/kirana/services/kiranaOrderService';
+import { kiranaSupplierService } from '@/modules/kirana/services/kiranaSupplierService';
+import { hotelApi } from '@/modules/hotel/api/hotelApi';
 
 // Café-only quick action shortcuts
 const CAFE_QUICK_ACTIONS = [
@@ -38,6 +51,33 @@ const CAFE_QUICK_ACTIONS = [
   { title: 'Add Menu Item', path: '/inventory/items/new', icon: Coffee, shortcut: 'F7' },
   { title: 'Live Orders & KDS', path: '/restaurant/live-orders', icon: ChefHat, shortcut: 'F8' },
   { title: 'Table Management', path: '/restaurant/tables', icon: PlusCircle, shortcut: 'F9' },
+];
+
+// Salon-only quick action shortcuts
+const SALON_QUICK_ACTIONS = [
+  { title: 'New Appointment', path: '/salon/book', icon: CalendarDays, shortcut: 'F2' },
+  { title: 'All Bookings', path: '/salon/bookings', icon: CalendarCheck, shortcut: 'F3' },
+  { title: 'Add Service', path: '/salon/services/new', icon: Scissors, shortcut: 'F7' },
+  { title: 'Payments Ledger', path: '/salon/payments', icon: Receipt, shortcut: 'F8' },
+  { title: 'Add Stylist', path: '/salon/staff/new', icon: UserPlus, shortcut: 'F9' },
+];
+
+// Kirana-only quick action shortcuts
+const KIRANA_QUICK_ACTIONS = [
+  { title: 'Instant Counter Bill', path: '/kirana/instant-bill', icon: Zap, shortcut: 'F2' },
+  { title: 'Mobile App Bills', path: '/kirana/mobile-bill', icon: ShoppingBag, shortcut: 'F3' },
+  { title: 'Add New Product', path: '/kirana/items/new', icon: PlusCircle, shortcut: 'F7' },
+  { title: 'Low Stock Alerts', path: '/kirana/low-stock', icon: AlertTriangle, shortcut: 'F8' },
+  { title: 'Purchase Entry', path: '/kirana/purchases', icon: Truck, shortcut: 'F9' },
+];
+
+// Hotel-only quick action shortcuts
+const HOTEL_QUICK_ACTIONS = [
+  { title: 'Front Desk', path: '/hotel/front-desk/dashboard', icon: Hotel, shortcut: 'F2' },
+  { title: 'Bookings List', path: '/hotel/front-desk/bookings', icon: BedDouble, shortcut: 'F3' },
+  { title: 'Manage Rooms', path: '/hotel/rooms', icon: Layers, shortcut: 'F7' },
+  { title: 'Housekeeping', path: '/hotel/housekeeping', icon: Sparkles, shortcut: 'F8' },
+  { title: 'Guest Bills', path: '/hotel/finance/guest-bills', icon: Receipt, shortcut: 'F9' },
 ];
 
 // Vertical-specific fallback navigation for non-café panels so verticals never mix
@@ -79,6 +119,33 @@ const CAFE_FILTER_TABS = [
   { id: 'customer', label: 'Customers' },
 ];
 
+const SALON_FILTER_TABS = [
+  { id: 'all', label: 'All Salon' },
+  { id: 'screen', label: 'Screens' },
+  { id: 'item', label: 'Services' },
+  { id: 'table', label: 'Appointments' },
+  { id: 'staff', label: 'Stylists' },
+  { id: 'customer', label: 'VIP Clients' },
+];
+
+const KIRANA_FILTER_TABS = [
+  { id: 'all', label: 'All Kirana' },
+  { id: 'screen', label: 'Screens' },
+  { id: 'item', label: 'Products' },
+  { id: 'table', label: 'Bills & Orders' },
+  { id: 'supplier', label: 'Suppliers' },
+  { id: 'customer', label: 'Customers' },
+];
+
+const HOTEL_FILTER_TABS = [
+  { id: 'all', label: 'All Hotel' },
+  { id: 'screen', label: 'Screens' },
+  { id: 'item', label: 'Rooms & Types' },
+  { id: 'table', label: 'Reservations' },
+  { id: 'category', label: 'Housekeeping' },
+  { id: 'customer', label: 'Guests' },
+];
+
 export default function CommandPalette({ isOpen, onClose }) {
   const [query, setQuery] = useState('');
   const [activeFilter, setActiveFilter] = useState('all');
@@ -115,8 +182,12 @@ export default function CommandPalette({ isOpen, onClose }) {
   }, [pathname, user, businessCategory]);
 
   const isCafeMode = activeVertical === 'CAFE' || activeVertical === 'RESTAURANT';
+  const isSalonMode = activeVertical === 'SALON';
+  const isKiranaMode = activeVertical === 'KIRANA';
+  const isHotelMode = activeVertical === 'HOTEL';
+  const isThemedOwnerMode = isCafeMode || isSalonMode || isKiranaMode || isHotelMode;
 
-  // Respect Café staff panel restrictions if active
+  // Respect staff panel restrictions if active
   const cafeScreens = useMemo(() => {
     let staffAllowed = null;
     try {
@@ -127,9 +198,24 @@ export default function CommandPalette({ isOpen, onClose }) {
       }
     } catch {}
 
+    const navSource = isSalonMode
+      ? SALON_NAV_MENUS
+      : isKiranaMode
+      ? KIRANA_NAV_MENUS
+      : isHotelMode
+      ? HOTEL_NAV_MENUS
+      : CAFE_NAV_MENUS;
     const screens = [];
-    for (const group of CAFE_NAV_MENUS) {
-      if (staffAllowed && group.id === 'staff-roles') continue;
+    for (const group of navSource) {
+      if (
+        staffAllowed &&
+        (group.id === 'staff-roles' ||
+          group.id === 'salon-staff' ||
+          group.id === 'kirana-staff' ||
+          group.id === 'hotel-config')
+      ) {
+        continue;
+      }
       const groupOk = !staffAllowed || staffAllowed.includes(group.id);
       for (const item of group.items) {
         if (!groupOk && !staffAllowed.includes(item.id)) continue;
@@ -139,25 +225,273 @@ export default function CommandPalette({ isOpen, onClose }) {
           subtitle: `${group.label} · ${item.description}`,
           path: item.path,
           section: group.label,
-          icon: item.icon || group.icon || Coffee,
+          icon:
+            item.icon ||
+            group.icon ||
+            (isSalonMode ? Scissors : isKiranaMode ? ShoppingBag : isHotelMode ? Hotel : Coffee),
         });
       }
     }
     return screens;
-  }, [isOpen]);
+  }, [isOpen, isSalonMode, isKiranaMode, isHotelMode]);
 
   const baseScreens = useMemo(() => {
-    if (isCafeMode) return cafeScreens;
+    if (isCafeMode || isSalonMode || isKiranaMode || isHotelMode) return cafeScreens;
     return VERTICAL_SCREENS[activeVertical] || cafeScreens;
-  }, [isCafeMode, activeVertical, cafeScreens]);
+  }, [isCafeMode, isSalonMode, isKiranaMode, isHotelMode, activeVertical, cafeScreens]);
 
-  // Reset and auto-focus when opened, and load real live Café database records
+  // Reset and auto-focus when opened, and load real live Café / Salon / Kirana database records
   useEffect(() => {
     if (!isOpen) return;
     setQuery('');
     setActiveFilter('all');
     setSelectedIndex(0);
     setTimeout(() => inputRef.current?.focus(), 40);
+
+    if (isHotelMode) {
+      let alive = true;
+      const loadHotelEntities = async () => {
+        setLoading(true);
+        try {
+          const propsRes = await hotelApi.getProperties();
+          const propList = Array.isArray(propsRes) ? propsRes : propsRes?.properties || [];
+          const propId = propList[0]?.id;
+          const [opsRes, bookingsRes, roomTypesRes] = await Promise.all([
+            propId ? hotelApi.getOperationsDashboard(propId) : Promise.resolve(null),
+            propId ? hotelApi.getBookings({ propertyId: propId }) : hotelApi.getBookings(),
+            propId ? hotelApi.getRoomTypes(propId) : Promise.resolve([]),
+          ]);
+          if (!alive) return;
+          const entities = [];
+
+          // 1. Rooms & Room Types
+          const rTypes = Array.isArray(roomTypesRes) ? roomTypesRes : [];
+          rTypes.forEach((rt) => {
+            const rate = rt.basePrice || rt.pricePerNight || rt.tariff || 0;
+            entities.push({
+              type: 'item',
+              title: rt.name || rt.title || 'Room Category',
+              subtitle: `Room Type · Max ${rt.maxOccupancy || rt.capacity || 2} Pax · ₹${Number(rate).toLocaleString('en-IN')}/night`,
+              path: '/hotel/room-types',
+              section: 'Rooms & Types',
+              icon: Layers,
+            });
+          });
+
+          const rooms = Array.isArray(opsRes?.rooms) ? opsRes.rooms : [];
+          rooms.forEach((rm) => {
+            const roomNo = rm.roomNumber || rm.number || rm.name || 'Room';
+            const status = rm.housekeepingStatus || rm.status || 'VACANT';
+            const isHk = String(status).toUpperCase().includes('DIRTY') || String(status).toUpperCase().includes('CLEAN') || String(status).toUpperCase().includes('MAINT');
+            entities.push({
+              type: isHk ? 'category' : 'item',
+              title: `Room ${roomNo}${rm.roomTypeName ? ` · ${rm.roomTypeName}` : ''}`,
+              subtitle: `Floor ${rm.floor ?? 'G'} · Status: ${status}${rm.guestName ? ` · Guest: ${rm.guestName}` : ''}`,
+              path: isHk ? '/hotel/housekeeping' : '/hotel/rooms',
+              section: isHk ? 'Housekeeping' : 'Rooms & Types',
+              icon: isHk ? Sparkles : BedDouble,
+            });
+          });
+
+          // 2. Bookings & Guests
+          const bList = Array.isArray(bookingsRes)
+            ? bookingsRes
+            : Array.isArray(bookingsRes?.bookings)
+            ? bookingsRes.bookings
+            : Array.isArray(opsRes?.recentBookings)
+            ? opsRes.recentBookings
+            : [];
+
+          const seenGuests = new Set();
+          bList.slice(0, 60).forEach((bk) => {
+            const ref = bk.bookingReference || bk.bookingNumber || `RES-${String(bk.id || '').slice(0, 6).toUpperCase()}`;
+            const guest = bk.guestName || bk.customer?.name || bk.primaryGuestName || 'Hotel Guest';
+            const amt = Number(bk.totalAmount ?? bk.grandTotal ?? bk.amount ?? 0);
+            entities.push({
+              type: 'table',
+              title: `${ref} — ${guest}`,
+              subtitle: `${bk.roomTypeName || bk.roomType?.name || 'Room Stay'} · ${bk.status || 'CONFIRMED'} · ₹${amt.toLocaleString('en-IN')}`,
+              path: bk.id ? `/hotel/bookings/${bk.id}` : '/hotel/front-desk/bookings',
+              section: 'Reservations',
+              icon: CalendarCheck,
+            });
+
+            const gKey = `${guest}-${bk.guestPhone || ''}`.toLowerCase();
+            if (guest && guest !== 'Hotel Guest' && !seenGuests.has(gKey)) {
+              seenGuests.add(gKey);
+              entities.push({
+                type: 'customer',
+                title: guest,
+                subtitle: `Hotel Guest${bk.guestPhone ? ` · ${bk.guestPhone}` : ''}${bk.roomNumber ? ` · Room ${bk.roomNumber}` : ''}`,
+                path: '/hotel/front-desk/guests',
+                section: 'Guests',
+                icon: Users,
+              });
+            }
+          });
+
+          setLiveEntities(entities);
+        } catch {
+          // Keep base screens if offline
+        } finally {
+          if (alive) setLoading(false);
+        }
+      };
+      loadHotelEntities();
+      return () => {
+        alive = false;
+      };
+    }
+
+    if (isKiranaMode) {
+      let alive = true;
+      const loadKiranaEntities = async () => {
+        setLoading(true);
+        try {
+          const bizId = user?.business?.id || user?.businessId;
+          const [ordersRes, custRes, dbSupRes, dbProdRes] = await Promise.all([
+            kiranaOrderService.getOrders(bizId),
+            kiranaOrderService.getCustomers(bizId),
+            kiranaOrderService.getSuppliers(bizId),
+            kiranaOrderService.getProducts(bizId),
+          ]);
+          if (!alive) return;
+          if (Array.isArray(dbProdRes) && dbProdRes.length > 0) {
+            kiranaInventoryService.syncBackendItems(dbProdRes);
+          }
+          const prods = kiranaInventoryService.getProducts() || [];
+          const localSups = kiranaSupplierService.getSuppliersWithFinancials() || [];
+          const entities = [];
+
+          prods.forEach((p) => {
+            entities.push({
+              type: 'item',
+              title: p.name,
+              subtitle: `${p.category || 'Grocery'} · Stock: ${p.stock ?? 0} ${p.unitType || 'PCS'} · ₹${Number(p.sellingPrice || p.mrp || 0).toLocaleString('en-IN')}`,
+              path: '/kirana/products',
+              section: 'Products',
+              icon: Boxes,
+            });
+          });
+
+          (ordersRes || []).slice(0, 40).forEach((o) => {
+            const ref = o.billNumber || o.orderNumber || `INV-${String(o.id || '').slice(0, 5)}`;
+            const isPending = o.status === 'PENDING' || (!o.billNumber && o.status !== 'CANCELLED');
+            entities.push({
+              type: 'table',
+              title: `${ref} — ${o.customerName || 'Walk-in Customer'}`,
+              subtitle: `${isPending ? 'Pending Mobile Order' : 'Settled Bill'} · ₹${Number(o.totalAmount || 0).toLocaleString('en-IN')}`,
+              path: isPending ? '/kirana/mobile-bill' : '/kirana/bill-history',
+              section: 'Bills & Orders',
+              icon: Receipt,
+            });
+          });
+
+          const supMap = new Map();
+          [...(dbSupRes || []), ...localSups].forEach((s) => {
+            const key = String(s.id || s.name);
+            if (!supMap.has(key)) {
+              supMap.set(key, s);
+              entities.push({
+                type: 'supplier',
+                title: s.name,
+                subtitle: `Supplier · ${s.mobileNumber || s.phone || ''} · Due: ₹${Number(s.outstandingDue ?? s.outstandingBalance ?? 0).toLocaleString('en-IN')}`,
+                path: '/kirana/suppliers',
+                section: 'Suppliers',
+                icon: Truck,
+              });
+            }
+          });
+
+          (custRes || []).forEach((c) => {
+            entities.push({
+              type: 'customer',
+              title: c.customerName || 'Store Customer',
+              subtitle: `Kirana Buyer · ${c.customerPhone || ''} · ₹${Number(c.totalSpent || 0).toLocaleString('en-IN')} spent`,
+              path: '/customers',
+              section: 'Customers',
+              icon: Users,
+            });
+          });
+
+          setLiveEntities(entities);
+        } catch {
+          // Fallback cleanly to base screens
+        } finally {
+          if (alive) setLoading(false);
+        }
+      };
+      loadKiranaEntities();
+      return () => {
+        alive = false;
+      };
+    }
+
+    if (isSalonMode) {
+      let alive = true;
+      const loadSalonEntities = async () => {
+        setLoading(true);
+        try {
+          const [srvs, bks, stfs, mems] = await Promise.all([
+            salonServiceService.fetchLiveServices(),
+            salonBookingService.fetchLiveBookings(),
+            salonStaffService.fetchLiveStaff(),
+            salonLoyaltyService.fetchLiveMembers(),
+          ]);
+          if (!alive) return;
+          const entities = [];
+          (srvs || []).forEach((s) => {
+            entities.push({
+              type: 'item',
+              title: s.name,
+              subtitle: `Salon Service · ${s.category || 'Grooming'} · ₹${Number(s.offerPrice || s.price || 0).toLocaleString('en-IN')} · ${s.durationMinutes || 30} min`,
+              path: '/salon/services',
+              section: 'Services',
+              icon: Scissors,
+            });
+          });
+          (bks || []).forEach((b) => {
+            entities.push({
+              type: 'table',
+              title: `${b.bookingNumber || 'Booking'} — ${b.customerName || 'Client'}`,
+              subtitle: `${b.serviceName || 'Service'} · ${b.bookingDate || ''} ${b.bookingTime || ''} · ${b.status || 'PENDING'}`,
+              path: '/salon/bookings',
+              section: 'Appointments',
+              icon: CalendarDays,
+            });
+          });
+          (stfs || []).forEach((st) => {
+            entities.push({
+              type: 'staff',
+              title: st.name,
+              subtitle: `Stylist / Staff · ${st.role || 'Specialist'} · ${st.phone || ''}`,
+              path: '/salon/staff',
+              section: 'Stylists',
+              icon: Users,
+            });
+          });
+          (mems || []).forEach((m) => {
+            entities.push({
+              type: 'customer',
+              title: m.customerName || m.name || 'VIP Client',
+              subtitle: `Salon Loyalty · ${m.tier || 'Silver Classic'} · ${m.pointsBalance ?? 0} pts`,
+              path: '/salon/loyalty/members',
+              section: 'VIP Clients',
+              icon: Award,
+            });
+          });
+          setLiveEntities(entities);
+        } catch {
+          // Keep base screens if offline
+        } finally {
+          if (alive) setLoading(false);
+        }
+      };
+      loadSalonEntities();
+      return () => {
+        alive = false;
+      };
+    }
 
     if (!isCafeMode) {
       setLiveEntities([]);
@@ -284,7 +618,7 @@ export default function CommandPalette({ isOpen, onClose }) {
     return () => {
       alive = false;
     };
-  }, [isOpen, isCafeMode]);
+  }, [isOpen, isCafeMode, isSalonMode, isKiranaMode, isHotelMode, user]);
 
   // Escape handler
   useEffect(() => {
@@ -354,11 +688,31 @@ export default function CommandPalette({ isOpen, onClose }) {
 
   const placeholderText = isCafeMode
     ? "Search café screens, menu items, categories, tables, orders or customers (e.g. 'cappuccino', 'tables', 'kds', 'pos')..."
+    : isSalonMode
+    ? "Search salon screens, services, appointments, stylists or VIP clients (e.g. 'facial', 'bookings', 'stylist')..."
+    : isKiranaMode
+    ? "Search kirana screens, products, bills, suppliers or customers (e.g. 'atta', 'instant bill', 'low stock', 'supplier')..."
+    : isHotelMode
+    ? "Search hotel screens, rooms, reservations, check-in, housekeeping or guests (e.g. 'deluxe', 'room 101', 'night audit')..."
     : `Search ${activeVertical.toLowerCase()} screens, records or customers...`;
 
   const quickActions = isCafeMode
     ? CAFE_QUICK_ACTIONS
+    : isSalonMode
+    ? SALON_QUICK_ACTIONS
+    : isKiranaMode
+    ? KIRANA_QUICK_ACTIONS
+    : isHotelMode
+    ? HOTEL_QUICK_ACTIONS
     : baseScreens.slice(0, 4).map((s) => ({ title: s.title, path: s.path, icon: s.icon }));
+
+  const activeTabs = isSalonMode
+    ? SALON_FILTER_TABS
+    : isKiranaMode
+    ? KIRANA_FILTER_TABS
+    : isHotelMode
+    ? HOTEL_FILTER_TABS
+    : CAFE_FILTER_TABS;
 
   return (
     <div
@@ -367,7 +721,7 @@ export default function CommandPalette({ isOpen, onClose }) {
     >
       <div
         className={`w-full max-w-2xl rounded-2xl shadow-2xl overflow-hidden flex flex-col max-h-[78vh] border ${
-          isCafeMode
+          isThemedOwnerMode
             ? 'bg-[#FFFDFB] border-[#E8D5C3] text-[#2B1409]'
             : 'bg-white border-slate-200 text-slate-800'
         }`}
@@ -376,19 +730,19 @@ export default function CommandPalette({ isOpen, onClose }) {
         {/* Search Input Bar */}
         <div
           className={`flex items-center px-4 py-3.5 border-b ${
-            isCafeMode ? 'border-[#EFE1D3] bg-[#FFF9F3]' : 'border-slate-100 bg-white'
+            isThemedOwnerMode ? 'border-[#EFE1D3] bg-[#FFF9F3]' : 'border-slate-100 bg-white'
           }`}
         >
           {loading ? (
             <Loader2
               className={`w-5 h-5 animate-spin shrink-0 mr-3 ${
-                isCafeMode ? 'text-[#D95D1E]' : 'text-teal-600'
+                isThemedOwnerMode ? 'text-[#D95D1E]' : 'text-teal-600'
               }`}
             />
           ) : (
             <Search
               className={`w-5 h-5 shrink-0 mr-3 ${
-                isCafeMode ? 'text-[#9A755D]' : 'text-slate-400'
+                isThemedOwnerMode ? 'text-[#9A755D]' : 'text-slate-400'
               }`}
             />
           )}
@@ -400,7 +754,7 @@ export default function CommandPalette({ isOpen, onClose }) {
             onKeyDown={handleKeyDown}
             placeholder={placeholderText}
             className={`flex-1 bg-transparent text-sm focus:outline-none font-medium ${
-              isCafeMode
+              isThemedOwnerMode
                 ? 'text-[#2B1409] placeholder-[#9C7E69]'
                 : 'text-slate-800 placeholder-slate-400'
             }`}
@@ -408,10 +762,10 @@ export default function CommandPalette({ isOpen, onClose }) {
           <KeyHint combo="ESC" />
         </div>
 
-        {/* Café Category Filter Tabs */}
-        {isCafeMode && (
+        {/* Category Filter Tabs */}
+        {isThemedOwnerMode && (
           <div className="px-4 py-2 bg-[#FDF5EC] border-b border-[#EFE1D3] flex items-center gap-1.5 overflow-x-auto scrollbar-none">
-            {CAFE_FILTER_TABS.map((tab) => {
+            {activeTabs.map((tab) => {
               const active = activeFilter === tab.id;
               return (
                 <button
@@ -435,15 +789,23 @@ export default function CommandPalette({ isOpen, onClose }) {
         {!query && activeFilter === 'all' && quickActions.length > 0 && (
           <div
             className={`p-3 border-b flex items-center gap-2 overflow-x-auto text-xs scrollbar-none ${
-              isCafeMode ? 'bg-[#FAF1E6]/70 border-[#EFE1D3]' : 'bg-slate-50/70 border-slate-100'
+              isThemedOwnerMode ? 'bg-[#FAF1E6]/70 border-[#EFE1D3]' : 'bg-slate-50/70 border-slate-100'
             }`}
           >
             <span
               className={`text-[11px] font-bold uppercase tracking-wider pl-1 shrink-0 ${
-                isCafeMode ? 'text-[#8C6850]' : 'text-slate-400'
+                isThemedOwnerMode ? 'text-[#8C6850]' : 'text-slate-400'
               }`}
             >
-              {isCafeMode ? 'Café Shortcuts:' : 'Fast Shortcuts:'}
+              {isCafeMode
+                ? 'Café Shortcuts:'
+                : isSalonMode
+                ? 'Salon Shortcuts:'
+                : isKiranaMode
+                ? 'Kirana Shortcuts:'
+                : isHotelMode
+                ? 'Hotel Shortcuts:'
+                : 'Fast Shortcuts:'}
             </span>
             {quickActions.map((action) => (
               <button
@@ -451,13 +813,13 @@ export default function CommandPalette({ isOpen, onClose }) {
                 type="button"
                 onClick={() => handleSelect(action)}
                 className={`flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl border shrink-0 font-semibold transition-colors ${
-                  isCafeMode
+                  isThemedOwnerMode
                     ? 'bg-white border-[#E6D2BE] hover:border-[#D95D1E] hover:text-[#C25216] text-[#3B1A0B]'
                     : 'bg-white border-slate-200 hover:border-teal-500 hover:text-teal-700 text-slate-600'
                 }`}
               >
                 <action.icon
-                  className={`w-3.5 h-3.5 ${isCafeMode ? 'text-[#D95D1E]' : 'text-teal-600'}`}
+                  className={`w-3.5 h-3.5 ${isThemedOwnerMode ? 'text-[#D95D1E]' : 'text-teal-600'}`}
                 />
                 <span>{action.title}</span>
                 {action.shortcut && <KeyHint combo={action.shortcut} />}
@@ -470,7 +832,7 @@ export default function CommandPalette({ isOpen, onClose }) {
         <div className="overflow-y-auto flex-1 p-2 space-y-1">
           {results.length === 0 ? (
             <div className="py-12 text-center text-xs text-[#8C6D5B]">
-              No matching café records or screens found{query ? <> for &ldquo;<span className="font-bold text-[#2B1409]">{query}</span>&rdquo;</> : ''}.
+              No matching {isSalonMode ? 'salon' : isKiranaMode ? 'kirana' : isHotelMode ? 'hotel' : isCafeMode ? 'café' : 'business'} records or screens found{query ? <> for &ldquo;<span className="font-bold text-[#2B1409]">{query}</span>&rdquo;</> : ''}.
             </div>
           ) : (
             results.map((item, index) => {
@@ -483,7 +845,7 @@ export default function CommandPalette({ isOpen, onClose }) {
                   onClick={() => handleSelect(item)}
                   onMouseEnter={() => setSelectedIndex(index)}
                   className={`flex items-center justify-between px-3.5 py-2.5 rounded-xl cursor-pointer text-xs transition-colors ${
-                    isCafeMode
+                    isThemedOwnerMode
                       ? isSelected
                         ? 'bg-[#FFF0E2] text-[#2B1409] font-semibold border border-[#F2CEAE]'
                         : 'hover:bg-[#FAF2E8] text-[#3B1A0B] border border-transparent'
@@ -495,7 +857,7 @@ export default function CommandPalette({ isOpen, onClose }) {
                   <div className="flex items-center gap-3 min-w-0">
                     <div
                       className={`p-2 rounded-xl shrink-0 ${
-                        isCafeMode
+                        isThemedOwnerMode
                           ? isSelected
                             ? 'bg-gradient-to-br from-[#E9641B] to-[#C84B09] text-white shadow-xs'
                             : 'bg-[#F6EAE0] text-[#7A4B2B]'
@@ -509,14 +871,14 @@ export default function CommandPalette({ isOpen, onClose }) {
                     <div className="truncate">
                       <div
                         className={`font-bold truncate ${
-                          isCafeMode ? 'text-[#2B1409]' : 'text-slate-900'
+                          isThemedOwnerMode ? 'text-[#2B1409]' : 'text-slate-900'
                         }`}
                       >
                         {item.title}
                       </div>
                       <div
                         className={`text-[11px] truncate ${
-                          isCafeMode ? 'text-[#84624C]' : 'text-slate-400'
+                          isThemedOwnerMode ? 'text-[#84624C]' : 'text-slate-400'
                         }`}
                       >
                         {item.subtitle || `${item.section} · ${item.path}`}
@@ -529,7 +891,7 @@ export default function CommandPalette({ isOpen, onClose }) {
                     {isSelected && (
                       <ArrowRight
                         className={`w-3.5 h-3.5 ${
-                          isCafeMode ? 'text-[#D95D1E]' : 'text-teal-600'
+                          isThemedOwnerMode ? 'text-[#D95D1E]' : 'text-teal-600'
                         }`}
                       />
                     )}
@@ -543,7 +905,7 @@ export default function CommandPalette({ isOpen, onClose }) {
         {/* Footer Navigation Hints */}
         <div
           className={`px-4 py-2.5 border-t flex items-center justify-between text-[11px] ${
-            isCafeMode
+            isThemedOwnerMode
               ? 'bg-[#FAF2E8] border-[#EFE1D3] text-[#7F5D46]'
               : 'bg-slate-50 border-slate-100 text-slate-400'
           }`}
@@ -558,7 +920,15 @@ export default function CommandPalette({ isOpen, onClose }) {
           </div>
           <span className="flex items-center gap-1.5 font-semibold">
             <span className="w-1.5 h-1.5 rounded-full bg-emerald-500" />
-            {isCafeMode ? 'Live Café Search · Database Connected' : `Live ${activeVertical} Search`}
+            {isCafeMode
+              ? 'Live Café Search · Database Connected'
+              : isSalonMode
+              ? 'Live Salon Search · Database Connected'
+              : isKiranaMode
+              ? 'Live Kirana Search · Database Connected'
+              : isHotelMode
+              ? 'Live Hotel PMS Search · Database Connected'
+              : `Live ${activeVertical} Search`}
           </span>
         </div>
       </div>

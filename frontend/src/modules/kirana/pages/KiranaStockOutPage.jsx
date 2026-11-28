@@ -12,27 +12,17 @@ import {
   Coffee,
   Trash2,
   Boxes,
-  Layers,
-  PackagePlus,
-  PackageX,
   FileSpreadsheet,
   Printer,
   ChevronLeft,
   ChevronRight,
   Eye,
   Calendar,
-  DollarSign,
   TrendingDown,
   X,
   AlertCircle,
-  Truck,
-  ArrowRight,
-  ShieldCheck,
-  Check,
-  FileText,
   PackageSearch,
   RefreshCw,
-  ShoppingBag
 } from 'lucide-react';
 import { kiranaInventoryService, STOCK_OUT_REASONS } from '../services/kiranaInventoryService';
 
@@ -406,92 +396,39 @@ export default function KiranaStockOutPage() {
         </div>
       )}
 
-      {/* ── TOP HEADER & SUBSECTIONS NAVIGATION STRIP ── */}
-      <div className="rounded-2xl bg-gradient-to-r from-[#0B3328] via-[#004D39] to-[#007F5F] p-6 sm:p-8 text-white shadow-xl relative overflow-hidden">
-        <div className="absolute top-0 right-0 -mt-6 -mr-6 w-52 h-52 bg-white/10 rounded-full blur-2xl pointer-events-none" />
-        <div className="relative z-10 flex flex-col lg:flex-row lg:items-center justify-between gap-6">
-          <div className="space-y-2">
-            <div className="flex flex-wrap items-center gap-2">
-              <span className="rounded px-2.5 py-0.5 text-xs font-semibold uppercase tracking-wider bg-white/15 text-white border border-white/20">
-                Kirana Products & Stock
-              </span>
-              <span className="text-emerald-100/90 text-xs font-medium">Subsection 5: Stock Out Management</span>
-              <span className="text-emerald-200/80 text-xs">• Centralized Inventory Deductions</span>
-            </div>
-            <h1 className="text-2xl sm:text-3xl font-bold tracking-tight flex items-center gap-3">
-              <PackageMinus className="h-7 w-7 text-emerald-200 shrink-0" />
-              <span>Stock Out & Inventory Write-Offs</span>
-            </h1>
-            <p className="text-emerald-100/90 text-xs sm:text-sm max-w-3xl font-normal leading-relaxed">
-              Record damaged items, expired batches, missing stock audits, store internal consumption, and distributor returns.
-              Automatically updates available inventory, recalculates low stock alerts, and logs complete audit trail.
-            </p>
-          </div>
-
-          <div className="flex flex-wrap items-center gap-2.5">
-            <button
-              type="button"
-              onClick={() => {
-                setIsAddModalOpen(true);
-                setConfirmationData(null);
-              }}
-              className="inline-flex items-center gap-2 rounded-lg bg-[#007F5F] hover:bg-[#00664C] px-4 py-2 text-xs font-medium text-white transition-all shadow-sm border border-emerald-400/40"
-            >
-              <Plus className="h-4 w-4 stroke-[2.5]" />
-              <span>+ Record Stock Out</span>
-            </button>
-          </div>
+      {/* Page header */}
+      <div className="flex flex-col xl:flex-row xl:items-center justify-between gap-4 pb-4 border-b border-slate-200">
+        <div className="min-w-0">
+          <nav aria-label="Breadcrumb" className="flex flex-wrap items-center gap-2 text-xs text-slate-500 font-semibold mb-1">
+            <Link to="/kirana/dashboard" className="hover:text-slate-900 hover:underline">
+              Kirana Business Panel
+            </Link>
+            <span aria-hidden="true" className="text-slate-300">/</span>
+            <span>Products & Stock</span>
+            <span aria-hidden="true" className="text-slate-300">/</span>
+            <span aria-current="page" className="text-slate-900">Stock Out</span>
+          </nav>
+          <h1 className="text-2xl md:text-3xl font-black tracking-tight text-slate-900 flex items-center gap-3">
+            <PackageMinus aria-hidden="true" className="w-7 h-7 text-emerald-600 shrink-0" />
+            <span>Stock Out</span>
+          </h1>
+          <p className="text-xs text-slate-600 mt-1 max-w-2xl">
+            Record damaged, expired, or missing items and manage inventory write-offs.
+          </p>
         </div>
 
-        {/* ── Subsections Navigation Strip ── */}
-        <div className="mt-6 pt-4 border-t border-white/15 flex flex-wrap items-center gap-2 text-xs">
-          <span className="text-emerald-200 font-semibold mr-1">Subsections:</span>
-          <Link
-            to="/kirana/categories"
-            className="px-3 py-1.5 rounded-lg bg-white/10 hover:bg-white/20 text-white font-medium transition-colors flex items-center gap-1.5"
+        <div className="flex flex-wrap items-center gap-2.5">
+          <button
+            type="button"
+            onClick={() => {
+              setIsAddModalOpen(true);
+              setConfirmationData(null);
+            }}
+            className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-[#007F5F] hover:bg-[#00664C] text-white font-bold text-xs shadow-sm transition-colors"
           >
-            <Layers className="w-3.5 h-3.5 text-emerald-200" />
-            1. Add Category
-          </Link>
-          <Link
-            to="/kirana/items/new"
-            className="px-3 py-1.5 rounded-lg bg-white/10 hover:bg-white/20 text-white font-medium transition-colors flex items-center gap-1.5"
-          >
-            <PackagePlus className="w-3.5 h-3.5 text-emerald-200" />
-            2. Add Product
-          </Link>
-          <Link
-            to="/kirana/products"
-            className="px-3 py-1.5 rounded-lg bg-white/10 hover:bg-white/20 text-white font-medium transition-colors flex items-center gap-1.5"
-          >
-            <Boxes className="w-3.5 h-3.5 text-emerald-200" />
-            3. All Products
-          </Link>
-          <Link
-            to="/kirana/stock-in"
-            className="px-3 py-1.5 rounded-lg bg-white/10 hover:bg-white/20 text-white font-semibold transition-colors flex items-center gap-1.5"
-          >
-            <Truck className="w-3.5 h-3.5 text-blue-300" />
-            4. Stock In (Purchase)
-          </Link>
-          <span className="px-3 py-1.5 rounded-lg bg-rose-500 text-white font-black shadow-xs flex items-center gap-1.5">
-            <PackageMinus className="w-3.5 h-3.5" />
-            5. Stock Out (Active)
-          </span>
-          <Link
-            to="/kirana/available-stock"
-            className="px-3 py-1.5 rounded-lg bg-white/10 hover:bg-white/20 text-white font-semibold transition-colors flex items-center gap-1.5"
-          >
-            <CheckCircle2 className="w-3.5 h-3.5 text-emerald-300" />
-            6. Available Stock
-          </Link>
-          <Link
-            to="/kirana/low-stock"
-            className="px-3 py-1.5 rounded-lg bg-white/10 hover:bg-white/20 text-white font-semibold transition-colors flex items-center gap-1.5"
-          >
-            <AlertTriangle className="w-3.5 h-3.5 text-amber-300" />
-            7. Low Stock Alerts
-          </Link>
+            <Plus className="h-4 w-4 stroke-[2.5]" />
+            <span>Record Stock Out</span>
+          </button>
         </div>
       </div>
 

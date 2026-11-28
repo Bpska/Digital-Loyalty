@@ -1,3 +1,4 @@
+import HotelNavHeader from '../components/HotelNavHeader';
 import React, { useState, useEffect, useMemo, useCallback } from 'react';
 import { useSearchParams, useNavigate } from 'react-router-dom';
 import {
@@ -109,17 +110,12 @@ export default function RoomManagementPage({ defaultTab = 'manage-rooms' }) {
     try {
       let props = await hotelApi.getProperties();
       let list = Array.isArray(props) ? props : (props?.data || []);
-      if (list.length === 0) {
-        // Fallback to public hotel catalog properties if extranet is empty
-        const pub = await hotelApi.getPublicProperties();
-        list = Array.isArray(pub) ? pub : (pub?.data || []);
-      }
       setProperties(list);
 
       const cachedPropId = typeof window !== 'undefined' ? localStorage.getItem('klyro_selected_hotel_property_id') : '';
       const validSelected = list.some((p) => p.id === selectedPropertyId) ? selectedPropertyId : null;
       const validCached = list.some((p) => p.id === cachedPropId) ? cachedPropId : null;
-      const propId = targetPropId || validCached || validSelected || list[0]?.id || '9b1deb4d-3b7d-4bad-9bdd-2b0d7b3dcb6d';
+      const propId = (list.some(p => p.id === targetPropId) ? targetPropId : null) || validSelected || validCached || list[0]?.id || '';
       if (propId) {
         setSelectedPropertyId(propId);
         if (typeof window !== 'undefined') {
@@ -375,7 +371,7 @@ export default function RoomManagementPage({ defaultTab = 'manage-rooms' }) {
       showNotice('Please create at least one room category first', 'error');
       return;
     }
-    const propId = selectedPropertyId || (typeof window !== 'undefined' && localStorage.getItem('klyro_selected_hotel_property_id')) || properties[0]?.id || '9b1deb4d-3b7d-4bad-9bdd-2b0d7b3dcb6d';
+    const propId = selectedPropertyId || (typeof window !== 'undefined' && localStorage.getItem('klyro_selected_hotel_property_id')) || properties[0]?.id || '';
     setSavingAddRoom(true);
     try {
       let createdCount = 0;
@@ -560,22 +556,14 @@ export default function RoomManagementPage({ defaultTab = 'manage-rooms' }) {
           setProperties(list);
           targetPropId = list[0]?.id;
           setSelectedPropertyId(targetPropId);
-        } else {
-          const pub = await hotelApi.getPublicProperties();
-          const pubList = Array.isArray(pub) ? pub : (pub?.data || []);
-          if (pubList.length > 0) {
-            setProperties(pubList);
-            targetPropId = pubList[0]?.id;
-            setSelectedPropertyId(targetPropId);
-          }
         }
       } catch (propErr) {
         console.warn('Property resolution retry:', propErr);
       }
     }
     if (!targetPropId) {
-      targetPropId = '9b1deb4d-3b7d-4bad-9bdd-2b0d7b3dcb6d';
-      setSelectedPropertyId(targetPropId);
+      showNotice('Create a hotel property before adding room categories.', 'error');
+      return;
     }
     if (typeof window !== 'undefined') {
       localStorage.setItem('klyro_selected_hotel_property_id', targetPropId);
@@ -945,104 +933,29 @@ export default function RoomManagementPage({ defaultTab = 'manage-rooms' }) {
         </div>
       )}
 
-      {/* ── 🌟 Master Room Management Header Banner with 3D Hotel Model ── */}
-      <div className="w-full rounded-3xl bg-white border border-slate-200/90 shadow-sm overflow-hidden">
-        <div className="relative overflow-hidden bg-gradient-to-r from-[#00271D] via-[#00382B] to-[#004A37] px-6 sm:px-8 lg:px-10 py-7 sm:py-8 lg:py-9 min-h-[240px] lg:min-h-[270px] text-white flex items-center">
-          {/* Subtle Organic Background Waves */}
-          <div className="absolute inset-0 pointer-events-none overflow-hidden">
-            <svg
-              className="absolute -bottom-2 left-0 w-full h-24 sm:h-32 text-[#001D14] opacity-60"
-              viewBox="0 0 1440 120"
-              fill="none"
-              preserveAspectRatio="none"
-            >
-              <path
-                d="M0,60 C320,110 500,20 740,60 C980,100 1200,30 1440,75 L1440,120 L0,120 Z"
-                fill="currentColor"
-              />
-              <path
-                d="M0,85 C380,30 640,110 920,50 C1160,10 1340,70 1440,85 L1440,120 L0,120 Z"
-                fill="#00140E"
-                fillOpacity="0.75"
-              />
-            </svg>
-            {/* Warm Ambient Radial Glow Behind Hotel Model */}
-            <div className="absolute top-1/2 right-12 -translate-y-1/2 w-80 h-80 bg-amber-400/15 rounded-full blur-3xl" />
-            <div className="absolute bottom-0 right-0 w-72 h-72 bg-emerald-400/10 rounded-full blur-2xl" />
-          </div>
-
-          <div className="w-full flex flex-col lg:flex-row items-start lg:items-center justify-between gap-6 z-10">
-            {/* Left Content Column - Constrained to prevent any overlap */}
-            <div className="w-full lg:w-[48%] xl:w-[46%] max-w-lg lg:max-w-[480px] xl:max-w-[540px] space-y-3 z-20 relative">
-              <div className="flex flex-wrap items-center gap-2 mb-1">
-                {properties.length > 1 ? (
-                  <select
+      {/* Section heading and property actions */}
+      <HotelNavHeader
+        title={({"manage-rooms":"Manage Rooms","room-types":"Room Types","availability":"Room Availability","housekeeping":"Housekeeping","maintenance":"Room Maintenance","inspection":"Room Inspection","room-pricing":"Room Pricing","seasonal":"Seasonal Pricing","discounts":"Discounts & Packages"})[activeTab] || 'Room Management'}
+        subtitle="Manage your room inventory, availability, and operations."
+        actionSlot={<>
+          {properties.length > 1 ? (<select aria-label="Hotel property"
                     value={selectedPropertyId}
                     onChange={(e) => {
                       const id = e.target.value;
                       setSelectedPropertyId(id);
                       loadRoomManagementData(id);
                     }}
-                    className="inline-flex items-center rounded-full bg-white/10 hover:bg-white/20 px-3.5 py-1 text-xs font-semibold text-emerald-100 border border-white/20 focus:outline-none focus:ring-1 focus:ring-emerald-400 cursor-pointer transition-all"
+                    className="inline-flex items-center justify-center gap-2 rounded-xl border border-slate-300 bg-white px-4 py-2.5 text-xs font-bold text-slate-700 hover:bg-slate-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-600 disabled:opacity-50"
                   >
                     {properties.map((p) => (
-                      <option key={p.id} value={p.id} className="bg-slate-900 text-white">
+                      <option key={p.id} value={p.id} className="bg-white text-slate-900">
                         {p.name} {p.city ? `· ${p.city}` : ''}
                       </option>
                     ))}
-                  </select>
-                ) : (
-                  <span className="inline-flex items-center gap-1.5 rounded-full bg-white/10 px-3 py-1 text-xs font-semibold text-emerald-100 border border-white/15">
-                    <Building className="h-3.5 w-3.5" />
-                    <span>{propertyDetails?.name || user?.business?.name || 'Hotel Property'}</span>
-                  </span>
-                )}
-              </div>
+                  </select>) : (<span className="inline-flex items-center rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs font-semibold text-slate-600">{propertyDetails?.name || user?.business?.name || 'Hotel Property'}</span>)}
 
-              <div>
-                <div className="inline-block">
-                  <h1 className="text-2xl sm:text-3xl lg:text-4xl font-black tracking-tight text-white drop-shadow-sm flex items-center gap-2">
-                    <span>2. Room Management</span>
-                  </h1>
-                  {/* Yellow/Golden Curved Underline Swoosh */}
-                  <svg
-                    className="w-48 sm:w-56 h-3 sm:h-3.5 mt-1"
-                    viewBox="0 0 240 16"
-                    fill="none"
-                    xmlns="http://www.w3.org/2000/svg"
-                  >
-                    <path
-                      d="M4 13C65 2 175 2 236 13C185 6 75 6 4 13Z"
-                      fill="url(#goldUnderlineSwooshRooms)"
-                    />
-                    <defs>
-                      <linearGradient id="goldUnderlineSwooshRooms" x1="4" y1="8" x2="236" y2="8" gradientUnits="userSpaceOnUse">
-                        <stop stopColor="#EAB308" />
-                        <stop offset="0.5" stopColor="#FDE047" />
-                        <stop offset="1" stopColor="#EAB308" stopOpacity="0.85" />
-                      </linearGradient>
-                    </defs>
-                  </svg>
-                </div>
-
-                <p className="text-emerald-100/90 text-xs sm:text-sm font-normal mt-2 leading-relaxed max-w-md lg:max-w-lg">
-                  Complete operational suite for physical rooms, room categories & facilities, live availability, housekeeping turnarounds, repair tickets, and room inspections.
-                </p>
-              </div>
-            </div>
-
-            {/* Right: 3D Luxury Hotel Model - Crystal Clear with Complete Roof Clearance */}
-            <div className="relative lg:absolute lg:inset-y-0 lg:right-4 xl:right-8 z-10 flex items-end justify-end pointer-events-none select-none w-full lg:w-[48%] xl:w-[50%] pb-3 sm:pb-4 lg:pb-5">
-              <img
-                src="/hotel_resort_illustration.png"
-                alt="3D Hotel Resort"
-                className="w-auto h-auto max-h-48 sm:max-h-52 md:max-h-56 lg:max-h-[210px] xl:max-h-[225px] max-w-full object-contain object-right-bottom drop-shadow-[0_16px_32px_rgba(0,0,0,0.6)] filter contrast-[1.04] brightness-[1.02]"
-                loading="eager"
-              />
-            </div>
-          </div>
-        </div>
-      </div>
+        </>}
+      />
 
       {/* ═══════════════════════════════════════════════════════════════ */}
       {/* ── SUBSECTION 2.1: MANAGE ROOMS ─────────────────────────────── */}

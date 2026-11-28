@@ -34,6 +34,12 @@ export class RegisterBusinessDto {
   @Length(2, 200)
   businessName!: string;
 
+  @ApiProperty({ required: false })
+  @IsOptional()
+  @IsString()
+  @MaxLength(240)
+  address?: string;
+
   @ApiProperty({ example: 'cafe' })
   @IsString()
   @Length(2, 100)

@@ -325,7 +325,7 @@ export default function SalonStaffSalaryDetailsPage() {
   const isPaid = salaryRecord.status === 'PAID';
 
   return (
-    <div className="p-4 sm:p-6 lg:p-8 max-w-6xl mx-auto space-y-6 font-sans">
+    <div className="w-full space-y-5 pb-12 font-sans">
       {/* ── Top Header ── */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-4 border-b border-slate-200">
         <div className="flex items-center gap-3">
@@ -337,7 +337,7 @@ export default function SalonStaffSalaryDetailsPage() {
             <ArrowLeft className="w-4 h-4" />
           </Link>
           <div>
-            <div className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-rose-50 text-rose-700 text-xs font-bold mb-1">
+            <div className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-[#FFF3E6] text-[#C25216] border border-[#F5D8BC] text-xs font-extrabold mb-1">
               <IndianRupee className="w-3.5 h-3.5" />
               <span>Staff Salary Statement & Attendance Breakdown</span>
             </div>
@@ -430,11 +430,10 @@ export default function SalonStaffSalaryDetailsPage() {
               <h2 className="text-xl font-extrabold text-white mt-0.5">{monthInfo.label}</h2>
             </div>
             <span
-              className={`px-3 py-1 rounded-full text-xs font-extrabold border ${
-                isPaid
+              className={`px-3 py-1 rounded-full text-xs font-extrabold border ${isPaid
                   ? 'bg-emerald-500/20 border-emerald-400/40 text-emerald-300'
                   : 'bg-amber-500/20 border-amber-400/40 text-amber-300'
-              }`}
+                }`}
             >
               {isPaid ? 'Payment Disbursed' : 'Payment Pending'}
             </span>
@@ -514,12 +513,12 @@ export default function SalonStaffSalaryDetailsPage() {
             const colorClass = isPresent
               ? 'bg-emerald-50 text-emerald-800 border-emerald-300'
               : isAbsent
-              ? 'bg-rose-50 text-rose-800 border-rose-300 font-bold'
-              : isOff
-              ? 'bg-slate-100 text-slate-600 border-slate-200'
-              : isHalf
-              ? 'bg-amber-50 text-amber-800 border-amber-300'
-              : 'bg-white text-slate-400 border-slate-200';
+                ? 'bg-rose-50 text-rose-800 border-rose-300 font-bold'
+                : isOff
+                  ? 'bg-slate-100 text-slate-600 border-slate-200'
+                  : isHalf
+                    ? 'bg-amber-50 text-amber-800 border-amber-300'
+                    : 'bg-white text-slate-400 border-slate-200';
 
             return (
               <div
@@ -590,11 +589,10 @@ export default function SalonStaffSalaryDetailsPage() {
                       key={m}
                       type="button"
                       onClick={() => setPaymentMode(m)}
-                      className={`py-2 px-3 rounded-xl text-xs font-bold border transition-all ${
-                        paymentMode === m
+                      className={`py-2 px-3 rounded-xl text-xs font-bold border transition-all ${paymentMode === m
                           ? 'bg-slate-900 text-white border-slate-900 shadow-xs'
                           : 'bg-white text-slate-700 border-slate-200 hover:bg-slate-100'
-                      }`}
+                        }`}
                     >
                       {m.replace('_', ' ')}
                     </button>

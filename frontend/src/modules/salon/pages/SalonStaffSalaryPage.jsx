@@ -112,11 +112,11 @@ export default function SalonStaffSalaryPage() {
   };
 
   return (
-    <div className="p-4 sm:p-6 lg:p-8 max-w-7xl mx-auto space-y-6 font-sans">
+    <div className="w-full space-y-5 pb-12 font-sans">
       {/* ── Top Header ── */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-4 border-b border-slate-200">
         <div>
-          <div className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-blue-50 text-blue-700 text-xs font-bold mb-1">
+          <div className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-[#FFF3E6] text-[#C25216] border border-[#F5D8BC] text-xs font-extrabold mb-1">
             <IndianRupee className="w-3.5 h-3.5" />
             <span>Staff Salary Subsection</span>
           </div>
@@ -177,12 +177,12 @@ export default function SalonStaffSalaryPage() {
           <p className="text-[11px] text-slate-500 mt-0.5">Auto-deducted from absent days</p>
         </div>
 
-        <div className="p-4 rounded-2xl bg-gradient-to-br from-emerald-500 to-teal-600 text-white shadow-md">
-          <span className="text-[11px] font-bold uppercase text-emerald-100">Net Payable Salary</span>
-          <p className="text-2xl font-extrabold text-white mt-1 font-mono">
+        <div className="p-4 rounded-2xl bg-gradient-to-br from-[#EEFAF3] to-[#DCF4E6] border border-[#BDE7CE] shadow-2xs">
+          <span className="text-[11px] font-bold uppercase text-[#27563B]">Net Payable Salary</span>
+          <p className="text-2xl font-extrabold text-[#0F2E1C] mt-1 font-mono">
             Rs. {totals.net.toLocaleString('en-IN')}
           </p>
-          <p className="text-[11px] text-emerald-100 mt-0.5">Final amount for {monthInfo.monthName}</p>
+          <p className="text-[11px] text-[#27563B] mt-0.5 font-medium">Final amount for {monthInfo.monthName}</p>
         </div>
 
         <div className="p-4 rounded-2xl bg-white border border-slate-200/90 shadow-xs">

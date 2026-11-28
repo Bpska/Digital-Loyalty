@@ -249,33 +249,64 @@ export default function AppShell() {
   const isCafeTopNavLayout =
     activeCategory === 'CAFE' ||
     activeCategory === 'RESTAURANT' ||
+    activeCategory === 'SALON' ||
+    activeCategory === 'KIRANA' ||
+    activeCategory === 'RETAIL' ||
+    activeCategory === 'HOTEL' ||
+    activeCategory === 'STAY' ||
     activeCategory.includes('CAFE') ||
     activeCategory.includes('COFFEE') ||
     activeCategory.includes('BAKERY') ||
     activeCategory.includes('REST') ||
-    activeCategory.includes('DINE');
+    activeCategory.includes('DINE') ||
+    activeCategory.includes('SALON') ||
+    activeCategory.includes('SPA') ||
+    activeCategory.includes('PARLOUR') ||
+    activeCategory.includes('BEAUTY') ||
+    activeCategory.includes('KIRANA') ||
+    activeCategory.includes('GROCERY') ||
+    activeCategory.includes('SUPERMARKET') ||
+    activeCategory.includes('RETAIL') ||
+    activeCategory.includes('HOTEL') ||
+    activeCategory.includes('STAY') ||
+    activeCategory.includes('RESORT') ||
+    activeCategory.includes('LODGE');
 
   if (isCafeTopNavLayout && navbarPosition === 'top') {
+    const isFixedPosViewport = pathname === '/pos/terminal' || pathname === '/pos/counter';
     return (
       <div
-        className="min-h-screen cafe-themed-shell font-sans antialiased flex flex-col"
+        className={`cafe-themed-shell font-sans antialiased flex flex-col ${
+          isFixedPosViewport ? 'h-screen max-h-screen overflow-hidden' : 'min-h-screen'
+        }`}
         style={{
           backgroundColor: 'var(--cafe-page-bg, #F6F7F8)',
           color: 'var(--cafe-text, #0D0D0D)',
         }}
       >
-        <CafeOwnerTopBar onOpenNotifications={() => setNotificationsOpen(true)} />
+        <CafeOwnerTopBar
+          activeCategory={activeCategory}
+          onOpenNotifications={() => setNotificationsOpen(true)}
+        />
 
         <main
-          className={`flex-1 flex flex-col min-w-0 ${
-            pathname === '/pos/terminal' || pathname === '/pos/counter'
-              ? 'p-0 overflow-hidden h-[calc(100vh-58px)] max-h-[calc(100vh-58px)]'
+          className={`flex-1 flex flex-col min-w-0 min-h-0 ${
+            isFixedPosViewport
+              ? 'p-0 overflow-hidden'
               : pathname.startsWith('/pos/') || pathname.startsWith('/billing/')
-              ? 'p-0 overflow-y-auto overflow-x-hidden flex-1'
-              : 'px-3 sm:px-5 lg:px-6 py-4 md:py-5 overflow-y-auto overflow-x-hidden flex-1'
+              ? 'p-0 overflow-y-auto overflow-x-hidden'
+              : 'px-3 sm:px-5 lg:px-6 py-4 md:py-5 overflow-y-auto overflow-x-hidden'
           }`}
         >
-          <div className={pathname.startsWith('/pos/') || pathname.startsWith('/billing/') ? 'w-full h-full' : 'max-w-[1600px] w-full mx-auto'}>
+          <div
+            className={
+              isFixedPosViewport
+                ? 'w-full flex-1 min-h-0 flex flex-col overflow-hidden'
+                : pathname.startsWith('/pos/') || pathname.startsWith('/billing/')
+                ? 'w-full h-full'
+                : 'max-w-[1600px] w-full mx-auto'
+            }
+          >
             <Outlet
               context={{
                 onOpenCommand: () => setCommandOpen(true),

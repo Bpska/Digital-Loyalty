@@ -229,18 +229,12 @@ export default function HotelInboxPage({ initialTab = 'messages' }) {
   const activeThread = threads.find(t => t.id === activeThreadId) || threads[0];
   const activeMessages = activeThreadId ? (messagesMap[activeThreadId] || []) : [];
 
-  // Live mockup preview text generator
+  // Leave unavailable template values visible as placeholders instead of inventing guest data.
   const getSimulatedPreview = () => {
     const template = autoTemplates[previewTab]?.content || '';
     return template
-      .replace(/{guest_name}/g, activeThread?.guestName || 'Dr. Alok Mishra')
-      .replace(/{room_number}/g, activeThread?.roomNumber || '101')
-      .replace(/{hotel_name}/g, 'Hotel Kalinga Residency')
-      .replace(/{kyc_link}/g, 'https://heylane.com/kyc/kalinga-pms')
-      .replace(/{wifi_network}/g, 'Kalinga-Guest')
-      .replace(/{wifi_password}/g, 'Kalinga@2026')
-      .replace(/{invoice_link}/g, 'https://heylane.com/invoice/INV-9481')
-      .replace(/{review_link}/g, 'https://g.page/kalinga-puri/review');
+      .replace(/{guest_name}/g, activeThread?.guestName || '{guest_name}')
+      .replace(/{room_number}/g, activeThread?.roomNumber || '{room_number}');
   };
 
   return (
@@ -448,14 +442,14 @@ export default function HotelInboxPage({ initialTab = 'messages' }) {
                   <div className="px-3 py-2 bg-slate-50 border-t border-slate-100 flex items-center gap-1.5 overflow-x-auto scrollbar-none">
                     <span className="text-[10px] font-bold text-slate-400 uppercase shrink-0">Quick Send:</span>
                     <button
-                      onClick={() => handleInsertSnippet('📍 Hotel Location: Hotel Kalinga Residency, VIP Road, Puri. Landmark: 300m from Golden Beach.')}
+                      onClick={() => handleInsertSnippet('Hotel location: {hotel_address}')}
                       className="px-2.5 py-1 bg-white hover:bg-slate-100 border border-slate-200 text-slate-700 rounded-lg text-[11px] font-bold flex items-center gap-1 shrink-0 transition"
                     >
                       <Compass className="w-3 h-3 text-blue-600" />
                       <span>Location</span>
                     </button>
                     <button
-                      onClick={() => handleInsertSnippet('📶 Guest Wi-Fi: "Kalinga-Guest", Password: "Kalinga@2026" (300 Mbps unlimited)')}
+                      onClick={() => handleInsertSnippet('Guest Wi-Fi: {wifi_network}, Password: {wifi_password}')}
                       className="px-2.5 py-1 bg-white hover:bg-slate-100 border border-slate-200 text-slate-700 rounded-lg text-[11px] font-bold flex items-center gap-1 shrink-0 transition"
                     >
                       <Wifi className="w-3 h-3 text-emerald-600" />
@@ -814,7 +808,7 @@ export default function HotelInboxPage({ initialTab = 'messages' }) {
                       KP
                     </div>
                     <div>
-                      <h5 className="font-black text-[11px] text-slate-900 leading-tight">Hotel Kalinga Residency</h5>
+                      <h5 className="font-black text-[11px] text-slate-900 leading-tight">Message preview</h5>
                       <span className="text-[9px] text-teal-700 font-bold">Official PMS Channel • Verified</span>
                     </div>
                   </div>

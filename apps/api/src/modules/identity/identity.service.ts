@@ -140,7 +140,7 @@ export class IdentityService {
       return createdUser;
     });
     // Branch, stock location, billing terminal and industry pack; address and GST come from the setup wizard.
-    await this.setup.provisionDefaults(businessId);
+    await this.setup.provisionDefaults(businessId, dto.address);
 
     const client = this.clientMetadata(dto, network);
     const tokens = await this.createSession(user.id, businessId, 'OWNER', user.platformRole, client);

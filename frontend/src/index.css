@@ -650,7 +650,16 @@
   }
 }
 
-/* ── Café Business Panel Dynamic Theme System ──────────────────────────────── */
+/* Hide scrollbars cleanly where requested (e.g. Recent Orders / Appointments) */
+.no-scrollbar {
+  -ms-overflow-style: none;
+  scrollbar-width: none;
+}
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+
+/* ── Café & Salon Business Panel Dynamic Theme System ──────────────────────── */
 .cafe-themed-shell {
   background-color: var(--cafe-page-bg, #F6F7F8) !important;
   color: var(--cafe-text, #0D0D0D) !important;
@@ -658,13 +667,14 @@
 }
 
 .cafe-themed-shell :where(
-  .bg-\[\#FAF4EC\], .bg-\[\#FDF8F2\], .bg-\[\#FBF8F3\], .bg-\[\#FAF6F0\], .bg-\[\#FAF7F2\]
+  .bg-\[\#FAF4EC\], .bg-\[\#FDF8F2\], .bg-\[\#FBF8F3\], .bg-\[\#FAF6F0\], .bg-\[\#FAF7F2\],
+  .bg-\[\#F7F8FA\], .bg-slate-50, .bg-slate-50\/50, .bg-slate-50\/60, .bg-slate-100, .bg-canvas
 ):not(.cafe-theme-preview *):not(#printable-tax-receipt):not(#printable-tax-receipt *) {
   background-color: var(--cafe-page-bg, #F6F7F8) !important;
 }
 
 .cafe-themed-shell :where(
-  .bg-white, .bg-white\/80, .bg-\[\#FFFDFB\], .bg-\[\#FFFBF7\], .bg-\[\#FFFDF9\], .bg-\[\#FCFAF7\]
+  .bg-white, .bg-white\/80, .bg-\[\#FFFDFB\], .bg-\[\#FFFBF7\], .bg-\[\#FFFDF9\], .bg-\[\#FCFAF7\], .bg-surface
 ):not(.cafe-theme-preview *):not(#printable-tax-receipt):not(#printable-tax-receipt *) {
   background-color: var(--cafe-section-bg, #FFFFFF) !important;
 }
@@ -691,7 +701,8 @@
   .text-\[\#3E1A0A\], .text-\[\#331507\], .text-\[\#3B1A0B\], .text-\[\#5A2912\],
   .text-\[\#5C3D28\], .text-\[\#6E4E3A\], .text-\[\#5C3A24\], .text-\[\#1F0E05\],
   .text-\[\#291F18\], .text-\[\#231812\], .text-\[\#4A3B32\], .text-\[\#5A4B40\],
-  .text-\[\#5A3419\], .text-\[\#6E4932\]
+  .text-\[\#5A3419\], .text-\[\#6E4932\],
+  .text-\[\#1F2937\], .text-slate-900, .text-slate-800, .text-slate-700, .text-text-primary
 ):not(.cafe-theme-preview *):not(#printable-tax-receipt):not(#printable-tax-receipt *) {
   color: var(--cafe-text, #0D0D0D) !important;
 }
@@ -701,7 +712,8 @@
   .text-\[\#7D6252\], .text-\[\#6F5444\], .text-\[\#8C6D5B\], .text-\[\#7A543E\],
   .text-\[\#9C8171\], .text-\[\#9A7B69\], .text-\[\#8E654D\], .text-\[\#7A4223\],
   .text-\[\#645347\], .text-\[\#6B5B50\], .text-\[\#7E6D62\], .text-\[\#9C8C80\],
-  .text-\[\#69584C\], .text-\[\#7A695C\], .text-\[\#7D5E49\]
+  .text-\[\#69584C\], .text-\[\#7A695C\], .text-\[\#7D5E49\],
+  .text-\[\#4B5563\], .text-slate-600, .text-slate-500, .text-slate-400, .text-text-secondary
 ):not(.cafe-theme-preview *):not(#printable-tax-receipt):not(#printable-tax-receipt *) {
   color: var(--cafe-muted-text, #52525B) !important;
 }
@@ -722,21 +734,55 @@
   .bg-\[\#6E2E0B\], .bg-\[\#5A2408\], .bg-\[\#4A1F0A\], .bg-\[\#4A220D\],
   .bg-\[\#3B1808\], .bg-\[\#7C2D12\], .bg-\[\#78350F\], .bg-\[\#8B3E12\],
   .bg-\[\#7C360E\], .bg-\[\#A7541E\],
+  .bg-\[\#007F5F\], .bg-\[\#005F47\], .bg-\[\#012a1d\], .bg-\[\#0B3328\], .bg-\[\#004D39\],
+  button.bg-emerald-600, a.bg-emerald-600, button.bg-emerald-700, a.bg-emerald-700,
+  button.bg-teal-600, a.bg-teal-600, button.bg-teal-500, a.bg-teal-500,
+  button.bg-rose-500, a.bg-rose-500, button.bg-rose-600, a.bg-rose-600,
+  button.bg-purple-600, a.bg-purple-600, button.bg-orange-500, a.bg-orange-500,
+  button.bg-amber-500, a.bg-amber-500, button.bg-slate-900, a.bg-slate-900,
+  button.from-emerald-600, a.from-emerald-600, button.from-rose-500, a.from-rose-500,
+  button.from-rose-600, a.from-rose-600,
   .from-\[\#F59E0B\], .from-\[\#8B3E12\], .from-\[\#EA6A1F\], .from-\[\#B85014\],
   .from-\[\#F97316\], .from-\[\#D97706\], .from-\[\#E9641B\], .from-\[\#A7541E\]
-):not(.cafe-theme-preview *):not(#printable-tax-receipt):not(#printable-tax-receipt *) {
+):not(.cafe-theme-preview *):not(#printable-tax-receipt):not(#printable-tax-receipt *):not(#salon-poster-printable):not(#salon-poster-printable *) {
   background-image: none !important;
   background-color: var(--cafe-accent, #111111) !important;
   color: var(--cafe-accent-text, #FFFFFF) !important;
+  border-color: var(--cafe-accent, #111111) !important;
+  box-shadow: none !important;
+}
+
+.cafe-themed-shell :where(
+  button.bg-emerald-600 *, a.bg-emerald-600 *,
+  button.bg-teal-600 *, a.bg-teal-600 *,
+  button.bg-rose-500 *, a.bg-rose-500 *,
+  button.bg-rose-600 *, a.bg-rose-600 *,
+  button.bg-purple-600 *, button.bg-orange-500 *, button.bg-amber-500 *,
+  button.bg-slate-900 *, a.bg-slate-900 *,
+  button.from-emerald-600 *, a.from-emerald-600 *,
+  button.from-rose-500 *, a.from-rose-500 *,
+  button.from-rose-600 *, a.from-rose-600 *,
+  .bg-\[\#007F5F\] *, .bg-\[\#6E2E0B\] *
+):not(.cafe-theme-preview *):not(#printable-tax-receipt):not(#printable-tax-receipt *):not(#salon-poster-printable):not(#salon-poster-printable *) {
+  color: var(--cafe-accent-text, #FFFFFF) !important;
+}
+
+.cafe-themed-shell input[type="range"]:not(.cafe-theme-preview *) {
+  accent-color: var(--cafe-accent, #111111) !important;
+}
+
+.cafe-themed-shell :where(input, select, textarea):focus:not(.cafe-theme-preview *) {
+  border-color: var(--cafe-accent, #111111) !important;
+  --tw-ring-color: color-mix(in srgb, var(--cafe-accent, #111111) 20%, transparent) !important;
 }
 
 /* Dark terminal / cart headers & owner avatar badge */
 .cafe-themed-shell :where(
-  .from-\[\#5B270E\], .from-\[\#6B2F14\], .from-\[\#331507\]
-):not(.cafe-theme-preview *):not(#printable-tax-receipt):not(#printable-tax-receipt *) {
+  .from-\[\#5B270E\], .from-\[\#6B2F14\], .from-\[\#331507\], .from-\[\#0B3328\], .from-\[\#004D39\], .from-\[\#012a1d\]
+):not(.cafe-theme-preview *):not(#printable-tax-receipt):not(#printable-tax-receipt *):not(#salon-poster-printable):not(#salon-poster-printable *) {
   background-image: none !important;
-  background-color: var(--cafe-nav-bg, #0D0D0D) !important;
-  color: var(--cafe-nav-text, #FFFFFF) !important;
+  background-color: var(--cafe-dark-card-bg, #0D0D0D) !important;
+  color: var(--cafe-dark-card-text, #FFFFFF) !important;
 }
 
 .cafe-themed-shell :where(.text-\[\#FFE8D1\]):not(.cafe-theme-preview *):not(#printable-tax-receipt):not(#printable-tax-receipt *) {
@@ -763,7 +809,8 @@
   .border-\[\#D5C6B5\], .border-\[\#E8DAC8\], .border-\[\#E9D9C7\], .border-\[\#EFE2D3\],
   .border-\[\#F2E5D7\], .border-\[\#E6D5C4\], .border-\[\#EAD7C4\], .border-\[\#E5D3C1\],
   .border-\[\#EAE0D2\], .border-\[\#E9D2B8\], .border-\[\#DFD3C6\], .border-\[\#EFE0CF\],
-  .border-\[\#F0E2D3\]
+  .border-\[\#F0E2D3\], .border-\[\#E5E7EB\],
+  .border-slate-200, .border-slate-200\/90, .border-slate-200\/80, .border-slate-100, .border-border
 ):not(.cafe-theme-preview *):not(#printable-tax-receipt):not(#printable-tax-receipt *) {
   border-color: var(--cafe-border, #E4E4E7) !important;
 }

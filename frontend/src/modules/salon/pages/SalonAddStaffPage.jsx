@@ -109,7 +109,7 @@ export default function SalonAddStaffPage() {
             <ArrowLeft className="w-4 h-4" />
           </Link>
           <div>
-            <div className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-rose-50 text-rose-700 text-xs font-bold mb-1">
+            <div className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-[#FFF3E6] text-[#C25216] border border-[#F5D8BC] text-xs font-extrabold mb-1">
               <UserPlus className="w-3.5 h-3.5" />
               <span>Staff Management Subsection</span>
             </div>
@@ -328,61 +328,73 @@ export default function SalonAddStaffPage() {
 
         {/* Live Staff Badge Preview (5 cols) */}
         <div className="lg:col-span-5 space-y-4">
-          <div className="bg-gradient-to-br from-slate-900 to-slate-800 text-white rounded-3xl p-6 shadow-xl border border-slate-700 space-y-5 relative overflow-hidden">
-            <div className="absolute -top-10 -right-10 w-32 h-32 rounded-full bg-rose-500/20 blur-2xl pointer-events-none" />
-
-            <div className="flex items-center justify-between border-b border-slate-700/80 pb-3">
-              <span className="text-[10px] uppercase font-bold tracking-widest text-rose-300 flex items-center gap-1.5">
-                <Sparkles className="w-3 h-3 text-rose-400" />
+          <div className="bg-[#FFFDFB] rounded-3xl border border-[#EFE2D3] shadow-[0_4px_18px_rgba(74,35,15,0.04)] overflow-hidden">
+            <div
+              style={{
+                backgroundColor: 'var(--cafe-dark-card-bg, #0D0D0D)',
+                color: 'var(--cafe-dark-card-text, #FFFFFF)',
+              }}
+              className="px-6 py-3.5 flex items-center justify-between"
+            >
+              <span className="text-[10px] uppercase font-extrabold tracking-widest flex items-center gap-1.5 opacity-90">
+                <Sparkles className="w-3.5 h-3.5" />
                 <span>Staff Profile Card Preview</span>
               </span>
-              <span className="px-2 py-0.5 rounded-full bg-emerald-500/20 text-emerald-400 text-[10px] font-bold">
+              <span className="px-2 py-0.5 rounded-full bg-emerald-500/20 text-emerald-300 text-[10px] font-bold border border-emerald-400/30">
                 Active Staff
               </span>
             </div>
 
-            <div className="flex items-center gap-4">
-              <div className="w-14 h-14 rounded-2xl bg-gradient-to-br from-rose-500 to-pink-600 text-white font-extrabold text-xl flex items-center justify-center shadow-md shadow-rose-500/30">
-                {(name.trim()[0] || 'S').toUpperCase()}
+            <div className="p-6 space-y-5">
+              <div className="flex items-center gap-4">
+                <div
+                  style={{
+                    backgroundColor: 'var(--cafe-accent, #111111)',
+                    color: 'var(--cafe-accent-text, #FFFFFF)',
+                  }}
+                  className="w-14 h-14 rounded-2xl font-extrabold text-xl flex items-center justify-center shadow-sm shrink-0"
+                >
+                  {(name.trim()[0] || 'S').toUpperCase()}
+                </div>
+                <div className="min-w-0">
+                  <h3 className="text-base font-extrabold text-[#2B1409] truncate">
+                    {name.trim() || 'Staff Name'}
+                  </h3>
+                  <p className="text-xs text-[#C25216] font-bold truncate">{role}</p>
+                  <p className="text-[11px] text-[#7D6252] font-mono mt-0.5">
+                    {phone ? `+91 ${phone}` : '+91 98765 00000'}
+                  </p>
+                </div>
               </div>
-              <div className="min-w-0">
-                <h3 className="text-base font-extrabold text-white truncate">
-                  {name.trim() || 'Staff Name'}
-                </h3>
-                <p className="text-xs text-rose-300 font-semibold truncate">{role}</p>
-                <p className="text-[11px] text-slate-400 font-mono mt-0.5">
-                  {phone ? `+91 ${phone}` : '+91 98765 00000'}
-                </p>
-              </div>
-            </div>
 
-            <div className="grid grid-cols-2 gap-2 pt-2 border-t border-slate-700/80 text-xs">
-              <div className="p-2.5 rounded-xl bg-slate-800/80 border border-slate-700/60">
-                <p className="text-[10px] text-slate-400 font-semibold uppercase">Gender & Age</p>
-                <p className="font-bold text-white mt-0.5">
-                  {gender} • {age ? `${age} yrs` : '26 yrs'}
-                </p>
+              <div className="grid grid-cols-2 gap-2.5 pt-2 border-t border-[#F2E6DA] text-xs">
+                <div className="p-3 rounded-xl bg-[#FAF4EC] border border-[#E8D7C6]">
+                  <p className="text-[10px] text-[#7D6252] font-bold uppercase">Gender & Age</p>
+                  <p className="font-extrabold text-[#2B1409] mt-0.5">
+                    {gender} • {age ? `${age} yrs` : '26 yrs'}
+                  </p>
+                </div>
+                <div className="p-3 rounded-xl bg-[#FAF4EC] border border-[#E8D7C6]">
+                  <p className="text-[10px] text-[#7D6252] font-bold uppercase">Base Salary</p>
+                  <p className="font-extrabold text-[#15803D] mt-0.5">
+                    ₹{parseInt(baseSalary, 10) ? parseInt(baseSalary, 10).toLocaleString('en-IN') : '25,000'}/mo
+                  </p>
+                </div>
               </div>
-              <div className="p-2.5 rounded-xl bg-slate-800/80 border border-slate-700/60">
-                <p className="text-[10px] text-slate-400 font-semibold uppercase">Base Salary</p>
-                <p className="font-extrabold text-emerald-400 mt-0.5">
-                  ₹{parseInt(baseSalary, 10) ? parseInt(baseSalary, 10).toLocaleString('en-IN') : '25,000'}/mo
-                </p>
-              </div>
-            </div>
 
-            <div className="p-3 rounded-2xl bg-slate-800/50 border border-slate-700/50 text-[11px] text-slate-300 flex items-center justify-between">
-              <span>Date of Joining:</span>
-              <span className="font-bold text-white font-mono">{joiningDate || 'Today'}</span>
+              <div className="p-3 rounded-2xl bg-[#FAF4EC] border border-[#E8D7C6] text-[11px] text-[#6F5444] flex items-center justify-between">
+                <span className="font-semibold">Date of Joining:</span>
+                <span className="font-extrabold text-[#2B1409] font-mono">{joiningDate || 'Today'}</span>
+              </div>
             </div>
           </div>
 
-          <div className="p-4 rounded-2xl bg-rose-50/80 border border-rose-200/80 text-xs text-rose-900 space-y-1">
-            <p className="font-bold flex items-center gap-1.5">
-              <CheckCircle2 className="w-3.5 h-3.5 text-rose-600" />
+          <div className="p-4 rounded-2xl bg-[#FFF3E6] border border-[#F5D8BC] text-xs text-[#2B1409] space-y-1">
+            <p className="font-extrabold flex items-center gap-1.5 text-[#C25216]">
+              <CheckCircle2 className="w-3.5 h-3.5" />
               <span>Direct Payroll Integration</span>
             </p>
-            <p className="text-[11px] text-slate-600 leading-relaxed">
+            <p className="text-[11px] text-[#6F5444] leading-relaxed">
               Once added, this staff member will automatically appear in <strong>All Staff</strong>, <strong>Staff Attendance</strong>, and <strong>Staff Salary</strong> with month-wise auto calculation.
             </p>
           </div>

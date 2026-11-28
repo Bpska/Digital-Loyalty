@@ -29,69 +29,14 @@ import HotelNavHeader from '@/modules/hotel/components/HotelNavHeader';
 import { hotelApi } from '@/modules/hotel/api/hotelApi';
 
 // Fallback default advance rate rules if none created yet
-const DEFAULT_ADVANCE_RULES = [
-  {
-    id: 'rule-adv-1',
-    name: 'Upcoming Weekend Surge Rate',
-    startDate: '2026-11-06',
-    endDate: '2026-11-08',
-    status: 'ACTIVE',
-    categories: ['Deluxe Suite Room', 'Executive King Room'],
-    days: ['Fri', 'Sat', 'Sun'],
-    adjustType: 'PERCENT',
-    adjustValue: 20,
-    minStay: 2,
-    stopSell: false,
-    reason: 'High weekend leisure demand & wedding season surge',
-    ratesPreview: [
-      { category: 'Deluxe Suite Room', baseRate: 4899, advanceRate: 5879, minStay: 2, stopSell: false },
-      { category: 'Executive King Room', baseRate: 3499, advanceRate: 4199, minStay: 2, stopSell: false }
-    ]
-  },
-  {
-    id: 'rule-adv-2',
-    name: 'Mid-November Festival Advance Tariff',
-    startDate: '2026-11-12',
-    endDate: '2026-11-18',
-    status: 'ACTIVE',
-    categories: ['Deluxe Suite Room', 'Executive King Room', 'Standard Room'],
-    days: ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'],
-    adjustType: 'FIXED',
-    adjustValue: 5499,
-    minStay: 3,
-    stopSell: false,
-    reason: 'Diwali & festive holiday advance booking package',
-    ratesPreview: [
-      { category: 'Deluxe Suite Room', baseRate: 4899, advanceRate: 5499, minStay: 3, stopSell: false },
-      { category: 'Executive King Room', baseRate: 3499, advanceRate: 5499, minStay: 3, stopSell: false },
-      { category: 'Standard Room', baseRate: 2499, advanceRate: 4499, minStay: 3, stopSell: false }
-    ]
-  },
-  {
-    id: 'rule-adv-3',
-    name: 'Late November Maintenance Stop-Sell',
-    startDate: '2026-11-24',
-    endDate: '2026-11-26',
-    status: 'ACTIVE',
-    categories: ['Executive King Room'],
-    days: ['Tue', 'Wed', 'Thu'],
-    adjustType: 'PERCENT',
-    adjustValue: 0,
-    minStay: 1,
-    stopSell: true,
-    reason: 'HVAC duct overhaul & preventative room deep clean',
-    ratesPreview: [
-      { category: 'Executive King Room', baseRate: 3499, advanceRate: 3499, minStay: 1, stopSell: true }
-    ]
-  }
-];
 
 export default function RatesAvailabilityMatrixPage() {
   const navigate = useNavigate();
 
   // Selected Month & Year (Default to November 2026 or Current Month)
   const [currentDate, setCurrentDate] = useState(() => {
-    return new Date(2026, 10, 1); // 10 is November (0-indexed)
+    const now = new Date();
+    return new Date(now.getFullYear(), now.getMonth(), 1);
   });
 
   // View Mode: 'GRID' (Monthly visual calendar) or 'TABLE' (30-day matrix)
@@ -109,47 +54,49 @@ export default function RatesAvailabilityMatrixPage() {
   // Property & Room Types
   const [properties, setProperties] = useState([]);
   const [selectedPropertyId, setSelectedPropertyId] = useState('');
-  const [roomTypes, setRoomTypes] = useState([
-    { id: 'rt-1', name: 'Deluxe Suite Room', code: 'DELU', basePrice: 4899, totalRooms: 4 },
-    { id: 'rt-2', name: 'Executive King Room', code: 'EXEC', basePrice: 3499, totalRooms: 10 },
-    { id: 'rt-3', name: 'Standard Room', code: 'STAN', basePrice: 2499, totalRooms: 15 }
-  ]);
+  const [roomTypes, setRoomTypes] = useState([]);
 
   // Advance / Bulk Rate Rules loaded from localStorage (synced with AdvanceBulkRatesPage)
-  const [advanceRules, setAdvanceRules] = useState(() => {
-    try {
-      const saved = localStorage.getItem('klyro_hotel_advance_rate_rules');
-      if (saved) {
-        const parsed = JSON.parse(saved);
-        if (Array.isArray(parsed) && parsed.length > 0) return parsed;
-      }
-    } catch {
-      // ignore
-    }
-    return DEFAULT_ADVANCE_RULES;
-  });
+  const advanceRules = [];
 
   // Manual Date-Specific Overrides (Date -> Category -> { rate, available, minStay, stopSell })
-  const [dateOverrides, setDateOverrides] = useState(() => {
-    try {
-      const saved = localStorage.getItem('klyro_hotel_date_overrides');
-      if (saved) {
-        return JSON.parse(saved);
-      }
-    } catch {
-      // ignore
-    }
-    return {};
-  });
+  const [dateOverrides, setDateOverrides] = useState({});
 
-  // Persist date overrides
+  const [calendarVersion, setCalendarVersion] = useState(0);
   useEffect(() => {
-    try {
-      localStorage.setItem('klyro_hotel_date_overrides', JSON.stringify(dateOverrides));
-    } catch {
-      // ignore
-    }
-  }, [dateOverrides]);
+    let cancelled = false;
+    setDateOverrides({});
+    if (!selectedPropertyId) return;
+    const year = currentDate.getFullYear();
+    const month = currentDate.getMonth();
+    const from = `${year}-${String(month + 1).padStart(2, '0')}-01`;
+    const to = `${year}-${String(month + 1).padStart(2, '0')}-${new Date(year, month + 1, 0).getDate()}`;
+    hotelApi.getAriCalendar(selectedPropertyId, { from, to }).then(result => {
+      if (cancelled) return;
+      const mapped = {};
+      const entry = row => {
+        const name = roomTypes.find(type => type.id === row.roomTypeId)?.name;
+        if (!name) return null;
+        const date = row.date.slice(0, 10);
+        mapped[date] ||= {};
+        return mapped[date][name] ||= {};
+      };
+      (result?.inventory || []).forEach(row => {
+        const target = entry(row);
+        if (target) Object.assign(target, { available: Math.max(0, Number(row.available)), total: Number(row.total), stopSell: row.stopSell });
+      });
+      (result?.rates || []).forEach(row => {
+        const target = entry(row);
+        if (target) target.rate = Number(row.basePrice);
+      });
+      (result?.restrictions || []).forEach(row => {
+        const target = entry(row);
+        if (target) Object.assign(target, { minStay: row.minStay, stopSell: target.stopSell || row.stopSell });
+      });
+      setDateOverrides(mapped);
+    }).catch(() => { if (!cancelled) setToastMessage('Unable to load saved rates and availability.'); });
+    return () => { cancelled = true; };
+  }, [selectedPropertyId, currentDate, roomTypes, calendarVersion]);
 
   // Load API properties & room types
   useEffect(() => {
@@ -168,8 +115,8 @@ export default function RatesAvailabilityMatrixPage() {
               id: rt.id,
               name: rt.name,
               code: rt.name.slice(0, 4).toUpperCase(),
-              basePrice: Number(rt.basePrice) || (rt.name.includes('Suite') ? 4899 : 3499),
-              totalRooms: rt.rooms?.length || rt.totalRooms || 10
+              basePrice: Number(rt.basePrice) || 0,
+              totalRooms: rt.rooms?.length ?? rt.totalRooms ?? 0
             })));
           }
         }
@@ -180,24 +127,6 @@ export default function RatesAvailabilityMatrixPage() {
       }
     }
     initData();
-  }, []);
-
-  // Sync advance rules whenever user comes to this tab
-  useEffect(() => {
-    const refreshRules = () => {
-      try {
-        const saved = localStorage.getItem('klyro_hotel_advance_rate_rules');
-        if (saved) {
-          const parsed = JSON.parse(saved);
-          if (Array.isArray(parsed) && parsed.length > 0) setAdvanceRules(parsed);
-        }
-      } catch {
-        // ignore
-      }
-    };
-    refreshRules();
-    window.addEventListener('storage', refreshRules);
-    return () => window.removeEventListener('storage', refreshRules);
   }, []);
 
   const showToast = (msg) => {
@@ -250,7 +179,7 @@ export default function RatesAvailabilityMatrixPage() {
       const categoriesData = roomTypes.map(rt => {
         const catName = rt.name;
         const baseRate = Number(rt.basePrice);
-        const totalRooms = rt.totalRooms || 10;
+        const totalRooms = rt.totalRooms || 0;
 
         // Check if an advance rule covers this category
         const appliedAdvRule = activeAdvanceRules.find(r => r.categories.includes(catName));
@@ -284,7 +213,7 @@ export default function RatesAvailabilityMatrixPage() {
 
         const availableUnits = manualOverride?.available !== undefined
           ? Number(manualOverride.available)
-          : (stopSell ? 0 : totalRooms);
+          : 0;
 
         return {
           categoryId: rt.id,
@@ -380,44 +309,30 @@ export default function RatesAvailabilityMatrixPage() {
     e.preventDefault();
     if (!selectedDateModal) return;
 
-    const nextOverrides = { ...dateOverrides };
-    if (!nextOverrides[selectedDateModal]) {
-      nextOverrides[selectedDateModal] = {};
-    }
-
-    dateModalValues.forEach(item => {
-      nextOverrides[selectedDateModal][item.categoryName] = {
-        rate: Number(item.rate),
-        available: Number(item.available),
-        minStay: Number(item.minStay),
-        stopSell: Boolean(item.stopSell)
-      };
-    });
-
-    setDateOverrides(nextOverrides);
-    showToast(`Rates & Availability updated for ${selectedDateModal}!`);
-
-    // Sync to backend API if property selected
-    if (selectedPropertyId) {
-      try {
-        const selectedRtIds = roomTypes.map(rt => rt.id);
-        const avgBasePrice = Math.round(
-          dateModalValues.reduce((acc, c) => acc + Number(c.rate), 0) / (dateModalValues.length || 1)
-        );
-
-        await hotelApi.bulkUpdateAri(selectedPropertyId, {
+    if (!selectedPropertyId) return;
+    try {
+      for (const item of dateModalValues) {
+        const roomType = roomTypes.find(type => type.name === item.categoryName);
+        const saved = dateOverrides[selectedDateModal]?.[item.categoryName];
+        const result = await hotelApi.bulkUpdateAri(selectedPropertyId, {
           from: selectedDateModal,
           to: selectedDateModal,
-          roomTypeIds: selectedRtIds,
-          basePrice: avgBasePrice,
-          restrictionStopSell: dateModalValues.some(c => c.stopSell)
+          roomTypeIds: [roomType.id],
+          basePrice: Number(item.rate),
+          minStay: Number(item.minStay),
+          restrictionStopSell: Boolean(item.stopSell),
+          ...(saved?.total !== undefined ? { total: Number(item.available) + saved.total - saved.available } : {}),
         });
-      } catch (err) {
-        console.warn('API sync attempted with local persistence:', err);
+        if (!result?.updated?.rates) throw new Error('No saved rate rows were updated. Configure inventory and rate plans first.');
       }
+      setCalendarVersion(value => value + 1);
+      showToast(`Saved rates for ${selectedDateModal}.`);
+      setSelectedDateModal(null);
+    } catch (err) {
+      setCalendarVersion(value => value + 1);
+      showToast(err.message || 'Unable to save rates.');
     }
 
-    setSelectedDateModal(null);
   };
 
   // Quick helper to reset a date back to default base rates
@@ -553,21 +468,21 @@ export default function RatesAvailabilityMatrixPage() {
       </div>
 
       {/* ── Advance Rates Sync Banner ── */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 rounded-2xl bg-gradient-to-r from-teal-900 via-slate-900 to-slate-900 p-4 text-white shadow-sm border border-teal-800/40">
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 rounded-2xl bg-white p-4 text-slate-700 shadow-sm border border-slate-200">
         <div className="flex items-center gap-3">
-          <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-teal-500/20 text-teal-400 border border-teal-500/30 shrink-0">
+          <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-teal-500/20 text-teal-700 border border-teal-500/30 shrink-0">
             <Sparkles className="h-5 w-5" />
           </div>
           <div>
             <div className="flex items-center gap-2">
-              <span className="text-[10px] font-black uppercase tracking-wider text-teal-300 bg-teal-500/30 px-2 py-0.5 rounded">
+              <span className="text-[10px] font-black uppercase tracking-wider text-teal-700 bg-teal-500/30 px-2 py-0.5 rounded">
                 Live Advance Rates Synced
               </span>
-              <span className="text-xs font-medium text-slate-300">
+              <span className="text-xs font-medium text-slate-600">
                 {advanceRules.filter(r => r.status === 'ACTIVE').length} Active Advance Price Rules
               </span>
             </div>
-            <p className="text-xs text-slate-300 mt-0.5">
+            <p className="text-xs text-slate-600 mt-0.5">
               Dates with advance rates (like upcoming weekend surges or festival packages) are highlighted below with prices and badges. Click any date to edit.
             </p>
           </div>
@@ -575,7 +490,7 @@ export default function RatesAvailabilityMatrixPage() {
 
         <Link
           to="/hotel/rates/bulk-update"
-          className="inline-flex items-center gap-1.5 rounded-xl bg-white/10 hover:bg-white/20 text-white font-bold px-3 py-1.5 text-xs border border-white/20 transition-all shrink-0 self-start sm:self-auto"
+          className="inline-flex items-center gap-1.5 rounded-xl bg-white hover:bg-slate-50 text-slate-700 font-bold px-3 py-1.5 text-xs border border-slate-300 transition-all shrink-0 self-start sm:self-auto"
         >
           <span>Manage Advance Rules</span>
           <ArrowRight className="h-3.5 w-3.5" />

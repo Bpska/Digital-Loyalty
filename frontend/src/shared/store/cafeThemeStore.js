@@ -1,14 +1,14 @@
 import { create } from 'zustand';
 import { tenantStorageKey } from '@/shared/api/tenantStorage';
 
-// 8 Curated Preset Themes (Default is Classic Black & White)
+// 8 Curated Preset Themes (Default uses Dark Forest Green #0A3327 navbar)
 export const CAFE_THEME_PRESETS = [
   {
     id: 'black-white',
-    name: 'Classic Black & White',
+    name: 'Classic Forest & White',
     badge: 'Default',
-    description: 'Clean black navbar, pure white sections & crisp black text',
-    navBg: '#0D0D0D',
+    description: 'Dark forest green navbar, pure white sections & crisp black text',
+    navBg: '#0A3327',
     navText: '#FFFFFF',
     navActiveBg: '#FFFFFF',
     navActiveText: '#0D0D0D',
@@ -161,8 +161,16 @@ export function getContrastText(hex) {
 export function applyCafeThemeToDocument(theme) {
   if (typeof document === 'undefined' || !theme) return;
   const root = document.documentElement;
-  root.style.setProperty('--cafe-nav-bg', theme.navBg || DEFAULT_CAFE_THEME.navBg);
-  root.style.setProperty('--cafe-nav-text', theme.navText || getContrastText(theme.navBg));
+  const resolvedNavBg = theme.navBg || DEFAULT_CAFE_THEME.navBg;
+  const isDefaultTheme =
+    (theme.id === 'black-white' || !theme.id) &&
+    String(resolvedNavBg).toUpperCase() === '#0A3327' &&
+    String(theme.accentColor || DEFAULT_CAFE_THEME.accentColor).toUpperCase() === '#111111';
+  const darkCardBg = isDefaultTheme ? '#0D0D0D' : resolvedNavBg;
+  root.style.setProperty('--cafe-nav-bg', resolvedNavBg);
+  root.style.setProperty('--cafe-nav-text', theme.navText || getContrastText(resolvedNavBg));
+  root.style.setProperty('--cafe-dark-card-bg', darkCardBg);
+  root.style.setProperty('--cafe-dark-card-text', getContrastText(darkCardBg));
   root.style.setProperty('--cafe-nav-active-bg', theme.navActiveBg || theme.accentColor || '#FFFFFF');
   root.style.setProperty('--cafe-nav-active-text', theme.navActiveText || getContrastText(theme.navActiveBg || theme.accentColor));
   root.style.setProperty('--cafe-page-bg', theme.pageBg || DEFAULT_CAFE_THEME.pageBg);
@@ -179,6 +187,19 @@ function loadSavedTheme() {
     const raw = localStorage.getItem(tenantStorageKey('heylane_cafe_custom_theme'));
     if (raw) {
       const parsed = JSON.parse(raw);
+      // Migrate cached legacy default black navbar (#0D0D0D) to the new default Dark Forest Green (#0A3327)
+      if (
+        (!parsed.id || parsed.id === 'black-white') &&
+        String(parsed.navBg || '').toUpperCase() === '#0D0D0D'
+      ) {
+        parsed.navBg = '#0A3327';
+        try {
+          localStorage.setItem(
+            tenantStorageKey('heylane_cafe_custom_theme'),
+            JSON.stringify({ ...DEFAULT_CAFE_THEME, ...parsed })
+          );
+        } catch {}
+      }
       return { ...DEFAULT_CAFE_THEME, ...parsed };
     }
   } catch {}

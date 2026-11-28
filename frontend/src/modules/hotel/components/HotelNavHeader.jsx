@@ -1,5 +1,5 @@
 import React from 'react';
-import { Link, useLocation } from 'react-router-dom';
+import { Link } from 'react-router-dom';
 import { 
   Building2, 
   CalendarDays, 
@@ -13,7 +13,7 @@ import {
   Sliders,
   Hotel
 } from 'lucide-react';
-import { cn } from '@/shared/lib/utils';
+
 
 export const HOTEL_TABS = [
   {
@@ -101,40 +101,21 @@ export const HOTEL_TABS = [
   }
 ];
 
-export default function HotelNavHeader({
-  title,
-  subtitle,
-  children,
-  actionSlot,
-  showTabs = false,
-}) {
-  const { pathname } = useLocation();
-
+export default function HotelNavHeader({ title, subtitle, children, actionSlot }) {
   return (
     <div className="space-y-4">
-      {/* Top Banner & Actions */}
-      <div className="flex flex-wrap items-center justify-between gap-4 rounded-3xl bg-gradient-to-r from-[#0B3328] via-[#004D39] to-[#007F5F] p-5 md:p-6 text-white shadow-xl shadow-emerald-950/20 border border-emerald-900/40">
-        <div className="space-y-1">
-          <div className="flex items-center gap-2">
-            <span className="inline-flex items-center gap-1.5 rounded-md bg-white/15 px-2.5 py-0.5 text-[11px] font-black uppercase tracking-wider text-emerald-100 border border-white/20">
-              <Hotel className="h-3 w-3" /> HeyLane Hotel PMS Suite
-            </span>
+      <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4 pb-3.5 border-b border-[#EFE2D3] print:hidden">
+        <div className="min-w-0">
+          <div aria-label="Breadcrumb" className="flex flex-wrap items-center gap-1.5 text-xs text-[#6F5444] font-semibold mb-1 leading-none">
+            <Link to="/hotel/dashboard" className="inline-flex items-center hover:text-[#C25216] transition-colors">Hotel Business Panel</Link>
+            <span aria-hidden="true" className="inline-flex items-center opacity-60">/</span>
+            <span aria-current="page" className="inline-flex items-center text-[#3B1A0B] font-bold">{title || 'Hotel Management'}</span>
           </div>
-          <h1 className="text-2xl md:text-3xl font-black tracking-tight text-white mt-1">
-            {title || "Hotel Management & Front Desk"}
-          </h1>
-          <p className="text-xs md:text-sm text-emerald-100/90 max-w-2xl">
-            {subtitle || "Property content, room catalogue, policies, rates, front desk & bookings."}
-          </p>
+          <h1 className="text-2xl sm:text-[26px] font-extrabold tracking-tight text-[#331507]">{title || 'Hotel Management'}</h1>
+          {subtitle && <p className="text-[13px] text-[#6F5444] font-medium mt-0.5 max-w-2xl">{subtitle}</p>}
         </div>
-
-        {actionSlot && (
-          <div className="flex flex-wrap items-center gap-2">
-            {actionSlot}
-          </div>
-        )}
+        {actionSlot && <div className="flex flex-wrap items-center gap-2.5 max-w-full [&>div]:flex-wrap [&_select]:max-w-full">{actionSlot}</div>}
       </div>
-
       {children}
     </div>
   );

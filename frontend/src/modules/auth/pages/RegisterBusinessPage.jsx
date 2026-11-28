@@ -160,8 +160,7 @@ export default function RegisterBusinessPage() {
   const handleUseLocation = () => {
     if (locating) return;
     if (!navigator.geolocation) {
-      setAddress('Near Master Canteen, Bhubaneswar');
-      showToast('Location filled in. Edit it if it is not right.');
+      showToast('Location is unavailable. Please enter your hotel or business address.');
       return;
     }
     setLocating(true);
@@ -173,7 +172,7 @@ export default function RegisterBusinessPage() {
             `https://nominatim.openstreetmap.org/reverse?lat=${latitude}&lon=${longitude}&format=json`
           );
           const data = await res.json();
-          setAddress(data.display_name || `${latitude.toFixed(4)}, ${longitude.toFixed(4)}`);
+          setAddress((data.display_name || `${latitude.toFixed(4)}, ${longitude.toFixed(4)}`).slice(0, 240));
         } catch {
           setAddress(`${pos.coords.latitude.toFixed(4)}, ${pos.coords.longitude.toFixed(4)}`);
         }
@@ -181,9 +180,8 @@ export default function RegisterBusinessPage() {
         showToast('Location filled in. Edit it if it is not right.');
       },
       () => {
-        setAddress('Near Master Canteen, Bhubaneswar');
         setLocating(false);
-        showToast('Location filled in. Edit it if it is not right.');
+        showToast('Unable to get your location. Please enter your address.');
       },
       { timeout: 6000 }
     );
@@ -510,6 +508,7 @@ export default function RegisterBusinessPage() {
                     <div className="field">
                       <input
                         id="ad"
+                        maxLength={240}
                         autoComplete="street-address"
                         placeholder="Street and area, Bhubaneswar"
                         value={address}

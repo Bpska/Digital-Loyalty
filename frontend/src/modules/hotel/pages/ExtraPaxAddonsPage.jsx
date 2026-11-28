@@ -12,7 +12,6 @@ import {
   Sliders,
   ShieldCheck
 } from 'lucide-react';
-import HotelNavHeader from '../components/HotelNavHeader';
 import { hotelApi } from '../api/hotelApi';
 import { hotelRealtimeBus, HOTEL_EVENTS } from '../hooks/useHotelRealtime';
 
@@ -73,7 +72,7 @@ export default function ExtraPaxAddonsPage() {
 
   return (
     <div className="min-h-screen bg-slate-50 flex flex-col">
-      <HotelNavHeader />
+
 
       <main className="flex-1 p-4 md:p-6 max-w-7xl mx-auto w-full space-y-6">
         {/* Header */}

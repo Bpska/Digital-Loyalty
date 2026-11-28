@@ -115,6 +115,9 @@ export function getKlyroRoutes() {
           {getMarketingRoutes()}
           {/* Lane Map (GMB-style business discovery) */}
           <Route path="/lane-map" element={<LaneMapPage />} />
+          <Route path="/salon/lane-map" element={<LaneMapPage />} />
+          <Route path="/kirana/lane-map" element={<LaneMapPage />} />
+          <Route path="/restaurant/lane-map" element={<LaneMapPage />} />
           <Route path="/lane-view" element={<DiningDirectoryPage view />} />
           <Route path="/discovery/business/:businessId" element={<DiningBusinessPage />} />
           <Route path="/hotel/lane-map" element={<LaneMapPage />} />
@@ -122,6 +125,9 @@ export function getKlyroRoutes() {
 
           {/* Lane Vibe (Reputation & Ambience Intelligence) */}
           <Route path="/lane-vibe" element={<LaneVibePage />} />
+          <Route path="/salon/lane-vibe" element={<LaneVibePage />} />
+          <Route path="/kirana/lane-vibe" element={<LaneVibePage />} />
+          <Route path="/restaurant/lane-vibe" element={<LaneVibePage />} />
           <Route path="/hotel/lane-vibe" element={<LaneVibePage />} />
           <Route path="/marketing/lane-vibe" element={<LaneVibePage />} />
 

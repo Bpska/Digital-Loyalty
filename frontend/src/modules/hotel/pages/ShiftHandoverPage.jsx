@@ -46,7 +46,7 @@ export default function ShiftHandoverPage() {
       setSubmitted(true);
     } catch (err) {
       console.error(err);
-      setSubmitted(true); // Fallback success for offline/demo
+      window.alert('Unable to save the shift handover. Please retry.');
     } finally {
       setSaving(false);
     }

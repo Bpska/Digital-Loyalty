@@ -1,6 +1,5 @@
 import React, { useCallback, useEffect, useState } from 'react';
 import { Ban, CheckCircle2, Save, AlertTriangle } from 'lucide-react';
-import HotelNavHeader from '../components/HotelNavHeader';
 import { hotelApi } from '../api/hotelApi';
 import { hotelRealtimeBus, HOTEL_EVENTS } from '../hooks/useHotelRealtime';
 
@@ -114,7 +113,7 @@ export default function RestrictionsStopSellPage({ initialTab = 'stop-sell' }) {
 
   return (
     <div className="min-h-screen bg-slate-50">
-      <HotelNavHeader />
+
       <main className="max-w-7xl mx-auto p-4 md:p-6 space-y-5">
         <div className="bg-white rounded-2xl border p-5">
           <h1 className="text-2xl font-bold">Restrictions & Stop Sell</h1>

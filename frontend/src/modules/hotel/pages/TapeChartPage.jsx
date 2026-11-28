@@ -610,7 +610,7 @@ export default function TapeChartPage() {
               </div>
               <div className="p-3 bg-slate-50 rounded-xl">
                 <span className="text-slate-400 font-bold uppercase">Phone Contact</span>
-                <p className="text-sm font-black text-slate-900 mt-0.5">{selectedBooking.guestPhone || '+91 98000 00000'}</p>
+                <p className="text-sm font-black text-slate-900 mt-0.5">{selectedBooking.guestPhone || 'Not provided'}</p>
               </div>
               <div className="p-3 bg-slate-50 rounded-xl">
                 <span className="text-slate-400 font-bold uppercase">Check-In Date</span>

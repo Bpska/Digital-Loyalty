@@ -41,65 +41,65 @@ export default function HotelAdminProfilePage() {
 
   // Property Profile State
   const [propertyForm, setPropertyForm] = useState({
-    name: 'Hotel Kalinga Residency, Puri',
-    tagline: 'Premium beachfront hospitality with panoramic Bay of Bengal views',
+    name: '',
+    tagline: '',
     description:
-      'Experience royal Odishan hospitality just 200m from the Golden Beach. Featuring luxurious sea-view suites, fast digital e-KYC check-in, 24/7 room service, infinity pool, and authentic Odia coastal cuisine.',
-    starRating: 4,
-    group: 'Lords & Heritage Hotels Group',
-    category: 'LUXURY_RESORT',
-    floorsCount: 4,
-    totalRooms: 48,
-    wifiSsid: 'Kalinga_Residency_Guest_HighSpeed',
-    wifiPassword: 'PuriGoldenBeach@2026',
-    coverPhoto: 'https://images.unsplash.com/photo-1566073771259-6a8506099945?auto=format&fit=crop&w=1200&q=80',
-    logoUrl: 'https://images.unsplash.com/photo-1582719478250-c89cae4dc85b?auto=format&fit=crop&w=200&q=80',
+      '',
+    starRating: '',
+    group: '',
+    category: '',
+    floorsCount: '',
+    totalRooms: '',
+    wifiSsid: '',
+    wifiPassword: '',
+    coverPhoto: '',
+    logoUrl: '',
   });
 
   // Contact & Location State
   const [contactForm, setContactForm] = useState({
-    phone: '+91 98765 43210',
-    frontDeskPhone: '+91 6752 224488',
-    email: 'frontdesk@kalingaresidency.com',
-    reservationsEmail: 'bookings@kalingaresidency.com',
-    website: 'https://kalingaresidency.com',
-    addressLine1: 'VIP Road, Near Golden Beach & Light House',
-    addressLine2: 'Chakratirtha Road Zone',
-    city: 'Puri',
-    state: 'Odisha',
-    postalCode: '752001',
-    latitude: 19.805562,
-    longitude: 85.831512,
-    railwayDistanceKm: 1.8,
-    beachDistanceMeters: 200,
-    airportDistanceKm: 60.5,
-    arrivalInstructions: 'Take VIP Road straight towards Golden Beach. Property is located opposite the marine promenade, 2 minutes before the lighthouse.',
+    phone: '',
+    frontDeskPhone: '',
+    email: '',
+    reservationsEmail: '',
+    website: '',
+    addressLine1: '',
+    addressLine2: '',
+    city: '',
+    state: '',
+    postalCode: '',
+    latitude: '',
+    longitude: '',
+    railwayDistanceKm: '',
+    beachDistanceMeters: '',
+    airportDistanceKm: '',
+    arrivalInstructions: '',
   });
 
   // Legal & Tax State
   const [legalForm, setLegalForm] = useState({
-    legalEntityName: 'Kalinga Hospitality & Resorts Private Limited',
-    gstin: '21AAACK1234F1Z5',
-    pan: 'AAACK1234F',
-    hsnSac: '996311', // Accommodation services for hotels
-    fssaiLicense: '12021034000189',
-    policeRegNumber: 'PUR-HTL-2026-0842',
-    checkInTime: '14:00',
-    checkOutTime: '11:00',
-    earlyCheckInFee: '₹500',
-    lateCheckOutGraceMinutes: 60,
+    legalEntityName: '',
+    gstin: '',
+    pan: '',
+    hsnSac: '', // Accommodation services for hotels
+    fssaiLicense: '',
+    policeRegNumber: '',
+    checkInTime: '',
+    checkOutTime: '',
+    earlyCheckInFee: '',
+    lateCheckOutGraceMinutes: '',
   });
 
   // Security / Account State
   const [securityForm, setSecurityForm] = useState({
-    adminName: user?.name || 'Dr. Alok Verma',
-    adminEmail: user?.email || 'admin@kalingaresidency.com',
-    adminPhone: user?.phone || '+91 98765 43210',
+    adminName: user?.name || '',
+    adminEmail: user?.email || '',
+    adminPhone: user?.phone || '',
     role: user?.membershipRole || 'HOTEL_OWNER',
     currentPassword: '',
     newPassword: '',
     confirmPassword: '',
-    twoFactorEnabled: true,
+    twoFactorEnabled: Boolean(user?.twoFactorEnabled),
   });
 
   const [showPassword, setShowPassword] = useState(false);
@@ -118,17 +118,22 @@ export default function HotelAdminProfilePage() {
             setPropertyForm((prev) => ({
               ...prev,
               name: full.name || prev.name,
-              tagline: full.description || full.tagline || prev.tagline,
+              tagline: full.tagline || '',
+              description: full.description || '',
               starRating: full.starRating || prev.starRating,
               group: full.group || prev.group,
-              totalRooms: full.totalRooms || prev.totalRooms,
+              totalRooms: full.rooms?.length ?? full.totalRooms ?? 0,
             }));
             setContactForm((prev) => ({
               ...prev,
-              phone: full.phone || prev.phone,
-              email: full.email || prev.email,
+              phone: full.contactPhone || full.phone || '',
+              email: full.contactEmail || full.email || '',
               addressLine1: full.address || full.addressLine1 || prev.addressLine1,
-              city: full.city || prev.city,
+              city: full.city || '',
+              state: full.state || '',
+              postalCode: full.postalCode || '',
+              latitude: full.latitude ?? '',
+              longitude: full.longitude ?? '',
             }));
             setLegalForm((prev) => ({
               ...prev,
@@ -148,24 +153,25 @@ export default function HotelAdminProfilePage() {
   }, []);
 
   const handleSaveProfile = async () => {
+    if (!propertyId) { setToast('Set up your hotel from the dashboard first.'); return; }
     setSaving(true);
     try {
       if (propertyId) {
         await hotelApi.updateProperty(propertyId, {
           name: propertyForm.name,
-          description: propertyForm.tagline,
-          starRating: propertyForm.starRating,
-          address: contactForm.addressLine1,
+          description: propertyForm.description,
+          starRating: propertyForm.starRating ? Number(propertyForm.starRating) : undefined,
+          addressLine1: contactForm.addressLine1,
           city: contactForm.city,
-          phone: contactForm.phone,
-          email: contactForm.email,
+          contactPhone: contactForm.phone,
+          contactEmail: contactForm.email || undefined,
           gstin: legalForm.gstin,
         });
       }
       setToast('Hotel Property Profile saved and synchronized with PMS & Customer App!');
       setTimeout(() => setToast(''), 4000);
     } catch (_) {
-      setToast('Profile updated locally and cached successfully.');
+      setToast('Unable to save your profile. Please retry.');
       setTimeout(() => setToast(''), 4000);
     } finally {
       setSaving(false);
@@ -229,16 +235,9 @@ export default function HotelAdminProfilePage() {
 
         {/* Hero Property Summary Banner */}
         <div className="mb-6 bg-white rounded-2xl border border-slate-200 overflow-hidden shadow-xs">
-          <div className="relative h-44 sm:h-52 w-full overflow-hidden bg-slate-800">
-            <img
-              src={propertyForm.coverPhoto}
-              alt="Property Cover"
-              className="w-full h-full object-cover opacity-85"
-            />
-            <div className="absolute inset-0 bg-gradient-to-t from-slate-950/80 via-slate-900/30 to-transparent" />
-            <div className="absolute bottom-4 left-4 sm:left-6 right-4 sm:right-6 flex flex-col sm:flex-row sm:items-end justify-between gap-4">
+          <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4 p-4 sm:p-5">
               <div className="flex items-center gap-3.5">
-                <div className="w-16 h-16 sm:w-20 sm:h-20 rounded-xl bg-white p-1 shadow-lg shrink-0 overflow-hidden border-2 border-white">
+                <div className="w-12 h-12 sm:w-14 sm:h-14 rounded-xl bg-white p-1 shadow-lg shrink-0 overflow-hidden border-2 border-white">
                   <img
                     src={propertyForm.logoUrl}
                     alt="Logo"
@@ -247,20 +246,17 @@ export default function HotelAdminProfilePage() {
                 </div>
                 <div>
                   <div className="flex items-center gap-2 flex-wrap">
-                    <h1 className="text-xl sm:text-2xl font-black text-white tracking-tight">
+                    <h1 className="text-xl sm:text-2xl font-black text-slate-900 tracking-tight">
                       {propertyForm.name}
                     </h1>
-                    <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-black bg-emerald-500 text-white shadow-xs">
-                      <CheckCircle2 className="w-3 h-3" />
-                      VERIFIED PMS
-                    </span>
+
                   </div>
-                  <p className="text-xs sm:text-sm text-slate-200 mt-1 max-w-2xl line-clamp-1">
+                  <p className="text-xs sm:text-sm text-slate-600 mt-1 max-w-2xl line-clamp-1">
                     {propertyForm.tagline}
                   </p>
-                  <div className="flex items-center gap-3 mt-1.5 text-xs text-slate-300 font-medium">
-                    <span className="flex items-center gap-1 text-amber-300 font-bold">
-                      <Star className="w-3.5 h-3.5 fill-amber-300 text-amber-300" />
+                  <div className="flex flex-wrap items-center gap-3 mt-1.5 text-xs text-slate-600 font-medium">
+                    <span className="flex items-center gap-1 text-amber-600 font-bold">
+                      <Star className="w-3.5 h-3.5 fill-amber-600 text-amber-600" />
                       {propertyForm.starRating}-Star Category
                     </span>
                     <span>•</span>
@@ -278,15 +274,15 @@ export default function HotelAdminProfilePage() {
               </div>
 
               {/* Profile Completeness Pill */}
-              <div className="bg-slate-900/80 backdrop-blur-md rounded-xl p-3 border border-white/10 text-white shrink-0 min-w-[200px]">
+              <div className="bg-slate-50 rounded-xl p-3 border border-slate-200 text-slate-900 shrink-0 min-w-[200px]">
                 <div className="flex justify-between items-center text-xs mb-1.5 font-bold">
-                  <span className="flex items-center gap-1 text-emerald-400">
+                  <span className="flex items-center gap-1 text-emerald-700">
                     <Sparkles className="w-3.5 h-3.5" />
                     Profile Score
                   </span>
-                  <span className="text-white font-mono">{completenessPercent}%</span>
+                  <span className="text-slate-900 font-mono">{completenessPercent}%</span>
                 </div>
-                <div className="w-full h-2 bg-slate-700 rounded-full overflow-hidden">
+                <div className="w-full h-2 bg-slate-200 rounded-full overflow-hidden">
                   <div
                     className="h-full bg-gradient-to-r from-emerald-500 to-teal-400 rounded-full transition-all duration-500"
                     style={{ width: `${completenessPercent}%` }}
@@ -297,7 +293,6 @@ export default function HotelAdminProfilePage() {
                 </div>
               </div>
             </div>
-          </div>
 
           {/* Sub Navigation Tabs */}
           <div className="flex items-center gap-1 px-4 sm:px-6 border-t border-slate-100 overflow-x-auto scrollbar-none bg-white">

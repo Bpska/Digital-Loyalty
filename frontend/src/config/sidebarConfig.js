@@ -1874,7 +1874,7 @@ export function getCategoryLandingRoute(category = 'CAFE') {
   }
 
   if (norm === 'HOTEL' || norm === 'STAY' || norm.includes('HOTEL') || norm.includes('STAY') || norm.includes('RESORT') || norm.includes('LODGE')) {
-    return '/hotel/rooms-types?tab=types';
+    return '/hotel/dashboard';
   }
   if (norm === 'RESTAURANT' || norm.includes('REST') || norm.includes('DINE') || norm.includes('FNB') || norm.includes('BAR')) {
     return '/restaurant/dashboard';

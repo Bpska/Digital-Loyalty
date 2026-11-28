@@ -442,6 +442,7 @@ export const useAuthStore = create((set, get) => {
           phone: formattedPhone,
           password,
           businessName: businessName.trim(),
+          address: address?.trim() || undefined,
           category: (category && category.trim()) || "retail",
           deviceId: getDeviceId(),
           platform: "WEB",

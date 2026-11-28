@@ -1,5 +1,6 @@
 import React, { useState, useEffect, useMemo } from 'react';
-import { useNavigate, useSearchParams, Link } from 'react-router-dom';
+import { useNavigate, useSearchParams, Link, useLocation } from 'react-router-dom';
+import { useAuthStore } from '@/shared/store/authStore';
 import {
   Scissors,
   Calendar,
@@ -47,6 +48,9 @@ const REGISTERED_SALONS = [
 
 export default function SalonCustomerBookingPage() {
   const navigate = useNavigate();
+  const { pathname } = useLocation();
+  const user = useAuthStore((s) => s.user);
+  const isOwnerPanel = pathname.startsWith('/salon');
   const [searchParams, setSearchParams] = useSearchParams();
 
   // Active Salon Details
@@ -194,79 +198,80 @@ export default function SalonCustomerBookingPage() {
   const tomorrowDateString = new Date(Date.now() + 86400000).toISOString().split('T')[0];
 
   return (
-    <div className="min-h-screen bg-slate-50/70 p-4 sm:p-6 lg:p-8 font-sans">
-      <div className="max-w-4xl mx-auto space-y-6">
-        {/* ── Customer Top Navigation (Back to App) ── */}
+    <div className="w-full pb-12 font-sans text-[#2B1409]">
+      <div className="w-full space-y-5">
+        {/* ── Top Navigation Bar ── */}
         <div className="flex items-center justify-between gap-3">
           <button
-            onClick={() => navigate('/customer/dashboard')}
-            className="inline-flex items-center gap-2 px-3.5 py-2 rounded-xl border border-slate-200 bg-white hover:bg-slate-100 text-slate-700 text-xs font-bold transition-all shadow-xs active:scale-95"
+            type="button"
+            onClick={() => navigate(isOwnerPanel ? '/salon/bookings' : '/customer/dashboard')}
+            className="inline-flex items-center gap-2 px-3.5 py-2 rounded-xl border border-[#E8D7C6] bg-[#FFFDFB] hover:bg-[#FAF4EC] text-[#2B1409] text-xs font-bold transition-all shadow-2xs cursor-pointer"
           >
-            <ArrowLeft className="w-4 h-4 text-slate-500" />
-            <span>← Back to Explore Salons</span>
+            <ArrowLeft className="w-4 h-4 text-[#C25216]" />
+            <span>{isOwnerPanel ? 'Back to All Appointments' : '← Back to Explore Salons'}</span>
           </button>
 
-          {/* Salon Switcher Pill */}
-          <div className="flex items-center gap-1.5 text-xs">
-            <span className="text-slate-400 font-semibold hidden sm:inline">Selected Salon:</span>
-            <select
-              value={activeSalonId}
-              onChange={(e) => setActiveSalonId(e.target.value)}
-              className="px-3 py-1.5 rounded-xl border border-slate-200 bg-white text-xs font-bold text-slate-800 focus:outline-none focus:ring-2 focus:ring-rose-500/20 shadow-xs"
-            >
-              {REGISTERED_SALONS.map((s) => (
-                <option key={s.id} value={s.id}>
-                  {s.name}
-                </option>
-              ))}
-            </select>
-          </div>
+          {!isOwnerPanel && (
+            <div className="flex items-center gap-1.5 text-xs">
+              <span className="text-slate-400 font-semibold hidden sm:inline">Selected Salon:</span>
+              <select
+                value={activeSalonId}
+                onChange={(e) => setActiveSalonId(e.target.value)}
+                className="px-3 py-1.5 rounded-xl border border-slate-200 bg-white text-xs font-bold text-slate-800 focus:outline-none shadow-xs"
+              >
+                {REGISTERED_SALONS.map((s) => (
+                  <option key={s.id} value={s.id}>
+                    {s.name}
+                  </option>
+                ))}
+              </select>
+            </div>
+          )}
         </div>
 
-        {/* ── Selected Salon Details Hero Banner ── */}
-        <div className="bg-gradient-to-r from-[#0B3328] via-[#004D39] to-[#007F5F] text-white rounded-3xl p-6 sm:p-8 shadow-xl border border-emerald-900/40 relative overflow-hidden">
-          <div className="absolute -top-16 -right-16 w-56 h-56 bg-emerald-400/20 rounded-full blur-3xl pointer-events-none" />
-          <div className="relative z-10 flex flex-col md:flex-row md:items-center justify-between gap-6">
-            <div className="space-y-2.5">
-              <div className="flex flex-wrap items-center gap-2">
-                <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-white/15 border border-white/20 text-white text-xs font-bold backdrop-blur-sm">
-                  <Scissors className="w-3.5 h-3.5 text-emerald-200" />
-                  <span>Salon & Spa Appointment</span>
-                </span>
-                <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-amber-400/20 border border-amber-400/40 text-amber-300 text-xs font-black">
-                  <Star className="w-3 h-3 fill-amber-300 text-amber-300" />
-                  <span>{activeSalon.rating} ({activeSalon.reviewsCount} reviews)</span>
-                </span>
-              </div>
-
-              <h1 className="text-2xl sm:text-3xl font-extrabold tracking-tight text-white">
-                {activeSalon.name}
-              </h1>
-
-              <p className="text-xs sm:text-sm text-emerald-100/90 max-w-xl leading-relaxed">
-                {activeSalon.tagline}
-              </p>
-
-              <div className="flex flex-wrap items-center gap-4 text-xs text-emerald-200/80 pt-1">
-                <span className="flex items-center gap-1.5">
-                  <MapPin className="w-3.5 h-3.5 text-rose-400 shrink-0" />
-                  <span>{activeSalon.address}</span>
-                </span>
-                <span className="flex items-center gap-1.5">
-                  <Clock className="w-3.5 h-3.5 text-amber-300 shrink-0" />
-                  <span>{activeSalon.timings}</span>
-                </span>
-              </div>
+        {/* ── Clean Unified Salon Appointment Header Card (No Dark Green Banner) ── */}
+        <div className="rounded-2xl bg-[#FFFDFB] border border-[#EFE2D3] p-5 sm:p-6 shadow-[0_4px_18px_rgba(74,35,15,0.04)] flex flex-col md:flex-row md:items-center justify-between gap-4">
+          <div className="space-y-1.5">
+            <div className="flex flex-wrap items-center gap-2">
+              <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-[#FFF3E6] border border-[#F5D8BC] text-[#C25216] text-[11px] font-extrabold">
+                <Scissors className="w-3.5 h-3.5" />
+                <span>Walk-in & Client Appointment Desk</span>
+              </span>
+              <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-[#FFFBEB] border border-[#FDE68A] text-[#92400E] text-[11px] font-extrabold">
+                <Star className="w-3 h-3 fill-[#F59E0B] text-[#F59E0B]" />
+                <span>{activeSalon.rating} ({activeSalon.reviewsCount} reviews)</span>
+              </span>
             </div>
 
-            <div className="p-4 rounded-2xl bg-white/10 backdrop-blur-md border border-white/15 text-xs text-white space-y-1.5 shrink-0">
-              <div className="flex items-center gap-1.5 font-bold text-emerald-400">
-                <CheckCircle2 className="w-4 h-4" />
-                <span>Live Chair Capacity</span>
-              </div>
-              <p className="text-[11px] text-slate-300">Max 5 appointments per slot</p>
-              <p className="text-[10px] text-amber-300 font-semibold">⚡ Instant Slot Confirmation</p>
+            <h1 className="text-2xl sm:text-[26px] font-extrabold tracking-tight text-[#331507]">
+              {user?.business?.name || user?.memberships?.[0]?.business?.name || activeSalon.name}
+            </h1>
+
+            <p className="text-xs sm:text-[13px] text-[#6F5444] max-w-2xl">
+              {activeSalon.tagline}
+            </p>
+
+            <div className="flex flex-wrap items-center gap-4 text-xs text-[#7D6252] pt-1">
+              <span className="flex items-center gap-1.5">
+                <MapPin className="w-3.5 h-3.5 text-[#C25216] shrink-0" />
+                <span>{activeSalon.address}</span>
+              </span>
+              <span className="flex items-center gap-1.5">
+                <Clock className="w-3.5 h-3.5 text-[#C25216] shrink-0" />
+                <span>{activeSalon.timings}</span>
+              </span>
             </div>
+          </div>
+
+          <div className="p-4 rounded-2xl bg-[#FAF4EC] border border-[#E8D7C6] text-xs space-y-1 shrink-0">
+            <div className="flex items-center gap-1.5 font-extrabold text-[#15803D]">
+              <CheckCircle2 className="w-4 h-4" />
+              <span>Live Chair Capacity</span>
+            </div>
+            <p className="text-[11px] text-[#6F5444] font-medium">
+              Max {MAX_SLOT_CAPACITY} appointments per time slot
+            </p>
+            <p className="text-[10.5px] text-[#C25216] font-bold">⚡ Instant Slot Confirmation</p>
           </div>
         </div>
 
@@ -345,10 +350,10 @@ export default function SalonCustomerBookingPage() {
               </button>
               <button
                 type="button"
-                onClick={() => navigate('/customer/dashboard')}
-                className="w-full sm:w-auto px-6 py-2.5 rounded-xl bg-slate-900 hover:bg-slate-800 text-white font-extrabold text-xs shadow-md transition-all text-center flex items-center justify-center gap-2"
+                onClick={() => navigate(isOwnerPanel ? '/salon/bookings' : '/customer/dashboard')}
+                className="w-full sm:w-auto px-6 py-2.5 rounded-xl bg-[#6E2E0B] text-white font-extrabold text-xs shadow-md transition-all text-center flex items-center justify-center gap-2 cursor-pointer"
               >
-                <span>Return to App Dashboard</span>
+                <span>{isOwnerPanel ? 'Go to All Appointments' : 'Return to App Dashboard'}</span>
                 <ArrowRight className="w-4 h-4" />
               </button>
             </div>

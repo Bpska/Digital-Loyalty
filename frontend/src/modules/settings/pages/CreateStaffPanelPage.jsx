@@ -449,13 +449,23 @@ export default function CreateStaffPanelPage() {
   });
 
   return (
-    <div className="w-full min-h-screen bg-slate-50 text-slate-900 p-4 sm:p-6 lg:p-8 pb-28 font-sans select-none antialiased overflow-y-auto">
+    <div className="w-full pb-20 font-sans select-none antialiased">
       {/* ── BREADCRUMB & HEADER ── */}
       <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 mb-6">
         <div>
           <div className="flex items-center gap-2 text-xs font-semibold text-slate-400 mb-1.5">
-            <span className="text-amber-700 font-bold">
-              {activeCategory === 'HOTEL' ? '🏨 Hotel Operations' : activeCategory === 'RESTAURANT' ? '🍽️ Restaurant Operations' : activeCategory === 'PHARMACY' ? '💊 Pharmacy Operations' : '☕ Café Operations'}
+            <span className="text-[#C25216] font-bold">
+              {activeCategory === 'HOTEL'
+                ? '🏨 Hotel Operations'
+                : activeCategory === 'SALON'
+                ? '✂️ Salon Operations'
+                : activeCategory === 'KIRANA'
+                ? '🛒 Kirana Operations'
+                : activeCategory === 'RESTAURANT'
+                ? '🍽️ Restaurant Operations'
+                : activeCategory === 'PHARMACY'
+                ? '💊 Pharmacy Operations'
+                : '☕ Café Operations'}
             </span>
             <span>/</span>
             <span>5. Staff & Roles Management</span>

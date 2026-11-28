@@ -1,5 +1,6 @@
 import { inventoryApi } from '@/modules/inventory/api/inventoryApi';
 import { kiranaOrderService } from '@/modules/kirana/services/kiranaOrderService';
+import { salonServiceService } from '@/modules/salon/services/salonServiceService';
 import { useAuthStore } from '@/shared/store/authStore';
 import React, { useState, useEffect, useMemo, useRef } from 'react';
 import { useNavigate, NavLink } from 'react-router-dom';
@@ -67,8 +68,25 @@ const mapCatalogItem = (item) => {
 export default function CounterBillingPage() {
   const navigate = useNavigate();
   const { user } = useAuthStore();
-  const { getActiveBranch, isOnline, modules } = useMockSessionStore();
+  const { getActiveBranch, isOnline, modules, businessCategory } = useMockSessionStore();
   const activeBranch = getActiveBranch();
+
+  const resolvedCat = String(
+    businessCategory ||
+      user?.businessCategory ||
+      user?.business?.category ||
+      (typeof window !== 'undefined' ? localStorage.getItem('klyro_business_category') : '') ||
+      '',
+  ).toUpperCase();
+  const isSalonPos =
+    resolvedCat.includes('SALON') ||
+    resolvedCat.includes('SPA') ||
+    resolvedCat.includes('PARLOUR') ||
+    resolvedCat.includes('BEAUTY');
+  const isPharmacyPos =
+    resolvedCat.includes('PHARM') ||
+    resolvedCat.includes('CHEMIST') ||
+    resolvedCat.includes('CLINIC');
 
   // Incoming Customer Mobile Orders
   const [appOrders, setAppOrders] = useState([]);
@@ -129,7 +147,25 @@ export default function CounterBillingPage() {
           list = Array.isArray(res) ? res : (res?.data || []);
         }
 
-        if (active) setCatalogItems(list.map(mapCatalogItem));
+        let mapped = list.map(mapCatalogItem);
+        if (isSalonPos) {
+          const salonSrvs = (await salonServiceService.fetchLiveServices()) || salonServiceService.getServices() || [];
+          const mappedSalon = salonSrvs
+            .filter((s) => s.status !== 'UNAVAILABLE')
+            .map((s) => ({
+              id: s.id,
+              name: s.name,
+              category: s.category || 'Salon Service',
+              price: Number(s.offerPrice || s.price || 0),
+              gst: 0,
+              stock: null,
+              veg: true,
+              image: null,
+            }));
+          const existingIds = new Set(mapped.map((m) => String(m.id)));
+          mapped = [...mappedSalon.filter((s) => !existingIds.has(String(s.id))), ...mapped];
+        }
+        if (active) setCatalogItems(mapped);
       } catch (e) {
         if (active) setCatalogError(e?.response?.data?.error?.message || e?.message || 'Could not load items');
       } finally {
@@ -558,7 +594,7 @@ export default function CounterBillingPage() {
   });
 
   return (
-    <div className="flex-1 flex flex-col h-full bg-slate-50 text-slate-900 overflow-hidden font-sans">
+    <div className="flex-1 min-h-0 flex flex-col h-full bg-slate-50 text-slate-900 overflow-hidden font-sans">
       {/* Top Quick Status Bar with POS Mode Switcher Tabs */}
       <div className="h-12 bg-white border-b border-slate-200 px-4 flex items-center justify-between shrink-0 text-xs shadow-2xs">
         <div className="flex items-center gap-3">
@@ -585,32 +621,36 @@ export default function CounterBillingPage() {
             <CreditCard className="w-3.5 h-3.5" />
             <span>Counter POS</span>
           </NavLink>
-          <NavLink
-            to="/pos/terminal"
-            className={({ isActive }) =>
-              `flex items-center gap-1.5 px-3 py-1 rounded-lg text-xs font-bold transition-all ${
-                isActive
-                  ? 'bg-teal-600 text-white shadow-xs'
-                  : 'text-slate-600 hover:text-slate-900 hover:bg-white/80'
-              }`
-            }
-          >
-            <ShoppingBag className="w-3.5 h-3.5" />
-            <span className="hidden md:inline">Fast Retail</span>
-          </NavLink>
-          <NavLink
-            to="/pos/pharmacy"
-            className={({ isActive }) =>
-              `flex items-center gap-1.5 px-3 py-1 rounded-lg text-xs font-bold transition-all ${
-                isActive
-                  ? 'bg-teal-600 text-white shadow-xs'
-                  : 'text-slate-600 hover:text-slate-900 hover:bg-white/80'
-              }`
-            }
-          >
-            <Pill className="w-3.5 h-3.5" />
-            <span className="hidden md:inline">Pharmacy (Rx)</span>
-          </NavLink>
+          {!isSalonPos && (
+            <NavLink
+              to="/pos/terminal"
+              className={({ isActive }) =>
+                `flex items-center gap-1.5 px-3 py-1 rounded-lg text-xs font-bold transition-all ${
+                  isActive
+                    ? 'bg-teal-600 text-white shadow-xs'
+                    : 'text-slate-600 hover:text-slate-900 hover:bg-white/80'
+                }`
+              }
+            >
+              <ShoppingBag className="w-3.5 h-3.5" />
+              <span className="hidden md:inline">Fast Retail</span>
+            </NavLink>
+          )}
+          {isPharmacyPos && (
+            <NavLink
+              to="/pos/pharmacy"
+              className={({ isActive }) =>
+                `flex items-center gap-1.5 px-3 py-1 rounded-lg text-xs font-bold transition-all ${
+                  isActive
+                    ? 'bg-teal-600 text-white shadow-xs'
+                    : 'text-slate-600 hover:text-slate-900 hover:bg-white/80'
+                }`
+              }
+            >
+              <Pill className="w-3.5 h-3.5" />
+              <span className="hidden md:inline">Pharmacy (Rx)</span>
+            </NavLink>
+          )}
           {modules?.clinic && (
             <NavLink
               to="/pos/clinic"
@@ -676,9 +716,9 @@ export default function CounterBillingPage() {
       </div>
 
       {/* Main Split Layout: 62% Catalog / 38% Bill Register */}
-      <div className="flex-1 flex overflow-hidden">
+      <div className="flex-1 min-h-0 flex overflow-hidden">
         {/* ================= LEFT SECTION (62%): CATALOG & SEARCH ================= */}
-        <section className="flex-1 flex flex-col border-r border-slate-200 p-4 overflow-hidden bg-slate-50/70">
+        <section className="flex-1 min-h-0 flex flex-col border-r border-slate-200 p-4 overflow-hidden bg-slate-50/70">
           {/* Search & Barcode Scan Input Bar */}
           <div className="flex items-center gap-2.5 mb-3">
             <div className="relative flex-1">
@@ -767,9 +807,21 @@ export default function CounterBillingPage() {
             {catalogError && <p role="alert" className="m-2 rounded-lg bg-rose-50 p-3 text-sm text-rose-800">{catalogError}</p>}
             {!catalogLoading && !catalogError && catalogItems.length === 0 && (
               <div className="m-2 rounded-xl border border-dashed border-slate-300 bg-white p-8 text-center">
-                <p className="font-semibold text-slate-800">No items to sell yet</p>
-                <p className="mt-1 text-sm text-slate-500">Add your products or menu items, then they appear here ready to bill.</p>
-                <button type="button" onClick={() => navigate('/inventory/items/new')} className="mt-4 rounded-lg bg-teal-600 px-4 py-2 text-sm font-semibold text-white hover:bg-teal-700">Add items</button>
+                <p className="font-semibold text-slate-800">
+                  {isSalonPos ? 'No salon services or items added yet' : 'No items to sell yet'}
+                </p>
+                <p className="mt-1 text-sm text-slate-500">
+                  {isSalonPos
+                    ? 'Add your salon services or retail products, then they appear here ready to bill.'
+                    : 'Add your products or menu items, then they appear here ready to bill.'}
+                </p>
+                <button
+                  type="button"
+                  onClick={() => navigate(isSalonPos ? '/salon/services/new' : '/inventory/items/new')}
+                  className="mt-4 rounded-xl bg-teal-600 px-4 py-2 text-xs font-extrabold text-white hover:bg-teal-700 cursor-pointer"
+                >
+                  {isSalonPos ? '+ Add Salon Service' : 'Add items'}
+                </button>
               </div>
             )}
             {!catalogLoading && catalogItems.length > 0 && filteredItems.length === 0 && (
@@ -825,9 +877,9 @@ export default function CounterBillingPage() {
         </section>
 
         {/* ================= RIGHT SECTION (38%): ACTIVE BILL REGISTER ================= */}
-        <aside className="w-[380px] lg:w-[420px] flex flex-col bg-white border-l border-slate-200 p-3.5 shrink-0 shadow-2xs">
+        <aside className="w-[380px] lg:w-[420px] min-h-0 flex flex-col bg-white border-l border-slate-200 px-3.5 pt-3 pb-3.5 shrink-0 shadow-2xs overflow-hidden">
           {/* Register Header & Customer Selector */}
-          <div className="bg-slate-50 border border-slate-200 rounded-2xl p-3 mb-2.5 shadow-2xs">
+          <div className="bg-slate-50 border border-slate-200 rounded-2xl p-2.5 mb-2 shrink-0 shadow-2xs">
             <div className="flex items-center justify-between mb-2">
               <div className="flex items-center gap-2">
                 <ShoppingCart className="w-4 h-4 text-teal-600" />
@@ -975,10 +1027,10 @@ export default function CounterBillingPage() {
           )}
 
           {/* Cart Items List */}
-          <div className="flex-1 overflow-y-auto space-y-1.5 pr-1 mb-2">
+          <div className="flex-1 min-h-0 overflow-y-auto space-y-1.5 pr-1 mb-2">
             {cart.length === 0 ? (
-              <div className="h-full flex flex-col items-center justify-center text-slate-400 text-center py-12">
-                <ShoppingCart className="w-10 h-10 stroke-[1.2] mb-2 opacity-40 text-slate-400" />
+              <div className="h-full min-h-[96px] flex flex-col items-center justify-center text-slate-400 text-center py-4">
+                <ShoppingCart className="w-8 h-8 stroke-[1.3] mb-1.5 opacity-40 text-slate-400" />
                 <p className="text-xs font-bold text-slate-600">Cart is empty</p>
                 <p className="text-[11px] text-slate-400 mt-0.5">Scan barcode or tap items to add</p>
               </div>
@@ -1046,164 +1098,173 @@ export default function CounterBillingPage() {
             </div>
           )}
 
-          {/* Bill Summary Calculations */}
-          <div className="bg-slate-50 border border-slate-200 rounded-2xl p-3.5 space-y-1.5 text-xs shadow-2xs">
-            <div className="flex justify-between text-slate-600 font-medium">
-              <span>Item Subtotal ({cart.reduce((s, i) => s + i.qty, 0)} items)</span>
-              <span className="font-mono text-slate-900 font-bold">₹{subtotal.toFixed(2)}</span>
+          {/* Bottom Checkout Footer (Summary + Tender Selector + Pay & Print CTA) */}
+          <div className="shrink-0 space-y-2.5 pt-1">
+            {/* Bill Summary Calculations */}
+            <div className="bg-slate-50 border border-slate-200 rounded-2xl p-3 space-y-1.5 text-xs shadow-2xs">
+              <div className="flex justify-between text-slate-600 font-medium">
+                <span>Item Subtotal ({cart.reduce((s, i) => s + i.qty, 0)} items)</span>
+                <span className="font-mono text-slate-900 font-bold">₹{subtotal.toFixed(2)}</span>
+              </div>
+
+              {discount > 0 && (
+                <div className="flex justify-between text-amber-700 font-semibold">
+                  <span>Loyalty Discount ({pointsRedeemed} pts)</span>
+                  <span className="font-mono">-₹{discount.toFixed(2)}</span>
+                </div>
+              )}
+
+              <div className="pt-1.5 border-t border-slate-100 flex items-center justify-between text-xs">
+                <span className="font-bold text-slate-700">Manual GST %:</span>
+                <div className="flex items-center gap-1">
+                  {[0, 5, 12, 18].map((r) => (
+                    <button
+                      key={r}
+                      type="button"
+                      onClick={() => handleGstRateChange(r)}
+                      className={`px-1.5 py-0.5 rounded text-[10px] font-bold cursor-pointer ${
+                        Number(gstRate) === r ? 'bg-slate-900 text-white' : 'bg-slate-100 text-slate-700'
+                      }`}
+                    >
+                      {r}%
+                    </button>
+                  ))}
+                  <input
+                    type="number"
+                    min="0"
+                    max="100"
+                    value={gstRate}
+                    onChange={(e) => handleGstRateChange(e.target.value)}
+                    className="w-12 px-1 py-0.5 bg-white border border-slate-200 rounded text-[11px] font-mono font-bold text-center"
+                  />
+                  <span className="text-slate-400 text-xs">%</span>
+                </div>
+              </div>
+
+              <div className="flex justify-between text-slate-600 font-medium">
+                <span>GST ({gstRate}%)</span>
+                <span className="font-mono text-slate-900 font-bold">₹{tax.toFixed(2)}</span>
+              </div>
+
+              <div className="border-t border-slate-200 pt-1.5 flex justify-between items-baseline">
+                <span className="text-sm font-bold text-slate-900">Grand Total</span>
+                <span
+                  style={{ color: 'var(--cafe-accent, #0F766E)' }}
+                  className="text-xl font-black font-mono tracking-tight"
+                >
+                  ₹{grandTotal}.00
+                </span>
+              </div>
             </div>
 
-            {discount > 0 && (
-              <div className="flex justify-between text-amber-700 font-semibold">
-                <span>Loyalty Discount ({pointsRedeemed} pts)</span>
-                <span className="font-mono">-₹{discount.toFixed(2)}</span>
-              </div>
-            )}
+            {/* Tender Mode & Cash Calculator Drawer */}
+            <div className="[&>div]:mb-0">
+              <TenderMethodSelector
+                tenderMethod={tenderMethod}
+                setTenderMethod={setTenderMethod}
+                cashReceived={cashReceived}
+                setCashReceived={setCashReceived}
+                changeDue={changeDue}
+              />
+            </div>
 
-            <div className="pt-2 border-t border-slate-100 flex items-center justify-between text-xs">
-              <span className="font-bold text-slate-700">Manual GST %:</span>
-              <div className="flex items-center gap-1">
-                {[0, 5, 12, 18].map((r) => (
+            {/* Operation Status & Failure Feedback Banner */}
+            {submissionState === 'FAILURE' && errorMessage && (
+              <div className="bg-red-50 border border-red-200 rounded-2xl p-2.5 text-xs shadow-2xs">
+                <div className="flex items-start gap-2 text-red-700">
+                  <AlertCircle className="w-4 h-4 shrink-0 text-red-600 mt-0.5" />
+                  <div className="flex-1 min-w-0">
+                    <div className="font-bold text-red-900">Payment Authorization Failed</div>
+                    <div className="text-[11px] text-red-700 mt-0.5 break-words">{errorMessage}</div>
+                  </div>
+                </div>
+                <div className="flex items-center gap-1.5 mt-2 pt-2 border-t border-red-200">
                   <button
-                    key={r}
                     type="button"
-                    onClick={() => handleGstRateChange(r)}
-                    className={`px-1.5 py-0.5 rounded text-[10px] font-bold ${
-                      Number(gstRate) === r ? 'bg-slate-900 text-white' : 'bg-slate-100 text-slate-700'
-                    }`}
+                    onClick={() => handleSettleBill(operationId)}
+                    className="flex-1 py-1 px-2 bg-red-600 hover:bg-red-700 text-white font-bold rounded-lg text-[11px] flex items-center justify-center gap-1"
                   >
-                    {r}%
+                    <RefreshCw className="w-3 h-3" />
+                    <span>Retry Settle</span>
                   </button>
-                ))}
-                <input
-                  type="number"
-                  min="0"
-                  max="100"
-                  value={gstRate}
-                  onChange={(e) => handleGstRateChange(e.target.value)}
-                  className="w-12 px-1 py-0.5 bg-slate-50 border border-slate-200 rounded text-[11px] font-mono font-bold text-center"
-                />
-                <span className="text-slate-400 text-xs">%</span>
-              </div>
-            </div>
-
-            <div className="flex justify-between text-slate-600 font-medium">
-              <span>GST ({gstRate}%)</span>
-              <span className="font-mono text-slate-900 font-bold">₹{tax.toFixed(2)}</span>
-            </div>
-
-            <div className="border-t border-slate-200 pt-2 flex justify-between items-baseline">
-              <span className="text-sm font-bold text-slate-900">Grand Total</span>
-              <span className="text-2xl font-black text-teal-700 font-mono tracking-tight">₹{grandTotal}.00</span>
-            </div>
-          </div>
-
-          {/* Tender Mode & Cash Calculator Drawer */}
-          <TenderMethodSelector
-            tenderMethod={tenderMethod}
-            setTenderMethod={setTenderMethod}
-            cashReceived={cashReceived}
-            setCashReceived={setCashReceived}
-            changeDue={changeDue}
-          />
-
-          {/* Operation Status & Failure Feedback Banner */}
-          {submissionState === 'FAILURE' && errorMessage && (
-            <div className="bg-red-50 border border-red-200 rounded-2xl p-3 mb-2 text-xs shadow-2xs">
-              <div className="flex items-start gap-2 text-red-700">
-                <AlertCircle className="w-4 h-4 shrink-0 text-red-600 mt-0.5" />
-                <div className="flex-1 min-w-0">
-                  <div className="font-bold text-red-900">Payment Authorization Failed</div>
-                  <div className="text-[11px] text-red-700 mt-0.5 break-words">{errorMessage}</div>
-                  {operationId && (
-                    <div className="text-[10px] text-red-500 font-mono mt-1">Operation ID: {operationId.slice(0, 18)}...</div>
-                  )}
+                  <button
+                    type="button"
+                    onClick={() => reconcilePendingBill(operationId)}
+                    className="py-1 px-2 bg-white hover:bg-slate-100 text-slate-700 border border-slate-200 rounded-lg text-[11px] font-semibold"
+                  >
+                    Check Status
+                  </button>
+                  <button
+                    type="button"
+                    onClick={rollbackOptimisticCart}
+                    className="py-1 px-2 bg-white hover:bg-slate-100 text-slate-700 border border-slate-200 rounded-lg text-[11px] font-semibold"
+                  >
+                    Edit Cart
+                  </button>
                 </div>
               </div>
-              <div className="flex items-center gap-1.5 mt-2.5 pt-2 border-t border-red-200">
-                <button
-                  type="button"
-                  onClick={() => handleSettleBill(operationId)}
-                  className="flex-1 py-1 px-2 bg-red-600 hover:bg-red-700 active:scale-95 text-white font-bold rounded-lg text-[11px] transition-all flex items-center justify-center gap-1 shadow-2xs"
-                >
-                  <RefreshCw className="w-3 h-3" />
-                  <span>Retry Settle</span>
-                </button>
-                <button
-                  type="button"
-                  onClick={() => reconcilePendingBill(operationId)}
-                  className="py-1 px-2 bg-white hover:bg-slate-100 text-slate-700 border border-slate-200 rounded-lg text-[11px] transition-all font-semibold shadow-2xs"
-                  title="Check if server already confirmed"
-                >
-                  Check Status
-                </button>
-                <button
-                  type="button"
-                  onClick={rollbackOptimisticCart}
-                  className="py-1 px-2 bg-white hover:bg-slate-100 text-slate-700 border border-slate-200 rounded-lg text-[11px] transition-all font-semibold shadow-2xs"
-                >
-                  Edit Cart
-                </button>
-              </div>
-            </div>
-          )}
-
-          {submissionState === 'PENDING_CONFIRMATION' && (
-            <div className="bg-amber-50 border border-amber-200 rounded-2xl p-3 mb-2 text-xs animate-pulse shadow-2xs">
-              <div className="flex items-center gap-2 text-amber-800">
-                <RefreshCw className="w-4 h-4 animate-spin text-amber-600 shrink-0" />
-                <div className="flex-1">
-                  <div className="font-bold text-amber-900">Pending Server Confirmation</div>
-                  <div className="text-[11px] text-amber-700">Verifying transaction idempotency with server...</div>
-                </div>
-              </div>
-              <div className="mt-2 flex justify-end">
-                <button
-                  type="button"
-                  onClick={() => reconcilePendingBill(operationId)}
-                  className="py-1 px-2.5 bg-amber-500 hover:bg-amber-600 active:scale-95 text-white font-bold rounded-lg text-[11px] transition-all shadow-2xs"
-                >
-                  Reconcile Now
-                </button>
-              </div>
-            </div>
-          )}
-
-          {/* Settle & Print Final CTA */}
-          <button
-            onClick={() => handleSettleBill()}
-            disabled={cart.length === 0 || submissionState === 'SUBMITTING' || submissionState === 'RECONCILING'}
-            className={`w-full h-12 text-white font-black text-sm rounded-xl flex items-center justify-center gap-2 shadow-md transition-all select-none ${
-              submissionState === 'SUBMITTING' || submissionState === 'RECONCILING'
-                ? 'bg-slate-400 cursor-not-allowed opacity-80'
-                : submissionState === 'FAILURE'
-                ? 'bg-amber-600 hover:bg-amber-700 shadow-amber-600/20 active:scale-[0.98]'
-                : 'bg-teal-600 hover:bg-teal-700 shadow-teal-600/20 active:scale-[0.98] disabled:opacity-40'
-            }`}
-          >
-            {submissionState === 'SUBMITTING' ? (
-              <>
-                <Loader2 className="w-4 h-4 animate-spin text-teal-200" />
-                <span>Authorizing & Settle...</span>
-              </>
-            ) : submissionState === 'RECONCILING' ? (
-              <>
-                <RefreshCw className="w-4 h-4 animate-spin text-amber-200" />
-                <span>Reconciling with Server...</span>
-              </>
-            ) : submissionState === 'FAILURE' ? (
-              <>
-                <RefreshCw className="w-4 h-4" />
-                <span>Retry Settle (Same Op ID)</span>
-              </>
-            ) : (
-              <>
-                <Printer className="w-4 h-4" />
-                <span>Pay & Print Invoice</span>
-                <KeyHint combo="F12" />
-              </>
             )}
-          </button>
+
+            {submissionState === 'PENDING_CONFIRMATION' && (
+              <div className="bg-amber-50 border border-amber-200 rounded-2xl p-2.5 text-xs animate-pulse shadow-2xs">
+                <div className="flex items-center gap-2 text-amber-800">
+                  <RefreshCw className="w-4 h-4 animate-spin text-amber-600 shrink-0" />
+                  <div className="flex-1">
+                    <div className="font-bold text-amber-900">Pending Server Confirmation</div>
+                    <div className="text-[11px] text-amber-700">Verifying transaction idempotency...</div>
+                  </div>
+                </div>
+                <div className="mt-2 flex justify-end">
+                  <button
+                    type="button"
+                    onClick={() => reconcilePendingBill(operationId)}
+                    className="py-1 px-2.5 bg-amber-500 hover:bg-amber-600 text-white font-bold rounded-lg text-[11px]"
+                  >
+                    Reconcile Now
+                  </button>
+                </div>
+              </div>
+            )}
+
+            {/* Settle & Print Final CTA */}
+            <button
+              type="button"
+              onClick={() => handleSettleBill()}
+              disabled={cart.length === 0 || submissionState === 'SUBMITTING' || submissionState === 'RECONCILING'}
+              className={`w-full h-11 shrink-0 text-white font-extrabold text-xs sm:text-sm rounded-xl flex items-center justify-center gap-2 shadow-sm transition-all select-none cursor-pointer disabled:cursor-not-allowed ${
+                submissionState === 'SUBMITTING' || submissionState === 'RECONCILING'
+                  ? 'bg-slate-400 opacity-80'
+                  : submissionState === 'FAILURE'
+                  ? 'bg-amber-600 hover:bg-amber-700 active:scale-[0.99]'
+                  : 'bg-teal-600 hover:opacity-95 active:scale-[0.99] disabled:opacity-45'
+              }`}
+            >
+              {submissionState === 'SUBMITTING' ? (
+                <>
+                  <Loader2 className="w-4 h-4 animate-spin shrink-0" />
+                  <span>Authorizing & Settle...</span>
+                </>
+              ) : submissionState === 'RECONCILING' ? (
+                <>
+                  <RefreshCw className="w-4 h-4 animate-spin shrink-0" />
+                  <span>Reconciling with Server...</span>
+                </>
+              ) : submissionState === 'FAILURE' ? (
+                <>
+                  <RefreshCw className="w-4 h-4 shrink-0" />
+                  <span>Retry Settle (Same Op ID)</span>
+                </>
+              ) : (
+                <>
+                  <Printer className="w-4 h-4 shrink-0" />
+                  <span>Pay & Print Invoice</span>
+                  <span className="ml-1 px-1.5 py-0.5 rounded-md bg-white/20 border border-white/25 text-[10px] font-mono font-bold leading-none">
+                    F12
+                  </span>
+                </>
+              )}
+            </button>
+          </div>
         </aside>
       </div>
 

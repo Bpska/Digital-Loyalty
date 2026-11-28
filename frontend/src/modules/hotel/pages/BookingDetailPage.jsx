@@ -21,7 +21,6 @@ import {
   X,
   FileText
 } from 'lucide-react';
-import HotelNavHeader from '@/modules/hotel/components/HotelNavHeader';
 import { hotelApi } from '@/modules/hotel/api/hotelApi';
 import HotelQuickActionDrawer from '../components/HotelQuickActionDrawer';
 
@@ -179,21 +178,21 @@ export default function BookingDetailPage() {
       </div>
 
       {/* Booking Header Banner */}
-      <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 rounded-3xl bg-slate-900 p-6 text-white shadow-xl">
+      <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 pb-4 border-b border-slate-200">
         <div className="space-y-1">
           <div className="flex items-center gap-2">
-            <span className="font-mono text-sm font-black text-teal-400">{booking.id}</span>
-            <span className="rounded-full bg-teal-500/20 text-teal-300 border border-teal-500/40 text-[10px] font-black uppercase px-2.5 py-0.5">
+            <span className="font-mono text-sm font-black text-teal-700">{booking.id}</span>
+            <span className="rounded-full bg-teal-500/20 text-teal-700 border border-teal-500/40 text-[10px] font-black uppercase px-2.5 py-0.5">
               {booking.status}
             </span>
             {booking.vipStatus && (
-              <span className="rounded-full bg-amber-500/20 text-amber-300 border border-amber-500/40 text-[10px] font-black uppercase px-2 py-0.5">
+              <span className="rounded-full bg-amber-500/20 text-amber-700 border border-amber-500/40 text-[10px] font-black uppercase px-2 py-0.5">
                 {booking.vipStatus}
               </span>
             )}
           </div>
-          <h1 className="text-2xl md:text-3xl font-black text-white">{booking.guestName}</h1>
-          <p className="text-xs text-slate-400">
+          <h1 className="text-2xl md:text-3xl font-black text-slate-900">{booking.guestName}</h1>
+          <p className="text-xs text-slate-600">
             Assigned Room #{booking.roomNumber} • {booking.roomType} • {booking.nights} Nights
           </p>
         </div>
@@ -208,21 +207,21 @@ export default function BookingDetailPage() {
           </button>
           <button
             onClick={() => showToast('Printing GRC / Form C Guest Registration Card...')}
-            className="inline-flex items-center gap-1.5 rounded-xl bg-slate-800 px-3.5 py-2 text-xs font-bold text-white hover:bg-slate-700 border border-slate-700 transition-colors"
+            className="inline-flex items-center justify-center gap-2 rounded-xl border border-slate-300 bg-white px-4 py-2.5 text-xs font-bold text-slate-700 hover:bg-slate-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-600 disabled:opacity-50"
           >
-            <Printer className="h-4 w-4 text-slate-400" />
+            <Printer className="h-4 w-4 text-slate-600" />
             <span>Print GRC Form</span>
           </button>
           <button
             onClick={() => showToast('Dispatched WhatsApp reservation confirmation & folio link.')}
-            className="inline-flex items-center gap-1.5 rounded-xl bg-slate-800 px-3.5 py-2 text-xs font-bold text-white hover:bg-slate-700 border border-slate-700 transition-colors"
+            className="inline-flex items-center justify-center gap-2 rounded-xl border border-slate-300 bg-white px-4 py-2.5 text-xs font-bold text-slate-700 hover:bg-slate-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-600 disabled:opacity-50"
           >
             <Share2 className="h-4 w-4 text-emerald-400" />
             <span>WhatsApp Slip</span>
           </button>
           <Link
             to={`/hotel/bookings/${booking.id}/folio`}
-            className="inline-flex items-center gap-1.5 rounded-xl bg-teal-600 px-4 py-2 text-xs font-extrabold text-white shadow-lg shadow-teal-600/20 hover:bg-teal-500 transition-all"
+            className="inline-flex items-center gap-2 rounded-xl bg-[#007F5F] px-4 py-2.5 text-xs font-bold text-white hover:bg-emerald-800"
           >
             <ReceiptIndianRupee className="h-4 w-4" />
             <span>Checkout Folio Settlement</span>
