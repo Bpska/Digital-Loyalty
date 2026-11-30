@@ -186,9 +186,8 @@ export class DiningService {
         if (!channelAllowed(categoryDetails.availableChannels)) return [];
         if (!channelAllowed(details.availableChannels)) return [];
         const rawPrice = v.prices.find(p => p.unitId === v.item.baseUnitId)?.price
-          ?? v.prices[0]?.price
-          ?? (details.sellingPrice ? new Prisma.Decimal(details.sellingPrice as string) : null)
           ?? (details.discountedPrice ? new Prisma.Decimal(details.discountedPrice as string) : null)
+          ?? (details.sellingPrice ? new Prisma.Decimal(details.sellingPrice as string) : null)
           ?? v.item.mrp;
         if (rawPrice === null || rawPrice === undefined) return [];
         const price = rawPrice;

@@ -294,5 +294,6 @@ jobs:
             echo "::error::Panel health check failed. Last frontend logs:"; dc logs --tail 80 frontend; exit 1
           fi
           mv .release.env.next .release.env
-          echo "== Deployed"; dc ps
+          echo "== Deployed"
+          docker compose --env-file .env --env-file .release.env -f compose.production.yml ps
           REMOTE

@@ -599,47 +599,6 @@ class _PassesScreenState extends State<PassesScreen> {
     );
   }
 
-  Widget _buildFillingUpRow({
-    required String placeName,
-    required int points,
-    required int needed,
-    required String benefit,
-    String unitLabel = 'points',
-  }) {
-    final remaining = (needed - points).clamp(0, needed);
-    return Container(
-      margin: const EdgeInsets.only(bottom: HeyLaneSpacing.s3),
-      padding: const EdgeInsets.all(16),
-      decoration: HeyLaneElevation.cardDecoration(
-        borderRadius: HeyLaneRadius.borderL,
-      ),
-      child: Row(
-        children: [
-          MiniWheel(size: 52, points: points, pointsNeeded: needed),
-          const SizedBox(width: 14),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(placeName, style: HeyLaneType.label()),
-                const SizedBox(height: 2),
-                Text(
-                  '$points / $needed $unitLabel · $benefit',
-                  style: HeyLaneType.caption(color: HeyLaneColors.ink3),
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                ),
-              ],
-            ),
-          ),
-          const SizedBox(width: 8),
-          HeyLaneStatusChip.member(
-            label: remaining == 0 ? 'Complete!' : '$remaining to go',
-          ),
-        ],
-      ),
-    );
-  }
 
   Widget _buildCouponRow(BuildContext context, CustomerCoupon coupon) {
     final code = (coupon.code ?? '').trim();
