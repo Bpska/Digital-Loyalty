@@ -284,7 +284,8 @@ jobs:
           echo "== Validate compose";      dc config --quiet
           echo "== Pull images";           dc pull
           echo "== Start data services";   dc up -d postgres redis-cache redis-queue
-          echo "== Run migrations";        dc run --rm --no-deps api npm run prisma:migrate:deploy
+          # Keep Docker from consuming the rest of this SSH script as stdin.
+          echo "== Run migrations";        dc run --rm --no-deps -T api npm run prisma:migrate:deploy </dev/null
           echo "== Start api + frontend";  dc up -d api frontend
           echo "== Health checks"
           if ! curl -fsS --retry 12 --retry-delay 5 --retry-connrefused "http://127.0.0.1:$API_PORT/api/v1/health/ready"; then
