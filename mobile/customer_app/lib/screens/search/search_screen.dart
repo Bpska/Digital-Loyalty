@@ -1,3 +1,4 @@
+import 'package:scanloyal_customer/core/l10n/app_strings.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:scanloyal_customer/features/nearby/presentation/nearby_controller.dart';
@@ -49,12 +50,12 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
       final mapped = snapshot.branches.map((b) {
         final dist = b.distanceKm != null
             ? (b.distanceKm! < 1
-                ? '${(b.distanceKm! * 1000).round()} m'
-                : '${b.distanceKm!.toStringAsFixed(1)} km')
+                ? context.tr("{0} m", {'0': (b.distanceKm! * 1000).round()})
+                : context.tr("{0} km", {'0': b.distanceKm!.toStringAsFixed(1)}))
             : 'Patia';
         return _PickedItem(
           name: b.businessName.isNotEmpty ? b.businessName : b.branchName,
-          category: b.category ?? 'Place',
+          category: b.category ?? context.tr('Place'),
           distance: dist,
           reason: b.tagline ?? b.address,
           points: 0,
@@ -112,7 +113,7 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
                         autofocus: true,
                         style: HeyLaneType.input(),
                         decoration: InputDecoration(
-                          hintText: 'Search places, vibes, items...',
+                          hintText: context.tr('Search places, vibes, items...'),
                           hintStyle: HeyLaneType.body(color: HeyLaneColors.ink4),
                           border: InputBorder.none,
                           enabledBorder: InputBorder.none,
@@ -133,7 +134,7 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
             const SizedBox(width: 8),
             // Cancel button
             HeyLaneButton.text(
-              label: 'Cancel',
+              label: context.tr('Cancel'),
               onPressed: () => Navigator.of(context).pop(),
             ),
           ],
@@ -150,11 +151,11 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
             scrollDirection: Axis.horizontal,
             child: Row(
               children: [
-                'Open now',
-                "Circle's picks",
-                'My passes',
-                'Cafés',
-                'Grocery',
+                context.tr('Open now'),
+                context.tr("Circle's picks"),
+                context.tr('My passes'),
+                context.tr('Cafés'),
+                context.tr('Grocery'),
               ].map((chip) {
                 final isSelected = chip == _activeChip;
                 return Padding(
@@ -177,9 +178,9 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
               Row(
                 mainAxisAlignment: MainAxisAlignment.spaceBetween,
                 children: [
-                  Text('RECENT', style: HeyLaneType.overline()),
+                  Text(context.tr('RECENT'), style: HeyLaneType.overline()),
                   HeyLaneButton.text(
-                    label: 'Clear',
+                    label: context.tr('Clear'),
                     onPressed: () => setState(() => _recentSearches.clear()),
                   ),
                 ],
@@ -205,19 +206,19 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
 
             // 2. PICKED FOR YOU (From real merchant places)
             if (_places.isNotEmpty) ...[
-              Text('PLACES AROUND YOU', style: HeyLaneType.overline()),
+              Text(context.tr('PLACES AROUND YOU'), style: HeyLaneType.overline()),
               const SizedBox(height: 12),
               ..._places.take(5).map((place) => _buildPickedItem(place)),
               const SizedBox(height: HeyLaneSpacing.sectionGap),
             ],
 
             // 3. BROWSE CATEGORIES
-            Text('BROWSE CATEGORIES', style: HeyLaneType.overline()),
+            Text(context.tr('BROWSE CATEGORIES'), style: HeyLaneType.overline()),
             const SizedBox(height: 12),
             _buildBrowseRow(),
           ] else ...[
             // As-you-type live results with bold match
-            Text('MATCHING SPOTS', style: HeyLaneType.overline()),
+            Text(context.tr('MATCHING SPOTS'), style: HeyLaneType.overline()),
             const SizedBox(height: 12),
             if (_places.where((p) => p.name.toLowerCase().contains(_query.toLowerCase()) || p.category.toLowerCase().contains(_query.toLowerCase())).isEmpty)
               Padding(
@@ -227,9 +228,9 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
                     children: [
                       const HeyLaneIcon(HeyLaneIconName.uiSearch, size: 36, color: HeyLaneColors.ink4),
                       const SizedBox(height: 12),
-                      Text('No places found', style: HeyLaneType.title3(color: HeyLaneColors.ink)),
+                      Text(context.tr('No places found'), style: HeyLaneType.title3(color: HeyLaneColors.ink)),
                       const SizedBox(height: 4),
-                      Text('Try searching for another word or category', style: HeyLaneType.caption(color: HeyLaneColors.ink3)),
+                      Text(context.tr('Try searching for another word or category'), style: HeyLaneType.caption(color: HeyLaneColors.ink3)),
                     ],
                   ),
                 ),
@@ -351,10 +352,10 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
 
   Widget _buildBrowseRow() {
     final list = [
-      {'name': 'Cafés', 'icon': HeyLaneIconName.catCafe},
-      {'name': 'Grocery', 'icon': HeyLaneIconName.catGrocery},
-      {'name': 'Pharmacies', 'icon': HeyLaneIconName.catPharmacy},
-      {'name': 'Stays', 'icon': HeyLaneIconName.catStay},
+      {'name': context.tr('Cafés'), 'icon': HeyLaneIconName.catCafe},
+      {'name': context.tr('Grocery'), 'icon': HeyLaneIconName.catGrocery},
+      {'name': context.tr('Pharmacies'), 'icon': HeyLaneIconName.catPharmacy},
+      {'name': context.tr('Stays'), 'icon': HeyLaneIconName.catStay},
     ];
 
     return Row(

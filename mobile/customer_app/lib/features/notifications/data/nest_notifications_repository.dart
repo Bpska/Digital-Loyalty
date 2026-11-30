@@ -31,7 +31,7 @@ final class NestNotificationsRepository implements NotificationsRepository {
 
   @override
   Future<void> markRead(String id) async =>
-      _api.dio.post('/customer/notifications/$id/read');
+      _api.dio.post('/customer/notifications/${Uri.encodeComponent(id)}/read');
   @override
   Future<void> markAllRead() async =>
       _api.dio.post('/customer/notifications/read-all');

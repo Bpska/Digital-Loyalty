@@ -1,6 +1,8 @@
+import { saveMediaImage } from '../../common/media-image';
 import { Injectable, Logger, NotFoundException } from '@nestjs/common';
 import { PrismaService } from '../../database/prisma.service';
-import { BusinessStatus, PlatformRole } from '@prisma/client';
+import { PushNotificationService } from '../../infrastructure/push/push-notification.service';
+import { BusinessStatus, PlatformRole, Prisma } from '@prisma/client';
 import { randomUUID } from 'crypto';
 import { packForCategory } from '../setup/industry-pack';
 
@@ -14,51 +16,31 @@ const FRAUD_CHECKIN_ACTION = 'FRAUD_CHECKIN';
 export class AdminService {
   private readonly logger = new Logger(AdminService.name);
 
-  constructor(private readonly prisma: PrismaService) {}
+  constructor(
+    private readonly prisma: PrismaService,
+    private readonly push: PushNotificationService,
+  ) {}
 
   // ─────────────────────────────────────────────────────────────────────────────
   // 1. Dashboard Aggregates — real DB only, no hardcoded fallbacks
   // ─────────────────────────────────────────────────────────────────────────────
   async getStats() {
-    const [
-      totalBusinesses,
-      activeBusinesses,
-      pendingBusinesses,
-      suspendedBusinesses,
-      totalCustomers,
-      activeCustomers,
-      salesAggregate,
-      subscriptionsCount,
-    ] = await Promise.all([
-      this.prisma.business.count(),
-      this.prisma.business.count({ where: { status: BusinessStatus.ACTIVE } }),
-      this.prisma.business.count({ where: { status: BusinessStatus.PENDING } }),
-      this.prisma.business.count({ where: { status: BusinessStatus.SUSPENDED } }),
-      this.prisma.user.count(),
-      this.prisma.user.count({ where: { isActive: true } }),
-      this.prisma.salesDocument.aggregate({
-        _sum: { grandTotal: true },
-        _count: { id: true },
-      }),
-      this.prisma.subscription.count({ where: { status: 'ACTIVE' } }),
+    const invoices: Prisma.SalesDocumentWhereInput = { docType: 'INVOICE', status: { in: ['FINALIZED', 'PARTIALLY_PAID', 'PAID'] } };
+    const [totalBusinesses, activeBusinesses, pendingBusinesses, suspendedBusinesses, totalCustomers, activeCustomers, sales, subscriptions, redeemed, programs] = await Promise.all([
+      this.prisma.business.count({ where: { deletedAt: null } }),
+      this.prisma.business.count({ where: { status: 'ACTIVE', deletedAt: null } }),
+      this.prisma.business.count({ where: { status: 'PENDING', deletedAt: null } }),
+      this.prisma.business.count({ where: { status: 'SUSPENDED', deletedAt: null } }),
+      this.prisma.user.count({ where: { deletedAt: null } }),
+      this.prisma.user.count({ where: { isActive: true, deletedAt: null } }),
+      this.prisma.salesDocument.aggregate({ where: invoices, _sum: { grandTotal: true } }),
+      this.prisma.subscription.findMany({ where: { status: 'ACTIVE', deletedAt: null, currentPeriodEnd: { gt: new Date() } }, select: { plan: { select: { priceMonthly: true } } } }),
+      this.prisma.loyaltyTransaction.count({ where: { type: 'REDEEM' } }),
+      this.prisma.loyaltyProgram.count({ where: { isActive: true } }),
     ]);
-
-    const totalRevenue = Number(salesAggregate._sum.grandTotal ?? 0);
-    const totalTransactions = salesAggregate._count.id ?? 0;
-
-    return {
-      totalBusinesses,
-      activeBusinesses,
-      pendingBusinesses,
-      suspendedBusinesses,
-      totalCustomers,
-      activeCustomers,
-      activeSubscriptions: subscriptionsCount,
-      totalRevenue,
-      monthlyMRR: Math.round(totalRevenue * 0.1),
-      totalRewardsRedeemed: totalTransactions,
-      activeLoyaltyPrograms: activeBusinesses,
-    };
+    return { totalBusinesses, activeBusinesses, pendingBusinesses, suspendedBusinesses, totalCustomers, activeCustomers,
+      activeSubscriptions: subscriptions.length, totalRevenue: Number(sales._sum.grandTotal ?? 0),
+      monthlyMRR: subscriptions.reduce((sum, item) => sum + Number(item.plan.priceMonthly), 0), totalRewardsRedeemed: redeemed, activeLoyaltyPrograms: programs };
   }
 
   // ─────────────────────────────────────────────────────────────────────────────
@@ -303,9 +285,9 @@ export class AdminService {
       ];
     }
     if (params.role && params.role !== 'ALL') {
-      if (params.role === 'SUPER_ADMIN') {
-        where.platformRole = PlatformRole.SUPER_ADMIN;
-      }
+      if (params.role === 'SUPER_ADMIN' || params.role === 'SUPPORT') {
+        where.platformRole = params.role;
+      } else if (params.role === 'CUSTOMER') { where.platformRole = PlatformRole.NONE; }
     }
 
     const [items, total] = await Promise.all([
@@ -323,7 +305,7 @@ export class AdminService {
       fullName: u.name,
       email: u.email ?? null,
       phone: u.phone ?? null,
-      role: u.platformRole === PlatformRole.SUPER_ADMIN ? 'SUPER_ADMIN' : 'CUSTOMER',
+      role: u.platformRole === PlatformRole.NONE ? 'CUSTOMER' : u.platformRole,
       status: u.isActive ? 'ACTIVE' : 'SUSPENDED',
       createdAt: u.createdAt.toISOString(),
     }));
@@ -360,14 +342,15 @@ export class AdminService {
     });
   }
 
-  async createPlan(data: { name: string; priceMonthly: number; tier?: string | undefined; features?: any }) {
-    const code = data.name.toUpperCase().replace(/[^A-Z0-9]/g, '_');
+  async createPlan(data: { name: string; priceMonthly: number; priceYearly?: number; features?: string[] }) {
+    const code = `${data.name.trim().toUpperCase().replace(/[^A-Z0-9]/g, '_').slice(0, 30)}_${randomUUID().slice(0, 8)}`;
     return this.prisma.plan.create({
       data: {
         id: randomUUID(),
         code,
         name: data.name,
         priceMonthly: data.priceMonthly,
+        priceYearly: data.priceYearly ?? null,
         features: Array.isArray(data.features) ? data.features : [],
         isActive: true,
       },
@@ -392,18 +375,20 @@ export class AdminService {
 
   async getSubscriptions() {
     const subs = await this.prisma.subscription.findMany({
-      include: { business: true, plan: true },
-      take: 20,
+      where: { deletedAt: null },
+      include: { business: true, plan: true, softwarePayments: { where: { paidAt: { not: null } }, orderBy: { paidAt: 'desc' }, take: 1 } },
       orderBy: { createdAt: 'desc' },
     });
 
     return subs.map((s) => ({
+      id: s.id,
       businessId: s.businessId,
       businessName: s.business.name,
       plan: s.plan.name,
       status: s.status,
       renewalDate: s.currentPeriodEnd.toISOString(),
-      autoRenew: !s.cancelAtPeriodEnd,
+      autoRenew: false,
+      latestPayment: s.softwarePayments[0] ?? null,
     }));
   }
 
@@ -439,7 +424,7 @@ export class AdminService {
     return { items: formatted, total, page, limit };
   }
 
-  /** GET /admin/payments — real BillingPayment records (subscription billings) */
+  /** GET /admin/payments — merchant customer BillingPayment records; software purchases use /admin/software-payments */
   async getPayments(params: { page?: number | undefined; limit?: number | undefined }) {
     const page = params.page ? Number(params.page) : 1;
     const limit = params.limit ? Number(params.limit) : 20;
@@ -506,7 +491,7 @@ export class AdminService {
       action: log.action,
       target: log.entityType + (log.entityId ? ` (${log.entityId.slice(0, 8)})` : ''),
       status: 'SUCCESS',
-      details: typeof log.after === 'object' ? JSON.stringify(log.after) : 'System event',
+      details: typeof log.after === 'object' ? JSON.stringify(log.after, (key, value) => /tokenHash|password|secret|refreshToken/i.test(key) ? '[REDACTED]' : value) : 'System event',
       timestamp: log.createdAt.toISOString(),
     }));
 
@@ -536,7 +521,7 @@ export class AdminService {
       const agg = await this.prisma.salesDocument.aggregate({
         _sum: { grandTotal: true },
         _count: { id: true },
-        where: { createdAt: { gte: start, lt: end } },
+        where: { docType: 'INVOICE', status: { in: ['FINALIZED', 'PARTIALLY_PAID', 'PAID'] }, createdAt: { gte: start, lt: end } },
       });
       const userCount = await this.prisma.user.count({ where: { createdAt: { gte: start, lt: end } } });
       months.push({
@@ -712,11 +697,12 @@ export class AdminService {
     return (log?.after as any) ?? { mock_business_count: 0 };
   }
 
-  async updateSettings(settings: Record<string, any>) {
+  async updateSettings(settings: Record<string, any>, actorId?: string) {
     await this.prisma.auditLog.create({
       data: {
         id: randomUUID(),
         action: 'PLATFORM_SETTINGS',
+        ...(actorId ? { actorId } : {}),
         entityType: 'PlatformSettings',
         after: settings,
         requestId: randomUUID(),
@@ -728,8 +714,47 @@ export class AdminService {
   // ─────────────────────────────────────────────────────────────────────────────
   // 13. Notifications (broadcast to users)
   // ─────────────────────────────────────────────────────────────────────────────
-  async sendNotification(data: { targetType: string; targetValue: string; title: string; body: string }) {
-    // Store the notification intent in audit log; actual push requires FCM integration
+  async sendNotification(data: { targetType: string; targetValue: string; title: string; body: string; notificationType?: string; image?: string }) {
+    const imageUrl = data.image ? await saveMediaImage(data.image, 'notifications') : null;
+    const publicOrigin = (process.env.PUBLIC_API_URL || '').replace(/\/$/, '');
+    const pushImage = imageUrl && publicOrigin.startsWith('https://') ? `${publicOrigin}${imageUrl}` : undefined;
+    const payload = { title: data.title, body: data.body, data: { type: data.notificationType ?? 'system', ...(imageUrl ? { imageUrl } : {}) }, ...(pushImage ? { imageUrl: pushImage } : {}) };
+
+    let tokens: string[] = [];
+
+    if (data.targetType === 'all') {
+      const devices = await this.prisma.device.findMany({
+        where: { fcmToken: { not: null } },
+        select: { fcmToken: true },
+      });
+      tokens = devices.map((d) => d.fcmToken!);
+    } else if (data.targetType === 'business') {
+      const memberships = await this.prisma.membership.findMany({
+        where: { businessId: data.targetValue },
+        select: { userId: true },
+      });
+      const wallets = await this.prisma.loyaltyWallet.findMany({ where: { businessId: data.targetValue }, select: { customerId: true } });
+      const userIds = [...new Set([...memberships.map((m) => m.userId), ...wallets.map(w => w.customerId)])];
+      if (userIds.length > 0) {
+        const devices = await this.prisma.device.findMany({
+          where: { userId: { in: userIds }, fcmToken: { not: null } },
+          select: { fcmToken: true },
+        });
+        tokens = devices.map((d) => d.fcmToken!);
+      }
+    } else if (data.targetType === 'user') {
+      const devices = await this.prisma.device.findMany({
+        where: { userId: data.targetValue, fcmToken: { not: null } },
+        select: { fcmToken: true },
+      });
+      tokens = devices.map((d) => d.fcmToken!);
+    }
+
+    let result = { successCount: 0, failureCount: 0 };
+    if (tokens.length > 0) {
+      result = await this.push.sendToMultipleDevices(tokens, payload);
+    }
+
     const record = await this.prisma.auditLog.create({
       data: {
         id: randomUUID(),
@@ -741,12 +766,59 @@ export class AdminService {
           targetValue: data.targetValue,
           title: data.title,
           body: data.body,
+          notificationType: data.notificationType ?? 'system',
+          imageUrl,
           sentAt: new Date().toISOString(),
+          recipientCount: tokens.length,
+          successCount: result.successCount,
+          failureCount: result.failureCount,
         },
         requestId: randomUUID(),
       },
     });
-    this.logger.log(`Notification queued: [${data.targetType}=${data.targetValue}] "${data.title}"`);
-    return { id: record.id, success: true, message: 'Notification queued successfully' };
+
+    this.logger.log(`Notification sent: [${data.targetType}=${data.targetValue}] "${data.title}" → ${tokens.length} devices`);
+    return {
+      id: record.id,
+      success: true,
+      recipientCount: tokens.length,
+      successCount: result.successCount,
+      failureCount: result.failureCount,
+    };
+  }
+
+  async getNotificationHistory(params: { page?: number | undefined; limit?: number | undefined }) {
+    const page = params.page ? Number(params.page) : 1;
+    const limit = params.limit ? Number(params.limit) : 20;
+    const skip = (page - 1) * limit;
+
+    const [items, total] = await Promise.all([
+      this.prisma.auditLog.findMany({
+        where: { action: PLATFORM_NOTIFICATION_ACTION },
+        orderBy: { createdAt: 'desc' },
+        skip,
+        take: limit,
+      }),
+      this.prisma.auditLog.count({ where: { action: PLATFORM_NOTIFICATION_ACTION } }),
+    ]);
+
+    const formatted = items.map((log) => {
+      const data: any = log.after ?? {};
+      return {
+        id: log.id,
+        targetType: data.targetType,
+        targetValue: data.targetValue,
+        title: data.title,
+        body: data.body,
+        notificationType: data.notificationType ?? 'system',
+        imageUrl: data.imageUrl ?? null,
+        recipientCount: data.recipientCount ?? 0,
+        successCount: data.successCount ?? 0,
+        failureCount: data.failureCount ?? 0,
+        sentAt: data.sentAt ?? log.createdAt.toISOString(),
+      };
+    });
+
+    return { items: formatted, total, page, limit };
   }
 }

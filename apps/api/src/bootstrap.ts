@@ -139,6 +139,9 @@ export async function createApplication(): Promise<NestFastifyApplication> {
     credentials: true,
     methods: ['GET', 'POST', 'PUT', 'PATCH', 'DELETE', 'OPTIONS'],
     allowedHeaders: [
+      'MCP-Protocol-Version',
+      'Mcp-Session-Id',
+      'Last-Event-ID',
       'Authorization',
       'authorization',
       'Content-Type',
@@ -156,6 +159,7 @@ export async function createApplication(): Promise<NestFastifyApplication> {
       'Origin',
       'origin',
     ],
+    exposedHeaders: ['MCP-Protocol-Version', 'Mcp-Session-Id'],
   });
 
   const swaggerConfig = new DocumentBuilder()

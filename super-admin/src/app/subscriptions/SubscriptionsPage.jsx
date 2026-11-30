@@ -1,260 +1,306 @@
-import React, { useEffect, useState } from 'react';
-import {
-  CreditCard,
-  Plus,
-  Check,
-  Calendar,
-  AlertCircle,
-  Building2,
-  TrendingUp,
-  ShieldAlert
-} from 'lucide-react';
-import { adminService } from '../../services/adminService';
-import { DataTable } from '../../components/tables/DataTable';
-import { Card, CardHeader, CardTitle, CardDescription, CardContent } from '../../components/ui/Card';
-import { Button } from '../../components/ui/Button';
-import { Badge } from '../../components/ui/Badge';
-import { Modal } from '../../components/ui/Modal';
-import { Input, Select } from '../../components/ui/Input';
-import { formatCurrency, formatDate } from '../../lib/utils';
+﻿import React, { useEffect, useState } from "react";
+import { Link } from "react-router-dom";
+import { Plus, CreditCard, RefreshCw, Search } from "lucide-react";
+import { adminService } from "../../services/adminService";
+import { apiError } from "../../lib/api";
+import { Button } from "../../components/ui/Button";
+import { Input } from "../../components/ui/Input";
+import { Modal } from "../../components/ui/Modal";
+import { formatCurrency, formatDate } from "../../lib/utils";
 
-export const SubscriptionsPage = () => {
+const blankPlan = { name: "", priceMonthly: "", priceYearly: "", features: "" };
+export function SubscriptionsPage() {
   const [plans, setPlans] = useState([]);
   const [subscribers, setSubscribers] = useState([]);
   const [loading, setLoading] = useState(true);
-  const [createPlanModalOpen, setCreatePlanModalOpen] = useState(false);
-
-  const [newPlan, setNewPlan] = useState({
-    name: '',
-    priceMonthly: '',
-    tier: 'CUSTOM',
-    features: ''
-  });
-
-  useEffect(() => {
-    loadSubscriptions();
-  }, []);
-
-  const loadSubscriptions = async () => {
+  const [error, setError] = useState("");
+  const [saving, setSaving] = useState(false);
+  const [modal, setModal] = useState(false);
+  const [formError, setFormError] = useState("");
+  const [form, setForm] = useState(blankPlan);
+  const [search, setSearch] = useState("");
+  async function load() {
+    setLoading(true);
+    setError("");
     try {
-      setLoading(true);
-      const [plansData, subscribersData] = await Promise.all([
+      const [p, s] = await Promise.all([
         adminService.getSubscriptionPlans(),
-        adminService.getBusinessSubscriptions()
+        adminService.getBusinessSubscriptions(),
       ]);
-      setPlans(plansData || []);
-      setSubscribers(subscribersData || []);
-    } catch (err) {
-      console.error('Failed to load subscriptions:', err);
+      setPlans(p);
+      setSubscribers(s);
+    } catch (e) {
+      setError(apiError(e));
     } finally {
       setLoading(false);
     }
-  };
-
-  const handleCreatePlan = async (e) => {
-    e.preventDefault();
+  }
+  useEffect(() => {
+    load();
+  }, []);
+  async function create(event) {
+    event.preventDefault();
+    setSaving(true);
+    setFormError("");
     try {
-      const payload = {
-        ...newPlan,
-        priceMonthly: parseFloat(newPlan.priceMonthly),
-        features: newPlan.features.split(',').map((f) => f.trim())
-      };
-      await adminService.createSubscriptionPlan(payload);
-      setCreatePlanModalOpen(false);
-      setNewPlan({ name: '', priceMonthly: '', tier: 'CUSTOM', features: '' });
-      loadSubscriptions();
-    } catch (err) {
-      console.error('Failed to create subscription plan:', err);
+      await adminService.createSubscriptionPlan({
+        name: form.name.trim(),
+        priceMonthly: Number(form.priceMonthly),
+        ...(form.priceYearly !== ""
+          ? { priceYearly: Number(form.priceYearly) }
+          : {}),
+        features: form.features
+          .split(",")
+          .map((f) => f.trim())
+          .filter(Boolean),
+      });
+      setModal(false);
+      await load();
+    } catch (e) {
+      setFormError(apiError(e));
+    } finally {
+      setSaving(false);
     }
-  };
-
-  const subscriberColumns = [
-    {
-      key: 'businessName',
-      label: 'Subscribed Business',
-      sortable: true,
-      render: (val, row) => (
-        <div className="flex items-center gap-2.5">
-          <div className="w-8 h-8 rounded-lg bg-slate-100 flex items-center justify-center font-bold text-xs text-slate-700">
-            {val?.charAt(0)}
-          </div>
-          <div>
-            <p className="font-semibold text-slate-900">{val}</p>
-            <p className="text-[11px] text-slate-400 font-mono">{row.businessId}</p>
-          </div>
-        </div>
-      )
-    },
-    {
-      key: 'plan',
-      label: 'Active Plan Tier',
-      sortable: true,
-      render: (val) => (
-        <span className="text-xs font-mono font-semibold text-brand-teal-700 bg-brand-teal-50 px-2 py-0.5 rounded border border-brand-teal-200">
-          {val}
-        </span>
-      )
-    },
-    {
-      key: 'status',
-      label: 'Billing Status',
-      sortable: true,
-      render: (val) => (
-        <Badge variant={val === 'ACTIVE' ? 'active' : 'warning'}>
-          {val}
-        </Badge>
-      )
-    },
-    {
-      key: 'renewalDate',
-      label: 'Next Renewal / Expiry',
-      sortable: true,
-      render: (val) => (
-        <span className="text-xs font-mono text-slate-600">{formatDate(val)}</span>
-      )
-    },
-    {
-      key: 'autoRenew',
-      label: 'Auto Renew',
-      render: (val) => (
-        <span className={`text-xs font-medium ${val ? 'text-emerald-600' : 'text-slate-400'}`}>
-          {val ? 'Enabled' : 'Manual'}
-        </span>
-      )
-    }
-  ];
-
+  }
+  const visible = subscribers.filter((s) =>
+    `${s.businessName} ${s.plan} ${s.status}`
+      .toLowerCase()
+      .includes(search.toLowerCase()),
+  );
   return (
-    <div className="space-y-6">
-      {/* Header */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-2 border-b border-slate-200">
+    <div className="page-stack">
+      <div className="page-heading">
         <div>
-          <h2 className="text-xl font-heading font-bold text-slate-900 tracking-tight">
-            SaaS Subscriptions & Tiers
-          </h2>
-          <p className="text-xs text-slate-500 mt-0.5">
-            Configure multi-tenant billing tiers, pricing thresholds, and business renewals
+          <span className="eyebrow">HEYLANE COMMERCE</span>
+          <h1>
+            Software subscriptions<span className="title-dot">.</span>
+          </h1>
+          <p>
+            Manage software plans and see every business subscription and its
+            payment history.
           </p>
         </div>
-
-        <div className="flex items-center gap-2">
+        <div className="heading-actions">
           <Button
-            variant="primary"
-            size="sm"
-            icon={Plus}
-            onClick={() => setCreatePlanModalOpen(true)}
+            variant="secondary"
+            icon={RefreshCw}
+            onClick={load}
+            disabled={loading}
           >
-            Create Tier Plan
+            Refresh
+          </Button>
+          <Link to="/software-payments" className="master-primary-link">
+            <CreditCard size={18} />
+            Software payments
+          </Link>
+          <Button
+            icon={Plus}
+            onClick={() => {
+              setForm(blankPlan);
+              setFormError("");
+              setModal(true);
+            }}
+          >
+            Create plan
           </Button>
         </div>
       </div>
-
-      {/* Plan Cards */}
-      <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+      {error && (
+        <div className="master-error" role="alert">
+          {error} <button onClick={load}>Retry</button>
+        </div>
+      )}
+      <div className="grid grid-cols-1 md:grid-cols-3 gap-5">
         {plans.map((plan) => (
-          <Card key={plan.id} className="relative overflow-hidden hover:border-brand-teal-700/40 transition-all">
-            {plan.tier === 'GROWTH' && (
-              <div className="absolute top-0 right-0 bg-brand-teal-700 text-white text-[10px] font-bold px-3 py-1 rounded-bl-lg">
-                MOST POPULAR
-              </div>
-            )}
-            <CardHeader className="pb-3">
-              <span className="text-xs font-bold font-mono text-brand-teal-700 uppercase tracking-wider">
-                {plan.tier}
+          <section key={plan.id} className="panel panel-body">
+            <div className="flex justify-between gap-2">
+              <h2 className="font-bold text-lg">{plan.name}</h2>
+              <span
+                className={`status-label ${plan.isActive ? "green" : "neutral"}`}
+              >
+                {plan.isActive ? "Available" : "Inactive"}
               </span>
-              <CardTitle className="text-xl mt-1">{plan.name}</CardTitle>
-              <div className="mt-2 flex items-baseline">
-                <span className="text-3xl font-extrabold font-mono text-slate-900">
-                  {formatCurrency(plan.priceMonthly)}
-                </span>
-                <span className="text-slate-500 text-xs ml-1">/ month</span>
-              </div>
-            </CardHeader>
-            <CardContent>
-              <div className="border-t border-slate-100 pt-3 space-y-2">
-                <p className="text-xs font-semibold text-slate-600 mb-2">Entitlements:</p>
-                {plan.features?.map((f, i) => (
-                  <div key={i} className="flex items-center gap-2 text-xs text-slate-600">
-                    <Check className="w-3.5 h-3.5 text-emerald-600 shrink-0" />
-                    <span>{f}</span>
-                  </div>
-                ))}
-              </div>
-            </CardContent>
-          </Card>
+            </div>
+            <p className="text-2xl font-bold mt-4">
+              {formatCurrency(plan.priceMonthly)}
+              <small className="text-xs font-normal text-slate-500">
+                {" "}
+                / month
+              </small>
+            </p>
+            <p className="text-sm mt-1">
+              {plan.priceYearly != null
+                ? `${formatCurrency(plan.priceYearly)} / year`
+                : "Yearly billing unavailable"}
+            </p>
+            <ul className="mt-4 space-y-2 text-sm text-slate-600">
+              {Array.isArray(plan.features) &&
+                plan.features
+                  .filter((f) => typeof f === "string")
+                  .map((f, i) => <li key={i}>✓ {f}</li>)}
+            </ul>
+          </section>
         ))}
       </div>
-
-      {/* Active Subscribers Table */}
-      <Card>
-        <CardHeader>
-          <CardTitle>Active Tenant Subscriptions</CardTitle>
-          <CardDescription>Real-time recurring billing status and payment health</CardDescription>
-        </CardHeader>
-        <DataTable
-          columns={subscriberColumns}
-          data={subscribers}
-          loading={loading}
-          searchPlaceholder="Search active subscribers..."
-        />
-      </Card>
-
-      {/* Create Plan Modal */}
-      <Modal
-        isOpen={createPlanModalOpen}
-        onClose={() => setCreatePlanModalOpen(false)}
-        title="Create New Subscription Plan"
-        description="Add a new billing tier to the HeyLane commercial catalog"
-      >
-        <form onSubmit={handleCreatePlan} className="space-y-3">
-          <Input
-            label="Plan Display Name"
-            required
-            placeholder="e.g. Hyperlocal Starter Pack"
-            value={newPlan.name}
-            onChange={(e) => setNewPlan({ ...newPlan, name: e.target.value })}
-          />
-
-          <div className="grid grid-cols-2 gap-3">
-            <Input
-              label="Monthly Fee (₹ INR)"
-              type="number"
-              required
-              placeholder="2999"
-              value={newPlan.priceMonthly}
-              onChange={(e) => setNewPlan({ ...newPlan, priceMonthly: e.target.value })}
-            />
-            <Select
-              label="Tier Category"
-              value={newPlan.tier}
-              onChange={(e) => setNewPlan({ ...newPlan, tier: e.target.value })}
-              options={[
-                { value: 'STARTER', label: 'STARTER' },
-                { value: 'GROWTH', label: 'GROWTH' },
-                { value: 'ENTERPRISE', label: 'ENTERPRISE' },
-                { value: 'CUSTOM', label: 'CUSTOM' }
-              ]}
-            />
+      {!loading && !error && !plans.length && (
+        <div className="panel panel-body">
+          Create a software plan to start accepting business purchases.
+        </div>
+      )}
+      <section className="panel">
+        <div className="panel-heading">
+          <div>
+            <h2>Business subscriptions</h2>
+            <p>Renewals are activated by confirmed software payments.</p>
           </div>
-
+        </div>
+        <div className="panel-body">
           <Input
-            label="Features (Comma separated)"
-            required
-            placeholder="Unlimited QR scans, 5 Staff logins, Priority SLA"
-            value={newPlan.features}
-            onChange={(e) => setNewPlan({ ...newPlan, features: e.target.value })}
+            label="Search subscriptions"
+            icon={Search}
+            value={search}
+            onChange={(e) => setSearch(e.target.value)}
+            placeholder="Business, plan or subscription status"
           />
-
-          <div className="flex justify-end gap-2 pt-3 border-t border-slate-100">
-            <Button variant="secondary" type="button" onClick={() => setCreatePlanModalOpen(false)}>
+        </div>
+        <div className="table-scroll">
+          <table className="master-table">
+            <thead>
+              <tr>
+                {[
+                  "Business",
+                  "Plan",
+                  "Subscription",
+                  "Paid through",
+                  "Latest receipt",
+                  "History",
+                ].map((h) => (
+                  <th key={h}>{h}</th>
+                ))}
+              </tr>
+            </thead>
+            <tbody>
+              {loading ? (
+                <tr>
+                  <td colSpan={6} className="empty-cell">
+                    Loading subscriptions…
+                  </td>
+                </tr>
+              ) : visible.length ? (
+                visible.map((s) => (
+                  <tr key={s.id}>
+                    <td>
+                      <strong>{s.businessName}</strong>
+                      <p className="text-xs font-mono">{s.businessId}</p>
+                    </td>
+                    <td>{s.plan}</td>
+                    <td>
+                      <span
+                        className={`status-label ${s.status === "ACTIVE" ? "green" : "neutral"}`}
+                      >
+                        {s.status}
+                      </span>
+                    </td>
+                    <td>{formatDate(s.renewalDate)}</td>
+                    <td>
+                      {s.latestPayment ? (
+                        <>
+                          <strong>
+                            {formatCurrency(s.latestPayment.amountPaise / 100)}
+                          </strong>
+                          <p>
+                            {s.latestPayment.status} ·{" "}
+                            {formatDate(s.latestPayment.paidAt)}
+                          </p>
+                        </>
+                      ) : (
+                        "No payment recorded"
+                      )}
+                    </td>
+                    <td>
+                      <Link
+                        className="master-primary-link"
+                        to={`/software-payments?businessId=${encodeURIComponent(s.businessId)}`}
+                      >
+                        View payments
+                      </Link>
+                    </td>
+                  </tr>
+                ))
+              ) : (
+                <tr>
+                  <td colSpan={6} className="empty-cell">
+                    {error
+                      ? "Subscriptions could not be loaded."
+                      : "No subscriptions found."}
+                  </td>
+                </tr>
+              )}
+            </tbody>
+          </table>
+        </div>
+      </section>
+      <Modal
+        isOpen={modal}
+        onClose={() => {
+          if (!saving) setModal(false);
+        }}
+        title="Create software plan"
+        description="These prices are used by the checkout and offline receipt ledger."
+      >
+        <form onSubmit={create} className="space-y-4">
+          {formError && (
+            <div className="master-error" role="alert">
+              {formError}
+            </div>
+          )}
+          <Input
+            label="Plan name"
+            value={form.name}
+            required
+            minLength={2}
+            maxLength={100}
+            onChange={(e) => setForm({ ...form, name: e.target.value })}
+          />
+          <Input
+            label="Monthly price (INR)"
+            type="number"
+            min="0.01"
+            max="21474836"
+            step="0.01"
+            required
+            value={form.priceMonthly}
+            onChange={(e) => setForm({ ...form, priceMonthly: e.target.value })}
+          />
+          <Input
+            label="Yearly price (INR, optional)"
+            type="number"
+            min="0.01"
+            max="21474836"
+            step="0.01"
+            value={form.priceYearly}
+            onChange={(e) => setForm({ ...form, priceYearly: e.target.value })}
+          />
+          <Input
+            label="Included features, separated by commas"
+            value={form.features}
+            onChange={(e) => setForm({ ...form, features: e.target.value })}
+          />
+          <div className="flex justify-end gap-2">
+            <Button
+              variant="secondary"
+              type="button"
+              disabled={saving}
+              onClick={() => setModal(false)}
+            >
               Cancel
             </Button>
-            <Button variant="primary" type="submit">
-              Publish Plan
+            <Button type="submit" loading={saving}>
+              Create plan
             </Button>
           </div>
         </form>
       </Modal>
     </div>
   );
-};
+}

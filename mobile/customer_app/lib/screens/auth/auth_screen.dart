@@ -1,3 +1,4 @@
+import 'package:scanloyal_customer/core/l10n/app_strings.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -80,7 +81,7 @@ class _AuthScreenState extends ConsumerState<AuthScreen> {
       if (!success) {
         setState(
           () => _error =
-              notifier.errorMessage ?? 'Could not sign in. Please try again.',
+              notifier.errorMessage ?? context.tr('Could not sign in. Please try again.'),
         );
         return;
       }
@@ -97,7 +98,7 @@ class _AuthScreenState extends ConsumerState<AuthScreen> {
       if (mounted) {
         setState(
           () => _error =
-              'Could not connect. Please check your connection and try again.',
+              context.tr('Could not connect. Please check your connection and try again.'),
         );
       }
     } finally {
@@ -139,7 +140,7 @@ class _AuthScreenState extends ConsumerState<AuthScreen> {
     required bool hidden,
     required VoidCallback onPressed,
   }) => IconButton(
-    tooltip: hidden ? 'Show password' : 'Hide password',
+    tooltip: hidden ? context.tr('Show password') : context.tr('Hide password'),
     onPressed: _busy ? null : onPressed,
     icon: Icon(
       hidden ? Icons.visibility_off_outlined : Icons.visibility_outlined,
@@ -176,7 +177,7 @@ class _AuthScreenState extends ConsumerState<AuthScreen> {
                               children: [
                                 if (Navigator.of(context).canPop()) ...[
                                   IconButton(
-                                    tooltip: 'Back',
+                                    tooltip: context.tr('Back'),
                                     onPressed: _busy
                                         ? null
                                         : () =>
@@ -222,8 +223,8 @@ class _AuthScreenState extends ConsumerState<AuthScreen> {
                             const SizedBox(height: 25),
                             Text(
                               _isRegister
-                                  ? 'Make yourself\nat home.'
-                                  : 'Good to have\nyou back.',
+                                  ? context.tr('Make yourself\nat home.')
+                                  : context.tr('Good to have\nyou back.'),
                               style: HeyLaneType.displayL(
                                 color: HeyLaneColors.textOnDark,
                               ).copyWith(fontSize: 32, height: 1.12),
@@ -231,8 +232,8 @@ class _AuthScreenState extends ConsumerState<AuthScreen> {
                             const SizedBox(height: 10),
                             Text(
                               _isRegister
-                                  ? 'Your local places, favourite finds and rewards, all together.'
-                                  : 'Your neighbourhood, orders and rewards are waiting for you.',
+                                  ? context.tr('Your local places, favourite finds and rewards, all together.')
+                                  : context.tr('Your neighbourhood, orders and rewards are waiting for you.'),
                               style: HeyLaneType.body(
                                 color: HeyLaneColors.textSoftOnDark,
                               ).copyWith(fontSize: 13, height: 1.5),
@@ -280,7 +281,7 @@ class _AuthScreenState extends ConsumerState<AuthScreen> {
                                           onPressed: _busy
                                               ? null
                                               : () => _switchMode(false),
-                                          child: const Text('Log in'),
+                                          child:  Text(context.tr('Log in')),
                                         ),
                                       ),
                                       Expanded(
@@ -300,7 +301,7 @@ class _AuthScreenState extends ConsumerState<AuthScreen> {
                                           onPressed: _busy
                                               ? null
                                               : () => _switchMode(true),
-                                          child: const Text('Register'),
+                                          child:  Text(context.tr('Register')),
                                         ),
                                       ),
                                     ],
@@ -309,15 +310,15 @@ class _AuthScreenState extends ConsumerState<AuthScreen> {
                                 const SizedBox(height: 22),
                                 Text(
                                   _isRegister
-                                      ? 'Create your account'
-                                      : 'Log in to HeyLane',
+                                      ? context.tr('Create your account')
+                                      : context.tr('Log in to HeyLane'),
                                   style: HeyLaneType.title2(),
                                 ),
                                 const SizedBox(height: 5),
                                 Text(
                                   _isRegister
-                                      ? 'A few details and you’re ready to explore.'
-                                      : 'Enter your email and password to continue.',
+                                      ? context.tr('A few details and you’re ready to explore.')
+                                      : context.tr('Enter your email and password to continue.'),
                                   style: HeyLaneType.caption(
                                     color: HeyLaneColors.ink3,
                                   ),
@@ -334,13 +335,13 @@ class _AuthScreenState extends ConsumerState<AuthScreen> {
                                     textInputAction: TextInputAction.next,
                                     maxLength: 160,
                                     decoration: _decoration(
-                                      'Full name',
-                                      'Your full name',
+                                      context.tr('Full name'),
+                                      context.tr('Your full name'),
                                       Icons.person_outline_rounded,
                                     ).copyWith(counterText: ''),
                                     validator: (value) =>
                                         (value?.trim().length ?? 0) < 2
-                                        ? 'Enter your full name (at least 2 characters).'
+                                        ? context.tr('Enter your full name (at least 2 characters).')
                                         : null,
                                   ),
                                   const SizedBox(height: 16),
@@ -354,14 +355,14 @@ class _AuthScreenState extends ConsumerState<AuthScreen> {
                                   autocorrect: false,
                                   textInputAction: TextInputAction.next,
                                   decoration: _decoration(
-                                    'Email address',
+                                    context.tr('Email address'),
                                     'you@example.com',
                                     Icons.mail_outline_rounded,
                                   ),
                                   validator: (value) =>
                                       AuthValidators.email(value) == null
                                       ? null
-                                      : 'Enter a valid email address.',
+                                      : context.tr('Enter a valid email address.'),
                                 ),
                                 const SizedBox(height: 16),
                                 if (_isRegister) ...[
@@ -379,8 +380,8 @@ class _AuthScreenState extends ConsumerState<AuthScreen> {
                                     ],
                                     textInputAction: TextInputAction.next,
                                     decoration: _decoration(
-                                      'Mobile number',
-                                      '10-digit mobile number',
+                                      context.tr('Mobile number'),
+                                      context.tr('10-digit mobile number'),
                                       Icons.phone_outlined,
                                       prefix: '+91 ',
                                     ),
@@ -389,7 +390,7 @@ class _AuthScreenState extends ConsumerState<AuthScreen> {
                                           r'^[6-9]\d{9}$',
                                         ).hasMatch(value ?? '')
                                         ? null
-                                        : 'Enter a valid 10-digit Indian mobile number.',
+                                        : context.tr('Enter a valid 10-digit Indian mobile number.'),
                                   ),
                                   const SizedBox(height: 16),
                                 ],
@@ -412,10 +413,10 @@ class _AuthScreenState extends ConsumerState<AuthScreen> {
                                       ? null
                                       : (_) => _handleAuth(),
                                   decoration: _decoration(
-                                    'Password',
+                                    context.tr('Password'),
                                     _isRegister
-                                        ? 'At least 8 characters'
-                                        : 'Enter your password',
+                                        ? context.tr('At least 8 characters')
+                                        : context.tr('Enter your password'),
                                     Icons.lock_outline_rounded,
                                     suffix: _visibilityButton(
                                       hidden: _hidePassword,
@@ -426,13 +427,13 @@ class _AuthScreenState extends ConsumerState<AuthScreen> {
                                   ),
                                   validator: (value) =>
                                       (value?.length ?? 0) > 128
-                                      ? 'Use no more than 128 characters.'
+                                      ? context.tr('Use no more than 128 characters.')
                                       : _isRegister
                                       ? (AuthValidators.password(value) == null
                                             ? null
-                                            : 'Use at least 8 characters.')
+                                            : context.tr('Use at least 8 characters.'))
                                       : ((value?.isEmpty ?? true)
-                                            ? 'Enter your password.'
+                                            ? context.tr('Enter your password.')
                                             : null),
                                 ),
                                 if (_isRegister) ...[
@@ -452,8 +453,8 @@ class _AuthScreenState extends ConsumerState<AuthScreen> {
                                     textInputAction: TextInputAction.done,
                                     onFieldSubmitted: (_) => _handleAuth(),
                                     decoration: _decoration(
-                                      'Confirm password',
-                                      'Enter your password again',
+                                      context.tr('Confirm password'),
+                                      context.tr('Enter your password again'),
                                       Icons.lock_outline_rounded,
                                       suffix: _visibilityButton(
                                         hidden: _hideConfirmation,
@@ -467,7 +468,7 @@ class _AuthScreenState extends ConsumerState<AuthScreen> {
                                         value == _password.text &&
                                             (value?.isNotEmpty ?? false)
                                         ? null
-                                        : 'Passwords do not match.',
+                                        : context.tr('Passwords do not match.'),
                                   ),
                                 ],
                                 if (_error != null) ...[
@@ -483,7 +484,7 @@ class _AuthScreenState extends ConsumerState<AuthScreen> {
                                         borderRadius: BorderRadius.circular(12),
                                       ),
                                       child: Text(
-                                        _error!,
+                                        context.tr(_error!),
                                         style: HeyLaneType.caption(
                                           color: HeyLaneColors.danger,
                                         ),
@@ -520,8 +521,8 @@ class _AuthScreenState extends ConsumerState<AuthScreen> {
                                               Flexible(
                                                 child: Text(
                                                   _isRegister
-                                                      ? 'Create account'
-                                                      : 'Log in',
+                                                      ? context.tr('Create account')
+                                                      : context.tr('Log in'),
                                                   textAlign: TextAlign.center,
                                                   style: const TextStyle(
                                                     fontWeight: FontWeight.w700,
@@ -551,8 +552,8 @@ class _AuthScreenState extends ConsumerState<AuthScreen> {
                               : () => _switchMode(!_isRegister),
                           child: Text(
                             _isRegister
-                                ? 'Already a member? Log in'
-                                : 'New to HeyLane? Create an account',
+                                ? context.tr('Already a member? Log in')
+                                : context.tr('New to HeyLane? Create an account'),
                             style: HeyLaneType.caption(
                               color: HeyLaneColors.emeraldDark,
                             ),

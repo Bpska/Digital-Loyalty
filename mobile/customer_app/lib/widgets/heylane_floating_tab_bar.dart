@@ -1,3 +1,4 @@
+import 'package:scanloyal_customer/core/l10n/app_strings.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:scanloyal_customer/theme/heylane_colors.dart';
@@ -138,8 +139,8 @@ class HeyLaneFloatingTabBar extends StatelessWidget {
                       return Stack(
                         children: [
                           AnimatedPositioned(
-                            duration: disableAnimations ? Duration.zero : HeyLaneMotion.base,
-                            curve: HeyLaneMotion.standard,
+                            duration: disableAnimations ? Duration.zero : const Duration(milliseconds: 420),
+                            curve: Curves.easeOutCubic,
                             left: activeIndex * itemWidth,
                             top: 0,
                             bottom: 0,
@@ -148,6 +149,9 @@ class HeyLaneFloatingTabBar extends StatelessWidget {
                               decoration: BoxDecoration(
                                 color: lensColor,
                                 borderRadius: HeyLaneRadius.borderFull,
+                                border: Border.all(color: Colors.white.withValues(alpha: isNight ? .15 : .7)),
+                                gradient: LinearGradient(begin: Alignment.topLeft, end: Alignment.bottomRight, colors: [lensColor.withValues(alpha: .25), lensColor]),
+                                boxShadow: [BoxShadow(color: Colors.black.withValues(alpha: .04), blurRadius: 8, offset: const Offset(0, 3))],
                               ),
                             ),
                           ),
@@ -213,7 +217,7 @@ class _TabBarItem extends StatelessWidget {
     return Semantics(
       button: true,
       selected: isActive,
-      label: tab.label,
+      label: context.tr(tab.label),
       child: GestureDetector(
         behavior: HitTestBehavior.opaque,
         onTap: onTap,
@@ -284,7 +288,7 @@ class _TabBarItem extends StatelessWidget {
               ),
               const SizedBox(height: 2.0),
               Text(
-                tab.label,
+                context.tr(tab.label),
                 style: HeyLaneType.tab(
                   color: textColor,
                   active: isActive,

@@ -1,3 +1,4 @@
+import { useTranslation } from '@/shared/lib/appLanguage';
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { useAuthStore } from '@/shared/store/authStore';
@@ -137,6 +138,7 @@ export const getStaffPanelsForBusiness = (category, ownerEmail, businessId) => {
 };
 
 export default function LoginPage() {
+  const { t, lang, setLang } = useTranslation();
   const navigate = useNavigate();
   const { setRole, setBusinessCategory } = useMockSessionStore();
   const { loginWithPassword, sendOtp, verifyOtp, sendForgotPasswordOtp, clearError } = useAuthStore();
@@ -147,7 +149,6 @@ export default function LoginPage() {
   const [contentAnimClass, setContentAnimClass] = useState('');
 
   // Language + toast + offline state
-  const [lang, setLang] = useState('en');
   const [toastMsg, setToastMsg] = useState('');
   const [toastVisible, setToastVisible] = useState(false);
   const toastTimerRef = useRef(null);
@@ -588,21 +589,18 @@ export default function LoginPage() {
 
   const handleSelectLang = (nextLang) => {
     setLang(nextLang);
-    if (nextLang === 'or') {
-      showToast('Odia text arrives with the translation pass. English stays on for now.');
-    }
   };
 
   const showSecondary = screen === 'phone' || screen === 'email';
   const maskedPhone = formatSentPhone(phone);
 
   return (
-    <div className={`hl-auth${introClass ? ` ${introClass}` : ''}`}>
+    <div lang={lang} className={`hl-auth${introClass ? ` ${introClass}` : ''}`}>
       <LoginOpeningIntro mode={introMode} onComplete={handleIntroComplete} />
 
       <div className="page">
         <HeyLaneAuthBrand
-          headline="Every customer, remembered."
+          headline={t("Every customer, remembered.")}
           points={BRAND_POINTS}
           lang={lang}
           onSelectLang={handleSelectLang}
@@ -613,7 +611,7 @@ export default function LoginPage() {
             <div className="card">
               <div className={`banner${offline ? ' show' : ''}`} id="offline" role="alert">
                 <img src="/assets/icons/duotone/ui-info.svg" alt="" />
-                <span>You&apos;re offline. Reconnect and we&apos;ll let you send the code.</span>
+                <span>{t("You're offline. Reconnect and we'll let you send the code.")}</span>
               </div>
 
               {/* 1 · Mobile number */}
@@ -622,10 +620,10 @@ export default function LoginPage() {
                 id="s-phone"
                 aria-labelledby="t-phone"
               >
-                <h2 className="title" id="t-phone">Sign in to your business</h2>
-                <p className="lede">We&apos;ll send a 6-digit code on WhatsApp to your mobile number.</p>
+                <h2 className="title" id="t-phone">{t("Sign in to your business")}</h2>
+                <p className="lede">{t("We'll send a 6-digit code on WhatsApp to your mobile number.")}</p>
                 <form className="form" id="f-phone" onSubmit={handlePhoneSubmit} noValidate>
-                  <label htmlFor="phone">Mobile number</label>
+                  <label htmlFor="phone">{t("Mobile number")}</label>
                   <div className={`field${phoneErr ? ' err' : ''}`} id="phone-field">
                     <span className="cc"><i>IN</i>+91</span>
                     <input
@@ -648,11 +646,9 @@ export default function LoginPage() {
                   </div>
                   <p className={`msg${phoneErr ? ' show' : ''}`} id="phone-err" role="alert">
                     <img src="/assets/icons/duotone/ui-info.svg" alt="" />
-                    <span>{phoneErr}</span>
+                    <span>{t(phoneErr)}</span>
                   </p>
-                  <p className="help" id="phone-help">
-                    No WhatsApp on this number? You can get the code by SMS on the next screen.
-                  </p>
+                  <p className="help" id="phone-help">{t("No WhatsApp on this number? You can get the code by SMS on the next screen.")}</p>
                   <button
                     className="btn"
                     id="send"
@@ -664,16 +660,14 @@ export default function LoginPage() {
                     {sendingOtp ? (
                       <>
                         <span className="spin" />
-                        <span>Sending code</span>
+                        <span>{t("Sending code")}</span>
                       </>
                     ) : (
-                      <span>Send code</span>
+                      <span>{t("Send code")}</span>
                     )}
                   </button>
                   <div className="alt">
-                    <button type="button" className="link" onClick={() => go('email')}>
-                      Use email and password
-                    </button>
+                    <button type="button" className="link" onClick={() => go('email')}>{t("Use email and password")}</button>
                   </div>
                 </form>
               </section>
@@ -685,24 +679,20 @@ export default function LoginPage() {
                 aria-labelledby="t-otp"
               >
                 <button type="button" className="back" onClick={() => go('phone')}>
-                  <img src="/assets/icons/duotone/ui-back.svg" alt="" />
-                  Back
-                </button>
-                <h2 className="title" id="t-otp">Enter the code</h2>
+                  <img src="/assets/icons/duotone/ui-back.svg" alt="" />{t("Back")}</button>
+                <h2 className="title" id="t-otp">{t("Enter the code")}</h2>
                 <p className="lede sent-to">
-                  <span>Sent on WhatsApp to</span>{' '}
+                  <span>{t("Sent on WhatsApp to")}</span>{' '}
                   <b id="sent-num">{maskedPhone}</b>{' '}
                   <button
                     type="button"
                     className="link"
                     onClick={() => go('phone')}
                     style={{ minHeight: '44px' }}
-                  >
-                    Change
-                  </button>
+                  >{t("Change")}</button>
                 </p>
                 <div className="form">
-                  <span className="label" id="otp-label">6-digit code</span>
+                  <span className="label" id="otp-label">{t("6-digit code")}</span>
                   <div
                     className={`otp${otpErr ? ' err' : ''}`}
                     id="otp"
@@ -719,7 +709,7 @@ export default function LoginPage() {
                         inputMode="numeric"
                         autoComplete={i === 0 ? 'one-time-code' : 'off'}
                         maxLength={1}
-                        aria-label={`Digit ${i + 1}`}
+                        aria-label={t("Digit {0}", {"0": i + 1})}
                         value={digit}
                         disabled={verifyingOtp || otpExpiredOrLimited}
                         onChange={(e) => handleOtpInput(i, e.target.value)}
@@ -731,23 +721,19 @@ export default function LoginPage() {
                   </div>
                   <p className={`msg${otpErr ? ' show' : ''}`} id="otp-err" role="alert">
                     <img src="/assets/icons/duotone/ui-info.svg" alt="" />
-                    <span>{otpErr}</span>
+                    <span>{t(otpErr)}</span>
                   </p>
                   <p className={`verifying${verifyingOtp ? ' show' : ''}`} id="verifying" role="status">
-                    <span className="spin" />
-                    Checking the code
-                  </p>
+                    <span className="spin" />{t("Checking the code")}</p>
                   <div className="resend">
                     {limited ? (
-                      <span>
-                        Try again in{' '}
+                      <span>{t("Try again in")}{' '}
                         <span className="t">
                           {Math.floor(limitSecs / 60)}:{String(limitSecs % 60).padStart(2, '0')}
                         </span>
                       </span>
                     ) : resendSecs > 0 ? (
-                      <span>
-                        Resend in{' '}
+                      <span>{t("Resend in")}{' '}
                         <span className="t">0:{String(resendSecs).padStart(2, '0')}</span>
                       </span>
                     ) : (
@@ -755,9 +741,7 @@ export default function LoginPage() {
                         type="button"
                         className="link"
                         onClick={() => handleResend('New code sent')}
-                      >
-                        Send a new code
-                      </button>
+                      >{t("Send a new code")}</button>
                     )}
                   </div>
                   <div className="alt" style={{ justifyContent: 'flex-start' }}>
@@ -765,11 +749,9 @@ export default function LoginPage() {
                       type="button"
                       className="link"
                       onClick={() => handleResend('Code sent by SMS to the same number')}
-                    >
-                      Get the code by SMS instead
-                    </button>
+                    >{t("Get the code by SMS instead")}</button>
                   </div>
-                  <p className="help" style={{ marginTop: '12px' }}>Verification code: 123456</p>
+                  <p className="help" style={{ marginTop: '12px' }}>{t("Verification code: 123456")}</p>
                 </div>
               </section>
 
@@ -780,13 +762,11 @@ export default function LoginPage() {
                 aria-labelledby="t-email"
               >
                 <button type="button" className="back" onClick={() => go('phone')}>
-                  <img src="/assets/icons/duotone/ui-back.svg" alt="" />
-                  Back
-                </button>
-                <h2 className="title" id="t-email">Sign in with email</h2>
-                <p className="lede">Use the email and password from when you registered.</p>
+                  <img src="/assets/icons/duotone/ui-back.svg" alt="" />{t("Back")}</button>
+                <h2 className="title" id="t-email">{t("Sign in with email")}</h2>
+                <p className="lede">{t("Use the email and password from when you registered.")}</p>
                 <form className="form" id="f-email" onSubmit={handleEmailSubmit} noValidate>
-                  <label htmlFor="email">Business email</label>
+                  <label htmlFor="email">{t("Business email")}</label>
                   <div className={`field${emailErr ? ' err' : ''}`} id="email-field">
                     <input
                       ref={emailInputRef}
@@ -805,11 +785,11 @@ export default function LoginPage() {
                   </div>
                   <p className={`msg${emailErr ? ' show' : ''}`} id="email-err" role="alert">
                     <img src="/assets/icons/duotone/ui-info.svg" alt="" />
-                    <span>{emailErr}</span>
+                    <span>{t(emailErr)}</span>
                   </p>
 
                   <div className="row" style={{ marginTop: '16px' }}>
-                    <label htmlFor="hl-pw" style={{ margin: 0 }}>Password</label>
+                    <label htmlFor="hl-pw" style={{ margin: 0 }}>{t("Password")}</label>
                     <button
                       type="button"
                       className="link"
@@ -819,9 +799,7 @@ export default function LoginPage() {
                         go('forgot');
                       }}
                       style={{ fontSize: '14px' }}
-                    >
-                      Forgot password?
-                    </button>
+                    >{t("Forgot password?")}</button>
                   </div>
                   <div className={`field${pwErr ? ' err' : ''}`} id="pw-field" style={{ marginTop: '8px' }}>
                     <input
@@ -839,15 +817,15 @@ export default function LoginPage() {
                       type="button"
                       className="toggle"
                       aria-pressed={showPw}
-                      aria-label={showPw ? 'Hide password' : 'Show password'}
+                      aria-label={showPw ? t("Hide password") : t("Show password")}
                       onClick={() => setShowPw((v) => !v)}
                     >
-                      {showPw ? 'Hide' : 'Show'}
+                      {showPw ? t("Hide") : t("Show")}
                     </button>
                   </div>
                   <p className={`msg${pwErr ? ' show' : ''}`} id="pw-err" role="alert">
                     <img src="/assets/icons/duotone/ui-info.svg" alt="" />
-                    <span>{pwErr}</span>
+                    <span>{t(pwErr)}</span>
                   </p>
                   <button
                     className="btn"
@@ -857,16 +835,14 @@ export default function LoginPage() {
                     {signingInEmail ? (
                       <>
                         <span className="spin" />
-                        <span>Signing in</span>
+                        <span>{t("Signing in")}</span>
                       </>
                     ) : (
-                      <span>Sign in</span>
+                      <span>{t("Sign in")}</span>
                     )}
                   </button>
                   <div className="alt">
-                    <button type="button" className="link" onClick={() => go('phone')}>
-                      Use mobile number instead
-                    </button>
+                    <button type="button" className="link" onClick={() => go('phone')}>{t("Use mobile number instead")}</button>
                   </div>
                 </form>
               </section>
@@ -878,17 +854,15 @@ export default function LoginPage() {
                 aria-labelledby="t-forgot"
               >
                 <button type="button" className="back" onClick={() => go('email')}>
-                  <img src="/assets/icons/duotone/ui-back.svg" alt="" />
-                  Back
-                </button>
-                <h2 className="title" id="t-forgot">Reset your password</h2>
+                  <img src="/assets/icons/duotone/ui-back.svg" alt="" />{t("Back")}</button>
+                <h2 className="title" id="t-forgot">{t("Reset your password")}</h2>
                 <p className="lede" id="forgot-lede">
                   {forgotSent
-                    ? 'If that email has an account, a reset code is on its way. Check your inbox.'
-                    : "Enter your business email and we'll send a code to reset it."}
+                    ? t("If that email has an account, a reset code is on its way. Check your inbox.")
+                    : t("Enter your business email and we'll send a code to reset it.")}
                 </p>
                 <form className="form" id="f-forgot" onSubmit={handleForgotSubmit} noValidate>
-                  <label htmlFor="femail">Business email</label>
+                  <label htmlFor="femail">{t("Business email")}</label>
                   <div className="field">
                     <input
                       ref={forgotInputRef}
@@ -905,10 +879,10 @@ export default function LoginPage() {
                     {sendingForgot ? (
                       <>
                         <span className="spin" />
-                        <span>Sending reset code</span>
+                        <span>{t("Sending reset code")}</span>
                       </>
                     ) : (
-                      <span>Send reset code</span>
+                      <span>{t("Send reset code")}</span>
                     )}
                   </button>
                   {forgotSent && (
@@ -917,9 +891,7 @@ export default function LoginPage() {
                         type="button"
                         className="link"
                         onClick={() => navigate('/forgot-password', { state: { email: forgotEmail.trim() } })}
-                      >
-                        Enter reset code
-                      </button>
+                      >{t("Enter reset code")}</button>
                     </div>
                   )}
                 </form>
@@ -931,10 +903,8 @@ export default function LoginPage() {
                 id="s-branch"
                 aria-labelledby="t-branch"
               >
-                <h2 className="title" id="t-branch">Choose a business</h2>
-                <p className="lede">
-                  This number is linked to more than one. You can switch later from the top bar.
-                </p>
+                <h2 className="title" id="t-branch">{t("Choose a business")}</h2>
+                <p className="lede">{t("This number is linked to more than one. You can switch later from the top bar.")}</p>
                 <ul className="list">
                   {businesses.map((biz) => (
                     <li key={biz.id}>
@@ -952,7 +922,7 @@ export default function LoginPage() {
                         </span>
                         <span className="tx">
                           <b>{biz.name}</b>
-                          <span>{labelForCategory(biz.category)}</span>
+                          <span>{t(labelForCategory(biz.category))}</span>
                         </span>
                         <img className="go" src="/assets/icons/duotone/ui-chevron-right.svg" alt="" />
                       </button>
@@ -970,16 +940,14 @@ export default function LoginPage() {
                 <div className="glyph">
                   <img src="/assets/icons/duotone/ui-search.svg" alt="" />
                 </div>
-                <h2 className="title" id="t-nf">We couldn&apos;t find a business</h2>
-                <p className="lede">
-                  No HeyLane Business account uses <b id="nf-num">{phone.trim() || '+91 98610 43210'}</b>. Register it, or try the number you signed up with.
-                </p>
+                <h2 className="title" id="t-nf">{t("We couldn't find a business")}</h2>
+                <p className="lede">{t("No HeyLane Business account uses")}{' '}<b id="nf-num">{phone.trim() || '+91 98610 43210'}</b>{t(". Register it, or try the number you signed up with.")}</p>
                 <button
                   className="btn"
                   type="button"
                   onClick={() => navigate('/register-business', { state: { phone: phone.trim() } })}
                 >
-                  <span>Register your business</span>
+                  <span>{t("Register your business")}</span>
                 </button>
                 <button
                   className="btn ghost"
@@ -987,7 +955,7 @@ export default function LoginPage() {
                   onClick={() => go('phone')}
                   style={{ marginTop: '12px' }}
                 >
-                  <span>Try another number</span>
+                  <span>{t("Try another number")}</span>
                 </button>
               </section>
 
@@ -1008,8 +976,8 @@ export default function LoginPage() {
                     />
                   </svg>
                 </div>
-                <h2 className="title" id="t-done" role="status">You&apos;re signed in</h2>
-                <p className="lede">Opening your counter.</p>
+                <h2 className="title" id="t-done" role="status">{t("You're signed in")}</h2>
+                <p className="lede">{t("Opening your counter.")}</p>
                 <div className="dest">
                   <img id="dest-ic" src={dest.icon} alt="" />
                   <div>
@@ -1026,19 +994,16 @@ export default function LoginPage() {
               {showSecondary && (
                 <div id="secondary">
                   <p className="foot-new">
-                    <span>New to HeyLane?</span>
+                    <span>{t("New to HeyLane?")}</span>
                     <button
                       type="button"
                       className="link"
                       onClick={() => navigate('/register-business')}
-                    >
-                      Register your business
-                    </button>
+                    >{t("Register your business")}</button>
                   </p>
                   <details className="demo" id="demo">
                     <summary>
-                      <span className="lab">
-                        Try a demo{' '}
+                      <span className="lab">{t("Try a demo")}{' '}
                         <span
                           className="soon"
                           style={{
@@ -1046,9 +1011,7 @@ export default function LoginPage() {
                             color: 'var(--hl-ink-2)',
                             boxShadow: 'inset 0 0 0 1px var(--hl-hairline)',
                           }}
-                        >
-                          SAMPLE DATA
-                        </span>
+                        >{t("SAMPLE DATA")}</span>
                       </span>
                       <img src="/assets/icons/duotone/ui-chevron-down.svg" alt="" />
                     </summary>
@@ -1061,15 +1024,15 @@ export default function LoginPage() {
                           onClick={() => handleDemoLogin(demo)}
                         >
                           <img src={demo.icon} alt="" />
-                          <span>{demoLoadingKey === demo.key ? 'Signing in...' : demo.label}</span>
+                          <span>{demoLoadingKey === demo.key ? t("Signing in...") : t(demo.label)}</span>
                         </button>
                       ))}
                       <button type="button" disabled aria-disabled="true">
                         <img src="/assets/icons/duotone/cat-clinic.svg" alt="" />
-                        <span>Clinic</span>
-                        <span className="soon">SOON</span>
+                        <span>{t("Clinic")}</span>
+                        <span className="soon">{t("SOON")}</span>
                       </button>
-                      <p className="note">Demo accounts are for staging only and are hidden in production.</p>
+                      <p className="note">{t("Demo accounts are for staging only and are hidden in production.")}</p>
                     </div>
                   </details>
                 </div>
@@ -1079,23 +1042,21 @@ export default function LoginPage() {
 
           <nav
             className={`legal signin-foot${contentAnimClass ? ` ${contentAnimClass}` : ''}`}
-            aria-label="Legal and help"
+            aria-label={t("Legal and help")}
           >
-            <Link to="/terms-of-service">Terms</Link>
-            <Link to="/privacy-policy">Privacy</Link>
+            <Link to="/terms-of-service">{t("Terms")}</Link>
+            <Link to="/privacy-policy">{t("Privacy")}</Link>
             <button
               type="button"
               className="legal-btn"
               onClick={() => showToast('Need help? Call 1800-HEYLANE or email support@heylane.in.')}
-            >
-              Help
-            </button>
+            >{t("Help")}</button>
           </nav>
         </main>
       </div>
 
       <div className={`toast${toastVisible ? ' show' : ''}`} id="toast" role="status" aria-live="polite">
-        {toastMsg}
+        {t(toastMsg)}
       </div>
     </div>
   );

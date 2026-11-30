@@ -1,3 +1,4 @@
+import 'package:scanloyal_customer/core/l10n/app_strings.dart';
 import 'dart:math' as math;
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
@@ -86,7 +87,7 @@ class _PassAtCounterScreenState extends State<PassAtCounterScreen>
         ),
         centerTitle: true,
         title: Text(
-          'Show at Counter',
+          context.tr('Show at Counter'),
           style: HeyLaneType.title3(color: HeyLaneColors.textOnDark),
         ),
       ),
@@ -148,7 +149,7 @@ class _PassAtCounterScreenState extends State<PassAtCounterScreen>
                             ),
                             const SizedBox(width: 8),
                             Text(
-                              'Live · $timeStr',
+                              context.tr("Live · {0}", {'0': timeStr}),
                               style: const TextStyle(
                                 fontFamily: 'Geist',
                                 fontSize: 13,
@@ -181,12 +182,12 @@ class _PassAtCounterScreenState extends State<PassAtCounterScreen>
                   const SizedBox(height: 32),
 
                   Text(
-                    'Show this screen at billing',
+                    context.tr('Show this screen at billing'),
                     style: HeyLaneType.title3(color: HeyLaneColors.textOnDark),
                   ),
                   const SizedBox(height: 4),
                   Text(
-                    'Cashier will note your active member benefit',
+                    context.tr('Cashier will note your active member benefit'),
                     style: HeyLaneType.caption(color: HeyLaneColors.textMutedOnDark),
                   ),
 
@@ -204,7 +205,7 @@ class _PassAtCounterScreenState extends State<PassAtCounterScreen>
                       mainAxisAlignment: MainAxisAlignment.spaceAround,
                       children: [
                         _PassFact(
-                          label: 'VISITS',
+                          label: context.tr('VISITS'),
                           value: '${widget.visitCount}',
                           unit: 'visits',
                         ),
@@ -214,19 +215,19 @@ class _PassAtCounterScreenState extends State<PassAtCounterScreen>
                           color: HeyLaneColors.hairlineOnDark,
                         ),
                         _PassFact(
-                          label: 'MIN BILL',
+                          label: context.tr('MIN BILL'),
                           value: '₹${widget.minBill}',
-                          unit: 'per visit',
+                          unit: context.tr('per visit'),
                         ),
                         Container(
                           width: 1,
                           height: 32,
                           color: HeyLaneColors.hairlineOnDark,
                         ),
-                        const _PassFact(
-                          label: 'DISCOUNT',
+                         _PassFact(
+                          label: context.tr('DISCOUNT'),
                           value: '10%',
-                          unit: 'capped at ₹150',
+                          unit: context.tr('capped at ₹150'),
                         ),
                       ],
                     ),
@@ -236,13 +237,13 @@ class _PassAtCounterScreenState extends State<PassAtCounterScreen>
 
                   // Actions
                   HeyLaneButton.emerald(
-                    label: 'Message ${widget.placeName}',
+                    label: context.tr("Message {0}", {'0': widget.placeName}),
                     leadingIcon: HeyLaneIconName.tabChat,
                     onPressed: () {},
                   ),
                   const SizedBox(height: 8),
                   HeyLaneButton.text(
-                    label: 'Pass terms & conditions',
+                    label: context.tr('Pass terms & conditions'),
                     onPressed: () {},
                   ),
                   const SizedBox(height: 24),

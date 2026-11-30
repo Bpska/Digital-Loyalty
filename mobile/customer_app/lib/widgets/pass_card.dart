@@ -1,3 +1,4 @@
+import 'package:scanloyal_customer/core/l10n/app_strings.dart';
 import 'dart:math' as math;
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
@@ -242,7 +243,7 @@ class _PassCardState extends State<PassCard> with SingleTickerProviderStateMixin
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Text(
-                      widget.isActive ? 'MEMBER' : 'BUILDING UP',
+                      widget.isActive ? context.tr('MEMBER') : context.tr('BUILDING UP'),
                       style: TextStyle(
                         fontFamily: 'Geist',
                         fontSize: 10.5,
@@ -256,7 +257,7 @@ class _PassCardState extends State<PassCard> with SingleTickerProviderStateMixin
                     const SizedBox(height: 2),
                     Text(
                       widget.isActive
-                          ? (widget.memberName ?? 'Valued Member')
+                          ? (widget.memberName ?? context.tr('Valued Member'))
                           : formatter.format(widget.points),
                       style: TextStyle(
                         fontFamily: 'Bricolage Grotesque',
@@ -279,8 +280,8 @@ class _PassCardState extends State<PassCard> with SingleTickerProviderStateMixin
                     const SizedBox(height: 2),
                     Text(
                       widget.isActive
-                          ? 'Pass active'
-                          : 'of ${formatter.format(widget.pointsNeeded)} points',
+                          ? context.tr('Pass active')
+                          : context.tr("of {0} points", {'0': formatter.format(widget.pointsNeeded)}),
                       style: const TextStyle(
                         fontFamily: 'Geist',
                         fontSize: 12.5,
@@ -304,8 +305,8 @@ class _PassCardState extends State<PassCard> with SingleTickerProviderStateMixin
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
-                          const Text(
-                            'BENEFIT',
+                           Text(
+                            context.tr('BENEFIT'),
                             style: TextStyle(
                               fontFamily: 'Geist',
                               fontSize: 10,
@@ -331,8 +332,8 @@ class _PassCardState extends State<PassCard> with SingleTickerProviderStateMixin
                     ),
                     Text(
                       widget.isActive
-                          ? (widget.validity ?? 'Valid till Mar 2027')
-                          : '${formatter.format((widget.pointsNeeded - widget.points).clamp(0, widget.pointsNeeded))} to go',
+                          ? (widget.validity ?? context.tr('Valid till Mar 2027'))
+                          : context.tr("{0} to go", {'0': formatter.format((widget.pointsNeeded - widget.points).clamp(0, widget.pointsNeeded))}),
                       style: const TextStyle(
                         fontFamily: 'Geist',
                         fontSize: 12,

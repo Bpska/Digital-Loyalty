@@ -7,6 +7,16 @@ import { api } from '../lib/api';
  */
 
 export const adminService = {
+  getStaff(params = {}) { return api.get('/admin/staff', { params }); },
+  getStaffOptions(params = {}) { return api.get('/admin/staff/options', { params }); },
+  getStaffMember(id) { return api.get(`/admin/staff/${id}`); },
+  createStaff(payload) { return api.post('/admin/staff', payload); },
+  updateStaff(id, payload) { return api.patch(`/admin/staff/${id}`, payload); },
+  getSoftwarePayments(params = {}) { return api.get('/admin/software-payments', { params }); },
+  getSoftwarePayment(id) { return api.get(`/admin/software-payments/${id}`); },
+  syncSoftwarePayment(id) { return api.post(`/admin/software-payments/${id}/sync`); },
+  getSoftwarePaymentOptions(search = '') { return api.get('/admin/software-payments/options', { params: { search } }); },
+  recordSoftwarePayment(payload) { return api.post('/admin/software-payments/manual', payload); },
   // ─── 1. Dashboard Metrics (Real Database) ──────────────────────────────
   async getDashboardStats() {
     return api.get('/admin/stats');
@@ -64,26 +74,25 @@ export const adminService = {
     });
   },
 
-  async refundTransaction(id, reason = '') {
-    return api.patch(`/admin/transactions/${id}/refund`, { reason });
-  },
-
   // ─── 7. Loyalty & Rewards Catalog (Real Database) ─────────────────────
   async getLoyaltyCatalog() {
-    throw new Error('Loyalty rewards administration is not available in the API.');
+    return api.get('/admin/coupons');
   },
 
-  async createReward() {
-    throw new Error('Loyalty rewards administration is not available in the API.');
-  },
+  async createReward(payload) { return api.post('/admin/coupons', payload); },
+  async deleteReward(code) { return api.delete(`/admin/coupons/${encodeURIComponent(code)}`); },
 
   // ─── 8. Push Notifications & Delivery Logs ────────────────────────────
-  async getNotificationLogs() {
-    throw new Error('Broadcast delivery logs are not available in the API.');
+  async getNotificationHistory({ page = 1, limit = 20 } = {}) {
+    return api.get('/admin/notifications', { params: { page, limit } });
   },
 
-  async sendBroadcastNotification() {
-    throw new Error('Broadcast notifications are not available in the API.');
+  async sendNotification({ targetType, targetValue, title, body, notificationType, image }) {
+    return api.post('/admin/notifications', { targetType, targetValue, title, body, notificationType, ...(image ? { image } : {}) });
+  },
+
+  async getBusinessList() {
+    return api.get('/admin/businesses', { params: { limit: 200 } });
   },
 
   // ─── 9. Immutable Audit Trail (Real Database) ─────────────────────────
@@ -95,12 +104,16 @@ export const adminService = {
 
   // ─── 10. System Settings & Telemetry (Real Configuration) ────────────
   async getSystemSettings() {
-    throw new Error('System settings management is not available in the API.');
+    return api.get('/admin/settings');
   },
 
-  async updateSystemSettings() {
-    throw new Error('System settings management is not available in the API.');
-  },
+  async updateSystemSettings(settings) { return api.put('/admin/settings', settings); },
+  async getControlOverview() { return api.get('/admin/control/overview'); },
+  async getAccess(search = '') { return api.get('/admin/control/access', { params: { search } }); },
+  async updateAccess(id, payload) { return api.patch(`/admin/control/access/${id}`, payload); },
+  async getAgents() { return api.get('/admin/control/agents'); },
+  async createAgent(payload) { return api.post('/admin/control/agents', payload); },
+  async revokeAgent(id, reason) { return api.post(`/admin/control/agents/${id}/revoke`, { reason }); },
 
   // ─── 11. Switch Comparison Moderation ────────────────────────────────
   async getPendingSwitchItems() {

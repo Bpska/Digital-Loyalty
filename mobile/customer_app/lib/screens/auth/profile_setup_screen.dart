@@ -1,3 +1,4 @@
+import 'package:scanloyal_customer/core/l10n/app_strings.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:scanloyal_customer/features/auth/presentation/session_controller.dart';
@@ -82,7 +83,7 @@ class _ProfileSetupScreenState extends ConsumerState<ProfileSetupScreen> {
     setState(() => _isLoading = false);
 
     if (!ok) {
-      final error = notifier.errorMessage ?? 'Could not sign in. Please try again.';
+      final error = notifier.errorMessage ?? context.tr('Could not sign in. Please try again.');
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(content: Text(error), behavior: SnackBarBehavior.floating),
       );
@@ -110,10 +111,10 @@ class _ProfileSetupScreenState extends ConsumerState<ProfileSetupScreen> {
             vertical: HeyLaneSpacing.s3,
           ),
           children: [
-            Text('Set up your profile', style: HeyLaneType.title1()),
+            Text(context.tr('Set up your profile'), style: HeyLaneType.title1()),
             const SizedBox(height: 6),
             Text(
-              'Store owners and friends will recognize your pass and recommendations.',
+              context.tr('Store owners and friends will recognize your pass and recommendations.'),
               style: HeyLaneType.body(color: HeyLaneColors.ink3),
             ),
 
@@ -168,16 +169,16 @@ class _ProfileSetupScreenState extends ConsumerState<ProfileSetupScreen> {
             const SizedBox(height: 28),
 
             HeyLaneTextInput(
-              label: 'Your Name',
-              hint: 'Full name',
+              label: context.tr('Your Name'),
+              hint: context.tr('Full name'),
               controller: _nameController,
             ),
 
             const SizedBox(height: 16),
 
             HeyLaneTextInput(
-              label: 'Account Password',
-              hint: 'Choose a password',
+              label: context.tr('Account Password'),
+              hint: context.tr('Choose a password'),
               controller: _passwordController,
               obscureText: true,
             ),
@@ -188,7 +189,7 @@ class _ProfileSetupScreenState extends ConsumerState<ProfileSetupScreen> {
             Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text('Neighborhood Area', style: HeyLaneType.label(color: HeyLaneColors.ink2)),
+                Text(context.tr('Neighborhood Area'), style: HeyLaneType.label(color: HeyLaneColors.ink2)),
                 const SizedBox(height: 6),
                 Container(
                   height: 54,
@@ -229,10 +230,10 @@ class _ProfileSetupScreenState extends ConsumerState<ProfileSetupScreen> {
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        Text('Find friends on HeyLane', style: HeyLaneType.label()),
+                        Text(context.tr('Find friends on HeyLane'), style: HeyLaneType.label()),
                         const SizedBox(height: 4),
                         Text(
-                          'See honest quotes and favorite spots from people in your contacts list.',
+                          context.tr('See honest quotes and favorite spots from people in your contacts list.'),
                           style: HeyLaneType.caption(color: HeyLaneColors.ink3),
                         ),
                       ],
@@ -252,7 +253,7 @@ class _ProfileSetupScreenState extends ConsumerState<ProfileSetupScreen> {
             const SizedBox(height: 36),
 
             HeyLaneButton.primary(
-              label: 'Start exploring',
+              label: context.tr('Start exploring'),
               isLoading: _isLoading,
               onPressed: _onComplete,
             ),

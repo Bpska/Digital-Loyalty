@@ -1,3 +1,4 @@
+import 'package:scanloyal_customer/core/l10n/app_strings.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_svg/flutter_svg.dart';
 import 'package:scanloyal_customer/theme/heylane_colors.dart';
@@ -74,10 +75,10 @@ class _PhoneLoginScreenState extends State<PhoneLoginScreen> {
               ),
               const SizedBox(height: 24),
 
-              Text("What's your number?", style: HeyLaneType.title1()),
+              Text(context.tr("What's your number?"), style: HeyLaneType.title1()),
               const SizedBox(height: 8),
               Text(
-                "We'll send a 6-digit verification code to sign you in or set up your local account.",
+                context.tr("We'll send a 6-digit verification code to sign you in or set up your local account."),
                 style: HeyLaneType.body(color: HeyLaneColors.ink3),
               ),
 
@@ -90,14 +91,14 @@ class _PhoneLoginScreenState extends State<PhoneLoginScreen> {
               const SizedBox(height: 24),
 
               HeyLaneButton.primary(
-                label: 'Send code',
+                label: context.tr('Send code'),
                 onPressed: _canSubmit ? _onSendCode : null,
               ),
 
               const SizedBox(height: 16),
 
               HeyLaneButton.secondary(
-                label: 'Continue with Google',
+                label: context.tr('Continue with Google'),
                 onPressed: () {
                   // Fallback direct verify
                   _onSendCode();
@@ -108,7 +109,7 @@ class _PhoneLoginScreenState extends State<PhoneLoginScreen> {
 
               Center(
                 child: Text(
-                  'By continuing, you agree to HeyLane’s Terms of Service and Privacy Policy.',
+                  context.tr('By continuing, you agree to HeyLane’s Terms of Service and Privacy Policy.'),
                   textAlign: TextAlign.center,
                   style: HeyLaneType.caption(color: HeyLaneColors.ink4),
                 ),

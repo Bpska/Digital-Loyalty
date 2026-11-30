@@ -1,3 +1,4 @@
+import 'package:scanloyal_customer/core/l10n/app_strings.dart';
 import 'dart:async';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
@@ -127,7 +128,7 @@ class _LoyaltyCardCarouselState extends State<LoyaltyCardCarousel> {
             if (multiple)
               IconButton(
                 enableFeedback: false,
-                tooltip: 'Previous loyalty card',
+                tooltip: context.tr('Previous loyalty card'),
                 onPressed: _selected > 0 ? () => _goTo(_selected - 1) : null,
                 icon: const Icon(Icons.chevron_left_rounded),
                 color: HeyLaneColors.emerald,
@@ -135,7 +136,7 @@ class _LoyaltyCardCarouselState extends State<LoyaltyCardCarousel> {
             Semantics(
               liveRegion: true,
               child: Text(
-                '${_selected + 1} of ${widget.cardIds.length}',
+                context.tr("{0} of {1}", {'0': _selected + 1, '1': widget.cardIds.length}),
                 style: const TextStyle(
                   fontSize: 13,
                   fontWeight: FontWeight.w600,
@@ -146,7 +147,7 @@ class _LoyaltyCardCarouselState extends State<LoyaltyCardCarousel> {
             if (multiple)
               IconButton(
                 enableFeedback: false,
-                tooltip: 'Next loyalty card',
+                tooltip: context.tr('Next loyalty card'),
                 onPressed: _selected < widget.cardIds.length - 1
                     ? () => _goTo(_selected + 1)
                     : null,

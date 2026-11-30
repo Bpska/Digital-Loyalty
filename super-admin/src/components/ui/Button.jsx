@@ -8,6 +8,7 @@ export function Button({
   variant = 'primary',
   size = 'md',
   isLoading = false,
+  loading = false,
   disabled = false,
   icon: Icon,
   ...props
@@ -25,8 +26,8 @@ export function Button({
   };
 
   const sizes = {
-    sm: 'text-xs px-2.5 py-1.5 rounded-md gap-1.5',
-    md: 'text-sm px-3.5 py-2 rounded-md gap-2',
+    sm: 'text-sm px-3 py-1.5 rounded-xl gap-1.5',
+    md: 'text-sm px-4 py-2.5 rounded-xl gap-2',
     lg: 'text-base px-4 py-2.5 rounded-lg gap-2.5',
     icon: 'p-2 rounded-md',
   };
@@ -34,10 +35,10 @@ export function Button({
   return (
     <button
       className={cn(base, variants[variant], sizes[size], className)}
-      disabled={disabled || isLoading}
+      disabled={disabled || isLoading || loading}
       {...props}
     >
-      {isLoading ? (
+      {isLoading || loading ? (
         <Loader2 className="w-4 h-4 animate-spin shrink-0" />
       ) : Icon ? (
         <Icon className="w-4 h-4 shrink-0" />

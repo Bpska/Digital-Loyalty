@@ -6,6 +6,7 @@ import 'package:scanloyal_customer/core/cache/local_first_resource.dart';
 import 'package:scanloyal_customer/core/database/app_database.dart';
 import 'package:scanloyal_customer/features/auth/domain/auth_models.dart';
 import 'package:scanloyal_customer/features/auth/domain/auth_repository.dart';
+import 'package:scanloyal_customer/services/push_notification_service.dart';
 
 part 'session_controller.g.dart';
 
@@ -71,6 +72,7 @@ class SessionController extends _$SessionController {
       final user = await ref.read(authRepositoryProvider).restoreUser();
       if (user != null && !_disposed) {
         ref.read(scopedContextTrackerProvider).setAccount(user.id);
+        PushNotificationService.instance.registerCurrentToken();
         return AuthSession(
           user: user,
           tokens: TokenPair(
@@ -97,6 +99,7 @@ class SessionController extends _$SessionController {
         state = AsyncData(session);
         _lastErrorMessage = null;
         ref.read(scopedContextTrackerProvider).setAccount(session.user.id);
+        PushNotificationService.instance.registerCurrentToken();
         return true;
       }
     } catch (err, stack) {
@@ -128,6 +131,7 @@ class SessionController extends _$SessionController {
         state = AsyncData(session);
         _lastErrorMessage = null;
         ref.read(scopedContextTrackerProvider).setAccount(session.user.id);
+        PushNotificationService.instance.registerCurrentToken();
         return true;
       }
     } catch (err, stack) {

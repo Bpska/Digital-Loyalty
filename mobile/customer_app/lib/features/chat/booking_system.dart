@@ -104,35 +104,13 @@ class _BookingScreenState extends ConsumerState<BookingScreen> {
 
       // 2. Send booking card into chat messages stream
       if (chatId.isNotEmpty) {
-        await FirebaseFirestore.instance
-            .collection('chats')
-            .doc(chatId)
-            .collection('messages')
-            .add({
-          'senderId': userId,
-          'senderType': 'user',
-          'text': 'New booking request',
-          'type': 'booking_card',
-          'metadata': {
-            'bookingId': bookingRef.id,
-            'type': widget.bookingType,
-            'date': dateStr,
-            'timeSlot': _selectedSlot,
+        await chatService!.sendMessage(chatId, 'Booking request: $dateStr ($_selectedSlot)',
+          type: 'booking_card', metadata: {
+            'bookingId': bookingRef.id, 'type': widget.bookingType,
+            'date': dateStr, 'timeSlot': _selectedSlot,
             'guestCount': widget.bookingType == 'table' ? _guestCount : 1,
-            'notes': _notesController.text.trim(),
-            'status': 'pending',
-          },
-          'timestamp': FieldValue.serverTimestamp(),
-          'readBy': [userId],
-          'status': 'sent',
-        });
-
-        await FirebaseFirestore.instance.collection('chats').doc(chatId).update({
-          'lastMessage': '📅 Booking request: $dateStr ($_selectedSlot)',
-          'lastMessageTime': FieldValue.serverTimestamp(),
-          'lastMessageBy': userId,
-          'unreadCount_business': FieldValue.increment(1),
-        });
+            'notes': _notesController.text.trim(), 'status': 'pending',
+          });
       }
 
       if (mounted) {

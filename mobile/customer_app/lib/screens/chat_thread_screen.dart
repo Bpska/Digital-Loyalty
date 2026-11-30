@@ -1,12 +1,19 @@
+import 'dart:convert';
+import 'dart:typed_data';
+import 'package:flutter/cupertino.dart' show CupertinoPageRoute;
+import 'package:image_picker/image_picker.dart';
+import 'package:scanloyal_customer/screens/place_page_screen.dart';
+import 'package:scanloyal_customer/services/push_notification_service.dart';
+import 'package:scanloyal_customer/features/notifications/presentation/notifications_controller.dart';
+import 'package:scanloyal_customer/widgets/chat_glass.dart';
+import 'package:scanloyal_customer/widgets/heylane_image.dart';
+import 'package:scanloyal_customer/core/l10n/app_strings.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:cached_network_image/cached_network_image.dart';
 import 'package:scanloyal_customer/features/chat/campaign_message_card.dart';
 import 'package:scanloyal_customer/features/chat/chat_providers.dart';
 import 'package:scanloyal_customer/features/chat/booking_system.dart';
-import 'package:scanloyal_customer/theme/heylane_colors.dart';
 import 'package:scanloyal_customer/theme/heylane_type.dart';
-import 'package:scanloyal_customer/widgets/heylane_icon.dart';
 import 'package:scanloyal_customer/widgets/heylane_avatar.dart';
 
 class ChatThreadScreen extends ConsumerStatefulWidget {
@@ -29,88 +36,214 @@ class _ChatThreadScreenState extends ConsumerState<ChatThreadScreen> {
   final List<Map<String, dynamic>> _pendingMessages = [];
   List<Map<String, dynamic>> _cachedMessages = [];
   bool _markingRead = false;
+  bool _searching = false;
+  String _query = '';
+  Uint8List? _attachment;
+  bool _picking = false;
+  bool _sendingPhoto = false;
 
   @override
   void initState() {
     super.initState();
+    PushNotificationService.activeChatId = widget.chatId;
     WidgetsBinding.instance.addPostFrameCallback((_) => _markAsRead());
   }
 
   @override
   void dispose() {
+    if (PushNotificationService.activeChatId == widget.chatId)
+      PushNotificationService.activeChatId = null;
     _textController.dispose();
     _scrollController.dispose();
     super.dispose();
   }
 
   void _markAsRead() {
-    ref.read(chatServiceProvider)?.markAsRead(widget.chatId);
+    ref.read(chatServiceProvider)?.markAsRead(widget.chatId).then((_) {
+      if (mounted) ref.invalidate(notificationsControllerProvider);
+    });
+  }
+
+  Future<void> _pickImage(ImageSource source) async {
+    if (_picking || _sendingPhoto) return;
+    setState(() => _picking = true);
+    try {
+      final image = await ImagePicker().pickImage(
+        source: source,
+        maxWidth: 1600,
+        maxHeight: 1600,
+        imageQuality: 80,
+      );
+      if (image == null) return;
+      final bytes = await image.readAsBytes();
+      if (bytes.length > 5 * 1024 * 1024)
+        throw StateError('Choose an image under 5 MB');
+      if (mounted) setState(() => _attachment = bytes);
+    } catch (_) {
+      if (mounted)
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(
+            content: Text(
+              'Could not select this photo. Choose a JPEG, PNG or WebP under 5 MB.',
+            ),
+          ),
+        );
+    } finally {
+      if (mounted) setState(() => _picking = false);
+    }
+  }
+
+  void _attach() {
+    showModalBottomSheet<void>(
+      context: context,
+      backgroundColor: const Color(0xFFF0F6F2),
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(28)),
+      ),
+      builder: (sheet) => SafeArea(
+        child: Padding(
+          padding: const EdgeInsets.all(20),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              ListTile(
+                leading: const Icon(
+                  Icons.photo_library_outlined,
+                  color: chatGreen,
+                ),
+                title: Text(context.tr('Photo library')),
+                onTap: () {
+                  Navigator.pop(sheet);
+                  _pickImage(ImageSource.gallery);
+                },
+              ),
+              ListTile(
+                leading: const Icon(
+                  Icons.camera_alt_outlined,
+                  color: chatGreen,
+                ),
+                title: Text(context.tr('Camera')),
+                onTap: () {
+                  Navigator.pop(sheet);
+                  _pickImage(ImageSource.camera);
+                },
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
   }
 
   Future<void> _sendMessage([String? text]) async {
+    if (_sendingPhoto) return;
     final msg = (text ?? _textController.text).trim();
-    if (msg.isEmpty) return;
-
+    final photo = _attachment;
+    if (msg.isEmpty && photo == null) return;
     final tempId = 'local-${DateTime.now().microsecondsSinceEpoch}';
     final optimistic = <String, dynamic>{
       'id': tempId,
       'text': msg,
       'sender': 'CUSTOMER',
+      'type': photo == null ? 'text' : 'image',
       'createdAt': DateTime.now().toIso8601String(),
       'pending': true,
+      if (photo != null) 'localImage': photo,
     };
-
-    if (text == null) {
-      _textController.clear();
-    }
+    if (text == null) _textController.clear();
     setState(() {
       _pendingMessages.insert(0, optimistic);
+      _attachment = null;
+      _sendingPhoto = photo != null;
     });
-
     try {
-      await ref.read(chatServiceProvider)?.sendMessage(widget.chatId, msg);
-      if (!mounted) return;
-      final refreshed = await LaneChatApiClient.request(
-        'GET',
-        '/customer/chat/threads/${widget.chatId}',
+      Map<String, dynamic>? metadata;
+      if (photo != null) {
+        final mime = photo.length > 3 && photo[0] == 137 && photo[1] == 80
+            ? 'png'
+            : photo.length > 12 && String.fromCharCodes(photo.take(4)) == 'RIFF'
+            ? 'webp'
+            : 'jpeg';
+        final uploaded = await LaneChatApiClient.request(
+          'POST',
+          '/customer/chat/media',
+          data: {'image': 'data:image/$mime;base64,${base64Encode(photo)}'},
+        );
+        metadata = {'imageUrl': uploaded.data['imageUrl']};
+      }
+      final service = ref.read(chatServiceProvider);
+      if (service == null) throw StateError('Sign in to send messages');
+      final sent = await service.sendMessage(
+        widget.chatId,
+        msg,
+        type: photo == null ? 'text' : 'image',
+        metadata: metadata,
       );
       if (!mounted) return;
-      final data = refreshed.data;
-      if (data is Map && data['thread'] is Map && data['thread']['messages'] is List) {
-        final serverList = (data['thread']['messages'] as List)
-            .whereType<Map>()
-            .map((e) => Map<String, dynamic>.from(e))
-            .toList()
-            .reversed
-            .toList();
-        setState(() {
-          _cachedMessages = serverList;
-          _pendingMessages.removeWhere((p) => p['id'] == tempId);
-        });
-      } else {
-        setState(() {
-          _pendingMessages.removeWhere((p) => p['id'] == tempId);
-        });
-      }
-    } catch (_) {
-      if (mounted) {
-        setState(() {
-          _pendingMessages.removeWhere((p) => p['id'] == tempId);
-        });
-        ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(content: Text('Could not send message. Please try again.')),
+      setState(() {
+        final index = _pendingMessages.indexWhere((p) => p['id'] == tempId);
+        if (index >= 0) _pendingMessages[index] = sent;
+      });
+      if (_scrollController.hasClients)
+        _scrollController.animateTo(
+          0,
+          duration: const Duration(milliseconds: 250),
+          curve: Curves.easeOut,
         );
-      }
+    } catch (_) {
+      if (mounted)
+        setState(() {
+          optimistic['pending'] = false;
+          optimistic['failed'] = true;
+        });
+    } finally {
+      if (mounted) setState(() => _sendingPhoto = false);
     }
   }
 
-  List<Map<String, dynamic>> _mergeMessages(List<Map<String, dynamic>> serverMessages) {
-    if (_pendingMessages.isEmpty) return serverMessages;
-    final serverTexts = serverMessages.take(5).map((m) => m['text']?.toString() ?? '').toSet();
-    final remainingPending = _pendingMessages
-        .where((p) => !serverTexts.contains(p['text']?.toString() ?? ''))
+  List<Map<String, dynamic>> _mergeMessages(
+    List<Map<String, dynamic>> serverMessages,
+  ) {
+    final ids = serverMessages.map((m) => m['id']).toSet();
+    _pendingMessages.removeWhere((p) => ids.contains(p['id']));
+    final merged = [..._pendingMessages, ...serverMessages];
+    merged.sort(
+      (a, b) => (b['createdAt']?.toString() ?? '').compareTo(
+        a['createdAt']?.toString() ?? '',
+      ),
+    );
+    return merged
+        .where(
+          (m) =>
+              _query.isEmpty ||
+              (m['text']?.toString() ?? '').toLowerCase().contains(
+                _query.toLowerCase(),
+              ),
+        )
         .toList();
-    return [...remainingPending, ...serverMessages];
+  }
+
+  Future<void> _openPlace() async {
+    try {
+      final response = await LaneChatApiClient.request(
+        'GET',
+        '/customer/chat/threads/${widget.chatId}',
+      );
+      final id = response.data?['thread']?['businessId']?.toString();
+      if (!mounted || id == null || id.isEmpty) return;
+      Navigator.of(context).push(
+        CupertinoPageRoute<void>(
+          builder: (_) => PlacePageScreen(businessId: id),
+        ),
+      );
+    } catch (_) {
+      if (mounted)
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(
+            content: Text('Could not load this place. Please try again.'),
+          ),
+        );
+    }
   }
 
   @override
@@ -132,6 +265,7 @@ class _ChatThreadScreenState extends ConsumerState<ChatThreadScreen> {
         WidgetsBinding.instance.addPostFrameCallback((_) async {
           try {
             await ref.read(chatServiceProvider)?.markAsRead(widget.chatId);
+            if (mounted) ref.invalidate(notificationsControllerProvider);
           } finally {
             if (mounted) _markingRead = false;
           }
@@ -143,40 +277,179 @@ class _ChatThreadScreenState extends ConsumerState<ChatThreadScreen> {
     final displayMessages = _mergeMessages(serverList);
 
     return Scaffold(
-      backgroundColor: const Color(0xFFEFEAE2),
-      resizeToAvoidBottomInset: true,
+      backgroundColor: const Color(0xFFEBF2EC),
+      resizeToAvoidBottomInset: false,
       body: Column(
         children: [
           _buildHeader(context),
+          if (_searching)
+            Padding(
+              padding: const EdgeInsets.fromLTRB(16, 0, 16, 10),
+              child: ChatGlass(
+                radius: 18,
+                child: TextField(
+                  autofocus: true,
+                  onChanged: (value) => setState(() => _query = value),
+                  decoration: InputDecoration(
+                    prefixIcon: const Icon(Icons.search_rounded),
+                    hintText: context.tr('Search messages'),
+                    border: InputBorder.none,
+                    enabledBorder: InputBorder.none,
+                    focusedBorder: InputBorder.none,
+                    filled: false,
+                  ),
+                ),
+              ),
+            ),
           Expanded(
-            child: messagesAsync.isLoading && displayMessages.isEmpty
-                ? const Center(
-                    child: CircularProgressIndicator(color: Color(0xFF008069)),
-                  )
-                : displayMessages.isEmpty
-                    ? Center(
-                        child: Container(
-                          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
-                          decoration: BoxDecoration(
-                            color: const Color(0xFFFFF3C4),
-                            borderRadius: BorderRadius.circular(12),
+            child: Stack(
+              children: [
+                const Positioned.fill(
+                  child: IgnorePointer(
+                    child: CustomPaint(painter: _ChatWallpaper()),
+                  ),
+                ),
+                Positioned.fill(
+                  child: messagesAsync.hasError && displayMessages.isEmpty
+                      ? Center(
+                          child: Column(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              const Icon(
+                                Icons.cloud_off_rounded,
+                                size: 32,
+                                color: chatGreen,
+                              ),
+                              const SizedBox(height: 12),
+                              Text(context.tr('Could not load messages')),
+                              TextButton(
+                                onPressed: () => ref.invalidate(
+                                  chatMessagesStreamProvider(widget.chatId),
+                                ),
+                                child: Text(context.tr('Retry')),
+                              ),
+                            ],
                           ),
-                          child: Text(
-                            'Say hello to ${widget.placeName} 👋',
-                            style: HeyLaneType.body(color: const Color(0xFF54656F)),
+                        )
+                      : messagesAsync.isLoading && displayMessages.isEmpty
+                      ? const Center(
+                          child: CircularProgressIndicator(
+                            color: Color(0xFF008069),
                           ),
-                        ),
-                      )
-                    : ListView.builder(
-                        controller: _scrollController,
-                        reverse: true,
-                        physics: const BouncingScrollPhysics(),
-                        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
-                        itemCount: displayMessages.length,
-                        itemBuilder: (context, index) =>
-                            _buildMessageBubble(displayMessages[index], uid),
-                      ),
+                        )
+                      : displayMessages.isEmpty
+                      ? Center(
+                          child: Container(
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 16,
+                              vertical: 10,
+                            ),
+                            decoration: BoxDecoration(
+                              color: const Color(0xFFFFF3C4),
+                              borderRadius: BorderRadius.circular(12),
+                            ),
+                            child: Text(
+                              _query.isNotEmpty
+                                  ? context.tr('No matching messages')
+                                  : context.tr('Say hello to {0}', {
+                                      '0': widget.placeName,
+                                    }),
+                              style: HeyLaneType.body(
+                                color: const Color(0xFF54656F),
+                              ),
+                            ),
+                          ),
+                        )
+                      : RepaintBoundary(
+                          child: ListView.builder(
+                          controller: _scrollController,
+                          reverse: true,
+                          physics: const BouncingScrollPhysics(),
+                          padding: EdgeInsets.only(
+                            left: 12,
+                            right: 12,
+                            top: 10,
+                            bottom: 10,
+                          ),
+                          itemCount: displayMessages.length,
+                          itemBuilder: (context, index) {
+                            final message = displayMessages[index];
+                            final date = DateTime.tryParse(
+                              message['createdAt']?.toString() ?? '',
+                            )?.toLocal();
+                            final older = index + 1 < displayMessages.length
+                                ? DateTime.tryParse(
+                                    displayMessages[index + 1]['createdAt']
+                                            ?.toString() ??
+                                        '',
+                                  )?.toLocal()
+                                : null;
+                            final showDate =
+                                date != null &&
+                                (older == null ||
+                                    !DateUtils.isSameDay(date, older));
+                            return Column(
+                              children: [
+                                if (showDate)
+                                  Padding(
+                                    padding: const EdgeInsets.symmetric(
+                                      vertical: 14,
+                                    ),
+                                    child: ChatGlass(
+                                      radius: 12,
+                                      padding: const EdgeInsets.symmetric(
+                                        horizontal: 12,
+                                        vertical: 5,
+                                      ),
+                                      child: Text(
+                                        DateUtils.isSameDay(
+                                              date,
+                                              DateTime.now(),
+                                            )
+                                            ? context.tr('Today')
+                                            : '${date.day}/${date.month}/${date.year}',
+                                        style: const TextStyle(
+                                          color: Color(0xFF5E7769),
+                                          fontSize: 11,
+                                          fontWeight: FontWeight.w600,
+                                        ),
+                                      ),
+                                    ),
+                                  ),
+                                _buildMessageBubble(message, uid),
+                              ],
+                            );
+                          },
+                        )),  // closes RepaintBoundary
+                ),
+              ],
+            ),
           ),
+          if (_attachment != null)
+            Container(
+              padding: const EdgeInsets.all(12),
+              color: Colors.white.withValues(alpha: .8),
+              child: Row(
+                children: [
+                  ClipRRect(
+                    borderRadius: BorderRadius.circular(12),
+                    child: Image.memory(
+                      _attachment!,
+                      width: 70,
+                      height: 70,
+                      fit: BoxFit.cover,
+                    ),
+                  ),
+                  const SizedBox(width: 12),
+                  Expanded(child: Text(context.tr('Photo ready to send'))),
+                  IconButton(
+                    tooltip: context.tr('Remove photo'),
+                    onPressed: () => setState(() => _attachment = null),
+                    icon: const Icon(Icons.close_rounded),
+                  ),
+                ],
+              ),
+            ),
           _buildComposer(keyboardOpen, bottomPadding),
         ],
       ),
@@ -192,17 +465,24 @@ class _ChatThreadScreenState extends ConsumerState<ChatThreadScreen> {
     final isSeen = data['seen'] == true;
     final rawTs = data['createdAt'] as String?;
     final parsedTs = rawTs != null ? DateTime.tryParse(rawTs) : null;
-    final timeLabel = parsedTs != null ? _formatMessageTime(parsedTs.toLocal()) : '';
+    final timeLabel = parsedTs != null
+        ? _formatMessageTime(parsedTs.toLocal())
+        : '';
     final metadata = data['metadata'] is Map<String, dynamic>
         ? data['metadata'] as Map<String, dynamic>
         : <String, dynamic>{};
 
-    if (type == 'image') return _buildImageMessage(metadata, isMe, timeLabel);
-    if (type == 'booking_card') return BookingMessageCard(data: metadata, isMe: isMe);
+    if (type == 'image')
+      return _buildImageMessage(data, metadata, isMe, timeLabel);
+    if (type == 'booking_card')
+      return BookingMessageCard(data: metadata, isMe: isMe);
     if (type == 'campaign_card') {
       return Padding(
         padding: const EdgeInsets.only(bottom: 6),
-        child: Align(alignment: Alignment.centerLeft, child: CampaignMessageCard(data: metadata)),
+        child: Align(
+          alignment: Alignment.centerLeft,
+          child: CampaignMessageCard(data: metadata),
+        ),
       );
     }
     if (type == 'status_update') return _buildStatusUpdate(text);
@@ -212,10 +492,14 @@ class _ChatThreadScreenState extends ConsumerState<ChatThreadScreen> {
       child: Align(
         alignment: isMe ? Alignment.centerRight : Alignment.centerLeft,
         child: Container(
-          constraints: BoxConstraints(maxWidth: MediaQuery.of(context).size.width * 0.78),
+          constraints: BoxConstraints(
+            maxWidth: MediaQuery.of(context).size.width * 0.78,
+          ),
           padding: const EdgeInsets.fromLTRB(12, 8, 10, 6),
           decoration: BoxDecoration(
-            color: isMe ? const Color(0xFFD9FDD3) : Colors.white,
+            color: isMe
+                ? const Color(0xFFD5EDD9)
+                : Colors.white.withValues(alpha: .95),
             borderRadius: BorderRadius.only(
               topLeft: Radius.circular(isMe ? 14 : 4),
               topRight: Radius.circular(isMe ? 4 : 14),
@@ -243,6 +527,27 @@ class _ChatThreadScreenState extends ConsumerState<ChatThreadScreen> {
                   color: Color(0xFF111B21),
                 ),
               ),
+              if (data['failed'] == true)
+                TextButton.icon(
+                  onPressed: () {
+                    setState(() {
+                      _pendingMessages.removeWhere(
+                        (p) => p['id'] == data['id'],
+                      );
+                      if (data['localImage'] is Uint8List)
+                        _attachment = data['localImage'] as Uint8List;
+                    });
+                    _sendMessage(text);
+                  },
+                  icon: const Icon(Icons.refresh_rounded, size: 14),
+                  label: Text(
+                    context.tr('Not sent. Tap to retry'),
+                    style: const TextStyle(
+                      fontSize: 11,
+                      color: Color(0xFFB74A38),
+                    ),
+                  ),
+                ),
               const SizedBox(height: 3),
               Row(
                 mainAxisSize: MainAxisSize.min,
@@ -261,7 +566,9 @@ class _ChatThreadScreenState extends ConsumerState<ChatThreadScreen> {
                     Icon(
                       isPending
                           ? Icons.access_time_rounded
-                          : (isSeen ? Icons.done_all_rounded : Icons.done_rounded),
+                          : (isSeen
+                                ? Icons.done_all_rounded
+                                : Icons.done_rounded),
                       size: 15,
                       color: isPending || !isSeen
                           ? const Color(0xFF8696A0)
@@ -277,29 +584,119 @@ class _ChatThreadScreenState extends ConsumerState<ChatThreadScreen> {
     );
   }
 
-  Widget _buildImageMessage(Map<String, dynamic> metadata, bool isMe, String timeLabel) {
-    final url = metadata['imageUrl'] as String? ?? '';
+  Widget _buildImageMessage(
+    Map<String, dynamic> data,
+    Map<String, dynamic> metadata,
+    bool isMe,
+    String timeLabel,
+  ) {
+    final url = metadata['imageUrl']?.toString() ?? '';
+    final local = data['localImage'];
+    final caption = data['text']?.toString() ?? '';
+    final image = local is Uint8List
+        ? Image.memory(local, width: 235, height: 210, fit: BoxFit.cover)
+        : HeyLaneNetworkImage(url: url, width: 235, height: 210);
     return Padding(
       padding: const EdgeInsets.only(bottom: 8),
       child: Align(
         alignment: isMe ? Alignment.centerRight : Alignment.centerLeft,
-        child: ClipRRect(
-          borderRadius: BorderRadius.circular(14),
-          child: SizedBox(
-            width: 210,
-            height: 210,
-            child: url.isNotEmpty
-                ? CachedNetworkImage(
-                    imageUrl: url,
-                    fit: BoxFit.cover,
-                    placeholder: (_, __) => Container(color: HeyLaneColors.paper2),
-                  )
-                : Container(
-                    color: HeyLaneColors.paper2,
-                    child: const Center(
-                      child: HeyLaneIcon(HeyLaneIconName.uiInfo, size: 24, color: HeyLaneColors.ink3),
+        child: Container(
+          width: 243,
+          padding: const EdgeInsets.all(4),
+          decoration: BoxDecoration(
+            color: isMe ? const Color(0xFFD5EDD9) : Colors.white,
+            borderRadius: BorderRadius.circular(18),
+          ),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.end,
+            children: [
+              GestureDetector(
+                onTap: () => showDialog<void>(
+                  context: context,
+                  builder: (_) => Dialog(
+                    backgroundColor: Colors.transparent,
+                    insetPadding: const EdgeInsets.all(16),
+                    child: Stack(
+                      children: [
+                        InteractiveViewer(
+                          child: local is Uint8List
+                              ? Image.memory(local)
+                              : HeyLaneNetworkImage(
+                                  url: url,
+                                  fit: BoxFit.contain,
+                                ),
+                        ),
+                        Positioned(
+                          right: 0,
+                          top: 0,
+                          child: IconButton.filled(
+                            tooltip: context.tr('Close'),
+                            onPressed: () => Navigator.pop(context),
+                            icon: const Icon(Icons.close_rounded),
+                          ),
+                        ),
+                      ],
                     ),
                   ),
+                ),
+                child: ClipRRect(
+                  borderRadius: BorderRadius.circular(14),
+                  child: image,
+                ),
+              ),
+              if (caption.isNotEmpty)
+                Padding(
+                  padding: const EdgeInsets.all(8),
+                  child: Align(
+                    alignment: Alignment.centerLeft,
+                    child: Text(caption),
+                  ),
+                ),
+              Padding(
+                padding: const EdgeInsets.all(5),
+                child: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Text(
+                      timeLabel,
+                      style: const TextStyle(
+                        fontSize: 10,
+                        color: Color(0xFF6E8375),
+                      ),
+                    ),
+                    if (isMe) ...[
+                      const SizedBox(width: 4),
+                      Icon(
+                        data['pending'] == true
+                            ? Icons.schedule_rounded
+                            : data['failed'] == true
+                            ? Icons.error_outline_rounded
+                            : data['seen'] == true
+                            ? Icons.done_all_rounded
+                            : Icons.done_rounded,
+                        size: 14,
+                        color: data['seen'] == true
+                            ? const Color(0xFF3986B4)
+                            : const Color(0xFF6E8375),
+                      ),
+                    ],
+                  ],
+                ),
+              ),
+              if (data['failed'] == true)
+                TextButton(
+                  onPressed: () {
+                    setState(() {
+                      _pendingMessages.removeWhere(
+                        (p) => p['id'] == data['id'],
+                      );
+                      if (local is Uint8List) _attachment = local;
+                    });
+                    _sendMessage(caption);
+                  },
+                  child: Text(context.tr('Not sent. Tap to retry')),
+                ),
+            ],
           ),
         ),
       ),
@@ -338,70 +735,106 @@ class _ChatThreadScreenState extends ConsumerState<ChatThreadScreen> {
   }
 
   Widget _buildHeader(BuildContext context) {
-    final topPadding = MediaQuery.of(context).padding.top;
-
-    return Container(
-      padding: EdgeInsets.fromLTRB(6, topPadding + 6, 10, 10),
-      decoration: const BoxDecoration(
-        color: Color(0xFF008069),
-        boxShadow: [
-          BoxShadow(
-            color: Color(0x22000000),
-            blurRadius: 4,
-            offset: Offset(0, 1),
-          ),
-        ],
+    return Padding(
+      padding: EdgeInsets.fromLTRB(
+        12,
+        MediaQuery.of(context).padding.top + 8,
+        12,
+        12,
       ),
-      child: Row(
-        children: [
-          IconButton(
-            onPressed: () => Navigator.of(context).maybePop(),
-            icon: const Icon(Icons.arrow_back_rounded, color: Colors.white, size: 22),
-          ),
-          HeyLaneAvatar(name: widget.placeName, size: 38),
-          const SizedBox(width: 10),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  widget.placeName,
-                  style: const TextStyle(
-                    fontFamily: 'Geist',
-                    fontSize: 16.5,
-                    fontWeight: FontWeight.w600,
-                    color: Colors.white,
-                  ),
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                ),
-                const Text(
-                  'online',
-                  style: TextStyle(
-                    fontFamily: 'Geist',
-                    fontSize: 12,
-                    color: Color(0xFFD9FDD3),
-                  ),
-                ),
-              ],
+      child: ChatGlass(
+        radius: 28,
+        padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 7),
+        child: Row(
+          children: [
+            IconButton(
+              tooltip: context.tr('Back'),
+              onPressed: () => Navigator.of(context).maybePop(),
+              icon: const Icon(
+                Icons.arrow_back_ios_new_rounded,
+                color: chatInk,
+                size: 20,
+              ),
             ),
-          ),
-          IconButton(
-            onPressed: () => Navigator.of(context).pushNamed('/place'),
-            icon: const Icon(Icons.info_outline_rounded, color: Colors.white, size: 22),
-          ),
-        ],
+            HeyLaneAvatar(name: widget.placeName, size: 40),
+            const SizedBox(width: 10),
+            Expanded(
+              child: InkWell(
+                onTap: _openPlace,
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      widget.placeName,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: const TextStyle(
+                        fontFamily: 'Geist',
+                        fontSize: 16,
+                        fontWeight: FontWeight.w700,
+                        color: chatInk,
+                      ),
+                    ),
+                    const SizedBox(height: 3),
+                    Text(
+                      context.tr('Business chat'),
+                      style: const TextStyle(
+                        fontSize: 11,
+                        color: Color(0xFF789082),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+            IconButton(
+              tooltip: context.tr('Search messages'),
+              onPressed: () => setState(() {
+                _searching = !_searching;
+                if (!_searching) _query = '';
+              }),
+              icon: Icon(
+                _searching ? Icons.close_rounded : Icons.search_rounded,
+                color: chatInk,
+                size: 22,
+              ),
+            ),
+            IconButton(
+              tooltip: context.tr('View place'),
+              onPressed: _openPlace,
+              icon: const Icon(
+                Icons.info_outline_rounded,
+                color: chatInk,
+                size: 22,
+              ),
+            ),
+          ],
+        ),
       ),
     );
   }
 
   Widget _buildComposer(bool keyboardOpen, double bottomPadding) {
-    return Container(
-      color: const Color(0xFFEFEAE2),
-      padding: EdgeInsets.fromLTRB(8, 6, 8, keyboardOpen ? 8 : bottomPadding + 8),
+    final kb = MediaQuery.of(context).viewInsets.bottom;
+    return AnimatedPadding(
+      duration: const Duration(milliseconds: 0), // let the OS animation drive it
+      padding: EdgeInsets.only(bottom: kb),
+      child: Container(
+      color: const Color(0xFFE8F0E9),
+      padding: EdgeInsets.fromLTRB(8, 6, 8, bottomPadding + 8),
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.end,
         children: [
+          Padding(
+            padding: const EdgeInsets.only(right: 7),
+            child: ChatGlassButton(
+              icon: _picking
+                  ? Icons.hourglass_empty_rounded
+                  : Icons.add_rounded,
+              label: context.tr('Attach a photo'),
+              onPressed: _picking || _sendingPhoto ? null : _attach,
+            ),
+          ),
           Expanded(
             child: Container(
               constraints: const BoxConstraints(minHeight: 46, maxHeight: 120),
@@ -422,19 +855,23 @@ class _ChatThreadScreenState extends ConsumerState<ChatThreadScreen> {
                 minLines: 1,
                 maxLines: 4,
                 textInputAction: TextInputAction.send,
+                scrollPadding: EdgeInsets.zero,
                 style: const TextStyle(
                   fontFamily: 'Geist',
                   fontSize: 16,
                   color: Color(0xFF111B21),
                 ),
-                decoration: const InputDecoration(
-                  hintText: 'Message',
+                decoration: InputDecoration(
+                  hintText: context.tr('Message'),
                   hintStyle: TextStyle(
                     fontFamily: 'Geist',
                     fontSize: 16,
                     color: Color(0xFF8696A0),
                   ),
                   border: InputBorder.none,
+                  enabledBorder: InputBorder.none,
+                  focusedBorder: InputBorder.none,
+                  filled: false,
                   isDense: true,
                   contentPadding: EdgeInsets.symmetric(vertical: 11),
                 ),
@@ -444,7 +881,7 @@ class _ChatThreadScreenState extends ConsumerState<ChatThreadScreen> {
           ),
           const SizedBox(width: 8),
           GestureDetector(
-            onTap: () => _sendMessage(),
+            onTap: _sendingPhoto ? null : () => _sendMessage(),
             child: Container(
               width: 46,
               height: 46,
@@ -459,11 +896,175 @@ class _ChatThreadScreenState extends ConsumerState<ChatThreadScreen> {
                   ),
                 ],
               ),
-              child: const Icon(Icons.send_rounded, color: Colors.white, size: 21),
+              child: _sendingPhoto
+                  ? const Padding(
+                      padding: EdgeInsets.all(13),
+                      child: CircularProgressIndicator(
+                        strokeWidth: 2,
+                        color: Colors.white,
+                      ),
+                    )
+                  : const Icon(
+                      Icons.arrow_upward_rounded,
+                      color: Colors.white,
+                      size: 23,
+                    ),
             ),
           ),
         ],
       ),
-    );
+    )); // closes AnimatedPadding + Container
   }
+}
+
+class _ChatWallpaper extends CustomPainter {
+  const _ChatWallpaper();
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    // All shapes at very low opacity — exact WhatsApp feel
+    final strokePaint = Paint()
+      ..color = const Color(0xFF4D876A).withValues(alpha: .085)
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = 1.0
+      ..strokeCap = StrokeCap.round;
+
+    final fillPaint = Paint()
+      ..color = const Color(0xFF4D876A).withValues(alpha: .045)
+      ..style = PaintingStyle.fill;
+
+    // Grid step — tighter than before so it feels dense like WhatsApp
+    const double stepX = 52;
+    const double stepY = 52;
+
+    // Stagger offsets for 5 shape types cycling across the grid
+    for (double y = 10; y < size.height + stepY; y += stepY) {
+      for (double x = 6; x < size.width + stepX; x += stepX) {
+        final col = (x / stepX).floor();
+        final row = (y / stepY).floor();
+        final variant = (col * 3 + row * 7) % 10;
+        final cx = x + (row.isEven ? 0 : stepX / 2);
+        final cy = y;
+
+        canvas.save();
+        canvas.translate(cx, cy);
+
+        switch (variant) {
+          case 0: // small chat bubble
+            canvas.rotate(0.15);
+            final rr = RRect.fromRectAndRadius(
+              const Rect.fromLTWH(-10, -7, 20, 14),
+              const Radius.circular(5),
+            );
+            canvas.drawRRect(rr, strokePaint);
+            canvas.drawLine(
+              const Offset(-4, 7),
+              const Offset(-8, 12),
+              strokePaint,
+            );
+            break;
+
+          case 1: // tiny heart
+            final hPath = Path();
+            hPath.moveTo(0, 2);
+            hPath.cubicTo(-8, -6, -14, 2, 0, 10);
+            hPath.cubicTo(14, 2, 8, -6, 0, 2);
+            canvas.scale(0.5);
+            canvas.drawPath(hPath, strokePaint);
+            break;
+
+          case 2: // small circle
+            canvas.drawCircle(Offset.zero, 5, strokePaint);
+            break;
+
+          case 3: // double tick (WhatsApp read receipt style)
+            strokePaint.strokeWidth = 1.1;
+            canvas.drawLine(
+              const Offset(-6, 0),
+              const Offset(-2, 4),
+              strokePaint,
+            );
+            canvas.drawLine(
+              const Offset(-2, 4),
+              const Offset(5, -4),
+              strokePaint,
+            );
+            canvas.drawLine(
+              const Offset(-3, 0),
+              const Offset(1, 4),
+              strokePaint,
+            );
+            canvas.drawLine(
+              const Offset(1, 4),
+              const Offset(8, -4),
+              strokePaint,
+            );
+            strokePaint.strokeWidth = 1.0;
+            break;
+
+          case 4: // leaf / rounded diamond
+            canvas.rotate(0.4);
+            canvas.drawOval(
+              const Rect.fromLTWH(-4, -8, 8, 16),
+              strokePaint,
+            );
+            break;
+
+          case 5: // tiny dot cluster (3 dots)
+            canvas.drawCircle(const Offset(-5, 0), 2, fillPaint);
+            canvas.drawCircle(const Offset(0, 0), 2, fillPaint);
+            canvas.drawCircle(const Offset(5, 0), 2, fillPaint);
+            break;
+
+          case 6: // asterisk / star lines
+            for (int i = 0; i < 4; i++) {
+              canvas.save();
+              canvas.rotate(i * 0.785); // 45°
+              canvas.drawLine(
+                const Offset(0, -6),
+                const Offset(0, 6),
+                strokePaint,
+              );
+              canvas.restore();
+            }
+            break;
+
+          case 7: // small rounded square
+            canvas.rotate(0.3);
+            canvas.drawRRect(
+              RRect.fromRectAndRadius(
+                const Rect.fromLTWH(-5, -5, 10, 10),
+                const Radius.circular(3),
+              ),
+              strokePaint,
+            );
+            break;
+
+          case 8: // arc (smile)
+            canvas.drawArc(
+              const Rect.fromLTWH(-6, -4, 12, 12),
+              0.3,
+              2.5,
+              false,
+              strokePaint,
+            );
+            break;
+
+          case 9: // tiny triangle
+            final triPath = Path()
+              ..moveTo(0, -6)
+              ..lineTo(5, 4)
+              ..lineTo(-5, 4)
+              ..close();
+            canvas.drawPath(triPath, strokePaint);
+            break;
+        }
+
+        canvas.restore();
+      }
+    }
+  }
+
+  @override
+  bool shouldRepaint(covariant CustomPainter oldDelegate) => false;
 }

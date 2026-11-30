@@ -1,3 +1,4 @@
+import 'package:scanloyal_customer/core/l10n/app_strings.dart';
 import 'package:flutter/material.dart';
 import 'package:scanloyal_customer/screens/category/cafe_directory_screen.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -136,7 +137,7 @@ class _CategoryDirectoryScreenState extends ConsumerState<CategoryDirectoryScree
                           style: HeyLaneType.title2(color: HeyLaneColors.ink),
                         ),
                         Text(
-                          'Registered local businesses',
+                          context.tr('Registered local businesses'),
                           style: HeyLaneType.caption(color: HeyLaneColors.ink3),
                         ),
                       ],
@@ -144,7 +145,7 @@ class _CategoryDirectoryScreenState extends ConsumerState<CategoryDirectoryScree
                   ),
                   IconButton(
                     icon: const Icon(Icons.refresh, color: HeyLaneColors.ink2),
-                    tooltip: 'Refresh',
+                    tooltip: context.tr('Refresh'),
                     onPressed: () => ref.read(nearbyControllerProvider.notifier).refresh(),
                   ),
                 ],
@@ -175,7 +176,7 @@ class _CategoryDirectoryScreenState extends ConsumerState<CategoryDirectoryScree
                         },
                         style: HeyLaneType.body(color: HeyLaneColors.ink),
                         decoration: InputDecoration(
-                          hintText: 'Search ${widget.categoryTitle.toLowerCase()}...',
+                          hintText: context.tr("Search {0}...", {'0': widget.categoryTitle.toLowerCase()}),
                           hintStyle: HeyLaneType.body(color: HeyLaneColors.ink4),
                           border: InputBorder.none,
                           isDense: true,
@@ -220,7 +221,7 @@ class _CategoryDirectoryScreenState extends ConsumerState<CategoryDirectoryScree
                   ),
                 ),
                 error: (err, _) => HeyLaneErrorState(
-                  message: 'Could not connect to live backend. Please ensure the server is running.',
+                  message: context.tr('Could not connect to live backend. Please ensure the server is running.'),
                   onRetry: () => ref.read(nearbyControllerProvider.notifier).refresh(),
                 ),
                 data: (snapshot) {
@@ -255,9 +256,9 @@ class _CategoryDirectoryScreenState extends ConsumerState<CategoryDirectoryScree
                             ),
                           ),
                           const SizedBox(height: 16),
-                          Text('No registered ${widget.categoryTitle.toLowerCase()} yet', style: HeyLaneType.title3()),
+                          Text(context.tr("No registered {0} yet", {'0': widget.categoryTitle.toLowerCase()}), style: HeyLaneType.title3()),
                           const SizedBox(height: 6),
-                          Text('Registered businesses in your database will appear here.', style: HeyLaneType.caption(color: HeyLaneColors.ink3)),
+                          Text(context.tr('Registered businesses in your database will appear here.'), style: HeyLaneType.caption(color: HeyLaneColors.ink3)),
                         ],
                       ),
                     );
@@ -272,7 +273,7 @@ class _CategoryDirectoryScreenState extends ConsumerState<CategoryDirectoryScree
                       itemBuilder: (context, index) {
                         final b = matching[index];
                         final distance = b.distanceKm != null
-                            ? '${b.distanceKm!.toStringAsFixed(1)} km away'
+                            ? context.tr("{0} km away", {'0': b.distanceKm!.toStringAsFixed(1)})
                             : (b.address.isNotEmpty ? b.address : '');
 
                         return GestureDetector(
@@ -338,7 +339,7 @@ class _CategoryDirectoryScreenState extends ConsumerState<CategoryDirectoryScree
                                         const SizedBox(height: 2),
                                       ],
                                       Text(
-                                        b.address.isNotEmpty ? b.address : 'Address not provided',
+                                        b.address.isNotEmpty ? b.address : context.tr('Address not provided'),
                                         style: HeyLaneType.caption(color: HeyLaneColors.ink3),
                                         maxLines: 2,
                                         overflow: TextOverflow.ellipsis,
@@ -365,7 +366,7 @@ class _CategoryDirectoryScreenState extends ConsumerState<CategoryDirectoryScree
                                                 ),
                                                 const SizedBox(width: 5),
                                                 Text(
-                                                  'Open',
+                                                  context.tr('Open'),
                                                   style: HeyLaneType.caption(color: HeyLaneColors.openGreen).copyWith(fontWeight: FontWeight.w600),
                                                 ),
                                               ],

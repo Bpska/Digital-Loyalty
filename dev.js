@@ -11,6 +11,7 @@
 const { spawn, execSync } = require('child_process');
 const path = require('path');
 const readline = require('readline');
+const { startAndroidApiBridge } = require('./scripts/android-api-bridge.cjs');
 
 // ANSI Color Codes
 const RESET = '\x1b[0m';
@@ -24,8 +25,9 @@ const RED = '\x1b[31m';
 console.log(`${BOLD}${MAGENTA}====================================================${RESET}`);
 console.log(`${BOLD}${MAGENTA}      🚀 Starting HeyLane ERP System               ${RESET}`);
 console.log(`${BOLD}${MAGENTA}====================================================${RESET}`);
-console.log(`${CYAN}• Backend API :${RESET} http://127.0.0.1:4000 (Docs: http://127.0.0.1:4000/docs)`);
-console.log(`${GREEN}• Frontend App:${RESET} http://localhost:3000`);
+console.log(`${CYAN}• Backend API  :${RESET} http://127.0.0.1:4000 (Docs: http://127.0.0.1:4000/docs)`);
+console.log(`${GREEN}• Frontend App :${RESET} http://localhost:3000`);
+console.log(`${MAGENTA}• Super Admin  :${RESET} http://localhost:5174`);
 console.log(`${YELLOW}Press Ctrl+C at any time to gracefully stop all services.${RESET}\n`);
 
 const isWindows = process.platform === 'win32';
@@ -61,22 +63,7 @@ function freePortIfBusy(port) {
 freePortIfBusy(4000);
 freePortIfBusy(3000);
 
-// If an Android device is connected via USB, automatically setup reverse proxy for ports 4000 & 3000
-function setupAdbReverse() {
-  const adbPaths = [
-    'adb',
-    path.join(process.env.LOCALAPPDATA || '', 'Android', 'Sdk', 'platform-tools', 'adb.exe'),
-  ];
-  for (const adb of adbPaths) {
-    try {
-      execSync(`"${adb}" reverse tcp:4000 tcp:4000`, { stdio: 'ignore' });
-      execSync(`"${adb}" reverse tcp:3000 tcp:3000`, { stdio: 'ignore' });
-      console.log(`${GREEN}✔ Android USB phone reverse proxy configured for port 4000 & 3000${RESET}`);
-      break;
-    } catch (_) {}
-  }
-}
-setupAdbReverse();
+const androidBridge = startAndroidApiBridge({ ports: [4000, 3000, 5174] });
 
 const processes = [];
 
@@ -145,11 +132,22 @@ startService(
   path.join(__dirname, 'frontend')
 );
 
+// 3. Start Super Admin Panel (Vite + React)
+freePortIfBusy(5174);
+startService(
+  'SUPER-ADMIN',
+  MAGENTA,
+  npmCmd,
+  ['run', 'dev'],
+  path.join(__dirname, 'super-admin')
+);
+
 // Graceful Shutdown
 let shuttingDown = false;
 function shutdown() {
   if (shuttingDown) return;
   shuttingDown = true;
+  androidBridge.stop();
   console.log(`\n${YELLOW}Stopping all HeyLane services...${RESET}`);
 
   for (const { name, child } of processes) {

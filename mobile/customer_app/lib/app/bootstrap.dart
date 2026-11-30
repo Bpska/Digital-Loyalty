@@ -1,6 +1,8 @@
 import 'package:scanloyal_customer/features/ordering/presentation/ordering_providers.dart';
+import 'package:firebase_core/firebase_core.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:scanloyal_customer/services/push_notification_service.dart';
 import 'package:scanloyal_customer/screens/onboarding/opening_animation_screen.dart';
 import 'package:scanloyal_customer/shell/app_shell_controller.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
@@ -73,9 +75,13 @@ import 'package:scanloyal_customer/features/support/presentation/support_control
 import 'package:scanloyal_customer/core/image/app_image_cache_config.dart';
 import 'package:scanloyal_customer/core/performance/performance_tracker.dart';
 import 'package:uuid/uuid.dart';
+import 'package:scanloyal_customer/features/chat/chat_providers.dart';
 
 Future<void> bootstrap(AppEnvironment environment, {Widget? rootWidget}) async {
   WidgetsFlutterBinding.ensureInitialized();
+  await Firebase.initializeApp();
+  await PushNotificationService.instance.initialize();
+
   PerformanceTracker.instance.startFrameTracking();
   AppImageCacheConfig.configureBoundedImageCache();
 
@@ -144,6 +150,9 @@ Future<void> bootstrap(AppEnvironment environment, {Widget? rootWidget}) async {
       }
     },
   );
+  PushNotificationService.instance.setApiClient(api);
+  LaneChatApiClient.configure(api);
+
   final AuthRepository repository = environment.allowFakeRepositories
       ? FakeAuthRepository()
       : NestAuthRepository(api, sessionStore);

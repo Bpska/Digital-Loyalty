@@ -1,3 +1,4 @@
+import 'package:scanloyal_customer/core/l10n/app_strings.dart';
 import 'package:dio/dio.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -162,13 +163,13 @@ class _VisitingHistoryScreenState extends ConsumerState<VisitingHistoryScreen> {
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
                         Text(
-                          '${allBills.length} Digital Bill${allBills.length == 1 ? '' : 's'} · $effectiveVisitsCount Visit${effectiveVisitsCount == 1 ? '' : 's'}',
+                          context.tr("{0} Digital Bill{1} · {2} Visit{3}", {'0': allBills.length, '1': allBills.length == 1 ? '' : 's', '2': effectiveVisitsCount, '3': effectiveVisitsCount == 1 ? '' : 's'}),
                           style: HeyLaneType.title3(color: HeyLaneColors.white),
                         ),
                         const SizedBox(height: 3),
                         Text(
                           widget.subtitle ??
-                              'All your digital receipts, past bills, and store visits in one place.',
+                              context.tr('All your digital receipts, past bills, and store visits in one place.'),
                           style: HeyLaneType.caption(color: Colors.white.withValues(alpha: 0.8)),
                         ),
                       ],
@@ -186,7 +187,7 @@ class _VisitingHistoryScreenState extends ConsumerState<VisitingHistoryScreen> {
                 children: [
                   Expanded(
                     child: _buildTabChip(
-                      label: 'Digital Bills (${allBills.length})',
+                      label: context.tr("Digital Bills ({0})", {'0': allBills.length}),
                       selected: _activeTab == 0,
                       cardColor: cardColor,
                       borderColor: borderColor,
@@ -197,7 +198,7 @@ class _VisitingHistoryScreenState extends ConsumerState<VisitingHistoryScreen> {
                   const SizedBox(width: 10),
                   Expanded(
                     child: _buildTabChip(
-                      label: 'Visiting History ($effectiveVisitsCount)',
+                      label: context.tr("Visiting History ({0})", {'0': effectiveVisitsCount}),
                       selected: _activeTab == 1,
                       cardColor: cardColor,
                       borderColor: borderColor,
@@ -221,8 +222,8 @@ class _VisitingHistoryScreenState extends ConsumerState<VisitingHistoryScreen> {
               if (allBills.isEmpty)
                 _buildEmptyCard(
                   icon: Icons.receipt_long_rounded,
-                  title: 'No digital bills yet',
-                  subtitle: 'Your digital receipts from cafes, hotels, and stores will appear here automatically.',
+                  title: context.tr('No digital bills yet'),
+                  subtitle: context.tr('Your digital receipts from cafes, hotels, and stores will appear here automatically.'),
                   cardColor: cardColor,
                   borderColor: borderColor,
                   textColor: textColor,
@@ -234,8 +235,8 @@ class _VisitingHistoryScreenState extends ConsumerState<VisitingHistoryScreen> {
               if (allVisits.isEmpty && widget.recentVisits.isEmpty)
                 _buildEmptyCard(
                   icon: Icons.history_rounded,
-                  title: 'No visits recorded yet',
-                  subtitle: 'Place an order or scan the counter QR at any HeyLane partner to record your visits.',
+                  title: context.tr('No visits recorded yet'),
+                  subtitle: context.tr('Place an order or scan the counter QR at any HeyLane partner to record your visits.'),
                   cardColor: cardColor,
                   borderColor: borderColor,
                   textColor: textColor,
@@ -354,10 +355,10 @@ class _VisitingHistoryScreenState extends ConsumerState<VisitingHistoryScreen> {
     Color mutedColor,
   ) {
     final businessName = (v['businessName'] ?? '').toString().trim();
-    final docNo = (v['docNo'] ?? v['billNo'] ?? 'Digital Bill').toString();
+    final docNo = (v['docNo'] ?? v['billNo'] ?? context.tr('Digital Bill')).toString();
     final total = v['grandTotal'] ?? v['total'] ?? v['amount'] ?? 0;
     final taxTotal = v['taxTotal'];
-    final status = (v['status'] ?? 'PAID').toString();
+    final status = (v['status'] ?? context.tr('PAID')).toString();
     final tableLabel = (v['tableLabel'] ?? v['tableCode'] ?? '').toString();
     final createdAtRaw = (v['createdAt'] ?? v['occurredAt'] ?? '').toString();
     final dt = DateTime.tryParse(createdAtRaw);
@@ -441,7 +442,7 @@ class _VisitingHistoryScreenState extends ConsumerState<VisitingHistoryScreen> {
               runSpacing: 4,
               children: items.take(8).map((item) {
                 final m = item is Map ? item : const {};
-                final label = '${m['qty'] ?? m['quantity'] ?? 1}× ${m['name'] ?? m['itemName'] ?? 'Item'}';
+                final label = '${m['qty'] ?? m['quantity'] ?? 1}× ${m['name'] ?? m['itemName'] ?? context.tr('Item')}';
                 return Container(
                   padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
                   decoration: BoxDecoration(
@@ -456,7 +457,7 @@ class _VisitingHistoryScreenState extends ConsumerState<VisitingHistoryScreen> {
           if (taxTotal is num && taxTotal > 0) ...[
             const SizedBox(height: 6),
             Text(
-              'Includes GST / Tax: ₹${taxTotal.toStringAsFixed(2)}',
+              context.tr("Includes GST / Tax: ₹{0}", {'0': taxTotal.toStringAsFixed(2)}),
               style: HeyLaneType.caption(color: mutedColor).copyWith(fontSize: 11),
             ),
           ],

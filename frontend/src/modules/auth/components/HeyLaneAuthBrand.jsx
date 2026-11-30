@@ -1,3 +1,4 @@
+import { useTranslation } from '@/shared/lib/appLanguage';
 import React from 'react';
 import { Link } from 'react-router-dom';
 
@@ -13,15 +14,14 @@ const SPOKES = Array.from({ length: 24 }, (_, k) => {
 });
 
 function LanguageToggle({ lang, onSelectLang }) {
+  const { t } = useTranslation();
   return (
-    <div className="lang" role="group" aria-label="Language">
+    <div className="lang" role="group" aria-label={t("Language")}>
       <button
         type="button"
         aria-pressed={lang === 'en'}
         onClick={() => onSelectLang('en')}
-      >
-        English
-      </button>
+      >{t("English")}</button>
       <button
         type="button"
         aria-pressed={lang === 'or'}
@@ -42,6 +42,7 @@ export default function HeyLaneAuthBrand({
   lang = 'en',
   onSelectLang,
 }) {
+  const { t } = useTranslation();
   const logoImg = (
     <img
       className="brand-logo"
@@ -79,7 +80,7 @@ export default function HeyLaneAuthBrand({
 
       <div className="brand-top">
         {linkLogoToLogin ? (
-          <Link to="/login" aria-label="HeyLane Business, back to sign in">
+          <Link to="/login" aria-label={t("HeyLane Business, back to sign in")}>
             {logoImg}
           </Link>
         ) : (
@@ -98,14 +99,14 @@ export default function HeyLaneAuthBrand({
           {points.map((pt) => (
             <li key={pt.text}>
               <img src={pt.icon} alt="" />
-              <span>{pt.text}</span>
+              <span>{t(pt.text)}</span>
             </li>
           ))}
         </ul>
       </div>
 
       <div className="brand-foot">
-        <span>A Logisaar product · Bhubaneswar</span>
+        <span>{t("A Logisaar product · Bhubaneswar")}</span>
         <LanguageToggle lang={lang} onSelectLang={onSelectLang} />
       </div>
     </aside>

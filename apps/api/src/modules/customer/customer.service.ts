@@ -1,6 +1,7 @@
+import type { AuthPrincipal } from '../../common/http/request-context';
 /* eslint-disable @typescript-eslint/explicit-function-return-type */
 import { createHash } from 'node:crypto';
-import { HttpStatus, Injectable, OnModuleInit } from '@nestjs/common';
+import { HttpStatus, Injectable, OnModuleInit, Optional, BadRequestException } from '@nestjs/common';
 import { existsSync, mkdirSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { ClientPlatform, Prisma } from '@prisma/client';
@@ -11,6 +12,7 @@ import { DomainException } from '../../common/errors/domain.exception';
 import { ErrorCode } from '../../common/errors/error-codes';
 import { PrismaService } from '../../database/prisma.service';
 import { RedisCacheService } from '../../infrastructure/redis/redis-cache.service';
+import { PushNotificationService } from '../../infrastructure/push/push-notification.service';
 import { activeCoupons, couponExpiry, resolveCoupon, couponDiscount } from '../phase7/coupon.rules';
 import { loadLoyaltyAnalytics } from '../phase7/loyalty.analytics';
 import type {
@@ -49,7 +51,7 @@ export class CustomerService implements OnModuleInit {
   private laneChatStore = new Map<string, { threads: any[]; statuses: any[]; campaigns: any[] }>();
   readonly chatEvents$ = new Subject<{ data: { type: string; businessId?: string; threadId?: string; payload?: any } }>();
 
-  constructor(private readonly prisma: PrismaService, private readonly cache: RedisCacheService) {}
+  constructor(private readonly prisma: PrismaService, private readonly cache: RedisCacheService, @Optional() private readonly push?: PushNotificationService) {}
 
   async onModuleInit() {
     try {
@@ -1209,13 +1211,10 @@ export class CustomerService implements OnModuleInit {
                '/activity/orders' as "deepLink"
         FROM customer_notifications
       `;
-      if (phone) {
-        const clean = phone.replace(/\s+/g, '');
-        const cleanNoCountry = clean.replace(/^\+91/, '');
-        query += ` WHERE customer_phone = '${clean}' OR customer_phone = '${cleanNoCountry}' OR customer_phone LIKE '%${cleanNoCountry}'`;
-      }
-      query += ` ORDER BY created_at DESC LIMIT 50`;
-      const rows = await this.prisma.$queryRawUnsafe<any[]>(query);
+      const cleanPhone = (phone || '').replace(/\D/g, '').slice(-10);
+      if (!cleanPhone || cleanPhone.length !== 10) return { items: [] };
+      query += ` WHERE RIGHT(regexp_replace(customer_phone, '[^0-9]', '', 'g'), 10) = $1 ORDER BY created_at DESC LIMIT 100`;
+      const rows = await this.prisma.$queryRawUnsafe<any[]>(query, cleanPhone);
       return { items: rows };
     } catch {
       return { items: [] };
@@ -2121,32 +2120,50 @@ export class CustomerService implements OnModuleInit {
   }
 
   async getCustomerNotifications(userId: string) {
-    const user = await this.prisma.user.findFirst({
-      where: { id: userId, isActive: true, deletedAt: null },
-      select: { name: true, createdAt: true },
-    });
-    const now = new Date();
-    const items = [
-      {
-        id: `notif-welcome-${userId.slice(0, 8)}`,
-        title: `Welcome to HeyLane, ${user?.name || 'Customer'}!`,
-        body: 'Explore local cafes, stays, and markets on Lane Map and claim loyalty points at every visit.',
-        type: 'system',
-        createdAt: (user?.createdAt ?? now).toISOString(),
-        isRead: true,
-        deepLink: '/lane-map',
-      },
-      {
-        id: `notif-checkin-bonus`,
-        title: 'Earn Bonus Points Today',
-        body: 'Scan QR at any registered business counter to collect stamps and unlock rewards.',
-        type: 'reward',
-        createdAt: now.toISOString(),
-        isRead: false,
-        deepLink: '/rewards',
-      },
-    ];
-    return { items, updatedAt: now.toISOString() };
+    const user = await this.requireUser(userId);
+    const [wallets, memberships, records, receipts, feed, legacy] = await Promise.all([
+      this.prisma.loyaltyWallet.findMany({ where: { customerId: userId }, select: { businessId: true } }),
+      this.prisma.membership.findMany({ where: { userId, isActive: true, deletedAt: null }, select: { businessId: true } }),
+      this.prisma.auditLog.findMany({ where: { action: 'PLATFORM_NOTIFICATION', createdAt: { gte: user.createdAt } }, orderBy: { createdAt: 'desc' }, take: 500 }),
+      this.prisma.auditLog.findMany({ where: { actorId: userId, action: { in: ['customer.notification.read', 'customer.notification.read-all', 'customer.notification.clear'] } }, orderBy: { createdAt: 'desc' }, take: 2000 }),
+      this.getCustomerChatFeed(user.id, user.phone || undefined),
+      user.phone ? this.getNotifications(user.phone) : Promise.resolve({ items: [] }),
+    ]);
+    const businessIds = new Set([...wallets, ...memberships].map(item => item.businessId));
+    const readIds = new Set(receipts.filter(r => r.action === 'customer.notification.read').map(r => String(this.jsonObject(r.after).notificationId || '')));
+    const readAllAt = receipts.find(r => r.action === 'customer.notification.read-all')?.createdAt.getTime() || 0;
+    const clearedAt = receipts.find(r => r.action === 'customer.notification.clear')?.createdAt.getTime() || 0;
+    const items: any[] = [...legacy.items];
+    for (const record of records) {
+      const data = this.jsonObject(record.after);
+      if (!(data.targetType === 'all' || (data.targetType === 'user' && data.targetValue === userId) || (data.targetType === 'business' && businessIds.has(String(data.targetValue))))) continue;
+      items.push({ id: record.id, title: data.title, body: data.body, type: data.notificationType || 'system', createdAt: record.createdAt.toISOString(), isRead: false, imageUrl: data.imageUrl || null, deepLink: data.deepLink || null });
+    }
+    for (const thread of feed.threads) {
+      for (const message of thread.messages || []) {
+        if (message.sender !== 'BUSINESS') continue;
+        items.push({ id: `chat:${thread.id}:${message.id}`, title: thread.businessName || 'New message', body: message.text || (message.type === 'image' ? 'Sent a photo' : 'New message'), type: 'chat', createdAt: message.createdAt, isRead: message.seen === true, imageUrl: message.type === 'image' ? message.metadata?.imageUrl : null, threadId: thread.id, businessId: thread.businessId, deepLink: `/chat/thread/${encodeURIComponent(thread.id)}` });
+      }
+    }
+    return {
+      items: items.filter(item => new Date(item.createdAt).getTime() > clearedAt)
+        .map(item => ({ ...item, isRead: item.isRead || readIds.has(String(item.id)) || new Date(item.createdAt).getTime() <= readAllAt }))
+        .sort((a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime()).slice(0, 200),
+      updatedAt: new Date().toISOString(),
+    };
+  }
+
+  async updateNotificationState(userId: string, action: 'read' | 'read-all' | 'clear', notificationId?: string) {
+    await this.prisma.auditLog.create({ data: {
+      id: uuidv7(), actorId: userId, action: `customer.notification.${action}`,
+      entityType: 'CustomerNotification', requestId: uuidv7(), after: { notificationId: notificationId || null },
+    } });
+    return { updated: true };
+  }
+
+  async getAuthenticatedChatFeed(userId: string) {
+    const user = await this.requireUser(userId);
+    return this.getCustomerChatFeed(user.id, user.phone || undefined);
   }
 
   private profileSelect() {
@@ -2334,6 +2351,8 @@ export class CustomerService implements OnModuleInit {
                 ...t,
                 businessId: t.businessId || b.businessId,
                 businessName: t.businessName || bizName,
+                unreadCount_user: (t.messages || []).filter((m: any) => m.sender === 'BUSINESS' && !m.seen).length,
+                type: t.type || ((t.messages || []).some((m: any) => m.type === 'booking_card') ? 'booking' : 'chat'),
               });
             }
           }
@@ -2380,6 +2399,23 @@ export class CustomerService implements OnModuleInit {
       if (found) return { thread: found };
     }
     throw new DomainException(ErrorCode.RESOURCE_NOT_FOUND, 'Chat thread not found', HttpStatus.NOT_FOUND);
+  }
+
+  async authorizeChatThread(threadId: string, principal: AuthPrincipal) {
+    const result = await this.getChatThread(threadId);
+    if (result.thread.customerId === principal.userId || (principal.businessId && result.thread.businessId === principal.businessId)) return result;
+    const user = await this.requireUser(principal.userId);
+    const phone = (user.phone || '').replace(/\D/g, '').slice(-10);
+    const threadPhone = String(result.thread.customerPhone || '').replace(/\D/g, '').slice(-10);
+    if (phone.length === 10 && phone === threadPhone) return result;
+    throw new DomainException(ErrorCode.RESOURCE_NOT_FOUND, 'Chat thread not found', HttpStatus.NOT_FOUND);
+  }
+
+  async createAuthenticatedChatThread(principal: AuthPrincipal, dto: { businessId?: string; customerId?: string; customerName: string; customerPhone?: string; channel?: string; initialMessage?: string; sender?: 'BUSINESS' | 'CUSTOMER'; senderName?: string }) {
+    if (dto.sender !== 'CUSTOMER' && principal.businessId && principal.businessId === dto.businessId) return this.createOrOpenChatThread({ ...dto, sender: 'BUSINESS' });
+    const user = await this.requireUser(principal.userId);
+    if (!dto.businessId) throw new BadRequestException('Choose a business to chat with');
+    return this.createOrOpenChatThread({ ...dto, customerId: user.id, customerName: user.name, customerPhone: user.phone || '', sender: 'CUSTOMER', senderName: user.name });
   }
 
   async createOrOpenChatThread(dto: { businessId?: string; customerId?: string; customerName: string; customerPhone?: string; channel?: string; initialMessage?: string; sender?: 'BUSINESS' | 'CUSTOMER'; senderName?: string }) {
@@ -2444,7 +2480,7 @@ export class CustomerService implements OnModuleInit {
     return { success: true, thread };
   }
 
-  async sendChatMessage(threadId: string, dto: { businessId?: string; text: string; sender?: 'BUSINESS' | 'CUSTOMER'; senderName?: string }) {
+  async sendChatMessage(threadId: string, dto: { businessId?: string; text: string; sender?: 'BUSINESS' | 'CUSTOMER'; senderName?: string; type?: string; metadata?: Record<string, unknown> }) {
     let targetBizId = dto.businessId;
     if (!targetBizId) {
       const found = await this.getChatThread(threadId);
@@ -2455,18 +2491,25 @@ export class CustomerService implements OnModuleInit {
     if (!thread) {
       throw new DomainException(ErrorCode.RESOURCE_NOT_FOUND, 'Chat thread not found', HttpStatus.NOT_FOUND);
     }
+    const type = dto.type || 'text';
+    if (!['text', 'image', 'booking_card', 'campaign_card', 'status_update'].includes(type)) throw new BadRequestException('Unsupported message type');
+    if (type === 'text' && !dto.text?.trim()) throw new BadRequestException('Message cannot be empty');
+    if (type === 'image' && !(typeof dto.metadata?.imageUrl === 'string' && (dto.metadata.imageUrl.startsWith('/uploads/chat/') || dto.metadata.imageUrl.startsWith('https://')))) throw new BadRequestException('Upload an image before sending');
     const nowIso = new Date().toISOString();
     const msg = {
       id: `msg-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
       sender: dto.sender || 'BUSINESS',
       senderName: dto.senderName || (dto.sender === 'CUSTOMER' ? thread.customerName : 'Business Team'),
-      text: (dto.text || '').trim(),
+      text: (dto.text || '').trim().slice(0, 5000),
+      type,
+      metadata: dto.metadata || {},
       createdAt: nowIso,
       seen: false,
       seenAt: null as string | null,
     };
     thread.messages = [...(thread.messages || []), msg];
-    thread.lastMessage = msg.text;
+    thread.lastMessage = msg.text || (type === 'image' ? 'Photo' : 'Booking update');
+    if (type === 'booking_card') thread.type = 'booking';
     thread.updatedAt = nowIso;
     thread.unreadCount = dto.sender === 'CUSTOMER' ? (thread.unreadCount || 0) + 1 : 0;
     state.threads = [thread, ...state.threads.filter((t: any) => t.id !== threadId)];
@@ -2479,6 +2522,19 @@ export class CustomerService implements OnModuleInit {
         payload: msg,
       },
     });
+    if (msg.sender === 'BUSINESS' && this.push) {
+      try {
+        const recipient = thread.customerId ? { id: thread.customerId } : thread.customerPhone
+          ? await this.prisma.user.findFirst({ where: { phone: thread.customerPhone, isActive: true, deletedAt: null }, select: { id: true } }) : null;
+        if (recipient) {
+          const devices = await this.prisma.device.findMany({ where: { userId: recipient.id, fcmToken: { not: null } }, select: { fcmToken: true } });
+          await this.push.sendToMultipleDevices(devices.map(device => device.fcmToken!), {
+            title: thread.businessName || 'New message', body: msg.text || 'Sent a photo',
+            data: { type: 'chat', threadId, businessId: targetBizId || '', businessName: thread.businessName || 'Business' },
+          });
+        }
+      } catch (error) { console.warn('Chat push delivery failed', error instanceof Error ? error.message : 'Push unavailable'); }
+    }
     return { success: true, message: msg, thread };
   }
 

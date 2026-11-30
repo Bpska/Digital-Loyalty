@@ -1,3 +1,4 @@
+import { useTranslation } from '@/shared/lib/appLanguage';
 import React, { useState, useEffect, useRef } from "react";
 import { useNavigate, useLocation } from "react-router-dom";
 import { useAuthStore } from "@/store/authStore";
@@ -6,6 +7,7 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle, CardFooter }
 import { Mail, Loader2, ArrowLeft, RefreshCw, CheckCircle2 } from "lucide-react";
 
 export default function VerifyEmailPage() {
+  const { t } = useTranslation();
   const navigate = useNavigate();
   const location = useLocation();
   const { verifyEmailOtp, resendEmailOtp, loading, error, clearError } = useAuthStore();
@@ -118,7 +120,7 @@ export default function VerifyEmailPage() {
         React.createElement("img", { src: "/brand/01-SVG/HeyLane-Symbol.svg", alt: "HeyLane", className: "w-full h-full object-contain" })
       ),
       React.createElement("img", { src: "/brand/01-SVG/HeyLane-Business.svg", alt: "HeyLane Business", className: "h-7 w-auto object-contain" }),
-      React.createElement("p", { className: "mt-1 text-xs text-slate-500 font-medium" }, "Unified Commercial ERP & POS")
+      React.createElement("p", { className: "mt-1 text-xs text-slate-500 font-medium" }, t("Unified Commercial ERP & POS"))
     ),
 
     React.createElement(Card, { className: "w-full max-w-[460px] bg-white shadow-2xl border-slate-200/90 rounded-3xl overflow-hidden", glass: false },
@@ -126,10 +128,10 @@ export default function VerifyEmailPage() {
         React.createElement("div", { className: "mx-auto mb-2 flex h-12 w-12 items-center justify-center rounded-2xl bg-orange-50 text-[#FF6A00] ring-8 ring-orange-500/5" },
           React.createElement(Mail, { className: "h-6 w-6" })
         ),
-        React.createElement(CardTitle, { className: "text-2xl text-center font-bold text-slate-900" }, "Verify Your Email"),
+        React.createElement(CardTitle, { className: "text-2xl text-center font-bold text-slate-900" }, t("Verify Your Email")),
         React.createElement(CardDescription, { className: "text-center text-slate-500 text-xs mt-1" },
-          "We sent a 6-digit verification code to:",
-          React.createElement("div", { className: "font-semibold text-slate-800 mt-1 break-all" }, email || "your registered email")
+          t("We sent a 6-digit verification code to:"),
+          React.createElement("div", { className: "font-semibold text-slate-800 mt-1 break-all" }, email || t("your registered email"))
         ),
 
       ),
@@ -138,8 +140,8 @@ export default function VerifyEmailPage() {
         verificationSuccess ? (
           React.createElement("div", { className: "flex flex-col items-center justify-center space-y-3 py-6 text-center animate-scale-up" },
             React.createElement(CheckCircle2, { className: "h-16 w-16 text-emerald-500 animate-bounce" }),
-            React.createElement("h3", { className: "text-lg font-bold text-slate-900" }, "Email Verified Successfully"),
-            React.createElement("p", { className: "text-xs text-slate-500" }, "Redirecting you to dashboard...")
+            React.createElement("h3", { className: "text-lg font-bold text-slate-900" }, t("Email Verified Successfully")),
+            React.createElement("p", { className: "text-xs text-slate-500" }, t("Redirecting you to dashboard..."))
           )
         ) : (
           React.createElement("form", { onSubmit: handleVerify, className: "space-y-6" },
@@ -147,8 +149,8 @@ export default function VerifyEmailPage() {
             error && React.createElement("div", { className: "rounded-xl bg-rose-50 border border-rose-200 p-3 text-xs text-rose-700 text-center font-medium" }, error),
             
             // Resend success/error messages
-            resendStatus === "success" && React.createElement("div", { className: "rounded-xl bg-emerald-50 border border-emerald-200 p-3 text-xs text-emerald-700 text-center font-medium" }, "A new OTP verification code has been generated."),
-            resendStatus === "error" && React.createElement("div", { className: "rounded-xl bg-rose-50 border border-rose-200 p-3 text-xs text-rose-700 text-center font-medium" }, "Failed to resend OTP. Please try again."),
+            resendStatus === "success" && React.createElement("div", { className: "rounded-xl bg-emerald-50 border border-emerald-200 p-3 text-xs text-emerald-700 text-center font-medium" }, t("A new OTP verification code has been generated.")),
+            resendStatus === "error" && React.createElement("div", { className: "rounded-xl bg-rose-50 border border-rose-200 p-3 text-xs text-rose-700 text-center font-medium" }, t("Failed to resend OTP. Please try again.")),
 
             // OTP Input group
             React.createElement("div", { className: "flex justify-center gap-2 sm:gap-3 py-2", onPaste: handlePaste },
@@ -177,9 +179,9 @@ export default function VerifyEmailPage() {
               loading ? (
                 React.createElement("div", { className: "flex items-center justify-center gap-2" },
                   React.createElement(Loader2, { className: "h-4 w-4 animate-spin" }),
-                  "Verifying OTP..."
+                  t("Verifying OTP...")
                 )
-              ) : "Verify & Continue to Dashboard"
+              ) : t("Verify & Continue to Dashboard")
             )
           )
         )
@@ -187,7 +189,7 @@ export default function VerifyEmailPage() {
 
       !verificationSuccess && React.createElement(CardFooter, { className: "flex flex-col items-center space-y-4 border-t border-border pt-6 pb-6 text-center" },
         React.createElement("div", { className: "text-xs text-muted-foreground flex items-center gap-1.5" },
-          "Didn't receive the code?",
+          t("Didn't receive the code?"),
           timer > 0 ? (
             React.createElement("span", { className: "font-semibold text-foreground" }, `Resend in ${timer}s`)
           ) : (
@@ -198,7 +200,7 @@ export default function VerifyEmailPage() {
               disabled: loading
             },
               React.createElement(RefreshCw, { className: "h-3 w-3" }),
-              "Resend Code"
+              t("Resend Code")
             )
           )
         ),
@@ -208,7 +210,7 @@ export default function VerifyEmailPage() {
           className: "text-xs text-muted-foreground hover:text-foreground flex items-center gap-1.5 transition-colors"
         },
           React.createElement(ArrowLeft, { className: "h-3 w-3" }),
-          "Back to Sign In"
+          t("Back to Sign In")
         )
       )
     )

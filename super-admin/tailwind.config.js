@@ -7,9 +7,38 @@ export default {
   theme: {
     extend: {
       colors: {
+        // brand-* aliases used throughout pages
+        'brand-teal': {
+          50: '#F0FDFA',
+          100: '#CCFBF1',
+          200: '#99F6E4',
+          300: '#5EEAD4',
+          400: '#2DD4BF',
+          500: '#14B8A6',
+          600: '#0D9488',
+          700: '#0F766E',
+          800: '#115E59',
+          900: '#134E4A',
+        },
+        'brand-sky': {
+          50: '#F0F9FF',
+          100: '#E0F2FE',
+          200: '#BAE6FD',
+          500: '#0EA5E9',
+          600: '#0284C7',
+          700: '#0369A1',
+        },
+        'brand-amber': {
+          50: '#FFFBEB',
+          100: '#FEF3C7',
+          200: '#FDE68A',
+          500: '#F59E0B',
+          600: '#D97706',
+          700: '#B45309',
+        },
         heylane: {
           teal: {
-            DEFAULT: '#0F766E', // Primary Teal
+            DEFAULT: '#007F5F', // Primary Teal
             50: '#F0FDFA',
             100: '#CCFBF1',
             200: '#99F6E4',
@@ -39,7 +68,8 @@ export default {
             600: '#0284C7',
             700: '#0369A1',
           },
-          canvas: '#F8FAFC', // Slate 50
+          primary: '#007F5F',
+          canvas: '#F6F8F4', // Slate 50
           border: '#E2E8F0', // Slate 200
           card: '#FFFFFF',
           text: {
@@ -50,8 +80,8 @@ export default {
         },
       },
       fontFamily: {
-        sans: ['"Inter"', 'system-ui', '-apple-system', 'sans-serif'],
-        heading: ['"Plus Jakarta Sans"', '"Inter"', 'sans-serif'],
+        sans: ['"Geist"', '"Inter"', 'system-ui', '-apple-system', 'sans-serif'],
+        heading: ['"Geist"', '"Plus Jakarta Sans"', '"Inter"', 'sans-serif'],
         mono: ['"JetBrains Mono"', 'ui-monospace', 'monospace'],
       },
       boxShadow: {

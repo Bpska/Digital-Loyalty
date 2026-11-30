@@ -48,7 +48,7 @@ export function Input({
   );
 }
 
-export function Select({ label, error, children, className, id, ...props }) {
+export function Select({ label, error, children, options, className, id, ...props }) {
   const selectId = id || props.name || Math.random().toString(36).substring(7);
 
   return (
@@ -70,7 +70,13 @@ export function Select({ label, error, children, className, id, ...props }) {
         )}
         {...props}
       >
-        {children}
+        {options
+          ? options.map((opt) => (
+              <option key={opt.value} value={opt.value}>
+                {opt.label}
+              </option>
+            ))
+          : children}
       </select>
       {error && <p className="text-xs text-red-600 font-medium">{error}</p>}
     </div>

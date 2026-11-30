@@ -30,6 +30,9 @@ export function Modal({ isOpen, onClose, title, description, children, maxWidth 
       {/* Modal Dialog */}
       <div className="flex min-h-full items-center justify-center p-4 text-center sm:p-0">
         <div
+          role="dialog"
+          aria-modal="true"
+          aria-label={title}
           className={cn(
             'relative transform overflow-hidden rounded-lg bg-white text-left shadow-modal transition-all sm:my-8 w-full border border-heylane-border',
             maxWidth
@@ -46,6 +49,7 @@ export function Modal({ isOpen, onClose, title, description, children, maxWidth 
               )}
             </div>
             <button
+              aria-label="Close dialog"
               onClick={onClose}
               className="rounded-md p-1.5 text-slate-400 hover:bg-slate-100 hover:text-slate-700 transition-colors"
             >

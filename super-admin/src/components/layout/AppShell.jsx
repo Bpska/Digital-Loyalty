@@ -1,58 +1,70 @@
-import React, { useState } from 'react';
-import { Outlet, useLocation } from 'react-router-dom';
-import { Sidebar } from './Sidebar';
-import { TopBar } from './TopBar';
-
-const pageTitleMap = {
-  '/dashboard': 'Platform Executive Overview',
-  '/businesses': 'Registered Business Directory',
-  '/users': 'User & Role Management',
-  '/subscriptions': 'Subscription Tiers & Plans',
-  '/transactions': 'Payment & Settlement Audit',
-  '/loyalty': 'Global Loyalty & Reward Rules',
-  '/analytics': 'Platform Growth & Analytics',
-  '/notifications': 'Notification Broadcast Center',
-  '/audit-logs': 'Immutable Administrator Audit Trail',
-  '/settings': 'System Settings & MCP Telemetry',
-};
-
-export const AppShell = () => {
-  const [isCollapsed, setIsCollapsed] = useState(false);
+import React, { useEffect, useState } from "react";
+import { Outlet, useLocation } from "react-router-dom";
+import { Sidebar } from "./Sidebar";
+import { TopBar } from "./TopBar";
+import { navigation } from "./navigation";
+import { ControlProvider, useControl } from "../../store/controlStore";
+function Shell() {
+  const [collapsed, setCollapsed] = useState(false);
+  const [mobileOpen, setMobileOpen] = useState(false);
   const location = useLocation();
-
-  const currentTitle = pageTitleMap[location.pathname] || 'Super Admin Console';
-
+  const { error, refresh } = useControl();
+  useEffect(() => {
+    setMobileOpen(false);
+  }, [location.pathname]);
+  useEffect(() => {
+    if (!mobileOpen) return;
+    const close = (event) => {
+      if (event.key === "Escape") setMobileOpen(false);
+    };
+    document.addEventListener("keydown", close);
+    const previous = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+    return () => {
+      document.removeEventListener("keydown", close);
+      document.body.style.overflow = previous;
+    };
+  }, [mobileOpen]);
+  const title =
+    navigation.find((item) => item.path === location.pathname)?.name ||
+    "Master panel";
   return (
-    <div className="min-h-screen bg-slate-50 text-slate-900 antialiased font-sans">
-      {/* Fixed Sidebar */}
-      <Sidebar isCollapsed={isCollapsed} onToggle={() => setIsCollapsed(!isCollapsed)} />
-
-      {/* Main Layout Area */}
-      <div
-        className={`flex flex-col min-h-screen transition-all duration-200 ${
-          isCollapsed ? 'pl-20' : 'pl-64'
-        }`}
-      >
-        {/* Top Navigation */}
-        <TopBar pageTitle={currentTitle} isCollapsed={isCollapsed} />
-
-        {/* Dynamic Route Content */}
-        <main className="flex-1 mt-16 p-6 sm:p-8 max-w-7xl mx-auto w-full">
+    <div className={`master-shell ${collapsed ? "sidebar-collapsed" : ""}`}>
+      <a className="skip-link" href="#master-content">
+        Skip to content
+      </a>
+      <Sidebar
+        isCollapsed={collapsed}
+        onToggle={() => setCollapsed(!collapsed)}
+        mobileOpen={mobileOpen}
+        onClose={() => setMobileOpen(false)}
+      />
+      <div className="master-workspace">
+        <TopBar
+          pageTitle={title}
+          onMenu={() => setMobileOpen((open) => !open)}
+          mobileOpen={mobileOpen}
+        />
+        <main id="master-content" className="master-content">
+          {error && (
+            <div className="master-error" role="status">
+              Backend connection needs attention. {error}
+              <button onClick={refresh}>Retry connection</button>
+            </div>
+          )}
           <Outlet />
         </main>
-
-        {/* Global Footer */}
-        <footer className="border-t border-slate-200/80 py-4 px-8 text-center text-xs text-slate-400 bg-white">
-          <div className="flex flex-col sm:flex-row items-center justify-between max-w-7xl mx-auto gap-2">
-            <p>© {new Date().getFullYear()} HeyLane Super Admin Engine • Proprietary Enterprise Architecture</p>
-            <div className="flex items-center gap-4 text-[11px] font-mono text-slate-500">
-              <span>Security Tier: <strong>LEVEL-4</strong></span>
-              <span>•</span>
-              <span>API Gateway: <strong>Connected (:4000)</strong></span>
-            </div>
-          </div>
+        <footer className="master-footer">
+          <span>HeyLane Master Panel</span>
+          <span>Platform access is verified by the backend.</span>
+          <span>{new Date().getFullYear()} HeyLane</span>
         </footer>
       </div>
     </div>
   );
-};
+}
+export const AppShell = () => (
+  <ControlProvider>
+    <Shell />
+  </ControlProvider>
+);

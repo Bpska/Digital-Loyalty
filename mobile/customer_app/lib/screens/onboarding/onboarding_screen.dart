@@ -1,3 +1,4 @@
+import 'package:scanloyal_customer/core/l10n/app_strings.dart';
 import 'package:flutter/material.dart';
 import 'package:scanloyal_customer/theme/heylane_colors.dart';
 import 'package:scanloyal_customer/theme/heylane_type.dart';
@@ -64,7 +65,7 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
             : const SizedBox.shrink(),
         actions: [
           HeyLaneButton.text(
-            label: 'Skip',
+            label: context.tr('Skip'),
             onPressed: _onSkip,
           ),
           const SizedBox(width: 8),
@@ -80,18 +81,18 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
                 onPageChanged: (i) => setState(() => _currentIndex = i),
                 children: [
                   _buildSlide(
-                    title: 'Your favorite lane,\nall in one view',
-                    subtitle: 'Discover verified kirana stores, cafes, pharmacies, and clinics in your neighborhood.',
+                    title: context.tr('Your favorite lane,\nall in one view'),
+                    subtitle: context.tr('Discover verified kirana stores, cafes, pharmacies, and clinics in your neighborhood.'),
                     illustration: const _Slide1Illustration(),
                   ),
                   _buildSlide(
-                    title: 'Your circle first,\nno spam or noise',
-                    subtitle: 'Direct quotes, honest advice, and real updates from neighbors and store owners.',
+                    title: context.tr('Your circle first,\nno spam or noise'),
+                    subtitle: context.tr('Direct quotes, honest advice, and real updates from neighbors and store owners.'),
                     illustration: const _Slide2Illustration(),
                   ),
                   _buildSlide(
-                    title: 'Fill the wheel,\nunlock your pass',
-                    subtitle: 'The Konark wheel counts every visit and rewards you with genuine local merchant perks.',
+                    title: context.tr('Fill the wheel,\nunlock your pass'),
+                    subtitle: context.tr('The Konark wheel counts every visit and rewards you with genuine local merchant perks.'),
                     illustration: const _Slide3Illustration(),
                   ),
                 ],
@@ -126,7 +127,7 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
 
                   // Next / Get Started button
                   HeyLaneButton.primary(
-                    label: _currentIndex == 2 ? 'Get started' : 'Next',
+                    label: _currentIndex == 2 ? context.tr('Get started') : context.tr('Next'),
                     fullWidth: false,
                     onPressed: _onNext,
                   ),
@@ -181,11 +182,11 @@ class _Slide1Illustration extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return const HeyLanePhotoCard(
-      name: 'Local Merchant',
+    return  HeyLanePhotoCard(
+      name: context.tr('Local Merchant'),
       category: 'COMMERCE',
-      meta: 'Bhubaneswar · Open now',
-      pointsStatus: 'Loyalty Pass Ready',
+      meta: context.tr('Bhubaneswar · Open now'),
+      pointsStatus: context.tr('Loyalty Pass Ready'),
       pointsProgress: 1.0,
     );
   }
@@ -196,10 +197,10 @@ class _Slide2Illustration extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return const HeyLaneQuoteCard(
-      quote: 'Direct connection with neighbourhood stores, fresh updates and authentic recommendations.',
-      author: 'Community Member',
-      placeName: 'Local Favourite',
+    return  HeyLaneQuoteCard(
+      quote: context.tr('Direct connection with neighbourhood stores, fresh updates and authentic recommendations.'),
+      author: context.tr('Community Member'),
+      placeName: context.tr('Local Favourite'),
       isNight: true,
     );
   }
@@ -210,12 +211,12 @@ class _Slide3Illustration extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return const PassCard(
-      placeName: 'Neighbourhood Store',
-      kind: 'MEMBERSHIP PASS',
-      memberName: 'Member',
-      benefit: 'Special member privileges',
-      validity: 'Active',
+    return  PassCard(
+      placeName: context.tr('Neighbourhood Store'),
+      kind: context.tr('MEMBERSHIP PASS'),
+      memberName: context.tr('Member'),
+      benefit: context.tr('Special member privileges'),
+      validity: context.tr('Active'),
       isActive: true,
     );
   }

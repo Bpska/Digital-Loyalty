@@ -1,3 +1,4 @@
+import 'package:scanloyal_customer/core/l10n/app_strings.dart';
 import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:scanloyal_customer/theme/heylane_colors.dart';
@@ -87,10 +88,10 @@ class _VerifyCodeScreenState extends State<VerifyCodeScreen> {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Text('Enter 6-digit code', style: HeyLaneType.title1()),
+              Text(context.tr('Enter 6-digit code'), style: HeyLaneType.title1()),
               const SizedBox(height: 8),
               Text(
-                'Sent via SMS to +91 ${widget.phoneNumber}',
+                context.tr("Sent via SMS to +91 {0}", {'0': widget.phoneNumber}),
                 style: HeyLaneType.body(color: HeyLaneColors.ink3),
               ),
 
@@ -125,7 +126,7 @@ class _VerifyCodeScreenState extends State<VerifyCodeScreen> {
                   ),
                   const SizedBox(width: 8),
                   Text(
-                    'Reading the code from SMS…',
+                    context.tr('Reading the code from SMS…'),
                     style: HeyLaneType.caption(color: HeyLaneColors.ink3),
                   ),
                 ],
@@ -136,19 +137,19 @@ class _VerifyCodeScreenState extends State<VerifyCodeScreen> {
               // Resend countdown or button
               if (_countdown > 0)
                 Text(
-                  'Resend code in 0:${_countdown.toString().padLeft(2, '0')}',
+                  context.tr("Resend code in 0:{0}", {'0': _countdown.toString().padLeft(2, '0')}),
                   style: HeyLaneType.caption(color: HeyLaneColors.ink4),
                 )
               else
                 HeyLaneButton.text(
-                  label: 'Resend verification code',
+                  label: context.tr('Resend verification code'),
                   onPressed: _startTimer,
                 ),
 
               const Spacer(),
 
               HeyLaneButton.primary(
-                label: 'Verify and proceed',
+                label: context.tr('Verify and proceed'),
                 isLoading: _isVerifying,
                 onPressed: _code.isNotEmpty ? _onVerify : null,
               ),

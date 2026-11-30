@@ -1,0 +1,29 @@
+{
+  "project_info": {
+    "project_number": "463784747751",
+    "project_id": "heylane-7531e",
+    "storage_bucket": "heylane-7531e.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:463784747751:android:d2f767b9839b938f003842",
+        "android_client_info": {
+          "package_name": "com.heylane.customer"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyA5eV2Khijuq6bFKgjCODeJeonSSpmOdMI"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}

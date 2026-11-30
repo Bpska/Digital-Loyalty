@@ -141,6 +141,16 @@
   font-family: 'Noto Sans Oriya', 'Nirmala UI', 'Kalinga', system-ui, sans-serif;
 }
 
+.hl-auth:lang(or),
+.hl-auth:lang(or) :is(h1, h2, h3, p, span, label, button, input, summary, a) {
+  font-family: 'Noto Sans Oriya', 'Nirmala UI', 'Kalinga', system-ui, sans-serif;
+  letter-spacing: normal;
+}
+
+.hl-auth:lang(or) :is(.title, .brand h1, .m-h1) {
+  line-height: 1.35;
+}
+
 /* ───────── Page grid ───────── */
 .hl-auth .page {
   display: grid;

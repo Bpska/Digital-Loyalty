@@ -1,3 +1,4 @@
+import 'package:scanloyal_customer/services/push_notification_service.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:scanloyal_customer/features/chat/chat_providers.dart';
@@ -41,11 +42,15 @@ class _HeyLaneAppShellState extends ConsumerState<HeyLaneAppShell> {
   void initState() {
     super.initState();
     _currentTab = widget.initialTab;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) PushNotificationService.instance.markNavigationReady();
+    });
     AppShellController.onSelectTab = _switchTabProgrammatically;
   }
 
   @override
   void dispose() {
+    PushNotificationService.instance.markNavigationUnavailable();
     if (AppShellController.onSelectTab == _switchTabProgrammatically) {
       AppShellController.onSelectTab = null;
     }
@@ -141,7 +146,7 @@ class _HeyLaneAppShellState extends ConsumerState<HeyLaneAppShell> {
                     data: (threads) => threads.fold<int>(
                       0,
                       (sum, t) =>
-                          sum + ((t['unreadCount'] as num?)?.toInt() ?? 0),
+                          sum + customerUnreadCount(t),
                     ),
                     orElse: () => 0,
                   ),

@@ -1,3 +1,5 @@
+import { api, getImageUrl } from '@/shared/lib/api';
+import { SubscriptionCheckoutDialog } from '../components/SubscriptionCheckoutDialog';
 import { Link, useOutletContext } from "react-router-dom";
 const _jsxFileName = "src\\pages\\(business-admin)\\dashboard\\business\\page.tsx"; function _optionalChain(ops) { let lastAccessLHS = undefined; let value = ops[0]; let i = 1; while (i < ops.length) { const op = ops[i]; const fn = ops[i + 1]; i += 2; if ((op === 'optionalAccess' || op === 'optionalCall') && value == null) { return undefined; } if (op === 'access' || op === 'optionalAccess') { lastAccessLHS = value; value = fn(value); } else if (op === 'call' || op === 'optionalCall') { value = fn((...args) => value.call(lastAccessLHS, ...args)); lastAccessLHS = undefined; } } return value; } "use client";
 
@@ -275,9 +277,6 @@ export default function BusinessDashboard() {
     }
   };
 
-  const [pricing, setPricing] = React.useState(null);
-  const [pricingLoading, setPricingLoading] = React.useState(false);
-  const [paymentLoading, setPaymentLoading] = React.useState(false);
 
 
   const handleStatusChange = async (checkInId, newStatus) => {
@@ -329,24 +328,6 @@ export default function BusinessDashboard() {
     }
     setShowSocialModal(true);
   };
-
-  const fetchPricing = async () => {
-    setPricingLoading(true);
-    try {
-      const res = await api.get("/subscriptions/pricing");
-      setPricing(res.data);
-    } catch (err) {
-      console.error("Failed to fetch pricing:", err);
-    } finally {
-      setPricingLoading(false);
-    }
-  };
-
-  React.useEffect(() => {
-    if (showUpgradeModal) {
-      fetchPricing();
-    }
-  }, [showUpgradeModal]);
 
   const handleSaveSocial = async (e) => {
     e.preventDefault();
@@ -446,64 +427,6 @@ export default function BusinessDashboard() {
       setRevSaving(false);
     }
   };
-
-  const handlePayAndUpgrade = async () => {
-    setPaymentLoading(true);
-    try {
-      // 1. Create order on backend
-      const orderRes = await api.post("/subscriptions/create-order", { businessId });
-      const order = orderRes.data;
-
-      // Live Razorpay Checkout flow
-      const options = {
-        key: order.keyId,
-        amount: order.amount,
-        currency: order.currency,
-        name: "ScanLoyal SaaS",
-        description: "Launch Year Special — Yearly Subscription",
-        image: "/new.png",
-        order_id: order.orderId,
-        handler: async (response) => {
-          try {
-            const verifyRes = await api.post("/subscriptions/verify-payment", {
-              businessId,
-              razorpayOrderId: response.razorpay_order_id,
-              razorpayPaymentId: response.razorpay_payment_id,
-              razorpaySignature: response.razorpay_signature,
-            });
-            alert(verifyRes.message || "Subscription upgraded!");
-            await refetchProfile();
-            setShowUpgradeModal(false);
-          } catch (err) {
-            alert(err.message || "Payment verification failed.");
-          }
-        },
-        prefill: {
-          name: business?.owner?.name || "",
-          contact: business?.owner?.phone || "",
-          email: business?.owner?.email || "",
-        },
-        notes: {
-          businessId,
-          planType: "yearly",
-        },
-        theme: {
-          color: "#FF6A00",
-        },
-        modal: {
-          ondismiss: () => { setPaymentLoading(false); }
-        },
-      };
-      const rzp = new window.Razorpay(options);
-      rzp.open();
-    } catch (err) {
-      alert(err.message || "Failed to initiate payment. Please try again.");
-    } finally {
-      setPaymentLoading(false);
-    }
-  };
-
-
 
   // 2. Fetch business analytics
   const { data: analytics, isLoading: analyticsLoading } = useQuery({
@@ -649,6 +572,9 @@ export default function BusinessDashboard() {
 
   return (
     React.createElement('div', { className: "min-h-screen md:min-h-0 bg-[#F8FAFC] -m-4 md:m-0 md:bg-transparent" }
+      , React.createElement('div', { className: "flex justify-end px-5 pt-4 md:px-0" },
+        React.createElement(Button, { variant: "outline", onClick: () => setShowUpgradeModal(true) }, "Software plan & payments")
+      )
 
       /* ── Mobile-first premium dashboard wrapper ── */
 
@@ -1363,50 +1289,11 @@ export default function BusinessDashboard() {
         )
       )
       /* Upgrade Plan Modal */
-      , showUpgradeModal && (
-        React.createElement(Dialog, { open: showUpgradeModal, onOpenChange: (open) => !open && setShowUpgradeModal(false) }
-          , React.createElement(DialogContent, { className: "max-w-[400px] bg-white border-0 shadow-2xl rounded-3xl overflow-hidden p-0" }
-            , React.createElement('div', { className: "bg-gradient-to-br from-[#FF8A00] via-[#FF5E00] to-[#E31B00] px-6 pt-7 pb-6 text-white relative overflow-hidden" }
-              , React.createElement('div', { className: "absolute -top-6 -right-6 w-32 h-32 bg-white/5 rounded-full" })
-              , React.createElement('div', { className: "relative z-10" }
-                , React.createElement('h2', { className: "text-xl font-black tracking-tight mt-2" }, "Launch Year Special")
-                , React.createElement('p', { className: "text-xs opacity-80 mt-0.5" }, "Secure yearly subscription · Razorpay Gateway")
-              )
-            )
-            , React.createElement('div', { className: "px-6 py-5 space-y-4" }
-              , business?.status === 'ACTIVE'
-                ? React.createElement('div', { className: "space-y-4 text-center py-4" }
-                  , React.createElement('h3', { className: "text-base font-extrabold text-foreground" }, "Launch Year Special Plan")
-                  , React.createElement('p', { className: "text-xs text-muted-foreground" }, "Your account status is ACTIVE.")
-                  , React.createElement(Button, { className: "w-full rounded-full bg-primary text-white font-semibold text-xs mt-2", onClick: () => setShowUpgradeModal(false) }, "Close")
-                )
-                : pricingLoading
-                  ? React.createElement('div', { className: "flex flex-col items-center justify-center py-8" }
-                    , React.createElement(Loader2, { className: "h-8 w-8 animate-spin text-[#FF6A00]" })
-                  )
-                  : pricing && React.createElement(React.Fragment, null
-                    , React.createElement('div', { className: "rounded-2xl border border-[#FFF2E8] bg-[#FFF9F5] p-4 space-y-2.5 text-xs" }
-                      , React.createElement('div', { className: "flex justify-between text-slate-600" }
-                        , React.createElement('span', null, "Base Plan (Yearly):")
-                        , React.createElement('span', { className: "font-semibold text-slate-800" }, "₹", pricing.basePrice.toLocaleString("en-IN", { minimumFractionDigits: 2 }))
-                      )
-                    )
-                    , React.createElement('div', { className: "flex gap-3 pt-1" }
-                      , React.createElement(Button, { type: "button", variant: "outline", className: "flex-1 text-xs rounded-xl border-slate-200 text-slate-500", onClick: () => setShowUpgradeModal(false) }, "Later")
-                      , React.createElement(Button, { type: "button", className: "flex-1 text-xs font-bold h-10 bg-gradient-to-r from-[#FF7A00] to-[#FF4D00] text-white rounded-xl border-0", onClick: handlePayAndUpgrade, disabled: paymentLoading }
-                        , paymentLoading ? React.createElement(Loader2, { className: "mr-1.5 h-3.5 w-3.5 animate-spin" }) : null
-                        , paymentLoading ? "Opening..." : "Pay ₹" + pricing.totalAmount.toLocaleString("en-IN", { minimumFractionDigits: 2 })
-                      )
-                    )
-                  )
-            )
-          )
-        )
-      )
-
-
-
-
+      , showUpgradeModal && React.createElement(SubscriptionCheckoutDialog, {
+        businessId,
+        onClose: () => setShowUpgradeModal(false),
+        onActivated: refetchProfile,
+      })
 
       /* Onboarding Tour Dialog */
       , showOnboarding && React.createElement(

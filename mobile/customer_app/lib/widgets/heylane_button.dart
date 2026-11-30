@@ -1,3 +1,4 @@
+import 'package:scanloyal_customer/core/l10n/app_strings.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:scanloyal_customer/theme/heylane_colors.dart';
@@ -233,7 +234,7 @@ class _HeyLaneButtonState extends State<HeyLaneButton>
         ],
         Flexible(
           child: Text(
-            widget.label,
+            context.tr(widget.label),
             maxLines: 1,
             overflow: TextOverflow.ellipsis,
             style: (widget.variant == HeyLaneButtonVariant.text ||

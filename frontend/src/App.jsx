@@ -5,6 +5,7 @@ import { ErrorBoundary } from '@/core/errors/ErrorBoundary';
 import { LandingGuard } from './app/routes/guards/LandingGuard';
 import { getKlyroRoutes } from './routes/klyroRoutes.jsx';
 import { useAuthStore } from '@/shared/store/authStore';
+import { useTranslation } from '@/shared/lib/appLanguage';
 
 // ── Layouts ────────────────────────────────────────────────────────
 import RootLayout from './pages/layout.js';
@@ -41,7 +42,12 @@ function PageLoader() {
 }
 
 export default function App() {
+  const { lang } = useTranslation();
   const fetchCurrentUser = useAuthStore((state) => state.fetchCurrentUser);
+
+  React.useEffect(() => {
+    document.documentElement.lang = lang;
+  }, [lang]);
 
   React.useEffect(() => {
     fetchCurrentUser?.();

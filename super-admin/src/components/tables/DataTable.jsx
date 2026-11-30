@@ -1,49 +1,40 @@
 import React, { useState, useMemo } from 'react';
-import { Search, ChevronDown, ChevronUp, ChevronsUpDown, Download } from 'lucide-react';
+import { ChevronDown, ChevronUp, ChevronsUpDown, Download } from 'lucide-react';
 import { Button } from '../ui/Button';
 import { exportToCsv } from '../../lib/utils';
 
 export function DataTable({
   columns,
   data = [],
-  isLoading = false,
+  loading = false,
+  isLoading,
   searchPlaceholder = 'Search records...',
   filterComponent,
   exportFilename,
   onRowClick,
   pageSize = 10,
+  // Server-side pagination props
+  totalItems,
+  currentPage,
+  onPageChange,
 }) {
-  const [search, setSearch] = useState('');
   const [sortKey, setSortKey] = useState(null);
   const [sortOrder, setSortOrder] = useState('asc');
-  const [page, setPage] = useState(1);
+  const [internalPage, setInternalPage] = useState(1);
 
-  // Search filtering
-  const filteredData = useMemo(() => {
-    if (!search.trim()) return data;
-    const q = search.toLowerCase();
-    return data.filter((row) =>
-      columns.some((col) => {
-        if (!col.accessor) return false;
-        const val = typeof col.accessor === 'function' ? col.accessor(row) : row[col.accessor];
-        return val != null && String(val).toLowerCase().includes(q);
-      })
-    );
-  }, [data, search, columns]);
+  const isServerPaged = typeof onPageChange === 'function';
+  const isLoadingState = isLoading || loading;
 
-  // Sorting
+  // Client-side sort (only when not server-paged)
   const sortedData = useMemo(() => {
-    if (!sortKey) return filteredData;
+    if (!sortKey || isServerPaged) return data;
     const col = columns.find((c) => c.key === sortKey);
-    if (!col) return filteredData;
-
-    return [...filteredData].sort((a, b) => {
-      const valA = typeof col.accessor === 'function' ? col.accessor(a) : a[col.accessor];
-      const valB = typeof col.accessor === 'function' ? col.accessor(b) : b[col.accessor];
-
+    if (!col) return data;
+    return [...data].sort((a, b) => {
+      const valA = a[col.key];
+      const valB = b[col.key];
       if (valA == null) return 1;
       if (valB == null) return -1;
-
       if (typeof valA === 'number' && typeof valB === 'number') {
         return sortOrder === 'asc' ? valA - valB : valB - valA;
       }
@@ -51,25 +42,29 @@ export function DataTable({
         ? String(valA).localeCompare(String(valB))
         : String(valB).localeCompare(String(valA));
     });
-  }, [filteredData, sortKey, sortOrder, columns]);
+  }, [data, sortKey, sortOrder, columns, isServerPaged]);
 
-  // Pagination
-  const totalPages = Math.ceil(sortedData.length / pageSize) || 1;
-  const paginatedData = useMemo(() => {
-    const start = (page - 1) * pageSize;
-    return sortedData.slice(start, start + pageSize);
-  }, [sortedData, page, pageSize]);
+  // Client-side pagination (only when not server-paged)
+  const activePage = isServerPaged ? (currentPage || 1) : internalPage;
+  const totalCount = isServerPaged ? (totalItems || 0) : sortedData.length;
+  const totalPages = Math.ceil(totalCount / pageSize) || 1;
+  const paginatedData = isServerPaged ? sortedData : sortedData.slice((internalPage - 1) * pageSize, internalPage * pageSize);
 
   const handleSort = (key) => {
     if (sortKey === key) {
       if (sortOrder === 'asc') setSortOrder('desc');
-      else {
-        setSortKey(null);
-        setSortOrder('asc');
-      }
+      else { setSortKey(null); setSortOrder('asc'); }
     } else {
       setSortKey(key);
       setSortOrder('asc');
+    }
+  };
+
+  const handlePageChange = (newPage) => {
+    if (isServerPaged) {
+      onPageChange(newPage);
+    } else {
+      setInternalPage(newPage);
     }
   };
 
@@ -78,10 +73,8 @@ export function DataTable({
     const rows = sortedData.map((item) => {
       const exportObj = {};
       columns.forEach((col) => {
-        if (col.header && col.accessor) {
-          const val = typeof col.accessor === 'function' ? col.accessor(item) : item[col.accessor];
-          exportObj[col.header] = val;
-        }
+        const header = col.label || col.header || col.key;
+        exportObj[header] = item[col.key] ?? '';
       });
       return exportObj;
     });
@@ -90,43 +83,31 @@ export function DataTable({
 
   return (
     <div className="space-y-3">
-      {/* Search & Actions Bar */}
-      <div className="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3">
-        <div className="relative flex-1 max-w-sm">
-          <Search className="w-4 h-4 absolute left-3 top-2.5 text-slate-400 pointer-events-none" />
-          <input
-            type="text"
-            value={search}
-            onChange={(e) => {
-              setSearch(e.target.value);
-              setPage(1);
-            }}
-            placeholder={searchPlaceholder}
-            className="w-full pl-9 pr-3 py-1.5 text-xs rounded-md border border-slate-300 bg-white placeholder:text-slate-400 focus:outline-none focus:ring-1 focus:ring-heylane-teal-700"
-          />
+      {/* Actions Bar */}
+      {(filterComponent || exportFilename) && (
+        <div className="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3 px-4 pt-3">
+          <div className="flex items-center gap-2">
+            {filterComponent}
+            {exportFilename && (
+              <Button
+                variant="outline"
+                size="sm"
+                icon={Download}
+                onClick={handleExport}
+                disabled={!data.length}
+              >
+                Export CSV
+              </Button>
+            )}
+          </div>
         </div>
+      )}
 
-        <div className="flex items-center gap-2">
-          {filterComponent}
-          {exportFilename && (
-            <Button
-              variant="outline"
-              size="sm"
-              icon={Download}
-              onClick={handleExport}
-              disabled={!sortedData.length}
-            >
-              Export CSV
-            </Button>
-          )}
-        </div>
-      </div>
-
-      {/* High-density Table */}
-      <div className="border border-heylane-border rounded-lg overflow-x-auto bg-white shadow-card">
+      {/* Table */}
+      <div className="border border-slate-200 rounded-lg overflow-x-auto bg-white shadow-sm">
         <table className="w-full text-left border-collapse text-xs">
           <thead>
-            <tr className="bg-slate-50 border-b border-heylane-border text-heylane-text-secondary uppercase tracking-wider font-semibold">
+            <tr className="bg-slate-50 border-b border-slate-200 text-slate-500 uppercase tracking-wider font-semibold text-[11px]">
               {columns.map((col) => (
                 <th
                   key={col.key}
@@ -134,14 +115,14 @@ export function DataTable({
                   onClick={() => col.sortable && handleSort(col.key)}
                 >
                   <div className="flex items-center gap-1.5">
-                    <span>{col.header}</span>
-                    {col.sortable && (
+                    <span>{col.label || col.header}</span>
+                    {col.sortable && !isServerPaged && (
                       <span className="text-slate-400">
                         {sortKey === col.key ? (
                           sortOrder === 'asc' ? (
-                            <ChevronUp className="w-3.5 h-3.5 text-heylane-teal-700" />
+                            <ChevronUp className="w-3.5 h-3.5 text-brand-teal-700" />
                           ) : (
-                            <ChevronDown className="w-3.5 h-3.5 text-heylane-teal-700" />
+                            <ChevronDown className="w-3.5 h-3.5 text-brand-teal-700" />
                           )
                         ) : (
                           <ChevronsUpDown className="w-3.5 h-3.5" />
@@ -153,13 +134,13 @@ export function DataTable({
               ))}
             </tr>
           </thead>
-          <tbody className="divide-y divide-heylane-border">
-            {isLoading ? (
+          <tbody className="divide-y divide-slate-100">
+            {isLoadingState ? (
               Array.from({ length: 5 }).map((_, idx) => (
                 <tr key={idx} className="animate-pulse">
                   {columns.map((col, cIdx) => (
                     <td key={cIdx} className="py-3.5 px-4">
-                      <div className="h-4 bg-slate-200 rounded w-3/4"></div>
+                      <div className="h-4 bg-slate-200 rounded w-3/4" />
                     </td>
                   ))}
                 </tr>
@@ -169,7 +150,7 @@ export function DataTable({
                 <td colSpan={columns.length} className="py-12 text-center text-slate-400">
                   <div className="flex flex-col items-center justify-center gap-1">
                     <p className="font-semibold text-slate-600">No records found</p>
-                    <p className="text-xs">Try adjusting your search query or active filters</p>
+                    <p className="text-xs">Try adjusting your search query or filters</p>
                   </div>
                 </td>
               </tr>
@@ -183,10 +164,8 @@ export function DataTable({
                   {columns.map((col) => (
                     <td key={col.key} className={`py-3 px-4 ${col.className || ''}`}>
                       {col.render
-                        ? col.render(row)
-                        : typeof col.accessor === 'function'
-                        ? col.accessor(row)
-                        : row[col.accessor] ?? '—'}
+                        ? col.render(row[col.key], row)
+                        : row[col.key] ?? '—'}
                     </td>
                   ))}
                 </tr>
@@ -197,38 +176,37 @@ export function DataTable({
       </div>
 
       {/* Pagination Footer */}
-      {!isLoading && sortedData.length > 0 && (
-        <div className="flex items-center justify-between text-xs text-heylane-text-secondary px-1">
+      {!isLoadingState && totalCount > 0 && (
+        <div className="flex items-center justify-between text-xs text-slate-500 px-1">
           <p>
             Showing{' '}
-            <span className="font-semibold text-heylane-text-primary">
-              {(page - 1) * pageSize + 1}
+            <span className="font-semibold text-slate-800">
+              {(activePage - 1) * pageSize + 1}
             </span>{' '}
             to{' '}
-            <span className="font-semibold text-heylane-text-primary">
-              {Math.min(page * pageSize, sortedData.length)}
+            <span className="font-semibold text-slate-800">
+              {Math.min(activePage * pageSize, totalCount)}
             </span>{' '}
-            of <span className="font-semibold text-heylane-text-primary">{sortedData.length}</span>{' '}
-            entries
+            of <span className="font-semibold text-slate-800">{totalCount}</span> entries
           </p>
 
           <div className="flex items-center gap-1.5">
             <Button
               variant="outline"
               size="sm"
-              disabled={page <= 1}
-              onClick={() => setPage((p) => Math.max(1, p - 1))}
+              disabled={activePage <= 1}
+              onClick={() => handlePageChange(activePage - 1)}
             >
               Previous
             </Button>
             <span className="px-2 font-medium">
-              Page {page} of {totalPages}
+              Page {activePage} of {totalPages}
             </span>
             <Button
               variant="outline"
               size="sm"
-              disabled={page >= totalPages}
-              onClick={() => setPage((p) => Math.min(totalPages, p + 1))}
+              disabled={activePage >= totalPages}
+              onClick={() => handlePageChange(activePage + 1)}
             >
               Next
             </Button>

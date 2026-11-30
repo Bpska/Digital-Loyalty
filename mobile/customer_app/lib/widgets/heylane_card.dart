@@ -1,3 +1,4 @@
+import 'package:scanloyal_customer/core/l10n/app_strings.dart';
 import 'package:flutter/material.dart';
 import 'package:scanloyal_customer/theme/heylane_colors.dart';
 import 'package:scanloyal_customer/theme/heylane_type.dart';
@@ -341,7 +342,7 @@ class HeyLaneFeaturedVibeCard extends StatelessWidget {
                         borderRadius: HeyLaneRadius.borderXs,
                       ),
                       child: Text(
-                        'FEATURED VIBE',
+                        context.tr('FEATURED VIBE'),
                         style: HeyLaneType.overline(color: HeyLaneColors.night),
                       ),
                     ),
@@ -352,7 +353,7 @@ class HeyLaneFeaturedVibeCard extends StatelessWidget {
                     ),
                     const SizedBox(height: 4),
                     Text(
-                      'By $author',
+                      context.tr("By {0}", {'0': author}),
                       style: HeyLaneType.caption(color: HeyLaneColors.textSoftOnDark),
                     ),
                   ],
@@ -475,8 +476,8 @@ class HeyLaneOfferTicket extends StatelessWidget {
                             ),
                           ),
                           const SizedBox(height: 4),
-                          const Text(
-                            'CLAIM',
+                           Text(
+                            context.tr('CLAIM'),
                             style: TextStyle(
                               fontFamily: 'Geist',
                               fontSize: 10,

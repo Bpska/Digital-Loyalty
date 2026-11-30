@@ -1,3 +1,4 @@
+import 'package:scanloyal_customer/core/l10n/app_strings.dart';
 import 'package:flutter/material.dart';
 import 'package:scanloyal_customer/core/theme/app_colors.dart';
 import 'package:scanloyal_customer/core/theme/app_shadows.dart';
@@ -34,27 +35,27 @@ class AppBottomNav extends StatelessWidget {
                 index: 0,
                 icon: Icons.home_outlined,
                 activeIcon: Icons.home_rounded,
-                label: 'Home',
+                label: context.tr('Home'),
               ),
               _buildNavItem(
                 index: 1,
                 icon: Icons.explore_outlined,
                 activeIcon: Icons.explore_rounded,
-                label: 'Explore',
+                label: context.tr('Explore'),
               ),
               _buildCenterScanButton(),
               _buildNavItem(
                 index: 3,
                 icon: Icons.account_balance_wallet_outlined,
                 activeIcon: Icons.account_balance_wallet_rounded,
-                label: 'Wallet',
+                label: context.tr('Wallet'),
                 badgeCount: activeVouchersCount,
               ),
               _buildNavItem(
                 index: 4,
                 icon: Icons.person_outline_rounded,
                 activeIcon: Icons.person_rounded,
-                label: 'Profile',
+                label: context.tr('Profile'),
               ),
             ],
           ),

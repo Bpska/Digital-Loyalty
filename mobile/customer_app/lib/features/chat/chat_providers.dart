@@ -2,7 +2,7 @@ import 'dart:async';
 
 import 'package:dio/dio.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:scanloyal_customer/core/config/app_environment.dart';
+import 'package:scanloyal_customer/core/api/api_client.dart';
 import 'package:scanloyal_customer/features/auth/domain/auth_models.dart';
 import 'package:scanloyal_customer/features/auth/presentation/session_controller.dart';
 
@@ -16,46 +16,67 @@ final currentUserIdProvider = Provider<String?>((ref) {
 });
 
 class LaneChatApiClient {
-  static String? _workingBaseUrl;
-  static String? get workingBaseUrl => _workingBaseUrl;
+  static ApiClient? _api;
+  static void configure(ApiClient api) => _api = api;
+  static String? get workingBaseUrl => _api?.dio.options.baseUrl;
 
   static Future<Response<dynamic>> request(
     String method,
     String path, {
     Map<String, dynamic>? queryParameters,
     dynamic data,
-  }) async {
-    final candidates = <String>[
-      if (_workingBaseUrl != null) _workingBaseUrl!,
-      ...AppEnvironment.candidateBaseUrls.where((u) => u != _workingBaseUrl),
-    ];
-
-    DioException? lastErr;
-    for (final baseUrl in candidates) {
-      final dio = Dio(
-        BaseOptions(
-          baseUrl: baseUrl,
-          connectTimeout: const Duration(seconds: 3),
-          receiveTimeout: const Duration(seconds: 6),
-          headers: const {'Accept': 'application/json'},
-        ),
-      );
-      try {
-        final res = await dio.request<dynamic>(
-          path,
-          data: data,
-          queryParameters: queryParameters,
-          options: Options(method: method),
-        );
-        _workingBaseUrl = baseUrl;
-        return res;
-      } on DioException catch (e) {
-        lastErr = e;
-        if (e.response != null && (e.response!.statusCode ?? 500) < 500) rethrow;
-      }
-    }
-    throw lastErr ?? Exception('Unable to connect to Lane Chat server');
+  }) {
+    final api = _api;
+    if (api == null) throw StateError('Chat API is not initialized');
+    return api.dio.request<dynamic>(
+      path,
+      data: data,
+      queryParameters: queryParameters,
+      options: Options(method: method),
+    );
   }
+}
+
+// Legacy backend unreadCount is for the business inbox. Customer counts are
+// derived from incoming unread messages when the explicit field is absent.
+int customerUnreadCount(Map<String, dynamic> thread) {
+  final explicit = thread['unreadCount_user'];
+  if (explicit is num) return explicit.toInt();
+  final messages = thread['messages'];
+  if (messages is List) {
+    return messages
+        .whereType<Map>()
+        .where(
+          (message) =>
+              message['sender'] == 'BUSINESS' && message['seen'] != true,
+        )
+        .length;
+  }
+  return 0;
+}
+
+bool isBookingThread(Map<String, dynamic> thread) {
+  if (['booking', 'table', 'stay', 'appointment'].contains(thread['type']))
+    return true;
+  final messages = thread['messages'];
+  return messages is List &&
+      messages.whereType<Map>().any((m) => m['type'] == 'booking_card');
+}
+
+List<Map<String, dynamic>> filterChatThreads(
+  List<Map<String, dynamic>> threads, {
+  int filter = 0,
+  String query = '',
+}) {
+  final search = query.trim().toLowerCase();
+  return threads.where((thread) {
+    if (filter == 1 && customerUnreadCount(thread) == 0) return false;
+    if (filter == 2 && !isBookingThread(thread)) return false;
+    return search.isEmpty ||
+        [thread['businessName'], thread['lastMessage']].whereType<String>().any(
+          (value) => value.toLowerCase().contains(search),
+        );
+  }).toList();
 }
 
 Future<Map<String, dynamic>> _fetchChatFeed(AuthUser? user) async {
@@ -64,61 +85,91 @@ Future<Map<String, dynamic>> _fetchChatFeed(AuthUser? user) async {
     '/customer/chat/feed',
     queryParameters: {
       if (user?.id != null && user!.id.isNotEmpty) 'customerId': user.id,
-      if (user?.phone != null && user!.phone!.isNotEmpty) 'customerPhone': user.phone,
+      if (user?.phone != null && user!.phone!.isNotEmpty)
+        'customerPhone': user.phone,
     },
   );
   if (res.data is Map<String, dynamic>) {
     return res.data as Map<String, dynamic>;
   }
-  return const {'threads': [], 'statuses': [], 'campaigns': [], 'availableBusinesses': []};
+  return const {
+    'threads': [],
+    'statuses': [],
+    'campaigns': [],
+    'availableBusinesses': [],
+  };
 }
 
-final chatFeedStreamProvider =
-    StreamProvider.autoDispose<Map<String, dynamic>>((ref) async* {
-  final user = ref.watch(currentUserProvider);
-  try {
-    yield await _fetchChatFeed(user);
-  } catch (_) {
-    yield const {'threads': [], 'statuses': [], 'campaigns': [], 'availableBusinesses': []};
-  }
-  await for (final _ in Stream<void>.periodic(const Duration(seconds: 3))) {
-    try {
-      yield await _fetchChatFeed(user);
-    } catch (_) {}
-  }
-});
-
-final chatListStreamProvider = Provider.autoDispose<AsyncValue<List<Map<String, dynamic>>>>((ref) {
-  return ref.watch(chatFeedStreamProvider).whenData((feed) {
-    final raw = feed['threads'];
-    if (raw is List) {
-      return raw.whereType<Map>().map((e) => Map<String, dynamic>.from(e)).toList();
+final chatFeedStreamProvider = StreamProvider.autoDispose<Map<String, dynamic>>(
+  (ref) async* {
+    final user = ref.watch(currentUserProvider);
+    if (user == null) {
+      yield const {
+        'threads': [],
+        'statuses': [],
+        'campaigns': [],
+        'availableBusinesses': [],
+      };
+      return;
     }
-    return <Map<String, dynamic>>[];
-  });
-});
-
-final statusesStreamProvider = Provider.autoDispose<AsyncValue<List<Map<String, dynamic>>>>((ref) {
-  return ref.watch(chatFeedStreamProvider).whenData((feed) {
-    final raw = feed['statuses'];
-    if (raw is List) {
-      return raw.whereType<Map>().map((e) => Map<String, dynamic>.from(e)).toList();
+    while (true) {
+      try {
+        yield await _fetchChatFeed(user);
+      } catch (error, stack) {
+        yield* Stream<Map<String, dynamic>>.error(error, stack);
+      }
+      await Future<void>.delayed(const Duration(seconds: 4));
+      if (!ref.mounted) return;
     }
-    return <Map<String, dynamic>>[];
-  });
-});
+  },
+);
 
-final availableBusinessesProvider = Provider.autoDispose<List<Map<String, dynamic>>>((ref) {
-  final feed = ref.watch(chatFeedStreamProvider).value;
-  final raw = feed?['availableBusinesses'];
-  if (raw is List) {
-    return raw.whereType<Map>().map((e) => Map<String, dynamic>.from(e)).toList();
-  }
-  return const [];
-});
+final chatListStreamProvider =
+    Provider.autoDispose<AsyncValue<List<Map<String, dynamic>>>>((ref) {
+      return ref.watch(chatFeedStreamProvider).whenData((feed) {
+        final raw = feed['threads'];
+        if (raw is List) {
+          return raw
+              .whereType<Map>()
+              .map((e) => Map<String, dynamic>.from(e))
+              .toList();
+        }
+        return <Map<String, dynamic>>[];
+      });
+    });
+
+final statusesStreamProvider =
+    Provider.autoDispose<AsyncValue<List<Map<String, dynamic>>>>((ref) {
+      return ref.watch(chatFeedStreamProvider).whenData((feed) {
+        final raw = feed['statuses'];
+        if (raw is List) {
+          return raw
+              .whereType<Map>()
+              .map((e) => Map<String, dynamic>.from(e))
+              .toList();
+        }
+        return <Map<String, dynamic>>[];
+      });
+    });
+
+final availableBusinessesProvider =
+    Provider.autoDispose<List<Map<String, dynamic>>>((ref) {
+      final feed = ref.watch(chatFeedStreamProvider).value;
+      final raw = feed?['availableBusinesses'];
+      if (raw is List) {
+        return raw
+            .whereType<Map>()
+            .map((e) => Map<String, dynamic>.from(e))
+            .toList();
+      }
+      return const [];
+    });
 
 Future<List<Map<String, dynamic>>> _fetchThreadMessages(String chatId) async {
-  final res = await LaneChatApiClient.request('GET', '/customer/chat/threads/$chatId');
+  final res = await LaneChatApiClient.request(
+    'GET',
+    '/customer/chat/threads/$chatId',
+  );
   final data = res.data;
   if (data is Map<String, dynamic>) {
     final thread = data['thread'];
@@ -133,15 +184,15 @@ Future<List<Map<String, dynamic>>> _fetchThreadMessages(String chatId) async {
   return <Map<String, dynamic>>[];
 }
 
-final chatMessagesStreamProvider =
-    StreamProvider.autoDispose.family<List<Map<String, dynamic>>, String>((ref, chatId) async* {
-  yield await _fetchThreadMessages(chatId);
-  await for (final _ in Stream<void>.periodic(const Duration(seconds: 2))) {
-    try {
+final chatMessagesStreamProvider = StreamProvider.autoDispose
+    .family<List<Map<String, dynamic>>, String>((ref, chatId) async* {
       yield await _fetchThreadMessages(chatId);
-    } catch (_) {}
-  }
-});
+      await for (final _ in Stream<void>.periodic(const Duration(seconds: 2))) {
+        try {
+          yield await _fetchThreadMessages(chatId);
+        } catch (_) {}
+      }
+    });
 
 class ChatService {
   final Ref _ref;
@@ -149,18 +200,21 @@ class ChatService {
 
   ChatService(this._ref, this._user);
 
-  Future<void> sendMessage(
+  Future<Map<String, dynamic>> sendMessage(
     String chatId,
     String text, {
     String type = 'text',
     Map<String, dynamic>? metadata,
   }) async {
-    if (text.trim().isEmpty && type == 'text') return;
-    await LaneChatApiClient.request(
+    if (text.trim().isEmpty && type == 'text')
+      throw ArgumentError('Message is empty');
+    final response = await LaneChatApiClient.request(
       'POST',
       '/customer/chat/threads/$chatId/messages',
       data: {
         'text': text.trim(),
+        'type': type,
+        if (metadata != null) 'metadata': metadata,
         'sender': 'CUSTOMER',
         'senderName': _user?.name ?? 'Customer',
       },
@@ -169,6 +223,9 @@ class ChatService {
       _ref.invalidate(chatMessagesStreamProvider(chatId));
       _ref.invalidate(chatFeedStreamProvider);
     } catch (_) {}
+    final message = response.data?['message'];
+    if (message is! Map) throw StateError('Message was not accepted');
+    return Map<String, dynamic>.from(message);
   }
 
   Future<void> markAsRead(String chatId) async {
@@ -179,7 +236,6 @@ class ChatService {
         data: {'reader': 'CUSTOMER'},
       );
       _ref.invalidate(chatFeedStreamProvider);
-      _ref.invalidate(chatMessagesStreamProvider(chatId));
     } catch (_) {}
   }
 

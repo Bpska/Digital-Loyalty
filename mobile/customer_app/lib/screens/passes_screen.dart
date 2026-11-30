@@ -1,3 +1,4 @@
+import 'package:scanloyal_customer/core/l10n/app_strings.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:intl/intl.dart';
@@ -84,7 +85,7 @@ class _PassesScreenState extends State<PassesScreen> {
   List<_PassItemData> get _walletCards {
     final live = widget.wallets;
     if (live == null || live.isEmpty) return const [];
-    final name = widget.customerName ?? 'You';
+    final name = widget.customerName ?? context.tr('You');
     final sorted = [...live]
       ..sort((a, b) {
         final pa = a.target > 0 ? a.points / a.target : 0.0;
@@ -99,16 +100,16 @@ class _PassesScreenState extends State<PassesScreen> {
       return _PassItemData(
         businessId: w.businessId,
         placeName: w.businessName,
-        kind: isStamp ? 'STAMP PASS' : '${w.loyaltyType.toUpperCase()} PASS',
+        kind: isStamp ? context.tr('STAMP PASS') : context.tr("{0} PASS", {'0': w.loyaltyType.toUpperCase()}),
         memberName: name,
         points: progressValue,
         pointsNeeded: target,
-        benefit: w.rewardTitle.isNotEmpty ? w.rewardTitle : 'Member reward',
+        benefit: w.rewardTitle.isNotEmpty ? w.rewardTitle : context.tr('Member reward'),
         validity: complete
-            ? (isStamp ? 'Stamp complete!' : 'Active pass')
+            ? (isStamp ? context.tr('Stamp complete!') : context.tr('Active pass'))
             : (isStamp
-                  ? '${target - progressValue} stamps to go'
-                  : '${target - progressValue} pts to go'),
+                  ? context.tr("{0} stamps to go", {'0': target - progressValue})
+                  : context.tr("{0} pts to go", {'0': target - progressValue})),
         isActive: complete,
       );
     }).toList();
@@ -121,9 +122,9 @@ class _PassesScreenState extends State<PassesScreen> {
         builder: (_) => PassAtCounterScreen(
           placeName: pass.placeName,
           kind: pass.kind,
-          memberName: pass.memberName ?? 'Member',
+          memberName: pass.memberName ?? context.tr('Member'),
           benefit: pass.benefit,
-          validity: pass.validity ?? 'Active',
+          validity: pass.validity ?? context.tr('Active'),
         ),
       ),
     );
@@ -141,20 +142,20 @@ class _PassesScreenState extends State<PassesScreen> {
     }
     if (!hasData && widget.errorMessage != null) {
       return Scaffold(
-        appBar: AppBar(title: const Text('Passes')),
+        appBar: AppBar(title:  Text(context.tr('Passes'))),
         body: Center(
           child: Padding(
             padding: const EdgeInsets.all(24),
             child: Column(
               mainAxisSize: MainAxisSize.min,
               children: [
-                const Text(
-                  'Could not load your loyalty passes. Please try again.',
+                 Text(
+                  context.tr('Could not load your loyalty passes. Please try again.'),
                 ),
                 const SizedBox(height: 16),
                 TextButton(
                   onPressed: widget.onRetry,
-                  child: const Text('Retry'),
+                  child:  Text(context.tr('Retry')),
                 ),
               ],
             ),
@@ -165,15 +166,15 @@ class _PassesScreenState extends State<PassesScreen> {
     return Scaffold(
       backgroundColor: HeyLaneColors.paper,
       appBar: AppBar(
-        title: Text('Passes', style: HeyLaneType.displayL()),
+        title: Text(context.tr('Passes'), style: HeyLaneType.displayL()),
         actions: [
           IconButton(
             onPressed: widget.onRetry,
-            tooltip: 'Refresh passes',
+            tooltip: context.tr('Refresh passes'),
             icon: const Icon(Icons.refresh),
           ),
           HeyLaneButton.text(
-            label: 'Find places',
+            label: context.tr('Find places'),
             onPressed: () => AppShellController.pushNamed(context, '/search'),
           ),
           const SizedBox(width: 8),
@@ -181,11 +182,11 @@ class _PassesScreenState extends State<PassesScreen> {
       ),
       bottomNavigationBar:
           hasData && (widget.isOffline || widget.errorMessage != null)
-          ? const SafeArea(
+          ?  SafeArea(
               child: Padding(
                 padding: EdgeInsets.all(12),
                 child: Text(
-                  'Showing saved passes. Refresh to check current rewards.',
+                  context.tr('Showing saved passes. Refresh to check current rewards.'),
                   textAlign: TextAlign.center,
                 ),
               ),
@@ -204,7 +205,7 @@ class _PassesScreenState extends State<PassesScreen> {
               ),
               children: [
                 Text(
-                  'Your neighborhood loyalty passes, stamp cards, and active coupon codes.',
+                  context.tr('Your neighborhood loyalty passes, stamp cards, and active coupon codes.'),
                   style: HeyLaneType.body(color: HeyLaneColors.ink3),
                 ),
                 const SizedBox(height: 20),
@@ -242,8 +243,8 @@ class _PassesScreenState extends State<PassesScreen> {
                         Flexible(
                           child: Text(
                             cards.length > 1
-                                ? 'Swipe to switch. Tap a card to show it at the counter.'
-                                : 'Tap your card to show it at the counter.',
+                                ? context.tr('Swipe to switch. Tap a card to show it at the counter.')
+                                : context.tr('Tap your card to show it at the counter.'),
                             textAlign: TextAlign.center,
                             style: HeyLaneType.caption(
                               color: HeyLaneColors.ink4,
@@ -259,10 +260,10 @@ class _PassesScreenState extends State<PassesScreen> {
                   // 2. Business Loyalty Cards (All configured businesses: points, visits & stamp progress)
                   Row(
                     children: [
-                      Text('LOYALTY PROGRAMS & VISITS', style: HeyLaneType.overline()),
+                      Text(context.tr('LOYALTY PROGRAMS & VISITS'), style: HeyLaneType.overline()),
                       const Spacer(),
                       Text(
-                        '${widget.wallets!.length} active',
+                        context.tr("{0} active", {'0': widget.wallets!.length}),
                         style: HeyLaneType.caption(color: HeyLaneColors.emerald)
                             .copyWith(fontWeight: FontWeight.w700),
                       ),
@@ -276,7 +277,7 @@ class _PassesScreenState extends State<PassesScreen> {
                 // 2b. Live Coupon Codes from Businesses
                 if (widget.coupons != null && widget.coupons!.isNotEmpty) ...[
                   const SizedBox(height: HeyLaneSpacing.sectionGap),
-                  Text('COUPON CODES', style: HeyLaneType.overline()),
+                  Text(context.tr('COUPON CODES'), style: HeyLaneType.overline()),
                   const SizedBox(height: HeyLaneSpacing.s3),
                   ...widget.coupons!.map((c) => _buildCouponRow(context, c)),
                 ],
@@ -284,7 +285,7 @@ class _PassesScreenState extends State<PassesScreen> {
                 // 2c. Live Loyalty Rewards
                 if (widget.rewards != null && widget.rewards!.isNotEmpty) ...[
                   const SizedBox(height: HeyLaneSpacing.sectionGap),
-                  Text('LOYALTY REWARDS', style: HeyLaneType.overline()),
+                  Text(context.tr('LOYALTY REWARDS'), style: HeyLaneType.overline()),
                   const SizedBox(height: HeyLaneSpacing.s3),
                   ...widget.rewards!.map((r) => _buildRewardRow(context, r)),
                 ],
@@ -301,34 +302,34 @@ class _PassesScreenState extends State<PassesScreen> {
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       Text(
-                        'Fill the wheel, get the pass',
+                        context.tr('Fill the wheel, get the pass'),
                         style: HeyLaneType.title3(),
                       ),
                       const SizedBox(height: 6),
                       Text(
-                        'Every merchant runs their own fair program. Rewards never depend on positive reviews.',
+                        context.tr('Every merchant runs their own fair program. Rewards never depend on positive reviews.'),
                         style: HeyLaneType.bodyS(color: HeyLaneColors.ink3),
                       ),
                       const SizedBox(height: 16),
                       _buildStep(
                         step: '1',
-                        title: 'Visit your favorite local spots',
+                        title: context.tr('Visit your favorite local spots'),
                         desc:
-                            'Earn points every time you shop or dine in your lane.',
+                            context.tr('Earn points every time you shop or dine in your lane.'),
                       ),
                       const SizedBox(height: 12),
                       _buildStep(
                         step: '2',
-                        title: 'Konark wheel lights up',
+                        title: context.tr('Konark wheel lights up'),
                         desc:
-                            '24 gold spokes fill as you approach the milestone.',
+                            context.tr('24 gold spokes fill as you approach the milestone.'),
                       ),
                       const SizedBox(height: 12),
                       _buildStep(
                         step: '3',
-                        title: 'Show card at billing',
+                        title: context.tr('Show card at billing'),
                         desc:
-                            'Enjoy member rates, free items, and neighborhood perks.',
+                            context.tr('Enjoy member rates, free items, and neighborhood perks.'),
                       ),
                     ],
                   ),
@@ -337,7 +338,7 @@ class _PassesScreenState extends State<PassesScreen> {
                 const SizedBox(height: HeyLaneSpacing.sectionGap),
 
                 // 4. "Recent" timeline
-                Text('RECENT ACTIVITY', style: HeyLaneType.overline()),
+                Text(context.tr('RECENT ACTIVITY'), style: HeyLaneType.overline()),
                 const SizedBox(height: HeyLaneSpacing.s3),
 
                 if (widget.pointsHistory != null &&
@@ -350,7 +351,7 @@ class _PassesScreenState extends State<PassesScreen> {
                     return _buildTimelineItem(
                       place: entry.businessName,
                       action: entry.reason,
-                      points: '$sign${entry.delta} pts',
+                      points: context.tr("{0}{1} pts", {'0': sign, '1': entry.delta}),
                       time: dateLabel,
                     );
                   })
@@ -362,7 +363,7 @@ class _PassesScreenState extends State<PassesScreen> {
                     ),
                     alignment: Alignment.center,
                     child: Text(
-                      'No activity yet',
+                      context.tr('No activity yet'),
                       style: HeyLaneType.caption(color: HeyLaneColors.ink3),
                     ),
                   ),
@@ -388,19 +389,19 @@ class _PassesScreenState extends State<PassesScreen> {
             ),
             const SizedBox(height: 20),
             Text(
-              'Visit a place on HeyLane to start filling a wheel',
+              context.tr('Visit a place on HeyLane to start filling a wheel'),
               textAlign: TextAlign.center,
               style: HeyLaneType.title3(color: HeyLaneColors.ink),
             ),
             const SizedBox(height: 8),
             Text(
-              'Each visit earns points towards a loyalty pass.',
+              context.tr('Each visit earns points towards a loyalty pass.'),
               textAlign: TextAlign.center,
               style: HeyLaneType.body(color: HeyLaneColors.ink3),
             ),
             const SizedBox(height: 24),
             HeyLaneButton.primary(
-              label: 'Find places',
+              label: context.tr('Find places'),
               onPressed: () =>
                   AppShellController.selectTab(HeyLaneTab.laneMaps),
             ),
@@ -414,7 +415,7 @@ class _PassesScreenState extends State<PassesScreen> {
     final meta = w.icons;
     final programName = (meta['programName'] ?? '').trim().isNotEmpty
         ? meta['programName']!.trim()
-        : '${w.businessName} Loyalty';
+        : context.tr("{0} Loyalty", {'0': w.businessName});
     final pointsPer100 = double.tryParse(meta['pointsPer100'] ?? '') ?? 10.0;
     final ptValue = double.tryParse(meta['redemptionValuePerPoint'] ?? '') ?? 0.25;
     final minRedeem = int.tryParse(meta['minRedeemPoints'] ?? '') ?? 100;
@@ -428,11 +429,11 @@ class _PassesScreenState extends State<PassesScreen> {
     final stampComplete = stampEnabled && visits >= stampsRequired;
 
     final ptsRateLabel = pointsPer100 == pointsPer100.roundToDouble()
-        ? '${pointsPer100.toInt()} pts / ₹100'
-        : '${pointsPer100.toStringAsFixed(1)} pts / ₹100';
+        ? context.tr("{0} pts / ₹100", {'0': pointsPer100.toInt()})
+        : context.tr("{0} pts / ₹100", {'0': pointsPer100.toStringAsFixed(1)});
     final ptValLabel = ptValue == ptValue.roundToDouble()
-        ? '1 pt = ₹${ptValue.toInt()}'
-        : '1 pt = ₹${ptValue.toStringAsFixed(2)}';
+        ? context.tr("1 pt = ₹{0}", {'0': ptValue.toInt()})
+        : context.tr("1 pt = ₹{0}", {'0': ptValue.toStringAsFixed(2)});
 
     final target = stampEnabled ? stampsRequired : (minRedeem > 0 ? minRedeem : 100);
     final current = stampEnabled ? visits : w.points;
@@ -472,8 +473,8 @@ class _PassesScreenState extends State<PassesScreen> {
               const SizedBox(width: 8),
               HeyLaneStatusChip.member(
                 label: remaining == 0
-                    ? (stampEnabled ? 'Stamp Done!' : 'Active!')
-                    : '$visits Visit${visits == 1 ? '' : 's'}',
+                    ? (stampEnabled ? context.tr('Stamp Done!') : context.tr('Active!'))
+                    : context.tr("{0} Visit{1}", {'0': visits, '1': visits == 1 ? '' : 's'}),
               ),
             ],
           ),
@@ -484,10 +485,10 @@ class _PassesScreenState extends State<PassesScreen> {
             spacing: 10,
             runSpacing: 6,
             children: [
-              _buildMetaPill(Icons.stars_rounded, '${w.points} pts balance'),
-              _buildMetaPill(Icons.directions_walk_rounded, '$visits visit${visits == 1 ? '' : 's'}'),
-              _buildMetaPill(Icons.trending_up_rounded, 'Earn $ptsRateLabel'),
-              _buildMetaPill(Icons.currency_rupee_rounded, '$ptValLabel (up to ${maxRedeemPct.toInt()}% off)'),
+              _buildMetaPill(Icons.stars_rounded, context.tr("{0} pts balance", {'0': w.points})),
+              _buildMetaPill(Icons.directions_walk_rounded, context.tr("{0} visit{1}", {'0': visits, '1': visits == 1 ? '' : 's'})),
+              _buildMetaPill(Icons.trending_up_rounded, context.tr("Earn {0}", {'0': ptsRateLabel})),
+              _buildMetaPill(Icons.currency_rupee_rounded, context.tr("{0} (up to {1}% off)", {'0': ptValLabel, '1': maxRedeemPct.toInt()})),
             ],
           ),
 
@@ -510,7 +511,7 @@ class _PassesScreenState extends State<PassesScreen> {
                   Row(
                     mainAxisAlignment: MainAxisAlignment.spaceBetween,
                     children: [
-                      Text('STAMP CARD', style: HeyLaneType.overline(color: HeyLaneColors.gold)),
+                      Text(context.tr('STAMP CARD'), style: HeyLaneType.overline(color: HeyLaneColors.gold)),
                       Container(
                         padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 3),
                         decoration: BoxDecoration(
@@ -521,8 +522,8 @@ class _PassesScreenState extends State<PassesScreen> {
                         ),
                         child: Text(
                           stampComplete
-                              ? 'STAMP COMPLETE!'
-                              : '$visits / $stampsRequired stamps',
+                              ? context.tr('STAMP COMPLETE!')
+                              : context.tr("{0} / {1} stamps", {'0': visits, '1': stampsRequired}),
                           style: HeyLaneType.caption(color: HeyLaneColors.white)
                               .copyWith(fontWeight: FontWeight.w700),
                         ),
@@ -532,8 +533,8 @@ class _PassesScreenState extends State<PassesScreen> {
                   const SizedBox(height: 6),
                   Text(
                     stampReward.isNotEmpty
-                        ? 'Collect $stampsRequired stamps → $stampReward'
-                        : 'Collect $stampsRequired stamps to unlock your free reward',
+                        ? context.tr("Collect {0} stamps → {1}", {'0': stampsRequired, '1': stampReward})
+                        : context.tr("Collect {0} stamps to unlock your free reward", {'0': stampsRequired}),
                     style: HeyLaneType.caption(color: Colors.white.withValues(alpha: 0.9))
                         .copyWith(fontWeight: FontWeight.w600),
                   ),
@@ -634,7 +635,7 @@ class _PassesScreenState extends State<PassesScreen> {
           ),
           const SizedBox(width: 8),
           HeyLaneStatusChip.member(
-            label: remaining == 0 ? 'Complete!' : '$remaining to go',
+            label: remaining == 0 ? context.tr('Complete!') : context.tr("{0} to go", {'0': remaining}),
           ),
         ],
       ),
@@ -683,7 +684,7 @@ class _PassesScreenState extends State<PassesScreen> {
               onTap: () {
                 Clipboard.setData(ClipboardData(text: code));
                 ScaffoldMessenger.of(context).showSnackBar(
-                  SnackBar(content: Text('Coupon "$code" copied!')),
+                  SnackBar(content: Text(context.tr("Coupon \"{0}\" copied!", {'0': code}))),
                 );
               },
               borderRadius: BorderRadius.circular(10),
@@ -760,7 +761,7 @@ class _PassesScreenState extends State<PassesScreen> {
               onTap: () {
                 Clipboard.setData(ClipboardData(text: code));
                 ScaffoldMessenger.of(context).showSnackBar(
-                  SnackBar(content: Text('Reward code "$code" copied!')),
+                  SnackBar(content: Text(context.tr("Reward code \"{0}\" copied!", {'0': code}))),
                 );
               },
               child: Container(
@@ -788,7 +789,7 @@ class _PassesScreenState extends State<PassesScreen> {
                 borderRadius: BorderRadius.circular(999),
               ),
               child: Text(
-                unlocked ? 'Unlocked' : 'Locked',
+                unlocked ? context.tr('Unlocked') : context.tr('Locked'),
                 style: HeyLaneType.caption(
                   color: unlocked ? HeyLaneColors.emerald : HeyLaneColors.ink3,
                 ).copyWith(fontWeight: FontWeight.w700),

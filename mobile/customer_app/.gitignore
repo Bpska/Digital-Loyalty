@@ -11,3 +11,4 @@ android/key.properties
 **/*.g.dart
 **/*.freezed.dart
 lib/core/l10n/app_localizations*.dart
+run_dev.bat

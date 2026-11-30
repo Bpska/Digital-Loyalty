@@ -1,3 +1,4 @@
+import 'package:scanloyal_customer/core/l10n/app_strings.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:scanloyal_customer/features/auth/presentation/session_controller.dart';
@@ -89,7 +90,7 @@ class _VibesScreenState extends ConsumerState<VibesScreen> {
 
     Map<String, dynamic>? selectedPlace = _places.isNotEmpty ? _places.first : null;
     int selectedRating = 5;
-    final Set<String> selectedTags = {'✨ Cozy Aesthetics'};
+    final Set<String> selectedTags = {context.tr('✨ Cozy Aesthetics')};
     final commentCtrl = TextEditingController();
     bool submitting = false;
 
@@ -120,19 +121,19 @@ class _VibesScreenState extends ConsumerState<VibesScreen> {
                   ),
                 ),
                 const SizedBox(height: 16),
-                Text('Share a Lane Vibe', style: HeyLaneType.title2(color: text)),
+                Text(context.tr('Share a Lane Vibe'), style: HeyLaneType.title2(color: text)),
                 const SizedBox(height: 4),
                 Text(
-                  'Your vibe is sent directly to the business owner in real time.',
+                  context.tr('Your vibe is sent directly to the business owner in real time.'),
                   style: HeyLaneType.caption(color: muted),
                 ),
                 const SizedBox(height: 16),
 
                 // Select Place
-                Text('Select Place', style: HeyLaneType.label(color: text)),
+                Text(context.tr('Select Place'), style: HeyLaneType.label(color: text)),
                 const SizedBox(height: 6),
                 if (_places.isEmpty)
-                  Text('No nearby places found yet.', style: HeyLaneType.caption(color: muted))
+                  Text(context.tr('No nearby places found yet.'), style: HeyLaneType.caption(color: muted))
                 else
                   Container(
                     padding: const EdgeInsets.symmetric(horizontal: 12),
@@ -151,7 +152,7 @@ class _VibesScreenState extends ConsumerState<VibesScreen> {
                               (p) => DropdownMenuItem<Map<String, dynamic>>(
                                 value: p,
                                 child: Text(
-                                  p['businessName']?.toString() ?? p['branchName']?.toString() ?? 'Place',
+                                  p['businessName']?.toString() ?? p['branchName']?.toString() ?? context.tr('Place'),
                                   style: HeyLaneType.body(color: text),
                                   overflow: TextOverflow.ellipsis,
                                 ),
@@ -165,7 +166,7 @@ class _VibesScreenState extends ConsumerState<VibesScreen> {
 
                 const SizedBox(height: 16),
                 // Rating stars
-                Text('Your Rating', style: HeyLaneType.label(color: text)),
+                Text(context.tr('Your Rating'), style: HeyLaneType.label(color: text)),
                 const SizedBox(height: 6),
                 Row(
                   children: List.generate(5, (idx) {
@@ -186,7 +187,7 @@ class _VibesScreenState extends ConsumerState<VibesScreen> {
 
                 const SizedBox(height: 12),
                 // Vibe Tags
-                Text('Vibe Tags', style: HeyLaneType.label(color: text)),
+                Text(context.tr('Vibe Tags'), style: HeyLaneType.label(color: text)),
                 const SizedBox(height: 8),
                 Wrap(
                   spacing: 8,
@@ -226,8 +227,8 @@ class _VibesScreenState extends ConsumerState<VibesScreen> {
                   controller: commentCtrl,
                   maxLines: 3,
                   style: HeyLaneType.body(color: text),
-                  decoration: const InputDecoration(
-                    hintText: 'Share what you loved about the ambience, food, or service...',
+                  decoration:  InputDecoration(
+                    hintText: context.tr('Share what you loved about the ambience, food, or service...'),
                   ),
                 ),
 
@@ -265,9 +266,9 @@ class _VibesScreenState extends ConsumerState<VibesScreen> {
                               await _loadVibesAndPlaces();
                               if (mounted) {
                                 ScaffoldMessenger.of(context).showSnackBar(
-                                  const SnackBar(
+                                   SnackBar(
                                     backgroundColor: HeyLaneColors.emerald,
-                                    content: Text('Your Lane Vibe has been shared!'),
+                                    content: Text(context.tr('Your Lane Vibe has been shared!')),
                                   ),
                                 );
                               }
@@ -275,12 +276,12 @@ class _VibesScreenState extends ConsumerState<VibesScreen> {
                               setModalState(() => submitting = false);
                               if (mounted) {
                                 ScaffoldMessenger.of(context).showSnackBar(
-                                  const SnackBar(content: Text('Could not share vibe. Please try again.')),
+                                   SnackBar(content: Text(context.tr('Could not share vibe. Please try again.'))),
                                 );
                               }
                             }
                           },
-                    child: Text(submitting ? 'Submitting...' : 'Submit Lane Vibe'),
+                    child: Text(submitting ? context.tr('Submitting...') : context.tr('Submit Lane Vibe')),
                   ),
                 ),
               ],
@@ -324,10 +325,10 @@ class _VibesScreenState extends ConsumerState<VibesScreen> {
                   Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      Text('Lane Vibes', style: HeyLaneType.title1(color: textColor)),
+                      Text(context.tr('Lane Vibes'), style: HeyLaneType.title1(color: textColor)),
                       const SizedBox(height: 2),
                       Text(
-                        'Live community vibes synced with local businesses',
+                        context.tr('Live community vibes synced with local businesses'),
                         style: HeyLaneType.caption(color: mutedColor),
                       ),
                     ],
@@ -340,13 +341,13 @@ class _VibesScreenState extends ConsumerState<VibesScreen> {
                         color: HeyLaneColors.emerald,
                         borderRadius: BorderRadius.circular(999),
                       ),
-                      child: const Row(
+                      child:  Row(
                         mainAxisSize: MainAxisSize.min,
                         children: [
                           Icon(Icons.add_rounded, size: 16, color: Colors.white),
                           SizedBox(width: 4),
                           Text(
-                            'Share',
+                            context.tr('Share'),
                             style: TextStyle(color: Colors.white, fontSize: 13, fontWeight: FontWeight.w700),
                           ),
                         ],
@@ -381,16 +382,16 @@ class _VibesScreenState extends ConsumerState<VibesScreen> {
                         ),
                       ),
                       const SizedBox(height: 16),
-                      Text('No vibes yet', style: HeyLaneType.title3(color: textColor)),
+                      Text(context.tr('No vibes yet'), style: HeyLaneType.title3(color: textColor)),
                       const SizedBox(height: 8),
                       Text(
-                        'Be the first to share an ambience note or rating about a place.',
+                        context.tr('Be the first to share an ambience note or rating about a place.'),
                         style: HeyLaneType.body(color: mutedColor),
                         textAlign: TextAlign.center,
                       ),
                       const SizedBox(height: 20),
                       HeyLaneButton.primary(
-                        label: 'Share a vibe',
+                        label: context.tr('Share a vibe'),
                         onPressed: () => _openShareVibeSheet(context, isDark),
                       ),
                     ],
@@ -398,15 +399,15 @@ class _VibesScreenState extends ConsumerState<VibesScreen> {
                 )
               else
                 ..._reviews.map((rev) {
-                  final guestName = rev['guestName']?.toString() ?? 'Verified Guest';
+                  final guestName = rev['guestName']?.toString() ?? context.tr('Verified Guest');
                   final rating = (rev['rating'] as num?)?.toInt() ?? 5;
-                  final date = rev['date']?.toString() ?? 'Recently';
+                  final date = rev['date']?.toString() ?? context.tr('Recently');
                   final comment = rev['comment']?.toString() ?? '';
                   final bizId = rev['businessId']?.toString() ?? '';
                   final bizName = _businessNameMap[bizId] ?? '';
                   final tags = (rev['vibeTags'] as List?)?.map((e) => e.toString()).where((s) => s.isNotEmpty).toList() ?? [];
                   final reply = rev['reply']?.toString();
-                  final repliedBy = rev['repliedBy']?.toString() ?? 'Business Owner';
+                  final repliedBy = rev['repliedBy']?.toString() ?? context.tr('Business Owner');
 
                   return Container(
                     margin: const EdgeInsets.only(bottom: 14),
@@ -498,7 +499,7 @@ class _VibesScreenState extends ConsumerState<VibesScreen> {
                               crossAxisAlignment: CrossAxisAlignment.start,
                               children: [
                                 Text(
-                                  'Reply from $repliedBy',
+                                  context.tr("Reply from {0}", {'0': repliedBy}),
                                   style: HeyLaneType.caption(color: HeyLaneColors.emerald).copyWith(fontWeight: FontWeight.w700),
                                 ),
                                 const SizedBox(height: 4),

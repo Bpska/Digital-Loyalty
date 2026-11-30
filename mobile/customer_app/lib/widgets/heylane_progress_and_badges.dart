@@ -1,3 +1,4 @@
+import 'package:scanloyal_customer/core/l10n/app_strings.dart';
 import 'package:flutter/material.dart';
 import 'package:scanloyal_customer/theme/heylane_colors.dart';
 import 'package:scanloyal_customer/theme/heylane_radius.dart';
@@ -88,8 +89,8 @@ class HeyLaneSoonBadge extends StatelessWidget {
         borderRadius: HeyLaneRadius.borderFull,
         border: Border.all(color: HeyLaneColors.gold),
       ),
-      child: const Text(
-        'SOON',
+      child:  Text(
+        context.tr('SOON'),
         style: TextStyle(
           fontFamily: 'Geist',
           fontSize: 10,
@@ -114,8 +115,8 @@ class HeyLaneSampleBadge extends StatelessWidget {
         color: HeyLaneColors.segment,
         borderRadius: HeyLaneRadius.borderXs,
       ),
-      child: const Text(
-        'Sample',
+      child:  Text(
+        context.tr('Sample'),
         style: TextStyle(
           fontFamily: 'Geist',
           fontSize: 10,

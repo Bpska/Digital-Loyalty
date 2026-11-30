@@ -1,3 +1,4 @@
+import 'package:scanloyal_customer/core/l10n/app_strings.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:scanloyal_customer/core/location/user_location_provider.dart';
@@ -86,12 +87,12 @@ class _LocationPermissionScreenState
     final location = ref.watch(userLocationProvider);
     final busy = _busy || location.loading;
     final label = location.issue == UserLocationIssue.permanentlyDenied
-        ? 'Open app settings'
+        ? context.tr('Open app settings')
         : location.issue == UserLocationIssue.servicesDisabled
-        ? 'Turn on location'
+        ? context.tr('Turn on location')
         : location.fresh
-        ? 'Continue'
-        : 'Use my current location';
+        ? context.tr('Continue')
+        : context.tr('Use my current location');
     return Scaffold(
       backgroundColor: HeyLaneColors.paper,
       body: SafeArea(
@@ -132,12 +133,12 @@ class _LocationPermissionScreenState
                   ),
                   const SizedBox(height: 30),
                   Text(
-                    'Your neighbourhood,\nfound for you.',
+                    context.tr('Your neighbourhood,\nfound for you.'),
                     style: HeyLaneType.displayL().copyWith(fontSize: 30),
                   ),
                   const SizedBox(height: 12),
                   Text(
-                    'Use your phone’s location to show your area, nearby places and local rewards.',
+                    context.tr('Use your phone’s location to show your area, nearby places and local rewards.'),
                     style: HeyLaneType.body(
                       color: HeyLaneColors.ink3,
                     ).copyWith(height: 1.5),
@@ -165,17 +166,17 @@ class _LocationPermissionScreenState
                               Text(
                                 location.location?.label ??
                                     (busy
-                                        ? 'Finding your area...'
-                                        : 'Location is your choice'),
+                                        ? context.tr('Finding your area...')
+                                        : context.tr('Location is your choice')),
                                 style: HeyLaneType.label(),
                               ),
                               const SizedBox(height: 5),
                               Text(
                                 location.location != null
                                     ? (location.location!.approximate
-                                          ? 'Approximate area from your phone'
-                                          : 'This area will appear on your home page.')
-                                    : 'You can continue without sharing your location.',
+                                          ? context.tr('Approximate area from your phone')
+                                          : context.tr('This area will appear on your home page.'))
+                                    : context.tr('You can continue without sharing your location.'),
                                 style: HeyLaneType.caption(
                                   color: HeyLaneColors.ink3,
                                 ),
@@ -234,7 +235,7 @@ class _LocationPermissionScreenState
                   const SizedBox(height: 10),
                   TextButton(
                     onPressed: busy ? null : _proceed,
-                    child: const Text('Not now'),
+                    child:  Text(context.tr('Not now')),
                   ),
                 ],
               ),

@@ -1,5 +1,9 @@
 enum AppFlavor { dev, staging, prod }
 
+// Injected at build time via --dart-define=GOOGLE_MAPS_KEY=<key>
+// Never commit the key; pass it in CI secrets or a local run script.
+const String kGoogleMapsKey = String.fromEnvironment('GOOGLE_MAPS_KEY');
+
 final class AppEnvironment {
   const AppEnvironment({
     required this.flavor,
@@ -11,8 +15,8 @@ final class AppEnvironment {
   final Uri apiBaseUrl;
   final bool allowFakeRepositories;
 
-  /// Primary local development API URL (current PC Wi-Fi LAN IP)
-  static const String localDevApiUrl = 'http://192.168.1.35:4000/api/v1';
+  /// Primary local development API URL (current PC LAN IP)
+  static const String localDevApiUrl = 'http://10.91.11.89:4000/api/v1';
 
   /// Localhost loopback fallback (desktop/web/iOS simulator)
   static const String loopbackApiUrl = 'http://127.0.0.1:4000/api/v1';
@@ -22,7 +26,7 @@ final class AppEnvironment {
 
   /// Default API URL based on environment:
   /// In development, prioritizes localhost (USB reverse on a physical phone).
-  /// DualOriginFailoverInterceptor automatically fails over between local and cloud.
+  /// Connection failover tries local aliases without sending local sessions to cloud.
   static String get defaultDevBaseUrl {
     const envUrl = String.fromEnvironment('API_BASE_URL');
     if (envUrl.isNotEmpty) return envUrl;

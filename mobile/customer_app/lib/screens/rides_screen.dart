@@ -1,3 +1,4 @@
+import 'package:scanloyal_customer/core/l10n/app_strings.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:scanloyal_customer/theme/heylane_colors.dart';
@@ -70,7 +71,7 @@ class _RidesScreenState extends State<RidesScreen> {
                 Align(
                   alignment: Alignment.centerLeft,
                   child: Semantics(
-                    label: 'Back',
+                    label: context.tr('Back'),
                     button: true,
                     child: GestureDetector(
                       onTap: () {
@@ -88,11 +89,11 @@ class _RidesScreenState extends State<RidesScreen> {
                           ),
                         ),
                         alignment: Alignment.center,
-                        child: const HeyLaneIcon(
+                        child:  HeyLaneIcon(
                           HeyLaneIconName.uiBack,
                           size: 20,
                           color: HeyLaneColors.paper,
-                          semanticLabel: 'Back',
+                          semanticLabel: context.tr('Back'),
                         ),
                       ),
                     ),
@@ -135,8 +136,8 @@ class _RidesScreenState extends State<RidesScreen> {
                     borderRadius: BorderRadius.circular(999),
                   ),
                   alignment: Alignment.center,
-                  child: const Text(
-                    'COMING SOON',
+                  child:  Text(
+                    context.tr('COMING SOON'),
                     style: TextStyle(
                       fontFamily: 'Geist',
                       fontSize: 12,
@@ -151,7 +152,7 @@ class _RidesScreenState extends State<RidesScreen> {
 
                 // Headline
                 Text(
-                  'Rides are coming to Bhubaneswar',
+                  context.tr('Rides are coming to Bhubaneswar'),
                   textAlign: TextAlign.center,
                   style: HeyLaneType.title1(color: HeyLaneColors.white).copyWith(
                     fontFamily: 'Bricolage Grotesque',
@@ -166,7 +167,7 @@ class _RidesScreenState extends State<RidesScreen> {
 
                 // Value proposition
                 Text(
-                  'Autos and cabs from drivers who pay one monthly fee, not a cut of every trip.',
+                  context.tr('Autos and cabs from drivers who pay one monthly fee, not a cut of every trip.'),
                   textAlign: TextAlign.center,
                   style: HeyLaneType.bodyL(color: HeyLaneColors.textSoftOnDark).copyWith(
                     fontSize: 15,
@@ -183,15 +184,15 @@ class _RidesScreenState extends State<RidesScreen> {
 
                 // Primary on Dark CTA: "Join the early list" (gold fill, night text)
                 HeyLaneButton.primaryDark(
-                  label: _joinedList ? "You're on the early list" : 'Join the early list',
+                  label: _joinedList ? context.tr("You're on the early list") : context.tr('Join the early list'),
                   onPressed: () {
                     HapticFeedback.mediumImpact();
                     setState(() {
                       _joinedList = true;
                     });
                     ScaffoldMessenger.of(context).showSnackBar(
-                      const SnackBar(
-                        content: Text("You're on the early list. We'll announce when rides open in Patia."),
+                       SnackBar(
+                        content: Text(context.tr("You're on the early list. We'll announce when rides open in Patia.")),
                         duration: Duration(seconds: 3),
                       ),
                     );
@@ -210,12 +211,12 @@ class _RidesScreenState extends State<RidesScreen> {
       children: [
         _buildFeatureItem(
           step: '1',
-          text: 'Book from any place page or the map',
+          text: context.tr('Book from any place page or the map'),
         ),
         const SizedBox(height: 14),
         _buildFeatureItem(
           step: '2',
-          text: 'Planned: share your trip with trusted contacts',
+          text: context.tr('Planned: share your trip with trusted contacts'),
         ),
       ],
     );

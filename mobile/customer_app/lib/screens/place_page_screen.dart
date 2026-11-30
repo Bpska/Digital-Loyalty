@@ -1,12 +1,12 @@
+import 'package:scanloyal_customer/core/l10n/app_strings.dart';
 import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:scanloyal_customer/widgets/fixed_hero_sheet.dart';
-import 'package:flutter_map/flutter_map.dart';
+import 'package:google_maps_flutter/google_maps_flutter.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:geolocator/geolocator.dart';
 import 'package:google_fonts/google_fonts.dart';
-import 'package:latlong2/latlong.dart' hide Path;
 import 'package:share_plus/share_plus.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:url_launcher/url_launcher.dart';
@@ -121,7 +121,7 @@ class _PlacePageScreenState extends ConsumerState<PlacePageScreen> {
           data: {
             'businessId': bizId,
             if (user?.id != null && user!.id.isNotEmpty) 'customerId': user.id,
-            'customerName': user?.name ?? 'Customer',
+            'customerName': user?.name ?? context.tr('Customer'),
             if (user?.phone != null && user!.phone!.isNotEmpty) 'customerPhone': user.phone,
             'channel': 'LANE_CHAT',
             'sender': 'CUSTOMER',
@@ -192,7 +192,7 @@ class _PlacePageScreenState extends ConsumerState<PlacePageScreen> {
     if (widget.address != null && widget.address!.trim().isNotEmpty) {
       return widget.address!.trim();
     }
-    return 'Address not provided';
+    return context.tr('Address not provided');
   }
 
   String get _effectiveAbout {
@@ -256,7 +256,7 @@ class _PlacePageScreenState extends ConsumerState<PlacePageScreen> {
     if (mounted) {
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
-          content: Text(next ? 'Added ${widget.placeName} to favorites' : 'Removed from favorites'),
+          content: Text(next ? context.tr("Added {0} to favorites", {'0': widget.placeName}) : context.tr('Removed from favorites')),
           duration: const Duration(seconds: 2),
         ),
       );
@@ -314,8 +314,8 @@ class _PlacePageScreenState extends ConsumerState<PlacePageScreen> {
       );
       final meters = Geolocator.distanceBetween(pos.latitude, pos.longitude, lat, lng);
       final label = meters < 1000
-          ? '${meters.round()} m away'
-          : '${(meters / 1000).toStringAsFixed(1)} km away';
+          ? context.tr("{0} m away", {'0': meters.round()})
+          : context.tr("{0} km away", {'0': (meters / 1000).toStringAsFixed(1)});
       if (mounted) setState(() => _distanceLabel = label);
     } catch (_) {}
   }
@@ -682,7 +682,7 @@ class _PlacePageScreenState extends ConsumerState<PlacePageScreen> {
                           const Icon(Icons.photo_library_outlined, size: 15, color: Colors.white),
                           const SizedBox(width: 6),
                           Text(
-                            'See all ${_resolvedMedia.length} photos & videos',
+                            context.tr("See all {0} photos & videos", {'0': _resolvedMedia.length}),
                             style: const TextStyle(
                               fontFamily: 'Geist',
                               fontSize: 12,
@@ -764,14 +764,14 @@ class _PlacePageScreenState extends ConsumerState<PlacePageScreen> {
                     const HeyLaneIcon(HeyLaneIconName.catRide, size: 16, color: HeyLaneColors.ink),
                     const SizedBox(width: 4),
                     Text(
-                      _distanceLabel ?? 'Directions',
+                      _distanceLabel ?? context.tr('Directions'),
                       style: HeyLaneType.label(color: HeyLaneColors.ink).copyWith(fontSize: 15, fontWeight: FontWeight.w700),
                     ),
                   ],
                 ),
                 const SizedBox(height: 2),
                 Text(
-                  _distanceLabel != null ? 'from you' : 'Tap map',
+                  _distanceLabel != null ? context.tr('from you') : context.tr('Tap map'),
                   style: HeyLaneType.caption(color: HeyLaneColors.ink3),
                 ),
               ],
@@ -796,7 +796,7 @@ class _PlacePageScreenState extends ConsumerState<PlacePageScreen> {
                       ),
                     ),
                     const SizedBox(width: 6),
-                    Text('Open', style: HeyLaneType.label(color: HeyLaneColors.openGreen).copyWith(fontSize: 16, fontWeight: FontWeight.w700)),
+                    Text(context.tr('Open'), style: HeyLaneType.label(color: HeyLaneColors.openGreen).copyWith(fontSize: 16, fontWeight: FontWeight.w700)),
                   ],
                 ),
                 const SizedBox(height: 2),
@@ -805,7 +805,7 @@ class _PlacePageScreenState extends ConsumerState<PlacePageScreen> {
                       ? _profileData!['openingHours'].toString().trim()
                       : ((widget.openingHours != null && widget.openingHours!.trim().isNotEmpty)
                           ? widget.openingHours!.trim()
-                          : 'See hours'),
+                          : context.tr('See hours')),
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
                   style: HeyLaneType.caption(color: HeyLaneColors.ink3),
@@ -829,7 +829,7 @@ class _PlacePageScreenState extends ConsumerState<PlacePageScreen> {
                   ],
                 ),
                 const SizedBox(height: 2),
-                Text('your points', style: HeyLaneType.caption(color: HeyLaneColors.ink3)),
+                Text(context.tr('your points'), style: HeyLaneType.caption(color: HeyLaneColors.ink3)),
               ],
             ),
           ),
@@ -887,7 +887,7 @@ class _PlacePageScreenState extends ConsumerState<PlacePageScreen> {
 
     final programName = (loyalty['programName']?.toString().trim().isNotEmpty == true)
         ? loyalty['programName'].toString().trim()
-        : '${widget.placeName} Rewards';
+        : context.tr("{0} Rewards", {'0': widget.placeName});
     final pointsPer100 = (loyalty['pointsPer100'] as num?)?.toDouble() ?? 10.0;
     final ptValue = (loyalty['redemptionValuePerPoint'] as num?)?.toDouble() ?? 0.25;
     final minRedeem = (loyalty['minRedeemPoints'] as num?)?.toInt() ?? 100;
@@ -911,16 +911,16 @@ class _PlacePageScreenState extends ConsumerState<PlacePageScreen> {
         : const <Map<String, dynamic>>[];
 
     final ptsRateLabel = pointsPer100 == pointsPer100.roundToDouble()
-        ? '${pointsPer100.toInt()} pts / ₹100'
-        : '${pointsPer100.toStringAsFixed(1)} pts / ₹100';
+        ? context.tr("{0} pts / ₹100", {'0': pointsPer100.toInt()})
+        : context.tr("{0} pts / ₹100", {'0': pointsPer100.toStringAsFixed(1)});
     final ptValLabel = ptValue == ptValue.roundToDouble()
-        ? '1 pt = ₹${ptValue.toInt()}'
-        : '1 pt = ₹${ptValue.toStringAsFixed(2)}';
+        ? context.tr("1 pt = ₹{0}", {'0': ptValue.toInt()})
+        : context.tr("1 pt = ₹{0}", {'0': ptValue.toStringAsFixed(2)});
 
     final benefitLine = stampEnabled && stampReward.isNotEmpty
         ? stampReward
         : (rewards.isNotEmpty
-            ? '${rewards.first['title']} (${rewards.first['points']} pts)'
+            ? context.tr("{0} ({1} pts)", {'0': rewards.first['title'], '1': rewards.first['points']})
             : '$ptsRateLabel · $ptValLabel');
 
     return Column(
@@ -939,7 +939,7 @@ class _PlacePageScreenState extends ConsumerState<PlacePageScreen> {
                 borderRadius: BorderRadius.circular(999),
               ),
               child: Text(
-                'Loyalty active',
+                context.tr('Loyalty active'),
                 style: HeyLaneType.caption(color: HeyLaneColors.emerald).copyWith(fontWeight: FontWeight.w700),
               ),
             ),
@@ -951,7 +951,7 @@ class _PlacePageScreenState extends ConsumerState<PlacePageScreen> {
         Center(
           child: PassCard(
             placeName: widget.placeName,
-            kind: stampEnabled ? 'STAMP & POINTS PASS' : 'LOYALTY PASS',
+            kind: stampEnabled ? context.tr('STAMP & POINTS PASS') : context.tr('LOYALTY PASS'),
             points: userPoints,
             pointsNeeded: minRedeem > 0 ? minRedeem : 100,
             benefit: benefitLine,
@@ -977,9 +977,9 @@ class _PlacePageScreenState extends ConsumerState<PlacePageScreen> {
             spacing: 12,
             runSpacing: 8,
             children: [
-              _buildLoyaltyPill(Icons.stars_rounded, 'Earn $ptsRateLabel'),
+              _buildLoyaltyPill(Icons.stars_rounded, context.tr("Earn {0}", {'0': ptsRateLabel})),
               _buildLoyaltyPill(Icons.currency_rupee_rounded, ptValLabel),
-              _buildLoyaltyPill(Icons.redeem_rounded, 'Min $minRedeem pts (up to ${maxRedeemPct.toInt()}% off)'),
+              _buildLoyaltyPill(Icons.redeem_rounded, context.tr("Min {0} pts (up to {1}% off)", {'0': minRedeem, '1': maxRedeemPct.toInt()})),
             ],
           ),
         ),
@@ -1005,7 +1005,7 @@ class _PlacePageScreenState extends ConsumerState<PlacePageScreen> {
                   mainAxisAlignment: MainAxisAlignment.spaceBetween,
                   children: [
                     Text(
-                      'STAMP CARD',
+                      context.tr('STAMP CARD'),
                       style: HeyLaneType.overline(color: HeyLaneColors.gold),
                     ),
                     Container(
@@ -1018,8 +1018,8 @@ class _PlacePageScreenState extends ConsumerState<PlacePageScreen> {
                       ),
                       child: Text(
                         stampComplete
-                            ? 'STAMP COMPLETE!'
-                            : '$userStamps / $stampsRequired stamps',
+                            ? context.tr('STAMP COMPLETE!')
+                            : context.tr("{0} / {1} stamps", {'0': userStamps, '1': stampsRequired}),
                         style: HeyLaneType.caption(color: HeyLaneColors.white).copyWith(fontWeight: FontWeight.w700),
                       ),
                     ),
@@ -1028,8 +1028,8 @@ class _PlacePageScreenState extends ConsumerState<PlacePageScreen> {
                 const SizedBox(height: 8),
                 Text(
                   stampReward.isNotEmpty
-                      ? 'Collect $stampsRequired stamps → $stampReward'
-                      : 'Collect $stampsRequired stamps to unlock your free reward',
+                      ? context.tr("Collect {0} stamps → {1}", {'0': stampsRequired, '1': stampReward})
+                      : context.tr("Collect {0} stamps to unlock your free reward", {'0': stampsRequired}),
                   style: HeyLaneType.bodyS(color: Colors.white.withValues(alpha: 0.92)).copyWith(fontWeight: FontWeight.w600),
                 ),
                 const SizedBox(height: 14),
@@ -1067,7 +1067,7 @@ class _PlacePageScreenState extends ConsumerState<PlacePageScreen> {
                 if (stampComplete) ...[
                   const SizedBox(height: 12),
                   Text(
-                    'Show this card at the counter to claim your reward!',
+                    context.tr('Show this card at the counter to claim your reward!'),
                     style: HeyLaneType.caption(color: HeyLaneColors.gold).copyWith(fontWeight: FontWeight.w600),
                   ),
                 ],
@@ -1079,7 +1079,7 @@ class _PlacePageScreenState extends ConsumerState<PlacePageScreen> {
         // 3. Business Coupon Codes
         if (coupons.isNotEmpty) ...[
           const SizedBox(height: 16),
-          Text('COUPON CODES', style: HeyLaneType.overline()),
+          Text(context.tr('COUPON CODES'), style: HeyLaneType.overline()),
           const SizedBox(height: 8),
           ...coupons.map((c) {
             final code = (c['code'] ?? '').toString().toUpperCase();
@@ -1089,8 +1089,8 @@ class _PlacePageScreenState extends ConsumerState<PlacePageScreen> {
             final expiry = (c['expiry'] ?? '').toString();
             final desc = (c['desc'] ?? '').toString();
             final discountTitle = (discountType == 'PERCENT' || discountType == 'PERCENTAGE')
-                ? 'Flat $discountVal% OFF'
-                : '₹$discountVal OFF';
+                ? context.tr("Flat {0}% OFF", {'0': discountVal})
+                : context.tr("₹{0} OFF", {'0': discountVal});
 
             return Container(
               margin: const EdgeInsets.only(bottom: 10),
@@ -1117,8 +1117,8 @@ class _PlacePageScreenState extends ConsumerState<PlacePageScreen> {
                         const SizedBox(height: 4),
                         Text(
                           [
-                            if (minSpend > 0) 'Min bill ₹$minSpend',
-                            if (expiry.isNotEmpty) 'Valid till $expiry',
+                            if (minSpend > 0) context.tr("Min bill ₹{0}", {'0': minSpend}),
+                            if (expiry.isNotEmpty) context.tr("Valid till {0}", {'0': expiry}),
                           ].join(' · '),
                           style: HeyLaneType.caption(color: HeyLaneColors.ink4),
                         ),
@@ -1130,7 +1130,7 @@ class _PlacePageScreenState extends ConsumerState<PlacePageScreen> {
                     onTap: () {
                       Clipboard.setData(ClipboardData(text: code));
                       ScaffoldMessenger.of(context).showSnackBar(
-                        SnackBar(content: Text('Coupon "$code" copied!')),
+                        SnackBar(content: Text(context.tr("Coupon \"{0}\" copied!", {'0': code}))),
                       );
                     },
                     borderRadius: BorderRadius.circular(10),
@@ -1166,7 +1166,7 @@ class _PlacePageScreenState extends ConsumerState<PlacePageScreen> {
         // 4. Rewards Catalogue
         if (rewards.isNotEmpty) ...[
           const SizedBox(height: 16),
-          Text('REDEEMABLE REWARDS', style: HeyLaneType.overline()),
+          Text(context.tr('REDEEMABLE REWARDS'), style: HeyLaneType.overline()),
           const SizedBox(height: 8),
           ...rewards.map((r) {
             final title = (r['title'] ?? '').toString();
@@ -1207,7 +1207,7 @@ class _PlacePageScreenState extends ConsumerState<PlacePageScreen> {
                       borderRadius: BorderRadius.circular(999),
                     ),
                     child: Text(
-                      unlocked ? 'Unlocked · $pts pts' : '$pts pts',
+                      unlocked ? context.tr("Unlocked · {0} pts", {'0': pts}) : context.tr("{0} pts", {'0': pts}),
                       style: HeyLaneType.caption(
                         color: unlocked ? HeyLaneColors.emerald : HeyLaneColors.ink3,
                       ).copyWith(fontWeight: FontWeight.w700),
@@ -1244,8 +1244,8 @@ class _PlacePageScreenState extends ConsumerState<PlacePageScreen> {
         Row(
           mainAxisAlignment: MainAxisAlignment.spaceBetween,
           children: [
-            Text('People order', style: HeyLaneType.title2()),
-            Text('Popular items', style: HeyLaneType.caption(color: HeyLaneColors.ink3).copyWith(fontWeight: FontWeight.w600)),
+            Text(context.tr('People order'), style: HeyLaneType.title2()),
+            Text(context.tr('Popular items'), style: HeyLaneType.caption(color: HeyLaneColors.ink3).copyWith(fontWeight: FontWeight.w600)),
           ],
         ),
         const SizedBox(height: 10),
@@ -1321,8 +1321,8 @@ class _PlacePageScreenState extends ConsumerState<PlacePageScreen> {
     if (!hasPrice && !hasText) {
       return const SizedBox.shrink();
     }
-    final price = hasPrice ? widget.offerPrice! : 'OFFER';
-    final text = hasText ? widget.offerText! : 'Special offer available';
+    final price = hasPrice ? widget.offerPrice! : context.tr('OFFER');
+    final text = hasText ? widget.offerText! : context.tr('Special offer available');
 
     return Container(
       height: 104,
@@ -1350,8 +1350,8 @@ class _PlacePageScreenState extends ConsumerState<PlacePageScreen> {
                       ),
                     ),
                     const SizedBox(height: 4),
-                    const Text(
-                      'OFFER',
+                     Text(
+                      context.tr('OFFER'),
                       style: TextStyle(
                         fontFamily: 'Geist',
                         fontSize: 11,
@@ -1386,7 +1386,7 @@ class _PlacePageScreenState extends ConsumerState<PlacePageScreen> {
                       ),
                       const SizedBox(height: 4),
                       Text(
-                        'Weekdays · from this place · Special',
+                        context.tr('Weekdays · from this place · Special'),
                         style: HeyLaneType.caption(color: HeyLaneColors.night.withValues(alpha: 0.8)),
                       ),
                     ],
@@ -1435,7 +1435,7 @@ class _PlacePageScreenState extends ConsumerState<PlacePageScreen> {
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         Text(
-          isHotelOrStay ? 'About the hotel' : 'About',
+          isHotelOrStay ? context.tr('About the hotel') : context.tr('About'),
           style: HeyLaneType.title2(),
         ),
         const SizedBox(height: 10),
@@ -1480,20 +1480,20 @@ class _PlacePageScreenState extends ConsumerState<PlacePageScreen> {
         Row(
           mainAxisAlignment: MainAxisAlignment.spaceBetween,
           children: [
-            Text('Highlights', style: HeyLaneType.title2()),
+            Text(context.tr('Highlights'), style: HeyLaneType.title2()),
             GestureDetector(
               onTap: () {
                 Navigator.of(context).push(
                   MaterialPageRoute(
                     builder: (_) => PlaceMediaGalleryScreen(
-                      placeName: '${widget.placeName} • Highlights',
+                      placeName: context.tr("{0} • Highlights", {'0': widget.placeName}),
                       media: highlightMedia,
                     ),
                   ),
                 );
               },
               child: Text(
-                'See all (${urls.length})',
+                context.tr("See all ({0})", {'0': urls.length}),
                 style: HeyLaneType.label(color: HeyLaneColors.emerald),
               ),
             ),
@@ -1512,7 +1512,7 @@ class _PlacePageScreenState extends ConsumerState<PlacePageScreen> {
                   Navigator.of(context).push(
                     MaterialPageRoute(
                       builder: (_) => PlaceMediaGalleryScreen(
-                        placeName: '${widget.placeName} • Highlights',
+                        placeName: context.tr("{0} • Highlights", {'0': widget.placeName}),
                         media: highlightMedia,
                         initialIndex: index,
                       ),
@@ -1555,7 +1555,7 @@ class _PlacePageScreenState extends ConsumerState<PlacePageScreen> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Text('Facilities & Amenities', style: HeyLaneType.title2()),
+        Text(context.tr('Facilities & Amenities'), style: HeyLaneType.title2()),
         const SizedBox(height: 12),
         Wrap(
           spacing: 8,
@@ -1592,13 +1592,13 @@ class _PlacePageScreenState extends ConsumerState<PlacePageScreen> {
     int selectedRating = 5;
     final selectedTags = <String>{};
     final commentController = TextEditingController();
-    const presetTags = [
-      'Great Service',
-      'Clean & Hygienic',
-      'Peaceful & Quiet',
-      'Value for Money',
-      'Cozy Aesthetics',
-      'Fast WiFi',
+    final presetTags = [
+      context.tr('Great Service'),
+      context.tr('Clean & Hygienic'),
+      context.tr('Peaceful & Quiet'),
+      context.tr('Value for Money'),
+      context.tr('Cozy Aesthetics'),
+      context.tr('Fast WiFi'),
     ];
     bool submitting = false;
 
@@ -1631,10 +1631,10 @@ class _PlacePageScreenState extends ConsumerState<PlacePageScreen> {
                       ),
                     ),
                     const SizedBox(height: 14),
-                    Text('Give Lane Vibe', style: HeyLaneType.title2(color: HeyLaneColors.ink)),
+                    Text(context.tr('Give Lane Vibe'), style: HeyLaneType.title2(color: HeyLaneColors.ink)),
                     const SizedBox(height: 4),
                     Text(
-                      'Share your experience at ${widget.placeName}',
+                      context.tr("Share your experience at {0}", {'0': widget.placeName}),
                       style: HeyLaneType.caption(color: HeyLaneColors.ink3),
                     ),
                     const SizedBox(height: 16),
@@ -1654,7 +1654,7 @@ class _PlacePageScreenState extends ConsumerState<PlacePageScreen> {
                       }),
                     ),
                     const SizedBox(height: 12),
-                    Text('What stood out?', style: HeyLaneType.label(color: HeyLaneColors.ink)),
+                    Text(context.tr('What stood out?'), style: HeyLaneType.label(color: HeyLaneColors.ink)),
                     const SizedBox(height: 8),
                     Wrap(
                       spacing: 8,
@@ -1692,9 +1692,9 @@ class _PlacePageScreenState extends ConsumerState<PlacePageScreen> {
                     TextField(
                       controller: commentController,
                       maxLines: 3,
-                      decoration: const InputDecoration(
-                        labelText: 'Your review (Optional)',
-                        hintText: 'How was the vibe, cleanliness, or service?',
+                      decoration:  InputDecoration(
+                        labelText: context.tr('Your review (Optional)'),
+                        hintText: context.tr('How was the vibe, cleanliness, or service?'),
                         border: OutlineInputBorder(borderRadius: BorderRadius.all(Radius.circular(12))),
                       ),
                     ),
@@ -1738,20 +1738,20 @@ class _PlacePageScreenState extends ConsumerState<PlacePageScreen> {
                                   await _loadPlaceProfile();
                                   if (mounted) {
                                     ScaffoldMessenger.of(context).showSnackBar(
-                                      const SnackBar(content: Text('Thanks for sharing your Lane Vibe!')),
+                                       SnackBar(content: Text(context.tr('Thanks for sharing your Lane Vibe!'))),
                                     );
                                   }
                                 } catch (_) {
                                   setModalState(() => submitting = false);
                                   if (mounted) {
                                     ScaffoldMessenger.of(context).showSnackBar(
-                                      const SnackBar(content: Text('Could not submit Lane Vibe. Please try again.')),
+                                       SnackBar(content: Text(context.tr('Could not submit Lane Vibe. Please try again.'))),
                                     );
                                   }
                                 }
                               },
                         child: Text(
-                          submitting ? 'Submitting...' : 'Submit Lane Vibe',
+                          submitting ? context.tr('Submitting...') : context.tr('Submit Lane Vibe'),
                           style: HeyLaneType.label(color: Colors.white),
                         ),
                       ),
@@ -1807,10 +1807,10 @@ class _PlacePageScreenState extends ConsumerState<PlacePageScreen> {
                       Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
-                          Text('All Lane Vibes ($totalReviews)', style: HeyLaneType.title2(color: HeyLaneColors.ink)),
+                          Text(context.tr("All Lane Vibes ({0})", {'0': totalReviews}), style: HeyLaneType.title2(color: HeyLaneColors.ink)),
                           if (score != null && totalReviews > 0)
                             Text(
-                              '★ ${score.toStringAsFixed(1)} average rating at ${widget.placeName}',
+                              context.tr("★ {0} average rating at {1}", {'0': score.toStringAsFixed(1), '1': widget.placeName}),
                               style: HeyLaneType.caption(color: HeyLaneColors.ink3),
                             ),
                         ],
@@ -1827,7 +1827,7 @@ class _PlacePageScreenState extends ConsumerState<PlacePageScreen> {
                             borderRadius: BorderRadius.circular(999),
                           ),
                           child: Text(
-                            '+ Give Vibe',
+                            context.tr('+ Give Vibe'),
                             style: HeyLaneType.caption(color: Colors.white).copyWith(fontWeight: FontWeight.w700),
                           ),
                         ),
@@ -1840,7 +1840,7 @@ class _PlacePageScreenState extends ConsumerState<PlacePageScreen> {
                   child: reviews.isEmpty
                       ? Center(
                           child: Text(
-                            'No vibes shared yet.',
+                            context.tr('No vibes shared yet.'),
                             style: HeyLaneType.body(color: HeyLaneColors.ink3),
                           ),
                         )
@@ -1851,7 +1851,7 @@ class _PlacePageScreenState extends ConsumerState<PlacePageScreen> {
                           separatorBuilder: (_, __) => const SizedBox(height: 12),
                           itemBuilder: (_, index) {
                             final r = reviews[index];
-                            final author = (r['guestName'] ?? r['author'] ?? r['userName'] ?? r['customerName'] ?? 'Guest').toString();
+                            final author = (r['guestName'] ?? r['author'] ?? r['userName'] ?? r['customerName'] ?? context.tr('Guest')).toString();
                             final comment = (r['comment'] ?? r['text'] ?? r['note'] ?? '').toString().trim();
                             final rating = r['rating']?.toString() ?? '';
                             final date = (r['date'] ?? '').toString().trim();
@@ -1913,7 +1913,7 @@ class _PlacePageScreenState extends ConsumerState<PlacePageScreen> {
                                         borderRadius: BorderRadius.circular(10),
                                       ),
                                       child: Text(
-                                        'Reply: $reply',
+                                        context.tr("Reply: {0}", {'0': reply}),
                                         style: HeyLaneType.caption(color: HeyLaneColors.emerald),
                                       ),
                                     ),
@@ -1959,7 +1959,7 @@ class _PlacePageScreenState extends ConsumerState<PlacePageScreen> {
           children: [
             Row(
               children: [
-                Text('Lane Vibe', style: HeyLaneType.title2()),
+                Text(context.tr('Lane Vibe'), style: HeyLaneType.title2()),
                 const SizedBox(width: 8),
                 GestureDetector(
                   onTap: () => _showAllVibesSheet(
@@ -1982,8 +1982,8 @@ class _PlacePageScreenState extends ConsumerState<PlacePageScreen> {
                         const SizedBox(width: 4),
                         Text(
                           totalReviews > 0 && score != null
-                              ? '${score.toStringAsFixed(1)} • ${totalReviews.toInt()} ${totalReviews.toInt() == 1 ? 'Vibe' : 'Vibes'} ›'
-                              : '0 Vibes',
+                              ? '${score.toStringAsFixed(1)} • ${totalReviews.toInt()} ${totalReviews.toInt() == 1 ? context.tr('Vibe') : context.tr('Vibes')} ›'
+                              : context.tr('0 Vibes'),
                           style: HeyLaneType.caption(color: HeyLaneColors.emerald).copyWith(fontWeight: FontWeight.w700),
                         ),
                       ],
@@ -2006,7 +2006,7 @@ class _PlacePageScreenState extends ConsumerState<PlacePageScreen> {
                     const Icon(Icons.add_rounded, size: 16, color: Colors.white),
                     const SizedBox(width: 4),
                     Text(
-                      'Give Vibe',
+                      context.tr('Give Vibe'),
                       style: HeyLaneType.caption(color: Colors.white).copyWith(fontWeight: FontWeight.w700),
                     ),
                   ],
@@ -2026,7 +2026,7 @@ class _PlacePageScreenState extends ConsumerState<PlacePageScreen> {
               border: Border.all(color: HeyLaneColors.hairline),
             ),
             child: Text(
-              'No vibes shared yet. Be the first to rate ${widget.placeName}!',
+              context.tr("No vibes shared yet. Be the first to rate {0}!", {'0': widget.placeName}),
               style: HeyLaneType.body(color: HeyLaneColors.ink3),
             ),
           ),
@@ -2060,37 +2060,37 @@ class _PlacePageScreenState extends ConsumerState<PlacePageScreen> {
               primary: false,
               padding: EdgeInsets.zero,
               children: reviews.map((r) {
-            final author = (r['guestName'] ?? r['author'] ?? r['userName'] ?? r['customerName'] ?? 'Guest').toString();
-            final comment = (r['comment'] ?? r['text'] ?? r['note'] ?? '').toString().trim();
-            final rating = r['rating']?.toString() ?? '';
-            return Container(
-              width: double.infinity,
-              margin: const EdgeInsets.only(bottom: 8),
-              padding: const EdgeInsets.all(14),
-              decoration: BoxDecoration(
-                color: Colors.white,
-                borderRadius: BorderRadius.circular(16),
-                border: Border.all(color: HeyLaneColors.hairline),
-              ),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Row(
-                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                final author = (r['guestName'] ?? r['author'] ?? r['userName'] ?? r['customerName'] ?? context.tr('Guest')).toString();
+                final comment = (r['comment'] ?? r['text'] ?? r['note'] ?? '').toString().trim();
+                final rating = r['rating']?.toString() ?? '';
+                return Container(
+                  width: double.infinity,
+                  margin: const EdgeInsets.only(bottom: 8),
+                  padding: const EdgeInsets.all(14),
+                  decoration: BoxDecoration(
+                    color: Colors.white,
+                    borderRadius: BorderRadius.circular(16),
+                    border: Border.all(color: HeyLaneColors.hairline),
+                  ),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      Expanded(child: Text(author, maxLines: 1, overflow: TextOverflow.ellipsis, style: HeyLaneType.label(color: HeyLaneColors.ink))),
-                      if (rating.isNotEmpty)
-                        Text('★ $rating', style: HeyLaneType.caption(color: HeyLaneColors.emerald)),
+                      Row(
+                        mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                        children: [
+                          Expanded(child: Text(author, maxLines: 1, overflow: TextOverflow.ellipsis, style: HeyLaneType.label(color: HeyLaneColors.ink))),
+                          if (rating.isNotEmpty)
+                            Text('★ $rating', style: HeyLaneType.caption(color: HeyLaneColors.emerald)),
+                        ],
+                      ),
+                      if (comment.isNotEmpty) ...[
+                        const SizedBox(height: 6),
+                        Text(comment, style: HeyLaneType.body(color: HeyLaneColors.ink2)),
+                      ],
                     ],
                   ),
-                  if (comment.isNotEmpty) ...[
-                    const SizedBox(height: 6),
-                    Text(comment, style: HeyLaneType.body(color: HeyLaneColors.ink2)),
-                  ],
-                ],
-              ),
-            );
-          }).toList(),
+                );
+              }).toList(),
             ),
           ),
           if (reviews.length > 2)
@@ -2105,7 +2105,7 @@ class _PlacePageScreenState extends ConsumerState<PlacePageScreen> {
                   tags: tags,
                 ),
                 child: Text(
-                  'See all ${totalReviews.toInt()} vibes ›',
+                  context.tr("See all {0} vibes ›", {'0': totalReviews.toInt()}),
                   style: HeyLaneType.label(color: HeyLaneColors.emerald),
                 ),
               ),
@@ -2167,20 +2167,20 @@ class _PlacePageScreenState extends ConsumerState<PlacePageScreen> {
 
     final catUpper = '${widget.businessType ?? ''} ${widget.category ?? ''} ${_profileData?['category'] ?? ''}'.toUpperCase();
     final defaultTitle = isHotelOrStay
-        ? 'Hotel & Stay Policies'
+        ? context.tr('Hotel & Stay Policies')
         : catUpper.contains('CAFE') || catUpper.contains('RESTAURANT') || catUpper.contains('FOOD')
-            ? 'Café & Dining Policies'
+            ? context.tr('Café & Dining Policies')
             : catUpper.contains('SALON') || catUpper.contains('SPA')
-                ? 'Salon & Appointment Policies'
+                ? context.tr('Salon & Appointment Policies')
                 : catUpper.contains('PHARMACY') || catUpper.contains('CLINIC')
-                    ? 'Pharmacy & Clinic Policies'
-                    : 'Store & House Policies';
+                    ? context.tr('Pharmacy & Clinic Policies')
+                    : context.tr('Store & House Policies');
 
     final heading = sectionTitleRaw.isNotEmpty ? sectionTitleRaw : defaultTitle;
-    final cancelLabel = cancellationLabelRaw.isNotEmpty ? cancellationLabelRaw : 'Cancellation Policy';
+    final cancelLabel = cancellationLabelRaw.isNotEmpty ? cancellationLabelRaw : context.tr('Cancellation Policy');
     final secondaryLabel = secondaryLabelRaw.isNotEmpty
         ? secondaryLabelRaw
-        : (isHotelOrStay ? 'ID Requirement' : 'Additional Policy');
+        : (isHotelOrStay ? context.tr('ID Requirement') : context.tr('Additional Policy'));
 
     bool hasAbove = false;
 
@@ -2210,7 +2210,7 @@ class _PlacePageScreenState extends ConsumerState<PlacePageScreen> {
                           child: Column(
                             crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
-                              Text('Check-in', style: HeyLaneType.caption(color: HeyLaneColors.ink3)),
+                              Text(context.tr('Check-in'), style: HeyLaneType.caption(color: HeyLaneColors.ink3)),
                               const SizedBox(height: 2),
                               Text(checkIn, style: HeyLaneType.label(color: HeyLaneColors.ink)),
                             ],
@@ -2221,7 +2221,7 @@ class _PlacePageScreenState extends ConsumerState<PlacePageScreen> {
                           child: Column(
                             crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
-                              Text('Check-out', style: HeyLaneType.caption(color: HeyLaneColors.ink3)),
+                              Text(context.tr('Check-out'), style: HeyLaneType.caption(color: HeyLaneColors.ink3)),
                               const SizedBox(height: 2),
                               Text(checkOut, style: HeyLaneType.label(color: HeyLaneColors.ink)),
                             ],
@@ -2290,7 +2290,7 @@ class _PlacePageScreenState extends ConsumerState<PlacePageScreen> {
               ],
               if (rules.isNotEmpty) ...[
                 if (hasAbove) const Divider(height: 22),
-                Text(isHotelOrStay ? 'House Rules' : 'Guidelines & Rules', style: HeyLaneType.caption(color: HeyLaneColors.ink3)),
+                Text(isHotelOrStay ? context.tr('House Rules') : context.tr('Guidelines & Rules'), style: HeyLaneType.caption(color: HeyLaneColors.ink3)),
                 const SizedBox(height: 6),
                 ...rules.map((r) => Padding(
                       padding: const EdgeInsets.only(bottom: 4),
@@ -2325,7 +2325,7 @@ class _PlacePageScreenState extends ConsumerState<PlacePageScreen> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Text('Getting there', style: HeyLaneType.title2()),
+        Text(context.tr('Getting there'), style: HeyLaneType.title2()),
         const SizedBox(height: 14),
 
         // Interactive OpenStreetMap or fallback route preview
@@ -2344,41 +2344,27 @@ class _PlacePageScreenState extends ConsumerState<PlacePageScreen> {
                   if (hasCoords)
                     Positioned.fill(
                       child: IgnorePointer(
-                        child: FlutterMap(
-                          options: MapOptions(
-                            initialCenter: LatLng(lat, lng),
-                            initialZoom: 15.2,
-                            interactionOptions: const InteractionOptions(flags: InteractiveFlag.none),
+                        child: GoogleMap(
+                          initialCameraPosition: CameraPosition(
+                            target: LatLng(lat, lng),
+                            zoom: 15.2,
                           ),
-                          children: [
-                            TileLayer(
-                              urlTemplate: 'https://tile.openstreetmap.org/{z}/{x}/{y}.png',
-                              userAgentPackageName: 'com.heylane.customer',
+                          zoomControlsEnabled: false,
+                          scrollGesturesEnabled: false,
+                          zoomGesturesEnabled: false,
+                          rotateGesturesEnabled: false,
+                          tiltGesturesEnabled: false,
+                          myLocationButtonEnabled: false,
+                          mapToolbarEnabled: false,
+                          markers: {
+                            Marker(
+                              markerId: const MarkerId('place'),
+                              position: LatLng(lat, lng),
+                              icon: BitmapDescriptor.defaultMarkerWithHue(
+                                BitmapDescriptor.hueGreen,
+                              ),
                             ),
-                            MarkerLayer(
-                              markers: [
-                                Marker(
-                                  point: LatLng(lat, lng),
-                                  width: 44,
-                                  height: 44,
-                                  child: Container(
-                                    decoration: BoxDecoration(
-                                      color: HeyLaneColors.emerald,
-                                      shape: BoxShape.circle,
-                                      border: Border.all(color: Colors.white, width: 3),
-                                      boxShadow: [
-                                        BoxShadow(
-                                          color: Colors.black.withValues(alpha: 0.25),
-                                          blurRadius: 8,
-                                        ),
-                                      ],
-                                    ),
-                                    child: const Icon(Icons.location_on, color: Colors.white, size: 22),
-                                  ),
-                                ),
-                              ],
-                            ),
-                          ],
+                          },
                         ),
                       ),
                     )
@@ -2410,7 +2396,7 @@ class _PlacePageScreenState extends ConsumerState<PlacePageScreen> {
                           const Icon(Icons.directions_rounded, size: 15, color: HeyLaneColors.emerald),
                           const SizedBox(width: 5),
                           Text(
-                            _distanceLabel ?? 'Open in Maps',
+                            _distanceLabel ?? context.tr('Open in Maps'),
                             style: HeyLaneType.caption(color: HeyLaneColors.ink).copyWith(fontWeight: FontWeight.w700),
                           ),
                         ],
@@ -2428,7 +2414,7 @@ class _PlacePageScreenState extends ConsumerState<PlacePageScreen> {
         // Hours & Address Table
         _buildInfoRow(
           icon: HeyLaneIconName.uiClock,
-          title: 'Today',
+          title: context.tr('Today'),
           value: effectiveHours,
           valueColor: HeyLaneColors.emerald,
         ),
@@ -2442,7 +2428,7 @@ class _PlacePageScreenState extends ConsumerState<PlacePageScreen> {
                   : widget.placeName;
               Clipboard.setData(ClipboardData(text: copyText));
               ScaffoldMessenger.of(context).showSnackBar(
-                const SnackBar(content: Text('Address copied to clipboard')),
+                 SnackBar(content: Text(context.tr('Address copied to clipboard'))),
               );
             },
             child: Container(
@@ -2457,8 +2443,8 @@ class _PlacePageScreenState extends ConsumerState<PlacePageScreen> {
         ),
         _buildInfoRow(
           icon: HeyLaneIconName.tabChat,
-          title: 'Replies in HeyLane Chat',
-          value: 'Message',
+          title: context.tr('Replies in HeyLane Chat'),
+          value: context.tr('Message'),
           valueColor: HeyLaneColors.emerald,
           onTap: _openDirectChat,
         ),
@@ -2536,7 +2522,7 @@ class _PlacePageScreenState extends ConsumerState<PlacePageScreen> {
                       const Icon(Icons.bed_rounded, size: 20, color: HeyLaneColors.white),
                       const SizedBox(width: 8),
                       Text(
-                        'Select Room',
+                        context.tr('Select Room'),
                         style: HeyLaneType.label(color: HeyLaneColors.white).copyWith(fontSize: 15.5),
                       ),
                     ],
@@ -2580,7 +2566,7 @@ class _PlacePageScreenState extends ConsumerState<PlacePageScreen> {
                       const SizedBox(width: 8),
                       Flexible(
                         child: Text(
-                          'Message ${widget.placeName}',
+                          context.tr("Message {0}", {'0': widget.placeName}),
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
                           style: HeyLaneType.label(color: HeyLaneColors.white).copyWith(fontSize: 15.5),
@@ -2672,7 +2658,7 @@ class _PlaceMediaGalleryScreenState extends State<PlaceMediaGalleryScreen> {
       body: widget.media.isEmpty
           ? Center(
               child: Text(
-                'No photos or videos available.',
+                context.tr('No photos or videos available.'),
                 style: HeyLaneType.body(color: Colors.white70),
               ),
             )
@@ -2712,12 +2698,12 @@ class _PlaceMediaGalleryScreenState extends State<PlaceMediaGalleryScreen> {
                                   color: HeyLaneColors.emerald,
                                   borderRadius: BorderRadius.circular(999),
                                 ),
-                                child: const Row(
+                                child:  Row(
                                   mainAxisSize: MainAxisSize.min,
                                   children: [
                                     Icon(Icons.play_arrow_rounded, color: Colors.white, size: 24),
                                     SizedBox(width: 6),
-                                    Text('Play Video', style: TextStyle(color: Colors.white, fontWeight: FontWeight.w700)),
+                                    Text(context.tr('Play Video'), style: TextStyle(color: Colors.white, fontWeight: FontWeight.w700)),
                                   ],
                                 ),
                               ),
@@ -2817,7 +2803,7 @@ class HotelRoomsSelectionScreen extends StatelessWidget {
         backgroundColor: HeyLaneColors.paper,
         foregroundColor: HeyLaneColors.ink,
         elevation: 0,
-        title: Text('Select Room', style: HeyLaneType.title2()),
+        title: Text(context.tr('Select Room'), style: HeyLaneType.title2()),
       ),
       body: SafeArea(
         child: SingleChildScrollView(

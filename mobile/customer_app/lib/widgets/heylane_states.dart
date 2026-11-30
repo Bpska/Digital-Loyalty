@@ -1,3 +1,4 @@
+import 'package:scanloyal_customer/core/l10n/app_strings.dart';
 import 'package:flutter/material.dart';
 import 'package:scanloyal_customer/theme/heylane_colors.dart';
 import 'package:scanloyal_customer/theme/heylane_type.dart';
@@ -107,13 +108,13 @@ class HeyLaneEmptyState extends StatelessWidget {
             ),
             const SizedBox(height: HeyLaneSpacing.s4),
             Text(
-              heading,
+              context.tr(heading),
               textAlign: TextAlign.center,
               style: HeyLaneType.title2(color: HeyLaneColors.ink),
             ),
             const SizedBox(height: HeyLaneSpacing.s2),
             Text(
-              body,
+              context.tr(body),
               textAlign: TextAlign.center,
               style: HeyLaneType.body(color: HeyLaneColors.ink3),
             ),
@@ -164,7 +165,7 @@ class HeyLaneErrorState extends StatelessWidget {
             ),
             const SizedBox(height: HeyLaneSpacing.s4),
             Text(
-              'Could not load updates',
+              context.tr('Could not load updates'),
               style: HeyLaneType.title2(color: HeyLaneColors.ink),
             ),
             const SizedBox(height: HeyLaneSpacing.s2),
@@ -175,7 +176,7 @@ class HeyLaneErrorState extends StatelessWidget {
             ),
             const SizedBox(height: HeyLaneSpacing.s6),
             HeyLaneButton.secondary(
-              label: 'Try again',
+              label: context.tr('Try again'),
               onPressed: onRetry,
               fullWidth: false,
             ),
@@ -210,7 +211,7 @@ class HeyLaneOfflineBanner extends StatelessWidget {
           const SizedBox(width: 8),
           Expanded(
             child: Text(
-              'Offline — Showing cached neighborhood pass and places',
+              context.tr('Offline — Showing cached neighborhood pass and places'),
               style: HeyLaneType.caption(color: HeyLaneColors.goldInk).copyWith(fontWeight: FontWeight.w600),
             ),
           ),
@@ -218,7 +219,7 @@ class HeyLaneOfflineBanner extends StatelessWidget {
             GestureDetector(
               onTap: onRetry,
               child: Text(
-                'Retry',
+                context.tr('Retry'),
                 style: HeyLaneType.caption(color: HeyLaneColors.goldInk).copyWith(
                   fontWeight: FontWeight.w700,
                   decoration: TextDecoration.underline,

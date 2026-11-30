@@ -18,7 +18,6 @@ import { Card, CardHeader, CardTitle, CardDescription, CardContent } from '../..
 import { Button } from '../../components/ui/Button';
 import { Badge } from '../../components/ui/Badge';
 import { Modal } from '../../components/ui/Modal';
-import { ConfirmModal } from '../../components/modals/ConfirmModal';
 import { formatCurrency, formatDate } from '../../lib/utils';
 
 export const TransactionsPage = () => {
@@ -31,7 +30,6 @@ export const TransactionsPage = () => {
 
   const [selectedTx, setSelectedTx] = useState(null);
   const [detailsModalOpen, setDetailsModalOpen] = useState(false);
-  const [refundModalOpen, setRefundModalOpen] = useState(false);
 
   useEffect(() => {
     fetchTransactions();
@@ -52,18 +50,6 @@ export const TransactionsPage = () => {
       console.error('Failed to load transactions:', err);
     } finally {
       setLoading(false);
-    }
-  };
-
-  const handleRefund = async (reason) => {
-    if (!selectedTx) return;
-    try {
-      await adminService.refundTransaction(selectedTx.id, reason);
-      setRefundModalOpen(false);
-      setSelectedTx(null);
-      fetchTransactions();
-    } catch (err) {
-      console.error('Refund processing error:', err);
     }
   };
 
@@ -151,19 +137,7 @@ export const TransactionsPage = () => {
           >
             Details
           </Button>
-          {row.status === 'SUCCESS' && (
-            <Button
-              size="sm"
-              variant="outline"
-              className="text-amber-700 hover:bg-amber-50"
-              onClick={() => {
-                setSelectedTx(row);
-                setRefundModalOpen(true);
-              }}
-            >
-              Refund
-            </Button>
-          )}
+          {row.status === 'SUCCESS' && <span title="The admin API does not expose a payment refund endpoint."><Button size="sm" variant="outline" disabled>Refund unavailable</Button></span>}
         </div>
       )
     }
@@ -281,17 +255,7 @@ export const TransactionsPage = () => {
         )}
       </Modal>
 
-      {/* Refund Confirmation Modal */}
-      <ConfirmModal
-        isOpen={refundModalOpen}
-        onClose={() => setRefundModalOpen(false)}
-        onConfirm={handleRefund}
-        title="Initiate Gateway Refund"
-        description={`Refund ${formatCurrency(selectedTx?.amount || 0)} back to customer ${selectedTx?.customerName}? This will reverse the transaction and append an immutable audit log entry.`}
-        confirmText="Execute Refund"
-        variant="amber"
-        requireReason={true}
-      />
+
     </div>
   );
 };

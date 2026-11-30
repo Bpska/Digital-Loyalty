@@ -1,3 +1,4 @@
+import 'package:scanloyal_customer/core/l10n/app_strings.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -128,7 +129,7 @@ class _FindFriendsScreenState extends ConsumerState<FindFriendsScreen> {
                 onPressed: () => Navigator.of(context).maybePop(),
               )
             : null,
-        title: Text('Find Friends', style: HeyLaneType.title2()),
+        title: Text(context.tr('Find Friends'), style: HeyLaneType.title2()),
         actions: [
           if (!widget.showBackButton)
             TextButton(
@@ -136,7 +137,7 @@ class _FindFriendsScreenState extends ConsumerState<FindFriendsScreen> {
                 MaterialPageRoute(builder: (_) => const HeyLaneAppShell()),
                 (route) => false,
               ),
-              child: Text('Done', style: HeyLaneType.label(color: HeyLaneColors.emerald)),
+              child: Text(context.tr('Done'), style: HeyLaneType.label(color: HeyLaneColors.emerald)),
             ),
         ],
       ),
@@ -155,7 +156,7 @@ class _FindFriendsScreenState extends ConsumerState<FindFriendsScreen> {
       padding: const EdgeInsets.all(HeyLaneSpacing.screenMargin),
       children: [
         Text(
-          '${_friends.length} friend${_friends.length == 1 ? '' : 's'} on HeyLane',
+          context.tr("{0} friend{1} on HeyLane", {'0': _friends.length, '1': _friends.length == 1 ? '' : 's'}),
           style: HeyLaneType.label(color: HeyLaneColors.ink).copyWith(fontSize: 15),
         ),
         const SizedBox(height: 16),
@@ -169,14 +170,14 @@ class _FindFriendsScreenState extends ConsumerState<FindFriendsScreen> {
             shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
             minimumSize: const Size(double.infinity, 48),
           ),
-          child: const Text('Invite More Friends', style: TextStyle(fontFamily: 'Geist', fontSize: 15, fontWeight: FontWeight.w600)),
+          child:  Text(context.tr('Invite More Friends'), style: TextStyle(fontFamily: 'Geist', fontSize: 15, fontWeight: FontWeight.w600)),
         ),
       ],
     );
   }
 
   Widget _buildFriendTile(Map<String, dynamic> friend) {
-    final name = friend['name'] as String? ?? 'Unknown';
+    final name = friend['name'] as String? ?? context.tr('Unknown');
     final vibes = friend['vibesCount'] as int? ?? 0;
     final friendId = friend['uid'] as String;
     final isFollowed = _followedIds.contains(friendId);
@@ -200,7 +201,7 @@ class _FindFriendsScreenState extends ConsumerState<FindFriendsScreen> {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text(name, style: const TextStyle(fontFamily: 'Geist', fontSize: 15, fontWeight: FontWeight.w600, color: HeyLaneColors.ink)),
-                Text('$vibes Vibes', style: TextStyle(fontFamily: 'Geist', fontSize: 13, color: HeyLaneColors.ink.withValues(alpha: 0.5))),
+                Text(context.tr("{0} Vibes", {'0': vibes}), style: TextStyle(fontFamily: 'Geist', fontSize: 13, color: HeyLaneColors.ink.withValues(alpha: 0.5))),
               ],
             ),
           ),
@@ -212,7 +213,7 @@ class _FindFriendsScreenState extends ConsumerState<FindFriendsScreen> {
                     style: OutlinedButton.styleFrom(
                       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
                     ),
-                    child: const Text('Following', style: TextStyle(fontFamily: 'Geist', fontSize: 13)),
+                    child:  Text(context.tr('Following'), style: TextStyle(fontFamily: 'Geist', fontSize: 13)),
                   )
                 : ElevatedButton(
                     onPressed: () => _follow(friendId),
@@ -222,7 +223,7 @@ class _FindFriendsScreenState extends ConsumerState<FindFriendsScreen> {
                       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
                       elevation: 0,
                     ),
-                    child: const Text('Follow', style: TextStyle(fontFamily: 'Geist', fontSize: 13, fontWeight: FontWeight.w600)),
+                    child:  Text(context.tr('Follow'), style: TextStyle(fontFamily: 'Geist', fontSize: 13, fontWeight: FontWeight.w600)),
                   ),
           ),
         ],
@@ -246,10 +247,10 @@ class _FindFriendsScreenState extends ConsumerState<FindFriendsScreen> {
               child: const Center(child: HeyLaneIcon(HeyLaneIconName.uiStar, size: 36, color: HeyLaneColors.gold)),
             ),
             const SizedBox(height: 20),
-            Text('No friends on HeyLane yet', style: HeyLaneType.title3()),
+            Text(context.tr('No friends on HeyLane yet'), style: HeyLaneType.title3()),
             const SizedBox(height: 8),
             Text(
-              'Invite your friends to discover the best places in Bhubaneswar together.',
+              context.tr('Invite your friends to discover the best places in Bhubaneswar together.'),
               textAlign: TextAlign.center,
               style: HeyLaneType.body(color: HeyLaneColors.ink3),
             ),
@@ -262,7 +263,7 @@ class _FindFriendsScreenState extends ConsumerState<FindFriendsScreen> {
                 shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
                 minimumSize: const Size(200, 48),
               ),
-              child: const Text('Invite Friends', style: TextStyle(fontFamily: 'Geist', fontSize: 15, fontWeight: FontWeight.w600)),
+              child:  Text(context.tr('Invite Friends'), style: TextStyle(fontFamily: 'Geist', fontSize: 15, fontWeight: FontWeight.w600)),
             ),
           ],
         ),
@@ -277,9 +278,9 @@ class _FindFriendsScreenState extends ConsumerState<FindFriendsScreen> {
         children: [
           const HeyLaneIcon(HeyLaneIconName.uiInfo, size: 36, color: HeyLaneColors.sos),
           const SizedBox(height: 12),
-          Text('Could not load friends', style: HeyLaneType.title3()),
+          Text(context.tr('Could not load friends'), style: HeyLaneType.title3()),
           const SizedBox(height: 16),
-          OutlinedButton(onPressed: _loadFriends, child: const Text('Retry')),
+          OutlinedButton(onPressed: _loadFriends, child:  Text(context.tr('Retry'))),
         ],
       ),
     );

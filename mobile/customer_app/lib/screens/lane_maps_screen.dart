@@ -1,8 +1,9 @@
+import 'package:scanloyal_customer/core/l10n/app_strings.dart';
+import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:flutter_map/flutter_map.dart';
+import 'package:google_maps_flutter/google_maps_flutter.dart';
 import 'package:geolocator/geolocator.dart';
-import 'package:latlong2/latlong.dart';
 import 'package:share_plus/share_plus.dart';
 import 'package:url_launcher/url_launcher.dart';
 import 'package:scanloyal_customer/features/auth/presentation/session_controller.dart';
@@ -107,7 +108,8 @@ class LaneMapsScreen extends ConsumerStatefulWidget {
 
 class LaneMapsScreenState extends ConsumerState<LaneMapsScreen>
     with TickerProviderStateMixin, WidgetsBindingObserver {
-  late final MapController _mapController;
+  final Completer<GoogleMapController> _mapControllerCompleter = Completer();
+  GoogleMapController? _mapController;
   late final PageController _cardPageController;
 
   // A broad browsing view is not presented as the user's position.
@@ -127,7 +129,6 @@ class LaneMapsScreenState extends ConsumerState<LaneMapsScreen>
   void initState() {
     super.initState();
     WidgetsBinding.instance.addObserver(this);
-    _mapController = MapController();
     _cardPageController = PageController(viewportFraction: 0.82);
     final saved = ref.read(userLocationProvider).location;
     if (saved != null) {
@@ -161,7 +162,11 @@ class LaneMapsScreenState extends ConsumerState<LaneMapsScreen>
         _currentZoom = 15;
       }
     });
-    if (location != null) _mapController.move(_userLocation, _currentZoom);
+    if (location != null) {
+      _mapController?.animateCamera(
+        CameraUpdate.newLatLngZoom(_userLocation, _currentZoom),
+      );
+    }
     _loadNearbyPlaces();
   }
 
@@ -210,10 +215,10 @@ class LaneMapsScreenState extends ConsumerState<LaneMapsScreen>
                   ) /
                   1000.0);
     final distance = computedKm == null
-        ? 'Distance unavailable'
+        ? context.tr('Distance unavailable')
         : computedKm < 1
-        ? '${(computedKm * 1000).round()} m'
-        : '${computedKm.toStringAsFixed(1)} km';
+        ? context.tr("{0} m", {'0': (computedKm * 1000).round()})
+        : context.tr("{0} km", {'0': computedKm.toStringAsFixed(1)});
     final catKey = _categoryKeyFor(b.category);
     final fallbackImg = _fallbackImageFor(catKey);
 
@@ -232,11 +237,11 @@ class LaneMapsScreenState extends ConsumerState<LaneMapsScreen>
       businessType: b.category,
       phone: b.phone,
       name: b.businessName.isNotEmpty ? b.businessName : b.branchName,
-      category: b.category ?? 'Place',
+      category: b.category ?? context.tr('Place'),
       categoryKey: catKey,
       point: LatLng(b.latitude, b.longitude),
       distance: distance,
-      openStatus: 'Open',
+      openStatus: context.tr('Open'),
       social: b.address,
       pointsText: '',
       pointsProgress: 0,
@@ -293,7 +298,7 @@ class LaneMapsScreenState extends ConsumerState<LaneMapsScreen>
   void dispose() {
     WidgetsBinding.instance.removeObserver(this);
     _placesRevision++;
-    _mapController.dispose();
+    _mapController?.dispose();
     _cardPageController.dispose();
     super.dispose();
   }
@@ -313,9 +318,11 @@ class LaneMapsScreenState extends ConsumerState<LaneMapsScreen>
     }
 
     // Ease camera so pin sits ~30% from the top
-    _mapController.move(
-      LatLng(place.point.latitude + 0.0022, place.point.longitude),
-      16.0,
+    _mapController?.animateCamera(
+      CameraUpdate.newLatLngZoom(
+        LatLng(place.point.latitude + 0.0022, place.point.longitude),
+        16.0,
+      ),
     );
   }
 
@@ -328,7 +335,9 @@ class LaneMapsScreenState extends ConsumerState<LaneMapsScreen>
           _selectedPlace = place;
         }
       });
-      _mapController.move(place.point, _currentZoom);
+      _mapController?.animateCamera(
+        CameraUpdate.newLatLngZoom(place.point, _currentZoom),
+      );
     }
   }
 
@@ -350,7 +359,7 @@ class LaneMapsScreenState extends ConsumerState<LaneMapsScreen>
       SnackBar(
         content: Text(
           ref.read(userLocationProvider).message ??
-              'Could not find your location. Please try again.',
+              context.tr('Could not find your location. Please try again.'),
         ),
       ),
     );
@@ -359,7 +368,7 @@ class LaneMapsScreenState extends ConsumerState<LaneMapsScreen>
   void _openPlacePage(MapPlaceItem place) {
     final area = (place.address != null && place.address!.trim().isNotEmpty)
         ? place.address!.trim()
-        : 'LIVE';
+        : context.tr('LIVE');
     Navigator.of(context).pushNamed(
       '/place',
       arguments: {
@@ -396,189 +405,79 @@ class LaneMapsScreenState extends ConsumerState<LaneMapsScreen>
     final topPadding = MediaQuery.of(context).padding.top;
     final bottomPadding = MediaQuery.of(context).padding.bottom;
 
-    final tileUrl = 'https://tile.openstreetmap.org/{z}/{x}/{y}.png';
+    // Build markers set
+    final Set<Marker> googleMarkers = {
+      ..._places.map((place) {
+        final isSelected = _selectedPlace?.id == place.id;
+        return Marker(
+          markerId: MarkerId(place.id),
+          position: place.point,
+          icon: BitmapDescriptor.defaultMarkerWithHue(
+            isSelected
+                ? BitmapDescriptor.hueGreen
+                : _hueForCategory(place.categoryKey),
+          ),
+          onTap: () => _onPinTapped(place),
+        );
+      }),
+    };
+
+    // Build polyline when a place is selected
+    final Set<Polyline> googlePolylines = {};
+    if (_selectedPlace != null && _hasUserLocation) {
+      final mid = LatLng(
+        (_userLocation.latitude + _selectedPlace!.point.latitude) / 2 + 0.0004,
+        _userLocation.longitude,
+      );
+      googlePolylines.addAll([
+        Polyline(
+          polylineId: const PolylineId('route_glow'),
+          points: [_userLocation, mid, _selectedPlace!.point],
+          width: 8,
+          color: isNight ? HeyLaneColors.nightSurface : HeyLaneColors.white,
+        ),
+        Polyline(
+          polylineId: const PolylineId('route_line'),
+          points: [_userLocation, mid, _selectedPlace!.point],
+          width: 4,
+          color: HeyLaneColors.emerald,
+          patterns: [PatternItem.dot, PatternItem.gap(8)],
+        ),
+      ]);
+    }
 
     return Scaffold(
       backgroundColor: isNight ? HeyLaneColors.nightDeep : HeyLaneColors.paper,
       body: Stack(
         children: [
           // 1. MAP LAYER
-          FlutterMap(
-            mapController: _mapController,
-            options: MapOptions(
-              initialCenter: _initialCenter,
-              initialZoom: _initialZoom,
-              minZoom: 3.5,
-              maxZoom: 18.0,
-              onPositionChanged: (pos, hasGesture) {
-                if ((pos.zoom - _currentZoom).abs() > 0.4) {
-                  setState(() {
-                    _currentZoom = pos.zoom;
-                  });
-                }
-              },
-              onTap: (tapPosition, point) {
-                if (_selectedPlace != null) {
-                  setState(() {
-                    _selectedPlace = null;
-                  });
-                }
-              },
+          GoogleMap(
+            initialCameraPosition: CameraPosition(
+              target: _initialCenter,
+              zoom: _initialZoom,
             ),
-            children: [
-              // Muted Basemap Layer
-              TileLayer(
-                urlTemplate: tileUrl,
-                userAgentPackageName: 'com.heylane.customer',
-                tileBuilder: (context, tileWidget, tile) {
-                  return ColorFiltered(
-                    colorFilter: isNight
-                        ? const ColorFilter.matrix([
-                            0.2,
-                            0.4,
-                            0.1,
-                            0,
-                            -35,
-                            0.2,
-                            0.4,
-                            0.1,
-                            0,
-                            -35,
-                            0.2,
-                            0.4,
-                            0.1,
-                            0,
-                            -30,
-                            0,
-                            0,
-                            0,
-                            1,
-                            0,
-                          ])
-                        : const ColorFilter.matrix([
-                            0.92,
-                            0.04,
-                            0.04,
-                            0,
-                            10,
-                            0.04,
-                            0.90,
-                            0.04,
-                            0,
-                            10,
-                            0.04,
-                            0.04,
-                            0.86,
-                            0,
-                            8,
-                            0,
-                            0,
-                            0,
-                            1,
-                            0,
-                          ]),
-                    child: tileWidget,
-                  );
-                },
-              ),
-
-              // Walking route polyline when place is selected
-              if (_selectedPlace != null && _hasUserLocation)
-                PolylineLayer(
-                  polylines: [
-                    // Outer white glow line
-                    Polyline(
-                      points: [
-                        _userLocation,
-                        LatLng(
-                          (_userLocation.latitude +
-                                      _selectedPlace!.point.latitude) /
-                                  2 +
-                              0.0004,
-                          _userLocation.longitude,
-                        ),
-                        LatLng(
-                          _selectedPlace!.point.latitude,
-                          _selectedPlace!.point.longitude,
-                        ),
-                      ],
-                      strokeWidth: 8.0,
-                      color: isNight
-                          ? HeyLaneColors.nightSurface
-                          : HeyLaneColors.white,
-                    ),
-                    // Inner emerald dashed polyline
-                    Polyline(
-                      points: [
-                        _userLocation,
-                        LatLng(
-                          (_userLocation.latitude +
-                                      _selectedPlace!.point.latitude) /
-                                  2 +
-                              0.0004,
-                          _userLocation.longitude,
-                        ),
-                        LatLng(
-                          _selectedPlace!.point.latitude,
-                          _selectedPlace!.point.longitude,
-                        ),
-                      ],
-                      strokeWidth: 4.0,
-                      color: HeyLaneColors.emerald,
-                      pattern: const StrokePattern.dotted(spacingFactor: 2.0),
-                    ),
-                  ],
-                ),
-
-              // Markers Layer: Native custom pins
-              MarkerLayer(
-                markers: [
-                  // 'You' puck with heading cone
-                  if (_hasUserLocation)
-                    Marker(
-                      point: _userLocation,
-                      width: 70,
-                      height: 70,
-                      child: const HeyLaneMapPinWidget(
-                        type: HeyLanePinType.youPuck,
-                        categoryKey: 'you',
-                      ),
-                    ),
-
-                  // Map place pins
-                  ..._places.map((place) {
-                    final isSelected = _selectedPlace?.id == place.id;
-                    HeyLanePinType pinType;
-
-                    if (isSelected) {
-                      pinType = HeyLanePinType.selectedPill;
-                    } else if (_currentZoom <= 13.5) {
-                      pinType = HeyLanePinType.dot;
-                    } else {
-                      pinType = HeyLanePinType.badge;
-                    }
-
-                    return Marker(
-                      point: place.point,
-                      width: isSelected ? 180 : 54,
-                      height: isSelected ? 68 : 58,
-                      alignment: Alignment.topCenter,
-                      child: HeyLaneMapPinWidget(
-                        type: pinType,
-                        categoryKey: place.categoryKey,
-                        placeName: place.name,
-                        metaText:
-                            '${place.distance} · ${place.openStatus.split(' ').first}',
-                        hasPointsOrPass: place.hasPass,
-                        friendName: place.friendBadge,
-                        isNight: isNight,
-                        onTap: () => _onPinTapped(place),
-                      ),
-                    );
-                  }),
-                ],
-              ),
-            ],
+            myLocationEnabled: _hasUserLocation,
+            myLocationButtonEnabled: false,
+            zoomControlsEnabled: false,
+            mapToolbarEnabled: false,
+            mapType: MapType.normal,
+            markers: googleMarkers,
+            polylines: googlePolylines,
+            onMapCreated: (controller) {
+              _mapController = controller;
+              if (!_mapControllerCompleter.isCompleted) {
+                _mapControllerCompleter.complete(controller);
+              }
+              if (isNight) _applyNightMapStyle(controller);
+            },
+            onCameraMove: (position) {
+              if ((position.zoom - _currentZoom).abs() > 0.4) {
+                setState(() => _currentZoom = position.zoom);
+              }
+            },
+            onTap: (_) {
+              if (_selectedPlace != null) setState(() => _selectedPlace = null);
+            },
           ),
 
           // 2. TOP SCRIM (Gradient for header readability)
@@ -654,7 +553,7 @@ class LaneMapsScreenState extends ConsumerState<LaneMapsScreen>
                         const SizedBox(width: HeyLaneSpacing.s3),
                         Expanded(
                           child: Text(
-                            'Search places nearby',
+                            context.tr('Search places nearby'),
                             style: HeyLaneType.body(
                               color: isNight
                                   ? HeyLaneColors.ink4
@@ -674,7 +573,7 @@ class LaneMapsScreenState extends ConsumerState<LaneMapsScreen>
                                     .value
                                     ?.user
                                     .name ??
-                                'User',
+                                context.tr('User'),
                             size: 38,
                           ),
                         ),
@@ -785,10 +684,15 @@ class LaneMapsScreenState extends ConsumerState<LaneMapsScreen>
                   icon: isNight
                       ? HeyLaneIconName.uiClock
                       : HeyLaneIconName.uiLayers,
-                  onTap: () {
-                    setState(() {
-                      _isNightMode = !_isNightMode;
-                    });
+                  onTap: () async {
+                    setState(() => _isNightMode = !_isNightMode);
+                    if (_mapController != null) {
+                      if (!_isNightMode) {
+                        await _mapController!.setMapStyle(null);
+                      } else {
+                        await _applyNightMapStyle(_mapController!);
+                      }
+                    }
                   },
                 ),
                 const SizedBox(height: HeyLaneSpacing.s2),
@@ -823,7 +727,7 @@ class LaneMapsScreenState extends ConsumerState<LaneMapsScreen>
                     borderRadius: BorderRadius.circular(6),
                   ),
                   child: Text(
-                    '© OpenStreetMap contributors',
+                    '© Google Maps',
                     style: HeyLaneType.caption(
                       color: isNight ? HeyLaneColors.ink4 : HeyLaneColors.ink3,
                     ).copyWith(fontSize: 10.5),
@@ -866,7 +770,7 @@ class LaneMapsScreenState extends ConsumerState<LaneMapsScreen>
                         ),
                         const SizedBox(width: 8),
                         Text(
-                          'List · ${_places.length} places',
+                          context.tr("List · {0} places", {'0': _places.length}),
                           style: HeyLaneType.caption(
                             color: HeyLaneColors.ink,
                           ).copyWith(fontWeight: FontWeight.w600),
@@ -1089,6 +993,31 @@ class LaneMapsScreenState extends ConsumerState<LaneMapsScreen>
         ],
       ),
     );
+  }
+
+  static double _hueForCategory(String categoryKey) {
+    switch (categoryKey) {
+      case 'cafe':
+        return BitmapDescriptor.hueOrange;
+      case 'salon':
+        return BitmapDescriptor.hueViolet;
+      case 'kirana':
+        return BitmapDescriptor.hueYellow;
+      case 'hotel':
+        return BitmapDescriptor.hueBlue;
+      default:
+        return BitmapDescriptor.hueRed;
+    }
+  }
+
+  Future<void> _applyNightMapStyle(GoogleMapController controller) async {
+    await controller.setMapStyle('''[
+      {"elementType":"geometry","stylers":[{"color":"#1a1a2e"}]},
+      {"elementType":"labels.text.fill","stylers":[{"color":"#8ec3b9"}]},
+      {"elementType":"labels.text.stroke","stylers":[{"color":"#1a1a2e"}]},
+      {"featureType":"road","elementType":"geometry","stylers":[{"color":"#304a7d"}]},
+      {"featureType":"water","elementType":"geometry","stylers":[{"color":"#0d1b2a"}]}
+    ]''');
   }
 
   Widget _buildCircleMapControl({
@@ -1411,7 +1340,7 @@ class LaneMapsScreenState extends ConsumerState<LaneMapsScreen>
                         color: HeyLaneColors.white,
                       ),
                       label: Text(
-                        'Message',
+                        context.tr('Message'),
                         style: HeyLaneType.label(
                           color: HeyLaneColors.white,
                         ).copyWith(fontSize: 15),
@@ -1456,7 +1385,7 @@ class LaneMapsScreenState extends ConsumerState<LaneMapsScreen>
                         color: HeyLaneColors.ink,
                       ),
                       label: Text(
-                        'Go',
+                        context.tr('Go'),
                         style: HeyLaneType.caption(
                           color: HeyLaneColors.ink,
                         ).copyWith(fontWeight: FontWeight.w600),
@@ -1505,7 +1434,7 @@ class LaneMapsScreenState extends ConsumerState<LaneMapsScreen>
                         color: HeyLaneColors.ink,
                       ),
                       label: Text(
-                        _savedPlaceIds.contains(place.id) ? 'Saved' : 'Save',
+                        _savedPlaceIds.contains(place.id) ? context.tr('Saved') : context.tr('Save'),
                         style: HeyLaneType.caption(
                           color: HeyLaneColors.ink,
                         ).copyWith(fontWeight: FontWeight.w600),
@@ -1544,7 +1473,7 @@ class LaneMapsScreenState extends ConsumerState<LaneMapsScreen>
                           ? place.description!.trim()
                           : (place.friendQuote.trim().isNotEmpty
                                 ? place.friendQuote.trim()
-                                : 'Tap to view full ${place.name} profile, offerings & live details.'),
+                                : context.tr("Tap to view full {0} profile, offerings & live details.", {'0': place.name})),
                       style: HeyLaneType.body(
                         color: isNight
                             ? HeyLaneColors.textOnDark
@@ -1555,7 +1484,7 @@ class LaneMapsScreenState extends ConsumerState<LaneMapsScreen>
                     ),
                     const SizedBox(height: 6),
                     Text(
-                      'Open Full Profile →',
+                      context.tr('Open Full Profile →'),
                       style: HeyLaneType.caption(
                         color: HeyLaneColors.emerald,
                       ).copyWith(fontWeight: FontWeight.w700),

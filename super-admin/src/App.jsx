@@ -1,3 +1,7 @@
+import { AccessControlPage } from './app/access-control/AccessControlPage';
+import { AgentsPage } from './app/agents/AgentsPage';
+import { SoftwarePaymentsPage } from './app/payments/SoftwarePaymentsPage';
+import { StaffPage } from './app/staff/StaffPage';
 import React from 'react';
 import { Routes, Route, Navigate } from 'react-router-dom';
 import { useAuth } from './store/authStore';
@@ -19,15 +23,17 @@ import { LoginPage } from './app/auth/LoginPage';
 
 // Route Guard
 const ProtectedRoute = ({ children }) => {
-  const { isAuthenticated, loading } = useAuth();
+  const { isAuthenticated, loading, connectionError, retry } = useAuth();
 
   if (loading) {
     return (
-      <div className="min-h-screen bg-slate-900 flex items-center justify-center text-slate-400 text-xs font-mono">
-        Authenticating Root Session...
+      <div className="min-h-screen session-state">
+        Verifying your HeyLane session...
       </div>
     );
   }
+
+  if (connectionError) return <div className="session-state"><h1>Reconnect to HeyLane</h1><p>{connectionError}</p><button className="master-primary-link" onClick={retry}>Retry connection</button></div>;
 
   if (!isAuthenticated) {
     return <Navigate to="/login" replace />;
@@ -55,13 +61,17 @@ export const App = () => {
         <Route path="dashboard" element={<DashboardPage />} />
         <Route path="businesses" element={<BusinessesPage />} />
         <Route path="users" element={<UsersPage />} />
+        <Route path="staff" element={<StaffPage />} />
         <Route path="subscriptions" element={<SubscriptionsPage />} />
+        <Route path="software-payments" element={<SoftwarePaymentsPage />} />
         <Route path="transactions" element={<TransactionsPage />} />
         <Route path="loyalty" element={<LoyaltyRewardsPage />} />
         <Route path="analytics" element={<AnalyticsPage />} />
         <Route path="notifications" element={<NotificationsPage />} />
         <Route path="audit-logs" element={<AuditLogsPage />} />
         <Route path="switch-moderation" element={<SwitchModerationPage />} />
+        <Route path="access-control" element={<AccessControlPage />} />
+        <Route path="agents" element={<AgentsPage />} />
         <Route path="settings" element={<SystemSettingsPage />} />
       </Route>
 

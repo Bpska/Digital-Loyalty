@@ -17,6 +17,7 @@
     "prisma:migrate:deploy": "npm run prisma:migrate:deploy --workspace=@logisaar/api",
     "openapi:generate": "npm run openapi:generate --workspace=@logisaar/api",
     "dev:api": "npm run start:dev --workspace=@logisaar/api",
+    "dev:mobile": "node scripts/run-mobile.cjs",
     "dev:web": "npm --prefix frontend run dev",
     "dev:super-admin": "npm --prefix super-admin run dev",
     "build:super-admin": "npm --prefix super-admin run build",

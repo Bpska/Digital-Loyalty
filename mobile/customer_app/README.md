@@ -1,17 +1,32 @@
 # scanloyal_customer
 
-A new Flutter project.
+HeyLane customer application backed by the local NestJS API.
 
-## Getting Started
+## Run against the local backend
 
-This project is a starting point for a Flutter application.
+From the repository root (`E:\HeyLane_System`), start the backend:
 
-A few resources to get you started if this is your first Flutter project:
+```powershell
+npm run dev
+```
 
-- [Learn Flutter](https://docs.flutter.dev/get-started/learn-flutter)
-- [Write your first Flutter app](https://docs.flutter.dev/get-started/codelab)
-- [Flutter learning resources](https://docs.flutter.dev/reference/learning-resources)
+Connect and authorize the Android phone for USB debugging, then run in another terminal:
 
-For help getting started with Flutter development, view the
-[online documentation](https://docs.flutter.dev/), which offers tutorials,
-samples, guidance on mobile development, and a full API reference.
+```powershell
+npm run dev:mobile
+```
+
+The mobile launcher checks API/database readiness and keeps USB port 4000 forwarded
+while Flutter runs, including after the phone reconnects. The main development
+launcher also maintains forwarding for devices connected after it starts.
+Flutter options can be passed with `npm run dev:mobile -- -d <device-id>`.
+
+For a direct `flutter run`, first run `adb reverse tcp:4000 tcp:4000` after each USB
+reconnection. The default development URL is `http://127.0.0.1:4000/api/v1`;
+on the phone this reaches the computer only when USB forwarding is active.
+For Wi-Fi development, use
+`flutter run --dart-define=API_BASE_URL=http://<computer-lan-ip>:4000/api/v1`
+with both devices on the same network and the firewall allowing port 4000.
+
+If the app was already showing cached data, tap **Retry** on the offline banner
+after restoring the connection.

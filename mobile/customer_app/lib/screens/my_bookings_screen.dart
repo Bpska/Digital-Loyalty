@@ -1,4 +1,7 @@
-import 'package:cloud_firestore/cloud_firestore.dart';
+import 'package:scanloyal_customer/features/chat/chat_providers.dart';
+import 'package:flutter/cupertino.dart' show CupertinoPageRoute;
+import 'package:scanloyal_customer/screens/chat_thread_screen.dart';
+import 'package:scanloyal_customer/core/l10n/app_strings.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:scanloyal_customer/features/bookings/bookings_providers.dart';
@@ -24,7 +27,7 @@ class MyBookingsScreen extends StatelessWidget {
             icon: const HeyLaneIcon(HeyLaneIconName.uiBack, size: 22, color: HeyLaneColors.ink),
             onPressed: () => Navigator.of(context).maybePop(),
           ),
-          title: Text('My Bookings', style: HeyLaneType.title2()),
+          title: Text(context.tr('My Bookings'), style: HeyLaneType.title2()),
           bottom: TabBar(
             indicatorColor: HeyLaneColors.emerald,
             indicatorWeight: 2.5,
@@ -32,10 +35,10 @@ class MyBookingsScreen extends StatelessWidget {
             unselectedLabelColor: HeyLaneColors.ink3,
             labelStyle: const TextStyle(fontFamily: 'Geist', fontSize: 14, fontWeight: FontWeight.w600),
             unselectedLabelStyle: const TextStyle(fontFamily: 'Geist', fontSize: 14, fontWeight: FontWeight.w500),
-            tabs: const [
-              Tab(text: 'Upcoming'),
-              Tab(text: 'Past'),
-              Tab(text: 'Cancelled'),
+            tabs:  [
+              Tab(text: context.tr('Upcoming')),
+              Tab(text: context.tr('Past')),
+              Tab(text: context.tr('Cancelled')),
             ],
           ),
         ),
@@ -68,17 +71,17 @@ class _BookingList extends ConsumerWidget {
           children: [
             const HeyLaneIcon(HeyLaneIconName.uiInfo, size: 36, color: HeyLaneColors.sos),
             const SizedBox(height: 12),
-            Text('Could not load bookings', style: HeyLaneType.title3()),
+            Text(context.tr('Could not load bookings'), style: HeyLaneType.title3()),
             const SizedBox(height: 16),
             OutlinedButton(
-              onPressed: () => ref.invalidate(bookingsStreamProvider(statuses)),
-              child: const Text('Retry'),
+              onPressed: () => ref.invalidate(chatFeedStreamProvider),
+              child:  Text(context.tr('Retry')),
             ),
           ],
         ),
       ),
       data: (snapshot) {
-        final docs = snapshot.docs;
+        final docs = snapshot;
         if (docs.isEmpty) return _buildEmpty();
         return ListView.builder(
           padding: const EdgeInsets.all(HeyLaneSpacing.screenMargin),
@@ -120,35 +123,32 @@ class _BookingList extends ConsumerWidget {
 }
 
 class _BookingCard extends StatelessWidget {
-  final QueryDocumentSnapshot doc;
+  final Map<String, dynamic> doc;
 
   const _BookingCard({required this.doc});
 
   @override
   Widget build(BuildContext context) {
-    final data = doc.data() as Map<String, dynamic>;
-    final businessName = data['businessName'] as String? ?? 'Unknown';
+    final data = doc;
+    final businessName = data['businessName'] as String? ?? context.tr('Unknown');
     final status = data['status'] as String? ?? 'pending';
     final date = data['date'] as String? ?? '';
     final timeSlot = data['timeSlot'] as String? ?? '';
-    final guests = data['guests'] as int? ?? 0;
+    final guests = (data['guestCount'] as num? ?? data['guests'] as num?)?.toInt() ?? 1;
     final chatId = data['chatId'] as String?;
 
     final (chipBg, chipFg, chipLabel) = switch (status) {
-      'confirmed' => (HeyLaneColors.emeraldTint, HeyLaneColors.emeraldDark, 'Confirmed'),
-      'pending' => (const Color(0xFFFFF3D6), HeyLaneColors.gold, 'Pending'),
-      'completed' => (HeyLaneColors.paper2, HeyLaneColors.ink3, 'Completed'),
-      'cancelled' => (const Color(0xFFFFE5E5), HeyLaneColors.sos, 'Cancelled'),
+      'confirmed' => (HeyLaneColors.emeraldTint, HeyLaneColors.emeraldDark, context.tr('Confirmed')),
+      'pending' => (const Color(0xFFFFF3D6), HeyLaneColors.gold, context.tr('Pending')),
+      'completed' => (HeyLaneColors.paper2, HeyLaneColors.ink3, context.tr('Completed')),
+      'cancelled' => (const Color(0xFFFFE5E5), HeyLaneColors.sos, context.tr('Cancelled')),
       _ => (HeyLaneColors.paper2, HeyLaneColors.ink3, status),
     };
 
     return GestureDetector(
       behavior: HitTestBehavior.opaque,
       onTap: chatId != null
-          ? () => Navigator.pushNamed(context, '/chat', arguments: {
-              'chatId': chatId,
-              'placeName': businessName,
-            })
+          ? () => Navigator.of(context, rootNavigator: true).push(CupertinoPageRoute<void>(builder: (_) => ChatThreadScreen(chatId: chatId, placeName: businessName)))
           : null,
       child: Container(
         margin: const EdgeInsets.only(bottom: 12),
@@ -181,12 +181,12 @@ class _BookingCard extends StatelessWidget {
                 const SizedBox(width: 20),
                 _detail(Icons.access_time, timeSlot),
                 const SizedBox(width: 20),
-                _detail(Icons.people_outline, '$guests guests'),
+                _detail(Icons.people_outline, context.tr("{0} guests", {'0': guests})),
               ],
             ),
             if (chatId != null) ...[
               const SizedBox(height: 12),
-              Text('Tap to open chat', style: HeyLaneType.caption(color: HeyLaneColors.emerald).copyWith(fontWeight: FontWeight.w600)),
+              Text(context.tr('Tap to open chat'), style: HeyLaneType.caption(color: HeyLaneColors.emerald).copyWith(fontWeight: FontWeight.w600)),
             ],
           ],
         ),

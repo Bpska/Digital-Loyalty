@@ -1,3 +1,4 @@
+import 'package:scanloyal_customer/core/l10n/app_strings.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:scanloyal_customer/theme/heylane_colors.dart';
@@ -76,7 +77,7 @@ class HeyLaneSegmentedControl<T> extends StatelessWidget {
                       },
                       child: Center(
                         child: Text(
-                          labelBuilder(item),
+                          context.tr(labelBuilder(item)),
                           style: HeyLaneType.label(
                             color: isSelected ? HeyLaneColors.ink : HeyLaneColors.ink3,
                           ).copyWith(

@@ -1,9 +1,9 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:scanloyal_customer/app/bootstrap.dart';
 import 'package:scanloyal_customer/core/config/app_environment.dart';
-import 'package:scanloyal_customer/core/l10n/app_localizations.dart';
 import 'package:scanloyal_customer/core/l10n/locale_provider.dart';
 import 'package:scanloyal_customer/features/auth/presentation/session_controller.dart';
 import 'package:scanloyal_customer/theme/heylane_theme.dart';
@@ -21,6 +21,10 @@ import 'package:scanloyal_customer/shell/app_shell_controller.dart';
 /// shell with no backend data.
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
+  // Reduce raster jank: cache images more aggressively and avoid unnecessary
+  // platform view composition overhead.
+  PaintingBinding.instance.imageCache.maximumSize = 150;
+  PaintingBinding.instance.imageCache.maximumSizeBytes = 100 << 20; // 100 MB
   SystemChrome.setSystemUIOverlayStyle(
     const SystemUiOverlayStyle(
       statusBarColor: Colors.transparent,
@@ -46,8 +50,9 @@ class HeyLaneApp extends ConsumerWidget {
       darkTheme: HeyLaneTheme.darkTheme,
       themeMode: themeMode,
       locale: locale,
-      supportedLocales: AppLocalizations.supportedLocales,
-      localizationsDelegates: AppLocalizations.localizationsDelegates,
+      supportedLocales: supportedAppLocales,
+      localizationsDelegates: GlobalMaterialLocalizations.delegates,
+      scrollBehavior: const _SmoothScrollBehavior(),
       home: const _AuthGate(),
     );
   }
@@ -78,3 +83,25 @@ class _AuthGateState extends ConsumerState<_AuthGate> {
     );
   }
 }
+
+// Smooth scroll behaviour: retains platform physics (iOS bounce / Android clamp)
+// but enables mouse/trackpad drag so the app works on emulators without jank.
+class _SmoothScrollBehavior extends ScrollBehavior {
+  const _SmoothScrollBehavior();
+
+  @override
+  ScrollPhysics getScrollPhysics(BuildContext context) {
+    switch (getPlatform(context)) {
+      case TargetPlatform.iOS:
+      case TargetPlatform.macOS:
+        return const BouncingScrollPhysics(
+          parent: AlwaysScrollableScrollPhysics(),
+        );
+      default:
+        return const ClampingScrollPhysics(
+          parent: AlwaysScrollableScrollPhysics(),
+        );
+    }
+  }
+}
+

@@ -1,3 +1,4 @@
+import 'package:scanloyal_customer/core/l10n/app_strings.dart';
 import 'package:flutter/material.dart';
 import 'package:scanloyal_customer/core/theme/app_colors.dart';
 import 'package:scanloyal_customer/core/theme/app_radius.dart';
@@ -84,7 +85,7 @@ class RewardCard extends StatelessWidget {
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
               Text(
-                '$userPoints / $pointsRequired points',
+                context.tr("{0} / {1} points", {'0': userPoints, '1': pointsRequired}),
                 style: const TextStyle(fontSize: 11, color: AppColors.textMuted),
               ),
               Text(

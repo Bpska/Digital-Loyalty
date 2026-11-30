@@ -1,3 +1,4 @@
+import 'package:scanloyal_customer/core/l10n/app_strings.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:scanloyal_customer/theme/heylane_colors.dart';
@@ -62,7 +63,7 @@ class _HeyLaneTextInputState extends State<HeyLaneTextInput> {
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         Text(
-          widget.label,
+          context.tr(widget.label),
           style: HeyLaneType.label(color: HeyLaneColors.ink2),
         ),
         const SizedBox(height: 6),
@@ -110,7 +111,7 @@ class _HeyLaneTextInputState extends State<HeyLaneTextInput> {
                   obscureText: widget.obscureText,
                   style: HeyLaneType.input(),
                   decoration: InputDecoration(
-                    hintText: widget.hint,
+                    hintText: widget.hint == null ? null : context.tr(widget.hint!),
                     hintStyle: HeyLaneType.body(color: HeyLaneColors.ink4),
                     border: InputBorder.none,
                     enabledBorder: InputBorder.none,
@@ -154,7 +155,7 @@ class HeyLanePhoneInput extends StatelessWidget {
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         Text(
-          'Mobile Number',
+          context.tr('Mobile Number'),
           style: HeyLaneType.label(color: HeyLaneColors.ink2),
         ),
         const SizedBox(height: 6),

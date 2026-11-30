@@ -60,6 +60,10 @@ export class GlobalExceptionFilter implements ExceptionFilter {
         status = HttpStatus.INTERNAL_SERVER_ERROR;
         code = ErrorCode.HL_SYS_003;
         message = 'Database operation failed';
+        this.logger.error(
+          `[DB] Prisma error ${exception.code} on ${request.method} ${request.url}: ${exception.message}`,
+          exception.meta,
+        );
       }
     } else if (exception instanceof HttpException) {
       status = exception.getStatus();

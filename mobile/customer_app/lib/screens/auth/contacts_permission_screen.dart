@@ -1,3 +1,4 @@
+import 'package:scanloyal_customer/core/l10n/app_strings.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:fast_contacts/fast_contacts.dart';
 import 'package:flutter/material.dart';
@@ -32,11 +33,11 @@ class _ContactsPermissionScreenState extends ConsumerState<ContactsPermissionScr
       await showDialog(
         context: context,
         builder: (ctx) => AlertDialog(
-          title: const Text('Permission Required'),
-          content: const Text('Contacts permission was permanently denied. Please enable it in app settings.'),
+          title:  Text(context.tr('Permission Required')),
+          content:  Text(context.tr('Contacts permission was permanently denied. Please enable it in app settings.')),
           actions: [
-            TextButton(onPressed: () => Navigator.pop(ctx), child: const Text('Cancel')),
-            TextButton(onPressed: () { Navigator.pop(ctx); openAppSettings(); }, child: const Text('Open Settings')),
+            TextButton(onPressed: () => Navigator.pop(ctx), child:  Text(context.tr('Cancel'))),
+            TextButton(onPressed: () { Navigator.pop(ctx); openAppSettings(); }, child:  Text(context.tr('Open Settings'))),
           ],
         ),
       );
@@ -144,14 +145,14 @@ class _ContactsPermissionScreenState extends ConsumerState<ContactsPermissionScr
                 ),
               ),
               const SizedBox(height: 32),
-              const Text(
-                'Find your friends',
+               Text(
+                context.tr('Find your friends'),
                 textAlign: TextAlign.center,
                 style: TextStyle(fontFamily: 'Bricolage Grotesque', fontSize: 24, fontWeight: FontWeight.w700, color: HeyLaneColors.ink),
               ),
               const SizedBox(height: 12),
               Text(
-                'See which of your contacts are already on HeyLane. Follow them to see their Lane Vibes — reviews and tips about places in Bhubaneswar.',
+                context.tr('See which of your contacts are already on HeyLane. Follow them to see their Lane Vibes — reviews and tips about places in Bhubaneswar.'),
                 textAlign: TextAlign.center,
                 style: TextStyle(fontFamily: 'Geist', fontSize: 15, height: 1.5, color: HeyLaneColors.ink.withValues(alpha: 0.6)),
               ),
@@ -168,14 +169,14 @@ class _ContactsPermissionScreenState extends ConsumerState<ContactsPermissionScr
                   ),
                   child: _isLoading
                       ? const SizedBox(width: 20, height: 20, child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white))
-                      : const Text('Allow Contacts', style: TextStyle(fontFamily: 'Geist', fontSize: 16, fontWeight: FontWeight.w600)),
+                      :  Text(context.tr('Allow Contacts'), style: TextStyle(fontFamily: 'Geist', fontSize: 16, fontWeight: FontWeight.w600)),
                 ),
               ),
               const SizedBox(height: 12),
               TextButton(
                 onPressed: _isLoading ? null : _onSkip,
                 child: Text(
-                  'Skip for now',
+                  context.tr('Skip for now'),
                   style: TextStyle(fontFamily: 'Geist', fontSize: 15, color: HeyLaneColors.ink.withValues(alpha: 0.5)),
                 ),
               ),

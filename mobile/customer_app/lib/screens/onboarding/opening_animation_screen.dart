@@ -1,3 +1,4 @@
+import 'package:scanloyal_customer/core/l10n/app_strings.dart';
 import 'dart:math' as math;
 import 'package:flutter/material.dart';
 import 'package:flutter_svg/flutter_svg.dart';
@@ -245,7 +246,7 @@ class _OpeningArtwork extends StatelessWidget {
                 AnimatedBuilder(
                   animation: animation,
                   child: Text(
-                    'Your city remembers you.',
+                    context.tr('Your city remembers you.'),
                     style: HeyLaneType.title3(color: HeyLaneColors.ink3),
                   ),
                   builder: (context, child) {

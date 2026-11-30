@@ -1,3 +1,4 @@
+import { useTranslation } from '@/shared/lib/appLanguage';
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { useAuthStore } from '@/shared/store/authStore';
@@ -54,13 +55,13 @@ function formatSentPhone(raw) {
 }
 
 export default function RegisterBusinessPage() {
+  const { t, lang, setLang } = useTranslation();
   const navigate = useNavigate();
   const location = useLocation();
   const { registerBusiness, setAuth, clearError } = useAuthStore();
   const { setRole, setBusinessCategory } = useMockSessionStore();
 
   // Language & Toast
-  const [lang, setLang] = useState('en');
   const [toastMsg, setToastMsg] = useState('');
   const [toastVisible, setToastVisible] = useState(false);
   const toastTimerRef = useRef(null);
@@ -397,18 +398,15 @@ export default function RegisterBusinessPage() {
 
   const handleSelectLang = (nextLang) => {
     setLang(nextLang);
-    if (nextLang === 'or') {
-      showToast('Odia text arrives with the translation pass.');
-    }
   };
 
   const pwStrength = getPasswordStrength(password);
 
   return (
-    <div className="hl-auth hl-auth-register">
+    <div lang={lang} className="hl-auth hl-auth-register">
       <div className="page">
         <HeyLaneAuthBrand
-          headline="Open your counter on HeyLane."
+          headline={t("Open your counter on HeyLane.")}
           points={BRAND_POINTS}
           linkLogoToLogin
           lang={lang}
@@ -420,7 +418,7 @@ export default function RegisterBusinessPage() {
             <div className="card">
               <ol
                 className="steps"
-                aria-label="Progress"
+                aria-label={t("Progress")}
                 id="steps"
                 style={{ display: step === 5 ? 'none' : undefined }}
               >
@@ -436,10 +434,10 @@ export default function RegisterBusinessPage() {
 
               {/* Step 1 · Business */}
               <section className={`screen${step === 1 ? ' on' : ''}`} id="r1" aria-labelledby="t1">
-                <p className="stepname">Step 1 of 4 · Your business</p>
-                <h2 className="title" id="t1">What do you run?</h2>
+                <p className="stepname">{t("Step 1 of 4 · Your business")}</p>
+                <h2 className="title" id="t1">{t("What do you run?")}</h2>
                 <form className="form" id="f1" onSubmit={handleStep1Submit} noValidate style={{ marginTop: '20px' }}>
-                  <fieldset className="cats" aria-label="Business type" style={{ marginBottom: '22px' }}>
+                  <fieldset className="cats" aria-label={t("Business type")} style={{ marginBottom: '22px' }}>
                     {CATEGORIES.map((c) => (
                       <label key={c.id} className="cat">
                         <input
@@ -451,7 +449,7 @@ export default function RegisterBusinessPage() {
                         />
                         <span className="cat-box">
                           <img src={c.icon} alt="" />
-                          <span>{c.label}</span>
+                        <span>{t(c.label)}</span>
                         </span>
                       </label>
                     ))}
@@ -459,7 +457,7 @@ export default function RegisterBusinessPage() {
                       <input type="radio" name="cat" value="clinic" disabled />
                       <span className="cat-box">
                         <img src="/assets/icons/duotone/cat-clinic.svg" alt="" />
-                        <span>Clinic</span>
+                        <span>{t("Clinic")}</span>
                         <span
                           className="soon"
                           style={{
@@ -468,21 +466,19 @@ export default function RegisterBusinessPage() {
                             padding: '0 8px',
                             background: 'var(--hl-gold-tint)',
                           }}
-                        >
-                          SOON
-                        </span>
+                        >{t("SOON")}</span>
                       </span>
                     </label>
                   </fieldset>
 
                   <div className="fld">
-                    <label htmlFor="bn">Business name</label>
+                    <label htmlFor="bn">{t("Business name")}</label>
                     <div className={`field${bnErr ? ' err' : ''}`} id="bn-f">
                       <input
                         ref={bnRef}
                         id="bn"
                         autoComplete="organization"
-                        placeholder="As customers know it"
+                        placeholder={t("As customers know it")}
                         value={businessName}
                         onBlur={() => {
                           if (businessName || touched.bn) setBnErr(!validBn(businessName));
@@ -497,39 +493,38 @@ export default function RegisterBusinessPage() {
                     </div>
                     <p className={`msg${bnErr ? ' show' : ''}`} id="bn-e" role="alert">
                       <img src="/assets/icons/duotone/ui-info.svg" alt="" />
-                      <span>Enter your business name.</span>
+                      <span>{t("Enter your business name.")}</span>
                     </p>
                   </div>
 
                   <div className="fld">
-                    <label htmlFor="ad">
-                      Area or address <span className="opt">(optional)</span>
+                    <label htmlFor="ad">{t("Area or address")}{' '}<span className="opt">{t("(optional)")}</span>
                     </label>
                     <div className="field">
                       <input
                         id="ad"
                         maxLength={240}
                         autoComplete="street-address"
-                        placeholder="Street and area, Bhubaneswar"
+                        placeholder={t("Street and area, Bhubaneswar")}
                         value={address}
                         onChange={(e) => setAddress(e.target.value)}
                       />
                     </div>
                     <button type="button" className="loc" id="loc" onClick={handleUseLocation}>
                       <img src="/assets/icons/duotone/ui-locate.svg" alt="" />
-                      <span>{locating ? 'Locating...' : 'Use my current location'}</span>
+                      <span>{locating ? t("Locating...") : t("Use my current location")}</span>
                     </button>
                   </div>
 
                   <div className="btns one">
                     <button className="btn" type="submit">
-                      <span>Continue</span>
+                      <span>{t("Continue")}</span>
                     </button>
                   </div>
 
                   <p className="foot-new">
-                    <span>Already have a business?</span>
-                    <Link to="/login" className="link">Sign in</Link>
+                    <span>{t("Already have a business?")}</span>
+                    <Link to="/login" className="link">{t("Sign in")}</Link>
                   </p>
                 </form>
               </section>
@@ -537,20 +532,18 @@ export default function RegisterBusinessPage() {
               {/* Step 2 · You */}
               <section className={`screen${step === 2 ? ' on' : ''}`} id="r2" aria-labelledby="t2">
                 <button type="button" className="back" onClick={() => showStep(1)}>
-                  <img src="/assets/icons/duotone/ui-back.svg" alt="" />
-                  Back
-                </button>
-                <p className="stepname">Step 2 of 4 · About you</p>
-                <h2 className="title" id="t2">Who is the owner?</h2>
+                  <img src="/assets/icons/duotone/ui-back.svg" alt="" />{t("Back")}</button>
+                <p className="stepname">{t("Step 2 of 4 · About you")}</p>
+                <h2 className="title" id="t2">{t("Who is the owner?")}</h2>
                 <form className="form" id="f2" onSubmit={handleStep2Submit} noValidate style={{ marginTop: '20px' }}>
                   <div className="fld">
-                    <label htmlFor="nm">Your name</label>
+                    <label htmlFor="nm">{t("Your name")}</label>
                     <div className={`field${nmErr ? ' err' : ''}`} id="nm-f">
                       <input
                         ref={nmRef}
                         id="nm"
                         autoComplete="name"
-                        placeholder="Full name"
+                        placeholder={t("Full name")}
                         value={name}
                         onBlur={() => {
                           if (name || touched.nm) setNmErr(!validNm(name));
@@ -565,12 +558,12 @@ export default function RegisterBusinessPage() {
                     </div>
                     <p className={`msg${nmErr ? ' show' : ''}`} id="nm-e" role="alert">
                       <img src="/assets/icons/duotone/ui-info.svg" alt="" />
-                      <span>Enter your name.</span>
+                      <span>{t("Enter your name.")}</span>
                     </p>
                   </div>
 
                   <div className="fld">
-                    <label htmlFor="ph">Mobile number</label>
+                    <label htmlFor="ph">{t("Mobile number")}</label>
                     <div className={`field${phErr ? ' err' : ''}`} id="ph-f">
                       <span className="cc"><i>IN</i>+91</span>
                       <input
@@ -595,15 +588,13 @@ export default function RegisterBusinessPage() {
                     </div>
                     <p className={`msg${phErr ? ' show' : ''}`} id="ph-e" role="alert">
                       <img src="/assets/icons/duotone/ui-info.svg" alt="" />
-                      <span>Enter your mobile number.</span>
+                      <span>{t("Enter your mobile number.")}</span>
                     </p>
-                    <p className="help" id="ph-h">
-                      We&apos;ll check it with a code on WhatsApp. This is your sign-in number.
-                    </p>
+                    <p className="help" id="ph-h">{t("We'll check it with a code on WhatsApp. This is your sign-in number.")}</p>
                   </div>
 
                   <div className="fld">
-                    <label htmlFor="em">Email</label>
+                    <label htmlFor="em">{t("Email")}</label>
                     <div className={`field${emErr ? ' err' : ''}`} id="em-f">
                       <input
                         ref={emRef}
@@ -626,25 +617,22 @@ export default function RegisterBusinessPage() {
                     </div>
                     <p className={`msg${emErr ? ' show' : ''}`} id="em-e" role="alert">
                       <img src="/assets/icons/duotone/ui-info.svg" alt="" />
-                      <span>Enter an email like name@yourbusiness.in.</span>
+                      <span>{t("Enter an email like name@yourbusiness.in.")}</span>
                     </p>
                   </div>
 
                   <details className="demo ref-link" style={{ border: 0, marginTop: '6px' }}>
                     <summary style={{ minHeight: '44px' }}>
-                      <span className="lab link" style={{ textDecoration: 'none' }}>
-                        Have a referral code?
-                      </span>
+                      <span className="lab link" style={{ textDecoration: 'none' }}>{t("Have a referral code?")}</span>
                     </summary>
                     <div className="fld" style={{ marginTop: '4px' }}>
-                      <label htmlFor="rf">
-                        Referral code <span className="opt">(optional)</span>
+                      <label htmlFor="rf">{t("Referral code")}{' '}<span className="opt">{t("(optional)")}</span>
                       </label>
                       <div className="field">
                         <input
                           id="rf"
                           autoComplete="off"
-                          placeholder="Code"
+                          placeholder={t("Code")}
                           value={referralCode}
                           onChange={(e) => setReferralCode(e.target.value.toUpperCase())}
                           style={{ textTransform: 'uppercase' }}
@@ -655,10 +643,10 @@ export default function RegisterBusinessPage() {
 
                   <div className="btns">
                     <button className="btn ghost" type="button" onClick={() => showStep(1)}>
-                      <span>Back</span>
+                      <span>{t("Back")}</span>
                     </button>
                     <button className="btn" type="submit">
-                      <span>Continue</span>
+                      <span>{t("Continue")}</span>
                     </button>
                   </div>
                 </form>
@@ -667,17 +655,13 @@ export default function RegisterBusinessPage() {
               {/* Step 3 · Password */}
               <section className={`screen${step === 3 ? ' on' : ''}`} id="r3" aria-labelledby="t3">
                 <button type="button" className="back" onClick={() => showStep(2)}>
-                  <img src="/assets/icons/duotone/ui-back.svg" alt="" />
-                  Back
-                </button>
-                <p className="stepname">Step 3 of 4 · Backup sign-in</p>
-                <h2 className="title" id="t3">Set a password</h2>
-                <p className="lede">
-                  You&apos;ll usually sign in with a WhatsApp code. The password is your backup, for email sign-in.
-                </p>
+                  <img src="/assets/icons/duotone/ui-back.svg" alt="" />{t("Back")}</button>
+                <p className="stepname">{t("Step 3 of 4 · Backup sign-in")}</p>
+                <h2 className="title" id="t3">{t("Set a password")}</h2>
+                <p className="lede">{t("You'll usually sign in with a WhatsApp code. The password is your backup, for email sign-in.")}</p>
                 <form className="form" id="f3" onSubmit={handleStep3Submit} noValidate style={{ marginTop: '20px' }}>
                   <div className="fld">
-                    <label htmlFor="pw">Password</label>
+                    <label htmlFor="pw">{t("Password")}</label>
                     <div className={`field${pwErr ? ' err' : ''}`} id="pw-f">
                       <input
                         ref={pwRef}
@@ -700,10 +684,10 @@ export default function RegisterBusinessPage() {
                         type="button"
                         className="toggle"
                         aria-pressed={showPw}
-                        aria-label={showPw ? 'Hide password' : 'Show password'}
+                        aria-label={showPw ? t("Hide password") : t("Show password")}
                         onClick={() => setShowPw((v) => !v)}
                       >
-                        {showPw ? 'Hide' : 'Show'}
+                        {showPw ? t("Hide") : t("Show")}
                       </button>
                     </div>
                     <div className="meter" id="meter" data-s={pwStrength.score} aria-live="polite">
@@ -713,19 +697,17 @@ export default function RegisterBusinessPage() {
                         <i />
                         <i />
                       </span>
-                      <b id="mlabel">{pwStrength.label}</b>
+                      <b id="mlabel">{t(pwStrength.label)}</b>
                     </div>
-                    <p className="help" id="pw-h">
-                      At least 8 characters. Add a capital letter, a number and a symbol to make it stronger.
-                    </p>
+                    <p className="help" id="pw-h">{t("At least 8 characters. Add a capital letter, a number and a symbol to make it stronger.")}</p>
                     <p className={`msg${pwErr ? ' show' : ''}`} id="pw-e" role="alert">
                       <img src="/assets/icons/duotone/ui-info.svg" alt="" />
-                      <span>Use at least 8 characters.</span>
+                      <span>{t("Use at least 8 characters.")}</span>
                     </p>
                   </div>
 
                   <div className="fld">
-                    <label htmlFor="pw2">Confirm password</label>
+                    <label htmlFor="pw2">{t("Confirm password")}</label>
                     <div className={`field${pw2Err ? ' err' : ''}`} id="pw2-f">
                       <input
                         ref={pw2Ref}
@@ -747,37 +729,36 @@ export default function RegisterBusinessPage() {
                         type="button"
                         className="toggle"
                         aria-pressed={showPw2}
-                        aria-label={showPw2 ? 'Hide password' : 'Show password'}
+                        aria-label={showPw2 ? t("Hide password") : t("Show password")}
                         onClick={() => setShowPw2((v) => !v)}
                       >
-                        {showPw2 ? 'Hide' : 'Show'}
+                        {showPw2 ? t("Hide") : t("Show")}
                       </button>
                     </div>
                     <p className={`msg${pw2Err ? ' show' : ''}`} id="pw2-e" role="alert">
                       <img src="/assets/icons/duotone/ui-info.svg" alt="" />
-                      <span>The two passwords don&apos;t match.</span>
+                      <span>{t("The two passwords don't match.")}</span>
                     </p>
                   </div>
 
                   <div className="btns">
                     <button className="btn ghost" type="button" onClick={() => showStep(2)}>
-                      <span>Back</span>
+                      <span>{t("Back")}</span>
                     </button>
                     <button className="btn" type="submit" id="create" disabled={creatingStep3}>
                       {creatingStep3 ? (
                         <>
                           <span className="spin" />
-                          <span>Creating account</span>
+                          <span>{t("Creating account")}</span>
                         </>
                       ) : (
-                        <span>Create account</span>
+                        <span>{t("Create account")}</span>
                       )}
                     </button>
                   </div>
 
-                  <p className="fine">
-                    By continuing you agree to the <Link to="/terms-of-service">Terms</Link> and{' '}
-                    <Link to="/privacy-policy">Privacy Policy</Link>.
+                  <p className="fine">{t("By continuing you agree to the")}{' '}<Link to="/terms-of-service">{t("Terms")}</Link>{' '}{t("and")}{' '}
+                    <Link to="/privacy-policy">{t("Privacy Policy")}</Link>.
                   </p>
                 </form>
               </section>
@@ -785,21 +766,17 @@ export default function RegisterBusinessPage() {
               {/* Step 4 · Verify */}
               <section className={`screen${step === 4 ? ' on' : ''}`} id="r4" aria-labelledby="t4">
                 <button type="button" className="back" onClick={() => showStep(3)}>
-                  <img src="/assets/icons/duotone/ui-back.svg" alt="" />
-                  Back
-                </button>
-                <p className="stepname">Step 4 of 4 · Verify</p>
-                <h2 className="title" id="t4">Enter the code</h2>
+                  <img src="/assets/icons/duotone/ui-back.svg" alt="" />{t("Back")}</button>
+                <p className="stepname">{t("Step 4 of 4 · Verify")}</p>
+                <h2 className="title" id="t4">{t("Enter the code")}</h2>
                 <p className="lede sent-to">
-                  <span>Sent on WhatsApp to</span>{' '}
+                  <span>{t("Sent on WhatsApp to")}</span>{' '}
                   <b id="sent">{formatSentPhone(phone)}</b>{' '}
-                  <button type="button" className="link" onClick={() => showStep(2)}>
-                    Change
-                  </button>
+                  <button type="button" className="link" onClick={() => showStep(2)}>{t("Change")}</button>
                 </p>
 
                 <div className="form">
-                  <span className="label" id="ol">6-digit code</span>
+                  <span className="label" id="ol">{t("6-digit code")}</span>
                   <div className={`otp${otpErr ? ' err' : ''}`} id="otp" role="group" aria-labelledby="ol">
                     {otpDigits.map((digit, i) => (
                       <input
@@ -810,7 +787,7 @@ export default function RegisterBusinessPage() {
                         inputMode="numeric"
                         autoComplete={i === 0 ? 'one-time-code' : 'off'}
                         maxLength={1}
-                        aria-label={`Digit ${i + 1}`}
+                        aria-label={t("Digit {0}", {"0": i + 1})}
                         value={digit}
                         disabled={verifying}
                         onChange={(e) => handleOtpInput(i, e.target.value)}
@@ -822,22 +799,17 @@ export default function RegisterBusinessPage() {
                   <p className={`msg${otpErr ? ' show' : ''}`} id="oe" role="alert">
                     <img src="/assets/icons/duotone/ui-info.svg" alt="" />
                     <span>
-                      {otpErr}{' '}
+                      {t(otpErr)}{' '}
                       {otpConflict && (
-                        <Link to="/login" style={{ marginLeft: '4px', fontWeight: 600 }}>
-                          Sign in instead
-                        </Link>
+                        <Link to="/login" style={{ marginLeft: '4px', fontWeight: 600 }}>{t("Sign in instead")}</Link>
                       )}
                     </span>
                   </p>
                   <p className={`verifying${verifying ? ' show' : ''}`} id="vf" role="status">
-                    <span className="spin" />
-                    Checking the code
-                  </p>
+                    <span className="spin" />{t("Checking the code")}</p>
                   <div className="resend">
                     {resendSecs > 0 ? (
-                      <span>
-                        Resend in{' '}
+                      <span>{t("Resend in")}{' '}
                         <span className="t">0:{String(resendSecs).padStart(2, '0')}</span>
                       </span>
                     ) : (
@@ -848,9 +820,7 @@ export default function RegisterBusinessPage() {
                           setResendSecs(30);
                           showToast('New code sent on WhatsApp');
                         }}
-                      >
-                        Send a new code
-                      </button>
+                      >{t("Send a new code")}</button>
                     )}
                   </div>
                   <div className="alt" style={{ justifyContent: 'flex-start' }}>
@@ -861,11 +831,9 @@ export default function RegisterBusinessPage() {
                         setResendSecs(30);
                         showToast('Code sent by SMS to the same number');
                       }}
-                    >
-                      Get the code by SMS instead
-                    </button>
+                    >{t("Get the code by SMS instead")}</button>
                   </div>
-                  <p className="help" style={{ marginTop: '12px' }}>Verification code: 123456</p>
+                  <p className="help" style={{ marginTop: '12px' }}>{t("Verification code: 123456")}</p>
                 </div>
               </section>
 
@@ -883,48 +851,43 @@ export default function RegisterBusinessPage() {
                   </svg>
                 </div>
                 <h2 className="title" id="t5">
-                  <span id="bname">{businessName.trim() || 'Your business'}</span> is ready
-                </h2>
-                <p className="lede">
-                  Three quick things will get your counter set up. You can do them in any order.
-                </p>
+                  <span id="bname">{businessName.trim() || t("Your business")}</span>{' '}{t("is ready")}</h2>
+                <p className="lede">{t("Three quick things will get your counter set up. You can do them in any order.")}</p>
                 <ul className="sum">
                   <li>
                     <img src="/assets/icons/duotone/ui-list.svg" alt="" />
-                    <span>Add your menu or items</span>
+                    <span>{t("Add your menu or items")}</span>
                   </li>
                   <li>
                     <img src="/assets/icons/duotone/ui-document.svg" alt="" />
-                    <span>Add your GSTIN to issue tax invoices</span>
+                    <span>{t("Add your GSTIN to issue tax invoices")}</span>
                   </li>
                   <li>
                     <img src="/assets/icons/duotone/ui-place.svg" alt="" />
-                    <span>Check how your place looks on Lane Map</span>
+                    <span>{t("Check how your place looks on Lane Map")}</span>
                   </li>
                 </ul>
                 <button type="button" className="btn" onClick={handleOpenCounter}>
-                  <span>Open your counter</span>
+                  <span>{t("Open your counter")}</span>
                 </button>
               </section>
             </div>
           </div>
 
-          <nav className="legal signin-foot" aria-label="Legal and help">
-            <Link to="/terms-of-service">Terms</Link>
-            <Link to="/privacy-policy">Privacy</Link>
+          <nav className="legal signin-foot" aria-label={t("Legal and help")}>
+            <Link to="/terms-of-service">{t("Terms")}</Link>
+            <Link to="/privacy-policy">{t("Privacy")}</Link>
             <button
               type="button"
               className="legal-btn"
               onClick={() => showToast('Need help? Call 1800-HEYLANE or email support@heylane.in.')}
-            >
-              Help
-            </button>
+            >{t("Help")}</button>
           </nav>
         </main>
       </div>
 
       <div className={`toast${toastVisible ? ' show' : ''}`} id="toast" role="status" aria-live="polite">
-        {toastMsg}
+        {t(toastMsg)}
       </div>
     </div>
   );

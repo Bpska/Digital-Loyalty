@@ -1,3 +1,4 @@
+import { useTranslation } from '@/shared/lib/appLanguage';
 import React, { useState, useEffect, useRef } from "react";
 import { useNavigate } from "react-router-dom";
 import { useAuthStore } from "@/shared/store/authStore";
@@ -8,6 +9,7 @@ import { Label } from "@/shared/components/ui/label";
 import { Mail, Lock, Loader2, ArrowLeft, RefreshCw, CheckCircle2, Eye, EyeOff } from "lucide-react";
 
 export default function ForgotPasswordPage() {
+  const { t } = useTranslation();
   const navigate = useNavigate();
   const { sendForgotPasswordOtp, resetPassword, loading, error, clearError } = useAuthStore();
 
@@ -124,18 +126,18 @@ export default function ForgotPasswordPage() {
     /* Header Brand */
     React.createElement("div", { className: "mb-8 flex flex-col items-center text-center animate-fade-in" },
       React.createElement("img", { src: "/brand/01-SVG/HeyLane-Master.svg", alt: "HeyLane Logo", className: "h-11 w-auto object-contain mb-3" }),
-      React.createElement("p", { className: "mt-1 text-sm text-muted-foreground max-w-sm" }, "Unified Business ERP & Customer Retention")
+      React.createElement("p", { className: "mt-1 text-sm text-muted-foreground max-w-sm" }, t("Unified Business ERP & Customer Retention"))
     ),
 
     React.createElement(Card, { className: "w-full max-w-[440px] glass animate-fade-in", glass: true },
       React.createElement(CardHeader, { className: "space-y-1 pb-4" },
         React.createElement(CardTitle, { className: "text-2xl text-center font-bold" }, 
-          step === 1 ? "Reset Password" : step === 2 ? "Verify OTP" : "Success!"
+          step === 1 ? t("Reset Password") : step === 2 ? t("Verify OTP") : t("Success!")
         ),
         React.createElement(CardDescription, { className: "text-center text-muted-foreground text-sm mt-1" },
-          step === 1 ? "Enter your email address and we'll send you a 6-digit verification code." :
-          step === 2 ? `We sent a verification code to ${email}` :
-          "Your password has been successfully reset."
+          step === 1 ? t("Enter your email address and we'll send you a 6-digit verification code.") :
+          step === 2 ? t("We sent a verification code to {0}", {"0": email}) :
+          t("Your password has been successfully reset.")
         )
       ),
 
@@ -144,7 +146,7 @@ export default function ForgotPasswordPage() {
 
         step === 1 && React.createElement("form", { onSubmit: handleSendOtp, className: "space-y-4" },
           React.createElement("div", { className: "space-y-2" },
-            React.createElement(Label, { htmlFor: "email" }, "Email Address"),
+            React.createElement(Label, { htmlFor: "email" }, t("Email Address")),
             React.createElement("div", { className: "relative" },
               React.createElement(Mail, { className: "absolute inset-y-0 left-3 h-5 w-5 top-1/2 -translate-y-1/2 text-zinc-500" }),
               React.createElement(Input, {
@@ -161,17 +163,17 @@ export default function ForgotPasswordPage() {
           ),
           React.createElement(Button, { type: "submit", className: "w-full mt-2", disabled: loading || !email },
             loading ? React.createElement(Loader2, { className: "h-4 w-4 animate-spin mr-2" }) : null,
-            "Send Code"
+            t("Send Code")
           )
         ),
 
         step === 2 && React.createElement("form", { onSubmit: handleResetPassword, className: "space-y-4" },
-          resendStatus === "success" && React.createElement("div", { className: "rounded-lg bg-emerald-500/10 border border-emerald-500/20 p-3 text-sm text-emerald-600 text-center" }, "A new verification code has been sent to your email."),
-          resendStatus === "error" && React.createElement("div", { className: "rounded-lg bg-destructive/10 border border-destructive/20 p-3 text-sm text-destructive text-center" }, "Failed to resend code. Please try again."),
+          resendStatus === "success" && React.createElement("div", { className: "rounded-lg bg-emerald-500/10 border border-emerald-500/20 p-3 text-sm text-emerald-600 text-center" }, t("A new verification code has been sent to your email.")),
+          resendStatus === "error" && React.createElement("div", { className: "rounded-lg bg-destructive/10 border border-destructive/20 p-3 text-sm text-destructive text-center" }, t("Failed to resend code. Please try again.")),
 
           // OTP inputs
           React.createElement("div", { className: "space-y-2" },
-            React.createElement(Label, null, "Enter 6-Digit Code"),
+            React.createElement(Label, null, t("Enter 6-Digit Code")),
             React.createElement("div", { className: "flex justify-center gap-2 py-1", onPaste: handleOtpPaste },
               otp.map((digit, index) => 
                 React.createElement("input", {
@@ -193,7 +195,7 @@ export default function ForgotPasswordPage() {
 
           // New Password field
           React.createElement("div", { className: "space-y-2" },
-            React.createElement(Label, { htmlFor: "new-password" }, "New Password"),
+            React.createElement(Label, { htmlFor: "new-password" }, t("New Password")),
             React.createElement("div", { className: "relative" },
               React.createElement(Lock, { className: "absolute inset-y-0 left-3 h-5 w-5 top-1/2 -translate-y-1/2 text-zinc-500" }),
               React.createElement(Input, {
@@ -215,12 +217,12 @@ export default function ForgotPasswordPage() {
                 showPassword ? React.createElement(EyeOff, { className: "h-4 w-4" }) : React.createElement(Eye, { className: "h-4 w-4" })
               )
             ),
-            newPassword.length > 0 && newPassword.length < 8 && React.createElement("p", { className: "text-xs text-destructive mt-1" }, "Password must be at least 8 characters")
+            newPassword.length > 0 && newPassword.length < 8 && React.createElement("p", { className: "text-xs text-destructive mt-1" }, t("Password must be at least 8 characters"))
           ),
 
           // Confirm Password field
           React.createElement("div", { className: "space-y-2" },
-            React.createElement(Label, { htmlFor: "confirm-password" }, "Confirm New Password"),
+            React.createElement(Label, { htmlFor: "confirm-password" }, t("Confirm New Password")),
             React.createElement("div", { className: "relative" },
               React.createElement(Lock, { className: "absolute inset-y-0 left-3 h-5 w-5 top-1/2 -translate-y-1/2 text-zinc-500" }),
               React.createElement(Input, {
@@ -234,7 +236,7 @@ export default function ForgotPasswordPage() {
                 disabled: loading
               })
             ),
-            confirmPassword.length > 0 && newPassword !== confirmPassword && React.createElement("p", { className: "text-xs text-destructive mt-1" }, "Passwords do not match")
+            confirmPassword.length > 0 && newPassword !== confirmPassword && React.createElement("p", { className: "text-xs text-destructive mt-1" }, t("Passwords do not match"))
           ),
 
           React.createElement(Button, {
@@ -243,21 +245,21 @@ export default function ForgotPasswordPage() {
             disabled: loading || !isOtpComplete || newPassword.length < 8 || newPassword !== confirmPassword
           },
             loading ? React.createElement(Loader2, { className: "h-4 w-4 animate-spin mr-2" }) : null,
-            "Reset Password"
+            t("Reset Password")
           )
         ),
 
         step === 3 && React.createElement("div", { className: "flex flex-col items-center justify-center space-y-4 py-4 text-center animate-scale-up" },
           React.createElement(CheckCircle2, { className: "h-16 w-16 text-emerald-500 animate-bounce" }),
-          React.createElement("h3", { className: "text-lg font-bold text-foreground" }, "Password Reset Successfully"),
-          React.createElement("p", { className: "text-xs text-muted-foreground max-w-[280px]" }, "You can now log in to your account with your new password."),
-          React.createElement(Button, { className: "w-full mt-2", onClick: () => navigate("/login") }, "Go to Sign In")
+          React.createElement("h3", { className: "text-lg font-bold text-foreground" }, t("Password Reset Successfully")),
+          React.createElement("p", { className: "text-xs text-muted-foreground max-w-[280px]" }, t("You can now log in to your account with your new password.")),
+          React.createElement(Button, { className: "w-full mt-2", onClick: () => navigate("/login") }, t("Go to Sign In"))
         )
       ),
 
       step !== 3 && React.createElement(CardFooter, { className: "flex flex-col items-center space-y-4 border-t border-border pt-6 pb-6 text-center" },
         step === 2 && React.createElement("div", { className: "text-xs text-muted-foreground flex items-center gap-1.5" },
-          "Didn't receive the code?",
+          t("Didn't receive the code?"),
           timer > 0 ? (
             React.createElement("span", { className: "font-semibold text-foreground" }, `Resend in ${timer}s`)
           ) : (
@@ -268,7 +270,7 @@ export default function ForgotPasswordPage() {
               disabled: loading
             },
               React.createElement(RefreshCw, { className: "h-3 w-3" }),
-              "Resend Code"
+              t("Resend Code")
             )
           )
         ),
@@ -284,7 +286,7 @@ export default function ForgotPasswordPage() {
           className: "text-xs text-zinc-500 hover:text-zinc-700 flex items-center gap-1.5 transition-colors"
         },
           React.createElement(ArrowLeft, { className: "h-3 w-3" }),
-          step === 2 ? "Back to Email Input" : "Back to Sign In"
+          step === 2 ? t("Back to Email Input") : t("Back to Sign In")
         )
       )
     )

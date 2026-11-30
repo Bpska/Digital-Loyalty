@@ -14,13 +14,17 @@ import { ApiTags, ApiOperation, ApiBearerAuth } from '@nestjs/swagger';
 import { SuperAdminGuard } from '../../common/auth/super-admin.guard';
 import { AdminService } from './admin.service';
 import { BusinessStatus } from '@prisma/client';
+import { AdminControlService } from './admin-control.service';
+import { CurrentPrincipal } from '../../common/auth/current-principal.decorator';
+import type { AuthPrincipal } from '../../common/http/request-context';
+import { CreateSoftwarePlanDto } from '../billing-core/software-billing.dto';
 
 @ApiTags('super-admin')
 @ApiBearerAuth()
 @UseGuards(SuperAdminGuard)
 @Controller('admin')
 export class AdminController {
-  constructor(private readonly admin: AdminService) {}
+  constructor(private readonly admin: AdminService, private readonly control: AdminControlService) {}
 
   // ── Dashboard Stats ───────────────────────────────────────────────────────
   @Get('stats')
@@ -110,10 +114,11 @@ export class AdminController {
   @Patch('users/:id/status')
   @ApiOperation({ summary: 'Update user account active state' })
   updateUserStatus(
+    @CurrentPrincipal() principal: AuthPrincipal,
     @Param('id') id: string,
     @Body() body: { isActive: boolean; reason?: string },
   ) {
-    return this.admin.updateUserStatus(id, body.isActive, body.reason);
+    return this.control.updateStatus(principal.userId, id, body.isActive, body.reason || 'Account status updated from user directory');
   }
 
   // ── Subscriptions & Plans ─────────────────────────────────────────────────
@@ -132,13 +137,13 @@ export class AdminController {
 
   @Post('subscriptions/plans')
   @ApiOperation({ summary: 'Create new billing plan' })
-  createPlan(@Body() body: { name: string; priceMonthly: number; tier?: string; features?: any }) {
+  createPlan(@Body() body: CreateSoftwarePlanDto) {
     return this.admin.createPlan(body);
   }
 
   @Post('plans')
   @ApiOperation({ summary: 'Alias: Create new billing plan' })
-  createPlanAlias(@Body() body: { name: string; priceMonthly: number; tier?: string; features?: any }) {
+  createPlanAlias(@Body() body: CreateSoftwarePlanDto) {
     return this.admin.createPlan(body);
   }
 
@@ -257,15 +262,21 @@ export class AdminController {
 
   @Put('settings')
   @ApiOperation({ summary: 'Update platform-level settings' })
-  updateSettings(@Body() body: Record<string, any>) {
-    return this.admin.updateSettings(body);
+  updateSettings(@CurrentPrincipal() principal: AuthPrincipal, @Body() body: Record<string, any>) {
+    return this.admin.updateSettings(body, principal.userId);
   }
 
   // ── Notifications ─────────────────────────────────────────────────────────
+  @Get('notifications')
+  @ApiOperation({ summary: 'List sent notification history' })
+  getNotifications(@Query('page') page?: number, @Query('limit') limit?: number) {
+    return this.admin.getNotificationHistory({ page, limit });
+  }
+
   @Post('notifications')
-  @ApiOperation({ summary: 'Send a targeted platform notification' })
+  @ApiOperation({ summary: 'Send a targeted platform notification via FCM' })
   sendNotification(
-    @Body() body: { targetType: string; targetValue: string; title: string; body: string },
+    @Body() body: { targetType: string; targetValue: string; title: string; body: string; notificationType?: string; image?: string },
   ) {
     return this.admin.sendNotification(body);
   }

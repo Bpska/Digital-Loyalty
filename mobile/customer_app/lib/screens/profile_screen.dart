@@ -1,3 +1,4 @@
+import 'package:scanloyal_customer/core/l10n/app_strings.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -52,25 +53,25 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
   }
 
   String _tr(String key, String lang) {
-    const map = <String, Map<String, String>>{
-      'edit': {'en': 'Edit', 'or': 'ସମ୍ପାଦନ', 'hi': 'संपादित करें'},
-      'places_visited': {'en': 'Places visited', 'or': 'ପରିଦର୍ଶିତ ସ୍ଥାନ', 'hi': 'देखे गए स्थान'},
-      'active_pass': {'en': 'Active pass', 'or': 'ସକ୍ରିୟ ପାସ୍', 'hi': 'सक्रिय पास'},
-      'vibes_shared': {'en': 'Vibes shared', 'or': 'ଭାଇବ୍ସ ସେୟାର', 'hi': 'वाइब्स शेयर'},
-      'your_activity': {'en': 'YOUR ACTIVITY', 'or': 'ଆପଣଙ୍କ କାର୍ଯ୍ୟକଳାପ', 'hi': 'आपकी गतिविधि'},
-      'saved_places': {'en': 'Saved places', 'or': 'ସଂରକ୍ଷିତ ସ୍ଥାନ', 'hi': 'सहेजे गए स्थान'},
-      'your_vibes': {'en': 'Your vibes', 'or': 'ଆପଣଙ୍କ ଭାଇବ୍ସ', 'hi': 'आपके वाइब्स'},
-      'points_history': {'en': 'Points history', 'or': 'ପଏଣ୍ଟ ଇତିହାସ', 'hi': 'पॉइंट्स इतिहास'},
-      'settings': {'en': 'SETTINGS', 'or': 'ସେଟିଂସ୍', 'hi': 'सेटिंग्स'},
-      'language': {'en': 'Language', 'or': 'ଭାଷା', 'hi': 'भाषा'},
-      'dark_mode': {'en': 'Dark mode', 'or': 'ଡାର୍କ ମୋଡ୍', 'hi': 'डार्क मोड'},
-      'contacts': {'en': 'Contacts on HeyLane', 'or': 'HeyLane ରେ କଣ୍ଟାକ୍ଟସ୍', 'hi': 'HeyLane पर संपर्क'},
-      'location': {'en': 'Location', 'or': 'ଅବସ୍ଥାନ', 'hi': 'लोकेशन'},
-      'phone_number': {'en': 'Phone number', 'or': 'ଫୋନ୍ ନମ୍ବର', 'hi': 'फ़ोन नंबर'},
-      'help': {'en': 'HELP', 'or': 'ସହାୟତା', 'hi': 'सहायता'},
-      'help_support': {'en': 'Help and support', 'or': 'ସହାୟତା ଓ ସମର୍ଥନ', 'hi': 'सहायता और समर्थन'},
-      'terms_privacy': {'en': 'Terms and privacy', 'or': 'ନିୟମ ଓ ଗୋପନୀୟତା', 'hi': 'नियम और गोपनीयता'},
-      'logout': {'en': 'Log out', 'or': 'ଲଗ୍ ଆଉଟ୍', 'hi': 'लॉग आउट'},
+    final map = <String, Map<String, String>>{
+      'edit': {'en': context.tr('Edit'), 'or': 'ସମ୍ପାଦନ', 'hi': 'संपादित करें'},
+      'places_visited': {'en': context.tr('Places visited'), 'or': 'ପରିଦର୍ଶିତ ସ୍ଥାନ', 'hi': 'देखे गए स्थान'},
+      'active_pass': {'en': context.tr('Active pass'), 'or': 'ସକ୍ରିୟ ପାସ୍', 'hi': 'सक्रिय पास'},
+      'vibes_shared': {'en': context.tr('Vibes shared'), 'or': 'ଭାଇବ୍ସ ସେୟାର', 'hi': 'वाइब्स शेयर'},
+      'your_activity': {'en': context.tr('YOUR ACTIVITY'), 'or': 'ଆପଣଙ୍କ କାର୍ଯ୍ୟକଳାପ', 'hi': 'आपकी गतिविधि'},
+      'saved_places': {'en': context.tr('Saved places'), 'or': 'ସଂରକ୍ଷିତ ସ୍ଥାନ', 'hi': 'सहेजे गए स्थान'},
+      'your_vibes': {'en': context.tr('Your vibes'), 'or': 'ଆପଣଙ୍କ ଭାଇବ୍ସ', 'hi': 'आपके वाइब्स'},
+      'points_history': {'en': context.tr('Points history'), 'or': 'ପଏଣ୍ଟ ଇତିହାସ', 'hi': 'पॉइंट्स इतिहास'},
+      'settings': {'en': context.tr('SETTINGS'), 'or': 'ସେଟିଂସ୍', 'hi': 'सेटिंग्स'},
+      'language': {'en': context.tr('Language'), 'or': 'ଭାଷା', 'hi': 'भाषा'},
+      'dark_mode': {'en': context.tr('Dark mode'), 'or': 'ଡାର୍କ ମୋଡ୍', 'hi': 'डार्क मोड'},
+      'contacts': {'en': context.tr('Contacts on HeyLane'), 'or': 'HeyLane ରେ କଣ୍ଟାକ୍ଟସ୍', 'hi': 'HeyLane पर संपर्क'},
+      'location': {'en': context.tr('Location'), 'or': 'ଅବସ୍ଥାନ', 'hi': 'लोकेशन'},
+      'phone_number': {'en': context.tr('Phone number'), 'or': 'ଫୋନ୍ ନମ୍ବର', 'hi': 'फ़ोन नंबर'},
+      'help': {'en': context.tr('HELP'), 'or': 'ସହାୟତା', 'hi': 'सहायता'},
+      'help_support': {'en': context.tr('Help and support'), 'or': 'ସହାୟତା ଓ ସମର୍ଥନ', 'hi': 'सहायता और समर्थन'},
+      'terms_privacy': {'en': context.tr('Terms and privacy'), 'or': 'ନିୟମ ଓ ଗୋପନୀୟତା', 'hi': 'नियम और गोपनीयता'},
+      'logout': {'en': context.tr('Log out'), 'or': 'ଲଗ୍ ଆଉଟ୍', 'hi': 'लॉग आउट'},
     };
     return map[key]?[lang] ?? map[key]?['en'] ?? key;
   }
@@ -89,16 +90,16 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
       await ref.read(profileControllerProvider.notifier).upload(bytes, picked.name);
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(
+           SnackBar(
             backgroundColor: HeyLaneColors.emerald,
-            content: Text('Profile photo updated!'),
+            content: Text(context.tr('Profile photo updated!')),
           ),
         );
       }
     } catch (_) {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(content: Text('Could not upload profile photo. Please try again.')),
+           SnackBar(content: Text(context.tr('Could not upload profile photo. Please try again.'))),
         );
       }
     } finally {
@@ -131,12 +132,12 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
                 ),
               ),
               const SizedBox(height: 16),
-              Text('Update Profile Photo', style: HeyLaneType.title3(color: text)),
+              Text(context.tr('Update Profile Photo'), style: HeyLaneType.title3(color: text)),
               const SizedBox(height: 12),
               ListTile(
                 contentPadding: EdgeInsets.zero,
                 leading: const Icon(Icons.photo_library_rounded, color: HeyLaneColors.emerald),
-                title: Text('Choose from Gallery', style: HeyLaneType.body(color: text)),
+                title: Text(context.tr('Choose from Gallery'), style: HeyLaneType.body(color: text)),
                 onTap: () {
                   Navigator.pop(ctx);
                   _pickAndUploadAvatar(ImageSource.gallery);
@@ -145,7 +146,7 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
               ListTile(
                 contentPadding: EdgeInsets.zero,
                 leading: const Icon(Icons.camera_alt_rounded, color: HeyLaneColors.emerald),
-                title: Text('Take a Photo', style: HeyLaneType.body(color: text)),
+                title: Text(context.tr('Take a Photo'), style: HeyLaneType.body(color: text)),
                 onTap: () {
                   Navigator.pop(ctx);
                   _pickAndUploadAvatar(ImageSource.camera);
@@ -177,19 +178,19 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              Text('Edit Profile', style: HeyLaneType.title3(color: text)),
+              Text(context.tr('Edit Profile'), style: HeyLaneType.title3(color: text)),
               const SizedBox(height: 16),
               TextField(
                 controller: nameCtrl,
                 style: HeyLaneType.body(color: text),
-                decoration: const InputDecoration(labelText: 'Full Name'),
+                decoration:  InputDecoration(labelText: context.tr('Full Name')),
               ),
               const SizedBox(height: 12),
               TextField(
                 controller: emailCtrl,
                 keyboardType: TextInputType.emailAddress,
                 style: HeyLaneType.body(color: text),
-                decoration: const InputDecoration(labelText: 'Email Address'),
+                decoration:  InputDecoration(labelText: context.tr('Email Address')),
               ),
               const SizedBox(height: 18),
               SizedBox(
@@ -210,14 +211,14 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
                           if (ctx.mounted) Navigator.pop(ctx);
                           if (mounted) {
                             ScaffoldMessenger.of(context).showSnackBar(
-                              const SnackBar(
+                               SnackBar(
                                 backgroundColor: HeyLaneColors.emerald,
-                                content: Text('Profile updated successfully'),
+                                content: Text(context.tr('Profile updated successfully')),
                               ),
                             );
                           }
                         },
-                  child: Text(saving ? 'Saving...' : 'Save Changes'),
+                  child: Text(saving ? context.tr('Saving...') : context.tr('Save Changes')),
                 ),
               ),
             ],
@@ -245,10 +246,10 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              Text('Help & Support', style: HeyLaneType.title3(color: text)),
+              Text(context.tr('Help & Support'), style: HeyLaneType.title3(color: text)),
               const SizedBox(height: 6),
               Text(
-                'Need help? Send us a message or email support@heylane.in.',
+                context.tr('Need help? Send us a message or email support@heylane.in.'),
                 style: HeyLaneType.caption(color: HeyLaneColors.ink3),
               ),
               const SizedBox(height: 14),
@@ -256,7 +257,7 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
                 controller: msgCtrl,
                 maxLines: 3,
                 style: HeyLaneType.body(color: text),
-                decoration: const InputDecoration(hintText: 'Describe your issue or question...'),
+                decoration:  InputDecoration(hintText: context.tr('Describe your issue or question...')),
               ),
               const SizedBox(height: 14),
               SizedBox(
@@ -277,9 +278,9 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
                             if (ctx.mounted) Navigator.pop(ctx);
                             if (mounted) {
                               ScaffoldMessenger.of(context).showSnackBar(
-                                const SnackBar(
+                                 SnackBar(
                                   backgroundColor: HeyLaneColors.emerald,
-                                  content: Text('Support request sent!'),
+                                  content: Text(context.tr('Support request sent!')),
                                 ),
                               );
                             }
@@ -287,7 +288,7 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
                             setModalState(() => sending = false);
                           }
                         },
-                  child: Text(sending ? 'Sending...' : 'Send Message'),
+                  child: Text(sending ? context.tr('Sending...') : context.tr('Send Message')),
                 ),
               ),
             ],
@@ -317,10 +318,10 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
               mainAxisSize: MainAxisSize.min,
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text('Terms & Privacy', style: HeyLaneType.title3(color: text)),
+                Text(context.tr('Terms & Privacy'), style: HeyLaneType.title3(color: text)),
                 const SizedBox(height: 10),
                 Text(
-                  'HeyLane protects your personal data, passes, and neighbourhood activity. Your phone number is only used for account verification and order updates.',
+                  context.tr('HeyLane protects your personal data, passes, and neighbourhood activity. Your phone number is only used for account verification and order updates.'),
                   style: HeyLaneType.body(color: muted),
                 ),
                 const SizedBox(height: 16),
@@ -333,7 +334,7 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
                       mainAxisAlignment: MainAxisAlignment.spaceBetween,
                       children: [
                         Text(
-                          'Account Data & Privacy Controls',
+                          context.tr('Account Data & Privacy Controls'),
                           style: HeyLaneType.caption(color: muted).copyWith(fontWeight: FontWeight.w600),
                         ),
                         Icon(
@@ -349,7 +350,7 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
                   const Divider(height: 1),
                   const SizedBox(height: 12),
                   Text(
-                    'Permanently deactivate your HeyLane account and revoke all active sessions. Account data is purged after 30 days.',
+                    context.tr('Permanently deactivate your HeyLane account and revoke all active sessions. Account data is purged after 30 days.'),
                     style: HeyLaneType.caption(color: muted),
                   ),
                   const SizedBox(height: 12),
@@ -365,7 +366,7 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
                         Navigator.pop(ctx);
                         _showDeleteAccountConfirmDialog(context, isDark);
                       },
-                      child: const Text('Delete Account'),
+                      child:  Text(context.tr('Delete Account')),
                     ),
                   ),
                 ],
@@ -387,15 +388,15 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
       builder: (ctx) => AlertDialog(
         backgroundColor: bg,
         shape: RoundedRectangleBorder(borderRadius: HeyLaneRadius.borderXl),
-        title: Text('Delete your account?', style: HeyLaneType.title3(color: text)),
+        title: Text(context.tr('Delete your account?'), style: HeyLaneType.title3(color: text)),
         content: Text(
-          'This will deactivate your HeyLane account and log you out immediately.',
+          context.tr('This will deactivate your HeyLane account and log you out immediately.'),
           style: HeyLaneType.body(color: muted),
         ),
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(ctx),
-            child: Text('Cancel', style: HeyLaneType.label(color: muted)),
+            child: Text(context.tr('Cancel'), style: HeyLaneType.label(color: muted)),
           ),
           TextButton(
             onPressed: () async {
@@ -413,7 +414,7 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
                 );
               }
             },
-            child: Text('Delete', style: HeyLaneType.label(color: HeyLaneColors.sos)),
+            child: Text(context.tr('Delete'), style: HeyLaneType.label(color: HeyLaneColors.sos)),
           ),
         ],
       ),
@@ -488,7 +489,7 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
         mainAxisAlignment: MainAxisAlignment.spaceBetween,
         children: [
           Semantics(
-            label: 'Back to Home',
+            label: context.tr('Back to Home'),
             button: true,
             child: GestureDetector(
               behavior: HitTestBehavior.opaque,
@@ -504,14 +505,14 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
                     HeyLaneIconName.uiBack,
                     size: 22,
                     color: textColor,
-                    semanticLabel: 'Back',
+                    semanticLabel: context.tr('Back'),
                   ),
                 ),
               ),
             ),
           ),
           Semantics(
-            label: 'Edit profile',
+            label: context.tr('Edit profile'),
             button: true,
             child: GestureDetector(
               onTap: () {
@@ -537,12 +538,12 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
   }
 
   Widget _buildUserHeader(BuildContext context, dynamic profile, bool isDark, Color textColor, Color mutedColor) {
-    final name = profile?.name ?? 'Guest';
+    final name = profile?.name ?? context.tr('Guest');
     final avatarUrl = profile?.avatarUrl as String?;
     final initials = _initials(name);
     final memberSince = profile?.createdAt != null
-        ? 'since ${DateFormat('MMM yyyy').format(profile!.createdAt!)}'
-        : 'since Nov 2026';
+        ? context.tr("since {0}", {'0': DateFormat.yMMM(Localizations.localeOf(context).languageCode).format(profile!.createdAt!)})
+        : context.tr('since {0}', {'0': DateFormat.yMMM(Localizations.localeOf(context).languageCode).format(DateTime(2026, 11))});
 
     return Row(
       children: [
@@ -656,7 +657,7 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
               Navigator.of(context).push(
                 MaterialPageRoute(
                   builder: (_) => VisitingHistoryScreen(
-                    title: 'Digital Bills & Visiting History',
+                    title: context.tr('Digital Bills & Visiting History'),
                     totalVisits: visitsCount,
                     recentVisits: dashboard?.recentVisits ?? const [],
                     loadAllDigitalBills: true,
@@ -754,7 +755,7 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
           iconBg: isDark ? HeyLaneColors.night : HeyLaneColors.paper,
           onTap: () {
             ScaffoldMessenger.of(context).showSnackBar(
-              const SnackBar(content: Text('Your saved places appear on your Home screen.')),
+               SnackBar(content: Text(context.tr('Your saved places appear on your Home screen.'))),
             );
           },
         ),
@@ -772,7 +773,7 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
         _ProfileRow(
           icon: HeyLaneIconName.uiDocument,
           iconColor: HeyLaneColors.emerald,
-          title: 'Digital Bills & Visiting History',
+          title: context.tr('Digital Bills & Visiting History'),
           value: '',
           showDivider: false,
           textColor: textColor,
@@ -784,7 +785,7 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
             Navigator.of(context).push(
               MaterialPageRoute(
                 builder: (_) => VisitingHistoryScreen(
-                  title: 'Digital Bills & Visiting History',
+                  title: context.tr('Digital Bills & Visiting History'),
                   totalVisits: dash?.recentVisits.length ?? 0,
                   recentVisits: dash?.recentVisits ?? const [],
                   loadAllDigitalBills: true,
@@ -849,14 +850,14 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
           icon: HeyLaneIconName.uiLocate,
           iconColor: HeyLaneColors.gold,
           title: _tr('location', lang),
-          value: 'While using',
+          value: context.tr('While using'),
           textColor: textColor,
           mutedColor: mutedColor,
           dividerColor: borderColor,
           iconBg: iconBg,
           onTap: () {
             ScaffoldMessenger.of(context).showSnackBar(
-              const SnackBar(content: Text('Location permission is active while using')),
+               SnackBar(content: Text(context.tr('Location permission is active while using'))),
             );
           },
         ),
@@ -864,7 +865,7 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
           icon: HeyLaneIconName.uiPhone,
           iconColor: HeyLaneColors.emerald,
           title: _tr('phone_number', lang),
-          value: profile != null ? _maskPhone(profile.phone) : 'Not set',
+          value: profile != null ? _maskPhone(profile.phone) : context.tr('Not set'),
           showDivider: false,
           textColor: textColor,
           mutedColor: mutedColor,
@@ -921,13 +922,13 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
 
   Widget _buildBusinessBanner(BuildContext context) {
     return Semantics(
-      label: 'Run a business? HeyLane Business: billing, chat and passes',
+      label: context.tr('Run a business? HeyLane Business: billing, chat and passes'),
       button: true,
       child: GestureDetector(
         onTap: () {
           HapticFeedback.lightImpact();
           ScaffoldMessenger.of(context).showSnackBar(
-            const SnackBar(content: Text('HeyLane Business portal: app.heylane.in')),
+             SnackBar(content: Text(context.tr('HeyLane Business portal: app.heylane.in'))),
           );
         },
         child: Container(
@@ -956,13 +957,13 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
                 ),
               ),
               const SizedBox(width: 14),
-              const Expanded(
+               Expanded(
                 child: Column(
                   mainAxisAlignment: MainAxisAlignment.center,
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Text(
-                      'Run a business?',
+                      context.tr('Run a business?'),
                       style: TextStyle(
                         fontFamily: 'Geist',
                         fontSize: 15,
@@ -972,7 +973,7 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
                     ),
                     SizedBox(height: 2),
                     Text(
-                      'HeyLane Business: billing, chat and passes',
+                      context.tr('HeyLane Business: billing, chat and passes'),
                       style: TextStyle(
                         fontFamily: 'Geist',
                         fontSize: 12.5,
@@ -998,7 +999,7 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
     return Column(
       children: [
         Semantics(
-          label: 'Log out',
+          label: context.tr('Log out'),
           button: true,
           child: GestureDetector(
             onTap: () {
@@ -1020,7 +1021,7 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
         ),
         const SizedBox(height: 8),
         Text(
-          'HeyLane 1.0 · Made in Bhubaneswar',
+          context.tr('HeyLane 1.0 · Made in Bhubaneswar'),
           style: HeyLaneType.caption(color: mutedColor).copyWith(fontSize: 12),
         ),
       ],
@@ -1050,7 +1051,7 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
       builder: (ctx) => AlertDialog(
         backgroundColor: bg,
         shape: RoundedRectangleBorder(borderRadius: HeyLaneRadius.borderXl),
-        title: Text('Select Language', style: HeyLaneType.title3(color: text)),
+        title: Text(context.tr('Select Language'), style: HeyLaneType.title3(color: text)),
         content: Column(
           mainAxisSize: MainAxisSize.min,
           children: _langOptions
@@ -1066,7 +1067,7 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
                     ScaffoldMessenger.of(context).showSnackBar(
                       SnackBar(
                         backgroundColor: HeyLaneColors.emerald,
-                        content: Text('Language changed to ${opt.label}'),
+                        content: Text(translateCopy('Language changed', opt.code)),
                       ),
                     );
                   },
@@ -1088,15 +1089,15 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
       builder: (ctx) => AlertDialog(
         backgroundColor: bg,
         shape: RoundedRectangleBorder(borderRadius: HeyLaneRadius.borderXl),
-        title: Text('Log out of HeyLane?', style: HeyLaneType.title3(color: text)),
+        title: Text(context.tr('Log out of HeyLane?'), style: HeyLaneType.title3(color: text)),
         content: Text(
-          'Your active passes and local places will be remembered when you log back in.',
+          context.tr('Your active passes and local places will be remembered when you log back in.'),
           style: HeyLaneType.body(color: muted),
         ),
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(ctx),
-            child: Text('Cancel', style: HeyLaneType.label(color: muted)),
+            child: Text(context.tr('Cancel'), style: HeyLaneType.label(color: muted)),
           ),
           TextButton(
             onPressed: () async {
@@ -1111,7 +1112,7 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
                 );
               }
             },
-            child: Text('Log out', style: HeyLaneType.label(color: HeyLaneColors.sos)),
+            child: Text(context.tr('Log out'), style: HeyLaneType.label(color: HeyLaneColors.sos)),
           ),
         ],
       ),

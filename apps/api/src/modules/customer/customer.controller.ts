@@ -10,6 +10,7 @@ import { ErrorCode } from '../../common/errors/error-codes';
 import type { AuthPrincipal } from '../../common/http/request-context';
 import { ChangeCustomerPasswordDto, CouponQueryDto, ValidateCouponDto, CustomerPageDto, GenerateReviewDto, LoyaltyFrequencyQueryDto, NearbyBranchesQueryDto, RegisterPushDeviceDto, SubmitCheckInDto, SubmitVibeReviewDto, SupportMessageDto, TrackReviewDto, UpdateCustomerProfileDto, VibeOverviewQueryDto } from './customer.dto';
 import { CustomerService } from './customer.service';
+import { saveMediaImage } from '../../common/media-image';
 
 @ApiTags('customer')
 @ApiBearerAuth()
@@ -50,19 +51,16 @@ export class CustomerController {
   @Post('vibe/reviews/:id/report') reportVibe(@Param('id') id: string, @Body() body: { reason?: string }) { return this.customer.reportVibeReview(id, body.reason); }
   @Public()
   @Get('chat') laneChat(@Query('businessId') businessId?: string) { return this.customer.getLaneChatOverview(businessId); }
-  @Public()
-  @Get('chat/feed') customerChatFeed(@Query('customerId') customerId?: string, @Query('customerPhone') customerPhone?: string) { return this.customer.getCustomerChatFeed(customerId, customerPhone); }
+  @Get('chat/feed') customerChatFeed(@CurrentPrincipal() p: AuthPrincipal) { return this.customer.getAuthenticatedChatFeed(p.userId); }
   @Public()
   @Sse('chat/stream') chatStream(): Observable<MessageEvent> { return this.customer.chatEvents$.asObservable(); }
-  @Public()
-  @Get('chat/threads/:id') getChatThread(@Param('id') id: string, @Query('businessId') businessId?: string) { return this.customer.getChatThread(id, businessId); }
-  @Public()
-  @Post('chat/threads') createChatThread(@Body() body: { businessId?: string; customerId?: string; customerName: string; customerPhone?: string; channel?: string; initialMessage?: string; sender?: 'BUSINESS' | 'CUSTOMER'; senderName?: string }) { return this.customer.createOrOpenChatThread(body); }
-  @Public()
-  @Post('chat/threads/:id/messages') sendChatMessage(@Param('id') id: string, @Body() body: { businessId?: string; text: string; sender?: 'BUSINESS' | 'CUSTOMER'; senderName?: string }) { return this.customer.sendChatMessage(id, body); }
+  @Get('chat/threads/:id') getChatThread(@CurrentPrincipal() p: AuthPrincipal, @Param('id') id: string) { return this.customer.authorizeChatThread(id, p); }
+  @Post('chat/threads') createChatThread(@CurrentPrincipal() p: AuthPrincipal, @Body() body: { businessId?: string; customerId?: string; customerName: string; customerPhone?: string; channel?: string; initialMessage?: string; sender?: 'BUSINESS' | 'CUSTOMER'; senderName?: string }) { return this.customer.createAuthenticatedChatThread(p, body); }
+  @Post('chat/threads/:id/messages') async sendChatMessage(@CurrentPrincipal() p: AuthPrincipal, @Param('id') id: string, @Body() body: { businessId?: string; text: string; sender?: 'BUSINESS' | 'CUSTOMER'; senderName?: string; type?: string; metadata?: Record<string, unknown> }) { const { thread } = await this.customer.authorizeChatThread(id, p); return this.customer.sendChatMessage(id, { ...body, businessId: thread.businessId, sender: p.businessId === thread.businessId && body.sender !== 'CUSTOMER' ? 'BUSINESS' : 'CUSTOMER' }); }
 
-  @Public()
-  @Post('chat/threads/:id/seen') markChatThreadSeen(@Param('id') id: string, @Body() body: { businessId?: string; reader?: 'BUSINESS' | 'CUSTOMER' }) { return this.customer.markChatThreadSeen(id, body); }
+  @Post('chat/media') uploadChatImage(@Body() body: { image: string }) { return saveMediaImage(body.image || '', 'chat').then(imageUrl => ({ imageUrl })); }
+
+  @Post('chat/threads/:id/seen') async markChatThreadSeen(@CurrentPrincipal() p: AuthPrincipal, @Param('id') id: string, @Body() body: { businessId?: string; reader?: 'BUSINESS' | 'CUSTOMER' }) { const { thread } = await this.customer.authorizeChatThread(id, p); return this.customer.markChatThreadSeen(id, { businessId: thread.businessId, reader: p.businessId === thread.businessId && body.reader !== 'CUSTOMER' ? 'BUSINESS' : 'CUSTOMER' }); }
   @Public()
   @Post('chat/statuses') createChatStatus(@Body() body: { businessId?: string; title: string; caption: string; mediaUrl?: string; bgColor?: string; category?: string }) { return this.customer.createChatStatus(body); }
   @Public()
@@ -151,7 +149,6 @@ export class CustomerController {
     return this.customer.createKiranaBill(id, dto?.businessId, dto);
   }
 
-  @Public()
   @Get('notifications')
   notifications(@Query('phone') phone?: string, @CurrentPrincipal() p?: AuthPrincipal) {
     if (p?.userId) {
@@ -160,9 +157,9 @@ export class CustomerController {
     return this.customer.getNotifications(phone);
   }
   @Get('orders/:id') order(@CurrentPrincipal() p: AuthPrincipal, @Param('id') id: string) { return this.customer.order(p.userId, id); }
-  @Post('notifications/:id/read') markRead(@Param('id') _id: string) { return { updated: true }; }
-  @Post('notifications/read-all') markAllRead() { return { updated: true }; }
-  @Delete('notifications') clearNotifications() { return { deleted: 0 }; }
+  @Post('notifications/:id/read') markRead(@CurrentPrincipal() p: AuthPrincipal, @Param('id') id: string) { return this.customer.updateNotificationState(p.userId, 'read', id); }
+  @Post('notifications/read-all') markAllRead(@CurrentPrincipal() p: AuthPrincipal) { return this.customer.updateNotificationState(p.userId, 'read-all'); }
+  @Delete('notifications') clearNotifications(@CurrentPrincipal() p: AuthPrincipal) { return this.customer.updateNotificationState(p.userId, 'clear'); }
   @Post('push-devices') registerDevice(@CurrentPrincipal() p: AuthPrincipal, @Body() dto: RegisterPushDeviceDto) { return this.customer.registerDevice(p.userId, dto); }
   @Post('reviews/generate') generateReview(@Body() dto: GenerateReviewDto) { return this.customer.generateReview(dto); }
   @Post('reviews/track-selection') @HttpCode(HttpStatus.ACCEPTED) trackSelection(@Body() _dto: TrackReviewDto) { return { accepted: true }; }

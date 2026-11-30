@@ -1,3 +1,4 @@
+import 'package:scanloyal_customer/core/l10n/app_strings.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_svg/flutter_svg.dart';
@@ -36,7 +37,7 @@ class _WelcomeScreenState extends ConsumerState<WelcomeScreen> {
     for (final opt in _languageOptions) {
       if (opt.code == code) return opt.native;
     }
-    return 'English';
+    return context.tr('English');
   }
 
   void _showLanguageDialog() {
@@ -65,7 +66,7 @@ class _WelcomeScreenState extends ConsumerState<WelcomeScreen> {
               ),
             ),
             const SizedBox(height: 18),
-            Text('Choose Language / ଭାଷା ବାଛନ୍ତୁ', style: HeyLaneType.title3()),
+            Text(context.tr('Choose Language / ଭାଷା ବାଛନ୍ତୁ'), style: HeyLaneType.title3()),
             const SizedBox(height: 14),
             ..._languageOptions.map((opt) => Column(
               mainAxisSize: MainAxisSize.min,
@@ -171,7 +172,7 @@ class _WelcomeScreenState extends ConsumerState<WelcomeScreen> {
 
                   // Display Headline
                   Text(
-                    'Your city\nremembers you.',
+                    context.tr('Your city\nremembers you.'),
                     textAlign: TextAlign.center,
                     style: HeyLaneType.displayL(color: HeyLaneColors.textOnDark),
                   ),
@@ -180,7 +181,7 @@ class _WelcomeScreenState extends ConsumerState<WelcomeScreen> {
 
                   // Value proposition
                   Text(
-                    'Perks, passes, and conversations at every neighborhood shop you love.',
+                    context.tr('Perks, passes, and conversations at every neighborhood shop you love.'),
                     textAlign: TextAlign.center,
                     style: HeyLaneType.body(color: HeyLaneColors.textSoftOnDark),
                   ),
@@ -189,7 +190,7 @@ class _WelcomeScreenState extends ConsumerState<WelcomeScreen> {
 
                   // Primary CTA (Gold on dark)
                   HeyLaneButton.primaryDark(
-                    label: 'Get started',
+                    label: context.tr('Get started'),
                     onPressed: () {
                       Navigator.of(context).push(
                         MaterialPageRoute(
@@ -203,7 +204,7 @@ class _WelcomeScreenState extends ConsumerState<WelcomeScreen> {
 
                   // Secondary CTA (On-dark secondary)
                   HeyLaneButton.onDarkSecondary(
-                    label: 'I already have an account',
+                    label: context.tr('I already have an account'),
                     onPressed: () {
                       Navigator.of(context).push(
                         MaterialPageRoute(

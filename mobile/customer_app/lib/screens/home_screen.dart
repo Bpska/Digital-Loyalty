@@ -1,3 +1,9 @@
+import 'package:scanloyal_customer/screens/my_bookings_screen.dart';
+import 'package:flutter/cupertino.dart' show CupertinoPageRoute;
+import 'package:scanloyal_customer/screens/notifications_screen.dart';
+import 'package:scanloyal_customer/features/notifications/presentation/notifications_controller.dart';
+import 'package:scanloyal_customer/widgets/chat_glass.dart';
+import 'package:scanloyal_customer/core/l10n/app_strings.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_svg/flutter_svg.dart';
@@ -82,9 +88,9 @@ class _HomeScreenState extends ConsumerState<HomeScreen>
 
   String _getGreeting() {
     final hour = DateTime.now().hour;
-    if (hour < 12) return 'Good morning';
-    if (hour < 17) return 'Good afternoon';
-    return 'Good evening';
+    if (hour < 12) return context.tr('Good morning');
+    if (hour < 17) return context.tr('Good afternoon');
+    return context.tr('Good evening');
   }
 
   String _firstName(String fullName) {
@@ -115,14 +121,14 @@ class _HomeScreenState extends ConsumerState<HomeScreen>
                 color: HeyLaneColors.goldTint,
                 child: Row(
                   children: [
-                    const Expanded(
+                     Expanded(
                       child: Text(
-                        'Could not update your account. Please try again.',
+                        context.tr('Could not update your account. Please try again.'),
                       ),
                     ),
                     TextButton(
                       onPressed: widget.onRetry,
-                      child: const Text('Retry'),
+                      child:  Text(context.tr('Retry')),
                     ),
                   ],
                 ),
@@ -201,16 +207,16 @@ class _HomeScreenState extends ConsumerState<HomeScreen>
                 mainAxisSize: MainAxisSize.min,
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
-                  Text('Your location', style: HeyLaneType.title2()),
+                  Text(context.tr('Your location'), style: HeyLaneType.title2()),
                   const SizedBox(height: 12),
                   Text(
-                    location.location?.label ?? 'Choose your current area',
+                    location.location?.label ?? context.tr('Choose your current area'),
                     style: HeyLaneType.body(),
                   ),
                   if (location.location != null && !location.fresh)
-                    const Padding(
+                     Padding(
                       padding: EdgeInsets.only(top: 4),
-                      child: Text('Last known area'),
+                      child: Text(context.tr('Last known area')),
                     ),
                   if (location.message != null)
                     Padding(
@@ -246,19 +252,19 @@ class _HomeScreenState extends ConsumerState<HomeScreen>
                           },
                     label: Text(
                       location.loading
-                          ? 'Finding your area...'
+                          ? context.tr('Finding your area...')
                           : location.issue ==
                                 UserLocationIssue.permanentlyDenied
-                          ? 'Open app settings'
+                          ? context.tr('Open app settings')
                           : location.issue == UserLocationIssue.servicesDisabled
-                          ? 'Turn on location'
-                          : 'Use my current location',
+                          ? context.tr('Turn on location')
+                          : context.tr('Use my current location'),
                     ),
                   ),
                   const SizedBox(height: 8),
                   TextButton(
                     onPressed: () => Navigator.of(sheetContext).pop(),
-                    child: const Text('Close'),
+                    child:  Text(context.tr('Close')),
                   ),
                 ],
               ),
@@ -303,8 +309,8 @@ class _HomeScreenState extends ConsumerState<HomeScreen>
               children: [
                 Text(
                   location.location != null && !location.fresh
-                      ? 'Last known area'
-                      : 'Showing places near',
+                      ? context.tr('Last known area')
+                      : context.tr('Showing places near'),
                   style: HeyLaneType.caption(color: HeyLaneColors.ink3),
                 ),
                 Row(
@@ -314,8 +320,8 @@ class _HomeScreenState extends ConsumerState<HomeScreen>
                       child: Text(
                         location.location?.label ??
                             (location.loading
-                                ? 'Finding your area...'
-                                : 'Choose your location'),
+                                ? context.tr('Finding your area...')
+                                : context.tr('Choose your location')),
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
                         style: HeyLaneType.label(color: HeyLaneColors.ink),
@@ -334,6 +340,13 @@ class _HomeScreenState extends ConsumerState<HomeScreen>
           ),
         ),
 
+        ChatGlassButton(
+          icon: Icons.notifications_none_rounded,
+          label: context.tr('Notifications'),
+          badge: ref.watch(notificationsControllerProvider).value?.items.where((n) => !n.isRead).length ?? 0,
+          onPressed: () => Navigator.of(context, rootNavigator: true).push(CupertinoPageRoute<void>(builder: (_) => const NotificationsScreen())),
+        ),
+        const SizedBox(width: 10),
         // Profile avatar (tappable, pushes to Profile screen)
         Builder(
           builder: (context) {
@@ -342,7 +355,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen>
             return GestureDetector(
               onTap: () => AppShellController.pushNamed(context, '/profile'),
               child: HeyLaneAvatar(
-                name: profile?.name ?? widget.customerName ?? 'Guest',
+                name: profile?.name ?? widget.customerName ?? context.tr('Guest'),
                 size: 38,
                 image: avatarUrl.isNotEmpty
                     ? HeyLaneNetworkImage(
@@ -377,8 +390,8 @@ class _HomeScreenState extends ConsumerState<HomeScreen>
         const SizedBox(height: 4),
         Text(
           area.isNotEmpty
-              ? 'Discover places around $area.'
-              : 'Discover your next favourite local place.',
+              ? context.tr("Discover places around {0}.", {'0': area})
+              : context.tr('Discover your next favourite local place.'),
           style: HeyLaneType.body(color: HeyLaneColors.ink3),
         ),
       ],
@@ -408,7 +421,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen>
             const SizedBox(width: 12),
             Expanded(
               child: Text(
-                'Try "filter coffee" or a place',
+                context.tr('Try "filter coffee" or a place'),
                 style: HeyLaneType.body(color: HeyLaneColors.ink4),
               ),
             ),
@@ -422,42 +435,42 @@ class _HomeScreenState extends ConsumerState<HomeScreen>
   Widget _buildCategoryGrid(BuildContext context) {
     final categories = [
       _CategoryItem(
-        name: 'Cafés',
+        name: context.tr('Cafés'),
         icon: HeyLaneIconName.catCafe,
         categoryKey: 'cafe',
       ),
       _CategoryItem(
-        name: 'Restaurants',
+        name: context.tr('Restaurants'),
         icon: HeyLaneIconName.catRestaurant,
         categoryKey: 'restaurant',
       ),
       _CategoryItem(
-        name: 'Stays',
+        name: context.tr('Stays'),
         icon: HeyLaneIconName.catStay,
         categoryKey: 'stay',
       ),
       _CategoryItem(
-        name: 'Grocery',
+        name: context.tr('Grocery'),
         icon: HeyLaneIconName.catGrocery,
         categoryKey: 'grocery',
       ),
       _CategoryItem(
-        name: 'Pharmacies',
+        name: context.tr('Pharmacies'),
         icon: HeyLaneIconName.catPharmacy,
         categoryKey: 'pharmacy',
       ),
       _CategoryItem(
-        name: 'Clinics',
+        name: context.tr('Clinics'),
         icon: HeyLaneIconName.catClinic,
         categoryKey: 'clinic',
       ),
       _CategoryItem(
-        name: 'Salons',
+        name: context.tr('Salons'),
         icon: HeyLaneIconName.catSalon,
         categoryKey: 'salon',
       ),
       _CategoryItem(
-        name: 'Rides',
+        name: context.tr('Rides'),
         icon: HeyLaneIconName.catRide,
         categoryKey: 'ride',
         isRides: true,
@@ -572,10 +585,10 @@ class _HomeScreenState extends ConsumerState<HomeScreen>
         Row(
           mainAxisAlignment: MainAxisAlignment.spaceBetween,
           children: [
-            Text('Upcoming', style: HeyLaneType.title3()),
+            Text(context.tr('Upcoming'), style: HeyLaneType.title3()),
             HeyLaneButton.text(
-              label: 'All bookings',
-              onPressed: () => AppShellController.selectTab(HeyLaneTab.chat),
+              label: context.tr('All bookings'),
+              onPressed: () => Navigator.of(context, rootNavigator: true).push(CupertinoPageRoute<void>(builder: (_) => const MyBookingsScreen())),
             ),
           ],
         ),
@@ -631,7 +644,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen>
                               ),
                               const SizedBox(width: 6),
                               Text(
-                                'Stay reservation · in 5 days',
+                                context.tr('Stay reservation · in 5 days'),
                                 style: HeyLaneType.caption(
                                   color: HeyLaneColors.textMutedOnDark,
                                 ),
@@ -648,7 +661,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen>
                             overflow: TextOverflow.ellipsis,
                           ),
                           Text(
-                            'Deluxe Cottage · Confirmed',
+                            context.tr('Deluxe Cottage · Confirmed'),
                             style: HeyLaneType.caption(
                               color: HeyLaneColors.openGreen,
                             ),
@@ -664,7 +677,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen>
                 children: [
                   Expanded(
                     child: HeyLaneButton.primaryDark(
-                      label: 'Message',
+                      label: context.tr('Message'),
                       isSheet: true,
                       leadingIcon: HeyLaneIconName.tabChat,
                       onPressed: () =>
@@ -674,7 +687,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen>
                   const SizedBox(width: 10),
                   Expanded(
                     child: HeyLaneButton.onDarkSecondary(
-                      label: 'Directions',
+                      label: context.tr('Directions'),
                       isSheet: true,
                       leadingIcon: HeyLaneIconName.uiDirections,
                       onPressed: () =>
@@ -707,9 +720,9 @@ class _HomeScreenState extends ConsumerState<HomeScreen>
         Row(
           mainAxisAlignment: MainAxisAlignment.spaceBetween,
           children: [
-            Text('Your points & passes', style: HeyLaneType.title3()),
+            Text(context.tr('Your points & passes'), style: HeyLaneType.title3()),
             Text(
-              '0 places',
+              context.tr('0 places'),
               style: HeyLaneType.caption(color: HeyLaneColors.ink3),
             ),
           ],
@@ -730,18 +743,18 @@ class _HomeScreenState extends ConsumerState<HomeScreen>
                 ),
                 const SizedBox(height: 12),
                 Text(
-                  'No loyalty passes yet',
+                  context.tr('No loyalty passes yet'),
                   style: HeyLaneType.label(color: HeyLaneColors.ink),
                 ),
                 const SizedBox(height: 4),
                 Text(
-                  'Visit participating neighbourhood spots to start earning points.',
+                  context.tr('Visit participating neighbourhood spots to start earning points.'),
                   style: HeyLaneType.caption(color: HeyLaneColors.ink3),
                   textAlign: TextAlign.center,
                 ),
                 const SizedBox(height: 16),
                 HeyLaneButton.secondary(
-                  label: 'Find places on map',
+                  label: context.tr('Find places on map'),
                   onPressed: () =>
                       AppShellController.selectTab(HeyLaneTab.laneMaps),
                 ),
@@ -771,8 +784,8 @@ class _HomeScreenState extends ConsumerState<HomeScreen>
         : 0.0;
     final toGo = top.target > top.points ? top.target - top.points : 0;
     final countLabel = wallets.length == 1
-        ? 'at 1 place'
-        : 'at ${wallets.length} places';
+        ? context.tr('at 1 place')
+        : context.tr("at {0} places", {'0': wallets.length});
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -780,7 +793,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen>
         Row(
           mainAxisAlignment: MainAxisAlignment.spaceBetween,
           children: [
-            Text('Your points & passes', style: HeyLaneType.title3()),
+            Text(context.tr('Your points & passes'), style: HeyLaneType.title3()),
             Text(
               countLabel,
               style: HeyLaneType.caption(color: HeyLaneColors.ink3),
@@ -799,7 +812,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen>
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text('CLOSEST TO A PASS', style: HeyLaneType.overline()),
+                Text(context.tr('CLOSEST TO A PASS'), style: HeyLaneType.overline()),
                 const SizedBox(height: 12),
                 Row(
                   crossAxisAlignment: CrossAxisAlignment.start,
@@ -855,14 +868,14 @@ class _HomeScreenState extends ConsumerState<HomeScreen>
                       style: HeyLaneType.caption(color: HeyLaneColors.ink3),
                       children: [
                         TextSpan(
-                          text: '$toGo points to go. ',
+                          text: context.tr("{0} points to go. ", {'0': toGo}),
                           style: const TextStyle(
                             fontWeight: FontWeight.w600,
                             color: HeyLaneColors.ink,
                           ),
                         ),
-                        const TextSpan(
-                          text: 'Points build with every bill at this place.',
+                         TextSpan(
+                          text: context.tr('Points build with every bill at this place.'),
                         ),
                       ],
                     ),
@@ -888,10 +901,10 @@ class _HomeScreenState extends ConsumerState<HomeScreen>
                   _buildCompactPassRow(
                     context,
                     place: rest[i].businessName,
-                    sub: '${rest[i].points} / ${rest[i].target} points',
+                    sub: context.tr("{0} / {1} points", {'0': rest[i].points, '1': rest[i].target}),
                     chip: rest[i].target > rest[i].points
-                        ? '${rest[i].target - rest[i].points} to go'
-                        : 'Pass ready',
+                        ? context.tr("{0} to go", {'0': rest[i].target - rest[i].points})
+                        : context.tr('Pass ready'),
                     isMember: rest[i].points >= rest[i].target,
                   ),
                 ],
@@ -904,7 +917,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen>
         Align(
           alignment: Alignment.centerLeft,
           child: HeyLaneButton.text(
-            label: 'View all points & passes >',
+            label: context.tr('View all points & passes >'),
             onPressed: () {
               AppShellController.selectTab(HeyLaneTab.passes);
             },
@@ -943,7 +956,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen>
               ),
             ),
             if (isMember)
-              const HeyLaneStatusChip.member(label: 'Member')
+               HeyLaneStatusChip.member(label: context.tr('Member'))
             else
               HeyLaneStatusChip.preorder(label: chip),
           ],
@@ -963,7 +976,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen>
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        Text('Around you', style: HeyLaneType.title3()),
+        Text(context.tr('Around you'), style: HeyLaneType.title3()),
         const SizedBox(height: 12),
         InkWell(
           onTap: () => location.location == null
@@ -995,21 +1008,21 @@ class _HomeScreenState extends ConsumerState<HomeScreen>
                 ),
                 const SizedBox(height: 18),
                 Text(
-                  location.location?.label ?? 'Find your neighbourhood',
+                  location.location?.label ?? context.tr('Find your neighbourhood'),
                   style: HeyLaneType.title2(color: HeyLaneColors.textOnDark),
                 ),
                 const SizedBox(height: 7),
                 Text(
                   location.location == null
-                      ? 'Use your location to explore places around you.'
-                      : 'Open Lane Maps to explore this area.',
+                      ? context.tr('Use your location to explore places around you.')
+                      : context.tr('Open Lane Maps to explore this area.'),
                   style: HeyLaneType.body(color: HeyLaneColors.textSoftOnDark),
                 ),
                 if (location.location != null && !location.fresh)
                   Padding(
                     padding: const EdgeInsets.only(top: 6),
                     child: Text(
-                      'Using your last known area',
+                      context.tr('Using your last known area'),
                       style: HeyLaneType.caption(
                         color: HeyLaneColors.textMutedOnDark,
                       ),
@@ -1019,8 +1032,8 @@ class _HomeScreenState extends ConsumerState<HomeScreen>
                   const SizedBox(height: 18),
                   Text(
                     count == 0
-                        ? 'No registered places found around this location yet.'
-                        : '$count registered places to explore',
+                        ? context.tr('No registered places found around this location yet.')
+                        : context.tr("{0} registered places to explore", {'0': count}),
                     style: HeyLaneType.caption(
                       color: HeyLaneColors.textSoftOnDark,
                     ),
@@ -1042,9 +1055,9 @@ class _HomeScreenState extends ConsumerState<HomeScreen>
         Row(
           mainAxisAlignment: MainAxisAlignment.spaceBetween,
           children: [
-            Text('From your circle', style: HeyLaneType.title3()),
+            Text(context.tr('From your circle'), style: HeyLaneType.title3()),
             HeyLaneButton.text(
-              label: 'Lane Vibes',
+              label: context.tr('Lane Vibes'),
               onPressed: () => AppShellController.pushNamed(context, '/vibes'),
             ),
           ],
@@ -1065,18 +1078,18 @@ class _HomeScreenState extends ConsumerState<HomeScreen>
                 ),
                 const SizedBox(height: 12),
                 Text(
-                  'No vibes yet',
+                  context.tr('No vibes yet'),
                   style: HeyLaneType.label(color: HeyLaneColors.ink),
                 ),
                 const SizedBox(height: 4),
                 Text(
-                  'Connect with contacts to see recommendations from your circle.',
+                  context.tr('Connect with contacts to see recommendations from your circle.'),
                   style: HeyLaneType.caption(color: HeyLaneColors.ink3),
                   textAlign: TextAlign.center,
                 ),
                 const SizedBox(height: 16),
                 HeyLaneButton.secondary(
-                  label: 'Explore Vibes',
+                  label: context.tr('Explore Vibes'),
                   onPressed: () =>
                       AppShellController.pushNamed(context, '/vibes'),
                 ),

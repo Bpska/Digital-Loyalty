@@ -211,9 +211,8 @@ export const UsersPage = () => {
             >
               <option value="">All Roles</option>
               <option value="SUPER_ADMIN">SUPER_ADMIN</option>
-              <option value="BUSINESS_ADMIN">BUSINESS_ADMIN</option>
+              <option value="SUPPORT">SUPPORT</option>
               <option value="CUSTOMER">CUSTOMER</option>
-              <option value="DRIVER_PARTNER">DRIVER_PARTNER</option>
             </select>
           </div>
 
