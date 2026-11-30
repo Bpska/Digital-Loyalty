@@ -1,0 +1,37 @@
+import { z } from 'zod';
+declare const environmentSchema: z.ZodObject<{
+    NODE_ENV: z.ZodDefault<z.ZodEnum<{
+        development: "development";
+        test: "test";
+        production: "production";
+    }>>;
+    PORT: z.ZodDefault<z.ZodCoercedNumber<unknown>>;
+    DATABASE_URL: z.ZodString;
+    DIRECT_URL: z.ZodString;
+    REDIS_CACHE_URL: z.ZodString;
+    REDIS_QUEUE_URL: z.ZodString;
+    JWT_ACCESS_SECRET: z.ZodString;
+    JWT_ISSUER: z.ZodDefault<z.ZodString>;
+    JWT_AUDIENCE: z.ZodDefault<z.ZodString>;
+    CORS_ORIGINS: z.ZodDefault<z.ZodString>;
+    ACCESS_TOKEN_TTL_SECONDS: z.ZodDefault<z.ZodCoercedNumber<unknown>>;
+    WEB_REFRESH_TTL_DAYS: z.ZodDefault<z.ZodCoercedNumber<unknown>>;
+    MOBILE_REFRESH_TTL_DAYS: z.ZodDefault<z.ZodCoercedNumber<unknown>>;
+    MIN_ANDROID_VERSION: z.ZodDefault<z.ZodString>;
+    MIN_IOS_VERSION: z.ZodDefault<z.ZodString>;
+    HOTEL_QUOTE_HMAC_SECRET: z.ZodOptional<z.ZodString>;
+    HOTEL_QUOTE_TTL_SECONDS: z.ZodDefault<z.ZodCoercedNumber<unknown>>;
+    RAZORPAY_KEY_ID: z.ZodOptional<z.ZodString>;
+    RAZORPAY_KEY_SECRET: z.ZodOptional<z.ZodString>;
+    RAZORPAY_WEBHOOK_SECRET: z.ZodOptional<z.ZodString>;
+    HOTEL_PAYMENT_TTL_SECONDS: z.ZodDefault<z.ZodCoercedNumber<unknown>>;
+    FCM_SERVICE_ACCOUNT_JSON: z.ZodOptional<z.ZodString>;
+    EMAIL_SMTP_HOST: z.ZodOptional<z.ZodString>;
+    EMAIL_SMTP_PORT: z.ZodOptional<z.ZodCoercedNumber<unknown>>;
+    EMAIL_SMTP_USER: z.ZodOptional<z.ZodString>;
+    EMAIL_SMTP_PASS: z.ZodOptional<z.ZodString>;
+    EMAIL_FROM: z.ZodOptional<z.ZodString>;
+}, z.core.$strip>;
+export type Environment = z.infer<typeof environmentSchema>;
+export declare function validateEnvironment(config: Record<string, unknown>): Environment;
+export {};

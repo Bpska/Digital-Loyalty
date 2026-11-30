@@ -114,6 +114,7 @@ export class CustomerController {
     return this.customer.createKiranaBill(id, dto?.businessId, dto);
   }
 
+<<<<<<< HEAD
   @Public()
   @Get('notifications')
   notifications(@Query('phone') phone?: string, @CurrentPrincipal() p?: AuthPrincipal) {
@@ -121,6 +122,11 @@ export class CustomerController {
       return this.customer.getCustomerNotifications(p.userId);
     }
     return this.customer.getNotifications(phone);
+=======
+  @Get('notifications') notifications(@CurrentPrincipal() p: AuthPrincipal, @Query('phone') phone?: string) {
+    if (phone) return this.customer.getNotifications(phone);
+    return this.customer.getCustomerNotifications(p.userId);
+>>>>>>> ddc8198a566f69b1f44a9d0ed237bc3b7108ec19
   }
   @Get('orders/:id') order(@CurrentPrincipal() p: AuthPrincipal, @Param('id') id: string) { return this.customer.order(p.userId, id); }
   @Post('notifications/:id/read') markRead(@Param('id') _id: string) { return { updated: true }; }

@@ -1,0 +1,160 @@
+import { TenantPrismaService } from '../../database/tenant-prisma.service';
+import { PrismaService } from '../../database/prisma.service';
+import { RestaurantService } from './restaurant.service';
+import { DiningTableQuery, SubmitDiningOrder } from './dining.dto';
+export declare class DiningService {
+    private readonly prisma;
+    private readonly db;
+    private readonly restaurant;
+    constructor(prisma: PrismaService, db: TenantPrismaService, restaurant: RestaurantService);
+    list(): Promise<{
+        items: {
+            id: string;
+            branchId: string;
+            businessId: string;
+            name: string;
+            branchName: string;
+            category: string;
+            businessType: string;
+            address: string;
+            city: string;
+            phone: string | null;
+            latitude: number | null;
+            longitude: number | null;
+            lane: string | null;
+        }[];
+    }>;
+    private branch;
+    private table;
+    menu(businessIdOrSlug: string, branchId?: string, q?: DiningTableQuery): Promise<{
+        businessId: string;
+        branchId: string;
+        businessName: string;
+        branchName: string;
+        address: string;
+        phone: string | null;
+        tableId: string | undefined;
+        tableNumber: string | undefined;
+        items: {
+            originalPrice: number | null;
+            servingSize: string;
+            unit: string;
+            itemType: string;
+            foodPreference: string;
+            ingredients: string[];
+            customizations: string[];
+            availableChannels: string[];
+            dietaryTags: string[];
+            galleryImages: string[];
+            mrp: number | null;
+            sellingPrice: number | null;
+            discountedPrice: number | null;
+            brand: string;
+            id: string;
+            variantId: string;
+            itemId: string;
+            categoryId: string | null;
+            unitId: string;
+            name: string;
+            category: string;
+            price: number;
+            isVeg: boolean | null;
+            isAvailable: boolean;
+            isSwitchEligible: boolean;
+            description: string;
+            imageUrl: string;
+        }[];
+        totalVisits: number;
+        visitingHistory: {
+            id: any;
+            visitNumber: number;
+            invoiceNo: any;
+            date: any;
+            time: any;
+            dateTime: any;
+            tableName: string;
+            customerId: any;
+            customerName: string;
+            customerPhone: string;
+            grandTotal: number;
+            subtotal: number;
+            tax: number;
+            paymentMode: string;
+            status: string;
+            items: {
+                name: any;
+                qty: number;
+                price: number;
+                lineTotal: number;
+            }[];
+        }[];
+    }>;
+    quoteCoupon(dto: SubmitDiningOrder): Promise<{
+        businessId: string;
+        code: string;
+        subtotal: string;
+        discountAmount: string;
+        tax: string;
+        totalAfterDiscount: string;
+    }>;
+    submit(userId: string, key: string, dto: SubmitDiningOrder): Promise<{
+        id: string;
+        businessId: string;
+        branchId: string;
+        orderNumber: string;
+        tableNumber: string;
+        customerId: string;
+        customerName: string;
+        customerPhone: string;
+        status: string | undefined;
+        version: number;
+        discountTotal: number;
+        couponCode: string | null;
+        itemsSubtotal: number;
+        subtotal: number;
+        tax: number;
+        grandTotal: number;
+        createdAt: string;
+        items: {
+            menuItem: {
+                id: string;
+                name: string;
+                description: string;
+                price: number;
+                category: string;
+            };
+            quantity: number;
+            instructions: string | null;
+        }[];
+    }>;
+    order(userId: string, id: string): Promise<{
+        id: string;
+        businessId: string;
+        branchId: string;
+        orderNumber: string;
+        tableNumber: string;
+        customerId: string;
+        customerName: string;
+        customerPhone: string;
+        status: string | undefined;
+        version: number;
+        discountTotal: number;
+        couponCode: string | null;
+        itemsSubtotal: number;
+        subtotal: number;
+        tax: number;
+        grandTotal: number;
+        createdAt: string;
+        items: {
+            menuItem: {
+                id: string;
+                name: string;
+                description: string;
+                price: number;
+                category: string;
+            };
+            quantity: number;
+            instructions: string | null;
+        }[];
+    }>;
+}

@@ -166,10 +166,28 @@ final class _DualOriginFailoverInterceptor extends Interceptor {
       req.extra['failoverTried'] = true;
       final currentBase = req.baseUrl;
 
+<<<<<<< HEAD
       // Prefer USB reverse (127.0.0.1). If that fails, attempt LAN IP.
       final candidate = currentBase.contains('127.0.0.1') || currentBase.contains('localhost')
           ? lanBaseUrl
           : localBaseUrl;
+=======
+      // If local 127.0.0.1 fails, first try LAN IP (for physical Android phone debugging over Wi-Fi)
+      final candidateBases = <String>[];
+      if (currentBase.contains('127.0.0.1') || currentBase.contains('localhost')) {
+        candidateBases.add(lanBaseUrl);
+        candidateBases.add(fallbackLanBaseUrl);
+        candidateBases.add(cloudBaseUrl);
+      } else if (currentBase.contains('192.168.')) {
+        if (!currentBase.contains('192.168.31.46')) {
+          candidateBases.add(lanBaseUrl);
+        }
+        candidateBases.add(cloudBaseUrl);
+      } else {
+        candidateBases.add(localBaseUrl);
+        candidateBases.add(lanBaseUrl);
+      }
+>>>>>>> ddc8198a566f69b1f44a9d0ed237bc3b7108ec19
 
       final retryOptions = req.copyWith(
         baseUrl: candidate,

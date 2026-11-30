@@ -1,0 +1,30 @@
+import { ItemKind } from '@prisma/client';
+import { MenuDetailsDto } from './menu-details.dto';
+export declare class CreateItemDto {
+    menuDetails?: MenuDetailsDto;
+    isActive?: boolean;
+    name: string;
+    kind: ItemKind;
+    baseUnitId: string;
+    categoryId?: string;
+    taxRateId?: string;
+    sku?: string;
+    barcode?: string;
+    hsnSac?: string;
+    mrp?: string;
+    sellingPrice?: string;
+    priceIncludesTax?: boolean;
+    tracksStock?: boolean;
+    sellsByWeight?: boolean;
+    isVeg?: boolean;
+    kitchenStationId?: string;
+    requiresPrescription?: boolean;
+    drugSchedule?: string;
+    tracksBatches?: boolean;
+    tracksExpiry?: boolean;
+    openingStock?: string;
+    locationId?: string;
+    batchNo?: string;
+    expiryDate?: string;
+    purchaseRate?: string;
+}

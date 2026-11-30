@@ -1,0 +1,34 @@
+import type { Prisma } from '@prisma/client';
+/** Link registration data to the PMS without inventing rooms, rates or an address. */
+export declare function ensureRegisteredHotelProperty(tx: Prisma.TransactionClient, businessId: string): Promise<{
+    id: string;
+    createdAt: Date;
+    updatedAt: Date;
+    name: string;
+    businessId: string;
+    slug: string;
+    gstin: string | null;
+    status: import(".prisma/client").$Enums.PropertyStatus;
+    branchId: string | null;
+    description: string | null;
+    latitude: Prisma.Decimal | null;
+    longitude: Prisma.Decimal | null;
+    addressLine1: string;
+    addressLine2: string | null;
+    city: string;
+    state: string;
+    postalCode: string;
+    starRating: number | null;
+    locality: string | null;
+    timeZone: string;
+    checkInTime: string;
+    checkOutTime: string;
+    contactPhone: string | null;
+    contactEmail: string | null;
+    listedOnMarketplace: boolean;
+    minGuestAge: number;
+    petPolicy: string | null;
+    coupleFriendly: boolean;
+    localIdAllowed: boolean;
+    houseRules: string | null;
+} | null>;

@@ -11,7 +11,17 @@ final class NestProfileRepository implements ProfileRepository {
   @override
   Future<CustomerProfile> load({bool forceRefresh = false}) async {
     final res = await _api.dio.get<Map<String, dynamic>>('/customer/profile');
+<<<<<<< HEAD
     return CustomerProfile.fromJson(res.data!);
+=======
+    final profile = CustomerProfile.fromJson(res.data!);
+    try {
+      const storage = FlutterSecureStorage();
+      if (profile.name.isNotEmpty) await storage.write(key: 'user_name', value: profile.name);
+      if (profile.phone.isNotEmpty) await storage.write(key: 'user_phone', value: profile.phone);
+    } catch (_) {}
+    return profile;
+>>>>>>> ddc8198a566f69b1f44a9d0ed237bc3b7108ec19
   }
   @override
   Future<CustomerProfile> update({

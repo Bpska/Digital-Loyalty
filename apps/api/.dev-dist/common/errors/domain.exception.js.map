@@ -1,0 +1,1 @@
+{"version":3,"file":"domain.exception.js","sourceRoot":"","sources":["../../../src/common/errors/domain.exception.ts"],"names":[],"mappings":";;;AAAA,2CAA+C;AAG/C,MAAa,eAAgB,SAAQ,sBAAa;IAE9B;IAGA;IAJlB,YACkB,IAAoB,EACpC,OAAe,EACf,MAAc,EACE,OAAiB;QAEjC,KAAK,CAAC,OAAO,EAAE,MAAM,CAAC,CAAC;QALP,SAAI,GAAJ,IAAI,CAAgB;QAGpB,YAAO,GAAP,OAAO,CAAU;IAGnC,CAAC;CACF;AATD,0CASC"}
