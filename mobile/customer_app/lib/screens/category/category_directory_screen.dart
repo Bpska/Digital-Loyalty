@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:scanloyal_customer/screens/category/cafe_directory_screen.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:scanloyal_customer/theme/heylane_colors.dart';
 import 'package:scanloyal_customer/theme/heylane_type.dart';
@@ -83,6 +84,7 @@ class _CategoryDirectoryScreenState extends ConsumerState<CategoryDirectoryScree
 
   @override
   Widget build(BuildContext context) {
+    if (widget.categoryKey == 'cafe') return const CafeDirectoryScreen();
     final nearbyAsync = ref.watch(nearbyControllerProvider);
 
     return Scaffold(

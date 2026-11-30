@@ -1,4 +1,5 @@
 import 'dart:convert';
+import 'package:scanloyal_customer/features/ordering/presentation/menu_motion_browser.dart';
 import 'package:dio/dio.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -14,8 +15,6 @@ import 'package:scanloyal_customer/features/switch_compare/presentation/product_
 import 'package:scanloyal_customer/theme/heylane_colors.dart';
 import 'package:scanloyal_customer/theme/heylane_radius.dart';
 import 'package:scanloyal_customer/theme/heylane_type.dart';
-import 'package:scanloyal_customer/widgets/heylane_icon.dart';
-import 'package:scanloyal_customer/widgets/heylane_image.dart';
 
 /// Full-screen category-wise Café Menu & Table Ordering screen opened after scanning a Table QR.
 class TableMenuOrderingScreen extends ConsumerStatefulWidget {
@@ -41,7 +40,6 @@ class TableMenuOrderingScreen extends ConsumerStatefulWidget {
 
 class _TableMenuOrderingScreenState
     extends ConsumerState<TableMenuOrderingScreen> {
-  final TextEditingController _searchController = TextEditingController();
   CancelToken? _cancelToken;
 
   bool _loading = true;
@@ -53,10 +51,6 @@ class _TableMenuOrderingScreenState
   String? _activeBranchId;
   late String _activeTableCode;
   String? _activeTableId;
-
-  String _selectedCategory = 'All';
-  String _searchQuery = '';
-  bool _vegOnly = false;
 
   // variantId / item id -> qty
   final Map<String, int> _cart = {};
@@ -75,7 +69,6 @@ class _TableMenuOrderingScreenState
   @override
   void dispose() {
     _cancelToken?.cancel();
-    _searchController.dispose();
     super.dispose();
   }
 
@@ -174,46 +167,6 @@ class _TableMenuOrderingScreenState
     if (trimmed.isEmpty) return 'Dine-In Table';
     if (RegExp(r'^\d+$').hasMatch(trimmed)) return 'Table $trimmed';
     return trimmed;
-  }
-
-  List<String> get _categories {
-    final set = <String>{};
-    for (final item in _items) {
-      final cat = (item['category']?.toString().trim() ?? '');
-      set.add(cat.isNotEmpty ? cat : 'Menu');
-    }
-    return ['All', ...set];
-  }
-
-  List<Map<String, dynamic>> get _filteredItems {
-    final q = _searchQuery.trim().toLowerCase();
-    return _items.where((item) {
-      final cat = (item['category']?.toString().trim() ?? '');
-      final effectiveCat = cat.isNotEmpty ? cat : 'Menu';
-      if (_selectedCategory != 'All' && effectiveCat != _selectedCategory)
-        return false;
-      if (_vegOnly && item['isVeg'] == false) return false;
-      if (q.isNotEmpty) {
-        final name = (item['name']?.toString() ?? '').toLowerCase();
-        final desc = (item['description']?.toString() ?? '').toLowerCase();
-        if (!name.contains(q) &&
-            !desc.contains(q) &&
-            !effectiveCat.toLowerCase().contains(q)) {
-          return false;
-        }
-      }
-      return true;
-    }).toList();
-  }
-
-  Map<String, List<Map<String, dynamic>>> get _groupedByCategory {
-    final grouped = <String, List<Map<String, dynamic>>>{};
-    for (final item in _filteredItems) {
-      final cat = (item['category']?.toString().trim() ?? '');
-      final key = cat.isNotEmpty ? cat : 'Menu';
-      grouped.putIfAbsent(key, () => []).add(item);
-    }
-    return grouped;
   }
 
   int get _totalCartCount => _cart.values.fold(0, (a, b) => a + b);
@@ -350,8 +303,9 @@ class _TableMenuOrderingScreenState
 
             if (currentItems.isEmpty) {
               WidgetsBinding.instance.addPostFrameCallback((_) {
-                if (Navigator.of(sheetCtx).canPop())
+                if (Navigator.of(sheetCtx).canPop()) {
                   Navigator.of(sheetCtx).pop();
+                }
               });
             }
 
@@ -565,14 +519,16 @@ class _TableMenuOrderingScreenState
                               subtotal: subtotal,
                               enabled: !isSubmitting,
                               onApplied: (quote) {
-                                if (sheetCtx.mounted)
+                                if (sheetCtx.mounted) {
                                   setModalState(() => appliedCoupon = quote);
+                                }
                               },
                               onValidating: (value) {
-                                if (sheetCtx.mounted)
+                                if (sheetCtx.mounted) {
                                   setModalState(
                                     () => isValidatingCoupon = value,
                                   );
+                                }
                               },
                             ),
                           ],
@@ -943,8 +899,6 @@ class _TableMenuOrderingScreenState
 
   @override
   Widget build(BuildContext context) {
-    final categories = _categories;
-    final grouped = _groupedByCategory;
     final totalCart = _totalCartCount;
 
     return Scaffold(
@@ -1012,329 +966,50 @@ class _TableMenuOrderingScreenState
           ),
         ],
       ),
-      body: Column(
-        children: [
-          // Active Order Banner if customer already placed an order
-          if (_lastPlacedOrder != null)
-            Container(
-              width: double.infinity,
-              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
-              color: HeyLaneColors.emerald.withValues(alpha: 0.12),
-              child: Row(
-                children: [
-                  const Icon(
-                    Icons.check_circle_rounded,
-                    color: HeyLaneColors.emerald,
-                    size: 18,
-                  ),
-                  const SizedBox(width: 8),
-                  Expanded(
+      body: _loading
+          ? const Center(
+              child: CircularProgressIndicator(color: HeyLaneColors.emerald),
+            )
+          : _error != null
+          ? Center(
+              child: Padding(
+                padding: const EdgeInsets.all(24),
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Text(_error!, textAlign: TextAlign.center),
+                    const SizedBox(height: 16),
+                    FilledButton(
+                      onPressed: _loadMenu,
+                      child: const Text('Retry'),
+                    ),
+                  ],
+                ),
+              ),
+            )
+          : Column(
+              children: [
+                if (_lastPlacedOrder != null)
+                  Container(
+                    width: double.infinity,
+                    padding: const EdgeInsets.all(12),
+                    color: HeyLaneColors.emeraldTint,
                     child: Text(
                       'Order #${_lastPlacedOrder!['orderNumber'] ?? ''} sent to kitchen for $_displayTable',
-                      style: HeyLaneType.caption(
-                        color: HeyLaneColors.emerald,
-                      ).copyWith(fontWeight: FontWeight.w700),
                     ),
                   ),
-                ],
-              ),
-            ),
-
-          // Search + Veg Filter Bar
-          Container(
-            color: Colors.white,
-            padding: const EdgeInsets.fromLTRB(16, 12, 16, 10),
-            child: Row(
-              children: [
                 Expanded(
-                  child: Container(
-                    height: 42,
-                    decoration: BoxDecoration(
-                      color: HeyLaneColors.paper,
-                      borderRadius: BorderRadius.circular(12),
-                      border: Border.all(color: HeyLaneColors.hairline),
-                    ),
-                    padding: const EdgeInsets.symmetric(horizontal: 12),
-                    child: Row(
-                      children: [
-                        const Icon(
-                          Icons.search_rounded,
-                          size: 18,
-                          color: HeyLaneColors.ink3,
-                        ),
-                        const SizedBox(width: 8),
-                        Expanded(
-                          child: TextField(
-                            controller: _searchController,
-                            onChanged: (v) => setState(() => _searchQuery = v),
-                            style: HeyLaneType.body(color: HeyLaneColors.ink),
-                            decoration: const InputDecoration(
-                              hintText: 'Search dishes, coffee, snacks...',
-                              hintStyle: TextStyle(
-                                color: HeyLaneColors.ink4,
-                                fontSize: 13.5,
-                              ),
-                              border: InputBorder.none,
-                              isDense: true,
-                            ),
-                          ),
-                        ),
-                        if (_searchQuery.isNotEmpty)
-                          GestureDetector(
-                            onTap: () {
-                              _searchController.clear();
-                              setState(() => _searchQuery = '');
-                            },
-                            child: const Icon(
-                              Icons.close_rounded,
-                              size: 16,
-                              color: HeyLaneColors.ink3,
-                            ),
-                          ),
-                      ],
-                    ),
-                  ),
-                ),
-                const SizedBox(width: 10),
-                GestureDetector(
-                  onTap: () => setState(() => _vegOnly = !_vegOnly),
-                  child: AnimatedContainer(
-                    duration: const Duration(milliseconds: 180),
-                    height: 42,
-                    padding: const EdgeInsets.symmetric(horizontal: 12),
-                    decoration: BoxDecoration(
-                      color: _vegOnly
-                          ? const Color(0xFFECFDF5)
-                          : HeyLaneColors.paper,
-                      borderRadius: BorderRadius.circular(12),
-                      border: Border.all(
-                        color: _vegOnly
-                            ? HeyLaneColors.emerald
-                            : HeyLaneColors.hairline,
-                      ),
-                    ),
-                    child: Row(
-                      children: [
-                        const _VegIndicator(isVeg: true),
-                        const SizedBox(width: 6),
-                        Text(
-                          'Veg',
-                          style: HeyLaneType.caption(
-                            color: _vegOnly
-                                ? HeyLaneColors.emerald
-                                : HeyLaneColors.ink2,
-                          ).copyWith(fontWeight: FontWeight.w700),
-                        ),
-                      ],
-                    ),
+                  child: MenuMotionBrowser(
+                    items: _items,
+                    quantities: _cart,
+                    onAdd: _incrementItem,
+                    onRemove: _decrementItem,
+                    onDetails: _openProductDetail,
+                    onRefresh: _loadMenu,
                   ),
                 ),
               ],
             ),
-          ),
-
-          // Category Tabs Strip
-          if (!_loading && _items.isNotEmpty)
-            Container(
-              height: 48,
-              color: Colors.white,
-              child: ListView.separated(
-                padding: const EdgeInsets.fromLTRB(16, 4, 16, 10),
-                scrollDirection: Axis.horizontal,
-                itemCount: categories.length,
-                separatorBuilder: (_, __) => const SizedBox(width: 8),
-                itemBuilder: (context, idx) {
-                  final cat = categories[idx];
-                  final selected = _selectedCategory == cat;
-                  final count = cat == 'All'
-                      ? _items.length
-                      : _items
-                            .where(
-                              (i) =>
-                                  ((i['category']?.toString().trim() ?? '')
-                                          .isNotEmpty
-                                      ? i['category'].toString().trim()
-                                      : 'Menu') ==
-                                  cat,
-                            )
-                            .length;
-                  return GestureDetector(
-                    onTap: () => setState(() => _selectedCategory = cat),
-                    child: AnimatedContainer(
-                      duration: const Duration(milliseconds: 180),
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: 14,
-                        vertical: 6,
-                      ),
-                      decoration: BoxDecoration(
-                        color: selected
-                            ? HeyLaneColors.night
-                            : HeyLaneColors.paper,
-                        borderRadius: BorderRadius.circular(999),
-                        border: Border.all(
-                          color: selected
-                              ? HeyLaneColors.night
-                              : HeyLaneColors.hairline,
-                        ),
-                      ),
-                      child: Row(
-                        children: [
-                          Text(
-                            cat,
-                            style: HeyLaneType.caption(
-                              color: selected
-                                  ? Colors.white
-                                  : HeyLaneColors.ink2,
-                            ).copyWith(fontWeight: FontWeight.w700),
-                          ),
-                          const SizedBox(width: 5),
-                          Text(
-                            '$count',
-                            style: HeyLaneType.caption(
-                              color: selected
-                                  ? Colors.white70
-                                  : HeyLaneColors.ink3,
-                            ).copyWith(fontSize: 11),
-                          ),
-                        ],
-                      ),
-                    ),
-                  );
-                },
-              ),
-            ),
-
-          const Divider(height: 1, color: HeyLaneColors.hairline),
-
-          // Main Category-Wise Menu List
-          Expanded(
-            child: _loading
-                ? const Center(
-                    child: CircularProgressIndicator(
-                      color: HeyLaneColors.emerald,
-                    ),
-                  )
-                : _error != null
-                ? Center(
-                    child: Padding(
-                      padding: const EdgeInsets.all(24),
-                      child: Column(
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          const Icon(
-                            Icons.wifi_off_rounded,
-                            size: 42,
-                            color: HeyLaneColors.ink3,
-                          ),
-                          const SizedBox(height: 12),
-                          Text(
-                            _error!,
-                            textAlign: TextAlign.center,
-                            style: HeyLaneType.body(color: HeyLaneColors.ink2),
-                          ),
-                          const SizedBox(height: 16),
-                          ElevatedButton(
-                            style: ElevatedButton.styleFrom(
-                              backgroundColor: HeyLaneColors.emerald,
-                              foregroundColor: Colors.white,
-                            ),
-                            onPressed: _loadMenu,
-                            child: const Text('Retry'),
-                          ),
-                        ],
-                      ),
-                    ),
-                  )
-                : grouped.isEmpty
-                ? Center(
-                    child: Padding(
-                      padding: const EdgeInsets.all(24),
-                      child: Column(
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          const Icon(
-                            Icons.restaurant_menu_rounded,
-                            size: 44,
-                            color: HeyLaneColors.ink3,
-                          ),
-                          const SizedBox(height: 12),
-                          Text(
-                            'No menu items found',
-                            style: HeyLaneType.title3(color: HeyLaneColors.ink),
-                          ),
-                          const SizedBox(height: 6),
-                          Text(
-                            _searchQuery.isNotEmpty || _vegOnly
-                                ? 'Try clearing your search or filters.'
-                                : 'This café has not published any dine-in menu items yet.',
-                            textAlign: TextAlign.center,
-                            style: HeyLaneType.body(color: HeyLaneColors.ink3),
-                          ),
-                        ],
-                      ),
-                    ),
-                  )
-                : RefreshIndicator(
-                    color: HeyLaneColors.emerald,
-                    onRefresh: _loadMenu,
-                    child: ListView(
-                      padding: EdgeInsets.fromLTRB(
-                        16,
-                        14,
-                        16,
-                        totalCart > 0 ? 104 : 28,
-                      ),
-                      children: grouped.entries.map((entry) {
-                        final catName = entry.key;
-                        final catItems = entry.value;
-                        return Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Padding(
-                              padding: const EdgeInsets.only(
-                                top: 6,
-                                bottom: 10,
-                              ),
-                              child: Row(
-                                children: [
-                                  Text(
-                                    catName,
-                                    style: HeyLaneType.title2(
-                                      color: HeyLaneColors.ink,
-                                    ).copyWith(fontWeight: FontWeight.w800),
-                                  ),
-                                  const SizedBox(width: 8),
-                                  Container(
-                                    padding: const EdgeInsets.symmetric(
-                                      horizontal: 8,
-                                      vertical: 2,
-                                    ),
-                                    decoration: BoxDecoration(
-                                      color: HeyLaneColors.emerald.withValues(
-                                        alpha: 0.12,
-                                      ),
-                                      borderRadius: BorderRadius.circular(999),
-                                    ),
-                                    child: Text(
-                                      '${catItems.length}',
-                                      style: HeyLaneType.caption(
-                                        color: HeyLaneColors.emerald,
-                                      ).copyWith(fontWeight: FontWeight.w800),
-                                    ),
-                                  ),
-                                ],
-                              ),
-                            ),
-                            ...catItems.map((item) => _buildMenuItemCard(item)),
-                            const SizedBox(height: 10),
-                          ],
-                        );
-                      }).toList(),
-                    ),
-                  ),
-          ),
-        ],
-      ),
 
       // Floating Sticky Cart Bar
       bottomNavigationBar: totalCart > 0
@@ -1440,185 +1115,6 @@ class _TableMenuOrderingScreenState
               _incrementItem(targetCartId);
             }
           },
-        ),
-      ),
-    );
-  }
-
-  Widget _buildMenuItemCard(Map<String, dynamic> item) {
-    final id = item['id']?.toString() ?? '';
-    final name = item['name']?.toString() ?? 'Item';
-    final description = item['description']?.toString().trim() ?? '';
-    final price = (item['price'] as num?)?.toDouble() ?? 0.0;
-    final isVeg = item['isVeg'] != false;
-    final isAvailable = item['isAvailable'] != false;
-    final isSwitchEligible = item['isSwitchEligible'] == true;
-    final imageUrl = item['imageUrl']?.toString().trim() ?? '';
-    final qty = _cart[id] ?? 0;
-
-    return GestureDetector(
-      onTap: () => _openProductDetail(item),
-      child: Container(
-        margin: const EdgeInsets.only(bottom: 12),
-        padding: const EdgeInsets.all(14),
-        decoration: BoxDecoration(
-          color: Colors.white,
-          borderRadius: BorderRadius.circular(18),
-          border: Border.all(
-            color: qty > 0
-                ? HeyLaneColors.emerald.withValues(alpha: 0.5)
-                : HeyLaneColors.hairline,
-          ),
-          boxShadow: [
-            BoxShadow(
-              color: Colors.black.withValues(alpha: 0.03),
-              blurRadius: 8,
-              offset: const Offset(0, 2),
-            ),
-          ],
-        ),
-        child: Row(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            // Left: Veg indicator, Name, Description, Price
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Row(
-                    children: [
-                      _VegIndicator(isVeg: isVeg),
-                      if (isSwitchEligible) ...[
-                        const SizedBox(width: 8),
-                        Container(
-                          padding: const EdgeInsets.symmetric(
-                            horizontal: 6,
-                            vertical: 2,
-                          ),
-                          decoration: BoxDecoration(
-                            color: const Color(0xFFECFDF5),
-                            borderRadius: BorderRadius.circular(6),
-                            border: Border.all(color: const Color(0xFFA7F3D0)),
-                          ),
-                          child: const Text(
-                            'Switch ✨',
-                            style: TextStyle(
-                              fontSize: 10,
-                              fontWeight: FontWeight.w800,
-                              color: HeyLaneColors.emerald,
-                            ),
-                          ),
-                        ),
-                      ],
-                      if (!isAvailable) ...[
-                        const SizedBox(width: 8),
-                        Container(
-                          padding: const EdgeInsets.symmetric(
-                            horizontal: 6,
-                            vertical: 2,
-                          ),
-                          decoration: BoxDecoration(
-                            color: Colors.red.shade50,
-                            borderRadius: BorderRadius.circular(6),
-                          ),
-                          child: Text(
-                            'Unavailable',
-                            style: TextStyle(
-                              fontSize: 10,
-                              fontWeight: FontWeight.w700,
-                              color: Colors.red.shade700,
-                            ),
-                          ),
-                        ),
-                      ],
-                    ],
-                  ),
-                  const SizedBox(height: 6),
-                  Text(
-                    name,
-                    style: HeyLaneType.title3(
-                      color: HeyLaneColors.ink,
-                    ).copyWith(fontWeight: FontWeight.w800),
-                  ),
-                  if (description.isNotEmpty) ...[
-                    const SizedBox(height: 4),
-                    Text(
-                      description,
-                      maxLines: 2,
-                      overflow: TextOverflow.ellipsis,
-                      style: HeyLaneType.caption(color: HeyLaneColors.ink3),
-                    ),
-                  ],
-                  const SizedBox(height: 8),
-                  Text(
-                    '₹${price.toStringAsFixed(0)}',
-                    style: HeyLaneType.title3(
-                      color: HeyLaneColors.emerald,
-                    ).copyWith(fontWeight: FontWeight.w800),
-                  ),
-                ],
-              ),
-            ),
-            const SizedBox(width: 12),
-
-            // Right: Item Photo + ADD / Stepper
-            Column(
-              children: [
-                if (imageUrl.isNotEmpty) ...[
-                  HeyLaneNetworkImage(
-                    url: imageUrl,
-                    width: 88,
-                    height: 76,
-                    borderRadius: BorderRadius.circular(14),
-                    fallbackIcon: HeyLaneIconName.catCafe,
-                  ),
-                  const SizedBox(height: 8),
-                ],
-                if (!isAvailable)
-                  Container(
-                    width: 88,
-                    height: 34,
-                    alignment: Alignment.center,
-                    decoration: BoxDecoration(
-                      color: HeyLaneColors.paper2,
-                      borderRadius: BorderRadius.circular(10),
-                    ),
-                    child: Text(
-                      'Sold Out',
-                      style: HeyLaneType.caption(color: HeyLaneColors.ink3),
-                    ),
-                  )
-                else if (qty == 0)
-                  GestureDetector(
-                    onTap: () => _incrementItem(id),
-                    child: Container(
-                      width: 88,
-                      height: 36,
-                      alignment: Alignment.center,
-                      decoration: BoxDecoration(
-                        color: const Color(0xFFECFDF5),
-                        borderRadius: BorderRadius.circular(10),
-                        border: Border.all(color: HeyLaneColors.emerald),
-                      ),
-                      child: const Text(
-                        'ADD +',
-                        style: TextStyle(
-                          color: HeyLaneColors.emerald,
-                          fontSize: 12.5,
-                          fontWeight: FontWeight.w800,
-                        ),
-                      ),
-                    ),
-                  )
-                else
-                  _QuantityStepper(
-                    qty: qty,
-                    onAdd: () => _incrementItem(id),
-                    onRemove: () => _decrementItem(id),
-                  ),
-              ],
-            ),
-          ],
         ),
       ),
     );

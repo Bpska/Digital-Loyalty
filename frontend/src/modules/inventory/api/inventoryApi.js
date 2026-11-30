@@ -8,6 +8,7 @@ import { apiClient, safeApiCall } from '@/shared/api/client';
 const categoryDetails = c => ({ code: c.code, icon: c.icon, image: c.image, description: c.description, displayOrder: c.displayOrder, availableChannels: c.availableChannels });
 
 const menuDetails = item => ({
+  ...(item.foodPreference ? { foodPreference: item.foodPreference } : {}),
   description: item.description || '', image: item.image || '', itemType: item.itemType || '',
   servingSize: item.servingSize || '', ingredients: item.ingredients || [], customizations: item.customizations || [],
   availableChannels: item.availableChannels || ['Dine-in'], sellingPrice: String(item.sellingPrice),

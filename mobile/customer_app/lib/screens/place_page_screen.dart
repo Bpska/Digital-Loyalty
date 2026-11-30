@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:scanloyal_customer/widgets/fixed_hero_sheet.dart';
 import 'package:flutter_map/flutter_map.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:geolocator/geolocator.dart';
@@ -23,6 +24,10 @@ import 'package:scanloyal_customer/widgets/heylane_floating_tab_bar.dart';
 import 'package:scanloyal_customer/shell/app_shell_controller.dart';
 import 'package:scanloyal_customer/features/ordering/presentation/cafe_dining_suite.dart';
 import 'package:scanloyal_customer/features/hotel/presentation/hotel_booking_suite.dart';
+
+// TEMPORARY: set defaultValue to false after testing, or launch with
+// --dart-define=CAFE_DEMO_PHOTOS=false. No demo images are saved to the backend.
+const _cafeDemoPhotos = bool.fromEnvironment('CAFE_DEMO_PHOTOS', defaultValue: true);
 
 /// PlacePageScreen: Full detailed place profile view (09-place-page.png / V4Place.dc.html).
 /// Tab bar remains visible.
@@ -172,7 +177,12 @@ class _PlacePageScreenState extends ConsumerState<PlacePageScreen> {
         .where((u) => u.isNotEmpty)
         .toList();
     if (imgs.isNotEmpty) return imgs;
-    if (widget.heroImageUrl.isNotEmpty) return [widget.heroImageUrl];
+    final savedPhotos = [...widget.coverPhotos, widget.heroImageUrl]
+        .map((url) => url.trim()).where((url) => url.isNotEmpty).toSet().toList();
+    if (savedPhotos.isNotEmpty) return savedPhotos;
+    if (_cafeDemoPhotos && isCafeOrDining) {
+      return List.generate(4, (index) => 'asset:assets/cafe/banner-${index + 1}.png');
+    }
     return const [];
   }
 
@@ -212,11 +222,12 @@ class _PlacePageScreenState extends ConsumerState<PlacePageScreen> {
     _photoPageController = PageController();
     _loadFavoriteState();
     _loadPlaceProfile();
-    _heroAutoSlideTimer = Timer.periodic(const Duration(seconds: 4), (_) {
+    _heroAutoSlideTimer = Timer.periodic(const Duration(seconds: 2), (_) {
       if (!mounted || !_photoPageController.hasClients) return;
-      final count = _resolvedMedia.length;
+      final count = _resolvedPhotos.length;
       if (count <= 1) return;
-      final next = (_currentPhotoIndex + 1) % count;
+      if (_photoPageController.position.isScrollingNotifier.value) return;
+      final next = _currentPhotoIndex + 1;
       _photoPageController.animateToPage(
         next,
         duration: const Duration(milliseconds: 450),
@@ -352,17 +363,17 @@ class _PlacePageScreenState extends ConsumerState<PlacePageScreen> {
       body: Stack(
         children: [
           // Main Scrollable Content
-          SingleChildScrollView(
+          _buildPlaceScroll(
             // Bottom padding to clear: Dock (64) + gap (12) + TabBar (64) + safe area + margin
-            padding: EdgeInsets.only(bottom: bottomInset + 180),
+            bottomPadding: bottomInset + 180,
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
                 // a) HERO SECTION (500pt photo with glass buttons, eyebrow, title, photo dots)
-                _buildHero(context),
+                if (!isCafeOrDining) _buildHero(context),
 
                 // b) QUICK-FACTS STRIP (Raised card, 76 tall, overlaps hero by 36px)
-                _buildQuickFactsStrip(),
+                _buildQuickFactsStrip(overlap: !isCafeOrDining),
 
                 Padding(
                   padding: const EdgeInsets.symmetric(
@@ -372,6 +383,17 @@ class _PlacePageScreenState extends ConsumerState<PlacePageScreen> {
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
+                      if (isCafeOrDining) ...[
+                        CafeDiningSuite(
+                          businessId: widget.businessId ?? '',
+                          branchId: widget.branchId,
+                          businessName: widget.placeName,
+                          branchName: widget.subtitle,
+                          address: _effectiveAddress,
+                          phone: widget.phone,
+                          reviewSection: _buildLaneVibeSection(context),
+                        ),
+                      ],
                       // c) ABOUT THE HOTEL / PLACE (from Admin Panel)
                       if (_effectiveAbout.isNotEmpty) ...[
                         _buildAboutSection(context),
@@ -385,24 +407,14 @@ class _PlacePageScreenState extends ConsumerState<PlacePageScreen> {
                       _buildFacilitiesSection(context),
 
                       // f) LANE VIBE (Real score & guest reviews)
-                      _buildLaneVibeSection(context),
+                      if (!isCafeOrDining) _buildLaneVibeSection(context),
 
                       // g) HOTEL POLICIES (from Admin Panel)
                       if (isHotelOrStay || _profileData?['policies'] != null)
                         _buildPoliciesSection(context),
 
                       // h) CAFÉ & DINING SUITE (only for Cafe/Restaurant — NOT Hotel inline)
-                      if (isCafeOrDining) ...[
-                        const SizedBox(height: HeyLaneSpacing.sectionGapLarge),
-                        CafeDiningSuite(
-                          businessId: widget.businessId ?? 'b0000000-0000-4000-8000-000000000001',
-                          branchId: widget.branchId,
-                          businessName: widget.placeName,
-                          branchName: widget.subtitle,
-                          address: _effectiveAddress,
-                          phone: widget.phone,
-                        ),
-                      ] else if (widget.showMenuFlag) ...[
+                      if (!isCafeOrDining && widget.showMenuFlag) ...[
                         const SizedBox(height: HeyLaneSpacing.sectionGapLarge),
                         _buildMenuSection(),
                       ],
@@ -439,6 +451,20 @@ class _PlacePageScreenState extends ConsumerState<PlacePageScreen> {
     );
   }
 
+  Widget _buildPlaceScroll({required double bottomPadding, required Widget child}) {
+    if (isCafeOrDining) {
+      return FixedHeroSheet(
+        hero: _buildHero(context),
+        heroHeight: 500,
+        bottomPadding: bottomPadding,
+        child: child,
+      );
+    }
+    return SingleChildScrollView(
+      padding: EdgeInsets.only(bottom: bottomPadding), child: child,
+    );
+  }
+
   // HERO SECTION
   Widget _buildHero(BuildContext context) {
     final photos = _resolvedPhotos;
@@ -453,14 +479,22 @@ class _PlacePageScreenState extends ConsumerState<PlacePageScreen> {
             child: totalPhotos > 0
                 ? PageView.builder(
                     controller: _photoPageController,
-                    itemCount: totalPhotos,
+                    reverse: true,
                     onPageChanged: (index) {
                       setState(() {
                         _currentPhotoIndex = index;
                       });
                     },
                     itemBuilder: (context, index) {
-                      final photoUrl = photos[index];
+                      final photoUrl = photos[index % totalPhotos];
+                      if (photoUrl.startsWith('asset:')) {
+                        return Image.asset(
+                          photoUrl.substring('asset:'.length),
+                          fit: BoxFit.cover,
+                          alignment: Alignment.centerRight,
+                          semanticLabel: 'Temporary café photo preview ${index % totalPhotos + 1}',
+                        );
+                      }
                       return HeyLaneNetworkImage(
                         url: photoUrl,
                         fit: BoxFit.cover,
@@ -575,10 +609,7 @@ class _PlacePageScreenState extends ConsumerState<PlacePageScreen> {
                 const SizedBox(height: 10),
 
                 // Name (displayXl Bricolage 44pt)
-                Text(
-                  widget.placeName,
-                  style: HeyLaneType.displayXl(color: HeyLaneColors.white),
-                ),
+                Text(widget.placeName, style: HeyLaneType.displayXl(color: HeyLaneColors.white)),
 
                 const SizedBox(height: 6),
 
@@ -609,11 +640,11 @@ class _PlacePageScreenState extends ConsumerState<PlacePageScreen> {
                       Row(
                         mainAxisSize: MainAxisSize.min,
                         children: List.generate(totalPhotos, (index) {
-                          final isSelected = index == _currentPhotoIndex;
+                          final isSelected = index == _currentPhotoIndex % totalPhotos;
                           return GestureDetector(
                             onTap: () {
                               _photoPageController.animateToPage(
-                                index,
+                                _currentPhotoIndex + (index - _currentPhotoIndex % totalPhotos + totalPhotos) % totalPhotos,
                                 duration: const Duration(milliseconds: 300),
                                 curve: Curves.easeInOut,
                               );
@@ -702,9 +733,9 @@ class _PlacePageScreenState extends ConsumerState<PlacePageScreen> {
   }
 
   // QUICK-FACTS STRIP
-  Widget _buildQuickFactsStrip() {
+  Widget _buildQuickFactsStrip({bool overlap = true}) {
     return Transform.translate(
-      offset: const Offset(0, -36),
+      offset: Offset(0, overlap ? -36 : 0),
       child: Container(
         margin: const EdgeInsets.symmetric(horizontal: 20),
         height: 76,
@@ -2022,7 +2053,13 @@ class _PlacePageScreenState extends ConsumerState<PlacePageScreen> {
         ],
         if (reviews.isNotEmpty) ...[
           const SizedBox(height: 12),
-          ...reviews.take(3).map((r) {
+          ConstrainedBox(
+            constraints: const BoxConstraints(maxHeight: 240),
+            child: ListView(
+              shrinkWrap: true,
+              primary: false,
+              padding: EdgeInsets.zero,
+              children: reviews.map((r) {
             final author = (r['guestName'] ?? r['author'] ?? r['userName'] ?? r['customerName'] ?? 'Guest').toString();
             final comment = (r['comment'] ?? r['text'] ?? r['note'] ?? '').toString().trim();
             final rating = r['rating']?.toString() ?? '';
@@ -2041,7 +2078,7 @@ class _PlacePageScreenState extends ConsumerState<PlacePageScreen> {
                   Row(
                     mainAxisAlignment: MainAxisAlignment.spaceBetween,
                     children: [
-                      Text(author, style: HeyLaneType.label(color: HeyLaneColors.ink)),
+                      Expanded(child: Text(author, maxLines: 1, overflow: TextOverflow.ellipsis, style: HeyLaneType.label(color: HeyLaneColors.ink))),
                       if (rating.isNotEmpty)
                         Text('★ $rating', style: HeyLaneType.caption(color: HeyLaneColors.emerald)),
                     ],
@@ -2053,8 +2090,10 @@ class _PlacePageScreenState extends ConsumerState<PlacePageScreen> {
                 ],
               ),
             );
-          }),
-          if (reviews.length > 3)
+          }).toList(),
+            ),
+          ),
+          if (reviews.length > 2)
             Align(
               alignment: Alignment.centerLeft,
               child: TextButton(

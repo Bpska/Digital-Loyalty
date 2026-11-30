@@ -152,7 +152,7 @@ export default function AddItemPage() {
         const details = item.variants?.[0]?.attributes?.menu || {};
         return { ...item, ...details, categoryName: item.category?.name || '',
           sellingPrice: details.sellingPrice || item.variants?.[0]?.prices?.[0]?.price || item.mrp || '',
-          status: item.isActive ? 'Available' : 'Unavailable', foodPreference: item.isVeg === false ? 'Non-Vegetarian' : 'Vegetarian' };
+          status: item.isActive ? 'Available' : 'Unavailable', foodPreference: details.foodPreference || (item.isVeg === false ? 'Non-Vegetarian' : 'Vegetarian') };
       }) : []);
     } catch (err) {
       setItems([]);

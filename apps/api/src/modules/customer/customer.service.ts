@@ -2696,6 +2696,10 @@ export class CustomerService implements OnModuleInit {
     if (Array.isArray(meta.coverPhotos)) {
       for (const u of meta.coverPhotos) addMedia(u, 'IMAGE', undefined, 'Hero');
     }
+    if (heroMedia.length === 0) {
+      addMedia(meta.coverPhoto, 'IMAGE', undefined, 'Cover');
+      addMedia(meta.coverUrl, 'IMAGE', undefined, 'Cover');
+    }
     if (Array.isArray(meta.videos)) {
       for (const v of meta.videos) addMedia(v, 'VIDEO', undefined, 'Video');
     }

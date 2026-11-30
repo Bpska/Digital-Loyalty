@@ -67,6 +67,7 @@ flutter:
   generate: true
 
   assets:
+    - assets/cafe/
     - assets/icons/duotone/
     - assets/icons/outline/
     - assets/icons/duotone-on-dark/

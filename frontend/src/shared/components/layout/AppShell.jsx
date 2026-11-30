@@ -93,7 +93,7 @@ export default function AppShell() {
       try {
         const saved = localStorage.getItem('heylane_active_staff_panel');
         setActiveStaffPanel(saved ? JSON.parse(saved) : null);
-      } catch {}
+      } catch { }
     };
     window.addEventListener('storage', handleSync);
     window.addEventListener('heylane_staff_panel_changed', handleSync);
@@ -212,7 +212,7 @@ export default function AppShell() {
       const next = !prev;
       try {
         localStorage.setItem('klyro_sidebar_pinned', String(next));
-      } catch {}
+      } catch { }
       return next;
     });
   };
@@ -276,9 +276,8 @@ export default function AppShell() {
     const isFixedPosViewport = pathname === '/pos/terminal' || pathname === '/pos/counter';
     return (
       <div
-        className={`cafe-themed-shell font-sans antialiased flex flex-col ${
-          isFixedPosViewport ? 'h-screen max-h-screen overflow-hidden' : 'min-h-screen'
-        }`}
+        className={`cafe-themed-shell font-sans antialiased flex flex-col ${isFixedPosViewport ? 'h-screen max-h-screen overflow-hidden' : 'min-h-screen'
+          }`}
         style={{
           backgroundColor: 'var(--cafe-page-bg, #F6F7F8)',
           color: 'var(--cafe-text, #0D0D0D)',
@@ -290,21 +289,20 @@ export default function AppShell() {
         />
 
         <main
-          className={`flex-1 flex flex-col min-w-0 min-h-0 ${
-            isFixedPosViewport
+          className={`flex-1 flex flex-col min-w-0 min-h-0 ${isFixedPosViewport
               ? 'p-0 overflow-hidden'
               : pathname.startsWith('/pos/') || pathname.startsWith('/billing/')
-              ? 'p-0 overflow-y-auto overflow-x-hidden'
-              : 'px-3 sm:px-5 lg:px-6 py-4 md:py-5 overflow-y-auto overflow-x-hidden'
-          }`}
+                ? 'p-0 overflow-y-auto overflow-x-hidden'
+                : 'px-3 sm:px-5 lg:px-6 py-4 md:py-5 overflow-y-auto overflow-x-hidden'
+            }`}
         >
           <div
             className={
               isFixedPosViewport
                 ? 'w-full flex-1 min-h-0 flex flex-col overflow-hidden'
                 : pathname.startsWith('/pos/') || pathname.startsWith('/billing/')
-                ? 'w-full h-full'
-                : 'max-w-[1600px] w-full mx-auto'
+                  ? 'w-full h-full'
+                  : 'max-w-[1600px] w-full mx-auto'
             }
           >
             <Outlet
@@ -329,9 +327,9 @@ export default function AppShell() {
       style={
         isCafeTopNavLayout
           ? {
-              backgroundColor: 'var(--cafe-page-bg, #F6F7F8)',
-              color: 'var(--cafe-text, #0D0D0D)',
-            }
+            backgroundColor: 'var(--cafe-page-bg, #F6F7F8)',
+            color: 'var(--cafe-text, #0D0D0D)',
+          }
           : undefined
       }
     >
@@ -365,9 +363,8 @@ export default function AppShell() {
 
       {/* Main Content Area: full-width in top mode, 68px/256px left offset in side mode */}
       <div
-        className={`flex-1 flex flex-col min-w-0 min-h-screen transition-[padding] duration-300 ease-in-out ${
-          navbarPosition === 'side' ? (sidebarPinned ? 'md:pl-[256px]' : 'md:pl-[68px]') : ''
-        }`}
+        className={`flex-1 flex flex-col min-w-0 min-h-screen transition-[padding] duration-300 ease-in-out ${navbarPosition === 'side' ? (sidebarPinned ? 'md:pl-[256px]' : 'md:pl-[68px]') : ''
+          }`}
       >
         {/* Mobile Header Bar (Only visible in side mode on small mobile screens; top mode uses AppTopNav) */}
         {navbarPosition === 'side' && (
@@ -390,13 +387,12 @@ export default function AppShell() {
 
         {/* Dynamic Page Content */}
         <main
-          className={`flex-1 flex flex-col min-w-0 ${
-            pathname === '/pos/terminal' || pathname === '/pos/counter'
+          className={`flex-1 flex flex-col min-w-0 ${pathname === '/pos/terminal' || pathname === '/pos/counter'
               ? 'p-0 overflow-hidden h-screen max-h-screen'
               : pathname.startsWith('/pos/') || pathname.startsWith('/billing/')
-              ? 'p-0 overflow-y-auto overflow-x-hidden flex-1 h-screen'
-              : 'p-4 md:p-6 overflow-y-auto overflow-x-hidden flex-1'
-          }`}
+                ? 'p-0 overflow-y-auto overflow-x-hidden flex-1 h-screen'
+                : 'p-4 md:p-6 overflow-y-auto overflow-x-hidden flex-1'
+            }`}
         >
           <Outlet
             context={{

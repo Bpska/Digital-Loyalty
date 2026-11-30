@@ -5,25 +5,18 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:pdf/pdf.dart';
 import 'package:pdf/widgets.dart' as pw;
 import 'package:printing/printing.dart';
-import 'package:uuid/uuid.dart';
 import 'package:scanloyal_customer/theme/heylane_colors.dart';
 import 'package:scanloyal_customer/theme/heylane_type.dart';
 import 'package:scanloyal_customer/theme/heylane_radius.dart';
-import 'package:scanloyal_customer/theme/heylane_elevation.dart';
-import 'package:scanloyal_customer/widgets/heylane_icon.dart';
-import 'package:scanloyal_customer/widgets/heylane_image.dart';
 import 'package:scanloyal_customer/widgets/heylane_button.dart';
 import 'package:scanloyal_customer/features/ordering/presentation/ordering_providers.dart';
 import 'package:scanloyal_customer/features/ordering/presentation/table_menu_ordering_screen.dart';
 import 'package:scanloyal_customer/screens/visiting_history_screen.dart';
 import 'package:scanloyal_customer/features/ordering/presentation/table_qr_scanner_dialog.dart';
-import 'package:scanloyal_customer/features/switch_compare/domain/switch_models.dart';
-import 'package:scanloyal_customer/features/switch_compare/presentation/product_switch_widgets.dart';
 
 /// CafeDiningSuite: Full interactive Cafe & Dining experience
-/// - Live menu items with availability & category filters
 /// - Table QR Scanner & Dine-in seat detection
-/// - In-app cart & order placement to kitchen
+/// - Opens the dedicated table menu and checkout after table selection
 /// - Visiting & order history with one-tap official PDF bill download
 class CafeDiningSuite extends ConsumerStatefulWidget {
   final String businessId;
@@ -32,6 +25,7 @@ class CafeDiningSuite extends ConsumerStatefulWidget {
   final String? branchName;
   final String? address;
   final String? phone;
+  final Widget? reviewSection;
 
   const CafeDiningSuite({
     super.key,
@@ -41,6 +35,7 @@ class CafeDiningSuite extends ConsumerStatefulWidget {
     this.branchName,
     this.address,
     this.phone,
+    this.reviewSection,
   });
 
   @override
@@ -53,17 +48,8 @@ class _CafeDiningSuiteState extends ConsumerState<CafeDiningSuite> {
 
   // Active Dining Table State
   String? _activeTableCode;
-  String? _activeTableId;
 
-  // Cart: item.id -> quantity
-  final Map<String, int> _cart = {};
 
-  // Category filter
-  String _selectedCategory = 'All';
-  String _searchQuery = '';
-
-  // Visiting history toggle
-  bool _showVisitingHistory = true;
 
   @override
   void initState() {
@@ -101,7 +87,6 @@ class _CafeDiningSuiteState extends ConsumerState<CafeDiningSuite> {
         .then((res) => res.data ?? <String, dynamic>{});
   }
 
-  // Generate and download/print PDF Bill
   Future<void> _downloadBillPdf(
     BuildContext context,
     Map<String, dynamic> cafeData,
@@ -282,7 +267,6 @@ class _CafeDiningSuiteState extends ConsumerState<CafeDiningSuite> {
         if (mounted) {
           setState(() {
             _activeTableCode = code;
-            _activeTableId = id;
           });
         }
       },
@@ -366,7 +350,6 @@ class _CafeDiningSuiteState extends ConsumerState<CafeDiningSuite> {
                 final formatted = RegExp(r'^\d+$').hasMatch(text) ? 'Table $text' : text;
                 setState(() {
                   _activeTableCode = formatted;
-                  _activeTableId = null;
                 });
                 Navigator.of(ctx).pop();
                 _openDedicatedTableMenu(tableCode: formatted);
@@ -379,378 +362,6 @@ class _CafeDiningSuiteState extends ConsumerState<CafeDiningSuite> {
   }
 
   // Order Review & Checkout Modal
-  void _openCheckoutSheet(Map<String, dynamic> data, List<Map<String, dynamic>> menuItems) {
-    final selectedItems = <Map<String, dynamic>>[];
-    double subtotal = 0;
-
-    for (final item in menuItems) {
-      final itemId = item['id'] as String;
-      final qty = _cart[itemId] ?? 0;
-      if (qty > 0) {
-        final price = (item['price'] as num?)?.toDouble() ?? 0.0;
-        final total = price * qty;
-        subtotal += total;
-        selectedItems.add({
-          'variantId': item['variantId'] ?? item['id'],
-          'name': item['name'],
-          'price': price,
-          'quantity': qty,
-          'lineTotal': total,
-        });
-      }
-    }
-
-    if (selectedItems.isEmpty) return;
-
-    showModalBottomSheet<void>(
-      context: context,
-      isScrollControlled: true,
-      useRootNavigator: true,
-      backgroundColor: Colors.transparent,
-      builder: (ctx) {
-        bool isSubmitting = false;
-        String? submitError;
-
-        return StatefulBuilder(
-          builder: (context, setModalState) {
-            return Container(
-              height: MediaQuery.of(context).size.height * 0.75,
-              decoration: const BoxDecoration(
-                color: HeyLaneColors.paper,
-                borderRadius: BorderRadius.vertical(top: Radius.circular(28)),
-              ),
-              child: Column(
-                children: [
-                  // Modal Header
-                  Padding(
-                    padding: const EdgeInsets.fromLTRB(20, 16, 20, 12),
-                    child: Row(
-                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                      children: [
-                        Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Text('Review Dine-in Order', style: HeyLaneType.title2(color: HeyLaneColors.ink)),
-                            const SizedBox(height: 2),
-                            Text(
-                              _activeTableCode != null
-                                  ? 'Delivering to ${_formatTableDisplay(_activeTableCode)}'
-                                  : 'No table selected',
-                              style: HeyLaneType.caption(
-                                color: _activeTableCode != null ? HeyLaneColors.emerald : HeyLaneColors.gold,
-                              ).copyWith(fontWeight: FontWeight.w600),
-                            ),
-                          ],
-                        ),
-                        GestureDetector(
-                          onTap: () => Navigator.of(context).pop(),
-                          child: Container(
-                            padding: const EdgeInsets.all(6),
-                            decoration: BoxDecoration(
-                              color: HeyLaneColors.white,
-                              shape: BoxShape.circle,
-                              border: Border.all(color: HeyLaneColors.hairline),
-                            ),
-                            child: const Icon(Icons.close, size: 20, color: HeyLaneColors.ink),
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
-
-                  // Table selector prompt if not set
-                  if (_activeTableCode == null)
-                    Container(
-                      margin: const EdgeInsets.symmetric(horizontal: 20, vertical: 8),
-                      padding: const EdgeInsets.all(12),
-                      decoration: BoxDecoration(
-                        color: HeyLaneColors.goldTint,
-                        borderRadius: HeyLaneRadius.borderM,
-                        border: Border.all(color: HeyLaneColors.gold),
-                      ),
-                      child: Row(
-                        children: [
-                          const Icon(Icons.qr_code_scanner, color: HeyLaneColors.goldInk, size: 22),
-                          const SizedBox(width: 10),
-                          Expanded(
-                            child: Column(
-                              crossAxisAlignment: CrossAxisAlignment.start,
-                              children: [
-                                Text('Please scan or select your table', style: HeyLaneType.label(color: HeyLaneColors.ink)),
-                                Text('Required so the kitchen knows where to serve your order', style: HeyLaneType.caption(color: HeyLaneColors.ink3)),
-                              ],
-                            ),
-                          ),
-                          GestureDetector(
-                            onTap: () {
-                              Navigator.of(context).pop();
-                              _openTableScanner();
-                            },
-                            child: Container(
-                              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
-                              decoration: BoxDecoration(
-                                color: HeyLaneColors.night,
-                                borderRadius: HeyLaneRadius.borderS,
-                              ),
-                              child: Text('Scan Table', style: HeyLaneType.caption(color: Colors.white).copyWith(fontWeight: FontWeight.bold)),
-                            ),
-                          ),
-                        ],
-                      ),
-                    ),
-
-                  // Item list
-                  Expanded(
-                    child: ListView.separated(
-                      padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 8),
-                      itemCount: selectedItems.length,
-                      separatorBuilder: (_, __) => const Divider(height: 1, color: HeyLaneColors.hairline),
-                      itemBuilder: (context, idx) {
-                        final it = selectedItems[idx];
-                        return Padding(
-                          padding: const EdgeInsets.symmetric(vertical: 10),
-                          child: Row(
-                            children: [
-                              Expanded(
-                                child: Column(
-                                  crossAxisAlignment: CrossAxisAlignment.start,
-                                  children: [
-                                    Text(it['name'] as String, style: HeyLaneType.label(color: HeyLaneColors.ink)),
-                                    const SizedBox(height: 2),
-                                    Text('₹${(it['price'] as double).toStringAsFixed(2)} each', style: HeyLaneType.caption(color: HeyLaneColors.ink3)),
-                                  ],
-                                ),
-                              ),
-                              Text('× ${it['quantity']}', style: HeyLaneType.label(color: HeyLaneColors.ink2)),
-                              const SizedBox(width: 16),
-                              Text(
-                                '₹${(it['lineTotal'] as double).toStringAsFixed(2)}',
-                                style: HeyLaneType.label(color: HeyLaneColors.emerald).copyWith(fontWeight: FontWeight.w700),
-                              ),
-                            ],
-                          ),
-                        );
-                      },
-                    ),
-                  ),
-
-                  // Order Summary calculation
-                  Container(
-                    padding: const EdgeInsets.all(20),
-                    decoration: BoxDecoration(
-                      color: HeyLaneColors.white,
-                      boxShadow: [
-                        BoxShadow(
-                          color: Colors.black.withValues(alpha: 0.05),
-                          blurRadius: 10,
-                          offset: const Offset(0, -4),
-                        ),
-                      ],
-                    ),
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.stretch,
-                      children: [
-                        Row(
-                          mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                          children: [
-                            Text('Subtotal', style: HeyLaneType.body(color: HeyLaneColors.ink3)),
-                            Text('₹${subtotal.toStringAsFixed(2)}', style: HeyLaneType.body(color: HeyLaneColors.ink)),
-                          ],
-                        ),
-                        const SizedBox(height: 6),
-                        Row(
-                          mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                          children: [
-                            Text('Estimated Tax (GST)', style: HeyLaneType.caption(color: HeyLaneColors.ink3)),
-                            Text('₹${(subtotal * 0.05).toStringAsFixed(2)}', style: HeyLaneType.caption(color: HeyLaneColors.ink3)),
-                          ],
-                        ),
-                        const Divider(height: 16, color: HeyLaneColors.hairline),
-                        Row(
-                          mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                          children: [
-                            Text('Grand Total', style: HeyLaneType.title3(color: HeyLaneColors.ink)),
-                            Text(
-                              '₹${(subtotal * 1.05).toStringAsFixed(2)}',
-                              style: HeyLaneType.title2(color: HeyLaneColors.emerald).copyWith(fontWeight: FontWeight.w800),
-                            ),
-                          ],
-                        ),
-                        const SizedBox(height: 14),
-
-                        if (submitError != null)
-                          Padding(
-                            padding: const EdgeInsets.only(bottom: 10),
-                            child: Text(
-                              submitError!,
-                              style: HeyLaneType.caption(color: Colors.red),
-                              textAlign: TextAlign.center,
-                            ),
-                          ),
-
-                        // Confirm & Place Order button
-                        GestureDetector(
-                          onTap: isSubmitting
-                              ? null
-                              : () async {
-                                  if (_activeTableCode == null) {
-                                    setModalState(() => submitError = 'Please scan or set your table first');
-                                    return;
-                                  }
-
-                                  setModalState(() {
-                                    isSubmitting = true;
-                                    submitError = null;
-                                  });
-
-                                  try {
-                                    final api = ref.read(diningApiProvider);
-                                    final key = const Uuid().v4();
-
-                                    final payload = {
-                                      'businessId': widget.businessId,
-                                      'branchId': data['branchId'] ?? widget.branchId,
-                                      'table': _activeTableCode,
-                                      if (_activeTableId != null) 'tableId': _activeTableId,
-                                      'items': selectedItems.map((i) => {
-                                        'variantId': i['variantId'],
-                                        'quantity': i['quantity'],
-                                      }).toList(),
-                                    };
-
-                                    final res = await api.dio.post<Map<String, dynamic>>(
-                                      '/customer/dining/orders',
-                                      data: payload,
-                                      options: Options(headers: {'idempotency-key': key}),
-                                    );
-
-                                    final orderId = res.data?['id'] as String? ?? 'ORD-${key.substring(0, 6)}';
-
-                                    if (mounted) {
-                                      setState(() {
-                                        _cart.clear();
-                                      });
-                                    }
-                                    if (context.mounted) {
-                                      Navigator.of(context).pop();
-                                    }
-
-                                    // Refresh menu & history
-                                    _loadMenu();
-
-                                    // Show success dialog
-                                    if (mounted) {
-                                      _showOrderPlacedDialog(orderId, _activeTableCode!);
-                                    }
-                                  } catch (e) {
-                                    setModalState(() {
-                                      isSubmitting = false;
-                                      submitError = 'Could not place order: $e';
-                                    });
-                                  }
-                                },
-                          child: Container(
-                            height: 52,
-                            decoration: BoxDecoration(
-                              color: isSubmitting ? HeyLaneColors.ink4 : HeyLaneColors.emerald,
-                              borderRadius: HeyLaneRadius.borderFull,
-                            ),
-                            child: Center(
-                              child: isSubmitting
-                                  ? const SizedBox(
-                                      width: 22,
-                                      height: 22,
-                                      child: CircularProgressIndicator(color: Colors.white, strokeWidth: 2.5),
-                                    )
-                                  : Row(
-                                      mainAxisAlignment: MainAxisAlignment.center,
-                                      children: [
-                                        const HeyLaneIcon(HeyLaneIconName.catCafe, size: 20, color: Colors.white),
-                                        const SizedBox(width: 8),
-                                        Text('Confirm Order', style: HeyLaneType.label(color: Colors.white).copyWith(fontSize: 16, fontWeight: FontWeight.bold)),
-                                      ],
-                                    ),
-                            ),
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
-                ],
-              ),
-            );
-          },
-        );
-      },
-    );
-  }
-
-  void _showOrderPlacedDialog(String orderId, String table) {
-    showDialog<void>(
-      context: context,
-      builder: (ctx) => AlertDialog(
-        backgroundColor: HeyLaneColors.white,
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
-        title: Row(
-          children: [
-            Container(
-              padding: const EdgeInsets.all(8),
-              decoration: const BoxDecoration(
-                color: Color(0xFFE8F5E9),
-                shape: BoxShape.circle,
-              ),
-              child: const Icon(Icons.check_circle, color: HeyLaneColors.emerald, size: 28),
-            ),
-            const SizedBox(width: 12),
-            Expanded(
-              child: Text('Order Placed!', style: HeyLaneType.title3(color: HeyLaneColors.ink)),
-            ),
-          ],
-        ),
-        content: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Text('Your order has been sent to the kitchen for $table.', style: HeyLaneType.body(color: HeyLaneColors.ink2)),
-            const SizedBox(height: 10),
-            Container(
-              padding: const EdgeInsets.all(12),
-              decoration: BoxDecoration(
-                color: HeyLaneColors.paper,
-                borderRadius: HeyLaneRadius.borderM,
-                border: Border.all(color: HeyLaneColors.hairline),
-              ),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text('Order Ref: $orderId', style: HeyLaneType.caption(color: HeyLaneColors.ink).copyWith(fontWeight: FontWeight.bold)),
-                  const SizedBox(height: 4),
-                  Row(
-                    children: [
-                      Container(
-                        width: 8,
-                        height: 8,
-                        decoration: const BoxDecoration(color: Colors.orange, shape: BoxShape.circle),
-                      ),
-                      const SizedBox(width: 6),
-                      Text('Status: Kitchen Preparing', style: HeyLaneType.caption(color: Colors.orange.shade800).copyWith(fontWeight: FontWeight.w600)),
-                    ],
-                  ),
-                ],
-              ),
-            ),
-          ],
-        ),
-        actions: [
-          HeyLaneButton.primary(
-            label: 'Got it',
-            onPressed: () => Navigator.of(ctx).pop(),
-          ),
-        ],
-      ),
-    );
-  }
-
   @override
   Widget build(BuildContext context) {
     return FutureBuilder<Map<String, dynamic>>(
@@ -766,105 +377,27 @@ class _CafeDiningSuiteState extends ConsumerState<CafeDiningSuite> {
         }
 
         final data = snapshot.data ?? <String, dynamic>{};
-        final allItems = (data['items'] as List?)?.cast<Map<String, dynamic>>() ?? [];
         final visits = (data['visitingHistory'] as List?)?.cast<Map<String, dynamic>>() ?? [];
         final totalVisits = data['totalVisits'] as int? ?? visits.length;
-
-        // Extract unique categories
-        final categories = <String>['All'];
-        for (final item in allItems) {
-          final cat = (item['category'] as String?)?.trim();
-          if (cat != null && cat.isNotEmpty && !categories.contains(cat)) {
-            categories.add(cat);
-          }
-        }
-
-        // Filter items
-        final filteredItems = allItems.where((it) {
-          final matchesCat = _selectedCategory == 'All' || it['category'] == _selectedCategory;
-          final name = (it['name'] as String? ?? '').toLowerCase();
-          final matchesSearch = _searchQuery.isEmpty || name.contains(_searchQuery.toLowerCase());
-          return matchesCat && matchesSearch;
-        }).toList();
-
-        // Calculate cart total
-        int totalCartQty = 0;
-        double totalCartPrice = 0;
-        _cart.forEach((id, qty) {
-          if (qty > 0) {
-            totalCartQty += qty;
-            final matched = allItems.firstWhere((i) => i['id'] == id, orElse: () => <String, dynamic>{});
-            final p = (matched['price'] as num?)?.toDouble() ?? 0.0;
-            totalCartPrice += p * qty;
-          }
-        });
 
         final isTableUnlocked = _activeTableCode != null;
 
         return Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            // 1. Table QR Scanner / Dine-in Banner
-            _buildTableQrBanner(),
-
-            const SizedBox(height: 16),
-
-            // 2. Visiting History & Past Bills Section (Always available)
-            _buildVisitingHistorySection(context, data, visits, totalVisits),
-
-            const SizedBox(height: 20),
-
-            // 3. GATED SECTION: Show prompt if table not set; show full menu if unlocked
-            if (!isTableUnlocked)
-              _buildLockedMenuPromptCard()
-            else ...[
-              // Live Menu Section
-              _buildMenuHeader(categories),
-
-              const SizedBox(height: 12),
-
-              // Items List
-              if (filteredItems.isEmpty)
-                Container(
-                  padding: const EdgeInsets.all(24),
-                  margin: const EdgeInsets.symmetric(vertical: 8),
-                  decoration: BoxDecoration(
-                    color: HeyLaneColors.white,
-                    borderRadius: HeyLaneRadius.borderM,
-                    border: Border.all(color: HeyLaneColors.hairline),
-                  ),
-                  child: Center(
-                    child: Column(
-                      children: [
-                        const HeyLaneIcon(HeyLaneIconName.catCafe, size: 32, color: HeyLaneColors.ink4),
-                        const SizedBox(height: 8),
-                        Text(
-                          _searchQuery.isNotEmpty ? 'No items match "$_searchQuery"' : 'No items published in this category yet',
-                          style: HeyLaneType.body(color: HeyLaneColors.ink3),
-                          textAlign: TextAlign.center,
-                        ),
-                      ],
-                    ),
-                  ),
-                )
-              else
-                ListView.separated(
-                  shrinkWrap: true,
-                  physics: const NeverScrollableScrollPhysics(),
-                  itemCount: filteredItems.length,
-                  separatorBuilder: (_, __) => const SizedBox(height: 10),
-                  itemBuilder: (context, idx) {
-                    final it = filteredItems[idx];
-                    return _buildMenuItemCard(it);
-                  },
-                ),
-
-              // Floating Cart Summary Bar (if items in cart)
-              if (totalCartQty > 0) ...[
-                const SizedBox(height: 16),
-                _buildFloatingCartBar(totalCartQty, totalCartPrice, data, allItems),
-              ],
+            // Show table status only after scanning; the card below is the
+            // single scan entry point while the menu is locked.
+            if (isTableUnlocked) ...[
+              _buildTableQrBanner(),
+              const SizedBox(height: 16),
             ],
+
+            if (!isTableUnlocked) _buildLockedMenuPromptCard(),
+            const SizedBox(height: 24),
+            if (widget.reviewSection != null) widget.reviewSection!,
+            _buildVisitingHistorySection(context, data, visits, totalVisits),
+            const SizedBox(height: 24),
+
           ],
         );
       },
@@ -985,42 +518,9 @@ class _CafeDiningSuiteState extends ConsumerState<CafeDiningSuite> {
               ),
             ),
           ),
-          const SizedBox(height: 16),
-          // Perks list
-          Container(
-            padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
-            decoration: BoxDecoration(
-              color: const Color(0xFFF8FAFC),
-              borderRadius: BorderRadius.circular(12),
-              border: Border.all(color: const Color(0xFFEDF2F7)),
-            ),
-            child: Column(
-              children: [
-                _buildLockFeatureRow(Icons.check_circle_outline, 'Live kitchen availability & direct table delivery'),
-                const SizedBox(height: 5),
-                _buildLockFeatureRow(Icons.bolt_outlined, 'Instant dispatch to restaurant live POS & KDS'),
-                const SizedBox(height: 5),
-                _buildLockFeatureRow(Icons.receipt_long_outlined, 'Official digital GST tax invoice with PDF download'),
-              ],
-            ),
-          ),
+
         ],
       ),
-    );
-  }
-
-  Widget _buildLockFeatureRow(IconData icon, String text) {
-    return Row(
-      children: [
-        Icon(icon, size: 14, color: HeyLaneColors.emerald),
-        const SizedBox(width: 8),
-        Expanded(
-          child: Text(
-            text,
-            style: HeyLaneType.caption(color: HeyLaneColors.ink2).copyWith(fontSize: 11.5),
-          ),
-        ),
-      ],
     );
   }
 
@@ -1120,6 +620,48 @@ class _CafeDiningSuiteState extends ConsumerState<CafeDiningSuite> {
 
   // 2. Visiting History & Past Bills Section
   Widget _buildVisitingHistorySection(
+    BuildContext context, Map<String, dynamic> cafeData,
+    List<Map<String, dynamic>> visits, int totalVisits,
+  ) => Material(
+    color: HeyLaneColors.white,
+    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(18),
+      side: const BorderSide(color: HeyLaneColors.hairline)),
+    child: InkWell(
+      borderRadius: BorderRadius.circular(18),
+      onTap: () => showModalBottomSheet<void>(
+        context: context,
+        useRootNavigator: true,
+        isScrollControlled: true,
+        useSafeArea: true,
+        backgroundColor: HeyLaneColors.paper,
+        shape: const RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(24))),
+        builder: (sheetContext) => FractionallySizedBox(heightFactor: 0.85,
+          child: Column(children: [
+            Padding(padding: const EdgeInsets.fromLTRB(20, 12, 8, 0), child: Row(children: [
+              Expanded(child: Text('Visiting History', style: HeyLaneType.title2())),
+              IconButton(tooltip: 'Close', onPressed: () => Navigator.pop(sheetContext), icon: const Icon(Icons.close)),
+            ])),
+            Expanded(child: SingleChildScrollView(padding: const EdgeInsets.all(16),
+              child: _buildBillHistoryContent(sheetContext, cafeData, visits, totalVisits))),
+          ])),
+      ),
+      child: Padding(padding: const EdgeInsets.all(18), child: Row(children: [
+        Container(padding: const EdgeInsets.all(10),
+          decoration: BoxDecoration(color: const Color(0xFFF3E8FF),
+            borderRadius: BorderRadius.circular(12)),
+          child: const Icon(Icons.receipt_long_outlined, color: Color(0xFF7E22CE))),
+        const SizedBox(width: 14),
+        Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+          Text('Visiting History', style: HeyLaneType.title3()),
+          const SizedBox(height: 4),
+          Text('View your visits and bills', style: HeyLaneType.caption(color: HeyLaneColors.ink3)),
+        ])),
+        const Icon(Icons.chevron_right_rounded, color: HeyLaneColors.emerald),
+      ])),
+    ),
+  );
+
+  Widget _buildBillHistoryContent(
     BuildContext context,
     Map<String, dynamic> cafeData,
     List<Map<String, dynamic>> visits,
@@ -1244,7 +786,7 @@ class _CafeDiningSuiteState extends ConsumerState<CafeDiningSuite> {
             ),
           ),
 
-          if (_showVisitingHistory) ...[
+          ...[
             const Divider(height: 1, thickness: 1, color: HeyLaneColors.hairline),
             if (visits.isEmpty)
               Padding(
@@ -1366,419 +908,4 @@ class _CafeDiningSuiteState extends ConsumerState<CafeDiningSuite> {
   }
 
   // 3. Menu Header & Category filter pills
-  Widget _buildMenuHeader(List<String> categories) {
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Row(
-          mainAxisAlignment: MainAxisAlignment.spaceBetween,
-          children: [
-            Text('Available Menu', style: HeyLaneType.title2(color: HeyLaneColors.ink)),
-            Text('Live Kitchen Sync', style: HeyLaneType.caption(color: HeyLaneColors.emerald).copyWith(fontWeight: FontWeight.w600)),
-          ],
-        ),
-        const SizedBox(height: 10),
-
-        // Search Bar for Menu
-        Container(
-          height: 42,
-          decoration: BoxDecoration(
-            color: HeyLaneColors.white,
-            borderRadius: HeyLaneRadius.borderM,
-            border: Border.all(color: HeyLaneColors.hairline),
-          ),
-          padding: const EdgeInsets.symmetric(horizontal: 12),
-          child: Row(
-            children: [
-              const HeyLaneIcon(HeyLaneIconName.uiSearch, size: 16, color: HeyLaneColors.ink3),
-              const SizedBox(width: 8),
-              Expanded(
-                child: TextField(
-                  style: HeyLaneType.bodyS(color: HeyLaneColors.ink),
-                  decoration: const InputDecoration(
-                    hintText: 'Search café items (e.g. coffee, burger)...',
-                    hintStyle: TextStyle(color: HeyLaneColors.ink4, fontSize: 13),
-                    border: InputBorder.none,
-                    isDense: true,
-                  ),
-                  onChanged: (val) => setState(() => _searchQuery = val.trim()),
-                ),
-              ),
-              if (_searchQuery.isNotEmpty)
-                GestureDetector(
-                  onTap: () => setState(() => _searchQuery = ''),
-                  child: const Icon(Icons.clear, size: 16, color: HeyLaneColors.ink3),
-                ),
-            ],
-          ),
-        ),
-
-        const SizedBox(height: 12),
-
-        // Category Pills (Horizontal Scroll)
-        SizedBox(
-          height: 34,
-          child: ListView.separated(
-            scrollDirection: Axis.horizontal,
-            itemCount: categories.length,
-            separatorBuilder: (_, __) => const SizedBox(width: 8),
-            itemBuilder: (context, idx) {
-              final cat = categories[idx];
-              final isSelected = _selectedCategory == cat;
-              return GestureDetector(
-                onTap: () => setState(() => _selectedCategory = cat),
-                child: Container(
-                  padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 6),
-                  decoration: BoxDecoration(
-                    color: isSelected ? HeyLaneColors.emerald : HeyLaneColors.white,
-                    borderRadius: HeyLaneRadius.borderFull,
-                    border: Border.all(
-                      color: isSelected ? HeyLaneColors.emerald : HeyLaneColors.hairline,
-                    ),
-                  ),
-                  child: Center(
-                    child: Text(
-                      cat,
-                      style: HeyLaneType.caption(
-                        color: isSelected ? Colors.white : HeyLaneColors.ink,
-                      ).copyWith(fontWeight: isSelected ? FontWeight.bold : FontWeight.w500),
-                    ),
-                  ),
-                ),
-              );
-            },
-          ),
-        ),
-      ],
-    );
-  }
-
-  // Menu Item Card
-  Widget _buildMenuItemCard(Map<String, dynamic> item) {
-    final itemId = item['id'] as String;
-    final name = item['name'] as String? ?? 'Café Item';
-    final price = (item['price'] as num?)?.toDouble() ?? 0.0;
-    final isVeg = item['isVeg'] != false;
-    final isAvailable = item['isAvailable'] != false;
-    final desc = (item['description'] as String?)?.trim() ?? '';
-    final imageUrl = (item['imageUrl'] as String?)?.trim() ?? '';
-    final qty = _cart[itemId] ?? 0;
-
-    return GestureDetector(
-      onTap: () {
-        final prodId = item['itemId']?.toString() ?? itemId;
-        if (prodId.isEmpty) return;
-        Navigator.of(context, rootNavigator: true).push(
-          MaterialPageRoute<void>(
-            builder: (_) => ProductSwitchDetailScreen(
-              initialProductId: prodId,
-              initialFallbackProduct: SwitchProduct.fromJson({
-                ...item,
-                'id': prodId,
-                'businessId': widget.businessId,
-                'businessName': widget.businessName,
-              }),
-              onAddToCart: (addedProdId, _) {
-                setState(() {
-                  _cart[itemId] = (_cart[itemId] ?? 0) + 1;
-                });
-              },
-            ),
-          ),
-        );
-      },
-      child: Container(
-      decoration: HeyLaneElevation.cardDecoration(borderRadius: BorderRadius.circular(16)),
-      padding: const EdgeInsets.all(14),
-      child: Row(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          // Item thumbnail / photo
-          ClipRRect(
-            borderRadius: BorderRadius.circular(12),
-            child: Container(
-              width: 72,
-              height: 72,
-              color: HeyLaneColors.paper,
-              child: _buildItemImage(imageUrl, isVeg),
-            ),
-          ),
-          const SizedBox(width: 14),
-
-          // Item Info
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Row(
-                  children: [
-                    // Veg / Non-veg dot
-                    Container(
-                      width: 14,
-                      height: 14,
-                      decoration: BoxDecoration(
-                        border: Border.all(color: isVeg ? Colors.green : Colors.brown, width: 1.5),
-                        borderRadius: BorderRadius.circular(3),
-                      ),
-                      child: Center(
-                        child: Container(
-                          width: 6,
-                          height: 6,
-                          decoration: BoxDecoration(
-                            color: isVeg ? Colors.green : Colors.brown,
-                            shape: BoxShape.circle,
-                          ),
-                        ),
-                      ),
-                    ),
-                    const SizedBox(width: 6),
-                    Expanded(
-                      child: Text(
-                        name,
-                        style: HeyLaneType.title3(color: HeyLaneColors.ink),
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                      ),
-                    ),
-                    if (item['isSwitchEligible'] == true) ...[
-                      const SizedBox(width: 6),
-                      Container(
-                        padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
-                        decoration: BoxDecoration(
-                          color: const Color(0xFFECFDF5),
-                          borderRadius: BorderRadius.circular(6),
-                          border: Border.all(color: const Color(0xFFA7F3D0)),
-                        ),
-                        child: const Text(
-                          'Switch ✨',
-                          style: TextStyle(fontSize: 10, fontWeight: FontWeight.w800, color: HeyLaneColors.emerald),
-                        ),
-                      ),
-                    ],
-                  ],
-                ),
-                const SizedBox(height: 4),
-                Row(
-                  children: [
-                    Text(
-                      '₹${price.toStringAsFixed(2)}',
-                      style: HeyLaneType.label(color: HeyLaneColors.emerald).copyWith(fontWeight: FontWeight.w800, fontSize: 15),
-                    ),
-                    const SizedBox(width: 8),
-                    if (!isAvailable)
-                      Container(
-                        padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 1),
-                        decoration: BoxDecoration(
-                          color: const Color(0xFFFEE2E2),
-                          borderRadius: BorderRadius.circular(4),
-                        ),
-                        child: const Text('Sold Out', style: TextStyle(color: Color(0xFFDC2626), fontSize: 9, fontWeight: FontWeight.bold)),
-                      ),
-                  ],
-                ),
-                if (desc.isNotEmpty) ...[
-                  const SizedBox(height: 3),
-                  Text(
-                    desc,
-                    style: HeyLaneType.caption(color: HeyLaneColors.ink3),
-                    maxLines: 2,
-                    overflow: TextOverflow.ellipsis,
-                  ),
-                ],
-              ],
-            ),
-          ),
-
-          const SizedBox(width: 10),
-
-          // Add to Cart Counter / Button
-          if (!isAvailable)
-            Container(
-              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
-              decoration: BoxDecoration(
-                color: HeyLaneColors.paper,
-                borderRadius: HeyLaneRadius.borderFull,
-                border: Border.all(color: HeyLaneColors.hairline),
-              ),
-              child: Text('Unavailable', style: HeyLaneType.caption(color: HeyLaneColors.ink4)),
-            )
-          else if (qty == 0)
-            GestureDetector(
-              onTap: () {
-                setState(() {
-                  _cart[itemId] = 1;
-                });
-              },
-              child: Container(
-                padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
-                decoration: BoxDecoration(
-                  color: HeyLaneColors.emerald,
-                  borderRadius: HeyLaneRadius.borderFull,
-                ),
-                child: Row(
-                  mainAxisSize: MainAxisSize.min,
-                  children: const [
-                    Icon(Icons.add, color: Colors.white, size: 14),
-                    SizedBox(width: 4),
-                    Text(
-                      'ADD',
-                      style: TextStyle(color: Colors.white, fontWeight: FontWeight.w800, fontSize: 12),
-                    ),
-                  ],
-                ),
-              ),
-            )
-          else
-            Container(
-              decoration: BoxDecoration(
-                color: HeyLaneColors.night,
-                borderRadius: HeyLaneRadius.borderFull,
-              ),
-              child: Row(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  GestureDetector(
-                    onTap: () {
-                      setState(() {
-                        if (qty > 1) {
-                          _cart[itemId] = qty - 1;
-                        } else {
-                          _cart.remove(itemId);
-                        }
-                      });
-                    },
-                    child: const Padding(
-                      padding: EdgeInsets.symmetric(horizontal: 10, vertical: 6),
-                      child: Icon(Icons.remove, color: Colors.white, size: 16),
-                    ),
-                  ),
-                  Text(
-                    '$qty',
-                    style: const TextStyle(color: Colors.white, fontWeight: FontWeight.bold, fontSize: 13),
-                  ),
-                  GestureDetector(
-                    onTap: () {
-                      setState(() {
-                        _cart[itemId] = qty + 1;
-                      });
-                    },
-                    child: const Padding(
-                      padding: EdgeInsets.symmetric(horizontal: 10, vertical: 6),
-                      child: Icon(Icons.add, color: Colors.white, size: 16),
-                    ),
-                  ),
-                ],
-              ),
-            ),
-        ],
-      ),
-    ),
-    );
-  }
-
-  Widget _buildItemImage(String url, bool isVeg) {
-    if (url.trim().isEmpty) {
-      return _defaultPlaceholderIcon(isVeg);
-    }
-    return HeyLaneNetworkImage(
-      url: url,
-      fit: BoxFit.cover,
-      fallbackIcon: HeyLaneIconName.catCafe,
-    );
-  }
-
-  Widget _defaultPlaceholderIcon(bool isVeg) {
-    return Center(
-      child: Icon(
-        Icons.local_cafe_rounded,
-        size: 32,
-        color: isVeg ? HeyLaneColors.emerald.withValues(alpha: 0.5) : Colors.brown.withValues(alpha: 0.5),
-      ),
-    );
-  }
-
-  // 4. Floating Cart Summary Bar
-  Widget _buildFloatingCartBar(
-    int totalQty,
-    double totalPrice,
-    Map<String, dynamic> data,
-    List<Map<String, dynamic>> allItems,
-  ) {
-    final displayTable = _formatTableDisplay(_activeTableCode);
-
-    return GestureDetector(
-      behavior: HitTestBehavior.opaque,
-      onTap: () => _openCheckoutSheet(data, allItems),
-      child: Container(
-        decoration: BoxDecoration(
-          color: HeyLaneColors.night,
-          borderRadius: BorderRadius.circular(20),
-          boxShadow: [
-            BoxShadow(
-              color: Colors.black.withValues(alpha: 0.25),
-              blurRadius: 18,
-              offset: const Offset(0, 6),
-            ),
-          ],
-        ),
-        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
-        child: Row(
-          children: [
-            Container(
-              width: 36,
-              height: 36,
-              decoration: const BoxDecoration(
-                color: HeyLaneColors.emerald,
-                shape: BoxShape.circle,
-              ),
-              child: Center(
-                child: Text(
-                  '$totalQty',
-                  style: const TextStyle(color: Colors.white, fontWeight: FontWeight.bold, fontSize: 14),
-                ),
-              ),
-            ),
-            const SizedBox(width: 10),
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  Text(
-                    '₹${totalPrice.toStringAsFixed(2)}',
-                    style: HeyLaneType.title3(color: Colors.white).copyWith(fontWeight: FontWeight.bold, fontSize: 16),
-                  ),
-                  Text(
-                    'Serving at $displayTable',
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: const TextStyle(color: Colors.white70, fontSize: 11),
-                  ),
-                ],
-              ),
-            ),
-            const SizedBox(width: 8),
-            Container(
-              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
-              decoration: BoxDecoration(
-                color: HeyLaneColors.emerald,
-                borderRadius: HeyLaneRadius.borderFull,
-              ),
-              child: const Row(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  Text(
-                    'Confirm Order',
-                    style: TextStyle(color: Colors.white, fontWeight: FontWeight.bold, fontSize: 13.5),
-                  ),
-                  SizedBox(width: 4),
-                  Icon(Icons.arrow_forward_rounded, color: Colors.white, size: 16),
-                ],
-              ),
-            ),
-          ],
-        ),
-      ),
-    );
-  }
 }

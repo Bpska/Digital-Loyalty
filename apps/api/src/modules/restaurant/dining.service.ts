@@ -9,6 +9,7 @@ import { ErrorCode } from '../../common/errors/error-codes';
 import { RestaurantService } from './restaurant.service';
 import { DiningTableQuery, SubmitDiningOrder } from './dining.dto';
 import { calculateTax } from '../billing-core/tax-calculator';
+import { customerMenuDetails } from './menu-item-details';
 
 const missing = (message: string): never => { throw new DomainException(ErrorCode.RESOURCE_NOT_FOUND, message, HttpStatus.NOT_FOUND); };
 
@@ -186,9 +187,8 @@ export class DiningService {
         if (!channelAllowed(categoryDetails.availableChannels)) return [];
         if (!channelAllowed(details.availableChannels)) return [];
         const rawPrice = v.prices.find(p => p.unitId === v.item.baseUnitId)?.price
-          ?? v.prices[0]?.price
-          ?? (details.sellingPrice ? new Prisma.Decimal(details.sellingPrice as string) : null)
           ?? (details.discountedPrice ? new Prisma.Decimal(details.discountedPrice as string) : null)
+          ?? (details.sellingPrice ? new Prisma.Decimal(details.sellingPrice as string) : null)
           ?? v.item.mrp;
         if (rawPrice === null || rawPrice === undefined) return [];
         const price = rawPrice;
@@ -202,7 +202,16 @@ export class DiningService {
           name: v.name === 'Default' ? v.item.name : `${v.item.name} (${v.name})`, category: v.item.category?.name ?? 'Menu',
           price: Number(tax.lineTotal), isVeg: v.item.isVeg, isAvailable,
           isSwitchEligible: Boolean(v.item.isSwitchEligible && v.item.switchApproved),
-          description: (details.description as string) || (v.item.shortName ?? ''), imageUrl }];
+          description: (details.description as string) || (v.item.shortName ?? ''), imageUrl,
+          ...customerMenuDetails(details, v.item),
+          // Compare prices on the same tax basis as the charged menu price.
+          originalPrice: details.sellingPrice && Number(details.sellingPrice) > 0
+            ? Number(calculateTax({ quantity: 1, unitPrice: new Prisma.Decimal(String(details.sellingPrice)),
+                taxRate: v.item.taxRate?.rate ?? 0, cessRate: v.item.taxRate?.cess ?? 0,
+                priceIncludesTax: v.item.priceIncludesTax, intraState: true,
+                exempt: taxProfile?.registration === 'COMPOSITION' || (v.item.taxRate?.isExempt ?? false) }).lineTotal)
+            : null,
+        }];
       });
       // Query recent settled bills / visits for this business & customer
       const settledDocs = (await (tx.salesDocument as any).findMany({

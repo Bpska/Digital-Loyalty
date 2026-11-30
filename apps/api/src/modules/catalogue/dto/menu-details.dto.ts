@@ -8,6 +8,7 @@ export class MenuDetailsDto {
   @IsOptional() @IsString() @Length(0, 1500000) image?: string;
   @IsOptional() @IsString() @Length(0, 80) itemType?: string;
   @IsOptional() @IsString() @Length(0, 80) servingSize?: string;
+  @IsOptional() @IsIn(['Vegetarian', 'Non-Vegetarian', 'Vegan', 'Contains Egg']) foodPreference?: string;
   @IsOptional() @IsArray() @IsString({ each: true }) ingredients?: string[];
   @IsOptional() @IsArray() @IsString({ each: true }) customizations?: string[];
   @IsOptional() @IsArray() @IsIn(['Dine-in', 'Takeaway', 'Online Ordering'], { each: true }) availableChannels?: string[];
