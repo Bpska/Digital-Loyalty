@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:ui' show ImageFilter;
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:scanloyal_customer/widgets/fixed_hero_sheet.dart';
@@ -731,111 +732,96 @@ class _PlacePageScreenState extends ConsumerState<PlacePageScreen> {
 
   // QUICK-FACTS STRIP
   Widget _buildQuickFactsStrip({bool overlap = true}) {
+    final hours = (_profileData?['openingHours']?.toString().trim().isNotEmpty == true)
+        ? _profileData!['openingHours'].toString().trim()
+        : (widget.openingHours?.trim().isNotEmpty == true ? widget.openingHours!.trim() : 'See hours');
     return Transform.translate(
       offset: Offset(0, overlap ? -36 : 0),
       child: Container(
         margin: const EdgeInsets.symmetric(horizontal: 20),
-        height: 76,
         decoration: BoxDecoration(
-          color: HeyLaneColors.white,
-          borderRadius: BorderRadius.circular(22),
-          border: Border.all(color: HeyLaneColors.hairline),
+          borderRadius: BorderRadius.circular(24),
           boxShadow: [
-            BoxShadow(
-              color: HeyLaneColors.night.withValues(alpha: 0.14),
-              blurRadius: 32,
-              offset: const Offset(0, 14),
-            ),
+            BoxShadow(color: HeyLaneColors.night.withValues(alpha: .10), blurRadius: 24, offset: const Offset(0, 10)),
           ],
         ),
-        child: Row(
-        children: [
-          // Column 1: Live distance
-          Expanded(
-            child: Column(
-              mainAxisAlignment: MainAxisAlignment.center,
-              children: [
-                Row(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    const HeyLaneIcon(HeyLaneIconName.catRide, size: 16, color: HeyLaneColors.ink),
-                    const SizedBox(width: 4),
-                    Text(
-                      _distanceLabel ?? 'Directions',
-                      style: HeyLaneType.label(color: HeyLaneColors.ink).copyWith(fontSize: 15, fontWeight: FontWeight.w700),
-                    ),
-                  ],
+        child: ClipRRect(
+          borderRadius: BorderRadius.circular(24),
+          child: BackdropFilter(
+            filter: ImageFilter.blur(sigmaX: 16, sigmaY: 16),
+            child: Container(
+              padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 14),
+              decoration: BoxDecoration(
+                borderRadius: BorderRadius.circular(24),
+                gradient: LinearGradient(
+                  begin: Alignment.topLeft,
+                  end: Alignment.bottomRight,
+                  colors: [HeyLaneColors.white.withValues(alpha: .94), HeyLaneColors.emeraldTint.withValues(alpha: .82), HeyLaneColors.white.withValues(alpha: .9)],
                 ),
-                const SizedBox(height: 2),
-                Text(
-                  _distanceLabel != null ? 'from you' : 'Tap map',
-                  style: HeyLaneType.caption(color: HeyLaneColors.ink3),
-                ),
-              ],
+                border: Border.all(color: HeyLaneColors.white.withValues(alpha: .95), width: 1.4),
+              ),
+              child: IntrinsicHeight(
+                child: Row(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+                  _quickFactCell(
+                    icon: const HeyLaneIcon(HeyLaneIconName.catRide, size: 16, color: HeyLaneColors.emerald),
+                    iconBackground: HeyLaneColors.emeraldTint,
+                    label: _distanceLabel ?? 'Directions',
+                    subtitle: _distanceLabel != null ? 'from you' : 'Tap map',
+                  ),
+                  _quickFactDivider(),
+                  _quickFactCell(
+                    icon: const Icon(Icons.circle, size: 9, color: HeyLaneColors.emerald),
+                    iconBackground: HeyLaneColors.emeraldTint,
+                    label: 'Open',
+                    labelColor: HeyLaneColors.emeraldDark,
+                    subtitle: hours,
+                  ),
+                  _quickFactDivider(),
+                  _quickFactCell(
+                    icon: const HeyLaneIcon(HeyLaneIconName.tabPasses, size: 16, color: HeyLaneColors.goldInk),
+                    iconBackground: HeyLaneColors.goldTint,
+                    label: '${widget.points}',
+                    subtitle: 'your points',
+                  ),
+                ]),
+              ),
             ),
           ),
-          Container(width: 1, height: 40, color: HeyLaneColors.hairline),
-
-          // Column 2: Open status
-          Expanded(
-            child: Column(
-              mainAxisAlignment: MainAxisAlignment.center,
-              children: [
-                Row(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    Container(
-                      width: 8,
-                      height: 8,
-                      decoration: const BoxDecoration(
-                        color: HeyLaneColors.openGreen,
-                        shape: BoxShape.circle,
-                      ),
-                    ),
-                    const SizedBox(width: 6),
-                    Text('Open', style: HeyLaneType.label(color: HeyLaneColors.openGreen).copyWith(fontSize: 16, fontWeight: FontWeight.w700)),
-                  ],
-                ),
-                const SizedBox(height: 2),
-                Text(
-                  (_profileData?['openingHours']?.toString().trim().isNotEmpty == true)
-                      ? _profileData!['openingHours'].toString().trim()
-                      : ((widget.openingHours != null && widget.openingHours!.trim().isNotEmpty)
-                          ? widget.openingHours!.trim()
-                          : 'See hours'),
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: HeyLaneType.caption(color: HeyLaneColors.ink3),
-                ),
-              ],
-            ),
-          ),
-          Container(width: 1, height: 40, color: HeyLaneColors.hairline),
-
-          // Column 3: Your points
-          Expanded(
-            child: Column(
-              mainAxisAlignment: MainAxisAlignment.center,
-              children: [
-                Row(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    const HeyLaneIcon(HeyLaneIconName.tabPasses, size: 16, color: HeyLaneColors.gold),
-                    const SizedBox(width: 4),
-                    Text('${widget.points}', style: HeyLaneType.label(color: HeyLaneColors.ink).copyWith(fontSize: 16, fontWeight: FontWeight.w700)),
-                  ],
-                ),
-                const SizedBox(height: 2),
-                Text('your points', style: HeyLaneType.caption(color: HeyLaneColors.ink3)),
-              ],
-            ),
-          ),
-        ],
+        ),
       ),
-    ),
     );
   }
 
+  Widget _quickFactDivider() => Container(
+    width: 1,
+    margin: const EdgeInsets.symmetric(vertical: 6),
+    decoration: const BoxDecoration(gradient: LinearGradient(
+      begin: Alignment.topCenter, end: Alignment.bottomCenter,
+      colors: [Colors.transparent, HeyLaneColors.hairlineStrong, Colors.transparent],
+    )),
+  );
+
+  Widget _quickFactCell({required Widget icon, required Color iconBackground, required String label, required String subtitle, Color labelColor = HeyLaneColors.ink}) => Expanded(
+    child: Padding(
+      padding: const EdgeInsets.symmetric(horizontal: 5),
+      child: Column(mainAxisAlignment: MainAxisAlignment.center, children: [
+        Row(mainAxisAlignment: MainAxisAlignment.center, children: [
+          Container(
+            width: 24, height: 24,
+            decoration: BoxDecoration(color: iconBackground, shape: BoxShape.circle),
+            alignment: Alignment.center,
+            child: icon,
+          ),
+          const SizedBox(width: 5),
+          Flexible(child: Text(label, maxLines: 1, overflow: TextOverflow.ellipsis,
+            style: TextStyle(color: labelColor, fontSize: 13, height: 1.2, fontWeight: FontWeight.w700))),
+        ]),
+        const SizedBox(height: 6),
+        Text(subtitle, maxLines: 1, overflow: TextOverflow.ellipsis, textAlign: TextAlign.center,
+          style: HeyLaneType.caption(color: HeyLaneColors.ink3).copyWith(fontSize: 11, height: 1.3)),
+      ]),
+    ),
+  );
 
   // PEOPLE ORDER (MENU) - FEATURE FLAGGED
   Widget _buildMenuSection() {

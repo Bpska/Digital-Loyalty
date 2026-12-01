@@ -34,6 +34,7 @@ import { httpClient, safeApiCall, safeErrorMessage } from '@/core/api/httpClient
 import { useAuthStore } from '@/shared/store/authStore';
 import { useMockSessionStore } from '@/shared/store/mockSessionStore';
 import { vibeApi, EMPTY_VIBE_DATA } from '@/modules/marketing/api/vibeApi';
+import { branchProfilePatch, profileValidationMessage } from '../utils/branchProfilePatch';
 
 // ─── Constants ───────────────────────────────────────────────────────────────
 
@@ -503,6 +504,7 @@ export default function HeyLanePageEditor() {
   const [vibeData, setVibeData] = useState(EMPTY_VIBE_DATA);
   const fileInputRef = useRef(null);
   const highlightFileInputRef = useRef(null);
+  const initialFormRef = useRef(null);
   const navigate = useNavigate();
 
   const showToast = useCallback((type, message, action) => {
@@ -574,7 +576,7 @@ export default function HeyLanePageEditor() {
             (!isGenericBranchName ? primary.name : null) ||
             user?.business?.name ||
             'My Café';
-          setForm({
+          const loadedForm = {
             name: resolvedCafeName,
             phone: primary.phone || user?.phone || '',
             addressLine1: primary.addressLine1 || '',
@@ -606,7 +608,9 @@ export default function HeyLanePageEditor() {
             idRequirement: meta.idRequirement || '',
             policies: Array.isArray(meta.policies) ? meta.policies : [],
             facilities: Array.isArray(meta.facilities) ? meta.facilities : [],
-          });
+          };
+          initialFormRef.current = loadedForm;
+          setForm(loadedForm);
         } else {
           setRegisteredCategory(user?.business?.category || user?.businessCategory || 'BUSINESS');
           setRegisteredName(user?.business?.name || '');
@@ -847,7 +851,7 @@ export default function HeyLanePageEditor() {
       }));
 
       if (branchId) {
-        await httpClient.patch(`/branches/${branchId}`, payload);
+        await httpClient.patch(`/branches/${branchId}`, branchProfilePatch(payload, form, initialFormRef.current));
       } else {
         // Automatically create initial primary branch if one didn't exist yet
         const createRes = await httpClient.post('/branches', {
@@ -858,6 +862,7 @@ export default function HeyLanePageEditor() {
         const createdId = createRes?.id || createRes?.data?.id;
         if (createdId) setBranchId(createdId);
       }
+      initialFormRef.current = { ...form };
       if (cleanCafeName.length >= 2) {
         try {
           await httpClient.patch('/tenancy/current', { name: cleanCafeName });
@@ -874,10 +879,7 @@ export default function HeyLanePageEditor() {
           onClick: () => navigate('/login'),
         });
       } else {
-        const validationErrors = err?.response?.data?.message;
-        const msg = Array.isArray(validationErrors)
-          ? validationErrors.join(', ')
-          : safeErrorMessage(err, 'Save failed. Please try again.');
+        const msg = profileValidationMessage(err, safeErrorMessage(err, 'Save failed. Please try again.'));
         showToast('error', `Could not save: ${msg}`);
       }
     } finally {

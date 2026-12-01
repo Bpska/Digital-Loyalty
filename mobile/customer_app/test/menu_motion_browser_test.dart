@@ -93,11 +93,11 @@ void main() {
       final relatedTea = find.byKey(const ValueKey('related-item-tea'));
       expect(
         find.descendant(of: relatedTea, matching: find.text('Original Price')),
-        findsOneWidget,
+        findsNothing,
       );
       expect(
         find.descendant(of: relatedTea, matching: find.text('Discount Price')),
-        findsOneWidget,
+        findsNothing,
       );
       expect(
         find.descendant(of: relatedTea, matching: find.text('25% OFF')),
@@ -105,11 +105,11 @@ void main() {
       );
       expect(
         find.descendant(of: relatedTea, matching: find.text('200 ml')),
-        findsOneWidget,
+        findsNothing,
       );
       expect(
         find.descendant(of: relatedTea, matching: find.text('Vegetarian')),
-        findsOneWidget,
+        findsNothing,
       );
       final relatedName = find.descendant(
         of: relatedTea,
@@ -195,17 +195,17 @@ void main() {
       );
       await tester.pumpAndSettle();
       expect(find.text('20% OFF'), findsOneWidget);
-      expect(find.text('Original Price'), findsOneWidget);
-      expect(find.text('Discount Price'), findsOneWidget);
-      expect(find.text('Serving Size'), findsOneWidget);
-      expect(find.text('Food Preference'), findsOneWidget);
-      expect(find.text('Freshly brewed'), findsOneWidget);
-      expect(find.text('180 ml'), findsOneWidget);
-      expect(find.text('Hot drink'), findsOneWidget);
-      expect(find.text('Vegan'), findsOneWidget);
-      expect(find.text('Ingredients: Coffee, Oat milk'), findsOneWidget);
-      expect(find.text('Options: Extra shot'), findsOneWidget);
-      expect(find.text('Owner-written description'), findsOneWidget);
+      expect(find.text('Original Price'), findsNothing);
+      expect(find.text('Discount Price'), findsNothing);
+      expect(find.text('Serving Size'), findsNothing);
+      expect(find.text('Food Preference'), findsNothing);
+      expect(find.text('Freshly brewed'), findsNothing);
+      expect(find.text('180 ml'), findsNothing);
+      expect(find.text('Hot drink'), findsNothing);
+      expect(find.text('Vegan'), findsNothing);
+      expect(find.text('Ingredients: Coffee, Oat milk'), findsNothing);
+      expect(find.text('Options: Extra shot'), findsNothing);
+      expect(find.text('Owner-written description'), findsNothing);
       await tester.tap(find.byTooltip('Add Coffee'));
       await tester.pumpAndSettle();
       expect(cart['a'], 1);
@@ -223,7 +223,7 @@ void main() {
   );
 
   testWidgets(
-    'saved selling and discount prices take priority and card descriptions stay on one line',
+    'compact prices preserve owner values and descriptions appear only in the viewer',
     (tester) async {
       const description =
           'This is the complete owner description. It includes all preparation details and serving notes without truncation.';
@@ -258,11 +258,10 @@ void main() {
       expect(find.text('20% OFF'), findsOneWidget);
       expect(find.text('₹100'), findsOneWidget);
       expect(find.text('₹80'), findsOneWidget);
-      expect(find.text('250 ml'), findsOneWidget);
-      expect(find.text('Vegan'), findsOneWidget);
-      final text = tester.widget<Text>(find.text(description));
-      expect(text.maxLines, 1);
-      expect(text.overflow, TextOverflow.ellipsis);
+      expect(find.text('250 ml'), findsNothing);
+      expect(find.text('Vegan'), findsNothing);
+      expect(find.text(description), findsNothing);
+      expect(find.byTooltip('Vegan'), findsOneWidget);
       await tester.tap(find.text('Owner item'));
       await tester.pumpAndSettle();
       expect(find.text('Discount Price'), findsWidgets);
@@ -439,6 +438,61 @@ void main() {
       await tester.tap(find.text('ADD +').first);
       await tester.pumpAndSettle();
       expect(cart['b'], 1);
+      expect(tester.takeException(), isNull);
+      await tester.pumpWidget(const SizedBox());
+    },
+  );
+
+  testWidgets(
+    'pulling down at the top of the dish story card shrinks back to the menu grid',
+    (tester) async {
+      tester.view.physicalSize = const Size(390, 844);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.resetPhysicalSize);
+      addTearDown(tester.view.resetDevicePixelRatio);
+      final cart = <String, int>{};
+      await tester.pumpWidget(
+        MaterialApp(
+          home: Scaffold(
+            body: StatefulBuilder(
+              builder: (_, update) => MenuMotionBrowser(
+                items: const [
+                  {
+                    'id': 'coffee',
+                    'name': 'Coffee',
+                    'category': 'Drinks',
+                    'price': 100,
+                  },
+                  {
+                    'id': 'tea',
+                    'name': 'Tea',
+                    'category': 'Drinks',
+                    'price': 60,
+                  },
+                ],
+                quantities: cart,
+                onAdd: (id) => update(() => cart[id] = (cart[id] ?? 0) + 1),
+                onRemove: (id) => update(() => cart.remove(id)),
+                onDetails: (_) {},
+                onRefresh: () async {},
+              ),
+            ),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Coffee'));
+      await tester.pumpAndSettle();
+      expect(find.text('All dishes'), findsOneWidget);
+
+      // Pull down at the top of the dish card -> collapses smoothly back to menu grid.
+      await tester.drag(
+        find.byType(CustomScrollView).hitTestable().first,
+        const Offset(0, 140),
+      );
+      await tester.pumpAndSettle();
+      expect(find.text('All dishes'), findsNothing);
+      expect(find.byKey(const PageStorageKey('menu-grid')), findsOneWidget);
       expect(tester.takeException(), isNull);
       await tester.pumpWidget(const SizedBox());
     },

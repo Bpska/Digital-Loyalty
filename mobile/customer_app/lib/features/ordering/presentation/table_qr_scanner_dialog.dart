@@ -1,8 +1,9 @@
 import 'package:flutter/material.dart';
-import 'package:mobile_scanner/mobile_scanner.dart';
 import 'package:scanloyal_customer/theme/heylane_colors.dart';
-import 'package:scanloyal_customer/theme/heylane_type.dart';
-import 'package:scanloyal_customer/theme/heylane_radius.dart';
+import 'package:mobile_scanner/mobile_scanner.dart';
+import 'package:flutter/services.dart';
+import 'package:image_picker/image_picker.dart';
+import 'package:permission_handler/permission_handler.dart';
 
 /// TableQrScannerDialog: Live camera QR code scanner with manual fallback for dining tables.
 class TableQrScannerDialog extends StatefulWidget {
@@ -20,14 +21,13 @@ class TableQrScannerDialog extends StatefulWidget {
     String? initialTableCode,
     required Function(String tableCode, String? tableId) onTableSelected,
   }) {
-    return showModalBottomSheet<Map<String, String>>(
-      context: context,
-      isScrollControlled: true,
-      useRootNavigator: true,
-      backgroundColor: Colors.transparent,
-      builder: (_) => TableQrScannerDialog(
-        initialTableCode: initialTableCode,
-        onTableSelected: onTableSelected,
+    return Navigator.of(context, rootNavigator: true).push<Map<String, String>>(
+      MaterialPageRoute(
+        fullscreenDialog: true,
+        builder: (_) => TableQrScannerDialog(
+          initialTableCode: initialTableCode,
+          onTableSelected: onTableSelected,
+        ),
       ),
     );
   }
@@ -37,20 +37,28 @@ class TableQrScannerDialog extends StatefulWidget {
 }
 
 class _TableQrScannerDialogState extends State<TableQrScannerDialog>
-    with SingleTickerProviderStateMixin {
+    with TickerProviderStateMixin, WidgetsBindingObserver {
   late final MobileScannerController _cameraController;
   late final TextEditingController _manualController;
   late final AnimationController _laserAnim;
-  bool _isTorchOn = false;
+  late final AnimationController _borderAnim;
+  bool _picking = false;
+  bool _manualOpen = false;
+  bool _showZoom = false;
+  double _zoom = 0;
   bool _isProcessing = false;
   String? _errorMessage;
 
   @override
   void initState() {
     super.initState();
-    _manualController = TextEditingController(text: widget.initialTableCode ?? '');
+    WidgetsBinding.instance.addObserver(this);
+    _manualController = TextEditingController(
+      text: widget.initialTableCode ?? '',
+    );
     _cameraController = MobileScannerController(
       detectionSpeed: DetectionSpeed.normal,
+      formats: const [BarcodeFormat.qrCode],
       facing: CameraFacing.back,
       torchEnabled: false,
     );
@@ -58,18 +66,36 @@ class _TableQrScannerDialogState extends State<TableQrScannerDialog>
       vsync: this,
       duration: const Duration(milliseconds: 1800),
     )..repeat(reverse: true);
+    _borderAnim = AnimationController(
+      vsync: this,
+      duration: const Duration(seconds: 5),
+    )..repeat();
+  }
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    if (MediaQuery.disableAnimationsOf(context)) {
+      _borderAnim.stop();
+      _laserAnim.stop();
+    } else {
+      if (!_borderAnim.isAnimating) _borderAnim.repeat();
+      if (!_laserAnim.isAnimating) _laserAnim.repeat(reverse: true);
+    }
   }
 
   @override
   void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
     _cameraController.dispose();
     _manualController.dispose();
     _laserAnim.dispose();
+    _borderAnim.dispose();
     super.dispose();
   }
 
   void _handleBarcode(BarcodeCapture capture) {
-    if (_isProcessing) return;
+    if (_isProcessing || _picking || _manualOpen || !mounted) return;
     final barcode = capture.barcodes.firstOrNull?.rawValue?.trim();
     if (barcode == null || barcode.isEmpty) return;
 
@@ -90,19 +116,28 @@ class _TableQrScannerDialogState extends State<TableQrScannerDialog>
 
       // Check if code is a URL or custom scheme (e.g. heylane://dine-in/order?tableId=xyz&businessId=...&branchId=...)
       final uri = Uri.tryParse(rawCode);
-      if (uri != null && (uri.queryParameters.isNotEmpty || uri.scheme == 'heylane' || uri.scheme == 'http' || uri.scheme == 'https')) {
+      if (uri != null &&
+          (uri.queryParameters.isNotEmpty ||
+              uri.scheme == 'heylane' ||
+              uri.scheme == 'http' ||
+              uri.scheme == 'https')) {
         final q = uri.queryParameters;
         tableId = q['tableId'] ?? q['id'];
         businessId = q['businessId'];
         branchId = q['branchId'];
-        final rawTable = q['table'] ?? q['tableNumber'] ?? q['tableCode'] ?? q['tableName'];
+        final rawTable =
+            q['table'] ?? q['tableNumber'] ?? q['tableCode'] ?? q['tableName'];
         if (rawTable != null && rawTable.isNotEmpty) {
-          tableCode = RegExp(r'^\d+$').hasMatch(rawTable) ? 'Table $rawTable' : rawTable;
+          tableCode = RegExp(r'^\d+$').hasMatch(rawTable)
+              ? 'Table $rawTable'
+              : rawTable;
         } else if (tableId != null && tableId.isNotEmpty) {
-          final shortId = tableId.length > 4 ? tableId.substring(0, 4).toUpperCase() : tableId.toUpperCase();
+          final shortId = tableId.length > 4
+              ? tableId.substring(0, 4).toUpperCase()
+              : tableId.toUpperCase();
           tableCode = 'Table $shortId';
         } else {
-          tableCode = 'Dine-In Table';
+          throw const FormatException('Not a table QR');
         }
       } else if (rawCode.toLowerCase().contains('table')) {
         tableCode = rawCode;
@@ -110,285 +145,580 @@ class _TableQrScannerDialogState extends State<TableQrScannerDialog>
         tableCode = 'Table $rawCode';
       }
 
+      HapticFeedback.mediumImpact();
       widget.onTableSelected(tableCode, tableId);
       Navigator.of(context).pop({
         'tableCode': tableCode,
         'tableId': tableId ?? '',
-        if (businessId != null && businessId.isNotEmpty) 'businessId': businessId,
+        if (businessId != null && businessId.isNotEmpty)
+          'businessId': businessId,
         if (branchId != null && branchId.isNotEmpty) 'branchId': branchId,
       });
     } catch (e) {
       setState(() {
         _isProcessing = false;
-        _errorMessage = 'Could not resolve table QR. Please try again or enter manually.';
+        _errorMessage =
+            'Could not resolve table QR. Please try again or enter manually.';
       });
     }
   }
 
-  void _submitManual() {
-    final text = _manualController.text.trim();
-    if (text.isEmpty) {
-      setState(() => _errorMessage = 'Please enter a table number');
-      return;
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (_picking || _manualOpen || _isProcessing) return;
+    if (state == AppLifecycleState.resumed) {
+      _cameraAction(() => _cameraController.start());
+    } else {
+      _cameraAction(() => _cameraController.stop());
     }
-    final formatted = RegExp(r'^\d+$').hasMatch(text) ? 'Table $text' : text;
-    widget.onTableSelected(formatted, null);
-    Navigator.of(context).pop({'tableCode': formatted, 'tableId': ''});
   }
 
-  @override
-  Widget build(BuildContext context) {
-    final height = MediaQuery.of(context).size.height;
+  Future<void> _cameraAction(Future<void> Function() action) async {
+    try {
+      await action();
+    } catch (_) {
+      if (mounted) {
+        setState(
+          () => _errorMessage =
+              'Camera unavailable. Try again, choose a photo, or enter your table number.',
+        );
+      }
+    }
+  }
 
-    return Container(
-      height: height * 0.85,
-      decoration: const BoxDecoration(
-        color: HeyLaneColors.night,
-        borderRadius: BorderRadius.vertical(top: Radius.circular(28)),
-      ),
-      child: Column(
-        children: [
-          // Header Bar
-          Padding(
-            padding: const EdgeInsets.fromLTRB(20, 16, 20, 12),
-            child: Row(
-              mainAxisAlignment: MainAxisAlignment.spaceBetween,
-              children: [
-                Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      'Scan Table QR',
-                      style: HeyLaneType.title2(color: HeyLaneColors.white),
-                    ),
-                    const SizedBox(height: 2),
-                    Text(
-                      'Point camera at the QR stand on your table',
-                      style: HeyLaneType.caption(color: Colors.white70),
-                    ),
-                  ],
-                ),
-                GestureDetector(
-                  onTap: () => Navigator.of(context).pop(),
-                  child: Container(
-                    width: 36,
-                    height: 36,
-                    decoration: BoxDecoration(
-                      color: Colors.white.withValues(alpha: 0.15),
-                      shape: BoxShape.circle,
-                    ),
-                    child: const Center(
-                      child: Icon(Icons.close, color: Colors.white, size: 20),
-                    ),
-                  ),
-                ),
-              ],
-            ),
+  Future<void> _pickImage() async {
+    if (_picking || _isProcessing) return;
+    setState(() {
+      _picking = true;
+      _errorMessage = null;
+    });
+    try {
+      await _cameraController.stop();
+      final file = await ImagePicker().pickImage(source: ImageSource.gallery);
+      if (!mounted || file == null) return;
+      final capture = await _cameraController.analyzeImage(
+        file.path,
+        formats: [BarcodeFormat.qrCode],
+      );
+      if (!mounted) return;
+      final code = capture?.barcodes.firstOrNull?.rawValue?.trim();
+      if (code == null || code.isEmpty) {
+        setState(
+          () => _errorMessage =
+              'No QR code found. Choose a clear photo of your table QR.',
+        );
+      } else {
+        _processCode(code);
+      }
+    } catch (_) {
+      if (mounted) {
+        setState(
+          () => _errorMessage =
+              'Could not scan this photo. Try the camera or enter your table number.',
+        );
+      }
+    } finally {
+      if (mounted) {
+        setState(() => _picking = false);
+        if (!_isProcessing) {
+          await _cameraAction(() => _cameraController.start());
+        }
+      }
+    }
+  }
+
+  Future<void> _enterTable() async {
+    _manualOpen = true;
+    await _cameraAction(() => _cameraController.stop());
+    if (!mounted) return;
+    final code = await showDialog<String>(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        title: const Text('Enter table number'),
+        content: TextField(
+          controller: _manualController,
+          autofocus: true,
+          textInputAction: TextInputAction.done,
+          decoration: const InputDecoration(labelText: 'Table number or name'),
+          onSubmitted: (value) {
+            if (value.trim().isNotEmpty) {
+              Navigator.pop(dialogContext, value.trim());
+            }
+          },
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(dialogContext),
+            child: const Text('Cancel'),
           ),
-
-          // Camera Viewport
-          Expanded(
-            child: Stack(
-              alignment: Alignment.center,
-              children: [
-                ClipRRect(
-                  borderRadius: BorderRadius.circular(20),
-                  child: Container(
-                    margin: const EdgeInsets.symmetric(horizontal: 20),
-                    decoration: BoxDecoration(
-                      color: Colors.black,
-                      borderRadius: BorderRadius.circular(20),
-                    ),
-                    child: MobileScanner(
-                      controller: _cameraController,
-                      onDetect: _handleBarcode,
-                      errorBuilder: (context, error, child) {
-                        return Center(
-                          child: Padding(
-                            padding: const EdgeInsets.all(24),
-                            child: Column(
-                              mainAxisSize: MainAxisSize.min,
-                              children: [
-                                const Icon(Icons.videocam_off, color: Colors.white54, size: 48),
-                                const SizedBox(height: 12),
-                                Text(
-                                  'Camera permission is required',
-                                  style: HeyLaneType.body(color: Colors.white),
-                                  textAlign: TextAlign.center,
-                                ),
-                                const SizedBox(height: 6),
-                                Text(
-                                  'You can also enter your table number manually below.',
-                                  style: HeyLaneType.caption(color: Colors.white70),
-                                  textAlign: TextAlign.center,
-                                ),
-                              ],
-                            ),
-                          ),
-                        );
-                      },
-                    ),
-                  ),
-                ),
-
-                // Targeting Reticle with Corner Accents
-                Container(
-                  width: 240,
-                  height: 240,
-                  decoration: BoxDecoration(
-                    border: Border.all(color: HeyLaneColors.gold.withValues(alpha: 0.8), width: 2),
-                    borderRadius: BorderRadius.circular(16),
-                  ),
-                ),
-
-                // Animated Laser Line
-                AnimatedBuilder(
-                  animation: _laserAnim,
-                  builder: (context, _) {
-                    return Positioned(
-                      top: (height * 0.85 - 280) / 2 - 100 + (_laserAnim.value * 200),
-                      child: Container(
-                        width: 220,
-                        height: 2.5,
-                        decoration: BoxDecoration(
-                          color: HeyLaneColors.gold,
-                          boxShadow: [
-                            BoxShadow(
-                              color: HeyLaneColors.gold.withValues(alpha: 0.8),
-                              blurRadius: 8,
-                              spreadRadius: 2,
-                            ),
-                          ],
-                        ),
-                      ),
-                    );
-                  },
-                ),
-
-                // Torch Toggle Button
-                Positioned(
-                  bottom: 24,
-                  child: GestureDetector(
-                    onTap: () async {
-                      await _cameraController.toggleTorch();
-                      setState(() => _isTorchOn = !_isTorchOn);
-                    },
-                    child: Container(
-                      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
-                      decoration: BoxDecoration(
-                        color: Colors.black.withValues(alpha: 0.6),
-                        borderRadius: HeyLaneRadius.borderFull,
-                        border: Border.all(color: Colors.white24),
-                      ),
-                      child: Row(
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          Icon(
-                            _isTorchOn ? Icons.flash_on : Icons.flash_off,
-                            color: _isTorchOn ? HeyLaneColors.gold : Colors.white,
-                            size: 18,
-                          ),
-                          const SizedBox(width: 8),
-                          Text(
-                            _isTorchOn ? 'Torch On' : 'Torch Off',
-                            style: HeyLaneType.caption(color: Colors.white),
-                          ),
-                        ],
-                      ),
-                    ),
-                  ),
-                ),
-
-                if (_isProcessing)
-                  Container(
-                    color: Colors.black54,
-                    child: const Center(
-                      child: CircularProgressIndicator(color: HeyLaneColors.gold),
-                    ),
-                  ),
-              ],
-            ),
-          ),
-
-          // Error banner
-          if (_errorMessage != null)
-            Padding(
-              padding: const EdgeInsets.fromLTRB(20, 8, 20, 0),
-              child: Text(
-                _errorMessage!,
-                style: HeyLaneType.caption(color: Colors.redAccent),
-                textAlign: TextAlign.center,
-              ),
-            ),
-
-          // Manual Entry Section
-          Container(
-            padding: EdgeInsets.fromLTRB(20, 16, 20, MediaQuery.of(context).viewInsets.bottom + 20),
-            color: const Color(0xFF0D241C),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                Row(
-                  children: [
-                    const Icon(Icons.table_restaurant_outlined, color: HeyLaneColors.gold, size: 18),
-                    const SizedBox(width: 8),
-                    Text(
-                      'Or enter table number directly:',
-                      style: HeyLaneType.label(color: Colors.white70),
-                    ),
-                  ],
-                ),
-                const SizedBox(height: 10),
-                Row(
-                  children: [
-                    Expanded(
-                      child: Container(
-                        height: 48,
-                        decoration: BoxDecoration(
-                          color: Colors.white.withValues(alpha: 0.1),
-                          borderRadius: HeyLaneRadius.borderM,
-                          border: Border.all(color: Colors.white24),
-                        ),
-                        padding: const EdgeInsets.symmetric(horizontal: 14),
-                        alignment: Alignment.centerLeft,
-                        child: TextField(
-                          controller: _manualController,
-                          style: HeyLaneType.body(color: Colors.white),
-                          keyboardType: TextInputType.text,
-                          decoration: const InputDecoration(
-                            hintText: 'e.g. 1, 4, or Table 2',
-                            hintStyle: TextStyle(color: Colors.white38),
-                            border: InputBorder.none,
-                            isDense: true,
-                          ),
-                        ),
-                      ),
-                    ),
-                    const SizedBox(width: 10),
-                    GestureDetector(
-                      onTap: _submitManual,
-                      child: Container(
-                        height: 48,
-                        padding: const EdgeInsets.symmetric(horizontal: 20),
-                        decoration: BoxDecoration(
-                          color: HeyLaneColors.emerald,
-                          borderRadius: HeyLaneRadius.borderM,
-                        ),
-                        child: Center(
-                          child: Text(
-                            'Confirm',
-                            style: HeyLaneType.label(color: Colors.white),
-                          ),
-                        ),
-                      ),
-                    ),
-                  ],
-                ),
-              ],
-            ),
+          FilledButton(
+            onPressed: () {
+              if (_manualController.text.trim().isNotEmpty) {
+                Navigator.pop(dialogContext, _manualController.text.trim());
+              }
+            },
+            child: const Text('Continue'),
           ),
         ],
       ),
     );
+    _manualOpen = false;
+    if (!mounted) return;
+    if (code != null) {
+      _processCode(code);
+    }
+    if (!_isProcessing) await _cameraAction(() => _cameraController.start());
   }
+
+  Widget _control(
+    IconData icon,
+    String label,
+    VoidCallback? onTap, {
+    bool active = false,
+  }) => Expanded(
+    child: Column(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        IconButton.filledTonal(
+          tooltip: label,
+          onPressed: onTap,
+          style: IconButton.styleFrom(
+            backgroundColor: active
+                ? HeyLaneColors.openGreen
+                : HeyLaneColors.nightSoft.withValues(alpha: .85),
+            foregroundColor: active
+                ? HeyLaneColors.nightDeep
+                : HeyLaneColors.textOnDark,
+            disabledForegroundColor: HeyLaneColors.textMutedOnDark,
+            minimumSize: const Size(52, 52),
+          ),
+          icon: Icon(icon),
+        ),
+        const SizedBox(height: 8),
+        Text(
+          label,
+          style: const TextStyle(color: HeyLaneColors.textOnDark, fontSize: 12),
+        ),
+      ],
+    ),
+  );
+
+  @override
+  Widget build(BuildContext context) {
+    const accent = HeyLaneColors.openGreen;
+    return Scaffold(
+      backgroundColor: HeyLaneColors.nightDeep,
+      body: SafeArea(
+        child: Column(
+          children: [
+            Expanded(
+              child: Padding(
+                padding: const EdgeInsets.all(8),
+                child: ClipRRect(
+                  borderRadius: BorderRadius.circular(32),
+                  child: Stack(
+                    fit: StackFit.expand,
+                    children: [
+                      MobileScanner(
+                        controller: _cameraController,
+                        onDetect: _handleBarcode,
+                        errorBuilder: (context, error, child) => ColoredBox(
+                          color: HeyLaneColors.nightSurface,
+                          child: Center(
+                            child: Padding(
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 28,
+                              ),
+                              child: Column(
+                                mainAxisSize: MainAxisSize.min,
+                                children: [
+                                  const Icon(
+                                    Icons.videocam_off_outlined,
+                                    color: accent,
+                                    size: 40,
+                                  ),
+                                  const SizedBox(height: 12),
+                                  Text(
+                                    error.errorCode ==
+                                            MobileScannerErrorCode
+                                                .permissionDenied
+                                        ? 'Allow camera access to scan your table QR'
+                                        : 'Camera is unavailable',
+                                    textAlign: TextAlign.center,
+                                    style: const TextStyle(
+                                      color: HeyLaneColors.textOnDark,
+                                      fontSize: 17,
+                                    ),
+                                  ),
+                                  const SizedBox(height: 12),
+                                  FilledButton(
+                                    onPressed: () async {
+                                      if (error.errorCode ==
+                                          MobileScannerErrorCode
+                                              .permissionDenied) {
+                                        await openAppSettings();
+                                      } else {
+                                        await _cameraAction(
+                                          () => _cameraController.start(),
+                                        );
+                                      }
+                                    },
+                                    child: Text(
+                                      error.errorCode ==
+                                              MobileScannerErrorCode
+                                                  .permissionDenied
+                                          ? 'Open settings'
+                                          : 'Retry camera',
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            ),
+                          ),
+                        ),
+                      ),
+                      const IgnorePointer(
+                        child: DecoratedBox(
+                          decoration: BoxDecoration(
+                            gradient: LinearGradient(
+                              begin: Alignment.topCenter,
+                              end: Alignment.bottomCenter,
+                              colors: [
+                                HeyLaneColors.nightDeep,
+                                Colors.transparent,
+                                Colors.transparent,
+                                HeyLaneColors.nightDeep,
+                              ],
+                              stops: [0, .28, .55, 1],
+                            ),
+                          ),
+                        ),
+                      ),
+                      ValueListenableBuilder<MobileScannerState>(
+                        valueListenable: _cameraController,
+                        builder: (context, camera, _) => Stack(
+                          children: [
+                            if (camera.isRunning && !_picking)
+                              Center(
+                                child: FractionallySizedBox(
+                                  widthFactor: .66,
+                                  child: AspectRatio(
+                                    aspectRatio: 1,
+                                    child: AnimatedBuilder(
+                                      animation: _laserAnim,
+                                      builder: (context, _) => CustomPaint(
+                                        painter: _ScanFramePainter(
+                                          MediaQuery.disableAnimationsOf(
+                                                context,
+                                              )
+                                              ? .5
+                                              : _laserAnim.value,
+                                        ),
+                                      ),
+                                    ),
+                                  ),
+                                ),
+                              ),
+                            Positioned(
+                              left: 20,
+                              right: 20,
+                              bottom: 20,
+                              child: Column(
+                                mainAxisSize: MainAxisSize.min,
+                                children: [
+                                  if (_errorMessage != null)
+                                    Padding(
+                                      padding: const EdgeInsets.only(
+                                        bottom: 12,
+                                      ),
+                                      child: Text(
+                                        _errorMessage!,
+                                        textAlign: TextAlign.center,
+                                        style: const TextStyle(
+                                          color: HeyLaneColors.goldTint,
+                                        ),
+                                      ),
+                                    ),
+                                  if (_showZoom && camera.isRunning)
+                                    Row(
+                                      children: [
+                                        const Icon(
+                                          Icons.zoom_out,
+                                          color: HeyLaneColors.textOnDark,
+                                        ),
+                                        Expanded(
+                                          child: Slider(
+                                            value: _zoom,
+                                            activeColor: accent,
+                                            semanticFormatterCallback: (v) =>
+                                                '${(v * 100).round()} percent zoom',
+                                            onChanged: (value) {
+                                              setState(() => _zoom = value);
+                                              _cameraAction(
+                                                () => _cameraController
+                                                    .setZoomScale(value),
+                                              );
+                                            },
+                                          ),
+                                        ),
+                                        const Icon(
+                                          Icons.zoom_in,
+                                          color: HeyLaneColors.textOnDark,
+                                        ),
+                                      ],
+                                    ),
+                                  const Text(
+                                    'Align the table QR inside the frame',
+                                    textAlign: TextAlign.center,
+                                    style: TextStyle(
+                                      color: HeyLaneColors.textSoftOnDark,
+                                      fontSize: 13,
+                                    ),
+                                  ),
+                                  const SizedBox(height: 22),
+                                  Row(
+                                    children: [
+                                      _control(
+                                        Icons.photo_library_outlined,
+                                        'Gallery',
+                                        _picking || _isProcessing
+                                            ? null
+                                            : _pickImage,
+                                      ),
+                                      _control(
+                                        camera.torchState == TorchState.on
+                                            ? Icons.flash_on_rounded
+                                            : Icons.flash_off_rounded,
+                                        'Torch',
+                                        camera.isRunning &&
+                                                camera.torchState !=
+                                                    TorchState.unavailable
+                                            ? () => _cameraAction(
+                                                () => _cameraController
+                                                    .toggleTorch(),
+                                              )
+                                            : null,
+                                        active:
+                                            camera.torchState == TorchState.on,
+                                      ),
+                                      _control(
+                                        Icons.zoom_in_rounded,
+                                        'Zoom',
+                                        camera.isRunning
+                                            ? () => setState(
+                                                () => _showZoom = !_showZoom,
+                                              )
+                                            : null,
+                                        active: _showZoom,
+                                      ),
+                                    ],
+                                  ),
+                                ],
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                      Positioned(
+                        top: 12,
+                        left: 12,
+                        right: 20,
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            IconButton.filledTonal(
+                              tooltip: 'Back',
+                              onPressed: () => Navigator.pop(context),
+                              style: IconButton.styleFrom(
+                                backgroundColor: HeyLaneColors.nightSurface,
+                                foregroundColor: HeyLaneColors.textOnDark,
+                              ),
+                              icon: const Icon(Icons.arrow_back_rounded),
+                            ),
+                            const Padding(
+                              padding: EdgeInsets.fromLTRB(10, 16, 0, 0),
+                              child: Text(
+                                'Scan your table QR',
+                                style: TextStyle(
+                                  color: HeyLaneColors.textOnDark,
+                                  fontSize: 28,
+                                  fontWeight: FontWeight.w700,
+                                ),
+                              ),
+                            ),
+                            const Padding(
+                              padding: EdgeInsets.fromLTRB(10, 8, 0, 0),
+                              child: Text(
+                                'Your table. Your menu. Ready to order.',
+                                style: TextStyle(
+                                  color: HeyLaneColors.textSoftOnDark,
+                                  fontSize: 13,
+                                ),
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                      Positioned.fill(
+                        child: IgnorePointer(
+                          child: RepaintBoundary(
+                            child: CustomPaint(
+                              painter: _CameraBorderPainter(_borderAnim),
+                            ),
+                          ),
+                        ),
+                      ),
+                      if (_picking || _isProcessing)
+                        const Center(
+                          child: CircularProgressIndicator(color: accent),
+                        ),
+                    ],
+                  ),
+                ),
+              ),
+            ),
+            Padding(
+              padding: const EdgeInsets.fromLTRB(20, 12, 20, 12),
+              child: SizedBox(
+                width: double.infinity,
+                child: OutlinedButton.icon(
+                  onPressed: _picking || _isProcessing ? null : _enterTable,
+                  style: OutlinedButton.styleFrom(
+                    foregroundColor: HeyLaneColors.textOnDark,
+                    backgroundColor: HeyLaneColors.nightSoft,
+                    side: const BorderSide(color: HeyLaneColors.hairlineOnDark),
+                    padding: const EdgeInsets.symmetric(vertical: 18),
+                  ),
+                  icon: const Icon(Icons.table_restaurant_outlined, size: 20),
+                  label: const Text('Enter table number manually'),
+                ),
+              ),
+            ),
+            const Padding(
+              padding: EdgeInsets.only(bottom: 14),
+              child: Text(
+                'HEYLANE  /  DINE IN',
+                style: TextStyle(
+                  color: HeyLaneColors.textMutedOnDark,
+                  fontSize: 10,
+                  letterSpacing: 2,
+                ),
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+/// A continuous clockwise highlight following the camera's rounded perimeter.
+/// Only this paint layer redraws on each animation tick.
+class _CameraBorderPainter extends CustomPainter {
+  _CameraBorderPainter(this.animation) : super(repaint: animation);
+  final Animation<double> animation;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    if (size.width < 8 || size.height < 8) return;
+    final outline = Path()
+      ..addRRect(
+        RRect.fromRectAndRadius(
+          (Offset.zero & size).deflate(3),
+          const Radius.circular(29),
+        ),
+      );
+    canvas.drawPath(
+      outline,
+      Paint()
+        ..color = HeyLaneColors.hairlineOnDark
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = 1,
+    );
+    final metric = outline.computeMetrics().first;
+    final length = metric.length;
+    const segments = 40;
+    final trail = length * .24;
+    final head = animation.value * length;
+    for (var i = 0; i < segments; i++) {
+      final strength = (i + 1) / segments;
+      final start = (head - trail + trail * i / segments) % length;
+      final end = start + trail / segments + .5;
+      final section = metric.extractPath(start, end.clamp(0, length));
+      if (end > length) {
+        section.addPath(metric.extractPath(0, end - length), Offset.zero);
+      }
+      canvas.drawPath(
+        section,
+        Paint()
+          ..color = HeyLaneColors.openGreen.withValues(alpha: strength * .5)
+          ..style = PaintingStyle.stroke
+          ..strokeWidth = 8
+          ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 5),
+      );
+      canvas.drawPath(
+        section,
+        Paint()
+          ..color = Color.lerp(
+            HeyLaneColors.emerald,
+            HeyLaneColors.emeraldTint,
+            strength,
+          )!.withValues(alpha: strength)
+          ..style = PaintingStyle.stroke
+          ..strokeWidth = 2.5
+          ..strokeCap = StrokeCap.round,
+      );
+    }
+  }
+
+  @override
+  bool shouldRepaint(_CameraBorderPainter oldDelegate) =>
+      oldDelegate.animation != animation;
+}
+
+class _ScanFramePainter extends CustomPainter {
+  const _ScanFramePainter(this.progress);
+  final double progress;
+  @override
+  void paint(Canvas canvas, Size size) {
+    final paint = Paint()
+      ..color = HeyLaneColors.openGreen
+      ..strokeWidth = 4
+      ..style = PaintingStyle.stroke
+      ..strokeCap = StrokeCap.round;
+    const length = 28.0;
+    const radius = 18.0;
+    final w = size.width, h = size.height;
+    for (final entry in [
+      (0.0, 0.0, 0.0),
+      (w, 0.0, 1.5707963268),
+      (w, h, 3.1415926536),
+      (0.0, h, 4.7123889804),
+    ]) {
+      canvas.save();
+      canvas.translate(entry.$1, entry.$2);
+      canvas.rotate(entry.$3);
+      canvas.drawPath(
+        Path()
+          ..moveTo(0, length)
+          ..lineTo(0, radius)
+          ..quadraticBezierTo(0, 0, radius, 0)
+          ..lineTo(length, 0),
+        paint,
+      );
+      canvas.restore();
+    }
+    final y = 12 + (h - 24) * progress;
+    canvas.drawLine(
+      Offset(12, y),
+      Offset(w - 12, y),
+      Paint()
+        ..color = HeyLaneColors.openGreen.withValues(alpha: .6)
+        ..strokeWidth = 2,
+    );
+  }
+
+  @override
+  bool shouldRepaint(_ScanFramePainter oldDelegate) =>
+      oldDelegate.progress != progress;
 }

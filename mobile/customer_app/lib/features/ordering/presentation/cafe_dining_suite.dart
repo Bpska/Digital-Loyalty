@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'package:scanloyal_customer/features/ordering/presentation/table_scan_prompt_card.dart';
 import 'package:dio/dio.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -405,124 +406,10 @@ class _CafeDiningSuiteState extends ConsumerState<CafeDiningSuite> {
   }
 
   // Locked Menu Prompt Card (Shown when table QR is not yet scanned)
-  Widget _buildLockedMenuPromptCard() {
-    return Container(
-      width: double.infinity,
-      padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 24),
-      decoration: BoxDecoration(
-        color: HeyLaneColors.white,
-        borderRadius: BorderRadius.circular(22),
-        border: Border.all(color: const Color(0xFFE2E8F0), width: 1.2),
-        boxShadow: [
-          BoxShadow(
-            color: Colors.black.withValues(alpha: 0.04),
-            blurRadius: 14,
-            offset: const Offset(0, 4),
-          ),
-        ],
-      ),
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          Container(
-            width: 68,
-            height: 68,
-            decoration: BoxDecoration(
-              color: const Color(0xFFF0FDF4),
-              shape: BoxShape.circle,
-              border: Border.all(color: const Color(0xFFBBF7D0), width: 2),
-            ),
-            child: const Center(
-              child: Icon(
-                Icons.qr_code_scanner_rounded,
-                size: 34,
-                color: HeyLaneColors.emerald,
-              ),
-            ),
-          ),
-          const SizedBox(height: 16),
-          Text(
-            'Scan Table QR to View Menu',
-            textAlign: TextAlign.center,
-            style: HeyLaneType.title2(color: HeyLaneColors.ink).copyWith(fontSize: 18),
-          ),
-          const SizedBox(height: 6),
-          Text(
-            'Please scan your table QR stand or enter your table number to unlock the live menu and order to your seat.',
-            textAlign: TextAlign.center,
-            style: HeyLaneType.body(color: HeyLaneColors.ink3).copyWith(fontSize: 13, height: 1.4),
-          ),
-          const SizedBox(height: 20),
-          // Action 1: Scan Table QR
-          GestureDetector(
-            behavior: HitTestBehavior.opaque,
-            onTap: _openTableScanner,
-            child: Container(
-              height: 50,
-              width: double.infinity,
-              decoration: BoxDecoration(
-                color: HeyLaneColors.emerald,
-                borderRadius: HeyLaneRadius.borderFull,
-                boxShadow: [
-                  BoxShadow(
-                    color: HeyLaneColors.emerald.withValues(alpha: 0.28),
-                    blurRadius: 10,
-                    offset: const Offset(0, 4),
-                  ),
-                ],
-              ),
-              child: const Row(
-                mainAxisAlignment: MainAxisAlignment.center,
-                children: [
-                  Icon(Icons.qr_code_scanner, color: Colors.white, size: 20),
-                  SizedBox(width: 8),
-                  Text(
-                    'Scan Table QR Code',
-                    style: TextStyle(
-                      color: Colors.white,
-                      fontSize: 15,
-                      fontWeight: FontWeight.w700,
-                    ),
-                  ),
-                ],
-              ),
-            ),
-          ),
-          const SizedBox(height: 10),
-          // Action 2: Enter Table Number
-          GestureDetector(
-            behavior: HitTestBehavior.opaque,
-            onTap: _openManualTableDialog,
-            child: Container(
-              height: 44,
-              width: double.infinity,
-              decoration: BoxDecoration(
-                color: HeyLaneColors.paper,
-                borderRadius: HeyLaneRadius.borderFull,
-                border: Border.all(color: HeyLaneColors.hairline),
-              ),
-              child: const Row(
-                mainAxisAlignment: MainAxisAlignment.center,
-                children: [
-                  Icon(Icons.table_restaurant_outlined, color: HeyLaneColors.ink, size: 18),
-                  SizedBox(width: 8),
-                  Text(
-                    'Enter Table Number Manually',
-                    style: TextStyle(
-                      color: HeyLaneColors.ink,
-                      fontSize: 13.5,
-                      fontWeight: FontWeight.w600,
-                    ),
-                  ),
-                ],
-              ),
-            ),
-          ),
-
-        ],
-      ),
-    );
-  }
+  Widget _buildLockedMenuPromptCard() => TableScanPromptCard(
+    onScan: _openTableScanner,
+    onManualEntry: _openManualTableDialog,
+  );
 
   // 1. Table QR Banner
   Widget _buildTableQrBanner() {
