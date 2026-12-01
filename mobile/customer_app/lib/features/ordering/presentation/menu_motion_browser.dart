@@ -31,17 +31,71 @@ class MenuMotionBrowser extends StatefulWidget {
   State<MenuMotionBrowser> createState() => _MenuMotionBrowserState();
 }
 
-class _MenuMotionBrowserState extends State<MenuMotionBrowser> {
+class _MenuMotionBrowserState extends State<MenuMotionBrowser>
+    with SingleTickerProviderStateMixin {
   final _deck = PageController(viewportFraction: .92);
   final _search = TextEditingController();
+  final _stackKey = GlobalKey();
+  late final AnimationController _viewerController = AnimationController(
+    vsync: this,
+    duration: const Duration(milliseconds: 380),
+    reverseDuration: const Duration(milliseconds: 340),
+  );
   bool _grid = true;
   bool _vegOnly = false;
   String _query = '';
   String _category = 'All';
   int _active = 0;
   bool _openingDetails = false;
+  double _pullToGridProgress = 0;
+  Rect? _activeTileRect;
+  final _gridTileKeys = <String, GlobalKey>{};
   final _storyKeys = <String, GlobalKey>{};
   final _storyScrollVersions = <String, int>{};
+
+  Rect? _captureGridTileRect(Map<String, dynamic> item) {
+    final tileBox = _gridTileKeys[_id(item)]?.currentContext?.findRenderObject();
+    final stackBox = _stackKey.currentContext?.findRenderObject();
+    if (tileBox is RenderBox &&
+        stackBox is RenderBox &&
+        tileBox.hasSize &&
+        stackBox.hasSize) {
+      final topLeft = stackBox.globalToLocal(
+        tileBox.localToGlobal(Offset.zero),
+      );
+      return topLeft & tileBox.size;
+    }
+    return null;
+  }
+
+  Future<void> _collapseToGrid() async {
+    if (_grid) return;
+    final items = _filtered;
+    if (items.isNotEmpty) {
+      final idx = _active.clamp(0, items.length - 1);
+      _activeTileRect = _captureGridTileRect(items[idx]) ?? _activeTileRect;
+    }
+    final startValue = (1.0 - _pullToGridProgress).clamp(0.05, 1.0);
+    setState(() {
+      _grid = true;
+      _pullToGridProgress = 0;
+    });
+    if (_viewerController.value > startValue) {
+      _viewerController.value = startValue;
+    }
+    await _viewerController.reverse();
+    if (mounted) {
+      setState(() => _activeTileRect = null);
+    }
+  }
+
+  void _updatePullToGrid(double pullPixels) {
+    if (_grid) return;
+    final next = (pullPixels / 210).clamp(0.0, 0.45);
+    if ((next - _pullToGridProgress).abs() > 0.004) {
+      setState(() => _pullToGridProgress = next);
+    }
+  }
 
   Future<void> _expandItem(
     Map<String, dynamic> item,
@@ -56,8 +110,8 @@ class _MenuMotionBrowserState extends State<MenuMotionBrowser> {
     await Navigator.of(context, rootNavigator: true).push(
       PageRouteBuilder<void>(
         opaque: false,
-        transitionDuration: const Duration(milliseconds: 440),
-        reverseTransitionDuration: const Duration(milliseconds: 380),
+        transitionDuration: const Duration(milliseconds: 680),
+        reverseTransitionDuration: const Duration(milliseconds: 520),
         pageBuilder: (_, animation, secondary) => PopScope<void>(
           onPopInvokedWithResult: (didPop, result) {
             if (!didPop || !mounted) return;
@@ -72,7 +126,7 @@ class _MenuMotionBrowserState extends State<MenuMotionBrowser> {
           child: _ExpandedDishPage(
             items: _filtered,
             initialItem: item,
-            initialOffset: scrollOffset,
+            initialOffset: 0,
             onSelectCompact: (selected) {
               final index = _filtered.indexWhere(
                 (dish) => _id(dish) == _id(selected),
@@ -88,16 +142,16 @@ class _MenuMotionBrowserState extends State<MenuMotionBrowser> {
                 _quantity(dish, compact: compact, onChanged: refresh),
           ),
         ),
-        transitionsBuilder: (context, animation, secondary, child) =>
-            MenuCardExpansion(
-              source: source,
-              progress:
-                  (animation.status == AnimationStatus.reverse
-                          ? Curves.easeInOutCubic
-                          : Curves.easeOutCubic)
-                      .transform(animation.value),
-              child: child,
-            ),
+        transitionsBuilder: (context, animation, secondary, child) {
+          final curve = animation.status == AnimationStatus.reverse
+              ? Curves.easeInOutCubic
+              : const Cubic(0.22, 0.68, 0.24, 1.0);
+          return MenuCardExpansion(
+            source: source,
+            progress: curve.transform(animation.value),
+            child: child,
+          );
+        },
       ),
     );
     _openingDetails = false;
@@ -114,14 +168,21 @@ class _MenuMotionBrowserState extends State<MenuMotionBrowser> {
   }).toList();
 
   Future<void> _select(int index) async {
+    final items = _filtered;
     if (_grid) {
+      final targetRect = (index >= 0 && index < items.length)
+          ? _captureGridTileRect(items[index])
+          : null;
       setState(() {
         _active = index;
+        _activeTileRect = targetRect;
+        _pullToGridProgress = 0;
         _grid = false;
       });
       WidgetsBinding.instance.addPostFrameCallback((_) {
         if (mounted && _deck.positions.length == 1) _deck.jumpToPage(index);
       });
+      await _viewerController.forward(from: 0);
     } else if (_deck.positions.length == 1) {
       await _deck.animateToPage(
         index,
@@ -145,6 +206,7 @@ class _MenuMotionBrowserState extends State<MenuMotionBrowser> {
 
   @override
   void dispose() {
+    _viewerController.dispose();
     _deck.dispose();
     _search.dispose();
     super.dispose();
@@ -275,9 +337,10 @@ class _MenuMotionBrowserState extends State<MenuMotionBrowser> {
     return PopScope(
       canPop: _grid,
       onPopInvokedWithResult: (didPop, result) {
-        if (!didPop && !_grid) setState(() => _grid = true);
+        if (!didPop && !_grid) _collapseToGrid();
       },
       child: Stack(
+        key: _stackKey,
         fit: StackFit.expand,
         children: [
           ColoredBox(
@@ -379,123 +442,191 @@ class _MenuMotionBrowserState extends State<MenuMotionBrowser> {
           Positioned.fill(
             child: IgnorePointer(
               ignoring: _grid,
-              child: AnimatedSwitcher(
-                duration: const Duration(milliseconds: 320),
-                switchInCurve: Curves.easeOutCubic,
-                switchOutCurve: Curves.easeInCubic,
-                transitionBuilder: (child, animation) => FadeTransition(
-                  opacity: animation,
-                  child: ScaleTransition(
-                    scale: Tween<double>(begin: .94, end: 1).animate(animation),
-                    child: child,
-                  ),
-                ),
-                child: _grid || items.isEmpty
-                    ? const SizedBox.shrink(key: ValueKey('closed'))
-                    : BlockSemantics(
-                        child: ColoredBox(
+              child: AnimatedBuilder(
+                animation: _viewerController,
+                builder: (context, _) {
+                  final raw = _grid
+                      ? _viewerController.value
+                      : (_viewerController.value * (1.0 - _pullToGridProgress))
+                          .clamp(0.0, 1.0);
+                  if ((_grid && _viewerController.isDismissed) ||
+                      items.isEmpty) {
+                    return const SizedBox.shrink(key: ValueKey('closed'));
+                  }
+                  final t = (_grid
+                          ? Curves.easeInOutCubic.transform(raw)
+                          : Curves.easeOutCubic.transform(raw))
+                      .clamp(0.0, 1.0);
+                  final fade = (t * 1.35).clamp(0.0, 1.0);
+
+                  return LayoutBuilder(
+                    builder: (context, constraints) {
+                      final full = Offset.zero & constraints.biggest;
+                      final targetRect = _activeTileRect;
+                      final targetCenterOffset = targetRect != null
+                          ? targetRect.center - full.center
+                          : const Offset(0, 72);
+                      final minScale = targetRect != null && full.width > 0
+                          ? (targetRect.width / full.width).clamp(0.42, 0.72)
+                          : 0.72;
+                      final scale = (minScale + (1.0 - minScale) * t).clamp(
+                        0.35,
+                        1.0,
+                      );
+                      final offset = Offset.lerp(
+                        targetCenterOffset,
+                        Offset.zero,
+                        t,
+                      )!;
+
+                      return BlockSemantics(
+                        blocking: !_grid,
+                        child: Stack(
                           key: const ValueKey('viewer'),
-                          // An opaque stage keeps the menu grid from showing
-                          // through behind the selected card and thumbnail arc.
-                          color: const Color(0xFF53605C),
-                          child: Column(
-                            children: [
-                              SizedBox(
-                                height: 28,
-                                child: Padding(
-                                  padding: const EdgeInsets.symmetric(
-                                    horizontal: 20,
-                                  ),
-                                  child: Row(
-                                    children: [
-                                      Expanded(
-                                        child: Text(
-                                          '${_active + 1} / ${items.length}',
-                                          style: const TextStyle(
-                                            color: Colors.white70,
-                                            fontSize: 11,
+                          fit: StackFit.expand,
+                          children: [
+                            // Opaque stage during rest; fades smoothly on pull-to-menu shrink
+                            ColoredBox(
+                              color: const Color(
+                                0xFF53605C,
+                              ).withValues(alpha: fade),
+                            ),
+                            Transform.translate(
+                              offset: offset,
+                              child: Transform.scale(
+                                scale: scale,
+                                child: Opacity(
+                                  opacity: fade,
+                                  child: ClipRRect(
+                                    borderRadius: BorderRadius.circular(
+                                      26 * (1 - t),
+                                    ),
+                                    child: Column(
+                                      children: [
+                                        SizedBox(
+                                          height: 28,
+                                          child: Padding(
+                                            padding: const EdgeInsets.symmetric(
+                                              horizontal: 20,
+                                            ),
+                                            child: Row(
+                                              children: [
+                                                Expanded(
+                                                  child: Text(
+                                                    '${_active + 1} / ${items.length}',
+                                                    style: const TextStyle(
+                                                      color: Colors.white70,
+                                                      fontSize: 11,
+                                                    ),
+                                                  ),
+                                                ),
+                                                TextButton(
+                                                  onPressed: _collapseToGrid,
+                                                  style: TextButton.styleFrom(
+                                                    foregroundColor: Colors.white,
+                                                    padding: EdgeInsets.zero,
+                                                  ),
+                                                  child: const Text(
+                                                    'All dishes',
+                                                    style: TextStyle(
+                                                      fontSize: 12,
+                                                    ),
+                                                  ),
+                                                ),
+                                              ],
+                                            ),
                                           ),
                                         ),
-                                      ),
-                                      TextButton(
-                                        onPressed: () =>
-                                            setState(() => _grid = true),
-                                        style: TextButton.styleFrom(
-                                          foregroundColor: Colors.white,
-                                          padding: EdgeInsets.zero,
-                                        ),
-                                        child: const Text(
-                                          'All dishes',
-                                          style: TextStyle(fontSize: 12),
-                                        ),
-                                      ),
-                                    ],
-                                  ),
-                                ),
-                              ),
-                              Expanded(
-                                child: PageView.builder(
-                                  controller: _deck,
-                                  itemCount: items.length,
-                                  onPageChanged: _changed,
-                                  itemBuilder: (_, index) => AnimatedBuilder(
-                                    animation: _deck,
-                                    builder: (_, child) {
-                                      final page =
-                                          _deck.positions.length == 1 &&
-                                              _deck.position.haveDimensions
-                                          ? _deck.page ?? _active.toDouble()
-                                          : _active.toDouble();
-                                      final distance = (page - index)
-                                          .abs()
-                                          .clamp(0.0, 1.0);
-                                      return Transform.scale(
-                                        scale: 1 - .035 * distance,
-                                        child: Padding(
-                                          padding: const EdgeInsets.fromLTRB(
-                                            3,
-                                            0,
-                                            3,
-                                            8,
+                                        Expanded(
+                                          child: PageView.builder(
+                                            controller: _deck,
+                                            itemCount: items.length,
+                                            onPageChanged: _changed,
+                                            itemBuilder: (_, index) =>
+                                                AnimatedBuilder(
+                                                  animation: _deck,
+                                                  builder: (_, child) {
+                                                    final page =
+                                                        _deck.positions.length ==
+                                                                1 &&
+                                                            _deck
+                                                                .position
+                                                                .haveDimensions
+                                                        ? _deck.page ??
+                                                              _active.toDouble()
+                                                        : _active.toDouble();
+                                                    final distance =
+                                                        (page - index)
+                                                            .abs()
+                                                            .clamp(0.0, 1.0);
+                                                    return Transform.scale(
+                                                      scale:
+                                                          1 - .035 * distance,
+                                                      child: Padding(
+                                                        padding:
+                                                            const EdgeInsets.fromLTRB(
+                                                              3,
+                                                              0,
+                                                              3,
+                                                              8,
+                                                            ),
+                                                        child: child,
+                                                      ),
+                                                    );
+                                                  },
+                                                  child: _DishStory(
+                                                    key: _storyKeys.putIfAbsent(
+                                                      _id(items[index]),
+                                                      () => GlobalKey(),
+                                                    ),
+                                                    onExpand: (offset) =>
+                                                        _expandItem(
+                                                          items[index],
+                                                          offset,
+                                                        ),
+                                                    onPullToGrid:
+                                                        _updatePullToGrid,
+                                                    scrollVersion:
+                                                        _storyScrollVersions[_id(
+                                                          items[index],
+                                                        )] ??
+                                                        0,
+                                                    item: items[index],
+                                                    onCollapse: _collapseToGrid,
+                                                    onDetails: () =>
+                                                        widget.onDetails(
+                                                          items[index],
+                                                        ),
+                                                    quantity: _quantity(
+                                                      items[index],
+                                                    ),
+                                                  ),
+                                                ),
                                           ),
-                                          child: child,
                                         ),
-                                      );
-                                    },
-                                    child: _DishStory(
-                                      key: _storyKeys.putIfAbsent(
-                                        _id(items[index]),
-                                        () => GlobalKey(),
-                                      ),
-                                      onExpand: (offset) =>
-                                          _expandItem(items[index], offset),
-                                      scrollVersion:
-                                          _storyScrollVersions[_id(
-                                            items[index],
-                                          )] ??
-                                          0,
-                                      item: items[index],
-                                      onCollapse: () =>
-                                          setState(() => _grid = true),
-                                      onDetails: () =>
-                                          widget.onDetails(items[index]),
-                                      quantity: _quantity(items[index]),
+                                        Transform.translate(
+                                          offset: Offset(0, 32 * (1 - t)),
+                                          child: SafeArea(
+                                            top: false,
+                                            child: FiveItemMenuRail(
+                                              items: items,
+                                              selectedIndex: _active,
+                                              onSelected: _select,
+                                            ),
+                                          ),
+                                        ),
+                                      ],
                                     ),
                                   ),
                                 ),
                               ),
-                              SafeArea(
-                                top: false,
-                                child: FiveItemMenuRail(
-                                  items: items,
-                                  selectedIndex: _active,
-                                  onSelected: _select,
-                                ),
-                              ),
-                            ],
-                          ),
+                            ),
+                          ],
                         ),
-                      ),
+                      );
+                    },
+                  );
+                },
               ),
             ),
           ),
@@ -505,6 +636,7 @@ class _MenuMotionBrowserState extends State<MenuMotionBrowser> {
   }
 
   Widget _gridTile(Map<String, dynamic> item, int index) => _MenuProductCard(
+    key: _gridTileKeys.putIfAbsent(_id(item), () => GlobalKey()),
     item: item,
     onTap: () {
       FocusScope.of(context).unfocus();
@@ -527,7 +659,6 @@ class _MenuProductCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final tags = _tags(item);
     return Material(
       color: Colors.white,
       child: InkWell(
@@ -551,6 +682,11 @@ class _MenuProductCard extends StatelessWidget {
                         ),
                       ),
                     ),
+                  ),
+                  Positioned(
+                    bottom: 8,
+                    left: 8,
+                    child: _FoodSymbol(item: item),
                   ),
                   Positioned(bottom: -8, right: 0, child: quantity),
                   if (item['isSwitchEligible'] == true)
@@ -585,7 +721,7 @@ class _MenuProductCard extends StatelessWidget {
             const SizedBox(height: 14),
             Text(
               item['name']?.toString() ?? '',
-              maxLines: 2,
+              maxLines: 1,
               overflow: TextOverflow.ellipsis,
               style: const TextStyle(
                 fontSize: 14,
@@ -595,70 +731,8 @@ class _MenuProductCard extends StatelessWidget {
                 color: Color(0xFF293347),
               ),
             ),
-            if (item['rating'] is num)
-              Padding(
-                padding: const EdgeInsets.only(top: 4),
-                child: Text(
-                  '\u2605 ${item['rating']}',
-                  style: const TextStyle(
-                    fontSize: 10,
-                    color: Color(0xFF168475),
-                  ),
-                ),
-              ),
-            const SizedBox(height: 7),
-            _MenuItemFacts(item: item),
-            if (item['description']?.toString().trim().isNotEmpty ?? false) ...[
-              const SizedBox(height: 5),
-              Text(
-                item['description'].toString(),
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-                style: const TextStyle(
-                  fontSize: 12,
-                  height: 1.4,
-                  color: Color(0xFF697181),
-                ),
-              ),
-            ],
-            if (item['itemType']?.toString().isNotEmpty ?? false)
-              Text(
-                item['itemType'].toString(),
-                style: const TextStyle(fontSize: 10, color: Color(0xFF697181)),
-              ),
-            if (_strings(item['ingredients']).isNotEmpty)
-              _compactInfo('Ingredients', _strings(item['ingredients'])),
-            if (_strings(item['customizations']).isNotEmpty)
-              _compactInfo('Options', _strings(item['customizations'])),
-            if (tags.isNotEmpty)
-              Padding(
-                padding: const EdgeInsets.only(top: 5),
-                child: Wrap(
-                  spacing: 4,
-                  runSpacing: 4,
-                  children: tags
-                      .map(
-                        (tag) => Container(
-                          padding: const EdgeInsets.symmetric(
-                            horizontal: 4,
-                            vertical: 2,
-                          ),
-                          decoration: BoxDecoration(
-                            color: const Color(0xFFEBF0FF),
-                            borderRadius: BorderRadius.circular(4),
-                          ),
-                          child: Text(
-                            tag,
-                            style: const TextStyle(
-                              fontSize: 9,
-                              color: Color(0xFF244476),
-                            ),
-                          ),
-                        ),
-                      )
-                      .toList(),
-                ),
-              ),
+            const SizedBox(height: 4),
+            _CompactMenuPrice(item: item),
             const SizedBox(height: 5),
           ],
         ),
@@ -672,6 +746,117 @@ double? _amount(dynamic value) {
       ? value.toDouble()
       : double.tryParse(value?.toString() ?? '');
   return number != null && number.isFinite && number >= 0 ? number : null;
+}
+
+class _FoodSymbol extends StatelessWidget {
+  const _FoodSymbol({required this.item});
+  final Map<String, dynamic> item;
+
+  @override
+  Widget build(BuildContext context) {
+    final preference =
+        item['foodPreference']?.toString().trim().toLowerCase() ?? '';
+    final nonVeg = preference.contains('non') || preference.contains('egg');
+    final veg =
+        !nonVeg && (preference == 'vegetarian' || preference == 'vegan');
+    final isVeg = veg
+        ? true
+        : nonVeg
+        ? false
+        : item['isVeg'] as bool?;
+    if (isVeg == null) return const SizedBox.shrink();
+    final color = isVeg ? const Color(0xFF007F5F) : const Color(0xFFB53832);
+    final label = preference == 'vegan'
+        ? 'Vegan'
+        : preference.contains('egg')
+        ? 'Contains egg'
+        : isVeg
+        ? 'Vegetarian'
+        : 'Non-vegetarian';
+    return Tooltip(
+      message: label,
+      child: Semantics(
+        label: label,
+        child: Container(
+          width: 23,
+          height: 23,
+          decoration: BoxDecoration(
+            color: Colors.white,
+            borderRadius: BorderRadius.circular(4),
+            border: Border.all(color: color, width: 1.5),
+          ),
+          child: Icon(
+            isVeg ? Icons.circle : Icons.change_history_rounded,
+            size: isVeg ? 11 : 16,
+            color: color,
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _CompactMenuPrice extends StatelessWidget {
+  const _CompactMenuPrice({required this.item});
+  final Map<String, dynamic> item;
+
+  @override
+  Widget build(BuildContext context) {
+    final charged = _amount(item['price']);
+    final price = _amount(item['discountedPrice']) ?? charged;
+    final original = [
+      _amount(item['sellingPrice']),
+      _amount(item['originalPrice']),
+      _amount(item['mrp']),
+    ].whereType<double>().where((value) => value > 0).firstOrNull;
+    final discounted = original != null && price != null && original > price;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        if (discounted) ...[
+          Text(
+            '${((original - price) / original * 100).round()}% OFF',
+            style: const TextStyle(
+              color: Color(0xFF007F5F),
+              fontSize: 12,
+              height: 1.3,
+              fontWeight: FontWeight.w700,
+            ),
+          ),
+          const SizedBox(height: 3),
+        ],
+        Wrap(
+          spacing: 5,
+          crossAxisAlignment: WrapCrossAlignment.center,
+          children: [
+            if (discounted)
+              Text(
+                _money(original),
+                style: const TextStyle(
+                  color: Color(0xFF6B746F),
+                  fontSize: 12,
+                  decoration: TextDecoration.lineThrough,
+                ),
+              ),
+            Text(
+              price == null ? 'Price unavailable' : _money(price),
+              style: const TextStyle(
+                color: Color(0xFF0D1714),
+                fontSize: 16,
+                height: 1.2,
+                fontWeight: FontWeight.w800,
+              ),
+            ),
+          ],
+        ),
+        if (charged != null && price != null && (charged - price).abs() > .005)
+          Text(
+            '${_money(charged)} payable',
+            style: const TextStyle(fontSize: 11, color: Color(0xFF6B746F)),
+          ),
+      ],
+    );
+  }
 }
 
 class _MenuItemFacts extends StatelessWidget {
@@ -803,14 +988,6 @@ List<String> _strings(dynamic value) => value is List
     ? value.whereType<String>().where((s) => s.trim().isNotEmpty).toList()
     : [];
 
-Widget _compactInfo(String label, List<String> values) => Padding(
-  padding: const EdgeInsets.only(top: 5),
-  child: Text(
-    '$label: ${values.join(', ')}',
-    style: const TextStyle(fontSize: 10, height: 1.4, color: Color(0xFF697181)),
-  ),
-);
-
 String _unitRate(Map<String, dynamic> item) {
   final serving =
       (item['servingSize'] ?? item['unit'])?.toString().trim() ?? '';
@@ -877,11 +1054,12 @@ class _MenuPhoto extends StatelessWidget {
       : HeyLaneNetworkImage(url: url, fit: fit);
 }
 
-class _DishStory extends StatelessWidget {
+class _DishStory extends StatefulWidget {
   const _DishStory({
     required this.item,
     required this.onCollapse,
     required this.onExpand,
+    required this.onPullToGrid,
     required this.scrollVersion,
     required this.onDetails,
     required this.quantity,
@@ -890,12 +1068,52 @@ class _DishStory extends StatelessWidget {
   final Map<String, dynamic> item;
   final VoidCallback onCollapse;
   final ValueChanged<double> onExpand;
+  final ValueChanged<double> onPullToGrid;
   final int scrollVersion;
   final VoidCallback onDetails;
   final Widget quantity;
 
   @override
+  State<_DishStory> createState() => _DishStoryState();
+}
+
+class _DishStoryState extends State<_DishStory> {
+  double _topPullDistance = 0;
+  bool _collapsingToGrid = false;
+  bool _expandTriggered = false;
+
+  void _resetPull() {
+    if (_topPullDistance != 0) {
+      _topPullDistance = 0;
+      widget.onPullToGrid(0);
+    }
+  }
+
+  void _handleTopPull(double delta) {
+    if (_collapsingToGrid || delta <= 0) return;
+    _topPullDistance += delta;
+    widget.onPullToGrid(_topPullDistance);
+    if (_topPullDistance >= 54) {
+      _collapsingToGrid = true;
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted) widget.onCollapse();
+      });
+    }
+  }
+
+  @override
+  void didUpdateWidget(covariant _DishStory oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.scrollVersion != widget.scrollVersion) {
+      _topPullDistance = 0;
+      _collapsingToGrid = false;
+      _expandTriggered = false;
+    }
+  }
+
+  @override
   Widget build(BuildContext context) {
+    final item = widget.item;
     final description = item['description']?.toString().trim() ?? '';
     final images = <String>{
       if (item['imageUrl']?.toString().trim().isNotEmpty ?? false)
@@ -912,215 +1130,270 @@ class _DishStory extends StatelessWidget {
       child: Column(
         children: [
           Expanded(
-            child: NotificationListener<ScrollUpdateNotification>(
-              onNotification: (notification) {
-                if (notification.depth == 0 &&
-                    notification.metrics.pixels > 24 &&
-                    (notification.scrollDelta ?? 0) > 0 &&
-                    (notification.dragDetails != null ||
-                        (notification.context != null &&
-                            Scrollable.maybeOf(
-                                  notification.context!,
-                                )?.position.userScrollDirection !=
-                                ScrollDirection.idle))) {
-                  WidgetsBinding.instance.addPostFrameCallback(
-                    (_) => onExpand(notification.metrics.pixels),
-                  );
+            child: Listener(
+              onPointerSignal: (event) {
+                if (event is PointerScrollEvent && event.scrollDelta.dy < 0) {
+                  _handleTopPull(-event.scrollDelta.dy);
                 }
-                return false;
               },
-              child: CustomScrollView(
-                key: PageStorageKey('dish-${item['id']}-$scrollVersion'),
-                slivers: [
-                  SliverToBoxAdapter(
-                    child: LayoutBuilder(
-                      builder: (context, constraints) => SizedBox(
-                        height: (constraints.maxWidth * .95).clamp(
-                          180.0,
-                          360.0,
-                        ),
-                        child: Stack(
-                          children: [
-                            Positioned.fill(
-                              child: images.isEmpty
-                                  ? const _MenuPhoto(url: '')
-                                  : _DishGallery(images: images),
-                            ),
-                            Positioned(
-                              top: 8,
-                              left: 8,
-                              child: IconButton.filledTonal(
-                                tooltip: 'Show all dishes',
-                                onPressed: onCollapse,
-                                style: IconButton.styleFrom(
-                                  backgroundColor: Colors.white.withValues(
-                                    alpha: .9,
-                                  ),
-                                ),
-                                icon: const Icon(Icons.keyboard_arrow_down),
-                              ),
-                            ),
-                            Positioned(
-                              top: 8,
-                              right: 8,
-                              child: IconButton.filledTonal(
-                                tooltip: 'Dish details',
-                                onPressed: onDetails,
-                                style: IconButton.styleFrom(
-                                  backgroundColor: Colors.white.withValues(
-                                    alpha: .9,
-                                  ),
-                                ),
-                                icon: const Icon(Icons.info_outline, size: 20),
-                              ),
-                            ),
-                            if (images.length > 1)
-                              Positioned(
-                                right: 14,
-                                bottom: 10,
-                                child: Chip(
-                                  label: Text('${images.length} photos'),
-                                  visualDensity: VisualDensity.compact,
-                                ),
-                              ),
-                          ],
-                        ),
-                      ),
-                    ),
+              child: NotificationListener<ScrollNotification>(
+                onNotification: (notification) {
+                  if (notification.depth != 0) return false;
+                  if (notification is ScrollStartNotification) {
+                    _topPullDistance = 0;
+                    _collapsingToGrid = false;
+                  } else if (notification is OverscrollNotification) {
+                    if (notification.metrics.pixels <= 0.5 &&
+                        notification.overscroll < 0 &&
+                        notification.dragDetails != null) {
+                      _handleTopPull(-notification.overscroll);
+                    } else if (!_expandTriggered &&
+                        notification.metrics.pixels >=
+                            notification.metrics.maxScrollExtent - 0.5 &&
+                        notification.overscroll > 18 &&
+                        notification.dragDetails != null) {
+                      // Even for compact dishes with little overflow below the fold,
+                      // scrolling further down opens the full dish detail sheet smoothly.
+                      _expandTriggered = true;
+                      WidgetsBinding.instance.addPostFrameCallback((_) {
+                        if (mounted) {
+                          widget.onExpand(notification.metrics.pixels);
+                        }
+                      });
+                    }
+                  } else if (notification is ScrollUpdateNotification) {
+                    final delta = notification.scrollDelta ?? 0;
+                    if (_topPullDistance > 0 && delta > 0) {
+                      _topPullDistance = (_topPullDistance - delta).clamp(
+                        0.0,
+                        200.0,
+                      );
+                      widget.onPullToGrid(_topPullDistance);
+                    }
+                    if (!_expandTriggered &&
+                        notification.metrics.pixels > 24 &&
+                        delta > 0 &&
+                        (notification.dragDetails != null ||
+                            (notification.context != null &&
+                                Scrollable.maybeOf(
+                                      notification.context!,
+                                    )?.position.userScrollDirection !=
+                                    ScrollDirection.idle))) {
+                      _expandTriggered = true;
+                      WidgetsBinding.instance.addPostFrameCallback((_) {
+                        if (mounted) {
+                          widget.onExpand(notification.metrics.pixels);
+                        }
+                      });
+                    }
+                  } else if (notification is ScrollEndNotification) {
+                    _expandTriggered = false;
+                    if (!_collapsingToGrid) _resetPull();
+                  }
+                  return false;
+                },
+                child: CustomScrollView(
+                  key: PageStorageKey(
+                    'dish-${item['id']}-${widget.scrollVersion}',
                   ),
-                  SliverPadding(
-                    padding: const EdgeInsets.fromLTRB(12, 0, 12, 20),
-                    sliver: SliverList.list(
-                      children: [
-                        Container(
-                          padding: const EdgeInsets.symmetric(
-                            horizontal: 12,
-                            vertical: 10,
+                  physics: const ClampingScrollPhysics(
+                    parent: AlwaysScrollableScrollPhysics(),
+                  ),
+                  slivers: [
+                    SliverToBoxAdapter(
+                      child: LayoutBuilder(
+                        builder: (context, constraints) => SizedBox(
+                          height: (constraints.maxWidth * .68).clamp(
+                            160.0,
+                            240.0,
                           ),
-                          decoration: const BoxDecoration(
-                            color: Color(0xFF102245),
-                            borderRadius: BorderRadius.vertical(
-                              top: Radius.circular(14),
-                            ),
-                          ),
-                          child: Text(
-                            item['category']?.toString() ?? 'Dine-in menu',
-                            style: const TextStyle(
-                              color: Colors.white,
-                              fontSize: 12,
-                              fontWeight: FontWeight.w600,
-                            ),
-                          ),
-                        ),
-                        Container(
-                          padding: const EdgeInsets.all(14),
-                          color: Colors.white,
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
+                          child: Stack(
                             children: [
-                              Text(
-                                item['name']?.toString() ?? '',
-                                style: const TextStyle(
-                                  fontSize: 21,
-                                  fontWeight: FontWeight.w800,
-                                  color: Color(0xFF17223B),
+                              Positioned.fill(
+                                child: images.isEmpty
+                                    ? const _MenuPhoto(url: '')
+                                    : _DishGallery(images: images),
+                              ),
+                              Positioned(
+                                top: 8,
+                                left: 8,
+                                child: IconButton.filledTonal(
+                                  tooltip: 'Show all dishes',
+                                  onPressed: widget.onCollapse,
+                                  style: IconButton.styleFrom(
+                                    backgroundColor: Colors.white.withValues(
+                                      alpha: .9,
+                                    ),
+                                  ),
+                                  icon: const Icon(Icons.keyboard_arrow_down),
                                 ),
                               ),
-                              const SizedBox(height: 10),
-                              if (item['isVeg'] is bool ||
-                                  (item['foodPreference']
-                                          ?.toString()
-                                          .isNotEmpty ??
-                                      false))
-                                Row(
-                                  children: [
-                                    Icon(
-                                      Icons.circle,
-                                      size: 10,
-                                      color: item['isVeg'] == false
-                                          ? Colors.brown
-                                          : Colors.green,
+                              Positioned(
+                                top: 8,
+                                right: 8,
+                                child: IconButton.filledTonal(
+                                  tooltip: 'Dish details',
+                                  onPressed: widget.onDetails,
+                                  style: IconButton.styleFrom(
+                                    backgroundColor: Colors.white.withValues(
+                                      alpha: .9,
                                     ),
-                                    const SizedBox(width: 5),
-                                    Text(
-                                      item['isVeg'] == false
-                                          ? (item['foodPreference']
-                                                    ?.toString() ??
-                                                'Non-vegetarian')
-                                          : (item['foodPreference']
-                                                    ?.toString() ??
-                                                'Vegetarian'),
-                                      style: const TextStyle(
-                                        fontSize: 12,
-                                        color: Color(0xFF5D6475),
-                                      ),
-                                    ),
-                                  ],
-                                ),
-                              const SizedBox(height: 14),
-                              if (_tags(item).isNotEmpty) ...[
-                                Wrap(
-                                  spacing: 5,
-                                  runSpacing: 5,
-                                  children: _tags(item)
-                                      .map(
-                                        (tag) => Container(
-                                          padding: const EdgeInsets.symmetric(
-                                            horizontal: 7,
-                                            vertical: 4,
-                                          ),
-                                          decoration: BoxDecoration(
-                                            color: const Color(0xFFEBF0FF),
-                                            borderRadius: BorderRadius.circular(
-                                              5,
-                                            ),
-                                          ),
-                                          child: Text(
-                                            tag,
-                                            style: const TextStyle(
-                                              fontSize: 11,
-                                              color: Color(0xFF244476),
-                                            ),
-                                          ),
-                                        ),
-                                      )
-                                      .toList(),
-                                ),
-                                const SizedBox(height: 12),
-                              ],
-                              _MenuItemFacts(item: item),
-                              if (description.isNotEmpty) ...[
-                                const SizedBox(height: 18),
-                                const Text(
-                                  'Description',
-                                  style: TextStyle(fontWeight: FontWeight.w700),
-                                ),
-                                const SizedBox(height: 8),
-                                Text(
-                                  description,
-                                  style: const TextStyle(
-                                    height: 1.55,
-                                    color: Color(0xFF596174),
+                                  ),
+                                  icon: const Icon(
+                                    Icons.info_outline,
+                                    size: 20,
                                   ),
                                 ),
-                              ],
-                              ..._ownerInfo(item),
-                              const SizedBox(height: 18),
-                              OutlinedButton.icon(
-                                onPressed: onDetails,
-                                icon: const Icon(
-                                  Icons.restaurant_menu,
-                                  size: 18,
-                                ),
-                                label: const Text('Explore dish details'),
                               ),
+                              if (images.length > 1)
+                                Positioned(
+                                  right: 14,
+                                  bottom: 10,
+                                  child: Chip(
+                                    label: Text('${images.length} photos'),
+                                    visualDensity: VisualDensity.compact,
+                                  ),
+                                ),
                             ],
                           ),
                         ),
-                      ],
+                      ),
                     ),
-                  ),
-                ],
+                    SliverPadding(
+                      padding: const EdgeInsets.fromLTRB(12, 0, 12, 20),
+                      sliver: SliverList.list(
+                        children: [
+                          Container(
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 12,
+                              vertical: 10,
+                            ),
+                            decoration: const BoxDecoration(
+                              color: Color(0xFF102245),
+                              borderRadius: BorderRadius.vertical(
+                                top: Radius.circular(14),
+                              ),
+                            ),
+                            child: Text(
+                              item['category']?.toString() ?? 'Dine-in menu',
+                              style: const TextStyle(
+                                color: Colors.white,
+                                fontSize: 12,
+                                fontWeight: FontWeight.w600,
+                              ),
+                            ),
+                          ),
+                          Container(
+                            padding: const EdgeInsets.all(14),
+                            color: Colors.white,
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Text(
+                                  item['name']?.toString() ?? '',
+                                  style: const TextStyle(
+                                    fontSize: 21,
+                                    fontWeight: FontWeight.w800,
+                                    color: Color(0xFF17223B),
+                                  ),
+                                ),
+                                const SizedBox(height: 10),
+                                if (item['isVeg'] is bool ||
+                                    (item['foodPreference']
+                                            ?.toString()
+                                            .isNotEmpty ??
+                                        false))
+                                  Row(
+                                    children: [
+                                      Icon(
+                                        Icons.circle,
+                                        size: 10,
+                                        color: item['isVeg'] == false
+                                            ? Colors.brown
+                                            : Colors.green,
+                                      ),
+                                      const SizedBox(width: 5),
+                                      Text(
+                                        item['isVeg'] == false
+                                            ? (item['foodPreference']
+                                                      ?.toString() ??
+                                                  'Non-vegetarian')
+                                            : (item['foodPreference']
+                                                      ?.toString() ??
+                                                  'Vegetarian'),
+                                        style: const TextStyle(
+                                          fontSize: 12,
+                                          color: Color(0xFF5D6475),
+                                        ),
+                                      ),
+                                    ],
+                                  ),
+                                const SizedBox(height: 14),
+                                if (_tags(item).isNotEmpty) ...[
+                                  Wrap(
+                                    spacing: 5,
+                                    runSpacing: 5,
+                                    children: _tags(item)
+                                        .map(
+                                          (tag) => Container(
+                                            padding: const EdgeInsets.symmetric(
+                                              horizontal: 7,
+                                              vertical: 4,
+                                            ),
+                                            decoration: BoxDecoration(
+                                              color: const Color(0xFFEBF0FF),
+                                              borderRadius:
+                                                  BorderRadius.circular(5),
+                                            ),
+                                            child: Text(
+                                              tag,
+                                              style: const TextStyle(
+                                                fontSize: 11,
+                                                color: Color(0xFF244476),
+                                              ),
+                                            ),
+                                          ),
+                                        )
+                                        .toList(),
+                                  ),
+                                  const SizedBox(height: 12),
+                                ],
+                                _MenuItemFacts(item: item),
+                                if (description.isNotEmpty) ...[
+                                  const SizedBox(height: 18),
+                                  const Text(
+                                    'Description',
+                                    style: TextStyle(
+                                      fontWeight: FontWeight.w700,
+                                    ),
+                                  ),
+                                  const SizedBox(height: 8),
+                                  Text(
+                                    description,
+                                    style: const TextStyle(
+                                      height: 1.55,
+                                      color: Color(0xFF596174),
+                                    ),
+                                  ),
+                                ],
+                                ..._ownerInfo(item),
+                                const SizedBox(height: 18),
+                                OutlinedButton.icon(
+                                  onPressed: widget.onDetails,
+                                  icon: const Icon(
+                                    Icons.restaurant_menu,
+                                    size: 18,
+                                  ),
+                                  label: const Text('Explore dish details'),
+                                ),
+                              ],
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ],
+                ),
               ),
             ),
           ),
@@ -1139,7 +1412,7 @@ class _DishStory extends StatelessWidget {
                     ),
                   ),
                 ),
-                quantity,
+                widget.quantity,
               ],
             ),
           ),
@@ -1186,7 +1459,7 @@ class _ExpandedDishPageState extends State<_ExpandedDishPage> {
         distance <= 0) {
       return;
     }
-    _pullDistance += distance;
+    setState(() => _pullDistance = (_pullDistance + distance).clamp(0.0, 120.0));
     if (_pullDistance >= 48) {
       _closing = true;
       WidgetsBinding.instance.addPostFrameCallback((_) {
@@ -1199,13 +1472,17 @@ class _ExpandedDishPageState extends State<_ExpandedDishPage> {
 
   bool _onDetailScroll(ScrollNotification notification) {
     if (notification.depth != 0) return false;
-    if (notification is ScrollStartNotification) _pullDistance = 0;
+    if (notification is ScrollStartNotification && _pullDistance != 0) {
+      setState(() => _pullDistance = 0);
+    }
     if (notification is OverscrollNotification &&
         notification.dragDetails != null &&
         notification.overscroll < 0) {
       _pullToCollapse(-notification.overscroll);
     }
-    if (notification is ScrollEndNotification) _pullDistance = 0;
+    if (notification is ScrollEndNotification && !_closing && _pullDistance != 0) {
+      setState(() => _pullDistance = 0);
+    }
     return false;
   }
 
@@ -1239,9 +1516,22 @@ class _ExpandedDishPageState extends State<_ExpandedDishPage> {
         ? sameCategory
         : widget.items.where((item) => item['id'] != _item['id']).toList();
     final description = _item['description']?.toString().trim() ?? '';
+    final pullProgress = (_pullDistance / 180).clamp(0.0, 0.25);
     return Scaffold(
       backgroundColor: const Color(0xFFF8F9FC),
-      body: Listener(
+      body: AnimatedContainer(
+        duration: const Duration(milliseconds: 120),
+        curve: Curves.easeOutCubic,
+        transform: Matrix4.identity()
+          ..translateByDouble(0.0, _pullDistance * 0.35, 0.0, 1.0)
+          ..scaleByDouble(
+            1.0 - pullProgress * 0.25,
+            1.0 - pullProgress * 0.25,
+            1.0,
+            1.0,
+          ),
+        transformAlignment: Alignment.topCenter,
+        child: Listener(
         onPointerSignal: (event) {
           if (event is PointerScrollEvent && event.scrollDelta.dy < 0) {
             _pullToCollapse(-event.scrollDelta.dy);
@@ -1408,6 +1698,7 @@ class _ExpandedDishPageState extends State<_ExpandedDishPage> {
             ],
           ),
         ),
+      ),
       ),
       bottomNavigationBar: SafeArea(
         top: false,

@@ -1,4 +1,6 @@
 import 'dart:async';
+import 'dart:ui' show ImageFilter;
+import 'package:scanloyal_customer/screens/category/cafe_location_sheet.dart';
 import 'package:scanloyal_customer/screens/category/forward_banner_slide.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -104,114 +106,87 @@ class _CafeDirectoryScreenState extends ConsumerState<CafeDirectoryScreen>
             slivers: [
               SliverToBoxAdapter(
                 child: Padding(
-                  padding: const EdgeInsets.fromLTRB(18, 4, 18, 0),
+                  padding: const EdgeInsets.fromLTRB(18, 10, 18, 0),
                   child: Column(
                     children: [
                       Row(
                         children: [
-                          IconButton(
-                            onPressed: () => Navigator.of(context).maybePop(),
-                            tooltip: 'Back',
-                            icon: const Icon(Icons.arrow_back, color: _ink),
-                          ),
-                          const Icon(
-                            Icons.location_on_outlined,
-                            size: 20,
-                            color: _ink,
-                          ),
-                          const SizedBox(width: 6),
-                          Expanded(
-                            child: Text(
-                              location.location?.label ?? 'Cafés near you',
-                              maxLines: 1,
-                              overflow: TextOverflow.ellipsis,
-                              style: const TextStyle(
-                                fontWeight: FontWeight.w600,
-                                color: _ink,
+                          _GlassPill(
+                            child: IconButton(
+                              onPressed: () => Navigator.of(context).maybePop(),
+                              tooltip: 'Back',
+                              icon: const Icon(Icons.arrow_back, color: _ink),
+                              constraints: const BoxConstraints.tightFor(
+                                width: 48,
+                                height: 48,
                               ),
                             ),
                           ),
-                          IconButton(
-                            onPressed: () => AppShellController.pushNamed(
-                              context,
-                              '/profile',
+                          const SizedBox(width: 10),
+                          Expanded(
+                            child: _GlassPill(
+                              child: InkWell(
+                                onTap: () => showCafeLocationSheet(context),
+                                borderRadius: BorderRadius.circular(28),
+                                child: Padding(
+                                  padding: const EdgeInsets.symmetric(
+                                    horizontal: 12,
+                                    vertical: 14,
+                                  ),
+                                  child: Row(
+                                    children: [
+                                      const Icon(
+                                        Icons.location_on_outlined,
+                                        size: 19,
+                                        color: _green,
+                                      ),
+                                      const SizedBox(width: 7),
+                                      Expanded(
+                                        child: Text(
+                                          location.location?.label ??
+                                              'Choose your location',
+                                          maxLines: 1,
+                                          overflow: TextOverflow.ellipsis,
+                                          style: const TextStyle(
+                                            fontSize: 13,
+                                            fontWeight: FontWeight.w600,
+                                            color: _ink,
+                                          ),
+                                        ),
+                                      ),
+                                      const SizedBox(width: 4),
+                                      const Icon(
+                                        Icons.keyboard_arrow_down_rounded,
+                                        size: 20,
+                                        color: _green,
+                                      ),
+                                    ],
+                                  ),
+                                ),
+                              ),
                             ),
-                            tooltip: 'Profile',
-                            icon: const CircleAvatar(
-                              backgroundColor: Color(0xFFDCEDE2),
-                              child: Icon(Icons.person, color: _green),
+                          ),
+                          const SizedBox(width: 10),
+                          _GlassPill(
+                            child: IconButton(
+                              onPressed: () => AppShellController.pushNamed(
+                                context,
+                                '/profile',
+                              ),
+                              tooltip: 'Profile',
+                              icon: const Icon(
+                                Icons.person_outline_rounded,
+                                color: _green,
+                              ),
+                              constraints: const BoxConstraints.tightFor(
+                                width: 48,
+                                height: 48,
+                              ),
                             ),
                           ),
                         ],
                       ),
-                      Padding(
-                        padding: const EdgeInsets.symmetric(vertical: 14),
-                        child: Row(
-                          children: [
-                            Expanded(
-                              flex: 3,
-                              child: Column(
-                                crossAxisAlignment: CrossAxisAlignment.start,
-                                children: [
-                                  Row(
-                                    children: [
-                                      Container(
-                                        width: 44,
-                                        height: 44,
-                                        decoration: BoxDecoration(
-                                          color: _green,
-                                          borderRadius: BorderRadius.circular(
-                                            15,
-                                          ),
-                                        ),
-                                        child: const Icon(
-                                          Icons.local_cafe_outlined,
-                                          color: Colors.white,
-                                          size: 27,
-                                        ),
-                                      ),
-                                      const SizedBox(width: 10),
-                                      const Flexible(
-                                        child: FittedBox(
-                                          fit: BoxFit.scaleDown,
-                                          child: Text(
-                                            'Cafés',
-                                            style: TextStyle(
-                                              fontSize: 34,
-                                              fontWeight: FontWeight.w800,
-                                              color: _ink,
-                                            ),
-                                          ),
-                                        ),
-                                      ),
-                                    ],
-                                  ),
-                                  const SizedBox(height: 10),
-                                  const Text(
-                                    'Discover & enjoy local cafés',
-                                    style: TextStyle(
-                                      fontSize: 13,
-                                      height: 1.4,
-                                      color: _ink,
-                                    ),
-                                  ),
-                                ],
-                              ),
-                            ),
-                            const SizedBox(width: 8),
-                            Expanded(
-                              flex: 2,
-                              child: Image.asset(
-                                'assets/cafe/header-transparent.png',
-                                height: 118,
-                                fit: BoxFit.contain,
-                                errorBuilder: (_, error, stack) =>
-                                    const SizedBox(height: 118),
-                              ),
-                            ),
-                          ],
-                        ),
-                      ),
+                      const SizedBox(height: 22),
                       Row(
                         children: [
                           Expanded(
@@ -257,7 +232,7 @@ class _CafeDirectoryScreenState extends ConsumerState<CafeDirectoryScreen>
                         child: ClipRRect(
                           borderRadius: BorderRadius.circular(20),
                           child: AspectRatio(
-                            aspectRatio: 3,
+                            aspectRatio: 2.05,
                             child: ForwardBannerSlide(
                               child: SizedBox.expand(
                                 key: ValueKey(_page),
@@ -409,6 +384,47 @@ class _CafeDirectoryScreenState extends ConsumerState<CafeDirectoryScreen>
               ),
               const SliverToBoxAdapter(child: SizedBox(height: 130)),
             ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// Individually clipped frosted surfaces keep blur out of the scrolling list.
+class _GlassPill extends StatelessWidget {
+  const _GlassPill({required this.child});
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) {
+    final radius = BorderRadius.circular(28);
+    return DecoratedBox(
+      decoration: BoxDecoration(
+        borderRadius: radius,
+        boxShadow: const [
+          BoxShadow(
+            color: Color(0x12062F2B),
+            blurRadius: 16,
+            offset: Offset(0, 5),
+          ),
+        ],
+      ),
+      child: ClipRRect(
+        borderRadius: radius,
+        child: BackdropFilter(
+          filter: ImageFilter.blur(sigmaX: 12, sigmaY: 12),
+          child: DecoratedBox(
+            decoration: BoxDecoration(
+              borderRadius: radius,
+              gradient: const LinearGradient(
+                begin: Alignment.topLeft,
+                end: Alignment.bottomRight,
+                colors: [Color(0xEFFFFFFF), Color(0xB8E1EEE5)],
+              ),
+              border: Border.all(color: const Color(0xF2FFFFFF), width: 1.2),
+            ),
+            child: Material(color: Colors.transparent, child: child),
           ),
         ),
       ),

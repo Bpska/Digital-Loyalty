@@ -160,7 +160,7 @@ final class HotelProperty {
     if (rawPolicies is List && rawPolicies.isNotEmpty && rawPolicies[0] is Map) {
       firstPolicy = Map<String, dynamic>.from(rawPolicies[0] as Map);
     } else if (rawPolicies is Map) {
-      firstPolicy = Map<String, dynamic>.from(rawPolicies as Map);
+      firstPolicy = Map<String, dynamic>.from(rawPolicies);
     }
     final checkIn = firstPolicy?['checkInTime']?.toString() ?? json['checkInTime']?.toString() ?? '12:00 PM';
     final checkOut = firstPolicy?['checkOutTime']?.toString() ?? json['checkOutTime']?.toString() ?? '11:00 AM';

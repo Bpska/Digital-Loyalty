@@ -1,5 +1,6 @@
 import 'package:scanloyal_customer/core/l10n/app_strings.dart';
 import 'dart:async';
+import 'dart:ui' show ImageFilter;
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:scanloyal_customer/widgets/fixed_hero_sheet.dart';
@@ -19,9 +20,6 @@ import 'package:scanloyal_customer/theme/heylane_spacing.dart';
 import 'package:scanloyal_customer/theme/heylane_radius.dart';
 import 'package:scanloyal_customer/widgets/heylane_icon.dart';
 import 'package:scanloyal_customer/widgets/heylane_image.dart';
-import 'package:scanloyal_customer/widgets/pass_card.dart';
-import 'package:scanloyal_customer/widgets/heylane_floating_tab_bar.dart';
-import 'package:scanloyal_customer/shell/app_shell_controller.dart';
 import 'package:scanloyal_customer/features/ordering/presentation/cafe_dining_suite.dart';
 import 'package:scanloyal_customer/features/hotel/presentation/hotel_booking_suite.dart';
 
@@ -734,507 +732,96 @@ class _PlacePageScreenState extends ConsumerState<PlacePageScreen> {
 
   // QUICK-FACTS STRIP
   Widget _buildQuickFactsStrip({bool overlap = true}) {
+    final hours = (_profileData?['openingHours']?.toString().trim().isNotEmpty == true)
+        ? _profileData!['openingHours'].toString().trim()
+        : (widget.openingHours?.trim().isNotEmpty == true ? widget.openingHours!.trim() : 'See hours');
     return Transform.translate(
       offset: Offset(0, overlap ? -36 : 0),
       child: Container(
         margin: const EdgeInsets.symmetric(horizontal: 20),
-        height: 76,
         decoration: BoxDecoration(
-          color: HeyLaneColors.white,
-          borderRadius: BorderRadius.circular(22),
-          border: Border.all(color: HeyLaneColors.hairline),
+          borderRadius: BorderRadius.circular(24),
           boxShadow: [
-            BoxShadow(
-              color: HeyLaneColors.night.withValues(alpha: 0.14),
-              blurRadius: 32,
-              offset: const Offset(0, 14),
-            ),
+            BoxShadow(color: HeyLaneColors.night.withValues(alpha: .10), blurRadius: 24, offset: const Offset(0, 10)),
           ],
         ),
-        child: Row(
-        children: [
-          // Column 1: Live distance
-          Expanded(
-            child: Column(
-              mainAxisAlignment: MainAxisAlignment.center,
-              children: [
-                Row(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    const HeyLaneIcon(HeyLaneIconName.catRide, size: 16, color: HeyLaneColors.ink),
-                    const SizedBox(width: 4),
-                    Text(
-                      _distanceLabel ?? context.tr('Directions'),
-                      style: HeyLaneType.label(color: HeyLaneColors.ink).copyWith(fontSize: 15, fontWeight: FontWeight.w700),
-                    ),
-                  ],
+        child: ClipRRect(
+          borderRadius: BorderRadius.circular(24),
+          child: BackdropFilter(
+            filter: ImageFilter.blur(sigmaX: 16, sigmaY: 16),
+            child: Container(
+              padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 14),
+              decoration: BoxDecoration(
+                borderRadius: BorderRadius.circular(24),
+                gradient: LinearGradient(
+                  begin: Alignment.topLeft,
+                  end: Alignment.bottomRight,
+                  colors: [HeyLaneColors.white.withValues(alpha: .94), HeyLaneColors.emeraldTint.withValues(alpha: .82), HeyLaneColors.white.withValues(alpha: .9)],
                 ),
-                const SizedBox(height: 2),
-                Text(
-                  _distanceLabel != null ? context.tr('from you') : context.tr('Tap map'),
-                  style: HeyLaneType.caption(color: HeyLaneColors.ink3),
-                ),
-              ],
+                border: Border.all(color: HeyLaneColors.white.withValues(alpha: .95), width: 1.4),
+              ),
+              child: IntrinsicHeight(
+                child: Row(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+                  _quickFactCell(
+                    icon: const HeyLaneIcon(HeyLaneIconName.catRide, size: 16, color: HeyLaneColors.emerald),
+                    iconBackground: HeyLaneColors.emeraldTint,
+                    label: _distanceLabel ?? 'Directions',
+                    subtitle: _distanceLabel != null ? 'from you' : 'Tap map',
+                  ),
+                  _quickFactDivider(),
+                  _quickFactCell(
+                    icon: const Icon(Icons.circle, size: 9, color: HeyLaneColors.emerald),
+                    iconBackground: HeyLaneColors.emeraldTint,
+                    label: 'Open',
+                    labelColor: HeyLaneColors.emeraldDark,
+                    subtitle: hours,
+                  ),
+                  _quickFactDivider(),
+                  _quickFactCell(
+                    icon: const HeyLaneIcon(HeyLaneIconName.tabPasses, size: 16, color: HeyLaneColors.goldInk),
+                    iconBackground: HeyLaneColors.goldTint,
+                    label: '${widget.points}',
+                    subtitle: 'your points',
+                  ),
+                ]),
+              ),
             ),
           ),
-          Container(width: 1, height: 40, color: HeyLaneColors.hairline),
-
-          // Column 2: Open status
-          Expanded(
-            child: Column(
-              mainAxisAlignment: MainAxisAlignment.center,
-              children: [
-                Row(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    Container(
-                      width: 8,
-                      height: 8,
-                      decoration: const BoxDecoration(
-                        color: HeyLaneColors.openGreen,
-                        shape: BoxShape.circle,
-                      ),
-                    ),
-                    const SizedBox(width: 6),
-                    Text(context.tr('Open'), style: HeyLaneType.label(color: HeyLaneColors.openGreen).copyWith(fontSize: 16, fontWeight: FontWeight.w700)),
-                  ],
-                ),
-                const SizedBox(height: 2),
-                Text(
-                  (_profileData?['openingHours']?.toString().trim().isNotEmpty == true)
-                      ? _profileData!['openingHours'].toString().trim()
-                      : ((widget.openingHours != null && widget.openingHours!.trim().isNotEmpty)
-                          ? widget.openingHours!.trim()
-                          : context.tr('See hours')),
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: HeyLaneType.caption(color: HeyLaneColors.ink3),
-                ),
-              ],
-            ),
-          ),
-          Container(width: 1, height: 40, color: HeyLaneColors.hairline),
-
-          // Column 3: Your points
-          Expanded(
-            child: Column(
-              mainAxisAlignment: MainAxisAlignment.center,
-              children: [
-                Row(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    const HeyLaneIcon(HeyLaneIconName.tabPasses, size: 16, color: HeyLaneColors.gold),
-                    const SizedBox(width: 4),
-                    Text('${widget.points}', style: HeyLaneType.label(color: HeyLaneColors.ink).copyWith(fontSize: 16, fontWeight: FontWeight.w700)),
-                  ],
-                ),
-                const SizedBox(height: 2),
-                Text(context.tr('your points'), style: HeyLaneType.caption(color: HeyLaneColors.ink3)),
-              ],
-            ),
-          ),
-        ],
+        ),
       ),
-    ),
     );
   }
 
-  // FRIEND PULL-QUOTE & VISITS
-  Widget _buildFriendQuoteSection(BuildContext context) {
-    final quote = widget.featuredQuote?.trim();
+  Widget _quickFactDivider() => Container(
+    width: 1,
+    margin: const EdgeInsets.symmetric(vertical: 6),
+    decoration: const BoxDecoration(gradient: LinearGradient(
+      begin: Alignment.topCenter, end: Alignment.bottomCenter,
+      colors: [Colors.transparent, HeyLaneColors.hairlineStrong, Colors.transparent],
+    )),
+  );
 
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        if (widget.description != null && widget.description!.trim().isNotEmpty) ...[
-          Text(
-            widget.description!,
-            style: HeyLaneType.body(color: HeyLaneColors.ink2),
-          ),
-          const SizedBox(height: 20),
-        ],
-
-        if (quote != null && quote.isNotEmpty) ...[
-          // Giant quotation mark
-          Text(
-            '“',
-            style: TextStyle(
-              fontFamily: 'Bricolage Grotesque',
-              fontWeight: FontWeight.w700,
-              fontSize: 64,
-              height: 0.6,
-              color: HeyLaneColors.gold,
-            ),
-          ),
-          const SizedBox(height: 8),
-
-          // Featured quote
-          Text(
-            quote,
-            style: HeyLaneType.quote(color: HeyLaneColors.ink),
-          ),
-          const SizedBox(height: 16),
-        ],
-      ],
-    );
-  }
-
-  // YOUR PASS HERE — Live Loyalty Program (Points, Stamp Card, Coupons & Rewards)
-  Widget _buildYourPassSection(BuildContext context) {
-    final rawLoyalty = _profileData?['loyalty'];
-    final loyalty = rawLoyalty is Map ? Map<String, dynamic>.from(rawLoyalty) : const <String, dynamic>{};
-    if (loyalty.isEmpty) return const SizedBox.shrink();
-
-    final programName = (loyalty['programName']?.toString().trim().isNotEmpty == true)
-        ? loyalty['programName'].toString().trim()
-        : context.tr("{0} Rewards", {'0': widget.placeName});
-    final pointsPer100 = (loyalty['pointsPer100'] as num?)?.toDouble() ?? 10.0;
-    final ptValue = (loyalty['redemptionValuePerPoint'] as num?)?.toDouble() ?? 0.25;
-    final minRedeem = (loyalty['minRedeemPoints'] as num?)?.toInt() ?? 100;
-    final maxRedeemPct = (loyalty['maxRedeemPercent'] as num?)?.toDouble() ?? 50.0;
-    final userPoints = (loyalty['userPoints'] as num?)?.toInt() ?? widget.points;
-    final userStamps = (loyalty['userStamps'] as num?)?.toInt() ?? 0;
-
-    final rawStamp = loyalty['stampCard'];
-    final stampCard = rawStamp is Map ? Map<String, dynamic>.from(rawStamp) : null;
-    final stampEnabled = stampCard != null && stampCard['enabled'] != false;
-    final stampsRequired = (stampCard?['stampsRequired'] as num?)?.toInt() ?? 6;
-    final stampReward = (stampCard?['reward']?.toString().trim() ?? '');
-    final stampComplete = stampEnabled && userStamps >= stampsRequired;
-
-    final coupons = (loyalty['coupons'] is List)
-        ? (loyalty['coupons'] as List).whereType<Map>().map((e) => Map<String, dynamic>.from(e)).toList()
-        : const <Map<String, dynamic>>[];
-
-    final rewards = (loyalty['rewards'] is List)
-        ? (loyalty['rewards'] as List).whereType<Map>().map((e) => Map<String, dynamic>.from(e)).toList()
-        : const <Map<String, dynamic>>[];
-
-    final ptsRateLabel = pointsPer100 == pointsPer100.roundToDouble()
-        ? context.tr("{0} pts / ₹100", {'0': pointsPer100.toInt()})
-        : context.tr("{0} pts / ₹100", {'0': pointsPer100.toStringAsFixed(1)});
-    final ptValLabel = ptValue == ptValue.roundToDouble()
-        ? context.tr("1 pt = ₹{0}", {'0': ptValue.toInt()})
-        : context.tr("1 pt = ₹{0}", {'0': ptValue.toStringAsFixed(2)});
-
-    final benefitLine = stampEnabled && stampReward.isNotEmpty
-        ? stampReward
-        : (rewards.isNotEmpty
-            ? context.tr("{0} ({1} pts)", {'0': rewards.first['title'], '1': rewards.first['points']})
-            : '$ptsRateLabel · $ptValLabel');
-
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Row(
-          mainAxisAlignment: MainAxisAlignment.spaceBetween,
-          children: [
-            Expanded(
-              child: Text(programName, style: HeyLaneType.title2()),
-            ),
-            Container(
-              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
-              decoration: BoxDecoration(
-                color: HeyLaneColors.emeraldTint,
-                borderRadius: BorderRadius.circular(999),
-              ),
-              child: Text(
-                context.tr('Loyalty active'),
-                style: HeyLaneType.caption(color: HeyLaneColors.emerald).copyWith(fontWeight: FontWeight.w700),
-              ),
-            ),
-          ],
-        ),
-        const SizedBox(height: 12),
-
-        // 1. Konark Wheel Loyalty PassCard
-        Center(
-          child: PassCard(
-            placeName: widget.placeName,
-            kind: stampEnabled ? context.tr('STAMP & POINTS PASS') : context.tr('LOYALTY PASS'),
-            points: userPoints,
-            pointsNeeded: minRedeem > 0 ? minRedeem : 100,
-            benefit: benefitLine,
-            validity: '$ptsRateLabel · $ptValLabel',
-            isActive: userPoints >= (minRedeem > 0 ? minRedeem : 100) || stampComplete,
-            onTap: () {
-              AppShellController.selectTab(HeyLaneTab.passes);
-            },
-          ),
-        ),
-        const SizedBox(height: 12),
-
-        // Earn & Redemption Rate Summary Strip
-        Container(
-          width: double.infinity,
-          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
-          decoration: BoxDecoration(
-            color: HeyLaneColors.white,
-            borderRadius: HeyLaneRadius.borderM,
-            border: Border.all(color: HeyLaneColors.hairline),
-          ),
-          child: Wrap(
-            spacing: 12,
-            runSpacing: 8,
-            children: [
-              _buildLoyaltyPill(Icons.stars_rounded, context.tr("Earn {0}", {'0': ptsRateLabel})),
-              _buildLoyaltyPill(Icons.currency_rupee_rounded, ptValLabel),
-              _buildLoyaltyPill(Icons.redeem_rounded, context.tr("Min {0} pts (up to {1}% off)", {'0': minRedeem, '1': maxRedeemPct.toInt()})),
-            ],
-          ),
-        ),
-
-        // 2. Stamp Card Progress
-        if (stampEnabled) ...[
-          const SizedBox(height: 16),
+  Widget _quickFactCell({required Widget icon, required Color iconBackground, required String label, required String subtitle, Color labelColor = HeyLaneColors.ink}) => Expanded(
+    child: Padding(
+      padding: const EdgeInsets.symmetric(horizontal: 5),
+      child: Column(mainAxisAlignment: MainAxisAlignment.center, children: [
+        Row(mainAxisAlignment: MainAxisAlignment.center, children: [
           Container(
-            width: double.infinity,
-            padding: const EdgeInsets.all(16),
-            decoration: BoxDecoration(
-              gradient: const LinearGradient(
-                colors: [Color(0xFF0F2C24), Color(0xFF173D32)],
-                begin: Alignment.topLeft,
-                end: Alignment.bottomRight,
-              ),
-              borderRadius: HeyLaneRadius.borderL,
-            ),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Row(
-                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                  children: [
-                    Text(
-                      context.tr('STAMP CARD'),
-                      style: HeyLaneType.overline(color: HeyLaneColors.gold),
-                    ),
-                    Container(
-                      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
-                      decoration: BoxDecoration(
-                        color: stampComplete
-                            ? HeyLaneColors.emerald
-                            : Colors.white.withValues(alpha: 0.14),
-                        borderRadius: BorderRadius.circular(999),
-                      ),
-                      child: Text(
-                        stampComplete
-                            ? context.tr('STAMP COMPLETE!')
-                            : context.tr("{0} / {1} stamps", {'0': userStamps, '1': stampsRequired}),
-                        style: HeyLaneType.caption(color: HeyLaneColors.white).copyWith(fontWeight: FontWeight.w700),
-                      ),
-                    ),
-                  ],
-                ),
-                const SizedBox(height: 8),
-                Text(
-                  stampReward.isNotEmpty
-                      ? context.tr("Collect {0} stamps → {1}", {'0': stampsRequired, '1': stampReward})
-                      : context.tr("Collect {0} stamps to unlock your free reward", {'0': stampsRequired}),
-                  style: HeyLaneType.bodyS(color: Colors.white.withValues(alpha: 0.92)).copyWith(fontWeight: FontWeight.w600),
-                ),
-                const SizedBox(height: 14),
-                Wrap(
-                  spacing: 8,
-                  runSpacing: 8,
-                  children: List.generate(stampsRequired.clamp(1, 12), (i) {
-                    final filled = i < userStamps;
-                    return Container(
-                      width: 34,
-                      height: 34,
-                      decoration: BoxDecoration(
-                        shape: BoxShape.circle,
-                        color: filled
-                            ? HeyLaneColors.gold
-                            : Colors.white.withValues(alpha: 0.10),
-                        border: Border.all(
-                          color: filled
-                              ? HeyLaneColors.gold
-                              : Colors.white.withValues(alpha: 0.28),
-                          width: 1.5,
-                        ),
-                      ),
-                      alignment: Alignment.center,
-                      child: filled
-                          ? const Icon(Icons.check_rounded, size: 18, color: Color(0xFF0F2C24))
-                          : Text(
-                              '${i + 1}',
-                              style: HeyLaneType.caption(color: Colors.white.withValues(alpha: 0.7))
-                                  .copyWith(fontWeight: FontWeight.w700),
-                            ),
-                    );
-                  }),
-                ),
-                if (stampComplete) ...[
-                  const SizedBox(height: 12),
-                  Text(
-                    context.tr('Show this card at the counter to claim your reward!'),
-                    style: HeyLaneType.caption(color: HeyLaneColors.gold).copyWith(fontWeight: FontWeight.w600),
-                  ),
-                ],
-              ],
-            ),
+            width: 24, height: 24,
+            decoration: BoxDecoration(color: iconBackground, shape: BoxShape.circle),
+            alignment: Alignment.center,
+            child: icon,
           ),
-        ],
-
-        // 3. Business Coupon Codes
-        if (coupons.isNotEmpty) ...[
-          const SizedBox(height: 16),
-          Text(context.tr('COUPON CODES'), style: HeyLaneType.overline()),
-          const SizedBox(height: 8),
-          ...coupons.map((c) {
-            final code = (c['code'] ?? '').toString().toUpperCase();
-            final discountType = (c['discountType'] ?? 'PERCENT').toString().toUpperCase();
-            final discountVal = (c['discountValue'] as num?)?.toInt() ?? 0;
-            final minSpend = (c['minSpend'] as num?)?.toInt() ?? 0;
-            final expiry = (c['expiry'] ?? '').toString();
-            final desc = (c['desc'] ?? '').toString();
-            final discountTitle = (discountType == 'PERCENT' || discountType == 'PERCENTAGE')
-                ? context.tr("Flat {0}% OFF", {'0': discountVal})
-                : context.tr("₹{0} OFF", {'0': discountVal});
-
-            return Container(
-              margin: const EdgeInsets.only(bottom: 10),
-              padding: const EdgeInsets.all(14),
-              decoration: BoxDecoration(
-                color: HeyLaneColors.white,
-                borderRadius: HeyLaneRadius.borderM,
-                border: Border.all(color: HeyLaneColors.gold.withValues(alpha: 0.55)),
-              ),
-              child: Row(
-                children: [
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(
-                          discountTitle,
-                          style: HeyLaneType.label(color: HeyLaneColors.ink).copyWith(fontWeight: FontWeight.w800),
-                        ),
-                        if (desc.isNotEmpty) ...[
-                          const SizedBox(height: 2),
-                          Text(desc, style: HeyLaneType.caption(color: HeyLaneColors.ink3)),
-                        ],
-                        const SizedBox(height: 4),
-                        Text(
-                          [
-                            if (minSpend > 0) context.tr("Min bill ₹{0}", {'0': minSpend}),
-                            if (expiry.isNotEmpty) context.tr("Valid till {0}", {'0': expiry}),
-                          ].join(' · '),
-                          style: HeyLaneType.caption(color: HeyLaneColors.ink4),
-                        ),
-                      ],
-                    ),
-                  ),
-                  const SizedBox(width: 10),
-                  InkWell(
-                    onTap: () {
-                      Clipboard.setData(ClipboardData(text: code));
-                      ScaffoldMessenger.of(context).showSnackBar(
-                        SnackBar(content: Text(context.tr("Coupon \"{0}\" copied!", {'0': code}))),
-                      );
-                    },
-                    borderRadius: BorderRadius.circular(10),
-                    child: Container(
-                      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
-                      decoration: BoxDecoration(
-                        color: HeyLaneColors.goldTint,
-                        borderRadius: BorderRadius.circular(10),
-                        border: Border.all(color: HeyLaneColors.gold),
-                      ),
-                      child: Row(
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          Text(
-                            code,
-                            style: HeyLaneType.label(color: HeyLaneColors.goldInk).copyWith(
-                              fontWeight: FontWeight.w800,
-                              letterSpacing: 0.6,
-                            ),
-                          ),
-                          const SizedBox(width: 6),
-                          const Icon(Icons.copy_rounded, size: 14, color: HeyLaneColors.goldInk),
-                        ],
-                      ),
-                    ),
-                  ),
-                ],
-              ),
-            );
-          }),
-        ],
-
-        // 4. Rewards Catalogue
-        if (rewards.isNotEmpty) ...[
-          const SizedBox(height: 16),
-          Text(context.tr('REDEEMABLE REWARDS'), style: HeyLaneType.overline()),
-          const SizedBox(height: 8),
-          ...rewards.map((r) {
-            final title = (r['title'] ?? '').toString();
-            final pts = (r['points'] as num?)?.toInt() ?? 0;
-            final desc = (r['desc'] ?? '').toString();
-            final unlocked = userPoints >= pts;
-            return Container(
-              margin: const EdgeInsets.only(bottom: 8),
-              padding: const EdgeInsets.all(14),
-              decoration: BoxDecoration(
-                color: HeyLaneColors.white,
-                borderRadius: HeyLaneRadius.borderM,
-                border: Border.all(color: unlocked ? HeyLaneColors.emerald : HeyLaneColors.hairline),
-              ),
-              child: Row(
-                children: [
-                  Icon(
-                    unlocked ? Icons.card_giftcard_rounded : Icons.lock_outline_rounded,
-                    size: 20,
-                    color: unlocked ? HeyLaneColors.emerald : HeyLaneColors.ink4,
-                  ),
-                  const SizedBox(width: 12),
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(title, style: HeyLaneType.label(color: HeyLaneColors.ink)),
-                        if (desc.isNotEmpty)
-                          Text(desc, style: HeyLaneType.caption(color: HeyLaneColors.ink3)),
-                      ],
-                    ),
-                  ),
-                  const SizedBox(width: 8),
-                  Container(
-                    padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
-                    decoration: BoxDecoration(
-                      color: unlocked ? HeyLaneColors.emeraldTint : HeyLaneColors.paper2,
-                      borderRadius: BorderRadius.circular(999),
-                    ),
-                    child: Text(
-                      unlocked ? context.tr("Unlocked · {0} pts", {'0': pts}) : context.tr("{0} pts", {'0': pts}),
-                      style: HeyLaneType.caption(
-                        color: unlocked ? HeyLaneColors.emerald : HeyLaneColors.ink3,
-                      ).copyWith(fontWeight: FontWeight.w700),
-                    ),
-                  ),
-                ],
-              ),
-            );
-          }),
-        ],
-      ],
-    );
-  }
-
-  Widget _buildLoyaltyPill(IconData icon, String label) {
-    return Row(
-      mainAxisSize: MainAxisSize.min,
-      children: [
-        Icon(icon, size: 15, color: HeyLaneColors.emerald),
-        const SizedBox(width: 4),
-        Text(
-          label,
-          style: HeyLaneType.caption(color: HeyLaneColors.ink2).copyWith(fontWeight: FontWeight.w600),
-        ),
-      ],
-    );
-  }
+          const SizedBox(width: 5),
+          Flexible(child: Text(label, maxLines: 1, overflow: TextOverflow.ellipsis,
+            style: TextStyle(color: labelColor, fontSize: 13, height: 1.2, fontWeight: FontWeight.w700))),
+        ]),
+        const SizedBox(height: 6),
+        Text(subtitle, maxLines: 1, overflow: TextOverflow.ellipsis, textAlign: TextAlign.center,
+          style: HeyLaneType.caption(color: HeyLaneColors.ink3).copyWith(fontSize: 11, height: 1.3)),
+      ]),
+    ),
+  );
 
   // PEOPLE ORDER (MENU) - FEATURE FLAGGED
   Widget _buildMenuSection() {
