@@ -1,3 +1,4 @@
+import 'package:scanloyal_customer/features/bookings/bookings_providers.dart' as home_activity;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:scanloyal_customer/features/hotel/domain/hotel_models.dart';
 import 'package:scanloyal_customer/features/hotel/domain/hotel_repository.dart';
@@ -140,6 +141,8 @@ final class HotelBookingController extends Notifier<HotelBookingState> {
         arrivalTime: arrivalTime,
         specialRequests: specialRequests,
       );
+      ref.invalidate(customerBookingsProvider);
+      ref.invalidate(home_activity.customerBookingsProvider);
       state = state.copyWith(isLoading: false, activeBooking: booking);
       return booking;
     } catch (e) {
@@ -158,6 +161,8 @@ final class HotelBookingController extends Notifier<HotelBookingState> {
         bookingId: bookingId,
         reason: reason,
       );
+      ref.invalidate(customerBookingsProvider);
+      ref.invalidate(home_activity.customerBookingsProvider);
       state = state.copyWith(isLoading: false, cancelResult: result);
       return result;
     } catch (e) {
@@ -192,6 +197,8 @@ final class HotelBookingController extends Notifier<HotelBookingState> {
         razorpayPaymentId: razorpayPaymentId,
         razorpaySignature: razorpaySignature,
       );
+      ref.invalidate(customerBookingsProvider);
+      ref.invalidate(home_activity.customerBookingsProvider);
       state = state.copyWith(isLoading: false);
       return true;
     } catch (e) {

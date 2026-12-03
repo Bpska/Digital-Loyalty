@@ -12,6 +12,13 @@ For the current GitHub Actions build and VPS deployment instructions, see
 
 ## Quick Start (Development)
 
+After installing the dependencies and starting PostgreSQL and Redis, run
+`npm run dev` from the project root to launch the API, frontend, and super-admin
+panel together. Press Ctrl+C to stop all three.
+
+If a default port is busy, set `PORT` for the API, `FRONTEND_PORT` for the
+frontend, or `SUPER_ADMIN_PORT` for the super-admin panel.
+
 ### Prerequisites
 - Node.js >= 20
 - PostgreSQL >= 15
@@ -46,6 +53,7 @@ npm run dev
 |---|---|
 | Frontend | http://localhost:3000 |
 | Backend API | http://localhost:4000/api/v1 |
+| Super Admin | http://localhost:5174 |
 | Swagger Docs | http://localhost:4000/api/docs |
 
 ## Tech Stack

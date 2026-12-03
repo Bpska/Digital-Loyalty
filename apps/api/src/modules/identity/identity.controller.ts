@@ -1,4 +1,4 @@
-import { Body, Controller, Delete, Get, Param, Patch, Post, Req } from '@nestjs/common';
+import { Body, Controller, Delete, Get, Param, ParseUUIDPipe, Patch, Post, Req } from '@nestjs/common';
 import { ApiBearerAuth, ApiOperation, ApiTags } from '@nestjs/swagger';
 import type { FastifyRequest } from 'fastify';
 import { CurrentPrincipal } from '../../common/auth/current-principal.decorator';
@@ -94,14 +94,23 @@ export class IdentityController {
   @ApiBearerAuth()
   @ApiOperation({ summary: 'Get the current authenticated user profile' })
   me(@CurrentPrincipal() principal: AuthPrincipal) {
-    return this.identity.me(principal.userId);
+    return this.identity.me(principal.userId, principal.businessId);
+  }
+
+  @Post('business/:businessId')
+  @ApiBearerAuth()
+  selectBusiness(
+    @CurrentPrincipal() principal: AuthPrincipal,
+    @Param('businessId', new ParseUUIDPipe()) businessId: string,
+  ) {
+    return this.identity.selectBusiness(principal, businessId);
   }
 
   @Patch('me')
   @ApiBearerAuth()
   @ApiOperation({ summary: 'Update the current user account (name, phone)' })
   updateMe(@CurrentPrincipal() principal: AuthPrincipal, @Body() dto: UpdateProfileDto) {
-    return this.identity.updateProfile(principal.userId, dto);
+    return this.identity.updateProfile(principal.userId, dto, principal.businessId);
   }
 
   @Post('change-password')

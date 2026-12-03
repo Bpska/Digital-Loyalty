@@ -401,7 +401,7 @@ export default function HotelDashboardPage() {
       icon: Shield,
       color: 'slate',
       badge: 'Owner Access',
-      description: 'Create customized staff panels (Cashier, Front Desk, Housekeeping), assign subsection permissions, and manage staff credentials.',
+      description: 'Create staff sign-ins, assign business roles, and manage access.',
       primaryAction: {
         label: '+ Add Staff Member',
         path: '/hotel/staff',

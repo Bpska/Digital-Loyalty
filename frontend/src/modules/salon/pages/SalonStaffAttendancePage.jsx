@@ -71,6 +71,8 @@ export default function SalonStaffAttendancePage() {
   const [staffList, setStaffList] = useState([]);
   const [selectedStaffId, setSelectedStaffId] = useState('');
   const [attendanceMap, setAttendanceMap] = useState({});
+  const [attendanceError, setAttendanceError] = useState('');
+  const [savingAttendance, setSavingAttendance] = useState(false);
 
   // Active day selection for quick marking modal/drawer
   const [editingDay, setEditingDay] = useState(null);
@@ -102,7 +104,12 @@ export default function SalonStaffAttendancePage() {
   };
 
   useEffect(() => {
+    let active = true;
     refreshAttendance();
+    salonStaffService.fetchLiveAttendance(currentMonthKey).then(() => {
+      if (active) refreshAttendance();
+    });
+    return () => { active = false; };
   }, [selectedStaffId, currentMonthKey]);
 
   // Parse month
@@ -153,12 +160,22 @@ export default function SalonStaffAttendancePage() {
   }, [selectedStaffId, currentMonthKey, attendanceMap, daysInMonth]);
 
   // Change day attendance
-  const handleMarkDay = (dayNum, newStatus) => {
-    if (!selectedStaffId) return;
-    salonStaffService.setDayAttendance(selectedStaffId, currentMonthKey, dayNum, newStatus);
-    refreshAttendance();
-    setEditingDay(null);
+  const saveAttendance = async (days) => {
+    if (!selectedStaffId || savingAttendance) return;
+    setSavingAttendance(true);
+    setAttendanceError('');
+    try {
+      await salonStaffService.saveAttendance(selectedStaffId, currentMonthKey, days);
+      refreshAttendance();
+      setEditingDay(null);
+    } catch (error) {
+      setAttendanceError(error.message || 'Could not save attendance.');
+    } finally {
+      setSavingAttendance(false);
+    }
   };
+
+  const handleMarkDay = (dayNum, newStatus) => saveAttendance({ [dayNum]: newStatus });
 
   // Toggle day attendance on quick click
   const handleToggleDay = (dayNum) => {
@@ -175,16 +192,12 @@ export default function SalonStaffAttendancePage() {
 
   // Quick actions
   const handleMarkAllWeekdaysPresent = () => {
-    if (!selectedStaffId) return;
+    const days = {};
     for (let day = 1; day <= daysInMonth; day++) {
-      const d = new Date(monthInfo.year, monthInfo.monthIndex, day);
-      if (d.getDay() !== 2) { // Skip salon off day (Tuesday)
-        salonStaffService.setDayAttendance(selectedStaffId, currentMonthKey, day, 'PRESENT');
-      } else {
-        salonStaffService.setDayAttendance(selectedStaffId, currentMonthKey, day, 'OFF');
-      }
+      const date = new Date(monthInfo.year, monthInfo.monthIndex, day);
+      days[day] = date.getDay() === 2 ? 'OFF' : 'PRESENT';
     }
-    refreshAttendance();
+    return saveAttendance(days);
   };
 
   const handleMarkTodayPresent = () => {
@@ -200,6 +213,7 @@ export default function SalonStaffAttendancePage() {
 
   return (
     <div className="p-4 sm:p-6 lg:p-8 max-w-7xl mx-auto space-y-6 font-sans">
+      {attendanceError && <p role="alert" className="text-sm text-rose-700">{attendanceError}</p>}
       {/* ── Top Header ── */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-4 border-b border-slate-200">
         <div>

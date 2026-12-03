@@ -2,6 +2,9 @@ import { ApiProperty } from '@nestjs/swagger';
 import { ClientPlatform } from '@prisma/client';
 import {
   IsEmail,
+  IsLatitude,
+  IsLongitude,
+  IsNumber,
   IsEnum,
   IsOptional,
   IsString,
@@ -38,6 +41,24 @@ export class RegisterBusinessDto {
   @IsString()
   @Length(2, 100)
   category!: string;
+
+  @ApiProperty({ required: false })
+  @IsOptional()
+  @IsString()
+  @MaxLength(240)
+  address?: string;
+
+  @ApiProperty({ required: false })
+  @IsOptional()
+  @IsNumber()
+  @IsLatitude()
+  latitude?: number;
+
+  @ApiProperty({ required: false })
+  @IsOptional()
+  @IsNumber()
+  @IsLongitude()
+  longitude?: number;
 
   @ApiProperty({ example: 'android-installation-id' })
   @IsString()

@@ -3,25 +3,71 @@
  * Manages all salon service items, categories, durations, pricing, and live availability.
  */
 
-const memoryStore = {};
-const safeStorage = {
-  getItem: (key) => {
-    try {
-      if (typeof window !== 'undefined' && window.localStorage) {
-        return localStorage.getItem(key);
-      }
-    } catch {}
-    return memoryStore[key] || null;
-  },
-  setItem: (key, val) => {
-    try {
-      if (typeof window !== 'undefined' && window.localStorage) {
-        localStorage.setItem(key, val);
-      }
-    } catch {}
-    memoryStore[key] = String(val);
+import { httpClient } from '@/core/api/httpClient';
+import { useAuthStore } from '@/store/authStore';
+
+const LEGACY_KEY = 'klyro_salon_services';
+const LEGACY_BUSINESS_ID = 'b0000000-0000-4000-8000-000000000099';
+const catalogueState = new Map();
+const memoryStore = new Map();
+
+function readList(key) {
+  try {
+    const stored = memoryStore.get(key) ?? window.localStorage.getItem(key);
+    const list = JSON.parse(stored ?? '[]');
+    return Array.isArray(list) ? list : [];
+  } catch {
+    return [];
   }
-};
+}
+
+function saveList(key, values) {
+  const json = JSON.stringify(values);
+  try {
+    window.localStorage.setItem(key, json);
+    memoryStore.delete(key);
+  } catch {
+    memoryStore.set(key, json);
+  }
+}
+
+function currentCatalogue() {
+  const businessId = useAuthStore.getState().user?.businessId;
+  if (!businessId) return null;
+  if (!catalogueState.has(businessId)) {
+    catalogueState.set(businessId, {
+      businessId,
+      key: `${LEGACY_KEY}:${businessId}`,
+      revision: 0,
+      writes: 0,
+    });
+  }
+  return catalogueState.get(businessId);
+}
+
+function readCatalogue(catalogue) {
+  return catalogue ? readList(catalogue.key).filter((service) => service?.businessId === catalogue.businessId) : [];
+}
+
+function publishCatalogue(catalogue, values) {
+  saveList(catalogue.key, values);
+  if (catalogue === currentCatalogue() && typeof window !== 'undefined') {
+    window.dispatchEvent(new Event('salon_services_changed'));
+  }
+}
+
+async function writeCatalogue(operation) {
+  const catalogue = currentCatalogue();
+  if (!catalogue) throw new Error('Sign in to a business to manage its services.');
+  catalogue.writes += 1;
+  catalogue.revision += 1;
+  try {
+    return await operation(catalogue);
+  } finally {
+    catalogue.revision += 1;
+    catalogue.writes -= 1;
+  }
+}
 
 export const SALON_SERVICE_CATEGORIES = [
   'Hair Care & Styling',
@@ -37,91 +83,45 @@ export const SALON_GENDER_TARGETS = ['Unisex', 'Men Only', 'Women Only', 'Kids']
 
 export const INITIAL_SALON_SERVICES = [];
 
-import { httpClient } from '@/core/api/httpClient';
-
-export async function callSalonApi(endpoint, options = {}) {
-  const cleanEndpoint = endpoint.startsWith('/') ? endpoint : `/${endpoint}`;
-  try {
-    const method = (options.method || 'GET').toLowerCase();
-    const config = {
-      method,
-      url: cleanEndpoint,
-      headers: options.headers,
-    };
-    if (options.body) {
-      config.data = typeof options.body === 'string' ? JSON.parse(options.body) : options.body;
-    }
-    const response = await httpClient(config);
-    return {
-      ok: true,
-      status: 200,
-      json: async () => response?.data ?? response,
-    };
-  } catch (err) {
-    return null;
-  }
-}
-
 export const salonServiceService = {
-  getServices: () => {
-    try {
-      const saved = safeStorage.getItem('klyro_salon_services');
-      if (saved) return JSON.parse(saved);
-    } catch {}
-    safeStorage.setItem('klyro_salon_services', JSON.stringify([]));
-    return [];
-  },
+  getServices: () => readCatalogue(currentCatalogue()),
 
-  /**
-   * Fetches live salon services from the NestJS Backend API
-   * and syncs them into local storage so new services created by the owner
-   * are always in sync.
-   */
-  fetchLiveServices: async () => {
+  fetchLiveServices: async ({ reportError = false } = {}) => {
+    const catalogue = currentCatalogue();
+    if (!catalogue || catalogue.writes) return readCatalogue(catalogue);
+    const revision = ++catalogue.revision;
     try {
-      const res = await callSalonApi('/business/salon/services');
-      if (res) {
-        const live = await res.json();
-        if (Array.isArray(live)) {
-          const oldRaw = safeStorage.getItem('klyro_salon_services');
-          const newRaw = JSON.stringify(live);
-          if (oldRaw !== newRaw) {
-            safeStorage.setItem('klyro_salon_services', newRaw);
-            if (typeof window !== 'undefined') {
-              window.dispatchEvent(new Event('salon_services_changed'));
-            }
-          }
-          return live;
+      const response = await httpClient.get('/business/salon/services', {
+        params: { businessId: catalogue.businessId },
+      });
+      const live = response?.data ?? response;
+      if (!Array.isArray(live) || live.some((service) => service?.businessId !== catalogue.businessId)) {
+        throw new Error('The API returned an invalid service list for this business.');
+      }
+      if (catalogue.revision === revision) {
+        if (JSON.stringify(readCatalogue(catalogue)) !== JSON.stringify(live)) {
+          publishCatalogue(catalogue, live);
         }
       }
-    } catch (_) {
-      // Backend offline fallback
+      return readCatalogue(catalogue);
+    } catch (error) {
+      if (reportError && catalogue.revision === revision) throw error;
+      return readCatalogue(catalogue);
     }
-    return salonServiceService.getServices();
   },
 
-  clearAllServices: async () => {
-    safeStorage.setItem('klyro_salon_services', JSON.stringify([]));
-    try {
-      await callSalonApi('/business/salon/services/all', {
-        method: 'DELETE',
-      });
-    } catch (_) {}
-    if (typeof window !== 'undefined') {
-      window.dispatchEvent(new Event('salon_services_changed'));
-    }
-    return true;
-  },
+  clearAllServices: () => writeCatalogue(async (catalogue) => {
+    await httpClient.delete('/business/salon/services/all', {
+      params: { businessId: catalogue.businessId },
+    });
+    publishCatalogue(catalogue, []);
+  }),
 
-  getServiceById: (id) => {
-    const list = salonServiceService.getServices();
-    return list.find((s) => s.id === id) || null;
-  },
+  getServiceById: (id) => salonServiceService.getServices().find((service) => service.id === id) || null,
 
-  addService: async (data) => {
-    const list = salonServiceService.getServices();
-    const cleanPayload = {
-      businessId: 'b0000000-0000-4000-8000-000000000099',
+  addService: (data, { recoveryId } = {}) => writeCatalogue(async (catalogue) => {
+    const payload = {
+      businessId: catalogue.businessId,
       name: (data.name || '').trim(),
       category: data.category || 'Hair Care & Styling',
       gender: data.gender || 'Unisex',
@@ -132,114 +132,60 @@ export const salonServiceService = {
       status: data.status === 'UNAVAILABLE' ? 'UNAVAILABLE' : 'AVAILABLE',
       includedItems: Array.isArray(data.includedItems) ? data.includedItems.filter(Boolean) : [],
       popularityBadge: data.popularityBadge || null,
+      imageDataUrl: data.imageDataUrl,
     };
 
-    let serverService = null;
-    try {
-      const res = await callSalonApi('/business/salon/services', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(cleanPayload),
-      });
-      if (res) {
-        serverService = await res.json();
-      }
-    } catch (_) {}
-
-    const newService = serverService && serverService.id
-      ? serverService
-      : {
-          ...cleanPayload,
-          id: `srv-${Date.now()}-${Math.floor(Math.random() * 1000)}`,
-          createdAt: new Date().toISOString(),
-        };
-
-    const updated = [newService, ...list.filter((s) => s.id !== newService.id)];
-    safeStorage.setItem('klyro_salon_services', JSON.stringify(updated));
-
-    if (typeof window !== 'undefined') {
-      window.dispatchEvent(new Event('salon_services_changed'));
+    const response = await httpClient.post('/business/salon/services', payload, {
+      headers: recoveryId ? { 'Idempotency-Key': `salon-recovery-${recoveryId}` } : {},
+    });
+    const service = response?.data ?? response;
+    if (!service?.id || service.businessId !== catalogue.businessId) {
+      throw new Error('The API did not confirm the service was saved for this business.');
     }
-
-    return newService;
-  },
-
-  updateService: (id, payload) => {
-    const list = salonServiceService.getServices();
-    const index = list.findIndex((s) => s.id === id);
-    if (index === -1) throw new Error('Salon service not found.');
-
-    const current = list[index];
-    const updatedService = {
-      ...current,
-      ...payload,
-      id: current.id,
-      name: payload.name !== undefined ? payload.name.trim() : current.name,
-      price: payload.price !== undefined ? parseFloat(payload.price) || 0 : current.price,
-      offerPrice: payload.offerPrice !== undefined ? (payload.offerPrice ? parseFloat(payload.offerPrice) : null) : current.offerPrice,
-      durationMinutes: payload.durationMinutes !== undefined ? parseInt(payload.durationMinutes, 10) || current.durationMinutes : current.durationMinutes,
-      updatedAt: new Date().toISOString()
-    };
-
-    list[index] = updatedService;
-    safeStorage.setItem('klyro_salon_services', JSON.stringify(list));
-
-    // Patch to live backend asynchronously
-    (async () => {
-      try {
-        await callSalonApi(`/business/salon/services/${id}`, {
-          method: 'PATCH',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify(payload),
-        });
-      } catch (_) {}
-    })();
-
-    if (typeof window !== 'undefined') {
-      window.dispatchEvent(new Event('salon_services_changed'));
+    if (recoveryId) {
+      const key = `${catalogue.key}:recovered`;
+      saveList(key, [...new Set([...readList(key), recoveryId])]);
     }
+    publishCatalogue(catalogue, [service, ...readCatalogue(catalogue).filter((item) => item.id !== service.id)]);
+    return service;
+  }),
 
-    return updatedService;
+  getRecoverableDrafts: () => {
+    const catalogue = currentCatalogue();
+    if (!catalogue) return [];
+    const recovered = new Set(readList(`${catalogue.key}:recovered`));
+    return readList(LEGACY_KEY).filter((draft) =>
+      /^srv-\d{13}-\d{1,3}$/.test(draft?.id) &&
+      (draft.businessId === LEGACY_BUSINESS_ID || draft.businessId === catalogue.businessId) &&
+      typeof draft.name === 'string' && draft.name.trim() &&
+      Number.isFinite(Number(draft.price)) && Number(draft.price) >= 0 &&
+      !recovered.has(draft.id),
+    );
   },
 
-  toggleAvailability: (id) => {
-    const list = salonServiceService.getServices();
-    const service = list.find((s) => s.id === id);
-    if (!service) throw new Error('Service not found.');
+  updateService: (id, payload) => writeCatalogue(async (catalogue) => {
+    const response = await httpClient.patch(`/business/salon/services/${id}`, payload, {
+      params: { businessId: catalogue.businessId },
+    });
+    const service = response?.data ?? response;
+    if (!service?.id || service.businessId !== catalogue.businessId) throw new Error('Salon service not found.');
+    const services = readCatalogue(catalogue);
+    publishCatalogue(catalogue, services.some((item) => item.id === id)
+      ? services.map((item) => item.id === id ? service : item)
+      : [service, ...services]);
+    return service;
+  }),
 
-    const nextStatus = service.status === 'AVAILABLE' ? 'UNAVAILABLE' : 'AVAILABLE';
+  toggleAvailability: (service) => salonServiceService.updateService(service.id, {
+    status: service.status === 'AVAILABLE' ? 'UNAVAILABLE' : 'AVAILABLE',
+  }),
 
-    // Patch toggle endpoint on live backend
-    (async () => {
-      try {
-        await callSalonApi(`/business/salon/services/${id}/toggle`, {
-          method: 'PATCH',
-        });
-      } catch (_) {}
-    })();
-
-    return salonServiceService.updateService(id, { status: nextStatus });
-  },
-
-  deleteService: (id) => {
-    const list = salonServiceService.getServices();
-    const filtered = list.filter((s) => s.id !== id);
-    safeStorage.setItem('klyro_salon_services', JSON.stringify(filtered));
-
-    (async () => {
-      try {
-        await callSalonApi(`/business/salon/services/${id}`, {
-          method: 'DELETE',
-        });
-      } catch (_) {}
-    })();
-
-    if (typeof window !== 'undefined') {
-      window.dispatchEvent(new Event('salon_services_changed'));
-    }
-
-    return true;
-  },
+  deleteService: (id) => writeCatalogue(async (catalogue) => {
+    await httpClient.delete(`/business/salon/services/${id}`, {
+      params: { businessId: catalogue.businessId },
+    });
+    publishCatalogue(catalogue, readCatalogue(catalogue).filter((item) => item.id !== id));
+  }),
 
   getSummary: () => {
     const services = salonServiceService.getServices();

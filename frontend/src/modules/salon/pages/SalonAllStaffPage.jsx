@@ -50,10 +50,17 @@ export default function SalonAllStaffPage() {
     };
   }, []);
 
-  const handleDelete = (id, name) => {
+  const [staffError, setStaffError] = useState('');
+
+  const handleDelete = async (id, name) => {
     if (window.confirm(`Are you sure you want to remove staff member "${name}"?`)) {
-      salonStaffService.deleteStaff(id);
-      loadStaff();
+      setStaffError('');
+      try {
+        await salonStaffService.deleteStaff(id);
+        await loadStaff();
+      } catch (error) {
+        setStaffError(error.message || 'Could not remove staff member.');
+      }
     }
   };
 
@@ -75,6 +82,7 @@ export default function SalonAllStaffPage() {
 
   return (
     <div className="p-4 sm:p-6 lg:p-8 max-w-7xl mx-auto space-y-6 font-sans">
+      {staffError && <p role="alert" className="text-sm text-rose-700">{staffError}</p>}
       {/* ── Top Header ── */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-4 border-b border-slate-200">
         <div>
@@ -104,6 +112,12 @@ export default function SalonAllStaffPage() {
           >
             <IndianRupee className="w-4 h-4 text-blue-600" />
             <span>Staff Salary</span>
+          </Link>
+          <Link
+            to="/settings/staff"
+            className="rounded-xl border border-slate-300 px-3 py-2 text-xs font-bold text-slate-700"
+          >
+            Staff Accounts
           </Link>
           <Link
             to="/salon/staff/new"

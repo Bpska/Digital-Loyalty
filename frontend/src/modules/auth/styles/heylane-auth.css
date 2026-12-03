@@ -662,6 +662,14 @@
   color: var(--hl-ink-3);
 }
 
+.hl-auth .registration-otp {
+  grid-template-columns: 1fr;
+}
+
+.hl-auth .registration-otp input {
+  letter-spacing: 0.3em;
+}
+
 .hl-auth .sent-to {
   display: flex;
   align-items: center;

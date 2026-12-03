@@ -266,14 +266,14 @@ export const CAFE_SIDEBAR_GROUPS = [
     items: [
       {
         id: 'create-staff-panel',
-        label: 'Create Staff Panel',
+        label: 'Add Staff Account',
         path: '/settings/staff-panels',
         icon: UserPlus,
         permission: 'settings:manage'
       },
       {
         id: 'settings-staff',
-        label: 'Staff & Roles Matrix',
+        label: 'Staff Accounts',
         path: '/settings/staff',
         icon: Users,
         permission: 'settings:manage'
@@ -963,6 +963,18 @@ export const KIRANA_SIDEBAR_GROUPS = [
         permission: 'loyalty:manage'
       }
     ]
+  },
+  {
+    id: 'kirana-staff',
+    title: 'Staff Management',
+    icon: Users,
+    items: [{
+      id: 'kirana-staff-accounts',
+      label: 'Staff Accounts',
+      path: '/settings/staff',
+      icon: Users,
+      permission: 'settings:manage'
+    }]
   }
 ];
 
@@ -1691,6 +1703,13 @@ export const SALON_SIDEBAR_GROUPS = [
     icon: Users,
     items: [
       {
+        id: 'salon-staff-accounts',
+        label: 'Staff Accounts',
+        path: '/settings/staff',
+        icon: Users,
+        permission: 'settings:manage'
+      },
+      {
         id: 'salon-staff-add',
         label: 'Add Staff',
         path: '/salon/staff/new',
@@ -1894,6 +1913,17 @@ export function getCategoryLandingRoute(category = 'CAFE') {
 
   // Default for CAFE & RESTAURANT
   return '/restaurant/dashboard';
+}
+
+export function getBusinessRoleLandingRoute(category, role) {
+  const landing = getCategoryLandingRoute(category);
+  if (role === 'KITCHEN' && landing === '/restaurant/dashboard') return '/restaurant/kds';
+  if (role !== 'STAFF' && role !== 'CASHIER' && role !== 'KITCHEN') return landing;
+  if (landing.startsWith('/hotel/')) return '/hotel/front-desk/dashboard';
+  if (landing.startsWith('/salon/')) return '/salon/services';
+  if (landing.startsWith('/kirana/')) return role === 'CASHIER' ? '/kirana/instant-bill' : '/kirana/available-stock';
+  if (landing === '/restaurant/dashboard' && role === 'STAFF') return '/restaurant/live-orders';
+  return '/pos/counter';
 }
 
 /**

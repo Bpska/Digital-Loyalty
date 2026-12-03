@@ -27,6 +27,14 @@ export class SetupService {
     return this.db.forTenant(businessId, (tx) => this.ensureDefaults(tx, businessId));
   }
 
+  provisionRegistration(
+    tx: Prisma.TransactionClient,
+    businessId: string,
+    details: { address: string; latitude?: number; longitude?: number },
+  ) {
+    return this.ensureDefaults(tx, businessId, details);
+  }
+
   status(businessId: string) {
     return this.db.forTenant(businessId, async (tx) => {
       const business = await tx.business.findFirst({ where: { id: businessId }, select: { id: true, name: true, category: true, gstin: true } });
@@ -136,7 +144,11 @@ export class SetupService {
     });
   }
 
-  private async ensureDefaults(tx: Prisma.TransactionClient, businessId: string) {
+  private async ensureDefaults(
+    tx: Prisma.TransactionClient,
+    businessId: string,
+    details?: { address: string; latitude?: number; longitude?: number },
+  ) {
     const business = await tx.business.findFirst({ where: { id: businessId }, select: { category: true } });
     if (!business) throw new DomainException(ErrorCode.RESOURCE_NOT_FOUND, 'Business not found', HttpStatus.NOT_FOUND);
     const pack = packForCategory(business.category);
@@ -144,7 +156,12 @@ export class SetupService {
     let branch = await tx.branch.findFirst({ where: { businessId, deletedAt: null }, orderBy: [{ isPrimary: 'desc' }, { createdAt: 'asc' }] });
     if (!branch) {
       branch = await tx.branch.create({
-        data: { id: uuidv7(), businessId, name: 'Main Branch', code: MAIN_BRANCH_CODE, addressLine1: '', city: '', state: '', postalCode: '', isPrimary: true },
+        data: {
+          id: uuidv7(), businessId, name: 'Main Branch', code: MAIN_BRANCH_CODE,
+          addressLine1: details?.address ?? '', city: '', state: '', postalCode: '',
+          latitude: details?.latitude ?? null, longitude: details?.longitude ?? null,
+          isPrimary: true,
+        },
       });
     }
 

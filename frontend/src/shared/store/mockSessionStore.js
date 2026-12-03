@@ -9,6 +9,20 @@ export const ROLES = {
     color: 'teal',
     permissions: ['*']
   },
+  ADMIN: {
+    id: 'ADMIN',
+    label: 'Administrator',
+    badge: 'Administrator',
+    color: 'teal',
+    permissions: ['*']
+  },
+  STAFF: {
+    id: 'STAFF',
+    label: 'Staff',
+    badge: 'Staff',
+    color: 'sky',
+    permissions: ['dashboard:view', 'restaurant:orders', 'hotel:front-desk', 'hotel:bookings', 'inventory:view']
+  },
   MANAGER: {
     id: 'MANAGER',
     label: 'Branch Manager',
@@ -33,8 +47,7 @@ export const ROLES = {
       'loyalty:view',
       'loyalty:checkin',
       'loyalty:approvals',
-      'loyalty:manage',
-      'settings:manage'
+      'loyalty:manage'
     ]
   },
   CASHIER: {
@@ -47,6 +60,10 @@ export const ROLES = {
       'billing:invoices',
       'restaurant:tables',
       'restaurant:orders',
+      'hotel:front-desk',
+      'hotel:bookings',
+      'dashboard:view',
+      'inventory:view',
       'customers:view',
       'loyalty:view',
       'loyalty:checkin'
@@ -373,9 +390,20 @@ export const useMockSessionStore = create((set, get) => ({
     return roleDef.permissions.includes(permission);
   },
 
-  checkAccess: (path) => {
-    const { role, modules, hasPermission } = get();
-    if (role === 'OWNER') return { allowed: true };
+  checkAccess: (path, sessionRole) => {
+    const { role: currentRole, modules, businessCategory } = get();
+    const role = sessionRole || currentRole;
+    if (role === 'OWNER' || role === 'ADMIN') return { allowed: true };
+
+    if (path.startsWith('/settings/staff') || path.startsWith('/settings/create-staff-panel') ||
+        path.startsWith('/hotel/staff') || path.startsWith('/hotel/settings/staff') ||
+        path.startsWith('/hotel/settings/create-staff-panel') || path.startsWith('/salon/staff')) {
+      return { allowed: false, reason: 'Staff management requires an owner or administrator account.' };
+    }
+
+    if (path === '/salon/services/new' && role !== 'MANAGER') {
+      return { allowed: false, reason: 'Adding Salon services requires a manager or administrator account.' };
+    }
 
     // 1. Module requirement checks
     if (path.startsWith('/hotel') && !modules.hotel) {
@@ -417,7 +445,10 @@ export const useMockSessionStore = create((set, get) => ({
         '/customers',
         '/loyalty/rewards',
         '/loyalty/coupons',
-        '/loyalty/checkins'
+        '/loyalty/checkins',
+        ...(/SALON|SPA|PARLOUR|BEAUTY/.test(businessCategory) ? ['/salon/services'] : []),
+        ...(/KIRANA|RETAIL|GROCERY|SUPERMARKET/.test(businessCategory) ? ['/kirana/instant-bill', '/kirana/products', '/kirana/bill-history'] : []),
+        ...(/HOTEL|STAY|RESORT|LODGE/.test(businessCategory) ? ['/hotel/front-desk'] : [])
       ];
       const isAllowed = allowedCashierPaths.some(
         (prefix) => path === prefix || path.startsWith(prefix + '/')
@@ -452,7 +483,7 @@ export const useMockSessionStore = create((set, get) => ({
       }
     }
 
-    if (role === 'KITCHEN') {
+    if (role === 'KITCHEN' && /CAFE|RESTAURANT|DINING|COFFEE|BAKERY/.test(businessCategory)) {
       const allowedKitchenPaths = [
         '/restaurant/kds',
         '/restaurant/live-orders',

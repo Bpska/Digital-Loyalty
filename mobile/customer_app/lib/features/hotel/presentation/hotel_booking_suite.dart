@@ -1,8 +1,13 @@
+import 'dart:convert';
+
 import 'package:dio/dio.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:scanloyal_customer/core/api/api_client.dart';
 import 'package:scanloyal_customer/core/config/app_environment.dart';
+import 'package:scanloyal_customer/features/bookings/bookings_providers.dart' as home_activity;
+import 'package:scanloyal_customer/features/ordering/presentation/ordering_providers.dart';
+import 'package:uuid/uuid.dart';
 import 'package:scanloyal_customer/theme/heylane_colors.dart';
 import 'package:scanloyal_customer/theme/heylane_type.dart';
 import 'package:scanloyal_customer/theme/heylane_radius.dart';
@@ -16,7 +21,7 @@ import 'package:scanloyal_customer/features/auth/presentation/session_controller
 /// - Select Check-in and Check-out dates
 /// - Select Room Type (Deluxe Room, Heritage Suite, etc.)
 /// - Guest details form (Name, Phone, Email, Special Requests)
-/// - Submits booking directly to backend: POST /public/hotels/:propertyId/book
+/// - Saves bookings to the signed-in customer account.
 /// - Instant Confirmation Card with Booking Number and Pay-At-Hotel status
 /// - Appears in the merchant's Hotel Front Desk / New Leads Dashboard
 class HotelBookingSuite extends ConsumerStatefulWidget {
@@ -52,6 +57,8 @@ class _HotelBookingSuiteState extends ConsumerState<HotelBookingSuite> {
   final TextEditingController _requestsController = TextEditingController();
 
   bool _isSubmitting = false;
+  String? _bookingFingerprint;
+  String? _bookingKey;
   Map<String, dynamic>? _confirmedBooking;
   List<Map<String, dynamic>> _roomOptions = [];
   bool _isLoadingRooms = true;
@@ -306,6 +313,7 @@ class _HotelBookingSuiteState extends ConsumerState<HotelBookingSuite> {
   }
 
   Future<void> _confirmBooking() async {
+    if (_isSubmitting) return;
     final guestName = _guestNameController.text.trim();
     final guestPhone = _guestPhoneController.text.trim();
 
@@ -319,15 +327,6 @@ class _HotelBookingSuiteState extends ConsumerState<HotelBookingSuite> {
     }
 
     setState(() => _isSubmitting = true);
-
-    final dio = Dio(
-      BaseOptions(
-        connectTimeout: const Duration(seconds: 2),
-        receiveTimeout: const Duration(seconds: 6),
-      ),
-    );
-    final candidates = _orderedBaseUrls();
-    final propId = _propertyId ?? widget.businessId;
 
     final payload = {
       'checkIn': _checkInDate.toIso8601String().sliceSafe(0, 10),
@@ -344,52 +343,35 @@ class _HotelBookingSuiteState extends ConsumerState<HotelBookingSuite> {
           : 'App Booking ($_roomsCount ${_roomsCount == 1 ? 'room' : 'rooms'})',
     };
 
-    bool booked = false;
-
-    for (final base in candidates) {
-      try {
-        final res = await dio.post<Map<String, dynamic>>(
-          '$base/public/hotels/$propId/book',
-          data: payload,
-          options: Options(
-            headers: {'Content-Type': 'application/json'},
-            receiveTimeout: const Duration(seconds: 6),
-          ),
-        );
-
-        if (res.data != null) {
-          setState(() {
-            _confirmedBooking = res.data;
-            _isSubmitting = false;
-          });
-          booked = true;
-          break;
-        }
-      } catch (err) {
-        // Continue fallback candidate
+    final fingerprint = jsonEncode(payload);
+    if (fingerprint != _bookingFingerprint) {
+      _bookingFingerprint = fingerprint;
+      _bookingKey = const Uuid().v4();
+    }
+    try {
+      final response = await ref.read(diningApiProvider).dio.post<Map<String, dynamic>>(
+        '/customer/hotel/properties/${_propertyId ?? widget.businessId}/book',
+        queryParameters: {'businessId': widget.businessId},
+        data: payload,
+        options: Options(headers: {'Idempotency-Key': _bookingKey}),
+      );
+      if (response.data?['bookingNumber'] is! String) {
+        throw const FormatException('Missing hotel booking confirmation');
       }
+      if (!mounted) return;
+      ref.invalidate(home_activity.customerBookingsProvider);
+      setState(() => _confirmedBooking = response.data);
+      _showToast('Booking confirmed.');
+    } on DioException catch (error) {
+      final body = error.response?.data;
+      final details = body is Map ? body['error'] : null;
+      final message = details is Map ? details['message'] : null;
+      _showToast(message is String ? message : 'Could not save the booking. Please try again.');
+    } on FormatException {
+      _showToast('Could not verify the booking. Please try again.');
+    } finally {
+      if (mounted) setState(() => _isSubmitting = false);
     }
-
-    if (!booked) {
-      // Local fallback confirmation so UX continues smoothly if network drops
-      final generatedBookingId = 'HTL-${DateTime.now().year}-${DateTime.now().millisecondsSinceEpoch.toString().sliceSafe(-6, null).toUpperCase()}';
-      setState(() {
-        _confirmedBooking = {
-          'bookingNumber': generatedBookingId,
-          'status': 'CONFIRMED',
-          'guestName': guestName,
-          'guestPhone': guestPhone,
-          'checkIn': payload['checkIn'],
-          'checkOut': payload['checkOut'],
-          'nightsCount': _nights,
-          'grandTotal': _totalAmount,
-          'roomTypeName': _roomOptions[_selectedRoomIndex]['name'],
-        };
-        _isSubmitting = false;
-      });
-    }
-
-    _showToast('🎉 Booking confirmed! The front desk has received your reservation.');
   }
 
   void _showToast(String message) {

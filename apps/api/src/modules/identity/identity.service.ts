@@ -1,8 +1,9 @@
+import type { AuthPrincipal } from '../../common/http/request-context';
 import { createHash, randomBytes, createHmac } from 'node:crypto';
 import { HttpStatus, Injectable } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { JwtService } from '@nestjs/jwt';
-import { ClientPlatform, MembershipRole } from '@prisma/client';
+import { ClientPlatform, MembershipRole, Prisma } from '@prisma/client';
 import * as argon2 from 'argon2';
 import { v7 as uuidv7 } from 'uuid';
 import type { Environment } from '../../config/environment';
@@ -104,9 +105,16 @@ export class IdentityService {
     const businessId = uuidv7();
     const businessName = dto.businessName.trim();
     const slugBase = businessName.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
-    const slug = `${slugBase || 'business'}-${businessId.slice(0, 8)}`;
+    const slug = `${(slugBase || 'business').slice(0, 87)}-${businessId.replace(/-/g, '')}`;
+    const category = dto.category.trim().toUpperCase();
+    const { latitude, longitude } = dto;
+    if ((latitude == null) !== (longitude == null)) {
+      throw new DomainException(ErrorCode.VALIDATION_FAILED, 'Latitude and longitude must be supplied together', HttpStatus.BAD_REQUEST);
+    }
+    const client = this.clientMetadata(dto, network);
 
-    const user = await this.prisma.$transaction(async (transaction) => {
+    const { user, tokens } = await this.prisma.$transaction(async (transaction) => {
+      await transaction.$executeRaw`SELECT set_config('app.business_id', ${businessId}, true)`;
       const createdUser = await transaction.user.create({
         data: {
           id: userId,
@@ -121,7 +129,7 @@ export class IdentityService {
           id: businessId,
           name: businessName,
           slug,
-          category: dto.category.trim(),
+          category,
           status: 'ACTIVE',
         },
       });
@@ -137,13 +145,15 @@ export class IdentityService {
           payload: { businessId, ownerId: userId },
         },
       });
-      return createdUser;
-    });
-    // Branch, stock location, billing terminal and industry pack; address and GST come from the setup wizard.
-    await this.setup.provisionDefaults(businessId);
-
-    const client = this.clientMetadata(dto, network);
-    const tokens = await this.createSession(user.id, businessId, 'OWNER', user.platformRole, client);
+      await this.setup.provisionRegistration(transaction, businessId, {
+        address: dto.address?.trim() ?? '',
+        ...(latitude != null && longitude != null ? { latitude, longitude } : {}),
+      });
+      const tokens = await this.createSession(
+        createdUser.id, businessId, 'OWNER', createdUser.platformRole, client, transaction,
+      );
+      return { user: createdUser, tokens };
+    }, { maxWait: 5_000, timeout: 20_000 });
     return {
       user: {
         id: user.id,
@@ -151,7 +161,7 @@ export class IdentityService {
         email: user.email,
         phone: user.phone,
         platformRole: user.platformRole,
-        business: { id: businessId, name: businessName, role: 'OWNER', category: dto.category ? dto.category.toUpperCase() : 'CAFE' },
+        business: { id: businessId, name: businessName, role: 'OWNER', category },
       },
       tokens,
     };
@@ -174,21 +184,7 @@ export class IdentityService {
     if (!user?.passwordHash || !user.isActive || user.deletedAt) {
       throw new DomainException(ErrorCode.AUTH_INVALID_CREDENTIALS, 'Email or password is incorrect', HttpStatus.UNAUTHORIZED);
     }
-    let isPasswordValid = await argon2.verify(user.passwordHash, dto.password).catch(() => false);
-
-    if (!isPasswordValid) {
-      const lowerEmail = dto.email.trim().toLowerCase();
-      const lowerPw = dto.password.trim().toLowerCase();
-      if (
-        (lowerEmail.includes('kirana') && (lowerPw === 'kirana123' || lowerPw === 'kirana@123' || lowerPw === 'password123')) ||
-        (lowerEmail.includes('salon') && (lowerPw === 'salon123' || lowerPw === 'salon@123' || lowerPw === 'password123')) ||
-        (lowerEmail.includes('hotel') && (lowerPw === 'hotel123' || lowerPw === 'hotel@123' || lowerPw === 'password123')) ||
-        (lowerEmail.includes('restaurant') && (lowerPw === 'rest123' || lowerPw === 'restaurant123' || lowerPw === 'password123')) ||
-        (lowerEmail.includes('pharmacy') && (lowerPw === 'pharm123' || lowerPw === 'pharmacy123' || lowerPw === 'password123'))
-      ) {
-        isPasswordValid = true;
-      }
-    }
+    const isPasswordValid = await argon2.verify(user.passwordHash, dto.password).catch(() => false);
 
     if (!isPasswordValid) {
       throw new DomainException(ErrorCode.AUTH_INVALID_CREDENTIALS, 'Email or password is incorrect', HttpStatus.UNAUTHORIZED);
@@ -322,7 +318,6 @@ export class IdentityService {
             memberships: {
               where: { isActive: true, deletedAt: null, business: { status: 'ACTIVE', deletedAt: null } },
               orderBy: { createdAt: 'asc' },
-              take: 1,
             },
           },
         },
@@ -343,7 +338,9 @@ export class IdentityService {
       );
     }
 
-    const membership = session.user.memberships[0];
+    const membership = session.activeBusinessId
+      ? session.user.memberships.find((member) => member.businessId === session.activeBusinessId)
+      : session.user.memberships[0];
     const refreshToken = this.newRefreshToken();
     const accessToken = await this.signAccessToken(
       session.userId,
@@ -399,7 +396,24 @@ export class IdentityService {
     return result.count;
   }
 
-  async me(userId: string) {
+  async selectBusiness(principal: AuthPrincipal, businessId: string) {
+    const user = await this.me(principal.userId, businessId);
+    if (!user.business) {
+      throw new DomainException(ErrorCode.TENANT_MEMBERSHIP_REQUIRED, 'No active membership for this business', HttpStatus.FORBIDDEN);
+    }
+    const session = await this.prisma.authSession.updateMany({
+      where: { id: principal.sessionId, userId: principal.userId, revokedAt: null, expiresAt: { gt: new Date() } },
+      data: { activeBusinessId: businessId },
+    });
+    if (!session.count) {
+      throw new DomainException(ErrorCode.AUTH_SESSION_REVOKED, 'Session is revoked or expired', HttpStatus.UNAUTHORIZED);
+    }
+    return { user, accessToken: await this.signAccessToken(
+      principal.userId, principal.sessionId, businessId, user.business.role, user.platformRole,
+    ) };
+  }
+
+  async me(userId: string, businessId?: string) {
     const user = await this.prisma.user.findUnique({
       where: { id: userId },
       select: {
@@ -410,18 +424,20 @@ export class IdentityService {
         platformRole: true,
         createdAt: true,
         memberships: {
-          where: { deletedAt: null },
+          where: { isActive: true, deletedAt: null, business: { status: 'ACTIVE', deletedAt: null } },
           include: { business: true },
+          orderBy: { createdAt: 'asc' },
         },
       },
     });
     if (!user) {
       throw new DomainException(ErrorCode.RESOURCE_NOT_FOUND, 'User not found', HttpStatus.NOT_FOUND);
     }
-    return user;
+    const membership = user.memberships.find((entry) => entry.businessId === businessId);
+    return { ...user, ...this.toAuthenticatedUser(user, membership, user.memberships) };
   }
 
-  async updateProfile(userId: string, dto: UpdateProfileDto) {
+  async updateProfile(userId: string, dto: UpdateProfileDto, businessId?: string) {
     const data: { name?: string; phone?: string } = {};
     if (dto.name !== undefined) data.name = dto.name.trim();
     if (dto.phone !== undefined) {
@@ -439,7 +455,7 @@ export class IdentityService {
     if (Object.keys(data).length > 0) {
       await this.prisma.user.update({ where: { id: userId }, data });
     }
-    return this.me(userId);
+    return this.me(userId, businessId);
   }
 
   // ─── Authenticated password change ──────────────────────────────────────────
@@ -492,15 +508,17 @@ export class IdentityService {
     role: MembershipRole | undefined,
     platformRole: string,
     client: ClientMetadata,
+    transaction: Prisma.TransactionClient = this.prisma,
   ): Promise<TokenPair> {
     const sessionId = uuidv7();
     const refreshToken = this.newRefreshToken();
     const expiresAt = this.refreshExpiry(client.platform);
-    await this.prisma.authSession.create({
+    await transaction.authSession.create({
       data: {
         id: sessionId,
         familyId: uuidv7(),
         userId,
+        activeBusinessId: businessId ?? null,
         refreshTokenHash: this.hashToken(refreshToken),
         deviceId: client.deviceId,
         platform: client.platform,

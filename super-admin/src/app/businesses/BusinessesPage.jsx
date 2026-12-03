@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React, { useCallback, useEffect, useRef, useState } from 'react';
 import {
   Building2,
   Plus,
@@ -31,6 +31,9 @@ export const BusinessesPage = () => {
   const [businesses, setBusinesses] = useState([]);
   const [loading, setLoading] = useState(true);
   const [search, setSearch] = useState('');
+  const [appliedSearch, setAppliedSearch] = useState('');
+  const [listError, setListError] = useState('');
+  const requestVersion = useRef(0);
   const [statusFilter, setStatusFilter] = useState('');
   const [page, setPage] = useState(1);
   const [total, setTotal] = useState(0);
@@ -51,26 +54,46 @@ export const BusinessesPage = () => {
     subscriptionTier: 'GROWTH'
   });
 
-  useEffect(() => {
-    fetchBusinesses();
-  }, [page, statusFilter]);
-
-  const fetchBusinesses = async () => {
+  const fetchBusinesses = useCallback(async () => {
+    const version = ++requestVersion.current;
+    setLoading(true);
+    setListError('');
     try {
-      setLoading(true);
       const res = await adminService.getBusinesses({
         page,
         limit: 10,
-        search,
-        status: statusFilter
+        search: appliedSearch,
+        status: statusFilter,
       });
+      if (version !== requestVersion.current) return;
       setBusinesses(res.items || []);
       setTotal(res.total || 0);
-    } catch (err) {
-      console.error('Failed to fetch businesses:', err);
+    } catch {
+      if (version === requestVersion.current) {
+        setListError('Could not load the business directory.');
+      }
     } finally {
-      setLoading(false);
+      if (version === requestVersion.current) setLoading(false);
     }
+  }, [page, appliedSearch, statusFilter]);
+
+  useEffect(() => {
+    fetchBusinesses();
+    window.addEventListener('focus', fetchBusinesses);
+    return () => {
+      requestVersion.current++;
+      window.removeEventListener('focus', fetchBusinesses);
+    };
+  }, [fetchBusinesses]);
+
+  const applySearch = () => {
+    const next = search.trim();
+    if (page === 1 && next === appliedSearch) {
+      fetchBusinesses();
+      return;
+    }
+    setPage(1);
+    setAppliedSearch(next);
   };
 
   const handleStatusChange = async (reason) => {
@@ -239,14 +262,14 @@ export const BusinessesPage = () => {
                 placeholder="Search by business name, phone, or merchant ID..."
                 value={search}
                 onChange={(e) => setSearch(e.target.value)}
-                onKeyDown={(e) => e.key === 'Enter' && fetchBusinesses()}
+                onKeyDown={(e) => e.key === 'Enter' && applySearch()}
                 className="w-full pl-9 pr-4 py-2 text-xs bg-slate-50 border border-slate-200 rounded-lg text-slate-900 placeholder-slate-400 focus:bg-white focus:outline-none focus:ring-2 focus:ring-brand-teal-700/20 focus:border-brand-teal-700"
               />
             </div>
 
             <select
               value={statusFilter}
-              onChange={(e) => setStatusFilter(e.target.value)}
+              onChange={(e) => { setPage(1); setStatusFilter(e.target.value); }}
               className="px-3 py-2 text-xs bg-slate-50 border border-slate-200 rounded-lg text-slate-700 font-medium focus:bg-white focus:outline-none"
             >
               <option value="">All Statuses</option>
@@ -256,11 +279,13 @@ export const BusinessesPage = () => {
             </select>
           </div>
 
-          <Button variant="secondary" size="sm" onClick={fetchBusinesses}>
+          <Button variant="secondary" size="sm" onClick={applySearch}>
             Filter
           </Button>
         </CardContent>
       </Card>
+
+      {listError && <p role="alert" className="text-sm text-rose-700">{listError}</p>}
 
       {/* Data Table */}
       <Card>

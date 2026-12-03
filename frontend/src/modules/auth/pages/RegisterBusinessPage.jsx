@@ -31,6 +31,7 @@ const CATEGORIES = [
 ];
 
 const PW_LABELS = ['\u00A0', 'Weak', 'Fair', 'Good', 'Strong'];
+const DEMO_VERIFICATION_CODE = '123456';
 
 function getPasswordStrength(pw) {
   if (!pw) return { score: 0, label: '\u00A0' };
@@ -72,6 +73,7 @@ export default function RegisterBusinessPage() {
   const [cat, setCat] = useState('cafe');
   const [businessName, setBusinessName] = useState('');
   const [address, setAddress] = useState('');
+  const [branchLocation, setBranchLocation] = useState(null);
   const [locating, setLocating] = useState(false);
   const [bnErr, setBnErr] = useState(false);
 
@@ -92,14 +94,12 @@ export default function RegisterBusinessPage() {
   const [showPw2, setShowPw2] = useState(false);
   const [pwErr, setPwErr] = useState(false);
   const [pw2Err, setPw2Err] = useState(false);
-  const [creatingStep3, setCreatingStep3] = useState(false);
 
-  // Step 4: Verify OTP (123456)
-  const [otpDigits, setOtpDigits] = useState(['', '', '', '', '', '']);
+  // Step 4: Demo verification
+  const [otpCode, setOtpCode] = useState('');
   const [otpErr, setOtpErr] = useState('');
   const [otpConflict, setOtpConflict] = useState(false);
   const [verifying, setVerifying] = useState(false);
-  const [resendSecs, setResendSecs] = useState(30);
 
   // Step 5: Pending deferred session commit
   const [pendingSession, setPendingSession] = useState(null);
@@ -111,7 +111,7 @@ export default function RegisterBusinessPage() {
   const emRef = useRef(null);
   const pwRef = useRef(null);
   const pw2Ref = useRef(null);
-  const otpRefs = useRef([]);
+  const otpRef = useRef(null);
 
   const showToast = useCallback((msg) => {
     setToastMsg(msg);
@@ -127,14 +127,6 @@ export default function RegisterBusinessPage() {
     };
   }, [clearError]);
 
-  useEffect(() => {
-    if (step !== 4 || resendSecs <= 0) return undefined;
-    const id = window.setInterval(() => {
-      setResendSecs((s) => (s <= 1 ? 0 : s - 1));
-    }, 1000);
-    return () => clearInterval(id);
-  }, [step, resendSecs]);
-
   const showStep = useCallback((nextStep, shouldFocus = true) => {
     setStep(nextStep);
     window.scrollTo(0, 0);
@@ -144,7 +136,7 @@ export default function RegisterBusinessPage() {
         if (nextStep === 1) bnRef.current?.focus({ preventScroll: true });
         else if (nextStep === 2) nmRef.current?.focus({ preventScroll: true });
         else if (nextStep === 3) pwRef.current?.focus({ preventScroll: true });
-        else if (nextStep === 4) otpRefs.current[0]?.focus({ preventScroll: true });
+        else if (nextStep === 4) otpRef.current?.focus({ preventScroll: true });
       } catch (_) {}
     }, 30);
   }, []);
@@ -160,30 +152,29 @@ export default function RegisterBusinessPage() {
   const handleUseLocation = () => {
     if (locating) return;
     if (!navigator.geolocation) {
-      setAddress('Near Master Canteen, Bhubaneswar');
-      showToast('Location filled in. Edit it if it is not right.');
+      showToast('Location is unavailable. Enter your address manually.');
       return;
     }
     setLocating(true);
     navigator.geolocation.getCurrentPosition(
       async (pos) => {
+        const { latitude, longitude } = pos.coords;
         try {
-          const { latitude, longitude } = pos.coords;
           const res = await fetch(
             `https://nominatim.openstreetmap.org/reverse?lat=${latitude}&lon=${longitude}&format=json`
           );
           const data = await res.json();
-          setAddress(data.display_name || `${latitude.toFixed(4)}, ${longitude.toFixed(4)}`);
+          setAddress((data.display_name || `${latitude.toFixed(4)}, ${longitude.toFixed(4)}`).slice(0, 240));
         } catch {
           setAddress(`${pos.coords.latitude.toFixed(4)}, ${pos.coords.longitude.toFixed(4)}`);
         }
+        setBranchLocation({ latitude, longitude });
         setLocating(false);
         showToast('Location filled in. Edit it if it is not right.');
       },
       () => {
-        setAddress('Near Master Canteen, Bhubaneswar');
         setLocating(false);
-        showToast('Location filled in. Edit it if it is not right.');
+        showToast('Could not get your location. Enter your address manually.');
       },
       { timeout: 6000 }
     );
@@ -241,145 +232,77 @@ export default function RegisterBusinessPage() {
       return;
     }
 
-    setCreatingStep3(true);
-    window.setTimeout(() => {
-      setCreatingStep3(false);
-      setOtpDigits(['', '', '', '', '', '']);
-      setOtpErr('');
-      setOtpConflict(false);
-      setResendSecs(30);
-      showStep(4);
-    }, 450);
+    setOtpCode('');
+    setOtpErr('');
+    setOtpConflict(false);
+    showStep(4);
   };
 
   const canonicalCategory =
     CATEGORIES.find((c) => c.id === cat)?.canonical || 'CAFE';
 
-  // Step 4 OTP verify + live backend registration
-  const runVerifyAndRegister = useCallback(
-    async (code) => {
-      if (verifying) return;
-      setVerifying(true);
-      setOtpErr('');
-      setOtpConflict(false);
-      clearError();
-
-      try {
-        if (code !== '123456') {
-          await new Promise((r) => setTimeout(r, 350));
-          setOtpErr("That code doesn't match. Check the WhatsApp message and try again.");
-          setOtpDigits(['', '', '', '', '', '']);
-          window.setTimeout(() => otpRefs.current[0]?.focus(), 20);
-          return;
-        }
-
-        const result = await registerBusiness(
-          name.trim(),
-          email.trim(),
-          phone.trim(),
-          password,
-          businessName.trim(),
-          address.trim() || undefined,
-          canonicalCategory,
-          undefined,
-          referralCode.trim() || undefined,
-          { deferStoreCommit: true }
-        );
-
-        if (result && result.ok) {
-          if (typeof window !== 'undefined') {
-            localStorage.setItem('klyro_business_category', canonicalCategory);
-            try {
-              localStorage.setItem('hl_biz_intro_seen', '1');
-            } catch (_) {}
-          }
-          setPendingSession({
-            user: result.user,
-            accessToken: result.accessToken,
-            refreshToken: result.refreshToken,
-            category: canonicalCategory,
-          });
-          showStep(5, false);
-        } else if (result && result.requiresVerification) {
-          navigate('/verify-email', {
-            state: { userId: result.userId, email: result.email },
-          });
-        } else {
-          const storeErr = useAuthStore.getState().error;
-          const msg = storeErr || 'Could not create your business account. Please check your details.';
-          setOtpErr(msg);
-          setOtpConflict(msg.toLowerCase().includes('already registered'));
-          setOtpDigits(['', '', '', '', '', '']);
-          window.setTimeout(() => otpRefs.current[0]?.focus(), 20);
-        }
-      } finally {
-        setVerifying(false);
-      }
-    },
-    [
-      address,
-      businessName,
-      canonicalCategory,
-      clearError,
-      email,
-      name,
-      navigate,
-      password,
-      phone,
-      referralCode,
-      registerBusiness,
-      showStep,
-      verifying,
-    ]
-  );
-
-  const handleOtpInput = (idx, rawVal) => {
-    if (verifying) return;
-    const digit = rawVal.replace(/\D/g, '').slice(-1);
-    const next = [...otpDigits];
-    next[idx] = digit;
-    setOtpDigits(next);
-    setOtpErr('');
-    if (digit && idx < 5) {
-      otpRefs.current[idx + 1]?.focus();
-    }
-    const joined = next.join('');
-    if (joined.length === 6) {
-      runVerifyAndRegister(joined);
-    }
-  };
-
-  const handleOtpKeyDown = (idx, e) => {
-    if (e.key === 'Backspace' && !otpDigits[idx] && idx > 0) {
-      e.preventDefault();
-      const next = [...otpDigits];
-      next[idx - 1] = '';
-      setOtpDigits(next);
-      otpRefs.current[idx - 1]?.focus();
-    } else if (e.key === 'ArrowLeft' && idx > 0) {
-      otpRefs.current[idx - 1]?.focus();
-    } else if (e.key === 'ArrowRight' && idx < 5) {
-      otpRefs.current[idx + 1]?.focus();
-    }
-  };
-
-  const handleOtpPaste = (e) => {
-    const pasted = (e.clipboardData || window.clipboardData)
-      .getData('text')
-      .replace(/\D/g, '')
-      .slice(0, 6);
-    if (!pasted) return;
+  const handleVerificationSubmit = async (e) => {
     e.preventDefault();
-    const next = ['', '', '', '', '', ''];
-    pasted.split('').forEach((c, i) => {
-      next[i] = c;
-    });
-    setOtpDigits(next);
-    setOtpErr('');
-    otpRefs.current[Math.min(pasted.length, 5)]?.focus();
-    if (pasted.length === 6) {
-      runVerifyAndRegister(pasted);
+    if (verifying || otpCode.length !== DEMO_VERIFICATION_CODE.length) return;
+
+    setOtpConflict(false);
+    if (otpCode !== DEMO_VERIFICATION_CODE) {
+      setOtpErr('Enter the six-digit demo code.');
+      otpRef.current?.select();
+      return;
     }
+
+    setVerifying(true);
+    setOtpErr('');
+    clearError();
+
+    try {
+      const result = await registerBusiness(
+        name.trim(),
+        email.trim(),
+        phone.trim(),
+        password,
+        businessName.trim(),
+        address.trim() || undefined,
+        canonicalCategory,
+        undefined,
+        referralCode.trim() || undefined,
+        { deferStoreCommit: true, location: branchLocation }
+      );
+
+      if (result && result.ok) {
+        if (typeof window !== 'undefined') {
+          localStorage.setItem('klyro_business_category', canonicalCategory);
+          try {
+            localStorage.setItem('hl_biz_intro_seen', '1');
+          } catch (_) {}
+        }
+        setPendingSession({
+          user: result.user,
+          accessToken: result.accessToken,
+          refreshToken: result.refreshToken,
+          category: canonicalCategory,
+        });
+        showStep(5, false);
+      } else if (result && result.requiresVerification) {
+        navigate('/verify-email', {
+          state: { userId: result.userId, email: result.email },
+        });
+      } else {
+        const storeErr = useAuthStore.getState().error;
+        const msg = storeErr || 'Could not create your business account. Please check your details.';
+        setOtpErr(msg);
+        setOtpConflict(msg.toLowerCase().includes('already registered'));
+      }
+    } finally {
+      setVerifying(false);
+    }
+  };
+
+  const handleOtpInput = (e) => {
+    setOtpCode(e.target.value.replace(/\D/g, '').slice(0, DEMO_VERIFICATION_CODE.length));
+    setOtpErr('');
+    setOtpConflict(false);
   };
 
   const handleOpenCounter = () => {
@@ -513,10 +436,15 @@ export default function RegisterBusinessPage() {
                         autoComplete="street-address"
                         placeholder="Street and area, Bhubaneswar"
                         value={address}
-                        onChange={(e) => setAddress(e.target.value)}
+                        maxLength={240}
+                        disabled={locating}
+                        onChange={(e) => {
+                          setAddress(e.target.value);
+                          setBranchLocation(null);
+                        }}
                       />
                     </div>
-                    <button type="button" className="loc" id="loc" onClick={handleUseLocation}>
+                    <button type="button" className="loc" id="loc" disabled={locating} onClick={handleUseLocation}>
                       <img src="/assets/icons/duotone/ui-locate.svg" alt="" />
                       <span>{locating ? 'Locating...' : 'Use my current location'}</span>
                     </button>
@@ -764,15 +692,8 @@ export default function RegisterBusinessPage() {
                     <button className="btn ghost" type="button" onClick={() => showStep(2)}>
                       <span>Back</span>
                     </button>
-                    <button className="btn" type="submit" id="create" disabled={creatingStep3}>
-                      {creatingStep3 ? (
-                        <>
-                          <span className="spin" />
-                          <span>Creating account</span>
-                        </>
-                      ) : (
-                        <span>Create account</span>
-                      )}
+                    <button className="btn" type="submit" id="create">
+                      <span>Continue to verification</span>
                     </button>
                   </div>
 
@@ -785,41 +706,36 @@ export default function RegisterBusinessPage() {
 
               {/* Step 4 · Verify */}
               <section className={`screen${step === 4 ? ' on' : ''}`} id="r4" aria-labelledby="t4">
-                <button type="button" className="back" onClick={() => showStep(3)}>
+                <button type="button" className="back" onClick={() => showStep(3)} disabled={verifying}>
                   <img src="/assets/icons/duotone/ui-back.svg" alt="" />
                   Back
                 </button>
                 <p className="stepname">Step 4 of 4 · Verify</p>
                 <h2 className="title" id="t4">Enter the code</h2>
                 <p className="lede sent-to">
-                  <span>Sent on WhatsApp to</span>{' '}
+                  <span>Demo verification for</span>{' '}
                   <b id="sent">{formatSentPhone(phone)}</b>{' '}
-                  <button type="button" className="link" onClick={() => showStep(2)}>
+                  <button type="button" className="link" onClick={() => showStep(2)} disabled={verifying}>
                     Change
                   </button>
                 </p>
 
-                <div className="form">
-                  <span className="label" id="ol">6-digit code</span>
-                  <div className={`otp${otpErr ? ' err' : ''}`} id="otp" role="group" aria-labelledby="ol">
-                    {otpDigits.map((digit, i) => (
-                      <input
-                        key={i}
-                        ref={(el) => {
-                          otpRefs.current[i] = el;
-                        }}
-                        inputMode="numeric"
-                        autoComplete={i === 0 ? 'one-time-code' : 'off'}
-                        maxLength={1}
-                        aria-label={`Digit ${i + 1}`}
-                        value={digit}
-                        disabled={verifying}
-                        onChange={(e) => handleOtpInput(i, e.target.value)}
-                        onKeyDown={(e) => handleOtpKeyDown(i, e)}
-                        onPaste={handleOtpPaste}
-                      />
-                    ))}
+                <form className="form" onSubmit={handleVerificationSubmit}>
+                  <label className="label" htmlFor="register-otp">6-digit code</label>
+                  <div className={`otp registration-otp${otpErr && otpCode !== DEMO_VERIFICATION_CODE ? ' err' : ''}`}>
+                    <input
+                      id="register-otp"
+                      ref={otpRef}
+                      inputMode="numeric"
+                      autoComplete="one-time-code"
+                      aria-describedby="demo-code oe"
+                      aria-invalid={Boolean(otpErr && otpCode !== DEMO_VERIFICATION_CODE)}
+                      value={otpCode}
+                      disabled={verifying}
+                      onChange={handleOtpInput}
+                    />
                   </div>
+                  <p className="help" id="demo-code">Demo code: <strong>{DEMO_VERIFICATION_CODE}</strong></p>
                   <p className={`msg${otpErr ? ' show' : ''}`} id="oe" role="alert">
                     <img src="/assets/icons/duotone/ui-info.svg" alt="" />
                     <span>
@@ -831,43 +747,14 @@ export default function RegisterBusinessPage() {
                       )}
                     </span>
                   </p>
-                  <p className={`verifying${verifying ? ' show' : ''}`} id="vf" role="status">
-                    <span className="spin" />
-                    Checking the code
-                  </p>
-                  <div className="resend">
-                    {resendSecs > 0 ? (
-                      <span>
-                        Resend in{' '}
-                        <span className="t">0:{String(resendSecs).padStart(2, '0')}</span>
-                      </span>
-                    ) : (
-                      <button
-                        type="button"
-                        className="link"
-                        onClick={() => {
-                          setResendSecs(30);
-                          showToast('New code sent on WhatsApp');
-                        }}
-                      >
-                        Send a new code
-                      </button>
-                    )}
-                  </div>
-                  <div className="alt" style={{ justifyContent: 'flex-start' }}>
-                    <button
-                      type="button"
-                      className="link"
-                      onClick={() => {
-                        setResendSecs(30);
-                        showToast('Code sent by SMS to the same number');
-                      }}
-                    >
-                      Get the code by SMS instead
-                    </button>
-                  </div>
-                  <p className="help" style={{ marginTop: '12px' }}>Verification code: 123456</p>
-                </div>
+                  <button
+                    type="submit"
+                    className="btn"
+                    disabled={verifying || otpCode.length !== DEMO_VERIFICATION_CODE.length}
+                  >
+                    {verifying ? 'Creating account…' : 'Verify code'}
+                  </button>
+                </form>
               </section>
 
               {/* Step 5 · Done */}

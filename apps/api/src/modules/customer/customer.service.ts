@@ -6,7 +6,7 @@ import { join } from 'node:path';
 import { ClientPlatform, Prisma } from '@prisma/client';
 import * as argon2 from 'argon2';
 import { Subject } from 'rxjs';
-import { v7 as uuidv7 } from 'uuid';
+import { validate as isUuid, v7 as uuidv7 } from 'uuid';
 import { DomainException } from '../../common/errors/domain.exception';
 import { ErrorCode } from '../../common/errors/error-codes';
 import { PrismaService } from '../../database/prisma.service';
@@ -230,6 +230,100 @@ export class CustomerService implements OnModuleInit {
     return { stampCard, rewards, coupons, tiers };
   }
 
+  async bookings(userId: string) {
+    const now = new Date();
+    const today = new Intl.DateTimeFormat('sv-SE', {
+      timeZone: 'Asia/Kolkata', year: 'numeric', month: '2-digit', day: '2-digit',
+    }).format(now);
+    const [appointments, stays, orders] = await Promise.all([
+      this.prisma.$queryRaw<Array<{
+        id: string; reference: string; businessName: string; title: string;
+        status: string; date: string; time: string; isFuture: boolean;
+      }>>`
+        SELECT a.id, a.booking_number AS reference, b.name AS "businessName",
+          a.service_name AS title, a.status, a.booking_date AS date, a.booking_time AS time,
+          (a.booking_date || ' ' || a.booking_time >=
+           to_char(NOW() AT TIME ZONE b.timezone, 'YYYY-MM-DD HH24:MI')) AS "isFuture"
+        FROM salon_bookings a
+        JOIN businesses b ON b.id::text = a.business_id
+        WHERE a.customer_user_id = ${userId}::uuid
+        ORDER BY a.created_at DESC
+      `,
+      this.prisma.hotelBooking.findMany({
+        where: { customerUserId: userId },
+        select: {
+          id: true, bookingNumber: true, status: true, checkIn: true, checkOut: true,
+          paymentExpiresAt: true, property: { select: { name: true } },
+        },
+      }),
+      this.prisma.salesDocument.findMany({
+        where: { customerId: userId, docType: 'ORDER', channel: { in: ['DINE_IN', 'TABLE_QR'] } },
+        select: {
+          id: true, docNo: true, status: true, createdAt: true,
+          business: { select: { name: true } },
+        },
+      }),
+    ]);
+
+    const category = (status: string, active: boolean) => {
+      if (['CANCELLED', 'REJECTED', 'NO_SHOW', 'FAILED', 'EXPIRED', 'VOID'].includes(status)) return 'cancelled';
+      return active ? 'upcoming' : 'past';
+    };
+    const events = [
+      ...appointments.map(({ isFuture, ...booking }) => ({
+        ...booking,
+        type: 'salon',
+        section: category(booking.status, isFuture &&
+          ['PENDING', 'CONFIRMED', 'APPROVED', 'IN_PROGRESS', 'STARTED'].includes(booking.status)),
+      })),
+      ...stays.map((booking) => ({
+        id: booking.id, reference: booking.bookingNumber, type: 'hotel', businessName: booking.property.name,
+        title: 'Hotel stay', status: booking.status, date: booking.checkIn.toISOString().slice(0, 10),
+        endDate: booking.checkOut.toISOString().slice(0, 10),
+        section: category(booking.status,
+          booking.checkOut.toISOString().slice(0, 10) >= today &&
+          (['CONFIRMED', 'CHECKED_IN'].includes(booking.status) ||
+            (booking.status === 'PENDING_PAYMENT' && (!booking.paymentExpiresAt || booking.paymentExpiresAt > now)))),
+      })),
+      ...orders.map((order) => ({
+        id: order.id, reference: order.docNo, type: 'dining', businessName: order.business.name,
+        title: 'Table order', status: order.status, date: order.createdAt.toISOString(),
+        section: category(order.status, ['DRAFT', 'OPEN'].includes(order.status)),
+      })),
+    ];
+    return { items: events };
+  }
+
+  async offers(userId: string) {
+    const now = new Date();
+    const [coupons, promotions] = await Promise.all([
+      this.getCustomerCoupons(userId),
+      this.prisma.hotelPromotion.findMany({
+        where: {
+          status: 'ACTIVE', bookingFrom: { lte: now }, bookingTo: { gte: now },
+          stayTo: { gte: new Date(now.toISOString().slice(0, 10)) },
+          property: { status: 'LIVE', listedOnMarketplace: true, business: { status: 'ACTIVE', deletedAt: null } },
+        },
+        select: {
+          id: true, name: true, bookingTo: true, minNights: true, stayFrom: true, stayTo: true,
+          property: { select: { name: true, businessId: true } },
+        },
+        orderBy: [{ priority: 'asc' }, { bookingTo: 'asc' }],
+      }),
+    ]);
+    return { items: [
+      ...coupons.items.filter((coupon) => coupon.status === 'available' || coupon.status === 'claimed')
+        .sort((a, b) => Number(b.status === 'claimed') - Number(a.status === 'claimed'))
+        .map((coupon) => ({ ...coupon, type: 'coupon' })),
+      ...promotions.map((promotion) => ({
+        id: promotion.id, type: 'hotel', status: 'available',
+        businessId: promotion.property.businessId, businessName: promotion.property.name,
+        title: promotion.name, validTo: promotion.bookingTo,
+        description: `Minimum ${promotion.minNights} night(s), for stays ${promotion.stayFrom.toISOString().slice(0, 10)} to ${promotion.stayTo.toISOString().slice(0, 10)}.`,
+      })),
+    ] };
+  }
+
   async dashboard(userId: string) {
     return this.cache.wrap(`customer:${userId}:dashboard:v5`, 30, async () => {
       const user = await this.requireUser(userId);
@@ -399,7 +493,7 @@ export class CustomerService implements OnModuleInit {
   }
 
   async nearby(query: NearbyBranchesQueryDto) {
-    const { latitude, longitude, limit, north, south, east, west } = query;
+    const { branchId, businessId, latitude, longitude, limit = 50, north, south, east, west } = query;
     const hasBounds = north !== undefined && south !== undefined && east !== undefined && west !== undefined && north >= south;
     const formatOpeningHours = (raw: unknown): string | null => {
       if (typeof raw === 'string' && raw.trim()) return raw.trim();
@@ -419,6 +513,8 @@ export class CustomerService implements OnModuleInit {
         where: {
           isActive: true,
           deletedAt: null,
+          ...(branchId ? { id: branchId } : {}),
+          ...(businessId ? { businessId } : {}),
           business: { status: 'ACTIVE', deletedAt: null },
           ...(hasBounds ? {
             latitude: { gte: south, lte: north },
@@ -447,14 +543,15 @@ export class CustomerService implements OnModuleInit {
             },
           },
         },
-        orderBy: [{ business: { name: 'asc' } }, { name: 'asc' }],
+        orderBy: [{ business: { createdAt: 'desc' } }, { isPrimary: 'desc' }, { id: 'asc' }],
         take: limit,
       });
 
-      const existingBizIds = new Set(branches.map(b => b.businessId));
-      const standalone = await this.prisma.business.findMany({
+      const remaining = limit - branches.length;
+      const standalone = hasBounds || branchId || remaining <= 0 ? [] : await this.prisma.business.findMany({
         where: {
-          id: { notIn: Array.from(existingBizIds) },
+          ...(businessId ? { id: businessId } : {}),
+          branches: { none: {} },
           status: 'ACTIVE',
           deletedAt: null,
         },
@@ -464,7 +561,8 @@ export class CustomerService implements OnModuleInit {
           category: true,
           industryPacks: { where: { enabled: true }, select: { pack: true } },
         },
-        take: 30,
+        orderBy: [{ createdAt: 'desc' }, { id: 'asc' }],
+        take: remaining,
       });
 
       const resolveCoords = (id: string, name: string, city: string | null | undefined, lat: unknown, lng: unknown) => {
@@ -1230,9 +1328,9 @@ export class CustomerService implements OnModuleInit {
           b.name,
           b.slug,
           b.category,
-          COALESCE(br.address_line_1, 'Patia, Bhubaneswar') as address,
-          COALESCE(br.city, 'Bhubaneswar') as city,
-          COALESCE(br.phone, '+91 98711 99887') as phone,
+          br.address_line_1 as address,
+          br.city as city,
+          br.phone as phone,
           COALESCE(br.name, 'Main Branch') as "branchName",
           4.8 as rating,
           186 as "reviewsCount",
@@ -1244,9 +1342,9 @@ export class CustomerService implements OnModuleInit {
           'Earn 10 coins per ₹100 • Instant Counter & Home Delivery' as "loyaltyPerk",
           (SELECT COUNT(*) FROM items i WHERE i.business_id = b.id AND i.is_active = true)::int as "totalItems"
         FROM businesses b
-        LEFT JOIN branches br ON b.id = br.business_id AND br.is_primary = true
-        WHERE b.category = 'KIRANA' AND b.status = 'ACTIVE'
-        ORDER BY b.created_at ASC
+        LEFT JOIN branches br ON b.id = br.business_id AND br.is_primary = true AND br.is_active = true AND br.deleted_at IS NULL
+        WHERE UPPER(TRIM(b.category)) = 'KIRANA' AND b.status = 'ACTIVE' AND b.deleted_at IS NULL
+        ORDER BY b.created_at DESC, b.id ASC
       `;
       const rows = await this.prisma.$queryRawUnsafe<any[]>(query);
       return rows.map((r) => ({
@@ -1255,9 +1353,9 @@ export class CustomerService implements OnModuleInit {
         slug: r.slug,
         category: 'Kirana & Supermarket',
         tagline: 'Daily Groceries, Staples & FMCG',
-        area: `${r.address}, ${r.city}`,
+        area: [r.address, r.city].filter(Boolean).join(', '),
         city: r.city,
-        address: `${r.address}, ${r.city}`,
+        address: [r.address, r.city].filter(Boolean).join(', '),
         phone: r.phone,
         branchName: r.branchName,
         rating: Number(r.rating) || 4.8,
@@ -2623,6 +2721,13 @@ export class CustomerService implements OnModuleInit {
   async getPlaceProfile(businessId?: string, branchId?: string, userId?: string) {
     let targetBizId = businessId?.trim() || undefined;
     let branch: any = null;
+    const businessSelection = {
+      id: true,
+      name: true,
+      category: true,
+      isOpen: true,
+      industryPacks: { where: { enabled: true }, select: { pack: true } },
+    } as const;
 
     try {
       if (branchId) {
@@ -2630,12 +2735,7 @@ export class CustomerService implements OnModuleInit {
           where: { id: branchId, deletedAt: null },
           include: {
             business: {
-              select: {
-                id: true,
-                name: true,
-                category: true,
-                industryPacks: { where: { enabled: true }, select: { pack: true } },
-              },
+              select: businessSelection,
             },
           },
         });
@@ -2648,17 +2748,19 @@ export class CustomerService implements OnModuleInit {
           orderBy: [{ isPrimary: 'desc' }, { createdAt: 'asc' }],
           include: {
             business: {
-              select: {
-                id: true,
-                name: true,
-                category: true,
-                industryPacks: { where: { enabled: true }, select: { pack: true } },
-              },
+              select: businessSelection,
             },
           },
         });
       }
     } catch {}
+
+    const business = branch?.business ?? (targetBizId && isUuid(targetBizId)
+      ? await this.prisma.business.findFirst({
+        where: { id: targetBizId, deletedAt: null },
+        select: { name: true, category: true, isOpen: true },
+      })
+      : null);
 
     let hotelProperty: any = null;
     try {
@@ -2851,8 +2953,9 @@ export class CustomerService implements OnModuleInit {
     return {
       businessId: targetBizId || '',
       branchId: branch?.id || '',
-      businessName: branch?.business?.name || hotelProperty?.name || branch?.name || '',
-      category: branch?.business?.category || (hotelProperty ? 'HOTEL' : 'BUSINESS'),
+      businessName: business?.name || hotelProperty?.name || branch?.name || '',
+      category: business?.category || (hotelProperty ? 'HOTEL' : 'BUSINESS'),
+      isOpen: business?.isOpen ?? null,
       phone: branch?.phone || '',
       address: addressParts.join(', '),
       latitude: branch?.latitude ? Number(branch.latitude) : (hotelProperty?.latitude ? Number(hotelProperty.latitude) : null),

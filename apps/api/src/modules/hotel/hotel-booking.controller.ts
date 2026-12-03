@@ -5,9 +5,21 @@ import { RequirePermission } from '../../common/auth/require-permission.decorato
 import type { AuthPrincipal } from '../../common/http/request-context';
 import { ConfirmHotelBookingDto,CreateHotelHoldDto,UpdateHotelBookingStatusDto,CreateBusinessHotelBookingDto } from './dto/hotel-booking.dto';
 import { HotelBookingService } from './hotel-booking.service';
+import { HotelPricingService } from './hotel-pricing.service';
+import { PublicBookHotelDto } from './dto/hotel-pricing.dto';
 
 @ApiTags('customer-hotel-bookings') @ApiBearerAuth() @Controller('customer/hotel')
-export class CustomerHotelBookingController { constructor(private readonly service:HotelBookingService){}
+export class CustomerHotelBookingController { constructor(private readonly service:HotelBookingService, private readonly pricing:HotelPricingService){}
+ @Post('properties/:propertyId/book')
+ book(
+   @CurrentPrincipal() p:AuthPrincipal,
+   @Param('propertyId') propertyId:string,
+   @Headers('idempotency-key') key:string | undefined,
+   @Body() dto:PublicBookHotelDto,
+   @Query('businessId', new ParseUUIDPipe({ optional: true })) businessId?:string,
+ ) {
+   return this.pricing.publicBook(propertyId, key, dto, p.userId, businessId);
+ }
  @Post('holds') @ApiHeader({name:'Idempotency-Key',required:true}) hold(@CurrentPrincipal() p:AuthPrincipal,@Headers('idempotency-key') key:string,@Body() dto:CreateHotelHoldDto){return this.service.createHold(p.userId,key,dto)}
  @Post('holds/:id/confirm') @ApiHeader({name:'Idempotency-Key',required:true}) confirm(@CurrentPrincipal() p:AuthPrincipal,@Headers('idempotency-key') key:string,@Param('id',ParseUUIDPipe) id:string,@Body() dto:ConfirmHotelBookingDto){return this.service.confirm(p.userId,key,id,dto)}
  @Get('bookings') list(@CurrentPrincipal() p:AuthPrincipal){return this.service.customerBookings(p.userId)}

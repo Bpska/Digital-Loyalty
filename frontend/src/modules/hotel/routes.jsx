@@ -36,7 +36,7 @@ const NightAuditPage = React.lazy(() => import('./pages/NightAuditPage.jsx'));
 const ShiftHandoverPage = React.lazy(() => import('./pages/ShiftHandoverPage.jsx'));
 const HotelExpensesPage = React.lazy(() => import('./pages/HotelExpensesPage.jsx'));
 const HotelMaintenancePage = React.lazy(() => import('./pages/HotelMaintenancePage.jsx'));
-const StaffRolesAuditPage = React.lazy(() => import('./pages/StaffRolesAuditPage.jsx'));
+const StaffRolesPage = React.lazy(() => import('@/modules/settings/pages/StaffRolesPage.jsx'));
 const HotelAdminProfilePage = React.lazy(() => import('./pages/HotelAdminProfilePage.jsx'));
 
 export function getHotelRoutes() {
@@ -182,10 +182,10 @@ export function getHotelRoutes() {
       <Route path="/hotel/operations/expenses" element={<HotelExpensesPage />} />
       <Route path="/hotel/operations/maintenance" element={<HotelMaintenancePage />} />
       {/* ── 6. Staff & Role Management: Staff & Manage Staff ── */}
-      <Route path="/hotel/staff" element={<StaffRolesAuditPage initialTab="staff" />} />
-      <Route path="/hotel/staff/manage" element={<StaffRolesAuditPage initialTab="manage" />} />
-      <Route path="/hotel/settings/staff-roles" element={<StaffRolesAuditPage initialTab="staff" />} />
-      <Route path="/hotel/settings/create-staff-panel" element={<StaffRolesAuditPage initialTab="staff" />} />
+      <Route path="/hotel/staff" element={<StaffRolesPage />} />
+      <Route path="/hotel/staff/manage" element={<StaffRolesPage />} />
+      <Route path="/hotel/settings/staff-roles" element={<StaffRolesPage />} />
+      <Route path="/hotel/settings/create-staff-panel" element={<StaffRolesPage startAdding />} />
       {/* ── Hotel & Business Profile ── */}
       <Route path="/hotel/profile" element={<HotelAdminProfilePage />} />
       <Route path="/hotel/settings/profile" element={<HotelAdminProfilePage />} />

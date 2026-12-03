@@ -20,6 +20,7 @@ import 'package:scanloyal_customer/widgets/heylane_icon.dart';
 import 'package:scanloyal_customer/widgets/heylane_image.dart';
 import 'package:scanloyal_customer/features/ordering/presentation/cafe_dining_suite.dart';
 import 'package:scanloyal_customer/features/hotel/presentation/hotel_booking_suite.dart';
+import 'package:scanloyal_customer/features/salon/presentation/salon_service_catalogue.dart';
 
 /// PlacePageScreen: Full detailed place profile view (09-place-page.png / V4Place.dc.html).
 /// Tab bar remains visible.
@@ -100,6 +101,42 @@ class _PlacePageScreenState extends ConsumerState<PlacePageScreen> {
         cat.contains('eatery') ||
         cat.contains('roastery');
   }
+  bool get _isSalon {
+    final category = [
+      widget.businessType,
+      widget.category,
+      widget.categoryEyebrow,
+      _profileData?['businessType'],
+      _profileData?['category'],
+    ].whereType<String>().join(' ').toLowerCase();
+    return RegExp(r'salon|spa|beauty|parlour|barber').hasMatch(category);
+  }
+
+  String? get _salonBusinessId {
+    final id = widget.businessId?.trim();
+    if (id != null && id.isNotEmpty) return id;
+    final profileId = _profileData?['businessId']?.toString().trim();
+    return profileId == null || profileId.isEmpty ? null : profileId;
+  }
+
+  void _openSalonServices() {
+    final businessId = _salonBusinessId;
+    if (businessId == null) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Reopen this salon from the directory to view its services.')),
+      );
+      return;
+    }
+    Navigator.of(context, rootNavigator: true).push(
+      MaterialPageRoute<void>(
+        builder: (_) => SalonServiceCatalogue(
+          businessId: businessId,
+          salonName: widget.placeName,
+        ),
+      ),
+    );
+  }
+
   Future<void> _openDirectChat() async {
     final bizId = (widget.businessId != null && widget.businessId!.isNotEmpty)
         ? widget.businessId!
@@ -145,6 +182,11 @@ class _PlacePageScreenState extends ConsumerState<PlacePageScreen> {
   int _currentPhotoIndex = 0;
   Map<String, dynamic>? _profileData;
   String? _distanceLabel;
+
+  bool? get _isBusinessOpen => switch (_profileData?['isOpen']) {
+    final bool isOpen => isOpen,
+    _ => null,
+  };
 
   List<Map<String, dynamic>> get _resolvedMedia {
     final raw = _profileData?['heroMedia'];
@@ -349,75 +391,79 @@ class _PlacePageScreenState extends ConsumerState<PlacePageScreen> {
       body: Stack(
         children: [
           // Main Scrollable Content
-          SingleChildScrollView(
-            // Bottom padding to clear: Dock (64) + gap (12) + TabBar (64) + safe area + margin
-            padding: EdgeInsets.only(bottom: bottomInset + 180),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                // a) HERO SECTION (500pt photo with glass buttons, eyebrow, title, photo dots)
-                _buildHero(context),
+          RefreshIndicator(
+            onRefresh: _loadPlaceProfile,
+            child: SingleChildScrollView(
+              physics: const AlwaysScrollableScrollPhysics(),
+              // Bottom padding to clear: Dock (64) + gap (12) + TabBar (64) + safe area + margin
+              padding: EdgeInsets.only(bottom: bottomInset + 180),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  // a) HERO SECTION (500pt photo with glass buttons, eyebrow, title, photo dots)
+                  _buildHero(context),
 
-                // b) QUICK-FACTS STRIP (Raised card, 76 tall, overlaps hero by 36px)
-                _buildQuickFactsStrip(),
+                  // b) QUICK-FACTS STRIP (Raised card, 76 tall, overlaps hero by 36px)
+                  _buildQuickFactsStrip(),
 
-                Padding(
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: HeyLaneSpacing.screenMargin,
-                    vertical: HeyLaneSpacing.sectionGap,
+                  Padding(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: HeyLaneSpacing.screenMargin,
+                      vertical: HeyLaneSpacing.sectionGap,
+                    ),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        // c) ABOUT THE HOTEL / PLACE (from Admin Panel)
+                        if (_effectiveAbout.isNotEmpty) ...[
+                          _buildAboutSection(context),
+                          const SizedBox(height: HeyLaneSpacing.sectionGapLarge),
+                        ],
+
+                        // d) HIGHLIGHT IMAGES (from Admin Panel)
+                        _buildHighlightsSection(context),
+
+                        // e) FACILITIES & AMENITIES (from Admin Panel)
+                        _buildFacilitiesSection(context),
+
+                        // f) LANE VIBE (Real score & guest reviews)
+                        _buildLaneVibeSection(context),
+
+                        // g) HOTEL POLICIES (from Admin Panel)
+                        if (isHotelOrStay || _profileData?['policies'] != null)
+                          _buildPoliciesSection(context),
+
+                        // h) CAFÉ & DINING SUITE (only for Cafe/Restaurant — NOT Hotel inline)
+                        if (!_isSalon && isCafeOrDining) ...[
+                          const SizedBox(height: HeyLaneSpacing.sectionGapLarge),
+                          CafeDiningSuite(
+                            businessId: widget.businessId ?? 'b0000000-0000-4000-8000-000000000001',
+                            branchId: widget.branchId,
+                            businessName: widget.placeName,
+                            branchName: widget.subtitle,
+                            address: _effectiveAddress,
+                            phone: widget.phone,
+                          ),
+                        ] else if (!_isSalon && widget.showMenuFlag) ...[
+                          const SizedBox(height: HeyLaneSpacing.sectionGapLarge),
+                          _buildMenuSection(),
+                        ],
+
+                        // i) OFFER TICKET (Gold fill - only if offer exists)
+                        if (widget.offerText != null && widget.offerText!.trim().isNotEmpty) ...[
+                          const SizedBox(height: HeyLaneSpacing.sectionGapLarge),
+                          _buildOfferTicket(),
+                        ],
+
+                        const SizedBox(height: HeyLaneSpacing.sectionGapLarge),
+
+                        // j) GETTING THERE (Real interactive map, exact distance, business address)
+                        _buildGettingThereSection(context),
+                      ],
+                    ),
                   ),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      // c) ABOUT THE HOTEL / PLACE (from Admin Panel)
-                      if (_effectiveAbout.isNotEmpty) ...[
-                        _buildAboutSection(context),
-                        const SizedBox(height: HeyLaneSpacing.sectionGapLarge),
-                      ],
-
-                      // d) HIGHLIGHT IMAGES (from Admin Panel)
-                      _buildHighlightsSection(context),
-
-                      // e) FACILITIES & AMENITIES (from Admin Panel)
-                      _buildFacilitiesSection(context),
-
-                      // f) LANE VIBE (Real score & guest reviews)
-                      _buildLaneVibeSection(context),
-
-                      // g) HOTEL POLICIES (from Admin Panel)
-                      if (isHotelOrStay || _profileData?['policies'] != null)
-                        _buildPoliciesSection(context),
-
-                      // h) CAFÉ & DINING SUITE (only for Cafe/Restaurant — NOT Hotel inline)
-                      if (isCafeOrDining) ...[
-                        const SizedBox(height: HeyLaneSpacing.sectionGapLarge),
-                        CafeDiningSuite(
-                          businessId: widget.businessId ?? 'b0000000-0000-4000-8000-000000000001',
-                          branchId: widget.branchId,
-                          businessName: widget.placeName,
-                          branchName: widget.subtitle,
-                          address: _effectiveAddress,
-                          phone: widget.phone,
-                        ),
-                      ] else if (widget.showMenuFlag) ...[
-                        const SizedBox(height: HeyLaneSpacing.sectionGapLarge),
-                        _buildMenuSection(),
-                      ],
-
-                      // i) OFFER TICKET (Gold fill - only if offer exists)
-                      if (widget.offerText != null && widget.offerText!.trim().isNotEmpty) ...[
-                        const SizedBox(height: HeyLaneSpacing.sectionGapLarge),
-                        _buildOfferTicket(),
-                      ],
-
-                      const SizedBox(height: HeyLaneSpacing.sectionGapLarge),
-
-                      // j) GETTING THERE (Real interactive map, exact distance, business address)
-                      _buildGettingThereSection(context),
-                    ],
-                  ),
-                ),
-              ],
+                ],
+              ),
             ),
           ),
 
@@ -700,6 +746,13 @@ class _PlacePageScreenState extends ConsumerState<PlacePageScreen> {
 
   // QUICK-FACTS STRIP
   Widget _buildQuickFactsStrip() {
+    final status = _isBusinessOpen;
+    final colors = Theme.of(context).colorScheme;
+    final (statusLabel, statusColor, statusBackground) = switch (status) {
+      true => ('Open', HeyLaneColors.emeraldDark, HeyLaneColors.emeraldTint),
+      false => ('Closed', colors.onErrorContainer, colors.errorContainer),
+      null => ('Hours', HeyLaneColors.ink, HeyLaneColors.paper),
+    };
     return Transform.translate(
       offset: const Offset(0, -36),
       child: Container(
@@ -729,9 +782,13 @@ class _PlacePageScreenState extends ConsumerState<PlacePageScreen> {
                   children: [
                     const HeyLaneIcon(HeyLaneIconName.catRide, size: 16, color: HeyLaneColors.ink),
                     const SizedBox(width: 4),
-                    Text(
-                      _distanceLabel ?? 'Directions',
-                      style: HeyLaneType.label(color: HeyLaneColors.ink).copyWith(fontSize: 15, fontWeight: FontWeight.w700),
+                    Flexible(
+                      child: Text(
+                        _distanceLabel ?? 'Directions',
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: HeyLaneType.label(color: HeyLaneColors.ink).copyWith(fontSize: 15, fontWeight: FontWeight.w700),
+                      ),
                     ),
                   ],
                 ),
@@ -750,20 +807,19 @@ class _PlacePageScreenState extends ConsumerState<PlacePageScreen> {
             child: Column(
               mainAxisAlignment: MainAxisAlignment.center,
               children: [
-                Row(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    Container(
-                      width: 8,
-                      height: 8,
-                      decoration: const BoxDecoration(
-                        color: HeyLaneColors.openGreen,
-                        shape: BoxShape.circle,
-                      ),
-                    ),
-                    const SizedBox(width: 6),
-                    Text('Open', style: HeyLaneType.label(color: HeyLaneColors.openGreen).copyWith(fontSize: 16, fontWeight: FontWeight.w700)),
-                  ],
+                Container(
+                  margin: const EdgeInsets.symmetric(horizontal: 4),
+                  padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+                  decoration: BoxDecoration(
+                    color: statusBackground,
+                    borderRadius: HeyLaneRadius.borderFull,
+                  ),
+                  child: Text(
+                    statusLabel,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: HeyLaneType.label(color: statusColor),
+                  ),
                 ),
                 const SizedBox(height: 2),
                 Text(
@@ -1524,13 +1580,17 @@ class _PlacePageScreenState extends ConsumerState<PlacePageScreen> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Row(
-          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+        Wrap(
+          alignment: WrapAlignment.spaceBetween,
+          crossAxisAlignment: WrapCrossAlignment.center,
+          spacing: 8,
+          runSpacing: 8,
           children: [
-            Row(
+            Wrap(
+              crossAxisAlignment: WrapCrossAlignment.center,
+              spacing: 8,
               children: [
                 Text('Lane Vibe', style: HeyLaneType.title2()),
-                const SizedBox(width: 8),
                 GestureDetector(
                   onTap: () => _showAllVibesSheet(
                     context,
@@ -2017,7 +2077,7 @@ class _PlacePageScreenState extends ConsumerState<PlacePageScreen> {
             ),
           ),
         ),
-        _buildInfoRow(
+        if (!_isSalon) _buildInfoRow(
           icon: HeyLaneIconName.tabChat,
           title: 'Replies in HeyLane Chat',
           value: 'Message',
@@ -2081,7 +2141,23 @@ class _PlacePageScreenState extends ConsumerState<PlacePageScreen> {
       ),
       child: Row(
         children: [
-          if (isHotelOrStay) ...[
+          if (_isSalon) ...[
+            Expanded(
+              child: SizedBox(
+                height: 52,
+                child: FilledButton.icon(
+                  onPressed: _openSalonServices,
+                  style: FilledButton.styleFrom(
+                    backgroundColor: HeyLaneColors.emerald,
+                    foregroundColor: HeyLaneColors.white,
+                  ),
+                  icon: const HeyLaneIcon(HeyLaneIconName.catSalon, size: 20, color: HeyLaneColors.white),
+                  label: const Text('Select Service'),
+                ),
+              ),
+            ),
+            const SizedBox(width: 6),
+          ] else if (isHotelOrStay) ...[
             // Primary "Select Room" CTA for hotels
             Expanded(
               child: GestureDetector(

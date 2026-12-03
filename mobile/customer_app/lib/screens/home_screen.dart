@@ -3,6 +3,8 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_svg/flutter_svg.dart';
 import 'package:scanloyal_customer/core/location/user_location_provider.dart';
 import 'package:scanloyal_customer/features/dashboard/domain/dashboard_models.dart';
+import 'package:scanloyal_customer/features/bookings/bookings_providers.dart';
+import 'package:scanloyal_customer/features/bookings/home_activity_section.dart';
 import 'package:scanloyal_customer/features/nearby/presentation/nearby_controller.dart';
 import 'package:scanloyal_customer/features/profile/presentation/profile_controller.dart';
 import 'package:scanloyal_customer/theme/heylane_colors.dart';
@@ -13,7 +15,6 @@ import 'package:scanloyal_customer/theme/heylane_elevation.dart';
 import 'package:scanloyal_customer/widgets/heylane_icon.dart';
 import 'package:scanloyal_customer/widgets/heylane_button.dart';
 import 'package:scanloyal_customer/widgets/heylane_chip.dart';
-import 'package:scanloyal_customer/widgets/heylane_card.dart';
 import 'package:scanloyal_customer/widgets/heylane_avatar.dart';
 import 'package:scanloyal_customer/widgets/heylane_image.dart';
 import 'package:scanloyal_customer/widgets/heylane_progress_and_badges.dart';
@@ -28,13 +29,12 @@ import 'package:scanloyal_customer/shell/app_shell_controller.dart';
 /// 2. Greeting based on the current time and area.
 /// 3. Search Entry (fake field opening /search)
 /// 4. Category Tiles (2 rows × 4 columns, 64px white squares, Rides night+SOON)
-/// 5. Upcoming (CONDITIONAL — only when real booking exists, no placeholders)
+/// 5. Upcoming activity and offers
 /// 6. Your Points & Passes ("Closest to a pass" + 2 compact rows)
 /// 7. Around You (small map preview 180px tall + tappable strip)
 /// 8. From Your Circle (horizontal scroll of photo vibe cards)
 class HomeScreen extends ConsumerStatefulWidget {
   final ScrollController scrollController;
-  final bool hasUpcomingBooking;
   final bool isLoading;
   final bool isOffline;
   final String? errorMessage;
@@ -45,7 +45,6 @@ class HomeScreen extends ConsumerStatefulWidget {
   const HomeScreen({
     super.key,
     required this.scrollController,
-    this.hasUpcomingBooking = false,
     this.isLoading = false,
     this.isOffline = false,
     this.errorMessage,
@@ -74,9 +73,12 @@ class _HomeScreenState extends ConsumerState<HomeScreen>
 
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
-    if (state == AppLifecycleState.resumed &&
-        !ref.read(userLocationProvider).loading) {
-      ref.read(userLocationProvider.notifier).locate(requestPermission: false);
+    if (state == AppLifecycleState.resumed) {
+      ref.invalidate(customerBookingsProvider);
+      ref.invalidate(customerOffersProvider);
+      if (!ref.read(userLocationProvider).loading) {
+        ref.read(userLocationProvider.notifier).locate(requestPermission: false);
+      }
     }
   }
 
@@ -154,11 +156,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen>
                   // 4. CATEGORY TILES (2 rows × 4 columns)
                   _buildCategoryGrid(context),
 
-                  // 5. UPCOMING (CONDITIONAL — only if real booking exists)
-                  if (widget.hasUpcomingBooking) ...[
-                    const SizedBox(height: HeyLaneSpacing.sectionGap),
-                    _buildUpcomingSection(context),
-                  ],
+                  const HomeActivitySection(),
 
                   const SizedBox(height: HeyLaneSpacing.sectionGap),
 
@@ -498,7 +496,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen>
                 if (item.isRides) {
                   AppShellController.pushNamed(context, '/rides');
                 } else {
-                  // Push Category Directory Screen showing all registered businesses in this category
+                  ref.invalidate(nearbyControllerProvider);
                   Navigator.of(context).push(
                     MaterialPageRoute(
                       builder: (_) => CategoryDirectoryScreen(
@@ -561,132 +559,6 @@ class _HomeScreenState extends ConsumerState<HomeScreen>
           },
         );
       },
-    );
-  }
-
-  // 5. Upcoming (Conditional booking card)
-  Widget _buildUpcomingSection(BuildContext context) {
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Row(
-          mainAxisAlignment: MainAxisAlignment.spaceBetween,
-          children: [
-            Text('Upcoming', style: HeyLaneType.title3()),
-            HeyLaneButton.text(
-              label: 'All bookings',
-              onPressed: () => AppShellController.selectTab(HeyLaneTab.chat),
-            ),
-          ],
-        ),
-        const SizedBox(height: 12),
-        HeyLaneBrandPanel(
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              GestureDetector(
-                behavior: HitTestBehavior.opaque,
-                onTap: () => AppShellController.pushNamed(context, '/place'),
-                child: Row(
-                  children: [
-                    // Gold-accented date badge
-                    Container(
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: 10,
-                        vertical: 6,
-                      ),
-                      decoration: BoxDecoration(
-                        color: const Color(0x33F5B321),
-                        borderRadius: HeyLaneRadius.borderS,
-                        border: Border.all(color: HeyLaneColors.gold),
-                      ),
-                      child: Column(
-                        children: [
-                          Text(
-                            'SAT',
-                            style: HeyLaneType.overline(
-                              color: HeyLaneColors.gold,
-                            ),
-                          ),
-                          Text(
-                            '23',
-                            style: HeyLaneType.title2(
-                              color: HeyLaneColors.gold,
-                            ),
-                          ),
-                        ],
-                      ),
-                    ),
-                    const SizedBox(width: 14),
-                    Expanded(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Row(
-                            children: [
-                              const HeyLaneIcon(
-                                HeyLaneIconName.catStay,
-                                size: 16,
-                                color: HeyLaneColors.gold,
-                              ),
-                              const SizedBox(width: 6),
-                              Text(
-                                'Stay reservation · in 5 days',
-                                style: HeyLaneType.caption(
-                                  color: HeyLaneColors.textMutedOnDark,
-                                ),
-                              ),
-                            ],
-                          ),
-                          const SizedBox(height: 2),
-                          Text(
-                            'Mayfair Lagoon Heritage',
-                            style: HeyLaneType.title3(
-                              color: HeyLaneColors.textOnDark,
-                            ),
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                          ),
-                          Text(
-                            'Deluxe Cottage · Confirmed',
-                            style: HeyLaneType.caption(
-                              color: HeyLaneColors.openGreen,
-                            ),
-                          ),
-                        ],
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-              const SizedBox(height: 18),
-              Row(
-                children: [
-                  Expanded(
-                    child: HeyLaneButton.primaryDark(
-                      label: 'Message',
-                      isSheet: true,
-                      leadingIcon: HeyLaneIconName.tabChat,
-                      onPressed: () =>
-                          AppShellController.pushNamed(context, '/chat/thread'),
-                    ),
-                  ),
-                  const SizedBox(width: 10),
-                  Expanded(
-                    child: HeyLaneButton.onDarkSecondary(
-                      label: 'Directions',
-                      isSheet: true,
-                      leadingIcon: HeyLaneIconName.uiDirections,
-                      onPressed: () =>
-                          AppShellController.selectTab(HeyLaneTab.laneMaps),
-                    ),
-                  ),
-                ],
-              ),
-            ],
-          ),
-        ),
-      ],
     );
   }
 

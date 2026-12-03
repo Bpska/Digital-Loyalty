@@ -2,6 +2,8 @@ import React from 'react';
 import { Navigate } from 'react-router-dom';
 import { useAuthStore } from '@/shared/store/authStore';
 
+import { getBusinessRoleLandingRoute } from '@/config/sidebarConfig';
+
 const BUSINESS_ROLES = ['OWNER', 'ADMIN', 'MANAGER', 'CASHIER', 'KITCHEN', 'STAFF', 'BUSINESS_ADMIN'];
 
 /**
@@ -19,7 +21,11 @@ export function LandingGuard({ fallback: FallbackComponent }) {
       BUSINESS_ROLES.includes(user.membershipRole);
 
     if (isBusiness) {
-      return <Navigate to="/dashboard/business" replace />;
+      const isOperationalStaff = ['CASHIER', 'KITCHEN', 'STAFF'].includes(user.membershipRole);
+      const route = isOperationalStaff
+        ? getBusinessRoleLandingRoute(user.businessCategory, user.membershipRole)
+        : '/dashboard/business';
+      return <Navigate to={route} replace />;
     }
   }
 

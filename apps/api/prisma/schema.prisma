@@ -464,6 +464,7 @@ model User {
 model AuthSession {
   id                String         @id @db.Uuid
   userId            String         @map("user_id") @db.Uuid
+  activeBusinessId  String?        @map("active_business_id") @db.Uuid
   familyId          String         @map("family_id") @db.Uuid
   refreshTokenHash  String         @unique @map("refresh_token_hash") @db.Char(64)
   previousTokenHash String?        @unique @map("previous_token_hash") @db.Char(64)
@@ -533,6 +534,7 @@ model Business {
   timezone  String         @default("Asia/Kolkata") @db.VarChar(64)
   currency          String         @default("INR") @db.Char(3)
   status            BusinessStatus @default(PENDING)
+  isOpen            Boolean        @default(true) @map("is_open")
   switchAutoApprove Boolean        @default(false) @map("switch_auto_approve")
   deletedAt         DateTime?      @map("deleted_at") @db.Timestamptz(3)
   createdAt DateTime       @default(now()) @map("created_at") @db.Timestamptz(3)

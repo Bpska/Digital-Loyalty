@@ -147,6 +147,11 @@ export default function SalonAddStaffPage() {
         </div>
       )}
 
+      <p className="text-xs text-slate-600">
+        To give a staff member a login, add their work email in{' '}
+        <Link className="font-bold text-rose-700" to="/settings/staff-panels">Staff Accounts</Link>.
+      </p>
+
       {/* ── Form & Preview Grid ── */}
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
         {/* Form Card (8 cols) */}

@@ -48,7 +48,7 @@ export class AuthGuard implements CanActivate {
     }
 
     // Support dev mock tokens seamlessly
-    if (token.startsWith('mock-')) {
+    if (this.config.get('NODE_ENV', { infer: true }) === 'development' && token.startsWith('mock-')) {
       const defaultUser = await this.prisma.user.findFirst({
         where: { isActive: true, deletedAt: null },
         include: {
@@ -82,66 +82,19 @@ export class AuthGuard implements CanActivate {
         audience: this.config.get('JWT_AUDIENCE', { infer: true }),
       });
     } catch {
-      try {
-        claims = await this.jwt.verifyAsync<AccessTokenClaims>(token, {
-          secret: this.config.get('JWT_ACCESS_SECRET', { infer: true }),
-          issuer: this.config.get('JWT_ISSUER', { infer: true }),
-          audience: this.config.get('JWT_AUDIENCE', { infer: true }),
-          ignoreExpiration: true,
-        });
-      } catch {
-        throw new DomainException(ErrorCode.AUTH_TOKEN_INVALID, 'Access token is invalid or expired', HttpStatus.UNAUTHORIZED);
-      }
+      throw new DomainException(ErrorCode.AUTH_TOKEN_INVALID, 'Access token is invalid or expired', HttpStatus.UNAUTHORIZED);
     }
 
     // Check the session on every request so revocation takes effect immediately.
-    let session = await this.prisma.authSession.findFirst({
+    const session = await this.prisma.authSession.findFirst({
       where: {
         id: claims.sessionId,
         userId: claims.sub,
         revokedAt: null,
         expiresAt: { gt: new Date() },
       },
-      select: { id: true },
+      select: { id: true, activeBusinessId: true },
     });
-
-    if (!session) {
-      // Auto-heal session for active users so dev / stale sessions do not lock them out
-      const userActive = await this.prisma.user.findFirst({
-        where: { id: claims.sub, isActive: true, deletedAt: null },
-        select: { id: true },
-      });
-      if (userActive) {
-        const existingSession = await this.prisma.authSession.findFirst({
-          where: { id: claims.sessionId, userId: claims.sub },
-        });
-        if (existingSession) {
-          await this.prisma.authSession.update({
-            where: { id: existingSession.id },
-            data: {
-              revokedAt: null,
-              revokeReason: null,
-              expiresAt: new Date(Date.now() + 365 * 24 * 60 * 60 * 1000),
-            },
-          });
-          session = { id: existingSession.id };
-        } else {
-          const created = await this.prisma.authSession.create({
-            data: {
-              id: claims.sessionId,
-              userId: claims.sub,
-              familyId: claims.sessionId,
-              refreshTokenHash: 'auto-reactivated',
-              deviceId: 'web-session',
-              platform: 'WEB',
-              expiresAt: new Date(Date.now() + 365 * 24 * 60 * 60 * 1000),
-            },
-            select: { id: true },
-          });
-          session = created;
-        }
-      }
-    }
 
     if (!session) {
       throw new DomainException(ErrorCode.AUTH_SESSION_REVOKED, 'Session is revoked or expired', HttpStatus.UNAUTHORIZED);
@@ -161,7 +114,8 @@ export class AuthGuard implements CanActivate {
       platformRole: user.platformRole,
     };
 
-    let activeBusinessId = claims.businessId;
+    const requestedBusinessId = session.activeBusinessId ?? claims.businessId;
+    let activeBusinessId = requestedBusinessId;
     let activeRole: string | undefined;
 
     if (activeBusinessId) {
@@ -182,7 +136,7 @@ export class AuthGuard implements CanActivate {
       }
     }
 
-    if (!activeBusinessId) {
+    if (!requestedBusinessId) {
       const fallbackMembership = await this.prisma.membership.findFirst({
         where: {
           userId: user.id,
@@ -196,16 +150,6 @@ export class AuthGuard implements CanActivate {
       if (fallbackMembership) {
         activeBusinessId = fallbackMembership.businessId;
         activeRole = fallbackMembership.role;
-      } else {
-        const anyBiz = await this.prisma.business.findFirst({
-          where: { status: 'ACTIVE', deletedAt: null },
-          orderBy: { createdAt: 'asc' },
-          select: { id: true },
-        });
-        if (anyBiz) {
-          activeBusinessId = anyBiz.id;
-          activeRole = 'OWNER';
-        }
       }
     }
 

@@ -6,6 +6,7 @@ import CafeOwnerTopBar from './CafeOwnerTopBar';
 import DevToolbar from './DevToolbar';
 import CommandPalette from './CommandPalette';
 import NotificationsPanel from './NotificationsPanel';
+import BusinessOpenStatus from './BusinessOpenStatus';
 import { useMockSessionStore } from '@/store/mockSessionStore';
 import { useAuthStore } from '@/store/authStore';
 import { useNavbarPosition } from '@/shared/hooks/useNavbarPosition';
@@ -13,6 +14,7 @@ import { useCafeThemeStore, applyCafeThemeToDocument } from '@/shared/store/cafe
 import { useCafeFontStore, applyCafeFontToDocument } from '@/shared/store/cafeFontStore';
 import { useNavigate } from 'react-router-dom';
 import { getStaffPrimaryRoute } from '@/config/sidebarConfig';
+import { hasPermission, PERMISSIONS } from '@/shared/lib/permissions';
 import { Menu } from 'lucide-react';
 
 export default function AppShell() {
@@ -217,18 +219,6 @@ export default function AppShell() {
     });
   };
 
-  const access = checkAccess(pathname);
-
-  // If path is forbidden for active role or disabled module, navigate to permission-denied
-  if (!access.allowed && pathname !== '/states/permission-denied') {
-    return (
-      <Navigate
-        to={`/states/permission-denied?restrictedPath=${encodeURIComponent(pathname)}`}
-        replace
-      />
-    );
-  }
-
   // Keyboard shortcut Ctrl+K / Cmd+K and custom trigger event for Command Palette
   useEffect(() => {
     const onKeyDown = (e) => {
@@ -246,6 +236,18 @@ export default function AppShell() {
     };
   }, []);
 
+  const access = checkAccess(pathname, user?.membershipRole);
+
+  // If path is forbidden for active role or disabled module, navigate to permission-denied
+  if (!access.allowed && pathname !== '/states/permission-denied') {
+    return (
+      <Navigate
+        to={`/states/permission-denied?restrictedPath=${encodeURIComponent(pathname)}`}
+        replace
+      />
+    );
+  }
+
   const isCafeTopNavLayout =
     activeCategory === 'CAFE' ||
     activeCategory === 'RESTAURANT' ||
@@ -254,6 +256,12 @@ export default function AppShell() {
     activeCategory.includes('BAKERY') ||
     activeCategory.includes('REST') ||
     activeCategory.includes('DINE');
+
+  const businessStatus = user?.businessId && !activeStaffPanel &&
+    hasPermission(user, PERMISSIONS.SETTINGS_MANAGE) &&
+    pathname !== '/pos/terminal' && pathname !== '/pos/counter'
+    ? <BusinessOpenStatus key={user.businessId} businessId={user.businessId} />
+    : null;
 
   if (isCafeTopNavLayout && navbarPosition === 'top') {
     return (
@@ -265,6 +273,7 @@ export default function AppShell() {
         }}
       >
         <CafeOwnerTopBar onOpenNotifications={() => setNotificationsOpen(true)} />
+        {businessStatus}
 
         <main
           className={`flex-1 flex flex-col min-w-0 ${
@@ -356,6 +365,8 @@ export default function AppShell() {
             <div className="w-8" />
           </div>
         )}
+
+        {businessStatus}
 
         {/* Dynamic Page Content */}
         <main

@@ -18,8 +18,8 @@ export class CustomerPageDto {
 }
 
 export class NearbyBranchesQueryDto {
-  @IsOptional() @IsString() branchId?: string;
-  @IsOptional() @IsString() businessId?: string;
+  @IsOptional() @IsUUID() branchId?: string;
+  @IsOptional() @IsUUID() businessId?: string;
   @IsOptional() @Type(() => Number) @IsLatitude() latitude?: number;
   @IsOptional() @Type(() => Number) @IsLongitude() longitude?: number;
   @IsOptional() @Type(() => Number) @IsInt() @Min(1) @Max(100) limit = 50;
