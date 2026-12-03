@@ -1,4 +1,4 @@
-import React, { useState, useMemo } from 'react';
+import React, { useEffect, useState, useMemo } from 'react';
 import { useParams, useSearchParams, Link, useNavigate } from 'react-router-dom';
 import {
   IndianRupee,
@@ -37,6 +37,26 @@ export default function SalonStaffSalaryDetailsPage() {
   const [paymentMode, setPaymentMode] = useState('UPI');
   const [paymentNotes, setPaymentNotes] = useState('');
   const [refreshTrigger, setRefreshTrigger] = useState(0);
+  const [payrollError, setPayrollError] = useState('');
+  const [savingPayroll, setSavingPayroll] = useState(false);
+  const [loadingPayroll, setLoadingPayroll] = useState(true);
+
+  useEffect(() => {
+    let active = true;
+    setLoadingPayroll(true);
+    Promise.all([
+      salonStaffService.fetchLiveStaff(),
+      salonStaffService.fetchLiveAttendance(currentMonthKey),
+      salonStaffService.fetchLiveSalaryPayments(),
+    ]).then(() => {
+      if (active) setRefreshTrigger((value) => value + 1);
+    }).catch((error) => {
+      if (active) setPayrollError(error.message || 'Could not load payroll.');
+    }).finally(() => {
+      if (active) setLoadingPayroll(false);
+    });
+    return () => { active = false; };
+  }, [staffId, currentMonthKey]);
 
   const monthInfo = useMemo(() => parseMonthKey(currentMonthKey), [currentMonthKey]);
 
@@ -73,20 +93,30 @@ export default function SalonStaffSalaryDetailsPage() {
     setSearchParams({ month: newKey });
   };
 
-  const handleDisbursePayment = () => {
-    if (!staffId) return;
-    salonStaffService.recordPayment(staffId, currentMonthKey, {
-      paymentMethod: paymentMode,
-      notes: paymentNotes || `Full salary disbursed for ${monthInfo.label}`
-    });
-    setRefreshTrigger((prev) => prev + 1);
+  const savePayroll = async (operation) => {
+    if (!staffId || savingPayroll) return;
+    setSavingPayroll(true);
+    setPayrollError('');
+    try {
+      await operation();
+      setRefreshTrigger((value) => value + 1);
+    } catch (error) {
+      setPayrollError(error.message || 'Could not save payroll.');
+    } finally {
+      setSavingPayroll(false);
+    }
   };
 
+  const handleDisbursePayment = () => savePayroll(() =>
+    salonStaffService.recordPayment(staffId, currentMonthKey, {
+      paymentMethod: paymentMode,
+      notes: paymentNotes || `Full salary disbursed for ${monthInfo.label}`,
+    }),
+  );
+
   const handleRevertPayment = () => {
-    if (!staffId) return;
     if (window.confirm('Revert salary status to Pending?')) {
-      salonStaffService.markSalaryPending(staffId, currentMonthKey);
-      setRefreshTrigger((prev) => prev + 1);
+      return savePayroll(() => salonStaffService.markSalaryPending(staffId, currentMonthKey));
     }
   };
 
@@ -304,6 +334,8 @@ export default function SalonStaffSalaryDetailsPage() {
     }
   };
 
+  if (loadingPayroll) return <p role="status" className="p-6 text-sm">Loading salary details…</p>;
+
   if (!staff || !salaryRecord) {
     return (
       <div className="p-8 text-center max-w-xl mx-auto space-y-4">
@@ -326,6 +358,7 @@ export default function SalonStaffSalaryDetailsPage() {
 
   return (
     <div className="p-4 sm:p-6 lg:p-8 max-w-6xl mx-auto space-y-6 font-sans">
+      {payrollError && <p role="alert" className="text-sm text-rose-700">{payrollError}</p>}
       {/* ── Top Header ── */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-4 border-b border-slate-200">
         <div className="flex items-center gap-3">
@@ -568,6 +601,7 @@ export default function SalonStaffSalaryDetailsPage() {
                 Download Receipt
               </button>
               <button
+                disabled={savingPayroll}
                 onClick={handleRevertPayment}
                 className="px-3 py-2 rounded-xl bg-rose-50 text-rose-700 text-xs font-bold hover:bg-rose-100 transition-colors"
               >
@@ -617,6 +651,7 @@ export default function SalonStaffSalaryDetailsPage() {
             <div className="flex items-center justify-end gap-3 pt-2">
               <button
                 type="button"
+                disabled={savingPayroll}
                 onClick={handleDisbursePayment}
                 className="px-6 py-2.5 rounded-xl bg-gradient-to-r from-emerald-600 to-teal-600 hover:from-emerald-700 hover:to-teal-700 text-white font-extrabold text-xs shadow-md shadow-emerald-600/20 flex items-center gap-2 transition-all hover:scale-[1.02] active:scale-[0.98]"
               >

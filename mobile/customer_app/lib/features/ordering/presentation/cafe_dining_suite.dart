@@ -1,3 +1,4 @@
+import 'package:scanloyal_customer/features/bookings/bookings_providers.dart' as home_activity;
 import 'dart:async';
 import 'package:dio/dio.dart';
 import 'package:flutter/material.dart';
@@ -624,6 +625,10 @@ class _CafeDiningSuiteState extends ConsumerState<CafeDiningSuite> {
                                       options: Options(headers: {'idempotency-key': key}),
                                     );
 
+                                    if (mounted) {
+                                      ref.invalidate(home_activity.customerBookingsProvider);
+                                      ref.invalidate(home_activity.customerOffersProvider);
+                                    }
                                     final orderId = res.data?['id'] as String? ?? 'ORD-${key.substring(0, 6)}';
 
                                     if (mounted) {

@@ -1,4 +1,4 @@
-import { createParamDecorator, ExecutionContext } from '@nestjs/common';
+import { createParamDecorator, ExecutionContext, ForbiddenException } from '@nestjs/common';
 import type { AuthPrincipal, ContextualRequest } from '../http/request-context';
 
 export const CurrentPrincipal = createParamDecorator(
@@ -13,5 +13,14 @@ export const OptionalPrincipal = createParamDecorator(
   (_data: unknown, context: ExecutionContext): AuthPrincipal | undefined => {
     const request = context.switchToHttp().getRequest<ContextualRequest>();
     return request.context?.principal;
+  },
+);
+
+export const CurrentBusinessId = createParamDecorator(
+  (_data: unknown, context: ExecutionContext): string => {
+    const request = context.switchToHttp().getRequest<ContextualRequest>();
+    const businessId = request.context.principal?.businessId;
+    if (!businessId) throw new ForbiddenException('An active business membership is required');
+    return businessId;
   },
 );

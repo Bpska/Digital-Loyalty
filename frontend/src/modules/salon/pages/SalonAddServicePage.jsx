@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useRef, useState } from 'react';
 import { useNavigate, Link } from 'react-router-dom';
 import {
   Sparkles,
@@ -37,6 +37,9 @@ export default function SalonAddServicePage() {
   const [price, setPrice] = useState('');
   const [offerPrice, setOfferPrice] = useState('');
   const [description, setDescription] = useState('');
+  const [imageDataUrl, setImageDataUrl] = useState('');
+  const [imageReading, setImageReading] = useState(false);
+  const imageInput = useRef(null);
   const [status, setStatus] = useState('AVAILABLE'); // AVAILABLE | UNAVAILABLE
   const [popularityBadge, setPopularityBadge] = useState('Best Seller');
 
@@ -79,8 +82,27 @@ export default function SalonAddServicePage() {
     return errs;
   };
 
+  const handleImageChange = (event) => {
+    const file = event.target.files?.[0];
+    if (!file) return;
+    setImageDataUrl('');
+    setErrors((previous) => ({ ...previous, image: undefined }));
+    if (!['image/jpeg', 'image/png', 'image/webp'].includes(file.type) || file.size > 5 * 1024 * 1024) {
+      event.target.value = '';
+      setErrors((previous) => ({ ...previous, image: 'Choose a JPG, PNG, or WebP image up to 5 MB.' }));
+      return;
+    }
+    const reader = new FileReader();
+    setImageReading(true);
+    reader.onload = () => setImageDataUrl(reader.result);
+    reader.onerror = () => setErrors((previous) => ({ ...previous, image: 'Could not read the image. Choose it again.' }));
+    reader.onloadend = () => setImageReading(false);
+    reader.readAsDataURL(file);
+  };
+
   const handleSubmit = async (e) => {
     e.preventDefault();
+    if (imageReading || isSubmitting || errors.image) return;
     const validationErrors = validate();
     if (Object.keys(validationErrors).length > 0) {
       setErrors(validationErrors);
@@ -99,6 +121,7 @@ export default function SalonAddServicePage() {
         price: parseFloat(price),
         offerPrice: offerPrice ? parseFloat(offerPrice) : null,
         description,
+        imageDataUrl: imageDataUrl || undefined,
         status,
         includedItems,
         popularityBadge: popularityBadge || null
@@ -195,6 +218,34 @@ export default function SalonAddServicePage() {
               required
             />
             {errors.name && <p className="text-[11px] text-rose-600 font-semibold mt-1">{errors.name}</p>}
+          </div>
+
+          <div>
+            <label htmlFor="salon-service-image" className="block text-xs font-bold text-slate-700 mb-1">
+              Service image
+            </label>
+            <input
+              ref={imageInput}
+              id="salon-service-image"
+              type="file"
+              accept="image/jpeg,image/png,image/webp"
+              onChange={handleImageChange}
+              disabled={imageReading || isSubmitting}
+              className="w-full rounded-xl border border-slate-300 p-2 text-xs file:mr-3 file:rounded-lg file:border-0 file:bg-emerald-50 file:px-3 file:py-2 file:font-semibold file:text-emerald-800"
+              aria-describedby="salon-service-image-hint"
+            />
+            <p id="salon-service-image-hint" className="mt-1 text-xs text-slate-500">JPG, PNG, or WebP, up to 5 MB.</p>
+            {errors.image && <p role="alert" className="mt-1 text-xs text-rose-600">{errors.image}</p>}
+            {(imageDataUrl || errors.image) && (
+              <div className="mt-3 flex items-start gap-3">
+                {imageDataUrl && <img src={imageDataUrl} alt="Selected service image" className="h-24 w-32 rounded-xl object-cover" />}
+                <button type="button" className="text-xs font-semibold text-rose-600" onClick={() => {
+                  setImageDataUrl('');
+                  setErrors((previous) => ({ ...previous, image: undefined }));
+                  imageInput.current.value = '';
+                }}>Remove image</button>
+              </div>
+            )}
           </div>
 
           {/* 2. Category & Gender Target */}
@@ -439,7 +490,7 @@ export default function SalonAddServicePage() {
             </button>
             <button
               type="submit"
-              disabled={isSubmitting}
+              disabled={isSubmitting || imageReading}
               className="px-6 py-2.5 rounded-xl bg-[#007F5F] hover:bg-[#005F47] text-white text-xs font-extrabold shadow-md shadow-emerald-900/20 flex items-center gap-2 transition-all hover:scale-[1.02] active:scale-[0.98] disabled:opacity-60"
             >
               <CheckCircle2 className="w-4 h-4" />

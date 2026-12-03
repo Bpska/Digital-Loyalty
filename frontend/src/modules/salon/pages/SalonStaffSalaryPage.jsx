@@ -28,20 +28,24 @@ export default function SalonStaffSalaryPage() {
   const [editingSalaryId, setEditingSalaryId] = useState(null);
   const [editSalaryValue, setEditSalaryValue] = useState('');
   const [refreshTrigger, setRefreshTrigger] = useState(0);
+  const [payrollError, setPayrollError] = useState('');
+  const [savingPayroll, setSavingPayroll] = useState(false);
 
   const monthInfo = useMemo(() => parseMonthKey(currentMonthKey), [currentMonthKey]);
 
-  const loadData = async () => {
-    setStaffList(salonStaffService.getAllStaff());
-    const live = await salonStaffService.fetchLiveStaff();
-    if (live && Array.isArray(live)) {
-      setStaffList(live);
-    }
-  };
-
   useEffect(() => {
-    loadData();
-  }, [refreshTrigger]);
+    let active = true;
+    Promise.all([
+      salonStaffService.fetchLiveStaff(),
+      salonStaffService.fetchLiveAttendance(currentMonthKey),
+      salonStaffService.fetchLiveSalaryPayments(),
+    ]).then(([staff]) => {
+      if (active) setStaffList(staff);
+    }).catch((error) => {
+      if (active) setPayrollError(error.message || 'Could not load payroll.');
+    });
+    return () => { active = false; };
+  }, [currentMonthKey, refreshTrigger]);
 
   const handlePrevMonth = () => {
     const d = new Date(monthInfo.year, monthInfo.monthIndex - 1, 1);
@@ -89,30 +93,41 @@ export default function SalonStaffSalaryPage() {
     setEditSalaryValue(String(currentSalary));
   };
 
-  const saveEditedSalary = (staffId) => {
-    const parsed = parseFloat(editSalaryValue);
-    if (!isNaN(parsed) && parsed >= 0) {
-      salonStaffService.updateBaseSalary(staffId, parsed);
-      setEditingSalaryId(null);
-      setRefreshTrigger((prev) => prev + 1);
+  const savePayroll = async (operation) => {
+    if (savingPayroll) return;
+    setSavingPayroll(true);
+    setPayrollError('');
+    try {
+      await operation();
+      setRefreshTrigger((value) => value + 1);
+    } catch (error) {
+      setPayrollError(error.message || 'Could not save payroll.');
+    } finally {
+      setSavingPayroll(false);
     }
   };
 
-  // Quick mark paid
-  const toggleQuickPayment = (staffId, currentStatus) => {
-    if (currentStatus === 'PAID') {
-      salonStaffService.markSalaryPending(staffId, currentMonthKey);
-    } else {
-      salonStaffService.recordPayment(staffId, currentMonthKey, {
-        paymentMethod: 'CASH',
-        notes: `Disbursed for ${monthInfo.label}`
-      });
-    }
-    setRefreshTrigger((prev) => prev + 1);
+  const saveEditedSalary = (staffId) => {
+    const amount = Number(editSalaryValue);
+    if (!editSalaryValue.trim() || !Number.isFinite(amount) || amount < 0) return;
+    return savePayroll(async () => {
+      await salonStaffService.updateBaseSalary(staffId, amount);
+      setEditingSalaryId(null);
+    });
   };
+
+  const toggleQuickPayment = (staffId, status) => savePayroll(() =>
+    status === 'PAID'
+      ? salonStaffService.markSalaryPending(staffId, currentMonthKey)
+      : salonStaffService.recordPayment(staffId, currentMonthKey, {
+          paymentMethod: 'CASH',
+          notes: `Disbursed for ${monthInfo.label}`,
+        }),
+  );
 
   return (
     <div className="p-4 sm:p-6 lg:p-8 max-w-7xl mx-auto space-y-6 font-sans">
+      {payrollError && <p role="alert" className="text-sm text-rose-700">{payrollError}</p>}
       {/* ── Top Header ── */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-4 border-b border-slate-200">
         <div>
@@ -261,6 +276,7 @@ export default function SalonStaffSalaryPage() {
                             autoFocus
                           />
                           <button
+                            disabled={savingPayroll}
                             onClick={() => saveEditedSalary(record.staffId)}
                             className="p-1 rounded-md bg-emerald-600 text-white hover:bg-emerald-700"
                             title="Save"
@@ -321,6 +337,7 @@ export default function SalonStaffSalaryPage() {
                     {/* Payment Status */}
                     <td className="py-3.5 px-4 text-center">
                       <button
+                        disabled={savingPayroll}
                         onClick={() => toggleQuickPayment(record.staffId, record.status)}
                         className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-bold border transition-all ${
                           isPaid

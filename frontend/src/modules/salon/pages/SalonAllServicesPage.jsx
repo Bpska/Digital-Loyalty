@@ -1,4 +1,6 @@
-import React, { useState, useEffect, useMemo } from 'react';
+import { getImageUrl } from '@/core/api/httpClient';
+import { useAuthStore } from '@/store/authStore';
+import React, { useState, useEffect, useMemo, useCallback } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import {
   Scissors,
@@ -29,9 +31,17 @@ import {
 } from '../services/salonServiceService';
 
 export default function SalonAllServicesPage() {
+  const role = useAuthStore((state) => state.user?.membershipRole);
+  const businessId = useAuthStore((state) => state.user?.businessId);
+  const businessName = useAuthStore((state) => state.user?.business?.name);
+  const canManageServices = ['OWNER', 'ADMIN', 'MANAGER'].includes(role);
   const navigate = useNavigate();
 
   const [services, setServices] = useState([]);
+  const [drafts, setDrafts] = useState([]);
+  const [loadError, setLoadError] = useState('');
+  const [isLoading, setIsLoading] = useState(true);
+  const [recovering, setRecovering] = useState(false);
   const [searchQuery, setSearchQuery] = useState('');
   const [selectedCategory, setSelectedCategory] = useState('ALL');
   const [availabilityFilter, setAvailabilityFilter] = useState('ALL'); // ALL | AVAILABLE | UNAVAILABLE
@@ -54,43 +64,63 @@ export default function SalonAllServicesPage() {
     setTimeout(() => setToastMessage(''), 3000);
   };
 
-  const loadServices = async () => {
+  const syncCatalogue = useCallback(() => {
     setServices(salonServiceService.getServices());
-    const live = await salonServiceService.fetchLiveServices();
-    if (live && Array.isArray(live)) {
-      setServices(live);
+    setDrafts(salonServiceService.getRecoverableDrafts());
+  }, []);
+
+  const loadServices = useCallback(async () => {
+    const isCurrent = () => useAuthStore.getState().user?.businessId === businessId;
+    try {
+      await salonServiceService.fetchLiveServices({ reportError: true });
+      if (isCurrent()) setLoadError('');
+    } catch (error) {
+      if (isCurrent()) setLoadError(error.message || 'Could not load Salon services.');
+    } finally {
+      if (isCurrent()) {
+        syncCatalogue();
+        setIsLoading(false);
+      }
+    }
+  }, [businessId, syncCatalogue]);
+
+  useEffect(() => {
+    setIsLoading(true);
+    setLoadError('');
+    syncCatalogue();
+    loadServices();
+    const interval = setInterval(loadServices, 10000);
+    window.addEventListener('salon_services_changed', syncCatalogue);
+    return () => {
+      clearInterval(interval);
+      window.removeEventListener('salon_services_changed', syncCatalogue);
+    };
+  }, [loadServices, syncCatalogue]);
+
+  const recoverDrafts = async () => {
+    if (!drafts.length || recovering ||
+        !window.confirm(`Restore ${drafts.length} browser draft(s) to ${businessName || 'this business'}?`)) return;
+    setRecovering(true);
+    let restored = 0;
+    try {
+      for (const draft of drafts) {
+        if (useAuthStore.getState().user?.businessId !== businessId) break;
+        await salonServiceService.addService(draft, { recoveryId: draft.id });
+        restored++;
+      }
+      if (restored) showToast(`Restored ${restored} service(s) to the catalogue.`);
+    } catch (error) {
+      showToast(`Restored ${restored} service(s). ${error.message || 'Could not recover the remaining drafts.'}`);
+    } finally {
+      syncCatalogue();
+      setRecovering(false);
     }
   };
 
-  useEffect(() => {
-    loadServices();
-    const interval = setInterval(() => {
-      salonServiceService.fetchLiveServices().then(res => {
-        if (res && Array.isArray(res)) {
-          setServices((prev) => {
-            if (prev.length !== res.length || prev.some((s, i) => s.id !== res[i]?.id)) {
-              return res;
-            }
-            return prev;
-          });
-        }
-      });
-    }, 10000);
-
-    const handleDataChange = () => {
-      setServices(salonServiceService.getServices());
-    };
-    window.addEventListener('salon_services_changed', handleDataChange);
-    return () => {
-      clearInterval(interval);
-      window.removeEventListener('salon_services_changed', handleDataChange);
-    };
-  }, []);
-
   // ── TOGGLE AVAILABILITY HANDLER ──
-  const handleToggleAvailability = (service) => {
+  const handleToggleAvailability = async (service) => {
     try {
-      const updated = salonServiceService.toggleAvailability(service.id);
+      const updated = await salonServiceService.toggleAvailability(service);
       loadServices();
       const statusText = updated.status === 'AVAILABLE' ? 'Available (Active in App)' : 'Unavailable (Paused)';
       showToast(`"${service.name}" is now ${statusText}!`);
@@ -102,18 +132,26 @@ export default function SalonAllServicesPage() {
   // ── CLEAR ALL SERVICES HANDLER ──
   const handleClearAllServices = async () => {
     if (window.confirm('Are you sure you want to remove ALL services from your salon business panel? This will clear all catalog items.')) {
-      await salonServiceService.clearAllServices();
-      loadServices();
-      showToast('All salon services removed successfully.');
+      try {
+        await salonServiceService.clearAllServices();
+        loadServices();
+        showToast('All salon services removed successfully.');
+      } catch (err) {
+        showToast(err.message || 'Could not remove all salon services.');
+      }
     }
   };
 
   // ── DELETE HANDLER ──
-  const handleDeleteService = (id, name) => {
+  const handleDeleteService = async (id, name) => {
     if (window.confirm(`Are you sure you want to delete "${name}" from your salon services catalog?`)) {
-      salonServiceService.deleteService(id);
-      loadServices();
-      showToast(`"${name}" deleted from catalog.`);
+      try {
+        await salonServiceService.deleteService(id);
+        loadServices();
+        showToast(`"${name}" deleted from catalog.`);
+      } catch (err) {
+        showToast(err.message || 'Could not remove salon service.');
+      }
     }
   };
 
@@ -128,7 +166,7 @@ export default function SalonAllServicesPage() {
   };
 
   // ── SAVE EDIT ──
-  const handleSaveEdit = (e) => {
+  const handleSaveEdit = async (e) => {
     e.preventDefault();
     if (!editingService) return;
 
@@ -151,7 +189,7 @@ export default function SalonAllServicesPage() {
     }
 
     try {
-      salonServiceService.updateService(editingService.id, {
+      await salonServiceService.updateService(editingService.id, {
         price: p,
         offerPrice: op,
         durationMinutes: d,
@@ -223,7 +261,7 @@ export default function SalonAllServicesPage() {
                   : 'text-slate-600 hover:text-slate-900'
               }`}
             >
-              Owner Controls
+              {canManageServices ? 'Owner Controls' : 'Service Catalogue'}
             </button>
             <button
               onClick={() => setViewMode('CUSTOMER_PREVIEW')}
@@ -238,7 +276,7 @@ export default function SalonAllServicesPage() {
             </button>
           </div>
 
-          {services.length > 0 && (
+          {canManageServices && services.length > 0 && (
             <button
               onClick={handleClearAllServices}
               className="inline-flex items-center gap-1.5 px-3 py-2.5 rounded-xl border border-red-200 bg-red-50 hover:bg-red-100 text-red-700 text-xs font-bold transition-all active:scale-95"
@@ -249,6 +287,7 @@ export default function SalonAllServicesPage() {
             </button>
           )}
 
+          {canManageServices && (
           <Link
             to="/salon/services/new"
             className="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-xl bg-[#007F5F] hover:bg-[#005F47] text-white text-xs font-extrabold shadow-md shadow-emerald-900/20 transition-all hover:scale-[1.02] active:scale-[0.98]"
@@ -256,6 +295,7 @@ export default function SalonAllServicesPage() {
             <Plus className="w-4 h-4" />
             <span>Add Service</span>
           </Link>
+          )}
         </div>
       </div>
 
@@ -408,16 +448,35 @@ export default function SalonAllServicesPage() {
         </div>
       </div>
 
+      {loadError && (
+        <div role="alert" className="flex items-center justify-between gap-3 rounded-xl bg-amber-50 p-3 text-sm text-amber-900">
+          <span>Could not refresh Salon services. {loadError}</span>
+          <button type="button" className="font-semibold underline" onClick={loadServices}>Retry</button>
+        </div>
+      )}
+      {canManageServices && drafts.length > 0 && (
+        <div className="space-y-2 rounded-xl border border-teal-200 bg-teal-50 p-4 text-sm text-teal-900">
+          <p className="font-semibold">Service drafts saved in this browser</p>
+          <p>{drafts.map((draft) => draft.name).join(', ')}</p>
+          <button type="button" disabled={recovering} onClick={recoverDrafts} className="rounded-lg bg-teal-700 px-3 py-2 font-semibold text-white disabled:opacity-60">
+            {recovering ? 'Restoring…' : 'Restore to this salon'}
+          </button>
+        </div>
+      )}
+
       {/* ── SERVICES LISTING ── */}
-      {filteredServices.length === 0 ? (
+      {isLoading && services.length === 0 ? (
+        <p role="status" className="p-6 text-sm text-slate-600">Loading Salon services…</p>
+      ) : loadError && services.length === 0 ? null : filteredServices.length === 0 ? (
         <div className="bg-white rounded-3xl border border-slate-200 p-12 text-center space-y-3">
           <Scissors className="w-12 h-12 text-slate-300 mx-auto" />
           <h3 className="text-base font-extrabold text-slate-900">No salon services found</h3>
           <p className="text-xs text-slate-500 max-w-sm mx-auto">
             {searchQuery || selectedCategory !== 'ALL'
               ? 'Try adjusting your search criteria or category filter.'
-              : 'Add your first salon service (e.g. Haircut, Keratin Spa, Facial) to get started.'}
+              : 'No services have been added yet.'}
           </p>
+          {canManageServices && (
           <Link
             to="/salon/services/new"
             className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-[#007F5F] hover:bg-[#005F47] text-white text-xs font-extrabold shadow-md shadow-emerald-900/20 transition-all"
@@ -425,6 +484,7 @@ export default function SalonAllServicesPage() {
             <Plus className="w-4 h-4" />
             <span>Add New Service</span>
           </Link>
+          )}
         </div>
       ) : viewMode === 'MANAGEMENT' ? (
         /* ── OWNER MANAGEMENT VIEW (Cards with live availability switches & edit actions) ── */
@@ -453,6 +513,7 @@ export default function SalonAllServicesPage() {
                     {/* LIVE AVAILABILITY TOGGLE BUTTON */}
                     <button
                       type="button"
+                      disabled={!canManageServices}
                       onClick={() => handleToggleAvailability(service)}
                       className={`px-3 py-1 rounded-full text-xs font-extrabold border transition-all flex items-center gap-1.5 active:scale-95 ${
                         isAvail
@@ -465,6 +526,10 @@ export default function SalonAllServicesPage() {
                       <span>{isAvail ? 'Available' : 'Paused'}</span>
                     </button>
                   </div>
+
+                  {service.imageUrl && (
+                      <img src={getImageUrl(service.imageUrl)} alt="" loading="lazy" className="mb-2 h-32 w-full rounded-xl object-cover" />
+                    )}
 
                   {/* Title & Description */}
                   <div>
@@ -537,6 +602,7 @@ export default function SalonAllServicesPage() {
                     </div>
                   </div>
 
+                  {canManageServices && (
                   <div className="flex items-center gap-1">
                     <button
                       type="button"
@@ -555,6 +621,7 @@ export default function SalonAllServicesPage() {
                       <Trash2 className="w-4 h-4" />
                     </button>
                   </div>
+                  )}
                 </div>
               </div>
             );

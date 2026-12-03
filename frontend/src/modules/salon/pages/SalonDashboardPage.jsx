@@ -172,15 +172,19 @@ export default function SalonDashboardPage() {
   const handleResetAllData = async () => {
     if (window.confirm('Are you sure you want to remove ALL salon data (staff, services, bookings, payments)? Everything will start completely fresh from 0 in your database.')) {
       try {
-        await httpClient.delete('/business/salon/all-data').catch(() => null);
-      } catch (_) {}
+        await httpClient.delete('/business/salon/all-data');
+      } catch (error) {
+        alert(error.message || 'Could not clear Salon data.');
+        return;
+      }
 
       if (typeof window !== 'undefined') {
-        localStorage.removeItem('salon_staff_members');
-        localStorage.removeItem('salon_staff_attendance');
-        localStorage.removeItem('salon_staff_salary_payments');
-        localStorage.removeItem('klyro_salon_services');
-        localStorage.removeItem('klyro_salon_bookings');
+        const businessId = useAuthStore.getState().user?.businessId;
+        localStorage.removeItem(`salon_staff_members:${businessId}`);
+        localStorage.removeItem(`salon_staff_attendance:${businessId}`);
+        localStorage.removeItem(`salon_staff_salary_payments:${businessId}`);
+        localStorage.removeItem(`klyro_salon_services:${businessId}`);
+        localStorage.removeItem(`klyro_salon_bookings:${businessId}`);
         localStorage.removeItem('klyro_salon_payments');
         localStorage.removeItem('klyro_salon_loyalty_members');
         localStorage.removeItem('klyro_salon_loyalty_coupons');

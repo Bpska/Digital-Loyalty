@@ -9,6 +9,7 @@ final class SalonServiceModel {
   final String description;
   final List<String> includedItems;
   final String? popularityBadge;
+  final String? imageUrl;
 
   const SalonServiceModel({
     required this.id,
@@ -21,9 +22,30 @@ final class SalonServiceModel {
     required this.description,
     required this.includedItems,
     this.popularityBadge,
+    this.imageUrl,
   });
 
-  double get discountPercent => price > 0 ? ((price - offerPrice) / price * 100).roundToDouble() : 0;
+  factory SalonServiceModel.fromJson(Map<String, dynamic> json) {
+    final price = (json['price'] as num).toDouble();
+    return SalonServiceModel(
+      id: json['id'] as String,
+      name: json['name'] as String,
+      category: json['category'] as String,
+      gender: json['gender'] as String,
+      durationMinutes: (json['durationMinutes'] as num).toInt(),
+      price: price,
+      offerPrice: (json['offerPrice'] as num?)?.toDouble() ?? price,
+      description: json['description'] as String? ?? '',
+      includedItems:
+          (json['includedItems'] as List?)?.whereType<String>().toList() ??
+          const [],
+      popularityBadge: json['popularityBadge'] as String?,
+      imageUrl: json['imageUrl'] as String?,
+    );
+  }
+
+  double get discountPercent =>
+      price > 0 ? ((price - offerPrice) / price * 100).roundToDouble() : 0;
 }
 
 final class SalonStylistModel {
@@ -89,4 +111,3 @@ final class SalonModel {
     required this.stylists,
   });
 }
-

@@ -26,6 +26,7 @@ export const settingsApi = {
   // ── Staff Management ──────────────────────────────────────────────
   getStaff: () => apiClient.get('/tenancy/staff'),
   inviteStaff: (data) => apiClient.post('/tenancy/staff/invite', data),
+  updateStaffRole: (membershipId, role) => apiClient.patch(`/tenancy/staff/${membershipId}`, { role }),
   removeStaff: (membershipId) => apiClient.delete(`/tenancy/staff/${membershipId}`),
 
   // ── Audit Logs ────────────────────────────────────────────────────

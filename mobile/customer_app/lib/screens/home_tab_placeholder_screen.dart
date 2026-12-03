@@ -29,7 +29,6 @@ class HomeTabPlaceholderScreen extends ConsumerWidget {
         scrollController: scrollController,
         customerName: state.data?.customerName,
         wallets: state.data?.wallets ?? const [],
-        hasUpcomingBooking: state.data?.recentVisits.isNotEmpty ?? false,
         isLoading: state.isLoading,
         isOffline: state.isOffline,
         errorMessage: state.errorMessage,

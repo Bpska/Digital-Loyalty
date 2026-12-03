@@ -1,5 +1,6 @@
-import { HttpStatus, Injectable } from '@nestjs/common';
-import { MembershipRole } from '@prisma/client';
+import { BadRequestException, ConflictException, ForbiddenException, HttpStatus, Injectable } from '@nestjs/common';
+import * as argon2 from 'argon2';
+import { MembershipRole, Prisma } from '@prisma/client';
 import { v7 as uuidv7 } from 'uuid';
 import type { AuthPrincipal } from '../../common/http/request-context';
 import { DomainException } from '../../common/errors/domain.exception';
@@ -38,7 +39,20 @@ export class TenancyService {
     return this.tenantPrisma.forTenant(businessId, (transaction) =>
       transaction.business.findUniqueOrThrow({
         where: { id: businessId },
-        select: { id: true, name: true, slug: true, category: true, status: true, timezone: true, currency: true },
+        select: { id: true, name: true, slug: true, category: true, status: true, timezone: true, currency: true, isOpen: true },
+      }),
+    );
+  }
+
+  updateOpenStatus(activeBusinessId: string, businessId: string, isOpen: boolean) {
+    if (activeBusinessId !== businessId) {
+      throw new ForbiddenException('Switch to this business before updating its status.');
+    }
+    return this.tenantPrisma.forTenant(activeBusinessId, (transaction) =>
+      transaction.business.update({
+        where: { id: activeBusinessId, deletedAt: null },
+        data: { isOpen },
+        select: { id: true, isOpen: true },
       }),
     );
   }
@@ -66,7 +80,7 @@ export class TenancyService {
     const members = await this.prisma.membership.findMany({
       where: { businessId, deletedAt: null },
       include: {
-        user: { select: { id: true, name: true, email: true, phone: true } },
+        user: { select: { id: true, name: true, email: true, phone: true, passwordHash: true } },
       },
       orderBy: { createdAt: 'asc' },
     });
@@ -85,6 +99,7 @@ export class TenancyService {
         phone: m.user.phone,
         role: m.role,
         isActive: m.isActive,
+        hasPassword: Boolean(m.user.passwordHash),
         createdAt: m.createdAt,
       })),
       invites: invites.map((inv) => ({
@@ -101,68 +116,108 @@ export class TenancyService {
 
   async inviteStaff(
     businessId: string,
-    invitedById: string,
-    data: { name: string; email: string; phone?: string; role: MembershipRole },
+    principal: AuthPrincipal,
+    data: { name: string; email: string; phone?: string; role: MembershipRole; password?: string },
   ) {
-    let user = await this.prisma.user.findFirst({
-      where: { email: data.email.toLowerCase().trim() },
-    });
+    this.checkStaffRole(principal, data.role);
+    const name = data.name.trim();
+    if (name.length < 2) throw new BadRequestException('Enter the staff member’s full name.');
+    const email = data.email.toLowerCase().trim();
+    const passwordHash = data.password
+      ? await argon2.hash(data.password, { type: argon2.argon2id })
+      : undefined;
 
-    if (!user) {
-      user = await this.prisma.user.create({
-        data: {
-          id: uuidv7(),
-          email: data.email.toLowerCase().trim(),
-          phone: data.phone || null,
-          name: data.name.trim(),
-        },
-      });
+    try {
+      return await this.prisma.$transaction(async (tx) => {
+        let user = await tx.user.findUnique({
+          where: { email },
+          include: { memberships: { select: { businessId: true, role: true } } },
+        });
+        if (!user) {
+          if (!passwordHash) throw new BadRequestException('Set an initial password for this new account.');
+          user = await tx.user.create({
+            data: { id: uuidv7(), email, name, phone: data.phone || null, passwordHash },
+            include: { memberships: { select: { businessId: true, role: true } } },
+          });
+        } else {
+          if (!user.isActive || user.deletedAt) throw new ConflictException('This staff account is inactive.');
+          const existing = user.memberships.find((member) => member.businessId === businessId);
+          if (existing) this.checkStaffRole(principal, existing.role);
+          if (!user.passwordHash) {
+            // Only establish a password for a legacy account owned solely by this business.
+            if (!existing || user.memberships.length !== 1 || user.platformRole !== 'NONE' ||
+                user.personRole || user.emailVerifiedAt || user.phoneVerifiedAt) {
+              throw new ConflictException('This account needs to set a password through its own account recovery.');
+            }
+            if (!passwordHash) throw new BadRequestException('Set an initial password for this staff account.');
+            await tx.user.updateMany({ where: { id: user.id, passwordHash: null }, data: { passwordHash } });
+          }
+        }
+
+        const membership = await tx.membership.upsert({
+          where: { businessId_userId: { businessId, userId: user.id } },
+          create: { id: uuidv7(), businessId, userId: user.id, role: data.role },
+          update: { role: data.role, isActive: true, deletedAt: null },
+          include: { user: { select: { name: true, email: true, phone: true, passwordHash: true } } },
+        });
+        return {
+          id: membership.id,
+          userId: membership.userId,
+          name: membership.user.name,
+          email: membership.user.email,
+          phone: membership.user.phone,
+          role: membership.role,
+          isActive: membership.isActive,
+          hasPassword: Boolean(membership.user.passwordHash),
+        };
+      }, { isolationLevel: Prisma.TransactionIsolationLevel.Serializable });
+    } catch (error) {
+      if (error instanceof Prisma.PrismaClientKnownRequestError && error.code === 'P2002') {
+        throw new ConflictException('This email or phone is already in use. Check the staff details and try again.');
+      }
+      if (error instanceof Prisma.PrismaClientKnownRequestError && error.code === 'P2034') {
+        throw new ConflictException('Staff details changed while saving. Try again.');
+      }
+      throw error;
     }
-
-    const membership = await this.prisma.membership.upsert({
-      where: {
-        businessId_userId: {
-          businessId,
-          userId: user.id,
-        },
-      },
-      create: {
-        id: uuidv7(),
-        businessId,
-        userId: user.id,
-        role: data.role,
-        isActive: true,
-      },
-      update: {
-        role: data.role,
-        isActive: true,
-        deletedAt: null,
-      },
-      include: {
-        user: { select: { id: true, name: true, email: true, phone: true } },
-      },
-    });
-
-    return {
-      id: membership.id,
-      userId: membership.userId,
-      name: membership.user.name,
-      email: membership.user.email,
-      phone: membership.user.phone,
-      role: membership.role,
-      isActive: membership.isActive,
-    };
   }
 
-  async removeStaff(businessId: string, membershipId: string) {
+  private checkStaffRole(principal: AuthPrincipal, role: MembershipRole) {
+    if (role === 'OWNER' || (role === 'ADMIN' && principal.membershipRole !== 'OWNER' && principal.platformRole !== 'SUPER_ADMIN')) {
+      throw new ForbiddenException('You cannot assign or change this role.');
+    }
+  }
+
+  async updateStaffRole(businessId: string, principal: AuthPrincipal, membershipId: string, role: MembershipRole) {
+    this.checkStaffRole(principal, role);
+    const target = await this.getManageableStaff(businessId, principal, membershipId);
     const result = await this.prisma.membership.updateMany({
-      where: { id: membershipId, businessId },
+      where: { id: membershipId, businessId, deletedAt: null, role: target.role },
+      data: { role },
+    });
+    if (!result.count) throw new ConflictException('Staff details changed while saving. Try again.');
+    return { id: membershipId, role };
+  }
+
+  async removeStaff(businessId: string, principal: AuthPrincipal, membershipId: string) {
+    const target = await this.getManageableStaff(businessId, principal, membershipId);
+    const result = await this.prisma.membership.updateMany({
+      where: { id: membershipId, businessId, deletedAt: null, role: target.role },
       data: { isActive: false, deletedAt: new Date() },
     });
-    if (result.count === 0) {
-      throw new DomainException(ErrorCode.RESOURCE_NOT_FOUND, 'Staff membership not found', HttpStatus.NOT_FOUND);
-    }
+    if (!result.count) throw new ConflictException('Staff details changed while saving. Try again.');
     return { success: true };
+  }
+
+  private async getManageableStaff(businessId: string, principal: AuthPrincipal, membershipId: string) {
+    const target = await this.prisma.membership.findFirst({
+      where: { id: membershipId, businessId, deletedAt: null },
+      select: { userId: true, role: true },
+    });
+    if (!target) throw new DomainException(ErrorCode.RESOURCE_NOT_FOUND, 'Staff membership not found', HttpStatus.NOT_FOUND);
+    if (target.userId === principal.userId) throw new ForbiddenException('You cannot change your own staff access.');
+    this.checkStaffRole(principal, target.role);
+    return target;
   }
 
   async getModules(businessId: string) {

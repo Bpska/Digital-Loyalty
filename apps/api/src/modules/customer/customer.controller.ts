@@ -1,5 +1,5 @@
 /* eslint-disable @typescript-eslint/explicit-function-return-type, @typescript-eslint/no-unused-vars */
-import { Body, Controller, Delete, Get, HttpCode, HttpStatus, MessageEvent, Param, Patch, Post, Query, Sse } from '@nestjs/common';
+import { Body, Controller, Delete, Get, Header, HttpCode, HttpStatus, MessageEvent, Param, Patch, Post, Query, Sse } from '@nestjs/common';
 import { Observable } from 'rxjs';
 import { ApiBearerAuth, ApiTags } from '@nestjs/swagger';
 import { CurrentPrincipal, OptionalPrincipal } from '../../common/auth/current-principal.decorator';
@@ -17,6 +17,10 @@ import { CustomerService } from './customer.service';
 export class CustomerController {
   constructor(private readonly customer: CustomerService) {}
 
+  @Header('Cache-Control', 'private, no-store')
+  @Get('bookings') bookings(@CurrentPrincipal() p: AuthPrincipal) { return this.customer.bookings(p.userId); }
+  @Header('Cache-Control', 'private, no-store')
+  @Get('offers') offers(@CurrentPrincipal() p: AuthPrincipal) { return this.customer.offers(p.userId); }
   @Get('dashboard') dashboard(@CurrentPrincipal() p: AuthPrincipal) { return this.customer.dashboard(p.userId); }
   @Get('profile') profile(@CurrentPrincipal() p: AuthPrincipal) { return this.customer.profile(p.userId); }
   @Patch('profile') updateProfile(@CurrentPrincipal() p: AuthPrincipal, @Body() dto: UpdateCustomerProfileDto) { return this.customer.updateProfile(p.userId, dto); }
@@ -39,6 +43,7 @@ export class CustomerController {
   @Public()
   @Get('nearby-branches') nearby(@Query() query: NearbyBranchesQueryDto) { return this.customer.nearby(query); }
   @Public()
+  @Header('Cache-Control', 'private, no-store')
   @Get('place-profile') placeProfile(@Query('businessId') businessId?: string, @Query('branchId') branchId?: string, @OptionalPrincipal() p?: AuthPrincipal) { return this.customer.getPlaceProfile(businessId, branchId, p?.userId); }
   @Public()
   @Get('vibe') vibe(@Query() query: VibeOverviewQueryDto) { return this.customer.getVibeOverview(query.businessId); }

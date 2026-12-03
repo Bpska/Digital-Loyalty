@@ -1,4 +1,8 @@
 import { httpClient } from '@/core/api/httpClient';
+import { useAuthStore } from '@/store/authStore';
+
+const bookingStorageKey = () => `klyro_salon_bookings:${useAuthStore.getState().user?.businessId || 'none'}`;
+
 
 /**
  * Salon Booking & Payments Ledger Service
@@ -76,10 +80,10 @@ export const salonBookingService = {
   // ── BOOKINGS ──
   getBookings: () => {
     try {
-      const saved = safeStorage.getItem('klyro_salon_bookings');
+      const saved = safeStorage.getItem(bookingStorageKey());
       if (saved) return JSON.parse(saved);
     } catch {}
-    safeStorage.setItem('klyro_salon_bookings', JSON.stringify([]));
+    safeStorage.setItem(bookingStorageKey(), JSON.stringify([]));
     return [];
   },
 
@@ -88,15 +92,16 @@ export const salonBookingService = {
    * Completely live and persistent.
    */
   fetchLiveBookings: async () => {
+    const key = bookingStorageKey();
     try {
       const res = await callSalonApi('/business/salon/bookings');
       if (res) {
         const live = await res.json();
-        if (Array.isArray(live)) {
-          const oldRaw = safeStorage.getItem('klyro_salon_bookings');
+        if (Array.isArray(live) && key === bookingStorageKey()) {
+          const oldRaw = safeStorage.getItem(key);
           const newRaw = JSON.stringify(live);
           if (oldRaw !== newRaw) {
-            safeStorage.setItem('klyro_salon_bookings', newRaw);
+            safeStorage.setItem(key, newRaw);
             if (typeof window !== 'undefined') {
               window.dispatchEvent(new Event('salon_bookings_changed'));
             }
@@ -201,11 +206,12 @@ export const salonBookingService = {
     };
 
     const updated = [newBooking, ...bookings];
-    safeStorage.setItem('klyro_salon_bookings', JSON.stringify(updated));
+    safeStorage.setItem(bookingStorageKey(), JSON.stringify(updated));
 
     // Persist to database asynchronously
     try {
       httpClient.post('/customer/salon/bookings', {
+        businessId: useAuthStore.getState().user?.businessId,
         customerName: newBooking.customerName,
         customerPhone: newBooking.customerPhone,
         serviceId: newBooking.serviceId,
@@ -266,7 +272,7 @@ export const salonBookingService = {
 
     if (index !== -1) {
       bookings[index] = updated;
-      safeStorage.setItem('klyro_salon_bookings', JSON.stringify(bookings));
+      safeStorage.setItem(bookingStorageKey(), JSON.stringify(bookings));
     }
 
     // Sync status change to backend API with full await
@@ -315,7 +321,7 @@ export const salonBookingService = {
     };
 
     bookings[index] = updatedBooking;
-    safeStorage.setItem('klyro_salon_bookings', JSON.stringify(bookings));
+    safeStorage.setItem(bookingStorageKey(), JSON.stringify(bookings));
 
     // Sync status change to backend API with full await
     try {

@@ -1,7 +1,11 @@
-import { Body, Controller, Delete, Get, NotFoundException, Param, Patch, Post, Query } from '@nestjs/common';
+import { Body, ConflictException, Controller, Delete, Get, Header, Headers, NotFoundException, Param, Patch, Post, Query, StreamableFile } from '@nestjs/common';
 import { ApiTags } from '@nestjs/swagger';
+import { CurrentBusinessId, CurrentPrincipal } from '../../common/auth/current-principal.decorator';
+import { RequirePermission } from '../../common/auth/require-permission.decorator';
+import type { AuthPrincipal } from '../../common/http/request-context';
 import { Public } from '../../common/auth/public.decorator';
 import {
+  CreateSalonAppointmentDto,
   CreateSalonBookingDto,
   CreateSalonLoyaltyCouponDto,
   CreateSalonLoyaltyMemberDto,
@@ -38,113 +42,169 @@ export class SalonController {
   }
 
   @Public()
+  @Get('customer/salon/services/:id/image')
+  async getServiceImage(@Param('id') id: string) {
+    const image = await this.salonService.getServiceImage(id);
+    if (!image) throw new NotFoundException('Salon service image not found');
+    return new StreamableFile(image.data, { type: image.contentType });
+  }
+
+  @RequirePermission('catalogue:read')
   @Get('business/salon/services')
-  listBusinessServices(@Query('businessId') businessId?: string) {
+  @Header('Cache-Control', 'private, no-store')
+  listBusinessServices(@CurrentBusinessId() businessId: string, @Query('businessId') selectedBusinessId?: string) {
+    this.checkCatalogueBusiness(businessId, selectedBusinessId);
     return this.salonService.listServices(businessId, false);
   }
 
-  @Public()
+  @RequirePermission('catalogue:manage')
   @Post('business/salon/services')
-  createService(@Body() dto: CreateSalonServiceDto) {
-    return this.salonService.createService(dto);
+  createService(
+    @CurrentBusinessId() businessId: string,
+    @Body() dto: CreateSalonServiceDto,
+    @Headers('idempotency-key') key?: string,
+  ) {
+    this.checkCatalogueBusiness(businessId, dto.businessId);
+    return this.salonService.createService(businessId, dto, key);
   }
 
-  @Public()
+  @RequirePermission('settings:manage')
   @Delete('business/salon/all-data')
-  clearAllSalonData(@Query('businessId') businessId?: string) {
+  clearAllSalonData(@CurrentBusinessId() businessId: string) {
     return this.salonService.clearAllSalonData(businessId);
   }
 
-  @Public()
+  @RequirePermission('catalogue:manage')
   @Delete('business/salon/services/all')
-  clearAllServices(@Query('businessId') businessId?: string) {
+  clearAllServices(@CurrentBusinessId() businessId: string, @Query('businessId') selectedBusinessId?: string) {
+    this.checkCatalogueBusiness(businessId, selectedBusinessId);
     return this.salonService.clearAllServices(businessId);
   }
 
-  @Public()
+  @RequirePermission('catalogue:manage')
   @Delete('business/salon/services/:id')
-  deleteService(@Param('id') id: string) {
-    return this.salonService.deleteService(id);
+  deleteService(
+    @CurrentBusinessId() businessId: string,
+    @Param('id') id: string,
+    @Query('businessId') selectedBusinessId?: string,
+  ) {
+    this.checkCatalogueBusiness(businessId, selectedBusinessId);
+    return this.salonService.deleteService(businessId, id);
   }
 
-  @Public()
+  @RequirePermission('catalogue:manage')
   @Patch('business/salon/services/:id')
-  updateService(@Param('id') id: string, @Body() dto: UpdateSalonServiceDto) {
-    return this.salonService.updateService(id, dto);
+  updateService(
+    @CurrentBusinessId() businessId: string,
+    @Param('id') id: string,
+    @Body() dto: UpdateSalonServiceDto,
+    @Query('businessId') selectedBusinessId?: string,
+  ) {
+    this.checkCatalogueBusiness(businessId, selectedBusinessId);
+    return this.salonService.updateService(businessId, id, dto);
   }
 
-  @Public()
+  @RequirePermission('catalogue:manage')
   @Patch('business/salon/services/:id/toggle')
-  toggleServiceStatus(@Param('id') id: string) {
-    return this.salonService.toggleServiceStatus(id);
+  toggleServiceStatus(@CurrentBusinessId() businessId: string, @Param('id') id: string) {
+    return this.salonService.toggleServiceStatus(businessId, id);
+  }
+
+  private checkCatalogueBusiness(activeId: string, selectedId?: string) {
+    if (selectedId && selectedId !== activeId) {
+      throw new ConflictException('The selected business changed. Open the Salon catalogue again.');
+    }
   }
 
   // ── STAFF MANAGEMENT ──
 
-  @Public()
+  @RequirePermission('settings:manage')
   @Get('business/salon/staff')
-  listStaff(@Query('businessId') businessId?: string) {
+  listStaff(@CurrentBusinessId() businessId: string) {
     return this.salonService.listStaff(businessId);
   }
 
   @Public()
   @Get('customer/salon/staff')
   listCustomerStaff(@Query('businessId') businessId?: string) {
-    return this.salonService.listStaff(businessId);
+    return this.salonService.listCustomerStaff(businessId);
   }
 
-  @Public()
+  @RequirePermission('settings:manage')
   @Post('business/salon/staff')
-  createStaff(@Body() dto: CreateSalonStaffDto) {
-    return this.salonService.createStaff(dto);
+  createStaff(@CurrentBusinessId() businessId: string, @Body() dto: CreateSalonStaffDto) {
+    return this.salonService.createStaff({ ...dto, businessId });
   }
 
-  @Public()
+  @RequirePermission('settings:manage')
   @Patch('business/salon/staff/:id')
-  updateStaff(@Param('id') id: string, @Body() dto: UpdateSalonStaffDto) {
-    return this.salonService.updateStaff(id, dto);
+  updateStaff(@CurrentBusinessId() businessId: string, @Param('id') id: string, @Body() dto: UpdateSalonStaffDto) {
+    return this.salonService.updateStaff(businessId, id, dto);
   }
 
-  @Public()
+  @RequirePermission('settings:manage')
   @Delete('business/salon/staff/:id')
-  deleteStaff(@Param('id') id: string) {
-    return this.salonService.deleteStaff(id);
+  deleteStaff(@CurrentBusinessId() businessId: string, @Param('id') id: string) {
+    return this.salonService.deleteStaff(businessId, id);
   }
 
   // ── ATTENDANCE & SALARY ──
 
-  @Public()
+  @RequirePermission('settings:manage')
   @Get('business/salon/attendance')
   getAttendance(
     @Query('monthKey') monthKey: string,
-    @Query('businessId') businessId?: string,
+    @CurrentBusinessId() businessId: string,
   ) {
     const key = monthKey || new Date().toISOString().slice(0, 7);
     return this.salonService.getStaffAttendance(businessId, key);
   }
 
-  @Public()
+  @RequirePermission('settings:manage')
   @Post('business/salon/attendance')
-  saveAttendance(@Body() dto: SaveSalonAttendanceDto) {
-    return this.salonService.saveStaffAttendance(dto);
+  saveAttendance(@CurrentBusinessId() businessId: string, @Body() dto: SaveSalonAttendanceDto) {
+    return this.salonService.saveStaffAttendance({ ...dto, businessId });
   }
 
-  @Public()
+  @RequirePermission('settings:manage')
   @Get('business/salon/salaries')
   listSalaries(
-    @Query('businessId') businessId?: string,
+    @CurrentBusinessId() businessId: string,
     @Query('staffId') staffId?: string,
   ) {
     return this.salonService.listSalaryPayments(businessId, staffId);
   }
 
-  @Public()
+  @RequirePermission('settings:manage')
   @Post('business/salon/salaries')
-  recordSalaryPayment(@Body() dto: RecordSalonSalaryPaymentDto) {
-    return this.salonService.recordSalaryPayment(dto);
+  recordSalaryPayment(
+    @CurrentBusinessId() businessId: string,
+    @Body() dto: RecordSalonSalaryPaymentDto,
+    @Headers('idempotency-key') key?: string,
+  ) {
+    return this.salonService.recordSalaryPayment({ ...dto, businessId }, key);
+  }
+
+  @RequirePermission('settings:manage')
+  @Patch('business/salon/salaries/:staffId/:monthKey/reverse')
+  reverseSalaryPayment(
+    @CurrentBusinessId() businessId: string,
+    @Param('staffId') staffId: string,
+    @Param('monthKey') monthKey: string,
+  ) {
+    return this.salonService.reverseSalaryPayment(businessId, staffId, monthKey);
   }
 
   // ── BOOKINGS ──
+
+  @Post('customer/salon/appointments')
+  createAppointment(
+    @CurrentPrincipal() principal: AuthPrincipal,
+    @Body() dto: CreateSalonAppointmentDto,
+    @Headers('idempotency-key') key?: string,
+  ) {
+    return this.salonService.createAppointment(principal.userId, dto, key);
+  }
 
   @Public()
   @Post('customer/salon/bookings')
@@ -158,7 +218,7 @@ export class SalonController {
     @Query('phone') phone?: string,
     @Query('businessId') businessId?: string,
   ) {
-    return this.salonService.listBookings(businessId, phone);
+    return phone ? this.salonService.listBookings(businessId, phone) : [];
   }
 
   @Public()
@@ -171,19 +231,22 @@ export class SalonController {
     return booking;
   }
 
-  @Public()
+  @RequirePermission('orders:read')
   @Get('business/salon/bookings')
-  listBusinessBookings(@Query('businessId') businessId?: string) {
+  listBusinessBookings(@CurrentBusinessId() businessId: string) {
     return this.salonService.listBookings(businessId);
   }
 
-  @Public()
+  @RequirePermission('orders:update')
   @Patch('business/salon/bookings/:id/status')
-  updateBookingStatus(
+  async updateBookingStatus(
+    @CurrentBusinessId() businessId: string,
     @Param('id') id: string,
     @Body() dto: UpdateSalonBookingStatusDto,
   ) {
-    return this.salonService.updateBookingStatus(id, dto.status);
+    const booking = await this.salonService.updateBookingStatus(businessId, id, dto.status);
+    if (!booking) throw new NotFoundException('Salon booking not found');
+    return booking;
   }
 
   // ── CUSTOMER NOTIFICATIONS & ACTIVE TRACKING ──

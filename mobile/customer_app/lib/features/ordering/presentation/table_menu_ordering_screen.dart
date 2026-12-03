@@ -1,3 +1,4 @@
+import 'package:scanloyal_customer/features/bookings/bookings_providers.dart' as home_activity;
 import 'dart:convert';
 import 'package:dio/dio.dart';
 import 'package:flutter/material.dart';
@@ -752,6 +753,10 @@ class _TableMenuOrderingScreenState
                                                   },
                                                 ),
                                               );
+                                          if (mounted) {
+                                            ref.invalidate(home_activity.customerBookingsProvider);
+                                            ref.invalidate(home_activity.customerOffersProvider);
+                                          }
                                           final placed =
                                               res.data ?? <String, dynamic>{};
                                           ref.invalidate(

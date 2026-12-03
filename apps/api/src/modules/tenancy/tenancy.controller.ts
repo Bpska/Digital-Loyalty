@@ -1,8 +1,8 @@
 import { Body, Controller, Delete, Get, Param, ParseUUIDPipe, Patch, Post, Query } from '@nestjs/common';
 import { ApiBearerAuth, ApiOperation, ApiTags } from '@nestjs/swagger';
 import { MembershipRole } from '@prisma/client';
-import { IsBoolean, IsEmail, IsEnum, IsOptional, IsString, Length, Matches } from 'class-validator';
-import { CurrentPrincipal } from '../../common/auth/current-principal.decorator';
+import { IsBoolean, IsEmail, IsEnum, IsOptional, IsString, IsUUID, Length, Matches } from 'class-validator';
+import { CurrentBusinessId, CurrentPrincipal } from '../../common/auth/current-principal.decorator';
 import { RequirePermission } from '../../common/auth/require-permission.decorator';
 import type { AuthPrincipal } from '../../common/http/request-context';
 import { TenancyService } from './tenancy.service';
@@ -11,6 +11,14 @@ export class UpdateTenantDto {
   @IsString()
   @Length(2, 160)
   name!: string;
+}
+
+export class UpdateBusinessOpenStatusDto {
+  @IsUUID()
+  businessId!: string;
+
+  @IsBoolean()
+  isOpen!: boolean;
 }
 
 export class InviteStaffDto {
@@ -22,6 +30,15 @@ export class InviteStaffDto {
   @IsOptional()
   @Matches(/^\+[1-9]\d{7,14}$/)
   phone?: string;
+  @IsEnum(MembershipRole)
+  role!: MembershipRole;
+  @IsOptional()
+  @IsString()
+  @Length(8, 128)
+  password?: string;
+}
+
+export class UpdateStaffRoleDto {
   @IsEnum(MembershipRole)
   role!: MembershipRole;
 }
@@ -59,28 +76,47 @@ export class TenancyController {
     return this.tenancy.updateCurrentTenant(principal, dto.name);
   }
 
+  @Patch('current/open-status')
+  @RequirePermission('settings:manage')
+  @ApiOperation({ summary: 'Set the customer-facing open or closed status of the active business' })
+  updateOpenStatus(@CurrentBusinessId() businessId: string, @Body() dto: UpdateBusinessOpenStatusDto) {
+    return this.tenancy.updateOpenStatus(businessId, dto.businessId, dto.isOpen);
+  }
+
   @Get('staff')
   @RequirePermission('settings:manage')
   @ApiOperation({ summary: 'List all staff members and invites for the current business' })
-  listStaff(@CurrentPrincipal() principal: AuthPrincipal) {
-    return this.tenancy.listStaff(principal.businessId!);
+  listStaff(@CurrentBusinessId() businessId: string) {
+    return this.tenancy.listStaff(businessId);
   }
 
   @Post('staff/invite')
   @RequirePermission('settings:manage')
   @ApiOperation({ summary: 'Invite or add a team member to the current business' })
-  inviteStaff(@CurrentPrincipal() principal: AuthPrincipal, @Body() dto: InviteStaffDto) {
-    return this.tenancy.inviteStaff(principal.businessId!, principal.userId, dto);
+  inviteStaff(@CurrentBusinessId() businessId: string, @CurrentPrincipal() principal: AuthPrincipal, @Body() dto: InviteStaffDto) {
+    return this.tenancy.inviteStaff(businessId, principal, dto);
+  }
+
+  @Patch('staff/:membershipId')
+  @RequirePermission('settings:manage')
+  updateStaffRole(
+    @CurrentBusinessId() businessId: string,
+    @CurrentPrincipal() principal: AuthPrincipal,
+    @Param('membershipId', new ParseUUIDPipe()) membershipId: string,
+    @Body() dto: UpdateStaffRoleDto,
+  ) {
+    return this.tenancy.updateStaffRole(businessId, principal, membershipId, dto.role);
   }
 
   @Delete('staff/:membershipId')
   @RequirePermission('settings:manage')
   @ApiOperation({ summary: 'Remove a team member from the business' })
   removeStaff(
+    @CurrentBusinessId() businessId: string,
     @CurrentPrincipal() principal: AuthPrincipal,
     @Param('membershipId', new ParseUUIDPipe()) membershipId: string,
   ) {
-    return this.tenancy.removeStaff(principal.businessId!, membershipId);
+    return this.tenancy.removeStaff(businessId, principal, membershipId);
   }
 
   @Get('modules')

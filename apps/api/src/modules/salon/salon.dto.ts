@@ -1,6 +1,28 @@
-import { IsArray, IsNotEmpty, IsNumber, IsOptional, IsString } from 'class-validator';
+import { IsArray, IsNotEmpty, IsNumber, IsObject, IsOptional, IsString, IsUUID, Length, Matches, MaxLength, Min } from 'class-validator';
 
 // ── BOOKINGS ──
+
+export class CreateSalonAppointmentDto {
+  @IsUUID()
+  businessId!: string;
+
+  @IsString()
+  @Length(1, 64)
+  serviceId!: string;
+
+  @IsString()
+  @Length(2, 160)
+  customerName!: string;
+
+  @Matches(/^\+?\d{7,15}$/)
+  customerPhone!: string;
+
+  @Matches(/^\d{4}-\d{2}-\d{2}$/)
+  bookingDate!: string;
+
+  @Matches(/^(?:[01]\d|2[0-3]):[0-5]\d$/)
+  bookingTime!: string;
+}
 
 export class CreateSalonBookingDto {
   @IsOptional()
@@ -116,6 +138,11 @@ export class CreateSalonServiceDto {
   @IsOptional()
   @IsString()
   popularityBadge?: string | null;
+
+  @IsOptional()
+  @IsString()
+  @MaxLength(6_990_540)
+  imageDataUrl?: string;
 }
 
 export class UpdateSalonServiceDto {
@@ -274,10 +301,10 @@ export class SaveSalonAttendanceDto {
   staffId!: string;
 
   @IsNotEmpty()
-  @IsString()
+  @Matches(/^\d{4}-(0[1-9]|1[0-2])$/)
   monthKey!: string;
 
-  @IsNotEmpty()
+  @IsObject()
   daysData!: Record<string, string>;
 }
 
@@ -291,11 +318,12 @@ export class RecordSalonSalaryPaymentDto {
   staffId!: string;
 
   @IsNotEmpty()
-  @IsString()
+  @Matches(/^\d{4}-(0[1-9]|1[0-2])$/)
   monthKey!: string;
 
   @IsNotEmpty()
   @IsNumber()
+  @Min(0)
   paidAmount!: number;
 
   @IsOptional()

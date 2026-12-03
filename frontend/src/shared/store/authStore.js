@@ -69,9 +69,9 @@ const normalizeNestUser = (user) => {
   if (!user) return null;
   const isSuperAdmin = user.platformRole === "SUPER_ADMIN" || user.role === "SUPER_ADMIN";
   const firstMembership = Array.isArray(user.memberships) && user.memberships.length > 0 ? user.memberships[0] : null;
-  const business = user.business || firstMembership?.business || null;
-  const hasBusiness = !!(business?.id || user.businessId || user.membershipRole || firstMembership?.role);
-  const membershipRole = business?.role || user.membershipRole || firstMembership?.role || (hasBusiness ? "OWNER" : null);
+  const business = user.business === undefined ? (firstMembership?.business || null) : user.business;
+  const hasBusiness = !!(business?.id || user.businessId || user.membershipRole || (user.business === undefined ? firstMembership?.role : null));
+  const membershipRole = business?.role || user.membershipRole || (user.business === undefined ? firstMembership?.role : null) || (hasBusiness ? "OWNER" : null);
 
   const rawCat =
     business?.category ||
@@ -242,6 +242,13 @@ export const useAuthStore = create((set, get) => {
       set({ user, accessToken, initialized: true });
     },
 
+    selectBusiness: async (businessId) => {
+      const response = await api.post(`/auth/business/${businessId}`);
+      const user = normalizeNestUser(response.user);
+      get().setAuth(user, response.accessToken);
+      return user;
+    },
+
     sendOtp: async (phone) => {
       set({ loading: true, error: null });
       try {
@@ -294,7 +301,7 @@ export const useAuthStore = create((set, get) => {
 
         try {
           const { useMockSessionStore } = await import("./mockSessionStore");
-          useMockSessionStore.getState().setRole("OWNER");
+          useMockSessionStore.getState().setRole(user.membershipRole);
           if (user.businessCategory) {
             useMockSessionStore.getState().setBusinessCategory(user.businessCategory);
           }
@@ -343,7 +350,7 @@ export const useAuthStore = create((set, get) => {
 
           try {
             const { useMockSessionStore } = await import("./mockSessionStore");
-            useMockSessionStore.getState().setRole("OWNER");
+            useMockSessionStore.getState().setRole(user.membershipRole);
             if (user.businessCategory) {
               useMockSessionStore.getState().setBusinessCategory(user.businessCategory);
             }
@@ -372,7 +379,7 @@ export const useAuthStore = create((set, get) => {
           
           try {
             const { useMockSessionStore } = await import("./mockSessionStore");
-            useMockSessionStore.getState().setRole("OWNER");
+            useMockSessionStore.getState().setRole(user.membershipRole);
             if (user.businessCategory) {
               useMockSessionStore.getState().setBusinessCategory(user.businessCategory);
             }
@@ -442,6 +449,11 @@ export const useAuthStore = create((set, get) => {
           phone: formattedPhone,
           password,
           businessName: businessName.trim(),
+          ...(address?.trim() && { address: address.trim() }),
+          ...(options.location && {
+            latitude: options.location.latitude,
+            longitude: options.location.longitude,
+          }),
           category: (category && category.trim()) || "retail",
           deviceId: getDeviceId(),
           platform: "WEB",
@@ -474,7 +486,7 @@ export const useAuthStore = create((set, get) => {
 
           try {
             const { useMockSessionStore } = await import("./mockSessionStore");
-            useMockSessionStore.getState().setRole("OWNER");
+            useMockSessionStore.getState().setRole(user.membershipRole);
             if (user.businessCategory) {
               useMockSessionStore.getState().setBusinessCategory(user.businessCategory);
             }
@@ -538,7 +550,7 @@ export const useAuthStore = create((set, get) => {
 
         try {
           const { useMockSessionStore } = await import("./mockSessionStore");
-          useMockSessionStore.getState().setRole("OWNER");
+          useMockSessionStore.getState().setRole(verifiedUser.membershipRole);
         } catch (_) {}
 
         set({ user: verifiedUser, accessToken, loading: false, error: null });

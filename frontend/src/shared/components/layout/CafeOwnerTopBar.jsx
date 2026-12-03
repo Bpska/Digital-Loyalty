@@ -339,14 +339,14 @@ export const CAFE_NAV_MENUS = [
     items: [
       {
         id: 'create-staff-panel',
-        label: 'Create Staff Panel',
+        label: 'Add Staff Account',
         description: 'Generate dedicated login panels for staff',
         path: '/settings/staff-panels',
         icon: UserPlus,
       },
       {
         id: 'settings-staff',
-        label: 'Staff & Roles Matrix',
+        label: 'Staff Accounts',
         description: 'Manage team members & role permissions',
         path: '/settings/staff',
         icon: Users,
@@ -405,9 +405,12 @@ export default function CafeOwnerTopBar({ onOpenNotifications }) {
     };
   }, []);
 
+  const membershipRole = useAuthStore((state) => state.user?.membershipRole);
+  const canManageStaff = membershipRole === 'OWNER' || membershipRole === 'ADMIN';
+
   const visibleMenus = React.useMemo(() => {
     if (!activeStaffPanel || !Array.isArray(activeStaffPanel.allowedSections) || activeStaffPanel.allowedSections.length === 0) {
-      return CAFE_NAV_MENUS;
+      return CAFE_NAV_MENUS.filter((group) => canManageStaff || group.id !== 'staff-roles');
     }
     const allowed = activeStaffPanel.allowedSections;
     return CAFE_NAV_MENUS.map((group) => {
@@ -416,7 +419,7 @@ export default function CafeOwnerTopBar({ onOpenNotifications }) {
       const items = group.items.filter((it) => groupAllowed || allowed.includes(it.id));
       return items.length > 0 ? { ...group, items } : null;
     }).filter(Boolean);
-  }, [activeStaffPanel]);
+  }, [activeStaffPanel, canManageStaff]);
 
   // Close dropdown on outside click or route change
   const [settingsMenuOpen, setSettingsMenuOpen] = useState(false);

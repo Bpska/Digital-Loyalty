@@ -361,17 +361,24 @@ export class HotelPricingService {
     });
   }
 
-  async publicBook(propertyId: string, key: string | undefined, dto: PublicBookHotelDto) {
+  async publicBook(propertyId: string, key: string | undefined, dto: PublicBookHotelDto, customerId?: string, expectedBusinessId?: string) {
+    if (customerId && (!key || key.length > 128)) {
+      throw new DomainException(ErrorCode.IDEMPOTENCY_KEY_REQUIRED, 'A valid Idempotency-Key is required', HttpStatus.BAD_REQUEST);
+    }
     const isUuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(propertyId);
     let prop = await this.prisma.hotelProperty.findFirst({
-      where: isUuid ? { OR: [{ id: propertyId }, { businessId: propertyId }] } : { slug: propertyId },
+      where: {
+        ...(isUuid ? { OR: [{ id: propertyId }, { businessId: propertyId }] } : { slug: propertyId }),
+        ...(customerId ? { business: { status: 'ACTIVE', deletedAt: null } } : {}),
+        ...(expectedBusinessId ? { businessId: expectedBusinessId } : {}),
+      },
       include: {
         roomTypes: { where: { isActive: true }, include: { ratePlans: { take: 1 } } },
         policies: { where: { isActive: true }, take: 1, orderBy: { version: 'desc' } },
       },
     });
 
-    if (!prop) {
+    if (!prop && !customerId) {
       prop = await this.prisma.hotelProperty.findFirst({
         include: {
           roomTypes: { where: { isActive: true }, include: { ratePlans: { take: 1 } } },
@@ -390,83 +397,110 @@ export class HotelPricingService {
 
     const checkInDate = dateOnly(dto.checkIn);
     const checkOutDate = dateOnly(dto.checkOut);
+    if (customerId && checkOutDate <= checkInDate) this.invalid('Check-out must be after check-in.');
     const nights = Math.max(1, Math.round((checkOutDate.getTime() - checkInDate.getTime()) / DAY_MS));
     const baseTariff = dto.tariff ? new Prisma.Decimal(dto.tariff) : new Prisma.Decimal(2499 * nights);
     const taxes = baseTariff.mul(12).div(100);
     const total = baseTariff.add(taxes);
 
+    if (customerId && dto.roomTypeId && !prop.roomTypes.some((room) => room.id === dto.roomTypeId)) {
+      this.invalid('The selected room is unavailable at this hotel.');
+    }
     const roomType = (dto.roomTypeId
       ? prop.roomTypes.find((rt) => rt.id === dto.roomTypeId)
       : undefined) ?? prop.roomTypes[0];
     const ratePlan = roomType?.ratePlans[0];
 
-    const booking = await this.prisma.hotelBooking.create({
-      data: {
-        id: bookingId,
-        businessId,
-        propertyId: prop.id,
-        customerUserId: uuidv7(),
-        quoteId: uuidv7(),
-        bookingNumber,
-        status: 'CONFIRMED',
-        channel: 'APP',
-        paymentMode: 'PAY_AT_HOTEL',
-        checkIn: checkInDate,
-        checkOut: checkOutDate,
-        nightsCount: nights,
-        guestName: dto.guestName,
-        guestPhone: dto.guestPhone,
-        guestEmail: dto.guestEmail ?? null,
-        specialRequests: dto.specialRequests ?? null,
-        policySnapshot: (prop.policies[0] ?? {}) as unknown as Prisma.InputJsonValue,
-        priceSnapshot: { subtotal: baseTariff, tax: taxes, total } as Prisma.InputJsonValue,
-        roomTotal: baseTariff,
-        discountTotal: new Prisma.Decimal(0),
-        taxTotal: taxes,
-        feeTotal: new Prisma.Decimal(0),
-        grandTotal: total,
-        advanceAmount: new Prisma.Decimal(0),
-        balanceAmount: total,
-        ...(roomType ? {
-          rooms: {
-            create: {
-              id: uuidv7(),
-              businessId,
-              roomTypeId: roomType.id,
-              ratePlanId: ratePlan?.ratePlanId ?? uuidv7(),
-              adults: dto.adults ?? 2,
-              childAges: [],
-              nightlyBreakdown: [],
+    const include = {
+      property: { select: { id: true, name: true, city: true } },
+      rooms: { include: { assignment: { include: { room: { include: { roomType: true } } } } } },
+    } as const;
+    return this.tenants.forTenant(businessId, async (tx) => {
+      const requestKey = customerId && key
+        ? createHash('sha256').update(`hotel-app:${customerId}:${key}`).digest('hex')
+        : undefined;
+      const requestHash = createHash('sha256').update(JSON.stringify({ propertyId, dto })).digest('hex');
+      if (requestKey) {
+        await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtextextended(${requestKey}, 0))`;
+        const existing = await tx.idempotencyKey.findUnique({ where: { businessId_key: { businessId, key: requestKey } } });
+        if (existing) {
+          if (existing.requestHash !== requestHash) this.invalid('Booking changed; use a new submission key.');
+          return tx.hotelBooking.findUniqueOrThrow({
+            where: { id: (existing.responseBody as { bookingId: string }).bookingId },
+            include,
+          });
+        }
+      }
+      const booking = await tx.hotelBooking.create({
+        data: {
+          id: bookingId,
+          businessId,
+          propertyId: prop.id,
+          customerUserId: customerId ?? uuidv7(),
+          quoteId: uuidv7(),
+          bookingNumber,
+          status: 'CONFIRMED',
+          channel: 'APP',
+          paymentMode: 'PAY_AT_HOTEL',
+          checkIn: checkInDate,
+          checkOut: checkOutDate,
+          nightsCount: nights,
+          guestName: dto.guestName,
+          guestPhone: dto.guestPhone,
+          guestEmail: dto.guestEmail ?? null,
+          specialRequests: dto.specialRequests ?? null,
+          policySnapshot: (prop.policies[0] ?? {}) as unknown as Prisma.InputJsonValue,
+          priceSnapshot: { subtotal: baseTariff, tax: taxes, total } as Prisma.InputJsonValue,
+          roomTotal: baseTariff,
+          discountTotal: new Prisma.Decimal(0),
+          taxTotal: taxes,
+          feeTotal: new Prisma.Decimal(0),
+          grandTotal: total,
+          advanceAmount: new Prisma.Decimal(0),
+          balanceAmount: total,
+          ...(roomType ? {
+            rooms: {
+              create: {
+                id: uuidv7(),
+                businessId,
+                roomTypeId: roomType.id,
+                ratePlanId: ratePlan?.ratePlanId ?? uuidv7(),
+                adults: dto.adults ?? 2,
+                childAges: [],
+                nightlyBreakdown: [],
+              },
             },
-          },
-        } : {}),
-      },
-      include: {
-        property: { select: { id: true, name: true, city: true } },
-        rooms: { include: { assignment: { include: { room: { include: { roomType: true } } } } } },
-      },
+          } : {}),
+        },
+        include,
+      });
+
+      await tx.outboxEvent.create({
+        data: {
+          id: uuidv7(),
+          businessId,
+          eventType: 'hotel.booking.created',
+          aggregateId: booking.id,
+          payload: {
+            bookingId: booking.id,
+            bookingNumber: booking.bookingNumber,
+            guestName: booking.guestName,
+            guestPhone: booking.guestPhone,
+            roomTypeName: roomType?.name ?? null,
+            checkIn: dto.checkIn,
+            checkOut: dto.checkOut,
+            grandTotal: Number(booking.grandTotal),
+          } as unknown as Prisma.InputJsonValue,
+        },
+      });
+      if (requestKey) {
+        await tx.idempotencyKey.create({ data: {
+          id: uuidv7(), businessId, key: requestKey, requestHash, statusCode: 201,
+          responseBody: { bookingId: booking.id }, expiresAt: new Date(Date.now() + DAY_MS),
+        } });
+      }
+      return booking;
     });
-
-    await this.prisma.outboxEvent.create({
-      data: {
-        id: uuidv7(),
-        businessId,
-        eventType: 'hotel.booking.created',
-        aggregateId: booking.id,
-        payload: {
-          bookingId: booking.id,
-          bookingNumber: booking.bookingNumber,
-          guestName: booking.guestName,
-          guestPhone: booking.guestPhone,
-          roomTypeName: roomType?.name ?? null,
-          checkIn: dto.checkIn,
-          checkOut: dto.checkOut,
-          grandTotal: Number(booking.grandTotal),
-        } as unknown as Prisma.InputJsonValue,
-      },
-    }).catch(() => {});
-
-    return booking;
   }
 
   configuration(businessId:string,propertyId:string){return this.tenants.forTenant(businessId,async(tx)=>{await this.property(tx,businessId,propertyId);return {promotions:await tx.hotelPromotion.findMany({where:{businessId,propertyId},orderBy:{createdAt:'desc'}}),taxSlabs:await tx.hotelAccommodationTaxSlab.findMany({where:{businessId,propertyId},orderBy:[{effectiveFrom:'desc'},{minTariff:'asc'}]})};});}

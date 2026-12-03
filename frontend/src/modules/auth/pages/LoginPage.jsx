@@ -2,7 +2,7 @@ import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom';
 import { useAuthStore } from '@/shared/store/authStore';
 import { useMockSessionStore } from '@/shared/store/mockSessionStore';
-import { getCategoryLandingRoute } from '@/config/sidebarConfig';
+import { getBusinessRoleLandingRoute } from '@/config/sidebarConfig';
 import HeyLaneAuthBrand from '../components/HeyLaneAuthBrand';
 import LoginOpeningIntro, { resolveIntroMode } from '../components/LoginOpeningIntro';
 import '../styles/heylane-auth.css';
@@ -139,7 +139,7 @@ export const getStaffPanelsForBusiness = (category, ownerEmail, businessId) => {
 export default function LoginPage() {
   const navigate = useNavigate();
   const { setRole, setBusinessCategory } = useMockSessionStore();
-  const { loginWithPassword, sendOtp, verifyOtp, sendForgotPasswordOtp, clearError } = useAuthStore();
+  const { loginWithPassword, sendOtp, verifyOtp, sendForgotPasswordOtp, clearError, selectBusiness } = useAuthStore();
 
   // Opening intro state
   const introMode = useMemo(() => resolveIntroMode(), []);
@@ -287,9 +287,9 @@ export default function LoginPage() {
   }, []);
 
   const enterDestination = useCallback(
-    ({ businessName, category }) => {
+    ({ businessName, category, role }) => {
       const cat = String(category || 'CAFE').trim().toUpperCase();
-      const route = getCategoryLandingRoute(cat);
+      const route = getBusinessRoleLandingRoute(cat, role);
       if (typeof window !== 'undefined') {
         localStorage.setItem('klyro_business_category', cat);
         localStorage.removeItem('heylane_active_staff_panel');
@@ -298,7 +298,7 @@ export default function LoginPage() {
         } catch (_) {}
         window.dispatchEvent(new Event('heylane_staff_panel_changed'));
       }
-      setRole('OWNER');
+      setRole(role || 'OWNER');
       setBusinessCategory(cat);
 
       setDest({
@@ -319,7 +319,7 @@ export default function LoginPage() {
   const handleAuthenticatedUser = useCallback(
     (authUser, override = null) => {
       if (override) {
-        enterDestination(override);
+        enterDestination({ ...override, role: authUser?.membershipRole });
         return;
       }
 
@@ -345,10 +345,24 @@ export default function LoginPage() {
       enterDestination({
         businessName: single?.name || `${labelForCategory(cat)} Business`,
         category: cat,
+        role: single?.role || authUser?.membershipRole,
       });
     },
     [enterDestination, go]
   );
+
+  const handleBusinessSelection = async (businessId) => {
+    try {
+      const selected = await selectBusiness(businessId);
+      enterDestination({
+        businessName: selected.business.name,
+        category: selected.business.category,
+        role: selected.membershipRole,
+      });
+    } catch (error) {
+      showToast(error.message || 'Could not open that business.');
+    }
+  };
 
   // ── Phone submit ────────────────────────────────────────────
   const handlePhoneSubmit = async (e) => {
@@ -933,19 +947,14 @@ export default function LoginPage() {
               >
                 <h2 className="title" id="t-branch">Choose a business</h2>
                 <p className="lede">
-                  This number is linked to more than one. You can switch later from the top bar.
+                  Choose which business to open for this session.
                 </p>
                 <ul className="list">
                   {businesses.map((biz) => (
                     <li key={biz.id}>
                       <button
                         type="button"
-                        onClick={() =>
-                          enterDestination({
-                            businessName: biz.name,
-                            category: biz.category,
-                          })
-                        }
+                        onClick={() => handleBusinessSelection(biz.id)}
                       >
                         <span className="ic">
                           <img src={iconForCategory(biz.category)} alt="" />

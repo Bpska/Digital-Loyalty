@@ -1,6 +1,6 @@
 import { Injectable, Logger, NotFoundException } from '@nestjs/common';
 import { PrismaService } from '../../database/prisma.service';
-import { BusinessStatus, PlatformRole } from '@prisma/client';
+import { BusinessStatus, PlatformRole, Prisma } from '@prisma/client';
 import { randomUUID } from 'crypto';
 import { packForCategory } from '../setup/industry-pack';
 
@@ -74,15 +74,20 @@ export class AdminService {
     const limit = params.limit ? Number(params.limit) : 10;
     const skip = (page - 1) * limit;
 
-    const where: any = {};
+    const where: Prisma.BusinessWhereInput = {};
     if (params.status && params.status !== 'ALL') {
       where.status = params.status as BusinessStatus;
     }
-    if (params.search?.trim()) {
+    const search = params.search?.trim();
+    if (search) {
+      const isBusinessId = /^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/i.test(search);
       where.OR = [
-        { name: { contains: params.search.trim(), mode: 'insensitive' } },
-        { legalName: { contains: params.search.trim(), mode: 'insensitive' } },
-        { slug: { contains: params.search.trim(), mode: 'insensitive' } },
+        { name: { contains: search, mode: 'insensitive' } },
+        { legalName: { contains: search, mode: 'insensitive' } },
+        { slug: { contains: search, mode: 'insensitive' } },
+        { branches: { some: { deletedAt: null, phone: { contains: search } } } },
+        { memberships: { some: { role: 'OWNER', isActive: true, deletedAt: null, user: { phone: { contains: search } } } } },
+        ...(isBusinessId ? [{ id: search }] : []),
       ];
     }
 
@@ -91,14 +96,14 @@ export class AdminService {
         where,
         skip,
         take: limit,
-        orderBy: { createdAt: 'desc' },
+        orderBy: [{ createdAt: 'desc' }, { id: 'desc' }],
         include: {
           subscriptions: {
             include: { plan: true },
             take: 1,
             orderBy: { createdAt: 'desc' },
           },
-          branches: { take: 1 },
+          branches: { where: { isActive: true, deletedAt: null }, orderBy: [{ isPrimary: 'desc' }, { createdAt: 'asc' }], take: 1 },
         },
       }),
       this.prisma.business.count({ where }),
