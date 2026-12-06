@@ -1,3 +1,4 @@
+import 'package:scanloyal_customer/theme/heylane_appearance.dart';
 import 'package:scanloyal_customer/core/l10n/app_strings.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -18,7 +19,7 @@ import 'package:scanloyal_customer/theme/heylane_type.dart';
 import 'package:scanloyal_customer/theme/theme_mode_provider.dart';
 import 'package:scanloyal_customer/widgets/heylane_floating_tab_bar.dart';
 import 'package:scanloyal_customer/widgets/heylane_icon.dart';
-import 'package:scanloyal_customer/widgets/heylane_image.dart';
+import 'package:scanloyal_customer/widgets/heylane_avatar.dart';
 
 /// Profile screen — Pushed from Home avatar, tab bar remains VISIBLE.
 class ProfileScreen extends ConsumerStatefulWidget {
@@ -37,13 +38,6 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
   bool _contactsOn = true;
   bool _uploadingAvatar = false;
   final ImagePicker _picker = ImagePicker();
-
-  static String _initials(String name) {
-    final parts = name.trim().split(RegExp(r'\s+'));
-    if (parts.isEmpty || parts[0].isEmpty) return '?';
-    if (parts.length == 1) return parts[0][0].toUpperCase();
-    return '${parts[0][0]}${parts[parts.length - 1][0]}'.toUpperCase();
-  }
 
   static String _maskPhone(String phone) {
     final digits = phone.replaceAll(RegExp(r'\D'), '');
@@ -84,8 +78,8 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
         maxHeight: 640,
         imageQuality: 82,
       );
-      if (picked == null) return;
-      if (mounted) setState(() => _uploadingAvatar = true);
+      if (picked == null || !mounted) return;
+      setState(() => _uploadingAvatar = true);
       final bytes = await picked.readAsBytes();
       await ref.read(profileControllerProvider.notifier).upload(bytes, picked.name);
       if (mounted) {
@@ -108,10 +102,11 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
   }
 
   void _showAvatarPickerSheet(BuildContext context, bool isDark) {
-    final bg = isDark ? HeyLaneColors.nightSurface : HeyLaneColors.white;
-    final text = isDark ? HeyLaneColors.paper : HeyLaneColors.ink;
+    final bg = context.heyLane.surface;
+    final text = context.heyLane.text;
     showModalBottomSheet<void>(
       context: context,
+      useRootNavigator: true,
       backgroundColor: bg,
       shape: const RoundedRectangleBorder(borderRadius: HeyLaneRadius.sheetTop),
       builder: (ctx) => SafeArea(
@@ -126,7 +121,7 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
                   width: 38,
                   height: 4,
                   decoration: BoxDecoration(
-                    color: HeyLaneColors.ink4.withValues(alpha: 0.4),
+                    color: context.heyLane.subtle.withValues(alpha: 0.4),
                     borderRadius: BorderRadius.circular(99),
                   ),
                 ),
@@ -162,8 +157,8 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
   void _showEditProfileSheet(BuildContext context, dynamic profile, bool isDark) {
     final nameCtrl = TextEditingController(text: profile?.name ?? '');
     final emailCtrl = TextEditingController(text: profile?.email ?? '');
-    final bg = isDark ? HeyLaneColors.nightSurface : HeyLaneColors.white;
-    final text = isDark ? HeyLaneColors.paper : HeyLaneColors.ink;
+    final bg = context.heyLane.surface;
+    final text = context.heyLane.text;
     bool saving = false;
 
     showModalBottomSheet<void>(
@@ -207,15 +202,24 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
                           final name = nameCtrl.text.trim();
                           if (name.isEmpty) return;
                           setModalState(() => saving = true);
-                          await ref.read(profileControllerProvider.notifier).updateProfile(name, emailCtrl.text.trim());
-                          if (ctx.mounted) Navigator.pop(ctx);
-                          if (mounted) {
-                            ScaffoldMessenger.of(context).showSnackBar(
-                               SnackBar(
-                                backgroundColor: HeyLaneColors.emerald,
-                                content: Text(context.tr('Profile updated successfully')),
-                              ),
-                            );
+                          try {
+                            await ref.read(profileControllerProvider.notifier).updateProfile(name, emailCtrl.text.trim());
+                            if (ctx.mounted) Navigator.pop(ctx);
+                            if (context.mounted) {
+                              ScaffoldMessenger.of(context).showSnackBar(
+                                SnackBar(
+                                  backgroundColor: HeyLaneColors.emerald,
+                                  content: Text(context.tr('Profile updated successfully')),
+                                ),
+                              );
+                            }
+                          } catch (_) {
+                            if (ctx.mounted) {
+                              setModalState(() => saving = false);
+                              ScaffoldMessenger.of(ctx).showSnackBar(
+                                SnackBar(content: Text(ctx.tr('Could not update your profile. Please try again.'))),
+                              );
+                            }
                           }
                         },
                   child: Text(saving ? context.tr('Saving...') : context.tr('Save Changes')),
@@ -230,8 +234,8 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
 
   void _showSupportSheet(BuildContext context, bool isDark) {
     final msgCtrl = TextEditingController();
-    final bg = isDark ? HeyLaneColors.nightSurface : HeyLaneColors.white;
-    final text = isDark ? HeyLaneColors.paper : HeyLaneColors.ink;
+    final bg = context.heyLane.surface;
+    final text = context.heyLane.text;
     bool sending = false;
 
     showModalBottomSheet<void>(
@@ -250,7 +254,7 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
               const SizedBox(height: 6),
               Text(
                 context.tr('Need help? Send us a message or email support@heylane.in.'),
-                style: HeyLaneType.caption(color: HeyLaneColors.ink3),
+                style: HeyLaneType.caption(color: context.heyLane.muted),
               ),
               const SizedBox(height: 14),
               TextField(
@@ -300,9 +304,9 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
 
   /// Terms & Privacy sheet — contains the fully hidden Delete Account option inside an expandable privacy section.
   void _showTermsAndPrivacySheet(BuildContext context, bool isDark) {
-    final bg = isDark ? HeyLaneColors.nightSurface : HeyLaneColors.white;
-    final text = isDark ? HeyLaneColors.paper : HeyLaneColors.ink;
-    final muted = isDark ? const Color(0xFF9EB3AA) : HeyLaneColors.ink3;
+    final bg = context.heyLane.surface;
+    final text = context.heyLane.text;
+    final muted = context.heyLane.muted;
     bool showAccountControls = false;
 
     showModalBottomSheet<void>(
@@ -379,9 +383,9 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
   }
 
   void _showDeleteAccountConfirmDialog(BuildContext context, bool isDark) {
-    final bg = isDark ? HeyLaneColors.nightSurface : HeyLaneColors.white;
-    final text = isDark ? HeyLaneColors.paper : HeyLaneColors.ink;
-    final muted = isDark ? const Color(0xFF9EB3AA) : HeyLaneColors.ink3;
+    final bg = context.heyLane.surface;
+    final text = context.heyLane.text;
+    final muted = context.heyLane.muted;
 
     showDialog<void>(
       context: context,
@@ -426,14 +430,13 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
     final profileAsync = ref.watch(profileControllerProvider);
     final dashStream = ref.watch(dashboardResourceProvider);
     final lang = ref.watch(localeProvider).languageCode;
-    final themeMode = ref.watch(themeModeProvider);
-    final isDark = themeMode == ThemeMode.dark;
+    final isDark = context.heyLane.isDark;
 
-    final bgColor = isDark ? HeyLaneColors.night : HeyLaneColors.paper;
-    final cardColor = isDark ? HeyLaneColors.nightSurface : HeyLaneColors.white;
-    final borderColor = isDark ? const Color(0xFF1F3830) : HeyLaneColors.hairline;
-    final textColor = isDark ? HeyLaneColors.paper : HeyLaneColors.ink;
-    final mutedColor = isDark ? const Color(0xFF9EB3AA) : HeyLaneColors.ink3;
+    final bgColor = context.heyLane.background;
+    final cardColor = context.heyLane.surface;
+    final borderColor = context.heyLane.border;
+    final textColor = context.heyLane.text;
+    final mutedColor = context.heyLane.muted;
 
     final profile = profileAsync.when(
       data: (p) => p,
@@ -524,7 +527,7 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
                 alignment: Alignment.centerRight,
                 child: Text(
                   _tr('edit', lang),
-                  style: HeyLaneType.body(color: HeyLaneColors.emerald).copyWith(
+                  style: HeyLaneType.body(color: context.heyLane.accent).copyWith(
                     fontWeight: FontWeight.w600,
                     fontSize: 15,
                   ),
@@ -539,8 +542,6 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
 
   Widget _buildUserHeader(BuildContext context, dynamic profile, bool isDark, Color textColor, Color mutedColor) {
     final name = profile?.name ?? context.tr('Guest');
-    final avatarUrl = profile?.avatarUrl as String?;
-    final initials = _initials(name);
     final memberSince = profile?.createdAt != null
         ? context.tr("since {0}", {'0': DateFormat.yMMM(Localizations.localeOf(context).languageCode).format(profile!.createdAt!)})
         : context.tr('since {0}', {'0': DateFormat.yMMM(Localizations.localeOf(context).languageCode).format(DateTime(2026, 11))});
@@ -571,23 +572,7 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
                         height: 24,
                         child: CircularProgressIndicator(strokeWidth: 2.2, color: HeyLaneColors.gold),
                       )
-                    : (avatarUrl != null && avatarUrl.trim().isNotEmpty)
-                        ? HeyLaneNetworkImage(
-                            url: avatarUrl,
-                            width: 76,
-                            height: 76,
-                            fit: BoxFit.cover,
-                            borderRadius: BorderRadius.circular(999),
-                          )
-                        : Text(
-                            initials,
-                            style: const TextStyle(
-                              fontFamily: 'Bricolage Grotesque',
-                              fontSize: 26,
-                              fontWeight: FontWeight.w600,
-                              color: HeyLaneColors.gold,
-                            ),
-                          ),
+                    : CurrentUserAvatar(size: 76, fallbackName: name),
               ),
               Positioned(
                 right: -2,
@@ -598,7 +583,7 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
                   decoration: BoxDecoration(
                     color: HeyLaneColors.emerald,
                     shape: BoxShape.circle,
-                    border: Border.all(color: isDark ? HeyLaneColors.night : HeyLaneColors.paper, width: 2),
+                    border: Border.all(color: context.heyLane.background, width: 2),
                   ),
                   child: const Icon(Icons.camera_alt_rounded, size: 13, color: Colors.white),
                 ),
@@ -752,7 +737,7 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
           textColor: textColor,
           mutedColor: mutedColor,
           dividerColor: borderColor,
-          iconBg: isDark ? HeyLaneColors.night : HeyLaneColors.paper,
+          iconBg: context.heyLane.background,
           onTap: () {
             ScaffoldMessenger.of(context).showSnackBar(
                SnackBar(content: Text(context.tr('Your saved places appear on your Home screen.'))),
@@ -767,7 +752,7 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
           textColor: textColor,
           mutedColor: mutedColor,
           dividerColor: borderColor,
-          iconBg: isDark ? HeyLaneColors.night : HeyLaneColors.paper,
+          iconBg: context.heyLane.background,
           onTap: () => AppShellController.pushNamed(context, '/vibes'),
         ),
         _ProfileRow(
@@ -779,7 +764,7 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
           textColor: textColor,
           mutedColor: mutedColor,
           dividerColor: borderColor,
-          iconBg: isDark ? HeyLaneColors.night : HeyLaneColors.paper,
+          iconBg: context.heyLane.background,
           onTap: () {
             final dash = ref.read(dashboardResourceProvider).asData?.value.data;
             Navigator.of(context).push(
@@ -808,7 +793,7 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
     Color textColor,
     Color mutedColor,
   ) {
-    final iconBg = isDark ? HeyLaneColors.night : HeyLaneColors.paper;
+    final iconBg = context.heyLane.background;
     return _buildGroup(
       header: _tr('settings', lang),
       cardColor: cardColor,
@@ -886,7 +871,7 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
     Color textColor,
     Color mutedColor,
   ) {
-    final iconBg = isDark ? HeyLaneColors.night : HeyLaneColors.paper;
+    final iconBg = context.heyLane.background;
     return _buildGroup(
       header: _tr('help', lang),
       cardColor: cardColor,
@@ -1043,8 +1028,8 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
 
   void _showLanguageDialog(BuildContext context, bool isDark) {
     final currentCode = ref.read(localeProvider).languageCode;
-    final bg = isDark ? HeyLaneColors.nightSurface : HeyLaneColors.white;
-    final text = isDark ? HeyLaneColors.paper : HeyLaneColors.ink;
+    final bg = context.heyLane.surface;
+    final text = context.heyLane.text;
 
     showDialog<void>(
       context: context,
@@ -1080,9 +1065,9 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
   }
 
   void _showLogoutDialog(BuildContext context, bool isDark) {
-    final bg = isDark ? HeyLaneColors.nightSurface : HeyLaneColors.white;
-    final text = isDark ? HeyLaneColors.paper : HeyLaneColors.ink;
-    final muted = isDark ? const Color(0xFF9EB3AA) : HeyLaneColors.ink3;
+    final bg = context.heyLane.surface;
+    final text = context.heyLane.text;
+    final muted = context.heyLane.muted;
 
     showDialog<void>(
       context: context,
@@ -1158,11 +1143,11 @@ class _StatTile extends StatelessWidget {
           children: [
             Text(
               number,
-              style: const TextStyle(
+              style: TextStyle(
                 fontFamily: 'Bricolage Grotesque',
                 fontWeight: FontWeight.w700,
                 fontSize: 24,
-                color: HeyLaneColors.emerald,
+                color: context.heyLane.accent,
               ),
             ),
             const SizedBox(height: 2),
@@ -1283,34 +1268,22 @@ class _ProfileSwitchRow extends StatelessWidget {
   Widget build(BuildContext context) {
     return Column(
       children: [
-        Container(
-          height: 56,
-          padding: const EdgeInsets.symmetric(horizontal: 16),
-          child: Row(
-            children: [
-              Container(
-                width: 32,
-                height: 32,
-                decoration: BoxDecoration(
-                  color: iconBg,
-                  borderRadius: BorderRadius.circular(10),
-                ),
-                child: Center(child: HeyLaneIcon(icon, size: 18, color: iconColor)),
-              ),
-              const SizedBox(width: 14),
-              Expanded(
-                child: Text(
-                  title,
-                  style: HeyLaneType.body(color: textColor).copyWith(fontSize: 15),
-                ),
-              ),
-              Switch.adaptive(
-                value: value,
-                activeTrackColor: HeyLaneColors.emerald,
-                onChanged: onChanged,
-              ),
-            ],
+        SwitchListTile.adaptive(
+          contentPadding: const EdgeInsets.symmetric(horizontal: 16),
+          controlAffinity: ListTileControlAffinity.trailing,
+          secondary: Container(
+            width: 32,
+            height: 32,
+            decoration: BoxDecoration(
+              color: iconBg,
+              borderRadius: BorderRadius.circular(10),
+            ),
+            child: Center(child: HeyLaneIcon(icon, size: 18, color: iconColor)),
           ),
+          title: Text(title, style: HeyLaneType.body(color: textColor)),
+          value: value,
+          activeTrackColor: HeyLaneColors.emerald,
+          onChanged: onChanged,
         ),
         Padding(
           padding: const EdgeInsets.only(left: 62, right: 16),

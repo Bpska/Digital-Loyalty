@@ -1,3 +1,4 @@
+import 'package:scanloyal_customer/theme/heylane_appearance.dart';
 import 'dart:async';
 import 'package:scanloyal_customer/features/ordering/presentation/menu_card_expansion.dart';
 import 'package:scanloyal_customer/features/ordering/presentation/five_item_menu_rail.dart';
@@ -344,7 +345,7 @@ class _MenuMotionBrowserState extends State<MenuMotionBrowser>
         fit: StackFit.expand,
         children: [
           ColoredBox(
-            color: Colors.white,
+            color: context.heyLane.surface,
             child: Column(
               children: [
                 Padding(
@@ -660,7 +661,7 @@ class _MenuProductCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Material(
-      color: Colors.white,
+      color: context.heyLane.surface,
       child: InkWell(
         onTap: onTap,
         child: Column(
@@ -781,7 +782,7 @@ class _FoodSymbol extends StatelessWidget {
           width: 23,
           height: 23,
           decoration: BoxDecoration(
-            color: Colors.white,
+            color: context.heyLane.surface,
             borderRadius: BorderRadius.circular(4),
             border: Border.all(color: color, width: 1.5),
           ),
@@ -1285,7 +1286,7 @@ class _DishStoryState extends State<_DishStory> {
                           ),
                           Container(
                             padding: const EdgeInsets.all(14),
-                            color: Colors.white,
+                            color: context.heyLane.surface,
                             child: Column(
                               crossAxisAlignment: CrossAxisAlignment.start,
                               children: [
@@ -1399,7 +1400,7 @@ class _DishStoryState extends State<_DishStory> {
           ),
           Container(
             padding: const EdgeInsets.fromLTRB(16, 10, 12, 12),
-            color: Colors.white,
+            color: context.heyLane.surface,
             child: Row(
               children: [
                 Expanded(
@@ -1597,7 +1598,7 @@ class _ExpandedDishPageState extends State<_ExpandedDishPage> {
                     Container(
                       padding: const EdgeInsets.all(18),
                       decoration: BoxDecoration(
-                        color: Colors.white,
+                        color: context.heyLane.surface,
                         borderRadius: BorderRadius.circular(18),
                       ),
                       child: _MenuItemFacts(item: _item),
@@ -1625,7 +1626,7 @@ class _ExpandedDishPageState extends State<_ExpandedDishPage> {
                     Container(
                       padding: const EdgeInsets.fromLTRB(18, 4, 18, 18),
                       decoration: BoxDecoration(
-                        color: Colors.white,
+                        color: context.heyLane.surface,
                         borderRadius: BorderRadius.circular(18),
                       ),
                       child: Column(
@@ -1704,8 +1705,8 @@ class _ExpandedDishPageState extends State<_ExpandedDishPage> {
         top: false,
         child: Container(
           padding: const EdgeInsets.fromLTRB(20, 12, 16, 14),
-          decoration: const BoxDecoration(
-            color: Colors.white,
+          decoration: BoxDecoration(
+            color: context.heyLane.surface,
             border: Border(top: BorderSide(color: Color(0xFFE4E7EC))),
           ),
           child: Row(

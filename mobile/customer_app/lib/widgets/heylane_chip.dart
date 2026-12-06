@@ -1,3 +1,4 @@
+import 'package:scanloyal_customer/theme/heylane_appearance.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:scanloyal_customer/theme/heylane_colors.dart';
@@ -35,8 +36,8 @@ class HeyLaneFilterChip extends StatelessWidget {
         bg = HeyLaneColors.gold;
         fg = HeyLaneColors.night;
       } else {
-        bg = HeyLaneColors.night;
-        fg = HeyLaneColors.white;
+        bg = context.heyLane.adaptive(HeyLaneColors.night, HeyLaneAppearance.darkAccent);
+        fg = context.heyLane.adaptive(HeyLaneColors.white, HeyLaneAppearance.darkBackground);
       }
     } else {
       if (onDark) {
@@ -44,9 +45,9 @@ class HeyLaneFilterChip extends StatelessWidget {
         fg = HeyLaneColors.textSoftOnDark;
         border = Border.all(color: HeyLaneColors.hairlineOnDark);
       } else {
-        bg = HeyLaneColors.white;
-        fg = HeyLaneColors.ink;
-        border = Border.all(color: HeyLaneColors.hairline);
+        bg = context.heyLane.surface;
+        fg = context.heyLane.text;
+        border = Border.all(color: context.heyLane.border);
       }
     }
 
@@ -124,7 +125,7 @@ class HeyLaneStatusChip extends StatelessWidget {
 
     switch (type) {
       case HeyLaneStatusChipType.tableOrBooking:
-        bg = HeyLaneColors.emeraldTint;
+        bg = context.heyLane.selection;
         fg = HeyLaneColors.emerald;
         break;
       case HeyLaneStatusChipType.preorder:

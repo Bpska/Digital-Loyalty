@@ -1,7 +1,7 @@
+import 'package:scanloyal_customer/theme/heylane_appearance.dart';
 import 'package:scanloyal_customer/core/l10n/app_strings.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
-import 'package:scanloyal_customer/theme/heylane_colors.dart';
 import 'package:scanloyal_customer/theme/heylane_type.dart';
 import 'package:scanloyal_customer/theme/heylane_radius.dart';
 import 'package:scanloyal_customer/theme/heylane_motion.dart';
@@ -31,7 +31,7 @@ class HeyLaneSegmentedControl<T> extends StatelessWidget {
       height: 42,
       padding: const EdgeInsets.all(3.0),
       decoration: BoxDecoration(
-        color: HeyLaneColors.segment, // #E9E6DC
+        color: context.heyLane.segment, // #E9E6DC
         borderRadius: HeyLaneRadius.borderFull,
       ),
       child: LayoutBuilder(
@@ -50,7 +50,7 @@ class HeyLaneSegmentedControl<T> extends StatelessWidget {
                 width: itemWidth,
                 child: Container(
                   decoration: BoxDecoration(
-                    color: HeyLaneColors.white,
+                    color: context.heyLane.surface,
                     borderRadius: HeyLaneRadius.borderFull,
                     boxShadow: const [
                       BoxShadow(
@@ -79,7 +79,7 @@ class HeyLaneSegmentedControl<T> extends StatelessWidget {
                         child: Text(
                           context.tr(labelBuilder(item)),
                           style: HeyLaneType.label(
-                            color: isSelected ? HeyLaneColors.ink : HeyLaneColors.ink3,
+                            color: isSelected ? context.heyLane.text : context.heyLane.muted,
                           ).copyWith(
                             fontWeight: isSelected ? FontWeight.w600 : FontWeight.w500,
                           ),

@@ -1,3 +1,4 @@
+import 'package:scanloyal_customer/theme/heylane_appearance.dart';
 import 'package:dio/dio.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -285,11 +286,11 @@ class _HotelBookingSuiteState extends ConsumerState<HotelBookingSuite> {
       builder: (context, child) {
         return Theme(
           data: ThemeData.light().copyWith(
-            colorScheme: const ColorScheme.light(
+            colorScheme: ColorScheme.light(
               primary: HeyLaneColors.emerald,
               onPrimary: HeyLaneColors.white,
               surface: HeyLaneColors.white,
-              onSurface: HeyLaneColors.ink,
+              onSurface: context.heyLane.text,
             ),
           ),
           child: child!,
@@ -417,7 +418,7 @@ class _HotelBookingSuiteState extends ConsumerState<HotelBookingSuite> {
     showModalBottomSheet<void>(
       context: context,
       isScrollControlled: true,
-      backgroundColor: HeyLaneColors.white,
+      backgroundColor: context.heyLane.surface,
       shape: const RoundedRectangleBorder(
         borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
       ),
@@ -434,7 +435,7 @@ class _HotelBookingSuiteState extends ConsumerState<HotelBookingSuite> {
                     width: 40,
                     height: 4,
                     decoration: BoxDecoration(
-                      color: HeyLaneColors.hairline,
+                      color: context.heyLane.border,
                       borderRadius: BorderRadius.circular(999),
                     ),
                   ),
@@ -460,9 +461,9 @@ class _HotelBookingSuiteState extends ConsumerState<HotelBookingSuite> {
                   ),
                   const SizedBox(height: 14),
                 ],
-                Text(room['name']?.toString() ?? 'Room', style: HeyLaneType.title2(color: HeyLaneColors.ink)),
+                Text(room['name']?.toString() ?? 'Room', style: HeyLaneType.title2(color: context.heyLane.text)),
                 const SizedBox(height: 6),
-                Text(room['description']?.toString() ?? '', style: HeyLaneType.body(color: HeyLaneColors.ink2)),
+                Text(room['description']?.toString() ?? '', style: HeyLaneType.body(color: context.heyLane.secondaryText)),
                 const SizedBox(height: 12),
                 Wrap(
                   spacing: 8,
@@ -481,33 +482,33 @@ class _HotelBookingSuiteState extends ConsumerState<HotelBookingSuite> {
                 Container(
                   padding: const EdgeInsets.all(14),
                   decoration: BoxDecoration(
-                    color: HeyLaneColors.paper,
+                    color: context.heyLane.background,
                     borderRadius: BorderRadius.circular(14),
-                    border: Border.all(color: HeyLaneColors.hairline),
+                    border: Border.all(color: context.heyLane.border),
                   ),
                   child: Column(
                     children: [
                       Row(
                         mainAxisAlignment: MainAxisAlignment.spaceBetween,
                         children: [
-                          Text('$_roomsCount × $_nights ${_nights == 1 ? 'Night' : 'Nights'} @ ₹$price', style: HeyLaneType.body(color: HeyLaneColors.ink2)),
-                          Text('₹$roomBase', style: HeyLaneType.label(color: HeyLaneColors.ink)),
+                          Text('$_roomsCount × $_nights ${_nights == 1 ? 'Night' : 'Nights'} @ ₹$price', style: HeyLaneType.body(color: context.heyLane.secondaryText)),
+                          Text('₹$roomBase', style: HeyLaneType.label(color: context.heyLane.text)),
                         ],
                       ),
                       const SizedBox(height: 6),
                       Row(
                         mainAxisAlignment: MainAxisAlignment.spaceBetween,
                         children: [
-                          Text('Taxes & GST (12%)', style: HeyLaneType.body(color: HeyLaneColors.ink2)),
-                          Text('₹$roomTax', style: HeyLaneType.label(color: HeyLaneColors.ink)),
+                          Text('Taxes & GST (12%)', style: HeyLaneType.body(color: context.heyLane.secondaryText)),
+                          Text('₹$roomTax', style: HeyLaneType.label(color: context.heyLane.text)),
                         ],
                       ),
                       const Divider(height: 18),
                       Row(
                         mainAxisAlignment: MainAxisAlignment.spaceBetween,
                         children: [
-                          Text('Total Payable', style: HeyLaneType.title3(color: HeyLaneColors.ink)),
-                          Text('₹$roomTotal', style: HeyLaneType.title2(color: HeyLaneColors.emerald)),
+                          Text('Total Payable', style: HeyLaneType.title3(color: context.heyLane.text)),
+                          Text('₹$roomTotal', style: HeyLaneType.title2(color: context.heyLane.accent)),
                         ],
                       ),
                     ],
@@ -533,11 +534,11 @@ class _HotelBookingSuiteState extends ConsumerState<HotelBookingSuite> {
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
       decoration: BoxDecoration(
-        color: HeyLaneColors.paper,
+        color: context.heyLane.background,
         borderRadius: BorderRadius.circular(10),
-        border: Border.all(color: HeyLaneColors.hairline),
+        border: Border.all(color: context.heyLane.border),
       ),
-      child: Text(label, style: HeyLaneType.caption(color: HeyLaneColors.ink2).copyWith(fontWeight: FontWeight.w600)),
+      child: Text(label, style: HeyLaneType.caption(color: context.heyLane.secondaryText).copyWith(fontWeight: FontWeight.w600)),
     );
   }
 
@@ -572,8 +573,8 @@ class _HotelBookingSuiteState extends ConsumerState<HotelBookingSuite> {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Text('Book Your Stay', style: HeyLaneType.title2(color: HeyLaneColors.ink)),
-                  Text('Instant confirmation • Pay at hotel at check-in', style: HeyLaneType.caption(color: HeyLaneColors.ink3)),
+                  Text('Book Your Stay', style: HeyLaneType.title2(color: context.heyLane.text)),
+                  Text('Instant confirmation • Pay at hotel at check-in', style: HeyLaneType.caption(color: context.heyLane.muted)),
                 ],
               ),
             ),
@@ -584,7 +585,7 @@ class _HotelBookingSuiteState extends ConsumerState<HotelBookingSuite> {
         // Date & Guest Selector Card
         Container(
           padding: const EdgeInsets.all(16),
-          decoration: HeyLaneElevation.cardDecoration(borderRadius: HeyLaneRadius.borderL),
+          decoration: HeyLaneElevation.cardDecoration(context, borderRadius: HeyLaneRadius.borderL),
           child: Column(
             children: [
               Row(
@@ -600,20 +601,20 @@ class _HotelBookingSuiteState extends ConsumerState<HotelBookingSuite> {
                             children: [
                               const Icon(Icons.calendar_today_outlined, size: 14, color: HeyLaneColors.emerald),
                               const SizedBox(width: 4),
-                              Text('DATES', style: HeyLaneType.overline(color: HeyLaneColors.ink3)),
+                              Text('DATES', style: HeyLaneType.overline(color: context.heyLane.muted)),
                             ],
                           ),
                           const SizedBox(height: 4),
                           Text(
                             '${_formatDate(_checkInDate)} – ${_formatDate(_checkOutDate)}',
-                            style: HeyLaneType.body(color: HeyLaneColors.ink).copyWith(fontWeight: FontWeight.w600),
+                            style: HeyLaneType.body(color: context.heyLane.text).copyWith(fontWeight: FontWeight.w600),
                           ),
-                          Text('$_nights ${_nights == 1 ? 'Night' : 'Nights'}', style: HeyLaneType.caption(color: HeyLaneColors.emerald)),
+                          Text('$_nights ${_nights == 1 ? 'Night' : 'Nights'}', style: HeyLaneType.caption(color: context.heyLane.accent)),
                         ],
                       ),
                     ),
                   ),
-                  Container(width: 1, height: 40, color: HeyLaneColors.hairline),
+                  Container(width: 1, height: 40, color: context.heyLane.border),
                   const SizedBox(width: 14),
                   Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
@@ -622,7 +623,7 @@ class _HotelBookingSuiteState extends ConsumerState<HotelBookingSuite> {
                         children: [
                           const Icon(Icons.people_outline, size: 14, color: HeyLaneColors.emerald),
                           const SizedBox(width: 4),
-                          Text('GUESTS', style: HeyLaneType.overline(color: HeyLaneColors.ink3)),
+                          Text('GUESTS', style: HeyLaneType.overline(color: context.heyLane.muted)),
                         ],
                       ),
                       const SizedBox(height: 4),
@@ -637,14 +638,14 @@ class _HotelBookingSuiteState extends ConsumerState<HotelBookingSuite> {
                               height: 24,
                               decoration: BoxDecoration(
                                 shape: BoxShape.circle,
-                                border: Border.all(color: HeyLaneColors.hairline),
+                                border: Border.all(color: context.heyLane.border),
                               ),
-                              child: const Center(child: Icon(Icons.remove, size: 14, color: HeyLaneColors.ink)),
+                              child: Center(child: Icon(Icons.remove, size: 14, color: context.heyLane.text)),
                             ),
                           ),
                           Padding(
                             padding: const EdgeInsets.symmetric(horizontal: 8),
-                            child: Text('$_adultsCount Adults', style: HeyLaneType.body(color: HeyLaneColors.ink).copyWith(fontWeight: FontWeight.w600)),
+                            child: Text('$_adultsCount Adults', style: HeyLaneType.body(color: context.heyLane.text).copyWith(fontWeight: FontWeight.w600)),
                           ),
                           GestureDetector(
                             onTap: () {
@@ -655,9 +656,9 @@ class _HotelBookingSuiteState extends ConsumerState<HotelBookingSuite> {
                               height: 24,
                               decoration: BoxDecoration(
                                 shape: BoxShape.circle,
-                                border: Border.all(color: HeyLaneColors.hairline),
+                                border: Border.all(color: context.heyLane.border),
                               ),
-                              child: const Center(child: Icon(Icons.add, size: 14, color: HeyLaneColors.ink)),
+                              child: Center(child: Icon(Icons.add, size: 14, color: context.heyLane.text)),
                             ),
                           ),
                         ],
@@ -674,14 +675,14 @@ class _HotelBookingSuiteState extends ConsumerState<HotelBookingSuite> {
                               height: 24,
                               decoration: BoxDecoration(
                                 shape: BoxShape.circle,
-                                border: Border.all(color: HeyLaneColors.hairline),
+                                border: Border.all(color: context.heyLane.border),
                               ),
-                              child: const Center(child: Icon(Icons.remove, size: 14, color: HeyLaneColors.ink)),
+                              child: Center(child: Icon(Icons.remove, size: 14, color: context.heyLane.text)),
                             ),
                           ),
                           Padding(
                             padding: const EdgeInsets.symmetric(horizontal: 8),
-                            child: Text('$_roomsCount ${_roomsCount == 1 ? 'Room' : 'Rooms'}', style: HeyLaneType.body(color: HeyLaneColors.ink).copyWith(fontWeight: FontWeight.w600)),
+                            child: Text('$_roomsCount ${_roomsCount == 1 ? 'Room' : 'Rooms'}', style: HeyLaneType.body(color: context.heyLane.text).copyWith(fontWeight: FontWeight.w600)),
                           ),
                           GestureDetector(
                             onTap: () {
@@ -692,9 +693,9 @@ class _HotelBookingSuiteState extends ConsumerState<HotelBookingSuite> {
                               height: 24,
                               decoration: BoxDecoration(
                                 shape: BoxShape.circle,
-                                border: Border.all(color: HeyLaneColors.hairline),
+                                border: Border.all(color: context.heyLane.border),
                               ),
-                              child: const Center(child: Icon(Icons.add, size: 14, color: HeyLaneColors.ink)),
+                              child: Center(child: Icon(Icons.add, size: 14, color: context.heyLane.text)),
                             ),
                           ),
                         ],
@@ -710,7 +711,7 @@ class _HotelBookingSuiteState extends ConsumerState<HotelBookingSuite> {
         const SizedBox(height: 18),
 
         // Room Types Selection
-        Text('Select Room Category', style: HeyLaneType.title3(color: HeyLaneColors.ink)),
+        Text('Select Room Category', style: HeyLaneType.title3(color: context.heyLane.text)),
         const SizedBox(height: 10),
 
         if (_isLoadingRooms)
@@ -718,8 +719,8 @@ class _HotelBookingSuiteState extends ConsumerState<HotelBookingSuite> {
         else if (_roomOptions.isEmpty)
           Container(
             padding: const EdgeInsets.all(16),
-            decoration: HeyLaneElevation.cardDecoration(borderRadius: HeyLaneRadius.borderL),
-            child: Text('No room categories published yet for this property.', style: HeyLaneType.body(color: HeyLaneColors.ink3)),
+            decoration: HeyLaneElevation.cardDecoration(context, borderRadius: HeyLaneRadius.borderL),
+            child: Text('No room categories published yet for this property.', style: HeyLaneType.body(color: context.heyLane.muted)),
           )
         else
           ..._roomOptions.asMap().entries.map((entry) {
@@ -738,10 +739,10 @@ class _HotelBookingSuiteState extends ConsumerState<HotelBookingSuite> {
                 margin: const EdgeInsets.only(bottom: 12),
                 padding: const EdgeInsets.all(14),
                 decoration: BoxDecoration(
-                  color: HeyLaneColors.white,
+                  color: context.heyLane.surface,
                   borderRadius: HeyLaneRadius.borderL,
                   border: Border.all(
-                    color: isSelected ? HeyLaneColors.emerald : HeyLaneColors.hairline,
+                    color: isSelected ? HeyLaneColors.emerald : context.heyLane.border,
                     width: isSelected ? 2 : 1,
                   ),
                   boxShadow: isSelected
@@ -774,7 +775,7 @@ class _HotelBookingSuiteState extends ConsumerState<HotelBookingSuite> {
                     ] else ...[
                       Icon(
                         isSelected ? Icons.radio_button_checked : Icons.radio_button_unchecked,
-                        color: isSelected ? HeyLaneColors.emerald : HeyLaneColors.ink3,
+                        color: isSelected ? HeyLaneColors.emerald : context.heyLane.muted,
                         size: 20,
                       ),
                       const SizedBox(width: 12),
@@ -783,19 +784,19 @@ class _HotelBookingSuiteState extends ConsumerState<HotelBookingSuite> {
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
-                          Text(room['name'] as String, style: HeyLaneType.title3(color: HeyLaneColors.ink)),
+                          Text(room['name'] as String, style: HeyLaneType.title3(color: context.heyLane.text)),
                           const SizedBox(height: 4),
-                          Text(room['description'] as String, style: HeyLaneType.caption(color: HeyLaneColors.ink3)),
+                          Text(room['description'] as String, style: HeyLaneType.caption(color: context.heyLane.muted)),
                           const SizedBox(height: 8),
                           Row(
                             children: [
                               Container(
                                 padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
                                 decoration: BoxDecoration(
-                                  color: HeyLaneColors.paper,
+                                  color: context.heyLane.background,
                                   borderRadius: BorderRadius.circular(6),
                                 ),
-                                child: Text('${room['bedType']} • ${room['sizeSqft']} sq.ft', style: HeyLaneType.caption(color: HeyLaneColors.ink2)),
+                                child: Text('${room['bedType']} • ${room['sizeSqft']} sq.ft', style: HeyLaneType.caption(color: context.heyLane.secondaryText)),
                               ),
                             ],
                           ),
@@ -806,8 +807,8 @@ class _HotelBookingSuiteState extends ConsumerState<HotelBookingSuite> {
                     Column(
                       crossAxisAlignment: CrossAxisAlignment.end,
                       children: [
-                        Text('₹${room['pricePerNight']}', style: HeyLaneType.title2(color: HeyLaneColors.emerald)),
-                        Text('/ night', style: HeyLaneType.caption(color: HeyLaneColors.ink3)),
+                        Text('₹${room['pricePerNight']}', style: HeyLaneType.title2(color: context.heyLane.accent)),
+                        Text('/ night', style: HeyLaneType.caption(color: context.heyLane.muted)),
                       ],
                     ),
                   ],
@@ -819,19 +820,19 @@ class _HotelBookingSuiteState extends ConsumerState<HotelBookingSuite> {
         const SizedBox(height: 16),
 
         // Guest Contact Form
-        Text('Primary Guest Information', style: HeyLaneType.title3(color: HeyLaneColors.ink)),
+        Text('Primary Guest Information', style: HeyLaneType.title3(color: context.heyLane.text)),
         const SizedBox(height: 10),
         Container(
           padding: const EdgeInsets.all(16),
-          decoration: HeyLaneElevation.cardDecoration(borderRadius: HeyLaneRadius.borderL),
+          decoration: HeyLaneElevation.cardDecoration(context, borderRadius: HeyLaneRadius.borderL),
           child: Column(
             children: [
               TextField(
                 controller: _guestNameController,
-                decoration: const InputDecoration(
+                decoration: InputDecoration(
                   labelText: 'Guest Full Name *',
                   hintText: 'e.g. Ramesh Kumar',
-                  prefixIcon: Icon(Icons.person_outline, size: 20, color: HeyLaneColors.ink3),
+                  prefixIcon: Icon(Icons.person_outline, size: 20, color: context.heyLane.muted),
                   isDense: true,
                   border: OutlineInputBorder(borderRadius: BorderRadius.all(Radius.circular(12))),
                 ),
@@ -840,10 +841,10 @@ class _HotelBookingSuiteState extends ConsumerState<HotelBookingSuite> {
               TextField(
                 controller: _guestPhoneController,
                 keyboardType: TextInputType.phone,
-                decoration: const InputDecoration(
+                decoration: InputDecoration(
                   labelText: 'Mobile Phone *',
                   hintText: '10-digit number for SMS / WhatsApp update',
-                  prefixIcon: Icon(Icons.phone_outlined, size: 20, color: HeyLaneColors.ink3),
+                  prefixIcon: Icon(Icons.phone_outlined, size: 20, color: context.heyLane.muted),
                   isDense: true,
                   border: OutlineInputBorder(borderRadius: BorderRadius.all(Radius.circular(12))),
                 ),
@@ -852,10 +853,10 @@ class _HotelBookingSuiteState extends ConsumerState<HotelBookingSuite> {
               TextField(
                 controller: _guestEmailController,
                 keyboardType: TextInputType.emailAddress,
-                decoration: const InputDecoration(
+                decoration: InputDecoration(
                   labelText: 'Email Address (Optional)',
                   hintText: 'For booking folio & confirmation invoice',
-                  prefixIcon: Icon(Icons.email_outlined, size: 20, color: HeyLaneColors.ink3),
+                  prefixIcon: Icon(Icons.email_outlined, size: 20, color: context.heyLane.muted),
                   isDense: true,
                   border: OutlineInputBorder(borderRadius: BorderRadius.all(Radius.circular(12))),
                 ),
@@ -863,10 +864,10 @@ class _HotelBookingSuiteState extends ConsumerState<HotelBookingSuite> {
               const SizedBox(height: 12),
               TextField(
                 controller: _requestsController,
-                decoration: const InputDecoration(
+                decoration: InputDecoration(
                   labelText: 'Special Requests (Optional)',
                   hintText: 'e.g. Early check-in, High floor, Sea facing room',
-                  prefixIcon: Icon(Icons.note_alt_outlined, size: 20, color: HeyLaneColors.ink3),
+                  prefixIcon: Icon(Icons.note_alt_outlined, size: 20, color: context.heyLane.muted),
                   isDense: true,
                   border: OutlineInputBorder(borderRadius: BorderRadius.all(Radius.circular(12))),
                 ),
@@ -922,7 +923,7 @@ class _HotelBookingSuiteState extends ConsumerState<HotelBookingSuite> {
                       borderRadius: BorderRadius.circular(8),
                       border: Border.all(color: HeyLaneColors.emerald),
                     ),
-                    child: Text('Pay at Check-In', style: HeyLaneType.caption(color: HeyLaneColors.emerald).copyWith(fontWeight: FontWeight.bold)),
+                    child: Text('Pay at Check-In', style: HeyLaneType.caption(color: context.heyLane.accent).copyWith(fontWeight: FontWeight.bold)),
                   ),
                 ],
               ),
@@ -949,7 +950,7 @@ class _HotelBookingSuiteState extends ConsumerState<HotelBookingSuite> {
     return Container(
       padding: const EdgeInsets.all(20),
       decoration: BoxDecoration(
-        color: HeyLaneColors.white,
+        color: context.heyLane.surface,
         borderRadius: HeyLaneRadius.borderL,
         border: Border.all(color: HeyLaneColors.emerald, width: 2),
         boxShadow: [
@@ -981,8 +982,8 @@ class _HotelBookingSuiteState extends ConsumerState<HotelBookingSuite> {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text('Booking Confirmed!', style: HeyLaneType.title2(color: HeyLaneColors.ink)),
-                    Text('Direct reservation sent to Front Desk', style: HeyLaneType.caption(color: HeyLaneColors.emerald).copyWith(fontWeight: FontWeight.bold)),
+                    Text('Booking Confirmed!', style: HeyLaneType.title2(color: context.heyLane.text)),
+                    Text('Direct reservation sent to Front Desk', style: HeyLaneType.caption(color: context.heyLane.accent).copyWith(fontWeight: FontWeight.bold)),
                   ],
                 ),
               ),
@@ -990,7 +991,7 @@ class _HotelBookingSuiteState extends ConsumerState<HotelBookingSuite> {
           ),
 
           const SizedBox(height: 18),
-          const Divider(color: HeyLaneColors.hairline, height: 1),
+          Divider(color: context.heyLane.border, height: 1),
           const SizedBox(height: 14),
 
           _buildReceiptRow('Booking ID', bookingNum),
@@ -1006,17 +1007,17 @@ class _HotelBookingSuiteState extends ConsumerState<HotelBookingSuite> {
           Container(
             padding: const EdgeInsets.all(12),
             decoration: BoxDecoration(
-              color: HeyLaneColors.paper,
+              color: context.heyLane.background,
               borderRadius: BorderRadius.circular(10),
             ),
             child: Row(
               children: [
-                const Icon(Icons.info_outline, size: 18, color: HeyLaneColors.ink2),
+                Icon(Icons.info_outline, size: 18, color: context.heyLane.secondaryText),
                 const SizedBox(width: 8),
                 Expanded(
                   child: Text(
                     'Present your Booking ID or registered phone number at the hotel reception upon arrival.',
-                    style: HeyLaneType.caption(color: HeyLaneColors.ink2),
+                    style: HeyLaneType.caption(color: context.heyLane.secondaryText),
                   ),
                 ),
               ],
@@ -1043,8 +1044,8 @@ class _HotelBookingSuiteState extends ConsumerState<HotelBookingSuite> {
       child: Row(
         mainAxisAlignment: MainAxisAlignment.spaceBetween,
         children: [
-          Text(label, style: HeyLaneType.bodyS(color: HeyLaneColors.ink3)),
-          Text(value, style: HeyLaneType.body(color: HeyLaneColors.ink).copyWith(fontWeight: FontWeight.w600)),
+          Text(label, style: HeyLaneType.bodyS(color: context.heyLane.muted)),
+          Text(value, style: HeyLaneType.body(color: context.heyLane.text).copyWith(fontWeight: FontWeight.w600)),
         ],
       ),
     );

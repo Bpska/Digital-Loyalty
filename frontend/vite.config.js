@@ -27,7 +27,7 @@ export default defineConfig({
     },
     proxy: {
       '/api': {
-        target: process.env.VITE_API_PROXY_TARGET || 'http://127.0.0.1:4000',
+        target: process.env.VITE_API_PROXY_TARGET || 'http://127.0.0.1:4001',
         changeOrigin: true,
         configure: (proxy) => {
           proxy.on('error', (err, req, res) => {
@@ -39,7 +39,7 @@ export default defineConfig({
         },
       },
       '/uploads': {
-        target: process.env.VITE_API_PROXY_TARGET || 'http://127.0.0.1:4000',
+        target: process.env.VITE_API_PROXY_TARGET || 'http://127.0.0.1:4001',
         changeOrigin: true,
       },
     },

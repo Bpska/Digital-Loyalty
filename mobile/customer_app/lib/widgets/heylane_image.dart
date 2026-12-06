@@ -1,3 +1,4 @@
+import 'package:scanloyal_customer/theme/heylane_appearance.dart';
 import 'dart:convert';
 import 'dart:typed_data';
 
@@ -5,7 +6,6 @@ import 'package:flutter/material.dart';
 import 'package:scanloyal_customer/core/api/api_client.dart';
 import 'package:scanloyal_customer/core/config/app_environment.dart';
 import 'package:scanloyal_customer/features/chat/chat_providers.dart';
-import 'package:scanloyal_customer/theme/heylane_colors.dart';
 import 'package:scanloyal_customer/widgets/heylane_icon.dart';
 
 /// HeyLaneNetworkImage
@@ -21,6 +21,7 @@ class HeyLaneNetworkImage extends StatefulWidget {
   final BoxFit fit;
   final BorderRadius? borderRadius;
   final HeyLaneIconName fallbackIcon;
+  final Widget? fallback;
 
   const HeyLaneNetworkImage({
     super.key,
@@ -30,6 +31,7 @@ class HeyLaneNetworkImage extends StatefulWidget {
     this.fit = BoxFit.cover,
     this.borderRadius,
     this.fallbackIcon = HeyLaneIconName.uiPlace,
+    this.fallback,
   });
 
   @override
@@ -123,12 +125,12 @@ class _HeyLaneNetworkImageState extends State<HeyLaneNetworkImage> {
   }
 
   Widget _buildFallback(BuildContext context) {
-    return Container(
+    return widget.fallback ?? Container(
       width: widget.width,
       height: widget.height,
-      color: HeyLaneColors.paper2,
+      color: context.heyLane.surfaceMuted,
       child: Center(
-        child: HeyLaneIcon(widget.fallbackIcon, size: 24, color: HeyLaneColors.ink3),
+        child: HeyLaneIcon(widget.fallbackIcon, size: 24, color: context.heyLane.muted),
       ),
     );
   }
@@ -176,7 +178,7 @@ class _HeyLaneNetworkImageState extends State<HeyLaneNetworkImage> {
             return Container(
               width: widget.width,
               height: widget.height,
-              color: HeyLaneColors.paper2,
+              color: context.heyLane.surfaceMuted,
             );
           }
           return _buildFallback(context);

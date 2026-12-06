@@ -1,16 +1,15 @@
+import 'package:scanloyal_customer/theme/heylane_appearance.dart';
+import 'package:scanloyal_customer/screens/category/cafe_location_sheet.dart';
+import 'dart:ui' show ImageFilter;
+
 import 'package:scanloyal_customer/screens/my_bookings_screen.dart';
 import 'package:flutter/cupertino.dart' show CupertinoPageRoute;
-import 'package:scanloyal_customer/screens/notifications_screen.dart';
-import 'package:scanloyal_customer/features/notifications/presentation/notifications_controller.dart';
-import 'package:scanloyal_customer/widgets/chat_glass.dart';
 import 'package:scanloyal_customer/core/l10n/app_strings.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:flutter_svg/flutter_svg.dart';
 import 'package:scanloyal_customer/core/location/user_location_provider.dart';
 import 'package:scanloyal_customer/features/dashboard/domain/dashboard_models.dart';
 import 'package:scanloyal_customer/features/nearby/presentation/nearby_controller.dart';
-import 'package:scanloyal_customer/features/profile/presentation/profile_controller.dart';
 import 'package:scanloyal_customer/theme/heylane_colors.dart';
 import 'package:scanloyal_customer/theme/heylane_type.dart';
 import 'package:scanloyal_customer/theme/heylane_spacing.dart';
@@ -18,10 +17,9 @@ import 'package:scanloyal_customer/theme/heylane_radius.dart';
 import 'package:scanloyal_customer/theme/heylane_elevation.dart';
 import 'package:scanloyal_customer/widgets/heylane_icon.dart';
 import 'package:scanloyal_customer/widgets/heylane_button.dart';
-import 'package:scanloyal_customer/widgets/heylane_chip.dart';
 import 'package:scanloyal_customer/widgets/heylane_card.dart';
+import 'package:scanloyal_customer/widgets/heylane_chip.dart';
 import 'package:scanloyal_customer/widgets/heylane_avatar.dart';
-import 'package:scanloyal_customer/widgets/heylane_image.dart';
 import 'package:scanloyal_customer/widgets/heylane_progress_and_badges.dart';
 import 'package:scanloyal_customer/widgets/heylane_states.dart';
 import 'package:scanloyal_customer/widgets/heylane_floating_tab_bar.dart';
@@ -30,7 +28,7 @@ import 'package:scanloyal_customer/shell/app_shell_controller.dart';
 
 /// HeyLane Home Screen (07-home-with-booking.png & 07b-home-no-booking.png)
 /// Exact section order:
-/// 1. Header with the detected area and profile avatar.
+/// 1. Header with back, location, and profile controls.
 /// 2. Greeting based on the current time and area.
 /// 3. Search Entry (fake field opening /search)
 /// 4. Category Tiles (2 rows × 4 columns, 64px white squares, Rides night+SOON)
@@ -106,7 +104,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen>
     }
 
     return Scaffold(
-      backgroundColor: HeyLaneColors.paper,
+      backgroundColor: context.heyLane.background,
       body: SafeArea(
         bottom: false,
         child: Column(
@@ -192,183 +190,75 @@ class _HomeScreenState extends ConsumerState<HomeScreen>
     );
   }
 
-  void _showAreaPicker(BuildContext context) {
-    showModalBottomSheet<void>(
-      context: context,
-      showDragHandle: true,
-      backgroundColor: HeyLaneColors.paper,
-      builder: (sheetContext) => Consumer(
-        builder: (context, ref, _) {
-          final location = ref.watch(userLocationProvider);
-          return SafeArea(
-            child: Padding(
-              padding: const EdgeInsets.fromLTRB(24, 8, 24, 24),
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  Text(context.tr('Your location'), style: HeyLaneType.title2()),
-                  const SizedBox(height: 12),
-                  Text(
-                    location.location?.label ?? context.tr('Choose your current area'),
-                    style: HeyLaneType.body(),
-                  ),
-                  if (location.location != null && !location.fresh)
-                     Padding(
-                      padding: EdgeInsets.only(top: 4),
-                      child: Text(context.tr('Last known area')),
-                    ),
-                  if (location.message != null)
-                    Padding(
-                      padding: const EdgeInsets.only(top: 10),
-                      child: Text(
-                        location.message!,
-                        style: HeyLaneType.caption(color: HeyLaneColors.ink3),
-                      ),
-                    ),
-                  const SizedBox(height: 20),
-                  FilledButton.icon(
-                    icon: const Icon(Icons.my_location_rounded, size: 18),
-                    onPressed: location.loading
-                        ? null
-                        : () async {
-                            final source = ref.read(userLocationSourceProvider);
-                            if (location.issue ==
-                                UserLocationIssue.permanentlyDenied) {
-                              await source.openAppSettings();
-                              return;
-                            }
-                            if (location.issue ==
-                                UserLocationIssue.servicesDisabled) {
-                              await source.openLocationSettings();
-                              return;
-                            }
-                            final found = await ref
-                                .read(userLocationProvider.notifier)
-                                .locate();
-                            if (found && sheetContext.mounted) {
-                              Navigator.of(sheetContext).pop();
-                            }
-                          },
-                    label: Text(
-                      location.loading
-                          ? context.tr('Finding your area...')
-                          : location.issue ==
-                                UserLocationIssue.permanentlyDenied
-                          ? context.tr('Open app settings')
-                          : location.issue == UserLocationIssue.servicesDisabled
-                          ? context.tr('Turn on location')
-                          : context.tr('Use my current location'),
-                    ),
-                  ),
-                  const SizedBox(height: 8),
-                  TextButton(
-                    onPressed: () => Navigator.of(sheetContext).pop(),
-                    child:  Text(context.tr('Close')),
-                  ),
-                ],
-              ),
-            ),
-          );
-        },
-      ),
+  Future<void> _showAreaPicker(BuildContext context) async {
+    final selected = await showCafeLocationSheet(
+      context,
+      title: context.tr('Your location'),
+      openInLaneMaps: true,
     );
+    if (mounted && selected == true) {
+      AppShellController.selectTab(HeyLaneTab.laneMaps, focusLocation: true);
+    }
   }
 
-  // 1. Header (Symbol, "Showing places near / Patia, Bhubaneswar ⌄", Profile Avatar)
   Widget _buildHeader(BuildContext context) {
     final location = ref.watch(userLocationProvider);
+    final locationLabel =
+        location.location?.label ??
+        (location.loading
+            ? context.tr('Finding your area...')
+            : context.tr('Choose your location'));
+    final ink = context.heyLane.adaptive(const Color(0xFF062F2B), HeyLaneAppearance.darkText);
+    final green = context.heyLane.adaptive(const Color(0xFF006B57), HeyLaneAppearance.darkAccent);
+
     return Row(
       children: [
-        // HeyLane small symbol
-        Container(
-          width: 40,
-          height: 40,
-          decoration: BoxDecoration(
-            color: HeyLaneColors.white,
-            shape: BoxShape.circle,
-            border: Border.all(color: HeyLaneColors.hairline),
-          ),
-          alignment: Alignment.center,
-          padding: const EdgeInsets.all(7),
-          child: SvgPicture.asset(
-            'assets/logo-layers/ribbon-symbol-emerald.svg',
-            fit: BoxFit.contain,
-          ),
-        ),
-
-        const SizedBox(width: 12),
-
-        // Centre location dropdown
         Expanded(
-          child: GestureDetector(
-            behavior: HitTestBehavior.opaque,
-            onTap: () => _showAreaPicker(context),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  location.location != null && !location.fresh
-                      ? context.tr('Last known area')
-                      : context.tr('Showing places near'),
-                  style: HeyLaneType.caption(color: HeyLaneColors.ink3),
-                ),
-                Row(
-                  mainAxisSize: MainAxisSize.min,
+          child: _HomeNavbarPill(
+            child: InkWell(
+              onTap: () => _showAreaPicker(context),
+              child: Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 12),
+                child: Row(
                   children: [
-                    Flexible(
+                    Icon(
+                      Icons.location_on_outlined,
+                      size: 19,
+                      color: green,
+                    ),
+                    const SizedBox(width: 7),
+                    Expanded(
                       child: Text(
-                        location.location?.label ??
-                            (location.loading
-                                ? context.tr('Finding your area...')
-                                : context.tr('Choose your location')),
+                        locationLabel,
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
-                        style: HeyLaneType.label(color: HeyLaneColors.ink),
+                        style: TextStyle(
+                          fontSize: 13,
+                          fontWeight: FontWeight.w600,
+                          color: ink,
+                        ),
                       ),
                     ),
                     const SizedBox(width: 4),
-                    const HeyLaneIcon(
-                      HeyLaneIconName.uiChevronDown,
-                      size: 14,
-                      color: HeyLaneColors.ink4,
+                    Icon(
+                      Icons.keyboard_arrow_down_rounded,
+                      size: 20,
+                      color: green,
                     ),
                   ],
                 ),
-              ],
+              ),
             ),
           ),
         ),
-
-        ChatGlassButton(
-          icon: Icons.notifications_none_rounded,
-          label: context.tr('Notifications'),
-          badge: ref.watch(notificationsControllerProvider).value?.items.where((n) => !n.isRead).length ?? 0,
-          onPressed: () => Navigator.of(context, rootNavigator: true).push(CupertinoPageRoute<void>(builder: (_) => const NotificationsScreen())),
-        ),
         const SizedBox(width: 10),
-        // Profile avatar (tappable, pushes to Profile screen)
-        Builder(
-          builder: (context) {
-            final profile = ref.watch(profileControllerProvider).asData?.value;
-            final avatarUrl = profile?.avatarUrl?.trim() ?? '';
-            return GestureDetector(
-              onTap: () => AppShellController.pushNamed(context, '/profile'),
-              child: HeyLaneAvatar(
-                name: profile?.name ?? widget.customerName ?? context.tr('Guest'),
-                size: 38,
-                image: avatarUrl.isNotEmpty
-                    ? HeyLaneNetworkImage(
-                        url: avatarUrl,
-                        width: 38,
-                        height: 38,
-                        fit: BoxFit.cover,
-                        borderRadius: BorderRadius.circular(999),
-                      )
-                    : null,
-              ),
-            );
-          },
+        _HomeNavbarPill(
+          width: 48,
+          child: IconButton(
+            tooltip: context.tr('Profile'),
+            onPressed: () => AppShellController.pushNamed(context, '/profile'),
+            icon: CurrentUserAvatar(size: 30, fallbackName: context.tr('User')),
+          ),
         ),
       ],
     );
@@ -385,14 +275,14 @@ class _HomeScreenState extends ConsumerState<HomeScreen>
       children: [
         Text(
           name.isNotEmpty ? '${_getGreeting()}, $name' : _getGreeting(),
-          style: HeyLaneType.title1(),
+          style: HeyLaneType.title1(color: context.heyLane.text),
         ),
         const SizedBox(height: 4),
         Text(
           area.isNotEmpty
               ? context.tr("Discover places around {0}.", {'0': area})
               : context.tr('Discover your next favourite local place.'),
-          style: HeyLaneType.body(color: HeyLaneColors.ink3),
+          style: HeyLaneType.body(color: context.heyLane.muted),
         ),
       ],
     );
@@ -407,22 +297,22 @@ class _HomeScreenState extends ConsumerState<HomeScreen>
         height: 52,
         padding: const EdgeInsets.symmetric(horizontal: 16),
         decoration: BoxDecoration(
-          color: HeyLaneColors.white,
+          color: context.heyLane.surface,
           borderRadius: BorderRadius.circular(16),
-          border: Border.all(color: HeyLaneColors.hairline),
+          border: Border.all(color: context.heyLane.border),
         ),
         child: Row(
           children: [
-            const HeyLaneIcon(
+            HeyLaneIcon(
               HeyLaneIconName.uiSearch,
               size: 20,
-              color: HeyLaneColors.ink3,
+              color: context.heyLane.muted,
             ),
             const SizedBox(width: 12),
             Expanded(
               child: Text(
                 context.tr('Try "filter coffee" or a place'),
-                style: HeyLaneType.body(color: HeyLaneColors.ink4),
+                style: HeyLaneType.body(color: context.heyLane.subtle),
               ),
             ),
           ],
@@ -535,12 +425,12 @@ class _HomeScreenState extends ConsumerState<HomeScreen>
                         decoration: BoxDecoration(
                           color: item.isRides
                               ? HeyLaneColors.night
-                              : HeyLaneColors.white,
+                              : context.heyLane.surface,
                           borderRadius: HeyLaneRadius.borderL,
                           border: Border.all(
                             color: item.isRides
                                 ? HeyLaneColors.night
-                                : HeyLaneColors.hairline,
+                                : context.heyLane.border,
                           ),
                         ),
                         alignment: Alignment.center,
@@ -563,7 +453,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen>
                     fit: BoxFit.scaleDown,
                     child: Text(
                       item.name,
-                      style: HeyLaneType.caption(color: HeyLaneColors.ink2),
+                      style: HeyLaneType.caption(color: context.heyLane.secondaryText),
                       maxLines: 1,
                       textAlign: TextAlign.center,
                     ),
@@ -585,7 +475,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen>
         Row(
           mainAxisAlignment: MainAxisAlignment.spaceBetween,
           children: [
-            Text(context.tr('Upcoming'), style: HeyLaneType.title3()),
+            Text(context.tr('Upcoming'), style: HeyLaneType.title3(color: context.heyLane.text)),
             HeyLaneButton.text(
               label: context.tr('All bookings'),
               onPressed: () => Navigator.of(context, rootNavigator: true).push(CupertinoPageRoute<void>(builder: (_) => const MyBookingsScreen())),
@@ -720,36 +610,36 @@ class _HomeScreenState extends ConsumerState<HomeScreen>
         Row(
           mainAxisAlignment: MainAxisAlignment.spaceBetween,
           children: [
-            Text(context.tr('Your points & passes'), style: HeyLaneType.title3()),
+            Text(context.tr('Your points & passes'), style: HeyLaneType.title3(color: context.heyLane.text)),
             Text(
               context.tr('0 places'),
-              style: HeyLaneType.caption(color: HeyLaneColors.ink3),
+              style: HeyLaneType.caption(color: context.heyLane.muted),
             ),
           ],
         ),
         const SizedBox(height: 12),
         Container(
           padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 24),
-          decoration: HeyLaneElevation.cardDecoration(
+          decoration: HeyLaneElevation.cardDecoration(context,
             borderRadius: HeyLaneRadius.borderL,
           ),
           child: Center(
             child: Column(
               children: [
-                const HeyLaneIcon(
+                HeyLaneIcon(
                   HeyLaneIconName.tabPasses,
                   size: 36,
-                  color: HeyLaneColors.track,
+                  color: context.heyLane.adaptive(HeyLaneColors.track, HeyLaneAppearance.darkMuted),
                 ),
                 const SizedBox(height: 12),
                 Text(
                   context.tr('No loyalty passes yet'),
-                  style: HeyLaneType.label(color: HeyLaneColors.ink),
+                  style: HeyLaneType.label(color: context.heyLane.text),
                 ),
                 const SizedBox(height: 4),
                 Text(
                   context.tr('Visit participating neighbourhood spots to start earning points.'),
-                  style: HeyLaneType.caption(color: HeyLaneColors.ink3),
+                  style: HeyLaneType.caption(color: context.heyLane.muted),
                   textAlign: TextAlign.center,
                 ),
                 const SizedBox(height: 16),
@@ -793,10 +683,10 @@ class _HomeScreenState extends ConsumerState<HomeScreen>
         Row(
           mainAxisAlignment: MainAxisAlignment.spaceBetween,
           children: [
-            Text(context.tr('Your points & passes'), style: HeyLaneType.title3()),
+            Text(context.tr('Your points & passes'), style: HeyLaneType.title3(color: context.heyLane.text)),
             Text(
               countLabel,
-              style: HeyLaneType.caption(color: HeyLaneColors.ink3),
+              style: HeyLaneType.caption(color: context.heyLane.muted),
             ),
           ],
         ),
@@ -806,13 +696,13 @@ class _HomeScreenState extends ConsumerState<HomeScreen>
           onTap: () => AppShellController.selectTab(HeyLaneTab.passes),
           child: Container(
             padding: const EdgeInsets.all(18),
-            decoration: HeyLaneElevation.cardDecoration(
+            decoration: HeyLaneElevation.cardDecoration(context,
               borderRadius: HeyLaneRadius.borderL,
             ),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text(context.tr('CLOSEST TO A PASS'), style: HeyLaneType.overline()),
+                Text(context.tr('CLOSEST TO A PASS'), style: HeyLaneType.overline(color: context.heyLane.muted)),
                 const SizedBox(height: 12),
                 Row(
                   crossAxisAlignment: CrossAxisAlignment.start,
@@ -836,8 +726,8 @@ class _HomeScreenState extends ConsumerState<HomeScreen>
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
-                          Text(top.businessName, style: HeyLaneType.label()),
-                          Text(top.rewardTitle, style: HeyLaneType.caption()),
+                          Text(top.businessName, style: HeyLaneType.label(color: context.heyLane.text)),
+                          Text(top.rewardTitle, style: HeyLaneType.caption(color: context.heyLane.muted)),
                         ],
                       ),
                     ),
@@ -848,12 +738,12 @@ class _HomeScreenState extends ConsumerState<HomeScreen>
                         Text(
                           '${top.points}',
                           style: HeyLaneType.title1(
-                            color: HeyLaneColors.emerald,
+                            color: context.heyLane.accent,
                           ),
                         ),
                         Text(
                           '/${top.target}',
-                          style: HeyLaneType.caption(color: HeyLaneColors.ink4),
+                          style: HeyLaneType.caption(color: context.heyLane.subtle),
                         ),
                       ],
                     ),
@@ -865,13 +755,13 @@ class _HomeScreenState extends ConsumerState<HomeScreen>
                 if (toGo > 0)
                   RichText(
                     text: TextSpan(
-                      style: HeyLaneType.caption(color: HeyLaneColors.ink3),
+                      style: HeyLaneType.caption(color: context.heyLane.muted),
                       children: [
                         TextSpan(
                           text: context.tr("{0} points to go. ", {'0': toGo}),
-                          style: const TextStyle(
+                          style: TextStyle(
                             fontWeight: FontWeight.w600,
-                            color: HeyLaneColors.ink,
+                            color: context.heyLane.text,
                           ),
                         ),
                          TextSpan(
@@ -887,16 +777,16 @@ class _HomeScreenState extends ConsumerState<HomeScreen>
         if (rest.isNotEmpty) ...[
           const SizedBox(height: 12),
           Container(
-            decoration: HeyLaneElevation.cardDecoration(
+            decoration: HeyLaneElevation.cardDecoration(context,
               borderRadius: HeyLaneRadius.borderL,
             ),
             child: Column(
               children: [
                 for (int i = 0; i < rest.length; i++) ...[
                   if (i > 0)
-                    const Padding(
+                    Padding(
                       padding: EdgeInsets.symmetric(horizontal: 16),
-                      child: Divider(height: 1, color: HeyLaneColors.hairline),
+                      child: Divider(height: 1, color: context.heyLane.border),
                     ),
                   _buildCompactPassRow(
                     context,
@@ -947,10 +837,10 @@ class _HomeScreenState extends ConsumerState<HomeScreen>
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Text(place, style: HeyLaneType.label()),
+                  Text(place, style: HeyLaneType.label(color: context.heyLane.text)),
                   Text(
                     sub,
-                    style: HeyLaneType.caption(color: HeyLaneColors.ink3),
+                    style: HeyLaneType.caption(color: context.heyLane.muted),
                   ),
                 ],
               ),
@@ -976,12 +866,15 @@ class _HomeScreenState extends ConsumerState<HomeScreen>
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        Text(context.tr('Around you'), style: HeyLaneType.title3()),
+        Text(context.tr('Around you'), style: HeyLaneType.title3(color: context.heyLane.text)),
         const SizedBox(height: 12),
         InkWell(
           onTap: () => location.location == null
               ? _showAreaPicker(context)
-              : AppShellController.selectTab(HeyLaneTab.laneMaps),
+              : AppShellController.selectTab(
+                  HeyLaneTab.laneMaps,
+                  focusLocation: true,
+                ),
           borderRadius: BorderRadius.circular(24),
           child: Container(
             padding: const EdgeInsets.all(22),
@@ -1055,7 +948,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen>
         Row(
           mainAxisAlignment: MainAxisAlignment.spaceBetween,
           children: [
-            Text(context.tr('From your circle'), style: HeyLaneType.title3()),
+            Text(context.tr('From your circle'), style: HeyLaneType.title3(color: context.heyLane.text)),
             HeyLaneButton.text(
               label: context.tr('Lane Vibes'),
               onPressed: () => AppShellController.pushNamed(context, '/vibes'),
@@ -1065,26 +958,26 @@ class _HomeScreenState extends ConsumerState<HomeScreen>
         const SizedBox(height: 12),
         Container(
           padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 24),
-          decoration: HeyLaneElevation.cardDecoration(
+          decoration: HeyLaneElevation.cardDecoration(context,
             borderRadius: HeyLaneRadius.borderL,
           ),
           child: Center(
             child: Column(
               children: [
-                const HeyLaneIcon(
+                HeyLaneIcon(
                   HeyLaneIconName.uiCircle,
                   size: 36,
-                  color: HeyLaneColors.track,
+                  color: context.heyLane.adaptive(HeyLaneColors.track, HeyLaneAppearance.darkMuted),
                 ),
                 const SizedBox(height: 12),
                 Text(
                   context.tr('No vibes yet'),
-                  style: HeyLaneType.label(color: HeyLaneColors.ink),
+                  style: HeyLaneType.label(color: context.heyLane.text),
                 ),
                 const SizedBox(height: 4),
                 Text(
                   context.tr('Connect with contacts to see recommendations from your circle.'),
-                  style: HeyLaneType.caption(color: HeyLaneColors.ink3),
+                  style: HeyLaneType.caption(color: context.heyLane.muted),
                   textAlign: TextAlign.center,
                 ),
                 const SizedBox(height: 16),
@@ -1104,24 +997,35 @@ class _HomeScreenState extends ConsumerState<HomeScreen>
   // Loading skeleton matching layout
   Widget _buildLoadingSkeleton() {
     return Scaffold(
-      backgroundColor: HeyLaneColors.paper,
+      backgroundColor: context.heyLane.background,
       body: SafeArea(
         child: ListView(
-          padding: const EdgeInsets.all(HeyLaneSpacing.screenMargin),
+          padding: const EdgeInsets.fromLTRB(
+            HeyLaneSpacing.screenMargin,
+            12,
+            HeyLaneSpacing.screenMargin,
+            HeyLaneSpacing.screenMargin,
+          ),
           children: const [
             Row(
               children: [
                 HeyLaneSkeletonLoader(
-                  width: 40,
-                  height: 40,
+                  width: 48,
+                  height: 48,
                   borderRadius: HeyLaneRadius.borderFull,
                 ),
-                SizedBox(width: 12),
-                Expanded(child: HeyLaneSkeletonLoader(width: 160, height: 24)),
-                SizedBox(width: 12),
+                SizedBox(width: 10),
+                Expanded(
+                  child: HeyLaneSkeletonLoader(
+                    width: double.infinity,
+                    height: 48,
+                    borderRadius: HeyLaneRadius.borderFull,
+                  ),
+                ),
+                SizedBox(width: 10),
                 HeyLaneSkeletonLoader(
-                  width: 40,
-                  height: 40,
+                  width: 48,
+                  height: 48,
                   borderRadius: HeyLaneRadius.borderFull,
                 ),
               ],
@@ -1149,6 +1053,57 @@ class _HomeScreenState extends ConsumerState<HomeScreen>
             SizedBox(height: 32),
             HeyLaneSkeletonLoader(width: double.infinity, height: 180),
           ],
+        ),
+      ),
+    );
+  }
+}
+
+class _HomeNavbarPill extends StatelessWidget {
+  const _HomeNavbarPill({required this.child, this.width});
+
+  final Widget child;
+  final double? width;
+
+  @override
+  Widget build(BuildContext context) {
+    final radius = BorderRadius.circular(28);
+
+    return DecoratedBox(
+      decoration: BoxDecoration(
+        borderRadius: radius,
+        boxShadow: const [
+          BoxShadow(
+            color: Color(0x12062F2B),
+            blurRadius: 16,
+            offset: Offset(0, 5),
+          ),
+        ],
+      ),
+      child: ClipRRect(
+        borderRadius: radius,
+        child: BackdropFilter(
+          filter: ImageFilter.blur(sigmaX: 12, sigmaY: 12),
+          child: Material(
+            color: Colors.transparent,
+            shape: RoundedRectangleBorder(
+              borderRadius: radius,
+              side: BorderSide(color: context.heyLane.glassPillBorder, width: 1.2),
+            ),
+            child: Ink(
+              width: width,
+              height: 48,
+              decoration: BoxDecoration(
+                borderRadius: radius,
+                gradient: LinearGradient(
+                  begin: Alignment.topLeft,
+                  end: Alignment.bottomRight,
+                  colors: context.heyLane.glassPillColors,
+                ),
+              ),
+              child: child,
+            ),
+          ),
         ),
       ),
     );

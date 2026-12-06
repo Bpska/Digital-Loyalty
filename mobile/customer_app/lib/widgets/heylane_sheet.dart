@@ -1,5 +1,5 @@
+import 'package:scanloyal_customer/theme/heylane_appearance.dart';
 import 'package:flutter/material.dart';
-import 'package:scanloyal_customer/theme/heylane_colors.dart';
 import 'package:scanloyal_customer/theme/heylane_radius.dart';
 
 /// HeyLane Bottom Sheet:
@@ -31,8 +31,8 @@ class HeyLaneSheet extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Container(
-      decoration: const BoxDecoration(
-        color: HeyLaneColors.white,
+      decoration: BoxDecoration(
+        color: context.heyLane.surface,
         borderRadius: HeyLaneRadius.sheetTop,
       ),
       child: Column(
@@ -44,7 +44,7 @@ class HeyLaneSheet extends StatelessWidget {
             width: 36,
             height: 5,
             decoration: BoxDecoration(
-              color: HeyLaneColors.track,
+              color: context.heyLane.track,
               borderRadius: HeyLaneRadius.borderFull,
             ),
           ),

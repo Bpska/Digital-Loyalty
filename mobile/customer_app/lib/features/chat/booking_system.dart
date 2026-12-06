@@ -1,3 +1,4 @@
+import 'package:scanloyal_customer/theme/heylane_appearance.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -156,7 +157,7 @@ class _BookingScreenState extends ConsumerState<BookingScreen> {
               width: 58,
               margin: const EdgeInsets.only(right: 10),
               decoration: BoxDecoration(
-                color: isSelected ? const Color(0xFF007F5F) : Colors.white,
+                color: isSelected ? const Color(0xFF007F5F) : context.heyLane.surface,
                 borderRadius: BorderRadius.circular(14),
                 border: Border.all(
                   color: isSelected ? const Color(0xFF007F5F) : const Color(0xFFE0DED8),
@@ -170,7 +171,7 @@ class _BookingScreenState extends ConsumerState<BookingScreen> {
                     style: TextStyle(
                       fontSize: 11,
                       fontWeight: FontWeight.w600,
-                      color: isSelected ? Colors.white70 : HeyLaneColors.ink3,
+                      color: isSelected ? Colors.white70 : context.heyLane.muted,
                     ),
                   ),
                   const SizedBox(height: 4),
@@ -179,7 +180,7 @@ class _BookingScreenState extends ConsumerState<BookingScreen> {
                     style: TextStyle(
                       fontSize: 18,
                       fontWeight: FontWeight.bold,
-                      color: isSelected ? Colors.white : HeyLaneColors.ink,
+                      color: isSelected ? Colors.white : context.heyLane.text,
                     ),
                   ),
                 ],
@@ -233,7 +234,7 @@ class _BookingScreenState extends ConsumerState<BookingScreen> {
               selected: isSelected,
               selectedColor: const Color(0xFF007F5F),
               labelStyle: TextStyle(
-                color: isSelected ? Colors.white : HeyLaneColors.ink,
+                color: isSelected ? Colors.white : context.heyLane.text,
                 fontWeight: isSelected ? FontWeight.w600 : FontWeight.w500,
                 fontSize: 13,
               ),
@@ -258,7 +259,7 @@ class _BookingScreenState extends ConsumerState<BookingScreen> {
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
       decoration: BoxDecoration(
-        color: Colors.white,
+        color: context.heyLane.surface,
         borderRadius: BorderRadius.circular(14),
         border: Border.all(color: const Color(0xFFE0DED8)),
       ),
@@ -267,7 +268,7 @@ class _BookingScreenState extends ConsumerState<BookingScreen> {
         children: [
           Row(
             children: [
-              const Icon(Icons.people_outline, color: HeyLaneColors.ink3, size: 22),
+              Icon(Icons.people_outline, color: context.heyLane.muted, size: 22),
               const SizedBox(width: 12),
               Text('$_guestCount Guests', style: const TextStyle(fontWeight: FontWeight.w600, fontSize: 15)),
             ],
@@ -295,10 +296,10 @@ class _BookingScreenState extends ConsumerState<BookingScreen> {
     return Scaffold(
       backgroundColor: const Color(0xFFF4F3EE), // paper
       appBar: AppBar(
-        title: Text('Book at ${widget.businessName}', style: HeyLaneType.title3()),
-        backgroundColor: HeyLaneColors.paper,
+        title: Text('Book at ${widget.businessName}', style: HeyLaneType.title3(color: context.heyLane.text)),
+        backgroundColor: context.heyLane.background,
         elevation: 0,
-        iconTheme: const IconThemeData(color: HeyLaneColors.ink),
+        iconTheme: IconThemeData(color: context.heyLane.text),
       ),
       body: SingleChildScrollView(
         padding: const EdgeInsets.all(16),
@@ -411,7 +412,7 @@ class BookingMessageCard extends StatelessWidget {
       ),
       padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
-        color: Colors.white,
+        color: context.heyLane.surface,
         borderRadius: BorderRadius.circular(16),
         border: Border.all(color: const Color(0xFFE0DED8)),
         boxShadow: [
@@ -475,7 +476,7 @@ class BookingMessageCard extends StatelessWidget {
             const SizedBox(height: 8),
             Text(
               '“${data['notes']}”',
-              style: const TextStyle(fontSize: 12, fontStyle: FontStyle.italic, color: HeyLaneColors.ink3),
+              style: TextStyle(fontSize: 12, fontStyle: FontStyle.italic, color: context.heyLane.muted),
             ),
           ],
         ],

@@ -1,6 +1,6 @@
+import 'package:scanloyal_customer/theme/heylane_appearance.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
-import 'package:scanloyal_customer/theme/heylane_colors.dart';
 import 'package:scanloyal_customer/theme/heylane_type.dart';
 import 'package:scanloyal_customer/widgets/heylane_icon.dart';
 
@@ -55,7 +55,7 @@ class HeyLaneListRow extends StatelessWidget {
                     children: [
                       Text(
                         title,
-                        style: HeyLaneType.body(color: HeyLaneColors.ink).copyWith(
+                        style: HeyLaneType.body(color: context.heyLane.text).copyWith(
                           fontWeight: FontWeight.w500,
                         ),
                         maxLines: 1,
@@ -65,7 +65,7 @@ class HeyLaneListRow extends StatelessWidget {
                         const SizedBox(height: 2),
                         Text(
                           subtitle!,
-                          style: HeyLaneType.caption(color: HeyLaneColors.ink4),
+                          style: HeyLaneType.caption(color: context.heyLane.subtle),
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
                         ),
@@ -78,19 +78,19 @@ class HeyLaneListRow extends StatelessWidget {
                   const SizedBox(width: 8),
                 ],
                 if (showChevron)
-                  const HeyLaneIcon(
+                  HeyLaneIcon(
                     HeyLaneIconName.uiChevronRight,
                     size: 16,
-                    color: HeyLaneColors.ink4,
+                    color: context.heyLane.subtle,
                   ),
               ],
             ),
           ),
         ),
         if (showDivider)
-          const Padding(
+          Padding(
             padding: EdgeInsets.only(left: 60, right: 16),
-            child: Divider(height: 1, color: HeyLaneColors.hairline),
+            child: Divider(height: 1, color: context.heyLane.border),
           ),
       ],
     );
@@ -119,15 +119,15 @@ class HeyLaneSettingsGroup extends StatelessWidget {
             padding: const EdgeInsets.only(left: 8, bottom: 8),
             child: Text(
               header!,
-              style: HeyLaneType.overline(color: HeyLaneColors.ink4),
+              style: HeyLaneType.overline(color: context.heyLane.subtle),
             ),
           ),
         ],
         Container(
           decoration: BoxDecoration(
-            color: HeyLaneColors.white,
+            color: context.heyLane.surface,
             borderRadius: BorderRadius.circular(22),
-            border: Border.all(color: HeyLaneColors.hairline),
+            border: Border.all(color: context.heyLane.border),
           ),
           child: ClipRRect(
             borderRadius: BorderRadius.circular(22),

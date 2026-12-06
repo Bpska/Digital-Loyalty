@@ -3,7 +3,7 @@ const path = require('node:path');
 const { startAndroidApiBridge } = require('./android-api-bridge.cjs');
 
 async function main() {
-  const healthUrl = 'http://127.0.0.1:4000/api/v1/health/ready';
+  const healthUrl = 'http://127.0.0.1:4001/api/v1/health/ready';
   try {
     const response = await fetch(healthUrl, { signal: AbortSignal.timeout(5000) });
     const health = await response.json();

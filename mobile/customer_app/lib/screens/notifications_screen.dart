@@ -1,3 +1,4 @@
+import 'package:scanloyal_customer/theme/heylane_appearance.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
@@ -18,6 +19,7 @@ class NotificationsScreen extends ConsumerStatefulWidget {
 class _NotificationsScreenState extends ConsumerState<NotificationsScreen> {
   bool _unreadOnly = false;
   bool _busy = false;
+  final _dateFormat = DateFormat('d MMM, h:mm a');
 
   Future<void> _perform(Future<void> Function() action) async {
     if (_busy) return;
@@ -45,7 +47,7 @@ class _NotificationsScreenState extends ConsumerState<NotificationsScreen> {
     final items = _unreadOnly ? all.where((n) => !n.isRead).toList() : all;
     final unread = all.where((n) => !n.isRead).length;
     return Scaffold(
-      backgroundColor: const Color(0xFFF1F6F3),
+      backgroundColor: context.heyLane.adaptive(const Color(0xFFF1F6F3), HeyLaneAppearance.darkBackground),
       body: SafeArea(
         child: Column(
           children: [
@@ -65,19 +67,19 @@ class _NotificationsScreenState extends ConsumerState<NotificationsScreen> {
                       children: [
                         Text(
                           context.tr('Notifications'),
-                          style: const TextStyle(
+                          style: TextStyle(
                             fontFamily: 'Geist',
                             fontSize: 25,
                             fontWeight: FontWeight.w700,
-                            color: chatInk,
+                            color: context.chatText,
                           ),
                         ),
                         Text(
                           unread > 0
                               ? '$unread ${context.tr('unread updates')}'
                               : context.tr("You're all caught up"),
-                          style: const TextStyle(
-                            color: Color(0xFF6C8177),
+                          style: TextStyle(
+                            color: context.heyLane.adaptive(const Color(0xFF6C8177), HeyLaneAppearance.darkMuted),
                             fontSize: 13,
                           ),
                         ),
@@ -132,7 +134,7 @@ class _NotificationsScreenState extends ConsumerState<NotificationsScreen> {
               ),
             ),
             if (_busy)
-              const LinearProgressIndicator(minHeight: 2, color: chatGreen),
+              LinearProgressIndicator(minHeight: 2, color: context.chatAccent),
             if (snapshot.value?.fromCache == true)
               Padding(
                 padding: const EdgeInsets.all(12),
@@ -147,15 +149,14 @@ class _NotificationsScreenState extends ConsumerState<NotificationsScreen> {
                 onRefresh: () => ref
                     .read(notificationsControllerProvider.notifier)
                     .refresh(),
-                color: chatGreen,
+                color: context.chatAccent,
                 child: snapshot.isLoading && all.isEmpty
-                    ? const Center(
-                        child: CircularProgressIndicator(color: chatGreen),
+                    ? Center(
+                        child: CircularProgressIndicator(color: context.chatAccent),
                       )
                     : ListView.builder(
-                        physics: const AlwaysScrollableScrollPhysics(
-                          parent: BouncingScrollPhysics(),
-                        ),
+                        physics: const AlwaysScrollableScrollPhysics(),
+                        addAutomaticKeepAlives: false,
                         padding: const EdgeInsets.fromLTRB(20, 18, 20, 30),
                         itemCount: items.isEmpty ? 1 : items.length,
                         itemBuilder: (context, index) {
@@ -169,7 +170,7 @@ class _NotificationsScreenState extends ConsumerState<NotificationsScreen> {
                                         ? Icons.cloud_off_rounded
                                         : Icons.notifications_none_rounded,
                                     size: 52,
-                                    color: chatGreen,
+                                    color: context.chatAccent,
                                   ),
                                   const SizedBox(height: 16),
                                   Text(
@@ -178,10 +179,10 @@ class _NotificationsScreenState extends ConsumerState<NotificationsScreen> {
                                           ? 'Could not load notifications'
                                           : 'No notifications yet',
                                     ),
-                                    style: const TextStyle(
+                                    style: TextStyle(
                                       fontSize: 19,
                                       fontWeight: FontWeight.w600,
-                                      color: chatInk,
+                                      color: context.chatText,
                                     ),
                                   ),
                                   const SizedBox(height: 8),
@@ -206,8 +207,10 @@ class _NotificationsScreenState extends ConsumerState<NotificationsScreen> {
                             );
                           final item = items[index];
                           return Padding(
+                            key: ValueKey(item.id),
                             padding: const EdgeInsets.only(bottom: 12),
                             child: ChatGlass(
+                              blurBackdrop: false,
                               child: Material(
                                 color: Colors.transparent,
                                 child: InkWell(
@@ -236,10 +239,8 @@ class _NotificationsScreenState extends ConsumerState<NotificationsScreen> {
                                               CrossAxisAlignment.start,
                                           children: [
                                             CircleAvatar(
-                                              backgroundColor: const Color(
-                                                0xFFE0EFE7,
-                                              ),
-                                              foregroundColor: chatGreen,
+                                              backgroundColor: context.heyLane.adaptive(const Color(0xFFE0EFE7), const Color(0xFF243B31)),
+                                              foregroundColor: context.chatAccent,
                                               child: Icon(
                                                 item.type ==
                                                         NotificationType.chat
@@ -268,33 +269,31 @@ class _NotificationsScreenState extends ConsumerState<NotificationsScreen> {
                                                       fontWeight: item.isRead
                                                           ? FontWeight.w500
                                                           : FontWeight.w700,
-                                                      color: chatInk,
+                                                      color: context.chatText,
                                                     ),
                                                   ),
                                                   const SizedBox(height: 4),
                                                   Text(
-                                                    DateFormat(
-                                                      'd MMM, h:mm a',
-                                                    ).format(
+                                                    _dateFormat.format(
                                                       item.createdAt.toLocal(),
                                                     ),
-                                                    style: const TextStyle(
+                                                    style: TextStyle(
                                                       fontSize: 11,
-                                                      color: Color(0xFF728277),
+                                                      color: context.heyLane.adaptive(const Color(0xFF728277), HeyLaneAppearance.darkMuted),
                                                     ),
                                                   ),
                                                 ],
                                               ),
                                             ),
                                             if (!item.isRead)
-                                              const Padding(
+                                              Padding(
                                                 padding: EdgeInsets.only(
                                                   top: 6,
                                                 ),
                                                 child: Icon(
                                                   Icons.circle,
                                                   size: 8,
-                                                  color: chatGreen,
+                                                  color: context.chatAccent,
                                                 ),
                                               ),
                                           ],
@@ -302,10 +301,10 @@ class _NotificationsScreenState extends ConsumerState<NotificationsScreen> {
                                         const SizedBox(height: 12),
                                         Text(
                                           item.body,
-                                          style: const TextStyle(
+                                          style: TextStyle(
                                             fontSize: 14,
                                             height: 1.45,
-                                            color: Color(0xFF455C52),
+                                            color: context.heyLane.adaptive(const Color(0xFF455C52), HeyLaneAppearance.darkMuted),
                                           ),
                                         ),
                                         if (item.imageUrl?.isNotEmpty == true)
@@ -332,17 +331,17 @@ class _NotificationsScreenState extends ConsumerState<NotificationsScreen> {
                                                   context.tr(
                                                     'Open conversation',
                                                   ),
-                                                  style: const TextStyle(
-                                                    color: chatGreen,
+                                                  style: TextStyle(
+                                                    color: context.chatAccent,
                                                     fontWeight: FontWeight.w600,
                                                     fontSize: 13,
                                                   ),
                                                 ),
                                                 const SizedBox(width: 5),
-                                                const Icon(
+                                                Icon(
                                                   Icons.arrow_forward_rounded,
                                                   size: 16,
-                                                  color: chatGreen,
+                                                  color: context.chatAccent,
                                                 ),
                                               ],
                                             ),

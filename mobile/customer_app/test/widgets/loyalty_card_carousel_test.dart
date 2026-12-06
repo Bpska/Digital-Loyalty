@@ -71,6 +71,17 @@ void main() {
       await tester.pumpWidget(app(['a', 'b', 'c', 'd']));
       await tester.pumpAndSettle();
       expect(find.text('1 of 4'), findsOneWidget);
+      final pager = tester.getRect(getPager());
+      final next = tester.getRect(
+        find
+            .ancestor(
+              of: find.text('Card b'),
+              matching: find.byType(GestureDetector),
+            )
+            .first,
+      );
+      expect(next.left, lessThan(pager.right));
+      expect(next.center.dx, greaterThan(pager.right));
       expect(feedback, isEmpty);
       await tester.drag(getPager(), const Offset(-300, 0));
       await tester.pumpAndSettle();

@@ -11,6 +11,7 @@ import type { AuthPrincipal } from '../../common/http/request-context';
 import { ChangeCustomerPasswordDto, CouponQueryDto, ValidateCouponDto, CustomerPageDto, GenerateReviewDto, LoyaltyFrequencyQueryDto, NearbyBranchesQueryDto, RegisterPushDeviceDto, SubmitCheckInDto, SubmitVibeReviewDto, SupportMessageDto, TrackReviewDto, UpdateCustomerProfileDto, VibeOverviewQueryDto } from './customer.dto';
 import { CustomerService } from './customer.service';
 import { saveMediaImage } from '../../common/media-image';
+import { CircleFollowingDto, CirclePicksDto } from './customer.dto';
 
 @ApiTags('customer')
 @ApiBearerAuth()
@@ -45,6 +46,10 @@ export class CustomerController {
   @Get('vibe') vibe(@Query() query: VibeOverviewQueryDto) { return this.customer.getVibeOverview(query.businessId); }
   @Public()
   @Post('vibe/reviews') submitVibe(@Body() dto: SubmitVibeReviewDto, @OptionalPrincipal() p?: AuthPrincipal) { return this.customer.submitVibeReview(dto, p?.userId); }
+  @Post('vibe/my-reviews') submitMyVibe(@Body() dto: SubmitVibeReviewDto, @CurrentPrincipal() p: AuthPrincipal) { return this.customer.submitVibeReview(dto, p.userId); }
+  @Get('circle/following') circleFollowing(@CurrentPrincipal() p: AuthPrincipal) { return this.customer.circleFollowing(p.userId); }
+  @Post('circle/following') followCircleUsers(@Body() dto: CircleFollowingDto, @CurrentPrincipal() p: AuthPrincipal) { return this.customer.followCircleUsers(p.userId, dto.userIds); }
+  @Post('circle/picks') circlePicks(@Body() dto: CirclePicksDto, @CurrentPrincipal() p: AuthPrincipal) { return this.customer.circlePicks(p.userId, dto.branchIds); }
   @Public()
   @Post('vibe/reviews/:id/reply') replyVibe(@Param('id') id: string, @Body() body: { reply: string; senderName?: string }) { return this.customer.replyVibeReview(id, body.reply, body.senderName); }
   @Public()

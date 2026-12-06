@@ -1,3 +1,4 @@
+import 'package:scanloyal_customer/theme/heylane_appearance.dart';
 import 'package:scanloyal_customer/core/l10n/app_strings.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -119,15 +120,15 @@ class _AuthScreenState extends ConsumerState<AuthScreen> {
     prefixText: prefix,
     suffixIcon: suffix,
     filled: true,
-    fillColor: HeyLaneColors.paper,
+    fillColor: context.heyLane.background,
     contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 17),
     border: OutlineInputBorder(
       borderRadius: BorderRadius.circular(15),
-      borderSide: const BorderSide(color: HeyLaneColors.line),
+      borderSide: BorderSide(color: context.heyLane.divider),
     ),
     enabledBorder: OutlineInputBorder(
       borderRadius: BorderRadius.circular(15),
-      borderSide: const BorderSide(color: HeyLaneColors.line),
+      borderSide: BorderSide(color: context.heyLane.divider),
     ),
     focusedBorder: OutlineInputBorder(
       borderRadius: BorderRadius.circular(15),
@@ -151,7 +152,7 @@ class _AuthScreenState extends ConsumerState<AuthScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: HeyLaneColors.paper,
+      backgroundColor: context.heyLane.background,
       body: SafeArea(
         child: LayoutBuilder(
           builder: (context, constraints) => SingleChildScrollView(
@@ -193,8 +194,8 @@ class _AuthScreenState extends ConsumerState<AuthScreen> {
                                   width: 38,
                                   height: 38,
                                   padding: const EdgeInsets.all(8),
-                                  decoration: const BoxDecoration(
-                                    color: HeyLaneColors.paper,
+                                  decoration: BoxDecoration(
+                                    color: context.heyLane.background,
                                     shape: BoxShape.circle,
                                   ),
                                   child: SvgPicture.asset(
@@ -245,9 +246,9 @@ class _AuthScreenState extends ConsumerState<AuthScreen> {
                       Container(
                         padding: const EdgeInsets.all(22),
                         decoration: BoxDecoration(
-                          color: HeyLaneColors.white,
+                          color: context.heyLane.surface,
                           borderRadius: BorderRadius.circular(26),
-                          border: Border.all(color: HeyLaneColors.line),
+                          border: Border.all(color: context.heyLane.divider),
                         ),
                         child: AutofillGroup(
                           child: Form(
@@ -259,7 +260,7 @@ class _AuthScreenState extends ConsumerState<AuthScreen> {
                                 Container(
                                   padding: const EdgeInsets.all(4),
                                   decoration: BoxDecoration(
-                                    color: HeyLaneColors.paper2,
+                                    color: context.heyLane.surfaceMuted,
                                     borderRadius: BorderRadius.circular(14),
                                   ),
                                   child: Row(
@@ -272,7 +273,7 @@ class _AuthScreenState extends ConsumerState<AuthScreen> {
                                                 : Colors.transparent,
                                             foregroundColor: !_isRegister
                                                 ? HeyLaneColors.emeraldDark
-                                                : HeyLaneColors.ink3,
+                                                : context.heyLane.muted,
                                             shape: RoundedRectangleBorder(
                                               borderRadius:
                                                   BorderRadius.circular(11),
@@ -292,7 +293,7 @@ class _AuthScreenState extends ConsumerState<AuthScreen> {
                                                 : Colors.transparent,
                                             foregroundColor: _isRegister
                                                 ? HeyLaneColors.emeraldDark
-                                                : HeyLaneColors.ink3,
+                                                : context.heyLane.muted,
                                             shape: RoundedRectangleBorder(
                                               borderRadius:
                                                   BorderRadius.circular(11),
@@ -312,7 +313,7 @@ class _AuthScreenState extends ConsumerState<AuthScreen> {
                                   _isRegister
                                       ? context.tr('Create your account')
                                       : context.tr('Log in to HeyLane'),
-                                  style: HeyLaneType.title2(),
+                                  style: HeyLaneType.title2(color: context.heyLane.text),
                                 ),
                                 const SizedBox(height: 5),
                                 Text(
@@ -320,7 +321,7 @@ class _AuthScreenState extends ConsumerState<AuthScreen> {
                                       ? context.tr('A few details and you’re ready to explore.')
                                       : context.tr('Enter your email and password to continue.'),
                                   style: HeyLaneType.caption(
-                                    color: HeyLaneColors.ink3,
+                                    color: context.heyLane.muted,
                                   ),
                                 ),
                                 const SizedBox(height: 22),

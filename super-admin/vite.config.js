@@ -13,9 +13,9 @@ export default defineConfig({
   server: {
     port: 5174,
     proxy: {
-      '/uploads': { target: 'http://127.0.0.1:4000', changeOrigin: true },
+      '/uploads': { target: 'http://127.0.0.1:4001', changeOrigin: true },
       '/api/v1': {
-        target: 'http://127.0.0.1:4000',
+        target: 'http://127.0.0.1:4001',
         changeOrigin: true,
       },
     },

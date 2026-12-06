@@ -1,3 +1,4 @@
+import 'package:scanloyal_customer/theme/heylane_appearance.dart';
 import 'package:scanloyal_customer/core/l10n/app_strings.dart';
 import 'dart:async';
 import 'package:flutter/foundation.dart';
@@ -5,7 +6,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:scanloyal_customer/theme/heylane_colors.dart';
 
-/// A single-card viewport. Feedback follows selection changes, never refreshes.
+/// A snapping viewport with a preview of the adjacent loyalty card.
 class LoyaltyCardCarousel extends StatefulWidget {
   const LoyaltyCardCarousel({
     super.key,
@@ -29,7 +30,7 @@ class _LoyaltyCardCarouselState extends State<LoyaltyCardCarousel> {
   @override
   void initState() {
     super.initState();
-    _controller = PageController(keepPage: false);
+    _controller = PageController(keepPage: false, viewportFraction: .91);
   }
 
   @override
@@ -94,33 +95,47 @@ class _LoyaltyCardCarouselState extends State<LoyaltyCardCarousel> {
       children: [
         SizedBox(
           height: 244,
-          child: PageView.builder(
-            key: const ValueKey('loyalty-card-pages'),
-            controller: _controller,
-            physics: multiple
-                ? const PageScrollPhysics()
-                : const NeverScrollableScrollPhysics(),
-            onPageChanged: _onPageChanged,
-            itemCount: widget.cardIds.length,
-            findChildIndexCallback: (key) {
-              final index = widget.cardIds.indexOf(
-                (key as ValueKey<String>).value,
-              );
-              return index < 0 ? null : index;
-            },
-            itemBuilder: (context, index) => KeyedSubtree(
-              key: ValueKey(widget.cardIds[index]),
-              child: TickerMode(
-                enabled: index == _selected,
-                child: RepaintBoundary(
-                  child: Padding(
-                    padding: const EdgeInsets.fromLTRB(4, 4, 4, 24),
-                    child: Center(child: widget.itemBuilder(context, index)),
+          child: multiple
+              ? PageView.builder(
+                  key: const ValueKey('loyalty-card-pages'),
+                  controller: _controller,
+                  padEnds: false,
+                  physics: const PageScrollPhysics(
+                    parent: ClampingScrollPhysics(),
                   ),
+                  onPageChanged: _onPageChanged,
+                  itemCount: widget.cardIds.length,
+                  findChildIndexCallback: (key) {
+                    final index = widget.cardIds.indexOf(
+                      (key as ValueKey<String>).value,
+                    );
+                    return index < 0 ? null : index;
+                  },
+                  itemBuilder: (context, index) => KeyedSubtree(
+                    key: ValueKey(widget.cardIds[index]),
+                    child: TickerMode(
+                      enabled: index == _selected,
+                      child: RepaintBoundary(
+                        child: Padding(
+                          padding: const EdgeInsetsDirectional.fromSTEB(
+                            4,
+                            4,
+                            8,
+                            24,
+                          ),
+                          child: Center(
+                            child: widget.itemBuilder(context, index),
+                          ),
+                        ),
+                      ),
+                    ),
+                  ),
+                )
+              : Padding(
+                  key: const ValueKey('loyalty-card-pages'),
+                  padding: const EdgeInsets.fromLTRB(4, 4, 4, 24),
+                  child: Center(child: widget.itemBuilder(context, 0)),
                 ),
-              ),
-            ),
-          ),
         ),
         Row(
           mainAxisAlignment: MainAxisAlignment.center,
@@ -136,11 +151,14 @@ class _LoyaltyCardCarouselState extends State<LoyaltyCardCarousel> {
             Semantics(
               liveRegion: true,
               child: Text(
-                context.tr("{0} of {1}", {'0': _selected + 1, '1': widget.cardIds.length}),
-                style: const TextStyle(
+                context.tr("{0} of {1}", {
+                  '0': _selected + 1,
+                  '1': widget.cardIds.length,
+                }),
+                style: TextStyle(
                   fontSize: 13,
                   fontWeight: FontWeight.w600,
-                  color: HeyLaneColors.ink3,
+                  color: context.heyLane.muted,
                 ),
               ),
             ),

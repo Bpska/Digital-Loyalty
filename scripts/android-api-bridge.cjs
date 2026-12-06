@@ -20,7 +20,7 @@ function adbExecutable() {
 
 // Reverse mappings disappear after a USB reconnect or an adb restart.
 // Check each authorized device rather than relying on a single startup command.
-function startAndroidApiBridge({ ports = [4000], log = console.log } = {}) {
+function startAndroidApiBridge({ ports = [4001], log = console.log } = {}) {
   const adb = adbExecutable();
   let stopped = false;
   let timer;

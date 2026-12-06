@@ -2,17 +2,16 @@ const path = require('path');
 const { execSync } = require('child_process');
 
 const root = path.resolve(__dirname, '..');
-const queryEngine = path.join(root, 'node_modules', '@prisma', 'engines', 'query_engine-windows.dll.node');
-const schemaEngine = path.join(root, 'node_modules', '@prisma', 'engines', 'schema-engine-windows.exe');
+const env = { ...process.env };
 
-console.log('Using Query Engine:', queryEngine);
-console.log('Using Schema Engine:', schemaEngine);
+if (process.platform === 'win32') {
+  const engines = path.join(root, 'node_modules', '@prisma', 'engines');
+  env.PRISMA_QUERY_ENGINE_LIBRARY = path.join(engines, 'query_engine-windows.dll.node');
+  env.PRISMA_SCHEMA_ENGINE_BINARY = path.join(engines, 'schema-engine-windows.exe');
 
-const env = {
-  ...process.env,
-  PRISMA_QUERY_ENGINE_LIBRARY: queryEngine,
-  PRISMA_SCHEMA_ENGINE_BINARY: schemaEngine,
-};
+  console.log('Using Query Engine:', env.PRISMA_QUERY_ENGINE_LIBRARY);
+  console.log('Using Schema Engine:', env.PRISMA_SCHEMA_ENGINE_BINARY);
+}
 
 try {
   execSync('npx prisma generate', {

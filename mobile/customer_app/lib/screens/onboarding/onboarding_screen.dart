@@ -1,3 +1,4 @@
+import 'package:scanloyal_customer/theme/heylane_appearance.dart';
 import 'package:scanloyal_customer/core/l10n/app_strings.dart';
 import 'package:flutter/material.dart';
 import 'package:scanloyal_customer/theme/heylane_colors.dart';
@@ -49,12 +50,12 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: HeyLaneColors.paper,
+      backgroundColor: context.heyLane.background,
       appBar: AppBar(
         backgroundColor: Colors.transparent,
         leading: _currentIndex > 0
             ? IconButton(
-                icon: const HeyLaneIcon(HeyLaneIconName.uiBack, size: 24, color: HeyLaneColors.ink),
+                icon: HeyLaneIcon(HeyLaneIconName.uiBack, size: 24, color: context.heyLane.text),
                 onPressed: () {
                   _pageController.previousPage(
                     duration: const Duration(milliseconds: 250),
@@ -118,7 +119,7 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
                         width: isActive ? 24 : 8,
                         height: 8,
                         decoration: BoxDecoration(
-                          color: isActive ? HeyLaneColors.night : HeyLaneColors.track,
+                          color: isActive ? HeyLaneColors.night : context.heyLane.track,
                           borderRadius: HeyLaneRadius.borderFull,
                         ),
                       );
@@ -162,13 +163,13 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
           Text(
             title,
             textAlign: TextAlign.center,
-            style: HeyLaneType.title1(),
+            style: HeyLaneType.title1(color: context.heyLane.text),
           ),
           const SizedBox(height: 10),
           Text(
             subtitle,
             textAlign: TextAlign.center,
-            style: HeyLaneType.body(color: HeyLaneColors.ink3),
+            style: HeyLaneType.body(color: context.heyLane.muted),
           ),
           const SizedBox(height: 16),
         ],

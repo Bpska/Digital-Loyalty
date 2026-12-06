@@ -21,7 +21,17 @@ final class FakeProfileRepository implements ProfileRepository {
   Future<CustomerProfile> uploadAvatar(
     Uint8List bytes,
     String filename,
-  ) async => _profile;
+  ) async {
+    final extension = filename.split('.').last.toLowerCase();
+    final mimeType = switch (extension) {
+      'png' => 'image/png',
+      'webp' => 'image/webp',
+      _ => 'image/jpeg',
+    };
+    return _profile = _profile.copyWith(
+      avatarUrl: Uri.dataFromBytes(bytes, mimeType: mimeType).toString(),
+    );
+  }
   @override
   Future<void> sendSupport(String message) async {}
   @override

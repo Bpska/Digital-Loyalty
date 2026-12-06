@@ -1,3 +1,4 @@
+import 'package:scanloyal_customer/theme/heylane_appearance.dart';
 import 'package:scanloyal_customer/core/l10n/app_strings.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -174,8 +175,8 @@ class _HeyLaneButtonState extends State<HeyLaneButton>
 
     switch (widget.variant) {
       case HeyLaneButtonVariant.primaryLight:
-        bg = HeyLaneColors.night;
-        fg = HeyLaneColors.white;
+        bg = context.heyLane.adaptive(HeyLaneColors.night, HeyLaneAppearance.darkAccent);
+        fg = context.heyLane.adaptive(HeyLaneColors.white, HeyLaneAppearance.darkBackground);
         break;
       case HeyLaneButtonVariant.primaryEmerald:
         bg = HeyLaneColors.emerald;
@@ -186,9 +187,9 @@ class _HeyLaneButtonState extends State<HeyLaneButton>
         fg = HeyLaneColors.night;
         break;
       case HeyLaneButtonVariant.secondary:
-        bg = HeyLaneColors.white;
-        fg = HeyLaneColors.ink;
-        border = Border.all(color: HeyLaneColors.hairline, width: 1.0);
+        bg = context.heyLane.surface;
+        fg = context.heyLane.text;
+        border = Border.all(color: context.heyLane.border, width: 1.0);
         height = 48.0;
         break;
       case HeyLaneButtonVariant.onDarkSecondary:
@@ -199,12 +200,12 @@ class _HeyLaneButtonState extends State<HeyLaneButton>
         break;
       case HeyLaneButtonVariant.text:
         bg = Colors.transparent;
-        fg = HeyLaneColors.emerald;
+        fg = context.heyLane.accent;
         height = 44.0;
         break;
       case HeyLaneButtonVariant.destructive:
         bg = Colors.transparent;
-        fg = HeyLaneColors.sos; // #B53832
+        fg = Theme.of(context).colorScheme.error;
         height = 44.0;
         break;
     }

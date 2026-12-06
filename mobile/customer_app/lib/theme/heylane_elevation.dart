@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:scanloyal_customer/theme/heylane_appearance.dart';
 import 'package:scanloyal_customer/theme/heylane_colors.dart';
 
 /// HeyLane elevation tokens (single source of truth: tokens.json).
@@ -15,7 +16,9 @@ abstract class HeyLaneElevation {
     width: 1.0,
   );
 
-  static const Border hairlineBorder = Border.fromBorderSide(hairlineBorderSide);
+  static const Border hairlineBorder = Border.fromBorderSide(
+    hairlineBorderSide,
+  );
 
   // Shadows
   static const List<BoxShadow> raised = [
@@ -55,37 +58,47 @@ abstract class HeyLaneElevation {
   ];
 
   /// BoxDecoration helper for standard cards
-  static BoxDecoration cardDecoration({
-    Color color = HeyLaneColors.white,
+  static BoxDecoration cardDecoration(
+    BuildContext context, {
+    Color? color,
     BorderRadiusGeometry? borderRadius,
-  }) =>
-      BoxDecoration(
-        color: color,
-        border: Border.all(color: HeyLaneColors.hairline, width: 1.0),
-        borderRadius: borderRadius,
-      );
+  }) => BoxDecoration(
+    color: color ?? context.heyLane.surface,
+    border: Border.all(color: context.heyLane.border),
+    borderRadius: borderRadius,
+  );
 
   /// BoxDecoration helper for raised cards
-  static BoxDecoration raisedDecoration({
-    Color color = HeyLaneColors.white,
+  static BoxDecoration raisedDecoration(
+    BuildContext context, {
+    Color? color,
     BorderRadiusGeometry? borderRadius,
-  }) =>
-      BoxDecoration(
-        color: color,
-        border: Border.all(color: const Color(0x0F0B3328), width: 1.0), // rgba(11,51,40,0.06)
-        boxShadow: raised,
-        borderRadius: borderRadius,
-      );
+  }) => BoxDecoration(
+    color: color ?? context.heyLane.surface,
+    border: Border.all(
+      color: context.heyLane.adaptive(
+        const Color(0x0F0B3328),
+        HeyLaneAppearance.darkOutline,
+      ),
+    ),
+    boxShadow: raised,
+    borderRadius: borderRadius,
+  );
 
   /// BoxDecoration helper for floating elements (tab bar, map controls)
-  static BoxDecoration floatingDecoration({
-    Color color = HeyLaneColors.white,
+  static BoxDecoration floatingDecoration(
+    BuildContext context, {
+    Color? color,
     BorderRadiusGeometry? borderRadius,
-  }) =>
-      BoxDecoration(
-        color: color,
-        border: Border.all(color: const Color(0x140B3328), width: 1.0), // rgba(11,51,40,0.08)
-        boxShadow: floating,
-        borderRadius: borderRadius,
-      );
+  }) => BoxDecoration(
+    color: color ?? context.heyLane.surface,
+    border: Border.all(
+      color: context.heyLane.adaptive(
+        const Color(0x140B3328),
+        HeyLaneAppearance.darkOutline,
+      ),
+    ),
+    boxShadow: floating,
+    borderRadius: borderRadius,
+  );
 }

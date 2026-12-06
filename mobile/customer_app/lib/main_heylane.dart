@@ -25,13 +25,6 @@ Future<void> main() async {
   // platform view composition overhead.
   PaintingBinding.instance.imageCache.maximumSize = 150;
   PaintingBinding.instance.imageCache.maximumSizeBytes = 100 << 20; // 100 MB
-  SystemChrome.setSystemUIOverlayStyle(
-    const SystemUiOverlayStyle(
-      statusBarColor: Colors.transparent,
-      statusBarIconBrightness: Brightness.dark,
-    ),
-  );
-
   await bootstrap(AppEnvironment.devBackend(), rootWidget: const HeyLaneApp());
 }
 
@@ -53,6 +46,19 @@ class HeyLaneApp extends ConsumerWidget {
       supportedLocales: supportedAppLocales,
       localizationsDelegates: GlobalMaterialLocalizations.delegates,
       scrollBehavior: const _SmoothScrollBehavior(),
+      builder: (context, child) {
+        final dark = Theme.of(context).brightness == Brightness.dark;
+        return AnnotatedRegion<SystemUiOverlayStyle>(
+          value: (dark ? SystemUiOverlayStyle.light : SystemUiOverlayStyle.dark)
+              .copyWith(
+                statusBarColor: Colors.transparent,
+                systemNavigationBarColor: Theme.of(context).scaffoldBackgroundColor,
+                systemNavigationBarIconBrightness:
+                    dark ? Brightness.light : Brightness.dark,
+              ),
+          child: child!,
+        );
+      },
       home: const _AuthGate(),
     );
   }

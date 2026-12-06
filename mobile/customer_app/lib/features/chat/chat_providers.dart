@@ -25,6 +25,7 @@ class LaneChatApiClient {
     String path, {
     Map<String, dynamic>? queryParameters,
     dynamic data,
+    ProgressCallback? onSendProgress,
   }) {
     final api = _api;
     if (api == null) throw StateError('Chat API is not initialized');
@@ -33,6 +34,7 @@ class LaneChatApiClient {
       data: data,
       queryParameters: queryParameters,
       options: Options(method: method),
+      onSendProgress: onSendProgress,
     );
   }
 }

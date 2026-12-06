@@ -1,3 +1,4 @@
+import 'package:scanloyal_customer/theme/heylane_appearance.dart';
 import 'dart:convert';
 import 'dart:typed_data';
 import 'package:flutter/cupertino.dart' show CupertinoPageRoute;
@@ -96,7 +97,7 @@ class _ChatThreadScreenState extends ConsumerState<ChatThreadScreen> {
   void _attach() {
     showModalBottomSheet<void>(
       context: context,
-      backgroundColor: const Color(0xFFF0F6F2),
+      backgroundColor: context.heyLane.adaptive(const Color(0xFFF0F6F2), HeyLaneAppearance.darkSurface),
       shape: const RoundedRectangleBorder(
         borderRadius: BorderRadius.vertical(top: Radius.circular(28)),
       ),
@@ -107,9 +108,9 @@ class _ChatThreadScreenState extends ConsumerState<ChatThreadScreen> {
             mainAxisSize: MainAxisSize.min,
             children: [
               ListTile(
-                leading: const Icon(
+                leading: Icon(
                   Icons.photo_library_outlined,
-                  color: chatGreen,
+                  color: context.chatAccent,
                 ),
                 title: Text(context.tr('Photo library')),
                 onTap: () {
@@ -118,9 +119,9 @@ class _ChatThreadScreenState extends ConsumerState<ChatThreadScreen> {
                 },
               ),
               ListTile(
-                leading: const Icon(
+                leading: Icon(
                   Icons.camera_alt_outlined,
-                  color: chatGreen,
+                  color: context.chatAccent,
                 ),
                 title: Text(context.tr('Camera')),
                 onTap: () {
@@ -277,7 +278,7 @@ class _ChatThreadScreenState extends ConsumerState<ChatThreadScreen> {
     final displayMessages = _mergeMessages(serverList);
 
     return Scaffold(
-      backgroundColor: const Color(0xFFEBF2EC),
+      backgroundColor: context.heyLane.adaptive(const Color(0xFFEBF2EC), HeyLaneAppearance.darkBackground),
       resizeToAvoidBottomInset: false,
       body: Column(
         children: [
@@ -315,10 +316,10 @@ class _ChatThreadScreenState extends ConsumerState<ChatThreadScreen> {
                           child: Column(
                             mainAxisSize: MainAxisSize.min,
                             children: [
-                              const Icon(
+                              Icon(
                                 Icons.cloud_off_rounded,
                                 size: 32,
-                                color: chatGreen,
+                                color: context.chatAccent,
                               ),
                               const SizedBox(height: 12),
                               Text(context.tr('Could not load messages')),
@@ -332,9 +333,9 @@ class _ChatThreadScreenState extends ConsumerState<ChatThreadScreen> {
                           ),
                         )
                       : messagesAsync.isLoading && displayMessages.isEmpty
-                      ? const Center(
+                      ? Center(
                           child: CircularProgressIndicator(
-                            color: Color(0xFF008069),
+                            color: context.heyLane.adaptive(const Color(0xFF008069), HeyLaneAppearance.darkAccent),
                           ),
                         )
                       : displayMessages.isEmpty
@@ -345,7 +346,7 @@ class _ChatThreadScreenState extends ConsumerState<ChatThreadScreen> {
                               vertical: 10,
                             ),
                             decoration: BoxDecoration(
-                              color: const Color(0xFFFFF3C4),
+                              color: context.heyLane.adaptive(const Color(0xFFFFF3C4), const Color(0xFF3B3323)),
                               borderRadius: BorderRadius.circular(12),
                             ),
                             child: Text(
@@ -355,7 +356,7 @@ class _ChatThreadScreenState extends ConsumerState<ChatThreadScreen> {
                                       '0': widget.placeName,
                                     }),
                               style: HeyLaneType.body(
-                                color: const Color(0xFF54656F),
+                                color: context.heyLane.adaptive(const Color(0xFF54656F), HeyLaneAppearance.darkMuted),
                               ),
                             ),
                           ),
@@ -408,8 +409,8 @@ class _ChatThreadScreenState extends ConsumerState<ChatThreadScreen> {
                                             )
                                             ? context.tr('Today')
                                             : '${date.day}/${date.month}/${date.year}',
-                                        style: const TextStyle(
-                                          color: Color(0xFF5E7769),
+                                        style: TextStyle(
+                                          color: context.heyLane.adaptive(const Color(0xFF5E7769), HeyLaneAppearance.darkMuted),
                                           fontSize: 11,
                                           fontWeight: FontWeight.w600,
                                         ),
@@ -428,7 +429,7 @@ class _ChatThreadScreenState extends ConsumerState<ChatThreadScreen> {
           if (_attachment != null)
             Container(
               padding: const EdgeInsets.all(12),
-              color: Colors.white.withValues(alpha: .8),
+              color: context.heyLane.surface.withValues(alpha: .8),
               child: Row(
                 children: [
                   ClipRRect(
@@ -498,8 +499,8 @@ class _ChatThreadScreenState extends ConsumerState<ChatThreadScreen> {
           padding: const EdgeInsets.fromLTRB(12, 8, 10, 6),
           decoration: BoxDecoration(
             color: isMe
-                ? const Color(0xFFD5EDD9)
-                : Colors.white.withValues(alpha: .95),
+                ? context.heyLane.adaptive(const Color(0xFFD5EDD9), const Color(0xFF234236))
+                : context.heyLane.surface.withValues(alpha: .95),
             borderRadius: BorderRadius.only(
               topLeft: Radius.circular(isMe ? 14 : 4),
               topRight: Radius.circular(isMe ? 4 : 14),
@@ -520,11 +521,11 @@ class _ChatThreadScreenState extends ConsumerState<ChatThreadScreen> {
             children: [
               Text(
                 text,
-                style: const TextStyle(
+                style: TextStyle(
                   fontFamily: 'Geist',
                   fontSize: 15,
                   height: 1.35,
-                  color: Color(0xFF111B21),
+                  color: context.heyLane.adaptive(const Color(0xFF111B21), HeyLaneAppearance.darkText),
                 ),
               ),
               if (data['failed'] == true)
@@ -555,10 +556,10 @@ class _ChatThreadScreenState extends ConsumerState<ChatThreadScreen> {
                   if (timeLabel.isNotEmpty)
                     Text(
                       timeLabel,
-                      style: const TextStyle(
+                      style: TextStyle(
                         fontFamily: 'Geist',
                         fontSize: 11,
-                        color: Color(0xFF667781),
+                        color: context.heyLane.adaptive(const Color(0xFF667781), HeyLaneAppearance.darkMuted),
                       ),
                     ),
                   if (isMe) ...[
@@ -604,7 +605,7 @@ class _ChatThreadScreenState extends ConsumerState<ChatThreadScreen> {
           width: 243,
           padding: const EdgeInsets.all(4),
           decoration: BoxDecoration(
-            color: isMe ? const Color(0xFFD5EDD9) : Colors.white,
+            color: isMe ? context.heyLane.adaptive(const Color(0xFFD5EDD9), const Color(0xFF234236)) : context.heyLane.surface,
             borderRadius: BorderRadius.circular(18),
           ),
           child: Column(
@@ -659,9 +660,9 @@ class _ChatThreadScreenState extends ConsumerState<ChatThreadScreen> {
                   children: [
                     Text(
                       timeLabel,
-                      style: const TextStyle(
+                      style: TextStyle(
                         fontSize: 10,
-                        color: Color(0xFF6E8375),
+                        color: context.heyLane.adaptive(const Color(0xFF6E8375), HeyLaneAppearance.darkMuted),
                       ),
                     ),
                     if (isMe) ...[
@@ -677,7 +678,7 @@ class _ChatThreadScreenState extends ConsumerState<ChatThreadScreen> {
                         size: 14,
                         color: data['seen'] == true
                             ? const Color(0xFF3986B4)
-                            : const Color(0xFF6E8375),
+                            : context.heyLane.adaptive(const Color(0xFF6E8375), HeyLaneAppearance.darkMuted),
                       ),
                     ],
                   ],
@@ -710,16 +711,16 @@ class _ChatThreadScreenState extends ConsumerState<ChatThreadScreen> {
         child: Container(
           padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 6),
           decoration: BoxDecoration(
-            color: const Color(0xFFE1F3FB),
+            color: context.heyLane.adaptive(const Color(0xFFE1F3FB), const Color(0xFF203E43)),
             borderRadius: BorderRadius.circular(10),
           ),
           child: Text(
             text,
-            style: const TextStyle(
+            style: TextStyle(
               fontFamily: 'Geist',
               fontSize: 12,
               fontWeight: FontWeight.w600,
-              color: Color(0xFF54656F),
+              color: context.heyLane.adaptive(const Color(0xFF54656F), HeyLaneAppearance.darkMuted),
             ),
           ),
         ),
@@ -750,9 +751,9 @@ class _ChatThreadScreenState extends ConsumerState<ChatThreadScreen> {
             IconButton(
               tooltip: context.tr('Back'),
               onPressed: () => Navigator.of(context).maybePop(),
-              icon: const Icon(
+              icon: Icon(
                 Icons.arrow_back_ios_new_rounded,
-                color: chatInk,
+                color: context.chatText,
                 size: 20,
               ),
             ),
@@ -768,19 +769,19 @@ class _ChatThreadScreenState extends ConsumerState<ChatThreadScreen> {
                       widget.placeName,
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
-                      style: const TextStyle(
+                      style: TextStyle(
                         fontFamily: 'Geist',
                         fontSize: 16,
                         fontWeight: FontWeight.w700,
-                        color: chatInk,
+                        color: context.chatText,
                       ),
                     ),
                     const SizedBox(height: 3),
                     Text(
                       context.tr('Business chat'),
-                      style: const TextStyle(
+                      style: TextStyle(
                         fontSize: 11,
-                        color: Color(0xFF789082),
+                        color: context.heyLane.adaptive(const Color(0xFF789082), HeyLaneAppearance.darkMuted),
                       ),
                     ),
                   ],
@@ -795,16 +796,16 @@ class _ChatThreadScreenState extends ConsumerState<ChatThreadScreen> {
               }),
               icon: Icon(
                 _searching ? Icons.close_rounded : Icons.search_rounded,
-                color: chatInk,
+                color: context.chatText,
                 size: 22,
               ),
             ),
             IconButton(
               tooltip: context.tr('View place'),
               onPressed: _openPlace,
-              icon: const Icon(
+              icon: Icon(
                 Icons.info_outline_rounded,
-                color: chatInk,
+                color: context.chatText,
                 size: 22,
               ),
             ),
@@ -820,7 +821,7 @@ class _ChatThreadScreenState extends ConsumerState<ChatThreadScreen> {
       duration: const Duration(milliseconds: 0), // let the OS animation drive it
       padding: EdgeInsets.only(bottom: kb),
       child: Container(
-      color: const Color(0xFFE8F0E9),
+      color: context.heyLane.adaptive(const Color(0xFFE8F0E9), HeyLaneAppearance.darkSurface),
       padding: EdgeInsets.fromLTRB(8, 6, 8, bottomPadding + 8),
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.end,
@@ -840,7 +841,7 @@ class _ChatThreadScreenState extends ConsumerState<ChatThreadScreen> {
               constraints: const BoxConstraints(minHeight: 46, maxHeight: 120),
               padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 2),
               decoration: BoxDecoration(
-                color: Colors.white,
+                color: context.heyLane.surface,
                 borderRadius: BorderRadius.circular(24),
                 boxShadow: [
                   BoxShadow(
@@ -856,10 +857,10 @@ class _ChatThreadScreenState extends ConsumerState<ChatThreadScreen> {
                 maxLines: 4,
                 textInputAction: TextInputAction.send,
                 scrollPadding: EdgeInsets.zero,
-                style: const TextStyle(
+                style: TextStyle(
                   fontFamily: 'Geist',
                   fontSize: 16,
-                  color: Color(0xFF111B21),
+                  color: context.heyLane.adaptive(const Color(0xFF111B21), HeyLaneAppearance.darkText),
                 ),
                 decoration: InputDecoration(
                   hintText: context.tr('Message'),

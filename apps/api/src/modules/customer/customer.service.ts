@@ -1,3 +1,5 @@
+import { saveMediaImage } from '../../common/media-image';
+import { nearbyOpeningHours } from './nearby-opening-hours';
 import type { AuthPrincipal } from '../../common/http/request-context';
 /* eslint-disable @typescript-eslint/explicit-function-return-type */
 import { createHash } from 'node:crypto';
@@ -403,19 +405,7 @@ export class CustomerService implements OnModuleInit {
   async nearby(query: NearbyBranchesQueryDto) {
     const { latitude, longitude, limit, north, south, east, west } = query;
     const hasBounds = north !== undefined && south !== undefined && east !== undefined && west !== undefined && north >= south;
-    const formatOpeningHours = (raw: unknown): string | null => {
-      if (typeof raw === 'string' && raw.trim()) return raw.trim();
-      if (raw && typeof raw === 'object') {
-        const dayNames = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
-        const today = dayNames[new Date().getDay()] ?? 'Monday';
-        const oh = raw as Record<string, { open?: string; close?: string; closed?: boolean }>;
-        const entry = oh[today] || oh[today.toLowerCase()] || oh['Monday'] || oh['monday'];
-        if (entry) {
-          return entry.closed ? 'Closed today' : `${entry.open || '07:00'} – ${entry.close || '23:00'}`;
-        }
-      }
-      return null;
-    };
+    const now = new Date();
 
     const branches = await this.prisma.branch.findMany({
         where: {
@@ -445,6 +435,7 @@ export class CustomerService implements OnModuleInit {
             select: {
               name: true,
               category: true,
+              timezone: true,
               industryPacks: { where: { enabled: true }, select: { pack: true } },
             },
           },
@@ -511,7 +502,7 @@ export class CustomerService implements OnModuleInit {
         const offerText = meta.offerText || null;
         const offerPrice = meta.offerPrice || null;
         const customTags = Array.isArray(meta.tags) && meta.tags.length > 0 ? meta.tags : [];
-        const openingHours = formatOpeningHours(meta.openingHours);
+        const hours = nearbyOpeningHours(meta.openingHours, b.business.timezone, now);
 
         return {
           id: b.id,
@@ -535,7 +526,8 @@ export class CustomerService implements OnModuleInit {
           featuredQuote,
           offerText,
           offerPrice,
-          openingHours,
+          openingHours: hours.label,
+          isOpen: hours.isOpen,
           vibeScore: 0,
           vibeTags: customTags,
           icons: meta.categoryIcon ? { categoryIcon: String(meta.categoryIcon) } : {},
@@ -569,6 +561,7 @@ export class CustomerService implements OnModuleInit {
           offerText: null,
           offerPrice: null,
           openingHours: null,
+          isOpen: null,
           vibeScore: 0,
           vibeTags: [],
           icons: {},
@@ -577,6 +570,43 @@ export class CustomerService implements OnModuleInit {
       });
 
       return { items: [...branchItems, ...standaloneItems] };
+  }
+
+  async circleFollowing(userId: string) {
+    const follows = await this.prisma.customerCircleFollow.findMany({
+      where: { followerId: userId, following: { isActive: true, deletedAt: null } },
+      select: { followingId: true },
+    });
+    return { userIds: follows.map(({ followingId }) => followingId) };
+  }
+
+  async followCircleUsers(userId: string, userIds: string[]) {
+    const users = await this.prisma.user.findMany({
+      where: { id: { in: userIds, not: userId }, isActive: true, deletedAt: null },
+      select: { id: true },
+    });
+    if (users.length) {
+      await this.prisma.customerCircleFollow.createMany({
+        data: users.map(({ id }) => ({ followerId: userId, followingId: id })),
+        skipDuplicates: true,
+      });
+    }
+    return this.circleFollowing(userId);
+  }
+
+  async circlePicks(userId: string, branchIds: string[]) {
+    const { userIds } = await this.circleFollowing(userId);
+    if (!userIds.length || !branchIds.length) return { branchIds: [] };
+    const picks = await this.prisma.customerCirclePick.findMany({
+      where: {
+        userId: { in: userIds },
+        branchId: { in: branchIds },
+        branch: { isActive: true, deletedAt: null, business: { status: 'ACTIVE', deletedAt: null } },
+      },
+      select: { branchId: true },
+      distinct: ['branchId'],
+    });
+    return { branchIds: picks.map(({ branchId }) => branchId) };
   }
 
   async getVibeOverview(businessId?: string) {
@@ -610,7 +640,8 @@ export class CustomerService implements OnModuleInit {
       }
     }
 
-    const allReviews = persistedReviews;
+    const reviewTime = (review: { id?: string }) => Number(review.id?.match(/^vibe-(\d+)/)?.[1] ?? 0);
+    const allReviews = persistedReviews.sort((a, b) => reviewTime(b) - reviewTime(a));
     const totalReviews = allReviews.length;
     const positiveCount = allReviews.filter((r) => Number(r.rating) >= 4).length;
     const negativeCount = allReviews.filter((r) => Number(r.rating) < 4).length;
@@ -664,25 +695,25 @@ export class CustomerService implements OnModuleInit {
       guestName = u?.name || undefined;
     }
 
-    let branch: { id: string; businessId: string; metadata: Prisma.JsonValue | null } | null = null;
+    let branch: { id: string; businessId: string } | null = null;
     try {
       if (dto.branchId) {
         branch = await this.prisma.branch.findFirst({
-          where: { id: dto.branchId, deletedAt: null },
-          select: { id: true, businessId: true, metadata: true },
+          where: { id: dto.branchId, ...(dto.businessId ? { businessId: dto.businessId } : {}), deletedAt: null },
+          select: { id: true, businessId: true },
         });
       }
       if (!branch && dto.businessId) {
         branch = await this.prisma.branch.findFirst({
           where: { businessId: dto.businessId, deletedAt: null },
           orderBy: [{ isPrimary: 'desc' }, { createdAt: 'asc' }],
-          select: { id: true, businessId: true, metadata: true },
+          select: { id: true, businessId: true },
         });
       }
     } catch {}
 
     const resolvedBusinessId = branch?.businessId || dto.businessId;
-    const id = `vibe-${Date.now()}`;
+    const id = `vibe-${Date.now()}-${uuidv7()}`;
     const newReview = {
       id,
       businessId: resolvedBusinessId,
@@ -702,7 +733,7 @@ export class CustomerService implements OnModuleInit {
         value: dto.dimensionRatings?.value ?? dto.rating,
       },
       comment: dto.comment?.trim() || 'Wonderful ambience and high quality experience!',
-      photos: [],
+      photos: dto.image ? [await saveMediaImage(dto.image, 'vibes')] : [],
       reply: null,
       repliedAt: null,
       repliedBy: null,
@@ -710,15 +741,29 @@ export class CustomerService implements OnModuleInit {
 
     try {
       if (branch) {
-        const meta = branch.metadata && typeof branch.metadata === 'object' ? { ...(branch.metadata as Record<string, any>) } : {};
-        const existing = Array.isArray(meta.vibeReviews) ? meta.vibeReviews : [];
-        meta.vibeReviews = [newReview, ...existing].slice(0, 200);
-        await this.prisma.branch.update({
-          where: { id: branch.id },
-          data: { metadata: meta as Prisma.InputJsonValue },
+        const branchId = branch.id;
+        await this.prisma.$transaction(async (tx) => {
+          const [row] = await tx.$queryRaw<Array<{ metadata: Prisma.JsonValue | null }>>`
+            SELECT metadata FROM branches WHERE id = ${branchId}::uuid FOR UPDATE
+          `;
+          const meta = this.jsonObject(row?.metadata ?? null);
+          const existing = Array.isArray(meta['vibeReviews']) ? meta['vibeReviews'] : [];
+          await tx.branch.update({
+            where: { id: branchId },
+            data: { metadata: { ...meta, vibeReviews: [newReview, ...existing].slice(0, 200) } as Prisma.InputJsonValue },
+          });
+          if (!userId) return;
+          const pick = { userId, branchId };
+          if (dto.rating >= 4) {
+            await tx.customerCirclePick.upsert({ where: { userId_branchId: pick }, create: pick, update: {} });
+          } else {
+            await tx.customerCirclePick.deleteMany({ where: pick });
+          }
         });
       }
-    } catch {}
+    } catch (error) {
+      if (userId) throw error;
+    }
 
     this.customVibeReviews.unshift(newReview);
     return { success: true, review: newReview };

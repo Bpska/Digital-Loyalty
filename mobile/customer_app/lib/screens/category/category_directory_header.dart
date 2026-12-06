@@ -1,0 +1,374 @@
+import 'package:scanloyal_customer/theme/heylane_appearance.dart';
+import 'package:scanloyal_customer/widgets/heylane_avatar.dart';
+import 'dart:async';
+import 'dart:ui' show ImageFilter;
+
+import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:scanloyal_customer/core/l10n/app_strings.dart';
+import 'package:scanloyal_customer/core/location/user_location_provider.dart';
+import 'package:scanloyal_customer/features/ordering/presentation/ordering_providers.dart';
+import 'package:scanloyal_customer/screens/category/cafe_location_sheet.dart';
+import 'package:scanloyal_customer/screens/category/forward_banner_slide.dart';
+import 'package:scanloyal_customer/shell/app_shell_controller.dart';
+
+const _green = Color(0xFF006B57);
+const _ink = Color(0xFF062F2B);
+const categoryHeaderPaper = Color(0xFFFBF6F1);
+
+class _BannerImage {
+  const _BannerImage(this.url, this.alt);
+
+  final String url;
+  final String alt;
+}
+
+final categoryBannersProvider = FutureProvider.autoDispose.family((
+  ref,
+  String category,
+) async {
+  final api = ref.watch(diningApiProvider);
+  final response = await api.dio.get<Map<String, dynamic>>(
+    '/app/category-banners/$category',
+  );
+  final slides = response.data?['slides'] as List<dynamic>;
+  return slides
+      .cast<Map<String, dynamic>>()
+      .map((slide) {
+        final url = response.realUri
+            .resolve(slide['imageUrl'] as String)
+            .toString();
+        return _BannerImage(url, slide['alt'] as String);
+      })
+      .toList(growable: false);
+});
+
+class CategoryDirectoryHeader extends ConsumerWidget {
+  const CategoryDirectoryHeader({
+    super.key,
+    required this.category,
+    this.searchHint,
+    this.onSearchChanged,
+    this.nearestFirst = true,
+    this.onSortPressed,
+  });
+
+  final String category;
+  final String? searchHint;
+  final ValueChanged<String>? onSearchChanged;
+  final bool nearestFirst;
+  final VoidCallback? onSortPressed;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final location = ref.watch(
+      userLocationProvider.select((state) => state.location),
+    );
+    final images = ref.watch(categoryBannersProvider(category)).value ?? [];
+
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(12, 10, 12, 0),
+      child: Column(
+        children: [
+          Row(
+            children: [
+              _GlassPill(
+                child: IconButton(
+                  onPressed: () => Navigator.of(context).maybePop(),
+                  tooltip: context.tr('Back'),
+                  icon: Icon(Icons.arrow_back, color: context.heyLane.adaptive(_ink, HeyLaneAppearance.darkText)),
+                  constraints: const BoxConstraints.tightFor(
+                    width: 48,
+                    height: 48,
+                  ),
+                ),
+              ),
+              const SizedBox(width: 10),
+              Expanded(
+                child: _GlassPill(
+                  child: InkWell(
+                    onTap: () => showCafeLocationSheet(context),
+                    borderRadius: BorderRadius.circular(28),
+                    child: SizedBox(
+                      height: 48,
+                      child: Padding(
+                        padding: const EdgeInsets.symmetric(horizontal: 12),
+                        child: Row(
+                          children: [
+                            Icon(
+                              Icons.location_on_outlined,
+                              size: 19,
+                              color: context.heyLane.adaptive(_green, HeyLaneAppearance.darkAccent),
+                            ),
+                            const SizedBox(width: 7),
+                            Expanded(
+                              child: Text(
+                                location?.label ??
+                                    context.tr('Choose your location'),
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                                style: TextStyle(
+                                  fontSize: 13,
+                                  fontWeight: FontWeight.w600,
+                                  color: context.heyLane.adaptive(_ink, HeyLaneAppearance.darkText),
+                                ),
+                              ),
+                            ),
+                            const SizedBox(width: 4),
+                            Icon(
+                              Icons.keyboard_arrow_down_rounded,
+                              size: 20,
+                              color: context.heyLane.adaptive(_green, HeyLaneAppearance.darkAccent),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ),
+                  ),
+                ),
+              ),
+              const SizedBox(width: 10),
+              _GlassPill(
+                child: IconButton(
+                  onPressed: () =>
+                      AppShellController.pushNamed(context, '/profile'),
+                  tooltip: context.tr('Profile'),
+                  icon: CurrentUserAvatar(size: 30, fallbackName: context.tr('User')),
+                  constraints: const BoxConstraints.tightFor(
+                    width: 48,
+                    height: 48,
+                  ),
+                ),
+              ),
+            ],
+          ),
+          if (onSearchChanged != null) ...[
+            const SizedBox(height: 22),
+            Row(
+              children: [
+                Expanded(
+                  child: Container(
+                    height: 56,
+                    decoration: BoxDecoration(
+                      color: context.heyLane.surface,
+                      border: Border.all(color: context.heyLane.adaptive(const Color(0xFFE2E7E4), HeyLaneAppearance.darkOutline)),
+                      borderRadius: BorderRadius.circular(16),
+                      boxShadow: const [
+                        BoxShadow(
+                          color: Color(0x100F3027),
+                          blurRadius: 16,
+                          offset: Offset(0, 6),
+                        ),
+                      ],
+                    ),
+                    alignment: Alignment.center,
+                    child: TextField(
+                      onChanged: onSearchChanged,
+                      decoration: InputDecoration(
+                        hintText: searchHint,
+                        prefixIcon: Icon(Icons.search, color: context.heyLane.adaptive(_ink, HeyLaneAppearance.darkText)),
+                        border: InputBorder.none,
+                        contentPadding: const EdgeInsets.symmetric(
+                          vertical: 16,
+                          horizontal: 14,
+                        ),
+                      ),
+                    ),
+                  ),
+                ),
+                const SizedBox(width: 8),
+                IconButton.filledTonal(
+                  style: IconButton.styleFrom(
+                    backgroundColor: context.heyLane.adaptive(const Color(0xFFE0EFE1), const Color(0xFF243B31)),
+                    foregroundColor: context.heyLane.adaptive(_green, HeyLaneAppearance.darkAccent),
+                    padding: const EdgeInsets.all(15),
+                  ),
+                  tooltip: nearestFirst
+                      ? context.tr('Sort by name')
+                      : context.tr('Sort nearest first'),
+                  onPressed: onSortPressed,
+                  icon: Icon(nearestFirst ? Icons.tune : Icons.sort_by_alpha),
+                ),
+              ],
+            ),
+          ],
+          if (images.isNotEmpty) ...[
+            const SizedBox(height: 20),
+            _BannerCarousel(images: images),
+          ],
+        ],
+      ),
+    );
+  }
+}
+
+class _BannerCarousel extends StatefulWidget {
+  const _BannerCarousel({required this.images});
+
+  final List<_BannerImage> images;
+
+  @override
+  State<_BannerCarousel> createState() => _BannerCarouselState();
+}
+
+class _BannerCarouselState extends State<_BannerCarousel>
+    with WidgetsBindingObserver {
+  Timer? _timer;
+  int _page = 0;
+
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addObserver(this);
+    _startTimer();
+  }
+
+  @override
+  void didUpdateWidget(covariant _BannerCarousel oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.images.length == widget.images.length) return;
+    _page = 0;
+    _startTimer();
+  }
+
+  void _startTimer() {
+    _timer?.cancel();
+    if (widget.images.length < 2) return;
+    _timer = Timer.periodic(const Duration(seconds: 3), (_) {
+      if (TickerMode.valuesOf(context).enabled &&
+          ModalRoute.of(context)?.isCurrent != false) {
+        _select(_page + 1);
+      }
+    });
+  }
+
+  void _select(int index) {
+    setState(() => _page = index % widget.images.length);
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state == AppLifecycleState.resumed) {
+      _startTimer();
+    } else {
+      _timer?.cancel();
+    }
+  }
+
+  @override
+  void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
+    _timer?.cancel();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final image = widget.images[_page];
+    final placeholder = ColoredBox(color: context.heyLane.adaptive(const Color(0xFFF0E9DF), HeyLaneAppearance.darkRaised));
+    return Column(
+      children: [
+        ClipRRect(
+          borderRadius: BorderRadius.circular(20),
+          child: AspectRatio(
+            aspectRatio: 2.05,
+            child: GestureDetector(
+              onHorizontalDragEnd: widget.images.length < 2
+                  ? null
+                  : (details) {
+                      final velocity = details.primaryVelocity ?? 0;
+                      if (velocity != 0)
+                        _select(_page + (velocity < 0 ? 1 : -1));
+                      _startTimer();
+                    },
+              child: ForwardBannerSlide(
+                child: SizedBox.expand(
+                  key: ValueKey(image.url),
+                  child: Image.network(
+                    image.url,
+                    fit: BoxFit.cover,
+                    semanticLabel: image.alt,
+                    errorBuilder: (_, _, _) => placeholder,
+                  ),
+                ),
+              ),
+            ),
+          ),
+        ),
+        if (widget.images.length > 1) ...[
+          const SizedBox(height: 10),
+          Wrap(
+            alignment: WrapAlignment.center,
+            children: List.generate(widget.images.length, (index) {
+              final selected = _page == index;
+              return Semantics(
+                button: true,
+                selected: selected,
+                label: widget.images[index].alt,
+                child: InkWell(
+                  onTap: () {
+                    _select(index);
+                    _startTimer();
+                  },
+                  child: Padding(
+                    padding: const EdgeInsets.all(5),
+                    child: AnimatedContainer(
+                      duration: const Duration(milliseconds: 200),
+                      width: selected ? 18 : 7,
+                      height: 7,
+                      decoration: BoxDecoration(
+                        color: selected ? context.heyLane.adaptive(_green, HeyLaneAppearance.darkAccent) : context.heyLane.adaptive(const Color(0xFFD3CEC8), HeyLaneAppearance.darkOutline),
+                        borderRadius: BorderRadius.circular(8),
+                      ),
+                    ),
+                  ),
+                ),
+              );
+            }),
+          ),
+        ],
+      ],
+    );
+  }
+}
+
+class _GlassPill extends StatelessWidget {
+  const _GlassPill({required this.child});
+
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) {
+    final radius = BorderRadius.circular(28);
+    return DecoratedBox(
+      decoration: BoxDecoration(
+        borderRadius: radius,
+        boxShadow: const [
+          BoxShadow(
+            color: Color(0x12062F2B),
+            blurRadius: 16,
+            offset: Offset(0, 5),
+          ),
+        ],
+      ),
+      child: ClipRRect(
+        borderRadius: radius,
+        child: BackdropFilter(
+          filter: ImageFilter.blur(sigmaX: 12, sigmaY: 12),
+          child: DecoratedBox(
+            decoration: BoxDecoration(
+              borderRadius: radius,
+              gradient: LinearGradient(
+                begin: Alignment.topLeft,
+                end: Alignment.bottomRight,
+                colors: context.heyLane.glassPillColors,
+              ),
+              border: Border.all(color: context.heyLane.glassPillBorder, width: 1.2),
+            ),
+            child: Material(color: Colors.transparent, child: child),
+          ),
+        ),
+      ),
+    );
+  }
+}

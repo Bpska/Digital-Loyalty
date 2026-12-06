@@ -1,45 +1,48 @@
 import 'dart:typed_data';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:riverpod_annotation/riverpod_annotation.dart';
+import 'package:scanloyal_customer/features/auth/presentation/session_controller.dart';
 import 'package:scanloyal_customer/features/profile/domain/profile_models.dart';
 import 'package:scanloyal_customer/features/profile/domain/profile_repository.dart';
 part 'profile_controller.g.dart';
 
 @riverpod
 class ProfileController extends _$ProfileController {
-  bool _disposed = false;
+  int _revision = 0;
 
   @override
   Future<CustomerProfile> build() {
-    _disposed = false;
-    ref.onDispose(() => _disposed = true);
+    ref.watch(
+      sessionControllerProvider.select((session) => session.value?.user.id),
+    );
+    _revision++;
     return ref.read(profileRepositoryProvider).load();
   }
 
   Future<void> updateProfile(String name, String email) async {
-    final next = await AsyncValue.guard(
-      () => ref
-          .read(profileRepositoryProvider)
-          .update(name: name, email: email),
-    );
-    if (!_disposed) {
-      state = next;
-    }
+    final revision = ++_revision;
+    final profile = await ref
+        .read(profileRepositoryProvider)
+        .update(name: name, email: email);
+    if (ref.mounted && revision == _revision) state = AsyncData(profile);
   }
 
   Future<void> upload(Uint8List bytes, String filename) async {
-    final next = await AsyncValue.guard(
-      () => ref.read(profileRepositoryProvider).uploadAvatar(bytes, filename),
-    );
-    if (!_disposed) {
-      state = next;
-    }
+    final revision = ++_revision;
+    final profile = await ref
+        .read(profileRepositoryProvider)
+        .uploadAvatar(bytes, filename);
+    if (ref.mounted && revision == _revision) state = AsyncData(profile);
   }
 
   Future<void> refresh() async {
+    final revision = ++_revision;
     final next = await AsyncValue.guard(
       () => ref.read(profileRepositoryProvider).load(forceRefresh: true),
     );
-    if (!_disposed) {
+    if (ref.mounted &&
+        revision == _revision &&
+        (next.hasValue || !state.hasValue)) {
       state = next;
     }
   }

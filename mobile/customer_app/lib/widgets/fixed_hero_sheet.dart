@@ -1,3 +1,4 @@
+import 'package:scanloyal_customer/theme/heylane_appearance.dart';
 import 'package:flutter/material.dart';
 import 'package:scanloyal_customer/widgets/scroll_title_reveal.dart';
 
@@ -76,10 +77,10 @@ class _FixedHeroSheetState extends State<FixedHeroSheet> {
   Widget _buildSheet() => Container(
     width: double.infinity,
     padding: EdgeInsets.only(top: 16, bottom: widget.bottomPadding),
-    decoration: const BoxDecoration(
-      color: Color(0xFFFBF6F1),
-      borderRadius: BorderRadius.vertical(top: Radius.circular(30)),
-      boxShadow: [
+    decoration: BoxDecoration(
+      color: context.heyLane.adaptive(const Color(0xFFFBF6F1), HeyLaneAppearance.darkBackground),
+      borderRadius: const BorderRadius.vertical(top: Radius.circular(30)),
+      boxShadow: const [
         BoxShadow(
           color: Color(0x24000000),
           blurRadius: 24,
@@ -93,7 +94,7 @@ class _FixedHeroSheetState extends State<FixedHeroSheet> {
           width: 38,
           height: 4,
           decoration: BoxDecoration(
-            color: const Color(0xFFD4DCD5),
+            color: context.heyLane.adaptive(const Color(0xFFD4DCD5), HeyLaneAppearance.darkOutline),
             borderRadius: BorderRadius.circular(8),
           ),
         ),

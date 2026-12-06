@@ -1,7 +1,7 @@
+import 'package:scanloyal_customer/theme/heylane_appearance.dart';
 import 'package:scanloyal_customer/core/l10n/app_strings.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_svg/flutter_svg.dart';
-import 'package:scanloyal_customer/theme/heylane_colors.dart';
 import 'package:scanloyal_customer/theme/heylane_type.dart';
 import 'package:scanloyal_customer/theme/heylane_spacing.dart';
 import 'package:scanloyal_customer/widgets/heylane_button.dart';
@@ -54,7 +54,7 @@ class _PhoneLoginScreenState extends State<PhoneLoginScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: HeyLaneColors.paper,
+      backgroundColor: context.heyLane.background,
       appBar: AppBar(
         backgroundColor: Colors.transparent,
       ),
@@ -75,11 +75,11 @@ class _PhoneLoginScreenState extends State<PhoneLoginScreen> {
               ),
               const SizedBox(height: 24),
 
-              Text(context.tr("What's your number?"), style: HeyLaneType.title1()),
+              Text(context.tr("What's your number?"), style: HeyLaneType.title1(color: context.heyLane.text)),
               const SizedBox(height: 8),
               Text(
                 context.tr("We'll send a 6-digit verification code to sign you in or set up your local account."),
-                style: HeyLaneType.body(color: HeyLaneColors.ink3),
+                style: HeyLaneType.body(color: context.heyLane.muted),
               ),
 
               const SizedBox(height: 32),
@@ -111,7 +111,7 @@ class _PhoneLoginScreenState extends State<PhoneLoginScreen> {
                 child: Text(
                   context.tr('By continuing, you agree to HeyLane’s Terms of Service and Privacy Policy.'),
                   textAlign: TextAlign.center,
-                  style: HeyLaneType.caption(color: HeyLaneColors.ink4),
+                  style: HeyLaneType.caption(color: context.heyLane.subtle),
                 ),
               ),
               const SizedBox(height: 16),

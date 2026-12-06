@@ -454,11 +454,36 @@ model User {
   otpChallenges      OtpChallenge[]
   createdInvites     StaffInvite[]  @relation("InviteCreator")
   switchUpdatedItems Item[]         @relation("ItemSwitchUpdatedBy")
+  circleFollowing    CustomerCircleFollow[] @relation("CircleFollower")
+  circleFollowers    CustomerCircleFollow[] @relation("CircleFollowing")
+  circlePicks        CustomerCirclePick[]
 
   @@index([platformRole, isActive])
   @@index([personRole, isActive])
   @@index([deletedAt, purgeAfter])
   @@map("users")
+}
+
+model CustomerCircleFollow {
+  followerId  String @map("follower_id") @db.Uuid
+  followingId String @map("following_id") @db.Uuid
+  follower    User   @relation("CircleFollower", fields: [followerId], references: [id], onDelete: Cascade)
+  following   User   @relation("CircleFollowing", fields: [followingId], references: [id], onDelete: Cascade)
+
+  @@id([followerId, followingId])
+  @@index([followingId])
+  @@map("customer_circle_follows")
+}
+
+model CustomerCirclePick {
+  userId   String @map("user_id") @db.Uuid
+  branchId String @map("branch_id") @db.Uuid
+  user     User   @relation(fields: [userId], references: [id], onDelete: Cascade)
+  branch   Branch @relation(fields: [branchId], references: [id], onDelete: Cascade)
+
+  @@id([userId, branchId])
+  @@index([branchId])
+  @@map("customer_circle_picks")
 }
 
 model AuthSession {
@@ -615,6 +640,7 @@ model Branch {
 
   business   Business        @relation(fields: [businessId], references: [id], onDelete: Cascade)
   properties HotelProperty[]
+  circlePicks CustomerCirclePick[]
 
   @@unique([businessId, code])
   @@index([businessId, isActive, updatedAt, id])
@@ -773,6 +799,14 @@ model IdempotencyKey {
   @@unique([businessId, key])
   @@index([businessId, expiresAt])
   @@map("idempotency_keys")
+}
+
+model CategoryBannerConfig {
+  category  String   @id @db.VarChar(24)
+  slides    Json
+  updatedAt DateTime @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  @@map("category_banner_configs")
 }
 
 model AuditLog {

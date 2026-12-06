@@ -1,3 +1,4 @@
+import 'package:scanloyal_customer/theme/heylane_appearance.dart';
 import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
 import 'package:scanloyal_customer/theme/heylane_colors.dart';
@@ -13,7 +14,7 @@ class CampaignMessageCard extends StatelessWidget {
     return Container(
       margin: const EdgeInsets.symmetric(vertical: 4),
       decoration: BoxDecoration(
-        color: HeyLaneColors.white,
+        color: context.heyLane.surface,
         borderRadius: BorderRadius.circular(16),
         border: Border.all(color: HeyLaneColors.emerald.withValues(alpha: 0.3)),
       ),
@@ -28,8 +29,8 @@ class CampaignMessageCard extends StatelessWidget {
                 width: double.infinity,
                 height: 160,
                 fit: BoxFit.cover,
-                placeholder: (_, __) => Container(height: 160, color: HeyLaneColors.paper2),
-                errorWidget: (_, __, ___) => Container(height: 160, color: HeyLaneColors.paper2),
+                placeholder: (_, __) => Container(height: 160, color: context.heyLane.surfaceMuted),
+                errorWidget: (_, __, ___) => Container(height: 160, color: context.heyLane.surfaceMuted),
               ),
             ),
           Padding(
@@ -43,26 +44,26 @@ class CampaignMessageCard extends StatelessWidget {
                     color: HeyLaneColors.emerald.withValues(alpha: 0.1),
                     borderRadius: BorderRadius.circular(6),
                   ),
-                  child: const Text(
+                  child: Text(
                     'CAMPAIGN',
                     style: TextStyle(
                       fontFamily: 'Geist',
                       fontSize: 10,
                       fontWeight: FontWeight.w700,
-                      color: HeyLaneColors.emerald,
+                      color: context.heyLane.accent,
                     ),
                   ),
                 ),
                 const SizedBox(height: 8),
                 Text(
                   data['title'] as String? ?? '',
-                  style: HeyLaneType.label(color: HeyLaneColors.ink).copyWith(fontSize: 16),
+                  style: HeyLaneType.label(color: context.heyLane.text).copyWith(fontSize: 16),
                 ),
                 if (data['description'] != null && (data['description'] as String).isNotEmpty) ...[
                   const SizedBox(height: 4),
                   Text(
                     data['description'] as String,
-                    style: HeyLaneType.body(color: HeyLaneColors.ink2),
+                    style: HeyLaneType.body(color: context.heyLane.secondaryText),
                     maxLines: 3,
                     overflow: TextOverflow.ellipsis,
                   ),

@@ -25,7 +25,7 @@ const RED = '\x1b[31m';
 console.log(`${BOLD}${MAGENTA}====================================================${RESET}`);
 console.log(`${BOLD}${MAGENTA}      🚀 Starting HeyLane ERP System               ${RESET}`);
 console.log(`${BOLD}${MAGENTA}====================================================${RESET}`);
-console.log(`${CYAN}• Backend API  :${RESET} http://127.0.0.1:4000 (Docs: http://127.0.0.1:4000/docs)`);
+console.log(`${CYAN}• Backend API  :${RESET} http://127.0.0.1:4001 (Docs: http://127.0.0.1:4001/docs)`);
 console.log(`${GREEN}• Frontend App :${RESET} http://localhost:3000`);
 console.log(`${MAGENTA}• Super Admin  :${RESET} http://localhost:5174`);
 console.log(`${YELLOW}Press Ctrl+C at any time to gracefully stop all services.${RESET}\n`);
@@ -33,7 +33,7 @@ console.log(`${YELLOW}Press Ctrl+C at any time to gracefully stop all services.$
 const isWindows = process.platform === 'win32';
 const npmCmd = isWindows ? 'npm.cmd' : 'npm';
 
-// Automatically free ports 4000 & 3000 if an orphan node process is holding them
+// Automatically free ports 4001 & 3000 if an orphan node process is holding them
 function freePortIfBusy(port) {
   try {
     if (isWindows) {
@@ -60,10 +60,10 @@ function freePortIfBusy(port) {
   }
 }
 
-freePortIfBusy(4000);
+freePortIfBusy(4001);
 freePortIfBusy(3000);
 
-const androidBridge = startAndroidApiBridge({ ports: [4000, 3000, 5174] });
+const androidBridge = startAndroidApiBridge({ ports: [4001, 3000, 5174] });
 
 const processes = [];
 

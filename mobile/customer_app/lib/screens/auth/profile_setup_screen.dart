@@ -1,3 +1,4 @@
+import 'package:scanloyal_customer/theme/heylane_appearance.dart';
 import 'package:scanloyal_customer/core/l10n/app_strings.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -99,7 +100,7 @@ class _ProfileSetupScreenState extends ConsumerState<ProfileSetupScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: HeyLaneColors.paper,
+      backgroundColor: context.heyLane.background,
       appBar: AppBar(
         backgroundColor: Colors.transparent,
         title: const HeyLaneProgressBar(value: 0.85, height: 4),
@@ -111,11 +112,11 @@ class _ProfileSetupScreenState extends ConsumerState<ProfileSetupScreen> {
             vertical: HeyLaneSpacing.s3,
           ),
           children: [
-            Text(context.tr('Set up your profile'), style: HeyLaneType.title1()),
+            Text(context.tr('Set up your profile'), style: HeyLaneType.title1(color: context.heyLane.text)),
             const SizedBox(height: 6),
             Text(
               context.tr('Store owners and friends will recognize your pass and recommendations.'),
-              style: HeyLaneType.body(color: HeyLaneColors.ink3),
+              style: HeyLaneType.body(color: context.heyLane.muted),
             ),
 
             const SizedBox(height: 28),
@@ -189,24 +190,24 @@ class _ProfileSetupScreenState extends ConsumerState<ProfileSetupScreen> {
             Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text(context.tr('Neighborhood Area'), style: HeyLaneType.label(color: HeyLaneColors.ink2)),
+                Text(context.tr('Neighborhood Area'), style: HeyLaneType.label(color: context.heyLane.secondaryText)),
                 const SizedBox(height: 6),
                 Container(
                   height: 54,
                   padding: const EdgeInsets.symmetric(horizontal: 16),
                   decoration: BoxDecoration(
-                    color: HeyLaneColors.white,
+                    color: context.heyLane.surface,
                     borderRadius: BorderRadius.circular(16),
-                    border: Border.all(color: HeyLaneColors.hairline),
+                    border: Border.all(color: context.heyLane.border),
                   ),
                   child: Row(
                     children: [
                       const HeyLaneIcon(HeyLaneIconName.uiPlace, size: 20, color: HeyLaneColors.emerald),
                       const SizedBox(width: 12),
                       Expanded(
-                        child: Text(_selectedArea, style: HeyLaneType.body(color: HeyLaneColors.ink)),
+                        child: Text(_selectedArea, style: HeyLaneType.body(color: context.heyLane.text)),
                       ),
-                      const HeyLaneIcon(HeyLaneIconName.uiChevronDown, size: 16, color: HeyLaneColors.ink4),
+                      HeyLaneIcon(HeyLaneIconName.uiChevronDown, size: 16, color: context.heyLane.subtle),
                     ],
                   ),
                 ),
@@ -219,9 +220,9 @@ class _ProfileSetupScreenState extends ConsumerState<ProfileSetupScreen> {
             Container(
               padding: const EdgeInsets.all(16),
               decoration: BoxDecoration(
-                color: HeyLaneColors.white,
+                color: context.heyLane.surface,
                 borderRadius: HeyLaneRadius.borderL,
-                border: Border.all(color: HeyLaneColors.hairline),
+                border: Border.all(color: context.heyLane.border),
               ),
               child: Row(
                 crossAxisAlignment: CrossAxisAlignment.start,
@@ -230,11 +231,11 @@ class _ProfileSetupScreenState extends ConsumerState<ProfileSetupScreen> {
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        Text(context.tr('Find friends on HeyLane'), style: HeyLaneType.label()),
+                        Text(context.tr('Find friends on HeyLane'), style: HeyLaneType.label(color: context.heyLane.text)),
                         const SizedBox(height: 4),
                         Text(
                           context.tr('See honest quotes and favorite spots from people in your contacts list.'),
-                          style: HeyLaneType.caption(color: HeyLaneColors.ink3),
+                          style: HeyLaneType.caption(color: context.heyLane.muted),
                         ),
                       ],
                     ),
@@ -243,7 +244,7 @@ class _ProfileSetupScreenState extends ConsumerState<ProfileSetupScreen> {
                   Switch.adaptive(
                     value: _findFriends,
                     activeThumbColor: HeyLaneColors.emerald,
-                    activeTrackColor: HeyLaneColors.emeraldTint,
+                    activeTrackColor: context.heyLane.selection,
                     onChanged: (val) => setState(() => _findFriends = val),
                   ),
                 ],

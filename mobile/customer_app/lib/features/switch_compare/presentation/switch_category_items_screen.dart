@@ -1,3 +1,4 @@
+import 'package:scanloyal_customer/theme/heylane_appearance.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:scanloyal_customer/features/switch_compare/domain/switch_models.dart';
@@ -34,7 +35,7 @@ class _SwitchCategoryItemsScreenState extends ConsumerState<SwitchCategoryItemsS
     final pageAsync = ref.watch(categorySwitchItemsProvider((categoryId: effectiveCat, page: _page)));
 
     return Scaffold(
-      backgroundColor: HeyLaneColors.paper,
+      backgroundColor: context.heyLane.background,
       appBar: AppBar(
         backgroundColor: HeyLaneColors.night,
         foregroundColor: Colors.white,
@@ -65,14 +66,14 @@ class _SwitchCategoryItemsScreenState extends ConsumerState<SwitchCategoryItemsS
                 child: Column(
                   mainAxisSize: MainAxisSize.min,
                   children: [
-                    const Icon(Icons.auto_awesome_rounded, size: 42, color: HeyLaneColors.ink3),
+                    Icon(Icons.auto_awesome_rounded, size: 42, color: context.heyLane.muted),
                     const SizedBox(height: 12),
-                    Text('No approved Switch items yet', style: HeyLaneType.title3(color: HeyLaneColors.ink)),
+                    Text('No approved Switch items yet', style: HeyLaneType.title3(color: context.heyLane.text)),
                     const SizedBox(height: 6),
                     Text(
                       'Check back soon for curated Switch comparisons in ${widget.categoryTitle}.',
                       textAlign: TextAlign.center,
-                      style: HeyLaneType.body(color: HeyLaneColors.ink3),
+                      style: HeyLaneType.body(color: context.heyLane.muted),
                     ),
                   ],
                 ),
@@ -121,9 +122,9 @@ class _SwitchCategoryItemsScreenState extends ConsumerState<SwitchCategoryItemsS
                       },
                       child: Container(
                         decoration: BoxDecoration(
-                          color: Colors.white,
+                          color: context.heyLane.surface,
                           borderRadius: BorderRadius.circular(18),
-                          border: Border.all(color: HeyLaneColors.hairline),
+                          border: Border.all(color: context.heyLane.border),
                         ),
                         clipBehavior: Clip.antiAlias,
                         child: Column(
@@ -149,8 +150,8 @@ class _SwitchCategoryItemsScreenState extends ConsumerState<SwitchCategoryItemsS
                                       item.switchHeadline,
                                       maxLines: 1,
                                       overflow: TextOverflow.ellipsis,
-                                      style: const TextStyle(
-                                        color: HeyLaneColors.emerald,
+                                      style: TextStyle(
+                                        color: context.heyLane.accent,
                                         fontSize: 10,
                                         fontWeight: FontWeight.w800,
                                       ),
@@ -160,19 +161,19 @@ class _SwitchCategoryItemsScreenState extends ConsumerState<SwitchCategoryItemsS
                                     item.name,
                                     maxLines: 1,
                                     overflow: TextOverflow.ellipsis,
-                                    style: HeyLaneType.label(color: HeyLaneColors.ink).copyWith(fontWeight: FontWeight.w800),
+                                    style: HeyLaneType.label(color: context.heyLane.text).copyWith(fontWeight: FontWeight.w800),
                                   ),
                                   const SizedBox(height: 2),
                                   Text(
                                     item.businessName,
                                     maxLines: 1,
                                     overflow: TextOverflow.ellipsis,
-                                    style: HeyLaneType.caption(color: HeyLaneColors.ink3),
+                                    style: HeyLaneType.caption(color: context.heyLane.muted),
                                   ),
                                   const SizedBox(height: 4),
                                   Text(
                                     '₹${item.price.toStringAsFixed(0)} / ${item.unit}',
-                                    style: HeyLaneType.caption(color: HeyLaneColors.emerald).copyWith(fontWeight: FontWeight.w800),
+                                    style: HeyLaneType.caption(color: context.heyLane.accent).copyWith(fontWeight: FontWeight.w800),
                                   ),
                                 ],
                               ),
@@ -194,7 +195,7 @@ class _SwitchCategoryItemsScreenState extends ConsumerState<SwitchCategoryItemsS
                         onPressed: _page > 1 ? () => setState(() => _page -= 1) : null,
                         child: const Text('Previous'),
                       ),
-                      Text('Page $_page of ${data.totalPages}', style: HeyLaneType.caption(color: HeyLaneColors.ink3)),
+                      Text('Page $_page of ${data.totalPages}', style: HeyLaneType.caption(color: context.heyLane.muted)),
                       OutlinedButton(
                         onPressed: _page < data.totalPages ? () => setState(() => _page += 1) : null,
                         child: const Text('Next'),

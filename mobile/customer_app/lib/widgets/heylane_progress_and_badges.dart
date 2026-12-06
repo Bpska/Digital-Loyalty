@@ -1,3 +1,4 @@
+import 'package:scanloyal_customer/theme/heylane_appearance.dart';
 import 'package:scanloyal_customer/core/l10n/app_strings.dart';
 import 'package:flutter/material.dart';
 import 'package:scanloyal_customer/theme/heylane_colors.dart';
@@ -18,7 +19,7 @@ class HeyLaneProgressBar extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final trackColor = onDark ? const Color(0x2912332A) : HeyLaneColors.track;
+    final trackColor = onDark ? const Color(0x2912332A) : context.heyLane.track;
     final fillColor = onDark ? HeyLaneColors.gold : HeyLaneColors.emerald;
 
     return Container(
@@ -112,7 +113,7 @@ class HeyLaneSampleBadge extends StatelessWidget {
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
       decoration: BoxDecoration(
-        color: HeyLaneColors.segment,
+        color: context.heyLane.segment,
         borderRadius: HeyLaneRadius.borderXs,
       ),
       child:  Text(
@@ -121,7 +122,7 @@ class HeyLaneSampleBadge extends StatelessWidget {
           fontFamily: 'Geist',
           fontSize: 10,
           fontWeight: FontWeight.w500,
-          color: HeyLaneColors.ink4,
+          color: context.heyLane.subtle,
         ),
       ),
     );

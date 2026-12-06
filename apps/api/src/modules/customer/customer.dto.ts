@@ -1,5 +1,5 @@
 import { Type } from 'class-transformer';
-import { IsArray, IsEmail, IsInt, IsLatitude, IsLongitude, IsObject, IsOptional, IsString, IsUUID, Length, MaxLength, Min, Max, Matches } from 'class-validator';
+import { ArrayMaxSize, IsArray, IsEmail, IsInt, IsLatitude, IsLongitude, IsObject, IsOptional, IsString, IsUUID, Length, MaxLength, Min, Max, Matches } from 'class-validator';
 
 export class CouponQueryDto {
   @IsOptional() @IsUUID() businessId?: string;
@@ -80,10 +80,19 @@ export class SubmitVibeReviewDto {
   @IsOptional() @IsObject() dimensionRatings?: Record<string, number>;
   @IsOptional() @IsString() @MaxLength(2000) comment?: string;
   @IsOptional() @IsString() @MaxLength(200) stayDetails?: string;
+  @IsOptional() @IsString() @MaxLength(7_000_000) image?: string;
 }
 
 export class VibeOverviewQueryDto {
   @IsOptional() @IsString() businessId?: string;
+}
+
+export class CircleFollowingDto {
+  @IsArray() @ArrayMaxSize(100) @IsUUID('all', { each: true }) userIds!: string[];
+}
+
+export class CirclePicksDto {
+  @IsArray() @ArrayMaxSize(130) @IsUUID('all', { each: true }) branchIds!: string[];
 }
 
 export class LoyaltyFrequencyQueryDto {

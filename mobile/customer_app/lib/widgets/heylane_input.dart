@@ -1,3 +1,4 @@
+import 'package:scanloyal_customer/theme/heylane_appearance.dart';
 import 'package:scanloyal_customer/core/l10n/app_strings.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -64,7 +65,7 @@ class _HeyLaneTextInputState extends State<HeyLaneTextInput> {
       children: [
         Text(
           context.tr(widget.label),
-          style: HeyLaneType.label(color: HeyLaneColors.ink2),
+          style: HeyLaneType.label(color: context.heyLane.secondaryText),
         ),
         const SizedBox(height: 6),
         AnimatedContainer(
@@ -72,14 +73,14 @@ class _HeyLaneTextInputState extends State<HeyLaneTextInput> {
           height: 54,
           padding: const EdgeInsets.symmetric(horizontal: 16),
           decoration: BoxDecoration(
-            color: HeyLaneColors.white,
+            color: context.heyLane.surface,
             borderRadius: BorderRadius.circular(16),
             border: Border.all(
               color: widget.errorText != null
                   ? HeyLaneColors.danger
                   : _isFocused
                       ? HeyLaneColors.emerald
-                      : HeyLaneColors.hairline,
+                      : context.heyLane.border,
               width: _isFocused ? 2.0 : 1.0,
             ),
             boxShadow: _isFocused
@@ -98,7 +99,7 @@ class _HeyLaneTextInputState extends State<HeyLaneTextInput> {
                 HeyLaneIcon(
                   widget.prefixIcon!,
                   size: 20,
-                  color: _isFocused ? HeyLaneColors.emerald : HeyLaneColors.ink3,
+                  color: _isFocused ? HeyLaneColors.emerald : context.heyLane.muted,
                 ),
                 const SizedBox(width: 12),
               ],
@@ -109,10 +110,10 @@ class _HeyLaneTextInputState extends State<HeyLaneTextInput> {
                   onChanged: widget.onChanged,
                   keyboardType: widget.keyboardType,
                   obscureText: widget.obscureText,
-                  style: HeyLaneType.input(),
+                  style: HeyLaneType.input(color: context.heyLane.text),
                   decoration: InputDecoration(
                     hintText: widget.hint == null ? null : context.tr(widget.hint!),
-                    hintStyle: HeyLaneType.body(color: HeyLaneColors.ink4),
+                    hintStyle: HeyLaneType.body(color: context.heyLane.subtle),
                     border: InputBorder.none,
                     enabledBorder: InputBorder.none,
                     focusedBorder: InputBorder.none,
@@ -156,16 +157,16 @@ class HeyLanePhoneInput extends StatelessWidget {
       children: [
         Text(
           context.tr('Mobile Number'),
-          style: HeyLaneType.label(color: HeyLaneColors.ink2),
+          style: HeyLaneType.label(color: context.heyLane.secondaryText),
         ),
         const SizedBox(height: 6),
         Container(
           height: 54,
           decoration: BoxDecoration(
-            color: HeyLaneColors.white,
+            color: context.heyLane.surface,
             borderRadius: BorderRadius.circular(16),
             border: Border.all(
-              color: errorText != null ? HeyLaneColors.danger : HeyLaneColors.hairline,
+              color: errorText != null ? HeyLaneColors.danger : context.heyLane.border,
               width: 1.0,
             ),
           ),
@@ -174,14 +175,14 @@ class HeyLanePhoneInput extends StatelessWidget {
               // Country segment "IN +91 ⌄"
               Container(
                 padding: const EdgeInsets.symmetric(horizontal: 14),
-                decoration: const BoxDecoration(
-                  border: Border(right: BorderSide(color: HeyLaneColors.hairline)),
+                decoration: BoxDecoration(
+                  border: Border(right: BorderSide(color: context.heyLane.border)),
                 ),
                 child: Row(
                   children: [
-                    Text('🇮🇳  +91', style: HeyLaneType.label(color: HeyLaneColors.ink)),
+                    Text('🇮🇳  +91', style: HeyLaneType.label(color: context.heyLane.text)),
                     const SizedBox(width: 4),
-                    const HeyLaneIcon(HeyLaneIconName.uiChevronDown, size: 14, color: HeyLaneColors.ink4),
+                    HeyLaneIcon(HeyLaneIconName.uiChevronDown, size: 14, color: context.heyLane.subtle),
                   ],
                 ),
               ),
@@ -196,10 +197,10 @@ class HeyLanePhoneInput extends StatelessWidget {
                     FilteringTextInputFormatter.digitsOnly,
                     LengthLimitingTextInputFormatter(10),
                   ],
-                  style: HeyLaneType.input(),
+                  style: HeyLaneType.input(color: context.heyLane.text),
                   decoration: InputDecoration(
                     hintText: '98765 43210',
-                    hintStyle: HeyLaneType.body(color: HeyLaneColors.ink4),
+                    hintStyle: HeyLaneType.body(color: context.heyLane.subtle),
                     border: InputBorder.none,
                     enabledBorder: InputBorder.none,
                     focusedBorder: InputBorder.none,
@@ -294,14 +295,14 @@ class _HeyLaneCodeInputState extends State<HeyLaneCodeInput> {
           width: 48,
           height: 60,
           decoration: BoxDecoration(
-            color: HeyLaneColors.white,
+            color: context.heyLane.surface,
             borderRadius: BorderRadius.circular(14),
             border: Border.all(
               color: isFocused
                   ? HeyLaneColors.emerald
                   : hasValue
-                      ? HeyLaneColors.ink2
-                      : HeyLaneColors.hairline,
+                      ? context.heyLane.secondaryText
+                      : context.heyLane.border,
               width: isFocused ? 2.0 : 1.0,
             ),
             boxShadow: isFocused
@@ -323,7 +324,7 @@ class _HeyLaneCodeInputState extends State<HeyLaneCodeInput> {
               FilteringTextInputFormatter.digitsOnly,
               LengthLimitingTextInputFormatter(1),
             ],
-            style: HeyLaneType.title1(color: HeyLaneColors.ink),
+            style: HeyLaneType.title1(color: context.heyLane.text),
             decoration: const InputDecoration(
               border: InputBorder.none,
               enabledBorder: InputBorder.none,

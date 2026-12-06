@@ -1,3 +1,4 @@
+import 'package:scanloyal_customer/theme/heylane_appearance.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_svg/flutter_svg.dart';
 
@@ -100,9 +101,10 @@ class HeyLaneIcon extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     String folder;
+    final dark = context.heyLane.isDark;
     switch (variant) {
       case HeyLaneIconVariant.duotone:
-        folder = 'duotone';
+        folder = dark && color == null ? 'duotone-on-dark' : 'duotone';
         break;
       case HeyLaneIconVariant.outline:
         folder = 'outline';
@@ -115,8 +117,9 @@ class HeyLaneIcon extends StatelessWidget {
     final assetPath = 'assets/icons/$folder/${name.key}.svg';
 
     ColorFilter? colorFilter;
-    if (color != null) {
-      colorFilter = ColorFilter.mode(color!, BlendMode.srcIn);
+    final tint = color ?? (dark && variant == HeyLaneIconVariant.outline ? context.heyLane.text : null);
+    if (tint != null) {
+      colorFilter = ColorFilter.mode(tint, BlendMode.srcIn);
     }
 
     return SvgPicture.asset(

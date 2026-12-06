@@ -1,3 +1,4 @@
+import 'package:scanloyal_customer/theme/heylane_appearance.dart';
 import 'dart:ui' show ImageFilter;
 import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
@@ -21,33 +22,43 @@ class ChatListScreen extends ConsumerStatefulWidget {
   ConsumerState<ChatListScreen> createState() => _ChatListScreenState();
 }
 
-class _ChatListScreenState extends ConsumerState<ChatListScreen> {
-  final _pages = PageController();
+class _ChatListScreenState extends ConsumerState<ChatListScreen>
+    with TickerProviderStateMixin {
+  static const _tabDuration = Duration(milliseconds: 420);
+  TabController? _tabs;
   final _search = TextEditingController();
   final _searchFocus = FocusNode();
-  int _filter = 0;
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    final duration = MediaQuery.disableAnimationsOf(context)
+        ? Duration.zero
+        : _tabDuration;
+    final previous = _tabs;
+    if (previous?.animationDuration == duration) return;
+    _tabs = TabController(
+      length: 3,
+      initialIndex: previous?.index ?? 0,
+      animationDuration: duration,
+      vsync: this,
+    );
+    previous?.dispose();
+  }
 
   @override
   void dispose() {
-    _pages.dispose();
+    _tabs?.dispose();
     _search.dispose();
     _searchFocus.dispose();
     super.dispose();
   }
 
   void _select(int index) {
+    final tabs = _tabs!;
+    if (tabs.index == index) return;
     HapticFeedback.selectionClick();
-    final reduced = MediaQuery.of(context).disableAnimations;
-    if (reduced) {
-      _pages.jumpToPage(index);
-    } else {
-      _pages.animateToPage(
-        index,
-        duration: const Duration(milliseconds: 380),
-        curve: Curves.easeOutCubic,
-      );
-    }
-    setState(() => _filter = index);
+    tabs.animateTo(index, curve: Curves.easeOutCubic);
   }
 
   Future<void> _refresh() async {
@@ -71,25 +82,23 @@ class _ChatListScreenState extends ConsumerState<ChatListScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final tabs = _tabs!;
     final chats = ref.watch(chatListStreamProvider);
     final threads = chats.value ?? <Map<String, dynamic>>[];
     final unread = threads.where((t) => customerUnreadCount(t) > 0).length;
-    final alerts =
-        ref
-            .watch(notificationsControllerProvider)
-            .value
-            ?.items
-            .where((n) => !n.isRead)
-            .length ??
-        0;
+    final alerts = ref.watch(
+      notificationsControllerProvider.select(
+        (snapshot) => snapshot.value?.items.where((n) => !n.isRead).length ?? 0,
+      ),
+    );
     return Scaffold(
-      backgroundColor: const Color(0xFFF2F6F3),
+      backgroundColor: context.heyLane.adaptive(const Color(0xFFF2F6F3), HeyLaneAppearance.darkBackground),
       body: Container(
-        decoration: const BoxDecoration(
+        decoration: BoxDecoration(
           gradient: LinearGradient(
             begin: Alignment.topLeft,
             end: Alignment.bottomRight,
-            colors: [Color(0xFFE1F0E9), Color(0xFFF8F9F6), Color(0xFFF1F4F0)],
+            colors: [context.heyLane.adaptive(const Color(0xFFE1F0E9), HeyLaneAppearance.darkSurface), context.heyLane.adaptive(const Color(0xFFF8F9F6), HeyLaneAppearance.darkBackground), context.heyLane.adaptive(const Color(0xFFF1F4F0), HeyLaneAppearance.darkBackground)],
             stops: [0, .5, 1],
           ),
         ),
@@ -106,21 +115,21 @@ class _ChatListScreenState extends ConsumerState<ChatListScreen> {
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
                           Text(
-                            context.tr('Chats'),
-                            style: const TextStyle(
+                            'Lane Chat',
+                            style: TextStyle(
                               fontFamily: 'Geist',
                               fontSize: 34,
                               letterSpacing: -1.3,
                               fontWeight: FontWeight.w700,
-                              color: chatInk,
+                              color: context.chatText,
                             ),
                           ),
                           const SizedBox(height: 3),
                           Text(
                             context.tr('A little closer to your neighborhood.'),
-                            style: const TextStyle(
+                            style: TextStyle(
                               fontSize: 12,
-                              color: Color(0xFF617D70),
+                              color: context.heyLane.adaptive(const Color(0xFF617D70), HeyLaneAppearance.darkMuted),
                             ),
                           ),
                         ],
@@ -132,8 +141,16 @@ class _ChatListScreenState extends ConsumerState<ChatListScreen> {
                       badge: alerts,
                       onPressed: () =>
                           Navigator.of(context, rootNavigator: true).push(
-                            CupertinoPageRoute<void>(
-                              builder: (_) => const NotificationsScreen(),
+                            PageRouteBuilder<void>(
+                              transitionDuration: MediaQuery.disableAnimationsOf(context)
+                                  ? Duration.zero
+                                  : const Duration(milliseconds: 180),
+                              reverseTransitionDuration: MediaQuery.disableAnimationsOf(context)
+                                  ? Duration.zero
+                                  : const Duration(milliseconds: 150),
+                              pageBuilder: (_, __, ___) => const NotificationsScreen(),
+                              transitionsBuilder: (_, animation, __, child) =>
+                                  FadeTransition(opacity: animation, child: child),
                             ),
                           ),
                     ),
@@ -163,16 +180,16 @@ class _ChatListScreenState extends ConsumerState<ChatListScreen> {
                     focusNode: _searchFocus,
                     onChanged: (_) => setState(() {}),
                     textInputAction: TextInputAction.search,
-                    style: const TextStyle(fontSize: 15, color: chatInk),
+                    style: TextStyle(fontSize: 15, color: context.chatText),
                     decoration: InputDecoration(
                       hintText: context.tr('Search conversations'),
-                      hintStyle: const TextStyle(
-                        color: Color(0xFF84958C),
+                      hintStyle: TextStyle(
+                        color: context.heyLane.adaptive(const Color(0xFF84958C), HeyLaneAppearance.darkMuted),
                         fontWeight: FontWeight.w400,
                       ),
-                      prefixIcon: const Icon(
+                      prefixIcon: Icon(
                         Icons.search_rounded,
-                        color: Color(0xFF789084),
+                        color: context.heyLane.adaptive(const Color(0xFF789084), HeyLaneAppearance.darkMuted),
                         size: 22,
                       ),
                       suffixIcon: _search.text.isEmpty
@@ -194,135 +211,153 @@ class _ChatListScreenState extends ConsumerState<ChatListScreen> {
               const SizedBox(height: 16),
               Padding(
                 padding: const EdgeInsets.symmetric(horizontal: 20),
-                child: _LiquidGlassTabs(
-                  filter: _filter,
-                  unread: unread,
-                  labels: [
-                    context.tr('All'),
-                    context.tr('Unread'),
-                    context.tr('Bookings'),
-                  ],
-                  onSelect: _select,
-                  disabled: MediaQuery.of(context).disableAnimations,
+                child: ListenableBuilder(
+                  listenable: tabs,
+                  builder: (context, _) => _LiquidGlassTabs(
+                    filter: tabs.index,
+                    unread: unread,
+                    labels: [
+                      context.tr('All'),
+                      context.tr('Unread'),
+                      context.tr('Bookings'),
+                    ],
+                    onSelect: _select,
+                    duration: tabs.animationDuration,
+                  ),
                 ),
               ),
               const SizedBox(height: 10),
               Expanded(
-                child: PageView.builder(
-                  controller: _pages,
-                  itemCount: 3,
-                  onPageChanged: (index) => setState(() => _filter = index),
-                  itemBuilder: (context, index) {
-                    final filtered = filterChatThreads(
-                      threads,
-                      filter: index,
-                      query: _search.text,
-                    );
-                    return RefreshIndicator(
-                      color: chatGreen,
-                      onRefresh: _refresh,
-                      child: CustomScrollView(
-                        key: PageStorageKey('chats-$index'),
-                        controller: index == 0 ? widget.scrollController : null,
-                        physics: const AlwaysScrollableScrollPhysics(
-                          parent: BouncingScrollPhysics(),
-                        ),
-                        slivers: [
-                          if (index == 0 && _search.text.isEmpty)
-                            const SliverToBoxAdapter(child: StatusSection()),
-                          if (index == 2)
-                            SliverToBoxAdapter(
-                              child: Padding(
-                                padding: const EdgeInsets.fromLTRB(
-                                  20,
-                                  10,
-                                  20,
-                                  8,
+                child: TabBarView(
+                  controller: tabs,
+                  children: List.generate(
+                    tabs.length,
+                    (index) => Builder(
+                      builder: (context) {
+                        final filtered = filterChatThreads(
+                          threads,
+                          filter: index,
+                          query: _search.text,
+                        );
+                        return RefreshIndicator(
+                          color: context.chatAccent,
+                          onRefresh: _refresh,
+                          child: CustomScrollView(
+                            key: PageStorageKey('chats-$index'),
+                            controller: index == 0
+                                ? widget.scrollController
+                                : null,
+                            primary: false,
+                            physics: const AlwaysScrollableScrollPhysics(
+                              parent: BouncingScrollPhysics(),
+                            ),
+                            slivers: [
+                              if (index == 0 && _search.text.isEmpty)
+                                const SliverToBoxAdapter(
+                                  child: StatusSection(),
                                 ),
-                                child: TextButton.icon(
-                                  onPressed: () =>
-                                      Navigator.of(
-                                        context,
-                                        rootNavigator: true,
-                                      ).push(
-                                        CupertinoPageRoute<void>(
-                                          builder: (_) =>
-                                              const MyBookingsScreen(),
-                                        ),
+                              if (index == 2)
+                                SliverToBoxAdapter(
+                                  child: Padding(
+                                    padding: const EdgeInsets.fromLTRB(
+                                      20,
+                                      10,
+                                      20,
+                                      8,
+                                    ),
+                                    child: TextButton.icon(
+                                      onPressed: () =>
+                                          Navigator.of(
+                                            context,
+                                            rootNavigator: true,
+                                          ).push(
+                                            CupertinoPageRoute<void>(
+                                              builder: (_) =>
+                                                  const MyBookingsScreen(),
+                                            ),
+                                          ),
+                                      icon: const Icon(
+                                        Icons.calendar_month_rounded,
+                                        size: 18,
                                       ),
-                                  icon: const Icon(
-                                    Icons.calendar_month_rounded,
-                                    size: 18,
+                                      label: Text(
+                                        context.tr('View my bookings'),
+                                      ),
+                                    ),
                                   ),
-                                  label: Text(context.tr('View my bookings')),
                                 ),
-                              ),
-                            ),
-                          if (chats.isLoading && threads.isEmpty)
-                            const SliverFillRemaining(
-                              hasScrollBody: false,
-                              child: Center(
-                                child: CircularProgressIndicator(
-                                  color: chatGreen,
+                              if (chats.isLoading && threads.isEmpty)
+                                SliverFillRemaining(
+                                  hasScrollBody: false,
+                                  child: Center(
+                                    child: CircularProgressIndicator(
+                                      color: context.chatAccent,
+                                    ),
+                                  ),
+                                )
+                              else if (chats.hasError && threads.isEmpty)
+                                SliverFillRemaining(
+                                  hasScrollBody: false,
+                                  child: _empty(
+                                    context.tr('Could not load chats'),
+                                    context.tr(
+                                      'Check your connection and pull down to retry.',
+                                    ),
+                                    Icons.cloud_off_rounded,
+                                    retry: true,
+                                  ),
+                                )
+                              else if (filtered.isEmpty)
+                                SliverFillRemaining(
+                                  hasScrollBody: false,
+                                  child: _empty(
+                                    context.tr(
+                                      _search.text.isNotEmpty
+                                          ? 'No matching conversations'
+                                          : index == 1
+                                          ? "You're all caught up"
+                                          : index == 2
+                                          ? 'No booking conversations yet'
+                                          : 'Your next hello starts here',
+                                    ),
+                                    context.tr(
+                                      _search.text.isNotEmpty
+                                          ? 'Try a place name or a message.'
+                                          : index == 1
+                                          ? 'New messages will appear here.'
+                                          : index == 2
+                                          ? 'Booking updates from places will appear here.'
+                                          : 'Tap the compose button to message a local place.',
+                                    ),
+                                    index == 1
+                                        ? Icons.mark_chat_read_outlined
+                                        : index == 2
+                                        ? Icons.event_note_rounded
+                                        : Icons.chat_bubble_outline_rounded,
+                                  ),
+                                )
+                              else
+                                SliverPadding(
+                                  padding: const EdgeInsets.fromLTRB(
+                                    20,
+                                    5,
+                                    20,
+                                    0,
+                                  ),
+                                  sliver: SliverList.builder(
+                                    itemCount: filtered.length,
+                                    itemBuilder: (_, i) => _thread(filtered[i]),
+                                  ),
                                 ),
+                              const SliverToBoxAdapter(
+                                child: SizedBox(height: 125),
                               ),
-                            )
-                          else if (chats.hasError && threads.isEmpty)
-                            SliverFillRemaining(
-                              hasScrollBody: false,
-                              child: _empty(
-                                context.tr('Could not load chats'),
-                                context.tr(
-                                  'Check your connection and pull down to retry.',
-                                ),
-                                Icons.cloud_off_rounded,
-                                retry: true,
-                              ),
-                            )
-                          else if (filtered.isEmpty)
-                            SliverFillRemaining(
-                              hasScrollBody: false,
-                              child: _empty(
-                                context.tr(
-                                  _search.text.isNotEmpty
-                                      ? 'No matching conversations'
-                                      : index == 1
-                                      ? "You're all caught up"
-                                      : index == 2
-                                      ? 'No booking conversations yet'
-                                      : 'Your next hello starts here',
-                                ),
-                                context.tr(
-                                  _search.text.isNotEmpty
-                                      ? 'Try a place name or a message.'
-                                      : index == 1
-                                      ? 'New messages will appear here.'
-                                      : index == 2
-                                      ? 'Booking updates from places will appear here.'
-                                      : 'Tap the compose button to message a local place.',
-                                ),
-                                index == 1
-                                    ? Icons.mark_chat_read_outlined
-                                    : index == 2
-                                    ? Icons.event_note_rounded
-                                    : Icons.chat_bubble_outline_rounded,
-                              ),
-                            )
-                          else
-                            SliverPadding(
-                              padding: const EdgeInsets.fromLTRB(20, 5, 20, 0),
-                              sliver: SliverList.builder(
-                                itemCount: filtered.length,
-                                itemBuilder: (_, i) => _thread(filtered[i]),
-                              ),
-                            ),
-                          const SliverToBoxAdapter(
-                            child: SizedBox(height: 125),
+                            ],
                           ),
-                        ],
-                      ),
-                    );
-                  },
+                        );
+                      },
+                    ),
+                  ),
                 ),
               ),
             ],
@@ -345,24 +380,24 @@ class _ChatListScreenState extends ConsumerState<ChatListScreen> {
         ChatGlass(
           radius: 26,
           padding: const EdgeInsets.all(21),
-          child: Icon(icon, color: chatGreen, size: 34),
+          child: Icon(icon, color: context.chatAccent, size: 34),
         ),
         const SizedBox(height: 20),
         Text(
           title,
           textAlign: TextAlign.center,
-          style: const TextStyle(
+          style: TextStyle(
             fontSize: 19,
             fontWeight: FontWeight.w600,
-            color: chatInk,
+            color: context.chatText,
           ),
         ),
         const SizedBox(height: 9),
         Text(
           subtitle,
           textAlign: TextAlign.center,
-          style: const TextStyle(
-            color: Color(0xFF728779),
+          style: TextStyle(
+            color: context.heyLane.adaptive(const Color(0xFF728779), HeyLaneAppearance.darkMuted),
             fontSize: 14,
             height: 1.5,
           ),
@@ -438,7 +473,7 @@ class _ChatListScreenState extends ConsumerState<ChatListScreen> {
                                 fontWeight: unread > 0
                                     ? FontWeight.w700
                                     : FontWeight.w600,
-                                color: chatInk,
+                                color: context.chatText,
                               ),
                             ),
                           ),
@@ -448,7 +483,7 @@ class _ChatListScreenState extends ConsumerState<ChatListScreen> {
                             style: TextStyle(
                               fontSize: 11,
                               color: unread > 0
-                                  ? chatGreen
+                                  ? context.chatAccent
                                   : const Color(0xFF8B998F),
                               fontWeight: unread > 0
                                   ? FontWeight.w600
@@ -472,8 +507,8 @@ class _ChatListScreenState extends ConsumerState<ChatListScreen> {
                                 fontSize: 13,
                                 height: 1.3,
                                 color: unread > 0
-                                    ? const Color(0xFF3E594C)
-                                    : const Color(0xFF819084),
+                                    ? context.heyLane.adaptive(const Color(0xFF3E594C), HeyLaneAppearance.darkText)
+                                    : context.heyLane.adaptive(const Color(0xFF819084), HeyLaneAppearance.darkMuted),
                                 fontWeight: unread > 0
                                     ? FontWeight.w500
                                     : FontWeight.w400,
@@ -576,8 +611,8 @@ class _NewChatSheetState extends ConsumerState<_NewChatSheet> {
         bottom: MediaQuery.of(context).viewInsets.bottom,
       ),
       child: Container(
-        decoration: const BoxDecoration(
-          color: Color(0xFFF1F7F3),
+        decoration: BoxDecoration(
+          color: context.heyLane.adaptive(const Color(0xFFF1F7F3), HeyLaneAppearance.darkSurface),
           borderRadius: BorderRadius.vertical(top: Radius.circular(32)),
         ),
         child: SafeArea(
@@ -601,10 +636,10 @@ class _NewChatSheetState extends ConsumerState<_NewChatSheet> {
                     Expanded(
                       child: Text(
                         context.tr('New conversation'),
-                        style: const TextStyle(
+                        style: TextStyle(
                           fontSize: 24,
                           fontWeight: FontWeight.w700,
-                          color: chatInk,
+                          color: context.chatText,
                         ),
                       ),
                     ),
@@ -635,9 +670,9 @@ class _NewChatSheetState extends ConsumerState<_NewChatSheet> {
               ),
               Flexible(
                 child: feed.isLoading
-                    ? const Padding(
+                    ? Padding(
                         padding: EdgeInsets.all(50),
-                        child: CircularProgressIndicator(color: chatGreen),
+                        child: CircularProgressIndicator(color: context.chatAccent),
                       )
                     : businesses.isEmpty
                     ? Padding(
@@ -682,9 +717,9 @@ class _NewChatSheetState extends ConsumerState<_NewChatSheet> {
                             ),
                             title: Text(
                               business['name']?.toString() ?? 'Place',
-                              style: const TextStyle(
+                              style: TextStyle(
                                 fontWeight: FontWeight.w600,
-                                color: chatInk,
+                                color: context.chatText,
                               ),
                             ),
                             subtitle: Text(
@@ -702,10 +737,10 @@ class _NewChatSheetState extends ConsumerState<_NewChatSheet> {
                                       strokeWidth: 2,
                                     ),
                                   )
-                                : const Icon(
+                                : Icon(
                                     Icons.arrow_forward_ios_rounded,
                                     size: 14,
-                                    color: chatGreen,
+                                    color: context.chatAccent,
                                   ),
                             onTap: () => _open(business),
                           ));
@@ -727,14 +762,14 @@ class _LiquidGlassTabs extends StatelessWidget {
     required this.unread,
     required this.labels,
     required this.onSelect,
-    required this.disabled,
+    required this.duration,
   });
 
   final int filter;
   final int unread;
   final List<String> labels;
   final void Function(int) onSelect;
-  final bool disabled;
+  final Duration duration;
 
   @override
   Widget build(BuildContext context) {
@@ -746,9 +781,9 @@ class _LiquidGlassTabs extends StatelessWidget {
           height: 53,
           padding: const EdgeInsets.all(5),
           decoration: BoxDecoration(
-            color: const Color(0xB8D6EFE2),
+            color: context.heyLane.adaptive(const Color(0xB8D6EFE2), HeyLaneAppearance.darkRaised),
             borderRadius: BorderRadius.circular(26),
-            border: Border.all(color: const Color(0xCCFFFFFF), width: 1.2),
+            border: Border.all(color: context.heyLane.adaptive(const Color(0xCCFFFFFF), HeyLaneAppearance.darkOutline), width: 1.2),
             boxShadow: const [
               BoxShadow(
                 color: Color(0x18006644),
@@ -767,35 +802,27 @@ class _LiquidGlassTabs extends StatelessWidget {
                     top: 0,
                     bottom: 0,
                     width: width,
-                    duration: disabled
-                        ? Duration.zero
-                        : const Duration(milliseconds: 340),
+                    duration: duration,
                     curve: Curves.easeOutCubic,
-                    child: ClipRRect(
-                      borderRadius: BorderRadius.circular(21),
-                      child: BackdropFilter(
-                        filter: ImageFilter.blur(sigmaX: 18, sigmaY: 18),
-                        child: Container(
-                          decoration: BoxDecoration(
-                            gradient: const LinearGradient(
-                              begin: Alignment.topLeft,
-                              end: Alignment.bottomRight,
-                              colors: [Color(0xE0007F65), Color(0xCC00A37A)],
-                            ),
-                            borderRadius: BorderRadius.circular(21),
-                            border: Border.all(
-                              color: const Color(0x66FFFFFF),
-                              width: 1,
-                            ),
-                            boxShadow: const [
-                              BoxShadow(
-                                color: Color(0x4400A37A),
-                                blurRadius: 14,
-                                offset: Offset(0, 3),
-                              ),
-                            ],
-                          ),
+                    child: DecoratedBox(
+                      decoration: BoxDecoration(
+                        gradient: const LinearGradient(
+                          begin: Alignment.topLeft,
+                          end: Alignment.bottomRight,
+                          colors: [Color(0xE0007F65), Color(0xCC00A37A)],
                         ),
+                        borderRadius: BorderRadius.circular(21),
+                        border: Border.all(
+                          color: const Color(0x66FFFFFF),
+                          width: 1,
+                        ),
+                        boxShadow: const [
+                          BoxShadow(
+                            color: Color(0x4400A37A),
+                            blurRadius: 14,
+                            offset: Offset(0, 3),
+                          ),
+                        ],
                       ),
                     ),
                   ),
@@ -816,22 +843,21 @@ class _LiquidGlassTabs extends StatelessWidget {
                                 mainAxisAlignment: MainAxisAlignment.center,
                                 children: [
                                   AnimatedDefaultTextStyle(
-                                    duration: const Duration(milliseconds: 200),
+                                    duration: duration,
                                     style: TextStyle(
                                       fontFamily: 'Geist',
                                       fontSize: 13,
                                       fontWeight: FontWeight.w700,
                                       color: active
                                           ? Colors.white
-                                          : const Color(0xFF2D6150),
+                                          : context.heyLane.adaptive(const Color(0xFF2D6150), HeyLaneAppearance.darkMuted),
                                     ),
                                     child: Text(labels[index]),
                                   ),
                                   if (index == 1 && unread > 0) ...[
                                     const SizedBox(width: 5),
                                     AnimatedContainer(
-                                      duration:
-                                          const Duration(milliseconds: 200),
+                                      duration: duration,
                                       padding: const EdgeInsets.symmetric(
                                         horizontal: 5,
                                         vertical: 1,

@@ -1,3 +1,4 @@
+import 'package:scanloyal_customer/theme/heylane_appearance.dart';
 import 'package:scanloyal_customer/core/l10n/app_strings.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -46,8 +47,8 @@ class _WelcomeScreenState extends ConsumerState<WelcomeScreen> {
       context: context,
       backgroundColor: Colors.transparent,
       builder: (ctx) => Container(
-        decoration: const BoxDecoration(
-          color: HeyLaneColors.white,
+        decoration: BoxDecoration(
+          color: context.heyLane.surface,
           borderRadius: HeyLaneRadius.sheetTop,
         ),
         padding: const EdgeInsets.fromLTRB(20, 16, 20, 32),
@@ -60,25 +61,25 @@ class _WelcomeScreenState extends ConsumerState<WelcomeScreen> {
                 width: 36,
                 height: 5,
                 decoration: BoxDecoration(
-                  color: HeyLaneColors.track,
+                  color: context.heyLane.track,
                   borderRadius: HeyLaneRadius.borderFull,
                 ),
               ),
             ),
             const SizedBox(height: 18),
-            Text(context.tr('Choose Language / ଭାଷା ବାଛନ୍ତୁ'), style: HeyLaneType.title3()),
+            Text(context.tr('Choose Language / ଭାଷା ବାଛନ୍ତୁ'), style: HeyLaneType.title3(color: context.heyLane.text)),
             const SizedBox(height: 14),
             ..._languageOptions.map((opt) => Column(
               mainAxisSize: MainAxisSize.min,
               children: [
                 if (opt != _languageOptions.first)
-                  const Divider(color: HeyLaneColors.hairline, height: 1),
+                  Divider(color: context.heyLane.border, height: 1),
                 ListTile(
                   contentPadding: EdgeInsets.zero,
                   leading: const HeyLaneIcon(HeyLaneIconName.uiLanguage, size: 22, color: HeyLaneColors.emerald),
                   title: Text(
                     '${opt.native} (${opt.label})',
-                    style: HeyLaneType.body(color: HeyLaneColors.ink).copyWith(fontWeight: FontWeight.w600),
+                    style: HeyLaneType.body(color: context.heyLane.text).copyWith(fontWeight: FontWeight.w600),
                   ),
                   trailing: currentCode == opt.code
                       ? const Icon(Icons.check_circle, color: HeyLaneColors.emerald, size: 22)

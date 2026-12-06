@@ -22,11 +22,23 @@ class AppShellController {
   };
 
   /// Callback registered by the active HeyLaneAppShell to switch tabs programmatically
-  static void Function(HeyLaneTab tab, {String? categoryFilter})? onSelectTab;
+  static void Function(
+    HeyLaneTab tab, {
+    String? categoryFilter,
+    required bool focusLocation,
+  })? onSelectTab;
 
   /// Programmatically switch the active tab with an optional category filter for Lane Maps
-  static void selectTab(HeyLaneTab tab, {String? categoryFilter}) {
-    onSelectTab?.call(tab, categoryFilter: categoryFilter);
+  static void selectTab(
+    HeyLaneTab tab, {
+    String? categoryFilter,
+    bool focusLocation = false,
+  }) {
+    onSelectTab?.call(
+      tab,
+      categoryFilter: categoryFilter,
+      focusLocation: focusLocation,
+    );
   }
 
   /// Push a route onto the current tab's nested navigator (so the tab bar stays visible)

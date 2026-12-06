@@ -1,3 +1,4 @@
+import 'package:scanloyal_customer/theme/heylane_appearance.dart';
 import 'package:scanloyal_customer/core/l10n/app_strings.dart';
 import 'dart:async';
 import 'package:flutter/material.dart';
@@ -75,7 +76,7 @@ class _VerifyCodeScreenState extends State<VerifyCodeScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: HeyLaneColors.paper,
+      backgroundColor: context.heyLane.background,
       appBar: AppBar(
         backgroundColor: Colors.transparent,
       ),
@@ -88,11 +89,11 @@ class _VerifyCodeScreenState extends State<VerifyCodeScreen> {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Text(context.tr('Enter 6-digit code'), style: HeyLaneType.title1()),
+              Text(context.tr('Enter 6-digit code'), style: HeyLaneType.title1(color: context.heyLane.text)),
               const SizedBox(height: 8),
               Text(
                 context.tr("Sent via SMS to +91 {0}", {'0': widget.phoneNumber}),
-                style: HeyLaneType.body(color: HeyLaneColors.ink3),
+                style: HeyLaneType.body(color: context.heyLane.muted),
               ),
 
               const SizedBox(height: 32),
@@ -127,7 +128,7 @@ class _VerifyCodeScreenState extends State<VerifyCodeScreen> {
                   const SizedBox(width: 8),
                   Text(
                     context.tr('Reading the code from SMS…'),
-                    style: HeyLaneType.caption(color: HeyLaneColors.ink3),
+                    style: HeyLaneType.caption(color: context.heyLane.muted),
                   ),
                 ],
               ),
@@ -138,7 +139,7 @@ class _VerifyCodeScreenState extends State<VerifyCodeScreen> {
               if (_countdown > 0)
                 Text(
                   context.tr("Resend code in 0:{0}", {'0': _countdown.toString().padLeft(2, '0')}),
-                  style: HeyLaneType.caption(color: HeyLaneColors.ink4),
+                  style: HeyLaneType.caption(color: context.heyLane.subtle),
                 )
               else
                 HeyLaneButton.text(

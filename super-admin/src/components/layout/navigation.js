@@ -13,6 +13,7 @@ import {
   ShieldCheck,
   Bot,
   UserCog,
+  Images,
 } from 'lucide-react';
 export const navigation = [
   {
@@ -63,6 +64,12 @@ export const navigation = [
     name: 'Notifications',
     path: '/notifications',
     icon: Bell,
+    group: 'Engagement',
+  },
+  {
+    name: 'Category banners',
+    path: '/category-banners',
+    icon: Images,
     group: 'Engagement',
   },
   {

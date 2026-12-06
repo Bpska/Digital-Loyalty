@@ -1,3 +1,4 @@
+import 'package:scanloyal_customer/theme/heylane_appearance.dart';
 import 'package:scanloyal_customer/core/l10n/app_strings.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:fast_contacts/fast_contacts.dart';
@@ -71,9 +72,13 @@ class _ContactsPermissionScreenState extends ConsumerState<ContactsPermissionScr
 
       await prefs.setBool('contacts_granted', true);
 
-      final uid = ref.read(currentUserIdProvider);
-      if (uid != null && phones.isNotEmpty) {
-        await FirebaseFirestore.instance.collection('users').doc(uid).set({
+      if (!mounted) return;
+      final user = ref.read(currentUserProvider);
+      if (user != null) {
+        final ownPhone = _normalizePhone(user.phone ?? '');
+        await FirebaseFirestore.instance.collection('users').doc(user.id).set({
+          if (ownPhone != null) 'phone': ownPhone,
+          if (user.name.isNotEmpty) 'name': user.name,
           'contactPhones': phones.toList(),
           'contactsSyncedAt': FieldValue.serverTimestamp(),
         }, SetOptions(merge: true));
@@ -127,7 +132,7 @@ class _ContactsPermissionScreenState extends ConsumerState<ContactsPermissionScr
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: HeyLaneColors.paper,
+      backgroundColor: context.heyLane.background,
       body: SafeArea(
         child: Padding(
           padding: const EdgeInsets.symmetric(horizontal: HeyLaneSpacing.screenMargin, vertical: 24),
@@ -148,13 +153,13 @@ class _ContactsPermissionScreenState extends ConsumerState<ContactsPermissionScr
                Text(
                 context.tr('Find your friends'),
                 textAlign: TextAlign.center,
-                style: TextStyle(fontFamily: 'Bricolage Grotesque', fontSize: 24, fontWeight: FontWeight.w700, color: HeyLaneColors.ink),
+                style: TextStyle(fontFamily: 'Bricolage Grotesque', fontSize: 24, fontWeight: FontWeight.w700, color: context.heyLane.text),
               ),
               const SizedBox(height: 12),
               Text(
                 context.tr('See which of your contacts are already on HeyLane. Follow them to see their Lane Vibes — reviews and tips about places in Bhubaneswar.'),
                 textAlign: TextAlign.center,
-                style: TextStyle(fontFamily: 'Geist', fontSize: 15, height: 1.5, color: HeyLaneColors.ink.withValues(alpha: 0.6)),
+                style: TextStyle(fontFamily: 'Geist', fontSize: 15, height: 1.5, color: context.heyLane.text.withValues(alpha: 0.6)),
               ),
               const Spacer(),
               SizedBox(
@@ -177,7 +182,7 @@ class _ContactsPermissionScreenState extends ConsumerState<ContactsPermissionScr
                 onPressed: _isLoading ? null : _onSkip,
                 child: Text(
                   context.tr('Skip for now'),
-                  style: TextStyle(fontFamily: 'Geist', fontSize: 15, color: HeyLaneColors.ink.withValues(alpha: 0.5)),
+                  style: TextStyle(fontFamily: 'Geist', fontSize: 15, color: context.heyLane.text.withValues(alpha: 0.5)),
                 ),
               ),
               const SizedBox(height: 16),

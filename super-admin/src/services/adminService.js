@@ -7,6 +7,9 @@ import { api } from '../lib/api';
  */
 
 export const adminService = {
+  getCategoryBanners(category) { return api.get(`/admin/category-banners/${category}`); },
+  saveCategoryBanners(category, slides) { return api.put(`/admin/category-banners/${category}`, { slides }); },
+  uploadCategoryBanner(image) { return api.post('/admin/category-banners/images', { image }); },
   getStaff(params = {}) { return api.get('/admin/staff', { params }); },
   getStaffOptions(params = {}) { return api.get('/admin/staff/options', { params }); },
   getStaffMember(id) { return api.get(`/admin/staff/${id}`); },

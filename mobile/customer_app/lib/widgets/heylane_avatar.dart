@@ -1,11 +1,42 @@
 import 'dart:math' as math;
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:scanloyal_customer/features/auth/presentation/session_controller.dart';
+import 'package:scanloyal_customer/features/profile/presentation/profile_controller.dart';
+import 'package:scanloyal_customer/widgets/heylane_image.dart';
 import 'package:scanloyal_customer/theme/heylane_colors.dart';
+
+/// The signed-in customer's photo, shared by every account entry point.
+class CurrentUserAvatar extends ConsumerWidget {
+  const CurrentUserAvatar({
+    super.key,
+    required this.size,
+    this.fallbackName = '',
+  });
+
+  final double size;
+  final String fallbackName;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final user = ref.watch(
+      sessionControllerProvider.select((session) => session.value?.user),
+    );
+    final profile = user == null
+        ? null
+        : ref.watch(profileControllerProvider).asData?.value;
+    return HeyLaneAvatar(
+      name: profile?.name ?? user?.name ?? fallbackName,
+      imageUrl: profile?.avatarUrl,
+      size: size,
+    );
+  }
+}
 
 enum HeyLaneAvatarRing {
   none,
   pointsProgress, // Conic emerald arc (turns full gold when pass active)
-  newVibe,        // Gold-to-emerald sweep (grey if seen)
+  newVibe, // Gold-to-emerald sweep (grey if seen)
 }
 
 /// HeyLane Avatar:
@@ -16,6 +47,7 @@ class HeyLaneAvatar extends StatelessWidget {
   final String name;
   final double size;
   final Widget? image;
+  final String? imageUrl;
   final HeyLaneAvatarRing ring;
   final double progress; // 0.0 to 1.0
   final bool isPassActive;
@@ -27,6 +59,7 @@ class HeyLaneAvatar extends StatelessWidget {
     required this.name,
     this.size = 40.0,
     this.image,
+    this.imageUrl,
     this.ring = HeyLaneAvatarRing.none,
     this.progress = 0.0,
     this.isPassActive = false,
@@ -52,28 +85,33 @@ class HeyLaneAvatar extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final bgColor = _pickPaletteColor(name);
-    final initials = _getInitials(name);
-
+    final initials = Center(
+      child: Text(
+        _getInitials(name),
+        style: TextStyle(
+          fontFamily: 'Geist',
+          fontSize: size * 0.38,
+          fontWeight: FontWeight.w600,
+          color: HeyLaneColors.white,
+        ),
+      ),
+    );
+    final url = imageUrl?.trim();
     final avatarCore = Container(
       width: size,
       height: size,
-      decoration: BoxDecoration(
-        color: bgColor,
-        shape: BoxShape.circle,
-      ),
+      decoration: BoxDecoration(color: bgColor, shape: BoxShape.circle),
       child: ClipOval(
-        child: image ??
-            Center(
-              child: Text(
-                initials,
-                style: TextStyle(
-                  fontFamily: 'Geist',
-                  fontSize: size * 0.38,
-                  fontWeight: FontWeight.w600,
-                  color: HeyLaneColors.white,
-                ),
-              ),
-            ),
+        child:
+            image ??
+            (url == null || url.isEmpty
+                ? initials
+                : HeyLaneNetworkImage(
+                    url: url,
+                    width: size,
+                    height: size,
+                    fallback: initials,
+                  )),
       ),
     );
 
@@ -91,10 +129,7 @@ class HeyLaneAvatar extends StatelessWidget {
           isPassActive: isPassActive,
           isVibeSeen: isVibeSeen,
         ),
-        child: Padding(
-          padding: const EdgeInsets.all(3.5),
-          child: avatarCore,
-        ),
+        child: Padding(padding: const EdgeInsets.all(3.5), child: avatarCore),
       ),
     );
   }
@@ -126,8 +161,11 @@ class _AvatarRingPainter extends CustomPainter {
     canvas.drawCircle(center, radius, basePaint);
 
     if (ringType == HeyLaneAvatarRing.pointsProgress) {
-      final activeColor = isPassActive ? HeyLaneColors.gold : HeyLaneColors.emerald;
-      final sweepAngle = (isPassActive ? 1.0 : progress.clamp(0.0, 1.0)) * 2 * math.pi;
+      final activeColor = isPassActive
+          ? HeyLaneColors.gold
+          : HeyLaneColors.emerald;
+      final sweepAngle =
+          (isPassActive ? 1.0 : progress.clamp(0.0, 1.0)) * 2 * math.pi;
 
       final progressPaint = Paint()
         ..style = PaintingStyle.stroke
@@ -203,10 +241,7 @@ class HeyLaneStackedAvatars extends StatelessWidget {
                 shape: BoxShape.circle,
                 border: Border.all(color: backgroundRingColor, width: 2.0),
               ),
-              child: HeyLaneAvatar(
-                name: names[index],
-                size: size,
-              ),
+              child: HeyLaneAvatar(name: names[index], size: size),
             ),
           );
         }),

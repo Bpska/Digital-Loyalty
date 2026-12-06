@@ -6,6 +6,8 @@ import 'package:scanloyal_customer/core/location/user_location_provider.dart';
 import 'package:scanloyal_customer/features/nearby/domain/nearby_models.dart';
 import 'package:scanloyal_customer/features/nearby/presentation/nearby_controller.dart';
 import 'package:scanloyal_customer/screens/home_screen.dart';
+import 'package:scanloyal_customer/shell/app_shell_controller.dart';
+import 'package:scanloyal_customer/widgets/heylane_floating_tab_bar.dart';
 
 void main() {
   setUpAll(() async {
@@ -24,6 +26,15 @@ void main() {
         ],
       );
       final scroll = ScrollController();
+      HeyLaneTab? selectedTab;
+      bool? focusedLocation;
+      final previousSelectTab = AppShellController.onSelectTab;
+      AppShellController.onSelectTab =
+          (tab, {categoryFilter, required focusLocation}) {
+            selectedTab = tab;
+            focusedLocation = focusLocation;
+          };
+      addTearDown(() => AppShellController.onSelectTab = previousSelectTab);
       addTearDown(container.dispose);
       addTearDown(scroll.dispose);
       await tester.pumpWidget(
@@ -42,6 +53,12 @@ void main() {
       await tester.pumpAndSettle();
       expect(find.text('Indiranagar, Bengaluru'), findsOneWidget);
       expect(find.text('Discover places around Indiranagar.'), findsOneWidget);
+      await tester.tap(find.text('Indiranagar, Bengaluru').first);
+      await tester.pumpAndSettle();
+      await tester.tap(find.widgetWithText(ListTile, 'Indiranagar, Bengaluru'));
+      await tester.pumpAndSettle();
+      expect(selectedTab, HeyLaneTab.laneMaps);
+      expect(focusedLocation, isTrue);
       location.revoke();
       await tester.pumpAndSettle();
       expect(find.text('Indiranagar, Bengaluru'), findsNothing);

@@ -1,6 +1,8 @@
+import 'package:scanloyal_customer/theme/heylane_appearance.dart';
 import 'package:scanloyal_customer/core/l10n/app_strings.dart';
 import 'package:flutter/material.dart';
 import 'package:scanloyal_customer/screens/category/cafe_directory_screen.dart';
+import 'package:scanloyal_customer/screens/category/category_directory_header.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:scanloyal_customer/theme/heylane_colors.dart';
 import 'package:scanloyal_customer/theme/heylane_type.dart';
@@ -31,11 +33,19 @@ class CategoryDirectoryScreen extends ConsumerStatefulWidget {
   });
 
   @override
-  ConsumerState<CategoryDirectoryScreen> createState() => _CategoryDirectoryScreenState();
+  ConsumerState<CategoryDirectoryScreen> createState() =>
+      _CategoryDirectoryScreenState();
 }
 
-class _CategoryDirectoryScreenState extends ConsumerState<CategoryDirectoryScreen> {
+class _CategoryDirectoryScreenState
+    extends ConsumerState<CategoryDirectoryScreen> {
   String _searchQuery = '';
+  bool _nearestFirst = true;
+
+  Future<void> _refresh() async {
+    ref.invalidate(categoryBannersProvider(widget.categoryKey));
+    await ref.read(nearbyControllerProvider.notifier).refresh();
+  }
 
   bool _matchesCategory(NearbyBranch branch) {
     final cat = (branch.category ?? '').toLowerCase();
@@ -69,15 +79,31 @@ class _CategoryDirectoryScreenState extends ConsumerState<CategoryDirectoryScree
             combined.contains('villa') ||
             combined.contains('hostel');
       case 'grocery':
-        return combined.contains('kirana') || combined.contains('mart') || combined.contains('grocery') || combined.contains('store') || combined.contains('super');
+        return combined.contains('kirana') ||
+            combined.contains('mart') ||
+            combined.contains('grocery') ||
+            combined.contains('store') ||
+            combined.contains('super');
       case 'pharmacy':
-        return combined.contains('pharmacy') || combined.contains('med') || combined.contains('chemist') || combined.contains('drug');
+        return combined.contains('pharmacy') ||
+            combined.contains('med') ||
+            combined.contains('chemist') ||
+            combined.contains('drug');
       case 'clinic':
-        return combined.contains('clinic') || combined.contains('hospital') || combined.contains('doctor') || combined.contains('health') || combined.contains('dental');
+        return combined.contains('clinic') ||
+            combined.contains('hospital') ||
+            combined.contains('doctor') ||
+            combined.contains('health') ||
+            combined.contains('dental');
       case 'salon':
-        return combined.contains('salon') || combined.contains('spa') || combined.contains('beauty') || combined.contains('hair');
+        return combined.contains('salon') ||
+            combined.contains('spa') ||
+            combined.contains('beauty') ||
+            combined.contains('hair');
       case 'ride':
-        return combined.contains('ride') || combined.contains('auto') || combined.contains('cab');
+        return combined.contains('ride') ||
+            combined.contains('auto') ||
+            combined.contains('cab');
       default:
         return true;
     }
@@ -89,140 +115,71 @@ class _CategoryDirectoryScreenState extends ConsumerState<CategoryDirectoryScree
     final nearbyAsync = ref.watch(nearbyControllerProvider);
 
     return Scaffold(
-      backgroundColor: HeyLaneColors.paper,
+      backgroundColor: context.heyLane.adaptive(categoryHeaderPaper, HeyLaneAppearance.darkBackground),
       body: SafeArea(
         bottom: false,
-        child: Column(
-          children: [
-            // Header bar
-            Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
-              child: Row(
-                children: [
-                  GestureDetector(
-                    behavior: HitTestBehavior.opaque,
-                    onTap: () => Navigator.of(context).maybePop(),
-                    child: Container(
-                      width: 44,
-                      height: 44,
-                      decoration: BoxDecoration(
-                        color: HeyLaneColors.white,
-                        borderRadius: HeyLaneRadius.borderFull,
-                        border: Border.all(color: HeyLaneColors.hairline),
-                      ),
-                      child: const Center(
-                        child: HeyLaneIcon(HeyLaneIconName.uiBack, size: 20, color: HeyLaneColors.ink),
-                      ),
-                    ),
-                  ),
-                  const SizedBox(width: 12),
-                  Container(
-                    width: 36,
-                    height: 36,
-                    decoration: BoxDecoration(
-                      color: HeyLaneColors.emerald.withValues(alpha: 0.1),
-                      borderRadius: HeyLaneRadius.borderS,
-                    ),
-                    child: Center(
-                      child: HeyLaneIcon(widget.categoryIcon, size: 20, color: HeyLaneColors.emerald),
-                    ),
-                  ),
-                  const SizedBox(width: 10),
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(
-                          widget.categoryTitle,
-                          style: HeyLaneType.title2(color: HeyLaneColors.ink),
-                        ),
-                        Text(
-                          context.tr('Registered local businesses'),
-                          style: HeyLaneType.caption(color: HeyLaneColors.ink3),
-                        ),
-                      ],
-                    ),
-                  ),
-                  IconButton(
-                    icon: const Icon(Icons.refresh, color: HeyLaneColors.ink2),
-                    tooltip: context.tr('Refresh'),
-                    onPressed: () => ref.read(nearbyControllerProvider.notifier).refresh(),
-                  ),
-                ],
-              ),
-            ),
-
-            // Search Filter Field
-            Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 8),
-              child: Container(
-                height: 48,
-                decoration: BoxDecoration(
-                  color: HeyLaneColors.white,
-                  borderRadius: HeyLaneRadius.borderL,
-                  border: Border.all(color: HeyLaneColors.hairline),
-                ),
-                padding: const EdgeInsets.symmetric(horizontal: 14),
-                child: Row(
-                  children: [
-                    const HeyLaneIcon(HeyLaneIconName.uiSearch, size: 18, color: HeyLaneColors.ink3),
-                    const SizedBox(width: 10),
-                    Expanded(
-                      child: TextField(
-                        onChanged: (val) {
-                          setState(() {
-                            _searchQuery = val.trim().toLowerCase();
-                          });
-                        },
-                        style: HeyLaneType.body(color: HeyLaneColors.ink),
-                        decoration: InputDecoration(
-                          hintText: context.tr("Search {0}...", {'0': widget.categoryTitle.toLowerCase()}),
-                          hintStyle: HeyLaneType.body(color: HeyLaneColors.ink4),
-                          border: InputBorder.none,
-                          isDense: true,
-                        ),
-                      ),
-                    ),
-                  ],
+        child: RefreshIndicator(
+          onRefresh: _refresh,
+          child: CustomScrollView(
+            physics: const AlwaysScrollableScrollPhysics(),
+            slivers: [
+              SliverToBoxAdapter(
+                child: CategoryDirectoryHeader(
+                  category: widget.categoryKey,
+                  searchHint: context.tr('Search {0} or locations…', {
+                    '0': widget.categoryTitle.toLowerCase(),
+                  }),
+                  onSearchChanged: (value) =>
+                      setState(() => _searchQuery = value.trim().toLowerCase()),
+                  nearestFirst: _nearestFirst,
+                  onSortPressed: () =>
+                      setState(() => _nearestFirst = !_nearestFirst),
                 ),
               ),
-            ),
-
-            const SizedBox(height: 8),
-
-            // Business Cards List
-            Expanded(
-              child: nearbyAsync.when(
-                loading: () => ListView.separated(
+              nearbyAsync.when<Widget>(
+                loading: () => SliverPadding(
                   padding: const EdgeInsets.fromLTRB(20, 12, 20, 100),
-                  itemCount: 4,
-                  separatorBuilder: (_, __) => const SizedBox(height: 14),
-                  itemBuilder: (_, __) => Container(
-                    height: 100,
-                    decoration: HeyLaneElevation.cardDecoration(borderRadius: HeyLaneRadius.borderL),
-                    padding: const EdgeInsets.all(16),
-                    child: const Row(
-                      children: [
-                        HeyLaneSkeletonLoader(width: 60, height: 60, borderRadius: HeyLaneRadius.borderM),
-                        SizedBox(width: 14),
-                        Expanded(
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            mainAxisAlignment: MainAxisAlignment.center,
-                            children: [
-                              HeyLaneSkeletonLoader(width: 140, height: 18),
-                              SizedBox(height: 8),
-                              HeyLaneSkeletonLoader(width: 200, height: 14),
-                            ],
+                  sliver: SliverList.separated(
+                    itemCount: 4,
+                    separatorBuilder: (_, __) => const SizedBox(height: 14),
+                    itemBuilder: (_, __) => Container(
+                      height: 100,
+                      decoration: HeyLaneElevation.cardDecoration(context,
+                        borderRadius: HeyLaneRadius.borderL,
+                      ),
+                      padding: const EdgeInsets.all(16),
+                      child: const Row(
+                        children: [
+                          HeyLaneSkeletonLoader(
+                            width: 60,
+                            height: 60,
+                            borderRadius: HeyLaneRadius.borderM,
                           ),
-                        ),
-                      ],
+                          SizedBox(width: 14),
+                          Expanded(
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              mainAxisAlignment: MainAxisAlignment.center,
+                              children: [
+                                HeyLaneSkeletonLoader(width: 140, height: 18),
+                                SizedBox(height: 8),
+                                HeyLaneSkeletonLoader(width: 200, height: 14),
+                              ],
+                            ),
+                          ),
+                        ],
+                      ),
                     ),
                   ),
                 ),
-                error: (err, _) => HeyLaneErrorState(
-                  message: context.tr('Could not connect to live backend. Please ensure the server is running.'),
-                  onRetry: () => ref.read(nearbyControllerProvider.notifier).refresh(),
+                error: (err, _) => SliverFillRemaining(
+                  hasScrollBody: false,
+                  child: HeyLaneErrorState(
+                    message: context.tr(
+                      'Could not connect to live backend. Please ensure the server is running.',
+                    ),
+                    onRetry: _refresh,
+                  ),
                 ),
                 data: (snapshot) {
                   final allBranches = snapshot.branches;
@@ -232,14 +189,15 @@ class _CategoryDirectoryScreenState extends ConsumerState<CategoryDirectoryScree
                   // Apply search query filter
                   if (_searchQuery.isNotEmpty) {
                     matching = matching.where((b) {
-                      final name = b.businessName.toLowerCase();
-                      final addr = b.address.toLowerCase();
-                      return name.contains(_searchQuery) || addr.contains(_searchQuery);
+                      return '${b.businessName} ${b.branchName} ${b.address}'
+                          .toLowerCase()
+                          .contains(_searchQuery);
                     }).toList();
                   }
 
                   if (matching.isEmpty) {
-                    return Center(
+                    return SliverFillRemaining(
+                      hasScrollBody: false,
                       child: Column(
                         mainAxisAlignment: MainAxisAlignment.center,
                         children: [
@@ -247,33 +205,54 @@ class _CategoryDirectoryScreenState extends ConsumerState<CategoryDirectoryScree
                             width: 64,
                             height: 64,
                             decoration: BoxDecoration(
-                              color: HeyLaneColors.white,
+                              color: context.heyLane.surface,
                               borderRadius: HeyLaneRadius.borderFull,
-                              border: Border.all(color: HeyLaneColors.hairline),
+                              border: Border.all(color: context.heyLane.border),
                             ),
                             child: Center(
-                              child: HeyLaneIcon(widget.categoryIcon, size: 28, color: HeyLaneColors.ink3),
+                              child: HeyLaneIcon(
+                                widget.categoryIcon,
+                                size: 28,
+                                color: context.heyLane.muted,
+                              ),
                             ),
                           ),
                           const SizedBox(height: 16),
-                          Text(context.tr("No registered {0} yet", {'0': widget.categoryTitle.toLowerCase()}), style: HeyLaneType.title3()),
-                          const SizedBox(height: 6),
-                          Text(context.tr('Registered businesses in your database will appear here.'), style: HeyLaneType.caption(color: HeyLaneColors.ink3)),
+                          Text(
+                            _searchQuery.isEmpty
+                                ? context.tr('No registered {0} yet', {
+                                    '0': widget.categoryTitle.toLowerCase(),
+                                  })
+                                : context.tr('No places match your search.'),
+                            style: HeyLaneType.title3(color: context.heyLane.text),
+                            textAlign: TextAlign.center,
+                          ),
                         ],
                       ),
                     );
                   }
 
-                  return RefreshIndicator(
-                    onRefresh: () async => ref.read(nearbyControllerProvider.notifier).refresh(),
-                    child: ListView.separated(
-                      padding: const EdgeInsets.fromLTRB(20, 10, 20, 120),
+                  matching.sort(
+                    (a, b) => _nearestFirst
+                        ? (a.distanceKm ?? double.infinity).compareTo(
+                            b.distanceKm ?? double.infinity,
+                          )
+                        : a.businessName.toLowerCase().compareTo(
+                            b.businessName.toLowerCase(),
+                          ),
+                  );
+
+                  return SliverPadding(
+                    padding: const EdgeInsets.fromLTRB(20, 12, 20, 120),
+                    sliver: SliverList.separated(
                       itemCount: matching.length,
                       separatorBuilder: (_, __) => const SizedBox(height: 14),
                       itemBuilder: (context, index) {
                         final b = matching[index];
                         final distance = b.distanceKm != null
-                            ? context.tr("{0} km away", {'0': b.distanceKm!.toStringAsFixed(1)})
+                            ? context.tr("{0} km away", {
+                                '0': b.distanceKm!.toStringAsFixed(1),
+                              })
                             : (b.address.isNotEmpty ? b.address : '');
 
                         return GestureDetector(
@@ -285,11 +264,18 @@ class _CategoryDirectoryScreenState extends ConsumerState<CategoryDirectoryScree
                               arguments: {
                                 'businessId': b.businessId,
                                 'branchId': b.id,
-                                'businessType': widget.categoryKey == 'stay' ? 'HOTEL' : (widget.categoryKey == 'cafe' ? 'CAFE' : (widget.categoryKey == 'restaurant' ? 'RESTAURANT' : b.category)),
+                                'businessType': widget.categoryKey == 'stay'
+                                    ? 'HOTEL'
+                                    : (widget.categoryKey == 'cafe'
+                                          ? 'CAFE'
+                                          : (widget.categoryKey == 'restaurant'
+                                                ? 'RESTAURANT'
+                                                : b.category)),
                                 'category': b.category,
                                 'phone': b.phone,
                                 'placeName': b.businessName,
-                                'categoryEyebrow': b.category ?? widget.categoryTitle,
+                                'categoryEyebrow':
+                                    b.category ?? widget.categoryTitle,
                                 'subtitle': b.tagline,
                                 'heroImageUrl': b.coverUrl,
                                 'coverPhotos': b.coverPhotos,
@@ -303,7 +289,9 @@ class _CategoryDirectoryScreenState extends ConsumerState<CategoryDirectoryScree
                             );
                           },
                           child: Container(
-                            decoration: HeyLaneElevation.cardDecoration(borderRadius: HeyLaneRadius.borderL),
+                            decoration: HeyLaneElevation.cardDecoration(context,
+                              borderRadius: HeyLaneRadius.borderL,
+                            ),
                             padding: const EdgeInsets.all(16),
                             child: Row(
                               crossAxisAlignment: CrossAxisAlignment.start,
@@ -312,35 +300,52 @@ class _CategoryDirectoryScreenState extends ConsumerState<CategoryDirectoryScree
                                 HeyLaneAvatar(
                                   name: b.businessName,
                                   size: 54,
-                                  image: (b.logoUrl != null && b.logoUrl!.isNotEmpty)
-                                      ? Image.network(b.logoUrl!, fit: BoxFit.cover)
+                                  image:
+                                      (b.logoUrl != null &&
+                                          b.logoUrl!.isNotEmpty)
+                                      ? Image.network(
+                                          b.logoUrl!,
+                                          fit: BoxFit.cover,
+                                        )
                                       : null,
                                 ),
                                 const SizedBox(width: 14),
                                 // Details
                                 Expanded(
                                   child: Column(
-                                    crossAxisAlignment: CrossAxisAlignment.start,
+                                    crossAxisAlignment:
+                                        CrossAxisAlignment.start,
                                     children: [
                                       Text(
                                         b.businessName,
-                                        style: HeyLaneType.title3(color: HeyLaneColors.ink),
+                                        style: HeyLaneType.title3(
+                                          color: context.heyLane.text,
+                                        ),
                                         maxLines: 1,
                                         overflow: TextOverflow.ellipsis,
                                       ),
                                       const SizedBox(height: 4),
-                                      if (b.branchName.isNotEmpty && b.branchName != b.businessName) ...[
+                                      if (b.branchName.isNotEmpty &&
+                                          b.branchName != b.businessName) ...[
                                         Text(
                                           b.branchName,
-                                          style: HeyLaneType.caption(color: HeyLaneColors.ink2),
+                                          style: HeyLaneType.caption(
+                                            color: context.heyLane.secondaryText,
+                                          ),
                                           maxLines: 1,
                                           overflow: TextOverflow.ellipsis,
                                         ),
                                         const SizedBox(height: 2),
                                       ],
                                       Text(
-                                        b.address.isNotEmpty ? b.address : context.tr('Address not provided'),
-                                        style: HeyLaneType.caption(color: HeyLaneColors.ink3),
+                                        b.address.isNotEmpty
+                                            ? b.address
+                                            : context.tr(
+                                                'Address not provided',
+                                              ),
+                                        style: HeyLaneType.caption(
+                                          color: context.heyLane.muted,
+                                        ),
                                         maxLines: 2,
                                         overflow: TextOverflow.ellipsis,
                                       ),
@@ -348,10 +353,15 @@ class _CategoryDirectoryScreenState extends ConsumerState<CategoryDirectoryScree
                                       Row(
                                         children: [
                                           Container(
-                                            padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+                                            padding: const EdgeInsets.symmetric(
+                                              horizontal: 8,
+                                              vertical: 3,
+                                            ),
                                             decoration: BoxDecoration(
-                                              color: HeyLaneColors.openGreen.withValues(alpha: 0.12),
-                                              borderRadius: HeyLaneRadius.borderS,
+                                              color: HeyLaneColors.openGreen
+                                                  .withValues(alpha: 0.12),
+                                              borderRadius:
+                                                  HeyLaneRadius.borderS,
                                             ),
                                             child: Row(
                                               mainAxisSize: MainAxisSize.min,
@@ -359,15 +369,24 @@ class _CategoryDirectoryScreenState extends ConsumerState<CategoryDirectoryScree
                                                 Container(
                                                   width: 6,
                                                   height: 6,
-                                                  decoration: const BoxDecoration(
-                                                    color: HeyLaneColors.openGreen,
-                                                    shape: BoxShape.circle,
-                                                  ),
+                                                  decoration:
+                                                      const BoxDecoration(
+                                                        color: HeyLaneColors
+                                                            .openGreen,
+                                                        shape: BoxShape.circle,
+                                                      ),
                                                 ),
                                                 const SizedBox(width: 5),
                                                 Text(
                                                   context.tr('Open'),
-                                                  style: HeyLaneType.caption(color: HeyLaneColors.openGreen).copyWith(fontWeight: FontWeight.w600),
+                                                  style:
+                                                      HeyLaneType.caption(
+                                                        color: HeyLaneColors
+                                                            .openGreen,
+                                                      ).copyWith(
+                                                        fontWeight:
+                                                            FontWeight.w600,
+                                                      ),
                                                 ),
                                               ],
                                             ),
@@ -375,14 +394,20 @@ class _CategoryDirectoryScreenState extends ConsumerState<CategoryDirectoryScree
                                           const SizedBox(width: 8),
                                           Text(
                                             distance,
-                                            style: HeyLaneType.caption(color: HeyLaneColors.ink3),
+                                            style: HeyLaneType.caption(
+                                              color: context.heyLane.muted,
+                                            ),
                                           ),
                                         ],
                                       ),
                                     ],
                                   ),
                                 ),
-                                const Icon(Icons.chevron_right, color: HeyLaneColors.ink4, size: 22),
+                                Icon(
+                                  Icons.chevron_right,
+                                  color: context.heyLane.subtle,
+                                  size: 22,
+                                ),
                               ],
                             ),
                           ),
@@ -392,8 +417,8 @@ class _CategoryDirectoryScreenState extends ConsumerState<CategoryDirectoryScree
                   );
                 },
               ),
-            ),
-          ],
+            ],
+          ),
         ),
       ),
     );

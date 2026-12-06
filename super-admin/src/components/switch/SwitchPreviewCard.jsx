@@ -7,7 +7,7 @@ export const resolveMediaUrl = (url) => {
   if (url.startsWith('/uploads/')) {
     const origin = API_BASE_URL.startsWith('http')
       ? API_BASE_URL.replace(/\/api\/v1\/?$/, '')
-      : 'http://127.0.0.1:4000';
+      : 'http://127.0.0.1:4001';
     return `${origin}${url}`;
   }
   return url;

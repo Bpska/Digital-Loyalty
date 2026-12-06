@@ -94,6 +94,7 @@ class SavedUserLocation {
     required this.city,
     required this.updatedAt,
     this.accuracy = 0,
+    this.isManual = false,
   });
   final double latitude;
   final double longitude;
@@ -101,6 +102,7 @@ class SavedUserLocation {
   final String city;
   final double accuracy;
   final DateTime updatedAt;
+  final bool isManual;
   String get label {
     final name = [
       area,
@@ -118,6 +120,7 @@ class SavedUserLocation {
     'city': city,
     'accuracy': accuracy,
     'updatedAt': updatedAt.toIso8601String(),
+    'isManual': isManual,
   };
   static SavedUserLocation? parse(String? raw) {
     try {
@@ -135,6 +138,7 @@ class SavedUserLocation {
         city: data['city'] as String? ?? '',
         accuracy: (data['accuracy'] as num?)?.toDouble() ?? 0,
         updatedAt: DateTime.parse(data['updatedAt'] as String),
+        isManual: data['isManual'] == true,
       );
     } catch (_) {
       return null;
@@ -167,6 +171,46 @@ class UserLocationState {
 final userLocationSourceProvider = Provider<UserLocationSource>(
   (ref) => DeviceUserLocationSource(),
 );
+final locationSearchProvider = FutureProvider.autoDispose
+    .family<List<SavedUserLocation>, String>((ref, query) async {
+      final source = ref.read(userLocationSourceProvider);
+      final List<Location> matches;
+      try {
+        matches = await locationFromAddress(
+          query,
+        ).timeout(const Duration(seconds: 6));
+      } on NoResultFoundException {
+        return [];
+      }
+
+      final results = await Future.wait(
+        matches.take(5).map((match) async {
+          var area = const UserArea();
+          try {
+            area = await source.resolveArea(match.latitude, match.longitude);
+          } catch (_) {
+            // The search text still identifies the result if reverse lookup fails.
+          }
+          final names = [
+            area.area,
+            area.city,
+          ].map((name) => name.toLowerCase());
+          return SavedUserLocation(
+            latitude: match.latitude,
+            longitude: match.longitude,
+            area: names.contains(query.toLowerCase()) ? area.area : query,
+            city: area.city,
+            updatedAt: DateTime.now(),
+            isManual: true,
+          );
+        }),
+      );
+      final seen = <(double, double)>{};
+      return results
+          .where((result) => seen.add((result.latitude, result.longitude)))
+          .toList();
+    });
+
 final userLocationProvider =
     NotifierProvider<UserLocationController, UserLocationState>(
       UserLocationController.new,
@@ -191,6 +235,32 @@ class UserLocationController extends Notifier<UserLocationState> {
     return const UserLocationState(loading: true);
   }
 
+  Future<bool> selectLocation(SavedUserLocation location) async {
+    final revision = ++_revision;
+    final previous = state.location;
+    state = UserLocationState(location: previous, loading: true);
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      if (_disposed || revision != _revision) return false;
+      final saved = await prefs.setString(
+        storageKey,
+        jsonEncode(location.toJson()),
+      );
+      if (!saved) throw StateError('Location preference could not be saved');
+      if (_disposed || revision != _revision) return false;
+      state = UserLocationState(location: location, fresh: true);
+      return true;
+    } catch (_) {
+      if (!_disposed && revision == _revision) {
+        state = UserLocationState(
+          location: previous,
+          message: 'Could not save this location. Please try again.',
+        );
+      }
+      return false;
+    }
+  }
+
   Future<bool> locate({bool requestPermission = true}) async {
     final revision = ++_revision;
     bool active() => !_disposed && revision == _revision;
@@ -203,15 +273,20 @@ class UserLocationController extends Notifier<UserLocationState> {
       prefs = await SharedPreferences.getInstance();
       if (!active()) return false;
       cached ??= SavedUserLocation.parse(prefs.getString(storageKey));
+      if (!requestPermission && cached?.isManual == true) {
+        state = UserLocationState(location: cached, fresh: true);
+        return true;
+      }
       final permission = await source.permission(request: requestPermission);
       if (!active()) return false;
       if (permission != LocationPermission.always &&
           permission != LocationPermission.whileInUse) {
-        await prefs.remove(storageKey);
+        if (cached?.isManual != true) await prefs.remove(storageKey);
         await prefs.setBool('location_granted', false);
         if (!active()) return false;
         final permanent = permission == LocationPermission.deniedForever;
         state = UserLocationState(
+          location: cached?.isManual == true ? cached : null,
           issue: permanent
               ? UserLocationIssue.permanentlyDenied
               : UserLocationIssue.denied,

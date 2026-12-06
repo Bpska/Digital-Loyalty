@@ -1,3 +1,4 @@
+import 'package:scanloyal_customer/theme/heylane_appearance.dart';
 import 'dart:ui';
 import 'package:flutter/material.dart';
 import 'package:scanloyal_customer/theme/heylane_colors.dart';
@@ -47,9 +48,9 @@ abstract class HeyLaneGlass {
     borderWidth: 1.0,
   );
 
-  // dark: nightSurface / rgba(18,51,42,0.58), blur 24, saturate 1.8
+  // Dark controls keep a visible edge against the app's dark surfaces.
   static const HeyLaneGlassSpec dark = HeyLaneGlassSpec(
-    fill: Color(0x9412332A), // rgba(18, 51, 42, 0.58)
+    fill: Color(0xE6222D28),
     blur: 24.0,
     saturate: 1.8,
     borderColor: Color(0x24FFFFFF), // rgba(255, 255, 255, 0.14)
@@ -124,7 +125,18 @@ class GlassContainer extends StatelessWidget {
     final bool reduceTransparency =
         forceFallback || MediaQuery.maybeOf(context)?.accessibleNavigation == true;
 
-    final effectiveSpec = reduceTransparency ? HeyLaneGlass.fallback : spec;
+    final palette = context.heyLane;
+    final effectiveSpec = reduceTransparency
+        ? palette.isDark
+              ? const HeyLaneGlassSpec(
+                  fill: HeyLaneAppearance.darkSurface,
+                  blur: 0,
+                  borderColor: HeyLaneAppearance.darkOutline,
+                )
+              : HeyLaneGlass.fallback
+        : palette.isDark && (spec == HeyLaneGlass.light || spec == HeyLaneGlass.lightControl)
+        ? HeyLaneGlass.dark
+        : spec;
 
     if (effectiveSpec.blur <= 0) {
       // Opaque / simple fallback without BackdropFilter

@@ -104,7 +104,7 @@ class _DebugDesignSystemScreenState extends State<DebugDesignSystemScreen> {
           _buildSectionHeader('3. TYPOGRAPHY'),
           Container(
             padding: const EdgeInsets.all(HeyLaneSpacing.s4),
-            decoration: HeyLaneElevation.cardDecoration(borderRadius: HeyLaneRadius.borderL),
+            decoration: HeyLaneElevation.cardDecoration(context, borderRadius: HeyLaneRadius.borderL),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
@@ -146,19 +146,19 @@ class _DebugDesignSystemScreenState extends State<DebugDesignSystemScreen> {
           _buildSectionHeader('4. ELEVATIONS'),
           Container(
             padding: const EdgeInsets.all(HeyLaneSpacing.s4),
-            decoration: HeyLaneElevation.cardDecoration(borderRadius: HeyLaneRadius.borderL),
+            decoration: HeyLaneElevation.cardDecoration(context, borderRadius: HeyLaneRadius.borderL),
             child: Text('card (Hairline border only)', style: HeyLaneType.body()),
           ),
           const SizedBox(height: HeyLaneSpacing.s3),
           Container(
             padding: const EdgeInsets.all(HeyLaneSpacing.s4),
-            decoration: HeyLaneElevation.raisedDecoration(borderRadius: HeyLaneRadius.borderL),
+            decoration: HeyLaneElevation.raisedDecoration(context, borderRadius: HeyLaneRadius.borderL),
             child: Text('raised (Hairline + 14/32 soft shadow)', style: HeyLaneType.body()),
           ),
           const SizedBox(height: HeyLaneSpacing.s3),
           Container(
             padding: const EdgeInsets.all(HeyLaneSpacing.s4),
-            decoration: HeyLaneElevation.floatingDecoration(borderRadius: HeyLaneRadius.borderL),
+            decoration: HeyLaneElevation.floatingDecoration(context, borderRadius: HeyLaneRadius.borderL),
             child: Text('floating (Hairline + 14/34 floating shadow)', style: HeyLaneType.body()),
           ),
           const SizedBox(height: HeyLaneSpacing.s3),

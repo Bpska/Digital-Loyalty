@@ -1,3 +1,6 @@
+import 'package:scanloyal_customer/theme/heylane_appearance.dart';
+import 'package:scanloyal_customer/features/vibes/vibe_photo.dart';
+import 'package:scanloyal_customer/features/nearby/presentation/circle_picks_provider.dart';
 import 'package:scanloyal_customer/core/l10n/app_strings.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -84,15 +87,18 @@ class _VibesScreenState extends ConsumerState<VibesScreen> {
   }
 
   void _openShareVibeSheet(BuildContext context, bool isDark) {
-    final bg = isDark ? HeyLaneColors.nightSurface : HeyLaneColors.white;
-    final text = isDark ? HeyLaneColors.paper : HeyLaneColors.ink;
-    final muted = isDark ? const Color(0xFF9EB3AA) : HeyLaneColors.ink3;
+    final bg = context.heyLane.surface;
+    final text = context.heyLane.text;
+    final muted = context.heyLane.muted;
 
     Map<String, dynamic>? selectedPlace = _places.isNotEmpty ? _places.first : null;
     int selectedRating = 5;
     final Set<String> selectedTags = {context.tr('✨ Cozy Aesthetics')};
-    final commentCtrl = TextEditingController();
+    var comment = '';
     bool submitting = false;
+    VibePhoto? photo;
+    double? photoProgress;
+    String? photoError;
 
     showModalBottomSheet<void>(
       context: context,
@@ -138,9 +144,9 @@ class _VibesScreenState extends ConsumerState<VibesScreen> {
                   Container(
                     padding: const EdgeInsets.symmetric(horizontal: 12),
                     decoration: BoxDecoration(
-                      color: isDark ? HeyLaneColors.night : HeyLaneColors.paper,
+                      color: context.heyLane.background,
                       borderRadius: BorderRadius.circular(12),
-                      border: Border.all(color: isDark ? const Color(0xFF1F3830) : HeyLaneColors.hairline),
+                      border: Border.all(color: context.heyLane.border),
                     ),
                     child: DropdownButtonHideUnderline(
                       child: DropdownButton<Map<String, dynamic>>(
@@ -207,10 +213,10 @@ class _VibesScreenState extends ConsumerState<VibesScreen> {
                       child: Container(
                         padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 7),
                         decoration: BoxDecoration(
-                          color: active ? HeyLaneColors.emerald : (isDark ? HeyLaneColors.night : HeyLaneColors.paper),
+                          color: active ? HeyLaneColors.emerald : (context.heyLane.background),
                           borderRadius: BorderRadius.circular(999),
                           border: Border.all(
-                            color: active ? HeyLaneColors.emerald : (isDark ? const Color(0xFF1F3830) : HeyLaneColors.hairline),
+                            color: active ? HeyLaneColors.emerald : (context.heyLane.border),
                           ),
                         ),
                         child: Text(
@@ -224,7 +230,7 @@ class _VibesScreenState extends ConsumerState<VibesScreen> {
 
                 const SizedBox(height: 16),
                 TextField(
-                  controller: commentCtrl,
+                  onChanged: (value) => comment = value,
                   maxLines: 3,
                   style: HeyLaneType.body(color: text),
                   decoration:  InputDecoration(
@@ -232,6 +238,16 @@ class _VibesScreenState extends ConsumerState<VibesScreen> {
                   ),
                 ),
 
+                VibePhotoField(
+                  photo: photo,
+                  submitting: submitting,
+                  progress: photoProgress,
+                  error: photoError,
+                  onChanged: (value) => setModalState(() {
+                    photo = value;
+                    photoError = null;
+                  }),
+                ),
                 const SizedBox(height: 18),
                 SizedBox(
                   width: double.infinity,
@@ -242,29 +258,40 @@ class _VibesScreenState extends ConsumerState<VibesScreen> {
                       foregroundColor: Colors.white,
                       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
                     ),
-                    onPressed: submitting
+                    onPressed: submitting || selectedPlace == null
                         ? null
                         : () async {
-                            setModalState(() => submitting = true);
+                            setModalState(() {
+                              submitting = true;
+                              photoProgress = null;
+                              photoError = null;
+                            });
                             try {
                               final user = ref.read(sessionControllerProvider).asData?.value?.user;
                               final bizId = selectedPlace?['businessId']?.toString() ?? '';
                               final branchId = selectedPlace?['branchId']?.toString() ?? '';
                               await LaneChatApiClient.request(
                                 'POST',
-                                '/customer/vibe/reviews',
+                                user == null ? '/customer/vibe/reviews' : '/customer/vibe/my-reviews',
+                                onSendProgress: photo == null ? null : (sent, total) {
+                                  if (modalCtx.mounted && total > 0) {
+                                    setModalState(() => photoProgress = sent / total);
+                                  }
+                                },
                                 data: {
+                                  if (photo != null) 'image': photo!.dataUrl,
                                   if (bizId.isNotEmpty) 'businessId': bizId,
                                   if (branchId.isNotEmpty) 'branchId': branchId,
                                   if (user?.name != null && user!.name.isNotEmpty) 'guestName': user.name,
                                   'rating': selectedRating,
                                   if (selectedTags.isNotEmpty) 'vibeTags': selectedTags.toList(),
-                                  if (commentCtrl.text.trim().isNotEmpty) 'comment': commentCtrl.text.trim(),
+                                  if (comment.trim().isNotEmpty) 'comment': comment.trim(),
                                 },
                               );
+                              if (mounted) ref.invalidate(circlePicksProvider);
                               if (ctx.mounted) Navigator.pop(ctx);
                               await _loadVibesAndPlaces();
-                              if (mounted) {
+                              if (context.mounted) {
                                 ScaffoldMessenger.of(context).showSnackBar(
                                    SnackBar(
                                     backgroundColor: HeyLaneColors.emerald,
@@ -273,8 +300,15 @@ class _VibesScreenState extends ConsumerState<VibesScreen> {
                                 );
                               }
                             } catch (_) {
-                              setModalState(() => submitting = false);
-                              if (mounted) {
+                              if (modalCtx.mounted) {
+                                setModalState(() {
+                                  submitting = false;
+                                  if (photo != null) {
+                                    photoError = 'Could not submit this photo. Try again or remove it.';
+                                  }
+                                });
+                              }
+                              if (context.mounted) {
                                 ScaffoldMessenger.of(context).showSnackBar(
                                    SnackBar(content: Text(context.tr('Could not share vibe. Please try again.'))),
                                 );
@@ -295,11 +329,11 @@ class _VibesScreenState extends ConsumerState<VibesScreen> {
   @override
   Widget build(BuildContext context) {
     final isDark = Theme.of(context).brightness == Brightness.dark;
-    final bgColor = isDark ? HeyLaneColors.night : HeyLaneColors.paper;
-    final cardColor = isDark ? HeyLaneColors.nightSurface : HeyLaneColors.white;
-    final borderColor = isDark ? const Color(0xFF1F3830) : HeyLaneColors.hairline;
-    final textColor = isDark ? HeyLaneColors.paper : HeyLaneColors.ink;
-    final mutedColor = isDark ? const Color(0xFF9EB3AA) : HeyLaneColors.ink3;
+    final bgColor = context.heyLane.background;
+    final cardColor = context.heyLane.surface;
+    final borderColor = context.heyLane.border;
+    final textColor = context.heyLane.text;
+    final mutedColor = context.heyLane.muted;
 
     return Scaffold(
       backgroundColor: bgColor,
@@ -454,7 +488,7 @@ class _VibesScreenState extends ConsumerState<VibesScreen> {
                                   const SizedBox(width: 3),
                                   Text(
                                     '$rating.0',
-                                    style: HeyLaneType.caption(color: HeyLaneColors.emerald).copyWith(fontWeight: FontWeight.w800),
+                                    style: HeyLaneType.caption(color: context.heyLane.accent).copyWith(fontWeight: FontWeight.w800),
                                   ),
                                 ],
                               ),
@@ -465,6 +499,7 @@ class _VibesScreenState extends ConsumerState<VibesScreen> {
                           const SizedBox(height: 10),
                           Text(comment, style: HeyLaneType.body(color: textColor)),
                         ],
+                        VibeReviewPhoto(photos: rev['photos']),
                         if (tags.isNotEmpty) ...[
                           const SizedBox(height: 10),
                           Wrap(
@@ -475,7 +510,7 @@ class _VibesScreenState extends ConsumerState<VibesScreen> {
                                   (t) => Container(
                                     padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
                                     decoration: BoxDecoration(
-                                      color: isDark ? HeyLaneColors.night : HeyLaneColors.paper,
+                                      color: context.heyLane.background,
                                       borderRadius: BorderRadius.circular(999),
                                       border: Border.all(color: borderColor),
                                     ),
@@ -500,7 +535,7 @@ class _VibesScreenState extends ConsumerState<VibesScreen> {
                               children: [
                                 Text(
                                   context.tr("Reply from {0}", {'0': repliedBy}),
-                                  style: HeyLaneType.caption(color: HeyLaneColors.emerald).copyWith(fontWeight: FontWeight.w700),
+                                  style: HeyLaneType.caption(color: context.heyLane.accent).copyWith(fontWeight: FontWeight.w700),
                                 ),
                                 const SizedBox(height: 4),
                                 Text(reply, style: HeyLaneType.caption(color: textColor)),

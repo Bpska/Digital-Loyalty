@@ -1,3 +1,4 @@
+import 'package:scanloyal_customer/theme/heylane_appearance.dart';
 import 'package:scanloyal_customer/core/l10n/app_strings.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -68,13 +69,13 @@ class HeyLaneFloatingTabBar extends StatelessWidget {
         MediaQuery.maybeOf(context)?.accessibleNavigation == true ||
         variant == TabBarGlassVariant.fallback;
 
-    final isNight = variant == TabBarGlassVariant.night;
+    final isNight = variant == TabBarGlassVariant.night || context.heyLane.isDark;
 
     // Spec colors based on tokens & V4Nav spec
     final Color barBackground = reduceTransparency
-        ? const Color(0xF5FBF9F4) // paper 96%
+        ? (isNight ? HeyLaneAppearance.darkSurface : const Color(0xF5FBF9F4))
         : isNight
-            ? const Color(0x9412332A) // nightSurface 58%
+            ? const Color(0xE6222D28)
             : const Color(0x9EFFFFFF); // white 62%
 
     final double blurSigma = reduceTransparency ? 0.0 : 24.0;

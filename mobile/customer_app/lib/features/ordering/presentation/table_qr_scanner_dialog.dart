@@ -1,3 +1,4 @@
+import 'package:dio/dio.dart';
 import 'package:flutter/material.dart';
 import 'package:scanloyal_customer/theme/heylane_colors.dart';
 import 'package:mobile_scanner/mobile_scanner.dart';
@@ -5,21 +6,100 @@ import 'package:flutter/services.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:permission_handler/permission_handler.dart';
 
+Future<Map<String, String>?> scanDiningTable(
+  BuildContext context,
+  Dio dio, {
+  String? businessId,
+  String? branchId,
+  String? initialTableCode,
+}) {
+  return TableQrScannerDialog.show(
+    context,
+    initialTableCode: initialTableCode,
+    resolveTable: (code) async {
+      final scannedBusiness = code['businessId'];
+      final scannedBranch = code['branchId'];
+      if (businessId != null &&
+          scannedBusiness != null &&
+          scannedBusiness.toLowerCase() != businessId.toLowerCase()) {
+        throw const FormatException(
+          'This table QR belongs to a different café.',
+        );
+      }
+      if (branchId != null &&
+          scannedBranch != null &&
+          scannedBranch.toLowerCase() != branchId.toLowerCase()) {
+        throw const FormatException(
+          'This table QR belongs to a different café branch.',
+        );
+      }
+      final targetBusiness = businessId ?? scannedBusiness;
+      final targetBranch = branchId ?? scannedBranch;
+      final tableId = code['tableId'];
+      if (targetBusiness == null ||
+          (businessId == null && (targetBranch == null || tableId == null))) {
+        throw const FormatException('Scan a table QR from a café to continue.');
+      }
+
+      final response = await dio.get<Map<String, dynamic>>(
+        '/customer/dining/resolve',
+        queryParameters: {
+          'businessId': targetBusiness,
+          if (targetBranch != null) 'branchId': targetBranch,
+          if (tableId != null)
+            'tableId': tableId
+          else
+            'table': code['tableCode'],
+        },
+      );
+      final data = response.data;
+      final verifiedId = data?['tableId']?.toString() ?? '';
+      final verifiedNumber = data?['tableNumber']?.toString() ?? '';
+      final verifiedBusiness = data?['businessId']?.toString() ?? '';
+      final verifiedBranch = data?['branchId']?.toString() ?? '';
+      if (verifiedId.isEmpty ||
+          verifiedNumber.isEmpty ||
+          verifiedBusiness.toLowerCase() != targetBusiness.toLowerCase() ||
+          verifiedBranch.isEmpty ||
+          (targetBranch != null &&
+              verifiedBranch.toLowerCase() != targetBranch.toLowerCase()) ||
+          (tableId != null &&
+              verifiedId.toLowerCase() != tableId.toLowerCase())) {
+        throw const FormatException(
+          'This QR does not match an active table for this café.',
+        );
+      }
+      return {
+        'tableId': verifiedId,
+        'tableCode': verifiedNumber,
+        'businessId': verifiedBusiness,
+        'branchId': verifiedBranch,
+        'businessName': data?['businessName']?.toString() ?? 'Café',
+      };
+    },
+  );
+}
+
 /// TableQrScannerDialog: Live camera QR code scanner with manual fallback for dining tables.
 class TableQrScannerDialog extends StatefulWidget {
   final String? initialTableCode;
-  final Function(String tableCode, String? tableId) onTableSelected;
+  final void Function(String tableCode, String? tableId)? onTableSelected;
+  final Future<Map<String, String>> Function(Map<String, String> code)?
+  resolveTable;
 
   const TableQrScannerDialog({
     super.key,
     this.initialTableCode,
-    required this.onTableSelected,
+    this.onTableSelected,
+    this.resolveTable,
   });
 
   static Future<Map<String, String>?> show(
     BuildContext context, {
     String? initialTableCode,
-    required Function(String tableCode, String? tableId) onTableSelected,
+    void Function(String tableCode, String? tableId)? onTableSelected,
+    Future<Map<String, String>> Function(Map<String, String> code)?
+    resolveTable,
   }) {
     return Navigator.of(context, rootNavigator: true).push<Map<String, String>>(
       MaterialPageRoute(
@@ -27,6 +107,7 @@ class TableQrScannerDialog extends StatefulWidget {
         builder: (_) => TableQrScannerDialog(
           initialTableCode: initialTableCode,
           onTableSelected: onTableSelected,
+          resolveTable: resolveTable,
         ),
       ),
     );
@@ -48,6 +129,7 @@ class _TableQrScannerDialogState extends State<TableQrScannerDialog>
   double _zoom = 0;
   bool _isProcessing = false;
   String? _errorMessage;
+  String? _rejectedCode;
 
   @override
   void initState() {
@@ -97,12 +179,12 @@ class _TableQrScannerDialogState extends State<TableQrScannerDialog>
   void _handleBarcode(BarcodeCapture capture) {
     if (_isProcessing || _picking || _manualOpen || !mounted) return;
     final barcode = capture.barcodes.firstOrNull?.rawValue?.trim();
-    if (barcode == null || barcode.isEmpty) return;
+    if (barcode == null || barcode.isEmpty || barcode == _rejectedCode) return;
 
     _processCode(barcode);
   }
 
-  void _processCode(String rawCode) {
+  Future<void> _processCode(String rawCode) async {
     setState(() {
       _isProcessing = true;
       _errorMessage = null;
@@ -145,20 +227,33 @@ class _TableQrScannerDialogState extends State<TableQrScannerDialog>
         tableCode = 'Table $rawCode';
       }
 
-      HapticFeedback.mediumImpact();
-      widget.onTableSelected(tableCode, tableId);
-      Navigator.of(context).pop({
+      final code = {
         'tableCode': tableCode,
-        'tableId': tableId ?? '',
+        if (tableId != null && tableId.isNotEmpty) 'tableId': tableId,
         if (businessId != null && businessId.isNotEmpty)
           'businessId': businessId,
         if (branchId != null && branchId.isNotEmpty) 'branchId': branchId,
-      });
-    } catch (e) {
+      };
+      final resolveTable = widget.resolveTable;
+      final result = resolveTable == null ? code : await resolveTable(code);
+      if (!mounted || ModalRoute.isCurrentOf(context) != true) return;
+      HapticFeedback.mediumImpact();
+      widget.onTableSelected?.call(result['tableCode']!, result['tableId']);
+      Navigator.of(context).pop(result);
+    } catch (error) {
+      if (!mounted) return;
+      final message = switch (error) {
+        FormatException() => error.message,
+        DioException() when [400, 404].contains(error.response?.statusCode) =>
+          'This table QR is invalid or inactive for this café.',
+        DioException() =>
+          'Could not verify this table. Check your connection and try again.',
+        _ => 'Could not read this table QR.',
+      };
       setState(() {
+        _rejectedCode = rawCode;
         _isProcessing = false;
-        _errorMessage =
-            'Could not resolve table QR. Please try again or enter manually.';
+        _errorMessage = message;
       });
     }
   }
@@ -208,7 +303,7 @@ class _TableQrScannerDialogState extends State<TableQrScannerDialog>
               'No QR code found. Choose a clear photo of your table QR.',
         );
       } else {
-        _processCode(code);
+        await _processCode(code);
       }
     } catch (_) {
       if (mounted) {
@@ -265,7 +360,7 @@ class _TableQrScannerDialogState extends State<TableQrScannerDialog>
     _manualOpen = false;
     if (!mounted) return;
     if (code != null) {
-      _processCode(code);
+      await _processCode(code);
     }
     if (!_isProcessing) await _cameraAction(() => _cameraController.start());
   }
@@ -437,6 +532,17 @@ class _TableQrScannerDialogState extends State<TableQrScannerDialog>
                                         style: const TextStyle(
                                           color: HeyLaneColors.goldTint,
                                         ),
+                                      ),
+                                    ),
+                                  if (_rejectedCode != null)
+                                    TextButton(
+                                      onPressed: () => setState(() {
+                                        _rejectedCode = null;
+                                        _errorMessage = null;
+                                      }),
+                                      child: const Text(
+                                        'Scan again',
+                                        style: TextStyle(color: Colors.white),
                                       ),
                                     ),
                                   if (_showZoom && camera.isRunning)

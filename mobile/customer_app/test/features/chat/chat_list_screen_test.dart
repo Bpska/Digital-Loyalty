@@ -8,8 +8,19 @@ import 'package:scanloyal_customer/screens/chat_list_screen.dart';
 
 class _Inbox extends NotificationsController {
   @override
-  Future<NotificationSnapshot> build() async =>
-      NotificationSnapshot(items: [], updatedAt: DateTime(2026));
+  Future<NotificationSnapshot> build() async => NotificationSnapshot(
+    items: List.generate(
+      35,
+      (i) => AppNotification(
+        id: '$i',
+        title: 'Notification $i',
+        body: 'An update from your neighborhood',
+        type: NotificationType.system,
+        createdAt: DateTime(2026),
+      ),
+    ),
+    updatedAt: DateTime(2026),
+  );
 }
 
 void main() {
@@ -89,6 +100,44 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('Pine Cafe').hitTestable(), findsOneWidget);
     expect(find.text('Lake Hotel').hitTestable(), findsNothing);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('Bookings switches directly to All and handles quick tab taps', (
+    tester,
+  ) async {
+    await open(tester);
+    await tester.tap(find.text('Bookings'));
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.text('All'));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 100));
+    expect(
+      find.byKey(const PageStorageKey('chats-1')).hitTestable(),
+      findsNothing,
+    );
+
+    await tester.tap(find.text('Bookings'));
+    await tester.pump(const Duration(milliseconds: 30));
+    await tester.tap(find.text('All'));
+    await tester.pumpAndSettle();
+    expect(find.text('Pine Cafe').hitTestable(), findsOneWidget);
+    expect(find.text('Lake Hotel').hitTestable(), findsOneWidget);
+    expect(find.text('View my bookings').hitTestable(), findsNothing);
+    expect(tester.takeException(), isNull);
+  });
+  testWidgets('Lane Chat opens a populated, scrollable Notifications list', (
+    tester,
+  ) async {
+    await open(tester);
+    expect(find.text('Lane Chat'), findsOneWidget);
+    await tester.tap(find.byTooltip('Notifications'));
+    await tester.pumpAndSettle();
+    expect(find.text('Notification 0').hitTestable(), findsOneWidget);
+    await tester.scrollUntilVisible(find.text('Notification 20'), 330);
+    expect(find.text('Notification 20').hitTestable(), findsOneWidget);
+    expect(find.byTooltip('Notification options'), findsOneWidget);
     expect(tester.takeException(), isNull);
   });
 }

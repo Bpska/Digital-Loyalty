@@ -1,9 +1,12 @@
+import 'package:scanloyal_customer/theme/heylane_appearance.dart';
 import 'package:scanloyal_customer/core/l10n/app_strings.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:share_plus/share_plus.dart';
 import 'package:scanloyal_customer/features/chat/chat_providers.dart';
+import 'package:scanloyal_customer/features/nearby/presentation/circle_picks_provider.dart';
+import 'package:scanloyal_customer/features/ordering/presentation/ordering_providers.dart';
 import 'package:scanloyal_customer/theme/heylane_colors.dart';
 import 'package:scanloyal_customer/theme/heylane_type.dart';
 import 'package:scanloyal_customer/theme/heylane_spacing.dart';
@@ -41,11 +44,14 @@ class _FindFriendsScreenState extends ConsumerState<FindFriendsScreen> {
     }
 
     try {
+      final api = ref.read(diningApiProvider);
+      await ref.read(syncLegacyCircleProvider(uid).future);
+      if (!mounted) return;
       final userDoc = await FirebaseFirestore.instance.collection('users').doc(uid).get();
       final contactPhones = List<String>.from(userDoc.data()?['contactPhones'] ?? []);
 
       if (contactPhones.isEmpty) {
-        setState(() { _isLoading = false; });
+        if (mounted) setState(() { _isLoading = false; });
         return;
       }
 
@@ -65,17 +71,15 @@ class _FindFriendsScreenState extends ConsumerState<FindFriendsScreen> {
         }
       }
 
-      // Check which are already followed
-      final followSnap = await FirebaseFirestore.instance
-          .collection('follows')
-          .where('followerId', isEqualTo: uid)
-          .get();
-      final alreadyFollowing = followSnap.docs.map((d) => d['followingId'] as String).toSet();
+      final follows = await api.dio.get<Map<String, dynamic>>('/customer/circle/following');
+      final alreadyFollowing = (follows.data?['userIds'] as List).cast<String>();
 
       if (mounted) {
         setState(() {
           _friends = results;
-          _followedIds.addAll(alreadyFollowing);
+          _followedIds
+            ..clear()
+            ..addAll(alreadyFollowing);
           _isLoading = false;
         });
       }
@@ -91,21 +95,20 @@ class _FindFriendsScreenState extends ConsumerState<FindFriendsScreen> {
     setState(() => _followedIds.add(friendId));
 
     try {
-      final batch = FirebaseFirestore.instance.batch();
-      batch.set(FirebaseFirestore.instance.collection('follows').doc(), {
-        'followerId': uid,
-        'followingId': friendId,
-        'createdAt': FieldValue.serverTimestamp(),
-      });
-      batch.update(FirebaseFirestore.instance.collection('users').doc(friendId), {
-        'followerCount': FieldValue.increment(1),
-      });
-      batch.update(FirebaseFirestore.instance.collection('users').doc(uid), {
-        'followingCount': FieldValue.increment(1),
-      });
-      await batch.commit();
+      final response = await ref.read(diningApiProvider).dio.post<Map<String, dynamic>>(
+        '/customer/circle/following',
+        data: {'userIds': [friendId]},
+      );
+      if (!(response.data?['userIds'] as List).contains(friendId)) {
+        throw StateError('This account is no longer available');
+      }
+      if (mounted) ref.invalidate(circlePicksProvider);
     } catch (_) {
-      if (mounted) setState(() => _followedIds.remove(friendId));
+      if (!mounted) return;
+      setState(() => _followedIds.remove(friendId));
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text(context.tr('Could not follow this person. Please try again.'))),
+      );
     }
   }
 
@@ -118,18 +121,18 @@ class _FindFriendsScreenState extends ConsumerState<FindFriendsScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: HeyLaneColors.paper,
+      backgroundColor: context.heyLane.background,
       appBar: AppBar(
-        backgroundColor: HeyLaneColors.paper,
+        backgroundColor: context.heyLane.background,
         surfaceTintColor: Colors.transparent,
         elevation: 0,
         leading: widget.showBackButton
             ? IconButton(
-                icon: const HeyLaneIcon(HeyLaneIconName.uiBack, size: 22, color: HeyLaneColors.ink),
+                icon: HeyLaneIcon(HeyLaneIconName.uiBack, size: 22, color: context.heyLane.text),
                 onPressed: () => Navigator.of(context).maybePop(),
               )
             : null,
-        title: Text(context.tr('Find Friends'), style: HeyLaneType.title2()),
+        title: Text(context.tr('Find Friends'), style: HeyLaneType.title2(color: context.heyLane.text)),
         actions: [
           if (!widget.showBackButton)
             TextButton(
@@ -137,7 +140,7 @@ class _FindFriendsScreenState extends ConsumerState<FindFriendsScreen> {
                 MaterialPageRoute(builder: (_) => const HeyLaneAppShell()),
                 (route) => false,
               ),
-              child: Text(context.tr('Done'), style: HeyLaneType.label(color: HeyLaneColors.emerald)),
+              child: Text(context.tr('Done'), style: HeyLaneType.label(color: context.heyLane.accent)),
             ),
         ],
       ),
@@ -157,7 +160,7 @@ class _FindFriendsScreenState extends ConsumerState<FindFriendsScreen> {
       children: [
         Text(
           context.tr("{0} friend{1} on HeyLane", {'0': _friends.length, '1': _friends.length == 1 ? '' : 's'}),
-          style: HeyLaneType.label(color: HeyLaneColors.ink).copyWith(fontSize: 15),
+          style: HeyLaneType.label(color: context.heyLane.text).copyWith(fontSize: 15),
         ),
         const SizedBox(height: 16),
         ..._friends.map(_buildFriendTile),
@@ -184,7 +187,7 @@ class _FindFriendsScreenState extends ConsumerState<FindFriendsScreen> {
 
     return Container(
       padding: const EdgeInsets.symmetric(vertical: 12),
-      decoration: const BoxDecoration(border: Border(bottom: BorderSide(color: HeyLaneColors.hairline))),
+      decoration: BoxDecoration(border: Border(bottom: BorderSide(color: context.heyLane.border))),
       child: Row(
         children: [
           CircleAvatar(
@@ -192,7 +195,7 @@ class _FindFriendsScreenState extends ConsumerState<FindFriendsScreen> {
             backgroundColor: const Color(0xFFE0DED8),
             child: Text(
               name.isNotEmpty ? name[0].toUpperCase() : '?',
-              style: const TextStyle(fontFamily: 'Geist', fontSize: 18, fontWeight: FontWeight.w600, color: HeyLaneColors.ink),
+              style: TextStyle(fontFamily: 'Geist', fontSize: 18, fontWeight: FontWeight.w600, color: context.heyLane.text),
             ),
           ),
           const SizedBox(width: 14),
@@ -200,8 +203,8 @@ class _FindFriendsScreenState extends ConsumerState<FindFriendsScreen> {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text(name, style: const TextStyle(fontFamily: 'Geist', fontSize: 15, fontWeight: FontWeight.w600, color: HeyLaneColors.ink)),
-                Text(context.tr("{0} Vibes", {'0': vibes}), style: TextStyle(fontFamily: 'Geist', fontSize: 13, color: HeyLaneColors.ink.withValues(alpha: 0.5))),
+                Text(name, style: TextStyle(fontFamily: 'Geist', fontSize: 15, fontWeight: FontWeight.w600, color: context.heyLane.text)),
+                Text(context.tr("{0} Vibes", {'0': vibes}), style: TextStyle(fontFamily: 'Geist', fontSize: 13, color: context.heyLane.text.withValues(alpha: 0.5))),
               ],
             ),
           ),
@@ -247,12 +250,12 @@ class _FindFriendsScreenState extends ConsumerState<FindFriendsScreen> {
               child: const Center(child: HeyLaneIcon(HeyLaneIconName.uiStar, size: 36, color: HeyLaneColors.gold)),
             ),
             const SizedBox(height: 20),
-            Text(context.tr('No friends on HeyLane yet'), style: HeyLaneType.title3()),
+            Text(context.tr('No friends on HeyLane yet'), style: HeyLaneType.title3(color: context.heyLane.text)),
             const SizedBox(height: 8),
             Text(
               context.tr('Invite your friends to discover the best places in Bhubaneswar together.'),
               textAlign: TextAlign.center,
-              style: HeyLaneType.body(color: HeyLaneColors.ink3),
+              style: HeyLaneType.body(color: context.heyLane.muted),
             ),
             const SizedBox(height: 24),
             OutlinedButton(
@@ -278,7 +281,7 @@ class _FindFriendsScreenState extends ConsumerState<FindFriendsScreen> {
         children: [
           const HeyLaneIcon(HeyLaneIconName.uiInfo, size: 36, color: HeyLaneColors.sos),
           const SizedBox(height: 12),
-          Text(context.tr('Could not load friends'), style: HeyLaneType.title3()),
+          Text(context.tr('Could not load friends'), style: HeyLaneType.title3(color: context.heyLane.text)),
           const SizedBox(height: 16),
           OutlinedButton(onPressed: _loadFriends, child:  Text(context.tr('Retry'))),
         ],
@@ -292,7 +295,7 @@ class _FindFriendsScreenState extends ConsumerState<FindFriendsScreen> {
       child: Column(
         children: List.generate(6, (_) => Container(
           margin: const EdgeInsets.only(bottom: 12), height: 56,
-          decoration: BoxDecoration(color: HeyLaneColors.white, borderRadius: BorderRadius.circular(14)),
+          decoration: BoxDecoration(color: context.heyLane.surface, borderRadius: BorderRadius.circular(14)),
         )),
       ),
     );

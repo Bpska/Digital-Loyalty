@@ -1,3 +1,4 @@
+import 'package:scanloyal_customer/theme/heylane_appearance.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:scanloyal_customer/features/switch_compare/domain/switch_models.dart';
@@ -26,9 +27,9 @@ class SwitchCompareCard extends StatelessWidget {
       margin: const EdgeInsets.all(14),
       padding: const EdgeInsets.all(14),
       decoration: BoxDecoration(
-        color: Colors.white,
+        color: context.heyLane.surface,
         borderRadius: BorderRadius.circular(22),
-        border: Border.all(color: HeyLaneColors.hairline),
+        border: Border.all(color: context.heyLane.border),
         boxShadow: [
           BoxShadow(
             color: Colors.black.withValues(alpha: 0.05),
@@ -43,10 +44,10 @@ class SwitchCompareCard extends StatelessWidget {
           // Headline
           Column(
             children: [
-              const Text(
+              Text(
                 'SWITCH STORY',
                 style: TextStyle(
-                  color: HeyLaneColors.emerald,
+                  color: context.heyLane.accent,
                   fontSize: 10,
                   fontWeight: FontWeight.w800,
                   letterSpacing: 1.4,
@@ -58,7 +59,7 @@ class SwitchCompareCard extends StatelessWidget {
                 textAlign: TextAlign.center,
                 maxLines: 2,
                 overflow: TextOverflow.ellipsis,
-                style: HeyLaneType.title3(color: HeyLaneColors.ink).copyWith(fontWeight: FontWeight.w900),
+                style: HeyLaneType.title3(color: context.heyLane.text).copyWith(fontWeight: FontWeight.w900),
               ),
             ],
           ),
@@ -188,12 +189,12 @@ class SwitchCompareCard extends StatelessWidget {
                         child: Column(
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
-                            const Text(
+                            Text(
                               'WHY SWITCH',
                               style: TextStyle(
                                 fontSize: 9.5,
                                 fontWeight: FontWeight.w800,
-                                color: HeyLaneColors.emerald,
+                                color: context.heyLane.accent,
                                 letterSpacing: 0.6,
                               ),
                             ),
@@ -204,7 +205,7 @@ class SwitchCompareCard extends StatelessWidget {
                                 child: Row(
                                   crossAxisAlignment: CrossAxisAlignment.start,
                                   children: [
-                                    const Text('✓ ', style: TextStyle(color: HeyLaneColors.emerald, fontSize: 11, fontWeight: FontWeight.w800)),
+                                    Text('✓ ', style: TextStyle(color: context.heyLane.accent, fontSize: 11, fontWeight: FontWeight.w800)),
                                     Expanded(
                                       child: Text(
                                         p,
@@ -305,7 +306,7 @@ class _ProductHeroCarouselState extends State<ProductHeroCarousel> {
                     width: _index == i ? 18 : 7,
                     height: 7,
                     decoration: BoxDecoration(
-                      color: _index == i ? HeyLaneColors.emerald : HeyLaneColors.ink4.withValues(alpha: 0.4),
+                      color: _index == i ? HeyLaneColors.emerald : context.heyLane.subtle.withValues(alpha: 0.4),
                       borderRadius: BorderRadius.circular(99),
                     ),
                   ),
@@ -350,7 +351,7 @@ class SwitchRibbonBanner extends StatelessWidget {
               Expanded(
                 child: Text(
                   'Explore all Switch items in $categoryName',
-                  style: HeyLaneType.caption(color: HeyLaneColors.emerald).copyWith(fontWeight: FontWeight.w800),
+                  style: HeyLaneType.caption(color: context.heyLane.accent).copyWith(fontWeight: FontWeight.w800),
                 ),
               ),
               const Icon(Icons.arrow_forward_ios_rounded, size: 14, color: HeyLaneColors.emerald),
@@ -383,8 +384,8 @@ class ProductSwitchDock extends StatelessWidget {
 
     return Container(
       decoration: BoxDecoration(
-        color: Colors.white,
-        border: Border(top: BorderSide(color: HeyLaneColors.hairline)),
+        color: context.heyLane.surface,
+        border: Border(top: BorderSide(color: context.heyLane.border)),
         boxShadow: [
           BoxShadow(
             color: Colors.black.withValues(alpha: 0.05),
@@ -400,7 +401,7 @@ class ProductSwitchDock extends StatelessWidget {
         children: [
           Text(
             'Switch between ${alternatives.length} ${alternatives.length == 1 ? 'alternative' : 'alternatives'}',
-            style: HeyLaneType.caption(color: HeyLaneColors.ink3).copyWith(fontWeight: FontWeight.w700),
+            style: HeyLaneType.caption(color: context.heyLane.muted).copyWith(fontWeight: FontWeight.w700),
           ),
           const SizedBox(height: 8),
           SizedBox(
@@ -430,7 +431,7 @@ class ProductSwitchDock extends StatelessWidget {
                             decoration: BoxDecoration(
                               borderRadius: BorderRadius.circular(15),
                               border: Border.all(
-                                color: isSelected ? HeyLaneColors.emerald : HeyLaneColors.hairline,
+                                color: isSelected ? HeyLaneColors.emerald : context.heyLane.border,
                                 width: isSelected ? 2.5 : 1,
                               ),
                               boxShadow: isSelected
@@ -462,7 +463,7 @@ class ProductSwitchDock extends StatelessWidget {
                               style: TextStyle(
                                 fontSize: 10,
                                 fontWeight: isSelected ? FontWeight.w800 : FontWeight.w600,
-                                color: isSelected ? HeyLaneColors.emerald : HeyLaneColors.ink2,
+                                color: isSelected ? context.heyLane.accent : context.heyLane.secondaryText,
                               ),
                             ),
                           ),
@@ -516,14 +517,14 @@ class _ProductSwitchDetailScreenState extends ConsumerState<ProductSwitchDetailS
     );
 
     return Scaffold(
-      backgroundColor: HeyLaneColors.paper,
+      backgroundColor: context.heyLane.background,
       appBar: AppBar(
-        backgroundColor: HeyLaneColors.paper,
-        foregroundColor: HeyLaneColors.ink,
+        backgroundColor: context.heyLane.background,
+        foregroundColor: context.heyLane.text,
         elevation: 0,
         title: Text(
           switchAsync.asData?.value.product.name ?? _activeFallback?.name ?? 'Product Details',
-          style: HeyLaneType.title3(color: HeyLaneColors.ink).copyWith(fontWeight: FontWeight.w800),
+          style: HeyLaneType.title3(color: context.heyLane.text).copyWith(fontWeight: FontWeight.w800),
         ),
       ),
       body: switchAsync.when(
@@ -594,12 +595,12 @@ class _ProductSwitchDetailScreenState extends ConsumerState<ProductSwitchDetailS
                             if (data.product.businessName.isNotEmpty)
                               Text(
                                 data.product.businessName,
-                                style: HeyLaneType.caption(color: HeyLaneColors.emerald).copyWith(fontWeight: FontWeight.w700),
+                                style: HeyLaneType.caption(color: context.heyLane.accent).copyWith(fontWeight: FontWeight.w700),
                               ),
                             const SizedBox(height: 4),
                             Text(
                               data.product.name,
-                              style: HeyLaneType.title1(color: HeyLaneColors.ink),
+                              style: HeyLaneType.title1(color: context.heyLane.text),
                             ),
                             const SizedBox(height: 6),
                             Row(
@@ -608,13 +609,13 @@ class _ProductSwitchDetailScreenState extends ConsumerState<ProductSwitchDetailS
                               children: [
                                 Text(
                                   '₹${data.product.price.toStringAsFixed(0)}',
-                                  style: HeyLaneType.title1(color: HeyLaneColors.emerald).copyWith(fontWeight: FontWeight.w900),
+                                  style: HeyLaneType.title1(color: context.heyLane.accent).copyWith(fontWeight: FontWeight.w900),
                                 ),
                                 if (data.product.mrp > data.product.price) ...[
                                   const SizedBox(width: 8),
                                   Text(
                                     '₹${data.product.mrp.toStringAsFixed(0)}',
-                                    style: HeyLaneType.body(color: HeyLaneColors.ink3).copyWith(
+                                    style: HeyLaneType.body(color: context.heyLane.muted).copyWith(
                                       decoration: TextDecoration.lineThrough,
                                     ),
                                   ),
@@ -622,7 +623,7 @@ class _ProductSwitchDetailScreenState extends ConsumerState<ProductSwitchDetailS
                                 const SizedBox(width: 6),
                                 Text(
                                   '/ ${data.product.unit}',
-                                  style: HeyLaneType.caption(color: HeyLaneColors.ink3),
+                                  style: HeyLaneType.caption(color: context.heyLane.muted),
                                 ),
                               ],
                             ),
@@ -630,7 +631,7 @@ class _ProductSwitchDetailScreenState extends ConsumerState<ProductSwitchDetailS
                               const SizedBox(height: 12),
                               Text(
                                 data.product.description,
-                                style: HeyLaneType.body(color: HeyLaneColors.ink2),
+                                style: HeyLaneType.body(color: context.heyLane.secondaryText),
                               ),
                             ],
                             const SizedBox(height: 24),
@@ -677,7 +678,7 @@ class _ProductSwitchDetailScreenState extends ConsumerState<ProductSwitchDetailS
               SafeArea(
                 top: false,
                 child: Container(
-                  color: Colors.white,
+                  color: context.heyLane.surface,
                   padding: const EdgeInsets.fromLTRB(18, 10, 18, 14),
                   child: SizedBox(
                     width: double.infinity,
@@ -728,7 +729,7 @@ class _ProductSwitchDetailScreenState extends ConsumerState<ProductSwitchDetailS
           Container(
             height: 310,
             decoration: BoxDecoration(
-              color: HeyLaneColors.paper2,
+              color: context.heyLane.surfaceMuted,
               borderRadius: BorderRadius.circular(22),
             ),
           ),
@@ -737,7 +738,7 @@ class _ProductSwitchDetailScreenState extends ConsumerState<ProductSwitchDetailS
             height: 24,
             width: 220,
             decoration: BoxDecoration(
-              color: HeyLaneColors.paper2,
+              color: context.heyLane.surfaceMuted,
               borderRadius: BorderRadius.circular(8),
             ),
           ),
@@ -746,7 +747,7 @@ class _ProductSwitchDetailScreenState extends ConsumerState<ProductSwitchDetailS
             height: 18,
             width: 120,
             decoration: BoxDecoration(
-              color: HeyLaneColors.paper2,
+              color: context.heyLane.surfaceMuted,
               borderRadius: BorderRadius.circular(8),
             ),
           ),
@@ -762,9 +763,9 @@ class _ProductSwitchDetailScreenState extends ConsumerState<ProductSwitchDetailS
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            const Icon(Icons.error_outline_rounded, size: 40, color: HeyLaneColors.ink3),
+            Icon(Icons.error_outline_rounded, size: 40, color: context.heyLane.muted),
             const SizedBox(height: 10),
-            Text('Could not load product comparison', style: HeyLaneType.title3(color: HeyLaneColors.ink)),
+            Text('Could not load product comparison', style: HeyLaneType.title3(color: context.heyLane.text)),
             const SizedBox(height: 12),
             ElevatedButton(
               onPressed: () => ref.invalidate(

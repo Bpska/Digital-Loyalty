@@ -1,3 +1,4 @@
+import 'package:scanloyal_customer/theme/heylane_appearance.dart';
 import 'package:scanloyal_customer/core/l10n/app_strings.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -94,7 +95,7 @@ class _LocationPermissionScreenState
         ? context.tr('Continue')
         : context.tr('Use my current location');
     return Scaffold(
-      backgroundColor: HeyLaneColors.paper,
+      backgroundColor: context.heyLane.background,
       body: SafeArea(
         child: Center(
           child: ConstrainedBox(
@@ -134,22 +135,22 @@ class _LocationPermissionScreenState
                   const SizedBox(height: 30),
                   Text(
                     context.tr('Your neighbourhood,\nfound for you.'),
-                    style: HeyLaneType.displayL().copyWith(fontSize: 30),
+                    style: HeyLaneType.displayL(color: context.heyLane.text).copyWith(fontSize: 30),
                   ),
                   const SizedBox(height: 12),
                   Text(
                     context.tr('Use your phone’s location to show your area, nearby places and local rewards.'),
                     style: HeyLaneType.body(
-                      color: HeyLaneColors.ink3,
+                      color: context.heyLane.muted,
                     ).copyWith(height: 1.5),
                   ),
                   const SizedBox(height: 22),
                   Container(
                     padding: const EdgeInsets.all(18),
                     decoration: BoxDecoration(
-                      color: HeyLaneColors.white,
+                      color: context.heyLane.surface,
                       borderRadius: BorderRadius.circular(20),
-                      border: Border.all(color: HeyLaneColors.line),
+                      border: Border.all(color: context.heyLane.divider),
                     ),
                     child: Row(
                       crossAxisAlignment: CrossAxisAlignment.start,
@@ -168,7 +169,7 @@ class _LocationPermissionScreenState
                                     (busy
                                         ? context.tr('Finding your area...')
                                         : context.tr('Location is your choice')),
-                                style: HeyLaneType.label(),
+                                style: HeyLaneType.label(color: context.heyLane.text),
                               ),
                               const SizedBox(height: 5),
                               Text(
@@ -178,7 +179,7 @@ class _LocationPermissionScreenState
                                           : context.tr('This area will appear on your home page.'))
                                     : context.tr('You can continue without sharing your location.'),
                                 style: HeyLaneType.caption(
-                                  color: HeyLaneColors.ink3,
+                                  color: context.heyLane.muted,
                                 ),
                               ),
                             ],
@@ -198,7 +199,7 @@ class _LocationPermissionScreenState
                       liveRegion: true,
                       child: Text(
                         location.message!,
-                        style: HeyLaneType.body(color: HeyLaneColors.ink3),
+                        style: HeyLaneType.body(color: context.heyLane.muted),
                       ),
                     ),
                   ],

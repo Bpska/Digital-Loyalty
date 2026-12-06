@@ -1,3 +1,4 @@
+import 'package:scanloyal_customer/theme/heylane_appearance.dart';
 import 'package:scanloyal_customer/core/l10n/app_strings.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -164,9 +165,9 @@ class _PassesScreenState extends State<PassesScreen> {
       );
     }
     return Scaffold(
-      backgroundColor: HeyLaneColors.paper,
+      backgroundColor: context.heyLane.background,
       appBar: AppBar(
-        title: Text(context.tr('Passes'), style: HeyLaneType.displayL()),
+        title: Text(context.tr('Passes'), style: HeyLaneType.displayL(color: context.heyLane.text)),
         actions: [
           IconButton(
             onPressed: widget.onRetry,
@@ -206,7 +207,7 @@ class _PassesScreenState extends State<PassesScreen> {
               children: [
                 Text(
                   context.tr('Your neighborhood loyalty passes, stamp cards, and active coupon codes.'),
-                  style: HeyLaneType.body(color: HeyLaneColors.ink3),
+                  style: HeyLaneType.body(color: context.heyLane.muted),
                 ),
                 const SizedBox(height: 20),
 
@@ -234,10 +235,10 @@ class _PassesScreenState extends State<PassesScreen> {
                     child: Row(
                       mainAxisSize: MainAxisSize.min,
                       children: [
-                        const HeyLaneIcon(
+                        HeyLaneIcon(
                           HeyLaneIconName.uiInfo,
                           size: 14,
-                          color: HeyLaneColors.ink4,
+                          color: context.heyLane.subtle,
                         ),
                         const SizedBox(width: 6),
                         Flexible(
@@ -247,7 +248,7 @@ class _PassesScreenState extends State<PassesScreen> {
                                 : context.tr('Tap your card to show it at the counter.'),
                             textAlign: TextAlign.center,
                             style: HeyLaneType.caption(
-                              color: HeyLaneColors.ink4,
+                              color: context.heyLane.subtle,
                             ),
                           ),
                         ),
@@ -260,11 +261,11 @@ class _PassesScreenState extends State<PassesScreen> {
                   // 2. Business Loyalty Cards (All configured businesses: points, visits & stamp progress)
                   Row(
                     children: [
-                      Text(context.tr('LOYALTY PROGRAMS & VISITS'), style: HeyLaneType.overline()),
+                      Text(context.tr('LOYALTY PROGRAMS & VISITS'), style: HeyLaneType.overline(color: context.heyLane.muted)),
                       const Spacer(),
                       Text(
                         context.tr("{0} active", {'0': widget.wallets!.length}),
-                        style: HeyLaneType.caption(color: HeyLaneColors.emerald)
+                        style: HeyLaneType.caption(color: context.heyLane.accent)
                             .copyWith(fontWeight: FontWeight.w700),
                       ),
                     ],
@@ -277,7 +278,7 @@ class _PassesScreenState extends State<PassesScreen> {
                 // 2b. Live Coupon Codes from Businesses
                 if (widget.coupons != null && widget.coupons!.isNotEmpty) ...[
                   const SizedBox(height: HeyLaneSpacing.sectionGap),
-                  Text(context.tr('COUPON CODES'), style: HeyLaneType.overline()),
+                  Text(context.tr('COUPON CODES'), style: HeyLaneType.overline(color: context.heyLane.muted)),
                   const SizedBox(height: HeyLaneSpacing.s3),
                   ...widget.coupons!.map((c) => _buildCouponRow(context, c)),
                 ],
@@ -285,7 +286,7 @@ class _PassesScreenState extends State<PassesScreen> {
                 // 2c. Live Loyalty Rewards
                 if (widget.rewards != null && widget.rewards!.isNotEmpty) ...[
                   const SizedBox(height: HeyLaneSpacing.sectionGap),
-                  Text(context.tr('LOYALTY REWARDS'), style: HeyLaneType.overline()),
+                  Text(context.tr('LOYALTY REWARDS'), style: HeyLaneType.overline(color: context.heyLane.muted)),
                   const SizedBox(height: HeyLaneSpacing.s3),
                   ...widget.rewards!.map((r) => _buildRewardRow(context, r)),
                 ],
@@ -295,7 +296,7 @@ class _PassesScreenState extends State<PassesScreen> {
                 // 3. "Fill the wheel, get the pass" 3-step explanation
                 Container(
                   padding: const EdgeInsets.all(20),
-                  decoration: HeyLaneElevation.cardDecoration(
+                  decoration: HeyLaneElevation.cardDecoration(context,
                     borderRadius: HeyLaneRadius.borderL,
                   ),
                   child: Column(
@@ -303,12 +304,12 @@ class _PassesScreenState extends State<PassesScreen> {
                     children: [
                       Text(
                         context.tr('Fill the wheel, get the pass'),
-                        style: HeyLaneType.title3(),
+                        style: HeyLaneType.title3(color: context.heyLane.text),
                       ),
                       const SizedBox(height: 6),
                       Text(
                         context.tr('Every merchant runs their own fair program. Rewards never depend on positive reviews.'),
-                        style: HeyLaneType.bodyS(color: HeyLaneColors.ink3),
+                        style: HeyLaneType.bodyS(color: context.heyLane.muted),
                       ),
                       const SizedBox(height: 16),
                       _buildStep(
@@ -338,7 +339,7 @@ class _PassesScreenState extends State<PassesScreen> {
                 const SizedBox(height: HeyLaneSpacing.sectionGap),
 
                 // 4. "Recent" timeline
-                Text(context.tr('RECENT ACTIVITY'), style: HeyLaneType.overline()),
+                Text(context.tr('RECENT ACTIVITY'), style: HeyLaneType.overline(color: context.heyLane.muted)),
                 const SizedBox(height: HeyLaneSpacing.s3),
 
                 if (widget.pointsHistory != null &&
@@ -364,7 +365,7 @@ class _PassesScreenState extends State<PassesScreen> {
                     alignment: Alignment.center,
                     child: Text(
                       context.tr('No activity yet'),
-                      style: HeyLaneType.caption(color: HeyLaneColors.ink3),
+                      style: HeyLaneType.caption(color: context.heyLane.muted),
                     ),
                   ),
 
@@ -382,22 +383,22 @@ class _PassesScreenState extends State<PassesScreen> {
         child: Column(
           mainAxisAlignment: MainAxisAlignment.center,
           children: [
-            const HeyLaneIcon(
+            HeyLaneIcon(
               HeyLaneIconName.tabPasses,
               size: 56,
-              color: HeyLaneColors.track,
+              color: context.heyLane.adaptive(HeyLaneColors.track, HeyLaneAppearance.darkMuted),
             ),
             const SizedBox(height: 20),
             Text(
               context.tr('Visit a place on HeyLane to start filling a wheel'),
               textAlign: TextAlign.center,
-              style: HeyLaneType.title3(color: HeyLaneColors.ink),
+              style: HeyLaneType.title3(color: context.heyLane.text),
             ),
             const SizedBox(height: 8),
             Text(
               context.tr('Each visit earns points towards a loyalty pass.'),
               textAlign: TextAlign.center,
-              style: HeyLaneType.body(color: HeyLaneColors.ink3),
+              style: HeyLaneType.body(color: context.heyLane.muted),
             ),
             const SizedBox(height: 24),
             HeyLaneButton.primary(
@@ -442,7 +443,7 @@ class _PassesScreenState extends State<PassesScreen> {
     return Container(
       margin: const EdgeInsets.only(bottom: HeyLaneSpacing.s4),
       padding: const EdgeInsets.all(16),
-      decoration: HeyLaneElevation.cardDecoration(borderRadius: HeyLaneRadius.borderL),
+      decoration: HeyLaneElevation.cardDecoration(context, borderRadius: HeyLaneRadius.borderL),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
@@ -458,11 +459,11 @@ class _PassesScreenState extends State<PassesScreen> {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text(w.businessName, style: HeyLaneType.title3()),
+                    Text(w.businessName, style: HeyLaneType.title3(color: context.heyLane.text)),
                     const SizedBox(height: 2),
                     Text(
                       programName,
-                      style: HeyLaneType.caption(color: HeyLaneColors.emerald)
+                      style: HeyLaneType.caption(color: context.heyLane.accent)
                           .copyWith(fontWeight: FontWeight.w700),
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
@@ -517,7 +518,7 @@ class _PassesScreenState extends State<PassesScreen> {
                         decoration: BoxDecoration(
                           color: stampComplete
                               ? HeyLaneColors.emerald
-                              : Colors.white.withValues(alpha: 0.14),
+                              : context.heyLane.surface.withValues(alpha: 0.14),
                           borderRadius: BorderRadius.circular(999),
                         ),
                         child: Text(
@@ -551,7 +552,7 @@ class _PassesScreenState extends State<PassesScreen> {
                           shape: BoxShape.circle,
                           color: filled
                               ? HeyLaneColors.gold
-                              : Colors.white.withValues(alpha: 0.10),
+                              : context.heyLane.surface.withValues(alpha: 0.10),
                           border: Border.all(
                             color: filled
                                 ? HeyLaneColors.gold
@@ -583,7 +584,7 @@ class _PassesScreenState extends State<PassesScreen> {
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
       decoration: BoxDecoration(
-        color: HeyLaneColors.paper2,
+        color: context.heyLane.surfaceMuted,
         borderRadius: BorderRadius.circular(8),
       ),
       child: Row(
@@ -593,7 +594,7 @@ class _PassesScreenState extends State<PassesScreen> {
           const SizedBox(width: 4),
           Text(
             label,
-            style: HeyLaneType.caption(color: HeyLaneColors.ink2).copyWith(fontWeight: FontWeight.w600),
+            style: HeyLaneType.caption(color: context.heyLane.secondaryText).copyWith(fontWeight: FontWeight.w600),
           ),
         ],
       ),
@@ -611,7 +612,7 @@ class _PassesScreenState extends State<PassesScreen> {
     return Container(
       margin: const EdgeInsets.only(bottom: HeyLaneSpacing.s3),
       padding: const EdgeInsets.all(16),
-      decoration: HeyLaneElevation.cardDecoration(
+      decoration: HeyLaneElevation.cardDecoration(context,
         borderRadius: HeyLaneRadius.borderL,
       ),
       child: Row(
@@ -622,11 +623,11 @@ class _PassesScreenState extends State<PassesScreen> {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text(placeName, style: HeyLaneType.label()),
+                Text(placeName, style: HeyLaneType.label(color: context.heyLane.text)),
                 const SizedBox(height: 2),
                 Text(
                   '$points / $needed $unitLabel · $benefit',
-                  style: HeyLaneType.caption(color: HeyLaneColors.ink3),
+                  style: HeyLaneType.caption(color: context.heyLane.muted),
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
                 ),
@@ -648,7 +649,7 @@ class _PassesScreenState extends State<PassesScreen> {
       margin: const EdgeInsets.only(bottom: HeyLaneSpacing.s3),
       padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
-        color: HeyLaneColors.white,
+        color: context.heyLane.surface,
         borderRadius: HeyLaneRadius.borderL,
         border: Border.all(color: HeyLaneColors.gold.withValues(alpha: 0.6)),
       ),
@@ -661,16 +662,16 @@ class _PassesScreenState extends State<PassesScreen> {
                 Text(
                   coupon.businessName,
                   style: HeyLaneType.caption(
-                    color: HeyLaneColors.ink3,
+                    color: context.heyLane.muted,
                   ).copyWith(fontWeight: FontWeight.w700),
                 ),
                 const SizedBox(height: 2),
-                Text(coupon.title, style: HeyLaneType.label()),
+                Text(coupon.title, style: HeyLaneType.label(color: context.heyLane.text)),
                 if (coupon.description.isNotEmpty) ...[
                   const SizedBox(height: 2),
                   Text(
                     coupon.description,
-                    style: HeyLaneType.caption(color: HeyLaneColors.ink3),
+                    style: HeyLaneType.caption(color: context.heyLane.muted),
                     maxLines: 2,
                     overflow: TextOverflow.ellipsis,
                   ),
@@ -730,10 +731,10 @@ class _PassesScreenState extends State<PassesScreen> {
       margin: const EdgeInsets.only(bottom: HeyLaneSpacing.s2),
       padding: const EdgeInsets.all(14),
       decoration: BoxDecoration(
-        color: HeyLaneColors.white,
+        color: context.heyLane.surface,
         borderRadius: HeyLaneRadius.borderM,
         border: Border.all(
-          color: unlocked ? HeyLaneColors.emerald : HeyLaneColors.hairline,
+          color: unlocked ? HeyLaneColors.emerald : context.heyLane.border,
         ),
       ),
       child: Row(
@@ -741,7 +742,7 @@ class _PassesScreenState extends State<PassesScreen> {
           Icon(
             unlocked ? Icons.card_giftcard_rounded : Icons.lock_outline_rounded,
             size: 20,
-            color: unlocked ? HeyLaneColors.emerald : HeyLaneColors.ink4,
+            color: unlocked ? HeyLaneColors.emerald : context.heyLane.subtle,
           ),
           const SizedBox(width: 12),
           Expanded(
@@ -750,9 +751,9 @@ class _PassesScreenState extends State<PassesScreen> {
               children: [
                 Text(
                   reward.businessName,
-                  style: HeyLaneType.caption(color: HeyLaneColors.ink3),
+                  style: HeyLaneType.caption(color: context.heyLane.muted),
                 ),
-                Text(reward.title, style: HeyLaneType.label()),
+                Text(reward.title, style: HeyLaneType.label(color: context.heyLane.text)),
               ],
             ),
           ),
@@ -770,13 +771,13 @@ class _PassesScreenState extends State<PassesScreen> {
                   vertical: 6,
                 ),
                 decoration: BoxDecoration(
-                  color: HeyLaneColors.emeraldTint,
+                  color: context.heyLane.selection,
                   borderRadius: BorderRadius.circular(999),
                 ),
                 child: Text(
                   code,
                   style: HeyLaneType.caption(
-                    color: HeyLaneColors.emerald,
+                    color: context.heyLane.accent,
                   ).copyWith(fontWeight: FontWeight.w700),
                 ),
               ),
@@ -785,13 +786,13 @@ class _PassesScreenState extends State<PassesScreen> {
             Container(
               padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
               decoration: BoxDecoration(
-                color: HeyLaneColors.paper2,
+                color: context.heyLane.surfaceMuted,
                 borderRadius: BorderRadius.circular(999),
               ),
               child: Text(
                 unlocked ? context.tr('Unlocked') : context.tr('Locked'),
                 style: HeyLaneType.caption(
-                  color: unlocked ? HeyLaneColors.emerald : HeyLaneColors.ink3,
+                  color: unlocked ? context.heyLane.accent : context.heyLane.muted,
                 ).copyWith(fontWeight: FontWeight.w700),
               ),
             ),
@@ -811,17 +812,17 @@ class _PassesScreenState extends State<PassesScreen> {
         Container(
           width: 24,
           height: 24,
-          decoration: const BoxDecoration(
-            color: HeyLaneColors.emeraldTint,
+          decoration: BoxDecoration(
+            color: context.heyLane.selection,
             shape: BoxShape.circle,
           ),
           alignment: Alignment.center,
           child: Text(
             step,
-            style: const TextStyle(
+            style: TextStyle(
               fontWeight: FontWeight.bold,
               fontSize: 12,
-              color: HeyLaneColors.emerald,
+              color: context.heyLane.accent,
             ),
           ),
         ),
@@ -830,9 +831,9 @@ class _PassesScreenState extends State<PassesScreen> {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Text(title, style: HeyLaneType.label()),
+              Text(title, style: HeyLaneType.label(color: context.heyLane.text)),
               const SizedBox(height: 2),
-              Text(desc, style: HeyLaneType.caption(color: HeyLaneColors.ink3)),
+              Text(desc, style: HeyLaneType.caption(color: context.heyLane.muted)),
             ],
           ),
         ),
@@ -850,9 +851,9 @@ class _PassesScreenState extends State<PassesScreen> {
       margin: const EdgeInsets.only(bottom: HeyLaneSpacing.s2),
       padding: const EdgeInsets.all(14),
       decoration: BoxDecoration(
-        color: HeyLaneColors.white,
+        color: context.heyLane.surface,
         borderRadius: HeyLaneRadius.borderM,
-        border: Border.all(color: HeyLaneColors.hairline),
+        border: Border.all(color: context.heyLane.border),
       ),
       child: Row(
         children: [
@@ -876,10 +877,10 @@ class _PassesScreenState extends State<PassesScreen> {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text(place, style: HeyLaneType.label()),
+                Text(place, style: HeyLaneType.label(color: context.heyLane.text)),
                 Text(
                   action,
-                  style: HeyLaneType.caption(color: HeyLaneColors.ink3),
+                  style: HeyLaneType.caption(color: context.heyLane.muted),
                 ),
               ],
             ),
@@ -889,14 +890,14 @@ class _PassesScreenState extends State<PassesScreen> {
             children: [
               Text(
                 points,
-                style: const TextStyle(
+                style: TextStyle(
                   fontFamily: 'Geist',
                   fontSize: 13,
                   fontWeight: FontWeight.w700,
-                  color: HeyLaneColors.emerald,
+                  color: context.heyLane.accent,
                 ),
               ),
-              Text(time, style: HeyLaneType.caption(color: HeyLaneColors.ink4)),
+              Text(time, style: HeyLaneType.caption(color: context.heyLane.subtle)),
             ],
           ),
         ],

@@ -16,10 +16,10 @@ final class AppEnvironment {
   final bool allowFakeRepositories;
 
   /// Primary local development API URL (current PC LAN IP)
-  static const String localDevApiUrl = 'http://10.91.11.89:4000/api/v1';
+  static const String localDevApiUrl = 'http://10.91.11.89:4001/api/v1';
 
   /// Localhost loopback fallback (desktop/web/iOS simulator)
-  static const String loopbackApiUrl = 'http://127.0.0.1:4000/api/v1';
+  static const String loopbackApiUrl = 'http://127.0.0.1:4001/api/v1';
 
   /// Primary live cloud API URL (production HTTPS endpoint)
   static const String liveCloudApiUrl = 'https://api.heylane.in/api/v1';
@@ -34,11 +34,11 @@ final class AppEnvironment {
   }
 
   /// Android emulator loopback to the host machine's localhost.
-  static const String androidEmulatorApiUrl = 'http://10.0.2.2:4000/api/v1';
+  static const String androidEmulatorApiUrl = 'http://10.0.2.2:4001/api/v1';
 
   /// Optional LAN address of the dev machine for testing on a physical device
   /// over Wi-Fi. Supply at build time with
-  /// `--dart-define=LAN_API_BASE_URL=http://<your-ip>:4000/api/v1`.
+  /// `--dart-define=LAN_API_BASE_URL=http://<your-ip>:4001/api/v1`.
   /// Empty when not provided, in which case it is omitted from the candidate list.
   static const String lanApiUrl = String.fromEnvironment('LAN_API_BASE_URL');
 

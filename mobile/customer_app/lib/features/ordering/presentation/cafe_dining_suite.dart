@@ -1,5 +1,5 @@
+import 'package:scanloyal_customer/theme/heylane_appearance.dart';
 import 'dart:async';
-import 'package:scanloyal_customer/features/ordering/presentation/table_scan_prompt_card.dart';
 import 'package:dio/dio.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -8,12 +8,9 @@ import 'package:pdf/widgets.dart' as pw;
 import 'package:printing/printing.dart';
 import 'package:scanloyal_customer/theme/heylane_colors.dart';
 import 'package:scanloyal_customer/theme/heylane_type.dart';
-import 'package:scanloyal_customer/theme/heylane_radius.dart';
-import 'package:scanloyal_customer/widgets/heylane_button.dart';
 import 'package:scanloyal_customer/features/ordering/presentation/ordering_providers.dart';
 import 'package:scanloyal_customer/features/ordering/presentation/table_menu_ordering_screen.dart';
 import 'package:scanloyal_customer/screens/visiting_history_screen.dart';
-import 'package:scanloyal_customer/features/ordering/presentation/table_qr_scanner_dialog.dart';
 
 /// CafeDiningSuite: Full interactive Cafe & Dining experience
 /// - Table QR Scanner & Dine-in seat detection
@@ -47,11 +44,6 @@ class _CafeDiningSuiteState extends ConsumerState<CafeDiningSuite> {
   Future<Map<String, dynamic>>? _menuFuture;
   CancelToken? _cancelToken;
 
-  // Active Dining Table State
-  String? _activeTableCode;
-
-
-
   @override
   void initState() {
     super.initState();
@@ -61,7 +53,8 @@ class _CafeDiningSuiteState extends ConsumerState<CafeDiningSuite> {
   @override
   void didUpdateWidget(covariant CafeDiningSuite oldWidget) {
     super.didUpdateWidget(oldWidget);
-    if (oldWidget.businessId != widget.businessId || oldWidget.branchId != widget.branchId) {
+    if (oldWidget.businessId != widget.businessId ||
+        oldWidget.branchId != widget.branchId) {
       _loadMenu();
     }
   }
@@ -103,7 +96,7 @@ class _CafeDiningSuiteState extends ConsumerState<CafeDiningSuite> {
       final invoiceNo = bill['invoiceNo'] as String? ?? 'INV-CAFE';
       final date = bill['date'] as String? ?? '';
       final time = bill['time'] as String? ?? '';
-      final tableName = bill['tableName'] as String? ?? (_activeTableCode ?? 'Dine-In Table');
+      final tableName = bill['tableName'] as String? ?? 'Dine-In Table';
       final customerName = bill['customerName'] as String? ?? 'Valued Customer';
       final customerPhone = bill['customerPhone'] as String? ?? '';
       final grandTotal = (bill['grandTotal'] as num?)?.toDouble() ?? 0.0;
@@ -212,307 +205,91 @@ class _CafeDiningSuiteState extends ConsumerState<CafeDiningSuite> {
     }
   }
 
-  // Format table code for safe UI display (prevents long URLs from overflowing)
-  String _formatTableDisplay(String? code) {
-    if (code == null || code.trim().isEmpty) return 'Dine-In Table';
-    final trimmed = code.trim();
-    if (trimmed.startsWith('http://') || trimmed.startsWith('https://') || trimmed.startsWith('heylane://')) {
-      final uri = Uri.tryParse(trimmed);
-      if (uri != null) {
-        final q = uri.queryParameters;
-        final t = q['table'] ?? q['tableNumber'] ?? q['tableCode'] ?? q['tableName'];
-        if (t != null && t.isNotEmpty) {
-          return RegExp(r'^\d+$').hasMatch(t) ? 'Table $t' : t;
-        }
-        final id = q['tableId'] ?? q['id'];
-        if (id != null && id.isNotEmpty) {
-          final shortId = id.length > 4 ? id.substring(0, 4).toUpperCase() : id.toUpperCase();
-          return 'Table $shortId';
-        }
-      }
-      return 'Dine-In Table';
-    }
-    if (RegExp(r'^\d+$').hasMatch(trimmed)) {
-      return 'Table $trimmed';
-    }
-    return trimmed;
-  }
-
-  // Open dedicated full-screen category-wise menu & ordering page for the active table
-  Future<void> _openDedicatedTableMenu({
-    required String tableCode,
-    String? tableId,
-    String? scannedBusinessId,
-    String? scannedBranchId,
-  }) async {
-    await Navigator.of(context, rootNavigator: true).push(
-      MaterialPageRoute<void>(
-        builder: (_) => TableMenuOrderingScreen(
-          businessId: (scannedBusinessId != null && scannedBusinessId.isNotEmpty) ? scannedBusinessId : widget.businessId,
-          branchId: (scannedBranchId != null && scannedBranchId.isNotEmpty) ? scannedBranchId : widget.branchId,
-          businessName: widget.businessName,
-          tableCode: tableCode,
-          tableId: (tableId != null && tableId.isNotEmpty) ? tableId : null,
-        ),
-      ),
-    );
-    if (mounted) _loadMenu();
-  }
-
-  // Open Table QR Scanner Dialog -> navigate to full dedicated category-wise Menu & Ordering screen
-  Future<void> _openTableScanner() async {
-    final result = await TableQrScannerDialog.show(
+  void _openMenu({required bool order, String? branchId}) {
+    TableMenuOrderingScreen.open(
       context,
-      initialTableCode: _activeTableCode,
-      onTableSelected: (code, id) {
-        if (mounted) {
-          setState(() {
-            _activeTableCode = code;
-          });
-        }
-      },
-    );
-    if (result == null || !mounted) return;
-    final code = result['tableCode']?.trim() ?? '';
-    final id = result['tableId']?.trim();
-    if (code.isEmpty) return;
-    await _openDedicatedTableMenu(
-      tableCode: code,
-      tableId: id,
-      scannedBusinessId: result['businessId'],
-      scannedBranchId: result['branchId'],
+      ref,
+      businessId: widget.businessId,
+      branchId: widget.branchId ?? branchId,
+      businessName: widget.businessName,
+      order: order,
     );
   }
 
-  // Quick Manual Table Number Dialog
-  void _openManualTableDialog() {
-    final controller = TextEditingController(text: _activeTableCode ?? '');
-    showDialog<void>(
-      context: context,
-      builder: (ctx) => AlertDialog(
-        backgroundColor: HeyLaneColors.white,
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
-        title: Row(
-          children: [
-            Container(
-              padding: const EdgeInsets.all(8),
-              decoration: const BoxDecoration(
-                color: Color(0xFFF0FDF4),
-                shape: BoxShape.circle,
-              ),
-              child: const Icon(Icons.table_restaurant_outlined, color: HeyLaneColors.emerald, size: 24),
-            ),
-            const SizedBox(width: 12),
-            Expanded(
-              child: Text('Enter Table Number', style: HeyLaneType.title3(color: HeyLaneColors.ink)),
-            ),
-          ],
-        ),
-        content: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Text('Enter your table number or code to unlock the menu:', style: HeyLaneType.body(color: HeyLaneColors.ink3)),
-            const SizedBox(height: 14),
-            Container(
-              height: 48,
-              decoration: BoxDecoration(
-                color: HeyLaneColors.paper,
-                borderRadius: HeyLaneRadius.borderM,
-                border: Border.all(color: HeyLaneColors.hairline),
-              ),
-              padding: const EdgeInsets.symmetric(horizontal: 14),
-              alignment: Alignment.centerLeft,
-              child: TextField(
-                controller: controller,
-                autofocus: true,
-                style: HeyLaneType.body(color: HeyLaneColors.ink),
-                decoration: const InputDecoration(
-                  hintText: 'e.g. 1, 2, or Table 4',
-                  hintStyle: TextStyle(color: HeyLaneColors.ink4),
-                  border: InputBorder.none,
-                  isDense: true,
-                ),
-              ),
-            ),
-          ],
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.of(ctx).pop(),
-            child: Text('Cancel', style: HeyLaneType.label(color: HeyLaneColors.ink3)),
-          ),
-          HeyLaneButton.primary(
-            label: 'Unlock Menu',
-            fullWidth: false,
-            onPressed: () {
-              final text = controller.text.trim();
-              if (text.isNotEmpty) {
-                final formatted = RegExp(r'^\d+$').hasMatch(text) ? 'Table $text' : text;
-                setState(() {
-                  _activeTableCode = formatted;
-                });
-                Navigator.of(ctx).pop();
-                _openDedicatedTableMenu(tableCode: formatted);
-              }
-            },
-          ),
-        ],
-      ),
-    );
-  }
-
-  // Order Review & Checkout Modal
   @override
   Widget build(BuildContext context) {
     return FutureBuilder<Map<String, dynamic>>(
       future: _menuFuture,
       builder: (context, snapshot) {
-        if (snapshot.connectionState == ConnectionState.waiting) {
-          return const Padding(
-            padding: EdgeInsets.all(32),
-            child: Center(
-              child: CircularProgressIndicator(color: HeyLaneColors.emerald),
-            ),
-          );
-        }
-
         final data = snapshot.data ?? <String, dynamic>{};
-        final visits = (data['visitingHistory'] as List?)?.cast<Map<String, dynamic>>() ?? [];
+        final visits =
+            (data['visitingHistory'] as List?)?.cast<Map<String, dynamic>>() ??
+            [];
         final totalVisits = data['totalVisits'] as int? ?? visits.length;
-
-        final isTableUnlocked = _activeTableCode != null;
+        final items =
+            (data['items'] as List?)?.whereType<Map>() ?? const <Map>[];
+        final branchId = data['branchId']?.toString();
 
         return Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            // Show table status only after scanning; the card below is the
-            // single scan entry point while the menu is locked.
-            if (isTableUnlocked) ...[
-              _buildTableQrBanner(),
-              const SizedBox(height: 16),
-            ],
-
-            if (!isTableUnlocked) _buildLockedMenuPromptCard(),
+            Wrap(
+              crossAxisAlignment: WrapCrossAlignment.center,
+              spacing: 12,
+              children: [
+                Text('Menu', style: HeyLaneType.title2(color: context.heyLane.text)),
+                OutlinedButton(
+                  onPressed: () => _openMenu(order: false, branchId: branchId),
+                  child: const Text('View Menu'),
+                ),
+                FilledButton(
+                  onPressed: () => _openMenu(order: true, branchId: branchId),
+                  child: const Text('Order'),
+                ),
+              ],
+            ),
+            const SizedBox(height: 8),
+            if (snapshot.connectionState == ConnectionState.waiting)
+              const Center(child: CircularProgressIndicator())
+            else if (snapshot.hasError)
+              const Text('Could not load the menu. Try opening it again.')
+            else if (items.isEmpty)
+              const Text('No menu items available yet.')
+            else
+              ...items
+                  .take(4)
+                  .map(
+                    (item) => ListTile(
+                      dense: true,
+                      contentPadding: EdgeInsets.zero,
+                      title: Text(item['name']?.toString() ?? ''),
+                      subtitle: item['categoryName'] == null
+                          ? null
+                          : Text(item['categoryName'].toString()),
+                      trailing: item['price'] is num
+                          ? Text(
+                              '₹${(item['price'] as num).toStringAsFixed(0)}',
+                            )
+                          : null,
+                    ),
+                  ),
             const SizedBox(height: 24),
             if (widget.reviewSection != null) widget.reviewSection!,
             _buildVisitingHistorySection(context, data, visits, totalVisits),
             const SizedBox(height: 24),
-
           ],
         );
       },
     );
   }
 
-  // Locked Menu Prompt Card (Shown when table QR is not yet scanned)
-  Widget _buildLockedMenuPromptCard() => TableScanPromptCard(
-    onScan: _openTableScanner,
-    onManualEntry: _openManualTableDialog,
-  );
-
-  // 1. Table QR Banner
-  Widget _buildTableQrBanner() {
-    final isTableSet = _activeTableCode != null;
-
-    return Container(
-      decoration: BoxDecoration(
-        color: isTableSet ? const Color(0xFFF0FDF4) : const Color(0xFFFAF5EF),
-        borderRadius: BorderRadius.circular(18),
-        border: Border.all(
-          color: isTableSet ? const Color(0xFFBBF7D0) : const Color(0xFFE5D5C5),
-          width: 1.2,
-        ),
-      ),
-      padding: const EdgeInsets.all(16),
-      child: Row(
-        children: [
-          Container(
-            width: 44,
-            height: 44,
-            decoration: BoxDecoration(
-              color: isTableSet ? HeyLaneColors.emerald : HeyLaneColors.goldTint,
-              borderRadius: BorderRadius.circular(12),
-            ),
-            child: Center(
-              child: Icon(
-                isTableSet ? Icons.table_restaurant : Icons.qr_code_scanner,
-                color: isTableSet ? Colors.white : HeyLaneColors.goldInk,
-                size: 24,
-              ),
-            ),
-          ),
-          const SizedBox(width: 14),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Row(
-                  children: [
-                    Expanded(
-                      child: Text(
-                        isTableSet ? 'Active Table: ${_formatTableDisplay(_activeTableCode)}' : 'Scan Table QR to Order',
-                        style: HeyLaneType.title3(color: HeyLaneColors.ink),
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                      ),
-                    ),
-                    if (isTableSet) ...[
-                      const SizedBox(width: 6),
-                      Container(
-                        padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
-                        decoration: BoxDecoration(
-                          color: HeyLaneColors.openGreen,
-                          borderRadius: BorderRadius.circular(6),
-                        ),
-                        child: const Text('READY', style: TextStyle(color: Colors.white, fontSize: 9, fontWeight: FontWeight.bold)),
-                      ),
-                    ],
-                  ],
-                ),
-                const SizedBox(height: 3),
-                Text(
-                  isTableSet
-                      ? 'Orders will be delivered directly to your table.'
-                      : 'Sitting at a table? Scan the QR code to order to your seat.',
-                  style: HeyLaneType.caption(color: HeyLaneColors.ink3),
-                  maxLines: 2,
-                  overflow: TextOverflow.ellipsis,
-                ),
-              ],
-            ),
-          ),
-          const SizedBox(width: 8),
-          GestureDetector(
-            onTap: _openTableScanner,
-            child: Container(
-              padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
-              decoration: BoxDecoration(
-                color: isTableSet ? HeyLaneColors.white : HeyLaneColors.night,
-                borderRadius: HeyLaneRadius.borderFull,
-                border: isTableSet ? Border.all(color: HeyLaneColors.hairline) : null,
-              ),
-              child: Text(
-                isTableSet ? 'Change' : 'Scan QR',
-                style: HeyLaneType.caption(
-                  color: isTableSet ? HeyLaneColors.ink : Colors.white,
-                ).copyWith(fontWeight: FontWeight.bold),
-              ),
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-
-  // 2. Visiting History & Past Bills Section
   Widget _buildVisitingHistorySection(
     BuildContext context, Map<String, dynamic> cafeData,
     List<Map<String, dynamic>> visits, int totalVisits,
   ) => Material(
-    color: HeyLaneColors.white,
+    color: context.heyLane.surface,
     shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(18),
-      side: const BorderSide(color: HeyLaneColors.hairline)),
+      side: BorderSide(color: context.heyLane.border)),
     child: InkWell(
       borderRadius: BorderRadius.circular(18),
       onTap: () => showModalBottomSheet<void>(
@@ -520,12 +297,12 @@ class _CafeDiningSuiteState extends ConsumerState<CafeDiningSuite> {
         useRootNavigator: true,
         isScrollControlled: true,
         useSafeArea: true,
-        backgroundColor: HeyLaneColors.paper,
+        backgroundColor: context.heyLane.background,
         shape: const RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(24))),
         builder: (sheetContext) => FractionallySizedBox(heightFactor: 0.85,
           child: Column(children: [
             Padding(padding: const EdgeInsets.fromLTRB(20, 12, 8, 0), child: Row(children: [
-              Expanded(child: Text('Visiting History', style: HeyLaneType.title2())),
+              Expanded(child: Text('Visiting History', style: HeyLaneType.title2(color: context.heyLane.text))),
               IconButton(tooltip: 'Close', onPressed: () => Navigator.pop(sheetContext), icon: const Icon(Icons.close)),
             ])),
             Expanded(child: SingleChildScrollView(padding: const EdgeInsets.all(16),
@@ -539,9 +316,9 @@ class _CafeDiningSuiteState extends ConsumerState<CafeDiningSuite> {
           child: const Icon(Icons.receipt_long_outlined, color: Color(0xFF7E22CE))),
         const SizedBox(width: 14),
         Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-          Text('Visiting History', style: HeyLaneType.title3()),
+          Text('Visiting History', style: HeyLaneType.title3(color: context.heyLane.text)),
           const SizedBox(height: 4),
-          Text('View your visits and bills', style: HeyLaneType.caption(color: HeyLaneColors.ink3)),
+          Text('View your visits and bills', style: HeyLaneType.caption(color: context.heyLane.muted)),
         ])),
         const Icon(Icons.chevron_right_rounded, color: HeyLaneColors.emerald),
       ])),
@@ -556,7 +333,7 @@ class _CafeDiningSuiteState extends ConsumerState<CafeDiningSuite> {
   ) {
     return Container(
       decoration: BoxDecoration(
-        color: HeyLaneColors.white,
+        color: context.heyLane.surface,
         borderRadius: BorderRadius.circular(18),
         border: Border.all(color: const Color(0xFFE2E8F0)),
         boxShadow: [
@@ -596,7 +373,7 @@ class _CafeDiningSuiteState extends ConsumerState<CafeDiningSuite> {
                           Flexible(
                             child: Text(
                               'Visiting History',
-                              style: HeyLaneType.title3(color: HeyLaneColors.ink),
+                              style: HeyLaneType.title3(color: context.heyLane.text),
                               overflow: TextOverflow.ellipsis,
                             ),
                           ),
@@ -619,7 +396,7 @@ class _CafeDiningSuiteState extends ConsumerState<CafeDiningSuite> {
                         totalVisits > 0
                             ? 'You have visited this café $totalVisits time${totalVisits == 1 ? '' : 's'}'
                             : 'Past visits and settled bills appear here',
-                        style: HeyLaneType.caption(color: HeyLaneColors.ink3),
+                        style: HeyLaneType.caption(color: context.heyLane.muted),
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
                       ),
@@ -674,7 +451,7 @@ class _CafeDiningSuiteState extends ConsumerState<CafeDiningSuite> {
           ),
 
           ...[
-            const Divider(height: 1, thickness: 1, color: HeyLaneColors.hairline),
+            Divider(height: 1, thickness: 1, color: context.heyLane.border),
             if (visits.isEmpty)
               Padding(
                 padding: const EdgeInsets.all(20),
@@ -682,7 +459,7 @@ class _CafeDiningSuiteState extends ConsumerState<CafeDiningSuite> {
                   child: Text(
                     'No past bills found for this café yet.\nWhen you place an order, your official tax receipt will appear here for one-click PDF download.',
                     textAlign: TextAlign.center,
-                    style: HeyLaneType.caption(color: HeyLaneColors.ink3),
+                    style: HeyLaneType.caption(color: context.heyLane.muted),
                   ),
                 ),
               )
@@ -717,7 +494,7 @@ class _CafeDiningSuiteState extends ConsumerState<CafeDiningSuite> {
                           children: [
                             Text(
                               'Visit #${v['visitNumber'] ?? (visits.length - index)} • $date $time',
-                              style: HeyLaneType.label(color: HeyLaneColors.ink).copyWith(fontSize: 13),
+                              style: HeyLaneType.label(color: context.heyLane.text).copyWith(fontSize: 13),
                             ),
                             Container(
                               padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 2),
@@ -736,13 +513,13 @@ class _CafeDiningSuiteState extends ConsumerState<CafeDiningSuite> {
                         const SizedBox(height: 4),
                         Text(
                           'Table: $tableName · Bill: $invoiceNo',
-                          style: HeyLaneType.caption(color: HeyLaneColors.ink3),
+                          style: HeyLaneType.caption(color: context.heyLane.muted),
                         ),
                         if (items.isNotEmpty) ...[
                           const SizedBox(height: 6),
                           Text(
                             items.map((i) => '${i['name']} × ${i['qty'] ?? i['quantity'] ?? 1}').join(', '),
-                            style: HeyLaneType.caption(color: HeyLaneColors.ink2),
+                            style: HeyLaneType.caption(color: context.heyLane.secondaryText),
                             maxLines: 2,
                             overflow: TextOverflow.ellipsis,
                           ),
@@ -753,14 +530,14 @@ class _CafeDiningSuiteState extends ConsumerState<CafeDiningSuite> {
                           children: [
                             Text(
                               'Total: ₹${grandTotal.toStringAsFixed(2)}',
-                              style: HeyLaneType.label(color: HeyLaneColors.emerald).copyWith(fontWeight: FontWeight.w800, fontSize: 14),
+                              style: HeyLaneType.label(color: context.heyLane.accent).copyWith(fontWeight: FontWeight.w800, fontSize: 14),
                             ),
                             GestureDetector(
                               onTap: () => _downloadBillPdf(context, cafeData, v),
                               child: Container(
                                 padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
                                 decoration: BoxDecoration(
-                                  color: HeyLaneColors.white,
+                                  color: context.heyLane.surface,
                                   borderRadius: BorderRadius.circular(8),
                                   border: Border.all(color: const Color(0xFF7E22CE)),
                                 ),

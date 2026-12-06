@@ -1,6 +1,8 @@
+import 'package:scanloyal_customer/theme/heylane_appearance.dart';
 import 'package:scanloyal_customer/core/l10n/app_strings.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:scanloyal_customer/screens/category/category_directory_header.dart';
 import 'package:scanloyal_customer/theme/heylane_colors.dart';
 import 'package:scanloyal_customer/theme/heylane_type.dart';
 import 'package:scanloyal_customer/theme/heylane_spacing.dart';
@@ -14,10 +16,7 @@ import 'package:scanloyal_customer/widgets/heylane_button.dart';
 class RidesScreen extends StatefulWidget {
   final ScrollController? scrollController;
 
-  const RidesScreen({
-    super.key,
-    this.scrollController,
-  });
+  const RidesScreen({super.key, this.scrollController});
 
   @override
   State<RidesScreen> createState() => _RidesScreenState();
@@ -45,10 +44,7 @@ class _RidesScreenState extends State<RidesScreen> {
                 gradient: RadialGradient(
                   center: Alignment(0, -0.6),
                   radius: 1.2,
-                  colors: [
-                    HeyLaneColors.nightSurface,
-                    HeyLaneColors.night,
-                  ],
+                  colors: [HeyLaneColors.nightSurface, HeyLaneColors.night],
                 ),
               ),
             ),
@@ -58,145 +54,130 @@ class _RidesScreenState extends State<RidesScreen> {
           SingleChildScrollView(
             controller: widget.scrollController,
             physics: const BouncingScrollPhysics(),
-            padding: EdgeInsets.fromLTRB(
-              24,
-              topPadding > 0 ? topPadding + 8 : 59,
-              24,
-              HeyLaneSpacing.contentBottomPadding, // 128px clears floating tab bar
+            padding: const EdgeInsets.only(
+              bottom: HeyLaneSpacing.contentBottomPadding,
             ),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.center,
               children: [
-                // Top Bar: Glass Back Button
-                Align(
-                  alignment: Alignment.centerLeft,
-                  child: Semantics(
-                    label: context.tr('Back'),
-                    button: true,
-                    child: GestureDetector(
-                      onTap: () {
-                        HapticFeedback.lightImpact();
-                        Navigator.of(context).maybePop();
-                      },
-                      child: Container(
-                        width: 44,
-                        height: 44,
-                        decoration: BoxDecoration(
-                          color: HeyLaneColors.nightSurface.withValues(alpha: 0.6),
-                          shape: BoxShape.circle,
-                          border: Border.all(
-                            color: HeyLaneColors.hairlineOnDark,
-                          ),
-                        ),
-                        alignment: Alignment.center,
-                        child:  HeyLaneIcon(
-                          HeyLaneIconName.uiBack,
-                          size: 20,
-                          color: HeyLaneColors.paper,
-                          semanticLabel: context.tr('Back'),
-                        ),
-                      ),
-                    ),
+                ColoredBox(
+                  color: categoryHeaderPaper,
+                  child: Padding(
+                    padding: EdgeInsets.only(top: topPadding, bottom: 12),
+                    child: const CategoryDirectoryHeader(category: 'ride'),
                   ),
                 ),
+                const SizedBox(height: 36),
+                Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: 24),
+                  child: Column(
+                    children: [
+                      // Hero Icon: 112x112 gold squircle with large auto-rickshaw icon
+                      Container(
+                        width: 112,
+                        height: 112,
+                        decoration: BoxDecoration(
+                          color: HeyLaneColors.gold,
+                          borderRadius: BorderRadius.circular(32),
+                          boxShadow: [
+                            BoxShadow(
+                              color: Colors.black.withValues(alpha: 0.35),
+                              blurRadius: 40,
+                              offset: const Offset(0, 20),
+                            ),
+                          ],
+                        ),
+                        alignment: Alignment.center,
+                        child: const HeyLaneIcon(
+                          HeyLaneIconName.catRide,
+                          size: 64,
+                          color: HeyLaneColors.night,
+                        ),
+                      ),
 
-                const SizedBox(height: 52),
+                      const SizedBox(height: 32),
 
-                // Hero Icon: 112x112 gold squircle with large auto-rickshaw icon
-                Container(
-                  width: 112,
-                  height: 112,
-                  decoration: BoxDecoration(
-                    color: HeyLaneColors.gold,
-                    borderRadius: BorderRadius.circular(32),
-                    boxShadow: [
-                      BoxShadow(
-                        color: Colors.black.withValues(alpha: 0.35),
-                        blurRadius: 40,
-                        offset: const Offset(0, 20),
+                      // COMING SOON Overline pill
+                      Container(
+                        height: 26,
+                        padding: const EdgeInsets.symmetric(horizontal: 12),
+                        decoration: BoxDecoration(
+                          color: HeyLaneColors.gold.withValues(alpha: 0.16),
+                          borderRadius: BorderRadius.circular(999),
+                        ),
+                        alignment: Alignment.center,
+                        child: Text(
+                          context.tr('COMING SOON'),
+                          style: TextStyle(
+                            fontFamily: 'Geist',
+                            fontSize: 12,
+                            fontWeight: FontWeight.w700,
+                            letterSpacing: 0.08 * 12,
+                            color: HeyLaneColors.gold,
+                          ),
+                        ),
+                      ),
+
+                      const SizedBox(height: 16),
+
+                      // Headline
+                      Text(
+                        context.tr('Rides are coming to Bhubaneswar'),
+                        textAlign: TextAlign.center,
+                        style: HeyLaneType.title1(color: HeyLaneColors.white)
+                            .copyWith(
+                              fontFamily: 'Bricolage Grotesque',
+                              fontWeight: FontWeight.w600,
+                              fontSize: 28,
+                              height: 34 / 28,
+                              letterSpacing: -0.02 * 28,
+                            ),
+                      ),
+
+                      const SizedBox(height: 12),
+
+                      // Value proposition
+                      Text(
+                        context.tr(
+                          'Autos and cabs from drivers who pay one monthly fee, not a cut of every trip.',
+                        ),
+                        textAlign: TextAlign.center,
+                        style: HeyLaneType.bodyL(
+                          color: HeyLaneColors.textSoftOnDark,
+                        ).copyWith(fontSize: 15, height: 22 / 15),
+                      ),
+
+                      const SizedBox(height: 32),
+
+                      // Bullet points
+                      _buildRidesFeatureList(),
+
+                      const SizedBox(height: 48),
+
+                      // Primary on Dark CTA: "Join the early list" (gold fill, night text)
+                      HeyLaneButton.primaryDark(
+                        label: _joinedList
+                            ? context.tr("You're on the early list")
+                            : context.tr('Join the early list'),
+                        onPressed: () {
+                          HapticFeedback.mediumImpact();
+                          setState(() {
+                            _joinedList = true;
+                          });
+                          ScaffoldMessenger.of(context).showSnackBar(
+                            SnackBar(
+                              content: Text(
+                                context.tr(
+                                  "You're on the early list. We'll announce when rides open in Patia.",
+                                ),
+                              ),
+                              duration: Duration(seconds: 3),
+                            ),
+                          );
+                        },
                       ),
                     ],
                   ),
-                  alignment: Alignment.center,
-                  child: const HeyLaneIcon(
-                    HeyLaneIconName.catRide,
-                    size: 64,
-                    color: HeyLaneColors.night,
-                  ),
-                ),
-
-                const SizedBox(height: 32),
-
-                // COMING SOON Overline pill
-                Container(
-                  height: 26,
-                  padding: const EdgeInsets.symmetric(horizontal: 12),
-                  decoration: BoxDecoration(
-                    color: HeyLaneColors.gold.withValues(alpha: 0.16),
-                    borderRadius: BorderRadius.circular(999),
-                  ),
-                  alignment: Alignment.center,
-                  child:  Text(
-                    context.tr('COMING SOON'),
-                    style: TextStyle(
-                      fontFamily: 'Geist',
-                      fontSize: 12,
-                      fontWeight: FontWeight.w700,
-                      letterSpacing: 0.08 * 12,
-                      color: HeyLaneColors.gold,
-                    ),
-                  ),
-                ),
-
-                const SizedBox(height: 16),
-
-                // Headline
-                Text(
-                  context.tr('Rides are coming to Bhubaneswar'),
-                  textAlign: TextAlign.center,
-                  style: HeyLaneType.title1(color: HeyLaneColors.white).copyWith(
-                    fontFamily: 'Bricolage Grotesque',
-                    fontWeight: FontWeight.w600,
-                    fontSize: 28,
-                    height: 34 / 28,
-                    letterSpacing: -0.02 * 28,
-                  ),
-                ),
-
-                const SizedBox(height: 12),
-
-                // Value proposition
-                Text(
-                  context.tr('Autos and cabs from drivers who pay one monthly fee, not a cut of every trip.'),
-                  textAlign: TextAlign.center,
-                  style: HeyLaneType.bodyL(color: HeyLaneColors.textSoftOnDark).copyWith(
-                    fontSize: 15,
-                    height: 22 / 15,
-                  ),
-                ),
-
-                const SizedBox(height: 32),
-
-                // Bullet points
-                _buildRidesFeatureList(),
-
-                const SizedBox(height: 48),
-
-                // Primary on Dark CTA: "Join the early list" (gold fill, night text)
-                HeyLaneButton.primaryDark(
-                  label: _joinedList ? context.tr("You're on the early list") : context.tr('Join the early list'),
-                  onPressed: () {
-                    HapticFeedback.mediumImpact();
-                    setState(() {
-                      _joinedList = true;
-                    });
-                    ScaffoldMessenger.of(context).showSnackBar(
-                       SnackBar(
-                        content: Text(context.tr("You're on the early list. We'll announce when rides open in Patia.")),
-                        duration: Duration(seconds: 3),
-                      ),
-                    );
-                  },
                 ),
               ],
             ),
@@ -222,17 +203,14 @@ class _RidesScreenState extends State<RidesScreen> {
     );
   }
 
-  Widget _buildFeatureItem({
-    required String step,
-    required String text,
-  }) {
+  Widget _buildFeatureItem({required String step, required String text}) {
     return Row(
       children: [
         Container(
           width: 28,
           height: 28,
           decoration: BoxDecoration(
-            color: HeyLaneColors.paper.withValues(alpha: 0.1),
+            color: context.heyLane.background.withValues(alpha: 0.1),
             shape: BoxShape.circle,
           ),
           alignment: Alignment.center,

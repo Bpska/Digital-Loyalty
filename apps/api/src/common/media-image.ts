@@ -3,7 +3,11 @@ import { mkdir, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import { randomUUID } from 'node:crypto';
 
-export async function saveMediaImage(value: string, folder: 'notifications' | 'chat'): Promise<string> {
+export async function saveMediaImage(
+  value: string,
+  folder: 'notifications' | 'chat' | 'category-banners' | 'vibes',
+  uploadsRoot = join(process.cwd(), 'uploads'),
+): Promise<string> {
   const match = /^data:image\/(jpeg|png|webp);base64,([A-Za-z0-9+/=\r\n]+)$/.exec(value);
   if (!match) throw new BadRequestException('Choose a JPEG, PNG or WebP image');
   const bytes = Buffer.from(match[2]!, 'base64');
@@ -13,7 +17,7 @@ export async function saveMediaImage(value: string, folder: 'notifications' | 'c
     : kind === 'png' ? bytes.subarray(0, 8).equals(Buffer.from([137, 80, 78, 71, 13, 10, 26, 10]))
     : bytes.toString('ascii', 0, 4) === 'RIFF' && bytes.toString('ascii', 8, 12) === 'WEBP';
   if (!valid) throw new BadRequestException('Image contents do not match its file type');
-  const directory = join(process.cwd(), 'uploads', folder);
+  const directory = join(uploadsRoot, folder);
   await mkdir(directory, { recursive: true });
   const name = `${randomUUID()}.${kind === 'jpeg' ? 'jpg' : kind}`;
   await writeFile(join(directory, name), bytes);

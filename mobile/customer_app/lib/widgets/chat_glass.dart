@@ -1,8 +1,14 @@
 import 'package:flutter/material.dart';
+import 'package:scanloyal_customer/theme/heylane_appearance.dart';
 import 'package:scanloyal_customer/theme/heylane_glass.dart';
 
 const chatInk = Color(0xFF123B32);
 const chatGreen = Color(0xFF007F65);
+
+extension ChatAppearance on BuildContext {
+  Color get chatText => heyLane.adaptive(chatInk, HeyLaneAppearance.darkText);
+  Color get chatAccent => heyLane.adaptive(chatGreen, HeyLaneAppearance.darkAccent);
+}
 
 class ChatGlass extends StatelessWidget {
   const ChatGlass({
@@ -10,14 +16,22 @@ class ChatGlass extends StatelessWidget {
     required this.child,
     this.radius = 24,
     this.padding,
+    this.blurBackdrop = true,
   });
   final Widget child;
   final double radius;
   final EdgeInsetsGeometry? padding;
+  final bool blurBackdrop;
 
   @override
   Widget build(BuildContext context) => GlassContainer(
-    spec: const HeyLaneGlassSpec(fill: Color(0xB3FFFFFF), blur: 22, saturate: 1.5, borderColor: Color(0xD9FFFFFF), borderWidth: 1),
+    spec: HeyLaneGlassSpec(
+      fill: context.heyLane.adaptive(const Color(0xB3FFFFFF), HeyLaneAppearance.darkSurface),
+      blur: blurBackdrop ? 22 : 0,
+      saturate: 1.5,
+      borderColor: context.heyLane.adaptive(const Color(0xD9FFFFFF), HeyLaneAppearance.darkOutline),
+      borderWidth: 1,
+    ),
     borderRadius: BorderRadius.circular(radius),
     padding: padding,
     child: child,
@@ -50,7 +64,7 @@ class ChatGlassButton extends StatelessWidget {
           onPressed: onPressed,
           style: IconButton.styleFrom(
             backgroundColor: filled ? chatGreen : Colors.transparent,
-            foregroundColor: filled ? Colors.white : chatInk,
+            foregroundColor: filled ? Colors.white : context.chatText,
             minimumSize: const Size(46, 46),
             shape: RoundedRectangleBorder(
               borderRadius: BorderRadius.circular(18),

@@ -1,3 +1,4 @@
+import 'package:scanloyal_customer/theme/heylane_appearance.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:scanloyal_customer/theme/heylane_colors.dart';
@@ -132,23 +133,29 @@ abstract class HeyLaneTheme {
   }
 
   static ThemeData get darkTheme {
-    const darkBg = HeyLaneColors.night;
-    const darkSurface = HeyLaneColors.nightSurface;
-    const darkHairline = Color(0xFF1F3830);
-    const darkText = HeyLaneColors.paper;
-    const darkMuted = Color(0xFF9EB3AA);
+    const darkBg = HeyLaneAppearance.darkBackground;
+    const darkSurface = HeyLaneAppearance.darkSurface;
+    const darkHairline = HeyLaneAppearance.darkOutline;
+    const darkText = HeyLaneAppearance.darkText;
+    const darkMuted = HeyLaneAppearance.darkMuted;
+    const darkAccent = HeyLaneAppearance.darkAccent;
+    const darkError = Color(0xFFFFA69F);
 
     final baseColorScheme = ColorScheme.dark(
-      primary: HeyLaneColors.emerald,
-      onPrimary: HeyLaneColors.white,
+      primary: darkAccent,
+      onPrimary: darkBg,
       primaryContainer: const Color(0xFF0A3A2C),
       onPrimaryContainer: const Color(0xFF7BE3BE),
       secondary: HeyLaneColors.gold,
       onSecondary: HeyLaneColors.night,
       surface: darkSurface,
       onSurface: darkText,
-      error: HeyLaneColors.danger,
-      onError: HeyLaneColors.white,
+      onSurfaceVariant: darkMuted,
+      surfaceContainerLow: darkBg,
+      surfaceContainer: darkSurface,
+      surfaceContainerHigh: HeyLaneAppearance.darkRaised,
+      error: darkError,
+      onError: darkBg,
       outline: darkHairline,
       outlineVariant: darkHairline,
     );
@@ -176,7 +183,7 @@ abstract class HeyLaneTheme {
         contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
         hintStyle: HeyLaneType.body(color: darkMuted),
         labelStyle: HeyLaneType.body(color: darkMuted),
-        errorStyle: HeyLaneType.caption(color: HeyLaneColors.danger),
+        errorStyle: HeyLaneType.caption(color: darkError),
         border: OutlineInputBorder(
           borderRadius: HeyLaneRadius.borderM,
           borderSide: const BorderSide(color: darkHairline, width: 1.0),
@@ -187,7 +194,7 @@ abstract class HeyLaneTheme {
         ),
         focusedBorder: OutlineInputBorder(
           borderRadius: HeyLaneRadius.borderM,
-          borderSide: const BorderSide(color: HeyLaneColors.emerald, width: 1.5),
+          borderSide: const BorderSide(color: darkAccent, width: 1.5),
         ),
       ),
       cardTheme: CardThemeData(

@@ -57,13 +57,27 @@ class _HeyLaneAppShellState extends ConsumerState<HeyLaneAppShell> {
     super.dispose();
   }
 
-  void _switchTabProgrammatically(HeyLaneTab tab, {String? categoryFilter}) {
+  void _switchTabProgrammatically(
+    HeyLaneTab tab, {
+    String? categoryFilter,
+    required bool focusLocation,
+  }) {
     if (categoryFilter != null && laneMapsKey.currentState != null) {
       laneMapsKey.currentState!.setFilterCategory(categoryFilter);
     }
     if (_currentTab != tab) {
       setState(() {
         _currentTab = tab;
+      });
+    }
+    if (tab == HeyLaneTab.laneMaps && focusLocation) {
+      AppShellController.tabNavigatorKeys[tab]?.currentState?.popUntil(
+        (route) => route.isFirst,
+      );
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted && _currentTab == tab) {
+          laneMapsKey.currentState?.focusOnSavedLocation();
+        }
       });
     }
   }
@@ -95,11 +109,6 @@ class _HeyLaneAppShellState extends ConsumerState<HeyLaneAppShell> {
 
   @override
   Widget build(BuildContext context) {
-    // When Lane Maps is active, use the night glass variant over dark map
-    final TabBarGlassVariant variant = _currentTab == HeyLaneTab.laneMaps
-        ? TabBarGlassVariant.night
-        : TabBarGlassVariant.day;
-
     return PopScope(
       canPop: false,
       onPopInvokedWithResult: (didPop, result) {
@@ -150,7 +159,6 @@ class _HeyLaneAppShellState extends ConsumerState<HeyLaneAppShell> {
                     ),
                     orElse: () => 0,
                   ),
-              variant: variant,
             ),
           ],
         ),

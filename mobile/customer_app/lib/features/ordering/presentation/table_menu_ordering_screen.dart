@@ -1,3 +1,4 @@
+import 'package:scanloyal_customer/theme/heylane_appearance.dart';
 import 'dart:convert';
 import 'package:scanloyal_customer/features/ordering/presentation/menu_motion_browser.dart';
 import 'package:dio/dio.dart';
@@ -16,7 +17,7 @@ import 'package:scanloyal_customer/theme/heylane_colors.dart';
 import 'package:scanloyal_customer/theme/heylane_radius.dart';
 import 'package:scanloyal_customer/theme/heylane_type.dart';
 
-/// Full-screen category-wise Café Menu & Table Ordering screen opened after scanning a Table QR.
+/// Café menu and checkout. Ordering requires a resolved dining table.
 class TableMenuOrderingScreen extends ConsumerStatefulWidget {
   final String businessId;
   final String? branchId;
@@ -29,9 +30,39 @@ class TableMenuOrderingScreen extends ConsumerStatefulWidget {
     required this.businessId,
     this.branchId,
     required this.businessName,
-    required this.tableCode,
+    this.tableCode = '',
     this.tableId,
   });
+
+  static Future<void> open(
+    BuildContext context,
+    WidgetRef ref, {
+    String? businessId,
+    String? branchId,
+    String? businessName,
+    bool order = true,
+  }) async {
+    final table = order
+        ? await scanDiningTable(
+            context,
+            ref.read(diningApiProvider).dio,
+            businessId: businessId,
+            branchId: branchId,
+          )
+        : null;
+    if (!context.mounted || (order && table == null)) return;
+    await Navigator.of(context, rootNavigator: true).push<void>(
+      MaterialPageRoute(
+        builder: (_) => TableMenuOrderingScreen(
+          businessId: table?['businessId'] ?? businessId!,
+          branchId: table?['branchId'] ?? branchId,
+          businessName: table?['businessName'] ?? businessName ?? 'Café',
+          tableCode: table?['tableCode'] ?? '',
+          tableId: table?['tableId'],
+        ),
+      ),
+    );
+  }
 
   @override
   ConsumerState<TableMenuOrderingScreen> createState() =>
@@ -47,7 +78,7 @@ class _TableMenuOrderingScreenState
   Map<String, dynamic> _menuData = {};
   List<Map<String, dynamic>> _items = [];
 
-  late String _activeBusinessId;
+  String get _activeBusinessId => widget.businessId;
   String? _activeBranchId;
   late String _activeTableCode;
   String? _activeTableId;
@@ -59,7 +90,6 @@ class _TableMenuOrderingScreenState
   @override
   void initState() {
     super.initState();
-    _activeBusinessId = widget.businessId;
     _activeBranchId = widget.branchId;
     _activeTableCode = widget.tableCode;
     _activeTableId = widget.tableId;
@@ -82,44 +112,16 @@ class _TableMenuOrderingScreenState
 
     final api = ref.read(diningApiProvider);
     try {
-      Response<Map<String, dynamic>> res;
-      if ((_activeTableId != null && _activeTableId!.isNotEmpty) ||
-          _activeTableCode.isNotEmpty) {
-        try {
-          res = await api.dio.get<Map<String, dynamic>>(
-            '/customer/dining/resolve',
-            queryParameters: {
-              'businessId': _activeBusinessId,
-              if (_activeBranchId != null && _activeBranchId!.isNotEmpty)
-                'branchId': _activeBranchId,
-              if (_activeTableId != null && _activeTableId!.isNotEmpty)
-                'tableId': _activeTableId,
-              if (_activeTableId == null || _activeTableId!.isEmpty)
-                'table': _activeTableCode,
-            },
-            cancelToken: _cancelToken,
-          );
-        } catch (_) {
-          // Fallback to business menu if table code couldn't be resolved yet
-          res = await api.dio.get<Map<String, dynamic>>(
-            '/customer/dining/businesses/$_activeBusinessId/menu',
-            queryParameters: {
-              if (_activeBranchId != null && _activeBranchId!.isNotEmpty)
-                'branchId': _activeBranchId,
-            },
-            cancelToken: _cancelToken,
-          );
-        }
-      } else {
-        res = await api.dio.get<Map<String, dynamic>>(
-          '/customer/dining/businesses/$_activeBusinessId/menu',
-          queryParameters: {
-            if (_activeBranchId != null && _activeBranchId!.isNotEmpty)
-              'branchId': _activeBranchId,
-          },
-          cancelToken: _cancelToken,
-        );
-      }
+      final token = _cancelToken;
+      final res = await api.dio.get<Map<String, dynamic>>(
+        '/customer/dining/businesses/$_activeBusinessId/menu',
+        queryParameters: {
+          if (_activeBranchId != null && _activeBranchId!.isNotEmpty)
+            'branchId': _activeBranchId,
+        },
+        cancelToken: token,
+      );
+      if (!mounted || token != _cancelToken) return;
 
       final data = res.data ?? <String, dynamic>{};
       final rawItems =
@@ -137,18 +139,10 @@ class _TableMenuOrderingScreenState
             (data['branchId'] as String).isNotEmpty) {
           _activeBranchId = data['branchId'] as String;
         }
-        if (data['tableId'] is String &&
-            (data['tableId'] as String).isNotEmpty) {
-          _activeTableId = data['tableId'] as String;
-        }
-        if (data['tableNumber'] is String &&
-            (data['tableNumber'] as String).isNotEmpty) {
-          _activeTableCode = data['tableNumber'] as String;
-        }
         _loading = false;
       });
-    } catch (e) {
-      if (!mounted) return;
+    } on DioException catch (e) {
+      if (!mounted || CancelToken.isCancel(e)) return;
       setState(() {
         _loading = false;
         _error =
@@ -162,11 +156,14 @@ class _TableMenuOrderingScreenState
     return fromApi.isNotEmpty ? fromApi : widget.businessName;
   }
 
-  String get _displayTable {
-    final trimmed = _activeTableCode.trim();
-    if (trimmed.isEmpty) return 'Dine-In Table';
-    if (RegExp(r'^\d+$').hasMatch(trimmed)) return 'Table $trimmed';
-    return trimmed;
+  String get _displayTable => _tableLabel(_activeTableCode);
+
+  String _tableLabel(String number) {
+    final value = number.trim().replaceFirst(
+      RegExp(r'^table(?:\s+no\.?)?\s+', caseSensitive: false),
+      '',
+    );
+    return 'Table No. $value';
   }
 
   int get _totalCartCount => _cart.values.fold(0, (a, b) => a + b);
@@ -200,30 +197,26 @@ class _TableMenuOrderingScreenState
     });
   }
 
-  Future<void> _rescanTable() async {
-    final result = await TableQrScannerDialog.show(
+  Future<bool> _rescanTable() async {
+    final result = await scanDiningTable(
       context,
+      ref.read(diningApiProvider).dio,
+      businessId: _activeBusinessId,
+      branchId: _activeBranchId,
       initialTableCode: _activeTableCode,
-      onTableSelected: (code, id) {},
     );
-    if (result == null || !mounted) return;
-    final newCode = result['tableCode']?.trim() ?? '';
-    final newId = result['tableId']?.trim() ?? '';
-    final newBiz = result['businessId']?.trim() ?? '';
-    final newBranch = result['branchId']?.trim() ?? '';
+    if (result == null || !mounted) return false;
     setState(() {
-      if (newCode.isNotEmpty) _activeTableCode = newCode;
-      _activeTableId = newId.isNotEmpty ? newId : null;
-      if (newBiz.isNotEmpty && newBiz != _activeBusinessId) {
-        _activeBusinessId = newBiz;
-        _cart.clear();
-      }
-      if (newBranch.isNotEmpty) _activeBranchId = newBranch;
+      _activeTableCode = result['tableCode']!;
+      _activeTableId = result['tableId']!;
+      _activeBranchId = result['branchId']!;
     });
-    await _loadMenu();
+    return true;
   }
 
-  void _openCartSheet() {
+  Future<void> _openCartSheet() async {
+    if (_activeTableId == null && !await _rescanTable()) return;
+    if (!mounted) return;
     final selectedItems = <Map<String, dynamic>>[];
     for (final item in _items) {
       final id = item['id']?.toString() ?? '';
@@ -247,7 +240,7 @@ class _TableMenuOrderingScreenState
     final phoneController = TextEditingController(text: user?.phone ?? '');
     final noteController = TextEditingController();
 
-    showModalBottomSheet<void>(
+    final placedOrder = await showModalBottomSheet<Map<String, dynamic>>(
       context: context,
       isScrollControlled: true,
       useRootNavigator: true,
@@ -317,8 +310,8 @@ class _TableMenuOrderingScreenState
                 constraints: BoxConstraints(
                   maxHeight: MediaQuery.of(ctx).size.height * 0.86,
                 ),
-                decoration: const BoxDecoration(
-                  color: HeyLaneColors.paper,
+                decoration: BoxDecoration(
+                  color: context.heyLane.background,
                   borderRadius: BorderRadius.vertical(top: Radius.circular(28)),
                 ),
                 child: Column(
@@ -330,7 +323,7 @@ class _TableMenuOrderingScreenState
                       width: 40,
                       height: 4,
                       decoration: BoxDecoration(
-                        color: HeyLaneColors.hairline,
+                        color: context.heyLane.border,
                         borderRadius: BorderRadius.circular(99),
                       ),
                     ),
@@ -361,14 +354,14 @@ class _TableMenuOrderingScreenState
                                 Text(
                                   'Your Table Cart',
                                   style: HeyLaneType.title3(
-                                    color: HeyLaneColors.ink,
+                                    color: context.heyLane.text,
                                   ),
                                 ),
                                 const SizedBox(height: 2),
                                 Text(
                                   '$_displayTable · $_displayBusinessName',
                                   style: HeyLaneType.caption(
-                                    color: HeyLaneColors.ink3,
+                                    color: context.heyLane.muted,
                                   ),
                                   maxLines: 1,
                                   overflow: TextOverflow.ellipsis,
@@ -378,15 +371,15 @@ class _TableMenuOrderingScreenState
                           ),
                           IconButton(
                             onPressed: () => Navigator.of(sheetCtx).pop(),
-                            icon: const Icon(
+                            icon: Icon(
                               Icons.close_rounded,
-                              color: HeyLaneColors.ink3,
+                              color: context.heyLane.muted,
                             ),
                           ),
                         ],
                       ),
                     ),
-                    const Divider(height: 1, color: HeyLaneColors.hairline),
+                    Divider(height: 1, color: context.heyLane.border),
 
                     // Scrollable Cart Items + Customer Details + Notes
                     Flexible(
@@ -404,10 +397,10 @@ class _TableMenuOrderingScreenState
                                 margin: const EdgeInsets.only(bottom: 10),
                                 padding: const EdgeInsets.all(12),
                                 decoration: BoxDecoration(
-                                  color: Colors.white,
+                                  color: context.heyLane.surface,
                                   borderRadius: BorderRadius.circular(16),
                                   border: Border.all(
-                                    color: HeyLaneColors.hairline,
+                                    color: context.heyLane.border,
                                   ),
                                 ),
                                 child: Row(
@@ -423,7 +416,7 @@ class _TableMenuOrderingScreenState
                                             ci['name'] as String,
                                             style:
                                                 HeyLaneType.body(
-                                                  color: HeyLaneColors.ink,
+                                                  color: context.heyLane.text,
                                                 ).copyWith(
                                                   fontWeight: FontWeight.w700,
                                                 ),
@@ -432,7 +425,7 @@ class _TableMenuOrderingScreenState
                                           Text(
                                             '₹${(ci['price'] as double).toStringAsFixed(0)} each',
                                             style: HeyLaneType.caption(
-                                              color: HeyLaneColors.ink3,
+                                              color: context.heyLane.muted,
                                             ),
                                           ),
                                         ],
@@ -456,7 +449,7 @@ class _TableMenuOrderingScreenState
                                         '₹${(ci['lineTotal'] as double).toStringAsFixed(0)}',
                                         textAlign: TextAlign.right,
                                         style: HeyLaneType.body(
-                                          color: HeyLaneColors.ink,
+                                          color: context.heyLane.text,
                                         ).copyWith(fontWeight: FontWeight.w800),
                                       ),
                                     ),
@@ -469,7 +462,7 @@ class _TableMenuOrderingScreenState
                             Text(
                               'Guest Details (shown to café staff)',
                               style: HeyLaneType.label(
-                                color: HeyLaneColors.ink2,
+                                color: context.heyLane.secondaryText,
                               ),
                             ),
                             const SizedBox(height: 8),
@@ -540,7 +533,7 @@ class _TableMenuOrderingScreenState
                     Container(
                       padding: const EdgeInsets.fromLTRB(20, 14, 20, 22),
                       decoration: BoxDecoration(
-                        color: Colors.white,
+                        color: context.heyLane.surface,
                         boxShadow: [
                           BoxShadow(
                             color: Colors.black.withValues(alpha: 0.06),
@@ -560,13 +553,13 @@ class _TableMenuOrderingScreenState
                                 Text(
                                   'Items Total',
                                   style: HeyLaneType.body(
-                                    color: HeyLaneColors.ink3,
+                                    color: context.heyLane.muted,
                                   ),
                                 ),
                                 Text(
                                   '₹${subtotal.toStringAsFixed(2)}',
                                   style: HeyLaneType.title3(
-                                    color: HeyLaneColors.ink,
+                                    color: context.heyLane.text,
                                   ),
                                 ),
                               ],
@@ -599,7 +592,7 @@ class _TableMenuOrderingScreenState
                             Text(
                               'Order will be sent directly to the kitchen for $_displayTable.',
                               style: HeyLaneType.caption(
-                                color: HeyLaneColors.ink3,
+                                color: context.heyLane.muted,
                               ),
                             ),
                             if (submitError != null) ...[
@@ -618,7 +611,7 @@ class _TableMenuOrderingScreenState
                                 style: ElevatedButton.styleFrom(
                                   backgroundColor: HeyLaneColors.emerald,
                                   foregroundColor: Colors.white,
-                                  disabledBackgroundColor: HeyLaneColors.ink4,
+                                  disabledBackgroundColor: context.heyLane.subtle,
                                   shape: RoundedRectangleBorder(
                                     borderRadius: BorderRadius.circular(999),
                                   ),
@@ -724,12 +717,7 @@ class _TableMenuOrderingScreenState
                                             });
                                           }
                                           if (sheetCtx.mounted) {
-                                            Navigator.of(sheetCtx).pop();
-                                          }
-                                          if (mounted) {
-                                            _showOrderConfirmationDialog(
-                                              placed,
-                                            );
+                                            Navigator.of(sheetCtx).pop(placed);
                                           }
                                         } on DioException catch (e) {
                                           final msg = e.response?.data is Map
@@ -797,6 +785,9 @@ class _TableMenuOrderingScreenState
         );
       },
     );
+    if (mounted && placedOrder != null) {
+      _showOrderConfirmationDialog(placedOrder);
+    }
   }
 
   void _showOrderConfirmationDialog(Map<String, dynamic> order) {
@@ -805,93 +796,97 @@ class _TableMenuOrderingScreenState
         order['id']?.toString().substring(0, 8).toUpperCase() ??
         'CONFIRMED';
     final tableName = order['tableNumber']?.toString().isNotEmpty == true
-        ? order['tableNumber'].toString()
+        ? _tableLabel(order['tableNumber'].toString())
         : _displayTable;
     final total = (order['grandTotal'] as num?)?.toDouble();
 
-    showDialog<void>(
-      context: context,
-      builder: (ctx) => AlertDialog(
-        backgroundColor: Colors.white,
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(24)),
-        contentPadding: const EdgeInsets.fromLTRB(24, 24, 24, 16),
-        content: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Container(
-              width: 64,
-              height: 64,
-              decoration: BoxDecoration(
-                color: HeyLaneColors.emerald.withValues(alpha: 0.14),
-                shape: BoxShape.circle,
+    Navigator.of(context, rootNavigator: true).push<void>(
+      DialogRoute<void>(
+        context: context,
+        builder: (ctx) => AlertDialog(
+          backgroundColor: context.heyLane.surface,
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(24),
+          ),
+          contentPadding: const EdgeInsets.fromLTRB(24, 24, 24, 16),
+          content: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Container(
+                width: 64,
+                height: 64,
+                decoration: BoxDecoration(
+                  color: HeyLaneColors.emerald.withValues(alpha: 0.14),
+                  shape: BoxShape.circle,
+                ),
+                child: const Icon(
+                  Icons.check_circle_rounded,
+                  color: HeyLaneColors.emerald,
+                  size: 40,
+                ),
               ),
-              child: const Icon(
-                Icons.check_circle_rounded,
-                color: HeyLaneColors.emerald,
-                size: 40,
+              const SizedBox(height: 14),
+              Text(
+                'Order Sent to Kitchen!',
+                style: HeyLaneType.title2(color: context.heyLane.text),
               ),
-            ),
-            const SizedBox(height: 14),
-            Text(
-              'Order Sent to Kitchen!',
-              style: HeyLaneType.title2(color: HeyLaneColors.ink),
-            ),
-            const SizedBox(height: 6),
-            Text(
-              'Your order for $tableName has been received by $_displayBusinessName.',
-              textAlign: TextAlign.center,
-              style: HeyLaneType.body(color: HeyLaneColors.ink3),
-            ),
-            const SizedBox(height: 16),
-            Container(
-              width: double.infinity,
-              padding: const EdgeInsets.all(14),
-              decoration: BoxDecoration(
-                color: HeyLaneColors.paper,
-                borderRadius: BorderRadius.circular(16),
-                border: Border.all(color: HeyLaneColors.hairline),
+              const SizedBox(height: 6),
+              Text(
+                'Your order for $tableName has been received by $_displayBusinessName.',
+                textAlign: TextAlign.center,
+                style: HeyLaneType.body(color: context.heyLane.muted),
               ),
-              child: Column(
-                children: [
-                  _ConfirmRow(label: 'Order Ref', value: '#$orderNo'),
-                  const SizedBox(height: 6),
-                  _ConfirmRow(label: 'Table', value: tableName),
-                  if (total != null) ...[
+              const SizedBox(height: 16),
+              Container(
+                width: double.infinity,
+                padding: const EdgeInsets.all(14),
+                decoration: BoxDecoration(
+                  color: context.heyLane.background,
+                  borderRadius: BorderRadius.circular(16),
+                  border: Border.all(color: context.heyLane.border),
+                ),
+                child: Column(
+                  children: [
+                    _ConfirmRow(label: 'Order Ref', value: '#$orderNo'),
                     const SizedBox(height: 6),
-                    _ConfirmRow(
-                      label: 'Total',
-                      value: '₹${total.toStringAsFixed(2)}',
+                    _ConfirmRow(label: 'Delivery to', value: tableName),
+                    if (total != null) ...[
+                      const SizedBox(height: 6),
+                      _ConfirmRow(
+                        label: 'Total',
+                        value: '₹${total.toStringAsFixed(2)}',
+                      ),
+                    ],
+                    const SizedBox(height: 6),
+                    const _ConfirmRow(
+                      label: 'Status',
+                      value: 'Preparing in Kitchen',
                     ),
                   ],
-                  const SizedBox(height: 6),
-                  const _ConfirmRow(
-                    label: 'Status',
-                    value: 'Preparing in Kitchen',
-                  ),
-                ],
-              ),
-            ),
-            const SizedBox(height: 18),
-            SizedBox(
-              width: double.infinity,
-              height: 46,
-              child: ElevatedButton(
-                style: ElevatedButton.styleFrom(
-                  backgroundColor: HeyLaneColors.emerald,
-                  foregroundColor: Colors.white,
-                  shape: RoundedRectangleBorder(
-                    borderRadius: BorderRadius.circular(999),
-                  ),
-                  elevation: 0,
-                ),
-                onPressed: () => Navigator.of(ctx).pop(),
-                child: const Text(
-                  'Order More Items',
-                  style: TextStyle(fontWeight: FontWeight.w700),
                 ),
               ),
-            ),
-          ],
+              const SizedBox(height: 18),
+              SizedBox(
+                width: double.infinity,
+                height: 46,
+                child: ElevatedButton(
+                  style: ElevatedButton.styleFrom(
+                    backgroundColor: HeyLaneColors.emerald,
+                    foregroundColor: Colors.white,
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(999),
+                    ),
+                    elevation: 0,
+                  ),
+                  onPressed: () => Navigator.of(ctx).pop(),
+                  child: const Text(
+                    'Order More Items',
+                    style: TextStyle(fontWeight: FontWeight.w700),
+                  ),
+                ),
+              ),
+            ],
+          ),
         ),
       ),
     );
@@ -902,7 +897,7 @@ class _TableMenuOrderingScreenState
     final totalCart = _totalCartCount;
 
     return Scaffold(
-      backgroundColor: HeyLaneColors.paper,
+      backgroundColor: context.heyLane.background,
       appBar: AppBar(
         backgroundColor: HeyLaneColors.night,
         foregroundColor: Colors.white,
@@ -932,7 +927,7 @@ class _TableMenuOrderingScreenState
                 ),
                 const SizedBox(width: 6),
                 Text(
-                  '$_displayTable · Dine-In Menu',
+                  _activeTableId == null ? 'Dine-In Menu' : _displayTable,
                   style: HeyLaneType.caption(
                     color: Colors.white70,
                   ).copyWith(fontWeight: FontWeight.w600),
@@ -942,28 +937,29 @@ class _TableMenuOrderingScreenState
           ],
         ),
         actions: [
-          Padding(
-            padding: const EdgeInsets.only(right: 12),
-            child: TextButton.icon(
-              onPressed: _rescanTable,
-              style: TextButton.styleFrom(
-                backgroundColor: Colors.white.withValues(alpha: 0.14),
-                foregroundColor: Colors.white,
-                padding: const EdgeInsets.symmetric(
-                  horizontal: 12,
-                  vertical: 6,
+          if (_activeTableId != null)
+            Padding(
+              padding: const EdgeInsets.only(right: 12),
+              child: TextButton.icon(
+                onPressed: _rescanTable,
+                style: TextButton.styleFrom(
+                  backgroundColor: Colors.white.withValues(alpha: 0.14),
+                  foregroundColor: Colors.white,
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 12,
+                    vertical: 6,
+                  ),
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(999),
+                  ),
                 ),
-                shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(999),
+                icon: const Icon(Icons.table_restaurant_outlined, size: 16),
+                label: const Text(
+                  'Change table',
+                  style: TextStyle(fontSize: 12, fontWeight: FontWeight.w700),
                 ),
-              ),
-              icon: const Icon(Icons.qr_code_scanner_rounded, size: 16),
-              label: const Text(
-                'Table',
-                style: TextStyle(fontSize: 12, fontWeight: FontWeight.w700),
               ),
             ),
-          ),
         ],
       ),
       body: _loading
@@ -993,7 +989,7 @@ class _TableMenuOrderingScreenState
                   Container(
                     width: double.infinity,
                     padding: const EdgeInsets.all(12),
-                    color: HeyLaneColors.emeraldTint,
+                    color: context.heyLane.selection,
                     child: Text(
                       'Order #${_lastPlacedOrder!['orderNumber'] ?? ''} sent to kitchen for $_displayTable',
                     ),
@@ -1041,7 +1037,7 @@ class _TableMenuOrderingScreenState
                             vertical: 5,
                           ),
                           decoration: BoxDecoration(
-                            color: Colors.white.withValues(alpha: 0.2),
+                            color: context.heyLane.surface.withValues(alpha: 0.2),
                             borderRadius: BorderRadius.circular(10),
                           ),
                           child: Text(
@@ -1216,26 +1212,26 @@ class _CompactTextField extends StatelessWidget {
     return Container(
       height: 44,
       decoration: BoxDecoration(
-        color: Colors.white,
+        color: context.heyLane.surface,
         borderRadius: HeyLaneRadius.borderM,
-        border: Border.all(color: HeyLaneColors.hairline),
+        border: Border.all(color: context.heyLane.border),
       ),
       padding: const EdgeInsets.symmetric(horizontal: 10),
       child: Row(
         children: [
-          Icon(icon, size: 17, color: HeyLaneColors.ink3),
+          Icon(icon, size: 17, color: context.heyLane.muted),
           const SizedBox(width: 8),
           Expanded(
             child: TextField(
               controller: controller,
               keyboardType: keyboardType,
               style: HeyLaneType.caption(
-                color: HeyLaneColors.ink,
+                color: context.heyLane.text,
               ).copyWith(fontSize: 13),
               decoration: InputDecoration(
                 hintText: hint,
-                hintStyle: const TextStyle(
-                  color: HeyLaneColors.ink4,
+                hintStyle: TextStyle(
+                  color: context.heyLane.subtle,
                   fontSize: 12.5,
                 ),
                 border: InputBorder.none,
@@ -1259,11 +1255,11 @@ class _ConfirmRow extends StatelessWidget {
     return Row(
       mainAxisAlignment: MainAxisAlignment.spaceBetween,
       children: [
-        Text(label, style: HeyLaneType.caption(color: HeyLaneColors.ink3)),
+        Text(label, style: HeyLaneType.caption(color: context.heyLane.muted)),
         Text(
           value,
           style: HeyLaneType.caption(
-            color: HeyLaneColors.ink,
+            color: context.heyLane.text,
           ).copyWith(fontWeight: FontWeight.w800),
         ),
       ],

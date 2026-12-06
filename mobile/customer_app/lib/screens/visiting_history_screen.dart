@@ -1,3 +1,4 @@
+import 'package:scanloyal_customer/theme/heylane_appearance.dart';
 import 'package:scanloyal_customer/core/l10n/app_strings.dart';
 import 'package:dio/dio.dart';
 import 'package:flutter/material.dart';
@@ -104,11 +105,11 @@ class _VisitingHistoryScreenState extends ConsumerState<VisitingHistoryScreen> {
   @override
   Widget build(BuildContext context) {
     final isDark = Theme.of(context).brightness == Brightness.dark;
-    final bgColor = isDark ? HeyLaneColors.night : HeyLaneColors.paper;
-    final cardColor = isDark ? HeyLaneColors.nightSurface : HeyLaneColors.white;
-    final borderColor = isDark ? const Color(0xFF1F3830) : HeyLaneColors.hairline;
-    final textColor = isDark ? HeyLaneColors.paper : HeyLaneColors.ink;
-    final mutedColor = isDark ? const Color(0xFF9EB3AA) : HeyLaneColors.ink3;
+    final bgColor = context.heyLane.background;
+    final cardColor = context.heyLane.surface;
+    final borderColor = context.heyLane.border;
+    final textColor = context.heyLane.text;
+    final mutedColor = context.heyLane.muted;
 
     final allBills = _apiBills.isNotEmpty ? _apiBills : widget.businessVisits;
     final allVisits = _apiVisits.isNotEmpty ? _apiVisits : widget.businessVisits;
@@ -260,8 +261,8 @@ class _VisitingHistoryScreenState extends ConsumerState<VisitingHistoryScreen> {
                         Container(
                           width: 38,
                           height: 38,
-                          decoration: const BoxDecoration(
-                            color: HeyLaneColors.emeraldTint,
+                          decoration: BoxDecoration(
+                            color: context.heyLane.selection,
                             shape: BoxShape.circle,
                           ),
                           child: const Icon(Icons.storefront_rounded, size: 18, color: HeyLaneColors.emerald),
@@ -402,12 +403,12 @@ class _VisitingHistoryScreenState extends ConsumerState<VisitingHistoryScreen> {
                           Container(
                             padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 1),
                             decoration: BoxDecoration(
-                              color: HeyLaneColors.emeraldTint,
+                              color: context.heyLane.selection,
                               borderRadius: BorderRadius.circular(999),
                             ),
                             child: Text(
                               tableLabel,
-                              style: HeyLaneType.caption(color: HeyLaneColors.emerald).copyWith(fontSize: 10, fontWeight: FontWeight.w700),
+                              style: HeyLaneType.caption(color: context.heyLane.accent).copyWith(fontSize: 10, fontWeight: FontWeight.w700),
                             ),
                           ),
                         ],
@@ -421,11 +422,11 @@ class _VisitingHistoryScreenState extends ConsumerState<VisitingHistoryScreen> {
                 children: [
                   Text(
                     '₹${total is num ? total.toStringAsFixed(0) : total}',
-                    style: HeyLaneType.title3(color: HeyLaneColors.emerald).copyWith(fontWeight: FontWeight.w800),
+                    style: HeyLaneType.title3(color: context.heyLane.accent).copyWith(fontWeight: FontWeight.w800),
                   ),
                   Text(
                     status,
-                    style: HeyLaneType.caption(color: HeyLaneColors.emerald).copyWith(fontSize: 10, fontWeight: FontWeight.w700),
+                    style: HeyLaneType.caption(color: context.heyLane.accent).copyWith(fontSize: 10, fontWeight: FontWeight.w700),
                   ),
                 ],
               ),
@@ -446,7 +447,7 @@ class _VisitingHistoryScreenState extends ConsumerState<VisitingHistoryScreen> {
                 return Container(
                   padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
                   decoration: BoxDecoration(
-                    color: isDark ? HeyLaneColors.night : HeyLaneColors.paper2,
+                    color: context.heyLane.surfaceMuted,
                     borderRadius: BorderRadius.circular(8),
                   ),
                   child: Text(label, style: HeyLaneType.caption(color: textColor)),

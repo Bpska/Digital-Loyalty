@@ -1,3 +1,4 @@
+import 'package:scanloyal_customer/theme/heylane_appearance.dart';
 import 'package:scanloyal_customer/core/l10n/app_strings.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -78,10 +79,10 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: HeyLaneColors.paper,
+      backgroundColor: context.heyLane.background,
       appBar: AppBar(
         automaticallyImplyLeading: false,
-        backgroundColor: HeyLaneColors.paper,
+        backgroundColor: context.heyLane.background,
         elevation: 0,
         titleSpacing: HeyLaneSpacing.screenMargin,
         title: Row(
@@ -92,7 +93,7 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
                 height: 48,
                 padding: const EdgeInsets.symmetric(horizontal: 14),
                 decoration: BoxDecoration(
-                  color: HeyLaneColors.white,
+                  color: context.heyLane.surface,
                   borderRadius: BorderRadius.circular(16),
                   border: Border.all(color: HeyLaneColors.emerald, width: 2.0),
                   boxShadow: [
@@ -111,10 +112,10 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
                       child: TextField(
                         controller: _searchController,
                         autofocus: true,
-                        style: HeyLaneType.input(),
+                        style: HeyLaneType.input(color: context.heyLane.text),
                         decoration: InputDecoration(
                           hintText: context.tr('Search places, vibes, items...'),
-                          hintStyle: HeyLaneType.body(color: HeyLaneColors.ink4),
+                          hintStyle: HeyLaneType.body(color: context.heyLane.subtle),
                           border: InputBorder.none,
                           enabledBorder: InputBorder.none,
                           focusedBorder: InputBorder.none,
@@ -125,7 +126,7 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
                     if (_query.isNotEmpty)
                       GestureDetector(
                         onTap: () => _searchController.clear(),
-                        child: const HeyLaneIcon(HeyLaneIconName.uiClose, size: 18, color: HeyLaneColors.ink4),
+                        child: HeyLaneIcon(HeyLaneIconName.uiClose, size: 18, color: context.heyLane.subtle),
                       ),
                   ],
                 ),
@@ -178,7 +179,7 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
               Row(
                 mainAxisAlignment: MainAxisAlignment.spaceBetween,
                 children: [
-                  Text(context.tr('RECENT'), style: HeyLaneType.overline()),
+                  Text(context.tr('RECENT'), style: HeyLaneType.overline(color: context.heyLane.muted)),
                   HeyLaneButton.text(
                     label: context.tr('Clear'),
                     onPressed: () => setState(() => _recentSearches.clear()),
@@ -187,13 +188,13 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
               ),
               const SizedBox(height: 8),
               Container(
-                decoration: HeyLaneElevation.cardDecoration(borderRadius: HeyLaneRadius.borderL),
+                decoration: HeyLaneElevation.cardDecoration(context, borderRadius: HeyLaneRadius.borderL),
                 child: Column(
                   children: _recentSearches.map((item) {
                     return ListTile(
-                      leading: const HeyLaneIcon(HeyLaneIconName.uiClock, size: 18, color: HeyLaneColors.ink4),
-                      title: Text(item, style: HeyLaneType.body()),
-                      trailing: const HeyLaneIcon(HeyLaneIconName.uiChevronRight, size: 16, color: HeyLaneColors.ink4),
+                      leading: HeyLaneIcon(HeyLaneIconName.uiClock, size: 18, color: context.heyLane.subtle),
+                      title: Text(item, style: HeyLaneType.body(color: context.heyLane.text)),
+                      trailing: HeyLaneIcon(HeyLaneIconName.uiChevronRight, size: 16, color: context.heyLane.subtle),
                       onTap: () {
                         _searchController.text = item;
                       },
@@ -206,19 +207,19 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
 
             // 2. PICKED FOR YOU (From real merchant places)
             if (_places.isNotEmpty) ...[
-              Text(context.tr('PLACES AROUND YOU'), style: HeyLaneType.overline()),
+              Text(context.tr('PLACES AROUND YOU'), style: HeyLaneType.overline(color: context.heyLane.muted)),
               const SizedBox(height: 12),
               ..._places.take(5).map((place) => _buildPickedItem(place)),
               const SizedBox(height: HeyLaneSpacing.sectionGap),
             ],
 
             // 3. BROWSE CATEGORIES
-            Text(context.tr('BROWSE CATEGORIES'), style: HeyLaneType.overline()),
+            Text(context.tr('BROWSE CATEGORIES'), style: HeyLaneType.overline(color: context.heyLane.muted)),
             const SizedBox(height: 12),
             _buildBrowseRow(),
           ] else ...[
             // As-you-type live results with bold match
-            Text(context.tr('MATCHING SPOTS'), style: HeyLaneType.overline()),
+            Text(context.tr('MATCHING SPOTS'), style: HeyLaneType.overline(color: context.heyLane.muted)),
             const SizedBox(height: 12),
             if (_places.where((p) => p.name.toLowerCase().contains(_query.toLowerCase()) || p.category.toLowerCase().contains(_query.toLowerCase())).isEmpty)
               Padding(
@@ -226,11 +227,11 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
                 child: Center(
                   child: Column(
                     children: [
-                      const HeyLaneIcon(HeyLaneIconName.uiSearch, size: 36, color: HeyLaneColors.ink4),
+                      HeyLaneIcon(HeyLaneIconName.uiSearch, size: 36, color: context.heyLane.subtle),
                       const SizedBox(height: 12),
-                      Text(context.tr('No places found'), style: HeyLaneType.title3(color: HeyLaneColors.ink)),
+                      Text(context.tr('No places found'), style: HeyLaneType.title3(color: context.heyLane.text)),
                       const SizedBox(height: 4),
-                      Text(context.tr('Try searching for another word or category'), style: HeyLaneType.caption(color: HeyLaneColors.ink3)),
+                      Text(context.tr('Try searching for another word or category'), style: HeyLaneType.caption(color: context.heyLane.muted)),
                     ],
                   ),
                 ),
@@ -263,7 +264,7 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
       child: Container(
         margin: const EdgeInsets.only(bottom: 12),
         padding: const EdgeInsets.all(14),
-        decoration: HeyLaneElevation.cardDecoration(borderRadius: HeyLaneRadius.borderL),
+        decoration: HeyLaneElevation.cardDecoration(context, borderRadius: HeyLaneRadius.borderL),
         child: Row(
           children: [
             HeyLaneAvatar(name: item.name, size: 44),
@@ -272,11 +273,11 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Text(item.name, style: HeyLaneType.label()),
+                  Text(item.name, style: HeyLaneType.label(color: context.heyLane.text)),
                   const SizedBox(height: 2),
                   Text(
                     '${item.category} · ${item.distance}',
-                    style: HeyLaneType.caption(color: HeyLaneColors.ink4),
+                    style: HeyLaneType.caption(color: context.heyLane.subtle),
                   ),
                   const SizedBox(height: 4),
                   Row(
@@ -286,7 +287,7 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
                       Expanded(
                         child: Text(
                           item.reason,
-                          style: HeyLaneType.caption(color: HeyLaneColors.ink3).copyWith(
+                          style: HeyLaneType.caption(color: context.heyLane.muted).copyWith(
                             fontWeight: FontWeight.w500,
                           ),
                           maxLines: 1,
@@ -299,7 +300,7 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
               ),
             ),
             const SizedBox(width: 8),
-            const HeyLaneIcon(HeyLaneIconName.uiChevronRight, size: 16, color: HeyLaneColors.ink4),
+            HeyLaneIcon(HeyLaneIconName.uiChevronRight, size: 16, color: context.heyLane.subtle),
           ],
         ),
       ),
@@ -321,7 +322,7 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
       child: Container(
         margin: const EdgeInsets.only(bottom: 10),
         padding: const EdgeInsets.all(14),
-        decoration: HeyLaneElevation.cardDecoration(borderRadius: HeyLaneRadius.borderM),
+        decoration: HeyLaneElevation.cardDecoration(context, borderRadius: HeyLaneRadius.borderM),
         child: Row(
           children: [
             const HeyLaneIcon(HeyLaneIconName.uiPlace, size: 20, color: HeyLaneColors.emerald),
@@ -329,7 +330,7 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
             Expanded(
               child: RichText(
                 text: TextSpan(
-                  style: HeyLaneType.body(color: HeyLaneColors.ink),
+                  style: HeyLaneType.body(color: context.heyLane.text),
                   children: [
                     TextSpan(
                       text: item.name,
@@ -337,13 +338,13 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
                     ),
                     TextSpan(
                       text: ' · ${item.category} (${item.distance})',
-                      style: TextStyle(color: HeyLaneColors.ink4),
+                      style: TextStyle(color: context.heyLane.subtle),
                     ),
                   ],
                 ),
               ),
             ),
-            const HeyLaneIcon(HeyLaneIconName.uiChevronRight, size: 16, color: HeyLaneColors.ink4),
+            HeyLaneIcon(HeyLaneIconName.uiChevronRight, size: 16, color: context.heyLane.subtle),
           ],
         ),
       ),
@@ -370,14 +371,14 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
             child: Container(
               margin: const EdgeInsets.symmetric(horizontal: 4),
               padding: const EdgeInsets.symmetric(vertical: 14),
-              decoration: HeyLaneElevation.cardDecoration(borderRadius: HeyLaneRadius.borderM),
+              decoration: HeyLaneElevation.cardDecoration(context, borderRadius: HeyLaneRadius.borderM),
               child: Column(
                 children: [
                   HeyLaneIcon(cat['icon'] as HeyLaneIconName, size: 24),
                   const SizedBox(height: 6),
                   Text(
                     cat['name'] as String,
-                    style: HeyLaneType.caption(color: HeyLaneColors.ink),
+                    style: HeyLaneType.caption(color: context.heyLane.text),
                   ),
                 ],
               ),

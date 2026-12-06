@@ -1,3 +1,4 @@
+import 'package:scanloyal_customer/theme/heylane_appearance.dart';
 import 'package:scanloyal_customer/features/chat/chat_providers.dart';
 import 'package:flutter/cupertino.dart' show CupertinoPageRoute;
 import 'package:scanloyal_customer/screens/chat_thread_screen.dart';
@@ -18,21 +19,21 @@ class MyBookingsScreen extends StatelessWidget {
     return DefaultTabController(
       length: 3,
       child: Scaffold(
-        backgroundColor: HeyLaneColors.paper,
+        backgroundColor: context.heyLane.background,
         appBar: AppBar(
-          backgroundColor: HeyLaneColors.paper,
+          backgroundColor: context.heyLane.background,
           surfaceTintColor: Colors.transparent,
           elevation: 0,
           leading: IconButton(
-            icon: const HeyLaneIcon(HeyLaneIconName.uiBack, size: 22, color: HeyLaneColors.ink),
+            icon: HeyLaneIcon(HeyLaneIconName.uiBack, size: 22, color: context.heyLane.text),
             onPressed: () => Navigator.of(context).maybePop(),
           ),
-          title: Text(context.tr('My Bookings'), style: HeyLaneType.title2()),
+          title: Text(context.tr('My Bookings'), style: HeyLaneType.title2(color: context.heyLane.text)),
           bottom: TabBar(
             indicatorColor: HeyLaneColors.emerald,
             indicatorWeight: 2.5,
-            labelColor: HeyLaneColors.ink,
-            unselectedLabelColor: HeyLaneColors.ink3,
+            labelColor: context.heyLane.text,
+            unselectedLabelColor: context.heyLane.muted,
             labelStyle: const TextStyle(fontFamily: 'Geist', fontSize: 14, fontWeight: FontWeight.w600),
             unselectedLabelStyle: const TextStyle(fontFamily: 'Geist', fontSize: 14, fontWeight: FontWeight.w500),
             tabs:  [
@@ -71,7 +72,7 @@ class _BookingList extends ConsumerWidget {
           children: [
             const HeyLaneIcon(HeyLaneIconName.uiInfo, size: 36, color: HeyLaneColors.sos),
             const SizedBox(height: 12),
-            Text(context.tr('Could not load bookings'), style: HeyLaneType.title3()),
+            Text(context.tr('Could not load bookings'), style: HeyLaneType.title3(color: context.heyLane.text)),
             const SizedBox(height: 16),
             OutlinedButton(
               onPressed: () => ref.invalidate(chatFeedStreamProvider),
@@ -138,11 +139,11 @@ class _BookingCard extends StatelessWidget {
     final chatId = data['chatId'] as String?;
 
     final (chipBg, chipFg, chipLabel) = switch (status) {
-      'confirmed' => (HeyLaneColors.emeraldTint, HeyLaneColors.emeraldDark, context.tr('Confirmed')),
+      'confirmed' => (context.heyLane.selection, HeyLaneColors.emeraldDark, context.tr('Confirmed')),
       'pending' => (const Color(0xFFFFF3D6), HeyLaneColors.gold, context.tr('Pending')),
-      'completed' => (HeyLaneColors.paper2, HeyLaneColors.ink3, context.tr('Completed')),
+      'completed' => (context.heyLane.surfaceMuted, context.heyLane.muted, context.tr('Completed')),
       'cancelled' => (const Color(0xFFFFE5E5), HeyLaneColors.sos, context.tr('Cancelled')),
-      _ => (HeyLaneColors.paper2, HeyLaneColors.ink3, status),
+      _ => (context.heyLane.surfaceMuted, context.heyLane.muted, status),
     };
 
     return GestureDetector(
@@ -154,9 +155,9 @@ class _BookingCard extends StatelessWidget {
         margin: const EdgeInsets.only(bottom: 12),
         padding: const EdgeInsets.all(16),
         decoration: BoxDecoration(
-          color: HeyLaneColors.white,
+          color: context.heyLane.surface,
           borderRadius: BorderRadius.circular(20),
-          border: Border.all(color: HeyLaneColors.hairline),
+          border: Border.all(color: context.heyLane.border),
         ),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
@@ -165,7 +166,7 @@ class _BookingCard extends StatelessWidget {
               mainAxisAlignment: MainAxisAlignment.spaceBetween,
               children: [
                 Expanded(
-                  child: Text(businessName, style: HeyLaneType.label(color: HeyLaneColors.ink).copyWith(fontSize: 16), maxLines: 1, overflow: TextOverflow.ellipsis),
+                  child: Text(businessName, style: HeyLaneType.label(color: context.heyLane.text).copyWith(fontSize: 16), maxLines: 1, overflow: TextOverflow.ellipsis),
                 ),
                 Container(
                   padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
@@ -186,7 +187,7 @@ class _BookingCard extends StatelessWidget {
             ),
             if (chatId != null) ...[
               const SizedBox(height: 12),
-              Text(context.tr('Tap to open chat'), style: HeyLaneType.caption(color: HeyLaneColors.emerald).copyWith(fontWeight: FontWeight.w600)),
+              Text(context.tr('Tap to open chat'), style: HeyLaneType.caption(color: context.heyLane.accent).copyWith(fontWeight: FontWeight.w600)),
             ],
           ],
         ),

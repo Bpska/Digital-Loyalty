@@ -1,3 +1,4 @@
+import 'package:scanloyal_customer/theme/heylane_appearance.dart';
 import 'package:scanloyal_customer/core/l10n/app_strings.dart';
 import 'package:flutter/material.dart';
 import 'package:scanloyal_customer/theme/heylane_colors.dart';
@@ -27,9 +28,9 @@ class HeyLaneContentCard extends StatelessWidget {
     final card = Container(
       padding: padding,
       decoration: BoxDecoration(
-        color: HeyLaneColors.white,
+        color: context.heyLane.surface,
         borderRadius: BorderRadius.circular(radius),
-        border: Border.all(color: HeyLaneColors.hairline, width: 1.0),
+        border: Border.all(color: context.heyLane.border, width: 1.0),
       ),
       child: child,
     );
@@ -88,9 +89,9 @@ class HeyLaneQuoteCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final bg = isNight ? HeyLaneColors.night : HeyLaneColors.white;
-    final fg = isNight ? HeyLaneColors.textOnDark : HeyLaneColors.ink;
-    final subColor = isNight ? HeyLaneColors.textSoftOnDark : HeyLaneColors.ink3;
+    final bg = isNight ? HeyLaneColors.night : context.heyLane.surface;
+    final fg = isNight ? HeyLaneColors.textOnDark : context.heyLane.text;
+    final subColor = isNight ? HeyLaneColors.textSoftOnDark : context.heyLane.muted;
 
     return Container(
       padding: const EdgeInsets.all(20.0),
@@ -98,7 +99,7 @@ class HeyLaneQuoteCard extends StatelessWidget {
         color: bg,
         borderRadius: HeyLaneRadius.borderXl,
         border: Border.all(
-          color: isNight ? HeyLaneColors.hairlineOnDark : HeyLaneColors.hairline,
+          color: isNight ? HeyLaneColors.hairlineOnDark : context.heyLane.border,
         ),
       ),
       child: Column(
@@ -132,7 +133,7 @@ class HeyLaneQuoteCard extends StatelessWidget {
                   HeyLaneIcon(
                     HeyLaneIconName.uiPlace,
                     size: 14,
-                    color: isNight ? HeyLaneColors.gold : HeyLaneColors.emerald,
+                    color: isNight ? HeyLaneColors.gold : context.heyLane.accent,
                   ),
                   const SizedBox(width: 4),
                   Text(
@@ -179,9 +180,9 @@ class HeyLanePhotoCard extends StatelessWidget {
         height: 118,
         padding: const EdgeInsets.all(12),
         decoration: BoxDecoration(
-          color: HeyLaneColors.white,
+          color: context.heyLane.surface,
           borderRadius: HeyLaneRadius.borderL,
-          border: Border.all(color: HeyLaneColors.hairline),
+          border: Border.all(color: context.heyLane.border),
           boxShadow: HeyLaneElevation.raised,
         ),
         child: Row(
@@ -191,14 +192,14 @@ class HeyLanePhotoCard extends StatelessWidget {
               width: 94,
               height: 94,
               decoration: BoxDecoration(
-                color: HeyLaneColors.segment,
+                color: context.heyLane.segment,
                 borderRadius: HeyLaneRadius.borderM,
               ),
               child: ClipRRect(
                 borderRadius: HeyLaneRadius.borderM,
                 child: photoWidget ??
-                    const Center(
-                      child: HeyLaneIcon(HeyLaneIconName.catCafe, size: 32, color: HeyLaneColors.ink3),
+                    Center(
+                      child: HeyLaneIcon(HeyLaneIconName.catCafe, size: 32, color: context.heyLane.muted),
                     ),
               ),
             ),
@@ -214,33 +215,33 @@ class HeyLanePhotoCard extends StatelessWidget {
                       Container(
                         padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
                         decoration: BoxDecoration(
-                          color: HeyLaneColors.emeraldTint,
+                          color: context.heyLane.selection,
                           borderRadius: HeyLaneRadius.borderXs,
                         ),
                         child: Text(
                           category,
-                          style: const TextStyle(
+                          style: TextStyle(
                             fontFamily: 'Geist',
                             fontSize: 10,
                             fontWeight: FontWeight.w600,
-                            color: HeyLaneColors.emerald,
+                            color: context.heyLane.accent,
                           ),
                         ),
                       ),
                       const Spacer(),
-                      const HeyLaneIcon(HeyLaneIconName.uiBookmark, size: 16, color: HeyLaneColors.ink4),
+                      HeyLaneIcon(HeyLaneIconName.uiBookmark, size: 16, color: context.heyLane.subtle),
                     ],
                   ),
                   const SizedBox(height: 4),
                   Text(
                     name,
-                    style: HeyLaneType.label(color: HeyLaneColors.ink),
+                    style: HeyLaneType.label(color: context.heyLane.text),
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
                   ),
                   Text(
                     meta,
-                    style: HeyLaneType.caption(color: HeyLaneColors.ink4),
+                    style: HeyLaneType.caption(color: context.heyLane.subtle),
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
                   ),
@@ -250,7 +251,7 @@ class HeyLanePhotoCard extends StatelessWidget {
                     borderRadius: HeyLaneRadius.borderFull,
                     child: LinearProgressIndicator(
                       value: pointsProgress,
-                      backgroundColor: HeyLaneColors.track,
+                      backgroundColor: context.heyLane.track,
                       valueColor: const AlwaysStoppedAnimation<Color>(HeyLaneColors.emerald),
                       minHeight: 4,
                     ),
@@ -258,11 +259,11 @@ class HeyLanePhotoCard extends StatelessWidget {
                   const SizedBox(height: 2),
                   Text(
                     pointsStatus,
-                    style: const TextStyle(
+                    style: TextStyle(
                       fontFamily: 'Geist',
                       fontSize: 10,
                       fontWeight: FontWeight.w500,
-                      color: HeyLaneColors.ink3,
+                      color: context.heyLane.muted,
                     ),
                   ),
                 ],
@@ -311,7 +312,7 @@ class HeyLaneFeaturedVibeCard extends StatelessWidget {
                   Container(
                     color: HeyLaneColors.nightSurface,
                     alignment: Alignment.center,
-                    child: const HeyLaneIcon(HeyLaneIconName.catCafe, size: 64, color: HeyLaneColors.emeraldTint),
+                    child: HeyLaneIcon(HeyLaneIconName.catCafe, size: 64, color: context.heyLane.selection),
                   ),
               // Gradient to night
               Container(
@@ -498,8 +499,8 @@ class HeyLaneOfferTicket extends StatelessWidget {
                 child: Container(
                   width: 24,
                   height: 24,
-                  decoration: const BoxDecoration(
-                    color: HeyLaneColors.paper,
+                  decoration: BoxDecoration(
+                    color: context.heyLane.background,
                     shape: BoxShape.circle,
                   ),
                 ),
@@ -511,8 +512,8 @@ class HeyLaneOfferTicket extends StatelessWidget {
                 child: Container(
                   width: 24,
                   height: 24,
-                  decoration: const BoxDecoration(
-                    color: HeyLaneColors.paper,
+                  decoration: BoxDecoration(
+                    color: context.heyLane.background,
                     shape: BoxShape.circle,
                   ),
                 ),
@@ -548,13 +549,13 @@ class HeyLaneQuickFactsStrip extends StatelessWidget {
   Widget build(BuildContext context) {
     return Container(
       height: 76,
-      decoration: HeyLaneElevation.raisedDecoration(borderRadius: HeyLaneRadius.borderL),
+      decoration: HeyLaneElevation.raisedDecoration(context, borderRadius: HeyLaneRadius.borderL),
       child: Row(
         children: [
           Expanded(child: _FactColumn(title: col1Title, subtitle: col1Subtitle)),
-          Container(width: 1, height: 44, color: HeyLaneColors.hairline),
+          Container(width: 1, height: 44, color: context.heyLane.border),
           Expanded(child: _FactColumn(title: col2Title, subtitle: col2Subtitle)),
-          Container(width: 1, height: 44, color: HeyLaneColors.hairline),
+          Container(width: 1, height: 44, color: context.heyLane.border),
           Expanded(child: _FactColumn(title: col3Title, subtitle: col3Subtitle)),
         ],
       ),
@@ -578,12 +579,12 @@ class _FactColumn extends StatelessWidget {
       children: [
         Text(
           title,
-          style: HeyLaneType.title3(color: HeyLaneColors.ink),
+          style: HeyLaneType.title3(color: context.heyLane.text),
         ),
         const SizedBox(height: 2),
         Text(
           subtitle,
-          style: HeyLaneType.caption(color: HeyLaneColors.ink4),
+          style: HeyLaneType.caption(color: context.heyLane.subtle),
         ),
       ],
     );

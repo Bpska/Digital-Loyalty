@@ -19,6 +19,7 @@ import { NotificationsPage } from './app/notifications/NotificationsPage';
 import { AuditLogsPage } from './app/audit-logs/AuditLogsPage';
 import { SystemSettingsPage } from './app/settings/SystemSettingsPage';
 import { SwitchModerationPage } from './app/switch/SwitchModerationPage';
+import { CategoryBannersPage } from './app/category-banners/CategoryBannersPage';
 import { LoginPage } from './app/auth/LoginPage';
 
 // Route Guard
@@ -70,6 +71,7 @@ export const App = () => {
         <Route path="notifications" element={<NotificationsPage />} />
         <Route path="audit-logs" element={<AuditLogsPage />} />
         <Route path="switch-moderation" element={<SwitchModerationPage />} />
+        <Route path="category-banners" element={<CategoryBannersPage />} />
         <Route path="access-control" element={<AccessControlPage />} />
         <Route path="agents" element={<AgentsPage />} />
         <Route path="settings" element={<SystemSettingsPage />} />

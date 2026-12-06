@@ -51,7 +51,9 @@ class NearbyController extends _$NearbyController {
 
   Future<LocationCoordinates?> _location() async {
     try {
-      await ref.read(userLocationProvider.notifier).locate();
+      if (ref.read(userLocationProvider).location?.isManual != true) {
+        await ref.read(userLocationProvider.notifier).locate();
+      }
       final current = ref.read(userLocationProvider);
       final location = current.location;
       if (location == null) {

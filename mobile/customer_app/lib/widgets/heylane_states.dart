@@ -1,3 +1,4 @@
+import 'package:scanloyal_customer/theme/heylane_appearance.dart';
 import 'package:scanloyal_customer/core/l10n/app_strings.dart';
 import 'package:flutter/material.dart';
 import 'package:scanloyal_customer/theme/heylane_colors.dart';
@@ -57,7 +58,7 @@ class _HeyLaneSkeletonLoaderState extends State<HeyLaneSkeletonLoader>
           width: widget.width,
           height: widget.height,
           decoration: BoxDecoration(
-            color: HeyLaneColors.segment.withValues(alpha: _animation.value),
+            color: context.heyLane.segment.withValues(alpha: _animation.value),
             borderRadius: widget.borderRadius,
           ),
         );
@@ -95,28 +96,28 @@ class HeyLaneEmptyState extends StatelessWidget {
             Container(
               width: 64,
               height: 64,
-              decoration: const BoxDecoration(
-                color: HeyLaneColors.white,
+              decoration: BoxDecoration(
+                color: context.heyLane.surface,
                 shape: BoxShape.circle,
                 border: Border.fromBorderSide(
-                  BorderSide(color: HeyLaneColors.hairline),
+                  BorderSide(color: context.heyLane.border),
                 ),
               ),
               child: Center(
-                child: HeyLaneIcon(icon, size: 32, color: HeyLaneColors.ink3),
+                child: HeyLaneIcon(icon, size: 32, color: context.heyLane.muted),
               ),
             ),
             const SizedBox(height: HeyLaneSpacing.s4),
             Text(
               context.tr(heading),
               textAlign: TextAlign.center,
-              style: HeyLaneType.title2(color: HeyLaneColors.ink),
+              style: HeyLaneType.title2(color: context.heyLane.text),
             ),
             const SizedBox(height: HeyLaneSpacing.s2),
             Text(
               context.tr(body),
               textAlign: TextAlign.center,
-              style: HeyLaneType.body(color: HeyLaneColors.ink3),
+              style: HeyLaneType.body(color: context.heyLane.muted),
             ),
             if (buttonLabel != null && onButtonPressed != null) ...[
               const SizedBox(height: HeyLaneSpacing.s6),
@@ -166,13 +167,13 @@ class HeyLaneErrorState extends StatelessWidget {
             const SizedBox(height: HeyLaneSpacing.s4),
             Text(
               context.tr('Could not load updates'),
-              style: HeyLaneType.title2(color: HeyLaneColors.ink),
+              style: HeyLaneType.title2(color: context.heyLane.text),
             ),
             const SizedBox(height: HeyLaneSpacing.s2),
             Text(
               message,
               textAlign: TextAlign.center,
-              style: HeyLaneType.body(color: HeyLaneColors.ink3),
+              style: HeyLaneType.body(color: context.heyLane.muted),
             ),
             const SizedBox(height: HeyLaneSpacing.s6),
             HeyLaneButton.secondary(
