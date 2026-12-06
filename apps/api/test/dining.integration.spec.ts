@@ -98,7 +98,8 @@ integration('Dining HTTP integration with real PostgreSQL and authentication', (
     customer = await tokenFor(); otherCustomer = await tokenFor();
     for (const type of ['CAFE', 'RESTAURANT'] as const) {
       const businessId = randomUUID(); businessIds.push(businessId);
-      await prisma.business.create({ data: { id: businessId, slug: `dining-${businessId}`, name: `Test ${type}`, category: type, status: 'ACTIVE' } });
+      const businessCode = String(100_000_000 + Math.floor(Math.random() * 900_000_000));
+      await prisma.business.create({ data: { id: businessId, businessCode, slug: `dining-${businessId}`, name: `Test ${type}`, category: type, status: 'ACTIVE' } });
       const token = await tokenFor(businessId);
       expect((await request('POST', '/business/setup/defaults', token)).status).toBe(201);
       const setup = await request('POST', '/business/setup', token, { branch: { name: `${type} Branch`, addressLine1: '12 Test Road', addressLine2: `${type} Lane`, city: 'Bhubaneswar', state: 'Odisha', postalCode: '751001' }, tax: { stateCode: '21', registration: 'UNREGISTERED' }, tables: { count: 1, capacity: 4 } });

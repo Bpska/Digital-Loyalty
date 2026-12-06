@@ -21,7 +21,8 @@ integration('Financial DELETE triggers with real PostgreSQL', () => {
     const businessId = randomUUID();
     const branchId = randomUUID();
     const actorId = randomUUID();
-    await tx.business.create({ data: { id: businessId, slug: `trigger-test-${businessId}`, name: 'Trigger audit', category: 'CAFE', status: 'ACTIVE' } });
+    const businessCode = String(100_000_000 + Math.floor(Math.random() * 900_000_000));
+    await tx.business.create({ data: { id: businessId, businessCode, slug: `trigger-test-${businessId}`, name: 'Trigger audit', category: 'CAFE', status: 'ACTIVE' } });
     await tx.branch.create({ data: { id: branchId, businessId, name: 'Trigger branch', code: 'MAIN', addressLine1: '12 Audit Road', city: 'Bhubaneswar', state: 'Odisha', postalCode: '751001' } });
     await tx.user.create({ data: { id: actorId, name: 'Trigger audit' } });
     const document = await tx.salesDocument.create({ data: {

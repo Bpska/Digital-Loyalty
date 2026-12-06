@@ -1,8 +1,9 @@
-import { HttpStatus, Injectable } from '@nestjs/common';
+import { HttpStatus, Injectable, Optional } from '@nestjs/common';
 import { Prisma } from '@prisma/client';
 import { existsSync, mkdirSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { v7 as uuidv7 } from 'uuid';
+import { AuditService } from '../../common/audit/audit.service';
 import { DomainException } from '../../common/errors/domain.exception';
 import { ErrorCode } from '../../common/errors/error-codes';
 import { TenantPrismaService } from '../../database/tenant-prisma.service';
@@ -29,6 +30,7 @@ const branchSelect = {
   business: {
     select: {
       id: true,
+      businessCode: true,
       name: true,
       category: true,
     },
@@ -39,9 +41,12 @@ const branchSelect = {
 
 @Injectable()
 export class BranchesService {
-  constructor(private readonly tenantDb: TenantPrismaService) {}
+  constructor(
+    private readonly tenantDb: TenantPrismaService,
+    @Optional() private readonly audit?: AuditService,
+  ) {}
 
-  async uploadMedia(_businessId: string, dataUrl: string) {
+  async uploadMedia(businessId: string, dataUrl: string) {
     const match = /^data:(image|video)\/([a-zA-Z0-9.+-]+);base64,(.+)$/.exec(dataUrl || '');
     if (!match) {
       throw new DomainException(ErrorCode.VALIDATION_FAILED, 'Invalid image or video data URL', HttpStatus.BAD_REQUEST);
@@ -59,7 +64,15 @@ export class BranchesService {
     const fileName = `${uuidv7()}.${ext}`;
     const buffer = Buffer.from(base64Data, 'base64');
     writeFileSync(join(dir, fileName), buffer);
-    return { url: `/uploads/branches/${fileName}`, kind: mediaKind };
+    const url = `/uploads/branches/${fileName}`;
+    await this.audit?.record({
+      businessId,
+      action: 'BRANCH_MEDIA_UPLOADED',
+      entityType: 'BranchMedia',
+      recordId: fileName,
+      after: { url, kind: mediaKind, sizeBytes: buffer.length },
+    });
+    return { url, kind: mediaKind };
   }
 
   list(businessId: string) {
@@ -97,28 +110,99 @@ export class BranchesService {
         select: branchSelect,
       });
       await tx.outboxEvent.create({ data: { id: uuidv7(), eventType: 'branch.created', businessId, branchId: branch.id, aggregateId: branch.id, payload: { branchId: branch.id } } });
+      await this.audit?.record(
+        {
+          businessId,
+          businessCode: branch.business.businessCode,
+          action: 'BRANCH_CREATED',
+          entityType: 'Branch',
+          entityId: branch.id,
+          recordId: branch.id,
+          after: {
+            name: branch.name,
+            code: branch.code,
+            city: branch.city,
+            state: branch.state,
+            isPrimary: branch.isPrimary,
+          },
+        },
+        tx,
+      );
       return branch;
     });
   }
 
   update(businessId: string, branchId: string, dto: UpdateBranchDto) {
     return this.tenantDb.forTenant(businessId, async (tx) => {
-      const exists = await tx.branch.findFirst({ where: { id: branchId, businessId, deletedAt: null }, select: { id: true } });
+      const exists = await tx.branch.findFirst({
+        where: { id: branchId, businessId, deletedAt: null },
+        select: {
+          id: true,
+          name: true,
+          code: true,
+          phone: true,
+          addressLine1: true,
+          city: true,
+          state: true,
+          postalCode: true,
+          isPrimary: true,
+          isActive: true,
+        },
+      });
       if (!exists) throw new DomainException(ErrorCode.RESOURCE_NOT_FOUND, 'Branch not found', HttpStatus.NOT_FOUND);
       if (dto.isPrimary) await tx.branch.updateMany({ where: { businessId, isPrimary: true, id: { not: branchId } }, data: { isPrimary: false } });
       const branch = await tx.branch.update({ where: { id: branchId }, data: dto as Prisma.BranchUpdateInput, select: branchSelect });
       await tx.outboxEvent.create({ data: { id: uuidv7(), eventType: 'branch.updated', businessId, branchId, aggregateId: branchId, payload: { branchId } } });
+      await this.audit?.record(
+        {
+          businessId,
+          businessCode: branch.business.businessCode,
+          action: 'BRANCH_UPDATED',
+          entityType: 'Branch',
+          entityId: branchId,
+          recordId: branchId,
+          before: exists,
+          after: {
+            id: branch.id,
+            name: branch.name,
+            code: branch.code,
+            phone: branch.phone,
+            addressLine1: branch.addressLine1,
+            city: branch.city,
+            state: branch.state,
+            postalCode: branch.postalCode,
+            isPrimary: branch.isPrimary,
+            isActive: branch.isActive,
+          },
+        },
+        tx,
+      );
       return branch;
     });
   }
 
   async remove(businessId: string, branchId: string): Promise<void> {
     await this.tenantDb.forTenant(businessId, async (tx) => {
-      const branch = await tx.branch.findFirst({ where: { id: branchId, businessId, deletedAt: null }, select: { isPrimary: true } });
+      const branch = await tx.branch.findFirst({
+        where: { id: branchId, businessId, deletedAt: null },
+        select: { id: true, name: true, code: true, isPrimary: true, isActive: true },
+      });
       if (!branch) throw new DomainException(ErrorCode.RESOURCE_NOT_FOUND, 'Branch not found', HttpStatus.NOT_FOUND);
       if (branch.isPrimary) throw new DomainException(ErrorCode.VALIDATION_FAILED, 'Primary branch cannot be deleted', HttpStatus.CONFLICT);
       await tx.branch.update({ where: { id: branchId }, data: { deletedAt: new Date(), isActive: false } });
       await tx.outboxEvent.create({ data: { id: uuidv7(), eventType: 'branch.deleted', businessId, branchId, aggregateId: branchId, payload: { branchId } } });
+      await this.audit?.record(
+        {
+          businessId,
+          action: 'BRANCH_DELETED',
+          entityType: 'Branch',
+          entityId: branchId,
+          recordId: branchId,
+          before: { name: branch.name, code: branch.code, isActive: branch.isActive },
+          after: { name: branch.name, code: branch.code, isActive: false, deleted: true },
+        },
+        tx,
+      );
     });
   }
 }

@@ -1,4 +1,5 @@
 import React, { useEffect, useState } from 'react';
+import { LeadPermissions } from '../leads/LeadPermissions';
 import {
   ShieldCheck,
   Search,
@@ -14,7 +15,7 @@ import { Button } from '../../components/ui/Button';
 import { Modal } from '../../components/ui/Modal';
 import { Input, Select } from '../../components/ui/Input';
 export function AccessControlPage() {
-  const { user } = useAuth();
+  const { user, hasPermission, isSuperAdmin } = useAuth();
   const { refresh } = useControl();
   const [data, setData] = useState({ items: [], roles: [] });
   const [search, setSearch] = useState('');
@@ -26,6 +27,7 @@ export function AccessControlPage() {
   const [saving, setSaving] = useState(false);
   const [notice, setNotice] = useState('');
   async function load(value = query) {
+    if (!isSuperAdmin) return;
     setLoading(true);
     try {
       setData(await adminService.getAccess(value));
@@ -41,6 +43,7 @@ export function AccessControlPage() {
     return () => clearTimeout(timer);
   }, [search]);
   useEffect(() => {
+    if (!isSuperAdmin) { setLoading(false); return; }
     let active = true;
     setLoading(true);
     adminService
@@ -60,7 +63,7 @@ export function AccessControlPage() {
     return () => {
       active = false;
     };
-  }, [query]);
+  }, [query, isSuperAdmin]);
   async function save(event) {
     event.preventDefault();
     setSaving(true);
@@ -83,7 +86,7 @@ export function AccessControlPage() {
       <div className="page-heading">
         <div>
           <span className="eyebrow">ADMINISTRATION</span>
-          <h1>Access control</h1>
+          <h1>Roles &amp; Permissions</h1>
           <p>Give the right people the right level of access.</p>
         </div>
         <Button variant="secondary" icon={RefreshCw} onClick={() => load()}>
@@ -100,7 +103,8 @@ export function AccessControlPage() {
           {error}
         </div>
       )}
-      <div className="role-grid">
+      {hasPermission('access:manage') && <LeadPermissions />}
+      {isSuperAdmin && <><div className="role-grid">
         {data.roles.map((role) => (
           <div className="role-card" key={role.id}>
             <span className="soft-icon">
@@ -225,6 +229,7 @@ export function AccessControlPage() {
           access and the last active super administrator are protected.
         </p>
       </div>
+      </>}
       <Modal
         isOpen={!!selected}
         onClose={() => {

@@ -1,7 +1,10 @@
 import { Module } from '@nestjs/common';
-import { APP_FILTER, APP_GUARD } from '@nestjs/core';
+import { LeadsModule } from './modules/leads/leads.controller';
+import { APP_FILTER, APP_GUARD, APP_INTERCEPTOR } from '@nestjs/core';
 import { ConfigModule } from '@nestjs/config';
 import { LoggerModule } from 'nestjs-pino';
+import { AuditModule } from './common/audit/audit.module';
+import { BusinessAuditInterceptor } from './common/audit/business-audit.interceptor';
 import { AuthGuard } from './common/auth/auth.guard';
 import { PermissionGuard } from './common/auth/permission.guard';
 import { PackGuard } from './common/auth/pack.guard';
@@ -29,9 +32,14 @@ import { PushNotificationModule } from './infrastructure/push/push-notification.
 import { AdminModule } from './modules/admin/admin.module';
 import { SalonModule } from './modules/salon/salon.module';
 import { ProductSwitchModule } from './modules/product-switch/product-switch.module';
+import { ActivityModule } from './modules/activity/activity.module';
+import { PrivacyModule } from './modules/privacy/privacy.module';
+import { SupportModule } from './modules/support/support.module';
+import { SystemHealthModule } from './modules/system-health/system-health.module';
 
 @Module({
   imports: [
+    LeadsModule,
     ConfigModule.forRoot({
       isGlobal: true,
       cache: true,
@@ -45,15 +53,25 @@ import { ProductSwitchModule } from './modules/product-switch/product-switch.mod
           paths: [
             'req.headers.authorization',
             'req.headers.cookie',
+            'req.headers["x-razorpay-signature"]',
             'res.headers.set-cookie',
             'password',
             'refreshToken',
+            'req.body.password',
+            'req.body.currentPassword',
+            'req.body.newPassword',
+            'req.body.otp',
+            'req.body.refreshToken',
+            'req.body.fcmToken',
+            'req.body.token',
+            'req.body.razorpaySignature',
           ],
           censor: '[REDACTED]',
         },
       },
     }),
     DatabaseModule,
+    AuditModule,
     RedisModule,
     OutboxModule,
     IdentityModule,
@@ -75,11 +93,16 @@ import { ProductSwitchModule } from './modules/product-switch/product-switch.mod
     AdminModule,
     SalonModule,
     ProductSwitchModule,
+    ActivityModule,
+    PrivacyModule,
+    SupportModule,
+    SystemHealthModule,
   ],
   providers: [
     { provide: APP_GUARD, useClass: AuthGuard },
     { provide: APP_GUARD, useClass: PermissionGuard },
     { provide: APP_GUARD, useClass: PackGuard },
+    { provide: APP_INTERCEPTOR, useClass: BusinessAuditInterceptor },
     { provide: APP_FILTER, useClass: GlobalExceptionFilter },
   ],
 })

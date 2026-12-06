@@ -36,7 +36,10 @@ export class HotelPaymentWebhookController {
       ? request.rawBody
       : typeof request.rawBody === 'string'
       ? Buffer.from(request.rawBody, 'utf8')
-      : Buffer.from(JSON.stringify(request.body));
+      : null;
+    if (!rawBuffer) {
+      throw new DomainException(ErrorCode.PAYMENT_SIGNATURE_INVALID, 'Raw webhook body required', HttpStatus.BAD_REQUEST);
+    }
     return this.payments.webhook(rawBuffer, signature, eventId, request.body as never);
   }
 }

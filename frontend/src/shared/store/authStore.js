@@ -92,6 +92,7 @@ const normalizeNestUser = (user) => {
   const normalizedBusiness = business
     ? {
         id: business.id,
+        businessCode: business.businessCode || firstMembership?.business?.businessCode || null,
         name: business.name || 'My Store',
         role: membershipRole || "OWNER",
         category: businessCategory,
@@ -102,6 +103,7 @@ const normalizeNestUser = (user) => {
     Array.isArray(user.businesses) && user.businesses.length > 0
       ? user.businesses.map((b) => ({
           id: b.id,
+          businessCode: b.businessCode || null,
           name: b.name || 'My Store',
           role: b.role || 'OWNER',
           category: String(b.category || 'CAFE').trim().toUpperCase(),
@@ -111,6 +113,7 @@ const normalizeNestUser = (user) => {
             .filter((m) => m?.business?.id)
             .map((m) => ({
               id: m.business.id,
+              businessCode: m.business.businessCode || null,
               name: m.business.name || 'My Store',
               role: m.role || 'OWNER',
               category: String(m.business.category || 'CAFE').trim().toUpperCase(),

@@ -2,6 +2,7 @@ import 'package:scanloyal_customer/services/push_notification_service.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:scanloyal_customer/core/analytics/customer_activity_tracker.dart';
 import 'package:scanloyal_customer/features/chat/chat_providers.dart';
 import 'package:scanloyal_customer/widgets/heylane_floating_tab_bar.dart';
 import 'package:scanloyal_customer/shell/app_shell_controller.dart';
@@ -84,6 +85,7 @@ class _HeyLaneAppShellState extends ConsumerState<HeyLaneAppShell> {
           laneMapsKey.currentState?.focusOnSavedLocation();
         }
       });
+      ref.read(customerActivityTrackerProvider).onScreenChanged('Tab:${tab.name}');
     }
   }
 
@@ -110,6 +112,7 @@ class _HeyLaneAppShellState extends ConsumerState<HeyLaneAppShell> {
         _currentTab = tab;
         _isTabBarVisible = true;
       });
+      ref.read(customerActivityTrackerProvider).onScreenChanged('Tab:${tab.name}');
     }
   }
 

@@ -14,6 +14,7 @@ import { DomainException } from '../errors/domain.exception';
 import { ErrorCode } from '../errors/error-codes';
 import type { AuthPrincipal, ContextualRequest } from '../http/request-context';
 import { IS_PUBLIC_ROUTE } from './public.decorator';
+import { PLATFORM_PERMISSIONS, normalizePlatformPermissions } from './platform-permissions';
 
 interface AccessTokenClaims {
   sub: string;
@@ -75,16 +76,47 @@ export class AuthGuard implements CanActivate {
 
     const user = await this.prisma.user.findFirst({
       where: { id: claims.sub, isActive: true, deletedAt: null },
-      select: { id: true, platformRole: true },
+      select: {
+        id: true,
+        platformRole: true,
+        platformStaff: {
+          select: { role: true, permissions: true, isActive: true },
+        },
+      },
     });
     if (!user) {
       throw new DomainException(ErrorCode.AUTH_SESSION_REVOKED, 'User is inactive or deleted', HttpStatus.UNAUTHORIZED);
     }
 
+    let effectivePlatformRole = user.platformRole;
+    let platformStaffRole: string | undefined;
+    let platformPermissions: string[] = [];
+
+    if (user.platformStaff) {
+      if (user.platformStaff.isActive) {
+        platformStaffRole = user.platformStaff.role;
+        platformPermissions = normalizePlatformPermissions(
+          user.platformStaff.role,
+          user.platformStaff.permissions,
+        );
+        if (user.platformStaff.role === 'SUPER_ADMIN') {
+          effectivePlatformRole = 'SUPER_ADMIN';
+        }
+      } else {
+        // Deactivated internal staff loses platform access immediately even if user.platformRole was stale.
+        effectivePlatformRole = 'NONE';
+      }
+    } else if (user.platformRole === 'SUPER_ADMIN') {
+      platformStaffRole = 'SUPER_ADMIN';
+      platformPermissions = [...PLATFORM_PERMISSIONS];
+    }
+
     const principal: AuthPrincipal = {
       userId: user.id,
       sessionId: claims.sessionId,
-      platformRole: user.platformRole,
+      platformRole: effectivePlatformRole,
+      ...(platformStaffRole ? { platformStaffRole } : {}),
+      ...(platformPermissions.length ? { platformPermissions } : {}),
     };
 
     let activeBusinessId = claims.businessId;

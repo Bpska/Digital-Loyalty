@@ -69,17 +69,20 @@ describe('Admin loyalty data used by customer APIs', () => {
 
   it('generates a branch QR using the authenticated business and stores its verification hash', async () => {
     const branch = { findFirst: jest.fn(async () => ({ id: 'branch-a', name: 'Counter' })) };
-    const auditLog = { findFirst: jest.fn(async () => null), create: jest.fn(async () => ({})) };
-    forTenant.mockImplementationOnce(async (_id, fn) => fn({ ...tx, branch, auditLog }));
+    const auditLog = { create: jest.fn(async () => ({})) };
+    let credential: any;
+    const $queryRaw = jest.fn(async () => credential ? [credential] : []);
+    const $executeRaw = jest.fn(async (_sql, _branch, _business, payload) => { credential = { qr_payload: payload }; return 1; });
+    forTenant.mockImplementationOnce(async (_id, fn) => fn({ ...tx, branch, auditLog, $queryRaw, $executeRaw }));
     const qr = await admin.loyaltyQr('business-a', 'owner-a', 'branch-a');
     const payload = JSON.parse(qr.qrPayload);
     expect(payload).toEqual({ businessId: 'business-a', branchId: 'branch-a', token: expect.any(String) });
-    expect(auditLog.create).toHaveBeenCalledWith(expect.objectContaining({ data: expect.objectContaining({ businessId: 'business-a', actorId: 'owner-a', after: { qrPayload: qr.qrPayload, tokenHash: expect.stringMatching(/^[0-9a-f]{64}$/) } }) }));
+    expect(auditLog.create).toHaveBeenCalledWith(expect.objectContaining({ data: expect.objectContaining({ businessId: 'business-a', actorId: 'owner-a', after: { branchId: 'branch-a' } }) }));
     expect(branch.findFirst).toHaveBeenCalledWith({ where: { id: 'branch-a', businessId: 'business-a', isActive: true, deletedAt: null } });
   });
 
   it('rejects a forged QR before any wallet is credited', async () => {
-    const db = { branch: { findFirst: jest.fn(async () => ({ id: 'branch-a' })) }, auditLog: { findFirst: jest.fn(async () => null) }, loyaltyWallet: { upsert: jest.fn() } };
+    const db = { branch: { findFirst: jest.fn(async () => ({ id: 'branch-a' })) }, $queryRaw: jest.fn(async () => []), loyaltyWallet: { upsert: jest.fn() } };
     const service = new CustomerService(db as any, {} as RedisCacheService);
     await expect(service.checkIn('customer', { businessId: 'business-a', branchId: 'branch-a', token: 'forged' })).rejects.toThrow('Invalid branch check-in QR code');
     expect(db.loyaltyWallet.upsert).not.toHaveBeenCalled();

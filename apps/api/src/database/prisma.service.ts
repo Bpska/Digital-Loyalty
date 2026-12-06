@@ -1,5 +1,6 @@
 import { Injectable, Logger, OnModuleDestroy, OnModuleInit } from '@nestjs/common';
 import { Prisma, PrismaClient } from '@prisma/client';
+import { auditedClient } from './audited-client';
 
 @Injectable()
 export class PrismaService extends PrismaClient<Prisma.PrismaClientOptions, 'query'> implements OnModuleInit, OnModuleDestroy {
@@ -13,6 +14,7 @@ export class PrismaService extends PrismaClient<Prisma.PrismaClientOptions, 'que
         this.logger.warn({ event: 'slow_query', durationMs: event.duration, query: event.query, target: event.target });
       }
     });
+    return auditedClient(this);
   }
   async onModuleInit(): Promise<void> {
     await this.$connect();

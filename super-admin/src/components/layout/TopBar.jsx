@@ -12,19 +12,24 @@ import {
 import { useAuth } from "../../store/authStore";
 import { useControl } from "../../store/controlStore";
 import { navigation } from "./navigation";
-export const TopBar = ({ pageTitle, onMenu, mobileOpen = false }) => {
-  const { user, logout } = useAuth();
+export const TopBar = ({ pageTitle, onMenu, mobileOpen = false, navigationLayout = 'side', onNavigationLayoutChange }) => {
+  const { user, logout, hasPermission } = useAuth();
   const { overview, error, refresh, loading } = useControl();
   const [search, setSearch] = useState("");
   const [focus, setFocus] = useState(false);
   const navigate = useNavigate();
   const matches = navigation.filter((item) =>
-    item.name.toLowerCase().includes(search.toLowerCase()),
+    hasPermission(item.permission) && item.name.toLowerCase().includes(search.toLowerCase()),
   );
   const healthy = !error && overview?.health?.status === "ok";
   return (
     <header className="master-topbar" aria-label="Master panel top bar">
       <div className="topbar-location">
+        {navigationLayout === 'top' && (
+          <Link to="/dashboard" className="topbar-brand" aria-label="HeyLane Master Panel home">
+            <img src="/heylane-mark.svg" alt="" /><strong>HeyLane</strong>
+          </Link>
+        )}
         <button
           className="mobile-menu icon-action"
           onClick={onMenu}
@@ -39,6 +44,14 @@ export const TopBar = ({ pageTitle, onMenu, mobileOpen = false }) => {
         <strong>{pageTitle}</strong>
       </div>
       <div className="topbar-actions">
+        <label className="navigation-layout-control">
+          <span>Navigation</span>
+          <select aria-label="Navigation layout" value={navigationLayout}
+            onChange={event => onNavigationLayoutChange?.(event.target.value)}>
+            <option value="side">Side menu</option>
+            <option value="top">Top menu</option>
+          </select>
+        </label>
         <div className="command-search">
           <Search size={17} />
           <input
@@ -93,31 +106,41 @@ export const TopBar = ({ pageTitle, onMenu, mobileOpen = false }) => {
               : "API unavailable"}
           <RefreshCw size={12} />
         </button>
-        <Link
-          to="/staff"
-          className="icon-action"
-          title="Staff management"
-          aria-label="Staff management"
-        >
-          <UserCog size={19} />
-        </Link>
-        <Link
-          to="/agents"
-          className="agent-shortcut"
-          title="Manage AI agents"
-          aria-label="Manage AI agents"
-        >
-          <Bot size={19} />
-          <span>{overview?.mcp?.enabledAgents || 0}</span>
-        </Link>
-        <Link
-          to="/access-control"
-          className="topbar-avatar"
-          title={user?.email}
-          aria-label="Manage platform access"
-        >
-          <ShieldCheck size={18} />
-        </Link>
+        {hasPermission("staff:read") && (
+          <Link
+            to="/staff"
+            className="icon-action"
+            title="Staff management"
+            aria-label="Staff management"
+          >
+            <UserCog size={19} />
+          </Link>
+        )}
+        {hasPermission("agents:manage") && (
+          <Link
+            to="/agents"
+            className="agent-shortcut"
+            title="Manage AI agents"
+            aria-label="Manage AI agents"
+          >
+            <Bot size={19} />
+            <span>{overview?.mcp?.enabledAgents || 0}</span>
+          </Link>
+        )}
+        {hasPermission("access:manage") ? (
+          <Link
+            to="/access-control"
+            className="topbar-avatar"
+            title={user?.email}
+            aria-label="Manage platform access"
+          >
+            <ShieldCheck size={18} />
+          </Link>
+        ) : (
+          <span className="topbar-avatar" title={`${user?.email || ""} (${user?.staffRole || "Staff"})`}>
+            <ShieldCheck size={18} />
+          </span>
+        )}
         <button
           className="icon-action"
           onClick={logout}

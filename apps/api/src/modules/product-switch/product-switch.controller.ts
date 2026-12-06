@@ -16,6 +16,7 @@ import { CurrentPrincipal } from '../../common/auth/current-principal.decorator'
 import { Public } from '../../common/auth/public.decorator';
 import { RequirePermission } from '../../common/auth/require-permission.decorator';
 import { SuperAdminGuard } from '../../common/auth/super-admin.guard';
+import { RequirePlatformPermission } from '../../common/auth/require-platform-permission.decorator';
 import { DomainException } from '../../common/errors/domain.exception';
 import { ErrorCode } from '../../common/errors/error-codes';
 import type { AuthPrincipal, ContextualRequest } from '../../common/http/request-context';
@@ -118,6 +119,7 @@ export class BusinessAdminSwitchController {
 @ApiTags('super-admin-switch')
 @ApiBearerAuth()
 @UseGuards(SuperAdminGuard)
+@RequirePlatformPermission('moderation:manage')
 @Controller('super-admin')
 export class SuperAdminSwitchController {
   constructor(private readonly service: ProductSwitchService) {}

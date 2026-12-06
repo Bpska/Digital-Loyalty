@@ -1,0 +1,12 @@
+{
+  "environment": "staging",
+  "createdAt": "2026-12-05T13:38:41.145Z",
+  "method": "logical-checkpoint",
+  "latestMigration": "20261001000000_baseline",
+  "migrationsCount": 20,
+  "counts": {
+    "users": 18,
+    "businesses": 3,
+    "auditLogs": 266
+  }
+}

@@ -3,6 +3,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:scanloyal_customer/app/bootstrap.dart';
+import 'package:scanloyal_customer/core/analytics/customer_activity_tracker.dart';
 import 'package:scanloyal_customer/core/config/app_environment.dart';
 import 'package:scanloyal_customer/core/l10n/locale_provider.dart';
 import 'package:scanloyal_customer/features/auth/presentation/session_controller.dart';
@@ -35,9 +36,15 @@ class HeyLaneApp extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final locale = ref.watch(localeProvider);
     final themeMode = ref.watch(themeModeProvider);
-    return MaterialApp(
-      navigatorKey: AppShellController.shellNavigatorKey,
-      title: 'HeyLane',
+    final tracker = ref.watch(customerActivityTrackerProvider);
+    return Listener(
+      behavior: HitTestBehavior.translucent,
+      onPointerDown: (_) => tracker.markUserInteraction(),
+      onPointerMove: (_) => tracker.markUserInteraction(),
+      child: MaterialApp(
+        navigatorKey: AppShellController.shellNavigatorKey,
+        navigatorObservers: [tracker.navigatorObserver],
+        title: 'HeyLane',
       debugShowCheckedModeBanner: false,
       theme: HeyLaneTheme.lightTheme,
       darkTheme: HeyLaneTheme.darkTheme,
@@ -60,6 +67,7 @@ class HeyLaneApp extends ConsumerWidget {
         );
       },
       home: const _AuthGate(),
+      ),
     );
   }
 }

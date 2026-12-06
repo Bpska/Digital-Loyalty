@@ -1,10 +1,19 @@
 import { saveMediaImage } from '../../common/media-image';
-import { Injectable, Logger, NotFoundException } from '@nestjs/common';
+import { HttpStatus, Injectable, Logger, NotFoundException, Optional } from '@nestjs/common';
+import { AuditService } from '../../common/audit/audit.service';
+import { sanitizeAuditValue } from '../../common/audit/audit-sanitizer';
+import { DomainException } from '../../common/errors/domain.exception';
+import { ErrorCode } from '../../common/errors/error-codes';
+import type { AuthPrincipal } from '../../common/http/request-context';
+import { allocateBusinessCode, isValidBusinessCode } from '../../common/utils/business-code';
 import { PrismaService } from '../../database/prisma.service';
 import { PushNotificationService } from '../../infrastructure/push/push-notification.service';
 import { BusinessStatus, PlatformRole, Prisma } from '@prisma/client';
 import { randomUUID } from 'crypto';
 import { packForCategory } from '../setup/industry-pack';
+
+const isUuid = (v: string): boolean =>
+  /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(v);
 
 /** Platform-level key used in auditLog to store global admin configs (coupons, ad banners). */
 const PLATFORM_COUPON_ACTION = 'PLATFORM_COUPON';
@@ -19,6 +28,7 @@ export class AdminService {
   constructor(
     private readonly prisma: PrismaService,
     private readonly push: PushNotificationService,
+    @Optional() private readonly audit?: AuditService,
   ) {}
 
   // ─────────────────────────────────────────────────────────────────────────────
@@ -56,16 +66,22 @@ export class AdminService {
     const limit = params.limit ? Number(params.limit) : 10;
     const skip = (page - 1) * limit;
 
-    const where: any = {};
+    const where: Prisma.BusinessWhereInput = {};
     if (params.status && params.status !== 'ALL') {
       where.status = params.status as BusinessStatus;
     }
     if (params.search?.trim()) {
-      where.OR = [
-        { name: { contains: params.search.trim(), mode: 'insensitive' } },
-        { legalName: { contains: params.search.trim(), mode: 'insensitive' } },
-        { slug: { contains: params.search.trim(), mode: 'insensitive' } },
-      ];
+      const q = params.search.trim();
+      if (isValidBusinessCode(q)) {
+        where.businessCode = q;
+      } else {
+        where.OR = [
+          { businessCode: { contains: q } },
+          { name: { contains: q, mode: 'insensitive' } },
+          { legalName: { contains: q, mode: 'insensitive' } },
+          { slug: { contains: q, mode: 'insensitive' } },
+        ];
+      }
     }
 
     const [items, total] = await Promise.all([
@@ -80,7 +96,12 @@ export class AdminService {
             take: 1,
             orderBy: { createdAt: 'desc' },
           },
-          branches: { take: 1 },
+          branches: { take: 1, orderBy: [{ isPrimary: 'desc' }, { createdAt: 'asc' }] },
+          memberships: {
+            where: { role: 'OWNER', deletedAt: null },
+            include: { user: { select: { email: true, phone: true } } },
+            take: 1,
+          },
         },
       }),
       this.prisma.business.count({ where }),
@@ -88,10 +109,11 @@ export class AdminService {
 
     const formatted = items.map((b) => ({
       id: b.id,
+      businessCode: b.businessCode,
       name: b.name,
       category: b.category ?? 'General',
-      phone: b.branches[0]?.phone ?? null,
-      email: null,
+      phone: b.branches[0]?.phone || b.memberships[0]?.user?.phone || null,
+      email: b.memberships[0]?.user?.email ?? null,
       address: b.branches[0]?.addressLine1
         ? `${b.branches[0].addressLine1}${b.branches[0].city ? ', ' + b.branches[0].city : ''}`
         : null,
@@ -103,164 +125,276 @@ export class AdminService {
     return { items: formatted, total, page, limit };
   }
 
-  async updateBusinessStatus(id: string, status: BusinessStatus, reason?: string | undefined) {
-    const updated = await this.prisma.business.update({
-      where: { id },
-      data: { status },
-    });
+  async getBusinessDetail(idOrCode: string) {
+    const trimmed = idOrCode.trim();
+    const where: Prisma.BusinessWhereUniqueInput = isValidBusinessCode(trimmed)
+      ? { businessCode: trimmed }
+      : isUuid(trimmed)
+        ? { id: trimmed }
+        : (() => {
+            throw new DomainException(ErrorCode.VALIDATION_FAILED, 'Invalid business identifier', HttpStatus.BAD_REQUEST);
+          })();
 
-    await this.prisma.auditLog.create({
-      data: {
-        id: randomUUID(),
-        businessId: id,
-        action: `BUSINESS_STATUS_${status}`,
-        entityType: 'Business',
-        entityId: id,
-        after: { status, reason: reason ?? 'Super Admin update' },
-        requestId: randomUUID(),
+    const b = await this.prisma.business.findUnique({
+      where,
+      include: {
+        subscriptions: {
+          include: { plan: true },
+          take: 1,
+          orderBy: { createdAt: 'desc' },
+        },
+        branches: { take: 5, orderBy: [{ isPrimary: 'desc' }, { createdAt: 'asc' }] },
+        memberships: {
+          where: { role: 'OWNER', deletedAt: null },
+          include: { user: { select: { id: true, name: true, email: true, phone: true } } },
+          take: 1,
+        },
       },
     });
+    if (!b) {
+      throw new DomainException(ErrorCode.RESOURCE_NOT_FOUND, 'Business not found', HttpStatus.NOT_FOUND);
+    }
 
-    return updated;
+    return {
+      id: b.id,
+      businessCode: b.businessCode,
+      name: b.name,
+      legalName: b.legalName,
+      slug: b.slug,
+      category: b.category ?? 'General',
+      status: b.status,
+      phone: b.branches[0]?.phone || b.memberships[0]?.user?.phone || null,
+      email: b.memberships[0]?.user?.email ?? null,
+      ownerName: b.memberships[0]?.user?.name ?? null,
+      address: b.branches[0]?.addressLine1
+        ? `${b.branches[0].addressLine1}${b.branches[0].city ? ', ' + b.branches[0].city : ''}`
+        : null,
+      subscriptionTier: b.subscriptions[0]?.plan?.name ?? null,
+      createdAt: b.createdAt.toISOString(),
+      updatedAt: b.updatedAt.toISOString(),
+    };
   }
 
-  async updateBusinessDescription(id: string, description: string) {
+  async updateBusinessStatus(
+    id: string,
+    status: BusinessStatus,
+    reason?: string | undefined,
+    principal?: AuthPrincipal,
+  ) {
+    return this.prisma.$transaction(async (tx) => {
+      const prior = await tx.business.findUnique({
+        where: { id },
+        select: { id: true, businessCode: true, name: true, status: true },
+      });
+      if (!prior) {
+        throw new DomainException(ErrorCode.RESOURCE_NOT_FOUND, 'Business not found', HttpStatus.NOT_FOUND);
+      }
+      const updated = await tx.business.update({
+        where: { id },
+        data: { status },
+      });
+      await this.audit?.record(
+        {
+          businessId: id,
+          businessCode: updated.businessCode,
+          actorId: principal?.userId,
+          actorRole: principal?.platformRole || 'SUPER_ADMIN',
+          sourcePanel: 'MASTER_PANEL',
+          action: `BUSINESS_STATUS_${status}`,
+          entityType: 'Business',
+          entityId: id,
+          recordId: id,
+          before: { status: prior.status },
+          after: { status: updated.status, reason: reason ?? 'Super Admin update' },
+        },
+        tx,
+      );
+      return updated;
+    });
+  }
+
+  async updateBusinessDescription(id: string, description: string, principal?: AuthPrincipal) {
     const branch = await this.prisma.branch.findFirst({ where: { businessId: id, isPrimary: true } });
     if (!branch) throw new NotFoundException('Branch not found');
-    // Store description as an audit log entry for now (no dedicated column)
-    await this.prisma.auditLog.create({
-      data: {
-        id: randomUUID(),
-        businessId: id,
-        action: 'BUSINESS_DESCRIPTION_UPDATE',
-        entityType: 'Business',
-        entityId: id,
-        after: { description },
-        requestId: randomUUID(),
-      },
+    await this.audit?.record({
+      businessId: id,
+      actorId: principal?.userId,
+      actorRole: principal?.platformRole || 'SUPER_ADMIN',
+      sourcePanel: 'MASTER_PANEL',
+      action: 'BUSINESS_DESCRIPTION_UPDATE',
+      entityType: 'Business',
+      entityId: id,
+      recordId: id,
+      after: { description },
     });
     return { id, description };
   }
 
-  async updateLoyaltySettings(id: string, pointsPerRupee: number) {
-    // Upsert loyalty program for this business
-    const program = await this.prisma.loyaltyProgram.findFirst({ where: { businessId: id } });
-    if (program) {
-      await this.prisma.loyaltyProgram.update({
-        where: { id: program.id },
-        data: { earnPointsPerRupee: pointsPerRupee },
-      });
-    } else {
-      await this.prisma.loyaltyProgram.create({
-        data: {
-          id: randomUUID(),
+  async updateLoyaltySettings(id: string, pointsPerRupee: number, principal?: AuthPrincipal) {
+    await this.prisma.$transaction(async (tx) => {
+      const program = await tx.loyaltyProgram.findFirst({ where: { businessId: id } });
+      const before = program ? { earnPointsPerRupee: Number(program.earnPointsPerRupee) } : null;
+      const saved = program
+        ? await tx.loyaltyProgram.update({
+            where: { id: program.id },
+            data: { earnPointsPerRupee: pointsPerRupee },
+          })
+        : await tx.loyaltyProgram.create({
+            data: {
+              id: randomUUID(),
+              businessId: id,
+              name: 'Loyalty',
+              earnPointsPerRupee: pointsPerRupee,
+              isActive: true,
+            },
+          });
+      await this.audit?.record(
+        {
           businessId: id,
-          name: 'Loyalty',
-          earnPointsPerRupee: pointsPerRupee,
-          isActive: true,
+          actorId: principal?.userId,
+          actorRole: principal?.platformRole || 'SUPER_ADMIN',
+          sourcePanel: 'MASTER_PANEL',
+          action: 'BUSINESS_LOYALTY_SETTINGS_UPDATED',
+          entityType: 'LoyaltyProgram',
+          entityId: saved.id,
+          recordId: saved.id,
+          before,
+          after: { earnPointsPerRupee: pointsPerRupee },
         },
-      });
-    }
+        tx,
+      );
+    });
     return { id, pointsPerRupee };
   }
 
-  async deleteBusiness(id: string) {
-    await this.prisma.business.update({
-      where: { id },
-      data: { status: BusinessStatus.SUSPENDED },
-    });
-    await this.prisma.auditLog.create({
-      data: {
-        id: randomUUID(),
-        businessId: id,
-        action: 'BUSINESS_DELETE',
-        entityType: 'Business',
-        entityId: id,
-        after: { deletedBy: 'super_admin' },
-        requestId: randomUUID(),
-      },
+  async deleteBusiness(id: string, principal?: AuthPrincipal) {
+    await this.prisma.$transaction(async (tx) => {
+      const prior = await tx.business.findUnique({ where: { id }, select: { status: true, businessCode: true } });
+      if (!prior) throw new NotFoundException('Business not found');
+      await tx.business.update({
+        where: { id },
+        data: { status: BusinessStatus.SUSPENDED },
+      });
+      await this.audit?.record(
+        {
+          businessId: id,
+          businessCode: prior.businessCode,
+          actorId: principal?.userId,
+          actorRole: principal?.platformRole || 'SUPER_ADMIN',
+          sourcePanel: 'MASTER_PANEL',
+          action: 'BUSINESS_DELETE',
+          entityType: 'Business',
+          entityId: id,
+          recordId: id,
+          before: { status: prior.status },
+          after: { status: BusinessStatus.SUSPENDED },
+        },
+        tx,
+      );
     });
     return { success: true };
   }
 
-  async restoreBusiness(id: string) {
-    const updated = await this.prisma.business.update({
-      where: { id },
-      data: { status: BusinessStatus.ACTIVE },
+  async restoreBusiness(id: string, principal?: AuthPrincipal) {
+    return this.prisma.$transaction(async (tx) => {
+      const prior = await tx.business.findUnique({ where: { id }, select: { status: true, businessCode: true } });
+      if (!prior) throw new NotFoundException('Business not found');
+      const updated = await tx.business.update({
+        where: { id },
+        data: { status: BusinessStatus.ACTIVE },
+      });
+      await this.audit?.record(
+        {
+          businessId: id,
+          businessCode: updated.businessCode,
+          actorId: principal?.userId,
+          actorRole: principal?.platformRole || 'SUPER_ADMIN',
+          sourcePanel: 'MASTER_PANEL',
+          action: 'BUSINESS_RESTORE',
+          entityType: 'Business',
+          entityId: id,
+          recordId: id,
+          before: { status: prior.status },
+          after: { status: BusinessStatus.ACTIVE },
+        },
+        tx,
+      );
+      return updated;
     });
-    await this.prisma.auditLog.create({
-      data: {
-        id: randomUUID(),
-        businessId: id,
-        action: 'BUSINESS_RESTORE',
-        entityType: 'Business',
-        entityId: id,
-        after: { restoredBy: 'super_admin' },
-        requestId: randomUUID(),
-      },
-    });
-    return updated;
   }
 
-  async createBusiness(data: {
-    name: string;
-    category?: string | undefined;
-    email?: string | undefined;
-    phone?: string | undefined;
-    address?: string | undefined;
-  }) {
+  async createBusiness(
+    data: {
+      name: string;
+      category?: string | undefined;
+      email?: string | undefined;
+      phone?: string | undefined;
+      address?: string | undefined;
+    },
+    principal?: AuthPrincipal,
+  ) {
     const slug = data.name.toLowerCase().replace(/[^a-z0-9]/g, '-') + '-' + Math.floor(Math.random() * 1000);
-    const newBiz = await this.prisma.business.create({
-      data: {
-        id: randomUUID(),
-        name: data.name,
-        slug,
-        category: data.category ?? 'Retail',
-        status: BusinessStatus.ACTIVE,
-      },
-    });
-
+    const bizId = randomUUID();
     const pack = packForCategory(data.category);
     const branchId = randomUUID();
-    await this.prisma.branch.create({
-      data: {
-        id: branchId,
-        businessId: newBiz.id,
-        name: data.address ? `${data.name} Main` : 'Main Branch',
-        code: 'MAIN',
-        addressLine1: data.address ?? '',
-        city: 'Bhubaneswar',
-        state: 'OD',
-        postalCode: '751001',
-        phone: data.phone ?? '',
-        isPrimary: true,
-        isActive: true,
-      },
-    });
 
-    await this.prisma.businessIndustryPack.create({
-      data: {
-        id: randomUUID(),
-        businessId: newBiz.id,
-        pack,
-        enabled: true,
-        settings: pack === 'CAFE' || pack === 'RESTAURANT' ? { tableService: true, kitchenRouting: true } : {},
-      },
-    });
+    return this.prisma.$transaction(async (tx) => {
+      const businessCode = await allocateBusinessCode(tx, bizId);
+      const newBiz = await tx.business.create({
+        data: {
+          id: bizId,
+          businessCode,
+          name: data.name.trim(),
+          slug,
+          category: data.category ?? 'Retail',
+          status: BusinessStatus.ACTIVE,
+        },
+      });
 
-    await this.prisma.auditLog.create({
-      data: {
-        id: randomUUID(),
-        businessId: newBiz.id,
-        action: 'BUSINESS_CREATE',
-        entityType: 'Business',
-        entityId: newBiz.id,
-        after: { name: newBiz.name, category: newBiz.category },
-        requestId: randomUUID(),
-      },
-    });
+      await tx.branch.create({
+        data: {
+          id: branchId,
+          businessId: newBiz.id,
+          name: data.address ? `${data.name} Main` : 'Main Branch',
+          code: 'MAIN',
+          addressLine1: data.address ?? '',
+          city: 'Bhubaneswar',
+          state: 'OD',
+          postalCode: '751001',
+          phone: data.phone ?? '',
+          isPrimary: true,
+          isActive: true,
+        },
+      });
 
-    return newBiz;
+      await tx.businessIndustryPack.create({
+        data: {
+          id: randomUUID(),
+          businessId: newBiz.id,
+          pack,
+          enabled: true,
+          settings: pack === 'CAFE' || pack === 'RESTAURANT' ? { tableService: true, kitchenRouting: true } : {},
+        },
+      });
+
+      await this.audit?.record(
+        {
+          businessId: newBiz.id,
+          businessCode,
+          actorId: principal?.userId,
+          actorRole: principal?.platformRole || 'SUPER_ADMIN',
+          sourcePanel: 'MASTER_PANEL',
+          action: 'BUSINESS_CREATE',
+          entityType: 'Business',
+          entityId: newBiz.id,
+          recordId: newBiz.id,
+          after: { businessCode, name: newBiz.name, category: newBiz.category, status: newBiz.status },
+        },
+        tx,
+      );
+
+      return newBiz;
+    });
   }
 
   // ─────────────────────────────────────────────────────────────────────────────
@@ -276,18 +410,18 @@ export class AdminService {
     const limit = params.limit ? Number(params.limit) : 10;
     const skip = (page - 1) * limit;
 
-    const where: any = {};
+    const where: any = {
+      deletedAt: null,
+      platformStaff: null,
+      platformRole: PlatformRole.NONE,
+      memberships: { none: { deletedAt: null } },
+    };
     if (params.search?.trim()) {
       where.OR = [
         { name: { contains: params.search.trim(), mode: 'insensitive' } },
         { email: { contains: params.search.trim(), mode: 'insensitive' } },
         { phone: { contains: params.search.trim(), mode: 'insensitive' } },
       ];
-    }
-    if (params.role && params.role !== 'ALL') {
-      if (params.role === 'SUPER_ADMIN' || params.role === 'SUPPORT') {
-        where.platformRole = params.role;
-      } else if (params.role === 'CUSTOMER') { where.platformRole = PlatformRole.NONE; }
     }
 
     const [items, total] = await Promise.all([
@@ -462,40 +596,203 @@ export class AdminService {
   }
 
   // ─────────────────────────────────────────────────────────────────────────────
-  // 6. Real Audit Logs
+  // 6. Real Append-Only Audit Logs & Exact 9-Digit Business ID Search
   // ─────────────────────────────────────────────────────────────────────────────
-  async getAuditLogs(params: { page?: number | undefined; limit?: number | undefined; action?: string | undefined }) {
-    const page = params.page ? Number(params.page) : 1;
-    const limit = params.limit ? Number(params.limit) : 15;
-    const skip = (page - 1) * limit;
+  private async formatAuditLogRows(
+    logs: Array<{
+      id: string;
+      businessId: string | null;
+      businessCode: string | null;
+      actorId: string | null;
+      actorRole: string | null;
+      sourcePanel: string;
+      action: string;
+      entityType: string;
+      entityId: string | null;
+      recordId: string | null;
+      outcome: string;
+      changedFields: string[];
+      before: Prisma.JsonValue;
+      after: Prisma.JsonValue;
+      ipAddress: string | null;
+      requestId: string;
+      createdAt: Date;
+      business?: { id: string; businessCode: string; name: string } | null;
+    }>,
+    fixedBusiness?: { id: string; businessCode: string; name: string },
+  ) {
+    const actorIds = Array.from(
+      new Set(logs.map((l) => l.actorId).filter((id): id is string => Boolean(id))),
+    );
+    const actors =
+      actorIds.length > 0
+        ? await this.prisma.user.findMany({
+            where: { id: { in: actorIds } },
+            select: { id: true, name: true, email: true, platformRole: true },
+          })
+        : [];
+    const actorMap = new Map(actors.map((a) => [a.id, a]));
 
-    const where: any = {};
-    if (params.action) {
-      where.action = { contains: params.action };
+    return logs.map((log) => {
+      const actorUser = log.actorId ? actorMap.get(log.actorId) : undefined;
+      const resolvedBiz = fixedBusiness ?? log.business ?? null;
+      const safeBefore = log.before !== null ? sanitizeAuditValue(log.before) : null;
+      const safeAfter = log.after !== null ? sanitizeAuditValue(log.after) : null;
+      const recId = log.recordId || log.entityId || null;
+      const shortRec = recId ? (recId.length > 12 ? `${recId.slice(0, 8)}...` : recId) : null;
+
+      const actorDisplay = actorUser
+        ? `${actorUser.name}${actorUser.email ? ` (${actorUser.email})` : ''}`
+        : log.actorId
+          ? `user_${log.actorId.slice(0, 8)}`
+          : 'system';
+
+      let summary = '';
+      if (log.changedFields.length > 0) {
+        summary = `Changed: ${log.changedFields.join(', ')}`;
+      } else if (safeAfter && typeof safeAfter === 'object') {
+        summary = JSON.stringify(safeAfter);
+      } else {
+        summary = 'System event';
+      }
+
+      return {
+        id: log.id,
+        businessId: log.businessId,
+        businessCode: resolvedBiz?.businessCode ?? log.businessCode ?? null,
+        businessName: resolvedBiz?.name ?? null,
+        actorId: log.actorId,
+        actorName: actorUser?.name ?? null,
+        actorEmail: actorUser?.email ?? null,
+        actorRole: log.actorRole || actorUser?.platformRole || (log.actorId ? 'USER' : 'SYSTEM'),
+        actor: actorDisplay,
+        sourcePanel: log.sourcePanel || 'SYSTEM',
+        ipAddress: log.ipAddress ?? null,
+        action: log.action,
+        entityType: log.entityType,
+        entityId: log.entityId,
+        recordId: recId,
+        target: `${log.entityType}${shortRec ? ` (${shortRec})` : ''}`,
+        outcome: log.outcome || 'SUCCESS',
+        status: log.outcome || 'SUCCESS',
+        changedFields: log.changedFields || [],
+        before: safeBefore,
+        after: safeAfter,
+        details: summary,
+        requestId: log.requestId,
+        timestamp: log.createdAt.toISOString(),
+      };
+    });
+  }
+
+  async getBusinessAuditLogsByCode(
+    rawBusinessCode: string,
+    params: { page?: number | undefined; limit?: number | undefined; action?: string | undefined } = {},
+  ) {
+    const code = String(rawBusinessCode || '').trim();
+    if (!isValidBusinessCode(code)) {
+      throw new DomainException(
+        ErrorCode.VALIDATION_FAILED,
+        'Invalid Business ID. Enter an exact 9-digit Business ID (100000000–999999999).',
+        HttpStatus.BAD_REQUEST,
+      );
     }
 
-    const [items, total] = await Promise.all([
+    const business = await this.prisma.business.findUnique({
+      where: { businessCode: code },
+      select: {
+        id: true,
+        businessCode: true,
+        name: true,
+        category: true,
+        status: true,
+      },
+    });
+
+    if (!business) {
+      throw new DomainException(
+        ErrorCode.RESOURCE_NOT_FOUND,
+        `No business found with Business ID ${code}`,
+        HttpStatus.NOT_FOUND,
+      );
+    }
+
+    const page = Math.min(1000000, Math.max(1, Math.floor(Number(params.page)) || 1));
+    const limit = Math.min(Math.max(1, Math.floor(Number(params.limit)) || 15), 100);
+    const skip = (page - 1) * limit;
+
+    const where: Prisma.AuditLogWhereInput = {
+      businessId: business.id,
+      ...(params.action?.trim()
+        ? { action: { contains: params.action.trim(), mode: 'insensitive' } }
+        : {}),
+    };
+
+    const [rows, total] = await Promise.all([
       this.prisma.auditLog.findMany({
         where,
         skip,
         take: limit,
-        orderBy: { createdAt: 'desc' },
+        orderBy: [{ createdAt: 'desc' }, { id: 'desc' }],
       }),
       this.prisma.auditLog.count({ where }),
     ]);
 
-    const formatted = items.map((log) => ({
-      id: log.id,
-      actor: log.actorId ? `user_${log.actorId.slice(0, 8)}` : 'system',
-      ipAddress: log.ipAddress ?? null,
-      action: log.action,
-      target: log.entityType + (log.entityId ? ` (${log.entityId.slice(0, 8)})` : ''),
-      status: 'SUCCESS',
-      details: typeof log.after === 'object' ? JSON.stringify(log.after, (key, value) => /tokenHash|password|secret|refreshToken/i.test(key) ? '[REDACTED]' : value) : 'System event',
-      timestamp: log.createdAt.toISOString(),
-    }));
+    const items = await this.formatAuditLogRows(rows, business);
+    return {
+      business,
+      items,
+      total,
+      page,
+      limit,
+    };
+  }
 
-    return { items: formatted, total, page, limit };
+  async getAuditLogs(params: {
+    page?: number | undefined;
+    limit?: number | undefined;
+    action?: string | undefined;
+    businessCode?: string | undefined;
+  }) {
+    if (params.businessCode !== undefined && String(params.businessCode).trim() !== '') {
+      return this.getBusinessAuditLogsByCode(String(params.businessCode), params);
+    }
+
+    const page = Math.min(1000000, Math.max(1, Math.floor(Number(params.page)) || 1));
+    const limit = Math.min(Math.max(1, Math.floor(Number(params.limit)) || 15), 100);
+    const skip = (page - 1) * limit;
+
+    const excludedPseudoActions = [
+      PLATFORM_COUPON_ACTION,
+      'PLATFORM_COUPON_DELETED',
+      PLATFORM_AD_ACTION,
+      'PLATFORM_AD_BANNER_DELETED',
+      'PLATFORM_SETTINGS',
+    ];
+
+    const where: Prisma.AuditLogWhereInput = {
+      action: params.action?.trim()
+        ? { contains: params.action.trim(), mode: 'insensitive', notIn: excludedPseudoActions }
+        : { notIn: excludedPseudoActions },
+    };
+
+    const [rows, total] = await Promise.all([
+      this.prisma.auditLog.findMany({
+        where,
+        skip,
+        take: limit,
+        orderBy: [{ createdAt: 'desc' }, { id: 'desc' }],
+        include: {
+          business: {
+            select: { id: true, businessCode: true, name: true },
+          },
+        },
+      }),
+      this.prisma.auditLog.count({ where }),
+    ]);
+
+    const items = await this.formatAuditLogRows(rows);
+    return { business: null, items, total, page, limit };
   }
 
   // ─────────────────────────────────────────────────────────────────────────────

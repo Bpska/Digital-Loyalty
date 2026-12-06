@@ -16,6 +16,8 @@ export const PERMISSIONS = [
   'loyalty:approve',
   'reports:view',
   'settings:manage',
+  'kyc:read',
+  'kyc:manage',
 ] as const;
 export type Permission = (typeof PERMISSIONS)[number];
 const all = new Set<Permission>(PERMISSIONS);
@@ -38,6 +40,8 @@ export const ROLE_PERMISSIONS: Readonly<Record<MembershipRole, ReadonlySet<Permi
     'inventory:adjust',
     'loyalty:approve',
     'reports:view',
+    'kyc:read',
+    'kyc:manage',
   ]),
   [MembershipRole.CASHIER]: new Set(['orders:read', 'orders:update', 'billing:read', 'billing:create', 'billing:discount', 'catalogue:read']),
   [MembershipRole.KITCHEN]: new Set(['orders:read', 'orders:update']),

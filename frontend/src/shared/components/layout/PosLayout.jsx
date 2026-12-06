@@ -1,6 +1,7 @@
 import React from 'react';
 import { Outlet, NavLink, useNavigate, useLocation } from 'react-router-dom';
 import { useMockSessionStore } from '@/store/mockSessionStore';
+import { useAuthStore } from '@/store/authStore';
 import {
   ArrowLeft,
   WifiOff,
@@ -21,6 +22,9 @@ export default function PosLayout() {
   const navigate = useNavigate();
   const { pathname } = useLocation();
   const { isOnline, getActiveBranch, modules, role, loadBranches } = useMockSessionStore();
+  const posUser = useAuthStore((s) => s.user);
+  const posBusinessCode = posUser?.business?.businessCode || posUser?.memberships?.[0]?.business?.businessCode || null;
+  const posBusinessName = posUser?.business?.name || posUser?.memberships?.[0]?.business?.name || null;
   const activeBranch = getActiveBranch();
 
   React.useEffect(() => {
@@ -170,8 +174,10 @@ export default function PosLayout() {
           </span>
         </div>
 
-        <div className="text-[11px] text-slate-500 hidden sm:block font-mono">
-          KLYRO POS v2.4 · Fastify Cashier Engine
+        <div className="text-[11px] text-slate-300 font-mono truncate">
+          {posBusinessCode && posBusinessName
+            ? `Business ID: ${posBusinessCode} | ${posBusinessName}`
+            : 'HeyLane POS Engine'}
         </div>
       </footer>
 

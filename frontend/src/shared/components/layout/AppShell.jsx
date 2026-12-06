@@ -3,6 +3,7 @@ import { Outlet, useLocation, Navigate } from 'react-router-dom';
 import AppSidebar from './AppSidebar';
 import AppTopNav from './AppTopNav';
 import CafeOwnerTopBar from './CafeOwnerTopBar';
+import BusinessIdFooter from './BusinessIdFooter';
 import DevToolbar from './DevToolbar';
 import CommandPalette from './CommandPalette';
 import NotificationsPanel from './NotificationsPanel';
@@ -314,6 +315,8 @@ export default function AppShell() {
           </div>
         </main>
 
+        <BusinessIdFooter compact={isFixedPosViewport} />
+
         <CommandPalette isOpen={commandOpen} onClose={() => setCommandOpen(false)} />
         <NotificationsPanel isOpen={notificationsOpen} onClose={() => setNotificationsOpen(false)} />
         {typeof window !== 'undefined' && !window.location.search.includes('themePreview=1') && <DevToolbar />}
@@ -401,6 +404,7 @@ export default function AppShell() {
             }}
           />
         </main>
+        <BusinessIdFooter compact={pathname === '/pos/terminal' || pathname === '/pos/counter'} />
       </div>
 
       {/* Overlays & Toolbars */}

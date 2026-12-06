@@ -1,7 +1,9 @@
-import { HttpStatus, Injectable } from '@nestjs/common';
+import { HttpStatus, Injectable, Optional } from '@nestjs/common';
 import { PaymentStatus, Prisma, SalesChannel, SalesDocumentStatus, SalesDocumentType, StockMovementType } from '@prisma/client';
 import { v7 as uuidv7 } from 'uuid';
 import { createHash } from 'node:crypto';
+import { AuditService } from '../../common/audit/audit.service';
+import { getAuditContext } from '../../common/audit/audit-context';
 import { DomainException } from '../../common/errors/domain.exception';
 import { ErrorCode } from '../../common/errors/error-codes';
 import { TenantPrismaService } from '../../database/tenant-prisma.service';
@@ -15,7 +17,10 @@ const zero = () => new Prisma.Decimal(0);
 
 @Injectable()
 export class SalesService {
-  constructor(private readonly tenantDb: TenantPrismaService) {}
+  constructor(
+    private readonly tenantDb: TenantPrismaService,
+    @Optional() private readonly audit?: AuditService,
+  ) {}
 
   list(businessId: string) {
     return this.tenantDb.forTenant(businessId, (tx) => tx.salesDocument.findMany({ where: { businessId }, include: { lines: true, payments: true }, orderBy: [{ createdAt: 'desc' }, { id: 'desc' }], take: 50 }));
@@ -28,7 +33,11 @@ export class SalesService {
       const storedKey = await tx.idempotencyKey.findUnique({ where: { businessId_key: { businessId, key: idempotencyKey } } });
       if (storedKey && storedKey.requestHash !== requestHash) throw new DomainException(ErrorCode.IDEMPOTENCY_KEY_CONFLICT, 'Idempotency key was already used with a different request', HttpStatus.CONFLICT);
       const replay = await tx.salesDocument.findUnique({ where: { businessId_idempotencyKey: { businessId, idempotencyKey } }, include: { lines: true, payments: true } });
-      if (replay) return replay;
+      if (replay) {
+        const ctx = getAuditContext();
+        if (ctx) ctx.auditRecordedCount += 1;
+        return replay;
+      }
       if (storedKey && storedKey.lockedUntil && storedKey.lockedUntil > new Date() && !storedKey.statusCode) {
         throw new DomainException(ErrorCode.IDEMPOTENCY_KEY_IN_PROGRESS, 'Order creation is currently in progress. Please wait for confirmation.', HttpStatus.CONFLICT);
       }
@@ -153,6 +162,25 @@ export class SalesService {
       const document = await tx.salesDocument.create({ data: { id: documentId, businessId, branchId: dto.branchId, terminalId: dto.terminalId, docType: SalesDocumentType.INVOICE, docNo, channel: dto.channel, status, customerId: dto.customerId ?? null, placeOfSupply: dto.placeOfSupply, subtotal, discountTotal, taxableTotal, cgst, sgst, igst, cess, roundOff, grandTotal, paidTotal, balanceDue: grandTotal.minus(paidTotal), idempotencyKey, createdBy: actorId, finalizedAt: new Date(), lines: { create: prepared.map((line) => ({ id: uuidv7(), businessId, variantId: line.variant.id, batchId: line.input.batchId ?? null, unitId: line.input.unitId, qty: line.qty, baseQty: line.baseQty, mrp: line.variant.item.mrp, unitPrice: new Prisma.Decimal(line.input.unitPrice), discount: line.tax.discount, taxableValue: line.tax.taxableValue, taxRate: line.variant.item.taxRate?.rate ?? zero(), cgst: line.tax.cgst, sgst: line.tax.sgst, igst: line.tax.igst, cess: line.tax.cess, lineTotal: line.tax.lineTotal, hsnSac: line.variant.item.hsnSac })) }, payments: { create: dto.payments.map((payment) => ({ id: uuidv7(), businessId, method: payment.method, amount: new Prisma.Decimal(payment.amount), ...(payment.reference === undefined ? {} : { reference: payment.reference }), status: PaymentStatus.CAPTURED, receivedBy: actorId })) } }, include: { lines: true, payments: true } });
       if (dto.customerId) { const program=await tx.loyaltyProgram.findFirst({where:{businessId,isActive:true}}); if(program){ const points=Math.floor(Number(grandTotal.mul(program.earnPointsPerRupee))); if(points>0){ let wallet=await tx.loyaltyWallet.upsert({where:{businessId_customerId:{businessId,customerId:dto.customerId}},create:{id:uuidv7(),businessId,customerId:dto.customerId},update:{}}); wallet=await tx.loyaltyWallet.update({where:{id:wallet.id},data:{pointsBalance:{increment:points},lifetimeEarned:{increment:points},version:{increment:1}}}); await tx.loyaltyTransaction.create({data:{id:uuidv7(),businessId,walletId:wallet.id,type:'EARN',points,balanceAfter:wallet.pointsBalance,monetaryValue:0,sourceType:'SALES_DOCUMENT',sourceId:documentId,idempotencyKey:'invoice:'+documentId+':earn',...(program.pointsValidityDays?{expiresAt:new Date(Date.now()+program.pointsValidityDays*86400000)}:{})}}); } } }       await tx.outboxEvent.create({ data: { id: uuidv7(), businessId, branchId: dto.branchId, eventType: status === SalesDocumentStatus.PAID ? 'invoice.paid' : 'invoice.finalized', aggregateId: documentId, payload: { documentId, docNo, customerId: dto.customerId ?? null, grandTotal: grandTotal.toFixed(2) } } });
       await tx.idempotencyKey.update({ where: { businessId_key: { businessId, key: idempotencyKey } }, data: { statusCode: 201, responseBody: { documentId, docNo }, lockedUntil: null } });
+      await this.audit?.record(
+        {
+          businessId,
+          actorId,
+          action: 'SALE_FINALIZED',
+          entityType: 'SalesDocument',
+          entityId: documentId,
+          recordId: documentId,
+          idempotencyKey,
+          after: {
+            docNo,
+            channel: dto.channel,
+            status,
+            grandTotal: grandTotal.toFixed(2),
+            lineCount: prepared.length,
+          },
+        },
+        tx,
+      );
       return document;
     });
   }

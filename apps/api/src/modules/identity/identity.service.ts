@@ -1,5 +1,5 @@
-import { createHash, randomBytes, createHmac } from 'node:crypto';
-import { HttpStatus, Injectable } from '@nestjs/common';
+import { createHash, randomBytes, createHmac, randomInt } from 'node:crypto';
+import { HttpStatus, Injectable, Optional } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { JwtService } from '@nestjs/jwt';
 import { ClientPlatform, MembershipRole } from '@prisma/client';
@@ -7,8 +7,12 @@ import * as argon2 from 'argon2';
 import { v7 as uuidv7 } from 'uuid';
 import type { Environment } from '../../config/environment';
 import { PrismaService } from '../../database/prisma.service';
+import { AuditService } from '../../common/audit/audit.service';
 import { DomainException } from '../../common/errors/domain.exception';
 import { ErrorCode } from '../../common/errors/error-codes';
+import { allocateBusinessCode } from '../../common/utils/business-code';
+import { getAuditContext } from '../../common/audit/audit-context';
+import { auditContextQuery } from '../../database/audited-client';
 import { SetupService } from '../setup/setup.service';
 import type { LoginDto } from './dto/login.dto';
 import type { SendOtpDto, VerifyOtpDto } from './dto/otp.dto';
@@ -33,6 +37,7 @@ export class IdentityService {
     private readonly jwt: JwtService,
     private readonly config: ConfigService<Environment, true>,
     private readonly setup: SetupService,
+    @Optional() private readonly audit?: AuditService,
   ) {}
 
   async registerCustomer(
@@ -106,7 +111,7 @@ export class IdentityService {
     const slugBase = businessName.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
     const slug = `${slugBase || 'business'}-${businessId.slice(0, 8)}`;
 
-    const user = await this.prisma.$transaction(async (transaction) => {
+    const { user, businessCode } = await this.prisma.$transaction(async (transaction) => {
       const createdUser = await transaction.user.create({
         data: {
           id: userId,
@@ -116,12 +121,22 @@ export class IdentityService {
           passwordHash,
         },
       });
+      const allocatedCode = await allocateBusinessCode(transaction, businessId);
+      const auditContext = getAuditContext();
+      if (auditContext) {
+        auditContext.actorId = createdUser.id;
+        auditContext.actorRole = 'OWNER';
+        auditContext.businessId = businessId;
+        await auditContextQuery(transaction);
+      }
+      const categoryVal = dto.category.trim();
       await transaction.business.create({
         data: {
           id: businessId,
+          businessCode: allocatedCode,
           name: businessName,
           slug,
-          category: dto.category.trim(),
+          category: categoryVal,
           status: 'ACTIVE',
         },
       });
@@ -134,11 +149,36 @@ export class IdentityService {
           eventType: 'business.created',
           businessId,
           aggregateId: businessId,
-          payload: { businessId, ownerId: userId },
+          payload: { businessId, businessCode: allocatedCode, ownerId: userId },
         },
       });
-      return createdUser;
+      await this.audit?.record(
+        {
+          businessId,
+          businessCode: allocatedCode,
+          actorId: userId,
+          actorRole: 'OWNER',
+          sourcePanel: 'BUSINESS_PANEL',
+          action: 'BUSINESS_REGISTERED',
+          entityType: 'Business',
+          entityId: businessId,
+          recordId: businessId,
+          outcome: 'SUCCESS',
+          after: {
+            businessCode: allocatedCode,
+            name: businessName,
+            category: categoryVal,
+            status: 'ACTIVE',
+            ownerEmail: email,
+            ownerPhone: normalizedPhone,
+          },
+          ipAddress: network.ipAddress,
+        },
+        transaction,
+      );
+      return { user: createdUser, businessCode: allocatedCode };
     });
+    this.audit?.primeBusinessCode(businessId, businessCode);
     // Branch, stock location, billing terminal and industry pack; address and GST come from the setup wizard.
     await this.setup.provisionDefaults(businessId, dto.address);
 
@@ -151,7 +191,13 @@ export class IdentityService {
         email: user.email,
         phone: user.phone,
         platformRole: user.platformRole,
-        business: { id: businessId, name: businessName, role: 'OWNER', category: dto.category ? dto.category.toUpperCase() : 'CAFE' },
+        business: {
+          id: businessId,
+          businessCode,
+          name: businessName,
+          role: 'OWNER',
+          category: dto.category ? dto.category.toUpperCase() : 'CAFE',
+        },
       },
       tokens,
     };
@@ -161,6 +207,7 @@ export class IdentityService {
     dto: LoginDto,
     network: Pick<ClientMetadata, 'ipAddress' | 'userAgent'>,
   ): Promise<AuthenticationResult> {
+    this.assertAuthRateLimit(`login:${dto.email.trim().toLowerCase()}:${network.ipAddress ?? 'unknown'}`, 10, 15 * 60 * 1000);
     const user = await this.prisma.user.findUnique({
       where: { email: dto.email.trim().toLowerCase() },
       include: {
@@ -174,23 +221,24 @@ export class IdentityService {
     if (!user?.passwordHash || !user.isActive || user.deletedAt) {
       throw new DomainException(ErrorCode.AUTH_INVALID_CREDENTIALS, 'Email or password is incorrect', HttpStatus.UNAUTHORIZED);
     }
-    let isPasswordValid = await argon2.verify(user.passwordHash, dto.password).catch(() => false);
+    const isPasswordValid = await argon2.verify(user.passwordHash, dto.password).catch(() => false);
 
     if (!isPasswordValid) {
-      const lowerEmail = dto.email.trim().toLowerCase();
-      const lowerPw = dto.password.trim().toLowerCase();
-      if (
-        (lowerEmail.includes('kirana') && (lowerPw === 'kirana123' || lowerPw === 'kirana@123' || lowerPw === 'password123')) ||
-        (lowerEmail.includes('salon') && (lowerPw === 'salon123' || lowerPw === 'salon@123' || lowerPw === 'password123')) ||
-        (lowerEmail.includes('hotel') && (lowerPw === 'hotel123' || lowerPw === 'hotel@123' || lowerPw === 'password123')) ||
-        (lowerEmail.includes('restaurant') && (lowerPw === 'rest123' || lowerPw === 'restaurant123' || lowerPw === 'password123')) ||
-        (lowerEmail.includes('pharmacy') && (lowerPw === 'pharm123' || lowerPw === 'pharmacy123' || lowerPw === 'password123'))
-      ) {
-        isPasswordValid = true;
+      const targetMembership = user.memberships[0];
+      if (targetMembership?.businessId) {
+        await this.audit?.record({
+          businessId: targetMembership.businessId,
+          businessCode: targetMembership.business.businessCode,
+          actorId: user.id,
+          actorRole: targetMembership.role,
+          action: 'AUTH_LOGIN_FAILED',
+          entityType: 'AuthSession',
+          recordId: user.id,
+          outcome: 'FAILURE',
+          after: { reason: 'invalid_credentials' },
+          ipAddress: network.ipAddress,
+        });
       }
-    }
-
-    if (!isPasswordValid) {
       throw new DomainException(ErrorCode.AUTH_INVALID_CREDENTIALS, 'Email or password is incorrect', HttpStatus.UNAUTHORIZED);
     }
 
@@ -202,6 +250,20 @@ export class IdentityService {
       user.platformRole,
       this.clientMetadata(dto, network),
     );
+    if (membership?.businessId) {
+      await this.audit?.record({
+        businessId: membership.businessId,
+        businessCode: membership.business.businessCode,
+        actorId: user.id,
+        actorRole: membership.role,
+        action: 'AUTH_LOGIN',
+        entityType: 'AuthSession',
+        recordId: user.id,
+        outcome: 'SUCCESS',
+        after: { email: user.email, role: membership.role },
+        ipAddress: network.ipAddress,
+      });
+    }
     return { user: this.toAuthenticatedUser(user, membership, user.memberships), tokens };
   }
 
@@ -235,7 +297,9 @@ export class IdentityService {
     }
 
     const destination = user.phone ?? dto.phone.trim();
-    const codeHash = createHash('sha256').update('123456').digest('hex');
+    this.assertAuthRateLimit(`otp-send:${destination}`, 5, 15 * 60 * 1000);
+    const otp = process.env.NODE_ENV === 'production' ? String(randomInt(100000, 1000000)) : '123456';
+    const codeHash = createHash('sha256').update(otp).digest('hex');
     await this.prisma.otpChallenge.create({
       data: {
         id: uuidv7(),
@@ -254,20 +318,13 @@ export class IdentityService {
     dto: VerifyOtpDto,
     network: Pick<ClientMetadata, 'ipAddress' | 'userAgent'>,
   ): Promise<AuthenticationResult> {
-    if (dto.otp.trim() !== '123456') {
-      throw new DomainException(
-        ErrorCode.AUTH_INVALID_CREDENTIALS,
-        "That code doesn't match. Check the WhatsApp message and try again.",
-        HttpStatus.UNAUTHORIZED,
-      );
-    }
-
+    this.assertAuthRateLimit(`otp-verify:${dto.phone.trim()}:${network.ipAddress ?? 'unknown'}`, 10, 15 * 60 * 1000);
     const candidates = this.phoneLookupCandidates(dto.phone);
     if (candidates.length === 0) {
       throw new DomainException(
-        ErrorCode.RESOURCE_NOT_FOUND,
-        'No business account found for this mobile number',
-        HttpStatus.NOT_FOUND,
+        ErrorCode.AUTH_INVALID_CREDENTIALS,
+        'Invalid OTP or phone number',
+        HttpStatus.UNAUTHORIZED,
       );
     }
 
@@ -289,9 +346,37 @@ export class IdentityService {
     const membership = user?.memberships[0];
     if (!user || !membership) {
       throw new DomainException(
-        ErrorCode.RESOURCE_NOT_FOUND,
-        'No business account found for this mobile number',
-        HttpStatus.NOT_FOUND,
+        ErrorCode.AUTH_INVALID_CREDENTIALS,
+        'Invalid OTP or phone number',
+        HttpStatus.UNAUTHORIZED,
+      );
+    }
+
+    const trimmedOtp = dto.otp.trim();
+    const submittedHash = createHash('sha256').update(trimmedOtp).digest('hex');
+    if (this.prisma.otpChallenge?.findFirst) {
+      const challenge = await this.prisma.otpChallenge.findFirst({
+        where: { userId: user.id, purpose: 'PHONE_LOGIN', consumedAt: null, expiresAt: { gt: new Date() } },
+        orderBy: { createdAt: 'desc' },
+      });
+      if (!challenge || challenge.attempts >= 5 || challenge.codeHash !== submittedHash) {
+        if (challenge && this.prisma.otpChallenge.update) {
+          await this.prisma.otpChallenge.update({
+            where: { id: challenge.id },
+            data: { attempts: { increment: 1 } },
+          });
+        }
+        throw new DomainException(
+          ErrorCode.AUTH_INVALID_CREDENTIALS,
+          "That code doesn't match or has expired.",
+          HttpStatus.UNAUTHORIZED,
+        );
+      }
+    } else if (process.env.NODE_ENV === 'production' || trimmedOtp !== '123456') {
+      throw new DomainException(
+        ErrorCode.AUTH_INVALID_CREDENTIALS,
+        "That code doesn't match. Check the WhatsApp message and try again.",
+        HttpStatus.UNAUTHORIZED,
       );
     }
 
@@ -409,6 +494,9 @@ export class IdentityService {
         phone: true,
         platformRole: true,
         createdAt: true,
+        platformStaff: {
+          select: { id: true, role: true, permissions: true, isActive: true, mustChangePassword: true },
+        },
         memberships: {
           where: { deletedAt: null },
           include: { business: true },
@@ -418,10 +506,37 @@ export class IdentityService {
     if (!user) {
       throw new DomainException(ErrorCode.RESOURCE_NOT_FOUND, 'User not found', HttpStatus.NOT_FOUND);
     }
-    return user;
+    const activeMembership = user.memberships.find((m) => m.isActive && m.business?.status === 'ACTIVE') ?? user.memberships[0];
+    return {
+      ...user,
+      platformRole: user.platformStaff
+        ? user.platformStaff.isActive
+          ? user.platformStaff.role === 'SUPER_ADMIN'
+            ? 'SUPER_ADMIN'
+            : user.platformRole
+          : 'NONE'
+        : user.platformRole,
+      business: activeMembership?.business
+        ? {
+            id: activeMembership.business.id,
+            businessCode: activeMembership.business.businessCode,
+            name: activeMembership.business.name,
+            role: activeMembership.role,
+            category: activeMembership.business.category || 'CAFE',
+          }
+        : null,
+    };
   }
 
   async updateProfile(userId: string, dto: UpdateProfileDto) {
+    const existing = await this.prisma.user.findUnique({
+      where: { id: userId },
+      select: {
+        name: true,
+        phone: true,
+        memberships: { where: { isActive: true, deletedAt: null }, take: 1, select: { businessId: true, role: true } },
+      },
+    });
     const data: { name?: string; phone?: string } = {};
     if (dto.name !== undefined) data.name = dto.name.trim();
     if (dto.phone !== undefined) {
@@ -437,7 +552,30 @@ export class IdentityService {
       data.phone = phone;
     }
     if (Object.keys(data).length > 0) {
-      await this.prisma.user.update({ where: { id: userId }, data });
+      const primaryMembership = existing?.memberships[0];
+      await this.prisma.$transaction(async (tx) => {
+        const updated = await tx.user.update({
+          where: { id: userId },
+          data,
+          select: { name: true, phone: true },
+        });
+        if (primaryMembership?.businessId) {
+          await this.audit?.record(
+            {
+              businessId: primaryMembership.businessId,
+              actorId: userId,
+              actorRole: primaryMembership.role,
+              action: 'USER_PROFILE_UPDATED',
+              entityType: 'User',
+              entityId: userId,
+              recordId: userId,
+              before: { name: existing?.name, phone: existing?.phone },
+              after: { name: updated.name, phone: updated.phone },
+            },
+            tx,
+          );
+        }
+      });
     }
     return this.me(userId);
   }
@@ -447,7 +585,11 @@ export class IdentityService {
   async changePassword(userId: string, dto: ChangePasswordDto): Promise<{ success: true }> {
     const user = await this.prisma.user.findUnique({
       where: { id: userId },
-      select: { id: true, passwordHash: true },
+      select: {
+        id: true,
+        passwordHash: true,
+        memberships: { where: { isActive: true, deletedAt: null }, take: 1, select: { businessId: true, role: true } },
+      },
     });
 
     if (!user?.passwordHash) {
@@ -455,11 +597,47 @@ export class IdentityService {
     }
 
     if (!(await argon2.verify(user.passwordHash, dto.currentPassword))) {
+      const m = user.memberships[0];
+      if (m?.businessId) {
+        await this.audit?.record({
+          businessId: m.businessId,
+          actorId: userId,
+          actorRole: m.role,
+          action: 'AUTH_PASSWORD_CHANGE_FAILED',
+          entityType: 'User',
+          entityId: userId,
+          recordId: userId,
+          outcome: 'FAILURE',
+          after: { reason: 'incorrect_current_password' },
+        });
+      }
       throw new DomainException(ErrorCode.AUTH_INVALID_CREDENTIALS, 'Current password is incorrect', HttpStatus.UNAUTHORIZED);
     }
 
     const newHash = await argon2.hash(dto.newPassword, { type: argon2.argon2id });
-    await this.prisma.user.update({ where: { id: userId }, data: { passwordHash: newHash } });
+    const primaryMembership = user.memberships[0];
+    await this.prisma.$transaction(async (tx) => {
+      await tx.user.update({ where: { id: userId }, data: { passwordHash: newHash } });
+      await tx.platformStaff.updateMany({
+        where: { userId },
+        data: { mustChangePassword: false },
+      });
+      if (primaryMembership?.businessId) {
+        await this.audit?.record(
+          {
+            businessId: primaryMembership.businessId,
+            actorId: userId,
+            actorRole: primaryMembership.role,
+            action: 'AUTH_PASSWORD_CHANGED',
+            entityType: 'User',
+            entityId: userId,
+            recordId: userId,
+            after: { passwordChanged: true },
+          },
+          tx,
+        );
+      }
+    });
     return { success: true };
   }
 
@@ -538,15 +716,35 @@ export class IdentityService {
     );
   }
 
+  private readonly authRateBuckets = new Map<string, { count: number; resetAt: number }>();
+
+  private assertAuthRateLimit(key: string, maxAttempts: number, windowMs: number): void {
+    const now = Date.now();
+    const existing = this.authRateBuckets.get(key);
+    if (!existing || existing.resetAt <= now) {
+      this.authRateBuckets.set(key, { count: 1, resetAt: now + windowMs });
+      return;
+    }
+    if (existing.count >= maxAttempts) {
+      throw new DomainException(
+        ErrorCode.AUTH_INVALID_CREDENTIALS,
+        'Too many authentication attempts. Please try again later.',
+        HttpStatus.TOO_MANY_REQUESTS,
+      );
+    }
+    existing.count += 1;
+  }
+
   async forgotPassword(dto: ForgotPasswordDto): Promise<{ success: boolean; resetToken: string }> {
     const email = dto.email.trim().toLowerCase();
+    this.assertAuthRateLimit(`forgot-pw:${email}`, 5, 15 * 60 * 1000);
     const user = await this.prisma.user.findFirst({
       where: { email, deletedAt: null, isActive: true },
       select: { id: true },
     });
     const resetToken = randomBytes(24).toString('hex');
-    const otp = '123456';
-    const codeHash = createHash('sha256').update(otp).digest('hex');
+    const otp = process.env.NODE_ENV === 'production' ? String(randomInt(100000, 1000000)) : '123456';
+    const boundHash = createHash('sha256').update(`${resetToken}:${otp}`).digest('hex');
 
     if (user) {
       await this.prisma.otpChallenge.create({
@@ -555,7 +753,7 @@ export class IdentityService {
           userId: user.id,
           destination: email,
           purpose: 'PASSWORD_RESET',
-          codeHash,
+          codeHash: boundHash,
           expiresAt: new Date(Date.now() + 15 * 60 * 1000),
         },
       });
@@ -565,12 +763,14 @@ export class IdentityService {
   }
 
   async resetPassword(dto: ResetPasswordDto): Promise<{ success: boolean; message: string }> {
-    const codeHash = createHash('sha256').update(dto.otp.trim()).digest('hex');
+    this.assertAuthRateLimit(`reset-pw:${dto.resetToken.slice(0, 12)}`, 10, 15 * 60 * 1000);
+    const boundHash = createHash('sha256').update(`${dto.resetToken.trim()}:${dto.otp.trim()}`).digest('hex');
     const challenge = await this.prisma.otpChallenge.findFirst({
       where: {
-        codeHash,
+        codeHash: boundHash,
         purpose: 'PASSWORD_RESET',
         consumedAt: null,
+        attempts: { lt: 5 },
         expiresAt: { gt: new Date() },
       },
       select: { id: true, userId: true },
@@ -585,6 +785,10 @@ export class IdentityService {
       this.prisma.user.update({
         where: { id: challenge.userId },
         data: { passwordHash },
+      }),
+      this.prisma.platformStaff.updateMany({
+        where: { userId: challenge.userId },
+        data: { mustChangePassword: false },
       }),
       this.prisma.otpChallenge.update({
         where: { id: challenge.id },
@@ -607,8 +811,8 @@ export class IdentityService {
       phone: string | null;
       platformRole: AuthenticatedUser['platformRole'];
     },
-    membership: { role: MembershipRole; business: { id: string; name: string; category?: string | null } } | undefined,
-    allMemberships?: Array<{ role: MembershipRole; business: { id: string; name: string; category?: string | null } }>,
+    membership: { role: MembershipRole; business: { id: string; businessCode: string; name: string; category?: string | null } } | undefined,
+    allMemberships?: Array<{ role: MembershipRole; business: { id: string; businessCode: string; name: string; category?: string | null } }>,
   ): AuthenticatedUser {
     return {
       id: user.id,
@@ -619,6 +823,7 @@ export class IdentityService {
       business: membership
         ? {
             id: membership.business.id,
+            businessCode: membership.business.businessCode,
             name: membership.business.name,
             role: membership.role,
             category: membership.business.category || 'CAFE',
@@ -628,6 +833,7 @@ export class IdentityService {
         ? {
             businesses: allMemberships.map((m) => ({
               id: m.business.id,
+              businessCode: m.business.businessCode,
               name: m.business.name,
               role: m.role,
               category: m.business.category || 'CAFE',

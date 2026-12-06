@@ -7,11 +7,7 @@ import {
   Receipt,
   RefreshCw,
   Bot,
-  ShieldCheck,
   Activity,
-  CheckCircle2,
-  CircleAlert,
-  Clock,
 } from 'lucide-react';
 import {
   AreaChart,
@@ -23,33 +19,40 @@ import {
   ResponsiveContainer,
 } from 'recharts';
 import { adminService } from '../../services/adminService';
-import { apiError } from '../../lib/api';
+import { api, apiError } from '../../lib/api';
 import { useAuth } from '../../store/authStore';
-import { useControl } from '../../store/controlStore';
 import { Button } from '../../components/ui/Button';
 import { formatCurrency, formatNumber } from '../../lib/utils';
 export function DashboardPage() {
-  const { user } = useAuth();
-  const { overview, error: healthError, refresh } = useControl();
+  const { user, hasPermission } = useAuth();
   const [data, setData] = useState(null);
   const [error, setError] = useState('');
   const [loading, setLoading] = useState(true);
   async function load() {
     setLoading(true);
     try {
-      const [stats, analytics, businesses, audit] = await Promise.all([
-        adminService.getDashboardStats(),
-        adminService.getAnalytics('6m'),
-        adminService.getBusinesses({ page: 1, limit: 5 }),
-        adminService.getAuditLogs({ limit: 5 }),
+      const [statsRes, analyticsRes, businessesRes, healthRes, privacyRes] = await Promise.allSettled([
+        hasPermission('overview:read') ? adminService.getDashboardStats() : Promise.resolve(null),
+        hasPermission('analytics:read') ? adminService.getAnalytics('6m') : Promise.resolve(null),
+        hasPermission('businesses:read') ? adminService.getBusinesses({ page: 1, limit: 5 }) : Promise.resolve({ items: [] }),
+        hasPermission('health:read') ? api.get('/admin/system-health/overview').then((r) => r.data?.data ?? r.data) : Promise.resolve(null),
+        hasPermission('privacy:read') ? api.get('/admin/privacy/overview').then((r) => r.data?.data ?? r.data) : Promise.resolve(null),
       ]);
+      const stats = statsRes.status === 'fulfilled' ? statsRes.value : null;
+      const analytics = analyticsRes.status === 'fulfilled' ? analyticsRes.value : null;
+      const businesses = businessesRes.status === 'fulfilled' ? businessesRes.value : { items: [] };
+      const healthOverview = healthRes.status === 'fulfilled' ? healthRes.value : null;
+      const privacyOverview = privacyRes.status === 'fulfilled' ? privacyRes.value : null;
+
       setData({
         stats,
         analytics,
-        businesses: businesses.items,
-        audit: audit.items,
+        businesses: businesses?.items || [],
+        healthOverview,
+        privacyOverview,
       });
-      setError('');
+      const firstRejected = [statsRes, businessesRes].find((r) => r.status === 'rejected');
+      setError(firstRejected ? apiError(firstRejected.reason) : '');
     } catch (e) {
       setError(apiError(e));
     } finally {
@@ -105,22 +108,25 @@ export function DashboardPage() {
           </p>
         </div>
         <div className="heading-actions">
-          <Link to="/software-payments" className="master-primary-link"><CreditCard size={18} />Software payments</Link>
+          {hasPermission('billing:read') && (
+            <Link to="/software-payments" className="master-primary-link"><CreditCard size={18} />Software payments</Link>
+          )}
           <Button
             variant="secondary"
             icon={RefreshCw}
             isLoading={loading}
             onClick={() => {
               load();
-              refresh();
             }}
           >
             Refresh data
           </Button>
-          <Link to="/agents" className="master-primary-link">
-            <Bot size={18} />
-            AI agents
-          </Link>
+          {hasPermission('agents:manage') && (
+            <Link to="/agents" className="master-primary-link">
+              <Bot size={18} />
+              AI agents
+            </Link>
+          )}
         </div>
       </div>
       {error && (
@@ -129,51 +135,36 @@ export function DashboardPage() {
           <button onClick={load}>Try again</button>
         </div>
       )}
-      <div className="overview-banner">
-        <div>
-          <span className="banner-label">
-            <span className="connection-dot" />
-            MASTER WORKSPACE
-          </span>
-          <h2>
-            Good neighborhoods.
-            <br />
-            One connected platform.
-          </h2>
-          <p>
-            Manage businesses, people, and the tools that bring HeyLane
-            together.
-          </p>
-          <div className="banner-links">
-            <Link to="/businesses">Manage businesses</Link>
-            <Link to="/access-control">Review access</Link>
+      {(hasPermission('health:read') || hasPermission('privacy:read')) && (
+        <section className="panel p-4 space-y-2 border-l-4 border-l-amber-500">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <h2 className="text-sm font-bold text-slate-900">Critical Alerts &amp; Immediate Attention</h2>
+            <span className="text-xs text-slate-500">Priority items</span>
           </div>
-        </div>
-        <div className="banner-illustration" aria-hidden="true">
-          <div className="orbit orbit-one" />
-          <div className="orbit orbit-two" />
-          <div className="orbit-center">
-            <img src="/heylane-mark.svg" alt="" />
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-3 text-xs">
+            {hasPermission('health:read') && (
+              <Link to="/system-health" className="rounded-xl border border-slate-200 bg-slate-50 p-3 hover:border-emerald-500">
+                <strong className="block text-slate-900">Open System Incidents: {data?.healthOverview?.incidents?.open ?? 0}</strong>
+                <span className="text-slate-500">View infrastructure, DB &amp; backup alerts</span>
+              </Link>
+            )}
+            {hasPermission('privacy:read') && (
+              <Link to="/privacy-compliance" className="rounded-xl border border-slate-200 bg-slate-50 p-3 hover:border-emerald-500">
+                <strong className="block text-slate-900">
+                  Compliance Incidents: {(data?.privacyOverview?.stats?.openCertInIncidents ?? 0) + (data?.privacyOverview?.stats?.openDpdpIncidents ?? 0)}
+                </strong>
+                <span className="text-slate-500">CERT-In (6h) &amp; DPDP (72h) breach queue</span>
+              </Link>
+            )}
+            {hasPermission('privacy:read') && (
+              <Link to="/privacy-compliance" className="rounded-xl border border-slate-200 bg-slate-50 p-3 hover:border-emerald-500">
+                <strong className="block text-slate-900">Open DSAR / Grievances: {data?.privacyOverview?.stats?.openPrivacyRequests ?? 0}</strong>
+                <span className="text-slate-500">Customer access, erasure &amp; grievance requests</span>
+              </Link>
+            )}
           </div>
-          <span className="orbit-badge orbit-top">
-            <Building2 size={21} />
-          </span>
-          <span className="orbit-badge orbit-right">
-            <Users size={23} />
-          </span>
-          <span className="orbit-badge orbit-bottom">
-            <ShieldCheck size={21} />
-          </span>
-        </div>
-        <span className="banner-date">
-          {new Date().toLocaleDateString('en-IN', {
-            day: 'numeric',
-            month: 'long',
-            year: 'numeric',
-            timeZone: 'Asia/Kolkata',
-          })}
-        </span>
-      </div>
+        </section>
+      )}
       <div className="metrics-grid">
         {metrics.map((metric) => (
           <section className="metric-card" key={metric.title}>
@@ -206,7 +197,7 @@ export function DashboardPage() {
             <span className="subtle-label">INR</span>
           </div>
           <div className="chart-container">
-            {data ? (
+            {data?.analytics?.growthData ? (
               <ResponsiveContainer width="100%" height="100%">
                 <AreaChart data={data.analytics.growthData}>
                   <defs>
@@ -269,67 +260,6 @@ export function DashboardPage() {
             )}
           </div>
         </section>
-        <section className="panel">
-          <div className="panel-heading">
-            <div>
-              <h2>System health</h2>
-              <p>Measured by the backend</p>
-            </div>
-            <Activity size={20} />
-          </div>
-          <div className="panel-body health-list">
-            {Object.entries(overview?.health.dependencies || {}).map(
-              ([name, status]) => (
-                <div className="health-row" key={name}>
-                  <span
-                    className={`health-icon ${status.status === 'ok' && !healthError ? 'healthy' : 'pending'}`}
-                  >
-                    {status.status === 'ok' && !healthError ? (
-                      <CheckCircle2 size={18} />
-                    ) : (
-                      <CircleAlert size={18} />
-                    )}
-                  </span>
-                  <div>
-                    <strong>
-                      {
-                        {
-                          postgres: 'PostgreSQL',
-                          redisCache: 'Redis cache',
-                          redisQueue: 'Redis queue',
-                        }[name]
-                      }
-                    </strong>
-                    <span>
-                      {healthError
-                        ? 'Status unavailable'
-                        : status.status === 'ok'
-                          ? 'Responding normally'
-                          : 'Needs attention'}
-                    </span>
-                  </div>
-                  <span className="latency-value">
-                    {healthError ? '?' : `${status.latencyMs} ms`}
-                  </span>
-                </div>
-              )
-            )}
-            {!overview && <p className="body-note">Checking services...</p>}
-            <div className="health-summary">
-              <ShieldCheck size={18} />
-              <span>{overview?.adminCount ?? '?'} active administrators</span>
-            </div>
-            <div className="health-summary">
-              <Bot size={18} />
-              <span>
-                {overview?.mcp.enabledAgents ?? 0} enabled agent credentials
-              </span>
-            </div>
-            <Link to="/settings" className="text-link">
-              View service details
-            </Link>
-          </div>
-        </section>
       </div>
       <div className="dashboard-grid">
         <section className="panel">
@@ -347,12 +277,14 @@ export function DashboardPage() {
               data.businesses.map((business) => (
                 <Link
                   key={business.id}
-                  to={`/businesses?search=${encodeURIComponent(business.name)}`}
+                  to={`/businesses?search=${encodeURIComponent(business.businessCode || business.name)}`}
                   className="business-row"
                 >
                   <span className="business-avatar">{business.name?.[0]}</span>
                   <div>
-                    <strong>{business.name}</strong>
+                    <strong>
+                      {business.businessCode ? `${business.businessCode} | ${business.name}` : business.name}
+                    </strong>
                     <span>{business.category || 'Business'}</span>
                   </div>
                   <span
@@ -365,41 +297,6 @@ export function DashboardPage() {
             ) : (
               <div className="empty-cell">
                 {loading ? 'Loading businesses...' : 'No businesses yet.'}
-              </div>
-            )}
-          </div>
-        </section>
-        <section className="panel">
-          <div className="panel-heading">
-            <div>
-              <h2>Latest activity</h2>
-              <p>Recent platform administration events</p>
-            </div>
-            <Link to="/audit-logs" className="text-link">
-              View audit trail
-            </Link>
-          </div>
-          <div className="activity-list">
-            {data?.audit.length ? (
-              data.audit.map((event) => (
-                <div key={event.id} className="activity-row">
-                  <span className="activity-icon">
-                    <Clock size={16} />
-                  </span>
-                  <div>
-                    <strong>
-                      {event.action.replaceAll('_', ' ').toLowerCase()}
-                    </strong>
-                    <p>{event.target}</p>
-                    <span>{new Date(event.timestamp).toLocaleString()}</span>
-                  </div>
-                </div>
-              ))
-            ) : (
-              <div className="empty-cell">
-                {loading
-                  ? 'Loading activity...'
-                  : 'No administrative activity yet.'}
               </div>
             )}
           </div>

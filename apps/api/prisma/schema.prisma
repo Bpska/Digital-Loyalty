@@ -432,6 +432,8 @@ enum ReconciliationStatus {
 }
 
 model User {
+  assignedLeads CrmLead[]
+  leadCalls CrmLeadCall[]
   id              String       @id @db.Uuid
   email           String?      @unique @db.VarChar(320)
   phone           String?      @unique @db.VarChar(20)
@@ -452,11 +454,19 @@ model User {
   sessions           AuthSession[]
   devices            Device[]
   otpChallenges      OtpChallenge[]
-  createdInvites     StaffInvite[]  @relation("InviteCreator")
-  switchUpdatedItems Item[]         @relation("ItemSwitchUpdatedBy")
-  circleFollowing    CustomerCircleFollow[] @relation("CircleFollower")
-  circleFollowers    CustomerCircleFollow[] @relation("CircleFollowing")
-  circlePicks        CustomerCirclePick[]
+  createdInvites        StaffInvite[]          @relation("InviteCreator")
+  switchUpdatedItems    Item[]                 @relation("ItemSwitchUpdatedBy")
+  circleFollowing       CustomerCircleFollow[] @relation("CircleFollower")
+  circleFollowers       CustomerCircleFollow[] @relation("CircleFollowing")
+  circlePicks           CustomerCirclePick[]
+  mobileActivityEvents  MobileActivityEvent[]
+  cartFunnelItems       CartFunnelItem[]
+  cartFunnelEvents      CartFunnelEvent[]
+  platformStaff         PlatformStaff?         @relation("PlatformStaffUser")
+  invitedPlatformStaff  PlatformStaff[]        @relation("PlatformStaffInvitedBy")
+  privacyConsents       PrivacyConsent[]
+  privacyConsentEvents  PrivacyConsentEvent[]
+  privacyRequests       PrivacyRequest[]
 
   @@index([platformRole, isActive])
   @@index([personRole, isActive])
@@ -549,8 +559,9 @@ model OtpChallenge {
 }
 
 model Business {
-  id        String         @id @db.Uuid
-  name      String         @db.VarChar(200)
+  id           String         @id @db.Uuid
+  businessCode String         @default(dbgenerated()) @unique @map("business_code") @db.VarChar(9)
+  name         String         @db.VarChar(200)
   legalName String?        @map("legal_name") @db.VarChar(240)
   slug      String         @unique @db.VarChar(120)
   category  String?        @db.VarChar(100)
@@ -572,6 +583,7 @@ model Business {
   entitlements       FeatureEntitlement[]
   idempotencyKeys    IdempotencyKey[]
   auditLogs          AuditLog[]
+  loyaltyCredentials BranchLoyaltyCredential[]
   outboxEvents       OutboxEvent[]
   industryPacks      BusinessIndustryPack[]
   taxProfiles        BusinessTaxProfile[]
@@ -589,9 +601,12 @@ model Business {
   salesDocuments     SalesDocument[]
   billingPayments    BillingPayment[]
   cashDrawerSessions CashDrawerSession[]
-  properties         HotelProperty[]
-  hotelHolds         HotelBookingHold[]
-  hotelBookings      HotelBooking[]
+  properties            HotelProperty[]
+  hotelHolds            HotelBookingHold[]
+  hotelBookings         HotelBooking[]
+  mobileActivityEvents  MobileActivityEvent[]
+  cartFunnelItems       CartFunnelItem[]
+  cartFunnelEvents      CartFunnelEvent[]
 
   @@index([status, createdAt])
   @@index([deletedAt])
@@ -640,12 +655,24 @@ model Branch {
 
   business   Business        @relation(fields: [businessId], references: [id], onDelete: Cascade)
   properties HotelProperty[]
-  circlePicks CustomerCirclePick[]
+  circlePicks       CustomerCirclePick[]
+  loyaltyCredential BranchLoyaltyCredential?
 
   @@unique([businessId, code])
   @@index([businessId, isActive, updatedAt, id])
   @@index([businessId, deletedAt])
   @@map("branches")
+}
+
+model BranchLoyaltyCredential {
+  branchId String @id @map("branch_id") @db.Uuid
+  businessId String @map("business_id") @db.Uuid
+  qrPayload String @map("qr_payload")
+  tokenHash String @map("token_hash") @db.Char(64)
+  branch Branch @relation(fields: [branchId], references: [id], onDelete: Cascade)
+  business Business @relation(fields: [businessId], references: [id], onDelete: Cascade)
+
+  @@map("branch_loyalty_credentials")
 }
 
 model StaffInvite {
@@ -809,22 +836,38 @@ model CategoryBannerConfig {
   @@map("category_banner_configs")
 }
 
+model AllocatedBusinessCode {
+  businessCode String   @id @map("business_code") @db.VarChar(9)
+  businessId   String   @unique @map("business_id") @db.Uuid
+  allocatedAt  DateTime @default(now()) @map("allocated_at") @db.Timestamptz(3)
+
+  @@map("allocated_business_codes")
+}
+
 model AuditLog {
-  id         String   @id @db.Uuid
-  businessId String?  @map("business_id") @db.Uuid
-  actorId    String?  @map("actor_id") @db.Uuid
-  action     String   @db.VarChar(120)
-  entityType String   @map("entity_type") @db.VarChar(100)
-  entityId   String?  @map("entity_id") @db.Uuid
-  before     Json?
-  after      Json?
-  ipAddress  String?  @map("ip_address") @db.Inet
-  requestId  String   @map("request_id") @db.Uuid
-  createdAt  DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+  id             String   @id @db.Uuid
+  businessId     String?  @map("business_id") @db.Uuid
+  businessCode   String?  @map("business_code") @db.VarChar(9)
+  actorId        String?  @map("actor_id") @db.Uuid
+  actorRole      String?  @map("actor_role") @db.VarChar(64)
+  sourcePanel    String   @default("SYSTEM") @map("source_panel") @db.VarChar(40)
+  action         String   @db.VarChar(120)
+  entityType     String   @map("entity_type") @db.VarChar(100)
+  entityId       String?  @map("entity_id") @db.Uuid
+  recordId       String?  @map("record_id") @db.VarChar(160)
+  outcome        String   @default("SUCCESS") @db.VarChar(24)
+  changedFields  String[] @default([]) @map("changed_fields")
+  before         Json?
+  after          Json?
+  idempotencyKey String?  @map("idempotency_key") @db.VarChar(128)
+  ipAddress      String?  @map("ip_address") @db.Inet
+  requestId      String   @map("request_id") @db.Uuid
+  createdAt      DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
 
   business Business? @relation(fields: [businessId], references: [id], onDelete: SetNull)
 
   @@index([businessId, createdAt, id])
+  @@index([businessCode, createdAt(sort: Desc), id(sort: Desc)])
   @@index([actorId, createdAt])
   @@index([entityType, entityId, createdAt])
   @@map("audit_logs")
@@ -3133,4 +3176,564 @@ model HotelPackage {
 
   @@index([propertyId, isActive])
   @@map("hotel_packages")
+}
+
+enum CartFunnelStatus {
+  IN_CART
+  CHECKOUT_STARTED
+  PENDING
+  FAILED
+  ABANDONED
+  REMOVED
+  COMPLETED
+}
+
+enum CartFunnelItemType {
+  HOTEL
+  SERVICE
+  CAFE
+  DINING
+  OTHER
+}
+
+model MobileActivityEvent {
+  id               String    @id @db.Uuid
+  customerId       String    @map("customer_id") @db.Uuid
+  eventId          String    @map("event_id") @db.VarChar(128)
+  clientSessionId  String    @map("client_session_id") @db.VarChar(128)
+  screenName       String    @map("screen_name") @db.VarChar(160)
+  routePath        String?   @map("route_path") @db.VarChar(255)
+  businessId       String?   @map("business_id") @db.Uuid
+  businessCode     String?   @map("business_code") @db.VarChar(9)
+  visitCount       Int       @default(1) @map("visit_count")
+  activeDurationMs Int       @default(0) @map("active_duration_ms")
+  startedAt        DateTime  @map("started_at") @db.Timestamptz(3)
+  endedAt          DateTime  @map("ended_at") @db.Timestamptz(3)
+  stopReason       String?   @map("stop_reason") @db.VarChar(48)
+  platform         String?   @db.VarChar(32)
+  appVersion       String?   @map("app_version") @db.VarChar(40)
+  createdAt        DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  customer User      @relation(fields: [customerId], references: [id], onDelete: Cascade)
+  business Business? @relation(fields: [businessId], references: [id], onDelete: SetNull)
+
+  @@unique([customerId, eventId])
+  @@index([customerId, startedAt])
+  @@index([businessId, startedAt])
+  @@index([businessCode, startedAt])
+  @@index([screenName, startedAt])
+  @@map("mobile_activity_events")
+}
+
+model CartFunnelItem {
+  id                  String             @id @db.Uuid
+  customerId          String             @map("customer_id") @db.Uuid
+  businessId          String?            @map("business_id") @db.Uuid
+  businessCode        String?            @map("business_code") @db.VarChar(9)
+  cartKey             String             @map("cart_key") @db.VarChar(160)
+  cartItemKey         String             @map("cart_item_key") @db.VarChar(200)
+  itemType            CartFunnelItemType @default(OTHER) @map("item_type")
+  itemId              String?            @map("item_id") @db.VarChar(160)
+  itemName            String             @map("item_name") @db.VarChar(240)
+  quantity            Int                @default(1)
+  amountPaise         Int?               @map("amount_paise")
+  currency            String             @default("INR") @db.Char(3)
+  checkoutAttemptId   String?            @map("checkout_attempt_id") @db.VarChar(160)
+  orderOrBookingId    String?            @map("order_or_booking_id") @db.VarChar(160)
+  status              CartFunnelStatus   @default(IN_CART)
+  latestFailureCode   String?            @map("latest_failure_code") @db.VarChar(80)
+  latestFailureReason String?            @map("latest_failure_reason") @db.VarChar(240)
+  latestFailureAt     DateTime?          @map("latest_failure_at") @db.Timestamptz(3)
+  addedAt             DateTime           @default(now()) @map("added_at") @db.Timestamptz(3)
+  lastActivityAt      DateTime           @default(now()) @map("last_activity_at") @db.Timestamptz(3)
+  checkoutStartedAt   DateTime?          @map("checkout_started_at") @db.Timestamptz(3)
+  pendingAt           DateTime?          @map("pending_at") @db.Timestamptz(3)
+  completedAt         DateTime?          @map("completed_at") @db.Timestamptz(3)
+  removedAt           DateTime?          @map("removed_at") @db.Timestamptz(3)
+  createdAt           DateTime           @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt           DateTime           @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  customer User              @relation(fields: [customerId], references: [id], onDelete: Cascade)
+  business Business?         @relation(fields: [businessId], references: [id], onDelete: SetNull)
+  events   CartFunnelEvent[]
+
+  @@unique([customerId, cartItemKey])
+  @@index([customerId, lastActivityAt])
+  @@index([businessId, status, lastActivityAt])
+  @@index([businessCode, status, lastActivityAt])
+  @@index([status, lastActivityAt])
+  @@index([orderOrBookingId])
+  @@map("cart_funnel_items")
+}
+
+model CartFunnelEvent {
+  id                String           @id @db.Uuid
+  funnelItemId      String           @map("funnel_item_id") @db.Uuid
+  customerId        String           @map("customer_id") @db.Uuid
+  businessId        String?          @map("business_id") @db.Uuid
+  businessCode      String?          @map("business_code") @db.VarChar(9)
+  dedupKey          String           @map("dedup_key") @db.VarChar(200)
+  stage             CartFunnelStatus
+  eventType         String           @map("event_type") @db.VarChar(64)
+  reasonCode        String?          @map("reason_code") @db.VarChar(80)
+  reasonLabel       String?          @map("reason_label") @db.VarChar(240)
+  checkoutAttemptId String?          @map("checkout_attempt_id") @db.VarChar(160)
+  orderOrBookingId  String?          @map("order_or_booking_id") @db.VarChar(160)
+  source            String           @default("MOBILE") @db.VarChar(32)
+  metadata          Json?
+  occurredAt        DateTime         @default(now()) @map("occurred_at") @db.Timestamptz(3)
+  createdAt         DateTime         @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  funnelItem CartFunnelItem @relation(fields: [funnelItemId], references: [id], onDelete: Cascade)
+  customer   User           @relation(fields: [customerId], references: [id], onDelete: Cascade)
+  business   Business?      @relation(fields: [businessId], references: [id], onDelete: SetNull)
+
+  @@unique([customerId, dedupKey])
+  @@index([funnelItemId, occurredAt])
+  @@index([customerId, occurredAt])
+  @@index([businessId, occurredAt])
+  @@map("cart_funnel_events")
+}
+
+model PlatformStaff {
+  id              String    @id @db.Uuid
+  userId          String    @unique @map("user_id") @db.Uuid
+  role            String    @db.VarChar(40)
+  permissions     Json      @default("[]")
+  isActive        Boolean   @default(true) @map("is_active")
+  mustChangePassword Boolean @default(false) @map("must_change_password")
+  notes           String?   @db.VarChar(240)
+  invitedById     String?   @map("invited_by_id") @db.Uuid
+  invitedAt       DateTime? @map("invited_at") @db.Timestamptz(3)
+  deactivatedAt   DateTime? @map("deactivated_at") @db.Timestamptz(3)
+  deactivatedById String?   @map("deactivated_by_id") @db.Uuid
+  createdAt       DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt       DateTime  @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  user      User  @relation("PlatformStaffUser", fields: [userId], references: [id], onDelete: Cascade)
+  invitedBy User? @relation("PlatformStaffInvitedBy", fields: [invitedById], references: [id], onDelete: SetNull)
+
+  @@index([role, isActive])
+  @@index([isActive])
+  @@map("platform_staff")
+}
+
+model TelemetryRelease {
+  id              String   @id @db.Uuid
+  environment     String   @db.VarChar(32)
+  version         String   @db.VarChar(80)
+  previousVersion String?  @map("previous_version") @db.VarChar(80)
+  deployedAt      DateTime @default(now()) @map("deployed_at") @db.Timestamptz(3)
+  notes           String?  @db.VarChar(240)
+
+  @@unique([environment, version])
+  @@index([environment, deployedAt(sort: Desc)])
+  @@map("telemetry_releases")
+}
+
+model ApiRouteMetricBucket {
+  id               String   @id @db.Uuid
+  environment      String   @db.VarChar(32)
+  releaseVersion   String   @map("release_version") @db.VarChar(80)
+  bucketStart      DateTime @map("bucket_start") @db.Timestamptz(3)
+  windowSeconds    Int      @default(60) @map("window_seconds")
+  method           String   @db.VarChar(12)
+  routeTemplate    String   @map("route_template") @db.VarChar(200)
+  requests         Int      @default(0)
+  edgeRequests     Int?     @map("edge_requests")
+  status2xx        Int      @default(0) @map("status_2xx")
+  status4xxExpected Int     @default(0) @map("status_4xx_expected")
+  status4xxAuth    Int      @default(0) @map("status_4xx_auth")
+  status429        Int      @default(0) @map("status_429")
+  status5xx        Int      @default(0) @map("status_5xx")
+  timeouts         Int      @default(0)
+  latencySumMs     Int      @default(0) @map("latency_sum_ms")
+  latencyP50Ms     Int      @default(0) @map("latency_p50_ms")
+  latencyP95Ms     Int      @default(0) @map("latency_p95_ms")
+  latencyP99Ms     Int      @default(0) @map("latency_p99_ms")
+  failureSources   Json?    @map("failure_sources")
+  sampleRequestIds Json?    @map("sample_request_ids")
+  createdAt        DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  @@unique([environment, releaseVersion, bucketStart, method, routeTemplate])
+  @@index([environment, bucketStart(sort: Desc)])
+  @@index([routeTemplate, bucketStart(sort: Desc)])
+  @@map("api_route_metric_buckets")
+}
+
+model ClientErrorTelemetry {
+  id             String   @id @db.Uuid
+  environment    String   @db.VarChar(32)
+  appSurface     String   @map("app_surface") @db.VarChar(40)
+  releaseVersion String   @map("release_version") @db.VarChar(80)
+  routeTemplate  String   @map("route_template") @db.VarChar(200)
+  statusCode     Int?     @map("status_code")
+  errorCode      String?  @map("error_code") @db.VarChar(80)
+  requestId      String?  @map("request_id") @db.VarChar(120)
+  occurredAt     DateTime @default(now()) @map("occurred_at") @db.Timestamptz(3)
+
+  @@index([environment, occurredAt(sort: Desc)])
+  @@map("client_error_telemetry")
+}
+
+model InfraSnapshot {
+  id              String   @id @db.Uuid
+  environment     String   @db.VarChar(32)
+  instanceId      String   @map("instance_id") @db.VarChar(120)
+  status          String   @db.VarChar(24)
+  cpuPercent      Float    @map("cpu_percent")
+  memoryUsedBytes BigInt   @map("memory_used_bytes")
+  memoryTotalBytes BigInt  @map("memory_total_bytes")
+  diskUsedBytes   BigInt?  @map("disk_used_bytes")
+  diskTotalBytes  BigInt?  @map("disk_total_bytes")
+  diskIoOps       Int?     @map("disk_io_ops")
+  networkErrors   Int      @default(0) @map("network_errors")
+  uptimeSeconds   Int      @map("uptime_seconds")
+  restarts        Int      @default(0)
+  dependencies    Json
+  collectedAt     DateTime @default(now()) @map("collected_at") @db.Timestamptz(3)
+
+  @@index([environment, collectedAt(sort: Desc)])
+  @@map("infra_snapshots")
+}
+
+model DatabaseHealthSnapshot {
+  id                 String   @id @db.Uuid
+  environment        String   @db.VarChar(32)
+  status             String   @db.VarChar(24)
+  latencyMs          Int      @map("latency_ms")
+  poolActive         Int      @map("pool_active")
+  poolIdle           Int      @map("pool_idle")
+  poolWaiting        Int      @map("pool_waiting")
+  connectionFailures Int      @default(0) @map("connection_failures")
+  slowQueriesCount   Int      @default(0) @map("slow_queries_count")
+  locksWaiting       Int      @default(0) @map("locks_waiting")
+  deadlocks          Int      @default(0)
+  dbSizeBytes        BigInt   @map("db_size_bytes")
+  freeStorageBytes   BigInt?  @map("free_storage_bytes")
+  replicationLagMs   Int?     @map("replication_lag_ms")
+  details            Json?
+  collectedAt        DateTime @default(now()) @map("collected_at") @db.Timestamptz(3)
+
+  @@index([environment, collectedAt(sort: Desc)])
+  @@map("database_health_snapshots")
+}
+
+model BackupRestoreRun {
+  id               String    @id @db.Uuid
+  environment      String    @db.VarChar(32)
+  kind             String    @db.VarChar(24)
+  status           String    @db.VarChar(24)
+  policyName       String    @map("policy_name") @db.VarChar(80)
+  retentionDays    Int       @default(30) @map("retention_days")
+  backupLocation   String?   @map("backup_location") @db.VarChar(240)
+  sizeBytes        BigInt?   @map("size_bytes")
+  rpoSeconds       Int?      @map("rpo_seconds")
+  rtoSeconds       Int?      @map("rto_seconds")
+  schemaValid      Boolean?  @map("schema_valid")
+  migrationsCount  Int?      @map("migrations_count")
+  invariantsPassed Boolean?  @map("invariants_passed")
+  errorMessage     String?   @map("error_message") @db.VarChar(400)
+  details          Json?
+  startedAt        DateTime  @default(now()) @map("started_at") @db.Timestamptz(3)
+  finishedAt       DateTime? @map("finished_at") @db.Timestamptz(3)
+
+  @@index([environment, kind, startedAt(sort: Desc)])
+  @@map("backup_restore_runs")
+}
+
+model SyntheticProbeRun {
+  id           String   @id @db.Uuid
+  environment  String   @db.VarChar(32)
+  probeName    String   @map("probe_name") @db.VarChar(80)
+  targetUrl    String   @map("target_url") @db.VarChar(240)
+  status       String   @db.VarChar(24)
+  statusCode   Int?     @map("status_code")
+  latencyMs    Int      @map("latency_ms")
+  errorMessage String?  @map("error_message") @db.VarChar(300)
+  checkedAt    DateTime @default(now()) @map("checked_at") @db.Timestamptz(3)
+
+  @@index([environment, checkedAt(sort: Desc)])
+  @@map("synthetic_probe_runs")
+}
+
+model SecurityFinding {
+  id          String   @id @db.Uuid
+  environment String   @db.VarChar(32)
+  signalType  String   @map("signal_type") @db.VarChar(64)
+  severity    String   @db.VarChar(24)
+  service     String   @db.VarChar(80)
+  title       String   @db.VarChar(200)
+  source      String   @db.VarChar(80)
+  count       Int      @default(1)
+  status      String   @default("OPEN") @db.VarChar(24)
+  evidence    Json?
+  firstSeenAt DateTime @default(now()) @map("first_seen_at") @db.Timestamptz(3)
+  lastSeenAt  DateTime @default(now()) @map("last_seen_at") @db.Timestamptz(3)
+
+  @@unique([environment, signalType, service])
+  @@index([environment, status, lastSeenAt(sort: Desc)])
+  @@map("security_findings")
+}
+
+model SystemIncident {
+  id               String    @id @db.Uuid
+  environment      String    @db.VarChar(32)
+  dedupKey         String    @map("dedup_key") @db.VarChar(160)
+  severity         String    @db.VarChar(24)
+  category         String    @db.VarChar(48)
+  title            String    @db.VarChar(220)
+  affectedService  String    @map("affected_service") @db.VarChar(80)
+  affectedPanels   String[]  @default([]) @map("affected_panels")
+  status           String    @default("OPEN") @db.VarChar(24)
+  occurrences      Int       @default(1)
+  evidence         Json?
+  acknowledgedById String?   @map("acknowledged_by_id") @db.Uuid
+  acknowledgedAt   DateTime? @map("acknowledged_at") @db.Timestamptz(3)
+  resolvedById     String?   @map("resolved_by_id") @db.Uuid
+  resolvedAt       DateTime? @map("resolved_at") @db.Timestamptz(3)
+  resolutionNote   String?   @map("resolution_note") @db.VarChar(400)
+  firstSeenAt      DateTime  @default(now()) @map("first_seen_at") @db.Timestamptz(3)
+  lastSeenAt       DateTime  @default(now()) @map("last_seen_at") @db.Timestamptz(3)
+
+  @@unique([environment, dedupKey])
+  @@index([environment, status, lastSeenAt(sort: Desc)])
+  @@map("system_incidents")
+}
+
+model CrmLead {
+  id String @id @db.Uuid
+  contactName String @map("contact_name") @db.VarChar(160)
+  company String? @db.VarChar(200)
+  phone String? @unique @db.VarChar(30)
+  email String? @unique @db.VarChar(320)
+  source String @db.VarChar(120)
+  product String @db.VarChar(160)
+  assignedUserId String? @map("assigned_user_id") @db.Uuid
+  interest String @default("NOT_ASSESSED") @db.VarChar(32)
+  stage String @default("NEW") @db.VarChar(24)
+  doNotContact Boolean @default(false) @map("do_not_contact")
+  notes String?
+  lastCallResult String? @map("last_call_result") @db.VarChar(32)
+  lastCalledAt DateTime? @map("last_called_at") @db.Timestamptz(3)
+  nextFollowUpAt DateTime? @map("next_follow_up_at") @db.Timestamptz(3)
+  convertedAt DateTime? @map("converted_at") @db.Timestamptz(3)
+  createdBy String @map("created_by") @db.Uuid
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt DateTime @updatedAt @map("updated_at") @db.Timestamptz(3)
+  assignedUser User? @relation(fields:[assignedUserId],references:[id],onDelete:SetNull)
+  calls CrmLeadCall[]
+  events CrmLeadEvent[]
+  @@index([createdAt(sort:Desc),id],map:"crm_leads_created_idx")
+  @@index([assignedUserId,nextFollowUpAt],map:"crm_leads_assigned_follow_up_idx")
+  @@index([stage,interest],map:"crm_leads_stage_interest_idx")
+  @@index([convertedAt],map:"crm_leads_converted_idx")
+  @@map("crm_leads")
+}
+model CrmLeadCall {
+  requestHash String @map("request_hash") @db.Char(64)
+  id String @id @db.Uuid
+  leadId String @map("lead_id") @db.Uuid
+  callerId String @map("caller_id") @db.Uuid
+  calledAt DateTime @map("called_at") @db.Timestamptz(3)
+  result String @db.VarChar(32)
+  interest String? @db.VarChar(32)
+  notes String?
+  nextFollowUpAt DateTime? @map("next_follow_up_at") @db.Timestamptz(3)
+  operationId String @unique @map("operation_id") @db.Uuid
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+  lead CrmLead @relation(fields:[leadId],references:[id])
+  caller User @relation(fields:[callerId],references:[id])
+  @@index([leadId,calledAt(sort:Desc),id],map:"crm_lead_calls_lead_date_idx")
+  @@index([calledAt,result,leadId],map:"crm_lead_calls_date_result_idx")
+  @@map("crm_lead_calls")
+}
+model CrmLeadEvent {
+  id String @id @db.Uuid
+  leadId String @map("lead_id") @db.Uuid
+  actorId String @map("actor_id") @db.Uuid
+  action String @db.VarChar(40)
+  details Json
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+  lead CrmLead @relation(fields:[leadId],references:[id])
+  @@index([leadId,createdAt(sort:Desc),id],map:"crm_lead_events_lead_date_idx")
+  @@map("crm_lead_events")
+}
+
+model PrivacyConsent {
+  id            String    @id @db.Uuid
+  userId        String    @map("user_id") @db.Uuid
+  purpose       String    @db.VarChar(64)
+  granted       Boolean   @default(false)
+  policyVersion String    @default("2026-12-india-v1") @map("policy_version") @db.VarChar(32)
+  source        String    @default("MOBILE") @db.VarChar(32)
+  ipAddress     String?   @map("ip_address") @db.VarChar(64)
+  userAgent     String?   @map("user_agent") @db.VarChar(256)
+  grantedAt     DateTime? @map("granted_at") @db.Timestamptz(3)
+  withdrawnAt   DateTime? @map("withdrawn_at") @db.Timestamptz(3)
+  createdAt     DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt     DateTime  @updatedAt @map("updated_at") @db.Timestamptz(3)
+  user          User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, purpose])
+  @@index([purpose, granted])
+  @@map("privacy_consents")
+}
+
+model PrivacyConsentEvent {
+  id            String   @id @db.Uuid
+  userId        String   @map("user_id") @db.Uuid
+  purpose       String   @db.VarChar(64)
+  action        String   @db.VarChar(24)
+  policyVersion String   @default("2026-12-india-v1") @map("policy_version") @db.VarChar(32)
+  source        String   @default("MOBILE") @db.VarChar(32)
+  ipAddress     String?  @map("ip_address") @db.VarChar(64)
+  createdAt     DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+  user          User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, createdAt(sort: Desc)])
+  @@map("privacy_consent_events")
+}
+
+model PrivacyRequest {
+  id             String    @id @db.Uuid
+  userId         String?   @map("user_id") @db.Uuid
+  requestType    String    @map("request_type") @db.VarChar(32)
+  status         String    @default("OPEN") @db.VarChar(24)
+  details        String?
+  resolutionNote String?   @map("resolution_note") @db.VarChar(500)
+  processedById  String?   @map("processed_by_id") @db.Uuid
+  requestedAt    DateTime  @default(now()) @map("requested_at") @db.Timestamptz(3)
+  dueAt          DateTime? @map("due_at") @db.Timestamptz(3)
+  completedAt    DateTime? @map("completed_at") @db.Timestamptz(3)
+  user           User?     @relation(fields: [userId], references: [id], onDelete: SetNull)
+
+  @@index([status, requestedAt(sort: Desc)])
+  @@index([userId, requestType])
+  @@map("privacy_requests")
+}
+
+model PrivacyTombstone {
+  id                  String    @id @db.Uuid
+  userId              String    @map("user_id") @db.Uuid
+  emailHash           String?   @map("email_hash") @db.Char(64)
+  phoneHash           String?   @map("phone_hash") @db.Char(64)
+  erasureType         String    @map("erasure_type") @db.VarChar(32)
+  withdrawnPurposes   String[]  @default([]) @map("withdrawn_purposes")
+  reason              String?   @db.VarChar(240)
+  appliedToRestoreAt  DateTime? @map("applied_to_restore_at") @db.Timestamptz(3)
+  createdAt           DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  @@index([userId])
+  @@index([erasureType, createdAt(sort: Desc)])
+  @@map("privacy_tombstones")
+}
+
+model ComplianceIncident {
+  id                   String    @id @db.Uuid
+  environment          String    @default("staging") @db.VarChar(32)
+  regime               String    @db.VarChar(24)
+  category             String    @db.VarChar(64)
+  severity             String    @db.VarChar(24)
+  title                String    @db.VarChar(220)
+  description          String
+  affectedServices     String[]  @default([]) @map("affected_services")
+  affectedUserCount    Int       @default(0) @map("affected_user_count")
+  personalDataAffected Boolean   @default(false) @map("personal_data_affected")
+  status               String    @default("OPEN") @db.VarChar(32)
+  detectedAt           DateTime  @default(now()) @map("detected_at") @db.Timestamptz(3)
+  certInDueAt          DateTime? @map("cert_in_due_at") @db.Timestamptz(3)
+  dpbiDueAt            DateTime? @map("dpbi_due_at") @db.Timestamptz(3)
+  reportedAt           DateTime? @map("reported_at") @db.Timestamptz(3)
+  usersNotifiedAt      DateTime? @map("users_notified_at") @db.Timestamptz(3)
+  regulatorReference   String?   @map("regulator_reference") @db.VarChar(120)
+  remediationSteps     String?   @map("remediation_steps")
+  reportPayload        Json?     @map("report_payload")
+  createdById          String?   @map("created_by_id") @db.Uuid
+  resolvedById         String?   @map("resolved_by_id") @db.Uuid
+  resolvedAt           DateTime? @map("resolved_at") @db.Timestamptz(3)
+  createdAt            DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt            DateTime  @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  @@index([environment, regime, status])
+  @@index([detectedAt(sort: Desc)])
+  @@map("compliance_incidents")
+}
+
+model SupportShift {
+  id             String   @id @db.Uuid
+  team           String   @db.VarChar(24)
+  dayOfWeek      Int      @map("day_of_week")
+  startMinute    Int      @map("start_minute")
+  endMinute      Int      @map("end_minute")
+  timezone       String   @default("Asia/Kolkata") @db.VarChar(64)
+  assignedUserId String?  @map("assigned_user_id") @db.Uuid
+  backupUserId   String?  @map("backup_user_id") @db.Uuid
+  agentStatus    String   @default("OFFLINE") @map("agent_status") @db.VarChar(24)
+  isActive       Boolean  @default(true) @map("is_active")
+  notes          String?  @db.VarChar(300)
+  createdById    String?  @map("created_by_id") @db.Uuid
+  createdAt      DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt      DateTime @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  @@index([team, dayOfWeek, isActive])
+  @@index([assignedUserId])
+  @@map("hl_support_shifts")
+}
+
+model SupportTicket {
+  id               String                 @id @db.Uuid
+  ticketNumber     String                 @unique @map("ticket_number") @db.VarChar(32)
+  customerUserId   String?                @map("customer_user_id") @db.Uuid
+  customerName     String?                @map("customer_name") @db.VarChar(160)
+  customerEmail    String?                @map("customer_email") @db.VarChar(320)
+  customerPhone    String?                @map("customer_phone") @db.VarChar(30)
+  category         String                 @default("GENERAL") @db.VarChar(24)
+  team             String                 @default("COMMON") @db.VarChar(24)
+  priority         String                 @default("NORMAL") @db.VarChar(24)
+  status           String                 @default("QUEUED") @db.VarChar(24)
+  subject          String                 @db.VarChar(220)
+  assignedUserId   String?                @map("assigned_user_id") @db.Uuid
+  escalatedById    String?                @map("escalated_by_id") @db.Uuid
+  escalationReason String?                @map("escalation_reason") @db.VarChar(400)
+  responseDueAt    DateTime?              @map("response_due_at") @db.Timestamptz(3)
+  firstRespondedAt DateTime?              @map("first_responded_at") @db.Timestamptz(3)
+  resolvedAt       DateTime?              @map("resolved_at") @db.Timestamptz(3)
+  createdAt        DateTime               @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt        DateTime               @updatedAt @map("updated_at") @db.Timestamptz(3)
+  messages         SupportTicketMessage[]
+
+  @@index([team, status, createdAt(sort: Desc)])
+  @@index([assignedUserId, status])
+  @@index([customerUserId, createdAt(sort: Desc)])
+  @@map("hl_support_tickets")
+}
+
+model SupportTicketMessage {
+  id             String        @id @db.Uuid
+  ticketId       String        @map("ticket_id") @db.Uuid
+  senderType     String        @map("sender_type") @db.VarChar(24)
+  senderId       String?       @map("sender_id") @db.Uuid
+  senderName     String        @map("sender_name") @db.VarChar(160)
+  body           String
+  isInternalNote Boolean       @default(false) @map("is_internal_note")
+  createdAt      DateTime      @default(now()) @map("created_at") @db.Timestamptz(3)
+  ticket         SupportTicket @relation(fields: [ticketId], references: [id], onDelete: Cascade)
+
+  @@index([ticketId, createdAt])
+  @@map("hl_support_ticket_messages")
+}
+
+model SupportShiftHandover {
+  id              String   @id @db.Uuid
+  team            String   @db.VarChar(24)
+  fromUserId      String?  @map("from_user_id") @db.Uuid
+  toUserId        String?  @map("to_user_id") @db.Uuid
+  handoverNote    String   @map("handover_note")
+  openTicketIds   String[] @default([]) @map("open_ticket_ids")
+  urgentTicketIds String[] @default([]) @map("urgent_ticket_ids")
+  createdAt       DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  @@index([team, createdAt(sort: Desc)])
+  @@map("hl_support_handovers")
 }

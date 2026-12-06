@@ -5,9 +5,11 @@ import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:intl/intl.dart';
+import 'package:scanloyal_customer/core/analytics/customer_activity_tracker.dart';
 import 'package:scanloyal_customer/core/l10n/locale_provider.dart';
 import 'package:scanloyal_customer/features/auth/presentation/session_controller.dart';
 import 'package:scanloyal_customer/features/dashboard/presentation/dashboard_controller.dart';
+import 'package:scanloyal_customer/features/profile/data/nest_profile_repository.dart';
 import 'package:scanloyal_customer/features/profile/presentation/profile_controller.dart';
 import 'package:scanloyal_customer/screens/onboarding/opening_animation_screen.dart';
 import 'package:scanloyal_customer/screens/visiting_history_screen.dart';
@@ -302,12 +304,17 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
     );
   }
 
-  /// Terms & Privacy sheet — contains the fully hidden Delete Account option inside an expandable privacy section.
+  /// Terms & Privacy Center sheet — purpose-specific DPDP consents, export, grievance, and erasure.
   void _showTermsAndPrivacySheet(BuildContext context, bool isDark) {
     final bg = context.heyLane.surface;
     final text = context.heyLane.text;
     final muted = context.heyLane.muted;
+    final tracker = ref.read(customerActivityTrackerProvider);
+    bool screenTimeConsent = tracker.screenTimeConsent;
+    bool cartConsent = tracker.cartAnalyticsConsent;
     bool showAccountControls = false;
+    bool busy = false;
+    String? statusMsg;
 
     showModalBottomSheet<void>(
       context: context,
@@ -322,13 +329,76 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
               mainAxisSize: MainAxisSize.min,
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text(context.tr('Terms & Privacy'), style: HeyLaneType.title3(color: text)),
-                const SizedBox(height: 10),
+                Text(context.tr('Privacy Center & Terms'), style: HeyLaneType.title3(color: text)),
+                const SizedBox(height: 8),
                 Text(
-                  context.tr('HeyLane protects your personal data, passes, and neighbourhood activity. Your phone number is only used for account verification and order updates.'),
-                  style: HeyLaneType.body(color: muted),
+                  context.tr('Under the DPDP Act 2023, optional analytics are off by default. Declining analytics never blocks bookings or core services.'),
+                  style: HeyLaneType.caption(color: muted),
                 ),
-                const SizedBox(height: 16),
+                const SizedBox(height: 12),
+                SwitchListTile.adaptive(
+                  contentPadding: EdgeInsets.zero,
+                  title: Text(context.tr('Screen-Time Analytics'), style: HeyLaneType.body(color: text)),
+                  subtitle: Text(context.tr('Helps improve app navigation. Off by default.'), style: HeyLaneType.caption(color: muted)),
+                  value: screenTimeConsent,
+                  onChanged: busy
+                      ? null
+                      : (val) async {
+                          setModalState(() {
+                            busy = true;
+                            screenTimeConsent = val;
+                          });
+                          await tracker.setConsents(
+                            screenTimeConsent: val,
+                            cartAnalyticsConsent: cartConsent,
+                          );
+                          try {
+                            final repo = ref.read(profileRepositoryProvider);
+                            if (repo is NestProfileRepository) {
+                              await repo.updatePrivacyConsents({'screen_time_analytics': val});
+                            }
+                            setModalState(() => statusMsg = val ? 'Screen-time analytics enabled' : 'Consent withdrawn & local queue purged');
+                          } catch (_) {
+                            setModalState(() => statusMsg = 'Updated locally; server sync pending');
+                          } finally {
+                            setModalState(() => busy = false);
+                          }
+                        },
+                ),
+                SwitchListTile.adaptive(
+                  contentPadding: EdgeInsets.zero,
+                  title: Text(context.tr('Cart Funnel Analytics'), style: HeyLaneType.body(color: text)),
+                  subtitle: Text(context.tr('Diagnoses checkout drop-offs. Off by default.'), style: HeyLaneType.caption(color: muted)),
+                  value: cartConsent,
+                  onChanged: busy
+                      ? null
+                      : (val) async {
+                          setModalState(() {
+                            busy = true;
+                            cartConsent = val;
+                          });
+                          await tracker.setConsents(
+                            screenTimeConsent: screenTimeConsent,
+                            cartAnalyticsConsent: val,
+                          );
+                          try {
+                            final repo = ref.read(profileRepositoryProvider);
+                            if (repo is NestProfileRepository) {
+                              await repo.updatePrivacyConsents({'cart_funnel_analytics': val});
+                            }
+                            setModalState(() => statusMsg = val ? 'Cart funnel analytics enabled' : 'Consent withdrawn & local queue purged');
+                          } catch (_) {
+                            setModalState(() => statusMsg = 'Updated locally; server sync pending');
+                          } finally {
+                            setModalState(() => busy = false);
+                          }
+                        },
+                ),
+                if (statusMsg != null) ...[
+                  const SizedBox(height: 4),
+                  Text(statusMsg!, style: HeyLaneType.caption(color: HeyLaneColors.emerald)),
+                ],
+                const SizedBox(height: 8),
                 InkWell(
                   onTap: () => setModalState(() => showAccountControls = !showAccountControls),
                   borderRadius: BorderRadius.circular(12),
@@ -338,7 +408,7 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
                       mainAxisAlignment: MainAxisAlignment.spaceBetween,
                       children: [
                         Text(
-                          context.tr('Account Data & Privacy Controls'),
+                          context.tr('Account Data, Export & Erasure'),
                           style: HeyLaneType.caption(color: muted).copyWith(fontWeight: FontWeight.w600),
                         ),
                         Icon(
@@ -354,7 +424,7 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
                   const Divider(height: 1),
                   const SizedBox(height: 12),
                   Text(
-                    context.tr('Permanently deactivate your HeyLane account and revoke all active sessions. Account data is purged after 30 days.'),
+                    context.tr('Request a copy of your data or permanently erase your HeyLane account (revokes sessions, deregisters push tokens, and records an erasure tombstone).'),
                     style: HeyLaneType.caption(color: muted),
                   ),
                   const SizedBox(height: 12),
@@ -370,7 +440,7 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
                         Navigator.pop(ctx);
                         _showDeleteAccountConfirmDialog(context, isDark);
                       },
-                      child:  Text(context.tr('Delete Account')),
+                      child: Text(context.tr('Erase Account & Data')),
                     ),
                   ),
                 ],
@@ -407,7 +477,14 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
               Navigator.pop(ctx);
               try {
                 await ref.read(profileRepositoryProvider).deleteAccount();
-              } catch (_) {}
+              } catch (e) {
+                if (context.mounted) {
+                  ScaffoldMessenger.of(context).showSnackBar(
+                    SnackBar(content: Text('Account erasure failed on server: $e')),
+                  );
+                }
+                return;
+              }
               await ref.read(sessionControllerProvider.notifier).logout();
               if (context.mounted) {
                 Navigator.of(context).pushAndRemoveUntil(

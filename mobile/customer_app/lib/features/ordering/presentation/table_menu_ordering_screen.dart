@@ -1,5 +1,7 @@
 import 'package:scanloyal_customer/theme/heylane_appearance.dart';
+import 'dart:async';
 import 'dart:convert';
+import 'package:scanloyal_customer/core/analytics/customer_activity_tracker.dart';
 import 'package:scanloyal_customer/features/ordering/presentation/menu_motion_browser.dart';
 import 'package:dio/dio.dart';
 import 'package:flutter/material.dart';
@@ -180,21 +182,59 @@ class _TableMenuOrderingScreenState
     return sum;
   }
 
+  Map<String, dynamic>? _findMenuItem(String id) {
+    for (final entry in _items) {
+      if (entry['id']?.toString() == id) return entry;
+    }
+    return null;
+  }
+
   void _incrementItem(String id) {
+    final nextQty = (_cart[id] ?? 0) + 1;
     setState(() {
-      _cart[id] = (_cart[id] ?? 0) + 1;
+      _cart[id] = nextQty;
     });
+    final found = _findMenuItem(id);
+    if (found != null) {
+      final price = ((found['price'] as num?)?.toDouble() ?? 0.0);
+      unawaited(ref.read(customerActivityTrackerProvider).trackCartAdd(
+            cartKey: 'cafe:$_activeBusinessId:$_activeTableCode',
+            cartItemKey: 'cafe:$_activeBusinessId:$id',
+            businessId: _activeBusinessId,
+            itemType: 'CAFE',
+            itemId: id,
+            itemName: found['name']?.toString() ?? 'Cafe Item',
+            quantity: nextQty,
+            amountPaise: (price * nextQty * 100).round(),
+          ));
+    }
   }
 
   void _decrementItem(String id) {
+    final cur = _cart[id] ?? 0;
     setState(() {
-      final cur = _cart[id] ?? 0;
       if (cur <= 1) {
         _cart.remove(id);
       } else {
         _cart[id] = cur - 1;
       }
     });
+    if (cur <= 1) {
+      final found = _findMenuItem(id);
+      if (found != null) {
+        final price = ((found['price'] as num?)?.toDouble() ?? 0.0);
+        unawaited(ref.read(customerActivityTrackerProvider).trackCartRemove(
+              cartKey: 'cafe:$_activeBusinessId:$_activeTableCode',
+              cartItemKey: 'cafe:$_activeBusinessId:$id',
+              businessId: _activeBusinessId,
+              itemType: 'CAFE',
+              itemId: id,
+              itemName: found['name']?.toString() ?? 'Cafe Item',
+              quantity: 1,
+              amountPaise: (price * 100).round(),
+            ));
+      }
+    }
   }
 
   Future<bool> _rescanTable() async {
@@ -690,6 +730,24 @@ class _TableMenuOrderingScreenState
                                             submissionKey = const Uuid().v4();
                                             submissionFingerprint = fingerprint;
                                           }
+                                          final tracker = ref.read(customerActivityTrackerProvider);
+                                          final attemptId = submissionKey ?? const Uuid().v4();
+                                          for (final item in currentItems) {
+                                            final itemId = item['id']?.toString() ?? '';
+                                            final qty = (item['quantity'] as num?)?.toInt() ?? 1;
+                                            final price = (item['price'] as num?)?.toDouble() ?? 0.0;
+                                            unawaited(tracker.trackCheckoutStarted(
+                                              cartKey: 'cafe:$_activeBusinessId:$_activeTableCode',
+                                              cartItemKey: 'cafe:$_activeBusinessId:$itemId',
+                                              businessId: _activeBusinessId,
+                                              itemType: 'CAFE',
+                                              itemId: itemId,
+                                              itemName: item['name']?.toString() ?? 'Cafe Item',
+                                              quantity: qty,
+                                              amountPaise: (price * qty * 100).round(),
+                                              checkoutAttemptId: attemptId,
+                                            ));
+                                          }
                                           final res = await api.dio
                                               .post<Map<String, dynamic>>(
                                                 '/customer/dining/orders',
@@ -703,6 +761,23 @@ class _TableMenuOrderingScreenState
                                               );
                                           final placed =
                                               res.data ?? <String, dynamic>{};
+                                          for (final item in currentItems) {
+                                            final itemId = item['id']?.toString() ?? '';
+                                            final qty = (item['quantity'] as num?)?.toInt() ?? 1;
+                                            final price = (item['price'] as num?)?.toDouble() ?? 0.0;
+                                            unawaited(tracker.trackOrderCompleted(
+                                              cartKey: 'cafe:$_activeBusinessId:$_activeTableCode',
+                                              cartItemKey: 'cafe:$_activeBusinessId:$itemId',
+                                              businessId: _activeBusinessId,
+                                              itemType: 'CAFE',
+                                              itemId: itemId,
+                                              itemName: item['name']?.toString() ?? 'Cafe Item',
+                                              quantity: qty,
+                                              amountPaise: (price * qty * 100).round(),
+                                              checkoutAttemptId: attemptId,
+                                              orderOrBookingId: placed['id']?.toString(),
+                                            ));
+                                          }
                                           ref.invalidate(
                                             dashboardResourceProvider,
                                           );
@@ -720,6 +795,25 @@ class _TableMenuOrderingScreenState
                                             Navigator.of(sheetCtx).pop(placed);
                                           }
                                         } on DioException catch (e) {
+                                          final tracker = ref.read(customerActivityTrackerProvider);
+                                          for (final item in currentItems) {
+                                            final itemId = item['id']?.toString() ?? '';
+                                            final qty = (item['quantity'] as num?)?.toInt() ?? 1;
+                                            final price = (item['price'] as num?)?.toDouble() ?? 0.0;
+                                            unawaited(tracker.trackCheckoutFailure(
+                                              cartKey: 'cafe:$_activeBusinessId:$_activeTableCode',
+                                              cartItemKey: 'cafe:$_activeBusinessId:$itemId',
+                                              businessId: _activeBusinessId,
+                                              itemType: 'CAFE',
+                                              itemId: itemId,
+                                              itemName: item['name']?.toString() ?? 'Cafe Item',
+                                              quantity: qty,
+                                              amountPaise: (price * qty * 100).round(),
+                                              checkoutAttemptId: submissionKey,
+                                              reasonCode: 'CHECKOUT_ERROR',
+                                              reasonLabel: 'Checkout error',
+                                            ));
+                                          }
                                           final msg = e.response?.data is Map
                                               ? (e
                                                         .response

@@ -2,6 +2,8 @@ import 'dart:async';
 
 import 'package:dio/dio.dart';
 import 'package:riverpod_annotation/riverpod_annotation.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+import 'package:scanloyal_customer/core/analytics/customer_activity_tracker.dart';
 import 'package:scanloyal_customer/core/cache/local_first_resource.dart';
 import 'package:scanloyal_customer/core/database/app_database.dart';
 import 'package:scanloyal_customer/features/auth/domain/auth_models.dart';
@@ -72,6 +74,7 @@ class SessionController extends _$SessionController {
       final user = await ref.read(authRepositoryProvider).restoreUser();
       if (user != null && !_disposed) {
         ref.read(scopedContextTrackerProvider).setAccount(user.id);
+        unawaited(ref.read(customerActivityTrackerProvider).setCustomer(user.id));
         PushNotificationService.instance.registerCurrentToken();
         return AuthSession(
           user: user,
@@ -99,6 +102,7 @@ class SessionController extends _$SessionController {
         state = AsyncData(session);
         _lastErrorMessage = null;
         ref.read(scopedContextTrackerProvider).setAccount(session.user.id);
+        unawaited(ref.read(customerActivityTrackerProvider).setCustomer(session.user.id));
         PushNotificationService.instance.registerCurrentToken();
         return true;
       }
@@ -131,6 +135,7 @@ class SessionController extends _$SessionController {
         state = AsyncData(session);
         _lastErrorMessage = null;
         ref.read(scopedContextTrackerProvider).setAccount(session.user.id);
+        unawaited(ref.read(customerActivityTrackerProvider).setCustomer(session.user.id));
         PushNotificationService.instance.registerCurrentToken();
         return true;
       }
@@ -147,6 +152,11 @@ class SessionController extends _$SessionController {
   Future<void> logout() async {
     state = const AsyncLoading();
     try {
+      final tracker = ref.read(customerActivityTrackerProvider);
+      await tracker.setConsents(screenTimeConsent: false, cartAnalyticsConsent: false);
+      await tracker.setCustomer(null);
+    } catch (_) {}
+    try {
       await ref.read(authRepositoryProvider).logoutEverywhere();
     } catch (_) {
       // Ignore network failures on logout so local cache/tokens are wiped reliably
@@ -154,6 +164,22 @@ class SessionController extends _$SessionController {
     try {
       final db = ref.read(appDatabaseProvider);
       await db.clearPrivateCache();
+      await db.deleteCache('coupons.snapshot.v1');
+      await db.deleteCache('notifications.snapshot.v1');
+      await db.deleteCache('rewards.snapshot.v1');
+    } catch (_) {}
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      for (final key in prefs.getKeys().toList()) {
+        if (key == 'location_snapshot_v1' ||
+            key == 'location_granted' ||
+            key == 'location_skipped' ||
+            key == 'contacts_granted' ||
+            key == 'contacts_skipped' ||
+            key.startsWith('fav_place_')) {
+          await prefs.remove(key);
+        }
+      }
     } catch (_) {}
     ref.read(scopedContextTrackerProvider).clearSession();
     if (!_disposed) {

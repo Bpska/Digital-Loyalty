@@ -1,8 +1,10 @@
 import { ensureRegisteredHotelProperty } from './registered-hotel-property';
 import { createHash } from 'node:crypto';
-import { HttpStatus, Injectable } from '@nestjs/common';
+import { HttpStatus, Injectable, Optional } from '@nestjs/common';
 import { Prisma } from '@prisma/client';
 import { v7 as uuidv7 } from 'uuid';
+import { getAuditContext } from '../../common/audit/audit-context';
+import { AuditService } from '../../common/audit/audit.service';
 import { DomainException } from '../../common/errors/domain.exception';
 import { ErrorCode } from '../../common/errors/error-codes';
 import { TenantPrismaService } from '../../database/tenant-prisma.service';
@@ -40,7 +42,10 @@ const includeProperty = {
 
 @Injectable()
 export class HotelService {
-  constructor(private readonly db: TenantPrismaService) {}
+  constructor(
+    private readonly db: TenantPrismaService,
+    @Optional() private readonly audit?: AuditService,
+  ) {}
   amenities(businessId: string) { return this.db.forTenant(businessId, (tx) => tx.hotelAmenity.findMany({ where: { isActive: true }, orderBy: [{ category: 'asc' }, { name: 'asc' }] })); }
 
   list(businessId: string) {
@@ -104,13 +109,27 @@ export class HotelService {
       const replay = await tx.idempotencyKey.findUnique({ where: { businessId_key: { businessId, key: effectiveKey } } });
       if (replay) {
         if (replay.requestHash !== hash) throw new DomainException(ErrorCode.VALIDATION_FAILED, 'Idempotency-Key was used for another request', HttpStatus.CONFLICT);
+        const ctx = getAuditContext();
+        if (ctx) ctx.auditRecordedCount += 1;
         return replay.responseBody as T;
       }
       const result = await work(tx);
       const aggregateId = (result as { id?: string })?.id ?? businessId;
       const json = JSON.parse(JSON.stringify(result)) as Prisma.InputJsonValue;
       await tx.outboxEvent.create({ data: { id: uuidv7(), businessId, eventType, aggregateId, payload: { aggregateId, actorId } } });
-      await tx.auditLog.create({ data: { id: uuidv7(), businessId, actorId, action: eventType, entityType: eventType.split('.')[1] ?? 'hotel', entityId: aggregateId, after: json, requestId: uuidv7() } });
+      await this.audit?.record(
+        {
+          businessId,
+          actorId,
+          action: eventType,
+          entityType: eventType.split('.')[1] ?? 'hotel',
+          entityId: aggregateId,
+          recordId: aggregateId,
+          idempotencyKey: key || undefined,
+          after: (json && typeof json === 'object' && !Array.isArray(json) ? (json as Record<string, unknown>) : { result: json }),
+        },
+        tx,
+      );
       await tx.idempotencyKey.create({ data: { id: uuidv7(), businessId, key: effectiveKey, requestHash: hash, statusCode: 200, responseBody: json, expiresAt: new Date(Date.now() + 86_400_000) } });
       return result;
     });

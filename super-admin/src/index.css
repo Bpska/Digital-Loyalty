@@ -110,6 +110,109 @@ button {
 .master-shell {
   min-height: 100vh;
 }
+.lead-textarea { display: block; width: 100%; min-height: 96px; padding: 10px; margin-top: 6px; border: 1px solid #cbd5e1; border-radius: 8px; background: white; }
+.master-horizontal-nav { flex-wrap: wrap; }
+.master-navigation-header {
+  position: sticky;
+  top: 0;
+  z-index: 25;
+}
+.master-navigation-header .master-topbar {
+  position: static;
+}
+.navigation-layout-control {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  color: #526c5b;
+  font-size: 10px;
+  flex-shrink: 0;
+}
+.navigation-layout-control select {
+  border: 1px solid var(--line);
+  border-radius: 7px;
+  padding: 6px 8px;
+  color: #234d38;
+  background: white;
+  font-size: 12px;
+  cursor: pointer;
+}
+.navigation-layout-control select:focus-visible,
+.top-nav-group summary:focus-visible,
+.top-nav-links a:focus-visible {
+  outline: 2px solid #168361;
+  outline-offset: 3px;
+}
+.topbar-brand {
+  display: inline-flex;
+  align-items: center;
+  gap: 9px;
+  flex-shrink: 0;
+  color: #164b34;
+}
+.topbar-brand img { width: 30px; height: 30px; }
+.topbar-brand strong { font-size: 19px; font-weight: 700; }
+.master-horizontal-nav {
+  display: flex;
+  gap: 8px;
+  padding: 8px 34px;
+  background: #0e3026;
+  color: #d1e1d5;
+  border-bottom: 1px solid #214437;
+}
+.top-nav-group { position: relative; }
+.top-nav-group summary {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  list-style: none;
+  cursor: pointer;
+  border-radius: 7px;
+  padding: 10px 15px;
+  font-size: 13px;
+}
+.top-nav-group summary::-webkit-details-marker { display: none; }
+.top-nav-group summary.active,
+.top-nav-group[open] summary,
+.top-nav-group summary:hover { background: #24513f; color: white; }
+.top-nav-links {
+  position: absolute;
+  top: calc(100% + 7px);
+  left: 0;
+  width: 240px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  padding: 7px;
+  background: white;
+  color: #345643;
+  box-shadow: 0 12px 30px #103f3126;
+}
+.top-nav-links a {
+  display: flex;
+  align-items: center;
+  gap: 11px;
+  padding: 11px;
+  border-radius: 6px;
+  font-size: 13px;
+}
+.top-nav-links a.active,
+.top-nav-links a:hover { background: #edf5ec; color: #17543a; }
+@media (min-width: 951px) {
+  .top-navigation-layout .master-sidebar { display: none; }
+  .master-shell.top-navigation-layout .master-workspace { margin-left: 0; }
+  .top-navigation-layout .topbar-location > span { display: none; }
+  .topbar-location { min-width: 0; }
+  .topbar-location > strong { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+}
+@media (min-width: 951px) and (max-width: 1350px) {
+  .navigation-layout-control ~ .command-search { display: none; }
+  .topbar-actions .connection-pill { display: none; }
+}
+@media (max-width: 950px) {
+  .navigation-layout-control,
+  .master-horizontal-nav,
+  .topbar-brand { display: none; }
+}
 .master-sidebar {
   position: fixed;
   inset: 0 auto 0 0;

@@ -2005,6 +2005,11 @@ export default function CafeOwnerTopBar({ activeCategory: propCategory, onOpenNo
                             >
                               {ownerEmail}
                             </div>
+                            {(user?.business?.businessCode || user?.memberships?.[0]?.business?.businessCode) && (
+                              <div className="mt-1 inline-block font-mono text-[10.5px] font-bold px-2 py-0.5 rounded bg-emerald-50 text-emerald-800 border border-emerald-200">
+                                Business ID: {user?.business?.businessCode || user?.memberships?.[0]?.business?.businessCode}
+                              </div>
+                            )}
                           </div>
                         </div>
 

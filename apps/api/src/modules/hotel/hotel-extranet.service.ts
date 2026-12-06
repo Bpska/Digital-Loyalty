@@ -126,6 +126,9 @@ export class HotelExtranetService {
     const [, rawKind = 'image', rawExt = 'png', base64Data = ''] = match;
     const mediaKind = rawKind.toUpperCase();
     let ext = rawExt.toLowerCase().replace(/[^a-z0-9]/g, '');
+    if (ext.includes('svg')) {
+      throw new DomainException(ErrorCode.VALIDATION_FAILED, 'SVG media uploads are not permitted', HttpStatus.BAD_REQUEST);
+    }
     if (ext === 'jpeg') ext = 'jpg';
     if (ext === 'quicktime') ext = 'mov';
     if (ext === 'xmsvideo') ext = 'avi';
@@ -1282,13 +1285,19 @@ export class HotelExtranetService {
 
   async deleteDynamicPricing(businessId: string, id: string) {
     return this.db.forTenant(businessId, async (tx) => {
+      const current = await (tx as any).hotelDynamicPricingRule.findFirst({
+        where: { id, property: { businessId } },
+      });
+      if (!current) throw new DomainException(ErrorCode.RESOURCE_NOT_FOUND, 'Rule not found', HttpStatus.NOT_FOUND);
       return (tx as any).hotelDynamicPricingRule.delete({ where: { id } });
     });
   }
 
   async toggleDynamicPricing(businessId: string, id: string, isActive?: boolean) {
     return this.db.forTenant(businessId, async (tx) => {
-      const current = await (tx as any).hotelDynamicPricingRule.findUnique({ where: { id } });
+      const current = await (tx as any).hotelDynamicPricingRule.findFirst({
+        where: { id, property: { businessId } },
+      });
       if (!current) throw new DomainException(ErrorCode.RESOURCE_NOT_FOUND, 'Rule not found', HttpStatus.NOT_FOUND);
       return (tx as any).hotelDynamicPricingRule.update({
         where: { id },
@@ -1299,13 +1308,19 @@ export class HotelExtranetService {
 
   async deletePromotion(businessId: string, id: string) {
     return this.db.forTenant(businessId, async (tx) => {
+      const current = await tx.hotelPromotion.findFirst({
+        where: { id, property: { businessId } },
+      });
+      if (!current) throw new DomainException(ErrorCode.RESOURCE_NOT_FOUND, 'Promotion not found', HttpStatus.NOT_FOUND);
       return tx.hotelPromotion.delete({ where: { id } });
     });
   }
 
   async togglePromotion(businessId: string, id: string, status?: string | boolean) {
     return this.db.forTenant(businessId, async (tx) => {
-      const current = await tx.hotelPromotion.findUnique({ where: { id } });
+      const current = await tx.hotelPromotion.findFirst({
+        where: { id, property: { businessId } },
+      });
       if (!current) throw new DomainException(ErrorCode.RESOURCE_NOT_FOUND, 'Promotion not found', HttpStatus.NOT_FOUND);
       let nextStatus = current.status === 'ACTIVE' ? 'PAUSED' : 'ACTIVE';
       if (typeof status === 'string' && status) {
@@ -1353,13 +1368,19 @@ export class HotelExtranetService {
 
   async deletePackage(businessId: string, id: string) {
     return this.db.forTenant(businessId, async (tx) => {
+      const current = await (tx as any).hotelPackage.findFirst({
+        where: { id, property: { businessId } },
+      });
+      if (!current) throw new DomainException(ErrorCode.RESOURCE_NOT_FOUND, 'Package not found', HttpStatus.NOT_FOUND);
       return (tx as any).hotelPackage.delete({ where: { id } });
     });
   }
 
   async togglePackage(businessId: string, id: string, isActive?: boolean) {
     return this.db.forTenant(businessId, async (tx) => {
-      const current = await (tx as any).hotelPackage.findUnique({ where: { id } });
+      const current = await (tx as any).hotelPackage.findFirst({
+        where: { id, property: { businessId } },
+      });
       if (!current) throw new DomainException(ErrorCode.RESOURCE_NOT_FOUND, 'Package not found', HttpStatus.NOT_FOUND);
       return (tx as any).hotelPackage.update({
         where: { id },

@@ -51,45 +51,57 @@ export default function NotificationsPanel({ isOpen, onClose }) {
     const fetchNotifs = async () => {
       try {
         setLoading(true);
+        const built = [];
         if (isCafeMode) {
-          const res = await httpClient.get('/business/restaurant/dashboard');
-          const dash = res?.data ?? res;
-          if (!isMounted || !dash) return;
-          const built = [];
-
-          (dash.recentOrders || []).slice(0, 6).forEach((ord) => {
-            built.push({
-              id: `ord-${ord.id}`,
-              category: 'orders',
-              title: `${ord.orderNo} · ${ord.type}`,
-              message: `${ord.itemSummary || 'Café order'} — ₹${Number(ord.amount || 0).toLocaleString('en-IN')} (${ord.status})`,
-              time: ord.status,
-              unread: ord.status !== 'Completed',
-              link: ord.status === 'Completed' ? '/pos/history' : '/restaurant/live-orders',
+          const dashRes = await httpClient.get('/business/restaurant/dashboard').catch(() => null);
+          const dash = dashRes?.data ?? dashRes;
+          if (dash) {
+            (dash.recentOrders || []).slice(0, 6).forEach((ord) => {
+              built.push({
+                id: `ord-${ord.id}`,
+                category: 'orders',
+                title: `${ord.orderNo} · ${ord.type}`,
+                message: `${ord.itemSummary || 'Café order'} — ₹${Number(ord.amount || 0).toLocaleString('en-IN')} (${ord.status})`,
+                time: ord.status,
+                unread: ord.status !== 'Completed',
+                link: ord.status === 'Completed' ? '/pos/history' : '/restaurant/live-orders',
+              });
             });
-          });
 
-          (dash.inventoryAlerts || []).forEach((al) => {
-            if (al.severity === 'Healthy') return;
-            built.push({
-              id: `inv-${al.id}`,
-              category: 'alerts',
-              title: `${al.severity}: ${al.name}`,
-              message: `Remaining café stock: ${al.remainingLabel}. Restock recommended.`,
-              time: 'Inventory',
-              unread: true,
-              link: '/inventory/items',
+            (dash.inventoryAlerts || []).forEach((al) => {
+              if (al.severity === 'Healthy') return;
+              built.push({
+                id: `inv-${al.id}`,
+                category: 'alerts',
+                title: `${al.severity}: ${al.name}`,
+                message: `Remaining café stock: ${al.remainingLabel}. Restock recommended.`,
+                time: 'Inventory',
+                unread: true,
+                link: '/inventory/items',
+              });
             });
-          });
-
-          setNotifications(built);
-          return;
+          }
         }
 
-        const res = await httpClient.get('/notifications');
+        const res = await httpClient.get('/customer/notifications').catch(() => null);
         const data = res?.data ?? res;
-        if (data?.notifications && isMounted) {
-          setNotifications(data.notifications);
+        const serverItems = Array.isArray(data?.items) ? data.items : Array.isArray(data?.notifications) ? data.notifications : [];
+        serverItems.forEach((n, idx) => {
+          const t = String(n.type || 'system').toLowerCase();
+          built.push({
+            id: n.id || `srv-${idx}`,
+            category: t === 'reward' || t === 'offer' ? 'loyalty' : t === 'hotel' ? 'hotel' : 'alerts',
+            title: n.title || 'Notification',
+            message: n.body || n.message || '',
+            time: n.createdAt ? new Date(n.createdAt).toLocaleString() : 'Recent',
+            unread: !n.isRead,
+            link: n.deepLink || '/account/notifications',
+            isServer: true,
+          });
+        });
+
+        if (isMounted) {
+          setNotifications(built);
         }
       } catch {
         if (isMounted) setNotifications([]);
@@ -130,16 +142,21 @@ export default function NotificationsPanel({ isOpen, onClose }) {
 
   const handleMarkAllRead = () => {
     setNotifications((prev) => prev.map((n) => ({ ...n, unread: false })));
+    void httpClient.post('/customer/notifications/read-all').catch(() => {});
   };
 
   const handleClearAll = () => {
     setNotifications([]);
+    void httpClient.delete('/customer/notifications').catch(() => {});
   };
 
   const handleNotificationClick = (n) => {
     setNotifications((prev) =>
       prev.map((item) => (item.id === n.id ? { ...item, unread: false } : item)),
     );
+    if (n.isServer && n.id) {
+      void httpClient.post(`/customer/notifications/${encodeURIComponent(n.id)}/read`).catch(() => {});
+    }
     onClose();
     if (n.link) {
       navigate(n.link);

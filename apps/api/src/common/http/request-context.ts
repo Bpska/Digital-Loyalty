@@ -6,6 +6,8 @@ export interface AuthPrincipal {
   businessId?: string;
   membershipRole?: string;
   platformRole: string;
+  platformStaffRole?: string;
+  platformPermissions?: string[];
 }
 
 export interface RequestContext {

@@ -180,10 +180,10 @@ export const UsersPage = () => {
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-2 border-b border-slate-200">
         <div>
           <h2 className="text-xl font-heading font-bold text-slate-900 tracking-tight">
-            User Accounts & RBAC Directory
+            Customers &amp; Users
           </h2>
           <p className="text-xs text-slate-500 mt-0.5">
-            Cross-tenant identity management, role-based authorization, and loyalty balances
+            Mobile &amp; web application customer login accounts only (business teams &amp; internal staff are managed separately)
           </p>
         </div>
       </div>
@@ -209,10 +209,8 @@ export const UsersPage = () => {
               onChange={(e) => setRoleFilter(e.target.value)}
               className="px-3 py-2 text-xs bg-slate-50 border border-slate-200 rounded-lg text-slate-700 font-medium focus:bg-white focus:outline-none"
             >
-              <option value="">All Roles</option>
-              <option value="SUPER_ADMIN">SUPER_ADMIN</option>
-              <option value="SUPPORT">SUPPORT</option>
-              <option value="CUSTOMER">CUSTOMER</option>
+              <option value="">All App Customers</option>
+              <option value="CUSTOMER">Customers</option>
             </select>
           </div>
 

@@ -242,31 +242,31 @@ export class HotelExtranetController {
 
   // ── M13 e-KYC, GRC, Police Register ────────────────────────────
   @Get('kyc')
-  @RequirePermission('orders:read')
+  @RequirePermission('kyc:read')
   getKycQueue(@CurrentPrincipal() p: AuthPrincipal, @Query('propertyId') propertyId?: string) {
     return this.service.getKycQueue(p.businessId!, propertyId);
   }
 
   @Patch('kyc/:id/status')
-  @RequirePermission('orders:update')
+  @RequirePermission('kyc:manage')
   updateKycStatus(@CurrentPrincipal() p: AuthPrincipal, @Param('id', ParseUUIDPipe) id: string, @Body() dto: UpdateKycStatusDto) {
     return this.service.updateKycStatus(p.businessId!, id, dto, p.userId);
   }
 
   @Get('grc/:bookingId')
-  @RequirePermission('orders:read')
-  getDigitalGrc(@CurrentPrincipal() p: AuthPrincipal, @Param('bookingId') bookingId: string) {
+  @RequirePermission('kyc:read')
+  getDigitalGrc(@CurrentPrincipal() p: AuthPrincipal, @Param('bookingId', ParseUUIDPipe) bookingId: string) {
     return this.service.getDigitalGrc(p.businessId!, bookingId);
   }
 
   @Post('grc')
-  @RequirePermission('orders:update')
+  @RequirePermission('kyc:manage')
   saveDigitalGrc(@CurrentPrincipal() p: AuthPrincipal, @Body() dto: SaveDigitalGrcDto, @Query('propertyId') propertyId?: string) {
     return this.service.saveDigitalGrc(p.businessId!, propertyId, dto);
   }
 
   @Get('police-register')
-  @RequirePermission('orders:read')
+  @RequirePermission('kyc:read')
   getPoliceRegister(@CurrentPrincipal() p: AuthPrincipal, @Query('propertyId') propertyId?: string) {
     return this.service.getPoliceRegister(p.businessId!, propertyId);
   }

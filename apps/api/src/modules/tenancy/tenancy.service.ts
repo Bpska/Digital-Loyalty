@@ -1,6 +1,8 @@
-import { HttpStatus, Injectable } from '@nestjs/common';
+import { HttpStatus, Injectable, Optional } from '@nestjs/common';
 import { MembershipRole } from '@prisma/client';
 import { v7 as uuidv7 } from 'uuid';
+import { AuditService } from '../../common/audit/audit.service';
+import { sanitizeAuditValue } from '../../common/audit/audit-sanitizer';
 import type { AuthPrincipal } from '../../common/http/request-context';
 import { DomainException } from '../../common/errors/domain.exception';
 import { ErrorCode } from '../../common/errors/error-codes';
@@ -12,6 +14,7 @@ export class TenancyService {
   constructor(
     private readonly prisma: PrismaService,
     private readonly tenantPrisma: TenantPrismaService,
+    @Optional() private readonly audit?: AuditService,
   ) {}
 
   listMemberships(userId: string) {
@@ -20,7 +23,7 @@ export class TenancyService {
       select: {
         id: true,
         role: true,
-        business: { select: { id: true, name: true, slug: true, category: true, status: true } },
+        business: { select: { id: true, businessCode: true, name: true, slug: true, category: true, status: true } },
       },
       orderBy: { createdAt: 'asc' },
     });
@@ -38,7 +41,16 @@ export class TenancyService {
     return this.tenantPrisma.forTenant(businessId, (transaction) =>
       transaction.business.findUniqueOrThrow({
         where: { id: businessId },
-        select: { id: true, name: true, slug: true, category: true, status: true, timezone: true, currency: true },
+        select: {
+          id: true,
+          businessCode: true,
+          name: true,
+          slug: true,
+          category: true,
+          status: true,
+          timezone: true,
+          currency: true,
+        },
       }),
     );
   }
@@ -53,13 +65,42 @@ export class TenancyService {
     }
     const businessId = principal.businessId;
     const trimmedName = name.trim();
-    return this.tenantPrisma.forTenant(businessId, (transaction) =>
-      transaction.business.update({
+    return this.tenantPrisma.forTenant(businessId, async (transaction) => {
+      const existing = await transaction.business.findUniqueOrThrow({
+        where: { id: businessId },
+        select: { id: true, businessCode: true, name: true },
+      });
+      const updated = await transaction.business.update({
         where: { id: businessId },
         data: { name: trimmedName },
-        select: { id: true, name: true, slug: true, category: true, status: true, timezone: true, currency: true },
-      }),
-    );
+        select: {
+          id: true,
+          businessCode: true,
+          name: true,
+          slug: true,
+          category: true,
+          status: true,
+          timezone: true,
+          currency: true,
+        },
+      });
+      await this.audit?.record(
+        {
+          businessId,
+          businessCode: updated.businessCode,
+          actorId: principal.userId,
+          actorRole: principal.membershipRole || principal.platformRole,
+          action: 'BUSINESS_PROFILE_UPDATED',
+          entityType: 'Business',
+          entityId: businessId,
+          recordId: businessId,
+          before: { name: existing.name },
+          after: { name: updated.name },
+        },
+        transaction,
+      );
+      return updated;
+    });
   }
 
   async listStaff(businessId: string) {
@@ -104,65 +145,115 @@ export class TenancyService {
     invitedById: string,
     data: { name: string; email: string; phone?: string; role: MembershipRole },
   ) {
-    let user = await this.prisma.user.findFirst({
-      where: { email: data.email.toLowerCase().trim() },
-    });
-
-    if (!user) {
-      user = await this.prisma.user.create({
-        data: {
-          id: uuidv7(),
-          email: data.email.toLowerCase().trim(),
-          phone: data.phone || null,
-          name: data.name.trim(),
-        },
-      });
+    if (!businessId) {
+      throw new DomainException(ErrorCode.TENANT_MEMBERSHIP_REQUIRED, 'Business context is required', HttpStatus.FORBIDDEN);
     }
+    return this.prisma.$transaction(async (tx) => {
+      let user = await tx.user.findFirst({
+        where: { email: data.email.toLowerCase().trim() },
+      });
 
-    const membership = await this.prisma.membership.upsert({
-      where: {
-        businessId_userId: {
+      if (!user) {
+        user = await tx.user.create({
+          data: {
+            id: uuidv7(),
+            email: data.email.toLowerCase().trim(),
+            phone: data.phone || null,
+            name: data.name.trim(),
+          },
+        });
+      }
+
+      const existingMembership = await tx.membership.findUnique({
+        where: { businessId_userId: { businessId, userId: user.id } },
+        select: { role: true, isActive: true },
+      });
+
+      const membership = await tx.membership.upsert({
+        where: {
+          businessId_userId: {
+            businessId,
+            userId: user.id,
+          },
+        },
+        create: {
+          id: uuidv7(),
           businessId,
           userId: user.id,
+          role: data.role,
+          isActive: true,
         },
-      },
-      create: {
-        id: uuidv7(),
-        businessId,
-        userId: user.id,
-        role: data.role,
-        isActive: true,
-      },
-      update: {
-        role: data.role,
-        isActive: true,
-        deletedAt: null,
-      },
-      include: {
-        user: { select: { id: true, name: true, email: true, phone: true } },
-      },
-    });
+        update: {
+          role: data.role,
+          isActive: true,
+          deletedAt: null,
+        },
+        include: {
+          user: { select: { id: true, name: true, email: true, phone: true } },
+        },
+      });
 
-    return {
-      id: membership.id,
-      userId: membership.userId,
-      name: membership.user.name,
-      email: membership.user.email,
-      phone: membership.user.phone,
-      role: membership.role,
-      isActive: membership.isActive,
-    };
+      await this.audit?.record(
+        {
+          businessId,
+          actorId: invitedById,
+          action: existingMembership ? 'STAFF_ROLE_UPDATED' : 'STAFF_INVITED',
+          entityType: 'Membership',
+          entityId: membership.id,
+          recordId: membership.id,
+          before: existingMembership ? { role: existingMembership.role, isActive: existingMembership.isActive } : null,
+          after: {
+            userId: membership.userId,
+            email: membership.user.email,
+            role: membership.role,
+            isActive: membership.isActive,
+          },
+        },
+        tx,
+      );
+
+      return {
+        id: membership.id,
+        userId: membership.userId,
+        name: membership.user.name,
+        email: membership.user.email,
+        phone: membership.user.phone,
+        role: membership.role,
+        isActive: membership.isActive,
+      };
+    });
   }
 
   async removeStaff(businessId: string, membershipId: string) {
-    const result = await this.prisma.membership.updateMany({
-      where: { id: membershipId, businessId },
-      data: { isActive: false, deletedAt: new Date() },
-    });
-    if (result.count === 0) {
-      throw new DomainException(ErrorCode.RESOURCE_NOT_FOUND, 'Staff membership not found', HttpStatus.NOT_FOUND);
+    if (!businessId) {
+      throw new DomainException(ErrorCode.TENANT_MEMBERSHIP_REQUIRED, 'Business context is required', HttpStatus.FORBIDDEN);
     }
-    return { success: true };
+    return this.prisma.$transaction(async (tx) => {
+      const existing = await tx.membership.findFirst({
+        where: { id: membershipId, businessId, deletedAt: null },
+        select: { id: true, userId: true, role: true, isActive: true },
+      });
+      if (!existing) {
+        throw new DomainException(ErrorCode.RESOURCE_NOT_FOUND, 'Staff membership not found', HttpStatus.NOT_FOUND);
+      }
+      await tx.membership.update({
+        where: { id: membershipId },
+        data: { isActive: false, deletedAt: new Date() },
+      });
+      await this.audit?.record(
+        {
+          businessId,
+          action: 'STAFF_REMOVED',
+          entityType: 'Membership',
+          entityId: membershipId,
+          recordId: membershipId,
+          before: { role: existing.role, isActive: existing.isActive },
+          after: { role: existing.role, isActive: false },
+        },
+        tx,
+      );
+      return { success: true };
+    });
   }
 
   async getModules(businessId: string) {
@@ -183,31 +274,65 @@ export class TenancyService {
   }
 
   async toggleModule(businessId: string, moduleKey: string, enabled: boolean) {
-    await this.prisma.moduleSetting.upsert({
-      where: {
-        businessId_moduleKey: {
+    if (!businessId) {
+      throw new DomainException(ErrorCode.TENANT_MEMBERSHIP_REQUIRED, 'Business context is required', HttpStatus.FORBIDDEN);
+    }
+    await this.prisma.$transaction(async (tx) => {
+      const prior = await tx.moduleSetting.findUnique({
+        where: { businessId_moduleKey: { businessId, moduleKey } },
+        select: { id: true, enabled: true },
+      });
+      const setting = await tx.moduleSetting.upsert({
+        where: {
+          businessId_moduleKey: {
+            businessId,
+            moduleKey,
+          },
+        },
+        create: {
+          id: uuidv7(),
           businessId,
           moduleKey,
+          enabled,
         },
-      },
-      create: {
-        id: uuidv7(),
-        businessId,
-        moduleKey,
-        enabled,
-      },
-      update: {
-        enabled,
-      },
+        update: {
+          enabled,
+        },
+      });
+      await this.audit?.record(
+        {
+          businessId,
+          action: 'BUSINESS_MODULE_TOGGLED',
+          entityType: 'ModuleSetting',
+          entityId: setting.id,
+          recordId: setting.id,
+          before: prior ? { moduleKey, enabled: prior.enabled } : null,
+          after: { moduleKey, enabled },
+        },
+        tx,
+      );
     });
     return { moduleKey, enabled };
   }
 
-  async getAuditLogs(businessId: string, limit = 50) {
-    return this.prisma.auditLog.findMany({
+  async getAuditLogs(businessId: string | undefined, limit = 50) {
+    if (!businessId) {
+      throw new DomainException(
+        ErrorCode.TENANT_MEMBERSHIP_REQUIRED,
+        'The current session is not associated with a business',
+        HttpStatus.FORBIDDEN,
+      );
+    }
+    const safeLimit = Math.min(Math.max(1, Number(limit) || 50), 200);
+    const logs = await this.prisma.auditLog.findMany({
       where: { businessId },
-      orderBy: { createdAt: 'desc' },
-      take: limit,
+      orderBy: [{ createdAt: 'desc' }, { id: 'desc' }],
+      take: safeLimit,
     });
+    return logs.map((l) => ({
+      ...l,
+      before: sanitizeAuditValue(l.before),
+      after: sanitizeAuditValue(l.after),
+    }));
   }
 }

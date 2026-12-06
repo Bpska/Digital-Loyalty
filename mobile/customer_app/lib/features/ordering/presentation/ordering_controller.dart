@@ -1,4 +1,6 @@
+import 'dart:async';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:scanloyal_customer/core/analytics/customer_activity_tracker.dart';
 import 'package:scanloyal_customer/core/cache/local_first_resource.dart';
 import 'package:scanloyal_customer/features/ordering/domain/ordering_models.dart';
 import 'package:scanloyal_customer/features/ordering/domain/ordering_repository.dart';
@@ -78,6 +80,17 @@ final class OrderingController extends Notifier<CartState> {
     } else {
       state = state.copyWith(items: [...state.items, OrderCartItem(menuItem: item, quantity: 1)]);
     }
+    unawaited(
+      ref.read(customerActivityTrackerProvider).trackCartAdd(
+            cartKey: 'dining:${state.tableNumber}',
+            cartItemKey: 'dining:${item.id}',
+            itemType: 'DINING',
+            itemId: item.id,
+            itemName: item.name,
+            quantity: existingIndex >= 0 ? state.items[existingIndex].quantity : 1,
+            amountPaise: (item.price * 100).round(),
+          ),
+    );
   }
 
   void removeItem(RestaurantMenuItem item) {
@@ -92,6 +105,17 @@ final class OrderingController extends Notifier<CartState> {
       } else {
         updated.removeAt(existingIndex);
         state = state.copyWith(items: updated);
+        unawaited(
+          ref.read(customerActivityTrackerProvider).trackCartRemove(
+                cartKey: 'dining:${state.tableNumber}',
+                cartItemKey: 'dining:${item.id}',
+                itemType: 'DINING',
+                itemId: item.id,
+                itemName: item.name,
+                quantity: 1,
+                amountPaise: (item.price * 100).round(),
+              ),
+        );
       }
     }
   }
@@ -102,6 +126,21 @@ final class OrderingController extends Notifier<CartState> {
 
   Future<RestaurantOrder?> placeOrder({String? instructions}) async {
     if (state.items.isEmpty) return null;
+    final snapshotItems = List<OrderCartItem>.from(state.items);
+    final tracker = ref.read(customerActivityTrackerProvider);
+    final attemptId = 'ord-${DateTime.now().millisecondsSinceEpoch}';
+    for (final entry in snapshotItems) {
+      unawaited(tracker.trackCheckoutStarted(
+        cartKey: 'dining:${state.tableNumber}',
+        cartItemKey: 'dining:${entry.menuItem.id}',
+        itemType: 'DINING',
+        itemId: entry.menuItem.id,
+        itemName: entry.menuItem.name,
+        quantity: entry.quantity,
+        amountPaise: (entry.menuItem.price * entry.quantity * 100).round(),
+        checkoutAttemptId: attemptId,
+      ));
+    }
     state = state.copyWith(isPlacingOrder: true, clearError: true);
     try {
       final order = await _repository.placeOrder(
@@ -109,9 +148,36 @@ final class OrderingController extends Notifier<CartState> {
         items: state.items,
         instructions: instructions,
       );
+      for (final entry in snapshotItems) {
+        unawaited(tracker.trackOrderCompleted(
+          cartKey: 'dining:${state.tableNumber}',
+          cartItemKey: 'dining:${entry.menuItem.id}',
+          itemType: 'DINING',
+          itemId: entry.menuItem.id,
+          itemName: entry.menuItem.name,
+          quantity: entry.quantity,
+          amountPaise: (entry.menuItem.price * entry.quantity * 100).round(),
+          checkoutAttemptId: attemptId,
+          orderOrBookingId: order.id,
+        ));
+      }
       state = state.copyWith(isPlacingOrder: false, lastOrder: order, items: []);
       return order;
     } catch (e) {
+      for (final entry in snapshotItems) {
+        unawaited(tracker.trackCheckoutFailure(
+          cartKey: 'dining:${state.tableNumber}',
+          cartItemKey: 'dining:${entry.menuItem.id}',
+          itemType: 'DINING',
+          itemId: entry.menuItem.id,
+          itemName: entry.menuItem.name,
+          quantity: entry.quantity,
+          amountPaise: (entry.menuItem.price * entry.quantity * 100).round(),
+          checkoutAttemptId: attemptId,
+          reasonCode: 'CHECKOUT_ERROR',
+          reasonLabel: 'Checkout error',
+        ));
+      }
       state = state.copyWith(isPlacingOrder: false, errorMessage: e.toString());
       return null;
     }

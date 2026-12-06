@@ -1,0 +1,12 @@
+{
+  "environment": "staging",
+  "createdAt": "2026-12-05T13:20:19.565Z",
+  "method": "logical-checkpoint",
+  "latestMigration": "20261205000100_crm_leads",
+  "migrationsCount": 20,
+  "counts": {
+    "users": 32,
+    "businesses": 14,
+    "auditLogs": 22
+  }
+}

@@ -45,6 +45,7 @@ export class SalonService implements OnModuleInit {
         CREATE INDEX IF NOT EXISTS idx_customer_notifications_created ON customer_notifications(created_at DESC)
       `);
       this.logger.log('customer_notifications table initialized successfully');
+      await this.prisma.$executeRaw`SELECT install_business_audit_triggers()`;
     } catch (e) {
       this.logger.warn('Failed to ensure customer_notifications table:', e);
     }

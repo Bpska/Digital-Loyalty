@@ -71,11 +71,13 @@ export class GlobalExceptionFilter implements ExceptionFilter {
         ? ErrorCode.VALIDATION_FAILED
         : status === HttpStatus.NOT_FOUND
           ? ErrorCode.RESOURCE_NOT_FOUND
-          : status === HttpStatus.FORBIDDEN
-            ? ErrorCode.AUTH_FORBIDDEN
-            : status === HttpStatus.UNAUTHORIZED
-              ? ErrorCode.AUTH_TOKEN_INVALID
-              : ErrorCode.INTERNAL_ERROR;
+          : status === HttpStatus.CONFLICT
+            ? ErrorCode.HL_PTS_002
+            : status === HttpStatus.FORBIDDEN
+              ? ErrorCode.AUTH_FORBIDDEN
+              : status === HttpStatus.UNAUTHORIZED
+                ? ErrorCode.AUTH_TOKEN_INVALID
+                : ErrorCode.INTERNAL_ERROR;
 
       const payload = exception.getResponse();
       if (typeof payload === 'string') {
@@ -101,7 +103,7 @@ export class GlobalExceptionFilter implements ExceptionFilter {
     const registryEntry = ERROR_REGISTRY[canonicalHlCode];
     if (registryEntry) {
       retryable = registryEntry.retryable;
-      if (registryEntry.message[lang]) {
+      if (!(exception instanceof HttpException) && registryEntry.message[lang]) {
         message = registryEntry.message[lang];
       }
     }

@@ -15,6 +15,7 @@ import { ErrorCode } from '../../common/errors/error-codes';
 import { PrismaService } from '../../database/prisma.service';
 import { RedisCacheService } from '../../infrastructure/redis/redis-cache.service';
 import { PushNotificationService } from '../../infrastructure/push/push-notification.service';
+import { SupportService } from '../support/support.service';
 import { activeCoupons, couponExpiry, resolveCoupon, couponDiscount } from '../phase7/coupon.rules';
 import { loadLoyaltyAnalytics } from '../phase7/loyalty.analytics';
 import type {
@@ -53,7 +54,7 @@ export class CustomerService implements OnModuleInit {
   private laneChatStore = new Map<string, { threads: any[]; statuses: any[]; campaigns: any[] }>();
   readonly chatEvents$ = new Subject<{ data: { type: string; businessId?: string; threadId?: string; payload?: any } }>();
 
-  constructor(private readonly prisma: PrismaService, private readonly cache: RedisCacheService, @Optional() private readonly push?: PushNotificationService) {}
+  constructor(private readonly prisma: PrismaService, private readonly cache: RedisCacheService, @Optional() private readonly push?: PushNotificationService, @Optional() private readonly support?: SupportService) {}
 
   async onModuleInit() {
     try {
@@ -99,6 +100,7 @@ export class CustomerService implements OnModuleInit {
         ALTER TABLE kirana_orders ADD COLUMN IF NOT EXISTS subtotal NUMERIC(10, 2) DEFAULT 0
       `);
       console.log('kirana_orders table initialized successfully');
+      await this.prisma.$executeRaw`SELECT install_business_audit_triggers()`;
     } catch (e) {
       console.error('Failed to initialize kirana_orders table:', e);
     }
@@ -156,14 +158,44 @@ export class CustomerService implements OnModuleInit {
 
   async deleteAccount(userId: string): Promise<void> {
     const now = new Date();
+    const user = await this.prisma.user.findUnique({
+      where: { id: userId },
+      select: { id: true, email: true, phone: true },
+    });
+    const emailHash = user?.email ? createHash('sha256').update(user.email.trim().toLowerCase()).digest('hex') : null;
+    const phoneHash = user?.phone ? createHash('sha256').update(user.phone.trim().toLowerCase()).digest('hex') : null;
+
     await this.prisma.$transaction([
       this.prisma.authSession.updateMany({ where: { userId, revokedAt: null }, data: { revokedAt: now, revokeReason: 'account_deleted' } }),
+      this.prisma.device.deleteMany({ where: { userId } }),
+      this.prisma.mobileActivityEvent.deleteMany({ where: { customerId: userId } }),
+      this.prisma.cartFunnelEvent.deleteMany({ where: { customerId: userId } }),
+      this.prisma.cartFunnelItem.deleteMany({ where: { customerId: userId } }),
+      this.prisma.privacyConsent.updateMany({ where: { userId }, data: { granted: false, withdrawnAt: now } }),
+      this.prisma.hotelBooking.updateMany({
+        where: { customerUserId: userId },
+        data: { guestName: 'Deleted User', guestEmail: null, guestPhone: 'REDACTED' },
+      }),
       this.prisma.user.update({ where: { id: userId }, data: { isActive: false, deletedAt: now, purgeAfter: new Date(now.getTime() + 30 * 86400000) } }),
+      this.prisma.privacyTombstone.create({
+        data: {
+          id: uuidv7(),
+          userId,
+          emailHash,
+          phoneHash,
+          erasureType: 'ACCOUNT_DELETED',
+          withdrawnPurposes: ['screen_time_analytics', 'cart_funnel_analytics', 'marketing_notifications', 'contacts_sync'],
+          reason: 'Customer self-service account deletion',
+        },
+      }),
     ]);
     await this.cache.delPattern(`customer:${userId}:*`);
   }
 
-  async submitSupport(dto: SupportMessageDto, userId?: string) {
+  async submitSupport(dto: SupportMessageDto & { subject?: string; category?: string; priority?: string; customerName?: string; customerEmail?: string; customerPhone?: string }, userId?: string) {
+    if (this.support) {
+      return this.support.submitCustomerTicket(dto, userId);
+    }
     const ticketId = `HL-${Math.random().toString(36).substring(2, 7).toUpperCase()}`;
     return {
       accepted: true,
@@ -1126,11 +1158,11 @@ export class CustomerService implements OnModuleInit {
       include: { business: true },
     });
     if (!branch) throw new DomainException(ErrorCode.RESOURCE_NOT_FOUND, 'Business branch not found', HttpStatus.NOT_FOUND);
-    const qr = await this.prisma.auditLog.findFirst({
-      where: { businessId: dto.businessId, entityId: dto.branchId, action: 'loyalty.qr.created', after: { path: ['tokenHash'], equals: createHash('sha256').update(dto.token).digest('hex') } },
-      select: { id: true },
-    });
-    if (!qr) throw new DomainException(ErrorCode.VALIDATION_FAILED, 'Invalid branch check-in QR code', HttpStatus.BAD_REQUEST);
+    const qr = await this.prisma.$queryRaw<Array<{branch_id:string}>>`
+      SELECT branch_id FROM branch_loyalty_credentials
+      WHERE business_id=${dto.businessId}::uuid AND branch_id=${dto.branchId}::uuid
+        AND token_hash=${createHash('sha256').update(dto.token).digest('hex')}`;
+    if (!qr[0]) throw new DomainException(ErrorCode.VALIDATION_FAILED, 'Invalid branch check-in QR code', HttpStatus.BAD_REQUEST);
     const checkInId = uuidv7();
     const occurredAt = new Date();
 

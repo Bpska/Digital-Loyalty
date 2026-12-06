@@ -10,6 +10,7 @@ import 'package:drift/native.dart';
 import 'package:scanloyal_customer/core/api/api_client.dart';
 import 'package:scanloyal_customer/core/auth/secure_session_store.dart';
 import 'package:scanloyal_customer/core/cache/local_first_resource.dart';
+import 'package:scanloyal_customer/core/analytics/customer_activity_tracker.dart';
 import 'package:scanloyal_customer/core/config/app_environment.dart';
 import 'package:scanloyal_customer/core/database/app_database.dart';
 import 'package:scanloyal_customer/features/auth/data/fake_auth_repository.dart';
@@ -246,11 +247,15 @@ Future<void> bootstrap(AppEnvironment environment, {Widget? rootWidget}) async {
           scopeTracker: scopeTracker,
         );
 
+  final activityTracker = CustomerActivityTracker(api: api, db: database)
+    ..attachLifecycleObserver();
+
   runApp(
     ProviderScope(
       overrides: [
         diningApiProvider.overrideWithValue(api),
         appDatabaseProvider.overrideWithValue(database),
+        customerActivityTrackerProvider.overrideWithValue(activityTracker),
         scopedContextTrackerProvider.overrideWithValue(scopeTracker),
         authRepositoryProvider.overrideWithValue(repository),
         dashboardRepositoryProvider.overrideWithValue(dashboardRepository),

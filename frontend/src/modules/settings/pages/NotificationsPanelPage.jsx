@@ -12,7 +12,7 @@ export default function NotificationsPanelPage() {
       setLoading(true);
       try {
         const res = await notificationsApi.getNotifications();
-        const list = Array.isArray(res) ? res : (res?.data || []);
+        const list = Array.isArray(res) ? res : (res?.items || res?.data || []);
         if (list) {
           setNotifications(list.map((n, idx) => ({
             id: n.id || `notif-${idx}`,

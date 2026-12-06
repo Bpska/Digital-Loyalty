@@ -371,6 +371,11 @@ export default function AppTopNav({ onOpenMobile, onOpenCommand, onOpenNotificat
                   <p className="text-[11px] text-emerald-700 font-semibold mt-0.5 truncate">
                     {panelInfo?.label || activeCategory} · {currentRole.badge}
                   </p>
+                  {(user?.business?.businessCode || user?.memberships?.[0]?.business?.businessCode) && (
+                    <p className="mt-1 inline-block font-mono text-[11px] font-bold px-2 py-0.5 rounded bg-emerald-50 text-emerald-800 border border-emerald-200">
+                      Business ID: {user?.business?.businessCode || user?.memberships?.[0]?.business?.businessCode}
+                    </p>
+                  )}
                 </div>
 
                 <button

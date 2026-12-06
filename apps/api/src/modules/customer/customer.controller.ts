@@ -26,8 +26,8 @@ export class CustomerController {
   @Public()
   @Post('support')
   @HttpCode(HttpStatus.ACCEPTED)
-  support(@Body() dto: SupportMessageDto) {
-    return this.customer.submitSupport(dto);
+  support(@Body() dto: SupportMessageDto, @CurrentPrincipal() p?: AuthPrincipal) {
+    return this.customer.submitSupport(dto, p?.userId);
   }
 
   @Public()

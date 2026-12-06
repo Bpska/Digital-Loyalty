@@ -2,11 +2,22 @@ import React, { useEffect, useState } from "react";
 import { Outlet, useLocation } from "react-router-dom";
 import { Sidebar } from "./Sidebar";
 import { TopBar } from "./TopBar";
+import { TopNavigation } from "./TopNavigation";
 import { navigation } from "./navigation";
 import { ControlProvider, useControl } from "../../store/controlStore";
 function Shell() {
   const [collapsed, setCollapsed] = useState(false);
   const [mobileOpen, setMobileOpen] = useState(false);
+  const [navigationLayout, setNavigationLayout] = useState(() => {
+    try { return localStorage.getItem('heylane_superadmin_navigation') === 'top' ? 'top' : 'side'; }
+    catch { return 'side'; }
+  });
+  const changeNavigationLayout = (layout) => {
+    setNavigationLayout(layout);
+    setMobileOpen(false);
+    try { localStorage.setItem('heylane_superadmin_navigation', layout); }
+    catch { /* Keep the choice for this session if browser storage is unavailable. */ }
+  };
   const location = useLocation();
   const { error, refresh } = useControl();
   useEffect(() => {
@@ -29,7 +40,7 @@ function Shell() {
     navigation.find((item) => item.path === location.pathname)?.name ||
     "Master panel";
   return (
-    <div className={`master-shell ${collapsed ? "sidebar-collapsed" : ""}`}>
+    <div className={`master-shell ${collapsed ? "sidebar-collapsed" : ""} ${navigationLayout === 'top' ? 'top-navigation-layout' : ''}`}>
       <a className="skip-link" href="#master-content">
         Skip to content
       </a>
@@ -40,11 +51,16 @@ function Shell() {
         onClose={() => setMobileOpen(false)}
       />
       <div className="master-workspace">
-        <TopBar
-          pageTitle={title}
-          onMenu={() => setMobileOpen((open) => !open)}
-          mobileOpen={mobileOpen}
-        />
+        <div className="master-navigation-header">
+          <TopBar
+            pageTitle={title}
+            onMenu={() => setMobileOpen((open) => !open)}
+            mobileOpen={mobileOpen}
+            navigationLayout={navigationLayout}
+            onNavigationLayoutChange={changeNavigationLayout}
+          />
+          {navigationLayout === 'top' && <TopNavigation />}
+        </div>
         <main id="master-content" className="master-content">
           {error && (
             <div className="master-error" role="status">

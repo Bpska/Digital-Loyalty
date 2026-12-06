@@ -48,5 +48,28 @@ final class NestProfileRepository implements ProfileRepository {
     data: {'currentPassword': current, 'newPassword': next},
   );
   @override
-  Future<void> deleteAccount() => _api.dio.delete('/customer/account');
+  Future<void> deleteAccount() => _api.dio.delete('/customer/privacy/erasure');
+
+  Future<Map<String, dynamic>> getPrivacyCenter() async {
+    final res = await _api.dio.get<Map<String, dynamic>>('/customer/privacy/center');
+    return res.data ?? <String, dynamic>{};
+  }
+
+  Future<Map<String, dynamic>> updatePrivacyConsents(Map<String, bool> consents) async {
+    final res = await _api.dio.put<Map<String, dynamic>>(
+      '/customer/privacy/consents',
+      data: {'consents': consents, 'source': 'MOBILE'},
+    );
+    return res.data ?? <String, dynamic>{};
+  }
+
+  Future<Map<String, dynamic>> exportPrivacyData() async {
+    final res = await _api.dio.get<Map<String, dynamic>>('/customer/privacy/export');
+    return res.data ?? <String, dynamic>{};
+  }
+
+  Future<void> submitPrivacyGrievance(String details) => _api.dio.post(
+        '/customer/privacy/grievance',
+        data: {'details': details, 'requestType': 'GRIEVANCE'},
+      );
 }

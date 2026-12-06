@@ -1,4 +1,6 @@
+import 'dart:async';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:scanloyal_customer/core/analytics/customer_activity_tracker.dart';
 import 'package:scanloyal_customer/features/hotel/domain/hotel_models.dart';
 import 'package:scanloyal_customer/features/hotel/domain/hotel_repository.dart';
 
@@ -97,6 +99,15 @@ final class HotelBookingController extends Notifier<HotelBookingState> {
         couponCode: couponCode,
       );
       state = state.copyWith(isLoading: false, quote: quote);
+      unawaited(ref.read(customerActivityTrackerProvider).trackCartAdd(
+            cartKey: 'hotel:$propertyId',
+            cartItemKey: 'hotel:${quote.quoteId}',
+            businessId: propertyId,
+            itemType: 'HOTEL',
+            itemId: propertyId,
+            itemName: 'Hotel Stay ($checkIn to $checkOut)',
+            amountPaise: (quote.grandTotal * 100).round(),
+          ));
       return quote;
     } catch (e) {
       state = state.copyWith(isLoading: false, errorMessage: e.toString());
@@ -115,8 +126,28 @@ final class HotelBookingController extends Notifier<HotelBookingState> {
         signature: signature,
       );
       state = state.copyWith(isLoading: false, hold: hold);
+      unawaited(ref.read(customerActivityTrackerProvider).trackCheckoutStarted(
+            cartKey: 'hotel:${hold.propertyId}',
+            cartItemKey: 'hotel:$quoteId',
+            businessId: hold.propertyId,
+            itemType: 'HOTEL',
+            itemId: hold.propertyId,
+            itemName: 'Hotel Stay',
+            amountPaise: (hold.grandTotal * 100).round(),
+            checkoutAttemptId: hold.holdId,
+          ));
       return hold;
     } catch (e) {
+      unawaited(ref.read(customerActivityTrackerProvider).trackCheckoutFailure(
+            cartKey: 'hotel:${state.quote?.propertyId ?? 'unknown'}',
+            cartItemKey: 'hotel:$quoteId',
+            businessId: state.quote?.propertyId,
+            itemType: 'HOTEL',
+            itemId: state.quote?.propertyId,
+            itemName: 'Hotel Stay',
+            reasonCode: 'ROOM_UNAVAILABLE',
+            reasonLabel: 'Room unavailable',
+          ));
       state = state.copyWith(isLoading: false, errorMessage: e.toString());
       return null;
     }
@@ -192,9 +223,29 @@ final class HotelBookingController extends Notifier<HotelBookingState> {
         razorpayPaymentId: razorpayPaymentId,
         razorpaySignature: razorpaySignature,
       );
+      unawaited(ref.read(customerActivityTrackerProvider).trackOrderPending(
+            cartKey: 'hotel:${state.hold?.propertyId ?? state.quote?.propertyId ?? bookingId}',
+            cartItemKey: 'hotel:${state.quote?.quoteId ?? bookingId}',
+            businessId: state.hold?.propertyId ?? state.quote?.propertyId,
+            itemType: 'HOTEL',
+            itemId: state.hold?.propertyId ?? state.quote?.propertyId ?? bookingId,
+            itemName: 'Hotel Booking ${state.activeBooking?.bookingNumber ?? bookingId}',
+            orderOrBookingId: bookingId,
+          ));
       state = state.copyWith(isLoading: false);
       return true;
     } catch (e) {
+      unawaited(ref.read(customerActivityTrackerProvider).trackCheckoutFailure(
+            cartKey: 'hotel:${state.hold?.propertyId ?? state.quote?.propertyId ?? bookingId}',
+            cartItemKey: 'hotel:${state.quote?.quoteId ?? bookingId}',
+            businessId: state.hold?.propertyId ?? state.quote?.propertyId,
+            itemType: 'HOTEL',
+            itemId: state.hold?.propertyId ?? state.quote?.propertyId ?? bookingId,
+            itemName: 'Hotel Booking ${state.activeBooking?.bookingNumber ?? bookingId}',
+            orderOrBookingId: bookingId,
+            reasonCode: 'PAYMENT_DECLINED',
+            reasonLabel: 'Payment declined',
+          ));
       state = state.copyWith(isLoading: false, errorMessage: e.toString());
       return false;
     }

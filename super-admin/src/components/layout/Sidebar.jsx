@@ -1,11 +1,50 @@
-import React, { useEffect, useRef, useState } from "react";
-import { NavLink } from "react-router-dom";
-import { PanelLeftClose, PanelLeftOpen, X, ShieldCheck } from "lucide-react";
+import React, { useEffect, useMemo, useRef, useState } from "react";
+import { NavLink, useLocation } from "react-router-dom";
+import { PanelLeftClose, PanelLeftOpen, X, ShieldCheck, ChevronDown, ChevronRight } from "lucide-react";
 import { useAuth } from "../../store/authStore";
 import { navigation } from "./navigation";
 export const Sidebar = ({ isCollapsed, onToggle, mobileOpen, onClose }) => {
-  const { user } = useAuth();
+  const { user, hasPermission } = useAuth();
+  const location = useLocation();
   const panel = useRef(null);
+  const [collapsedGroups, setCollapsedGroups] = useState(() => {
+    try {
+      const saved = localStorage.getItem("heylane_superadmin_collapsed_groups");
+      return saved ? JSON.parse(saved) : {};
+    } catch {
+      return {};
+    }
+  });
+  const groupedNavigation = useMemo(() => {
+    const groups = [];
+    for (const item of navigation) {
+      if (item.permission && !hasPermission(item.permission)) continue;
+      const last = groups[groups.length - 1];
+      if (!last || last.group !== item.group) {
+        groups.push({ group: item.group, items: [item] });
+      } else {
+        last.items.push(item);
+      }
+    }
+    return groups;
+  }, [user]);
+  const toggleGroup = (group) => {
+    setCollapsedGroups((prev) => {
+      const next = { ...prev, [group]: !prev[group] };
+      try {
+        localStorage.setItem("heylane_superadmin_collapsed_groups", JSON.stringify(next));
+      } catch {
+        // ignore storage errors
+      }
+      return next;
+    });
+  };
+  useEffect(() => {
+    const active = navigation.find((item) => item.path === location.pathname);
+    if (active && collapsedGroups[active.group]) {
+      setCollapsedGroups((prev) => ({ ...prev, [active.group]: false }));
+    }
+  }, [location.pathname]);
   const [mobile, setMobile] = useState(
     () => window.matchMedia("(max-width: 950px)").matches,
   );
@@ -91,25 +130,64 @@ export const Sidebar = ({ isCollapsed, onToggle, mobileOpen, onClose }) => {
           <ShieldCheck size={17} />
         </div>
         <nav aria-label="Master panel navigation" className="master-nav">
-          {navigation.map((item, index) => (
-            <React.Fragment key={item.path}>
-              {(index === 0 || navigation[index - 1].group !== item.group) && (
-                <p className="nav-group">{item.group}</p>
-              )}
-              <NavLink
-                to={item.path}
-                onClick={onClose}
-                title={isCollapsed ? item.name : undefined}
-                aria-label={item.name}
-                className={({ isActive }) =>
-                  `master-nav-link ${isActive ? "active" : ""}`
-                }
-              >
-                <item.icon size={19} strokeWidth={1.7} />
-                <span>{item.name}</span>
-              </NavLink>
-            </React.Fragment>
-          ))}
+          {groupedNavigation.map(({ group, items }) => {
+            const isGroupCollapsed = !isCollapsed && Boolean(collapsedGroups[group]);
+            const hasActiveChild = items.some((item) => item.path === location.pathname);
+            return (
+              <div key={group} className="nav-section">
+                {!isCollapsed && (
+                  <button
+                    type="button"
+                    onClick={() => toggleGroup(group)}
+                    aria-expanded={!isGroupCollapsed}
+                    className="nav-group"
+                    style={{
+                      width: "100%",
+                      display: "flex",
+                      alignItems: "center",
+                      justifyContent: "space-between",
+                      margin: "18px 0 6px",
+                      padding: "6px 13px",
+                      borderRadius: "8px",
+                      background: hasActiveChild ? "rgba(226, 237, 223, 0.08)" : "transparent",
+                      border: 0,
+                      color: hasActiveChild ? "#e2eddf" : "#9ec2ad",
+                      fontSize: "11px",
+                      fontWeight: 600,
+                      letterSpacing: "1.3px",
+                      textAlign: "left",
+                    }}
+                  >
+                    <span>{group}</span>
+                    {isGroupCollapsed ? (
+                      <ChevronRight size={14} strokeWidth={2} />
+                    ) : (
+                      <ChevronDown size={14} strokeWidth={2} />
+                    )}
+                  </button>
+                )}
+                {!isGroupCollapsed && (
+                  <div style={isCollapsed ? undefined : { paddingLeft: "8px" }}>
+                    {items.map((item) => (
+                      <NavLink
+                        key={item.path}
+                        to={item.path}
+                        onClick={onClose}
+                        title={isCollapsed ? item.name : undefined}
+                        aria-label={item.name}
+                        className={({ isActive }) =>
+                          `master-nav-link ${isActive ? "active" : ""}`
+                        }
+                      >
+                        <item.icon size={19} strokeWidth={1.7} />
+                        <span>{item.name}</span>
+                      </NavLink>
+                    ))}
+                  </div>
+                )}
+              </div>
+            );
+          })}
         </nav>
         <div className="sidebar-bottom">
           <div className="sidebar-account">

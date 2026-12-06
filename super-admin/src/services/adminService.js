@@ -15,6 +15,7 @@ export const adminService = {
   getStaffMember(id) { return api.get(`/admin/staff/${id}`); },
   createStaff(payload) { return api.post('/admin/staff', payload); },
   updateStaff(id, payload) { return api.patch(`/admin/staff/${id}`, payload); },
+  deleteStaff(id, reason) { return api.delete(`/admin/staff/${id}`, { data: { reason } }); },
   getSoftwarePayments(params = {}) { return api.get('/admin/software-payments', { params }); },
   getSoftwarePayment(id) { return api.get(`/admin/software-payments/${id}`); },
   syncSoftwarePayment(id) { return api.post(`/admin/software-payments/${id}/sync`); },
@@ -35,6 +36,10 @@ export const adminService = {
     return api.get('/admin/businesses', {
       params: { page, limit, search, status },
     });
+  },
+
+  async getBusinessDetail(idOrCode) {
+    return api.get(`/admin/businesses/${encodeURIComponent(idOrCode)}`);
   },
 
   async updateBusinessStatus(id, status, reason = '') {
@@ -99,9 +104,24 @@ export const adminService = {
   },
 
   // ─── 9. Immutable Audit Trail (Real Database) ─────────────────────────
-  async getAuditLogs({ page = 1, limit = 15, action = '' } = {}) {
+  async getAuditLogs({ page = 1, limit = 15, action = '', businessId = '' } = {}) {
     return api.get('/admin/audit-logs', {
-      params: { page, limit, action },
+      params: {
+        page,
+        limit,
+        ...(action ? { action } : {}),
+        ...(businessId ? { businessId } : {}),
+      },
+    });
+  },
+
+  async getBusinessAuditLogs(businessCode, { page = 1, limit = 15, action = '' } = {}) {
+    return api.get(`/admin/businesses/${encodeURIComponent(businessCode)}/audit-logs`, {
+      params: {
+        page,
+        limit,
+        ...(action ? { action } : {}),
+      },
     });
   },
 
@@ -134,4 +154,51 @@ export const adminService = {
   async toggleBusinessSwitchAutoApprove(businessId, enabled) {
     return api.put(`/super-admin/businesses/${businessId}/switch-auto-approve`, { enabled });
   },
+
+  // ─── 12. Mobile User Activity & Cart/Checkout Funnel ──────────────────
+  async getMobileUsageActivity({ page = 1, limit = 20, customer = '', businessId = '', from = '', to = '' } = {}) {
+    return api.get('/admin/activity/mobile-usage', {
+      params: {
+        page,
+        limit,
+        ...(customer ? { customer } : {}),
+        ...(businessId ? { businessId } : {}),
+        ...(from ? { from } : {}),
+        ...(to ? { to } : {}),
+      },
+    });
+  },
+
+  async getCartCheckoutActivity({ page = 1, limit = 20, customer = '', businessId = '', itemType = '', status = '', from = '', to = '' } = {}) {
+    return api.get('/admin/activity/cart-checkout', {
+      params: {
+        page,
+        limit,
+        ...(customer ? { customer } : {}),
+        ...(businessId ? { businessId } : {}),
+        ...(itemType ? { itemType } : {}),
+        ...(status ? { status } : {}),
+        ...(from ? { from } : {}),
+        ...(to ? { to } : {}),
+      },
+    });
+  },
+
+  async getCartCheckoutDetail(id) {
+    return api.get(`/admin/activity/cart-checkout/${encodeURIComponent(id)}`);
+  },
+
+  // ─── 13. System Health & Telemetry ────────────────────────────────────
+  getSystemHealthOverview(params = {}) { return api.get('/admin/system-health/overview', { params }); },
+  getSystemHealthInfra(params = {}) { return api.get('/admin/system-health/infrastructure', { params }); },
+  getSystemHealthApis(params = {}) { return api.get('/admin/system-health/apis', { params }); },
+  getSystemHealthDatabase(params = {}) { return api.get('/admin/system-health/database', { params }); },
+  getSystemHealthBackups(params = {}) { return api.get('/admin/system-health/backups', { params }); },
+  getSystemHealthSecurity(params = {}) { return api.get('/admin/system-health/security', { params }); },
+  getSystemHealthIncidents(params = {}) { return api.get('/admin/system-health/incidents', { params }); },
+  collectSystemHealth() { return api.post('/admin/system-health/collect'); },
+  runSystemHealthProbes() { return api.post('/admin/system-health/probes/run'); },
+  runSystemBackup(environment) { return api.post('/admin/system-health/backups/run', null, { params: { environment } }); },
+  runSystemRestoreDrill(environment) { return api.post('/admin/system-health/restore-drill', null, { params: { environment } }); },
+  updateSystemIncident(id, payload) { return api.patch(`/admin/system-health/incidents/${id}`, payload); },
 };

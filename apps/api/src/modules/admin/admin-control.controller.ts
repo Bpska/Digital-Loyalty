@@ -10,6 +10,7 @@ import {
   UseGuards,
 } from '@nestjs/common';
 import { SuperAdminGuard } from '../../common/auth/super-admin.guard';
+import { RequirePlatformPermission } from '../../common/auth/require-platform-permission.decorator';
 import { CurrentPrincipal } from '../../common/auth/current-principal.decorator';
 import type { AuthPrincipal } from '../../common/http/request-context';
 import {
@@ -23,29 +24,41 @@ import { AdminControlService } from './admin-control.service';
 @UseGuards(SuperAdminGuard)
 export class AdminControlController {
   constructor(private readonly control: AdminControlService) {}
-  @Get('overview') overview() {
+  @Get('overview')
+  @RequirePlatformPermission('overview:read')
+  overview() {
     return this.control.overview();
   }
-  @Get('access') access(@Query('search') search?: string) {
+  @Get('access')
+  @RequirePlatformPermission('access:manage')
+  access(@Query('search') search?: string) {
     return this.control.access(search);
   }
-  @Patch('access/:id') accessUpdate(
+  @Patch('access/:id')
+  @RequirePlatformPermission('access:manage')
+  accessUpdate(
     @CurrentPrincipal() p: AuthPrincipal,
     @Param('id', ParseUUIDPipe) id: string,
     @Body() dto: UpdateAccessDto
   ) {
     return this.control.updateAccess(p.userId, id, dto);
   }
-  @Get('agents') agents() {
+  @Get('agents')
+  @RequirePlatformPermission('agents:manage')
+  agents() {
     return this.control.agents();
   }
-  @Post('agents') createAgent(
+  @Post('agents')
+  @RequirePlatformPermission('agents:manage')
+  createAgent(
     @CurrentPrincipal() p: AuthPrincipal,
     @Body() dto: CreateAgentDto
   ) {
     return this.control.createAgent(p.userId, dto);
   }
-  @Post('agents/:id/revoke') revokeAgent(
+  @Post('agents/:id/revoke')
+  @RequirePlatformPermission('agents:manage')
+  revokeAgent(
     @CurrentPrincipal() p: AuthPrincipal,
     @Param('id', ParseUUIDPipe) id: string,
     @Body() dto: RevokeAgentDto

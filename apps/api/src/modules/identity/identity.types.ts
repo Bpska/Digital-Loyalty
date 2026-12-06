@@ -23,12 +23,14 @@ export interface AuthenticatedUser {
   platformRole: PlatformRole;
   business: {
     id: string;
+    businessCode: string;
     name: string;
     role: MembershipRole;
     category?: string | null;
   } | null;
   businesses?: Array<{
     id: string;
+    businessCode: string;
     name: string;
     role: MembershipRole;
     category?: string | null;

@@ -124,9 +124,18 @@ export default function BusinessProfilePage() {
       if (cleanName.length >= 2) {
         try {
           const { default: httpClient } = await import('@/core/api/httpClient');
-          await httpClient.patch('/tenancy/current', { name: cleanName });
+          const updatedRes = await httpClient.patch('/tenancy/current', { name: cleanName });
+          const updatedTenant = unwrap(updatedRes);
+          if (updatedTenant) setTenant(updatedTenant);
           await useAuthStore.getState().fetchCurrentUser?.();
-          window.dispatchEvent(new CustomEvent('heylane_business_updated', { detail: { name: cleanName } }));
+          window.dispatchEvent(
+            new CustomEvent('heylane_business_updated', {
+              detail: {
+                businessCode: updatedTenant?.businessCode || tenant?.businessCode,
+                name: updatedTenant?.name || cleanName,
+              },
+            }),
+          );
         } catch (_) {}
       }
       flash('success', 'Business profile updated.');
@@ -160,6 +169,11 @@ export default function BusinessProfilePage() {
             <p className="text-[11px] font-bold uppercase tracking-wider text-emerald-300">Business Profile</p>
             <h1 className="text-2xl font-black truncate">{businessName}</h1>
             <div className="mt-2 flex flex-wrap gap-2 text-[11px] font-semibold">
+              {(tenant?.businessCode || user?.business?.businessCode) && (
+                <span className="px-2.5 py-1 rounded-full bg-amber-400/20 border border-amber-300/40 text-amber-100 font-mono">
+                  Business ID: {tenant?.businessCode || user?.business?.businessCode} | {tenant?.name || businessName}
+                </span>
+              )}
               <span className="px-2.5 py-1 rounded-full bg-white/10 border border-white/15">{panel?.badge || category}</span>
               <span className="px-2.5 py-1 rounded-full bg-emerald-400/20 border border-emerald-300/30 text-emerald-100 inline-flex items-center gap-1">
                 <BadgeCheck className="w-3.5 h-3.5" />

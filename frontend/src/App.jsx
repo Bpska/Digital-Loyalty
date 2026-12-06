@@ -16,6 +16,7 @@ const VerifyEmail = React.lazy(() => import('./pages/(auth)/verify-email/page.js
 const ForgotPassword = React.lazy(() => import('./pages/(auth)/forgot-password/page.js'));
 const RegisterBusiness = React.lazy(() => import('./modules/auth/pages/RegisterBusinessPage.jsx'));
 const PrivacyPolicy = React.lazy(() => import('./pages/privacy-policy.js'));
+const PrivacyCenter = React.lazy(() => import('./pages/privacy-center.jsx'));
 const TermsOfService = React.lazy(() => import('./pages/terms-of-service.js'));
 const DesignSystemPage = React.lazy(() => import('./pages/dev/design-system.jsx'));
 
@@ -68,6 +69,7 @@ export default function App() {
               <Route path="/forgot-password" element={<ForgotPassword />} />
               <Route path="/register-business" element={<RegisterBusiness />} />
               <Route path="/privacy-policy" element={<PrivacyPolicy />} />
+              <Route path="/privacy-center" element={<PrivacyCenter />} />
               <Route path="/terms-of-service" element={<TermsOfService />} />
               {import.meta.env.DEV && <Route path="/dev/design-system" element={<DesignSystemPage />} />}
 

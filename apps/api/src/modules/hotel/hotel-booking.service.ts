@@ -1,6 +1,7 @@
 import { createHash } from 'node:crypto';
-import { HttpStatus,Injectable,OnModuleDestroy,OnModuleInit } from '@nestjs/common';
-import { HotelBookingStatus,Prisma } from '@prisma/client';
+import { HttpStatus,Injectable,OnModuleDestroy,OnModuleInit,Optional } from '@nestjs/common';
+import { CartFunnelItemType,CartFunnelStatus,HotelBookingStatus,Prisma } from '@prisma/client';
+import { ActivityService } from '../activity/activity.service';
 import { v7 as uuidv7 } from 'uuid';
 import { DomainException } from '../../common/errors/domain.exception';
 import { ErrorCode } from '../../common/errors/error-codes';
@@ -16,7 +17,7 @@ type LockedInventory={id:string;roomTypeId:string;date:Date;total:number;sold:nu
 @Injectable()
 export class HotelBookingService implements OnModuleInit,OnModuleDestroy {
  private expiryTimer?:NodeJS.Timeout;
- constructor(private readonly prisma:PrismaService,private readonly tenants:TenantPrismaService,private readonly pricing:HotelPricingService){}
+ constructor(private readonly prisma:PrismaService,private readonly tenants:TenantPrismaService,private readonly pricing:HotelPricingService,@Optional() private readonly activity?:ActivityService){}
  onModuleInit(){if(!this.prisma?.hotelBookingHold)return;this.expiryTimer=setInterval(()=>void this.expireDueHolds(),60_000);this.expiryTimer.unref();void this.expireDueHolds();}
  onModuleDestroy(){if(this.expiryTimer)clearInterval(this.expiryTimer);}
 
@@ -28,11 +29,11 @@ export class HotelBookingService implements OnModuleInit,OnModuleDestroy {
   const request=quoted.request as unknown as CreateHotelQuoteDto;const checkout=dateOnly(request.checkOut);const dates=datesInRange(request.checkIn,new Date(checkout.valueOf()-DAY_MS).toISOString().slice(0,10)).map((d)=>this.day(d));const required=roomDateQuantities(request,dates);const ids=[...new Set(required.map((v)=>v.roomTypeId))];
   return this.mutate(quoted.businessId,userId,key,'hotel.hold.created',dto,async(tx)=>{
    const rows=await tx.$queryRaw<LockedInventory[]>(Prisma.sql`SELECT id,room_type_id AS "roomTypeId",date,total,sold,held,blocked,out_of_order AS "outOfOrder",stop_sell AS "stopSell" FROM hotel_inventory_days WHERE business_id=${quoted.businessId}::uuid AND property_id=${quoted.propertyId}::uuid AND room_type_id IN (${Prisma.join(ids)}) AND date>=${dateOnly(request.checkIn)} AND date<${checkout} ORDER BY date,room_type_id FOR UPDATE`);
-   const map=new Map(rows.map((r)=>[`${r.roomTypeId}:${this.day(r.date)}`,r]));for(const need of required){const row=map.get(`${need.roomTypeId}:${need.date}`);if(!row||!canHold(row,need.quantity))throw new DomainException(ErrorCode.SOLD_OUT,`Inventory is no longer available on ${need.date}`,HttpStatus.CONFLICT);}
+   const map=new Map(rows.map((r)=>[`${r.roomTypeId}:${this.day(r.date)}`,r]));for(const need of required){const row=map.get(`${need.roomTypeId}:${need.date}`);if(!row||!canHold(row,need.quantity)){void this.activity?.recordServerFunnelTransition({customerId:userId,dedupKey:`hotel-hold-fail:${key}`,cartKey:`hotel:${quoted.propertyId}`,cartItemKey:`hotel:${dto.quoteId}`,businessId:quoted.businessId,itemType:CartFunnelItemType.HOTEL,itemId:quoted.propertyId,itemName:'Hotel Room Stay',amountPaise:Math.round(Number(quoted.grandTotal)*100),stage:CartFunnelStatus.FAILED,eventType:'CHECKOUT_FAILED',reasonCode:'ROOM_UNAVAILABLE',reasonLabel:'Room unavailable'}).catch(()=>{});throw new DomainException(ErrorCode.SOLD_OUT,`Inventory is no longer available on ${need.date}`,HttpStatus.CONFLICT);}}
    const id=uuidv7(),expiresAt=new Date(Date.now()+15*60_000);await tx.hotelBookingHold.create({data:{id,businessId:quoted.businessId,propertyId:quoted.propertyId,customerUserId:userId,quoteId:quoted.id,expiresAt}});
    for(const need of required){const row=map.get(`${need.roomTypeId}:${need.date}`)!;await tx.hotelInventoryDay.update({where:{id:row.id},data:{held:{increment:need.quantity},version:{increment:1}}});await tx.hotelHoldNight.create({data:{id:uuidv7(),businessId:quoted.businessId,holdId:id,inventoryDayId:row.id,roomTypeId:need.roomTypeId,date:dateOnly(need.date),quantity:need.quantity}});}
    return {holdId:id,status:'ACTIVE' as const,expiresAt,quoteId:quoted.id,propertyId:quoted.propertyId,grandTotal:quoted.grandTotal.toFixed(2)};
-  });
+  }).then((res)=>{void this.activity?.recordServerFunnelTransition({customerId:userId,dedupKey:`hotel-hold:${res.holdId}`,cartKey:`hotel:${quoted.propertyId}`,cartItemKey:`hotel:${dto.quoteId}`,businessId:quoted.businessId,itemType:CartFunnelItemType.HOTEL,itemId:quoted.propertyId,itemName:'Hotel Room Stay',amountPaise:Math.round(Number(quoted.grandTotal)*100),checkoutAttemptId:res.holdId,stage:CartFunnelStatus.CHECKOUT_STARTED,eventType:'CHECKOUT_STARTED'}).catch(()=>{});return res;});
  }
 
  async confirm(userId:string,key:string,holdId:string,dto:ConfirmHotelBookingDto){
@@ -45,7 +46,7 @@ export class HotelBookingService implements OnModuleInit,OnModuleDestroy {
    for(const night of nights){await tx.hotelInventoryDay.update({where:{id:night.inventoryDayId},data:{held:{decrement:night.quantity},sold:{increment:night.quantity},version:{increment:1}}});await tx.hotelBookingNight.create({data:{id:uuidv7(),businessId:found.businessId,bookingId,inventoryDayId:night.inventoryDayId,roomTypeId:night.roomTypeId,date:night.date,quantity:night.quantity}});}
    for(const [index,selection] of request.rooms.entries())for(let copy=0;copy<selection.count;copy++){const key=`${index}-${copy}`;await tx.hotelBookingRoom.create({data:{id:uuidv7(),businessId:found.businessId,bookingId,roomTypeId:selection.roomTypeId,ratePlanId:selection.ratePlanId,adults:selection.adults,childAges:selection.childAges,nightlyBreakdown:breakdown.nightly.filter((n)=>n.key===key) as unknown as Prisma.InputJsonValue}});}
    await tx.hotelBookingHold.update({where:{id:holdId},data:{status:'CONVERTED',convertedAt:new Date()}});await tx.hotelBookingHistory.create({data:{id:uuidv7(),businessId:found.businessId,bookingId,actorId:userId,toStatus:initialStatus,reason:paymentRequired?'Awaiting required advance payment':'Customer confirmed pay-at-hotel booking'}});await this.event(tx,found.businessId,paymentRequired?'notification.booking.payment_required':'notification.booking.confirmed',bookingId,{customerUserId:userId,bookingNumber,advanceAmount:advanceAmount.toFixed(2)});return booking;
-  });
+  }).then((booking)=>{void this.activity?.recordServerFunnelTransition({customerId:userId,dedupKey:`hotel-booking:${booking.id}:${booking.status}`,cartKey:`hotel:${booking.propertyId}`,cartItemKey:`hotel:${booking.quoteId}`,businessId:found.businessId,itemType:CartFunnelItemType.HOTEL,itemId:booking.propertyId,itemName:`Hotel Booking ${booking.bookingNumber}`,amountPaise:Math.round(Number(booking.grandTotal)*100),checkoutAttemptId:holdId,orderOrBookingId:booking.id,stage:booking.status==='PENDING_PAYMENT'?CartFunnelStatus.PENDING:CartFunnelStatus.COMPLETED,eventType:booking.status==='PENDING_PAYMENT'?'ORDER_SUBMITTED':'BOOKING_CONFIRMED'}).catch(()=>{});return booking;});
  }
 
  customerBookings(userId:string){return this.prisma.hotelBooking.findMany({where:{customerUserId:userId},include:{property:{select:{id:true,name:true,city:true}},rooms:{include:{assignment:{include:{room:{include:{roomType:true}}}}}}},orderBy:{createdAt:'desc'}})}
@@ -54,7 +55,8 @@ export class HotelBookingService implements OnModuleInit,OnModuleDestroy {
     return this.tenants.forTenant(businessId, async (tx) => {
       return tx.hotelBooking.findMany({
         where: {
-          ...(propertyId ? { propertyId } : { businessId }),
+          businessId,
+          ...(propertyId ? { propertyId } : {}),
           ...(status ? { status: status as HotelBookingStatus } : {})
         },
         include: {
@@ -82,16 +84,11 @@ export class HotelBookingService implements OnModuleInit,OnModuleDestroy {
   async createBusinessBooking(businessId: string, actorId: string, key: string, dto: CreateBusinessHotelBookingDto) {
     this.requireKey(key);
     return this.mutate(businessId, actorId, key, 'hotel.business_booking.created', dto, async (tx) => {
-      let property = await tx.hotelProperty.findFirst({
+      const property = await tx.hotelProperty.findFirst({
         where: { id: dto.propertyId, businessId }
       });
-      if (!property) {
-        property = await tx.hotelProperty.findFirst({
-          where: { id: dto.propertyId }
-        });
-      }
       if (!property) this.notFound('Property');
-      const targetBizId = property.businessId || businessId;
+      const targetBizId = businessId;
 
       const roomType = await tx.hotelRoomType.findFirst({
         where: { id: dto.roomTypeId, propertyId: dto.propertyId }

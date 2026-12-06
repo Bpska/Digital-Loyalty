@@ -32,8 +32,13 @@ export const settingsApi = {
   getAuditLogs: (params) => safeApiCall(() => apiClient.get('/tenancy/audit-logs', { params }), []),
 
   // ── Notifications ─────────────────────────────────────────────────
-  getNotifications: () => safeApiCall(() => apiClient.get('/customer/notifications'), []),
-  markAsRead: (id) => apiClient.patch(`/customer/notifications/${id}/read`),
+  getNotifications: () =>
+    safeApiCall(async () => {
+      const res = await apiClient.get('/customer/notifications');
+      const data = res?.data ?? res;
+      return Array.isArray(data) ? data : (data?.items ?? []);
+    }, []),
+  markAsRead: (id) => apiClient.post(`/customer/notifications/${encodeURIComponent(id)}/read`),
   markAllAsRead: () => apiClient.post('/customer/notifications/read-all'),
 
   // ── Branches ──────────────────────────────────────────────────────

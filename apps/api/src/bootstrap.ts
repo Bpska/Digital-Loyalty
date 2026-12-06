@@ -11,7 +11,9 @@ import { extname, join, resolve, sep } from 'node:path';
 import { Logger } from 'nestjs-pino';
 import { AppModule } from './app.module';
 import { attachRequestContext } from './common/http/request-context.hook';
+import type { ContextualRequest } from './common/http/request-context';
 import type { Environment } from './config/environment';
+import { HttpTelemetryService } from './modules/system-health/http-telemetry.service';
 
 export async function createApplication(): Promise<NestFastifyApplication> {
   const adapter = new FastifyAdapter({
@@ -44,7 +46,6 @@ export async function createApplication(): Promise<NestFastifyApplication> {
     '.webp': 'image/webp',
     '.avif': 'image/avif',
     '.gif': 'image/gif',
-    '.svg': 'image/svg+xml',
     '.mp4': 'video/mp4',
     '.mov': 'video/quicktime',
     '.avi': 'video/x-msvideo',
@@ -64,8 +65,11 @@ export async function createApplication(): Promise<NestFastifyApplication> {
       } catch {
         return reply.code(400).send({ message: 'Invalid upload path' });
       }
-      if (!relPath || relPath.includes('\0') || relPath.includes('..')) {
+      if (!relPath || relPath.includes('\0') || relPath.includes('..') || relPath.toLowerCase().endsWith('.svg')) {
         return reply.code(403).send({ message: 'Forbidden' });
+      }
+      if (relPath.startsWith('hotel/') && !req.headers.authorization) {
+        return reply.code(401).send({ message: 'Authentication required for hotel media' });
       }
       for (const root of uploadRoots) {
         const candidate = resolve(root, relPath);
@@ -95,6 +99,28 @@ export async function createApplication(): Promise<NestFastifyApplication> {
     'onRequest',
     attachRequestContext as unknown as onRequestAsyncHookHandler,
   );
+  const httpTelemetry = app.get(HttpTelemetryService);
+  fastifyInstance.addHook('onRoute', (routeOptions) => {
+    const methods = Array.isArray(routeOptions.method) ? routeOptions.method : [routeOptions.method];
+    for (const m of methods) {
+      httpTelemetry.registerRoute(String(m), String(routeOptions.url));
+    }
+  });
+  fastifyInstance.addHook('onResponse', (req, reply, done) => {
+    const routeUrl = (req as unknown as { routeOptions?: { url?: string } }).routeOptions?.url;
+    const isEdge = Boolean(req.headers['cf-ray'] || req.headers['x-edge-request-id']);
+    const reqCtx = (req as unknown as ContextualRequest).context;
+    httpTelemetry.record({
+      method: req.method,
+      routeTemplate: routeUrl || req.url,
+      statusCode: reply.statusCode,
+      durationMs: reply.elapsedTime,
+      requestId: reqCtx?.requestId,
+      isEdgeArrival: isEdge,
+      timedOut: reply.statusCode === 504 || reply.statusCode === 408,
+    });
+    done();
+  });
   app.setGlobalPrefix('api/v1');
   app.useGlobalPipes(new ValidationPipe({
     whitelist: true,

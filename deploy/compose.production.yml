@@ -42,6 +42,14 @@ services:
       REDIS_QUEUE_URL: redis://redis-queue:6379/0
     ports:
       - "127.0.0.1:${API_PORT:-6003}:4000"
+    volumes:
+      - api_backups:/app/backups
+      - api_logs:/app/logs
+    logging:
+      driver: "json-file"
+      options:
+        max-size: "50m"
+        max-file: "10"
     depends_on:
       postgres:
         condition: service_healthy
@@ -62,3 +70,5 @@ volumes:
   postgres_data:
   redis_cache_data:
   redis_queue_data:
+  api_backups:
+  api_logs:

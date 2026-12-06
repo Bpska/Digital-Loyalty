@@ -1,4 +1,5 @@
 import React, { useEffect, useState } from 'react';
+import { useNavigate } from 'react-router-dom';
 import {
   Building2,
   Plus,
@@ -15,9 +16,11 @@ import {
   Phone,
   Mail,
   MapPin,
-  Calendar
+  Calendar,
+  ScrollText
 } from 'lucide-react';
 import { adminService } from '../../services/adminService';
+import { useAuth } from '../../store/authStore';
 import { DataTable } from '../../components/tables/DataTable';
 import { Card, CardHeader, CardTitle, CardDescription, CardContent } from '../../components/ui/Card';
 import { Button } from '../../components/ui/Button';
@@ -28,8 +31,12 @@ import { Input, Select } from '../../components/ui/Input';
 import { formatDate, formatCurrency } from '../../lib/utils';
 
 export const BusinessesPage = () => {
+  const { hasPermission } = useAuth();
+  const canManageBusinesses = hasPermission('businesses:manage');
+  const navigate = useNavigate();
   const [businesses, setBusinesses] = useState([]);
   const [loading, setLoading] = useState(true);
+  const [detailLoading, setDetailLoading] = useState(false);
   const [search, setSearch] = useState(() => new URLSearchParams(window.location.search).get('search') || '');
   const [statusFilter, setStatusFilter] = useState('');
   const [page, setPage] = useState(1);
@@ -105,10 +112,26 @@ export const BusinessesPage = () => {
     }
   };
 
+  const openBusinessDetails = async (row) => {
+    setSelectedBusiness(row);
+    setDetailsModalOpen(true);
+    setDetailLoading(true);
+    try {
+      const fresh = await adminService.getBusinessDetail(row.businessCode || row.id);
+      if (fresh) {
+        setSelectedBusiness(fresh);
+      }
+    } catch (err) {
+      console.error('Failed to load business detail:', err);
+    } finally {
+      setDetailLoading(false);
+    }
+  };
+
   const columns = [
     {
       key: 'name',
-      label: 'Business Name',
+      label: 'Business ID & Name',
       sortable: true,
       render: (val, row) => (
         <div className="flex items-center gap-3">
@@ -116,10 +139,18 @@ export const BusinessesPage = () => {
             {val?.charAt(0)}
           </div>
           <div className="min-w-0">
-            <p className="font-semibold text-slate-900 truncate hover:text-brand-teal-700 cursor-pointer" onClick={() => { setSelectedBusiness(row); setDetailsModalOpen(true); }}>
-              {val}
-            </p>
-            <p className="text-[11px] text-slate-400 font-mono truncate">{row.id}</p>
+            <button
+              type="button"
+              onClick={() => openBusinessDetails(row)}
+              className="text-left flex flex-wrap items-center gap-1.5 hover:text-brand-teal-700 cursor-pointer"
+            >
+              <span className="font-mono text-xs font-bold px-2 py-0.5 rounded bg-emerald-50 text-emerald-800 border border-emerald-200">
+                {row.businessCode || '—'}
+              </span>
+              <span className="text-slate-300 select-none">|</span>
+              <span className="font-semibold text-slate-900 truncate">{val}</span>
+            </button>
+            <p className="text-[11px] text-slate-400 font-mono truncate mt-0.5">{row.id}</p>
           </div>
         </div>
       )
@@ -172,14 +203,11 @@ export const BusinessesPage = () => {
           <Button
             size="sm"
             variant="ghost"
-            onClick={() => {
-              setSelectedBusiness(row);
-              setDetailsModalOpen(true);
-            }}
+            onClick={() => openBusinessDetails(row)}
           >
             Inspect
           </Button>
-          {row.status !== 'ACTIVE' ? (
+          {canManageBusinesses && (row.status !== 'ACTIVE' ? (
             <Button
               size="sm"
               variant="outline"
@@ -197,7 +225,7 @@ export const BusinessesPage = () => {
             >
               Suspend
             </Button>
-          )}
+          ))}
         </div>
       )
     }
@@ -236,7 +264,7 @@ export const BusinessesPage = () => {
               <Search className="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
               <input
                 type="text"
-                placeholder="Search by business name, phone, or merchant ID..."
+                placeholder="Search by 9-digit Business ID, business name, or slug..."
                 value={search}
                 onChange={(e) => setSearch(e.target.value)}
                 onKeyDown={(e) => e.key === 'Enter' && fetchBusinesses()}
@@ -288,14 +316,23 @@ export const BusinessesPage = () => {
               <div className="w-12 h-12 rounded-xl bg-brand-teal-700 text-white font-bold text-lg flex items-center justify-center shrink-0">
                 {selectedBusiness.name?.charAt(0)}
               </div>
-              <div className="flex-1">
-                <div className="flex items-center justify-between">
-                  <h4 className="text-base font-bold text-slate-900">{selectedBusiness.name}</h4>
+              <div className="flex-1 min-w-0">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <h4 className="text-base font-bold text-slate-900 flex flex-wrap items-center gap-2">
+                    <span className="font-mono text-sm font-extrabold px-2 py-0.5 rounded bg-emerald-50 text-emerald-800 border border-emerald-200">
+                      Business ID: {selectedBusiness.businessCode || '—'}
+                    </span>
+                    <span className="text-slate-300">|</span>
+                    <span>{selectedBusiness.name}</span>
+                  </h4>
                   <Badge variant={selectedBusiness.status === 'ACTIVE' ? 'active' : 'pending'}>
                     {selectedBusiness.status}
                   </Badge>
                 </div>
-                <p className="text-xs text-slate-500 mt-0.5">{selectedBusiness.category}</p>
+                <p className="text-xs text-slate-500 mt-1">
+                  {selectedBusiness.category}
+                  {detailLoading ? ' · Refreshing from server...' : ''}
+                </p>
                 <div className="mt-3 flex flex-wrap gap-4 text-xs text-slate-600">
                   <span className="flex items-center gap-1.5 font-mono">
                     <Phone className="w-3.5 h-3.5 text-slate-400" />
@@ -337,7 +374,22 @@ export const BusinessesPage = () => {
               </p>
             </div>
 
-            <div className="flex justify-end gap-2 pt-2 border-t border-slate-100">
+            <div className="flex justify-between items-center gap-2 pt-2 border-t border-slate-100">
+              {selectedBusiness.businessCode ? (
+                <Button
+                  variant="outline"
+                  size="sm"
+                  icon={ScrollText}
+                  onClick={() => {
+                    setDetailsModalOpen(false);
+                    navigate(`/audit-logs?businessId=${encodeURIComponent(selectedBusiness.businessCode)}`);
+                  }}
+                >
+                  View Business Audit Logs
+                </Button>
+              ) : (
+                <span />
+              )}
               <Button variant="secondary" onClick={() => setDetailsModalOpen(false)}>
                 Dismiss
               </Button>

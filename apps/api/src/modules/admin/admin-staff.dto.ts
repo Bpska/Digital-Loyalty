@@ -1,6 +1,6 @@
-import { Transform, Type } from "class-transformer";
-import { MembershipRole } from "@prisma/client";
+import { Transform, Type } from 'class-transformer';
 import {
+  IsArray,
   IsBoolean,
   IsEmail,
   IsIn,
@@ -13,62 +13,83 @@ import {
   Max,
   Min,
   ValidateIf,
-} from "class-validator";
+} from 'class-validator';
+import {
+  PLATFORM_PERMISSIONS,
+  PLATFORM_STAFF_ROLES,
+  type PlatformPermission,
+  type PlatformStaffRole,
+} from '../../common/auth/platform-permissions';
 
-export const STAFF_ROLES = [
-  "ADMIN",
-  "MANAGER",
-  "CASHIER",
-  "KITCHEN",
-  "STAFF",
-] as const;
 const trim = ({ value }: { value: unknown }) =>
-  typeof value === "string" ? value.trim() : value;
+  typeof value === 'string' ? value.trim() : value;
 
 export class StaffQueryDto {
   @IsOptional() @Type(() => Number) @IsInt() @Min(1) page = 1;
   @IsOptional() @Type(() => Number) @IsInt() @Min(1) @Max(100) limit = 20;
   @IsOptional() @Transform(trim) @IsString() @Length(0, 160) search?: string;
-  @IsOptional() @IsUUID() businessId?: string;
-  @IsOptional() @IsIn(Object.values(MembershipRole)) role?: MembershipRole;
-  @IsOptional() @IsIn(["ACTIVE", "INACTIVE"]) status?: "ACTIVE" | "INACTIVE";
+  @IsOptional() @IsIn(PLATFORM_STAFF_ROLES) role?: PlatformStaffRole;
+  @IsOptional() @IsIn(['ACTIVE', 'INACTIVE']) status?: 'ACTIVE' | 'INACTIVE';
 }
+
 export class StaffOptionsDto {
   @IsOptional() @Transform(trim) @IsString() @Length(0, 160) search?: string;
-  @IsOptional()
-  @Transform(trim)
-  @IsString()
-  @Length(0, 160)
-  businessSearch?: string;
 }
+
 export class CreateStaffDto {
-  @IsIn(["EXISTING", "NEW"]) mode!: "EXISTING" | "NEW";
-  @IsUUID() businessId!: string;
-  @IsIn(STAFF_ROLES) role!: Exclude<MembershipRole, "OWNER">;
-  @ValidateIf((o) => o.mode === "EXISTING") @IsUUID() userId?: string;
-  @ValidateIf((o) => o.mode === "NEW")
+  @IsIn(['NEW', 'EXISTING']) mode!: 'NEW' | 'EXISTING';
+  @IsIn(PLATFORM_STAFF_ROLES) role!: PlatformStaffRole;
+
+  @IsOptional()
+  @IsArray()
+  @IsIn(PLATFORM_PERMISSIONS, { each: true })
+  permissions?: PlatformPermission[];
+
+  @ValidateIf((o) => o.mode === 'EXISTING')
+  @IsUUID()
+  userId?: string;
+
+  @ValidateIf((o) => o.mode === 'NEW')
   @Transform(trim)
   @IsString()
   @Length(2, 160)
   name?: string;
-  @ValidateIf((o) => o.mode === "NEW")
-  @Transform(({ value }) =>
-    typeof value === "string" ? value.trim().toLowerCase() : value,
-  )
+
+  @ValidateIf((o) => o.mode === 'NEW')
+  @Transform(({ value }) => (typeof value === 'string' ? value.trim().toLowerCase() : value))
   @IsEmail()
   @Length(3, 320)
   email?: string;
-  @ValidateIf((o) => o.mode === "NEW")
+
+  @ValidateIf((o) => o.mode === 'NEW' || Boolean(o.password))
   @IsString()
-  @Length(12, 128)
+  @Length(10, 128)
   @Matches(/^(?=.*[a-zA-Z])(?=.*\d).+$/s, {
-    message: "Password must include a letter and a number",
+    message: 'Password must include a letter and a number',
   })
   password?: string;
-  @Transform(trim) @IsString() @Length(5, 500) reason!: string;
+
+  @IsOptional() @Transform(trim) @IsString() @Length(0, 240) notes?: string;
+  @Transform(trim) @IsString() @Length(3, 500) reason!: string;
 }
+
 export class UpdateStaffDto {
-  @IsOptional() @IsIn(STAFF_ROLES) role?: Exclude<MembershipRole, "OWNER">;
+  @IsOptional() @Transform(trim) @IsString() @Length(2, 160) name?: string;
+  @IsOptional() @IsIn(PLATFORM_STAFF_ROLES) role?: PlatformStaffRole;
+
+  @IsOptional()
+  @IsArray()
+  @IsIn(PLATFORM_PERMISSIONS, { each: true })
+  permissions?: PlatformPermission[];
+
   @IsOptional() @IsBoolean() isActive?: boolean;
-  @Transform(trim) @IsString() @Length(5, 500) reason!: string;
+  @IsOptional()
+  @IsString()
+  @Length(10, 128)
+  @Matches(/^(?=.*[a-zA-Z])(?=.*\d).+$/s, {
+    message: 'Password must include a letter and a number',
+  })
+  password?: string;
+  @IsOptional() @Transform(trim) @IsString() @Length(0, 240) notes?: string;
+  @Transform(trim) @IsString() @Length(3, 500) reason!: string;
 }

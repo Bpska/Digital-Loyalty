@@ -1,6 +1,60 @@
 import React, { createContext, useContext, useEffect, useState } from 'react';
 import { api, clearAdminSession, saveAdminTokens, apiError } from '../lib/api';
 const AuthContext = createContext(null);
+const ALL_PERMISSIONS = [
+  'overview:read',
+  'businesses:read',
+  'businesses:manage',
+  'users:read',
+  'user_activity:read',
+  'staff:read',
+  'staff:manage',
+  'billing:read',
+  'billing:manage',
+  'analytics:read',
+  'notifications:send',
+  'audit_logs:read',
+  'health:read',
+  'health:manage',
+  'privacy:read',
+  'privacy:manage',
+  'support:read',
+  'support:manage',
+  'support:shifts',
+  'support:escalate',
+  'moderation:manage',
+  'access:manage',
+  'agents:manage',
+  'settings:manage',
+];
+
+function normalizeStaffProfile(profile) {
+  if (!profile) return null;
+  const staff = profile.platformStaff;
+  const hasSuperRole =
+    profile.platformRole === 'SUPER_ADMIN' ||
+    (staff?.isActive && staff?.role === 'SUPER_ADMIN');
+  const hasStaffAccess = Boolean(staff?.isActive) || profile.platformRole === 'SUPER_ADMIN';
+  if (!hasStaffAccess) return null;
+
+  const staffRole = staff?.role || (hasSuperRole ? 'SUPER_ADMIN' : profile.platformRole);
+  const permissions = hasSuperRole
+    ? ALL_PERMISSIONS
+    : Array.isArray(staff?.permissions)
+      ? staff.permissions
+      : [];
+
+  return {
+    ...profile,
+    role: staffRole,
+    staffRole,
+    permissions,
+    isSuperAdmin: hasSuperRole,
+    mustChangePassword: Boolean(staff?.mustChangePassword),
+    fullName: profile.name || profile.fullName,
+  };
+}
+
 export function AuthProvider({ children }) {
   const [user, setUser] = useState(null);
   const [loading, setLoading] = useState(
@@ -36,16 +90,12 @@ export function AuthProvider({ children }) {
       .get('/auth/me')
       .then((response) => {
         const profile = response?.user || response;
-        if (profile?.platformRole !== 'SUPER_ADMIN') {
+        const normalized = normalizeStaffProfile(profile);
+        if (!normalized) {
           clearAdminSession();
-          throw new Error('Super administrator access is required.');
+          throw new Error('Internal Master Panel staff access is required.');
         }
-        if (active)
-          setUser({
-            ...profile,
-            role: profile.platformRole,
-            fullName: profile.name || profile.fullName,
-          });
+        if (active) setUser(normalized);
       })
       .catch((error) => {
         if (
@@ -74,14 +124,23 @@ export function AuthProvider({ children }) {
       { skipAuth: true }
     );
     const profile = result?.user;
-    if (profile?.platformRole !== 'SUPER_ADMIN')
-      throw new Error('This account does not have master panel access.');
+    let normalized = normalizeStaffProfile(profile);
     if (!result.tokens?.accessToken)
       throw new Error('The API did not return a valid session.');
     saveAdminTokens(result.tokens);
-    setUser({ ...profile, role: profile.platformRole, fullName: profile.name });
+    try {
+      const me = await api.get('/auth/me');
+      normalized = normalizeStaffProfile(me?.user || me) || normalized;
+    } catch {
+      // fallback to login user payload
+    }
+    if (!normalized) {
+      clearAdminSession();
+      throw new Error('This account does not have Master Panel staff access.');
+    }
+    setUser(normalized);
     setConnectionError('');
-    return profile;
+    return normalized;
   };
   const logout = async () => {
     try {
@@ -91,6 +150,12 @@ export function AuthProvider({ children }) {
       clearAdminSession();
     }
   };
+  const hasPermission = (perm) => {
+    if (!user) return false;
+    if (user.isSuperAdmin || user.platformRole === 'SUPER_ADMIN') return true;
+    if (!perm) return true;
+    return Array.isArray(user.permissions) && user.permissions.includes(perm);
+  };
   return (
     <AuthContext.Provider
       value={{
@@ -99,9 +164,12 @@ export function AuthProvider({ children }) {
         connectionError,
         login,
         logout,
+        hasPermission,
+        refreshMe: () => setRevision((r) => r + 1),
         retry: () => setRevision((r) => r + 1),
-        isAuthenticated: user?.platformRole === 'SUPER_ADMIN',
-        isSuperAdmin: user?.platformRole === 'SUPER_ADMIN',
+        mustChangePassword: Boolean(user?.mustChangePassword),
+        isAuthenticated: Boolean(user),
+        isSuperAdmin: Boolean(user?.isSuperAdmin || user?.platformRole === 'SUPER_ADMIN'),
       }}
     >
       {children}
