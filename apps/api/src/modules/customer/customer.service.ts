@@ -2174,7 +2174,11 @@ export class CustomerService implements OnModuleInit {
       this.getCustomerChatFeed(user.id, user.phone || undefined),
       user.phone ? this.getNotifications(user.phone) : Promise.resolve({ items: [] }),
     ]);
-    const businessIds = new Set([...wallets, ...memberships].map(item => item.businessId));
+    const businessIds = new Set([
+      ...wallets.map((item) => item.businessId),
+      ...memberships.map((item) => item.businessId),
+      ...(feed.threads || []).map((t: any) => String(t.businessId || '')).filter(Boolean),
+    ]);
     const readIds = new Set(receipts.filter(r => r.action === 'customer.notification.read').map(r => String(this.jsonObject(r.after).notificationId || '')));
     const readAllAt = receipts.find(r => r.action === 'customer.notification.read-all')?.createdAt.getTime() || 0;
     const clearedAt = receipts.find(r => r.action === 'customer.notification.clear')?.createdAt.getTime() || 0;
@@ -2182,7 +2186,7 @@ export class CustomerService implements OnModuleInit {
     for (const record of records) {
       const data = this.jsonObject(record.after);
       if (!(data.targetType === 'all' || (data.targetType === 'user' && data.targetValue === userId) || (data.targetType === 'business' && businessIds.has(String(data.targetValue))))) continue;
-      items.push({ id: record.id, title: data.title, body: data.body, type: data.notificationType || 'system', createdAt: record.createdAt.toISOString(), isRead: false, imageUrl: data.imageUrl || null, deepLink: data.deepLink || null });
+      items.push({ id: record.id, title: data.title, body: data.body, type: data.notificationType || 'system', createdAt: record.createdAt.toISOString(), isRead: false, imageUrl: data.imageUrl || null, deepLink: data.deepLink || null, ...(data.businessId ? { businessId: data.businessId } : {}), ...(data.businessName ? { businessName: data.businessName } : {}), ...(data.statusId ? { statusId: data.statusId } : {}) });
     }
     for (const thread of feed.threads) {
       for (const message of thread.messages || []) {
@@ -2675,6 +2679,64 @@ export class CustomerService implements OnModuleInit {
         payload: statusItem,
       },
     });
+    try {
+      const targetBizId = dto.businessId?.trim() || null;
+      await this.prisma.auditLog.create({
+        data: {
+          id: uuidv7(),
+          action: 'PLATFORM_NOTIFICATION',
+          entityType: 'Notification',
+          entityId: uuidv7(),
+          requestId: uuidv7(),
+          after: {
+            targetType: targetBizId ? 'business' : 'all',
+            targetValue: targetBizId,
+            title: `${businessName} posted a new status`,
+            body: statusItem.caption || statusItem.title,
+            notificationType: 'status',
+            imageUrl: statusItem.mediaUrl || null,
+            deepLink: `/chat/status/${encodeURIComponent(statusItem.id)}${targetBizId ? `?businessId=${encodeURIComponent(targetBizId)}` : ''}`,
+            businessId: targetBizId,
+            businessName,
+            statusId: statusItem.id,
+          },
+        },
+      });
+      if (this.push && targetBizId) {
+        const wallets = await this.prisma.loyaltyWallet.findMany({
+          where: { businessId: targetBizId },
+          select: { customerId: true },
+          take: 500,
+        });
+        const recipientIds = Array.from(
+          new Set([
+            ...wallets.map((w) => w.customerId),
+            ...(state.threads || []).map((t: any) => String(t.customerId || '')).filter(Boolean),
+          ]),
+        );
+        if (recipientIds.length > 0) {
+          const devices = await this.prisma.device.findMany({
+            where: { userId: { in: recipientIds }, fcmToken: { not: null } },
+            select: { fcmToken: true },
+          });
+          const tokens = devices.map((d) => d.fcmToken!).filter(Boolean);
+          if (tokens.length > 0) {
+            await this.push.sendToMultipleDevices(tokens, {
+              title: `${businessName} posted a new status`,
+              body: statusItem.caption || statusItem.title,
+              data: {
+                type: 'status',
+                statusId: statusItem.id,
+                businessId: targetBizId,
+                businessName,
+              },
+            });
+          }
+        }
+      }
+    } catch (error) {
+      console.warn('Status notification delivery failed', error instanceof Error ? error.message : 'Notification unavailable');
+    }
     return { success: true, status: statusItem };
   }
 

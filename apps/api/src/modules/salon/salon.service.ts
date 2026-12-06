@@ -649,41 +649,62 @@ export class SalonService implements OnModuleInit {
   }
 
   async listBookings(businessId?: string, phone?: string) {
-    const bizId = businessId || this.defaultBusinessId;
-    let query = `
-      SELECT 
-        id, 
-        booking_number as "bookingNumber", 
-        business_id as "businessId", 
-        customer_name as "customerName", 
-        customer_phone as "customerPhone", 
-        service_id as "serviceId", 
-        service_name as "serviceName", 
-        service_category as "serviceCategory", 
-        duration_minutes as "durationMinutes", 
-        CAST(amount AS FLOAT) as amount, 
-        booking_date as "bookingDate", 
-        booking_time as "bookingTime", 
-        staff_id as "staffId", 
-        staff_name as "staffName", 
-        status, 
-        payment_method as "paymentMethod", 
-        payment_status as "paymentStatus", 
-        notes, 
-        source, 
-        created_at as "createdAt", 
-        completed_at as "completedAt"
-      FROM salon_bookings
-      WHERE (business_id = $1 OR business_id = $2)
-    `;
-    if (phone) {
+    const params: any[] = [];
+    const conditions: string[] = [];
+
+    if (businessId && businessId.trim().length > 0) {
+      params.push(businessId.trim(), this.defaultBusinessId);
+      conditions.push(`(sb.business_id = $1 OR sb.business_id = $2)`);
+    } else if (!phone || phone.trim().length === 0) {
+      params.push(this.defaultBusinessId);
+      conditions.push(`sb.business_id = $1`);
+    }
+
+    if (phone && phone.trim().length > 0) {
       const clean = phone.replace(/\s+/g, '');
       const cleanNoCountry = clean.replace(/^\+91/, '');
-      query += ` AND (customer_phone = '${clean}' OR customer_phone = '${cleanNoCountry}' OR customer_phone LIKE '%${cleanNoCountry}%')`;
+      const digitsOnly = cleanNoCountry.replace(/[^0-9]/g, '');
+      const p1 = params.length + 1;
+      const p2 = params.length + 2;
+      const p3 = params.length + 3;
+      params.push(clean, cleanNoCountry, `%${digitsOnly || cleanNoCountry}%`);
+      conditions.push(
+        `(sb.customer_phone = $${p1} OR sb.customer_phone = $${p2} OR REGEXP_REPLACE(sb.customer_phone, '[^0-9]', '', 'g') LIKE $${p3})`,
+      );
     }
-    query += ` ORDER BY created_at DESC`;
 
-    return this.prisma.$queryRawUnsafe<any[]>(query, bizId, this.defaultBusinessId);
+    const whereClause = conditions.length > 0 ? `WHERE ${conditions.join(' AND ')}` : '';
+    const query = `
+      SELECT 
+        sb.id, 
+        sb.booking_number as "bookingNumber", 
+        sb.business_id as "businessId", 
+        COALESCE(b.name, 'Salon') as "businessName",
+        sb.customer_name as "customerName", 
+        sb.customer_phone as "customerPhone", 
+        sb.service_id as "serviceId", 
+        sb.service_name as "serviceName", 
+        sb.service_category as "serviceCategory", 
+        sb.duration_minutes as "durationMinutes", 
+        CAST(sb.amount AS FLOAT) as amount, 
+        sb.booking_date as "bookingDate", 
+        sb.booking_time as "bookingTime", 
+        sb.staff_id as "staffId", 
+        sb.staff_name as "staffName", 
+        sb.status, 
+        sb.payment_method as "paymentMethod", 
+        sb.payment_status as "paymentStatus", 
+        sb.notes, 
+        sb.source, 
+        sb.created_at as "createdAt", 
+        sb.completed_at as "completedAt"
+      FROM salon_bookings sb
+      LEFT JOIN businesses b ON b.id::text = sb.business_id::text
+      ${whereClause}
+      ORDER BY sb.created_at DESC
+    `;
+
+    return this.prisma.$queryRawUnsafe<any[]>(query, ...params);
   }
 
   async getBookingById(id: string) {

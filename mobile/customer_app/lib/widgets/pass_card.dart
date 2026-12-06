@@ -41,6 +41,7 @@ class PassCard extends StatefulWidget {
 
 class _PassCardState extends State<PassCard> with SingleTickerProviderStateMixin {
   AnimationController? _sheenController;
+  bool _isPressed = false;
 
   @override
   void initState() {
@@ -93,23 +94,47 @@ class _PassCardState extends State<PassCard> with SingleTickerProviderStateMixin
             : 0);
 
     return GestureDetector(
-      onTap: widget.onTap,
-      child: Container(
-        width: 343,
-        height: 216,
-        decoration: BoxDecoration(
-          borderRadius: HeyLaneRadius.borderXl,
-          boxShadow: widget.isActive
-              ? HeyLaneElevation.passCard
-              : const [
-                  BoxShadow(
-                    color: Color(0x380B3328), // 0 12px 28px rgba(11,51,40,0.22)
-                    offset: Offset(0, 12),
-                    blurRadius: 28,
-                  ),
-                ],
-        ),
-        child: ClipRRect(
+      onTapDown: (_) {
+        if (!_isPressed) setState(() => _isPressed = true);
+      },
+      onTapUp: (_) {
+        if (_isPressed) setState(() => _isPressed = false);
+        widget.onTap?.call();
+      },
+      onTapCancel: () {
+        if (_isPressed) setState(() => _isPressed = false);
+      },
+      child: AnimatedScale(
+        scale: _isPressed ? 1.03 : 1.0,
+        duration: const Duration(milliseconds: 150),
+        curve: Curves.easeOutCubic,
+        child: AnimatedContainer(
+          duration: const Duration(milliseconds: 150),
+          curve: Curves.easeOutCubic,
+          transform: Matrix4.translationValues(0, _isPressed ? -8 : 0, 0),
+          width: 343,
+          height: 216,
+          decoration: BoxDecoration(
+            borderRadius: HeyLaneRadius.borderXl,
+            boxShadow: _isPressed
+                ? const [
+                    BoxShadow(
+                      color: Color(0x66082920),
+                      offset: Offset(0, 18),
+                      blurRadius: 36,
+                    ),
+                  ]
+                : (widget.isActive
+                    ? HeyLaneElevation.passCard
+                    : const [
+                        BoxShadow(
+                          color: Color(0x380B3328), // 0 12px 28px rgba(11,51,40,0.22)
+                          offset: Offset(0, 12),
+                          blurRadius: 28,
+                        ),
+                      ]),
+          ),
+          child: ClipRRect(
           borderRadius: HeyLaneRadius.borderXl,
           child: Stack(
             children: [
@@ -346,6 +371,7 @@ class _PassCardState extends State<PassCard> with SingleTickerProviderStateMixin
             ],
           ),
         ),
+      ),
       ),
     );
   }

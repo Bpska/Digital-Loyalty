@@ -19,12 +19,48 @@ const starterUrl = '/api/v1/app/category-banner-images/';
 const uploadedUrl = /^\/uploads\/category-banners\/[a-f\d-]{36}\.(jpg|png|webp)$/;
 
 type Category = keyof typeof starterImages;
-type Slide = { imageUrl: string; alt: string };
+type Slide = {
+  imageUrl: string;
+  alt: string;
+  headline?: string;
+  ctaLabel?: string;
+  ctaDestination?: string;
+  status?: 'DRAFT' | 'PUBLISHED' | 'DISABLED';
+  startAt?: string;
+  endAt?: string;
+  timezone?: string;
+};
+
+function isSlideActiveNow(slide: Slide, now = new Date()): boolean {
+  const status = slide.status ?? 'PUBLISHED';
+  if (status !== 'PUBLISHED') return false;
+  if (slide.startAt) {
+    const start = new Date(slide.startAt);
+    if (!Number.isNaN(start.getTime()) && now < start) return false;
+  }
+  if (slide.endAt) {
+    const end = new Date(slide.endAt);
+    if (!Number.isNaN(end.getTime()) && now > end) return false;
+  }
+  return true;
+}
 
 function starterSlides(category: Category): Slide[] {
+  const headlines: Record<Category, string> = {
+    cafe: 'Craft Coffee & Neighborhood Cafés',
+    restaurant: 'Local Dining & Chef Specials',
+    stay: 'Boutique Stays & Weekend Escapes',
+    grocery: 'Fresh Daily Essentials Nearby',
+    salon: 'Book Top Salons & Grooming',
+    pharmacy: 'Trusted Neighborhood Pharmacies',
+    clinic: 'Nearby Clinics & Care',
+    ride: 'Fast Local Rides & Transfers',
+  };
   return starterImages[category].map((alt, index) => ({
     alt,
     imageUrl: `${starterUrl}${category}-${index + 1}.jpg`,
+    headline: index === 0 ? headlines[category] : alt,
+    status: 'PUBLISHED',
   }));
 }
 
@@ -41,7 +77,14 @@ const starterFiles = new Set(Object.keys(starterImages).flatMap((category) =>
 export class CategoryBannersService {
   constructor(private readonly prisma: PrismaService) {}
 
-  async get(category: string) {
+  async get(category: string, now = new Date()) {
+    const key = readCategory(category);
+    const config = await this.prisma.categoryBannerConfig.findUnique({ where: { category: key } });
+    const rawSlides = (config ? (config.slides as unknown as Slide[]) : starterSlides(key)) ?? [];
+    return { slides: rawSlides.filter((s) => isSlideActiveNow(s, now)) };
+  }
+
+  async getAdmin(category: string) {
     const key = readCategory(category);
     const config = await this.prisma.categoryBannerConfig.findUnique({ where: { category: key } });
     return { slides: config ? config.slides : starterSlides(key) };

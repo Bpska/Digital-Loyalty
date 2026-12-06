@@ -17,6 +17,7 @@ import 'package:scanloyal_customer/widgets/pass_card.dart';
 import 'package:scanloyal_customer/widgets/loyalty_card_carousel.dart';
 import 'package:scanloyal_customer/widgets/mini_wheel.dart';
 import 'package:scanloyal_customer/screens/pass_at_counter_screen.dart';
+import 'package:scanloyal_customer/screens/passes/loyalty_programs_screen.dart';
 import 'package:scanloyal_customer/shell/app_shell_controller.dart';
 import 'package:scanloyal_customer/widgets/heylane_floating_tab_bar.dart';
 
@@ -83,6 +84,8 @@ class PassesScreen extends StatefulWidget {
 }
 
 class _PassesScreenState extends State<PassesScreen> {
+  LoyaltyFilter _loyaltyFilter = LoyaltyFilter.all;
+
   List<_PassItemData> get _walletCards {
     final live = widget.wallets;
     if (live == null || live.isEmpty) return const [];
@@ -114,6 +117,30 @@ class _PassesScreenState extends State<PassesScreen> {
         isActive: complete,
       );
     }).toList();
+  }
+
+  void _openWalletAtCounter(LoyaltyWallet w) {
+    final isStamp = w.loyaltyType.toUpperCase() == 'STAMP';
+    final target = w.target > 0 ? w.target : (isStamp ? 6 : 100);
+    final progressValue = isStamp ? w.stamps : w.points;
+    final complete = progressValue >= target;
+    _openCounterScreen(
+      _PassItemData(
+        businessId: w.businessId,
+        placeName: w.businessName,
+        kind: isStamp ? context.tr('STAMP PASS') : context.tr("{0} PASS", {'0': w.loyaltyType.toUpperCase()}),
+        memberName: widget.customerName ?? context.tr('You'),
+        points: progressValue,
+        pointsNeeded: target,
+        benefit: w.rewardTitle.isNotEmpty ? w.rewardTitle : context.tr('Member reward'),
+        validity: complete
+            ? (isStamp ? context.tr('Stamp complete!') : context.tr('Active pass'))
+            : (isStamp
+                  ? context.tr("{0} stamps to go", {'0': target - progressValue})
+                  : context.tr("{0} pts to go", {'0': target - progressValue})),
+        isActive: complete,
+      ),
+    );
   }
 
   void _openCounterScreen(_PassItemData pass) {
@@ -169,11 +196,6 @@ class _PassesScreenState extends State<PassesScreen> {
       appBar: AppBar(
         title: Text(context.tr('Passes'), style: HeyLaneType.displayL(color: context.heyLane.text)),
         actions: [
-          IconButton(
-            onPressed: widget.onRetry,
-            tooltip: context.tr('Refresh passes'),
-            icon: const Icon(Icons.refresh),
-          ),
           HeyLaneButton.text(
             label: context.tr('Find places'),
             onPressed: () => AppShellController.pushNamed(context, '/search'),
@@ -183,27 +205,37 @@ class _PassesScreenState extends State<PassesScreen> {
       ),
       bottomNavigationBar:
           hasData && (widget.isOffline || widget.errorMessage != null)
-          ?  SafeArea(
+          ? SafeArea(
               child: Padding(
-                padding: EdgeInsets.all(12),
+                padding: const EdgeInsets.all(12),
                 child: Text(
-                  context.tr('Showing saved passes. Refresh to check current rewards.'),
+                  context.tr('Pull down to refresh'),
                   textAlign: TextAlign.center,
                 ),
               ),
             )
           : null,
-      body:
-          (cards.isEmpty &&
-              (widget.coupons == null || widget.coupons!.isEmpty) &&
-              (widget.rewards == null || widget.rewards!.isEmpty))
-          ? _buildEmptyState(context)
-          : ListView(
-              controller: widget.scrollController,
-              padding: const EdgeInsets.symmetric(
-                horizontal: HeyLaneSpacing.screenMargin,
-                vertical: HeyLaneSpacing.s2,
-              ),
+      body: RefreshIndicator(
+        onRefresh: () async => widget.onRetry?.call(),
+        child: (cards.isEmpty &&
+                (widget.coupons == null || widget.coupons!.isEmpty) &&
+                (widget.rewards == null || widget.rewards!.isEmpty))
+            ? LayoutBuilder(
+                builder: (context, constraints) => SingleChildScrollView(
+                  physics: const AlwaysScrollableScrollPhysics(),
+                  child: SizedBox(
+                    height: constraints.maxHeight,
+                    child: _buildEmptyState(context),
+                  ),
+                ),
+              )
+            : ListView(
+                controller: widget.scrollController,
+                physics: const AlwaysScrollableScrollPhysics(),
+                padding: const EdgeInsets.symmetric(
+                  horizontal: HeyLaneSpacing.screenMargin,
+                  vertical: HeyLaneSpacing.s2,
+                ),
               children: [
                 Text(
                   context.tr('Your neighborhood loyalty passes, stamp cards, and active coupon codes.'),
@@ -258,21 +290,103 @@ class _PassesScreenState extends State<PassesScreen> {
 
                   const SizedBox(height: HeyLaneSpacing.sectionGap),
 
-                  // 2. Business Loyalty Cards (All configured businesses: points, visits & stamp progress)
-                  Row(
-                    children: [
-                      Text(context.tr('LOYALTY PROGRAMS & VISITS'), style: HeyLaneType.overline(color: context.heyLane.muted)),
-                      const Spacer(),
-                      Text(
-                        context.tr("{0} active", {'0': widget.wallets!.length}),
-                        style: HeyLaneType.caption(color: context.heyLane.accent)
-                            .copyWith(fontWeight: FontWeight.w700),
-                      ),
-                    ],
+                  // 2. Business Loyalty Cards (Recent 3 sorted by visit, with filter chips & View more)
+                  Builder(
+                    builder: (context) {
+                      final allWallets = sortWalletsByRecentVisit(
+                        widget.wallets ?? const [],
+                        widget.pointsHistory,
+                      );
+                      final filteredWallets = allWallets
+                          .where((w) => walletMatchesFilter(w, _loyaltyFilter))
+                          .toList();
+                      final previewWallets = filteredWallets.take(3).toList();
+                      return Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Row(
+                            children: [
+                              Text(context.tr('LOYALTY PROGRAMS & VISITS'), style: HeyLaneType.overline(color: context.heyLane.muted)),
+                              const Spacer(),
+                              Text(
+                                context.tr("{0} active", {'0': allWallets.length}),
+                                style: HeyLaneType.caption(color: context.heyLane.accent)
+                                    .copyWith(fontWeight: FontWeight.w700),
+                              ),
+                            ],
+                          ),
+                          const SizedBox(height: HeyLaneSpacing.s2),
+                          buildLoyaltyFilterChipsRow(
+                            context,
+                            _loyaltyFilter,
+                            (f) => setState(() => _loyaltyFilter = f),
+                          ),
+                          const SizedBox(height: HeyLaneSpacing.s3),
+                          if (previewWallets.isEmpty)
+                            Container(
+                              width: double.infinity,
+                              padding: const EdgeInsets.all(16),
+                              decoration: HeyLaneElevation.cardDecoration(
+                                context,
+                                borderRadius: HeyLaneRadius.borderM,
+                              ),
+                              child: Text(
+                                context.tr('No loyalty programs match this filter'),
+                                style: HeyLaneType.bodyS(color: context.heyLane.muted),
+                              ),
+                            )
+                          else
+                            ...previewWallets.map(
+                              (w) => GestureDetector(
+                                behavior: HitTestBehavior.opaque,
+                                onTap: () => Navigator.of(context, rootNavigator: true).push(
+                                  MaterialPageRoute(
+                                    builder: (_) => LoyaltyProgramDetailScreen(
+                                      wallet: w,
+                                      customerName: widget.customerName,
+                                      pointsHistory: widget.pointsHistory ?? const [],
+                                      rewards: widget.rewards ?? const [],
+                                      coupons: widget.coupons ?? const [],
+                                      onOpenAtCounter: () => _openWalletAtCounter(w),
+                                    ),
+                                  ),
+                                ),
+                                child: _buildBusinessLoyaltyCard(context, w),
+                              ),
+                            ),
+                          if (allWallets.isNotEmpty)
+                            SizedBox(
+                              width: double.infinity,
+                              child: OutlinedButton(
+                                onPressed: () => Navigator.of(context, rootNavigator: true).push(
+                                  MaterialPageRoute(
+                                    builder: (_) => LoyaltyProgramsScreen(
+                                      wallets: allWallets,
+                                      coupons: widget.coupons ?? const [],
+                                      rewards: widget.rewards ?? const [],
+                                      pointsHistory: widget.pointsHistory ?? const [],
+                                      customerName: widget.customerName,
+                                      initialFilter: _loyaltyFilter,
+                                      onOpenAtCounter: _openWalletAtCounter,
+                                    ),
+                                  ),
+                                ),
+                                style: OutlinedButton.styleFrom(
+                                  foregroundColor: HeyLaneColors.emerald,
+                                  side: BorderSide(color: HeyLaneColors.emerald.withValues(alpha: 0.4)),
+                                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(999)),
+                                  padding: const EdgeInsets.symmetric(vertical: 12),
+                                ),
+                                child: Text(
+                                  context.tr('View more ({0})', {'0': filteredWallets.length}),
+                                  style: HeyLaneType.label(color: HeyLaneColors.emerald),
+                                ),
+                              ),
+                            ),
+                        ],
+                      );
+                    },
                   ),
-                  const SizedBox(height: HeyLaneSpacing.s3),
-
-                  ...widget.wallets!.map((w) => _buildBusinessLoyaltyCard(context, w)),
                 ],
 
                 // 2b. Live Coupon Codes from Businesses
@@ -373,6 +487,7 @@ class _PassesScreenState extends State<PassesScreen> {
                 const SizedBox(height: HeyLaneSpacing.contentBottomPadding),
               ],
             ),
+      ),
     );
   }
 

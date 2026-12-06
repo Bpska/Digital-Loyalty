@@ -26,6 +26,7 @@ import 'package:scanloyal_customer/widgets/heylane_icon.dart';
 import 'package:scanloyal_customer/widgets/heylane_avatar.dart';
 import 'package:scanloyal_customer/widgets/heylane_image.dart';
 import 'package:scanloyal_customer/screens/search/search_screen.dart';
+import 'package:scanloyal_customer/screens/place/place_page_placeholder.dart';
 
 /// Place data model for Lane Maps
 class MapPlaceItem {
@@ -106,6 +107,8 @@ class LaneMapsScreenState extends ConsumerState<LaneMapsScreen>
   final Completer<GoogleMapController> _mapControllerCompleter = Completer();
   GoogleMapController? _mapController;
   late final PageController _cardPageController;
+  late final DraggableScrollableController _previewSheetController;
+  bool _openingProfile = false;
 
   // A broad browsing view is not presented as the user's position.
   LatLng _userLocation = const LatLng(20.5937, 78.9629);
@@ -142,6 +145,7 @@ class LaneMapsScreenState extends ConsumerState<LaneMapsScreen>
     super.initState();
     WidgetsBinding.instance.addObserver(this);
     _cardPageController = PageController(viewportFraction: 0.82);
+    _previewSheetController = DraggableScrollableController();
     final saved = ref.read(userLocationProvider).location;
     if (saved != null) {
       _hasUserLocation = true;
@@ -376,6 +380,7 @@ class LaneMapsScreenState extends ConsumerState<LaneMapsScreen>
     _hoursRefresh?.cancel();
     _mapController?.dispose();
     _cardPageController.dispose();
+    _previewSheetController.dispose();
     super.dispose();
   }
 
@@ -448,30 +453,211 @@ class LaneMapsScreenState extends ConsumerState<LaneMapsScreen>
     );
   }
 
-  void _openPlacePage(MapPlaceItem place) {
+  void _showPlacePreviewSheet(MapPlaceItem place) {
+    setState(() => _selectedPlace = place);
+    final photos = place.coverPhotos.isNotEmpty
+        ? place.coverPhotos
+        : (place.imageUrl.isNotEmpty ? [place.imageUrl] : <String>[]);
+    int photoIndex = 0;
+    bool expandedToProfile = false;
+
+    showModalBottomSheet<void>(
+      context: context,
+      isScrollControlled: true,
+      backgroundColor: Colors.transparent,
+      barrierColor: Colors.black26,
+      builder: (sheetCtx) => StatefulBuilder(
+        builder: (ctx, setSheetState) => NotificationListener<DraggableScrollableNotification>(
+          onNotification: (notification) {
+            if (!expandedToProfile && notification.extent >= 0.80) {
+              expandedToProfile = true;
+              Navigator.of(sheetCtx).pop();
+              _openPlacePage(place);
+            }
+            return false;
+          },
+          child: DraggableScrollableSheet(
+            initialChildSize: 0.46,
+            minChildSize: 0.25,
+            maxChildSize: 0.90,
+            expand: false,
+            builder: (context, scrollController) => Container(
+              decoration: const BoxDecoration(
+                color: Colors.white,
+                borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
+              ),
+              child: ListView(
+                controller: scrollController,
+                padding: const EdgeInsets.fromLTRB(16, 10, 16, 20),
+                children: [
+                  Center(
+                    child: Container(
+                      width: 40,
+                      height: 4,
+                      margin: const EdgeInsets.only(bottom: 12),
+                      decoration: BoxDecoration(
+                        color: Colors.black26,
+                        borderRadius: BorderRadius.circular(2),
+                      ),
+                    ),
+                  ),
+                  ClipRRect(
+                    borderRadius: BorderRadius.circular(16),
+                    child: SizedBox(
+                      height: 180,
+                      child: photos.isEmpty
+                          ? Container(
+                              color: const Color(0xFFF0E9DF),
+                              alignment: Alignment.center,
+                              child: const Icon(Icons.storefront_outlined, size: 40, color: Colors.black38),
+                            )
+                          : Stack(
+                              fit: StackFit.expand,
+                              children: [
+                                PageView.builder(
+                                  itemCount: photos.length,
+                                  physics: const PageScrollPhysics(),
+                                  onPageChanged: (idx) => setSheetState(() => photoIndex = idx),
+                                  itemBuilder: (_, idx) => Image.network(
+                                    photos[idx],
+                                    fit: BoxFit.cover,
+                                    errorBuilder: (_, _, _) => Container(color: const Color(0xFFF0E9DF)),
+                                  ),
+                                ),
+                                if (photos.length > 1)
+                                  Positioned(
+                                    bottom: 10,
+                                    left: 0,
+                                    right: 0,
+                                    child: Row(
+                                      mainAxisAlignment: MainAxisAlignment.center,
+                                      children: List.generate(
+                                        photos.length,
+                                        (idx) => Container(
+                                          width: idx == photoIndex ? 16 : 6,
+                                          height: 6,
+                                          margin: const EdgeInsets.symmetric(horizontal: 3),
+                                          decoration: BoxDecoration(
+                                            color: idx == photoIndex ? Colors.white : Colors.white54,
+                                            borderRadius: BorderRadius.circular(3),
+                                          ),
+                                        ),
+                                      ),
+                                    ),
+                                  ),
+                              ],
+                            ),
+                    ),
+                  ),
+                  const SizedBox(height: 12),
+                  Row(
+                    children: [
+                      Expanded(
+                        child: Text(
+                          place.name,
+                          style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w800),
+                        ),
+                      ),
+                      if (place.isOpen != null)
+                        Container(
+                          padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+                          decoration: BoxDecoration(
+                            color: place.isOpen! ? const Color(0xFFE6F4EA) : const Color(0xFFFCE8E6),
+                            borderRadius: BorderRadius.circular(999),
+                          ),
+                          child: Text(
+                            place.isOpen! ? context.tr('Open') : context.tr('Closed'),
+                            style: TextStyle(
+                              fontSize: 11,
+                              fontWeight: FontWeight.w700,
+                              color: place.isOpen! ? const Color(0xFF137333) : const Color(0xFFC5221F),
+                            ),
+                          ),
+                        ),
+                    ],
+                  ),
+                  const SizedBox(height: 4),
+                  Text(
+                    '${place.category} · ${place.distance}',
+                    style: const TextStyle(fontSize: 13, color: Colors.black54),
+                  ),
+                  const SizedBox(height: 14),
+                  SizedBox(
+                    width: double.infinity,
+                    child: FilledButton(
+                      onPressed: () {
+                        if (expandedToProfile) return;
+                        expandedToProfile = true;
+                        Navigator.of(sheetCtx).pop();
+                        _openPlacePage(place);
+                      },
+                      child: Text(context.tr('View full profile')),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+
+  Future<void> _openPlacePage(MapPlaceItem place) async {
     final area = (place.address != null && place.address!.trim().isNotEmpty)
         ? place.address!.trim()
         : context.tr('LIVE');
-    Navigator.of(context).pushNamed(
-      '/place',
-      arguments: {
-        'businessId': place.businessId.isNotEmpty ? place.businessId : place.id,
-        'branchId': place.branchId.isNotEmpty ? place.branchId : place.id,
-        'businessType': place.businessType ?? place.category,
-        'category': place.category,
-        'phone': place.phone,
-        'placeName': place.name,
-        'categoryEyebrow':
-            '${place.category.toUpperCase()} · ${area.toUpperCase()}',
-        'heroImageUrl': place.imageUrl,
-        'coverPhotos': place.coverPhotos,
-        'description': place.description,
-        'featuredQuote': place.friendQuote,
-        'offerPrice': place.offerPrice,
-        'offerText': place.offerText,
-        'openingHours': place.openingHours,
-        'address': place.address,
-      },
+    final bId = place.businessId.isNotEmpty ? place.businessId : place.id;
+    final brId = place.branchId.isNotEmpty ? place.branchId : place.id;
+    final bType = place.businessType ?? place.category;
+    final eyebrow = '${place.category.toUpperCase()} · ${area.toUpperCase()}';
+    await Navigator.of(context).push<void>(
+      PageRouteBuilder<void>(
+        transitionDuration: const Duration(milliseconds: 380),
+        reverseTransitionDuration: const Duration(milliseconds: 300),
+        pageBuilder: (_, _, _) => PlacePagePlaceholder(
+          businessId: bId,
+          branchId: brId,
+          businessType: bType,
+          category: place.category,
+          phone: place.phone,
+          placeName: place.name,
+          categoryEyebrow: eyebrow,
+          heroImageUrl: place.imageUrl,
+          coverPhotos: place.coverPhotos,
+          description: place.description,
+          featuredQuote: place.friendQuote,
+          offerPrice: place.offerPrice,
+          offerText: place.offerText,
+          openingHours: place.openingHours,
+          address: place.address,
+        ),
+        transitionsBuilder: (_, animation, _, child) {
+          final curved = CurvedAnimation(
+            parent: animation,
+            curve: Curves.easeOutCubic,
+          );
+          return FadeTransition(
+            opacity: curved,
+            child: SlideTransition(
+              position: Tween<Offset>(
+                begin: const Offset(0, 0.35),
+                end: Offset.zero,
+              ).animate(curved),
+              child: child,
+            ),
+          );
+        },
+      ),
+    );
+  }
+
+  void _expandSheetToProfile() {
+    if (_openingProfile || !_previewSheetController.isAttached) return;
+    _previewSheetController.animateTo(
+      1.0,
+      duration: const Duration(milliseconds: 300),
+      curve: Curves.easeOutCubic,
     );
   }
 
@@ -1232,33 +1418,55 @@ class LaneMapsScreenState extends ConsumerState<LaneMapsScreen>
     required bool isNight,
     required double bottomPadding,
   }) {
-    return Positioned(
-      left: 0,
-      right: 0,
-      top: 372,
-      bottom: 0,
-      child: Container(
-        padding: EdgeInsets.fromLTRB(
-          HeyLaneSpacing.screenMargin,
-          8,
-          HeyLaneSpacing.screenMargin,
-          bottomPadding + 96, // Clear the floating tab bar
-        ),
-        decoration: BoxDecoration(
-          color: isNight ? HeyLaneColors.nightSurface : HeyLaneColors.white,
-          borderRadius: const BorderRadius.vertical(top: Radius.circular(28)),
-          boxShadow: [
-            BoxShadow(
-              color: HeyLaneColors.night.withValues(alpha: 0.24),
-              blurRadius: 32,
-              offset: const Offset(0, -12),
+    return Positioned.fill(
+      child: NotificationListener<DraggableScrollableNotification>(
+        onNotification: (notification) {
+          if (notification.extent >= 0.85 && !_openingProfile) {
+            _openingProfile = true;
+            _openPlacePage(place).whenComplete(() {
+              if (!mounted) return;
+              if (_previewSheetController.isAttached) {
+                _previewSheetController.jumpTo(0.48);
+              }
+              _openingProfile = false;
+            });
+          } else if (notification.extent <= 0.31 && !_openingProfile) {
+            setState(() {
+              _selectedPlace = null;
+            });
+          }
+          return false;
+        },
+        child: DraggableScrollableSheet(
+          controller: _previewSheetController,
+          initialChildSize: 0.48,
+          minChildSize: 0.30,
+          maxChildSize: 1.0,
+          snap: true,
+          snapSizes: const [0.48],
+          builder: (context, scrollController) => Container(
+            padding: EdgeInsets.fromLTRB(
+              HeyLaneSpacing.screenMargin,
+              8,
+              HeyLaneSpacing.screenMargin,
+              bottomPadding + 96, // Clear the floating tab bar
             ),
-          ],
-        ),
-        child: ListView(
-          padding: EdgeInsets.zero,
-          physics: const BouncingScrollPhysics(),
-          children: [
+            decoration: BoxDecoration(
+              color: isNight ? HeyLaneColors.nightSurface : HeyLaneColors.white,
+              borderRadius: const BorderRadius.vertical(top: Radius.circular(28)),
+              boxShadow: [
+                BoxShadow(
+                  color: HeyLaneColors.night.withValues(alpha: 0.24),
+                  blurRadius: 32,
+                  offset: const Offset(0, -12),
+                ),
+              ],
+            ),
+            child: ListView(
+              controller: scrollController,
+              padding: EdgeInsets.zero,
+              physics: const ClampingScrollPhysics(),
+              children: [
             // Sheet grab handle
             Center(
               child: Container(
@@ -1277,7 +1485,7 @@ class LaneMapsScreenState extends ConsumerState<LaneMapsScreen>
             // Two Photos preview with photo count badge
             GestureDetector(
               behavior: HitTestBehavior.opaque,
-              onTap: () => _openPlacePage(place),
+              onTap: _expandSheetToProfile,
               child: SizedBox(
                 height: 124,
                 child: Stack(
@@ -1346,7 +1554,7 @@ class LaneMapsScreenState extends ConsumerState<LaneMapsScreen>
                 Expanded(
                   child: GestureDetector(
                     behavior: HitTestBehavior.opaque,
-                    onTap: () => _openPlacePage(place),
+                    onTap: _expandSheetToProfile,
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
@@ -1629,7 +1837,7 @@ class LaneMapsScreenState extends ConsumerState<LaneMapsScreen>
 
             // Business Description / Admin Profile Card (tap to open full profile)
             GestureDetector(
-              onTap: () => _openPlacePage(place),
+              onTap: _expandSheetToProfile,
               child: Container(
                 width: double.infinity,
                 padding: const EdgeInsets.all(14),
@@ -1679,6 +1887,8 @@ class LaneMapsScreenState extends ConsumerState<LaneMapsScreen>
           ],
         ),
       ),
+    ),
+    ),
     );
   }
 

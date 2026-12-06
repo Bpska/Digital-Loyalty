@@ -75,8 +75,11 @@ class _BookingList extends ConsumerWidget {
             Text(context.tr('Could not load bookings'), style: HeyLaneType.title3(color: context.heyLane.text)),
             const SizedBox(height: 16),
             OutlinedButton(
-              onPressed: () => ref.invalidate(chatFeedStreamProvider),
-              child:  Text(context.tr('Retry')),
+              onPressed: () {
+                ref.invalidate(chatFeedStreamProvider);
+                ref.invalidate(salonBookingsProvider);
+              },
+              child: Text(context.tr('Retry')),
             ),
           ],
         ),
@@ -136,6 +139,10 @@ class _BookingCard extends StatelessWidget {
     final date = data['date'] as String? ?? '';
     final timeSlot = data['timeSlot'] as String? ?? '';
     final guests = (data['guestCount'] as num? ?? data['guests'] as num?)?.toInt() ?? 1;
+    final serviceName = (data['serviceName'] ?? '').toString().trim();
+    final staffName = (data['staffName'] ?? '').toString().trim();
+    final amount = (data['amount'] as num?)?.toDouble();
+    final isSalonBooking = (data['type'] ?? '').toString() == 'salon' || serviceName.isNotEmpty;
     final chatId = data['chatId'] as String?;
 
     final (chipBg, chipFg, chipLabel) = switch (status) {
@@ -175,14 +182,25 @@ class _BookingCard extends StatelessWidget {
                 ),
               ],
             ),
-            const SizedBox(height: 12),
+            if (serviceName.isNotEmpty) ...[
+              const SizedBox(height: 6),
+              Text(
+                staffName.isNotEmpty ? '$serviceName · $staffName' : serviceName,
+                style: HeyLaneType.bodyS(color: context.heyLane.text)
+                    .copyWith(fontWeight: FontWeight.w600),
+              ),
+            ],
+            const SizedBox(height: 10),
             Row(
               children: [
                 _detail(Icons.calendar_today, date),
                 const SizedBox(width: 20),
                 _detail(Icons.access_time, timeSlot),
                 const SizedBox(width: 20),
-                _detail(Icons.people_outline, context.tr("{0} guests", {'0': guests})),
+                if (isSalonBooking && amount != null && amount > 0)
+                  _detail(Icons.currency_rupee_rounded, amount.toStringAsFixed(0))
+                else
+                  _detail(Icons.people_outline, context.tr("{0} guests", {'0': guests})),
               ],
             ),
             if (chatId != null) ...[

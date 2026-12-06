@@ -13,6 +13,8 @@ import 'package:scanloyal_customer/widgets/heylane_avatar.dart';
 import 'package:scanloyal_customer/widgets/heylane_states.dart';
 import 'package:scanloyal_customer/features/nearby/presentation/nearby_controller.dart';
 import 'package:scanloyal_customer/features/nearby/domain/nearby_models.dart';
+import 'package:scanloyal_customer/features/bookings/bookings_providers.dart';
+import 'package:scanloyal_customer/screens/my_bookings_screen.dart';
 import 'package:scanloyal_customer/shell/app_shell_controller.dart';
 
 /// HeyLane Category Directory Screen
@@ -44,6 +46,9 @@ class _CategoryDirectoryScreenState
 
   Future<void> _refresh() async {
     ref.invalidate(categoryBannersProvider(widget.categoryKey));
+    if (widget.categoryKey == 'salon') {
+      ref.invalidate(salonBookingsProvider);
+    }
     await ref.read(nearbyControllerProvider.notifier).refresh();
   }
 
@@ -136,6 +141,8 @@ class _CategoryDirectoryScreenState
                       setState(() => _nearestFirst = !_nearestFirst),
                 ),
               ),
+              if (widget.categoryKey == 'salon')
+                _buildUpcomingSalonBookingsSliver(context),
               nearbyAsync.when<Widget>(
                 loading: () => SliverPadding(
                   padding: const EdgeInsets.fromLTRB(20, 12, 20, 100),
@@ -419,6 +426,126 @@ class _CategoryDirectoryScreenState
               ),
             ],
           ),
+        ),
+      ),
+    );
+  }
+
+  Widget _buildUpcomingSalonBookingsSliver(BuildContext context) {
+    final salonAsync = ref.watch(salonBookingsProvider);
+    final upcoming = (salonAsync.value ?? const <Map<String, dynamic>>[])
+        .where((b) {
+          final st = (b['status'] ?? 'pending').toString().toLowerCase();
+          return st == 'pending' || st == 'confirmed';
+        })
+        .toList();
+    if (upcoming.isEmpty) {
+      return const SliverToBoxAdapter(child: SizedBox.shrink());
+    }
+
+    return SliverToBoxAdapter(
+      child: Padding(
+        padding: const EdgeInsets.fromLTRB(20, 8, 20, 8),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Row(
+              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+              children: [
+                Text(
+                  context.tr('Upcoming Bookings'),
+                  style: HeyLaneType.title3(color: context.heyLane.text),
+                ),
+                TextButton(
+                  onPressed: () => Navigator.of(context, rootNavigator: true).push(
+                    MaterialPageRoute(builder: (_) => const MyBookingsScreen()),
+                  ),
+                  child: Text(
+                    context.tr('All bookings'),
+                    style: HeyLaneType.caption(color: HeyLaneColors.emerald)
+                        .copyWith(fontWeight: FontWeight.w700),
+                  ),
+                ),
+              ],
+            ),
+            const SizedBox(height: 8),
+            SizedBox(
+              height: 110,
+              child: ListView.separated(
+                scrollDirection: Axis.horizontal,
+                itemCount: upcoming.length,
+                separatorBuilder: (_, _) => const SizedBox(width: 12),
+                itemBuilder: (_, i) {
+                  final b = upcoming[i];
+                  final service = (b['serviceName'] ?? context.tr('Salon Appointment')).toString();
+                  final salonName = (b['businessName'] ?? context.tr('Salon')).toString();
+                  final date = (b['date'] ?? '').toString();
+                  final time = (b['timeSlot'] ?? '').toString();
+                  final status = (b['status'] ?? 'pending').toString();
+                  return Container(
+                    width: 248,
+                    padding: const EdgeInsets.all(14),
+                    decoration: BoxDecoration(
+                      color: context.heyLane.surface,
+                      borderRadius: HeyLaneRadius.borderM,
+                      border: Border.all(color: context.heyLane.border),
+                    ),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                      children: [
+                        Row(
+                          children: [
+                            Expanded(
+                              child: Text(
+                                salonName,
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                                style: HeyLaneType.label(color: context.heyLane.text),
+                              ),
+                            ),
+                            Container(
+                              padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
+                              decoration: BoxDecoration(
+                                color: status == 'confirmed'
+                                    ? HeyLaneColors.emerald.withValues(alpha: 0.14)
+                                    : HeyLaneColors.gold.withValues(alpha: 0.18),
+                                borderRadius: BorderRadius.circular(999),
+                              ),
+                              child: Text(
+                                status.toUpperCase(),
+                                style: HeyLaneType.caption(
+                                  color: status == 'confirmed'
+                                      ? HeyLaneColors.emerald
+                                      : HeyLaneColors.gold,
+                                ).copyWith(fontSize: 10, fontWeight: FontWeight.w700),
+                              ),
+                            ),
+                          ],
+                        ),
+                        Text(
+                          service,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: HeyLaneType.bodyS(color: context.heyLane.muted),
+                        ),
+                        Row(
+                          children: [
+                            Icon(Icons.event_rounded, size: 13, color: context.heyLane.muted),
+                            const SizedBox(width: 4),
+                            Text(
+                              '$date · $time',
+                              style: HeyLaneType.caption(color: context.heyLane.text),
+                            ),
+                          ],
+                        ),
+                      ],
+                    ),
+                  );
+                },
+              ),
+            ),
+          ],
         ),
       ),
     );

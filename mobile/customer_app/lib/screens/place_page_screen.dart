@@ -25,6 +25,8 @@ import 'package:scanloyal_customer/widgets/heylane_icon.dart';
 import 'package:scanloyal_customer/widgets/heylane_image.dart';
 import 'package:scanloyal_customer/features/ordering/presentation/cafe_dining_suite.dart';
 import 'package:scanloyal_customer/features/hotel/presentation/hotel_booking_suite.dart';
+import 'package:scanloyal_customer/screens/place/salon_services_screen.dart';
+import 'package:scanloyal_customer/screens/place/grocery_products_screen.dart';
 
 // TEMPORARY: set defaultValue to false after testing, or launch with
 // --dart-define=CAFE_DEMO_PHOTOS=false. No demo images are saved to the backend.
@@ -109,6 +111,32 @@ class _PlacePageScreenState extends ConsumerState<PlacePageScreen> {
         cat.contains('eatery') ||
         cat.contains('roastery');
   }
+
+  bool get isSalon {
+    if (isHotelOrStay || isCafeOrDining) return false;
+    final bType = (widget.businessType ?? '').toUpperCase();
+    final cat = '${widget.categoryEyebrow} ${widget.category ?? ''} ${widget.placeName}'.toLowerCase();
+    return bType == 'SALON' ||
+        bType == 'SPA' ||
+        cat.contains('salon') ||
+        cat.contains('spa') ||
+        cat.contains('parlour') ||
+        cat.contains('beauty') ||
+        cat.contains('hair');
+  }
+
+  bool get isGrocery {
+    if (isHotelOrStay || isCafeOrDining || isSalon) return false;
+    final bType = (widget.businessType ?? '').toUpperCase();
+    final cat = '${widget.categoryEyebrow} ${widget.category ?? ''} ${widget.placeName}'.toLowerCase();
+    return bType == 'KIRANA' ||
+        bType == 'GROCERY' ||
+        cat.contains('kirana') ||
+        cat.contains('grocery') ||
+        cat.contains('mart') ||
+        cat.contains('store') ||
+        cat.contains('super');
+  }
   Future<void> _openDirectChat() async {
     final bizId = (widget.businessId != null && widget.businessId!.isNotEmpty)
         ? widget.businessId!
@@ -154,6 +182,10 @@ class _PlacePageScreenState extends ConsumerState<PlacePageScreen> {
   int _currentPhotoIndex = 0;
   Map<String, dynamic>? _profileData;
   String? _distanceLabel;
+  List<Map<String, dynamic>> _salonServices = [];
+  bool _salonServicesLoading = false;
+  List<Map<String, dynamic>> _groceryProducts = [];
+  bool _groceryProductsLoading = false;
 
   List<Map<String, dynamic>> get _resolvedMedia {
     final raw = _profileData?['heroMedia'];
@@ -223,6 +255,12 @@ class _PlacePageScreenState extends ConsumerState<PlacePageScreen> {
     _photoPageController = PageController();
     _loadFavoriteState();
     _loadPlaceProfile();
+    if (isSalon) {
+      _loadSalonServices();
+    }
+    if (isGrocery) {
+      _loadGroceryProducts();
+    }
     _heroAutoSlideTimer = Timer.periodic(const Duration(seconds: 2), (_) {
       if (!mounted || !_photoPageController.hasClients) return;
       final count = _resolvedPhotos.length;
@@ -298,6 +336,64 @@ class _PlacePageScreenState extends ConsumerState<PlacePageScreen> {
         _computeLiveDistance();
       }
     } catch (_) {}
+  }
+
+  Future<void> _loadSalonServices() async {
+    final bizId = widget.businessId ?? widget.branchId ?? '';
+    if (bizId.isEmpty) return;
+    if (mounted) setState(() => _salonServicesLoading = true);
+    try {
+      final res = await LaneChatApiClient.request(
+        'GET',
+        '/customer/salon/services',
+        queryParameters: {'businessId': bizId},
+      );
+      final raw = res.data;
+      final list = raw is List
+          ? raw
+          : (raw is Map && raw['services'] is List ? raw['services'] as List : const []);
+      if (mounted) {
+        setState(() {
+          _salonServices = list
+              .whereType<Map>()
+              .map((e) => Map<String, dynamic>.from(e))
+              .where((s) => (s['status'] ?? 'AVAILABLE').toString().toUpperCase() != 'INACTIVE')
+              .toList();
+          _salonServicesLoading = false;
+        });
+      }
+    } catch (_) {
+      if (mounted) setState(() => _salonServicesLoading = false);
+    }
+  }
+
+  Future<void> _loadGroceryProducts() async {
+    final bizId = widget.businessId ?? widget.branchId ?? '';
+    if (bizId.isEmpty) return;
+    if (mounted) setState(() => _groceryProductsLoading = true);
+    try {
+      final res = await LaneChatApiClient.request(
+        'GET',
+        '/customer/kirana/products',
+        queryParameters: {'businessId': bizId},
+      );
+      final raw = res.data;
+      if (mounted) {
+        final filtered = raw is List
+            ? raw
+                .whereType<Map>()
+                .map((e) => Map<String, dynamic>.from(e))
+                .where((p) => (p['businessId'] ?? '').toString() == bizId)
+                .toList()
+            : <Map<String, dynamic>>[];
+        setState(() {
+          _groceryProducts = filtered;
+          _groceryProductsLoading = false;
+        });
+      }
+    } catch (_) {
+      if (mounted) setState(() => _groceryProductsLoading = false);
+    }
   }
 
   Future<void> _computeLiveDistance() async {
@@ -394,6 +490,10 @@ class _PlacePageScreenState extends ConsumerState<PlacePageScreen> {
                           phone: widget.phone,
                           reviewSection: _buildLaneVibeSection(context),
                         ),
+                      ],
+                      if (isGrocery) ...[
+                        _buildGroceryProductsSection(context),
+                        const SizedBox(height: HeyLaneSpacing.sectionGapLarge),
                       ],
                       // c) ABOUT THE HOTEL / PLACE (from Admin Panel)
                       if (_effectiveAbout.isNotEmpty) ...[
@@ -827,6 +927,206 @@ class _PlacePageScreenState extends ConsumerState<PlacePageScreen> {
   );
 
   // PEOPLE ORDER (MENU) - FEATURE FLAGGED
+  Widget _buildSalonServicesSection(BuildContext context) {
+    final bizId = widget.businessId ?? widget.branchId ?? '';
+    final previewServices = _salonServices.take(4).toList();
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Row(
+          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+          children: [
+            Text(context.tr('Services'), style: HeyLaneType.title2(color: context.heyLane.text)),
+            if (_salonServices.isNotEmpty)
+              TextButton(
+                onPressed: () {
+                  Navigator.of(context, rootNavigator: true).push(
+                    MaterialPageRoute(
+                      builder: (_) => SalonServicesScreen(
+                        businessId: bizId,
+                        branchId: widget.branchId,
+                        businessName: widget.placeName,
+                        initialServices: _salonServices,
+                      ),
+                    ),
+                  );
+                },
+                child: Text(
+                  context.tr('View all services'),
+                  style: HeyLaneType.caption(color: HeyLaneColors.emerald)
+                      .copyWith(fontWeight: FontWeight.w700),
+                ),
+              ),
+          ],
+        ),
+        const SizedBox(height: 10),
+        if (_salonServicesLoading)
+          const Padding(
+            padding: EdgeInsets.symmetric(vertical: 20),
+            child: Center(child: CircularProgressIndicator()),
+          )
+        else if (previewServices.isEmpty)
+          Container(
+            width: double.infinity,
+            padding: const EdgeInsets.all(16),
+            decoration: BoxDecoration(
+              color: context.heyLane.surface,
+              borderRadius: HeyLaneRadius.borderM,
+              border: Border.all(color: context.heyLane.border),
+            ),
+            child: Text(
+              context.tr('No salon services listed yet. Message {0} to inquire.', {
+                '0': widget.placeName,
+              }),
+              style: HeyLaneType.bodyS(color: context.heyLane.muted),
+            ),
+          )
+        else ...[
+          ...previewServices.map(
+            (srv) => Padding(
+              padding: const EdgeInsets.only(bottom: 10),
+              child: SalonServiceRowCard(
+                service: srv,
+                onBook: () => showSalonBookingSheet(
+                  context,
+                  businessId: bizId,
+                  businessName: widget.placeName,
+                  service: srv,
+                ),
+              ),
+            ),
+          ),
+          if (_salonServices.length > 4)
+            SizedBox(
+              width: double.infinity,
+              child: OutlinedButton(
+                onPressed: () {
+                  Navigator.of(context, rootNavigator: true).push(
+                    MaterialPageRoute(
+                      builder: (_) => SalonServicesScreen(
+                        businessId: bizId,
+                        branchId: widget.branchId,
+                        businessName: widget.placeName,
+                        initialServices: _salonServices,
+                      ),
+                    ),
+                  );
+                },
+                style: OutlinedButton.styleFrom(
+                  foregroundColor: HeyLaneColors.emerald,
+                  side: BorderSide(color: HeyLaneColors.emerald.withValues(alpha: 0.4)),
+                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(999)),
+                  padding: const EdgeInsets.symmetric(vertical: 12),
+                ),
+                child: Text(
+                  context.tr('View all services ({0})', {'0': _salonServices.length}),
+                  style: HeyLaneType.label(color: HeyLaneColors.emerald),
+                ),
+              ),
+            ),
+        ],
+      ],
+    );
+  }
+
+  Widget _buildGroceryProductsSection(BuildContext context) {
+    final bizId = widget.businessId ?? widget.branchId ?? '';
+    final preview = _groceryProducts.take(6).toList();
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Row(
+          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+          children: [
+            Text(context.tr('Products & Inventory'), style: HeyLaneType.title2(color: context.heyLane.text)),
+            if (_groceryProducts.isNotEmpty)
+              TextButton(
+                onPressed: () {
+                  Navigator.of(context, rootNavigator: true).push(
+                    MaterialPageRoute(
+                      builder: (_) => GroceryProductsScreen(
+                        businessId: bizId,
+                        businessName: widget.placeName,
+                        initialProducts: _groceryProducts,
+                      ),
+                    ),
+                  );
+                },
+                child: Text(
+                  context.tr('View all products'),
+                  style: HeyLaneType.caption(color: HeyLaneColors.emerald)
+                      .copyWith(fontWeight: FontWeight.w700),
+                ),
+              ),
+          ],
+        ),
+        const SizedBox(height: 10),
+        if (_groceryProductsLoading)
+          const Padding(
+            padding: EdgeInsets.symmetric(vertical: 20),
+            child: Center(child: CircularProgressIndicator()),
+          )
+        else if (preview.isEmpty)
+          Container(
+            width: double.infinity,
+            padding: const EdgeInsets.all(16),
+            decoration: BoxDecoration(
+              color: context.heyLane.surface,
+              borderRadius: HeyLaneRadius.borderM,
+              border: Border.all(color: context.heyLane.border),
+            ),
+            child: Text(
+              context.tr('No products listed yet'),
+              style: HeyLaneType.bodyS(color: context.heyLane.muted),
+            ),
+          )
+        else ...[
+          GridView.builder(
+            shrinkWrap: true,
+            physics: const NeverScrollableScrollPhysics(),
+            itemCount: preview.length,
+            gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
+              crossAxisCount: 2,
+              mainAxisSpacing: 10,
+              crossAxisSpacing: 10,
+              childAspectRatio: 0.80,
+            ),
+            itemBuilder: (_, idx) => GroceryProductCard(product: preview[idx]),
+          ),
+          if (_groceryProducts.length > 6) ...[
+            const SizedBox(height: 12),
+            SizedBox(
+              width: double.infinity,
+              child: OutlinedButton(
+                onPressed: () {
+                  Navigator.of(context, rootNavigator: true).push(
+                    MaterialPageRoute(
+                      builder: (_) => GroceryProductsScreen(
+                        businessId: bizId,
+                        businessName: widget.placeName,
+                        initialProducts: _groceryProducts,
+                      ),
+                    ),
+                  );
+                },
+                style: OutlinedButton.styleFrom(
+                  foregroundColor: HeyLaneColors.emerald,
+                  side: BorderSide(color: HeyLaneColors.emerald.withValues(alpha: 0.4)),
+                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(999)),
+                  padding: const EdgeInsets.symmetric(vertical: 12),
+                ),
+                child: Text(
+                  context.tr('View all products ({0})', {'0': _groceryProducts.length}),
+                  style: HeyLaneType.label(color: HeyLaneColors.emerald),
+                ),
+              ),
+            ),
+          ],
+        ],
+      ],
+    );
+  }
+
   Widget _buildMenuSection() {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -2150,6 +2450,65 @@ class _PlacePageScreenState extends ConsumerState<PlacePageScreen> {
             ),
             const SizedBox(width: 6),
             // Chat circle button
+            GestureDetector(
+              behavior: HitTestBehavior.opaque,
+              onTap: _openDirectChat,
+              child: Container(
+                width: 52,
+                height: 52,
+                decoration: const BoxDecoration(
+                  color: HeyLaneColors.night,
+                  shape: BoxShape.circle,
+                ),
+                child: const Center(
+                  child: HeyLaneIcon(HeyLaneIconName.tabChat, size: 20, color: HeyLaneColors.white),
+                ),
+              ),
+            ),
+            const SizedBox(width: 6),
+          ] else if (isSalon) ...[
+            // Primary "Explore Services" CTA for salons (opens separate SalonServicesScreen)
+            Expanded(
+              child: GestureDetector(
+                onTap: () {
+                  final bizId = widget.businessId ?? widget.branchId ?? '';
+                  Navigator.of(context, rootNavigator: true).push(
+                    MaterialPageRoute(
+                      builder: (_) => SalonServicesScreen(
+                        businessId: bizId,
+                        branchId: widget.branchId,
+                        businessName: widget.placeName,
+                        initialServices: _salonServices,
+                      ),
+                    ),
+                  );
+                },
+                child: Container(
+                  height: 52,
+                  decoration: BoxDecoration(
+                    color: HeyLaneColors.emerald,
+                    borderRadius: BorderRadius.circular(999),
+                  ),
+                  child: Row(
+                    mainAxisAlignment: MainAxisAlignment.center,
+                    children: [
+                      const Icon(Icons.spa_rounded, size: 20, color: HeyLaneColors.white),
+                      const SizedBox(width: 8),
+                      Flexible(
+                        child: Text(
+                          context.tr('Explore Services'),
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: HeyLaneType.label(color: HeyLaneColors.white).copyWith(fontSize: 15.5),
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+            ),
+            const SizedBox(width: 6),
+            // Compact Chat circle button
             GestureDetector(
               behavior: HitTestBehavior.opaque,
               onTap: _openDirectChat,

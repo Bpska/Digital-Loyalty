@@ -5,6 +5,7 @@ import 'dart:ui' show ImageFilter;
 
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:url_launcher/url_launcher.dart';
 import 'package:scanloyal_customer/core/l10n/app_strings.dart';
 import 'package:scanloyal_customer/core/location/user_location_provider.dart';
 import 'package:scanloyal_customer/features/ordering/presentation/ordering_providers.dart';
@@ -17,10 +18,19 @@ const _ink = Color(0xFF062F2B);
 const categoryHeaderPaper = Color(0xFFFBF6F1);
 
 class _BannerImage {
-  const _BannerImage(this.url, this.alt);
+  const _BannerImage(
+    this.url,
+    this.alt, {
+    this.headline,
+    this.ctaLabel,
+    this.ctaDestination,
+  });
 
   final String url;
   final String alt;
+  final String? headline;
+  final String? ctaLabel;
+  final String? ctaDestination;
 }
 
 final categoryBannersProvider = FutureProvider.autoDispose.family((
@@ -38,7 +48,13 @@ final categoryBannersProvider = FutureProvider.autoDispose.family((
         final url = response.realUri
             .resolve(slide['imageUrl'] as String)
             .toString();
-        return _BannerImage(url, slide['alt'] as String);
+        return _BannerImage(
+          url,
+          slide['alt'] as String,
+          headline: slide['headline'] as String?,
+          ctaLabel: slide['ctaLabel'] as String?,
+          ctaDestination: slide['ctaDestination'] as String?,
+        );
       })
       .toList(growable: false);
 });
@@ -281,16 +297,81 @@ class _BannerCarouselState extends State<_BannerCarousel>
                         _select(_page + (velocity < 0 ? 1 : -1));
                       _startTimer();
                     },
-              child: ForwardBannerSlide(
-                child: SizedBox.expand(
-                  key: ValueKey(image.url),
-                  child: Image.network(
-                    image.url,
-                    fit: BoxFit.cover,
-                    semanticLabel: image.alt,
-                    errorBuilder: (_, _, _) => placeholder,
+              child: Stack(
+                fit: StackFit.expand,
+                children: [
+                  ForwardBannerSlide(
+                    child: SizedBox.expand(
+                      key: ValueKey(image.url),
+                      child: Image.network(
+                        image.url,
+                        fit: BoxFit.cover,
+                        semanticLabel: image.alt,
+                        errorBuilder: (_, _, _) => placeholder,
+                      ),
+                    ),
                   ),
-                ),
+                  if ((image.headline != null && image.headline!.isNotEmpty) ||
+                      (image.ctaLabel != null && image.ctaLabel!.isNotEmpty))
+                    Positioned(
+                      left: 0,
+                      right: 0,
+                      bottom: 0,
+                      child: Container(
+                        padding: const EdgeInsets.fromLTRB(14, 24, 14, 12),
+                        decoration: const BoxDecoration(
+                          gradient: LinearGradient(
+                            begin: Alignment.topCenter,
+                            end: Alignment.bottomCenter,
+                            colors: [Colors.transparent, Colors.black87],
+                          ),
+                        ),
+                        child: Row(
+                          crossAxisAlignment: CrossAxisAlignment.end,
+                          children: [
+                            if (image.headline != null && image.headline!.isNotEmpty)
+                              Expanded(
+                                child: Text(
+                                  image.headline!,
+                                  maxLines: 2,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: const TextStyle(
+                                    color: Colors.white,
+                                    fontSize: 14,
+                                    fontWeight: FontWeight.w700,
+                                  ),
+                                ),
+                              ),
+                            if (image.ctaLabel != null && image.ctaLabel!.isNotEmpty) ...[
+                              const SizedBox(width: 10),
+                              FilledButton(
+                                style: FilledButton.styleFrom(
+                                  backgroundColor: Colors.white,
+                                  foregroundColor: _ink,
+                                  padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+                                  minimumSize: Size.zero,
+                                  tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                                ),
+                                onPressed: () {
+                                  final dest = image.ctaDestination?.trim();
+                                  if (dest == null || dest.isEmpty) return;
+                                  if (dest.startsWith('https://')) {
+                                    launchUrl(Uri.parse(dest), mode: LaunchMode.externalApplication);
+                                  } else if (dest.startsWith('/')) {
+                                    Navigator.of(context).pushNamed(dest);
+                                  }
+                                },
+                                child: Text(
+                                  image.ctaLabel!,
+                                  style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w700),
+                                ),
+                              ),
+                            ],
+                          ],
+                        ),
+                      ),
+                    ),
+                ],
               ),
             ),
           ),

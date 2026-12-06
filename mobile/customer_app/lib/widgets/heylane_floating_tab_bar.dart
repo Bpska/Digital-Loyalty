@@ -50,6 +50,7 @@ class HeyLaneFloatingTabBar extends StatelessWidget {
   final ValueChanged<HeyLaneTab> onTabSelected;
   final int unreadChatCount;
   final TabBarGlassVariant variant;
+  final bool visible;
 
   const HeyLaneFloatingTabBar({
     super.key,
@@ -57,6 +58,7 @@ class HeyLaneFloatingTabBar extends StatelessWidget {
     required this.onTabSelected,
     this.unreadChatCount = 0,
     this.variant = TabBarGlassVariant.day,
+    this.visible = true,
   });
 
   @override
@@ -98,7 +100,16 @@ class HeyLaneFloatingTabBar extends StatelessWidget {
       right: HeyLaneSpacing.tabBarInsetSide,
       bottom: effectiveBottomInset + 8.0,
       height: HeyLaneSpacing.tabBarHeight,
-      child: Container(
+      child: IgnorePointer(
+        ignoring: !visible,
+        child: AnimatedSlide(
+          offset: visible ? Offset.zero : const Offset(0, 1.8),
+          duration: const Duration(milliseconds: 220),
+          curve: Curves.easeOutCubic,
+          child: AnimatedOpacity(
+            opacity: visible ? 1.0 : 0.0,
+            duration: const Duration(milliseconds: 180),
+            child: Container(
         decoration: BoxDecoration(
           borderRadius: HeyLaneRadius.borderFull,
           boxShadow: const [
@@ -185,6 +196,9 @@ class HeyLaneFloatingTabBar extends StatelessWidget {
             ),
           ),
         ),
+      ),
+      ),
+      ),
       ),
     );
   }

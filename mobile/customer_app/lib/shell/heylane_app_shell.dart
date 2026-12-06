@@ -1,5 +1,6 @@
 import 'package:scanloyal_customer/services/push_notification_service.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/rendering.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:scanloyal_customer/features/chat/chat_providers.dart';
 import 'package:scanloyal_customer/widgets/heylane_floating_tab_bar.dart';
@@ -37,6 +38,7 @@ class HeyLaneAppShell extends ConsumerStatefulWidget {
 
 class _HeyLaneAppShellState extends ConsumerState<HeyLaneAppShell> {
   late HeyLaneTab _currentTab;
+  bool _isTabBarVisible = true;
 
   @override
   void initState() {
@@ -68,7 +70,10 @@ class _HeyLaneAppShellState extends ConsumerState<HeyLaneAppShell> {
     if (_currentTab != tab) {
       setState(() {
         _currentTab = tab;
+        _isTabBarVisible = true;
       });
+    } else if (!_isTabBarVisible) {
+      setState(() => _isTabBarVisible = true);
     }
     if (tab == HeyLaneTab.laneMaps && focusLocation) {
       AppShellController.tabNavigatorKeys[tab]?.currentState?.popUntil(
@@ -103,6 +108,7 @@ class _HeyLaneAppShellState extends ConsumerState<HeyLaneAppShell> {
     } else {
       setState(() {
         _currentTab = tab;
+        _isTabBarVisible = true;
       });
     }
   }
@@ -121,6 +127,7 @@ class _HeyLaneAppShellState extends ConsumerState<HeyLaneAppShell> {
         if (_currentTab != HeyLaneTab.home) {
           setState(() {
             _currentTab = HeyLaneTab.home;
+            _isTabBarVisible = true;
           });
           return;
         }
@@ -133,21 +140,45 @@ class _HeyLaneAppShellState extends ConsumerState<HeyLaneAppShell> {
           children: [
             // Build the initial tab only; keep later visits alive without ticking
             // the hidden map, shimmer, and other offscreen animations.
-            LazyTabStack(
-              index: HeyLaneTab.values.indexOf(_currentTab),
-              children: HeyLaneTab.values.map((tab) {
-                return _TabNavigator(
-                  tab: tab,
-                  navigatorKey: AppShellController.tabNavigatorKeys[tab]!,
-                  scrollController:
-                      AppShellController.tabScrollControllers[tab]!,
-                );
-              }).toList(),
+            NotificationListener<ScrollNotification>(
+              onNotification: (notification) {
+                if (notification.metrics.axis != Axis.vertical) return false;
+                if (notification is UserScrollNotification) {
+                  if (notification.direction == ScrollDirection.reverse &&
+                      notification.metrics.pixels > 16) {
+                    if (_isTabBarVisible) {
+                      setState(() => _isTabBarVisible = false);
+                    }
+                  } else if (notification.direction == ScrollDirection.forward ||
+                      notification.metrics.pixels <= 16) {
+                    if (!_isTabBarVisible) {
+                      setState(() => _isTabBarVisible = true);
+                    }
+                  }
+                } else if (notification is ScrollUpdateNotification &&
+                    notification.metrics.pixels <= 8 &&
+                    !_isTabBarVisible) {
+                  setState(() => _isTabBarVisible = true);
+                }
+                return false;
+              },
+              child: LazyTabStack(
+                index: HeyLaneTab.values.indexOf(_currentTab),
+                children: HeyLaneTab.values.map((tab) {
+                  return _TabNavigator(
+                    tab: tab,
+                    navigatorKey: AppShellController.tabNavigatorKeys[tab]!,
+                    scrollController:
+                        AppShellController.tabScrollControllers[tab]!,
+                  );
+                }).toList(),
+              ),
             ),
 
             // Floating Glass Tab Bar (sits above tab content)
             HeyLaneFloatingTabBar(
               activeTab: _currentTab,
+              visible: _isTabBarVisible,
               onTabSelected: _onTabSelected,
               unreadChatCount: ref
                   .watch(chatListStreamProvider)

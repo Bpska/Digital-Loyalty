@@ -483,7 +483,31 @@ class _HomeScreenState extends ConsumerState<HomeScreen>
           ],
         ),
         const SizedBox(height: 12),
-        HeyLaneBrandPanel(
+        Container(
+          padding: const EdgeInsets.all(16),
+          decoration: BoxDecoration(
+            gradient: const LinearGradient(
+              begin: Alignment.topLeft,
+              end: Alignment.bottomRight,
+              colors: [
+                Color(0xFF115E46),
+                Color(0xFF0A3B2C),
+                Color(0xFF07281E),
+              ],
+            ),
+            borderRadius: HeyLaneRadius.borderL,
+            border: Border.all(
+              color: const Color(0x4D34D399),
+              width: 1,
+            ),
+            boxShadow: const [
+              BoxShadow(
+                color: Color(0x2807281E),
+                blurRadius: 16,
+                offset: Offset(0, 8),
+              ),
+            ],
+          ),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [

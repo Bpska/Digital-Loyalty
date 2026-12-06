@@ -79,6 +79,12 @@ export const navigation = [
     group: 'Engagement',
   },
   {
+    name: 'Brand Campaigns',
+    path: '/brand-campaigns',
+    icon: Sparkles,
+    group: 'Engagement',
+  },
+  {
     name: 'Access control',
     path: '/access-control',
     icon: ShieldCheck,

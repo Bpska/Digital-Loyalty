@@ -1,7 +1,7 @@
 import { Body, Controller, Get, Header, Param, Post, Put, UseGuards } from '@nestjs/common';
 import { ApiBearerAuth, ApiTags } from '@nestjs/swagger';
 import { Type } from 'class-transformer';
-import { ArrayMaxSize, IsArray, IsString, MaxLength, ValidateNested } from 'class-validator';
+import { ArrayMaxSize, IsArray, IsIn, IsISO8601, IsOptional, IsString, MaxLength, ValidateNested } from 'class-validator';
 import { Public } from '../../common/auth/public.decorator';
 import { SuperAdminGuard } from '../../common/auth/super-admin.guard';
 import { CategoryBannersService } from './category-banners.service';
@@ -14,6 +14,38 @@ class BannerSlideDto {
   @IsString()
   @MaxLength(160)
   alt!: string;
+
+  @IsOptional()
+  @IsString()
+  @MaxLength(120)
+  headline?: string;
+
+  @IsOptional()
+  @IsString()
+  @MaxLength(40)
+  ctaLabel?: string;
+
+  @IsOptional()
+  @IsString()
+  @MaxLength(240)
+  ctaDestination?: string;
+
+  @IsOptional()
+  @IsIn(['DRAFT', 'PUBLISHED', 'DISABLED'])
+  status?: 'DRAFT' | 'PUBLISHED' | 'DISABLED';
+
+  @IsOptional()
+  @IsISO8601()
+  startAt?: string;
+
+  @IsOptional()
+  @IsISO8601()
+  endAt?: string;
+
+  @IsOptional()
+  @IsString()
+  @MaxLength(64)
+  timezone?: string;
 }
 
 class SaveBannersDto {
@@ -57,7 +89,7 @@ export class AdminCategoryBannersController {
 
   @Get(':category')
   get(@Param('category') category: string) {
-    return this.banners.get(category);
+    return this.banners.getAdmin(category);
   }
 
   @Put(':category')
